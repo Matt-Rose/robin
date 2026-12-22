@@ -1,7 +1,7 @@
 # CLAUDE.md — orientation for AI assistants
 
 <!--
-  Fill the <…> placeholders. Companion files:
+  Companion files:
     - STANDING.md : operational rules, auto-loaded here via @STANDING.md
     - DESIGN.md   : design/methodology, read before planning (NOT auto-loaded)
     - LESSONS.md  : this project's own hard-won lessons, read with DESIGN.md
@@ -19,33 +19,68 @@ Before planning new work or designing experiments, read `DESIGN.md` and `LESSONS
 non-obvious choices, debates, rejected approaches, and knowingly-accepted limitations in
 `decisions.md` (the *why*, separate from the status below).
 
-Project tier: 2
+## Components and tiers
 
-(What the tier means is in `STANDING.md`, "Project tiers". Only the owner changes it.)
+Each component works at its own tier. What the tiers mean is in `STANDING.md`, "Tiers, one per
+component". Only the owner sets them.
+
+- **Safety controller: tier 1.** `safety-controller/`, `src/robin/safety_link.py`,
+  `test/safety_sim.py`, `test/**/test_safety_*.py`
+
+Nothing else has started. Expected next, tiers not chosen: the Pi's side (ROS 2, driving,
+health checks), the tool layer Claude acts through, and the agent itself.
 
 ## What this project does
 
-<One or two sentences. If there's a `plan.md`, point to it for architecture/rationale.>
+Robin is a home robot: one mind (Claude, over the API) with several small wheeled bodies that
+share a memory and an identity. A Raspberry Pi 5 on each body streams sensors; a Mac does the
+mapping, navigation and agent loop; a Pico 2 on each body has the last word on whether the
+wheels may turn. Only the Pico's part exists so far.
 
 ## Critical constraints
 
-<Anything an agent must NOT do, and the consequence/why. Delete this section if none.>
+- **This repository is public.** No names, address, house layout, travel dates or family details,
+  in code, comments, tests, docs or commit messages. The guidelines for how Robin behaves with
+  the family will live in a separate private repository.
+- **Robin moves among people.** Stops must work on the robot itself, without the Pi, the
+  Mac or Wi-Fi. Never weaken one to make a test pass or a demo work.
+- **`safety-controller/core/` is the only place that decides whether the wheels may turn.** Keep
+  hardware code out of it: that is what lets the simulator test the real thing.
+- **The relay's pulse and the watchdog feed stay in the main loop**, after the checks. From a
+  timer, PWM or interrupt they would keep the motors on after a crash.
+- **`emulator/fake_sensors.cpp` never goes on a robot.** It reports a perfect floor, always.
 
 ## Running it
 
 ```bash
-<how to install and run it; pixi run check is the one-shot lint+typecheck+test gate>
+pixi install
+pixi run check      # lint, types, C++ warnings as errors, unit tests. Prints PASS. Under a minute
+pixi run test-all   # adds 3,000 random approaches to an edge. About 4 minutes
+pixi run sabotage   # breaks each safety rule on purpose; a unit test must notice. Minutes
+pixi run firmware   # builds the Pico 2 firmware. Needs arm-none-eabi-gcc (not in conda-forge)
+pixi run emulate    # runs the real main loop on an emulated Pico. Also needs Node 22.18+
 ```
+
+`check` gates every commit. Run `sabotage`, `test-all` and `emulate` too when changing the safety
+controller.
 
 ## Implementation status
 
-<!-- The live picture: what's done, what's in flight, what to watch out for. -->
-
 | Component | Status | Notes |
 |-----------|--------|-------|
-| <…>       | <…>    | <…>   |
+| Safety controller: decisions | Done in simulation | Every rule tested, and shown to fail when broken |
+| Safety controller: firmware | Main loop runs in an emulator | Sensor and battery code has only been compiled |
+| Safety controller: hardware | None bought | The bench list is in `safety-controller/README.md` |
+| Everything else | Not started | |
+
+Watch out for: several numbers in `core/config.hpp` are guesses until the bench tests, above all
+the braking rate, which sets the top speed.
 
 ## Layout & conventions
 
-<Key directories, data/file formats, and house style — only the non-obvious bits an agent
-couldn't infer from the code.>
+- `src/robin/`: the Python package, for the Pi and the Mac.
+- `safety-controller/`: the C++. `core/` decides, `firmware/` is the Pico, `sim/` is the simulated
+  world, `emulator/` runs the firmware without a Pico.
+- `test/safety_sim.py`: the Python side of the simulator, shared by the tests.
+- Left and right are always the robot's own. Distances are mm, speeds mm/s at the wheel's rim.
+- Hardware design, parts and power are planned outside this repository.

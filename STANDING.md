@@ -111,9 +111,11 @@ loop's cost (and the context it burns) grows with how long you wait.
 - Never end a headless run on a question: nobody is there to answer it. Stop, and say plainly
   what you need.
 
-## Project tiers
+## Tiers, one per component
 
-The `Project tier:` line in `CLAUDE.md` says how much machinery this project's work uses:
+A project is made of components, and each has its own tier: how much machinery its work uses.
+`CLAUDE.md`'s "Components and tiers" section lists every component with its tier and its
+paths. Work on a component follows that component's tier, whatever the others are at.
 
 - **Tier 1:** one agent does the work, in one long session if need be, with a cold review
   (`/review-ceremony`) now and then. No work orders.
@@ -123,10 +125,17 @@ The `Project tier:` line in `CLAUDE.md` says how much machinery this project's w
   `/code-review`, and each phase ends with `/review-ceremony`.
 - **Tier 3:** a vision session (Fable) owns the goals and designs phases, each written as a
   brief in `phases/`. The brief is the whole handoff to the phase's planner (Opus), which
-  runs the phase as a tier-2 project. Each phase ends with `/phase-close`: a cold review of
+  runs the phase as tier-2 work. Each phase ends with `/phase-close`: a cold review of
   the phase against its brief, then a re-plan of what follows.
 
-Don't change the tier yourself. If the work has outgrown it, or turned out simpler than
+- **A new component** gets a line in that list, with a tier the owner chose, before its work
+  starts. If a component isn't listed, ask.
+- **Work that crosses components** is split where it can be, each part at its own component's
+  tier. If one change can't be split, it runs at the higher of the tiers involved.
+- **Work orders, phases and reviews belong to one component.** Name it: an order's
+  `Component:` line, or a review report's scope.
+
+Don't change a tier yourself. If the work has outgrown it, or turned out simpler than
 expected, say so with the evidence and recommend a tier; the owner decides. (`/replan` ends
 with this check.)
 

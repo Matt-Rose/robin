@@ -8,7 +8,7 @@ RUN THE QUEUE.
 Which: $ARGUMENTS (with nothing given, run the next runnable order only)
 
 You are the planner. Each order runs in a fresh `executor` subagent; you check what comes back
-and write the verdict. Starting those executors is what this project's tier is for (see
+and write the verdict. Starting those executors is what the component's tier is for: 2 or 3, never 1 (see
 `STANDING.md`, "Multi-agent work costs real money"). Start nothing else.
 
 **For each order, in turn:**

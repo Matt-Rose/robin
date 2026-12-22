@@ -1,6 +1,7 @@
 # NN — <title>
 
 Status: queued
+Component: <name, as in CLAUDE.md>
 Grade: sonnet
 Size: M
 Requires: none
@@ -10,6 +11,7 @@ Gate: none
 Copy this file to NN-slug.md, replace every <…>, and delete this comment.
 Header lines stay one per line, exactly in this form, because the planner greps them:
   Status    queued | done | stopped | failed. The executor sets it when it finishes.
+  Component which component this belongs to. An order belongs to one.
   Grade     the model the executor runs at: haiku | sonnet | opus.
   Size      S | M | L, by how much the executor will have to write. Split anything bigger.
   Requires  orders that must be done, with an accepted verdict, first (by number), or none.

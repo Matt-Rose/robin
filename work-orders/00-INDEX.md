@@ -11,5 +11,5 @@ carries no status. To see the queue:
 
 ## What the queue is for now
 
-<The goal the queued orders serve, in a paragraph, and anything about their sequence that
-the numbers and `Requires:` lines don't already say. The planner keeps this current.>
+Empty. The only component so far, the safety controller, is at tier 1, which doesn't use
+work orders. Orders start when a component at tier 2 or 3 does.

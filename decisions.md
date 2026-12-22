@@ -60,3 +60,9 @@ reading is not a reason to strand the robot.
 
 New firmware needs a hand on the Pico's BOOTSEL button, so that the thing being limited can't
 replace the limiter. `-DFLASH_OVER_USB=ON` lifts this for bench work.
+
+## 8. A tier per component
+
+Owner's decision, 23 Dec 2026. The template gave a whole project one tier. The safety controller
+is small and finished enough for tier 1, while later parts may need more, so `CLAUDE.md` now
+lists components, each with its own.

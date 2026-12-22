@@ -10,6 +10,9 @@ What to plan: $ARGUMENTS
 You are the planner. You write orders that a cold executor can finish from the file alone.
 You don't execute them here; that's `/run-orders`.
 
+Plan one component at a time, and only one at tier 2 or 3 (`CLAUDE.md`, "Components and
+tiers"). Tier 1 work has no orders.
+
 **Orient:** the goals (the plan doc or, at tier 3, this phase's brief in `phases/`),
 `CLAUDE.md`'s status, `decisions.md`, `LESSONS.md`, the newest reports in `reviews/`, and
 `work-orders/` as it stands (`grep -H '^Status:' work-orders/[0-9]*.md`).
