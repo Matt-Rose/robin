@@ -1,0 +1,55 @@
+[project]
+name = "robin"
+version = "0.1.0"
+requires-python = ">=3.14"
+dependencies = []
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/robin"]
+
+[tool.pixi.workspace]
+channels = ["conda-forge"]
+platforms = ["osx-arm64", "linux-64"]
+
+[tool.pixi.pypi-dependencies]
+robin = { path = ".", editable = true }
+
+[tool.pixi.feature.dev.pypi-dependencies]
+ruff = "*"
+pyright = "*"
+pytest = "*"
+
+[tool.pixi.feature.dev.tasks]
+test = "pytest test/unit"
+test-all = "pytest"
+lint = "ruff check . && ruff format --check ."
+typecheck = "pyright"
+check = { cmd = "echo PASS", depends-on = ["lint", "typecheck", "test"] }
+
+[tool.pixi.environments]
+default = { features = ["dev"], solve-group = "default" }
+
+[tool.ruff]
+line-length = 88
+target-version = "py314"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["E203"]
+
+[tool.ruff.lint.isort]
+combine-as-imports = true
+
+[tool.pyright]
+typeCheckingMode = "strict"
+reportMissingTypeStubs = false
+reportUnknownMemberType = false
+reportUnknownVariableType = false
+
+[tool.pytest.ini_options]
+addopts = "-q"
+testpaths = ["test"]

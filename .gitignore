@@ -1,0 +1,10 @@
+.pixi/
+__pycache__/
+*.pyc
+*.egg-info/
+build/
+dist/
+.ruff_cache/
+.pytest_cache/
+.claude/settings.local.json
+.claude/worktrees/
