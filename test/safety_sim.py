@@ -1,0 +1,214 @@
+"""A simulated robot, with a simulated Pi talking to it over the real link format.
+
+The physics is C++ (safety-controller/sim), wrapped around the same decision code the
+Pico runs. It is compiled on first use.
+"""
+
+import ctypes as C
+import os
+import subprocess
+from collections.abc import Callable
+from pathlib import Path
+
+from robin.safety_link import Hazard, Protocol, State, Status
+
+HERE = Path(__file__).resolve().parent.parent / "safety-controller"
+
+
+def build() -> C.CDLL:
+    """SIM_FLAGS adds compiler flags, such as sanitizers. Each set gets its own file."""
+    flags = os.environ.get("SIM_FLAGS", "").split()
+    suffix = "".join(flags).replace("=", "-").replace(",", "-")
+    out = HERE / "build" / f"libsim{suffix}.so"
+    out.parent.mkdir(exist_ok=True)
+    src = [HERE / "sim" / "sim.cpp", *sorted((HERE / "core").glob("*.cpp"))]
+    headers = (HERE / "core").glob("*.hpp")
+    newest = max(f.stat().st_mtime for f in [*src, *headers])
+    if not out.exists() or out.stat().st_mtime < newest:
+        compiler = os.environ.get("CXX", "c++")
+        options = ["-std=c++17", "-O2", "-Wall", "-Wextra", "-shared", "-fPIC", *flags]
+        subprocess.run([compiler, *options, "-o", out, *src], check=True)
+    lib = C.CDLL(str(out))
+    lib.sim_new.restype = C.c_void_p
+    signatures = {
+        "sim_free": ([C.c_void_p], None),
+        "sim_set": ([C.c_void_p, C.c_char_p, C.c_double], C.c_int),
+        "sim_get": ([C.c_void_p, C.c_char_p], C.c_double),
+        "sim_step": ([C.c_void_p, C.c_int], None),
+        "sim_feed": ([C.c_void_p, C.c_char_p, C.c_int], None),
+        "sim_read": ([C.c_void_p, C.c_char_p, C.c_int], C.c_int),
+        "sim_lights": ([C.c_void_p, C.c_char_p], None),
+        "cfg_get": ([C.c_char_p], C.c_double),
+    }
+    for name, (arguments, result) in signatures.items():
+        function = getattr(lib, name)
+        function.argtypes = arguments
+        function.restype = result
+    return lib
+
+
+LIB = build()
+
+
+def cfg(name: str) -> float:
+    """A number from core/config.hpp, so that tests don't repeat it."""
+    return LIB.cfg_get(name.encode())
+
+
+class Robot:
+    """Keyword arguments, and set(), turn the simulator's knobs (KNOBS in sim.cpp)."""
+
+    def __init__(self, **knobs: float) -> None:
+        self._sim = C.c_void_p(LIB.sim_new())
+        self.pi = Protocol(clock=lambda: self.t / 1000)
+        self.left = self.right = 0.0
+        self.enable = False
+        self.ack = 0
+        self.overrule = False
+        self.pi_alive = True
+        for name, value in knobs.items():
+            self.set(name, value)
+
+    def __del__(self) -> None:
+        LIB.sim_free(self._sim)
+
+    def set(self, name: str, value: float) -> None:
+        known = LIB.sim_set(
+            self._sim, name.replace("cfg_", "cfg.").encode(), float(value)
+        )
+        assert known, f"no such knob: {name}"
+
+    def __getattr__(self, name: str) -> float:
+        """What is really happening: speed, x, contact... (Sim::get in sim.cpp)."""
+        if name.startswith("_"):
+            raise AttributeError(name)
+        value = LIB.sim_get(self._sim, name.encode())
+        if value != value:
+            raise AttributeError(name)
+        return value
+
+    def _word(self, name: str) -> int:
+        return int(LIB.sim_get(self._sim, name.encode()))
+
+    @property
+    def wheels(self) -> tuple[float, float]:
+        return (
+            LIB.sim_get(self._sim, b"left"),
+            LIB.sim_get(self._sim, b"right"),
+        )
+
+    @property
+    def state(self) -> State | None:
+        """The controller's own idea of its state. None while the Pico is rebooting."""
+        value = self._word("state")
+        return State(value) if value >= 0 else None
+
+    @property
+    def hazards(self) -> Hazard:
+        return Hazard(self._word("hazards"))
+
+    @property
+    def causes(self) -> Hazard:
+        return Hazard(self._word("causes"))
+
+    @property
+    def tolerated(self) -> Hazard:
+        return Hazard(self._word("tolerated"))
+
+    @property
+    def status(self) -> Status:
+        """The latest status the Pi has received."""
+        assert self.pi.status is not None, "nothing heard from the Pico yet"
+        return self.pi.status
+
+    def run(
+        self,
+        ms: float,
+        until: Callable[[Robot], bool] | None = None,
+        step: int = 10,
+    ) -> int | None:
+        """Advance time, the Pi sending every 20 ms. Returns ms, or None on timeout."""
+        done = 0
+        while done < ms:
+            if self.pi_alive and int(self.t) % 20 < step:
+                self.feed(
+                    self.pi.command(
+                        int(self.left),
+                        int(self.right),
+                        self.enable,
+                        self.ack,
+                        self.overrule,
+                    )
+                )
+            LIB.sim_step(self._sim, step)
+            done += step
+            self.pi.feed(self.read())
+            if until and until(self):
+                return done
+        return None if until else done
+
+    def run_to_stop(self, ms: float = 20000, step: int = 10) -> int | None:
+        return self.run(ms, lambda r: r.state == State.STOPPED, step)
+
+    def lights(self) -> list[str]:
+        """Colour names, battery first. Blinking and pulsing need several looks."""
+        strip = self._strip()
+        names: list[str] = []
+        for i in range(8):
+            red, green, blue = strip[3 * i : 3 * i + 3]
+            assert blue == 0
+            if red and green:
+                names.append("amber")
+            else:
+                names.append("red" if red else "green" if green else "off")
+        return names
+
+    def light_level(self, i: int) -> int:
+        return max(self._strip()[3 * i : 3 * i + 3])
+
+    def _strip(self) -> bytes:
+        buffer = C.create_string_buffer(24)
+        LIB.sim_lights(self._sim, buffer)
+        return buffer.raw
+
+    def feed(self, data: bytes) -> None:
+        LIB.sim_feed(self._sim, data, len(data))
+
+    def read(self) -> bytes:
+        buffer = C.create_string_buffer(65536)
+        n = LIB.sim_read(self._sim, buffer, 65536)
+        return buffer.raw[:n]
+
+    # ---- things the Pi does ----
+    def drive(self, left: float, right: float | None = None) -> None:
+        self.left, self.right = left, left if right is None else right
+
+    def start(self) -> Robot:
+        """From parked to running at zero speed."""
+        self.run(300)
+        self.drive(0)
+        self.enable = True
+        running = self.run(3000, lambda r: r.state == State.RUN)
+        assert running, (self.state, self.causes)
+        return self
+
+    def cruise(
+        self, left: float = 1000, right: float | None = None, ms: float = 1500
+    ) -> Robot:
+        self.start()
+        self.drive(left, right)
+        self.run(ms)
+        return self
+
+    def clear(self, ms: float = 1500, overrule: bool = False) -> bool:
+        """Acknowledge whatever the last status said. True if it let go."""
+        self.enable = False
+        self.drive(0)
+        self.overrule = overrule
+        done = 0
+        while done < ms and self.state == State.STOPPED:
+            self.ack = self.status.stop_id
+            self.run(20)
+            done += 20
+        self.ack, self.overrule = 0, False
+        return self.state != State.STOPPED

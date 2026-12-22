@@ -1,0 +1,388 @@
+// A small physical world around the real Controller, with a C interface for pytest.
+// 1 ms steps. Where the hardware's behaviour is unknown, it takes the unkind assumption:
+// motors keep their last speed if they stop hearing commands, and a drop sensor goes on
+// reporting floor until its whole beam is past the edge.
+#include <algorithm>
+#include <cmath>
+#include <cstring>
+#include <deque>
+#include <memory>
+#include <string>
+#include <vector>
+
+#include "../core/controller.hpp"
+
+using namespace sc;
+
+namespace {
+struct V { double x, y; };
+
+struct Motor {
+  int id; double side;        // side: +1 left, -1 right (y sign and mounting mirror)
+  double v = 0;               // rim speed, + forwards, mm/s
+  double target = 0;          // rpm as the motor sees it
+  bool braking = false, awake = false;
+  double boot = 0, turns = 0;
+};
+
+struct Reply { double due; std::vector<uint8_t> bytes; };
+
+uint8_t crc_table_free(const uint8_t* p, int n) {  // written apart from the core's own
+  uint8_t r = 0;
+  for (int i = 0; i < n; i++)
+    for (int b = 0; b < 8; b++) {
+      const bool mix = ((r ^ (p[i] >> b)) & 1) != 0;
+      r >>= 1;
+      if (mix) r ^= 0x8C;
+    }
+  return r;
+}
+}  // namespace
+
+// dark_from: floor beyond this x returns nothing to any sensor. noise: mm, drop sensors.
+// hang_main: 1 frozen, 2 pin stuck high, 3 pin stuck low.
+// The knobs tests can turn, with their normal values.
+#define KNOBS(X) \
+  X(edge_on, 0) X(edge_nx, 1) X(edge_ny, 0) X(edge_d, 1e9) \
+  X(edge_drop, 180) X(rug_on, 0) X(rug_x0, 0) X(rug_x1, 0) \
+  X(rug_h, 0) X(wall_on, 0) X(wall_x, 1e9) X(wall_h, 400) \
+  X(wall_unseen, 0) X(dark_from, 1e9) X(noise, 1.5) X(brake, 1500) \
+  X(coast, 196) X(track_tau, 40) X(motor_boot, 300) X(floor_period, 29) \
+  X(floor_lag, 20) X(depth_period, 67) X(depth_lag, 20) X(relay_hold, 250) \
+  X(pump_hold, 40) X(relay_welded, 0) X(button, 0) X(charger, 0) \
+  X(bump_left, 0) X(bump_right, 0) X(cut_rs485_left, 0) X(cut_rs485_right, 0) \
+  X(rs485_noise, 0) X(motor_error, 0) X(motor_mode, 2) X(motor_deaf, 0) \
+  X(dead_floor, -1) X(blind_floor, -1) X(dead_depth, -1) X(hang_main, 0) \
+  X(hang_sensors, 0) X(watchdog, 1) X(stall_ms, 0) \
+  X(battery_mv, 13200) X(dead_battery, 0)
+struct Knobs {
+#define X(name, value) double name = value;
+  KNOBS(X)
+#undef X
+  double* find(const std::string& n) {
+#define X(name, value) if (n == #name) return &name;
+    KNOBS(X)
+#undef X
+    return nullptr;
+  }
+};
+
+struct Sim {
+  Config cfg;
+  std::unique_ptr<Controller> ctl;
+  Knobs p;
+  double t = 0;                     // ms since power-on
+  uint32_t clock0 = 0;              // offset of the controller's clock
+
+  V pos{0, 0}; double th = 0;       // axle centre, heading
+  double cast_x = -1, cast_y = 0;   // unit vector from swivel to caster contact, body frame
+  Motor m[2]{{1, +1}, {2, -1}};
+  bool pin = false, last_pin = false, contact = false;
+  double pump = 0, coil_hold = 0;
+  std::deque<Reply> bus;
+  std::vector<uint8_t> pi_in, pi_out, motor_rx;
+  FloorIn floor[kFloor]{}; double floor_next[kFloor]; std::deque<std::pair<double, FloorIn>> floor_pipe[kFloor];
+  DepthIn depth[kDepth]{}; double depth_next[kDepth]; std::deque<std::pair<double, DepthIn>> depth_pipe[kDepth];
+  BatteryIn battery{}; double battery_next = 0;
+  Rgb lights[kLights]{};      // what the strip shows: it keeps the last thing it was sent
+  double hung_for = 0, reset_at = -1;
+  double sensors_ready = 0;
+  uint32_t rng = 1;
+  double overrun = -1e9, worst_wheel = -1e9, worst_caster = -1e9;  // furthest contact past the edge
+  double hit = 0;            // deepest the bumper went into an obstacle
+  double travel = 0, moving_since_mark = 0;
+  int resets = 0;
+
+  // Sensor footprints on the floor: x, y, beam radius, height. From the 3D model.
+  double fx[kFloor] = {75.2, 78.4, 78.4, 75.2, -336, -336, -75, -75};
+  double fy[kFloor] = {212, 150, -150, -212, 60, -60, 212, -212};
+
+  double rnd() { rng = rng * 1664525u + 1013904223u; return (rng >> 8) / 16777216.0; }
+
+  Sim() {
+    for (int i = 0; i < kFloor; i++) floor_next[i] = 3 * i;
+    for (int i = 0; i < kDepth; i++) depth_next[i] = 10 + 30 * i;
+  }
+
+  // ---- world ----
+  double past_edge(V w) { return p.edge_on ? w.x * p.edge_nx + w.y * p.edge_ny - p.edge_d : -1e9; }
+  double ground(V w) {
+    if (past_edge(w) > 0) return -p.edge_drop;
+    if (p.rug_on && w.x > p.rug_x0 && w.x < p.rug_x1) return p.rug_h;
+    return 0;
+  }
+  V world(double x, double y) { return {pos.x + x * cos(th) - y * sin(th), pos.y + x * sin(th) + y * cos(th)}; }
+
+  // Body height above flat floor at body x, from the rug under wheels and caster.
+  double lift(double x) {
+    const double front = (std::max(0.0, ground(world(0, 203.5))) + std::max(0.0, ground(world(0, -203.5)))) / 2;
+    const double rear = std::max(0.0, ground(world(-277 + 24 * cast_x, 24 * cast_y)));
+    return front + (rear - front) * (x / -277.0);
+  }
+
+  FloorIn read_floor(int i) {
+    const double h = cfg.floor[i].baseline_mm, r = h * tan(9 * M_PI / 180);
+    double best = 1e9;
+    for (int a = 0; a < 9; a++) {
+      const double rr = a == 8 ? 0 : r;
+      const V w = world(fx[i] + rr * cos(a * M_PI / 4), fy[i] + rr * sin(a * M_PI / 4));
+      best = std::min(best, h + lift(fx[i]) - ground(w));
+    }
+    FloorIn f{0, true, 0};
+    if (world(fx[i], fy[i]).x > p.dark_from || best > 1200 || p.blind_floor == i) f.valid = false;
+    else f.mm = static_cast<uint16_t>(std::max(0.0, best + (rnd() * 2 - 1) * p.noise * 2));
+    return f;
+  }
+
+  DepthIn read_depth(int s) {
+    DepthIn f{};
+    const DepthCfg& c = cfg.depth[s];
+    const double sp = sin(c.pitch_deg * M_PI / 180), cp = cos(c.pitch_deg * M_PI / 180);
+    for (int i = 0; i < 64; i++) {
+      const double te = tan((3.5 - i / 8) * 5.625 * M_PI / 180), ta = tan((3.5 - i % 8) * 5.625 * M_PI / 180);
+      for (double d = 20; d < 3500; d += d < 700 ? 5 : 20) {
+        const double x = c.x + d * (cp - te * sp), y = c.y + d * ta, z = c.z + d * (sp + te * cp);
+        const V w = world(x, y);
+        const bool bumper = x > 68 && x < 88 && fabs(y) < 236 && z > 39 && z < 59;
+        const bool wall = p.wall_on && !p.wall_unseen && w.x > p.wall_x && z < p.wall_h;
+        if (bumper || wall) { f.mm[i] = static_cast<uint16_t>(d); break; }
+        if (z <= ground(w)) { if (w.x <= p.dark_from) f.mm[i] = static_cast<uint16_t>(d); break; }
+      }
+    }
+    return f;
+  }
+
+  void sense() {
+    if (p.hang_sensors || t < sensors_ready) return;
+    if (t >= battery_next && !p.dead_battery) {
+      battery_next = t + 200;
+      battery = {static_cast<uint8_t>(battery.count + 1), static_cast<uint16_t>(p.battery_mv), 700};
+    }
+    for (int i = 0; i < kFloor; i++) {
+      if (t >= floor_next[i]) {
+        floor_next[i] = t + p.floor_period;
+        if (cfg.floor[i].fitted && p.dead_floor != i) floor_pipe[i].push_back({t + p.floor_lag, read_floor(i)});
+      }
+      while (!floor_pipe[i].empty() && floor_pipe[i].front().first <= t) {
+        const uint8_t n = floor[i].count + 1;
+        floor[i] = floor_pipe[i].front().second;
+        floor[i].count = n;
+        floor_pipe[i].pop_front();
+      }
+    }
+    for (int i = 0; i < kDepth; i++) {
+      if (t >= depth_next[i]) {
+        depth_next[i] = t + p.depth_period;
+        if (cfg.depth[i].fitted && p.dead_depth != i) depth_pipe[i].push_back({t + p.depth_lag, read_depth(i)});
+      }
+      while (!depth_pipe[i].empty() && depth_pipe[i].front().first <= t) {
+        const uint8_t n = depth[i].count + 1;
+        depth[i] = depth_pipe[i].front().second;
+        depth[i].count = n;
+        depth_pipe[i].pop_front();
+      }
+    }
+  }
+
+  // ---- power and motors ----
+  void electrics() {
+    // Pump: only edges charge it. A pin stuck high or low lets it drain.
+    if (pin != last_pin) pump = p.pump_hold;
+    last_pin = pin;
+    pump -= 1;
+    const bool driven = pump > 0 && !p.button && !p.charger;
+    coil_hold = driven ? p.relay_hold : coil_hold - 1;
+    contact = coil_hold > 0 || p.relay_welded;
+    for (auto& w : m) {
+      w.boot = contact ? w.boot + 1 : 0;
+      const bool awake = w.boot > p.motor_boot;
+      if (awake && !w.awake) { w.target = 0; w.braking = false; }
+      w.awake = awake;
+    }
+  }
+  bool cut(const Motor& w) { return (w.id == 1 ? p.cut_rs485_left : p.cut_rs485_right) != 0; }
+
+  void on_bus(const uint8_t* f) {  // motors hear a request
+    for (auto& w : m) {
+      if (!w.awake || cut(w) || f[0] != w.id || crc_table_free(f, 9) != f[9]) continue;
+      if (f[1] == 0x64 && !p.motor_deaf) {
+        w.target = static_cast<int16_t>((f[2] << 8) | f[3]);
+        w.braking = f[7] == 0xFF && p.motor_mode == 2;
+      }
+      const int16_t rpm = static_cast<int16_t>(lround(w.side * w.v * 60 / (2 * M_PI * 50.35)));
+      double turn = fmod(w.side * w.turns, 1.0);
+      if (turn < 0) turn += 1;
+      const uint16_t at = static_cast<uint16_t>(turn * 32767);
+      std::vector<uint8_t> r = {f[0], static_cast<uint8_t>(p.motor_mode), 0, 0,
+                                static_cast<uint8_t>(rpm >> 8), static_cast<uint8_t>(rpm),
+                                static_cast<uint8_t>(at >> 8), static_cast<uint8_t>(at),
+                                static_cast<uint8_t>(p.motor_error), 0};
+      r[9] = crc_table_free(r.data(), 9);
+      for (auto& b : r) if (rnd() < p.rs485_noise) b ^= static_cast<uint8_t>(1 + rnd() * 255);
+      bus.push_back({t + 2, r});
+    }
+  }
+
+  void move() {
+    for (auto& w : m) {
+      if (!w.awake) w.v -= std::copysign(std::min(fabs(w.v), p.coast / 1000), w.v);
+      else if (w.braking) w.v -= std::copysign(std::min(fabs(w.v), p.brake / 1000), w.v);
+      else w.v += (w.side * w.target * 2 * M_PI * 50.35 / 60 - w.v) / p.track_tau;
+      w.turns += w.v / 1000 / (2 * M_PI * 50.35);
+    }
+    const double v = (m[0].v + m[1].v) / 2, om = (m[1].v - m[0].v) / 407.0;  // mm/s, rad/s
+    pos.x += v * cos(th) / 1000;
+    pos.y += v * sin(th) / 1000;
+    th += om / 1000;
+    travel += v / 1000;
+    moving_since_mark += (fabs(m[0].v) + fabs(m[1].v)) / 2000;
+    // Caster: the contact rolls along its own direction, so the swivel drags it into line.
+    const double sx = v, sy = om * -277;
+    const double psi = -(sx * -cast_y + sy * cast_x) / 24 - om;
+    const double a = atan2(cast_y, cast_x) + psi / 1000;
+    cast_x = cos(a);
+    cast_y = sin(a);
+    if (p.edge_on) {
+      worst_wheel = std::max({worst_wheel, past_edge(world(0, 203.5)), past_edge(world(0, -203.5))});
+      worst_caster = std::max(worst_caster, past_edge(world(-277 + 24 * cast_x, 24 * cast_y)));
+      overrun = std::max(worst_wheel, worst_caster);
+    }
+    if (p.wall_on) hit = std::max(hit, std::max(world(88, 236).x, world(88, -236).x) - p.wall_x);
+  }
+
+  // ---- the microcontroller ----
+  void boot(bool watchdog) {
+    ctl = std::make_unique<Controller>(cfg, watchdog);
+    pin = false;
+    motor_rx.clear();
+    pi_in.clear();
+  }
+  void brain() {
+    if (!ctl) {
+      if (t >= reset_at) boot(resets > 0);
+      return;
+    }
+    if (p.hang_main || p.stall_ms > 0) {
+      if (p.stall_ms > 0) p.stall_ms -= 1;
+      if (p.hang_main == 2) pin = true;   // stuck high
+      if (p.hang_main == 3) pin = false;  // stuck low
+      if (++hung_for > 50 && p.watchdog) {  // reset: pins float, sensors need setting up again
+        ctl.reset();
+        pin = false;
+        resets++;
+        reset_at = t + 10;
+        sensors_ready = t + 6000;
+        if (p.hang_main != 0) p.hang_main = 0;
+        p.stall_ms = 0;
+        hung_for = 0;
+      }
+      return;
+    }
+    hung_for = 0;
+    if (static_cast<long>(t) % 5) return;
+    Inputs in{};
+    in.now_ms = clock0 + static_cast<uint32_t>(t);
+    in.bump_left = p.bump_left || (p.wall_on && world(88, 236).x > p.wall_x);
+    in.bump_right = p.bump_right || (p.wall_on && world(88, -236).x > p.wall_x);
+    in.stop_button = p.button;
+    in.charger = p.charger;
+    memcpy(in.floor, floor, sizeof floor);
+    memcpy(in.depth, depth, sizeof depth);
+    in.battery = battery;
+    in.pi_rx = pi_in.data(); in.pi_rx_n = pi_in.size();
+    in.motor_rx = motor_rx.data(); in.motor_rx_n = motor_rx.size();
+    Outputs out{};
+    ctl->tick(in, out);
+    pi_in.clear();
+    motor_rx.clear();
+    pin = out.relay_pin;
+    draw_lights(ctl->lights(), in.now_ms, lights);
+    on_bus(out.motor_tx);
+    pi_out.insert(pi_out.end(), out.pi_tx, out.pi_tx + out.pi_tx_n);
+  }
+
+  void step() {
+    t += 1;
+    sense();
+    while (!bus.empty() && bus.front().due <= t) {
+      motor_rx.insert(motor_rx.end(), bus.front().bytes.begin(), bus.front().bytes.end());
+      bus.pop_front();
+    }
+    brain();
+    electrics();
+    move();
+  }
+
+  double get(const std::string& n) {
+    if (n == "t") return t;
+    if (n == "x") return pos.x;
+    if (n == "y") return pos.y;
+    if (n == "heading") return th;
+    if (n == "left") return m[0].v;
+    if (n == "right") return m[1].v;
+    if (n == "speed") return std::max(fabs(m[0].v), fabs(m[1].v));
+    if (n == "contact") return contact;
+    if (n == "braking") return m[0].braking && m[1].braking;
+    if (n == "overrun") return overrun;
+    if (n == "wheel_overrun") return worst_wheel;
+    if (n == "caster_overrun") return worst_caster;
+    if (n == "hit") return hit;
+    if (n == "travel") return travel;
+    if (n == "distance") return moving_since_mark;
+    if (n == "resets") return resets;
+    if (n == "state") return ctl ? static_cast<int>(ctl->state()) : -1;
+    if (n == "hazards") return ctl ? ctl->hazards() : 0;
+    if (n == "causes") return ctl ? ctl->causes() : 0;
+    if (n == "tolerated") return ctl ? ctl->tolerated() : 0;
+    return NAN;
+  }
+  bool set(const std::string& n, double v) {
+    if (n == "x") pos.x = v;
+    else if (n == "y") pos.y = v;
+    else if (n == "heading") th = v;
+    else if (n == "distance") moving_since_mark = v;
+    else if (n == "caster_angle") { cast_x = cos(v); cast_y = sin(v); }
+    else if (n == "seed") rng = static_cast<uint32_t>(v) * 2654435761u + 1;
+    else if (n == "clock0") clock0 = static_cast<uint32_t>(v);
+    else if (n == "cfg.wheel_sensors") cfg.floor[6].fitted = cfg.floor[7].fitted = v != 0;
+    else if (n == "cfg.v_forward") cfg.v_forward = static_cast<float>(v);
+    else if (n == "cfg.depth_fitted") cfg.depth[0].fitted = cfg.depth[1].fitted = v != 0;
+    else if (double* q = p.find(n)) *q = v;
+    else return false;
+    return true;
+  }
+};
+
+extern "C" {
+Sim* sim_new() { return new Sim; }
+void sim_free(Sim* s) { delete s; }
+int sim_set(Sim* s, const char* n, double v) { return s->set(n, v); }
+double sim_get(Sim* s, const char* n) { return s->get(n); }
+void sim_step(Sim* s, int ms) { while (ms--) s->step(); }
+void sim_feed(Sim* s, const uint8_t* b, int n) { s->pi_in.insert(s->pi_in.end(), b, b + n); }
+int sim_read(Sim* s, uint8_t* b, int max) {
+  const int n = std::min<int>(max, static_cast<int>(s->pi_out.size()));
+  std::copy_n(s->pi_out.begin(), n, b);
+  s->pi_out.erase(s->pi_out.begin(), s->pi_out.begin() + n);
+  return n;
+}
+void sim_lights(Sim* s, uint8_t* b) { memcpy(b, s->lights, sizeof s->lights); }
+void t_motor_speed(uint8_t* o, int id, int rpm) { motor_speed(o, static_cast<uint8_t>(id), static_cast<int16_t>(rpm)); }
+void t_motor_brake(uint8_t* o, int id) { motor_brake(o, static_cast<uint8_t>(id)); }
+int t_crc8(const uint8_t* b, int n) { return crc8_maxim(b, n); }
+double cfg_get(const char* n) {
+  const Config c;
+  const std::string s = n;
+  if (s == "v_forward") return c.v_forward;
+  if (s == "v_creep") return c.v_creep;
+  if (s == "v_reverse") return c.v_reverse;
+  if (s == "v_recover") return c.v_recover;
+  if (s == "recover_mm") return c.recover_mm;
+  if (s == "link_timeout") return c.link_timeout;
+  if (s == "floor_timeout") return c.floor_timeout;
+  if (s == "floor_misses") return c.floor_misses;
+  if (s == "motor_timeout") return c.motor_timeout;
+  if (s == "depth_timeout") return c.depth_timeout;
+  return NAN;
+}
+}

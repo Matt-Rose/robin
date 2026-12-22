@@ -9,3 +9,54 @@ showed it (a commit, a result, a review). Don't add a contradicting entry furthe
 reader who finds an entry should be able to trust it without reading the rest of the file.
 Entry numbers are permanent. A withdrawn decision keeps its number, with a one-line body
 saying it's withdrawn, why, and what replaced it.
+
+## 1. The safety controller is C++, and its decisions are separate from its hardware code
+
+ST's sensor drivers are already C++, and nothing in it can pause for garbage collection, which
+MicroPython can. Rust was a fair candidate and wasn't weighed until the first version existed.
+It stays C++ because ST's drivers would be unsafe foreign code in Rust anyway, and the bugs found
+so far (`LESSONS.md`) were logic and configuration, which Rust wouldn't have caught. The tests
+drive it through a C interface, so a rewrite would keep them.
+
+`core/` has no hardware code, so the simulator and the Pico run the same files.
+
+## 2. The Pi may overrule a drop or a bump, and nothing else
+
+Owner's decision, 22 Dec 2026. The Pi can't prevent a stop. Afterwards it must acknowledge that
+stop by number, and may then go any way it likes, slowly, a short distance at a time. Without the
+overrule flag it may only back straight away. Sensors that weren't part of the stop still work.
+
+Accepted limitation: overruling a real edge drives the robot over it. The Pico can't tell a dark
+floor from a drop, so the Pi should look with a camera first. A test records this on purpose.
+
+Rejected: retreat only. It would strand the robot at every dark patch of floor.
+
+## 3. Top speed is 300 mm/s, not the 350 first planned
+
+At 350 the stopping distance is longer than the front drop sensors' lead. The arithmetic is in
+`test/unit/test_safety_budget.py`. It rests on an estimated braking rate, so this is to be
+revisited after the bench tests. Reading the drop sensors faster would also buy some room, at some
+cost in noise immunity.
+
+## 4. Eight drop sensors, not six
+
+With six, nothing saw the floor behind the drive wheels, and reversing almost alongside an edge
+could put a wheel over before either tail sensor noticed. Random approaches in simulation found
+it. `test_why_there_are_sensors_behind_the_wheels` shows the difference.
+
+## 5. The two depth sensors have their own I2C bus
+
+They load about 84 KB at power-up and send large frames, which would take many seconds and starve
+the drop sensors at the drop sensors' slow, noise-tolerant speed. It also frees the multiplexer's
+last two channels for decision 4.
+
+## 6. The battery never stops the robot by itself
+
+The Pico reads the battery for its light and passes it on. Stopping for charge is the Pi's
+decision, because voltage says little on this chemistry until it is nearly flat, and a failed
+reading is not a reason to strand the robot.
+
+## 7. The Pi can't reflash the Pico in normal use
+
+New firmware needs a hand on the Pico's BOOTSEL button, so that the thing being limited can't
+replace the limiter. `-DFLASH_OVER_USB=ON` lifts this for bench work.

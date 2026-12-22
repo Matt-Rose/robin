@@ -2,7 +2,7 @@
 name = "robin"
 version = "0.1.0"
 requires-python = ">=3.14"
-dependencies = []
+dependencies = ["pyserial"]
 
 [build-system]
 requires = ["hatchling"]
@@ -13,22 +13,35 @@ packages = ["src/robin"]
 
 [tool.pixi.workspace]
 channels = ["conda-forge"]
-platforms = ["osx-arm64", "linux-64"]
+platforms = ["osx-arm64", "linux-64", "linux-aarch64"]  # Mac, cloud, Pi 5
 
 [tool.pixi.pypi-dependencies]
 robin = { path = ".", editable = true }
+
+# The C++ side. The Pico firmware also needs arm-none-eabi-gcc, which conda-forge doesn't have.
+[tool.pixi.feature.dev.dependencies]
+cxx-compiler = "*"
+cmake = "*"
+ninja = "*"
 
 [tool.pixi.feature.dev.pypi-dependencies]
 ruff = "*"
 pyright = "*"
 pytest = "*"
+types-pyserial = "*"
 
 [tool.pixi.feature.dev.tasks]
 test = "pytest test/unit"
 test-all = "pytest"
 lint = "ruff check . && ruff format --check ."
 typecheck = "pyright"
-check = { cmd = "echo PASS", depends-on = ["lint", "typecheck", "test"] }
+# ruff and pyright can't see C++, so the decision code gets its own gate: warnings are errors.
+lint-cpp = "c++ -std=c++17 -Wall -Wextra -Wconversion -Wno-sign-conversion -Werror -fsyntax-only safety-controller/core/*.cpp"
+# Slower checks, not part of `check`. Run these when changing the safety controller.
+sabotage = "python safety-controller/sabotage.py"
+emulate = "python safety-controller/emulator/emulate.py"
+firmware = "cmake -B safety-controller/firmware/build -S safety-controller/firmware -G Ninja && cmake --build safety-controller/firmware/build"
+check = { cmd = "echo PASS", depends-on = ["lint", "typecheck", "lint-cpp", "test"] }
 
 [tool.pixi.environments]
 default = { features = ["dev"], solve-group = "default" }
@@ -49,7 +62,11 @@ typeCheckingMode = "strict"
 reportMissingTypeStubs = false
 reportUnknownMemberType = false
 reportUnknownVariableType = false
+include = ["src", "test", "scripts", "safety-controller"]
+exclude = ["**/build", ".pixi", "**/node_modules"]
+extraPaths = ["test"]
 
 [tool.pytest.ini_options]
 addopts = "-q"
 testpaths = ["test"]
+pythonpath = ["test"]

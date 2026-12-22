@@ -1,0 +1,401 @@
+#include "controller.hpp"
+
+#include <cmath>
+
+namespace sc {
+namespace {
+constexpr float kPi = 3.14159265f;
+constexpr float kFar = 4000.0f;
+
+uint32_t older(uint32_t age, uint32_t dt) { return age > UINT32_MAX - dt ? UINT32_MAX : age + dt; }
+float clampf(float v, float lo, float hi) { return v < lo ? lo : v > hi ? hi : v; }
+float toward(float v, float to, float step) { return to > v ? fminf(v + step, to) : fmaxf(v - step, to); }
+}  // namespace
+
+Controller::Controller(const Config& cfg, bool watchdog_reset) : cfg_(cfg) {
+  for (auto& a : floor_age_) a = UINT32_MAX;
+  for (auto& a : depth_age_) a = UINT32_MAX;
+  for (auto& c : clearance_) c = kFar;
+  if (watchdog_reset) stop(kWatchdog);
+}
+
+void Controller::tick(const Inputs& in, Outputs& out) {
+  const uint32_t dt = first_ ? 0 : in.now_ms - last_now_;  // right across the 49-day wrap
+  last_now_ = in.now_ms;
+  first_ = false;
+
+  read_link(in, dt);
+  read_sensors(in, dt);
+  read_motors(in, dt);
+  read_battery(in, dt);
+  hazards_ = find_hazards(in, dt);
+  update_tolerated(dt);
+  step_state(dt);
+  set_speeds(dt);
+
+  // One request per tick, left and right in turn: the bus allows one conversation at a time.
+  asked_ = asked_ == 0 ? 1 : 0;
+  rx_n_ = 0;
+  const uint8_t id = static_cast<uint8_t>(asked_ + 1);
+  if (state_ == State::Run) {
+    const float mm_s = asked_ == 0 ? left_ : -right_;
+    const float rpm = mm_s * 60.0f / (2 * kPi * cfg_.wheel_radius);
+    motor_speed(out.motor_tx, id, static_cast<int16_t>(rpm));  // rounds towards zero
+  } else {
+    motor_brake(out.motor_tx, id);  // also the first thing said after any reset
+  }
+
+  // The relay's pulse. Reached only if everything above ran and agreed. When it ends, the
+  // capacitor holds the relay for ~0.25 s, which is the time the brake has to work.
+  const bool power = state_ == State::Arming || state_ == State::Run;
+  pin_ = power && !pin_;
+  out.relay_pin = pin_;
+
+  out.pi_tx_n = 0;
+  status_in_ += dt;
+  if (status_in_ >= 20) {
+    status_in_ = 0;
+    out.pi_tx_n = write_status(in.now_ms, out.pi_tx);
+  }
+}
+
+// ---------------------------------------------------------------- inputs
+
+void Controller::read_link(const Inputs& in, uint32_t dt) {
+  link_age_ = older(link_age_, dt);
+  fresh_ack_ = false;
+  Command c;
+  for (size_t i = 0; i < in.pi_rx_n; i++) {
+    if (!reader_.push(in.pi_rx[i], c)) continue;
+    if (any_cmd_ && c.seq == cmd_.seq) continue;  // a repeat is not news
+    cmd_ = c;
+    any_cmd_ = true;
+    link_age_ = 0;
+    fresh_ack_ = c.ack && !c.enable && c.still();  // step_state() checks the number
+  }
+}
+
+void Controller::read_sensors(const Inputs& in, uint32_t dt) {
+  for (int i = 0; i < kFloor; i++) {
+    const FloorIn& f = in.floor[i];
+    floor_age_[i] = older(floor_age_[i], dt);
+    if (floor_seen_[i] ? f.count == floor_count_[i] : f.count == 0) continue;
+    floor_seen_[i] = true;
+    floor_count_[i] = f.count;
+    floor_age_[i] = 0;
+    floor_mm_[i] = f.valid ? f.mm : 0;
+    if (!f.valid) {
+      if (floor_miss_[i] < 255) floor_miss_[i]++;
+      if (floor_miss_[i] >= cfg_.floor_misses) floor_bad_[i] = true;
+      continue;
+    }
+    floor_miss_[i] = 0;
+    const int off = static_cast<int>(f.mm) - cfg_.floor[i].baseline_mm;
+    floor_bad_[i] = off > cfg_.floor_far || off < -static_cast<int>(cfg_.floor_near);
+  }
+
+  bool fresh = false;
+  for (int i = 0; i < kDepth; i++) {
+    const DepthIn& d = in.depth[i];
+    depth_age_[i] = older(depth_age_[i], dt);
+    if (depth_seen_[i] ? d.count == depth_count_[i] : d.count == 0) continue;
+    depth_seen_[i] = true;
+    depth_count_[i] = d.count;
+    depth_age_[i] = 0;
+    fresh = true;
+  }
+  if (fresh) look_ahead(in);
+}
+
+// Turns the two depth frames into "nearest obstacle" and "is the floor there".
+// The sensor reports distance along its own axis, not along each zone's ray (ST calls it
+// perpendicular distance), so a zone's point is d * (1, tan az, tan el).
+void Controller::look_ahead(const Inputs& in) {
+  edge_ahead_ = false;
+  for (int s = 0; s < kDepth; s++) {
+    const DepthCfg& c = cfg_.depth[s];
+    clearance_[s] = kFar;
+    if (!c.fitted) continue;
+    const float sp = sinf(c.pitch_deg * kPi / 180), cp = cosf(c.pitch_deg * kPi / 180);
+    int missing = 0;
+    for (int i = 0; i < kZones; i++) {
+      int row = i / 8, col = i % 8;
+      if (c.transpose) { const int t = row; row = col; col = t; }
+      if (c.flip_rows) row = 7 - row;
+      if (c.flip_cols) col = 7 - col;
+      const float te = tanf((3.5f - static_cast<float>(row)) * 5.625f * kPi / 180);
+      const float ta = tanf((3.5f - static_cast<float>(col)) * 5.625f * kPi / 180);
+      const float ux = cp - te * sp, uz = sp + te * cp;  // per mm of reported distance
+      const float d = in.depth[s].mm[i];
+      const float x = c.x + d * ux, y = c.y + d * ta, z = c.z + d * uz;
+
+      if (d > 0) {
+        if (x < cfg_.bumper_front + 15 && z < 75 && z > 0) continue;  // our own bumper
+        if (z > cfg_.obstacle_low && z < cfg_.obstacle_high && fabsf(y) < cfg_.corridor)
+          clearance_[s] = fminf(clearance_[s], fmaxf(0, x - cfg_.bumper_front));
+      }
+      if (uz < 0) {  // this zone should meet the floor
+        const float df = -c.z / uz;
+        const float xf = c.x + df * ux - cfg_.bumper_front, yf = c.y + df * ta;
+        if (xf < cfg_.edge_range && fabsf(yf) < cfg_.corridor &&
+            (d <= 0 || z < -cfg_.edge_depth))
+          missing++;
+      }
+    }
+    if (missing >= 2) edge_ahead_ = true;
+  }
+}
+
+void Controller::read_motors(const Inputs& in, uint32_t dt) {
+  for (auto& m : motor_) m.age = older(m.age, dt);
+  for (size_t i = 0; i < in.motor_rx_n; i++) {
+    if (rx_n_ == sizeof rx_) {
+      for (size_t k = 1; k < rx_n_; k++) rx_[k - 1] = rx_[k];
+      rx_n_--;
+    }
+    rx_[rx_n_++] = in.motor_rx[i];
+  }
+  if (asked_ < 0) return;
+  for (size_t at = 0; at + kMotorFrame <= rx_n_; at++) {
+    MotorReply r;
+    if (!parse_motor(rx_ + at, r) || r.id != asked_ + 1) continue;
+    Motor& m = motor_[asked_];
+    const float sign = asked_ == 0 ? 1.0f : -1.0f;
+    if (m.have_position) {
+      int d = static_cast<int>(r.position) - m.last.position;
+      if (d > 16384) d -= 32768;
+      if (d < -16384) d += 32768;
+      m.odometer += asked_ == 0 ? d : -d;
+    }
+    m.have_position = true;
+    m.last = r;
+    m.speed = sign * r.rpm * 2 * kPi * cfg_.wheel_radius / 60;
+    m.age = 0;
+    break;
+  }
+}
+
+void Controller::read_battery(const Inputs& in, uint32_t dt) {
+  battery_age_ = older(battery_age_, dt);
+  if (in.battery.count != battery_count_) {
+    battery_count_ = in.battery.count;
+    const bool first = battery_age_ > cfg_.battery_timeout;
+    battery_age_ = 0;
+    battery_ma_ = in.battery.ma;
+    const float mv = in.battery.mv;
+    battery_mv_ = first ? mv : battery_mv_ + (mv - battery_mv_) * cfg_.battery_smoothing;
+  }
+  if (battery_age_ > cfg_.battery_timeout) {
+    battery_ = Battery::Unknown;
+    return;
+  }
+  // A worse level is believed at once, a better one only past the hysteresis.
+  const auto level = [&](float mv) {
+    return mv < cfg_.battery_empty ? Battery::Empty : mv < cfg_.battery_low ? Battery::Low : Battery::Ok;
+  };
+  const Battery now = level(battery_mv_), sure = level(battery_mv_ - cfg_.battery_hysteresis);
+  if (battery_ == Battery::Unknown || now > battery_) battery_ = now;
+  else if (sure < battery_) battery_ = sure;
+}
+
+LightState Controller::lights() const {
+  const auto report = [&](int shift) { return static_cast<Report>(cmd_.health >> shift & 3); };
+  return {battery_, static_cast<uint8_t>(state_), hazards_, causes_, tolerated_,
+          link_age_ <= cfg_.link_timeout, report(0), report(2), report(4)};
+}
+
+// ---------------------------------------------------------------- decisions
+
+uint32_t Controller::find_hazards(const Inputs& in, uint32_t dt) {
+  uint32_t h = 0;
+  if (dt > cfg_.loop_late) h |= kLoopLate;
+  if (in.bump_left) h |= kBumpLeft;
+  if (in.bump_right) h |= kBumpRight;
+  if (in.stop_button) h |= kStopButton;
+  if (in.charger) h |= kCharger;
+  if (link_age_ > cfg_.link_timeout) h |= kLinkLost;
+  for (int i = 0; i < kFloor; i++) {
+    if (!cfg_.floor[i].fitted) continue;
+    if (floor_age_[i] > cfg_.floor_timeout) h |= kFloorSilent;
+    else if (floor_bad_[i]) h |= kDrop0 << i;
+  }
+  for (int i = 0; i < kDepth; i++)
+    if (cfg_.depth[i].fitted && depth_age_[i] > cfg_.depth_timeout) h |= kDepthSilent;
+
+  // Motors can only be judged while they have power and have spoken.
+  for (const auto& m : motor_) {
+    if (state_ == State::Run && m.age > cfg_.motor_timeout) h |= kMotorSilent;
+    const bool spoke = m.age <= cfg_.motor_timeout;
+    if ((state_ == State::Run || state_ == State::Arming) && spoke &&
+        ((m.last.error & 0x1F) || m.last.mode != kSpeedLoop))  // brake only works in speed loop
+      h |= kMotorFault;
+  }
+  const bool fast = fabsf(motor_[0].speed) > fabsf(left_) + cfg_.runaway_margin ||
+                    fabsf(motor_[1].speed) > fabsf(right_) + cfg_.runaway_margin;
+  runaway_for_ = state_ == State::Run && fast ? runaway_for_ + dt : 0;
+  if (runaway_for_ > cfg_.runaway_time) h |= kRunaway;
+
+  // Still answering long after the pulse ended: the relay's contacts have probably welded.
+  unpowered_ = state_ == State::Parked || state_ == State::Stopped ? older(unpowered_, dt) : 0;
+  if (cfg_.check_relay && unpowered_ > cfg_.relay_open &&
+      (motor_[0].age <= cfg_.motor_timeout || motor_[1].age <= cfg_.motor_timeout))
+    h |= kRelayStuck;
+  return h;
+}
+
+void Controller::update_tolerated(uint32_t dt) {
+  for (int b = 0; b < 10; b++) {
+    const uint32_t bit = 1u << b;
+    clear_for_[b] = hazards_ & bit ? 0 : older(clear_for_[b], dt);
+    if (clear_for_[b] >= cfg_.clear_hold) tolerated_ &= ~bit;
+  }
+}
+
+void Controller::stop(uint32_t why) {
+  if (state_ == State::Stopped && !(why & ~causes_)) return;
+  if (state_ != State::Stopped) {
+    state_ = State::Stopped;
+    in_state_ = 0;
+    causes_ = 0;
+    tolerated_ = 0;
+  }
+  causes_ |= why;
+  if (++stop_id_ == 0) stop_id_ = 1;  // a new reason needs a new acknowledgement
+  left_ = right_ = 0;
+}
+
+void Controller::step_state(uint32_t dt) {
+  in_state_ = older(in_state_, dt);
+  const uint32_t trouble = hazards_ & ~tolerated_;
+  const auto enter = [&](State s) { state_ = s; in_state_ = 0; left_ = right_ = 0; };
+
+  switch (state_) {
+    case State::Parked:
+      if (!cmd_.enable || (hazards_ & kLinkLost)) break;
+      if (trouble) return stop(trouble);
+      for (auto& m : motor_) m.age = UINT32_MAX;  // replies from before don't count
+      enter(State::Arming);
+      break;
+
+    case State::Arming:
+      if (trouble) return stop(trouble);
+      if (!cmd_.enable) return enter(State::Parked);
+      if (motor_[0].age <= cfg_.motor_timeout && motor_[1].age <= cfg_.motor_timeout) {
+        if (cmd_.still()) enter(State::Run);  // never start on a speed left over from before
+      } else if (in_state_ > cfg_.arm_timeout) {
+        return stop(kMotorSilent);
+      }
+      break;
+
+    case State::Run:
+      if (trouble) return stop(trouble);
+      if (!cmd_.enable) return enter(State::Parked);
+      if (tolerated_) {
+        recover_left_ -= (fabsf(motor_[0].speed) + fabsf(motor_[1].speed)) / 2 * static_cast<float>(dt) / 1000;
+        if (recover_left_ <= 0) return stop(kRecoverySpent | tolerated_);
+      }
+      break;
+
+    case State::Stopped:
+      stop(hazards_);  // records anything new
+      if (fresh_ack_ && cmd_.ack == stop_id_ && in_state_ >= cfg_.stop_dwell &&
+          !(hazards_ & ~kDirectional)) {
+        tolerated_ = hazards_;
+        overruled_ = cmd_.overrule;
+        recover_left_ = cfg_.recover_mm;
+        causes_ = 0;
+        enter(State::Parked);
+      }
+      break;
+  }
+}
+
+void Controller::set_speeds(uint32_t dt) {
+  limits_ = 0;
+  if (state_ != State::Run) { left_ = right_ = 0; return; }
+
+  float v = (cmd_.left + cmd_.right) / 2.0f;
+  float w = (cmd_.right - cmd_.left) / 2.0f;  // rim speed from turning
+  const float w_max = cfg_.omega / 1000 * cfg_.track / 2;
+
+  if (tolerated_) {
+    if (!overruled_) {  // straight, and away from it
+      uint32_t front = kBumpLeft | kBumpRight;
+      for (int i = 0; i < kFloor; i++) if (cfg_.floor[i].front) front |= kDrop0 << i;
+      if (tolerated_ & front) v = fminf(v, 0);
+      if (tolerated_ & ~front) v = fmaxf(v, 0);
+      w = 0;
+    }
+    // Overruled: any direction the Pi likes. A sensor that wasn't part of the acknowledgement
+    // still stops it, and at this speed it stops within about 15 mm.
+    const float fastest = fabsf(v) + fabsf(w);
+    if (fastest > cfg_.v_recover) {
+      v *= cfg_.v_recover / fastest;
+      w *= cfg_.v_recover / fastest;
+    }
+    limits_ |= overruled_ ? kLimRecover | kLimOverruled : kLimRecover;
+  } else {
+    // Limits are on the faster wheel, |v| + |w|: that is the one that reaches an edge first.
+    // Both wheels are scaled together, so the path keeps its shape.
+    float k = 1;
+    const auto limit = [&](float value, float most, uint8_t why) {
+      if (value * k > most) { k = most / value; limits_ |= why; }
+    };
+    limit(fabsf(v) + fabsf(w), cfg_.v_forward, kLimSpeed);
+    limit(fabsf(w), w_max, kLimSpeed);
+    if (v < 0) limit(-v, cfg_.v_reverse, kLimSpeed);
+    if (v > 0 && edge_ahead_) limit(v + fabsf(w), cfg_.v_creep, kLimEdge);
+    v *= k;
+    w *= k;
+    // An obstacle only takes away the forward part, so the robot can still turn away from it.
+    const float room = fminf(clearance_[0], clearance_[1]) - cfg_.standoff;
+    const float near = room > 0 ? sqrtf(2 * cfg_.approach_decel * room) : 0;
+    if (v > near) { v = near; limits_ |= kLimObstacle; }
+  }
+
+  const auto ramp = [&](float now, float to) {
+    const bool slowing = fabsf(to) < fabsf(now) || now * to < 0;
+    return toward(now, to, (slowing ? cfg_.decel : cfg_.accel) * static_cast<float>(dt) / 1000);
+  };
+  left_ = ramp(left_, v - w);
+  right_ = ramp(right_, v + w);
+}
+
+// ---------------------------------------------------------------- report to the Pi
+
+size_t Controller::write_status(uint32_t now, uint8_t* out) {
+  uint8_t p[kMaxPayload];
+  size_t n = 0;
+  const auto u8 = [&](uint32_t v) { p[n++] = v & 0xFF; };
+  const auto u16 = [&](uint32_t v) { u8(v); u8(v >> 8); };
+  const auto u32 = [&](uint32_t v) { u16(v); u16(v >> 16); };
+  const auto s16 = [&](float v) { u16(static_cast<uint16_t>(static_cast<int16_t>(clampf(v, -32000, 32000)))); };
+  u8(kMsgStatus);
+  u8(kLinkVersion);
+  u16(status_seq_++);
+  u32(now);
+  u8(static_cast<uint8_t>(state_));
+  u8(state_ == State::Stopped ? stop_id_ : 0);
+  u32(hazards_);
+  u32(causes_);
+  u32(tolerated_);
+  u8(limits_ | (edge_ahead_ ? 0x80 : 0));
+  u16(cmd_.seq);
+  u16(reader_.rejected);
+  s16(left_);
+  s16(right_);
+  s16(motor_[0].speed);
+  s16(motor_[1].speed);
+  u32(static_cast<uint32_t>(motor_[0].odometer));
+  u32(static_cast<uint32_t>(motor_[1].odometer));
+  u8(motor_[0].last.error);
+  u8(motor_[1].last.error);
+  s16(fminf(clearance_[0], clearance_[1]));
+  for (int i = 0; i < kFloor; i++) u16(floor_mm_[i]);
+  u8(static_cast<uint8_t>(battery_));
+  u16(static_cast<uint32_t>(battery_mv_));
+  s16(battery_ma_);
+  return encode_packet(p, n, out);
+}
+
+}  // namespace sc

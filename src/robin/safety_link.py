@@ -1,0 +1,303 @@
+"""Pi side of the safety controller's USB link.
+
+    link = Link("/dev/ttyACM0")
+    link.drive(left, right)      # mm/s at each wheel's rim. Call at 20 Hz or faster.
+    link.status                  # latest Status, or None
+
+The Pico stops the robot if this goes quiet for 200 ms. That covers a crashed Pi, NOT
+lost Wi-Fi: whatever calls drive() must itself stop calling it when the Mac goes quiet.
+
+    python -m robin.safety_link /dev/ttyACM0     # live readout, sends nothing
+"""
+
+import struct
+import sys
+import time
+from collections.abc import Callable
+from dataclasses import dataclass
+from enum import IntEnum, IntFlag
+
+import serial
+
+VERSION = 2
+
+
+class State(IntEnum):
+    PARKED = 0
+    ARMING = 1
+    RUN = 2
+    STOPPED = 3
+
+
+class Hazard(IntFlag):
+    DROP_FL_OUTER = 1 << 0
+    DROP_FL_INNER = 1 << 1
+    DROP_FR_INNER = 1 << 2
+    DROP_FR_OUTER = 1 << 3
+    DROP_REAR_LEFT = 1 << 4
+    DROP_REAR_RIGHT = 1 << 5
+    DROP_WHEEL_LEFT = 1 << 6
+    DROP_WHEEL_RIGHT = 1 << 7
+    BUMP_LEFT = 1 << 8
+    BUMP_RIGHT = 1 << 9
+    STOP_BUTTON = 1 << 10
+    CHARGER = 1 << 11
+    LINK_LOST = 1 << 12
+    FLOOR_SILENT = 1 << 13
+    DEPTH_SILENT = 1 << 14
+    MOTOR_SILENT = 1 << 15
+    MOTOR_FAULT = 1 << 16
+    RUNAWAY = 1 << 17
+    LOOP_LATE = 1 << 18
+    RECOVERY_SPENT = 1 << 19
+    WATCHDOG = 1 << 20
+    RELAY_STUCK = 1 << 21
+
+
+DIRECTIONAL = Hazard(0x3FF)  # drops and bumps: can be acknowledged while still there
+
+
+class Battery(IntEnum):
+    UNKNOWN = 0
+    OK = 1
+    LOW = 2
+    EMPTY = 3
+
+
+class Report(IntEnum):
+    """How something only the Pi can see is doing. Shown on his back."""
+
+    UNKNOWN = 0
+    OK = 1
+    TROUBLE = 2
+    DOWN = 3
+
+
+class Limit(IntFlag):
+    SPEED = 1
+    OBSTACLE = 2
+    EDGE = 4
+    RECOVER = 8  # an acknowledged drop or bump is still there
+    OVERRULED = 16
+    EDGE_SEEN = 0x80
+
+
+def crc16(data: bytes) -> int:
+    crc = 0xFFFF
+    for byte in data:
+        crc ^= byte << 8
+        for _ in range(8):
+            crc = ((crc << 1) ^ 0x1021 if crc & 0x8000 else crc << 1) & 0xFFFF
+    return crc
+
+
+def encode(payload: bytes) -> bytes:
+    data = payload + struct.pack("<H", crc16(payload))
+    return b"".join(bytes([len(run) + 1]) + run for run in data.split(b"\0")) + b"\0"
+
+
+def decode(packet: bytes) -> bytes | None:
+    """One packet without its trailing zero. None if damaged."""
+    out, i = bytearray(), 0
+    while i < len(packet):
+        end = i + packet[i]
+        if packet[i] == 0 or end > len(packet):
+            return None
+        out += packet[i + 1 : end]
+        if end < len(packet):
+            out.append(0)
+        i = end
+    payload, crc = bytes(out[:-2]), bytes(out[-2:])
+    if not payload or crc16(payload) != int.from_bytes(crc, "little"):
+        return None
+    return payload
+
+
+_STATUS = struct.Struct("<BBHIBBIIIBHHhhhhiiBBh8HBHh")
+
+
+@dataclass(frozen=True)
+class Status:
+    seq: int
+    uptime_ms: int
+    state: State
+    stop_id: int  # what to acknowledge; 0 unless stopped
+    hazards: Hazard  # present now
+    causes: Hazard  # why it stopped
+    tolerated: Hazard  # acknowledged but still there
+    limits: Limit
+    last_command: int
+    rejected: int
+    applied: tuple[int, int]  # mm/s being asked of the wheels
+    measured: tuple[int, int]  # mm/s they report
+    odometer: tuple[int, int]  # 32768 per turn, + forwards
+    motor_error: tuple[int, int]
+    clearance_mm: int  # nearest obstacle ahead of the bumper, 4000 = clear
+    floor_mm: tuple[int, ...]
+    battery: Battery
+    battery_mv: int  # smoothed over about 5 s
+    battery_ma: int
+
+    @classmethod
+    def parse(cls, p: bytes) -> Status | None:
+        if len(p) != _STATUS.size or p[0] != 2 or p[1] != VERSION:
+            return None
+        f = _STATUS.unpack(p)
+        return cls(
+            f[2],
+            f[3],
+            State(f[4]),
+            f[5],
+            Hazard(f[6]),
+            Hazard(f[7]),
+            Hazard(f[8]),
+            Limit(f[9]),
+            f[10],
+            f[11],
+            f[12:14],
+            f[14:16],
+            f[16:18],
+            f[18:20],
+            f[20],
+            f[21:29],
+            Battery(f[29]),
+            f[30],
+            f[31],
+        )
+
+    @property
+    def blocking(self) -> Hazard:
+        """What has to go away before clear() can work."""
+        return self.hazards & ~DIRECTIONAL
+
+
+def _clip(speed: int) -> int:
+    return max(-32000, min(32000, int(speed)))
+
+
+class Protocol:
+    """Bytes in, bytes out. No I/O, so the tests use it too."""
+
+    # Reports go out of date by themselves, so a checker that dies can't leave a green
+    # light. Claude's is long because it should come from real calls, or a free one such
+    # as listing models when there haven't been any. Never pay to colour a light.
+    GOOD_FOR = {"wifi": 10.0, "mac": 10.0, "claude": 900.0}  # seconds
+
+    def __init__(self, clock: Callable[[], float] = time.monotonic) -> None:
+        self.status: Status | None = None
+        self._clock = clock
+        self._reports: dict[str, tuple[Report, float]] = {}
+        self._seq = 0
+        self._buffer = bytearray()
+
+    def report(self, **news: Report) -> None:
+        """report(wifi=Report.OK, mac=Report.DOWN). Goes out with the next command."""
+        for name, value in news.items():
+            self._reports[name] = (Report(value), self._clock() + self.GOOD_FOR[name])
+
+    def _health(self) -> int:
+        bits = 0
+        for i, name in enumerate(self.GOOD_FOR):
+            value, until = self._reports.get(name, (Report.UNKNOWN, 0.0))
+            if self._clock() < until:
+                bits |= value << 2 * i
+        return bits
+
+    def command(
+        self,
+        left: int = 0,
+        right: int = 0,
+        enable: bool = True,
+        ack: int = 0,
+        overrule: bool = False,
+    ) -> bytes:
+        self._seq = (self._seq + 1) & 0xFFFF
+        return encode(
+            struct.pack(
+                "<BBHBBhhB",
+                1,
+                VERSION,
+                self._seq,
+                enable | overrule << 1,
+                ack,
+                _clip(left),
+                _clip(right),
+                self._health(),
+            )
+        )
+
+    def feed(self, data: bytes) -> list[Status]:
+        self._buffer += data
+        *packets, rest = self._buffer.split(b"\0")
+        self._buffer = bytearray(rest[-256:])
+        found = [
+            s
+            for p in packets
+            if p and (d := decode(bytes(p))) and (s := Status.parse(d))
+        ]
+        if found:
+            self.status = found[-1]
+        return found
+
+
+class Link(Protocol):
+    def __init__(self, port: str) -> None:
+        super().__init__()
+        self._port = serial.Serial(port, 115200, timeout=0, write_timeout=0.05)
+
+    def poll(self) -> list[Status]:
+        return self.feed(self._port.read(4096))
+
+    def drive(self, left: int, right: int) -> None:
+        """Ask for wheel speeds. The first call powers the motors: send 0 until RUN."""
+        self._port.write(self.command(left, right))
+        self.poll()
+
+    def park(self) -> None:
+        """Brake and cut motor power.
+
+        Keep calling this while idle, or the lights show the Pi as lost."""
+        self._port.write(self.command(enable=False))
+        self.poll()
+
+    def clear(self, overrule: bool = False) -> bool:
+        """Acknowledge the current stop. Deliberate: decide it's right, then call this.
+
+        A drop or bump may still be there. Then movement is slow, 300 mm at a time, and
+        only straight back from it, unless overrule=True, which allows any direction.
+
+        OVERRULE CAN DRIVE IT DOWN THE STEPS. The sensors named in status.hazards are
+        ignored until they clear, so look first: at the head camera, not just at these
+        readings. Anything other than a drop or bump must have gone before either
+        works."""
+        s = self.status
+        if s is None or s.state != State.STOPPED or s.blocking:
+            return False
+        deadline = time.monotonic() + 1.0
+        while time.monotonic() < deadline:
+            if s.state != State.STOPPED:
+                return True
+            self._port.write(
+                self.command(enable=False, ack=s.stop_id, overrule=overrule)
+            )
+            time.sleep(0.02)
+            self.poll()
+            s = self.status or s
+        return False
+
+
+def main() -> None:
+    link = Link(sys.argv[1])
+    while True:
+        for s in link.poll()[-1:]:
+            line = (
+                f"{s.state.name:8} {s.battery_mv / 1000:.2f}V floor={s.floor_mm} "
+                f"ahead={s.clearance_mm} wheels={s.measured} "
+                f"now={s.hazards!s} because={s.causes!s}"
+            )
+            print(f"\x1b[2K\r{line}", end="", flush=True)
+        time.sleep(0.1)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,111 @@
+# Safety controller, body #1
+
+Firmware for the Pico 2 between the Pi 5 and the wheels. The Pi asks for speeds; this decides.
+Tested in simulation only. No hardware exists yet.
+
+| Where | What | Language |
+|---|---|---|
+| `core/` | Every decision, and every number (`config.hpp`). No hardware code. | C++17 |
+| `firmware/` | Pins, buses, sensors, main loop. No decisions. | C++, Pico SDK |
+| `sim/` | A small physical world around the real `core/`. | C++ |
+| `emulator/` | Runs the real main loop on an emulated Pico and checks its pins. | JavaScript, Python |
+| `sabotage.py` | Breaks each rule on purpose, to prove the tests can fail. | Python |
+| `../src/robin/safety_link.py` | The Pi's side of the USB link, and a live readout. | Python |
+| `../test/safety_sim.py`, `../test/*/test_safety_*.py` | The tests. | pytest |
+
+The commands are in `CLAUDE.md`. To put it on a Pico: `pixi run firmware`, hold BOOTSEL while plugging
+the Pico in, then copy `firmware/build/safety_controller.uf2` onto the drive that appears. For a live
+readout that sends nothing: `pixi run python -m robin.safety_link /dev/ttyACM0`.
+
+## Behaviour
+
+`PARKED` (motors unpowered) → `ARMING` (relay closing, motors answering) → `RUN` → `STOPPED`.
+
+- **Any stop:** both motors get a brake frame within 10 ms, the relay's pulse ends in the same
+  tick, and the capacitor lets the relay open about 0.25 s later.
+- **Leaving `STOPPED`:** the cause must be gone, and the Pi must send that stop's number with speeds
+  at zero and `enable` off. Nothing ever restarts by itself. A new cause changes the number.
+- **Drops and bumps** can be acknowledged while still present. Movement is then slow (80 mm/s, 300 mm
+  per acknowledgement) and only straight back from it, unless the Pi overrules.
+- **Overruling**, `clear(overrule=True)`: the Pi may then go any way it likes, at the same slow speed.
+  Only the sensors named in that stop are ignored, and only until they clear; any other still stops
+  it. The button, the charger and faults can't be overruled. **Overruling a real edge drives it over
+  the edge.** The Pico can't tell a dark floor from the steps; the camera has to.
+- **Depth sensors** slow it rather than stop it: 150 mm/s when the floor ahead ends or can't be
+  read, and to a halt 50 mm short of an obstacle over 40 mm tall. It can still turn or back away.
+
+| Limit | Value | | Counts as lost after | |
+|---|---|---|---|---|
+| Fastest wheel, forwards | 300 mm/s | | Pi | 200 ms |
+| Reverse | 100 mm/s | | Drop sensor | 100 ms |
+| Turning | 1 rad/s | | Depth sensor | 250 ms |
+| Drop threshold | 35 mm below floor | | Motor | 100 ms |
+
+Simulated from full speed: stops about 30 mm short of an edge on drop sensors alone, 57 mm with the
+depth sensors helping. Travels 31 mm after the stop button, 85 mm after the Pi goes quiet, 49 mm after
+a crash. In 3,000 random approaches to an edge, forwards and in reverse, no wheel went over.
+
+## Status lights
+
+Eight NeoPixels, battery end first. The first one that isn't green is where the trouble is.
+
+| | Green | Amber | Red | Other |
+|---|---|---|---|---|
+| 1 Battery | fine | under 12.5 V | under 12.0 V | blinking red: no reading |
+| 2 This controller | swelling: running | | swelling: it crashed or ran late | **steady: frozen** |
+| 3 Sensors and buttons | clear | charging, or recovering | drop, bump, button or silent sensor | |
+| 4 Motors | running | starting up | fault | off: parked or stopped |
+| 5 Pi | messages arriving | back, stop not acknowledged | silent | |
+| 6 Wi-Fi, 7 Mac, 8 Claude | fine | trouble | down | blinking red: no news |
+
+- A stop shows red on the light of whatever caused it, and stays red until it's acknowledged.
+- Lights are worked out after the main loop's real work and sent by the Pico's PIO hardware. They're
+  dropped, never waited for.
+- The Pi supplies 6 to 8 with `link.report(wifi=Report.OK, ...)`. Reports expire by themselves: 10 s for
+  Wi-Fi and Mac, 15 minutes for Claude.
+- The battery light goes by voltage, and LiFePO4 voltage barely falls until it's nearly flat, so amber
+  comes late. The Pi gets voltage and current in every status message, so it can count charge.
+
+## Known gaps
+
+1. **300 mm/s, not 350.** At 350 it needs 81 mm to stop and the sensors lead by 75. This rests on a
+   guessed braking rate. Measure it, then revisit `test/unit/test_safety_budget.py`. Reading the drop sensors at
+   400 kHz instead of 100 (`kFloorHz` in `board.hpp`) would save about 7 mm.
+2. **Bumps push.** After the bumper touches, the robot travels about 31 mm, and the bumper gives 5.5 mm.
+3. **One dead motor cable** swings the robot about 40 degrees before the relay opens, if the
+   motor keeps its last speed when it hears nothing. The bench list below settles that.
+4. **Wi-Fi loss isn't visible here.** The Pi must stop calling `drive()` when the Mac goes quiet.
+
+## Wiring this code expects
+
+Pins are in `firmware/board.hpp` (proposed, nothing is wired).
+
+- RS485 board's `RSE` pin to GP2. Motor IDs: robot's left 1, right 2. Set each ID with only that motor on the bus, as Waveshare asks.
+- Bumper switches: normally closed contacts to ground, so a broken wire reads as a bump.
+- Drop sensors on the multiplexer (GP4/5, 100 kHz). Depth sensors straight on GP6/7 at 400 kHz,
+  with each breakout's `LP` pad to GP8/9 so they can be given different addresses.
+- Battery sensor (INA260, address 0x40) on the drop sensors' bus, ahead of the multiplexer.
+- Status lights on GP22 through a 74AHCT125 level shifter, kept away from the relay's pin.
+- Relay pulse on GP15: 100 Hz square wave. The pump must let go within about 50 ms of it stopping.
+- The Pi can't reflash the Pico over USB unless built with `-DFLASH_OVER_USB=ON`. Use that at the
+  bench, not in the robot.
+
+## Measure on the bench, then set in `config.hpp`
+
+- [ ] Braking rate (assumed 1,500 mm/s²) and time from brake frame to braking (10 ms)
+- [ ] Time from relay closing to both motors answering (`arm_timeout`, 2 s)
+- [ ] Each drop sensor's reading on flat floor (`baseline_mm`: 40 front, 119 tail, 66 behind the wheels), then on the rug and
+      on the darkest floor
+- [ ] How often each drop sensor really reports (assumed every 29 ms with eight on the bus)
+- [ ] Battery voltage in the status against a meter
+- [ ] Which way up each depth sensor's grid is (`transpose`, `flip_rows`, `flip_cols`)
+- [ ] That the motor reports mode 2 at power-on, and goes quiet when the relay opens
+- [ ] What a spinning motor does when its RS485 cable is pulled
+- [ ] Button and charger, each with a wheel spinning: it brakes, then loses power
+- [ ] The relay opening with the Pico unplugged, held in reset, and halted
+
+## Sources
+
+DDSM115 frames: waveshare.com/wiki/DDSM115, tested against its worked examples. Geometry: the 3D model
+of 22 Dec 2026. ST's sensor drivers are fetched at build time at fixed versions, unmodified; only their
+I2C functions are replaced (`firmware/port/`), because the originals retry for ever.
