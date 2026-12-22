@@ -1,0 +1,11 @@
+; WS2812 (NeoPixel) data: 10 cycles a bit at 8 MHz. A zero is high for 3, a one for 6.
+.program lights
+.side_set 1
+.wrap_target
+next_bit:
+    out x, 1        side 0 [3]
+    jmp !x send_zero side 1 [2]
+    jmp next_bit     side 1 [2]
+send_zero:
+    nop             side 0 [2]
+.wrap

@@ -1,0 +1,247 @@
+#include "sensors.hpp"
+
+#include <cstring>
+
+#include "board.hpp"
+#include "hardware/gpio.h"
+#include "hardware/i2c.h"
+#include "pico/critical_section.h"
+#include "pico/multicore.h"
+#include "pico/time.h"
+#include "vl53l4cd_class.h"
+#include "vl53l5cx_class.h"
+
+namespace {
+critical_section_t lock;
+sc::FloorIn shared_floor[sc::kFloor];
+sc::DepthIn shared_depth[sc::kDepth];
+sc::BatteryIn shared_battery;
+const sc::Config cfg;
+
+TwoWire floor_bus{i2c0}, depth_bus{i2c1};
+struct FloorChip : VL53L4CD {
+  FloorChip() : VL53L4CD(&floor_bus, -1) {}
+  bool reg(uint16_t at, uint8_t* v) { return !VL53L4CD_RdByte(0x52, at, v); }
+  bool result(uint8_t* r, uint32_t n) { return !VL53L4CD_I2CRead(0x52, VL53L4CD_RESULT_RANGE_STATUS, r, n); }
+};
+FloorChip floor_chip;  // one driver object serves every channel: it holds no state of its own
+struct DepthChip : VL53L5CX {
+  DepthChip() : VL53L5CX(&depth_bus, -1) {}
+  void address(uint16_t a) { _dev.platform.address = a; }
+};
+DepthChip depth_chip[sc::kDepth];
+VL53L5CX_ResultsData frame;
+
+bool floor_up[sc::kFloor], depth_up[sc::kDepth];
+absolute_time_t retry_at[sc::kFloor], floor_heard[sc::kFloor];
+absolute_time_t depth_retry[sc::kDepth], depth_heard[sc::kDepth];
+volatile uint32_t rounds;  // proof that core 1 is still going round
+
+// A sensor that lost power mid-byte can hold SDA low for ever. Nine clocks let it finish.
+void open_bus(i2c_inst_t* bus, uint sda, uint scl, uint hz) {
+  gpio_init(sda);
+  gpio_init(scl);
+  gpio_pull_up(sda);
+  gpio_pull_up(scl);
+  for (int i = 0; i < 9; i++) {
+    gpio_set_dir(scl, GPIO_OUT);  // output latch is 0: drives low
+    sleep_us(10);
+    gpio_set_dir(scl, GPIO_IN);
+    sleep_us(10);
+  }
+  i2c_init(bus, hz);
+  gpio_set_function(sda, GPIO_FUNC_I2C);
+  gpio_set_function(scl, GPIO_FUNC_I2C);
+}
+
+bool select(int channel) {
+  const uint8_t mask = static_cast<uint8_t>(1u << channel);
+  return i2c_write_timeout_us(i2c0, board::kMux, &mask, 1, false, 2000) == 1;
+}
+
+// ---------------------------------------------------------------- drop sensors
+
+bool floor_begin(int i) {
+  if (!select(i)) return false;
+  uint16_t id = 0;
+  if (floor_chip.VL53L4CD_GetSensorId(&id) || id != 0xEBAA) return false;
+  return !floor_chip.VL53L4CD_StopRanging() &&  // still running, if only the Pico was reset
+         !floor_chip.VL53L4CD_SensorInit() &&
+         !floor_chip.VL53L4CD_SetRangeTiming(20, 0) &&  // 20 ms, continuous
+         !floor_chip.VL53L4CD_StartRanging();
+}
+
+// ST's GetResult makes six separate reads, ~4 ms at 100 kHz. This takes the same registers in
+// one, 0x0089 to 0x0097, and keeps ST's test: raw status 9 is the only fully good one.
+void floor_poll(int i) {
+  if (!cfg.floor[i].fitted) return;
+  if (!floor_up[i]) {
+    if (!time_reached(retry_at[i])) return;
+    floor_up[i] = floor_begin(i);
+    floor_heard[i] = get_absolute_time();
+    retry_at[i] = make_timeout_time_ms(1000);
+    return;
+  }
+  // Silent for a second: it may have lost power and forgotten its settings, so start it again.
+  if (absolute_time_diff_us(floor_heard[i], get_absolute_time()) > 1'000'000) floor_up[i] = false;
+
+  uint8_t busy = 1, r[15];
+  if (!select(i)) return;
+  // ST's CheckForDataReady also re-reads the line's polarity every time. SensorInit fixes that as
+  // active low, so one read will do: low bit 0 means a new result.
+  if (!floor_chip.reg(VL53L4CD_GPIO_TIO_HV_STATUS, &busy) || (busy & 1)) return;
+  if (!floor_chip.result(r, sizeof r)) return;
+  if (floor_chip.VL53L4CD_ClearInterrupt()) return;
+  floor_heard[i] = get_absolute_time();
+
+  const bool valid = (r[0] & 0x1F) == 9 && r[3] != 0;  // r[3]: SPADs in use, high byte
+  const uint16_t mm = static_cast<uint16_t>(r[13] << 8 | r[14]);
+  critical_section_enter_blocking(&lock);
+  shared_floor[i].valid = valid;
+  shared_floor[i].mm = mm;
+  shared_floor[i].count++;
+  critical_section_exit(&lock);
+}
+
+// ---------------------------------------------------------------- depth sensors
+
+constexpr uint16_t kDepthAddress[sc::kDepth] = {0x54, 0x56};  // 8-bit form. Both power up at 0x52.
+
+// Give each its own address, with the other one's I2C switched off. After a Pico reset the
+// sensors may still have their new addresses, so look there first.
+bool depth_begin(int i) {
+  for (int k = 0; k < sc::kDepth; k++) {
+    gpio_put(board::kDepthEnable[k], k == i);
+  }
+  sleep_ms(10);
+  DepthChip& s = depth_chip[i];
+  bool ok = false;
+  uint8_t alive = 0, seen;
+  if (i2c_read_timeout_us(i2c1, kDepthAddress[i] >> 1, &seen, 1, false, 2000) == 1) {
+    s.address(kDepthAddress[i]);
+    ok = true;
+  } else {
+    s.address(VL53L5CX_DEFAULT_I2C_ADDRESS);
+    ok = !s.vl53l5cx_is_alive(&alive) && alive && !s.vl53l5cx_set_i2c_address(kDepthAddress[i]);
+  }
+  for (int k = 0; k < sc::kDepth; k++) gpio_put(board::kDepthEnable[k], true);
+  return ok && !s.vl53l5cx_is_alive(&alive) && alive &&
+         !s.vl53l5cx_init() &&  // loads ~84 KB: about 2 s at 400 kHz
+         !s.vl53l5cx_set_resolution(VL53L5CX_RESOLUTION_8X8) &&
+         !s.vl53l5cx_set_ranging_frequency_hz(15) &&  // the most it does at 8x8
+         !s.vl53l5cx_set_target_order(VL53L5CX_TARGET_ORDER_CLOSEST) &&
+         !s.vl53l5cx_start_ranging();
+}
+
+void depth_poll(int i) {
+  if (!cfg.depth[i].fitted || !depth_up[i]) return;
+  uint8_t ready = 0;
+  if (depth_chip[i].vl53l5cx_check_data_ready(&ready) || !ready) return;
+  if (depth_chip[i].vl53l5cx_get_ranging_data(&frame)) return;
+  depth_heard[i] = get_absolute_time();
+  critical_section_enter_blocking(&lock);
+  for (int z = 0; z < sc::kZones; z++) {
+    const uint8_t st = frame.target_status[z];
+    const bool good = (st == 5 || st == 9) && frame.distance_mm[z] > 0;  // ST: 5 and 9 are valid
+    shared_depth[i].mm[z] = good ? static_cast<uint16_t>(frame.distance_mm[z]) : 0;
+  }
+  shared_depth[i].count++;
+  critical_section_exit(&lock);
+}
+
+// ---------------------------------------------------------------- battery
+
+// INA260. Only for the light and the Pi, so a failure is simply no reading.
+bool battery_reg(uint8_t reg, uint16_t* v) {
+  uint8_t b[2];
+  if (i2c_write_timeout_us(i2c0, board::kBattery, &reg, 1, true, 1000) != 1) return false;
+  if (i2c_read_timeout_us(i2c0, board::kBattery, b, 2, false, 1000) != 2) return false;
+  *v = static_cast<uint16_t>(b[0] << 8 | b[1]);
+  return true;
+}
+
+void battery_poll() {
+  static absolute_time_t due;
+  static bool up = false;
+  if (!time_reached(due)) return;
+  due = make_timeout_time_ms(200);
+  if (!up) {
+    uint16_t id = 0;
+    const uint8_t setup[3] = {0x00, 0x67, 0x27};  // continuous, average 64 readings: ~140 ms, past motor ripple
+    up = battery_reg(0xFE, &id) && id == 0x5449 &&
+         i2c_write_timeout_us(i2c0, board::kBattery, setup, 3, false, 1000) == 3;
+    return;
+  }
+  uint16_t volts, amps;
+  if (!battery_reg(0x02, &volts) || !battery_reg(0x01, &amps)) { up = false; return; }
+  critical_section_enter_blocking(&lock);
+  shared_battery.mv = static_cast<uint16_t>(volts * 5u / 4);  // 1.25 mV and 1.25 mA a step
+  shared_battery.ma = static_cast<int16_t>(static_cast<int16_t>(amps) * 5 / 4);
+  shared_battery.count++;
+  critical_section_exit(&lock);
+}
+
+// ---------------------------------------------------------------- core 1
+
+void run() {
+  gpio_init(board::kMuxReset);
+  gpio_set_dir(board::kMuxReset, GPIO_OUT);  // latch is 0: hold it in reset
+  for (uint pin : board::kDepthEnable) {
+    gpio_init(pin);
+    gpio_set_dir(pin, GPIO_OUT);
+  }
+  sleep_ms(1);
+  gpio_put(board::kMuxReset, true);
+  open_bus(i2c0, board::kFloorSda, board::kFloorScl, board::kFloorHz);
+  open_bus(i2c1, board::kDepthSda, board::kDepthScl, board::kDepthHz);
+  for (int i = 0; i < sc::kFloor; i++) { floor_up[i] = false; retry_at[i] = get_absolute_time(); }
+  for (int i = 0; i < sc::kDepth; i++) { depth_up[i] = false; depth_retry[i] = get_absolute_time(); }
+
+  for (;;) {
+    rounds = rounds + 1;
+    // Restarting a depth sensor takes seconds and starves the drop sensors meanwhile. The robot
+    // is stopped by then anyway, for the sensor that failed.
+    for (int i = 0; i < sc::kDepth; i++) {
+      if (!cfg.depth[i].fitted) continue;
+      if (depth_up[i] && absolute_time_diff_us(depth_heard[i], get_absolute_time()) > 2'000'000)
+        depth_up[i] = false;
+      if (!depth_up[i] && time_reached(depth_retry[i])) {
+        depth_up[i] = depth_begin(i);
+        depth_heard[i] = get_absolute_time();
+        depth_retry[i] = make_timeout_time_ms(1000);
+      }
+    }
+    for (int i = 0; i < sc::kFloor; i++) floor_poll(i);
+    battery_poll();
+    static int next = 0;  // one depth frame per round, so the drop sensors come round often
+    depth_poll(next);
+    next ^= 1;
+  }
+}
+}  // namespace
+
+void sensors::start() {
+  critical_section_init(&lock);
+  multicore_launch_core1(run);
+}
+
+void sensors::restart_if_stuck(uint32_t now_ms) {
+  static uint32_t seen = 0, since = 0;
+  if (rounds != seen || now_ms - since > 60'000) {  // moving, or not checked for a while
+    seen = rounds;
+    since = now_ms;
+  } else if (now_ms - since > 20'000) {
+    multicore_reset_core1();
+    multicore_launch_core1(run);
+    since = now_ms;
+  }
+}
+
+void sensors::latest(sc::FloorIn* floor, sc::DepthIn* depth, sc::BatteryIn& battery) {
+  // If core 1 ever died holding this lock, core 0 would wait here and the watchdog would bite.
+  critical_section_enter_blocking(&lock);
+  memcpy(floor, shared_floor, sizeof shared_floor);
+  memcpy(depth, shared_depth, sizeof shared_depth);
+  battery = shared_battery;
+  critical_section_exit(&lock);
+}
