@@ -1,6 +1,6 @@
 # 17 — The neck and the eyebrows, in simulation
 
-Status: queued
+Status: done
 Component: Head controller
 Grade: opus
 Size: M
@@ -85,7 +85,21 @@ Answers to the README's open questions:
 
 ## Outcome
 
-<!-- The executor: a short summary, pointing at where the numbers live. -->
+Done 24 Dec 2026, by one agent on Opus 5.6. The numbers are in `head-controller/core/config.hpp`, `HeadCfg`.
+
+- **A twist is let go of within 125 ms** of the servo reaching its limit, in every case tried: three readings, and the
+  time to say so. Ordinary movement never sets it off, with friction from an eighth of the simulator's usual
+  to twice it. "Escalate if" didn't fire, but only the neck test can show what real friction does.
+- **The rods' equations have an exact solution both ways.** They match all 16 of hardware's values.
+- **1,200 random histories** of grabs, twists, restarts, silence and lost bytes: no wrong turn angle, no servo pushing
+  without its limits, and the head always came back. The unit tests run 8 of them.
+- **Found on the way:** asked to rest, the head let go at once and dropped. A restarted board could talk over a servo
+  that was still answering. Both have tests.
+- **Decided here, and now in the README:** while an event waits, no joint follows the Pi. With neither "hold" nor
+  "rest", the neck stays as it is. Rest is finished even if the Pi goes quiet.
+- **The neck test's imaginary servo and table of limits are now shared** with this. Its tests passed unchanged.
+- **For order 18:** `BoardIn` takes the bytes from the servos' wire, our own echo included. `BoardOut` gives the bytes to
+  send, and each eyebrow's pulse in microseconds, 0 for none. `tick()` works the wire at 115,200 baud.
 
 ## Verdict
 

@@ -62,9 +62,32 @@ class Joint(IntEnum):
     FAULT = 5
 
 
+class Cause(IntFlag):
+    """Why there's an event, and in which joint."""
+
+    HELD_NOD = 1 << 0  # at its current limit: held, grabbed or jammed
+    HELD_ROLL = 1 << 1
+    HELD_TURN = 1 << 2
+    ASTRAY_NOD = 1 << 3  # not where it was told to be
+    ASTRAY_ROLL = 1 << 4
+    ASTRAY_TURN = 1 << 5
+    ERROR_NOD = 1 << 6  # the servo reported a fault, or switched itself off
+    ERROR_ROLL = 1 << 7
+    ERROR_TURN = 1 << 8
+    LIMIT_NOD = 1 << 9  # the servo lost one of its limits, or wouldn't take it
+    LIMIT_ROLL = 1 << 10
+    LIMIT_TURN = 1 << 11
+    SILENT_NOD = 1 << 12  # no answer
+    SILENT_ROLL = 1 << 13
+    SILENT_TURN = 1 << 14
+    HOT = 1 << 15
+
+
 @dataclass(frozen=True)
 class Command:
-    """Angles are the head's, in degrees. Nod up, tilt left and turn left are +."""
+    """Angles are the head's, in degrees. Nod up, tilt left and turn left are +.
+
+    With neither `hold` nor `rest`, the neck stays as it is: holding still, or limp."""
 
     hold: bool = False
     rest: bool = False
@@ -111,7 +134,7 @@ class Status:
     uptime_ms: int  # falls when the board has restarted
     state: State
     event: int  # what to acknowledge, 0 = nothing
-    causes: int
+    causes: Cause
     joints: tuple[Joint, ...]  # nod, roll, turn, here and below
     angle: tuple[float, ...]  # degrees, the head's
     current_ma: tuple[int, ...]
@@ -137,7 +160,7 @@ class Status:
                 f[3],
                 State(f[4]),
                 f[5],
-                f[6],
+                Cause(f[6]),
                 tuple(Joint(j) for j in f[7:10]),
                 tuple(a / 100 for a in f[10:13]),
                 f[13:16],
@@ -162,6 +185,7 @@ class HeadProtocol:
         self._seq = 0
         self._sent: deque[tuple[int, float, Command]] = deque()  # the last FRESH s
         self._buffer = bytearray()
+        self._checked: tuple[int, ...] | None = None
 
     def command(self, c: Command) -> bytes:
         seq = (self._seq + 1) & 0xFFFF
@@ -184,8 +208,10 @@ class HeadProtocol:
             for p in packets
             if p and (d := decode(bytes(p))) and (s := Status.parse(d))
         ]
-        if found:
-            self.status = found[-1]
+        for s in found:
+            if self.status and s.uptime_ms < self.status.uptime_ms:
+                self._checked = None  # the board has restarted, and counts afresh
+            self.status = s
         return found
 
     def _since_answered(self) -> list[Command]:
@@ -214,6 +240,23 @@ class HeadProtocol:
         return all(
             c.show == Show.PICTURE and c.signs & signs == signs for c in commands
         )
+
+    def checked(self) -> None:
+        """Say that nod and roll have just been seen to be right, by a person or by the
+        camera. Their rods can pop off, and the board can't tell."""
+        if self.status:
+            self._checked = self.status.disturbed[:2]
+
+    @property
+    def direction(self) -> tuple[float, ...] | None:
+        """Where the head camera points: nod, roll, turn. None if any of it is in doubt,
+        which is always until checked(), and again after any disturbance."""
+        s = self.status
+        if s is None or not self._since_answered() or s.disturbed[:2] != self._checked:
+            return None
+        if any(j not in (Joint.HOLDING, Joint.MOVING) for j in s.joints):
+            return None
+        return s.angle
 
     @property
     def updating(self) -> bool:

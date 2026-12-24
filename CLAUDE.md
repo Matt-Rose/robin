@@ -105,12 +105,12 @@ Homebrew formula called `arm-none-eabi-gcc`: that has no C library, and the Pico
 | Safety controller: firmware | Main loop runs in an emulator | Sensor and battery code has only been compiled |
 | Safety controller: hardware | None bought | The bench list is in `safety-controller/README.md` |
 | Head controller: neck test | Done in simulation | Firmware only compiled. `head-controller/README.md` |
-| Head controller: link and lights | Done in simulation | The board guarantees the lights that show he's listening or watching (`decisions.md` 16) |
-| Head controller: neck, eyebrows, firmware | Design only | Approved. Built by orders 17 to 19. `head-controller/README.md`, `decisions.md` 12 to 14 |
+| Head controller: decisions | Done in simulation | Link, lights, neck, eyebrows. `head-controller/README.md`, `decisions.md` 12 to 14 and 16 |
+| Head controller: firmware | Not started | Order 18. The tool that numbers the servos is order 19 |
 | Everything else | Not started | |
 
-Watch out for: several numbers in `core/config.hpp` are guesses until the bench tests, above all
-the braking rate. The top speed is held down to 250 mm/s until that is measured (`decisions.md` 3).
+Watch out for: several numbers in both `core/config.hpp` are guesses until the bench tests, above all
+the braking rate and how soon the neck lets go of a twist. The top speed is held down to 250 mm/s until that is measured (`decisions.md` 3).
 
 ## Layout & conventions
 

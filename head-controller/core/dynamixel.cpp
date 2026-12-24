@@ -2,7 +2,7 @@
 
 namespace dxl {
 namespace {
-constexpr uint8_t kPing = 1, kRead = 2, kWrite = 3, kStatus = 0x55;
+constexpr uint8_t kPing = 1, kRead = 2, kWrite = 3, kReboot = 8, kStatus = 0x55, kSyncWrite = 0x83;
 
 uint8_t low(size_t v) { return static_cast<uint8_t>(v & 0xFF); }
 uint8_t high(size_t v) { return static_cast<uint8_t>(v >> 8 & 0xFF); }
@@ -45,6 +45,18 @@ size_t write(uint8_t* out, uint8_t id, Reg r, int32_t value) {
   const uint32_t v = static_cast<uint32_t>(value);
   const uint8_t d[] = {low(r.at), high(r.at), low(v), high(v), low(v >> 16), high(v >> 16)};
   return packet(out, id, kWrite, d, 2u + r.size);
+}
+
+size_t reboot(uint8_t* out, uint8_t id) { return packet(out, id, kReboot, nullptr, 0); }
+
+size_t sync_write(uint8_t* out, Reg r, const uint8_t* ids, const int32_t* values, size_t count) {
+  uint8_t d[kMaxData + 4] = {low(r.at), high(r.at), r.size, 0};
+  size_t n = 4;
+  for (size_t i = 0; i < count && n + 1 + r.size <= sizeof d; i++) {
+    d[n++] = ids[i];
+    for (size_t b = 0; b < r.size; b++) d[n++] = low(static_cast<uint32_t>(values[i]) >> (8 * b));
+  }
+  return packet(out, kEveryone, kSyncWrite, d, n);
 }
 
 int32_t Answer::value(size_t at, size_t size) const {

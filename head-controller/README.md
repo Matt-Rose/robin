@@ -3,8 +3,8 @@
 An RP2350-Zero in the head. It will move the neck and eyebrows and light the eyes and mouth, as the Pi
 asks. It has no say over the wheels, and the safety controller never waits for it.
 
-- **The link and the lights are built, in simulation:** work order 16. The rest of the head is only a design, below
-  (work order 06, approved on 24 Dec 2026). Orders 17 to 19 build it, and nothing has run on a real board.
+- **Everything it decides is built, in simulation:** the link and lights (work order 16), and the neck and eyebrows
+  (work order 17). The firmware around it is order 18. Nothing has run on a real board.
 - **The neck test is built** and has its own section at the end: work order 12.
 
 Wiring, pins and current limits are in `HARDWARE.md`, "Head". Why it's done this way is in `decisions.md`
@@ -14,8 +14,11 @@ Wiring, pins and current limits are in `HARDWARE.md`, "Head". Why it's done this
 |---|---|
 | `core/link.*` | The messages below |
 | `core/face.*` | The lights: signs, limits, and the board's own patterns |
-| `core/board.*` | Everything the head decides. Pure logic, called every millisecond |
-| `sim/head.cpp`, `../test/head_sim.py` | A head that isn't there, on a wire that can lose bytes. For order 13 too |
+| `core/neck.*` | The three servos: easing, limits, letting go |
+| `core/linkage.*` | Head angles against servo angles |
+| `core/brows.*` | The eyebrows, and when they may move |
+| `core/board.*` | Joins them. Pure logic, called every millisecond |
+| `sim/head.cpp`, `../test/head_sim.py` | A head that isn't there, with weight, hands and wires that lose bytes. For order 13 too |
 | `../src/robin/head_link.py` | The Pi's side. `confirmed()` says whether sound or pictures may leave |
 
 ## Who does what
@@ -50,7 +53,7 @@ with a bad checksum, type, version, length or `show` is dropped and counted.
 |---|---|---|
 | type, version | u8, u8 | 0x21, 1 |
 | seq | u16 | Counts up. Comes back in the status |
-| flags | u8 | 1 = hold the neck, 2 = go to rest and let go |
+| flags | u8 | 1 = hold the neck, 2 = go to rest and let go. With neither, it stays as it is: holding still, or limp |
 | signs | u8 | 1 = ears open, 2 = eyes open, 4 = still from the left eye, 8 = still from the right. See "Signs" |
 | ack | u8 | The `event` being acknowledged, or 0 |
 | angle | i16 x3 | Nod, roll, turn: the **head's**, in 0.01 degrees. + is up, tilted left, turned left |
@@ -68,7 +71,7 @@ with a bad checksum, type, version, length or `show` is dropped and counted.
 | type, version | u8, u8 | 0x22, 1 |
 | seq, uptime | u16, u32 | Uptime in ms. If it falls, the board has restarted |
 | state | u8 | 0 no Pi, 1 awake, 2 resting |
-| event, causes | u8, u16 | The latest thing that needs an acknowledgement, and why. 0 = nothing |
+| event, causes | u8, u16 | The latest thing that needs an acknowledgement, and why. 0 = nothing. `Cause` in `head_link.py` lists the bits |
 | joint state | u8 x3 | Limp, checking, holding, moving, let go, or fault |
 | angle | i16 x3 | Measured, the head's, 0.01 degrees. At most 25 ms old when sent |
 | current | i16 x3 | mA |
@@ -151,6 +154,7 @@ enforces the sign on the Pi's picture, so no expression can hide one, or show on
 
 **Nothing moves until the Pi asks.** At power-on the servos are limp and the board shows its own face. When
 the Pi sets "hold the neck", each servo's limits are set and read back, and it takes hold exactly where it is.
+That takes about 2 seconds.
 The eyebrows can't say where they are, so each jumps to its first position, one after the other.
 
 | When | What it does | How it ends |
@@ -167,7 +171,8 @@ The eyebrows can't say where they are, so each jumps to its first position, one 
 - **Holding, not limp, when the Pi goes quiet:** limp drops the head, and a program restarting on the Pi is an
   ordinary event.
 - **After a restart** a servo that is still holding, with its limits right, is kept holding. Otherwise
-  every crash would drop the head.
+  every crash would drop the head. It says nothing on the servos' wire for the first 10 ms, because one may still be
+  answering what it asked before.
 - **Turning lets go much sooner than nod and roll,** because a twist goes straight into the servo's plastic gears.
   The other two have rods that pop off first. Letting go is also cheap: turning doesn't drop the head.
   Ordinary movement shouldn't come near it. Speeding the head up takes less than 0.01 Nm (estimated
@@ -175,6 +180,11 @@ The eyebrows can't say where they are, so each jumps to its first position, one 
 - **Rest** is 14 degrees of nod up with roll level, where the head's weight balances (calculated). The servos'
   own friction should then hold it. If the neck test shows that it doesn't, rest is 35 degrees down, which
   leaves the least to fall.
+- **While an event waits for its acknowledgement, no joint follows the Pi.** The others hold still: someone may have
+  their hands on the head.
+- **"Astray" allows for catching up.** It's measured from where the servo has been told to be in the last 0.1 s, so a
+  servo that follows a little late isn't astray.
+- **Rest is finished once it's asked for,** even if the Pi goes quiet. It ends when the Pi asks to hold.
 - **An acknowledgement names the event,** as the safety controller's does, so an old one can't take hold of a
   head that someone has just grabbed again.
 - **A dead Mac or Wi-Fi isn't the board's concern.** The Pi must notice, and draw a face for it (order 13).
@@ -184,8 +194,8 @@ The eyebrows can't say where they are, so each jumps to its first position, one 
 ## Trusting an angle
 
 Looking with the head camera comes before overruling a stop, so a wrong angle could send him over an edge.
-`head_link.py` will give the camera's direction only when all three angles can be trusted, and otherwise
-None.
+`head_link.py`'s `direction` gives where the camera points only when all three angles can be trusted, and otherwise
+None. For nod and roll that means that something has called `checked()` since the last disturbance.
 
 - **Turning can always be trusted.** The joint is rigid, and the servo knows its own angle within one turn from
   the moment it has power. The end stops keep the head well inside that turn.

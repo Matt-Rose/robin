@@ -1,5 +1,6 @@
-// The head's board, with the real Board on it, and a serial wire to the Pi that takes as long as a real one and
-// can lose or damage bytes. A C interface for pytest, 1 ms steps. It remembers what the lights were sent.
+// The head's board, with the real Board on it. Around it: a serial wire to the Pi that takes as long as a real one
+// and can lose or damage bytes, the lights, and three imaginary neck servos on their own one-wire bus, with the
+// head's weight, end stops, and hands that push. A C interface for pytest, 1 ms steps.
 #include <algorithm>
 #include <cmath>
 #include <cstring>
@@ -8,10 +9,12 @@
 #include <string>
 
 #include "../core/board.hpp"
+#include "xl330.hpp"
 
 namespace {
 
-#define KNOBS(X) X(lose, 0) X(garble, 0) X(cut_to_board, 0) X(cut_to_pi, 0) X(board_dead, 0) X(seed, 1)
+#define KNOBS(X) X(lose, 0) X(garble, 0) X(cut_to_board, 0) X(cut_to_pi, 0) X(board_dead, 0) X(seed, 1) \
+  X(bus_garble, 0) X(weight, 360) X(stick, 60) X(supply, 0)
 
 constexpr double kPerMs = 115200 / 10 / 1000.0;  // bytes
 
@@ -29,6 +32,21 @@ struct Wire {
   }
 };
 
+// One neck servo and what pushes on it. Pushes are in the mA that the servo needs to resist them, + towards
+// higher positions: up, left and left.
+struct Joint : Xl330 {
+  double hand = 0, popped = 0;
+  double deaf = 0, mute = 0;             // hears nothing, or hears and isn't heard
+  int strained = 0, longest_strain = 0;  // ms on end that it pushed as hard as it may
+  double* knob(const std::string& n) {
+#define X(name, value) if (n == #name) return &name;
+    SERVO_KNOBS(X) X(hand, 0) X(deaf, 0) X(mute, 0) X(popped, 0) X(pos, 0)
+#undef X
+    return nullptr;
+  }
+};
+constexpr double kStep = 360 / 4096.0;
+
 struct Sim {
 #define X(name, value) double name = value;
   KNOBS(X)
@@ -40,6 +58,52 @@ struct Sim {
   Wire to_board, to_pi;
   std::string at_pi;
   uint32_t rng = 1;
+
+  Joint joint[3];  // nod, roll, turn
+  struct Due { uint32_t at; Bytes b; };
+  std::deque<Due> bus;           // towards the board
+  uint32_t bus_free_at = 0;
+  int collisions = 0;            // the board spoke while something else was on the bus
+  uint16_t brow[2]{};
+
+  Sim() {
+    const double stop[3] = {62, 45, 135};  // servo degrees. Nod's and roll's are guesses
+    for (int j = 0; j < 3; j++) {
+      joint[j].put(7, 1, j + 1);
+      joint[j].put(8, 1, 2);
+      joint[j].wall_low = 2048 - stop[j] / kStep;
+      joint[j].wall_high = 2048 + stop[j] / kStep;
+      joint[j].rng = static_cast<uint32_t>(j + 1) * 7919;
+    }
+  }
+  void say(const Bytes& b) {
+    if (t < bus_free_at) collisions++;
+    const uint32_t took = static_cast<uint32_t>(std::ceil(b.size() * 10 / 115.2));
+    bus.push_back({t + took, b});  // the board hears itself
+    bus_free_at = t + took;
+    for (Joint& s : joint) {
+      Bytes a;
+      if (s.deaf || !s.obey(b, a) || s.mute) continue;
+      for (auto& x : a) if (rnd() < bus_garble) x ^= static_cast<uint8_t>(1 + static_cast<int>(rnd() * 254));
+      bus_free_at = t + took + 1 + static_cast<uint32_t>(std::ceil(a.size() * 10 / 115.2));
+      bus.push_back({bus_free_at, a});
+    }
+  }
+  void push() {
+    // Balanced 14 degrees up. The servo turns about 1.5 times as far as the head nods.
+    const double up = (joint[0].pos - 2048) * kStep / 1.5;
+    for (int j = 0; j < 3; j++) {
+      Joint& s = joint[j];
+      const double heavy = j == 0 && !s.popped ? weight * std::sin((14 - up) * 3.14159265 / 180) : 0;
+      s.load = heavy - (s.popped ? 0 : s.hand);
+      s.t = t;
+      if (!s.r[64] && std::fabs(s.load) < stick) s.v = 0;  // friction holds it
+      else s.move();
+      if (!s.r[64] && std::fabs(s.load) < stick) s.ma = 0;
+      s.strained = s.r[64] && std::fabs(s.ma) >= 540 ? s.strained + 1 : 0;
+      s.longest_strain = std::max(s.longest_strain, s.strained);
+    }
+  }
 
   double rnd() { rng = rng * 1664525u + 1013904223u; return (rng >> 8) / 16777216.0; }
   std::string spoil(const std::string& in) {
@@ -63,11 +127,26 @@ struct Sim {
     if (cut_to_board) in.clear();
     if (!board_dead) {
       head::BoardOut out;
-      board.tick(t - booted, reinterpret_cast<const uint8_t*>(in.data()), in.size(), out);
+      Bytes from_servos;
+      while (!bus.empty() && bus.front().at <= t) {
+        from_servos.insert(from_servos.end(), bus.front().b.begin(), bus.front().b.end());
+        bus.pop_front();
+      }
+      head::BoardIn into;
+      into.pi = reinterpret_cast<const uint8_t*>(in.data());
+      into.pi_n = in.size();
+      into.servos = from_servos.data();
+      into.servos_n = from_servos.size();
+      into.supply_mv = static_cast<uint16_t>(supply);
+      board.tick(t - booted, into, out);
+      if (out.servos.n) say(Bytes(out.servos.bytes, out.servos.bytes + out.servos.n));
+      brow[0] = out.brow_us[0];
+      brow[1] = out.brow_us[1];
       kept = out.kept;
       if (out.draw) { memcpy(lights, out.lights, sizeof lights); draws++; }
       to_pi.waiting.insert(to_pi.waiting.end(), out.pi, out.pi + out.pi_n);
     }
+    push();
     const std::string heard = spoil(to_pi.step());
     if (!cut_to_pi) at_pi += heard;
   }
@@ -75,6 +154,13 @@ struct Sim {
 #define X(name, value) if (n == #name) return &name;
     KNOBS(X)
 #undef X
+    return nullptr;
+  }
+  // "turn.hand" and so on. Also the index, in `rest`, of a name that isn't a knob.
+  Joint* servo(const char* n, std::string& rest) {
+    const char* names[3] = {"nod.", "roll.", "turn."};
+    for (int j = 0; j < 3; j++)
+      if (!strncmp(n, names[j], strlen(names[j]))) { rest = n + strlen(names[j]); return &joint[j]; }
     return nullptr;
   }
 };
@@ -85,7 +171,18 @@ Sim* head_new() { return new Sim; }
 void head_free(Sim* s) { delete s; }
 int head_set(Sim* s, const char* n, double x) {
   if (!strcmp(n, "watchdog_restart")) { s->restart(s->kept); return 1; }
-  if (!strcmp(n, "power_cycle")) { s->restart(0); return 1; }
+  if (!strcmp(n, "power_cycle")) {
+    for (Joint& j : s->joint) j.restart();
+    s->restart(0);
+    return 1;
+  }
+  std::string rest;
+  if (Joint* j = s->servo(n, rest)) {
+    if (rest.rfind("reg", 0) == 0) { j->r[atoi(rest.c_str() + 3)] = static_cast<uint8_t>(x); return 1; }
+    double* k = j->knob(rest);
+    if (k) *k = x;
+    return k != nullptr;
+  }
   // How the rings are fitted. Takes effect at the next restart.
   if (!strcmp(n, "right_first")) { s->cfg.right_eye.first = static_cast<int>(x); return 1; }
   if (!strcmp(n, "left_first")) { s->cfg.left_eye.first = static_cast<int>(x); return 1; }
@@ -99,7 +196,25 @@ int head_set(Sim* s, const char* n, double x) {
 double head_get(Sim* s, const char* n) {
   if (!strcmp(n, "t")) return s->t;
   if (!strcmp(n, "draws")) return s->draws;
-  if (!strcmp(n, "waiting")) return static_cast<double>(s->to_board.waiting.size());
+  if (!strcmp(n, "collisions")) return s->collisions;
+  if (!strcmp(n, "brow_left")) return s->brow[0];
+  if (!strcmp(n, "brow_right")) return s->brow[1];
+  std::string rest;
+  if (Joint* j = s->servo(n, rest)) {
+    if (rest == "degrees") return (j->pos - 2048) * kStep;
+    if (rest == "goal") return (j->get(116, 4) - 2048) * kStep;  // what it was last told
+    if (rest == "speed") return j->v * kStep;
+    if (rest == "torque") return j->r[64];
+    if (rest == "ma") return j->ma;
+    if (rest == "strain") return j->longest_strain;
+    if (rest == "unsafe_ms") return j->unsafe_ms;
+    if (rest == "first_jump") return j->first_jump;
+    if (rest == "torque_ons") return j->torque_ons;
+    if (rest == "reboots") return j->reboots;
+    if (rest.rfind("reg", 0) == 0) return j->r[atoi(rest.c_str() + 3)];
+    const double* k = j->knob(rest);
+    return k ? *k : NAN;
+  }
   const double* k = s->knob(n);
   return k ? *k : NAN;
 }
@@ -120,6 +235,19 @@ double face_cfg(const char* n) {
   Y(pi_timeout) Y(status_every)
 #undef Y
   return NAN;
+}
+double head_cfg(const char* n) {
+  const head::HeadCfg c;
+#define Y(name) if (!strcmp(n, #name)) return c.name;
+  Y(top_speed) Y(gain) Y(rest_nod) Y(brow_ms) Y(brow_range) Y(hot) Y(cool) Y(twist_astray) Y(still_ms)
+#undef Y
+  return NAN;
+}
+double linkage(int which, double a, double b) {
+  const head::HeadCfg c;
+  const float x = static_cast<float>(a), y = static_cast<float>(b);
+  return which == 0 ? head::nod_servo(c, x, y) : which == 1 ? head::roll_servo(c, x)
+       : which == 2 ? head::nod_head(c, x, y) : head::roll_head(c, x);
 }
 // The messages alone, to compare the two languages field by field.
 int link_status(const int32_t* f, uint8_t* out) {

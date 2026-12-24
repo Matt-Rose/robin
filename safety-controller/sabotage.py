@@ -23,6 +23,10 @@ CONFIG = "safety-controller/core/config.hpp"
 LINK = "src/robin/safety_link.py"
 NECK = "head-controller/core/neck_test.cpp"
 SERVO = "head-controller/core/dynamixel.cpp"
+LIMITS = "head-controller/core/servo_limits.hpp"
+JOINT = "head-controller/core/neck.cpp"
+LINKAGE = "head-controller/core/linkage.cpp"
+BROWS = "head-controller/core/brows.cpp"
 FACE = "head-controller/core/face.cpp"
 HEAD = "head-controller/core/board.cpp"
 HEAD_LINK = "head-controller/core/link.cpp"
@@ -212,19 +216,19 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
     ),
     (
         "neck: wrong mode accepted",
-        NECK,
+        LIMITS,
         "{dxl::reg::kMode, nullptr, dxl::kCurrentBasedPosition},",
         "",
     ),
     (
         "neck: no current limit",
-        NECK,
+        LIMITS,
         "    {dxl::reg::kCurrentLimit, &NeckCfg::current_ma, 0},",
         "",
     ),
     (
         "neck: no PWM limit",
-        NECK,
+        LIMITS,
         "    {dxl::reg::kPwmLimit, &NeckCfg::pwm, 0},",
         "",
     ),
@@ -449,16 +453,223 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
         "if (!(asked & kEyes)) blink_[e] = 0;",
         "if (!(asked & kEyes) && !still_[e]) blink_[e] = 0;",
     ),
+    (
+        "joint: twist ignored",
+        JOINT,
+        "if (s.bad_readings >= cfg_.twist_readings) {",
+        "if (0) {",
+    ),
+    (
+        "joint: twist let go of late",
+        JOINT,
+        "s.bad_readings >= cfg_.twist_readings",
+        "s.bad_readings >= 8",
+    ),
+    (
+        "joint: twist let go of too soon",
+        JOINT,
+        "s.bad_readings >= cfg_.twist_readings",
+        "s.bad_readings >= 1 || off > 20",
+    ),
+    (
+        "joint: turned away without force",
+        JOINT,
+        "const bool astray = off > cfg_.twist_astray;",
+        "const bool astray = false;",
+    ),
+    (
+        "joint: catching up counts as astray",
+        JOINT,
+        "int32_t low = s.goal, high = s.goal;",
+        "return size_of(s.present - s.goal); int32_t low = 0, high = 0;",
+    ),
+    ("joint: grabs again at once", JOINT, "? left_alone :", "? true :"),
+    (
+        "joint: a twisted head is left limp",
+        JOINT,
+        "s.hold_again = j == kTurn && by_hand;",
+        "",
+    ),
+    (
+        "joint: goes back before it's told",
+        JOINT,
+        "!wish_.heard || event_ || !wish_.hold",
+        "!wish_.heard || !wish_.hold",
+    ),
+    ("joint: any acknowledgement will do", JOINT, "wish_.ack == event_", "wish_.ack"),
+    ("joint: held nod ignored", JOINT, "return trouble(j, kHeld);", "{}"),
+    ("joint: nod astray ignored", JOINT, "return trouble(j, kAstray);", "{}"),
+    ("joint: goes on without the Pi", JOINT, "!wish_.heard || event_", "event_"),
+    ("joint: takes hold unasked", JOINT, "may_hold() && !s.needs_ack", "!s.needs_ack"),
+    (
+        "joint: holds again without an acknowledgement",
+        JOINT,
+        "may_hold() && !s.needs_ack",
+        "may_hold()",
+    ),
+    (
+        "joint: range ignored",
+        JOINT,
+        "clip(wish_.angle[j], cfg_.range[j])",
+        "wish_.angle[j]",
+    ),
+    (
+        "joint: any speed",
+        JOINT,
+        "most = std::fmin(wish_.speed[j], cfg_.top_speed)",
+        "most = wish_.speed[j]",
+    ),
+    (
+        "joint: starts with a jerk",
+        JOINT,
+        "s.v += clip(speed - s.v, change);",
+        "s.v = speed;",
+    ),
+    (
+        "joint: roll's effect on nod forgotten",
+        JOINT,
+        "nod_servo(cfg_, joint_[kNod].x, joint_[kRoll].x)",
+        "nod_servo(cfg_, joint_[kNod].x, 0)",
+    ),
+    (
+        "joint: servo error ignored",
+        JOINT,
+        "  if (a.alert) return trouble(j, kServoError);\n\n",
+        "\n",
+    ),
+    (
+        "joint: never restarts a servo",
+        JOINT,
+        "if (cause == kServoError) s.reboot = true;",
+        "",
+    ),
+    (
+        "joint: lost limit ignored",
+        JOINT,
+        "wanted(l, cfg_.servo)) trouble(j, kLimitLost);",
+        "wanted(l, cfg_.servo)) {}",
+    ),
+    (
+        "joint: switched-off servo ignored",
+        JOINT,
+        "if (a.n == 1 && a.data[0] == 0) trouble(j, kServoError);",
+        "",
+    ),
+    (
+        "joint: limits not checked again",
+        JOINT,
+        "if (!right) return trouble(j, kLimitLost);",
+        "",
+    ),
+    (
+        "joint: any servo will do",
+        JOINT,
+        "!= dxl::kXl330M288) return trouble(j, kServoError);",
+        "== 0) return;",
+    ),
+    ("joint: silence ignored", JOINT, "trouble(asked_, kNoAnswer);", "{}"),
+    (
+        "joint: gives up on letting go",
+        JOINT,
+        "if (joint_[j].phase == Phase::Release && due(j))",
+        "if (joint_[j].phase == Phase::Release && due(j) && joint_[j].unseen < 3)",
+    ),
+    ("joint: heat ignored", JOINT, "if (s.hot >= cfg_.hot && !hot_)", "if (0)"),
+    ("joint: a hot head can be woken", JOINT, "if (!hot_ || cool) {", "if (true) {"),
+    (
+        "joint: a crash drops the head",
+        JOINT,
+        "s.phase = s.on ? Phase::Adopt : Phase::Limp;",
+        "s.phase = s.on ? Phase::Release : Phase::Limp; s.step = Step::TorqueOff; "
+        "return;",
+    ),
+    ("joint: a crash hides a lost limit", JOINT, "if (!right) return let_go(j);", ""),
+    (
+        "joint: speaks over an answer",
+        JOINT,
+        "static_cast<int32_t>(now_ - busy_until_) >= 0) ask",
+        "true) ask",
+    ),
+    (
+        "joint: rests with a drop",
+        JOINT,
+        "bool all_there = resting_;",
+        "bool all_there = true;",
+    ),
+    (
+        "joint: rest forgets to let go",
+        JOINT,
+        "now_ - arrived_at_ >= cfg_.rest_settle",
+        "false",
+    ),
+    (
+        "joint: disturbance not counted",
+        JOINT,
+        "{ s.limited_since = now_; s.disturbed++; }",
+        "s.limited_since = now_;",
+    ),
+    (
+        "joint: moves with both eyebrows",
+        JOINT,
+        "wait_ && joint_[kNod].v == 0",
+        "false && joint_[kNod].v == 0",
+    ),
+    (
+        "brow: both move with the neck",
+        BROWS,
+        "neck || !pulse_us[0] || !pulse_us[1]",
+        "!pulse_us[0] || !pulse_us[1]",
+    ),
+    (
+        "brow: both jump at the start",
+        BROWS,
+        "neck || !pulse_us[0] || !pulse_us[1]",
+        "neck",
+    ),
+    (
+        "brow: one can hog the turn",
+        BROWS,
+        "(!wants[turn_] || now - turn_since_ >= cfg_.brow_ms)",
+        "!wants[turn_]",
+    ),
+    ("brow: never together", BROWS, "neck || !pulse_us[0] || !pulse_us[1]", "true"),
+    ("brow: any angle", BROWS, "if (d > cfg_.brow_range) d = cfg_.brow_range;", ""),
+    ("linkage: roll ignored for nod", LINKAGE, "std::sin(n) * std::sin(r);", "0;"),
+    (
+        "head link: direction needs no check",
+        HEAD_PI,
+        "s.disturbed[:2] != self._checked",
+        "False",
+    ),
+    (
+        "head link: direction of a limp head",
+        HEAD_PI,
+        "j not in (Joint.HOLDING, Joint.MOVING)",
+        "False and j",
+    ),
+    (
+        "head link: a restart isn't noticed",
+        HEAD_PI,
+        "s.uptime_ms < self.status.uptime_ms",
+        "False",
+    ),
 ]
+
+
+def likeliest(root: Path, file: str) -> list[str]:
+    """The tests to try first, to be quicker. All the others still run if they pass."""
+    head = "head" in file or "neck" in file
+    names = ("test_head_*.py", "test_neck_*.py") if head else ("test_safety_*.py",)
+    return [str(f) for n in names for f in sorted((root / "test/unit").glob(n))]
 
 
 def attempt(item: tuple[str, str, str, str]) -> tuple[str, str, bool]:
     name, file, old, new = item
     with tempfile.TemporaryDirectory() as scratch:
         copy = Path(scratch)
-        skip = shutil.ignore_patterns(
-            "build", "firmware", "emulator", "runs", "__pycache__"
-        )
+        # `build` goes too, dates and all. Then only what the sabotage touches is
+        # compiled again, because the edited file is newer.
+        skip = shutil.ignore_patterns("firmware", "emulator", "runs", "__pycache__")
         for folder in (
             "src",
             "test",
@@ -481,6 +692,7 @@ def attempt(item: tuple[str, str, str, str]) -> tuple[str, str, bool]:
                 "-x",
                 "-p",
                 "no:cacheprovider",
+                *likeliest(copy, file),
                 "test/unit",
             ],
             cwd=copy,

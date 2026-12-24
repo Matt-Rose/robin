@@ -11,6 +11,7 @@ from robin import head_link, safety_link
 from robin.head_link import (
     DARK,
     LIGHTS,
+    Cause,
     Command,
     HeadProtocol,
     Joint,
@@ -97,7 +98,7 @@ def test_the_pi_reads_what_the_board_writes() -> None:
             uptime,
             State(state),
             event,
-            causes,
+            Cause(causes),
             tuple(Joint(j) for j in joints),
             tuple(a / 100 for a in angle),
             tuple(current),

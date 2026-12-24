@@ -40,6 +40,43 @@ struct RingCfg {
   bool clockwise = true;   // GUESS
 };
 
+// The real neck, all three joints. README.md, "Limits it keeps" and "Starting, stopping and trouble".
+// The servos' own limits are NeckCfg's. Angles are the head's, in degrees, unless the name says otherwise,
+// and always in the order nod, roll, turn: up, left and left are positive.
+struct HeadCfg {
+  NeckCfg servo{};
+  float range[3] = {35, 20, 120};     // either way (HARDWARE.md)
+  float top_speed = 80;               // degrees a second
+  float gain = 300;                   // GUESS. Speed gained each second
+  float rest_nod = 14;                // where the head balances (calculated, HARDWARE.md). Roll rests level
+  float rest_speed = 30;
+  uint32_t rest_settle = 300;         // still for this long before letting go
+
+  // Turning goes straight into plastic gears, so it lets go sooner than NeckCfg's 1 second. Both GUESS.
+  int32_t twist_astray = 57;          // servo steps: 5 degrees
+  uint32_t twist_readings = 3;        // running, 25 ms apart
+  int32_t still = 11;                 // servo steps, 1 degree: let go of when it moves less than this...
+  uint32_t still_ms = 500;            // ...for this long
+
+  int32_t hot = 60, cool = 55;        // GUESS. The servo gives up by itself at 70 (maker)
+
+  // --- The wire, 115,200 baud ---
+  uint32_t period = 25;               // new goals, and a reading of each servo: about 14 ms of it
+  uint32_t answer_timeout = 8;        // the longest exchange takes 3.6
+  uint32_t errand = 5;                // room to leave for one more exchange before the next period
+  uint32_t reboot_ms = 500;           // GUESS
+
+  // --- Nod and roll: each servo's arm pushes a rod. In mm, from the joint's centre (HARDWARE.md) ---
+  float rod = 40.5f;
+  float nod_arm = 14.5f, nod_x = 5.5f, nod_y = 40.5f, nod_lever = 20;
+  float roll_arm = 12.5f, roll_x = 15.5f, roll_y = 40.05f, roll_lever = 22;
+
+  // --- Eyebrows ---
+  uint32_t brow_ms = 200;             // GUESS: how long one takes to get anywhere
+  int32_t brow_range = 30;            // GUESS, degrees either way
+  int32_t brow_us = 10;               // GUESS, microseconds of pulse for each degree from the middle, 1500
+};
+
 // The face and the link. README.md, "What the lights show", has the reasons.
 struct FaceCfg {
   // All 24 lights together, a quarter of full: 360 mA (HARDWARE.md, "Head"). In steps of one colour.

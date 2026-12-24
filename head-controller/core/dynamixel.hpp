@@ -21,6 +21,8 @@ constexpr Reg kTorque{64, 1}, kHardwareError{70, 1}, kBusWatchdog{98, 1}, kGoalP
     kProfileAcceleration{108, 4}, kProfileVelocity{112, 4}, kGoalPosition{116, 4};
 // Read in one go: current, speed, position, the two trajectories, supply voltage, temperature.
 constexpr Reg kPresent{126, 21};
+constexpr Reg kMotion{126, 10};     // the first three of those: short enough to read 120 times a second
+constexpr Reg kTemperature{146, 1};
 }  // namespace reg
 constexpr uint8_t kCurrentBasedPosition = 5;  // the only mode in which the current limit limits a position move
 
@@ -30,6 +32,9 @@ uint16_t crc16(const uint8_t* p, size_t n);
 size_t ping(uint8_t* out, uint8_t id);
 size_t read(uint8_t* out, uint8_t id, Reg r);
 size_t write(uint8_t* out, uint8_t id, Reg r, int32_t value);
+size_t reboot(uint8_t* out, uint8_t id);
+// One value for each of several servos, in one packet that none of them answers.
+size_t sync_write(uint8_t* out, Reg r, const uint8_t* ids, const int32_t* values, size_t count);
 
 struct Answer {
   uint8_t id;

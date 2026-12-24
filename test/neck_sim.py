@@ -21,8 +21,9 @@ NOD = Plan("nod", -35, 35, times=2, seconds=1.0)
 def build() -> C.CDLL:
     out = HERE / "build" / "libneck.so"
     out.parent.mkdir(exist_ok=True)
-    src = [HERE / "sim" / "sim.cpp", *sorted((HERE / "core").glob("*.cpp"))]
-    newest = max(f.stat().st_mtime for f in [*src, *(HERE / "core").glob("*.hpp")])
+    src = [HERE / "sim" / "sim.cpp"]
+    src += [HERE / "core" / f"{name}.cpp" for name in ("dynamixel", "neck_test")]
+    newest = max(f.stat().st_mtime for f in [*src, *HERE.glob("*/*.hpp")])
     if not out.exists() or out.stat().st_mtime < newest:
         options = ["-std=c++17", "-O2", "-Wall", "-Wextra", "-shared", "-fPIC"]
         compiler = os.environ.get("CXX", "c++")

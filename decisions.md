@@ -144,7 +144,8 @@ lets go after about 75 ms at its limit, where nod and roll, whose rods pop off, 
 the planner's choice and a guess until the neck test. Then it holds where it was left until the Pi
 acknowledges, so that it doesn't push back against whoever moved it.
 
-Rejected: taking hold again and going straight back to the Pi's target, which would fight the person.
+Rejected: taking hold again and going straight back to the Pi's target, which would fight the person. For the same
+reason no joint follows the Pi until it has acknowledged, whichever joint was grabbed.
 
 **No overrule may rest on the head camera yet** (decision 2). Turning is no longer the reason. Nod and roll are:
 a popped rod can't be noticed reliably. An accelerometer in the head would settle it, before stage 1b.
