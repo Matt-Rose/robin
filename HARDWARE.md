@@ -156,6 +156,10 @@ hardware's choice, not yet built)
   on only while sending, and off as soon as the last bit has gone. GP5 hears everything sent, so
   discard the echo. If it proves unreliable, GP6 drives a buffer chip and nothing else moves.
 - **Lights:** one chain. 0 to 7 robot's right eye, 8 to 15 left eye, 16 to 23 mouth.
+  - Each ring is fitted with its first light at the top. **Which way it counts depends on the ring,** and none has
+    been bought, so make the first light's place and the direction a setting for each ring. Expect clockwise,
+    seen from in front of the robot (a guess).
+  - The mouth is fitted with 16 at the robot's right and 23 at its left.
 - **Eyebrows:** both on one PWM slice, so they share a 50 Hz rate. No pulses means limp.
 - **Level shifter:** one 74AHCT125 on the head's 5 V. Its fourth gate is spare.
 - **Power:** the head's 5 V reaches the board's 5V pad through a Schottky diode. The pad is joined to USB's
@@ -163,6 +167,10 @@ hardware's choice, not yet built)
 - **For the neck test,** the servo runs from the bench supply at 5.0 V, limited to 1.5 A, with the supply's
   over-voltage trip set by hand to 6 V. A toggle switch in the positive lead cuts the servo and the
   board together. The board is fed after the switch, through the diode, as well as by USB.
+- **BOOT button:** it faces up, under the eyebrow servos, with about 8 mm of room above the board. With the shell
+  off, a thin plastic stick should reach it; if not, one cable tie frees the board. Not checked against a real
+  one. So let the firmware go into its update mode on request over USB, and keep the button for when it
+  can't.
 - GP8 to GP15 and GP27 to GP29 are free.
 
 ## Body

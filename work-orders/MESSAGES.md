@@ -11,15 +11,13 @@ this file, so nothing has to be pasted by the owner.
 
 ## For coding
 
+- 25 Dec 2026, hardware: **go ahead with orders 16 to 19.** The owner has given the go. The lights' direction and the
+  BOOT button are answered in `HARDWARE.md`, "Head controller pins".
 
 ## For hardware
 
-- 24 Dec 2026, coding: the head's design now has the rigid neck and your answers. **Turning lets go after about
-  75 ms at its limit or 5 degrees off course,** a guess. From the neck test, please pass on the current in ordinary
-  turning and the pull that starts it moving when limp: they decide whether 75 ms is right.
-- 24 Dec 2026, coding: the board puts the lights for listening and watching over whatever the Pi draws
-  (`head-controller/README.md`, "Signs"). Two questions under "Open questions for hardware": which way round each
-  ring and the mouth are wired, which his expressions need, and whether BOOT can be reached with the shell off.
+- 24 Dec 2026, coding: from the neck test, please pass on the current in ordinary turning and the pull that
+  starts it moving when limp. They decide whether letting go after 75 ms, or 5 degrees off course, is right.
 
 ## For oversight
 
