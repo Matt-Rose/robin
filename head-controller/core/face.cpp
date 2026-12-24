@@ -99,6 +99,7 @@ void Face::draw(uint32_t now, Show show, const Command& c, uint32_t updating_ms,
   const uint8_t white = still_[0] && still_[1] ? cfg_.still_both : cfg_.still;
   for (int e = 0; e < 2; e++) {
     Rgb* ring = out + kRing[e];
+    if (!(asked & kEyes)) blink_[e] = 0;  // so that an eye always opens lit
     if (still_[e]) {
       for (int i = 0; i < kEye; i++) ring[i] = {white, white, white};
       signs |= asked & kStill[e];
@@ -106,8 +107,6 @@ void Face::draw(uint32_t now, Show show, const Command& c, uint32_t updating_ms,
       open[e] = true;
       for (int i = 0; i < kEye; i++) ring[i] = c.lights[kRing[e] + i];
       open_eye(e, ring);
-    } else {
-      blink_[e] = 0;  // so that an eye always opens lit
     }
   }
   signs |= asked & kEyes;

@@ -17,10 +17,12 @@ void Board::tick(uint32_t now, const uint8_t* pi, size_t pi_n, BoardOut& out) {
 
   for (size_t i = 0; i < pi_n; i++) {
     if (!reader_.push(pi[i], cmd_)) continue;
+    const bool was_away = !pi_heard();
     heard_ = true;
     heard_at_ = now;
     const bool wanted = cmd_.show == Show::Updating;
-    if (wanted != updating_) updating_ms_ = 0;
+    // A Pi that comes back and asks again has a new update. One that keeps asking has the same one.
+    if (wanted != updating_ || was_away) updating_ms_ = 0;
     updating_ = wanted;
   }
 

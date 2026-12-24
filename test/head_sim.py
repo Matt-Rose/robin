@@ -85,6 +85,11 @@ class Head:
         LIB.head_write(self._sim, data, len(data))
         return len(data)
 
+    def discard(self) -> None:
+        """Throw away everything the Pi hasn't read."""
+        while self.read(1 << 16):
+            pass
+
     # ---- what people see ----
     @property
     def lights(self) -> list[Rgb]:

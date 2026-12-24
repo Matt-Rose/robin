@@ -48,7 +48,7 @@ build on a head that isn't there.
   total stays within the limit, with both stills at once too. A still's ring lasts at least 1 second however soon
   the Pi drops it. The status claims a sign only after the lights were sent it, and never during the board's
   own face or an update.
-- `head_link.py` can say whether a sign is confirmed now, and says no once the last status is 200 ms old.
+- `head_link.py` can say whether a sign is confirmed now, and says no once the proof is 300 ms old.
 - Lights are judged by the colours sent to them, not by what the board reports.
 - `sabotage` has an entry for each rule, and `pixi run check` passes.
 
@@ -90,6 +90,9 @@ Done 24 Dec 2026, by one agent on Opus 5.6. The numbers are in `head-controller/
 - **Decided here:** a `show` that the board doesn't know is refused, as a bad message is. A still's white second is
   finished whatever comes next. `last_command` in the status is the command whose picture the lights were last
   sent, so that an old answer can't confirm a new request.
+- **A code review then found five faults,** each fixed with a test that failed first. The worst: a sign's confirmation ran
+  out after 22 minutes, for 22 minutes. An answer is now judged by when its command was sent, which no late
+  reading, old message or wrapped counter can fool.
 - **For order 18:** `BoardOut::kept` has to survive a watchdog restart and not a power cut. The chip's watchdog
   scratch registers do that. `tick()` runs every millisecond.
 - **For order 17:** the neck's part of the status is zero, which means limp. `disturbed`, events and

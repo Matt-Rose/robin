@@ -104,7 +104,7 @@ them itself, and neither has signs:
 - **Updating, don't switch off** (`show` = 1): one amber light sweeping from side to side along the mouth. It
   carries on when the Pi goes quiet, because the Pi is busy or restarting, and when the board's own
   watchdog restarts it. It ends when a good command asks for something else, or after 30 minutes, when the
-  board's own face takes over.
+  board's own face takes over. A Pi that has been away for 500 ms and asks again gets the 30 minutes afresh.
 
 The Pi asks, then waits until `showing` says 1 before it starts an update. That takes about 0.1 s. It means that
 the lights were sent the pattern: they can't confirm it themselves. Order 13 must make sure that nothing
@@ -123,8 +123,9 @@ enforces the sign on the Pi's picture, so no expression can hide one, or show on
 | Eyes open: video goes to the Mac | Both rings are lit, in any colour and shape but white | Both rings are dark |
 | A still goes to Claude | That eye's ring is white, at half brightness, for at least 1 second | |
 
-- **The light comes first.** The Pi asks for a sign and sends nothing until a status less than 200 ms old says that
-  it's showing. If the sign goes, or the statuses stop, the Pi stops sending. To close, it stops sending
+- **The light comes first.** The Pi asks for a sign and sends nothing until a status says that it's showing, in answer
+  to a command sent less than 300 ms ago. Counting from the command, not from reading the status, means that
+  a status which waited unread proves nothing. If the sign goes, or the statuses stop, the Pi stops sending. To close, it stops sending
   first and then drops the sign. Order 13 must put that check where the sound and pictures leave, not in
   whatever asks for them.
 - **The board counts the second for a still,** so the Pi can't cut it short. It's finished even under an update, or

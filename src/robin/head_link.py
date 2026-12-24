@@ -11,6 +11,7 @@ carries the whole picture, so a lost one costs nothing.
 
 import struct
 import time
+from collections import deque
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from enum import IntEnum, IntFlag
@@ -25,7 +26,7 @@ LIGHTS = 24
 # Where each starts in a picture, 8 lights long. Seen from in front of the robot, an eye
 # starts at the top and goes clockwise. The mouth goes from his right to his left.
 RIGHT_EYE, LEFT_EYE, MOUTH = 0, 8, 16
-FRESH = 0.2  # s. An older status proves nothing about the lights now
+FRESH = 0.3  # s. What the lights showed longer ago proves nothing about them now
 
 type Rgb = tuple[int, int, int]
 DARK: tuple[Rgb, ...] = ((0, 0, 0),) * LIGHTS
@@ -156,20 +157,23 @@ class HeadProtocol:
     """Bytes in, bytes out. No I/O, so the tests use it too."""
 
     def __init__(self, clock: Callable[[], float] = time.monotonic) -> None:
-        self.status: Status | None = None
+        self.status: Status | None = None  # the latest, however old
         self._clock = clock
-        self._heard_at = 0.0
         self._seq = 0
-        self._last = Command()
-        self._since: dict[Sign, int] = {}  # each sign now asked for, and since when
+        self._sent: deque[tuple[int, float, Command]] = deque()  # the last FRESH s
         self._buffer = bytearray()
 
     def command(self, c: Command) -> bytes:
         seq = (self._seq + 1) & 0xFFFF
         packet = encode(pack(c, seq))
-        self._seq, self._last = seq, c
-        self._since = {s: self._since.get(s, self._seq) for s in Sign if c.signs & s}
+        self._seq = seq
+        self._sent.append((seq, self._clock(), c))
+        self._forget()
         return packet
+
+    def _forget(self) -> None:
+        while self._sent and self._clock() - self._sent[0][1] >= FRESH:
+            self._sent.popleft()
 
     def feed(self, data: bytes) -> list[Status]:
         self._buffer += data
@@ -182,13 +186,20 @@ class HeadProtocol:
         ]
         if found:
             self.status = found[-1]
-            self._heard_at = self._clock()
         return found
 
-    @property
-    def fresh(self) -> Status | None:
-        """The latest status, or None if it's too old to say what the head does now."""
-        return self.status if self._clock() - self._heard_at < FRESH else None
+    def _since_answered(self) -> list[Command]:
+        """The command that the lights now show, and every one sent after it. Empty if
+        that's too long ago to say what they show now.
+
+        An answer's age counts from when its command was sent, not from when the answer
+        was read. A status may have waited unread while this program was busy."""
+        self._forget()
+        sent = list(self._sent)
+        for i, (seq, _, _) in enumerate(sent):
+            if self.status and self.status.last_command == seq:
+                return [c for _, _, c in sent[i:]]
+        return []
 
     def confirmed(self, signs: Sign) -> bool:
         """Are all of these showing on the head now? If not, send nothing they
@@ -196,23 +207,21 @@ class HeadProtocol:
 
         Ask again for every piece of sound or video, at the place where it leaves
         the Pi. To stop, stop sending first, and then drop the sign."""
-        s = self.fresh
-        if s is None or not signs or s.signs & signs != signs:
+        s, commands = self.status, self._since_answered()
+        if s is None or not commands or not signs or s.signs & signs != signs:
             return False
-        if self._last.show != Show.PICTURE:
-            return False
-        # A sign dropped and asked for again needs a new answer, not one on its way.
+        # Asked for without a break: a sign dropped and wanted again needs a new answer.
         return all(
-            sign in self._since
-            and (s.last_command - self._since[sign]) & 0xFFFF < 0x8000
-            for sign in signs
+            c.show == Show.PICTURE and c.signs & signs == signs for c in commands
         )
 
     @property
     def updating(self) -> bool:
         """Is the head saying "don't switch off"? Wait for this before an update."""
-        s = self.fresh
-        return s is not None and s.showing == Show.UPDATING == self._last.show
+        s, commands = self.status, self._since_answered()
+        if s is None or not commands or s.showing != Show.UPDATING:
+            return False
+        return all(c.show == Show.UPDATING for c in commands)
 
 
 class Port(Interface):

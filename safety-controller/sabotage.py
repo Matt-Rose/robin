@@ -408,22 +408,46 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
         "c.signs",
     ),
     (
-        "head link: an old status will do",
-        HEAD_PI,
-        "self._clock() - self._heard_at < FRESH",
-        "True",
-    ),
-    (
         "head link: an old answer will do",
         HEAD_PI,
-        "(s.last_command - self._since[sign]) & 0xFFFF < 0x8000",
-        "True",
+        "self._clock() - self._sent[0][1] >= FRESH",
+        "len(self._sent) > 1000",
+    ),
+    (
+        "head link: a break in asking is ignored",
+        HEAD_PI,
+        "return [c for _, _, c in sent[i:]]",
+        "return [sent[-1][2]]",
+    ),
+    (
+        "head link: signs count during an update",
+        HEAD_PI,
+        "c.show == Show.PICTURE and c.signs",
+        "c.signs",
     ),
     (
         "head link: any sign will do",
         HEAD_PI,
         "s.signs & signs != signs",
         "not s.signs & signs",
+    ),
+    (
+        "head: a second update gets only what's left",
+        HEAD,
+        "wanted != updating_ || was_away",
+        "wanted != updating_",
+    ),
+    (
+        "head: asking steadily extends an update",
+        HEAD,
+        "wanted != updating_ || was_away",
+        "true",
+    ),
+    (
+        "face: a still lets an eye open dark",
+        FACE,
+        "if (!(asked & kEyes)) blink_[e] = 0;",
+        "if (!(asked & kEyes) && !still_[e]) blink_[e] = 0;",
     ),
 ]
 

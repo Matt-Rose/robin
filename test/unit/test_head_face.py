@@ -98,6 +98,14 @@ def test_eyes_open_lit_even_if_the_picture_is_black() -> None:
     assert pi.head.right_eye == pi.head.left_eye == [GOLD] * 8
 
 
+def test_an_eye_that_closed_during_a_still_opens_lit() -> None:
+    pi = Pi()
+    pi.show(Command(signs=EYES, lights=both([GOLD] * 8)), 2000)
+    pi.show(Command(signs=RIGHT), 1200)
+    for lights in pi.watch(Command(signs=EYES), 500):
+        assert light(lights[:8]) >= LEAST
+
+
 def test_colour_and_shape_come_out_as_sent() -> None:
     pi = Pi()
     green = (10, 120, 20)

@@ -245,8 +245,7 @@ def test_confirmation_ends_when_the_wire_or_the_board_does(cut: str) -> None:
     lost = [
         not pi.link.confirmed(EARS) for _ in pi.watch(Command(signs=EARS | EYES), 1000)
     ]
-    limit = 700 if cut == "cut_to_board" else 260
-    assert all(lost[limit // 10 :])
+    assert all(lost[int(head_link.FRESH * 100) + 1 :])
 
 
 def test_a_restarted_board_has_to_confirm_again() -> None:
@@ -267,6 +266,34 @@ def test_an_old_answer_doesnt_confirm_a_new_request() -> None:
     pi.link.command(Command())  # dropped, and asked for again at once
     pi.link.command(Command(signs=EARS))
     assert pi.link.status and pi.link.status.signs == EARS
+    assert not pi.link.confirmed(EARS)
+
+
+def test_a_sign_stays_confirmed_for_hours() -> None:
+    pi = Pi()
+    pi.show(Command(signs=EARS))
+    for _ in range(70_000):  # more than the counter holds. 47 minutes of commands
+        pi.link.send(Command(signs=EARS))
+        pi.head.step(10)
+        assert pi.link.confirmed(EARS)
+
+
+def test_an_answer_that_waited_unread_proves_nothing() -> None:
+    pi = Pi()
+    pi.show(Command(signs=EARS))
+    pi.head.step(100)  # statuses arrive, but the Pi's program has stalled
+    pi.head.set("board_dead")
+    pi.head.step(3000)
+    assert pi.link.poll()
+    assert not pi.link.confirmed(EARS)
+
+
+def test_an_answer_from_before_an_update_doesnt_confirm_a_sign_after_it() -> None:
+    pi = Pi()
+    pi.show(Command(signs=EARS))
+    assert pi.link.confirmed(EARS)
+    pi.link.command(Command(signs=EARS, show=Show.UPDATING))
+    pi.link.command(Command(signs=EARS))
     assert not pi.link.confirmed(EARS)
 
 
@@ -301,17 +328,17 @@ def test_updating_outlasts_the_pi_and_a_restart_but_not_30_minutes() -> None:
     minute = 60_000
     pi.sending = False
     pi.head.step(20 * minute)
-    pi.head.read(1 << 20)
+    pi.head.discard()
     pi.show(Command(), 100)
     assert pi.link.status and pi.link.status.showing == Show.UPDATING
     assert pi.link.status.state == State.NO_PI
     pi.head.set("watchdog_restart")
     pi.head.step(9 * minute)
-    pi.head.read(1 << 20)
+    pi.head.discard()
     pi.show(Command(), 100)
     assert pi.link.status.showing == Show.UPDATING
     pi.head.step(minute)
-    pi.head.read(1 << 20)
+    pi.head.discard()
     pi.show(Command(), 100)
     assert pi.link.status.showing == Show.OWN_FACE
     pi.head.set("watchdog_restart")
@@ -322,6 +349,32 @@ def test_updating_outlasts_the_pi_and_a_restart_but_not_30_minutes() -> None:
     assert pi.link.confirmed(EARS)
     pi.show(Command(show=Show.UPDATING))
     assert pi.link.updating
+
+
+@pytest.mark.parametrize("away", [25, 45])
+def test_a_pi_that_comes_back_updating_gets_its_full_time(away: int) -> None:
+    minute = 60_000
+    pi = Pi()
+    pi.show(Command(show=Show.UPDATING))
+    pi.head.step(away * minute)
+    pi.head.discard()
+    pi.show(Command(show=Show.UPDATING))
+    assert pi.link.updating
+    pi.head.step(20 * minute)
+    pi.head.discard()
+    pi.sending = False
+    pi.show(Command(), 100)
+    assert pi.link.status and pi.link.status.showing == Show.UPDATING
+
+
+def test_asking_steadily_doesnt_extend_the_time() -> None:
+    pi = Pi()
+    for i in range(31 * 60 * 5):  # every 200 ms for 31 minutes
+        pi.link.send(Command(show=Show.UPDATING))
+        pi.head.step(200)
+        if i == 29 * 60 * 5:
+            assert pi.link.status and pi.link.status.showing == Show.UPDATING
+    assert pi.link.status and pi.link.status.showing == Show.OWN_FACE
 
 
 def test_a_good_command_ends_updating_and_a_power_cut_forgets_it() -> None:
