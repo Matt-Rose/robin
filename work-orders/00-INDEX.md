@@ -20,5 +20,8 @@ owner.
 
 The safety controller is at tier 1, so one agent works through these with `/work-order N`, not
 `/run-orders` (`decisions.md` 9). A good sequence is 02, 08, 05, 01, 04, 07, 03, with 06 at any
-point. Orders 01, 02, 04, 05 and 08 all edit
+point. Orders 01, 02, 04, 05, 08 and 09 all edit
 `safety-controller/core/config.hpp`, so don't run two at once.
+
+Orders 09 to 11 came from the hardware side on 24 Dec 2026, with notes added to 01, 04, 05, 06 and 07.
+10 is small and can go at any point. 09 follows 04. 11 waits for the owner to give it a tier.

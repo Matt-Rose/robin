@@ -1,0 +1,90 @@
+# 11 — A bench tool, so that Claude Code can run the hardware tests
+
+Status: queued
+Component: Bench (new, tier to be set by the owner)
+Grade: opus
+Size: L
+Requires: none
+Gate: owner review
+
+## Review item
+
+From the owner, 24 Dec 2026, through the hardware chat:
+
+> The gist is just that I'd like you to be able to run experiments directly.
+
+## Goal
+
+A person wires up a test; Claude Code, on a Mac beside the bench, runs it, records it and judges the
+result. This order covers the design and a first version **against simulated instruments: no hardware
+has been bought.** If it's too big for one order, split it before starting.
+
+## Settled
+
+- **It runs on a Mac, natively, never on the robot.** `pixi run check` covers it.
+- **The supply** is a Tenma 72-2540, a rebadged Korad KA3005P, 30 V 5 A, over USB serial. Its remote
+  commands only switch the over-voltage and over-current trips on and off. The over-voltage level is
+  set by hand on its front panel, so ask for it once a session and record the answer. The over-current
+  trip can fire on inrush, so the current limit is the cap at switch-on and the trip comes on after
+  settling. It takes about 15 commands a second, and replies have no line ending.
+- **The bench Pico** is a second Pico that fakes the robot's inputs and records on the same clock.
+  - Outputs, open-drain, never driven high: stop (GP12), bumpers (GP10, GP11), charger (GP13), the
+    safety Pico's RUN. Two more switch a transistor (the charger's second wire) and a relay (the stop
+    button's coil contact). Each defaults to the state that would stop the robot.
+  - Inputs: three analogue channels at 10,000 readings a second or better, through 100k over 15k (25 V
+    full scale), and time-stamped edges on GP15 and both sides of the motor serial line.
+  - If the USB link is quiet for 1 second, it returns to the defaults.
+  - It's calibrated from two voltages read off a handheld meter.
+- **The debug probe** halts, resets and loads the safety Pico, on the bench only, and never connects to
+  the robot's Pi (`decisions.md` 7). The watchdog doesn't pause for a debugger, so a halted Pico resets
+  after 50 ms. That is a useful test, not a fault.
+- **The tool must:**
+  1. take limits from a named profile, under hard caps of 20 V and 5 A. To start: `safety_board` 14.6 V
+     1 A, `motor` 19.5 V 3.2 A, `head` 13.5 V 4 A. Never above 14.6 V with the safety board connected:
+     its clamps conduct at about 17 V.
+  2. before switching on: output off, set voltage and current, over-voltage protection on, read back
+     what can be read, and refuse if anything differs.
+  3. wait for the reading to settle before recording.
+  4. switch the output off on normal exit, error, Ctrl-C and a killed process, with a guardian process
+     for the last.
+  5. refuse any profile that moves something or exceeds 1 A unless someone pressed the bench Pico's
+     button in the last 15 minutes. No flag overrides it.
+  6. write each run to a file with time, profile, firmware commit, settings, raw data, and a pass or fail
+     against a limit fixed beforehand. Nothing personal in it.
+- **The software can't guarantee that the power is off.** With a USB lead pulled or the Mac asleep, the
+  supply keeps its last setting. A hand switch in the positive lead is the real cut-off, and the README
+  must say so.
+
+## Your call
+
+- An existing library for the supply (`koradctl` and `tenma-serial` exist) or our own. Check the licence
+  and the quality.
+- Where results live, and how much raw data belongs in a public repository.
+
+## Escalate if
+
+- The supply's replies can't confirm its settings and output state well enough for point 2.
+
+## Done when
+
+- These four run end to end against the simulated instruments, from "Measure on the bench" in
+  `safety-controller/README.md`: the relay opening with the Pico held in reset and halted; the battery
+  reading against a calibrated voltage; the relay closing to the motors answering; a brake frame to
+  braking.
+- Tests show that the tool refuses an over-limit setting, switches off after a crash, and won't move
+  anything without the button.
+- `CLAUDE.md` lists the component with its tier. `pixi run check` passes.
+
+## Do not
+
+- Change the safety controller to make a test easier.
+
+## Notes
+
+## Outcome
+
+<!-- The executor: a short summary, pointing at where the numbers live. -->
+
+## Verdict
+
+<!-- The planner: accepted or not, why, and what was checked. -->
