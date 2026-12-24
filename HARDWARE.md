@@ -96,6 +96,38 @@ with the safety controller and sensors once the robot drives.
   the clutch then clicks in as the servo catches up. If it hasn't by 135°, try the other way.
 - An overloaded neck servo switches itself off until it's restarted (maker).
 
+### Nod and roll: servo angle against head angle
+
+Each servo turns an arm that pushes a rod, so its angle isn't the head's. Checked against the 3D model at
+30° of nod and 15° of roll, in size and direction. (model; not built)
+
+Servo angles are degrees from the centre, 2048 steps, and positive is anticlockwise facing the horn, which
+is the way its position counts up.
+
+| Head | Servo | | Head | Servo |
+|---|---|---|---|---|
+| Nod 35° down | -52.6 | | Roll 20° to robot's right | -36.2 |
+| 30° down | -43.7 | | 15° right | -26.7 |
+| 20° down | -28.2 | | 10° right | -17.6 |
+| 10° down | -13.9 | | Level | 0 |
+| Level | 0 | | 10° left | 18.0 |
+| 10° up | 13.9 | | 15° left | 27.6 |
+| 20° up | 28.1 | | 20° left | 38.0 |
+| 30° up | 43.5 | | | |
+| 35° up | 52.0 | | | |
+
+The exact relation, in mm, from the joint's centre. `n` is nod, down positive; `r` is roll, left positive;
+`s` is the servo's angle. Take the root nearest zero:
+
+    nod:   (5.5 + 14.5 cos s - 20 cos n)² + (20 sin n sin r)² + (40.5 + 14.5 sin s + 20 sin n cos r)² = 40.5²
+    roll:  (15.5 + 12.5 cos s - 22 cos r)² + (40.05 + 12.5 sin s - 22 sin r)² = 40.5²
+
+- **Roll disturbs nod, but nod doesn't disturb roll.** At 35° of nod with 20° of roll, the nod servo needs
+  3 to 5° less than the table says. The formula includes it.
+- **Turning** is one to one. Positive turns the head to the robot's left.
+- **Centring:** bring each servo to 2048 before its arm or clutch is screwed on. The arms sit level at the
+  centre, and the clutch's opening faces the front.
+
 ### Head controller pins
 
 RP2350-Zero. All on its edge pads, down one side. (pads from the maker's schematic; the rest is
@@ -122,6 +154,9 @@ hardware's choice, not yet built)
 - **Level shifter:** one 74AHCT125 on the head's 5 V. Its fourth gate is spare.
 - **Power:** the head's 5 V reaches the board's 5V pad through a Schottky diode. The pad is joined to USB's
   5 V, so without the diode a plugged-in Mac would be feeding the servos, or the head feeding the Mac.
+- **For the neck test,** the servo runs from the bench supply at 5.0 V, limited to 1.5 A, with the supply's
+  over-voltage trip set by hand to 6 V. A toggle switch in the positive lead cuts the servo and the
+  board together. The board is fed after the switch, through the diode, as well as by USB.
 - GP8 to GP15 and GP27 to GP29 are free.
 
 ## Body

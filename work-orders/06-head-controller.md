@@ -93,6 +93,15 @@ controller pins". Nothing is open now. Three things there affect the firmware:
   listen, and hears its own bytes come back.
 - All 24 lights are one chain.
 
+**From hardware, 24 Dec 2026, third note.**
+
+- **Nod and roll curves** are in `HARDWARE.md`, with the formula. The link should carry angles at the head,
+  and the firmware should convert.
+- **The lights need named states that the Pi sets,** and each request needs an answer that says the lights
+  have changed, so that the Pi can wait for it. One is settled: **updating, don't switch off** is one amber
+  light sweeping from side to side along the mouth. The firmware runs it by itself until told to stop,
+  because the Pi is busy, and gives up after 30 minutes. More states will follow, so make adding one easy.
+
 ## Outcome
 
 <!-- The executor: a short summary, pointing at where the numbers live. -->

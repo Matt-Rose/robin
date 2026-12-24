@@ -59,6 +59,22 @@ should be reusable by order 06.
 "Head controller pins". This test is also the first trial of that one-wire connection, so count and
 record communication errors.
 
+**From hardware, 24 Dec 2026, after the program was finished.** Answers to the four requests in `MESSAGES.md`:
+
+1. **Switch and supply:** agreed, as in `HARDWARE.md`, "Head controller pins". The board is fed after the
+   switch, so with USB unplugged one switch cuts both. With USB in, the board stays awake and sees the
+   servo go silent.
+2. **Centring:** a loose servo can be centred with the program as it is, before anything is screwed to it:
+   `turn --low -5 --high 5 --seconds 0.5 --times 1` ends at 2048 and goes limp. A `centre` command that does
+   the same would be clearer.
+3. **Curves:** in `HARDWARE.md`, "Nod and roll: servo angle against head angle". **Please change the
+   defaults:** nod runs from -52.6 to 52.0 at the servo and roll from -36.2 to 38.0. At today's -35 to 35 the
+   head would only nod about 24° each way, and -20 to 20 would roll it about 11°, and the test would pass without reaching the ends, where binding
+   is likeliest. Best of all, take angles at the head and convert.
+4. **"500 times"** means 500 there and back, for each of the three. As built.
+
+Also: a finished run ends limp, so a person holds the head as it stops. That goes in the build steps.
+
 ## Outcome
 
 Done 24 Dec 2026, by one agent on Opus 5.6 (the Grade says sonnet). `head-controller/README.md` says how to
