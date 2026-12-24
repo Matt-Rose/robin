@@ -1,6 +1,8 @@
 """One section per promise in head-controller/README.md, judged by what the imaginary
 servo did, not by what the program says."""
 
+from dataclasses import replace
+
 import pytest
 from neck_sim import NOD, Bench
 
@@ -58,7 +60,25 @@ def test_starts_from_where_it_is_slowly() -> None:
     b.run(Plan("nod", -35, 35, times=1, seconds=2.0))
     assert b.get("on_at") == pytest.approx(steps(80), abs=1)
     assert b.get("first_jump") <= 1, "its first goal is where it already was"
-    assert steps(60) < b.get("pos") < steps(80), "a quarter of the way through"
+
+
+@pytest.mark.parametrize(
+    "start,plan",
+    [
+        (80, Plan("nod", -35, 35, times=1, seconds=2.0)),
+        (-120, Plan("turn", 110, 120, times=1, seconds=0.5)),
+    ],
+)
+def test_first_movement_is_at_half_speed_however_far_it_has_to_go(
+    start: float, plan: Plan
+) -> None:
+    b = Bench(pos=steps(start))
+    half = (plan.high - plan.low) / plan.seconds / 2
+    b.interrupt_at = b.clock() + 0.5 * (abs(start - plan.low) / half) + 0.3
+    b.run(plan)
+    assert b.sweeps == [] and b.get("pos") != pytest.approx(steps(start), abs=2)
+    peak = 1.875 * half / STEP  # easing in and out makes the middle faster
+    assert b.get("fastest") < 1.25 * peak
 
 
 # ---------------------------------------------------------------- limits first
@@ -166,8 +186,8 @@ def test_a_joint_that_binds_near_the_end_shows_in_the_record() -> None:
 
 def test_a_short_hold_is_forgiven() -> None:
     b = Bench()
-    b.later(5.0, load=500)
-    b.later(5.7, load=0)
+    b.later(3.3, load=500)  # halfway through the first movement up
+    b.later(4.0, load=0)
     assert b.run(Plan("nod", -35, 35, times=2, seconds=2.0)).ok
     assert max(s["peak_ma"] for s in b.sweeps) >= 540, "it did reach the limit"
 
@@ -220,6 +240,23 @@ def test_losing_touch_with_the_servo() -> None:
     assert result.limp and b.get("torque") == 0
 
 
+def test_never_drives_blind() -> None:
+    """Short answers get through but readings don't, so nothing can be judged."""
+    b = Bench()
+    b.later(2.0, mumbles=1)
+    b.run()
+    assert b.clock() < 2.6
+    assert_limp(b, "lost_contact")
+
+
+def test_the_wrong_id_does_not_lock_the_board() -> None:
+    b = Bench()
+    assert b.run(replace(NOD, servo=2)).why == "no_answer"
+    assert any("--servo" in s for s in b.said)
+    b.step(200)
+    assert b.run().ok
+
+
 def test_a_servo_that_will_not_let_go_is_never_called_limp() -> None:
     b = Bench(ignore_torque_off=1)
     b.interrupt_at = b.clock() + 2.0
@@ -236,6 +273,7 @@ def test_the_board_crashing() -> None:
     b = Bench()
     b.later(2.0, board_dead=1)
     assert b.run().why == "lost_board"
+    assert any("CUT THE SERVO'S POWER" in s for s in b.said), "it's still holding"
     where = b.get("pos")
     b.step(1000)
     assert b.get("torque") == 1 and b.get("pos") == pytest.approx(where, abs=2)

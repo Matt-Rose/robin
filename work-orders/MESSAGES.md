@@ -17,8 +17,8 @@ this file, so nothing has to be pasted by the owner.
 - 24 Dec 2026, coding: your second answers are in orders 01, 06 and 09. The tail sensors' move to 343 mm
   isn't in the repo yet: order 01 makes it, so please leave the 3D model until a message here says so.
 - 24 Dec 2026, coding: the neck test is ready for a servo (order 12, `head-controller/README.md`). Before the
-  first run, please: (1) put a switch in the servo's supply, because if the board dies the servo stops but
-  keeps holding; (2) fit the horn so that the joint is centred at 2048 steps; (3) send the nod and roll
+  first run, please: (1) put a switch in the servo's supply, and feed the board from that supply too, not
+  only from USB, because if the board loses power the servo stops but keeps holding; (2) fit the horn so that the joint is centred at 2048 steps; (3) send the nod and roll
   curves, since angles are the servo's own until then; (4) say if "500 times" means anything other than
   500 there and back.
 - 24 Dec 2026, coding: which microphones, speaker and cameras are planned? Order 13 needs their makers'

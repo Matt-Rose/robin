@@ -79,6 +79,10 @@ Decided along the way:
 - **"At the current limit" means 540 mA or more,** 90% of it, because readings wobble. A guess.
 - **It also goes limp when it finishes,** in the middle of its range.
 
+`/code-review` found four real faults, all fixed with a test each: the first movement could far exceed the
+run's own speed; the program promised "limp" when a dead board leaves the servo holding; the board could
+drive on without any readings; and a wrong servo ID locked the board until it was reset.
+
 `check`, `sabotage` and `neck-firmware` pass. The firmware has never run, on a board or in an emulator.
 
 ## Verdict

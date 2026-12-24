@@ -35,7 +35,8 @@ curves for the rod and arm.
 - **No torque until the servo has confirmed every limit:** current-based position mode, 600 mA, PWM 360.
   Read back before switching on and again after. Changing the mode resets the PWM limit, so the
   order matters.
-- **The first movement starts from where the servo is,** at half speed or slower.
+- **The first movement starts from where the servo is,** at half the run's speed or slower, however far
+  it has to go.
 - **It goes limp,** and the servo confirms it, on any of these:
 
 | `why` | What happened |
@@ -44,8 +45,8 @@ curves for the rod and arm.
 | `astray` | More than 10° from where it should be for 1 second |
 | `servo_error`, `servo_refused` | The servo reported a fault, or turned down a request |
 | `asked` | Ctrl-C |
-| `host_silent` | Nothing from the Mac for half a second: a crash, sleep or a pulled lead |
-| `lost_contact` | Three requests in a row with no good answer |
+| `host_silent` | Nothing from the Mac for half a second: a crash, sleep, or a pulled USB lead if the board has other power |
+| `lost_contact` | Three requests, or three readings, in a row with no good answer |
 | `finished` | All done, and back in the middle |
 
 - **A movement isn't over until it arrives.** Otherwise a jammed joint would be let off by the next
@@ -55,8 +56,10 @@ curves for the rod and arm.
 ## Known gaps
 
 1. **If the board dies, the servo holds; it doesn't go limp.** Its own watchdog stops it after 0.2 s, but
-   leaves the torque on. The board lets go of it as soon as it restarts. If contact is lost for any other
-   reason, the program says to cut the power. Hence the switch.
+   leaves the torque on. **Pulling the USB lead does this too, if USB is the board's only supply,** so feed
+   the board from the servo's 5 V as well (`HARDWARE.md`: through the Schottky diode). The board lets go of
+   the servo as soon as it restarts. Whenever contact is lost, the program says to cut the servo's power.
+   Hence the switch.
 2. **Limp means that whatever it's holding up drops.** That goes for a finished run too.
 3. **The one-wire connection has never been tried.** Failed and garbled requests are counted in every
    record, and `heard_self` says whether the board could hear its own words: 0 points at the wiring.

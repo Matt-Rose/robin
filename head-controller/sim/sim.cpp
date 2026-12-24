@@ -28,7 +28,7 @@ uint16_t crc(const Bytes& b, size_t n) {  // bit by bit from the polynomial, x^1
 #define KNOBS(X) \
   X(deaf, 0) X(garble, 0) X(echo, 1) X(model, 1200) X(refuse_reg, -1) X(ignore_reg, -1) X(forget_on_torque, 0) \
   X(wall_low, -1e9) X(wall_high, 1e9) X(load, 0) X(gain, 5) X(shutdown_now, 0) X(board_dead, 0) \
-  X(host_talks, 1) X(ignore_torque_off, 0) X(undo, 0) X(seed, 1)
+  X(host_talks, 1) X(ignore_torque_off, 0) X(undo, 0) X(mumbles, 0) X(seed, 1)
 
 struct Sim {
 #define X(name, value) double name = value;
@@ -137,6 +137,7 @@ struct Sim {
     const uint16_t c = crc(a, a.size());
     a.push_back(static_cast<uint8_t>(c));
     a.push_back(static_cast<uint8_t>(c >> 8));
+    if (mumbles && a.size() > 20) a[12] ^= 1;  // long answers never survive, short ones do
     for (auto& x : a) if (rnd() < garble) x ^= static_cast<uint8_t>(1 + rnd() * 254);
     wire.push_back({t + took + 1 + static_cast<uint32_t>(std::ceil(a.size() * 10 / 57.6)), a});
   }

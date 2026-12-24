@@ -3,8 +3,9 @@
     python -m robin.neck_test /dev/cu.usbmodem101 nod --times 500
 
 STAY WITH IT. Ctrl-C makes the servo go limp, so whatever it's holding up will drop.
-So does closing this program, pulling the USB lead, or any trouble the board notices by
-itself: see head-controller/README.md. Nothing starts again until you run this again.
+So does closing this program, or any trouble the board notices by itself. If the board
+loses its own power the servo stops but KEEPS HOLDING: cut the servo's power too. See
+head-controller/README.md. Nothing starts again until you run this again.
 
 Each run writes a file, one JSON object a line: its settings, the limits the servo
 confirmed, every movement, and why it ended.
@@ -131,6 +132,9 @@ def run(
                         ended = Result(why, end["sweeps"], limp)
                         if limp:
                             return ended
+                        if why == "no_answer":
+                            say("No servo answered. Check power, wiring, --servo.")
+                            return ended
                         say("THE SERVO HASN'T CONFIRMED THAT IT'S LIMP. CUT ITS POWER.")
                         give_up = now + 10
                     case ["limp"] if ended:
@@ -148,7 +152,8 @@ def run(
             say("\nStopping.")
             port.write(b"stop\n")
         except OSError as trouble:  # includes pyserial's own errors
-            say(f"\nLOST THE BOARD: {trouble}. It should go limp by itself. Check.")
+            say(f"\nLOST THE BOARD: {trouble}.")
+            say("The servo may still be holding. CUT THE SERVO'S POWER.")
             write("end", why="lost_board", sweeps=sweeps, limp=False)
             return Result("lost_board", sweeps, False)
 

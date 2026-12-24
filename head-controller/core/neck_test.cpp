@@ -99,8 +99,8 @@ void NeckTest::command(Out& out) {
   leg_ms_ = static_cast<uint32_t>(ms);
   heard_host_ = now_;
   sweeps_ = peak_ma_ = peak_error_ = hottest_ = lowest_mv_ = hardware_ = 0;
-  limited_ = astray_ = wrote_ = is_limp_ = ended_ = false;
-  fails_ = sent_ = silent_ = writes_ = 0;
+  limited_ = astray_ = wrote_ = is_limp_ = ended_ = switched_on_ = false;
+  fails_ = unseen_ = sent_ = silent_ = writes_ = 0;
   limit_ = 0;
   bad_before_ = reader_.bad;
   echoes_before_ = reader_.echoes;
@@ -135,7 +135,10 @@ void NeckTest::ask(Out& out) {
     case Step::FindPosition: out.servo_n = read(o, id_, reg::kPresent); break;
     case Step::SetGoal: out.servo_n = write(o, id_, reg::kGoalPosition, present_); break;
     case Step::CheckGoal: out.servo_n = read(o, id_, reg::kGoalPosition); break;
-    case Step::TorqueOn: out.servo_n = write(o, id_, reg::kTorque, 1); break;
+    case Step::TorqueOn:
+      switched_on_ = true;
+      out.servo_n = write(o, id_, reg::kTorque, 1);
+      break;
     case Step::WatchdogOn: out.servo_n = write(o, id_, reg::kBusWatchdog, cfg_.bus_watchdog); break;
     case Step::Goal:
       next_goal_at_ = now_ + cfg_.period;
@@ -159,7 +162,10 @@ void NeckTest::failed(Out& out) {
   if (step_ == Step::AskWhy && fails_ >= cfg_.fails_in_a_row) return finish(out);
   if (stopping()) return;  // never give up on going limp
   if (fails_ >= cfg_.fails_in_a_row) return stop(step_ == Step::Ping ? "no_answer" : "lost_contact");
-  if (step_ == Step::Look) step_ = Step::Goal;  // carry on moving smoothly
+  if (step_ != Step::Look) return;
+  // Goals that get through would hide this from fails_, and without readings nothing can be judged.
+  if (++unseen_ >= cfg_.fails_in_a_row) return stop("lost_contact");
+  step_ = Step::Goal;  // carry on moving smoothly
 }
 
 void NeckTest::answered(const dxl::Answer& a, Out& out) {
@@ -233,7 +239,7 @@ void NeckTest::answered(const dxl::Answer& a, Out& out) {
       if (++limit_ < kCount) return;
       leg_ = Leg::Approach;
       to_ = present_;
-      next_leg(low_, 2 * leg_ms_);  // slowly: nobody knows yet what's in the way
+      next_leg(low_, approach_ms());
       next_goal_at_ = now_;
       step_ = Step::Goal;
       return;
@@ -257,6 +263,13 @@ void NeckTest::next_leg(int32_t to, uint32_t ms) {
   leg_start_ = now_;
 }
 
+// Half the speed of the run itself, however far there is to go: nobody knows yet what's in the way.
+uint32_t NeckTest::approach_ms() const {
+  const uint32_t far = static_cast<uint32_t>(size_of(low_ - present_)), range = static_cast<uint32_t>(high_ - low_);
+  const uint64_t ms = 2ull * leg_ms_ * far / range;
+  return ms < 500 ? 500 : static_cast<uint32_t>(ms);
+}
+
 int32_t NeckTest::where() const {
   const uint32_t t = now_ - leg_start_;
   if (t >= leg_length_) return to_;
@@ -268,6 +281,7 @@ int32_t NeckTest::where() const {
 void NeckTest::looked(const dxl::Answer& a, Out& out) {
   if (a.alert) return stop("servo_error");
   if (a.error || a.n != dxl::reg::kPresent.size) return stop("servo_refused");
+  unseen_ = 0;
   const int32_t ma = size_of(a.value(0, 2)), mv = a.value(18, 2) * 100, hot = a.value(20, 1);
   present_ = a.value(6, 4);
   const int32_t error = size_of(present_ - goal_);
@@ -327,7 +341,15 @@ void NeckTest::finish(Out& out) {
         static_cast<unsigned long>(silent_), static_cast<unsigned long>(reader_.bad - bad_before_),
         reader_.echoes != echoes_before_, static_cast<long>(hottest_), static_cast<long>(lowest_mv_));
   ended_ = true;
-  if (is_limp_) step_ = Step::Idle;  // and nothing but a new "run" leaves it
+  if (is_limp_) {
+    step_ = Step::Idle;  // and nothing but a new "run" leaves it
+  } else if (!switched_on_) {
+    // A wrong ID, perhaps. This run never made it hold, so don't wait for ever for it to let go: say
+    // "go limp" to every servo, as after a restart, and be ready for another run.
+    waiting_ = false;
+    boots_ = 5;
+    step_ = Step::Boot;
+  }
 }
 
 }  // namespace head

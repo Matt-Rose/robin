@@ -51,6 +51,7 @@ class NeckTest {
   void finish(Out& out);
   void say(Out& out, const char* format, ...) __attribute__((format(printf, 3, 4)));
   void next_leg(int32_t to, uint32_t ms);
+  uint32_t approach_ms() const;
   int32_t where() const;                // where it should be now
   int32_t hundredths(int32_t steps) const { return (steps - zero_) * 36000 / 4096; }
   bool running() const { return step_ != Step::Boot && step_ != Step::Idle && !stopping(); }
@@ -65,7 +66,8 @@ class NeckTest {
   bool waiting_ = false;
   uint32_t asked_at_ = 0, next_goal_at_ = 0;
   dxl::Reader reader_;
-  uint32_t fails_ = 0;  // in a row
+  uint32_t fails_ = 0;   // in a row
+  uint32_t unseen_ = 0;  // readings missed in a row, while moving
   uint32_t sent_ = 0, silent_ = 0, bad_before_ = 0, echoes_before_ = 0;
 
   // The run
@@ -93,6 +95,7 @@ class NeckTest {
   int32_t hardware_ = 0;
   bool ended_ = true;    // the Mac has been told
   bool is_limp_ = false;
+  bool switched_on_ = false;  // in this run
 
   char line_[80];
   size_t line_n_ = 0;

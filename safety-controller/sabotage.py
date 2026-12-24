@@ -233,8 +233,15 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
     (
         "neck: hurried first move",
         NECK,
+        "next_leg(low_, approach_ms());",
         "next_leg(low_, 2 * leg_ms_);",
-        "next_leg(low_, leg_ms_ / 2);",
+    ),
+    ("neck: drives blind", NECK, "if (++unseen_ >= cfg_.fails_in_a_row)", "if (0)"),
+    (
+        "neck: wrong ID locks the board",
+        NECK,
+        "} else if (!switched_on_) {",
+        "} else if (0) {",
     ),
     ("neck: any servo will do", NECK, 'return stop("wrong_servo");', "{}"),
     (
