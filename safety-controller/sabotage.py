@@ -23,6 +23,10 @@ CONFIG = "safety-controller/core/config.hpp"
 LINK = "src/robin/safety_link.py"
 NECK = "head-controller/core/neck_test.cpp"
 SERVO = "head-controller/core/dynamixel.cpp"
+FACE = "head-controller/core/face.cpp"
+HEAD = "head-controller/core/board.cpp"
+HEAD_LINK = "head-controller/core/link.cpp"
+HEAD_PI = "src/robin/head_link.py"
 
 # (what is broken, file, original text, replacement)
 SABOTAGE: list[tuple[str, str, str, str]] = [
@@ -269,6 +273,151 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
         SERVO,
         "if (buf_[7] != kStatus || whole < 11)",
         "if (whole < 11)",
+    ),
+    (
+        "head: checksum unchecked",
+        HEAD_LINK,
+        "ok = ok && crc16(d, kCommandSize) ==",
+        "ok = ok && true |",
+    ),
+    ("head: any version", HEAD_LINK, "d[1] == kLinkVersion;", "true;"),
+    ("head: any message type", HEAD_LINK, "d[0] == kMsgCommand && ", ""),
+    ("head: any length", HEAD_LINK, "w == kCommandSize + 2 && ", ""),
+    (
+        "head: unknown pattern accepted",
+        HEAD_LINK,
+        "ok = ok && d[21] <= static_cast<uint8_t>(Show::Updating);",
+        "",
+    ),
+    (
+        "head: Pi never lost",
+        HEAD,
+        "return pi_heard() ? Show::Picture : Show::OwnFace;",
+        "return heard_ ? Show::Picture : Show::OwnFace;",
+    ),
+    (
+        "head: updating forgotten by a restart",
+        HEAD,
+        "updating_(kept > 0)",
+        "updating_(false)",
+    ),
+    (
+        "head: updating starts again at a restart",
+        HEAD,
+        "updating_ms_(kept ? kept - 1 : 0)",
+        "updating_ms_(0)",
+    ),
+    (
+        "head: updating never ends",
+        HEAD,
+        "return updating_ms_ < cfg_.updating_most ? Show::Updating : Show::OwnFace;",
+        "return Show::Updating;",
+    ),
+    (
+        "head: updating ignores the Pi",
+        HEAD,
+        "    updating_ = wanted;",
+        "    updating_ = updating_ || wanted;",
+    ),
+    ("face: no power limit", FACE, "dimmed = rest > room;", "dimmed = false;"),
+    (
+        "face: dimming takes an eye's least light",
+        FACE,
+        "keep[e] = sum[e] < least() + kRounding ? sum[e] : least() + kRounding;",
+        "keep[e] = 0;",
+    ),
+    (
+        "face: listening not shown",
+        FACE,
+        "out[kMouth] = out[kMouth + kEye - 1] = cfg_.listening;",
+        "",
+    ),
+    (
+        "face: listening claimed when it isn't",
+        FACE,
+        "if (asked & kEars) {",
+        "signs |= kEars;\n    if (asked & kEars) {",
+    ),
+    (
+        "face: picture may fake listening",
+        FACE,
+        "for (int i = 1; i < kEye - 1; i++) out[kMouth + i]",
+        "for (int i = 0; i < kEye; i++) out[kMouth + i]",
+    ),
+    (
+        "face: closed eyes may be lit",
+        FACE,
+        "} else if (asked & kEyes) {",
+        "} else if (true) {",
+    ),
+    (
+        "face: open eyes may be dark",
+        FACE,
+        "if (blink_[eye] >= dark_costs) {",
+        "if (true) {",
+    ),
+    ("face: no blinking", FACE, "if (blink_[eye] >= dark_costs) {", "if (false) {"),
+    ("face: eyes may open dark", FACE, "blink_[e] = 0;", "blink_[e] = 800;"),
+    (
+        "face: blinks save up",
+        FACE,
+        "if (blink_[eye] > cfg_.blink * cfg_.blink_earn)",
+        "if (false)",
+    ),
+    (
+        "face: white allowed in an open eye",
+        FACE,
+        "for (int i = 0; i < kEye; i++) tint(ring[i]);",
+        "",
+    ),
+    ("face: faint eyes lose their colour", FACE, "  if (sum > 0) {", "  if (false) {"),
+    (
+        "face: a still may be a flash",
+        FACE,
+        "&& now - still_since_[e] >= cfg_.still_least) still_[e]",
+        ") still_[e]",
+    ),
+    (
+        "face: a second still shares the first's time",
+        FACE,
+        "if ((asked & kStill[e]) && !(asked_ & kStill[e]))",
+        "if ((asked & kStill[e]) && !still_[e])",
+    ),
+    (
+        "face: two stills at full strength",
+        FACE,
+        "still_[0] && still_[1] ? cfg_.still_both : cfg_.still",
+        "cfg_.still",
+    ),
+    (
+        "face: the wrong eye turns white",
+        FACE,
+        "kRing[2] = {kLeftEye, kRightEye}",
+        "kRing[2] = {kRightEye, kLeftEye}",
+    ),
+    (
+        "head: signs shown while updating",
+        FACE,
+        "show == Show::Picture ? c.signs : 0",
+        "c.signs",
+    ),
+    (
+        "head link: an old status will do",
+        HEAD_PI,
+        "self._clock() - self._heard_at < FRESH",
+        "True",
+    ),
+    (
+        "head link: an old answer will do",
+        HEAD_PI,
+        "(s.last_command - self._since[sign]) & 0xFFFF < 0x8000",
+        "True",
+    ),
+    (
+        "head link: any sign will do",
+        HEAD_PI,
+        "s.signs & signs != signs",
+        "not s.signs & signs",
     ),
 ]
 

@@ -43,9 +43,8 @@ component". Only the owner sets them.
 
 - **Safety controller: tier 1.** `safety-controller/`, `src/robin/safety_link.py`,
   `test/safety_sim.py`, `test/**/test_safety_*.py`
-- **Head controller: tier 1.** `head-controller/`, `src/robin/neck_test.py`, `test/neck_sim.py`,
-  `test/unit/test_neck_*.py`. So far only a test for one neck servo. The real thing is designed, not built,
-  and adds `src/robin/head_link.py`, `test/head_sim.py` and `test/**/test_head_*.py`.
+- **Head controller: tier 1.** `head-controller/`, `src/robin/neck_test.py`, `src/robin/head_link.py`,
+  `test/neck_sim.py`, `test/head_sim.py`, `test/**/test_neck_*.py`, `test/**/test_head_*.py`.
 - **Bench: tier 1.** `bench/`. It doesn't exist yet: work order 11 designs it. If it outgrows tier 1,
   recommend a higher one to the owner.
 - **Pi's side: tier 1.** Work order 13 designs it and chooses its paths. Look at the tier again when
@@ -75,6 +74,8 @@ wheels may turn. Only the Pico's part exists so far.
   hardware code out of it: that is what lets the simulator test the real thing.
 - **The relay's pulse and the watchdog feed stay in the main loop**, after the checks. From a
   timer, PWM or interrupt they would keep the motors on after a crash.
+- **No sound or picture leaves the Pi unless `head_link.confirmed()` says so,** asked at the place where it leaves, for
+  every piece. People must be able to see when he's listening or watching.
 - **`emulator/fake_sensors.cpp` never goes on a robot.** It reports a perfect floor, always.
 
 ## Running it
@@ -93,8 +94,8 @@ pixi run emulate    # runs the real main loop on an emulated Pico. Also needs No
 `arm-none-eabi-gcc` on a Mac: `brew install --cask gcc-arm-embedded`, which is Arm's own build. Not the
 Homebrew formula called `arm-none-eabi-gcc`: that has no C library, and the Pico SDK needs one.
 
-`check` gates every commit. `sabotage` covers the neck test too. Run `sabotage`, `test-all` and `emulate` too when changing the safety
-controller.
+`check` gates every commit. `sabotage` covers the head controller too. Run `sabotage`, `test-all` and
+`emulate` too when changing the safety controller.
 
 ## Implementation status
 
@@ -104,7 +105,8 @@ controller.
 | Safety controller: firmware | Main loop runs in an emulator | Sensor and battery code has only been compiled |
 | Safety controller: hardware | None bought | The bench list is in `safety-controller/README.md` |
 | Head controller: neck test | Done in simulation | Firmware only compiled. `head-controller/README.md` |
-| Head controller: link and firmware | Design only | Approved. Built by orders 16 to 19. `head-controller/README.md`, `decisions.md` 12 to 14 and 16 |
+| Head controller: link and lights | Done in simulation | The board guarantees the lights that show he's listening or watching (`decisions.md` 16) |
+| Head controller: neck, eyebrows, firmware | Design only | Approved. Built by orders 17 to 19. `head-controller/README.md`, `decisions.md` 12 to 14 |
 | Everything else | Not started | |
 
 Watch out for: several numbers in `core/config.hpp` are guesses until the bench tests, above all

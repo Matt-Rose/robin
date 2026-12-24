@@ -39,7 +39,7 @@ typecheck = "pyright"
 # ruff and pyright can't see C++, so the decision code gets its own gate: warnings are errors.
 lint-cpp = "c++ -std=c++17 -Wall -Wextra -Wconversion -Wno-sign-conversion -Werror -fsyntax-only safety-controller/core/*.cpp head-controller/core/*.cpp"
 # Slower checks, not part of `check`. Run these when changing the safety controller. `sabotage` covers
-# the neck test too.
+# the head controller too.
 sabotage = "python safety-controller/sabotage.py"
 emulate = "python safety-controller/emulator/emulate.py"
 firmware = "cmake -B safety-controller/firmware/build -S safety-controller/firmware -G Ninja && cmake --build safety-controller/firmware/build"

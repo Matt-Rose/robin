@@ -3,12 +3,20 @@
 An RP2350-Zero in the head. It will move the neck and eyebrows and light the eyes and mouth, as the Pi
 asks. It has no say over the wheels, and the safety controller never waits for it.
 
-- **The head's own firmware is only a design,** below: work order 06, approved on 24 Dec 2026, and amended the
-  same day for a rigid neck and for lights that show when he's listening or watching. Orders 16 to 19 build it.
+- **The link and the lights are built, in simulation:** work order 16. The rest of the head is only a design, below
+  (work order 06, approved on 24 Dec 2026). Orders 17 to 19 build it, and nothing has run on a real board.
 - **The neck test is built** and has its own section at the end: work order 12.
 
 Wiring, pins and current limits are in `HARDWARE.md`, "Head". Why it's done this way is in `decisions.md`
 12 to 14 and 16. A number marked *guess* waits for the bench.
+
+| Where | What |
+|---|---|
+| `core/link.*` | The messages below |
+| `core/face.*` | The lights: signs, limits, and the board's own patterns |
+| `core/board.*` | Everything the head decides. Pure logic, called every millisecond |
+| `sim/head.cpp`, `../test/head_sim.py` | A head that isn't there, on a wire that can lose bytes. For order 13 too |
+| `../src/robin/head_link.py` | The Pi's side. `confirmed()` says whether sound or pictures may leave |
 
 ## Who does what
 
@@ -32,7 +40,7 @@ UART4 on the Pi, UART0 on the board, 115,200 baud 8N1. Framing and checksum are 
 can act on the other's messages. Numbers are little-endian. Left and right are the robot's own.
 
 A message always carries the whole picture, never a change to it, so a lost one costs nothing. Anything
-with a bad checksum, type, version or length is dropped and counted.
+with a bad checksum, type, version, length or `show` is dropped and counted.
 
 ### Command, Pi to board: 25 a second
 
@@ -70,7 +78,7 @@ with a bad checksum, type, version or length is dropped and counted.
 | showing | u8 | What was last sent to the lights: 0 or 1 as in `show`, or 255 for the board's own face |
 | signs | u8 | The signs in what was last sent to the lights, numbered as in the command |
 | supply | u16 | mV, or 0 if GP26 isn't wired |
-| last command, rejected, bus errors | u16 x3 | |
+| last command, rejected, bus errors | u16 x3 | The first is the command whose picture was last sent to the lights |
 
 ## Limits it keeps
 
@@ -119,13 +127,14 @@ enforces the sign on the Pi's picture, so no expression can hide one, or show on
   it's showing. If the sign goes, or the statuses stop, the Pi stops sending. To close, it stops sending
   first and then drops the sign. Order 13 must put that check where the sound and pictures leave, not in
   whatever asks for them.
-- **The board counts the second for a still,** so the Pi can't cut it short. With both eyes at once each ring
+- **The board counts the second for a still,** so the Pi can't cut it short. It's finished even under an update, or
+  the board's own face, but the status then no longer claims it. With both eyes at once each ring
   is a third as bright as full, to stay inside the limit.
 - **Lit eyes mean that he's watching, whatever their colour.** So an expression may use colour, shape and
   movement, and the board keeps only these rules:
   - Each ring has at least as much light in total as eight dim gold ones. Some may be off: only the lower half lit
     looks sleepy, and one bright side looks sideways. A ring with too little is brightened in its own
-    colours, or turns dim gold if it's black.
+    colours. If that isn't enough, or it's black, its darkest lights turn dim gold.
   - **A blink may be fully dark for 200 ms,** which then takes 0.8 s of lit eyes to earn again. It starts with
     none, so eyes always open lit. The Pi animates the lids: about five pictures for a quick blink. A slow,
     sleepy one can take as long as it likes above the minimum.

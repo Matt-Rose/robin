@@ -1,6 +1,6 @@
 # 16 — The head's link and lights, in simulation
 
-Status: queued
+Status: done
 Component: Head controller
 Grade: opus
 Size: M
@@ -81,7 +81,20 @@ draws the signs and the Pi the rest. It's all in the README now.)
 
 ## Outcome
 
-<!-- The executor: a short summary, pointing at where the numbers live. -->
+Done 24 Dec 2026, by one agent on Opus 5.6. The numbers are in `head-controller/core/config.hpp`, `FaceCfg`.
+
+- **The Python framing is imported from `safety_link.py`,** which hasn't changed.
+- **The tests judge the colours sent to the lights:** 1,500 random pictures for the signs and the power limit, 400
+  random blinks for each eye.
+- **`sabotage` found five gaps in the first version of the tests,** among them eyes that opened dark. All are closed.
+- **Decided here:** a `show` that the board doesn't know is refused, as a bad message is. A still's white second is
+  finished whatever comes next. `last_command` in the status is the command whose picture the lights were last
+  sent, so that an old answer can't confirm a new request.
+- **For order 18:** `BoardOut::kept` has to survive a watchdog restart and not a power cut. The chip's watchdog
+  scratch registers do that. `tick()` runs every millisecond.
+- **For order 17:** the neck's part of the status is zero, which means limp. `disturbed`, events and
+  acknowledgements aren't built.
+- **For order 13:** `HeadLink(Head(), ...)` runs the Pi's own code against a head that isn't there.
 
 ## Verdict
 
