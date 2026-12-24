@@ -25,3 +25,4 @@ point. Orders 01, 02, 04, 05, 08 and 09 all edit
 
 Orders 09 to 11 came from the hardware side on 24 Dec 2026, with notes added to 01, 04, 05, 06 and 07.
 10 is small and can go at any point. 09 follows 04. 11 is a new component, the bench, also at tier 1.
+12 is small, can go at any point, and is what the first hardware test of the head waits for.
