@@ -14,7 +14,6 @@ static_assert(CFG_TUD_CDC_TX_BUFSIZE >= sizeof(head::Out::host), "a report must 
 
 namespace {
 constexpr uint kBusTx = 4, kBusRx = 5, kBusSend = 6;  // GP6 matters only if a buffer chip is fitted
-constexpr uint kBaud = 57600;                         // how these servos leave the factory
 constexpr uint32_t kTickUs = 1000;
 constexpr uint32_t kWatchdogMs = 100;
 
@@ -26,7 +25,7 @@ void let_go() {
 }
 
 void bus_init() {
-  uart_init(uart1, kBaud);  // 8N1 by default
+  uart_init(uart1, head::kFactoryBaud);  // 8N1 by default
   gpio_set_function(kBusRx, GPIO_FUNC_UART);
   gpio_pull_up(kBusRx);
   gpio_init(kBusSend);
@@ -51,6 +50,7 @@ int main() {
   stdio_usb_init();
   static head::NeckTest test;  // its first words to the servos are "go limp"
   static head::Out out;
+  uint32_t baud = head::kFactoryBaud;
   absolute_time_t next = get_absolute_time();
 
   for (;;) {
@@ -62,6 +62,7 @@ int main() {
 
     test.tick(to_ms_since_boot(get_absolute_time()), servo, servo_n, host, host_n, out);
 
+    if (out.baud != baud) uart_set_baudrate(uart1, baud = out.baud);  // nothing is being sent: that's waited for
     if (out.servo_n) bus_send(out.servo, out.servo_n);
     // Reports are dropped, never waited for, if the Mac isn't reading.
     if (out.host_n && stdio_usb_connected() && tud_cdc_write_available() >= out.host_n)

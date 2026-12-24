@@ -14,8 +14,8 @@ project(head_controller C CXX ASM)
 set(CMAKE_CXX_STANDARD 17)
 pico_sdk_init()
 
-add_executable(neck_test main.cpp ../core/dynamixel.cpp ../core/neck_test.cpp)
-set_source_files_properties(main.cpp ../core/dynamixel.cpp ../core/neck_test.cpp
+add_executable(neck_test main.cpp ../core/dynamixel.cpp ../core/neck_test.cpp ../core/number.cpp)
+set_source_files_properties(main.cpp ../core/dynamixel.cpp ../core/neck_test.cpp ../core/number.cpp
   PROPERTIES COMPILE_OPTIONS "-Wall;-Wextra")
 target_link_libraries(neck_test pico_stdlib hardware_uart hardware_watchdog)
 robin_usb_settings(neck_test)

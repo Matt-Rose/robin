@@ -227,8 +227,8 @@ pins for (GP8 and GP9), or moving the joint a little to see whether the camera's
   servos: 11 ms, or 20 at the slower rate. The rest is for one servo's temperature, limits and errors in
   turn, which wouldn't fit at 57,600. If the neck test shows an unreliable wire, stay slow and do this
   every 50 ms.
-- **Servo IDs** 1 nod, 2 roll, 3 turn. They all leave the factory as 1, so a small tool sets each one's ID and
-  speed, one servo at a time, before the head is built.
+- **Servo IDs** 1 nod, 2 roll, 3 turn. They all leave the factory as 1, so "Numbering the servos", below, sets each
+  one's ID and speed, one servo at a time, before the head is built.
 - **Bytes from the Pi arrive by interrupt or DMA.** The chip holds only 32, 2.8 ms' worth, and sending to the
   servos may take as long. Only the byte moving happens there. Every decision stays in the main loop.
 - **`core/` decides, `firmware/` moves bytes,** as in the safety controller. `core/dynamixel.*` is there
@@ -299,17 +299,19 @@ imaginary servo only. No hardware has been bought.
 |---|---|
 | `core/dynamixel.*` | The servo's messages. Checked against the maker's own examples |
 | `core/neck_test.*` | Every decision. No hardware code |
+| `core/number.*` | Gives a servo its ID and speed. Part of the same program |
 | `core/config.hpp` | Every number: limits, timeouts, bounds |
 | `firmware/` | Pins, USB, main loop, for the RP2350-Zero. No decisions |
 | `sim/` | An imaginary XL330 that keeps to the maker's rules, wrapped around the real `core/` |
 | `../src/robin/neck_test.py` | The Mac's side: starts a run, stays with it, writes the record |
+| `../src/robin/neck_number.py` | The Mac's side of the numbering |
 
 ### Running a neck test
 
 1. `pixi run neck-firmware`, hold BOOT while plugging the board in, then copy
    `firmware/build/neck_test.uf2` onto the drive that appears.
-2. Wire **one** servo, as in `HARDWARE.md`, "Head controller pins". It must be as it left the factory: ID 1,
-   57,600 baud. Power it as `HARDWARE.md` says there, so that one switch cuts the servo and the board.
+2. Wire **one** servo, as in `HARDWARE.md`, "Head controller pins". A new one is ID 1. If it has been
+   numbered, add `--servo 2` or whatever it is. Either speed will do. Power it as `HARDWARE.md` says there, so that one switch cuts the servo and the board.
 3. **Centre it before screwing anything to it:** `pixi run python -m robin.neck_test /dev/cu.usbmodem… centre`.
    It moves 5 degrees each way, then goes limp at about 2048 steps, the middle of its turn. Friction may leave it a
    fraction of a degree out. If a joint is already
@@ -329,6 +331,17 @@ shows, along with `peak_ma`.
 Angles are the servo's own, in the record and in `--low` and `--high`. For nod and roll the head turns less: the
 defaults, about 52 and 37 degrees, take it to its limits of 35 and 20. For other angles use the table in
 `HARDWARE.md`, "Nod and roll".
+
+### Numbering the servos
+
+Before the head is built, on the same board and wiring, with **one servo connected at a time**:
+
+    pixi run python -m robin.neck_number /dev/cu.usbmodem… nod      (then roll, then turn)
+
+It takes about 6 seconds, and the servo stays limp. It finds the servo whatever its number and at either speed, makes it
+1, 2 or 3 at 115,200 baud, finds it again and says so. Label each one. Running it twice does no harm, and if the
+power goes halfway, run it again. It refuses if more than one answers. Two that
+share a number answer together, so it can only tell by their garbling each other. Connect just one all the same.
 
 ### What it promises
 

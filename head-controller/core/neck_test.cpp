@@ -24,7 +24,16 @@ void NeckTest::say(Out& out, const char* format, ...) {
 void NeckTest::tick(uint32_t now, const uint8_t* servo, size_t servo_n, const char* host, size_t host_n, Out& out) {
   now_ = now;
   out.servo_n = out.host_n = 0;
+  out.baud = baud_;
   hear(host, host_n, out);
+  if (step_ == Step::Number) {
+    out.servo_n = number_.tick(now, servo, servo_n, out.servo);
+    out.baud = baud_ = number_.baud();
+    if (!number_.ended()) return;
+    say(out, "numbered %s was=%d baud=%lu\n", number_.ended(), number_.found, static_cast<unsigned long>(number_.found_baud));
+    step_ = Step::Idle;
+    return;
+  }
   if (running() && now_ - heard_host_ > cfg_.host_timeout) stop("host_silent");
 
   dxl::Answer a;
@@ -39,6 +48,7 @@ void NeckTest::tick(uint32_t now, const uint8_t* servo, size_t servo_n, const ch
   }
   if (stopping() && !ended_ && now_ - stopped_at_ > 500) finish(out);  // tell the Mac, and keep trying
   if (!waiting_) ask(out);
+  out.baud = baud_;
 }
 
 // ---------------------------------------------------------------- the Mac
@@ -63,6 +73,13 @@ void NeckTest::command(Out& out) {
   if (!strcmp(line_, "stop")) { if (running()) stop("asked"); return; }
   int id, low, high, times, ms, zero;
   char extra;
+  if (sscanf(line_, "number %d %c", &id, &extra) == 1) {
+    if (step_ != Step::Idle) return say(out, "refused busy\n");
+    if (id < 0 || id > 252) return say(out, "refused bad_id_or_zero\n");
+    number_.start(static_cast<uint8_t>(id));
+    step_ = Step::Number;
+    return;
+  }
   if (sscanf(line_, "run %d %d %d %d %d %d %c", &id, &low, &high, &times, &ms, &zero, &extra) != 6)
     return say(out, "refused not_understood\n");
   if (step_ != Step::Idle) return say(out, "refused busy\n");
@@ -82,7 +99,7 @@ void NeckTest::command(Out& out) {
   leg_ms_ = static_cast<uint32_t>(ms);
   heard_host_ = now_;
   sweeps_ = peak_ma_ = peak_error_ = hottest_ = lowest_mv_ = hardware_ = 0;
-  limited_ = astray_ = wrote_ = is_limp_ = ended_ = switched_on_ = false;
+  limited_ = astray_ = wrote_ = is_limp_ = ended_ = switched_on_ = other_speed_ = false;
   fails_ = unseen_ = sent_ = silent_ = writes_ = 0;
   limit_ = 0;
   bad_before_ = reader_.bad;
@@ -104,10 +121,12 @@ void NeckTest::ask(Out& out) {
     case Step::Boot:  // This board restarted, so a servo may still be holding. No servo answers this,
       if (now_ - asked_at_ < 20) return;  // so say it several times.
       asked_at_ = now_;
+      baud_ = boots_ % 2 ? kFactoryBaud : kBaud;  // nobody knows which it listens at. Ends on the likelier
       out.servo_n = write(o, kEveryone, reg::kTorque, 0);
       if (--boots_ == 0) step_ = Step::Idle;
       return;
-    case Step::Idle: return;
+    case Step::Idle:
+    case Step::Number: return;
     case Step::Ping: out.servo_n = ping(o, id_); break;
     case Step::TorqueOff: out.servo_n = write(o, id_, reg::kTorque, 0); break;
     case Step::WatchdogOff: out.servo_n = write(o, id_, reg::kBusWatchdog, 0); break;
@@ -144,6 +163,12 @@ void NeckTest::failed(Out& out) {
   fails_++;
   if (step_ == Step::AskWhy && fails_ >= cfg_.fails_in_a_row) return finish(out);
   if (stopping()) return;  // never give up on going limp
+  if (step_ == Step::Ping && fails_ >= cfg_.fails_in_a_row && !other_speed_) {
+    other_speed_ = true;
+    fails_ = 0;
+    baud_ = baud_ == kBaud ? kFactoryBaud : kBaud;
+    return;
+  }
   if (fails_ >= cfg_.fails_in_a_row) return stop(step_ == Step::Ping ? "no_answer" : "lost_contact");
   if (step_ != Step::Look) return;
   // Goals that get through would hide this from fails_, and without readings nothing can be judged.
@@ -330,7 +355,7 @@ void NeckTest::finish(Out& out) {
     // A wrong ID, perhaps. This run never made it hold, so don't wait for ever for it to let go: say
     // "go limp" to every servo, as after a restart, and be ready for another run.
     waiting_ = false;
-    boots_ = 5;
+    boots_ = kBoots;
     step_ = Step::Boot;
   }
 }

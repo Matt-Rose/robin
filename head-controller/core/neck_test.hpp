@@ -6,6 +6,7 @@
 //                                               in servo steps. <times> there and back, <ms> one way.
 //   keep                                        "I'm still here", at least every 500 ms
 //   stop
+//   number <id>                                 give the only servo on the wire this ID, and 115,200 baud
 // To the Mac:
 //   refused <why>
 //   limits mode=5 pwm=360 current=600 firmware=<n>      as read back from the servo
@@ -13,15 +14,18 @@
 //   sweep <n> <from> <to> <peak mA> <peak error> <error at rest> <failed requests so far>
 //   end <why> sweeps=<n> limp=<0|1> hardware=<n> sent=<n> silent=<n> garbled=<n> heard_self=<0|1> hottest=<C> lowest_mv=<mV>
 //   limp                                                if it wasn't yet at "end"
+//   numbered <ok|why> was=<id, or -1> baud=<what it was>  after "number"
 #pragma once
 #include "config.hpp"
 #include "dynamixel.hpp"
+#include "number.hpp"
 
 namespace head {
 
 struct Out {
   uint8_t servo[dxl::kMaxPacket];
   size_t servo_n;
+  uint32_t baud;   // the speed to send it at, and to listen at from now on
   char host[256];  // no more than the USB port's own buffer holds
   size_t host_n;
 };
@@ -33,7 +37,7 @@ class NeckTest {
 
  private:
   enum class Step : uint8_t {
-    Boot, Idle,
+    Boot, Idle, Number,
     Ping, TorqueOff, WatchdogOff, HardwareError,  // getting ready
     CheckLimit, SetLimit,                         // each limit: read, write if wrong, read again
     FindPosition, SetGoal, CheckGoal, TorqueOn, WatchdogOn, RecheckLimit,
@@ -54,12 +58,16 @@ class NeckTest {
   uint32_t approach_ms() const;
   int32_t where() const;                // where it should be now
   int32_t hundredths(int32_t steps) const { return (steps - zero_) * 36000 / 4096; }
-  bool running() const { return step_ != Step::Boot && step_ != Step::Idle && !stopping(); }
+  bool running() const { return step_ != Step::Boot && step_ != Step::Idle && step_ != Step::Number && !stopping(); }
   bool stopping() const { return step_ == Step::Limp || step_ == Step::CheckLimp || step_ == Step::AskWhy; }
 
   const NeckCfg cfg_;
   Step step_ = Step::Boot;
-  int boots_ = 5;
+  int boots_ = kBoots;
+  static constexpr int kBoots = 10;  // half of them at each speed
+  uint32_t baud_ = kFactoryBaud;
+  bool other_speed_ = false;         // tried it already, in this run
+  Number number_;
   uint32_t now_ = 0;
 
   // The one request in flight: the bus allows one conversation at a time.

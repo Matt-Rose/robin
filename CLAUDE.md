@@ -43,7 +43,7 @@ component". Only the owner sets them.
 
 - **Safety controller: tier 1.** `safety-controller/`, `src/robin/safety_link.py`,
   `test/safety_sim.py`, `test/**/test_safety_*.py`
-- **Head controller: tier 1.** `head-controller/`, `src/robin/neck_test.py`, `src/robin/head_link.py`,
+- **Head controller: tier 1.** `head-controller/`, `src/robin/neck_*.py`, `src/robin/head_link.py`,
   `test/neck_sim.py`, `test/head_sim.py`, `test/**/test_neck_*.py`, `test/**/test_head_*.py`.
 - **Bench: tier 1.** `bench/`. It doesn't exist yet: work order 11 designs it. If it outgrows tier 1,
   recommend a higher one to the owner.
@@ -108,7 +108,7 @@ Homebrew formula called `arm-none-eabi-gcc`: that has no C library, and the Pico
 | Safety controller: hardware | None bought | The bench list is in `safety-controller/README.md` |
 | Head controller: neck test | Done in simulation | Firmware only compiled. `head-controller/README.md` |
 | Head controller: decisions | Done in simulation | Link, lights, neck, eyebrows. `head-controller/README.md`, `decisions.md` 12 to 14 and 16 |
-| Head controller: firmware | Runs in an emulator | Never on a real board. The tool that numbers the servos is order 19 |
+| Head controller: firmware | Runs in an emulator | Never on a real board |
 | Everything else | Not started | |
 
 Watch out for: several numbers in both `core/config.hpp` are guesses until the bench tests, above all

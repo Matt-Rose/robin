@@ -2,7 +2,7 @@
 set(HEAD_CORE ${CMAKE_CURRENT_LIST_DIR}/../core)
 set(HEAD_HERE ${CMAKE_CURRENT_LIST_DIR})
 file(GLOB HEAD_SOURCES ${HEAD_CORE}/*.cpp)
-list(REMOVE_ITEM HEAD_SOURCES ${HEAD_CORE}/neck_test.cpp)
+list(REMOVE_ITEM HEAD_SOURCES ${HEAD_CORE}/neck_test.cpp ${HEAD_CORE}/number.cpp)
 
 function(head_program name main)
   add_executable(${name} ${main} ${HEAD_SOURCES})

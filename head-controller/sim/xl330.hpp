@@ -23,7 +23,7 @@ uint16_t crc(const Bytes& b, size_t n) {  // bit by bit from the polynomial, x^1
 #define SERVO_KNOBS(X) \
   X(model, 1200) X(refuse_reg, -1) X(ignore_reg, -1) X(forget_on_torque, 0) X(wall_low, -1e9) X(wall_high, 1e9) \
   X(load, 0) X(gain, 5) X(friction, 40) X(drag, 0.15) X(shutdown_now, 0) X(ignore_torque_off, 0) X(undo, 0) \
-  X(temperature, 31)
+  X(temperature, 31) X(wobble, 0)
 
 struct Xl330 {
 #define X(name, value) double name = value;
@@ -65,7 +65,7 @@ struct Xl330 {
 
   // ---- the servo's side of a conversation ----
   static bool writable(int at, int size) {
-    const int ok[][2] = {{10, 1}, {11, 1}, {20, 4}, {36, 2}, {38, 2}, {63, 1}, {64, 1}, {98, 1},
+    const int ok[][2] = {{7, 1}, {8, 1}, {10, 1}, {11, 1}, {20, 4}, {36, 2}, {38, 2}, {63, 1}, {64, 1}, {98, 1},
                          {100, 2}, {102, 2}, {108, 4}, {112, 4}, {116, 4}};
     for (auto& o : ok) if (o[0] == at && o[1] == size) return true;
     return false;
@@ -150,7 +150,7 @@ struct Xl330 {
   void sense() {
     put(126, 2, static_cast<int32_t>(lround(ma + (r[64] ? rnd() * 20 - 10 : 0))));
     put(132, 4, static_cast<int32_t>(lround(pos)));
-    put(144, 2, 50);
+    put(144, 2, wobble && rnd() < 0.5 ? 49 : 50);  // the supply, in tenths of a volt
     put(146, 1, static_cast<int32_t>(temperature));
   }
 

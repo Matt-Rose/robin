@@ -27,6 +27,7 @@ LIMITS = "head-controller/core/servo_limits.hpp"
 JOINT = "head-controller/core/neck.cpp"
 LINKAGE = "head-controller/core/linkage.cpp"
 BROWS = "head-controller/core/brows.cpp"
+NUMBER = "head-controller/core/number.cpp"
 FACE = "head-controller/core/face.cpp"
 HEAD = "head-controller/core/board.cpp"
 HEAD_LINK = "head-controller/core/link.cpp"
@@ -302,13 +303,13 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
     (
         "head: updating forgotten by a restart",
         HEAD,
-        "updating_(kept > 0)",
+        "updating_(kept.updating > 0)",
         "updating_(false)",
     ),
     (
         "head: updating starts again at a restart",
         HEAD,
-        "updating_ms_(kept ? kept - 1 : 0)",
+        "updating_ms_(kept.updating ? kept.updating - 1 : 0)",
         "updating_ms_(0)",
     ),
     (
@@ -731,6 +732,56 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
         HEAD_PI,
         "self._clock() - self._heard > SILENCE",
         "False",
+    ),
+    (
+        "number: two alike pass for one",
+        NUMBER,
+        "if (++tries_ == kAlone) next(Step::TorqueOff);",
+        "next(Step::TorqueOff);",
+    ),
+    (
+        "number: takes the first of several",
+        NUMBER,
+        'if (found >= 0) { ended_ = "several"; return; }',
+        "if (found >= 0) return silent();",
+    ),
+    ("number: any model will do", NUMBER, '{ ended_ = "wrong_servo"; return; }', "{}"),
+    ("number: only one speed tried", NUMBER, "{ baud_ = kBaud; return; }", "{}"),
+    (
+        "number: doesn't wait for limp",
+        NUMBER,
+        "a.error == 0 && a.n == 1 && a.data[0] == 0",
+        "true",
+    ),
+    (
+        "number: doesn't check that it took",
+        NUMBER,
+        "case Step::SetId: id_ = want_; step_ = Step::FindId; return;",
+        "case Step::SetId: id_ = want_; after_limp(); return;",
+    ),
+    (
+        "number: speed left as it was",
+        NUMBER,
+        "else if (baud_ != kBaud) next(Step::SetSpeed);",
+        "",
+    ),
+    (
+        "neck: only goes limp at one speed",
+        NECK,
+        "baud_ = boots_ % 2 ? kFactoryBaud : kBaud;",
+        "baud_ = kFactoryBaud;",
+    ),
+    (
+        "neck: only runs at one speed",
+        NECK,
+        "    baud_ = baud_ == kBaud ? kFactoryBaud : kBaud;\n",
+        "",
+    ),
+    (
+        "neck: numbers a servo in the middle of a run",
+        NECK,
+        'if (step_ != Step::Idle) return say(out, "refused busy\\n");\n    if',
+        "if",
     ),
 ]
 

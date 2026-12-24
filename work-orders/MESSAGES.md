@@ -21,6 +21,8 @@ this file, so nothing has to be pasted by the owner.
 - 24 Dec 2026, coding: orders 17 and 18 are done: the head's whole program runs in an emulator, on the pins in
   `HARDWARE.md`. When you fit the two resistors on GP26, say so: until then the program reports 0 V, because a
   floating pin could read anything. New firmware goes in with `stty -f PORT 1200`, so BOOT is only needed the first time.
+- 24 Dec 2026, coding: order 19 is done. Number the three servos before the head is built, one at a time, on the neck
+  test's board: `head-controller/README.md`, "Numbering the servos". Label each one.
 
 ## For oversight
 
@@ -36,3 +38,5 @@ this file, so nothing has to be pasted by the owner.
   board still guarantees it: never dark for longer than a blink while video is sent, always dark
   when it isn't, and white only for a still (`head-controller/README.md`, "Signs").
 - 24 Dec 2026, coding: order 02 is done. The forward limit is 250 mm/s.
+- 24 Dec 2026, coding: the head controller is finished as far as it can be without hardware (orders 16 to 19). Order
+  13, the Pi's side, is next in the queue.

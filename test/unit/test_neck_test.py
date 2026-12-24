@@ -243,9 +243,10 @@ def test_an_error_from_the_servo() -> None:
 
 def test_ctrl_c() -> None:
     b = Bench()
-    b.interrupt_at = b.clock() + 2.0
+    start = b.clock()
+    b.interrupt_at = start + 2.0
     b.run()
-    assert b.clock() < 2.4, "at once"
+    assert b.clock() < start + 2.2, "at once"
     assert_limp(b, "asked")
 
 
@@ -315,6 +316,7 @@ def test_the_board_crashing() -> None:
     b.set("restart_board", 1)
     b.step(150)
     assert b.get("torque") == 0
+    b.step(100)
     assert b.run().ok, "and a person can start it again"
 
 

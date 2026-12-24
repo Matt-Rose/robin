@@ -22,7 +22,9 @@ def build() -> C.CDLL:
     out = HERE / "build" / "libneck.so"
     out.parent.mkdir(exist_ok=True)
     src = [HERE / "sim" / "sim.cpp"]
-    src += [HERE / "core" / f"{name}.cpp" for name in ("dynamixel", "neck_test")]
+    src += [
+        HERE / "core" / f"{name}.cpp" for name in ("dynamixel", "neck_test", "number")
+    ]
     newest = max(f.stat().st_mtime for f in [*src, *HERE.glob("*/*.hpp")])
     if not out.exists() or out.stat().st_mtime < newest:
         options = ["-std=c++17", "-O2", "-Wall", "-Wextra", "-shared", "-fPIC"]
@@ -56,7 +58,7 @@ class Bench:
         self.records: list[dict[str, Any]] = []
         for name, value in knobs.items():
             self.set(name, value)
-        self.step(200)  # switched on, and past the first "go limp"
+        self.step(400)  # switched on, and past the first "go limp"
 
     def __del__(self) -> None:
         LIB.neck_free(self._sim)

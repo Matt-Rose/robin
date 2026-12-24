@@ -12,7 +12,8 @@
 #include "xl330.hpp"
 
 namespace {
-#define KNOBS(X) X(deaf, 0) X(garble, 0) X(echo, 1) X(board_dead, 0) X(host_talks, 1) X(mumbles, 0) X(seed, 1)
+#define KNOBS(X) X(deaf, 0) X(garble, 0) X(echo, 1) X(board_dead, 0) X(host_talks, 1) X(mumbles, 0) X(seed, 1) \
+  X(second, 0) X(answers_as_new, 0)
 
 struct Sim : Xl330 {
 #define X(name, value) double name = value;
@@ -21,16 +22,36 @@ struct Sim : Xl330 {
   head::NeckTest test;
   struct Due { uint32_t at; Bytes b; };
   std::deque<Due> wire;          // towards the board
+  Xl330 other;                   // there if `second` is 1
   std::string to_board, from_board;
 
-  void hear(const Bytes& b) {
-    const uint32_t took = static_cast<uint32_t>(std::ceil(b.size() * 10 / 57.6));
+  static uint32_t baud_of(const Xl330& s) { return s.r[8] == 1 ? 57600 : s.r[8] == 2 ? 115200 : 0; }
+
+  // One servo's answer. Whether it answers "you have a new ID" as the old one or the new, nobody has said.
+  bool ask(Xl330& s, const Bytes& b, uint32_t baud, Bytes& a) {
+    const uint8_t was = s.r[7];
+    if (baud_of(s) != baud || !s.obey(b, a)) return false;
+    if (answers_as_new) return baud_of(s) == baud;  // at another speed the board can't make it out
+    a[4] = was;
+    const uint16_t c = crc(a, a.size() - 2);
+    a[a.size() - 2] = static_cast<uint8_t>(c);
+    a[a.size() - 1] = static_cast<uint8_t>(c >> 8);
+    return true;
+  }
+
+  void hear(const Bytes& b, uint32_t baud) {
+    const uint32_t took = static_cast<uint32_t>(std::ceil(b.size() * 10e3 / baud));
     if (echo) wire.push_back({t + took, b});
-    Bytes a;
-    if (deaf || !obey(b, a)) return;
+    Bytes a, a2;
+    if (deaf) return;
+    const bool first = ask(*this, b, baud, a), both = second && ask(other, b, baud, a2);
+    if (!first && !both) return;
+    if (!first) a = a2;
+    else if (both)  // together: a low from either pulls the wire low
+      for (size_t i = 0; i < a.size() && i < a2.size(); i++) a[i] &= a2[i];
     if (mumbles && a.size() > 20) a[12] ^= 1;  // long answers never survive, short ones do
     for (auto& x : a) if (rnd() < garble) x ^= static_cast<uint8_t>(1 + rnd() * 254);
-    wire.push_back({t + took + 1 + static_cast<uint32_t>(std::ceil(a.size() * 10 / 57.6)), a});
+    wire.push_back({t + took + 1 + static_cast<uint32_t>(std::ceil(a.size() * 10e3 / baud)), a});
   }
 
   void step() {
@@ -46,9 +67,11 @@ struct Sim : Xl330 {
       head::Out out;
       test.tick(t, heard_now.data(), heard_now.size(), in.data(), in.size(), out);
       from_board.append(out.host, out.host_n);
-      if (out.servo_n) hear(Bytes(out.servo, out.servo + out.servo_n));
+      if (out.servo_n) hear(Bytes(out.servo, out.servo + out.servo_n), out.baud);
     }
     move();
+    other.t = t;
+    other.move();
   }
 
   double* knob(const std::string& n) {
@@ -66,6 +89,11 @@ extern "C" {
 Sim* neck_new() { return new Sim; }
 void neck_free(Sim* s) { delete s; }
 int neck_set(Sim* s, const char* n, double x) {
+  if (!strcmp(n, "unplugged")) { s->deaf = x; if (x) s->restart(); return 1; }
+  if (!strcmp(n, "both_wobble")) { s->wobble = s->other.wobble = 1; s->other.rng = static_cast<uint32_t>(x) + 100; return 1; }
+  if (!strcmp(n, "other_id")) { s->other.put(7, 1, static_cast<int32_t>(x)); return 1; }
+  if (!strcmp(n, "other_speed")) { s->other.put(8, 1, static_cast<int32_t>(x)); return 1; }
+  if (!strcmp(n, "other_pos")) { s->other.pos = x; return 1; }
   if (!strcmp(n, "restart_board")) { s->test.~NeckTest(); new (&s->test) head::NeckTest; s->board_dead = 0; return 1; }
   if (!strncmp(n, "reg", 3)) {  // reg<address>, a whole register
     const int at = atoi(n + 3);
