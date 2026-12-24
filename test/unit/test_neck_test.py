@@ -2,6 +2,7 @@
 servo did, not by what the program says."""
 
 from dataclasses import replace
+from math import cos, radians, sin
 
 import pytest
 from neck_sim import NOD, Bench
@@ -38,6 +39,39 @@ def test_five_hundred_times_there_and_back(joint: str) -> None:
     assert b.end["lost_records"] == 0 and b.end["silent"] == 0
     assert b.get("low") == pytest.approx(steps(low), abs=25)
     assert b.get("high") == pytest.approx(steps(high), abs=25)
+    assert_limp(b, "finished")
+
+
+def test_by_default_the_head_itself_goes_from_end_to_end() -> None:
+    """The rod's length has to come out right with the head at its limits. Formulas from
+    HARDWARE.md, "Nod and roll", in mm: nod is + down there, and roll + left."""
+
+    def nod_rod(head: float, servo: float) -> float:
+        n, s = radians(head), radians(servo)
+        across = 5.5 + 14.5 * cos(s) - 20 * cos(n)
+        return (across**2 + (40.5 + 14.5 * sin(s) + 20 * sin(n)) ** 2) ** 0.5
+
+    def roll_rod(head: float, servo: float) -> float:
+        r, s = radians(head), radians(servo)
+        across = 15.5 + 12.5 * cos(s) - 22 * cos(r)
+        return (across**2 + (40.05 + 12.5 * sin(s) - 22 * sin(r)) ** 2) ** 0.5
+
+    down, up, _ = JOINTS["nod"]
+    right, left, _ = JOINTS["roll"]
+    rods = [
+        nod_rod(35, down),
+        nod_rod(-35, up),
+        roll_rod(-20, right),
+        roll_rod(20, left),
+    ]
+    assert rods == pytest.approx([40.5] * 4, abs=0.02)
+
+
+def test_centring_a_loose_servo_leaves_it_limp_in_the_middle() -> None:
+    b = Bench(pos=steps(-100))
+    low, high, seconds = JOINTS["centre"]
+    assert b.run(Plan("centre", low, high, times=1, seconds=seconds)).ok
+    assert b.get("pos") == pytest.approx(2048, abs=0.5 / STEP)  # half a degree
     assert_limp(b, "finished")
 
 

@@ -80,6 +80,11 @@ The list oversight asked for. Only the shape is public. The content stays there.
 
 ## Notes
 
+**From oversight, 24 Dec 2026, for when the agent starts.** The code that checks the robot's words before it
+speaks, the classifiers and the review pages will live in this repository, written generically with invented
+examples. Its prompts are public. The facts it needs are read at run time from a private folder that is never
+in here. The component and its tier come when the agent starts.
+
 ## Outcome
 
 <!-- The executor: a short summary, pointing at where the numbers live. -->

@@ -99,6 +99,11 @@ Decided along the way:
 run's own speed; the program promised "limp" when a dead board leaves the servo holding; the board could
 drive on without any readings; and a wrong servo ID locked the board until it was reset.
 
+Afterwards, from hardware's answers in the Notes: the defaults for nod and roll now take the head to its limits.
+Before, a run would have nodded it only 24 degrees each way and passed. A test holds the defaults to hardware's
+formula. `centre` is new. Angles are still given at the servo: the conversion belongs in the head's own
+firmware (order 06), and a second copy here wasn't worth it.
+
 `check`, `sabotage` and `neck-firmware` pass. The firmware has never run, on a board or in an emulator.
 
 ## Verdict

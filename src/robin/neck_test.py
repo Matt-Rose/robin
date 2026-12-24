@@ -27,8 +27,14 @@ KEEP_EVERY = 0.1  # s. The board gives up after 0.5.
 BOARD_SILENT = 2.0  # s. It reports twice a second.
 ZERO = 2048  # servo steps: the middle of its turn
 
-# Degrees and seconds, one way. From HARDWARE.md, "Range", and work order 12.
-JOINTS = {"nod": (-35, 35, 2.0), "roll": (-20, 20, 2.0), "turn": (-120, 120, 4.0)}
+# The servo's degrees, and seconds one way. These take the head to its own limits: 35
+# down and up, 20 to the right and left, 120 each way (HARDWARE.md, "Nod and roll").
+JOINTS = {
+    "nod": (-52.6, 52.0, 2.0),
+    "roll": (-36.2, 38.0, 2.0),
+    "turn": (-120, 120, 4.0),
+    "centre": (-5, 5, 0.5),  # a loose servo, before anything is screwed to it
+}
 
 
 class Port(Protocol):
@@ -38,8 +44,8 @@ class Port(Protocol):
 
 @dataclass(frozen=True)
 class Plan:
-    """Angles are the servo's own. For nod and roll that isn't the head's angle: a rod
-    and an arm come between, and hardware has yet to supply those curves."""
+    """Angles are the servo's own. For nod and roll the head turns less, because an arm
+    and a rod come between: HARDWARE.md has the table."""
 
     joint: str
     low: float
@@ -177,7 +183,7 @@ def main() -> int:
     p = argparse.ArgumentParser(description="Work one neck servo back and forth.")
     p.add_argument("port")
     p.add_argument("joint", choices=JOINTS)
-    p.add_argument("--times", type=int, default=500, help="there and back")
+    p.add_argument("--times", type=int, help="there and back. Usually 500")
     p.add_argument("--low", type=float, help="degrees at the servo")
     p.add_argument("--high", type=float, help="degrees at the servo")
     p.add_argument("--seconds", type=float, help="one way")
@@ -186,11 +192,13 @@ def main() -> int:
     p.add_argument("--out", type=Path, default=Path("head-controller/runs"))
     a = p.parse_args()
     low, high, seconds = JOINTS[a.joint]
+    usual = 1 if a.joint == "centre" else 500
+    times = usual if a.times is None else a.times
     plan = Plan(
         a.joint,
         low if a.low is None else a.low,
         high if a.high is None else a.high,
-        a.times,
+        times,
         seconds if a.seconds is None else a.seconds,
         a.zero,
         a.servo,

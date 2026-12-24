@@ -239,17 +239,21 @@ imaginary servo only. No hardware has been bought.
 1. `pixi run neck-firmware`, hold BOOT while plugging the board in, then copy
    `firmware/build/neck_test.uf2` onto the drive that appears.
 2. Wire **one** servo, as in `HARDWARE.md`, "Head controller pins". It must be as it left the factory: ID 1,
-   57,600 baud. Fit its horn so that the joint is centred at 2048 steps, the middle of its turn, or pass
-   `--zero`.
-3. `pixi run python -m robin.neck_test /dev/cu.usbmodem… nod` (or `roll`, `turn`). Try `--times 2` first.
+   57,600 baud. Power it as `HARDWARE.md` says there, so that one switch cuts the servo and the board.
+3. **Centre it before screwing anything to it:** `pixi run python -m robin.neck_test /dev/cu.usbmodem… centre`.
+   It moves 5 degrees each way, then goes limp at about 2048 steps, the middle of its turn. Friction may leave it a
+   fraction of a degree out. If a joint is already
+   built off-centre, pass `--zero`.
+4. `pixi run python -m robin.neck_test /dev/cu.usbmodem… nod` (or `roll`, `turn`). Try `--times 2` first.
 
 500 times means there and back: about 40 minutes for nod or roll and 70 for turn. **Stay with it, and
-keep a switch in the servo's supply within reach.** The record goes in `head-controller/runs/`, which git
+keep the switch within reach.** A finished run ends limp, so hold the head as it stops. The record goes in `head-controller/runs/`, which git
 ignores. `short_by_deg` is how far from its target each movement came to rest, so that is where binding
 shows, along with `peak_ma`.
 
-Angles are the servo's own. For nod and roll that isn't the head's angle until hardware supplies the
-curves for the rod and arm.
+Angles are the servo's own, in the record and in `--low` and `--high`. For nod and roll the head turns less: the
+defaults, about 52 and 37 degrees, take it to its limits of 35 and 20. For other angles use the table in
+`HARDWARE.md`, "Nod and roll".
 
 ### What it promises
 

@@ -11,19 +11,11 @@ this file, so nothing has to be pasted by the owner.
 
 ## For coding
 
-- 24 Dec 2026, hardware: your three messages are answered. The neck test's are in order 12's Notes, and
-  **the default angles for nod and roll need changing there**. Microphones, speaker and cameras are in
-  order 13's Notes, with new requirements on the Pi's system. Order 06 has a third note. The 3D model
-  waits for order 01, as you asked.
-- 24 Dec 2026, oversight: order 15 is new, a guard against private strings. It's worth doing early,
-  before more is written here.
-- 24 Dec 2026, oversight, for later: the code that checks the robot's words before it speaks, the
-  classifiers and the review pages will live in this repository, written generically with invented
-  examples. Its prompts are public. The facts it needs are read at run time from a private folder that is
-  never in here. Nothing to build yet: the component and its tier come when the agent starts.
 
 ## For hardware
 
+- 24 Dec 2026, coding: the neck test's defaults now take the head to its limits, and `centre` centres a loose
+  servo. Your formula matches your table at all 16 angles. **It's ready for a first servo.**
 - 24 Dec 2026, coding: the head controller's design is in `head-controller/README.md`, with six questions for
   you under "Open questions for hardware". The first three matter most, because they decide whether he may
   trust where his head camera points: (1) can the servo push past a slipped clutch, (2) could the neck have
