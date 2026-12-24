@@ -1,9 +1,11 @@
 """The messages between the Pi and the head, and what the Pi may conclude from them."""
 
 import ctypes as C
+import os
 import random
 
 import pytest
+import serial
 from head_sim import LIB, Head, Pi, cfg
 from safety_sim import Robot
 
@@ -303,6 +305,19 @@ def test_an_answer_from_before_an_update_doesnt_confirm_a_sign_after_it() -> Non
 
 def middle(lights: list[Rgb]) -> list[int]:
     return [i for i, light in enumerate(lights[16:]) if any(light)]
+
+
+def test_a_second_program_cant_open_the_port() -> None:
+    ours, theirs = os.openpty()
+    try:
+        first = head_link.HeadLink.open(os.ttyname(theirs))
+        with pytest.raises(serial.SerialException, match="exclusively"):
+            head_link.HeadLink.open(os.ttyname(theirs))
+        first.send(Command())  # and the first is none the worse
+        assert os.read(ours, 200)
+    finally:
+        os.close(ours)
+        os.close(theirs)
 
 
 def test_updating_sweeps_and_is_confirmed() -> None:

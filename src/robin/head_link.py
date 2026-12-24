@@ -286,7 +286,11 @@ class HeadLink(HeadProtocol):
 
     @classmethod
     def open(cls, path: str) -> HeadLink:
-        return cls(serial.Serial(path, 115200, timeout=0, write_timeout=0.05))
+        """Fails if another program has opened it this way. Two would each undo what the
+        other asks for, the updating light included."""
+        return cls(
+            serial.Serial(path, 115200, timeout=0, write_timeout=0.05, exclusive=True)
+        )
 
     def poll(self) -> list[Status]:
         return self.feed(self._port.read(4096))

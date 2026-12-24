@@ -789,6 +789,12 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
         "if (!quiet()) {",
         "if (reader_.bad) {",
     ),
+    (
+        "head link: two programs at once",
+        HEAD_PI,
+        "write_timeout=0.05, exclusive=True",
+        "write_timeout=0.05",
+    ),
 ]
 
 
