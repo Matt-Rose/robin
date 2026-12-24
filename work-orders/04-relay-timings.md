@@ -1,0 +1,89 @@
+# 04 — Which timings depend on the relay, and what they need to be
+
+Status: queued
+Component: Safety controller
+Grade: sonnet
+Size: M
+Requires: 02
+Gate: none
+
+## Review item
+
+R1-1, oversight review 1, 24 Dec 2026, against f432a58:
+
+> The relay hardware will change: a series resistor on the hold-in capacitor (slower to arm), and a
+> hold time anywhere from 0.1 to 0.65 s until measured. Say which timings in config.hpp depend on
+> it.
+
+## Goal
+
+A table that says, for each timing, how it depends on the relay's hold and arming times, and what it
+would need to be at each end of the range. No value changes: the hold isn't measured yet.
+
+## Settled
+
+- **The hold time is what the brake has to work with.** At the assumed 1500 mm/s², stopping from
+  250 mm/s takes about 167 ms plus the time to reach the motors. After a crash there is also the
+  watchdog (`kWatchdogMs`, 50 ms) and the reboot. A hold shorter than that lets go while
+  the robot is moving, and it coasts.
+- **Starting list, from reading the code.** Check it and add to it:
+
+| Timing | Where | Why it depends |
+|---|---|---|
+| `stop_dwell` 500 | `config.hpp` | A stop can be cleared after this. Its comment assumes a 250 ms hold |
+| `relay_open` 1500 | `config.hpp` | Must outlast the hold, or a good relay is called stuck |
+| `arm_timeout` 2000 | `config.hpp` | Includes the relay closing, which gets slower |
+| `v_forward` 250 | `config.hpp` | Not a timing, but a short hold lengthens every stop from it |
+| `kWatchdogMs` 50, `kTickUs` 5000 | `firmware/main.cpp` | Crash braking must fit in the hold; the tick sets the pulse |
+| `relay_hold` 250, `pump_hold` 40 | `sim/sim.cpp` | The simulated relay |
+| `still` 450 | `assert_stops` in `test_safety_rules.py` | Assumes the relay is open by then |
+
+- `link_timeout`, `floor_timeout`, `depth_timeout`, `motor_timeout`, `loop_late` and `clear_hold` look
+  independent of it. Confirm each in a line.
+
+## Your call
+
+- The simulated relay closes at once. Recommended: add a knob for a closing delay, 0 by default, so
+  that slower arming can be tried.
+
+## Escalate if
+
+- A timing has to be both above and below the same limit somewhere in 0.1 to 0.65 s, so that no value
+  works. Report it as a requirement on the relay hardware.
+
+## Done when
+
+- `safety-controller/README.md` has the table: each timing, how it depends, and the value or formula
+  it needs at 0.1, 0.25 and 0.65 s. Each line in `config.hpp` that depends on the relay says so in its
+  comment.
+- It gives the shortest hold that still lets the brake finish from `v_forward`, for an ordinary stop
+  and for a crash, by arithmetic and by simulation (`relay_hold` at 100, 150, 200, 250, 400 and 650).
+- For each of those holds it reports the distance travelled after the stop button and after a crash,
+  the speed at which the relay opened, and whether a stop could be cleared with the contact still
+  closed.
+- It lists what hardware should measure, including whether a slow-charging capacitor gives a shorter
+  hold when a stop comes soon after arming.
+- The other places that state 0.25 s are listed: README "Any stop", the comment in `controller.cpp`
+  above the pulse. They stay until it's measured.
+- `pixi run check` passes, with every value in `config.hpp` unchanged.
+
+## Do not
+
+- Change any timing. Recommend values instead.
+
+## Planner's probe
+
+A quick run on a scratch copy at f432a58, at 250 mm/s. With a 100 ms hold the relay opened at about
+113 mm/s, and travel after the stop button roughly doubled. With 650 ms, a stop was cleared while the
+contact was still closed, because `stop_dwell` is 500. A sign of what to look for, not the
+measurement: don't cite it.
+
+## Notes
+
+## Outcome
+
+<!-- The executor: a short summary, pointing at where the numbers live. -->
+
+## Verdict
+
+<!-- The planner: accepted or not, why, and what was checked. -->

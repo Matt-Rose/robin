@@ -20,6 +20,11 @@ Header lines stay one per line, exactly in this form, because the planner greps 
             review". It holds back its own dependents only.
 -->
 
+## Review item
+
+<The item this order came from: its number (R1-4), the review and its date, and its words, quoted.
+For a request that didn't come from a review, quote the request.>
+
 ## Goal
 
 <What this order delivers, and which part of the plan it serves. One paragraph.>

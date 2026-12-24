@@ -9,7 +9,16 @@ carries no status. To see the queue:
 `/phase-plan` writes orders, `/run-orders` runs them in executor subagents, and
 `/work-order N` runs one by hand.
 
+An order quotes the review item it came from. `R1-4` is item 4 in oversight review 1's own
+numbering, and `R1` is the review of 24 Dec 2026 against f432a58.
+
 ## What the queue is for now
 
-Empty. The only component so far, the safety controller, is at tier 1, which doesn't use
-work orders. Orders start when a component at tier 2 or 3 does.
+Oversight review 1: one order per item. Only 02 changes how the robot behaves, because only that item
+was decided. The rest move numbers to one home, measure, propose or tidy, and leave decisions to the
+owner.
+
+The safety controller is at tier 1, so one agent works through these with `/work-order N`, not
+`/run-orders` (`decisions.md` 9). A good sequence is 02, 08, 05, 01, 04, 07, 03, with 06 whenever the
+owner has chosen the head controller's tier. Orders 01, 02, 04, 05 and 08 all edit
+`safety-controller/core/config.hpp`, so don't run two at once.
