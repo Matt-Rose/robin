@@ -81,6 +81,28 @@ has been bought.** If it's too big for one order, split it before starting.
 
 ## Notes
 
+**From hardware, 24 Dec 2026,** after oversight's review of the bench. These amend "Settled". The rule
+behind them: a limit that matters is enforced by the wiring or the bench Pico, never only by Python on
+the Mac.
+
+- **A relay in the supply's positive lead,** held closed by the bench Pico only while the tool keeps
+  talking to it. If the link is quiet for 1 second it opens. The hand switch stays.
+- **Each profile carries its own voltage ceiling,** and a person sets the supply's over-voltage level on
+  its panel to match. Ask for it at each change of profile, not once a session.
+- **Fuse by profile:** 1 or 2 A when nobody is at the bench, 5 A otherwise. The tool asks which is
+  fitted. Nobody at the bench still means someone at home and awake.
+- **Before anything moves:** a spoken warning from the Mac, and a new press of the button for each
+  batch of movements. This replaces the 15 minutes.
+- **Third analogue channel:** the relay transistor's gate, through an op-amp follower and then 10k over
+  10k. The gate is too weak to read directly. The other two stay 100k over 15k. All three get 10 nF
+  across the lower resistor.
+- **Second channel by test:** the coil's supply (relay pin 86) when timing the button, because the relay
+  module that fakes it adds 5 to 10 ms and bounce; the transistor's drain for the drop-out voltage.
+  Time from the measured contact, never from the command.
+- **Check the timing first:** record a known resistor and capacitor discharging and compare with the
+  sum. Refuse timing tests until that has passed.
+- **Build first only what the gate tests and the motor's voltage sweep need.**
+
 ## Outcome
 
 <!-- The executor: a short summary, pointing at where the numbers live. -->
