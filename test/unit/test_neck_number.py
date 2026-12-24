@@ -41,13 +41,17 @@ def test_twice_does_no_harm() -> None:
     assert state(bench) == (3, FAST)
 
 
-@pytest.mark.parametrize("other_id,other_speed", [(1, SLOW), (2, SLOW), (1, FAST)])
-def test_two_servos_are_refused_and_left_alone(other_id: int, other_speed: int) -> None:
+@pytest.mark.parametrize(
+    "other_id,other_speed,why",
+    [(1, SLOW, "garbled"), (2, SLOW, "several"), (1, FAST, "several")],
+)
+def test_two_servos_are_refused_and_left_alone(
+    other_id: int, other_speed: int, why: str
+) -> None:
     bench = Bench(
         second=1, other_id=other_id, other_speed=other_speed, pos=700, other_pos=3000
     )
-    done = give(bench, 3)
-    assert not done.ok and done.why in ("several", "garbled")
+    assert give(bench, 3).why == why
     assert state(bench) == (1, SLOW)
 
 
