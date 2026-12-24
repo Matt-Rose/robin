@@ -9,6 +9,8 @@ carries no status. To see the queue:
 `/phase-plan` writes orders, `/run-orders` runs them in executor subagents, and
 `/work-order N` runs one by hand.
 
+Messages between the coding, hardware and oversight chats are in `MESSAGES.md`.
+
 An order quotes the review item it came from. `R1-4` is item 4 in oversight review 1's own
 numbering, and `R1` is the review of 24 Dec 2026 against f432a58.
 
