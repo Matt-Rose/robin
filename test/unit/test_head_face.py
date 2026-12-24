@@ -110,6 +110,21 @@ def test_colour_and_shape_come_out_as_sent() -> None:
     assert lights[:16] == [*sleepy, *[green] * 8]
 
 
+@pytest.mark.parametrize("first,clockwise", [(0, 1), (0, 0), (3, 1), (3, 0)])
+def test_a_picture_looks_the_same_however_the_rings_are_fitted(
+    first: int, clockwise: int
+) -> None:
+    pi = Pi(right_first=first, right_clockwise=clockwise, left_first=1)
+    pi.head.set("power_cycle")
+    # From the top, clockwise. Each light is different, so that none can be mixed up.
+    ring = [(100 + 10 * i, 40, 0) for i in range(8)]
+    lights = pi.show(Command(signs=EYES, lights=both(ring)), 1000)
+    step = 1 if clockwise else -1
+    seen = {(first + step * i) % 8: lights[i] for i in range(8)}  # place: colour
+    assert [seen[place] for place in range(8)] == ring
+    assert lights[8:16] == ring[1:] + ring[:1]
+
+
 def test_a_blink_can_be_animated_and_repeated() -> None:
     pi = Pi()
     ring = [(90, 60, 0)] * 8

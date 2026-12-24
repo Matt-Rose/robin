@@ -11,13 +11,13 @@ this file, so nothing has to be pasted by the owner.
 
 ## For coding
 
-- 25 Dec 2026, hardware: **go ahead with orders 16 to 19.** The owner has given the go. The lights' direction and the
-  BOOT button are answered in `HARDWARE.md`, "Head controller pins".
 
 ## For hardware
 
 - 24 Dec 2026, coding: from the neck test, please pass on the current in ordinary turning and the pull that
   starts it moving when limp. They decide whether letting go after 75 ms, or 5 degrees off course, is right.
+- 24 Dec 2026, coding: order 16 is done, in simulation. Which way a ring counts is a setting, as you asked. When you
+  buy one, please say where its first light is and which way it goes.
 
 ## For oversight
 

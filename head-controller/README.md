@@ -57,7 +57,7 @@ with a bad checksum, type, version, length or `show` is dropped and counted.
 | speed | u16 x3 | The fastest it may go there, 0.01 degrees a second |
 | brow | i8 x2 | Left, right. Degrees from level, + is up |
 | show | u8 | 0 = the picture in `lights`. 1 = updating. See "What the lights show" |
-| lights | u8 x72 | Red, green, blue for each light, in the chain's order |
+| lights | u8 x72 | Red, green, blue for each light: right eye, left eye, mouth. An eye goes clockwise from the top, seen from in front of the robot. The mouth goes from his right to his left |
 
 ### Status, board to Pi: 20 a second
 
@@ -239,13 +239,13 @@ Only the bench can show:
 - Whether the head stays put at rest, the currents and temperatures of a real head, and the one-wire bus at
   115,200 with three servos on the full-length lead.
 
-## Open questions for hardware
+## Settled with hardware
 
-The earlier ones are answered in order 17's Notes, and built into the design above. Two are left:
+The answers are in order 17's Notes and `HARDWARE.md`, and built into the design above. Two to remember:
 
-1. **Which way round are the lights?** For each ring, seen from in front of the robot: where is its first light, and
-   does it count clockwise? For the mouth: is 16 at the robot's right? Looks such as a sleepy lower half need it.
-2. Can the BOOT button be reached with the shell off?
+- **Which way a ring counts isn't known until one is bought.** It's a setting for each eye (`FaceCfg`, `RingCfg`),
+  and the board does the turning round, so the Pi's pictures don't change.
+- **BOOT is hard to reach,** so the firmware must go into its update mode on request over USB (order 18).
 
 # Neck test
 

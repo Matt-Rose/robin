@@ -34,10 +34,18 @@ struct NeckCfg {
 
 struct Rgb { uint8_t r, g, b; };
 
+// How a ring is fitted, seen from in front of the robot. Not known until one is bought (HARDWARE.md).
+struct RingCfg {
+  int first = 0;           // how far clockwise from the top its first light is, in lights
+  bool clockwise = true;   // GUESS
+};
+
 // The face and the link. README.md, "What the lights show", has the reasons.
 struct FaceCfg {
   // All 24 lights together, a quarter of full: 360 mA (HARDWARE.md, "Head"). In steps of one colour.
   int32_t most_light = 24 * 3 * 255 / 4;
+
+  RingCfg right_eye{}, left_eye{};
 
   // --- Colours: guesses, to be chosen by eye ---
   Rgb listening{0, 0, 60};

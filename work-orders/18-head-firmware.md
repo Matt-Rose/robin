@@ -45,6 +45,11 @@ The real main loop runs, with both serial ports and the lights busy at once, bef
 
 ## Notes
 
+- **From the planner, 24 Dec 2026: the firmware goes into its update mode on request over USB,** because BOOT is hard to
+  reach (`HARDWARE.md`, "Head controller pins"). BOOT is for when that fails. Not on a request from the Pi's link:
+  new head firmware needs a person (`decisions.md` 12).
+- Order 16's Outcome says what the firmware has to keep across a watchdog restart.
+
 ## Outcome
 
 <!-- The executor: a short summary, pointing at where the numbers live. -->

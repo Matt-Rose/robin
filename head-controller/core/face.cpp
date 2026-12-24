@@ -78,6 +78,13 @@ void Face::dim(int32_t room, const bool open[2], Rgb out[kLights]) {
   scale(mouth, n, room, rest);
 }
 
+// From "the top, then clockwise" to the order that the ring is wired in.
+void Face::fit(const RingCfg& how, Rgb* ring) {
+  Rgb drawn[kEye];
+  for (int i = 0; i < kEye; i++) drawn[i] = ring[i];
+  for (int i = 0; i < kEye; i++) ring[i] = drawn[(how.first + (how.clockwise ? i : kEye - i)) % kEye];
+}
+
 void Face::draw(uint32_t now, Show show, const Command& c, uint32_t updating_ms, Rgb out[kLights]) {
   for (int i = 0; i < kLights; i++) out[i] = {};
   const uint8_t asked = show == Show::Picture ? c.signs : 0;
@@ -124,6 +131,8 @@ void Face::draw(uint32_t now, Show show, const Command& c, uint32_t updating_ms,
     }
     out[kMouth + at] = show == Show::Updating ? cfg_.updating : cfg_.own;
   }
+  fit(cfg_.right_eye, out + kRightEye);
+  fit(cfg_.left_eye, out + kLeftEye);
 }
 
 }  // namespace head

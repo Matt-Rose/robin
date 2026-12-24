@@ -9,7 +9,8 @@ class Face {
  public:
   explicit Face(const FaceCfg& cfg = {}) : cfg_(cfg) {}
 
-  // Call every cfg.draw_every ms, and send `out` to the lights. Afterwards `signs` says which of the
+  // Call every cfg.draw_every ms, and send `out` to the lights, in the chain's order. In the Pi's picture each
+  // ring starts at the top and goes clockwise, seen from in front, however it's fitted. Afterwards `signs` says which of the
   // signs asked for are showing, and `dimmed` whether the picture had to be.
   void draw(uint32_t now, Show show, const Command& c, uint32_t updating_ms, Rgb out[kLights]);
   uint8_t signs = 0;
@@ -19,6 +20,7 @@ class Face {
   int32_t least() const { return kEye * (cfg_.gold.r + cfg_.gold.g + cfg_.gold.b); }
   void open_eye(int eye, Rgb* ring);
   void dim(int32_t room, const bool open[2], Rgb out[kLights]);
+  static void fit(const RingCfg& how, Rgb* ring);
 
   const FaceCfg cfg_;
   uint8_t asked_ = 0;                // last time

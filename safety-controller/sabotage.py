@@ -390,6 +390,12 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
         "cfg_.still",
     ),
     (
+        "face: rings all fitted alike",
+        FACE,
+        "how.clockwise ? i : kEye - i",
+        "i",
+    ),
+    (
         "face: the wrong eye turns white",
         FACE,
         "kRing[2] = {kLeftEye, kRightEye}",

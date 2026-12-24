@@ -33,6 +33,7 @@ struct Sim {
 #define X(name, value) double name = value;
   KNOBS(X)
 #undef X
+  head::FaceCfg cfg;
   head::Board board{0};
   uint32_t t = 0, booted = 0, kept = 0, draws = 0;
   head::Rgb lights[head::kLights]{};
@@ -52,7 +53,7 @@ struct Sim {
   }
   void restart(uint32_t with) {
     board.~Board();
-    new (&board) head::Board(with);
+    new (&board) head::Board(with, cfg);
     kept = with;
     booted = t;
   }
@@ -85,6 +86,11 @@ void head_free(Sim* s) { delete s; }
 int head_set(Sim* s, const char* n, double x) {
   if (!strcmp(n, "watchdog_restart")) { s->restart(s->kept); return 1; }
   if (!strcmp(n, "power_cycle")) { s->restart(0); return 1; }
+  // How the rings are fitted. Takes effect at the next restart.
+  if (!strcmp(n, "right_first")) { s->cfg.right_eye.first = static_cast<int>(x); return 1; }
+  if (!strcmp(n, "left_first")) { s->cfg.left_eye.first = static_cast<int>(x); return 1; }
+  if (!strcmp(n, "right_clockwise")) { s->cfg.right_eye.clockwise = x != 0; return 1; }
+  if (!strcmp(n, "left_clockwise")) { s->cfg.left_eye.clockwise = x != 0; return 1; }
   double* k = s->knob(n);
   if (k) *k = x;
   if (!strcmp(n, "seed")) s->rng = static_cast<uint32_t>(x) * 2654435761u + 1;

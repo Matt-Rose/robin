@@ -22,7 +22,9 @@ from robin.safety_link import decode, encode
 
 VERSION = 1
 LIGHTS = 24
-RIGHT_EYE, LEFT_EYE, MOUTH = 0, 8, 16  # where each starts in the chain, 8 lights long
+# Where each starts in a picture, 8 lights long. Seen from in front of the robot, an eye
+# starts at the top and goes clockwise. The mouth goes from his right to his left.
+RIGHT_EYE, LEFT_EYE, MOUTH = 0, 8, 16
 FRESH = 0.2  # s. An older status proves nothing about the lights now
 
 type Rgb = tuple[int, int, int]
