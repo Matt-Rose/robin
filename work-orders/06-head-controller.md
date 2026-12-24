@@ -1,6 +1,6 @@
 # 06 — Head controller: component, tier and link from the Pi
 
-Status: queued
+Status: done
 Component: Head controller
 Grade: opus
 Size: M
@@ -104,7 +104,23 @@ controller pins". Nothing is open now. Three things there affect the firmware:
 
 ## Outcome
 
-<!-- The executor: a short summary, pointing at where the numbers live. -->
+Design finished 24 Dec 2026, by one agent on Opus 5.6. It's in `head-controller/README.md`, with the reasons in
+`decisions.md` 12 to 14, all three marked as proposals. **The gate is still open: the owner hasn't reviewed
+it.** No firmware, and nothing in `safety-controller/` changed.
+
+- **"Escalate if" didn't fire.** The servo's own angle and current can find the clutch, if it has to stall at
+  both end stops. That was tried in a throwaway model with invented friction, so the bench must confirm it.
+- **Differs from Settled: low current is a weak sign of a slip.** A slipped clutch still carries the head, so the
+  servo feels much the same load. It's kept, but the design relies on the current having risen first.
+- **Not in the order: nod and roll can be wrong too,** because their rods pop off. The status reports when that
+  may have happened. How to check is open.
+- **Hardware's third note is in:** the board converts angles with their formula, which matches their table, and
+  runs the "updating" pattern itself, with an answer the Pi can wait for.
+- **All four recommendations taken.** When the Pi goes quiet the neck holds and doesn't go limp.
+- **Building it isn't queued.** It splits into three: messages, rules and simulator; firmware on an emulated board;
+  and the tool that gives each servo its ID.
+
+`check` passes.
 
 ## Verdict
 

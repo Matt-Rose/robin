@@ -44,8 +44,8 @@ component". Only the owner sets them.
 - **Safety controller: tier 1.** `safety-controller/`, `src/robin/safety_link.py`,
   `test/safety_sim.py`, `test/**/test_safety_*.py`
 - **Head controller: tier 1.** `head-controller/`, `src/robin/neck_test.py`, `test/neck_sim.py`,
-  `test/unit/test_neck_*.py`. So far only a test for one neck servo. Work order 06 designs the real
-  thing, with `src/robin/head_link.py`.
+  `test/unit/test_neck_*.py`. So far only a test for one neck servo. The real thing is designed, not built,
+  and adds `src/robin/head_link.py`, `test/head_sim.py` and `test/**/test_head_*.py`.
 - **Bench: tier 1.** `bench/`. It doesn't exist yet: work order 11 designs it. If it outgrows tier 1,
   recommend a higher one to the owner.
 - **Pi's side: tier 1.** Work order 13 designs it and chooses its paths. Look at the tier again when
@@ -101,6 +101,7 @@ controller.
 | Safety controller: firmware | Main loop runs in an emulator | Sensor and battery code has only been compiled |
 | Safety controller: hardware | None bought | The bench list is in `safety-controller/README.md` |
 | Head controller: neck test | Done in simulation | Firmware only compiled. `head-controller/README.md` |
+| Head controller: link and firmware | Design only | Waits for the owner's review. `head-controller/README.md`, `decisions.md` 12 to 14 |
 | Everything else | Not started | |
 
 Watch out for: several numbers in `core/config.hpp` are guesses until the bench tests, above all
