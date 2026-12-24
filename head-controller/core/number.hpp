@@ -26,6 +26,8 @@ class Number {
  private:
   enum class Step : uint8_t { Scan, Alone, TorqueOff, IsLimp, SetId, FindId, SetSpeed, FindSpeed };
   void answered(const dxl::Answer& a);
+  size_t ask(uint8_t* out) const;
+  bool quiet() const;
   void silent();
   void next(Step s) { step_ = s; tries_ = 0; }
   void after_limp();
@@ -38,7 +40,8 @@ class Number {
   int id_ = 0;       // being asked
   int tries_ = 0;
   bool waiting_ = false;
-  uint32_t asked_at_ = 0, bad_before_ = 0;
+  uint32_t asked_at_ = 0, echoes_before_ = 0;
+  size_t said_ = 0, heard_ = 0;  // bytes, in this exchange
   dxl::Reader reader_;
 };
 

@@ -783,6 +783,12 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
         'if (step_ != Step::Idle) return say(out, "refused busy\\n");\n    if',
         "if",
     ),
+    (
+        "number: noise passes for silence",
+        NUMBER,
+        "if (!quiet()) {",
+        "if (reader_.bad) {",
+    ),
 ]
 
 

@@ -55,6 +55,8 @@ one go. `head-controller/README.md`, "Numbering the servos", says how to use it.
   say how their answers are kept apart.
 - **Two new servos share a number and answer together,** so it reads the position, supply and temperature ten times.
   Two garble each other as soon as one reading differs, even if they arrive at the same angle.
+- **A code review found one fault,** fixed with a test that failed first: two servos answering slightly out of step could
+  pass for silence. Anything heard that isn't our own echo or a good answer now counts as garbled.
 - **A power cut was tried every 5 ms** through the changes, and running it again always put things right.
 - **The neck test now finds its servo at either speed,** and says "go limp" at both when the board starts.
 - **For a real servo to show:** that it takes a new number within 50 ms (a guess).

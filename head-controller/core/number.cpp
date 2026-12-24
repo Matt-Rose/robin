@@ -19,6 +19,7 @@ size_t Number::tick(uint32_t now, const uint8_t* bytes, size_t n, uint8_t* out) 
   using namespace dxl;
   if (ended_) return 0;
   Answer a;
+  heard_ += n;
   for (size_t i = 0; i < n; i++) {
     if (!reader_.push(bytes[i], a) || !waiting_ || a.id != id_) continue;
     waiting_ = false;
@@ -35,7 +36,13 @@ size_t Number::tick(uint32_t now, const uint8_t* bytes, size_t n, uint8_t* out) 
   waiting_ = true;
   asked_at_ = now;
   reader_.clear();
-  bad_before_ = reader_.bad;
+  echoes_before_ = reader_.echoes;
+  heard_ = 0;
+  return said_ = ask(out);
+}
+
+size_t Number::ask(uint8_t* out) const {
+  using namespace dxl;
   const uint8_t id = static_cast<uint8_t>(id_);
   switch (step_) {
     case Step::Scan:
@@ -49,6 +56,10 @@ size_t Number::tick(uint32_t now, const uint8_t* bytes, size_t n, uint8_t* out) 
   }
   return 0;
 }
+
+// Nothing heard but our own words, if those. Two servos answering out of step can damage a message so badly
+// that the reader sees none at all.
+bool Number::quiet() const { return heard_ == 0 || (heard_ == said_ && reader_.echoes != echoes_before_); }
 
 void Number::after_limp() {
   if (id_ != want_) next(Step::SetId);
@@ -68,6 +79,7 @@ void Number::answered(const dxl::Answer& a) {
       if (a.value(0, 2) != dxl::kXl330M288) { ended_ = "wrong_servo"; return; }
       found = id_;
       found_baud = baud_;
+      heard_ = 0;
       silent();  // and on to the next
       return;
     case Step::Alone:
@@ -89,7 +101,7 @@ void Number::answered(const dxl::Answer& a) {
 void Number::silent() {
   switch (step_) {
     case Step::Scan:
-      if (reader_.bad != bad_before_) { ended_ = "garbled"; return; }
+      if (!quiet()) { ended_ = "garbled"; return; }
       if (++id_ <= kLastId) return;
       id_ = 0;
       if (baud_ == kFactoryBaud) { baud_ = kBaud; return; }

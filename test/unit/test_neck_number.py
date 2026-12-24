@@ -58,6 +58,13 @@ def test_two_new_servos_at_the_same_angle_are_told_apart(seed: int) -> None:
     assert state(bench) == (1, SLOW)
 
 
+@pytest.mark.parametrize("skew", range(1, 160, 7))
+def test_two_that_answer_out_of_step_arent_taken_for_silence(skew: int) -> None:
+    bench = Bench(second=1, skew=skew, pos=700, other_pos=3000)
+    assert give(bench, 3).why == "garbled"
+    assert state(bench) == (1, SLOW)
+
+
 def test_none_and_the_wrong_kind_are_said() -> None:
     assert give(Bench(deaf=1), 1).why == "none"
     bench = Bench(model=1190)
