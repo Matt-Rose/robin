@@ -19,6 +19,17 @@ Before planning new work or designing experiments, read `DESIGN.md` and `LESSONS
 non-obvious choices, debates, rejected approaches, and knowingly-accepted limitations in
 `decisions.md` (the *why*, separate from the status below).
 
+Two rules for this project, from oversight review 1 (24 Dec 2026, `decisions.md` 9 and 10):
+
+- **Work orders are the durable queue between chats.** Every request gets its own order in
+  `work-orders/`, quoting the review item it came from (`R1-4` is review 1's own number for it). This holds
+  at every tier, so it overrides `STANDING.md`'s "no work orders" at tier 1. The tier still decides
+  who does the work: at tier 1, one agent, with `/work-order N`, not `/run-orders`.
+- **This repository is the home of every number that both hardware and software need:** sensor
+  positions, wheel and caster geometry, mass, timings. They live in
+  `safety-controller/core/config.hpp`, once each. The hardware docs cite them from here, so a
+  hardware change to one starts with a change here.
+
 ## Components and tiers
 
 Each component works at its own tier. What the tiers mean is in `STANDING.md`, "Tiers, one per
@@ -27,8 +38,9 @@ component". Only the owner sets them.
 - **Safety controller: tier 1.** `safety-controller/`, `src/robin/safety_link.py`,
   `test/safety_sim.py`, `test/**/test_safety_*.py`
 
-Nothing else has started. Expected next, tiers not chosen: the Pi's side (ROS 2, driving,
-health checks), the tool layer Claude acts through, and the agent itself.
+Nothing else has started. Expected next, tiers not chosen: the head controller (work order 06),
+the Pi's side (ROS 2, driving, health checks), the tool layer Claude acts through, and the agent
+itself.
 
 ## What this project does
 
@@ -83,4 +95,6 @@ the braking rate, which sets the top speed.
   world, `emulator/` runs the firmware without a Pico.
 - `test/safety_sim.py`: the Python side of the simulator, shared by the tests.
 - Left and right are always the robot's own. Distances are mm, speeds mm/s at the wheel's rim.
-- Hardware design, parts and power are planned outside this repository.
+- Hardware design, parts and power are planned outside this repository. The numbers both sides need
+  are not: see the second rule under "Working agreements". Some are still duplicated in
+  `sim/sim.cpp` until work orders 01 and 05 are done.

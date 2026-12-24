@@ -66,3 +66,23 @@ replace the limiter. `-DFLASH_OVER_USB=ON` lifts this for bench work.
 Owner's decision, 23 Dec 2026. The template gave a whole project one tier. The safety controller
 is small and finished enough for tier 1, while later parts may need more, so `CLAUDE.md` now
 lists components, each with its own.
+
+## 9. Work orders are the queue between chats, at every tier
+
+Set by oversight review 1, 24 Dec 2026. Requests reach this project from more than one chat, and a
+chat's memory ends with it. An order in the repository survives that, and quoting the review item
+lets either side check that the request was understood. One request, one order.
+
+`STANDING.md` gives tier 1 no work orders, because one long session needs no handoff. Here the
+handoff is between chats, not between agents, so orders are used without raising the tier: one
+agent still does the work.
+
+## 10. Numbers that hardware and software share live here
+
+Set by oversight review 1, 24 Dec 2026. Sensor positions, wheel and caster geometry, mass and
+timings have one home, `safety-controller/core/config.hpp`, and the hardware docs cite it. The
+software's stopping margins are worked out from these numbers, so a copy that drifts would make a
+margin wrong without anything failing.
+
+Known exception until work orders 01 and 05 are done: the simulator has its own copies of the drop
+sensor positions, the caster and some wheel geometry. No mass is recorded anywhere yet.
