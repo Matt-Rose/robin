@@ -50,6 +50,25 @@ build on a head that isn't there.
 
 ## Notes
 
+**From hardware, 25 Dec 2026.** What the lights must be able to say. Oversight has cleared these for this
+repository. The Pi may draw them, or the board may: the planner's choice.
+
+| State | Lights |
+|---|---|
+| Asleep: no sound or picture leaves the Pi | Eye rings dark, mouth dark |
+| Listening: sound goes to the Mac | Steady soft blue along the mouth |
+| Speaking while listening | The mouth flickers warm, and its two end lights stay blue |
+| Eyes open: video goes to the Mac | Both rings dim gold |
+| A still goes to Claude | A white ring on the eye that took it, at least 1 second |
+| Updating | One amber light sweeping along the mouth, as agreed |
+
+- **Ears and eyes both open only once he has been woken** (owner, 25 Dec 2026).
+- **The light comes first.** The Pi sends nothing until the board answers that the matching light is showing. No
+  answer, nothing sent.
+- **White at half brightness, not full:** eight lights then take about 240 mA, which leaves room for the rest
+  within the 360 mA limit for all 24.
+- **"Find the clutch" and its state in the link's messages aren't needed any more** (order 17's Notes).
+
 ## Outcome
 
 <!-- The executor: a short summary, pointing at where the numbers live. -->

@@ -102,6 +102,8 @@ controller pins". Nothing is open now. Three things there affect the firmware:
   light sweeping from side to side along the mouth. The firmware runs it by itself until told to stop,
   because the Pi is busy, and gives up after 30 minutes. More states will follow, so make adding one easy.
 
+**From hardware, 25 Dec 2026.** The turning clutch described above is gone. See order 17's Notes.
+
 ## Outcome
 
 Design finished 24 Dec 2026, by one agent on Opus 5.6. It's in `head-controller/README.md`, with the reasons in

@@ -83,17 +83,23 @@ with the safety controller and sensors once the robot drives.
 - **Limits the firmware must keep** (calculated). Without them the head can draw 7.6 A; with them, 3.2 A:
   - Neck servos in **current-based position mode**, current limit 600 mA, and PWM limit about 360 of
     885 as a backstop. In the default position mode the current limit does nothing (maker).
-  - All lights together at 25% brightness at most.
+  - All 24 lights together at 360 mA at most, a quarter of full. One ring may be brighter if the rest
+    are dimmer.
   - One eyebrow moving at a time.
 - **Range:** nod ±35°, roll ±20°, turn ±120° (model).
-- **Being grabbed:** the nod and roll pushrods pop off at 20 to 35 N (a design target, untested). Turning
-  slips instead, in a printed clutch between the servo and the neck, at about 0.3 Nm (calculated:
-  0.17 to 0.4 depending on the printer; untested). The servo at its 600 mA limit gives about 0.2 Nm, so
-  by itself it shouldn't slip the clutch.
-- **After a slip, the turning servo's angle isn't the head's.** Nothing measures the difference. The
-  clutch engages at one angle only, and end stops at ±135° keep the head from winding up its cables
-  (model). To find it again, turn the servo slowly one way: friction carries the head to a stop, and
-  the clutch then clicks in as the servo catches up. If it hasn't by 135°, try the other way.
+- **Turning is a rigid joint** (owner's decision, 25 Dec 2026). There was a slipping clutch between the servo
+  and the neck, and it's gone. The servo's encoder is absolute over one turn (maker), so **the turn angle is
+  the head's own, right from power-on, with nothing to find or trust.** End stops at ±135° keep the head
+  from winding up its cables.
+- **Being grabbed:** the nod and roll pushrods still pop off, at 20 to 35 N (a design target, untested).
+  Turning doesn't give way by itself: a twist goes into the servo's plastic gears. They make at most
+  0.52 Nm (maker), about 10 N at the side of the head, and what they stand from outside isn't
+  published. So **the firmware should let go of the turn when someone twists the head,** and take hold again
+  where it's left. The neck test shows how much they take.
+- **Weight:** about 340 g with solid prints, centred 13 mm in front of the neck joint and 52 mm above it
+  (model). It balances, unstably, at about 14° of nod up. Limp, it falls forwards from anywhere lower.
+- **End stops:** none are drawn for nod or roll. The head clears the neck up to ±35° and ±20°, and where it
+  touches beyond that isn't worked out.
 - An overloaded neck servo switches itself off until it's restarted (maker).
 
 ### Nod and roll: servo angle against head angle
@@ -125,8 +131,8 @@ The exact relation, in mm, from the joint's centre. `n` is nod, down positive; `
 - **Roll disturbs nod, but nod doesn't disturb roll.** At 35° of nod with 20° of roll, the nod servo needs
   3 to 5° less than the table says. The formula includes it.
 - **Turning** is one to one. Positive turns the head to the robot's left.
-- **Centring:** bring each servo to 2048 before its arm or clutch is screwed on. The arms sit level at the
-  centre, and the clutch's opening faces the front.
+- **Centring:** bring each servo to 2048 before its arm or the turning coupling is screwed on. The arms sit
+  level at the centre, and the head faces forward.
 
 ### Head controller pins
 

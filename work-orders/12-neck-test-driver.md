@@ -75,6 +75,18 @@ record communication errors.
 
 Also: a finished run ends limp, so a person holds the head as it stops. That goes in the build steps.
 
+**From hardware, 25 Dec 2026.** The turning clutch is gone, so its check is replaced. No change to the program is
+needed.
+
+- **Limp:** twist the head by hand 20 times each way, pulling 45 mm from the middle with the luggage scale, up to
+  10 N. Note the pull at which it starts to turn.
+- **Running:** grab the head a few times during a `turn` run. It should end as `held` or `astray`.
+- **Pass:** no clicks or skipped teeth, and the head still comes back straight.
+- **The test now carries 350 g, not 250,** to match the drawn head.
+- **Pinching:** no gap that closes under power presses with more than 10 N on the scale.
+- This test proves the one-wire bus for one servo only. Three servos on the full-length lead come with the head
+  on the bench.
+
 ## Outcome
 
 Done 24 Dec 2026, by one agent on Opus 5.6 (the Grade says sonnet). `head-controller/README.md` says how to
