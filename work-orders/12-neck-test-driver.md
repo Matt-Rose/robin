@@ -1,6 +1,6 @@
 # 12 — Drive one neck servo through the neck test
 
-Status: queued
+Status: done
 Component: Head controller
 Grade: sonnet
 Size: S
@@ -61,7 +61,25 @@ record communication errors.
 
 ## Outcome
 
-<!-- The executor: a short summary, pointing at where the numbers live. -->
+Done 24 Dec 2026, by one agent on Opus 5.6 (the Grade says sonnet). `head-controller/README.md` says how to
+run it, what it promises and what isn't known yet.
+
+- **Runs on the RP2350-Zero,** started and recorded from a Mac, as recommended. The servo's messages are in
+  `head-controller/core/dynamixel.*` for order 06, and match the maker's worked examples.
+- **All three joints finish 500 times against the simulated servo.** "Times" means there and back, so each
+  run is 1,000 movements. Each stop has a test, and `sabotage` shows that each test can fail.
+- **"Escalate if" didn't fire:** every limit can be read back after writing.
+
+Decided along the way:
+
+- **Three stops the order didn't list:** the Mac going quiet, contact with the servo lost, and a limit
+  found changed after switching on.
+- **A movement isn't over until it arrives.** As first written, a jammed joint was let off by the next
+  movement before its second was up, and the run ended "finished".
+- **"At the current limit" means 540 mA or more,** 90% of it, because readings wobble. A guess.
+- **It also goes limp when it finishes,** in the middle of its range.
+
+`check`, `sabotage` and `neck-firmware` pass. The firmware has never run, on a board or in an emulator.
 
 ## Verdict
 

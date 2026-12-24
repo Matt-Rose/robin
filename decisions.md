@@ -92,3 +92,16 @@ margin wrong without anything failing.
 
 Known exception until work orders 01 and 05 are done: the simulator has its own copies of the drop
 sensor positions, the caster and some wheel geometry. The mass isn't in config yet either.
+
+## 11. The neck test's decisions are on the board, and the board does the easing
+
+Made while building work order 12, not put to the owner. The order allowed a program on the Mac, but a
+sleeping Mac or a pulled lead must not leave the servo pushing. So the board decides when to stop, and
+the Mac only starts it, says it's still there, and writes the record.
+
+The board sends a new position every 25 ms instead of using the servo's own motion profile. "Where it
+should be" is then known at every moment, which the 10 degree rule needs, and a servo that loses its
+instructions is never far from where it was last told to go.
+
+Accepted limitation: if the board itself dies, the servo stops but holds. Its watchdog can't make it go
+limp, and nothing else can without a switch in its supply.

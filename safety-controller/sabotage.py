@@ -21,6 +21,8 @@ LIGHTS = "safety-controller/core/lights.cpp"
 PROTOCOL = "safety-controller/core/protocol.cpp"
 CONFIG = "safety-controller/core/config.hpp"
 LINK = "src/robin/safety_link.py"
+NECK = "head-controller/core/neck_test.cpp"
+SERVO = "head-controller/core/dynamixel.cpp"
 
 # (what is broken, file, original text, replacement)
 SABOTAGE: list[tuple[str, str, str, str]] = [
@@ -156,6 +158,111 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
         "kMotorTrouble =",
     ),
     ("lights: reports never expire", LINK, "if self._clock() < until:", "if True:"),
+    ("neck: held for ever", NECK, 'return stop("held");', "{}"),
+    ("neck: astray for ever", NECK, 'return stop("astray");', "{}"),
+    (
+        "neck: jam rescued by the next move",
+        NECK,
+        "if (error > cfg_.astray) return;",
+        "",
+    ),
+    (
+        "neck: a moment's hold is enough",
+        NECK,
+        "if (ma < cfg_.at_limit_ma) limited_ = false;\n  else if",
+        "if",
+    ),
+    (
+        "servo: alert ignored",
+        SERVO,
+        "a.alert = (buf_[8] & 0x80) != 0;",
+        "a.alert = false;",
+    ),
+    ("neck: Ctrl-C ignored", NECK, 'if (running()) stop("asked");', ""),
+    ("neck: silent Mac ignored", NECK, 'stop("host_silent");', "{}"),
+    (
+        "neck: lost servo ignored",
+        NECK,
+        'return stop(step_ == Step::Ping ? "no_answer" : "lost_contact");',
+        "return;",
+    ),
+    (
+        "neck: servo's watchdog unset",
+        NECK,
+        "cfg_.bus_watchdog); break;",
+        "0); break;",
+    ),
+    ("neck: says limp without asking", NECK, "a.data[0] == 0 ? Step", "true ? Step"),
+    (
+        "neck: silent after a restart",
+        NECK,
+        "out.servo_n = write(o, kEveryone, reg::kTorque, 0);",
+        "",
+    ),
+    ("neck: limits not checked again", NECK, "if (wrote_) {", "if (0) {"),
+    (
+        "neck: limits not checked live",
+        NECK,
+        "step_ = Step::RecheckLimit;",
+        "limit_ = kCount - 1; step_ = Step::RecheckLimit;",
+    ),
+    (
+        "neck: wrong mode accepted",
+        NECK,
+        "{dxl::reg::kMode, nullptr, dxl::kCurrentBasedPosition},",
+        "",
+    ),
+    (
+        "neck: no current limit",
+        NECK,
+        "    {dxl::reg::kCurrentLimit, &NeckCfg::current_ma, 0},",
+        "",
+    ),
+    (
+        "neck: no PWM limit",
+        NECK,
+        "    {dxl::reg::kPwmLimit, &NeckCfg::pwm, 0},",
+        "",
+    ),
+    (
+        "neck: starts with a jump",
+        NECK,
+        "reg::kGoalPosition, present_);",
+        "reg::kGoalPosition, low_);",
+    ),
+    (
+        "neck: hurried first move",
+        NECK,
+        "next_leg(low_, 2 * leg_ms_);",
+        "next_leg(low_, leg_ms_ / 2);",
+    ),
+    ("neck: any servo will do", NECK, 'return stop("wrong_servo");', "{}"),
+    (
+        "neck: starts with an error",
+        NECK,
+        "a.n != 1 || a.data[0]) return",
+        "a.n != 1) return",
+    ),
+    (
+        "neck: any angle allowed",
+        NECK,
+        "if (a < -cfg_.furthest || b > cfg_.furthest)",
+        "if (0)",
+    ),
+    (
+        "neck: any speed allowed",
+        NECK,
+        "static_cast<uint32_t>(b - a) * cfg_.fastest_ms_per_turn)",
+        "0u)",
+    ),
+    ("servo: checksum unchecked", SERVO, "if (crc16(buf_, whole - 2) !=", "if (0 &&"),
+    ("servo: no escaping", SERVO, "out[n++] = 0xFD;\n", ";\n"),
+    (
+        "servo: echo taken as answer",
+        SERVO,
+        "if (buf_[7] != kStatus || whole < 11)",
+        "if (whole < 11)",
+    ),
 ]
 
 
@@ -163,8 +270,10 @@ def attempt(item: tuple[str, str, str, str]) -> tuple[str, str, bool]:
     name, file, old, new = item
     with tempfile.TemporaryDirectory() as scratch:
         copy = Path(scratch)
-        skip = shutil.ignore_patterns("build", "firmware", "emulator", "__pycache__")
-        for folder in ("src", "test", "safety-controller"):
+        skip = shutil.ignore_patterns(
+            "build", "firmware", "emulator", "runs", "__pycache__"
+        )
+        for folder in ("src", "test", "safety-controller", "head-controller"):
             shutil.copytree(ROOT / folder, copy / folder, ignore=skip)
         shutil.copy(ROOT / "pyproject.toml", copy)
         target = copy / file
