@@ -39,6 +39,8 @@ component". Only the owner sets them.
   `test/safety_sim.py`, `test/**/test_safety_*.py`
 - **Head controller: tier 1.** `head-controller/`, `src/robin/head_link.py`. Neither exists yet: work
   order 06 designs it.
+- **Bench: tier 1.** `bench/`. It doesn't exist yet: work order 11 designs it. If it outgrows tier 1,
+  recommend a higher one to the owner.
 
 Nothing else has started. Expected next, tiers not chosen: the Pi's side (ROS 2, driving,
 health checks), the tool layer Claude acts through, and the agent itself.

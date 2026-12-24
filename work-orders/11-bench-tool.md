@@ -1,7 +1,7 @@
 # 11 — A bench tool, so that Claude Code can run the hardware tests
 
 Status: queued
-Component: Bench (new, tier to be set by the owner)
+Component: Bench (tier 1, set by the owner 24 Dec 2026)
 Grade: opus
 Size: L
 Requires: none

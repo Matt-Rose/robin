@@ -24,4 +24,4 @@ point. Orders 01, 02, 04, 05, 08 and 09 all edit
 `safety-controller/core/config.hpp`, so don't run two at once.
 
 Orders 09 to 11 came from the hardware side on 24 Dec 2026, with notes added to 01, 04, 05, 06 and 07.
-10 is small and can go at any point. 09 follows 04. 11 waits for the owner to give it a tier.
+10 is small and can go at any point. 09 follows 04. 11 is a new component, the bench, also at tier 1.
