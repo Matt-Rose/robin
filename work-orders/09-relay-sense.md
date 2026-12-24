@@ -74,6 +74,27 @@ cleared, or the robot armed, while the contact is closed when it shouldn't be.
 - **Refusing to arm needs a way back.** Say what clears a refusal for a badly timed release. Recommended:
   an acknowledgement, then a fresh arming test that must pass.
 
+**From hardware, 24 Dec 2026.** Yes: the hold capacitor still holds the relay when the button or the
+charger cuts in, so the simulator is right. (calculated, not measured)
+
+- The capacitor and the coil form their own loop, below the button and above the transistor. Neither
+  the button nor the transistor is in it, so opening either one leaves the coil fed. The charger's wire
+  only turns the transistor off. A pulse that is still running makes no difference.
+- **From the cut to the contact opening: 0.24 to 0.39 s**, 0.32 s nominal, with supply, temperature and
+  ageing. That is the normal release without the pump's 13 to 42 ms. The brake needs 0.17 s from
+  250 mm/s at the assumed 1.5 m/s², so it fits. At a pessimistic 1.0 m/s² it needs 0.25 s, just over
+  the shortest hold.
+- **Limits for these releases: under 0.15 s or over 0.50 s.** The lower one is looser than for a normal
+  release because the button's two contacts, and the plug's two pins, don't act at the same instant. It
+  still catches an open hold capacitor, which lets go within about 20 ms. Ageing shows up in the
+  normal releases.
+- The simulator gives the full hold as soon as the relay closes. The real one builds up over 0.5 s.
+- **Don't sample GP26 once at 0.7 s in the arming test.** Wait for it to fall, and fail at 1.0 s. The
+  slowest healthy case is about 0.27 s for the pump, stuck high, plus up to 0.46 s. With the 0.5 s wait
+  afterwards that is still inside `arm_timeout`. (This replaces 0.7 s in "Settled".)
+- **Two more faults for the simulator:** the pump's bleed resistor open, so that it lets go far too
+  late, and GP26 falling slowly because the motors are lightly loaded.
+
 ## Outcome
 
 <!-- The executor: a short summary, pointing at where the numbers live. -->

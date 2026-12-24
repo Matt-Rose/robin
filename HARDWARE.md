@@ -35,9 +35,12 @@ Pins are in `safety-controller/firmware/board.hpp`. Differences from it are list
 - **Opening:** 0.35 s after the last pulse once trimmed on the bench. With supply, temperature and
   ageing: 0.26 to 0.46 s. Of that, the pump takes 13 to 42 ms and a capacitor holds the relay for the
   rest. (calculated; the relay's own drop-out voltage is a guess)
+- **When the stop button or the charger cuts in,** the relay still holds, for 0.24 to 0.39 s from the cut.
+  The capacitor feeds the coil directly, so only the pump's 13 to 42 ms is skipped. (calculated)
 - **Hold after arming:** full 0.5 s after the relay closes. A stop sooner than that gets a shorter hold.
   (calculated)
-- **One rising edge on GP15 is enough to close it.** It then lets go by itself within 0.2 to 0.6 s.
+- **One rising edge on GP15 is enough to close it.** It then lets go by itself, usually within 0.6 s and
+  at worst about 0.75 s. It can be as short as 0.1 s, because the hold hasn't built up.
   (calculated)
 - **If GP15 or the level shifter sticks high,** the pump takes up to 0.27 s to let go, not 42 ms.
   (calculated)
@@ -93,15 +96,45 @@ with the safety controller and sensors once the robot drives.
   the clutch then clicks in as the servo catches up. If it hasn't by 135°, try the other way.
 - An overloaded neck servo switches itself off until it's restarted (maker).
 
+### Head controller pins
+
+RP2350-Zero. All on its edge pads, down one side. (pads from the maker's schematic; the rest is
+hardware's choice, not yet built)
+
+| Pin | Use | Wiring |
+|---|---|---|
+| GP0, UART0 TX | To the Pi's GPIO 13 | Direct, 3.3 V |
+| GP1, UART0 RX | From the Pi's GPIO 12 | Direct, 3.3 V |
+| GP2, PWM 1A | Eyebrow servo, robot's left | Through the 5 V level shifter |
+| GP3, PWM 1B | Eyebrow servo, robot's right | Through the 5 V level shifter |
+| GP4, UART1 TX | Neck servo bus | 220 ohms to the bus |
+| GP5, UART1 RX | Neck servo bus | 1k from the bus |
+| GP6 | Bus direction, high = send | Not connected. Only for a buffer chip, if the bus needs one |
+| GP7 | Lights, all 24 | Through the 5 V level shifter |
+| GP26, ADC0 | Head's 5 V supply | Through 10k over 10k. Optional |
+| GP16 | The board's own light | On the board |
+
+- **Neck servo bus:** one wire for both directions, 3.3 V, pulled up to 3.3 V by 10k. Turn GP4's output
+  on only while sending, and off as soon as the last bit has gone. GP5 hears everything sent, so
+  discard the echo. If it proves unreliable, GP6 drives a buffer chip and nothing else moves.
+- **Lights:** one chain. 0 to 7 robot's right eye, 8 to 15 left eye, 16 to 23 mouth.
+- **Eyebrows:** both on one PWM slice, so they share a 50 Hz rate. No pulses means limp.
+- **Level shifter:** one 74AHCT125 on the head's 5 V. Its fourth gate is spare.
+- **Power:** the head's 5 V reaches the board's 5V pad through a Schottky diode. The pad is joined to USB's
+  5 V, so without the diode a plugged-in Mac would be feeding the servos, or the head feeding the Mac.
+- GP8 to GP15 and GP27 to GP29 are free.
+
 ## Body
 
 - **Mass:** 6.0 kg for the whole robot, with battery and head. From the 3D model with printed parts at
   their real infill, within about 0.5 kg. An earlier figure of 6.3 counted them as solid plastic. (model)
 - **Caster:** trail 30.5 mm, from the maker's 68 mm swivel radius less the 37.5 mm wheel radius. Swivel
   277 mm behind the axle. (maker, model)
-- **Tail drop sensors:** planned to move back 25 mm once the real caster is measured. 7 mm fits today's
-  tail; 25 needs its rear corners about 18 mm longer; about 40 is the practical limit, because the tail
-  then swings wider when turning on the spot. (model; the limit is a judgement)
+- **Tail drop sensors:** moving back 7 mm in the first build, to 319 mm behind the axle, landing at 343
+  (order 01). That needs the tail's rear corners 3 mm longer and leaves its turning sweep at 343 mm.
+  Planned to go back 25 mm in all once the real caster is measured, which needs corners about 18 mm
+  longer. About 40 is the practical limit, because the tail then swings wider when turning on the spot.
+  (model; the limit is a judgement)
 - **Forward depth sensors:** staying where they are. Splaying them 20° keeps a chair leg in view for
   longer, but leaves one side blind to low things and the other to high ones, so remembering obstacles
   belongs in software. (calculated)

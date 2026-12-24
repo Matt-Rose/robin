@@ -55,6 +55,10 @@ should be reusable by order 06.
 
 ## Notes
 
+**From hardware, 24 Dec 2026.** The servo is on GP4, GP5 and GP6 of the RP2350-Zero, as in `HARDWARE.md`,
+"Head controller pins". This test is also the first trial of that one-wire connection, so count and
+record communication errors.
+
 ## Outcome
 
 <!-- The executor: a short summary, pointing at where the numbers live. -->

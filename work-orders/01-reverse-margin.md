@@ -97,6 +97,19 @@ aren't the measurement: don't cite them.
 - The tail sensors can go back 7 mm in today's tail, 25 mm as planned, about 40 at most. Please also
   report the margins with them 25 and 40 mm further back.
 
+**From hardware, 24 Dec 2026, second note.** Yes: the tail sensors go back 7 mm in the first build,
+without waiting for the caster. The tail hasn't been printed, so nothing is lost.
+
+- **New position: 319 mm behind the axle, landing at 343** (now 312 and 336). Height, tilt, sideways
+  position and the 119 mm baseline don't change.
+- The tail's rear corners must grow 3 mm. Without that the sensor's pocket leaves 0.6 mm of plastic.
+  The turning sweep stays at 343 mm, because the middle of the tail still reaches furthest. (model)
+- The repo goes first (`decisions.md` 10): once this order has moved the numbers here, hardware moves
+  the 3D model to match. The owner has been told, and can object before then.
+- **7 mm is the least, not the final answer.** At a 35 mm trail, hardware's arithmetic still puts the
+  caster 1 mm over. The move to 25 mm still waits for the real caster, which will be measured before the
+  tail is printed.
+
 ## Outcome
 
 <!-- The executor: a short summary, pointing at where the numbers live. -->

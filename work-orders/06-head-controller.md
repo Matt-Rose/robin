@@ -82,6 +82,14 @@ link from the Pi that firmware can later be built against. Design only, no firmw
   been found again. Recommended: treat every start as unknown too, since he may have been turned while
   off.
 
+**From hardware, 24 Dec 2026, second note.** The controller's pins are chosen: `HARDWARE.md`, "Head
+controller pins". Nothing is open now. Three things there affect the firmware:
+
+- GP0 and GP1 are the SDK's default console, so send logs over USB instead.
+- The neck servos share one wire for both directions. The firmware switches its own transmit pin off to
+  listen, and hears its own bytes come back.
+- All 24 lights are one chain.
+
 ## Outcome
 
 <!-- The executor: a short summary, pointing at where the numbers live. -->
