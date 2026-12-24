@@ -47,10 +47,12 @@ component". Only the owner sets them.
   order 06 designs it.
 - **Bench: tier 1.** `bench/`. It doesn't exist yet: work order 11 designs it. If it outgrows tier 1,
   recommend a higher one to the owner.
+- **Pi's side: tier 1.** Work order 13 designs it and chooses its paths. Look at the tier again when
+  driving and mapping join it.
+- **Agent, with its tool layer: tier 2.** Work order 14 designs it and chooses its paths.
 
-Nothing else has started. The character comes before driving: stage 1a is seeing, hearing, talking and
-moving the head, and stage 1b is mobility (`work-orders/00-INDEX.md`). Expected next, tiers not chosen:
-the Pi's side (work order 13) and the agent with its tool layer (work order 14).
+Only the safety controller has any code yet. The character comes before driving: stage 1a is seeing,
+hearing, talking and moving the head, and stage 1b is mobility (`work-orders/00-INDEX.md`).
 
 ## What this project does
 
@@ -82,6 +84,9 @@ pixi run sabotage   # breaks each safety rule on purpose; a unit test must notic
 pixi run firmware   # builds the Pico 2 firmware. Needs arm-none-eabi-gcc (not in conda-forge)
 pixi run emulate    # runs the real main loop on an emulated Pico. Also needs Node 22.18+
 ```
+
+`arm-none-eabi-gcc` on a Mac: `brew install --cask gcc-arm-embedded`, which is Arm's own build. Not the
+Homebrew formula called `arm-none-eabi-gcc`: that has no C library, and the Pico SDK needs one.
 
 `check` gates every commit. Run `sabotage`, `test-all` and `emulate` too when changing the safety
 controller.

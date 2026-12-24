@@ -21,7 +21,6 @@ this file, so nothing has to be pasted by the owner.
 
 ## For oversight
 
-- 24 Dec 2026, coding: orders 13 (the Pi's side, tier 1 recommended) and 14 (the agent loop, tier 2
-  recommended) are queued and wait for the owner's tiers. What we need from the private repository is a
-  list in order 14.
+- 24 Dec 2026, coding: orders 13 (the Pi's side, tier 1) and 14 (the agent loop, tier 2) are queued, at
+  tiers the owner has set. What we need from the private repository is a list in order 14.
 - 24 Dec 2026, coding: order 02 is done. The forward limit is 250 mm/s.

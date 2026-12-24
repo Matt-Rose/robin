@@ -1,7 +1,7 @@
 # 13 — The Pi's side for stage 1a: audio, cameras and the head link
 
 Status: queued
-Component: Pi's side (not in CLAUDE.md until the owner sets its tier)
+Component: Pi's side
 Grade: opus
 Size: M
 Requires: 06
@@ -23,7 +23,7 @@ followed by the orders that build it. Design only.
 
 ## Settled
 
-- **The planner recommends tier 1** for stage 1a: one program with a few parts, and it can't move the
+- **It's at tier 1** for stage 1a, set by the owner on 24 Dec 2026: one program with a few parts, and it can't move the
   wheels. Driving and mapping would be a good moment to look at the tier again.
 - **The Pi streams and the Mac thinks** (`CLAUDE.md`, "What this project does"). The agent loop is order
   14. This one owns the connection between Pi and Mac, and what crosses it.
@@ -43,7 +43,7 @@ followed by the orders that build it. Design only.
 
 ## Escalate if
 
-- `CLAUDE.md` doesn't yet give the Pi's side a tier from the owner. **Stop: this can't start until then.**
+- The delay budget under "Done when" can't be met by any arrangement you can find.
 
 ## Done when
 
@@ -55,7 +55,7 @@ followed by the orders that build it. Design only.
 - It says how each part is tested without hardware, starting with a fake Pi that order 14 can use on
   a Mac.
 - Questions for hardware are in `MESSAGES.md`, including which microphones, speaker and cameras.
-- The building orders are queued, and `CLAUDE.md` has a status row. `pixi run check` passes.
+- The building orders are queued, and `CLAUDE.md` has the component's paths and a status row. `pixi run check` passes.
 
 ## Do not
 

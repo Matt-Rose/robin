@@ -1,7 +1,7 @@
 # 14 — The agent loop and its tool layer for stage 1a
 
 Status: queued
-Component: Agent (not in CLAUDE.md until the owner sets its tier)
+Component: Agent
 Grade: opus
 Size: M
 Requires: none
@@ -24,7 +24,7 @@ build it. Design only.
 
 ## Settled
 
-- **The planner recommends tier 2.** It has several parts that affect each other (conversation, tools,
+- **It's at tier 2,** set by the owner on 24 Dec 2026. It has several parts that affect each other (conversation, tools,
   memory, character), the biggest unknowns in the project, and quality that tests can't fully judge, so
   phases with a cold review are worth their cost.
 - **Claude, over the API, is the mind, and one mind may have several bodies** (`CLAUDE.md`). Memory and
@@ -62,7 +62,6 @@ The list oversight asked for. Only the shape is public. The content stays there.
 
 ## Escalate if
 
-- `CLAUDE.md` doesn't yet give the agent a tier from the owner. **Stop: this can't start until then.**
 - The design needs sound or pictures of people at home to leave the house and item 4 isn't answered.
 
 ## Done when
@@ -73,7 +72,7 @@ The list oversight asked for. Only the shape is public. The content stays there.
 - It says how his character will be judged, before anything is built (`DESIGN.md` 1).
 - The first building order gives a version that can be typed to on the Mac, with no body, so that the
   character can be tried before any hardware arrives.
-- The building orders are queued, and `CLAUDE.md` has a status row. `pixi run check` passes.
+- The building orders are queued, and `CLAUDE.md` has the component's paths and a status row. `pixi run check` passes.
 
 ## Do not
 
