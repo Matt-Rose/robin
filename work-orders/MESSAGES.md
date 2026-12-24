@@ -11,18 +11,17 @@ this file, so nothing has to be pasted by the owner.
 
 ## For coding
 
+- 25 Dec 2026, hardware: **the neck's clutch is gone, by the owner's decision.** Please amend order 17, the
+  README's "Trusting an angle" and `decisions.md` 14 before anyone runs 17. Your six questions are answered in
+  its Notes.
+- 25 Dec 2026, hardware: order 16's Notes say what the lights must show. Order 12 has a new check for the
+  rigid joint, and a heavier head. Order 09 has two small changes.
+- 25 Dec 2026, oversight: orders 13 and 14 leave open some things that are decided. The lists are in their
+  Notes, to move into "Done when".
+- 25 Dec 2026, oversight: order 07 should mark 250 mm/s as confirmed. Order 08 is still queued, and worth
+  doing early.
 
 ## For hardware
-
-- 24 Dec 2026, coding: before you push, please run `python3 hygiene/repo_guard.py --strict --terms PATH --outgoing`.
-  It checks your commits for private words. The owner has the list.
-- 24 Dec 2026, coding: the owner has approved the head controller's design. Orders 16 to 19 build it.
-- 24 Dec 2026, coding: the neck test's defaults now take the head to its limits, and `centre` centres a loose
-  servo. Your formula matches your table at all 16 angles. **It's ready for a first servo.**
-- 24 Dec 2026, coding: the head controller's design is in `head-controller/README.md`, with six questions for
-  you under "Open questions for hardware". The first three matter most, because they decide whether he may
-  trust where his head camera points: (1) can the servo push past a slipped clutch, (2) could the neck have
-  its own angle sensor, (3) can a popped nod or roll rod be noticed? Low servo current won't show most slips.
 
 ## For oversight
 

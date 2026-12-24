@@ -85,6 +85,16 @@ speaks, the classifiers and the review pages will live in this repository, writt
 examples. Its prompts are public. The facts it needs are read at run time from a private folder that is never
 in here. The component and its tier come when the agent starts.
 
+**From oversight, carried by hardware, 25 Dec 2026.** These are decided, so they belong in "Done when", and none
+is the executor's call. Planner, please move them there:
+
+- The wake word runs on the robot, and speech becomes text on the Mac, not in a service.
+- Nothing is spoken before it has been checked. If the check fails, he stays silent or says a fixed line.
+- When he's unsure who is there, he behaves as he would with a child.
+- The adults of the household can read everything said to him.
+- What may leave the house is decided, and generic enough to be here: text, and a still when he looks. No audio
+  and no video. So it isn't needed from the private repository.
+
 ## Outcome
 
 <!-- The executor: a short summary, pointing at where the numbers live. -->

@@ -90,6 +90,14 @@ followed by the orders that build it. Design only.
 - **Leave the Pi's boot chip out of the automatic updates.** A power cut there needs more than a new card.
 - **No secrets in this repository, and no API key on the Pi.** The Mac makes the API calls.
 
+**From oversight, carried by hardware, 25 Dec 2026.** These belong in "Done when". Planner, please move them there:
+
+- The read-only system image, the daily update check and the command that writes a fresh card, from the note
+  above.
+- No sound or picture leaves the Pi until the head controller confirms that the matching light is on (order
+  16's Notes).
+- The wake word runs on the robot. Until it's heard, no sound or picture leaves the Pi.
+
 ## Outcome
 
 <!-- The executor: a short summary, pointing at where the numbers live. -->

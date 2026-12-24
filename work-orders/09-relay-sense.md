@@ -94,6 +94,13 @@ charger cuts in, so the simulator is right. (calculated, not measured)
 - **Two more faults for the simulator:** the pump's bleed resistor open, so that it lets go far too
   late, and GP26 falling slowly because the motors are lightly loaded.
 
+**From hardware, 25 Dec 2026,** after oversight's review of the notes above:
+
+- The limits for the button and charger, under 0.15 s or over 0.50 s, are accepted.
+- Any "0.2 to 0.6 s" for the arming test's click is out of date: it's 0.1 to 0.75 s (`HARDWARE.md`).
+- **A badly timed release is a fault, which the Pi can't overrule.** After three in a row, clearing it should need
+  a person at the robot, not an acknowledgement from the Pi.
+
 ## Outcome
 
 <!-- The executor: a short summary, pointing at where the numbers live. -->
