@@ -117,6 +117,7 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
         "if (v < 0) limit(-v, cfg_.v_reverse, kLimSpeed);",
         "",
     ),
+    ("forward limit raised", CONFIG, "v_forward = 250;", "v_forward = 300;"),
     ("edges ahead ignored", CORE, "if (v > 0 && edge_ahead_)", "if (0)"),
     ("obstacles ignored", CORE, "if (v > near) {", "if (0) {"),
     ("right motor backwards", CORE, "left_ : -right_", "left_ : right_"),

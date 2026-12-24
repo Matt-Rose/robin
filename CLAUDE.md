@@ -95,7 +95,7 @@ controller.
 | Everything else | Not started | |
 
 Watch out for: several numbers in `core/config.hpp` are guesses until the bench tests, above all
-the braking rate, which sets the top speed.
+the braking rate. The top speed is held down to 250 mm/s until that is measured (`decisions.md` 3).
 
 ## Layout & conventions
 

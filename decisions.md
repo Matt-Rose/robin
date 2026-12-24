@@ -31,12 +31,18 @@ floor from a drop, so the Pi should look with a camera first. A test records thi
 
 Rejected: retreat only. It would strand the robot at every dark patch of floor.
 
-## 3. Top speed is 300 mm/s, not the 350 first planned
+## 3. Top speed is 250 mm/s until braking is measured
 
-At 350 the stopping distance is longer than the front drop sensors' lead. The arithmetic is in
-`test/unit/test_safety_budget.py`. It rests on an estimated braking rate, so this is to be
-revisited after the bench tests. Reading the drop sensors faster would also buy some room, at some
-cost in noise immunity.
+Owner's decision, 24 Dec 2026 (R1-5, `work-orders/02-forward-speed.md`). Stopping distance grows with
+the square of speed and rests on a guessed braking rate. At 250 it leaves about 23 mm of the front drop
+sensors' lead to spare, so braking can turn out a good deal worse than the guess before a wheel reaches
+an edge. The arithmetic is in `test/unit/test_safety_budget.py`, which insists on 20 mm.
+
+Before this the limit was 300, which left about 9 mm: enough only if the guess was right. The first plan
+was 350, which doesn't fit even on the guess.
+
+A measured braking rate that leaves the same 20 mm at a higher speed would justify raising it. Reading
+the drop sensors faster would also buy some room, at some cost in noise immunity.
 
 ## 4. Eight drop sensors, not six
 

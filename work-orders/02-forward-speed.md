@@ -1,6 +1,6 @@
 # 02 — Forward limit to 250 mm/s until braking is measured
 
-Status: queued
+Status: done
 Component: Safety controller
 Grade: sonnet
 Size: S
@@ -56,7 +56,24 @@ order of review 1 that changes how the robot behaves.
 
 ## Outcome
 
-<!-- The executor: a short summary, pointing at where the numbers live. -->
+Done 24 Dec 2026, by one agent on Opus 5.6 (the Grade says sonnet).
+
+The limit is 250. The budget test now insists on 20 mm to spare, and a new `sabotage` entry shows that
+raising the limit to 300 is caught. The reasoning is in `decisions.md` 3, and the distances are in
+`safety-controller/README.md`, "Behaviour" and "Known gaps".
+
+**How the distances were measured,** since nothing recorded it before. The same runs at 300 first
+reproduced all the old figures. Each README figure is the worst of its runs:
+
+- Edge: 60 straight approaches from 1200 mm or more, each with its own seed and starting distance, with
+  the depth sensors fitted and not. Distance short of the edge at rest.
+- Stop button, Pi going quiet and a crash (`hang_main` 1, watchdog on): 30 runs each at full speed, on
+  three seeds. Travel from the event to rest.
+- Bump: 40 runs into a wall the depth sensors can't see. Depth past first contact.
+- Dead motor cable: 12 runs, either side. Change of heading at rest.
+
+`check`, `test-all` and `sabotage` pass. **`emulate` wasn't run:** this machine has no
+`arm-none-eabi-gcc`. Only a number in `core/` changed.
 
 ## Verdict
 

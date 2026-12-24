@@ -8,7 +8,7 @@ from safety_sim import Robot, cfg
 
 LEAD = 75.2  # outer front drop sensor ahead of the wheel's contact point, mm
 BEAM = 40 * math.tan(math.radians(9))
-BRAKE = 1500  # mm/s^2, an estimate: about 3 cm from 300 mm/s. MEASURE.
+BRAKE = 1500  # mm/s^2, an estimate: about 2 cm from 250 mm/s. MEASURE.
 # One round of the sensor core at 100 kHz: 8 drop sensors at 2.7 ms and a depth frame at
 # 7 ms. Only the bench can confirm it. At 400 kHz it would be about 13.
 ROUND = 29
@@ -27,12 +27,14 @@ def stopping(v: float, delay: float = DELAY, brake: float = BRAKE) -> float:
 
 
 def test_front_sensors_leave_room_to_stop() -> None:
-    assert stopping(cfg("v_forward")) < LEAD
+    """20 mm to spare, because BRAKE is a guess. 300 mm/s would leave only 9."""
+    assert stopping(cfg("v_forward")) + 20 < LEAD
 
 
 def test_the_briefs_speed_does_not_fit() -> None:
-    """Why the limit is 300, not 350. If this fails after the bench tests, raise it."""
-    assert stopping(350) > LEAD > stopping(cfg("v_forward")) + 5
+    """350 mm/s was the first plan. If this fails after the bench tests, the limit
+    can go up: see decisions.md 3."""
+    assert stopping(350) > LEAD
 
 
 def test_why_there_are_sensors_behind_the_wheels() -> None:

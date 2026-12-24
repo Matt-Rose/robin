@@ -47,9 +47,9 @@ struct Config {
   };
 
   // --- Speed limits, mm/s and mrad/s ---
-  // Forward: see test/unit/test_safety_budget.py. The brief's 350 would overrun the sensors' 75 mm lead by
-  // about 6 mm once sensor delay and the beam's width are counted. Raise it if the bench allows.
-  float v_forward = 300;  // of the faster wheel
+  // Forward: held at 250 by the owner until braking is measured (decisions.md 3). On the guessed braking
+  // rate that stops about 23 mm inside the sensors' 75 mm lead: test/unit/test_safety_budget.py.
+  float v_forward = 250;  // of the faster wheel
   float v_creep = 150;    // edge or unreadable floor seen ahead
   float v_reverse = 100;  // rear sensors lead the caster by as little as 35 mm
   float v_recover = 80;   // either wheel, while an acknowledged drop or bump is still there

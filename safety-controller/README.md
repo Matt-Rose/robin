@@ -36,13 +36,13 @@ readout that sends nothing: `pixi run python -m robin.safety_link /dev/ttyACM0`.
 
 | Limit | Value | | Counts as lost after | |
 |---|---|---|---|---|
-| Fastest wheel, forwards | 300 mm/s | | Pi | 200 ms |
+| Fastest wheel, forwards | 250 mm/s | | Pi | 200 ms |
 | Reverse | 100 mm/s | | Drop sensor | 100 ms |
 | Turning | 1 rad/s | | Depth sensor | 250 ms |
 | Drop threshold | 35 mm below floor | | Motor | 100 ms |
 
-Simulated from full speed: stops about 30 mm short of an edge on drop sensors alone, 57 mm with the
-depth sensors helping. Travels 31 mm after the stop button, 85 mm after the Pi goes quiet, 49 mm after
+Simulated from full speed, at worst: stops 39 mm short of an edge on drop sensors alone, 57 mm with the
+depth sensors helping. Travels 22 mm after the stop button, 70 mm after the Pi goes quiet, 37 mm after
 a crash. In 3,000 random approaches to an edge, forwards and in reverse, no wheel went over.
 
 ## Status lights
@@ -68,11 +68,12 @@ Eight NeoPixels, battery end first. The first one that isn't green is where the 
 
 ## Known gaps
 
-1. **300 mm/s, not 350.** At 350 it needs 81 mm to stop and the sensors lead by 75. This rests on a
-   guessed braking rate. Measure it, then revisit `test/unit/test_safety_budget.py`. Reading the drop sensors at
-   400 kHz instead of 100 (`kFloorHz` in `board.hpp`) would save about 7 mm.
-2. **Bumps push.** After the bumper touches, the robot travels about 31 mm, and the bumper gives 5.5 mm.
-3. **One dead motor cable** swings the robot about 40 degrees before the relay opens, if the
+1. **Held at 250 mm/s until braking is measured** (`decisions.md` 3). It needs 52 mm to stop and the
+   sensors lead by 75, on a guessed braking rate. Measure it, then revisit
+   `test/unit/test_safety_budget.py`. Reading the drop sensors at 400 kHz instead of 100 (`kFloorHz` in
+   `board.hpp`) would save about 8 mm.
+2. **Bumps push.** After the bumper touches, the robot travels about 23 mm, and the bumper gives 5.5 mm.
+3. **One dead motor cable** swings the robot about 29 degrees before the relay opens, if the
    motor keeps its last speed when it hears nothing. The bench list below settles that.
 4. **Wi-Fi loss isn't visible here.** The Pi must stop calling `drive()` when the Mac goes quiet.
 
