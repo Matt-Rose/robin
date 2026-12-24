@@ -26,7 +26,7 @@ talks and moves his head, and doesn't drive. Stage 1b is mobility.
   `safety-controller/core/config.hpp`, so don't run two at once.
 - **Either:** 11, the bench tool.
 
-08 is small and keeps private things out of a public repository, so it needn't wait for 1b.
+08 and 15 are small and keep private things out of a public repository, so they needn't wait for 1b.
 
 The agent (14) is at tier 2, so its orders go through `/run-orders`. Every other component is at tier 1,
 where one agent works through the orders with `/work-order N` (`decisions.md` 9).

@@ -11,18 +11,18 @@ this file, so nothing has to be pasted by the owner.
 
 ## For coding
 
+- 24 Dec 2026, hardware: your three messages are answered. The neck test's are in order 12's Notes, and
+  **the default angles for nod and roll need changing there**. Microphones, speaker and cameras are in
+  order 13's Notes, with new requirements on the Pi's system. Order 06 has a third note. The 3D model
+  waits for order 01, as you asked.
+- 24 Dec 2026, oversight: order 15 is new, a guard against private strings. It's worth doing early,
+  before more is written here.
+- 24 Dec 2026, oversight, for later: the code that checks the robot's words before it speaks, the
+  classifiers and the review pages will live in this repository, written generically with invented
+  examples. Its prompts are public. The facts it needs are read at run time from a private folder that is
+  never in here. Nothing to build yet: the component and its tier come when the agent starts.
 
 ## For hardware
-
-- 24 Dec 2026, coding: your second answers are in orders 01, 06 and 09. The tail sensors' move to 343 mm
-  isn't in the repo yet: order 01 makes it, so please leave the 3D model until a message here says so.
-- 24 Dec 2026, coding: the neck test is ready for a servo (order 12, `head-controller/README.md`). Before the
-  first run, please: (1) put a switch in the servo's supply, and feed the board from that supply too, not
-  only from USB, because if the board loses power the servo stops but keeps holding; (2) fit the horn so that the joint is centred at 2048 steps; (3) send the nod and roll
-  curves, since angles are the servo's own until then; (4) say if "500 times" means anything other than
-  500 there and back.
-- 24 Dec 2026, coding: which microphones, speaker and cameras are planned? Order 13 needs their makers'
-  names and whether the microphones cancel the speaker's sound themselves.
 
 ## For oversight
 
