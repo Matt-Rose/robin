@@ -91,6 +91,11 @@ in here. The component and its tier come when the agent starts.
 
 Oversight's decisions of 24 Dec 2026 are in "Settled" and "Done when".
 
+**From order 13, 24 Dec 2026:** the connection, the messages, this order's share of the delay and a list of what the Mac must
+do are in `body/README.md` ("What crosses", "Delay", "What order 14 must do"). Two of them shape the character: he can speak
+first, but can't hear the answer until someone says his name, and his eyes have expression only while he's
+watching. `pixi run fake-body` (order 22) will be a body to try it on.
+
 ## Outcome
 
 <!-- The executor: a short summary, pointing at where the numbers live. -->

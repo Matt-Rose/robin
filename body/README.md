@@ -1,0 +1,331 @@
+# The body's program: the Pi's side
+
+The program on the body's Raspberry Pi 5. It lets the agent on the Mac hear, speak, see and move the head, and it
+decides when sound and pictures may leave. It can't move the wheels.
+
+**Status: a design, waiting for the owner's approval** (work order 13). Nothing is built. The building orders are
+20 to 26. *Guess* marks a number that waits for the bench, and *maker* one from a datasheet or maker's page.
+
+## Who does what
+
+| The Pi | The Mac |
+|---|---|
+| Listens for his name, and nothing else, until it hears it | Turns speech into text, thinks, makes his voice (order 14) |
+| Decides whether sound or a picture may leave, piece by piece | Asks for eyes, a still or more time. Can't open the ears |
+| Draws the face from a description of a look, and blinks | Chooses the look |
+| Passes on where to turn the head, and handles being grabbed | Chooses where to look |
+| Plays his voice, and stops at once when interrupted | Keeps everything that has to last |
+
+One plain Python program, `src/robin/body/`, with the head link that exists already (`head_link.py`). One loop makes
+every decision. Threads only fetch sound and pictures and run the wake word, so nothing slow holds up the
+head's 25 commands a second. The loop reads the head's answers every 10 ms. If it stalls for 300 ms, `confirmed()`
+turns false and sending stops. The program locks the head's port, so a second copy can't start.
+
+## When he listens
+
+| State | What leaves the Pi | How it ends |
+|---|---|---|
+| **Asleep** | No sound, no pictures | His name is heard, and the Mac is connected |
+| **Waking** | Nothing yet. The ears' light has been asked for | The light is confirmed, or 1 s passes and he goes back to sleep |
+| **Awake** | Sound. Video or a still if the Mac asks, each once its own light is confirmed | Any of the lines below |
+
+He goes back to sleep when:
+
+- the Mac says so;
+- the Mac hasn't said `stay` lately. Each one buys at most 30 s, and waking gives the first 10;
+- **nobody has spoken for 60 s,** whatever the Mac says. The Pi judges that itself, from the sound chip's own
+  speech detector;
+- the Mac, the Wi-Fi, the head or the microphones go away.
+
+**Only his name opens the ears.** The Mac can't, so he can speak first but can't hear the answer unless someone
+says his name.
+
+**The words straight after his name** would be lost while the light comes on, as in "Hey Robin, what's the time?" In
+the simulator the light is confirmed 65 ms after it's asked for, 108 at worst, and the wake word program takes
+longer than that to be sure (*guess:* 0.2 to 0.5 s). So the Pi holds sound in memory from the end of his name,
+2 s at most, and sends it once the light is confirmed. If the light doesn't come, it's thrown away. Nothing
+from before his name is ever sent. **This is question 1 for the owner.**
+
+**To close,** the Pi stops sending, waits for what it has already sent to go, and only then drops the light. If the
+light goes first, it cuts the connection and throws away whatever hadn't left.
+
+## The gate
+
+One module, `gate.py`, is the only one that can send anything. Every piece of sound, and every 16 KB of a picture,
+passes this test there, just before it leaves:
+
+1. He is awake.
+2. `link.confirmed()` is true for that piece's own sign: ears, eyes, or a still from that eye.
+3. A picture was taken after its light was confirmed.
+4. The last piece has gone. Nothing queues behind the gate, where it could leave after the light had gone out. The
+   system's own send buffer is kept to 32 KB.
+
+If a piece fails, sound and video are dropped, and a still is abandoned and the Mac told.
+
+## What crosses
+
+| Stream | Format | Rate | Expected delay, one way |
+|---|---|---|---|
+| Sound in | 16 kHz, 16 bit, one channel, 20 ms pieces, uncompressed | 256 kbit/s | 85 ms |
+| His voice | 48 kHz, 16 bit, one channel, 20 ms pieces, uncompressed | 768 kbit/s | 110 ms |
+| Video | The camera's own JPEGs at 1920 x 1080, one eye at a time, 10 a second | About 25 Mbit/s (*guess*) | 100 to 150 ms (*guess*) |
+| A still | JPEG at full size: right 3840 x 2160, left 4656 x 3496 | On request, 3 to 5 MB (*guess*) | 1.5 to 2.5 s (*guess*) |
+| Looks, movement, state | Small JSON messages | A few kbit/s | 10 ms |
+
+- **Sound isn't compressed,** because Wi-Fi has room, and compressing adds delay.
+- **Video is passed on as the camera makes it.** The Pi 5 can't compress video in hardware. The right eye's smallest
+  widescreen size is 1080p, always at 30 a second (maker), so the Pi sends every third picture. Only the newest
+  is ever sent: a slow link means fewer pictures, never late ones.
+- **A still is slow** because the camera has to change size. It stops video from that eye while it does, and the left
+  eye focuses first. The still's white light stays on until the picture has gone.
+- **The right eye's picture is strongly curved.** The Mac straightens it.
+- **A camera is only opened while its eye is open.** A closed eye isn't just unsent: the camera isn't running.
+- **The direction of a voice** comes from the sound chip and is sent with `woken`, and while he's awake.
+
+### The connection
+
+- **The Pi calls the Mac.** Two TLS 1.3 connections: one for sound and messages, one for pictures, so that a picture
+  never holds up a word. Nothing on the Pi listens except SSH, which takes the Mac's key only.
+- **Each knows the other by its key.** The card is written with the Pi's own certificate and the Mac's, and each side
+  refuses any other. The Pi's certificate names the body, so one Mac can tell several apart.
+- It finds the Mac by its `.local` name. If the connection is lost it tries again after 0.5 s, then every 2 s.
+- **Messages** have a 16-byte header: kind, version, length, and the time on the Pi's clock. A wrong version is refused
+  with a reason. The Mac is told if the Pi is running an older program.
+
+| From the Pi | From the Mac |
+|---|---|
+| `hello`: body, versions, what it has | `welcome`, or why not |
+| `woken`: direction, score. `asleep`: why | `stay`: seconds. `sleep` |
+| `open`: which signs are confirmed | `eyes`: right, left or none. `still`: which eye |
+| `head`: angles, joints, whether they can be trusted | `look`: see "The face". `move`: angles and speeds |
+| `speaking`: how much has been played, and when it ended or was stopped | `speak`, the sound, `speak_end`. `hush` |
+| `trouble`: which part. `health`: heat, Wi-Fi, losses. `log` | `update`: now, or not now |
+
+## Delay: from the end of a sentence to his first word
+
+**Proposed: 2.0 s typically, and under 3.0 s 19 times in 20.** This side may use 0.25 s of it, and 0.4 at worst.
+
+| Step | Typical, ms | From |
+|---|---|---|
+| Sound chip cleans up the voice | 50 | maker |
+| Filling a 20 ms piece, and USB | 25 | calculated, *guess* |
+| Wi-Fi to the Mac | 10 | *guess* |
+| **Order 14:** sure that they've finished | 500 | *guess* |
+| **Order 14:** the last words as text | 150 | *guess* |
+| **Order 14:** Claude's first sentence | 750 | *guess* |
+| **Order 14:** checking it before it's spoken | 150 | *guess* |
+| **Order 14:** the start of his voice | 200 | *guess* |
+| Wi-Fi to the Pi | 10 | *guess* |
+| Waiting for 60 ms of voice before starting, against Wi-Fi hiccups | 60 | chosen |
+| The sound card's own queue, and the chip | 40 | *guess* |
+| **Total** | **1,945** | This side 195, order 14 1,750 |
+
+- **The Pi's part is small.** Order 14's figures only divide up what's left, and it should replace them.
+- **The wait needn't look like one.** His face can change as soon as the Mac thinks that they've finished, about 0.6 s in.
+- **Measuring it takes one clock.** Each piece of sound carries the Pi's time. The Mac says which piece ended the
+  sentence, and the Pi reports how long after that the first sound was played.
+
+## Hearing
+
+- **Everything he says is played through the microphone board,** on the left channel, because that's the one that its echo
+  canceller listens to (maker). No other output is ever used.
+- **The board's 48 kHz version, first.** The 16 kHz one would make his voice sound like a telephone. The Pi turns
+  the microphones' 48 kHz into 16. It's changed over USB if the board comes with the other.
+- **The left eye's camera may have a microphone in it.** The makers' pages disagree. The card is set up so that Linux
+  never uses it.
+
+**The wake word program: LiveKit WakeWord.** It's Apache-licensed, runs entirely on the Pi, needs no account there, and
+runs on this project's Python. Training a new phrase costs about $3 and needs a LiveKit account, and only the
+phrase is sent to them (maker). **The phrase is question 3 for the owner.** I suggest "Hey Robin": "Robin" alone comes
+up in ordinary talk about him.
+
+- Its makers' test found 89% of wake words at one false alarm every 2 hours of constant talk and television. That's
+  their own test, of a different phrase. **They don't mention children, whose voices are harder.**
+- **It's accepted if,** with the household's own voices, on the real microphones, it hears at least 9 in 10 from 3 m away,
+  counted separately for adults and for children, and wakes wrongly at most once a day over 3 ordinary days. If it
+  fails, retrain with more voices, then try openWakeWord. Recordings for this stay in the private folder.
+- **Rejected: openWakeWord first.** On Linux it needs a package that has no build for this Python, and it did worse in
+  LiveKit's test. **Rejected: Porcupine,** which needs an account key on the Pi.
+
+**So that he doesn't hear himself:**
+
+1. The chip removes his voice from what the microphones hear (maker). It has to learn the room first, so his
+   first words after starting may leak through.
+2. While he speaks, sound sent to the Mac is marked `while_speaking`, so that order 14 can doubt it.
+3. If someone says "Hey Robin" while he's talking, the Pi stops his voice at once, without asking the Mac. The Mac marks a
+   sentence that has his name in it, and the Pi ignores the wake word during that one.
+4. **The test:** he talks for 10 minutes at normal loudness in a quiet room. If the Mac makes more than one word
+   out of it, the Pi sends silence while he speaks, and only his name can interrupt him.
+
+## The face
+
+The Mac sends a look, and the Pi draws it 25 times a second until the next one. A look is only numbers, so his
+character stays out of this repository:
+
+| Part | What it says |
+|---|---|
+| Each eye | Colour, brightness, how far the upper and lower lids are closed, which way it glances, how soft the edges are |
+| Movement | Steady, breathing or shimmering, and how fast. How long to take changing from the last look |
+| Blinks | How often, how much that varies, quick or slow, one eye or both |
+| Mouth | Shape and colour of the six middle lights |
+| Eyebrows | An angle for each |
+
+- **Sleepy** is the upper lid half closed. In the simulator the board shows a gold ring lit in its lower half exactly as
+  drawn at 80 of 255 in red. At 32, the board brightens it to its minimum, 67.
+- **A quick blink is five pictures,** 200 ms: closing, closed for three, opening. It's never dark for longer than the 200 ms
+  that the board allows. The timing is random, from a seed, so tests can repeat it.
+- **Closed eyes are dark.** The board insists, so his eyes only have expression while video is being sent.
+- **The mouth, unless the look says otherwise:** steady blue while listening, and a warm flicker that follows the
+  loudness of what's being played.
+- **What the Pi draws by itself:** six dim amber lights, breathing slowly, mean "I can't reach the Mac". They show for
+  10 s when he loses it in a conversation, or when someone says his name while it's away. Two still ones mean that
+  the microphones aren't working. The board's own face is one still light, so they differ.
+
+## The neck
+
+- **`move` goes to the board as it comes.** The board limits and eases it.
+- **After someone moves his head,** the Pi waits until it has been still for 2 s, takes the angle where it was
+  left as the new target, and only then acknowledges. So he never pulls back. The Mac is told.
+- **After a fault,** the Pi acknowledges after 5 s, 30 s and 2 minutes. If it's still there, it stops trying and
+  tells the Mac.
+- **He holds his head up** while awake, and for 10 minutes after. Then it goes to rest. Taking hold again needs
+  about 2 s, so his lights answer first and his head follows.
+
+## When something goes away
+
+| What | What happens | When it's back |
+|---|---|---|
+| **The Mac, or Wi-Fi** (no message for 1.5 s; both sides send one every 0.5 s) | Ears and eyes close. His voice finishes what has already arrived. "Can't reach the Mac". The head holds, and rests after 60 s | Connects by itself, and stays asleep until he's called |
+| **The head** (no fresh answer, or its port gives an error) | No light can be confirmed, so nothing leaves. He can still speak | Asleep until he's called |
+| **A camera** | Its eye closes and the Mac is told. The rest carries on | Found again within 2 s, and opened if asked |
+| **The microphones** | He goes to sleep and can't wake. No voice either: it's the same board. Two still lights | Found again within 2 s |
+| **This program crashes** | Its connections close with it. The board shows its own face within 0.5 s | Restarted within 2 s, asleep |
+| **The Pi hangs** | The same. Its watchdog restarts it within 15 s | As at the start |
+| **The power** | Everything stops. The card was read-only | As at the start |
+
+**Starting:** the lights show the board's own face at once, and go dark, which is asleep, once the program has the
+head. Then the microphones and wake word, then the Mac. Expected: 20 to 30 s from the switch (*guess*). Nothing depends on what
+happened last time, because the Mac keeps all of that.
+
+## Privacy: each rule, what enforces it, and its test
+
+| Rule | Enforced by | Tested by |
+|---|---|---|
+| Nothing leaves before he's woken | The gate, rule 1. The Mac has no message that opens the ears | Random sequences of every message and fault: a listener on the wire counts each piece sent while asleep. It must be none |
+| Nothing leaves without its light | The gate, rules 2 to 4, against the board's real code | The same runs check each piece against what the simulated **lights** showed when it left, not what the Pi believed |
+| There's only one way out | Only `gate.py` may import anything that can open a connection | A test reads every module's imports |
+| Only our Mac | Certificates on both sides | A stranger's certificate, an expired one, none, and another body's name, are each refused |
+| Nothing reaches the internet | Linux blocks this program from every address outside the home network. Only the updater, a separate program, can reach out | On the card, in an emulator: it tries and fails |
+| Nothing is stored | The card is read-only. No swap, no crash dumps, no sound or pictures in logs | The card's contents are the same, byte for byte, after a day of use |
+| Nothing recorded at home gets in here | Tests make their own sounds and pictures. `body/runs/` is ignored by git | |
+
+**Each check is itself tested:** `body/sabotage.py` breaks each rule on purpose, and a unit test must notice.
+
+**What this doesn't protect against:** someone who holds the Mac's key or the card, and a changed program on the Pi. The
+board can't know that the Pi is truthful (`decisions.md` 16).
+
+## The Pi's system
+
+Raspberry Pi OS Lite, 64-bit, Debian 13.
+
+- **Read-only.** The card is mounted read-only with a layer in memory on top (`overlayroot`, which is what Raspberry
+  Pi's own setting uses). Everything written is gone at the next start. Logs go to the Mac.
+- **The clock** is wrong until the network sets it. Certificates are dated from well before the card was made, and the update
+  check waits for the right time.
+
+### Updates
+
+- **It checks 2 minutes after every start, and then every 24 hours.** So a day on which it was off needs no special
+  treatment. It can't use Linux's own "catch up on missed runs", which relies on a file that a read-only card
+  loses. The Mac records the last check, and says so if there hasn't been one for 7 days of use.
+- **Daily updates are Debian's own security fixes only.** The kernel, the firmware and Raspberry Pi's packages come with
+  a fresh card. Those are what the Pi starts from, so a power cut or a bad version there would stop it starting, and
+  there are recent reports of kernel updates breaking the read-only layer. The cost is that their security fixes
+  wait. The Mac asks for a fresh card when the current one is 60 days old. **This is question 2 for the owner.**
+- **The boot chip is never touched.** Its updater isn't installed.
+
+How one is applied:
+
+1. Download into memory while everything runs normally. The card isn't touched.
+2. Wait until he has been asleep for 10 minutes, or the Mac says "now". One that has waited 7 days goes in at the next
+   start.
+3. Rest the head, ask for the updating light, and wait for `link.updating`. **No light, no update.**
+4. Make the card writable, install, check, make it read-only, restart. Usually a minute or two (*guess*), and it's
+   stopped after 20, inside the board's 30.
+5. After the restart, the program keeps the light on until it has seen for itself that the card is read-only again.
+
+A power cut during step 4 can still spoil the card. The spare is for that. **Rejected for now:** two copies of the
+system on one card, which would survive it. That needs a layout and an updater of our own, to protect against a
+minute or two a week.
+
+New versions of this program go the same way: `pixi run body-deploy` on the Mac, with the same light.
+
+### A fresh card
+
+`pixi run card /dev/diskN` builds the system, writes it and reads it back.
+
+- It's built with Raspberry Pi's own tool, `rpi-image-gen`, in a small Linux machine on the Mac (Lima, one thing to
+  install). It's a finished system, so the first start needs no network and is like every other.
+- **Rejected:** the standard system, which sets itself up at the first start. It can't be tested before it's in the robot,
+  and it's writable while it does so.
+- **Wi-Fi password, keys and certificates** come from a private folder on the Mac, and it refuses one inside this
+  repository. No API key is on the card.
+- It only writes to a removable disk of a card's size. It shows what's on the disk, and asks first.
+- It labels the card with the date and the program's version, and keeps the last two images on the Mac.
+
+## ROS 2 or plain Python
+
+**Plain Python for stage 1a.** ROS 2 earns its place with mapping and navigation, and:
+
+- **It fits the privacy rule badly.** In ROS 2 any program on the network may listen to any stream. "One way out" would have
+  to be added on top.
+- On the Pi's system it would have to be built from source (its supported system is Ubuntu 26.04).
+
+**Switching later is cheap, because it needn't replace this.** Mapping needs the lidar, the wheels and the gyro,
+none of which are here. They'd be a separate ROS 2 program beside this one, and sound and pictures would stay behind the gate. If
+mapping wants the head's angles or a camera, that's one small adapter that reads the messages above.
+
+## How it's tested without hardware
+
+**A fake body, first,** because order 14 can use it straight away. It's the real program, with the simulated head
+(`test/head_sim.py`, which runs the board's real code). Only the devices are different:
+
+- **Scripted,** for tests: made-up sound and pictures, a wake word on cue, a network that drops and delays. It runs
+  faster than real time, from a seed.
+- **Live, on a Mac:** `pixi run fake-body`. The Mac's microphone, speaker and camera, his face drawn in the terminal, and a
+  key instead of the wake word. Wear headphones, because nothing cancels the echo. **The key exists only in the fake,** which
+  isn't in the package that goes on the card.
+
+| Part | Without hardware | Only hardware can show |
+|---|---|---|
+| Gate, waking, sleeping | All of it, with random faults | |
+| Connection | Real TLS on one machine, with losses and stalls | The house's Wi-Fi |
+| Face and neck | All of it, against the board's real code | Whether the looks please |
+| Sound | Pieces, queues, resampling, unplugging | The board, its echo cancelling, every delay |
+| Wake word | The program, on speech that the Mac makes | Real voices, above all children's |
+| Cameras | Choosing and dropping pictures, unplugging | Both cameras: formats, sizes, speed, focus |
+| Card and updates | Started in an emulator, with the power cut at random times, idle and in an update | The Pi's own starting, and its devices |
+
+## What order 14 must do
+
+- Say `stay` at least every 30 s, and only while there's a conversation.
+- **Only stills go to Claude, never a frame of video.** The Pi can't see what the Mac does with one, and the white light
+  only means something if this holds.
+- Mark sentences that contain his name. Say which piece of sound ended each sentence.
+- Keep the Mac awake, and be ready to be called: the Mac listens, the Pi connects.
+- Expect him to have no expression in his eyes unless he's watching.
+
+## Where things will be
+
+| Where | What |
+|---|---|
+| `src/robin/body/wire.py` | The messages, used by both sides |
+| `src/robin/body/mac.py` | The Mac's end of the connection, for order 14 |
+| `src/robin/body/gate.py` | The one way out |
+| `src/robin/body/attention.py` | Asleep, waking, awake. No I/O |
+| `src/robin/body/face.py`, `neck.py` | Looks into lights. Being grabbed. No I/O |
+| `src/robin/body/sound.py`, `wake.py`, `eyes.py` | The devices |
+| `src/robin/body/main.py` | Joins them |
+| `body/system/` | The card and the updater |
+| `body/sabotage.py` | Breaks each rule, to test the tests |
+| `test/body_sim.py`, `test/fake_body.py` | The fake body |

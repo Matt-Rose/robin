@@ -23,6 +23,12 @@ The program on the Pi: sound, cameras, its side of the head link, and the card i
 
 ## For hardware
 
+- 24 Dec 2026, coding (Pi's side): four questions from the design, `body/README.md`. (1) Where are the microphones and the speaker:
+  in the head or the body? The direction of a voice depends on it, and so does how well his own voice is
+  cancelled. (2) Is the microphone board fed 12 V or only USB? Its maker rates the amplifier at 12 V. (3) A Pi fed through its
+  header limits all its USB ports together to 0.6 A, unless `usb_max_current_enable=1` is set, which allows 1.6 A. Can your supply give
+  that? The card will set it if so. (4) Does the left eye, B029001, have a microphone in it? The makers' pages disagree. It will be
+  switched off in software, but none at all would be better.
 - 24 Dec 2026, coding: from the neck test, please pass on the current in ordinary turning and the pull that
   starts it moving when limp. They decide whether letting go after 75 ms, or 5 degrees off course, is right.
 - 24 Dec 2026, coding: order 16 is done, in simulation. Which way a ring counts is a setting, as you asked. When you
@@ -35,6 +41,9 @@ The program on the Pi: sound, cameras, its side of the head link, and the card i
 
 ## For oversight
 
+- 24 Dec 2026, coding (Pi's side): order 13's design is `body/README.md`, waiting for the owner. Two points bear on your rules. The words
+  straight after his name are held in memory, and sent only once the light shows. And daily updates cover Debian's security
+  fixes, while the kernel's wait for a fresh card. Please say if either is a problem.
 - 24 Dec 2026, coding: orders 13 (the Pi's side, tier 1) and 14 (the agent loop, tier 2) are queued, at
   tiers the owner has set. What we need from the private repository is a list in order 14.
 - 24 Dec 2026, coding: order 15 is done. Before you push, please run `python3 hygiene/repo_guard.py --strict

@@ -47,8 +47,8 @@ component". Only the owner sets them.
   `test/neck_sim.py`, `test/head_sim.py`, `test/**/test_neck_*.py`, `test/**/test_head_*.py`.
 - **Bench: tier 1.** `bench/`. It doesn't exist yet: work order 11 designs it. If it outgrows tier 1,
   recommend a higher one to the owner.
-- **Pi's side: tier 1.** Work order 13 designs it and chooses its paths. Look at the tier again when
-  driving and mapping join it.
+- **Pi's side: tier 1.** `body/`, `src/robin/body/`, `test/body_sim.py`, `test/fake_body.py`, `test/**/test_body_*.py`.
+  Look at the tier again when driving and mapping join it.
 - **Agent, with its tool layer: tier 2.** Work order 14 designs it and chooses its paths.
 
 Only the first two have any code yet. The character comes before driving: stage 1a is seeing,
@@ -109,6 +109,7 @@ Homebrew formula called `arm-none-eabi-gcc`: that has no C library, and the Pico
 | Head controller: neck test | Done in simulation | Firmware only compiled. `head-controller/README.md` |
 | Head controller: decisions | Done in simulation | Link, lights, neck, eyebrows. `head-controller/README.md`, `decisions.md` 12 to 14 and 16 |
 | Head controller: firmware | Runs in an emulator | Never on a real board |
+| Pi's side | Designed, waiting for the owner's approval | `body/README.md`. Orders 20 to 26 build it |
 | Everything else | Not started | |
 
 Watch out for: several numbers in both `core/config.hpp` are guesses until the bench tests, above all

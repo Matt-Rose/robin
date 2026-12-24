@@ -1,6 +1,6 @@
 # 13 — The Pi's side for stage 1a: audio, cameras and the head link
 
-Status: queued
+Status: done
 Component: Pi's side
 Grade: opus
 Size: M
@@ -106,7 +106,12 @@ here. When to use it is his character, and stays out of this repository.
 
 ## Outcome
 
-<!-- The executor: a short summary, pointing at where the numbers live. -->
+The design is `body/README.md`, and the building orders are 20 to 26. They wait for the owner's review, and so do the
+three questions marked in the design: the words straight after his name, what the daily updates cover, and the
+wake phrase. The delay budget is met, by the design's own estimates. The one figure there that was tried is how soon a light is
+confirmed, in the simulator. When the owner approves, the main choices go into `decisions.md`.
+
+An order for the bench comes when the parts are bought.
 
 ## Verdict
 
