@@ -63,6 +63,33 @@ followed by the orders that build it. Design only.
 
 ## Notes
 
+**From hardware, 24 Dec 2026.** The parts, all chosen and none bought:
+
+- **Microphones:** Seeed reSpeaker Flex XVF3800, Linear-4, 100099135, the version that comes set up for USB.
+  **It cancels the speaker's sound itself** (maker), and reports the direction of speech, for the front half
+  only. The cancelling needs to hear what is being played, so play everything through its own USB audio
+  output, never another. Its processing runs at 16 kHz, and the chip's datasheet gives its delay as
+  typically 50 ms: put that in the delay budget and measure it.
+- **Speaker:** Visaton FRS 5 X, 8 ohm, driven by the microphone board's own amplifier.
+- **Right eye:** Waveshare IMX678 8MP USB camera (B), SKU 35931. Wide, fixed focus, good in low light. The
+  picture is strongly curved at the edges.
+- **Left eye:** Arducam 16MP autofocus USB, B029001. 60° across. 10 frames a second at full size, 30 at
+  1080p (maker).
+- Both are meant to work with the standard USB camera driver. Not tried.
+
+**Requirements on the Pi's system,** from oversight and the owner, 24 Dec 2026:
+
+- **The off switch cuts its power at once,** with no warning to the Pi, and may do so at any moment. So the
+  system is read-only in normal running, and lasting state lives on the Mac.
+- **It looks for security updates every day that it's on.** It's often off, so a missed check runs at the
+  next start.
+- **It's writable only while an update is applied.** The head's lights show that window (order 06, third
+  note). A power cut inside it is the one case that can spoil the card.
+- **One command on the Mac builds and writes a fresh card,** from a script in this repository. There will
+  be two cards, so the last good one is kept.
+- **Leave the Pi's boot chip out of the automatic updates.** A power cut there needs more than a new card.
+- **No secrets in this repository, and no API key on the Pi.** The Mac makes the API calls.
+
 ## Outcome
 
 <!-- The executor: a short summary, pointing at where the numbers live. -->
