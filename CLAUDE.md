@@ -96,6 +96,8 @@ the braking rate, which sets the top speed.
   world, `emulator/` runs the firmware without a Pico.
 - `test/safety_sim.py`: the Python side of the simulator, shared by the tests.
 - Left and right are always the robot's own. Distances are mm, speeds mm/s at the wheel's rim.
+- `HARDWARE.md`: wiring, electrical behaviour and where each hardware figure came from. The hardware
+  side keeps it current. Read it before touching a pin.
 - Hardware design, parts and power are planned outside this repository. The numbers both sides need
   are not: see the second rule under "Working agreements". Some are still duplicated in
   `sim/sim.cpp` until work orders 01 and 05 are done.

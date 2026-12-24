@@ -1,0 +1,101 @@
+# Hardware interface
+
+What the robot's hardware provides, and what it expects from the software. The hardware side keeps
+this file current. Software reads it before writing anything that touches a pin.
+
+**Numbers the code uses live in the code's config, once** (`decisions.md` 10): for the safety
+controller, `safety-controller/core/config.hpp`. This file covers wiring, electrical behaviour and
+where a number came from. If it quotes a config value and they differ, config wins.
+
+Nothing here has been built or measured. Each fact says how it's known:
+
+- **maker**: from a datasheet or drawing
+- **model**: from the 3D model
+- **calculated**: by arithmetic or circuit simulation
+- **guess**: an estimate to be replaced
+
+When a bench test replaces a figure, change it here to **measured**, with the date.
+
+## Safety controller (Pico 2)
+
+Pins are in `safety-controller/firmware/board.hpp`. Differences from it are listed as orders 09 and
+10, and noted below.
+
+| Signal | Behaviour |
+|---|---|
+| GP15, relay pulse | 100 Hz into a level shifter at 5 V, then a capacitor-and-diode pump that turns on the relay's transistor |
+| GP26 (ADC0), relay sense. **New, order 09** | The motor supply after the relay's contact, through 100k over 22k: pin voltage = supply × 0.180. Analogue, no internal pulls |
+| GP12, stop button. **Changes sense, order 10** | Second contact, normally closed to ground. High = pressed, or a broken wire |
+| GP13, charger | Low = plugged in, through 2.2k. A second, separate wire lets the plug hold the relay open without the Pico |
+| RUN | A reset button that can be reached without tools |
+| BOOTSEL | Under a cover, on purpose (`decisions.md` 7) |
+
+### The motor relay
+
+- **Opening:** 0.35 s after the last pulse once trimmed on the bench. With supply, temperature and
+  ageing: 0.26 to 0.46 s. Of that, the pump takes 13 to 42 ms and a capacitor holds the relay for the
+  rest. (calculated; the relay's own drop-out voltage is a guess)
+- **Hold after arming:** full 0.5 s after the relay closes. A stop sooner than that gets a shorter hold.
+  (calculated)
+- **One rising edge on GP15 is enough to close it.** It then lets go by itself within 0.2 to 0.6 s.
+  (calculated)
+- **If GP15 or the level shifter sticks high,** the pump takes up to 0.27 s to let go, not 42 ms.
+  (calculated)
+- **After the contact opens,** the motors' own capacitors keep GP26 up for a while. Look for it falling
+  away from the battery's voltage, not for zero. How fast is unknown until measured.
+
+### Supply
+
+- Battery steps: 12.5 V stop driving, 12.0 V shut the Pi down. At about 11.5 V a hardware cut-off
+  removes the Pi's supply and the Pico's 5 V, and latches off. (calculated)
+- Plugging in the charger stops the motors but not the Pi or the head.
+
+## Pi 5 header
+
+Proposed, checked against the Pi 5's pin functions. All signals are 3.3 V.
+
+| Device | Port | GPIO |
+|---|---|---|
+| Lidar, RPLIDAR C1 | UART2, 460800 baud | 4 to its RX, 5 from its TX |
+| Head controller | UART4 | 12 to its RX, 13 from its TX |
+| Gyro, BNO085, serial mode | UART3 receive, 115200 baud | 9 |
+| Gyro, I2C mode, address 0x4A | I2C1 | 2 and 3 |
+| Gyro mode, reset, interrupt | | 17, 27, 22 |
+| Console, spare | UART0 | 14 and 15 |
+| Spare | I2C3 | 6 and 7 |
+
+- Overlays: `uart2-pi5`, `uart3-pi5`, `uart4-pi5`.
+- **Gyro:** one data wire serves both modes, joined to GPIO 2 and 9. GPIO17 high selects serial, low
+  selects I2C; then pulse reset low. Serial gives angles and acceleration but no turn rates. Keep
+  I2C1 off in serial mode, because the gyro drives the line.
+- **Lidar:** stop its motor when the robot is parked.
+- USB: safety controller, microphones and speaker on the USB 2 ports; one camera on each USB 3 port.
+
+## Head
+
+An RP2350 board (Waveshare RP2350-Zero) drives three XL330-M288-T neck servos, two MG90D eyebrow
+servos, two rings of 8 WS2812B lights and a strip of 8 for the mouth. Its 5 V supply gives 5 A, shared
+with the safety controller and sensors once the robot drives.
+
+- **Limits the firmware must keep** (calculated). Without them the head can draw 7.6 A; with them, 3.2 A:
+  - Neck servos in **current-based position mode**, current limit 600 mA, and PWM limit about 360 of
+    885 as a backstop. In the default position mode the current limit does nothing (maker).
+  - All lights together at 25% brightness at most.
+  - One eyebrow moving at a time.
+- **Range:** nod ±35°, roll ±20°, turn ±120° (model).
+- **Being grabbed:** the nod and roll pushrods pop off at 20 to 35 N (a design target, untested). Turning
+  has no release yet; a slipping coupling is planned.
+- An overloaded neck servo switches itself off until it's restarted (maker).
+
+## Body
+
+- **Mass:** 6.0 kg for the whole robot, with battery and head. From the 3D model with printed parts at
+  their real infill, within about 0.5 kg. An earlier figure of 6.3 counted them as solid plastic. (model)
+- **Caster:** trail 30.5 mm, from the maker's 68 mm swivel radius less the 37.5 mm wheel radius. Swivel
+  277 mm behind the axle. (maker, model)
+- **Tail drop sensors:** planned to move back 25 mm once the real caster is measured. 7 mm fits today's
+  tail; 25 needs its rear corners about 18 mm longer; about 40 is the practical limit, because the tail
+  then swings wider when turning on the spot. (model; the limit is a judgement)
+- **Forward depth sensors:** staying where they are. Splaying them 20° keeps a chair leg in view for
+  longer, but leaves one side blind to low things and the other to high ones, so remembering obstacles
+  belongs in software. (calculated)
