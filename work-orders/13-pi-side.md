@@ -99,6 +99,11 @@ followed by the orders that build it. Design only.
 
 Oversight's three additions of 24 Dec 2026 are in "Done when".
 
+**From the owner, 24 Dec 2026:** the eyes should show expression with colour, shape and movement. A sleepy look, with
+only the lower half of each ring lit, is a favourite, and blinks should be animated, with the lids closing and opening.
+The Pi draws both, inside the board's rules (`head-controller/README.md`, "Signs"). How to draw a look belongs
+here. When to use it is his character, and stays out of this repository.
+
 ## Outcome
 
 <!-- The executor: a short summary, pointing at where the numbers live. -->

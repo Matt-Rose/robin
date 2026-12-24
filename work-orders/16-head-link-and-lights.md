@@ -42,6 +42,8 @@ build on a head that isn't there.
 - Tests cover each language reading the other's messages, each controller refusing the other's, damaged and
   lost messages, the brightness limit, the board's own face, and the updating pattern with its answer, its
   30 minutes and a restart in the middle.
+- **Eyes:** through random pictures, an open ring is below its minimum only for as long as a blink allows, never on
+  opening, and never looks white without a still. A half-lit ring and an animated blink come out as sent.
 - **Signs:** for random pictures from the Pi, no sign that's on is hidden or dimmed, none that's off is shown, and the
   total stays within the limit, with both stills at once too. A still's ring lasts at least 1 second however soon
   the Pi drops it. The status claims a sign only after the lights were sent it, and never during the board's

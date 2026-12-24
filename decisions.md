@@ -162,17 +162,20 @@ strangers can work here.
 
 ## 16. The board shows when he's listening or watching, whatever the Pi draws
 
-Made while amending the head's design, 24 Dec 2026. What the lights must say comes from hardware and oversight, who
-left open who draws it. It narrows decision 13, so it has been put to the owner.
+Owner's decision, 24 Dec 2026. What the lights must say comes from hardware and oversight, who left open who
+draws it. It narrows decision 13.
 
-The Pi says that the ears or eyes are open, and the board puts the light for it over the Pi's picture. If the Pi
+The Pi says that the ears or eyes are open, and the board enforces the light for it on the Pi's picture. If the Pi
 drew these itself, any new expression could hide one by mistake, and the board could only confirm that a
 picture had arrived, not that it had the right light in it. The Pi sends no sound or picture until
 the board confirms the sign.
 
-- **Accepted:** less room for expression. The eye rings are always gold when the eyes are open and dark when they
-  aren't, so expressions there are made with brightness, and a blink dims and never goes dark. The mouth's two
-  end lights are taken too.
+**In the eyes, lit means watching, whatever the colour.** The first version made them always gold. The owner
+suggested colour for expression, and it's also the easier rule to learn. So the board keeps a minimum of light
+in each ring, keeps white for stills, and limits how long a blink is dark. Everything else is the Pi's.
+
+- **Accepted:** he can't close his eyes for longer than a blink while video is being sent. That is the point.
+- **Accepted:** the mouth's two end lights are taken, and closed eyes show nothing at all.
 - **Accepted:** the board can't know that the Pi is telling the truth. A program on the Pi that sent sound without
   asking for the sign would go unseen, so order 13 puts the check at the one place where sound and
   pictures leave.

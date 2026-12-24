@@ -83,7 +83,8 @@ with a bad checksum, type, version or length is dropped and counted.
 | Eyebrows | Both together only while the neck is still. Otherwise one at a time, and the neck waits for a pair to finish | The later one waits, about 0.2 s (*guess*) |
 
 The lights' limit is on the total, because the reason for it is current. A few lights may be bright if the
-rest are dim. Signs are never dimmed: the rest of the picture is dimmed to make room for them.
+rest are dim. Signs are never dimmed, nor is a ring below its
+minimum: everything else is dimmed to make room for them.
 
 ## What the lights show
 
@@ -106,12 +107,12 @@ A new pattern is one more number, and one function from the time to 24 colours.
 ### Signs: listening and watching
 
 People must be able to see when sound or pictures leave the robot. The Pi says what is open, and **the board
-puts the sign over the Pi's picture, so no expression can hide one, or show one that isn't true:**
+enforces the sign on the Pi's picture, so no expression can hide one, or show one that isn't true:**
 
 | Sign | While it's on | While it's off |
 |---|---|---|
 | Ears open: sound goes to the Mac | The mouth's two end lights are soft blue | Those two are dark |
-| Eyes open: video goes to the Mac | Both rings are gold. The Pi sets only how bright each light is, never below dim | Both rings are dark |
+| Eyes open: video goes to the Mac | Both rings are lit, in any colour and shape but white | Both rings are dark |
 | A still goes to Claude | That eye's ring is white, at half brightness, for at least 1 second | |
 
 - **The light comes first.** The Pi asks for a sign and sends nothing until a status less than 200 ms old says that
@@ -120,9 +121,20 @@ puts the sign over the Pi's picture, so no expression can hide one, or show one 
   whatever asks for them.
 - **The board counts the second for a still,** so the Pi can't cut it short. With both eyes at once each ring
   is a third as bright as full, to stay inside the limit.
+- **Lit eyes mean that he's watching, whatever their colour.** So an expression may use colour, shape and
+  movement, and the board keeps only these rules:
+  - Each ring has at least as much light in total as eight dim gold ones. Some may be off: only the lower half lit
+    looks sleepy, and one bright side looks sideways. A ring with too little is brightened in its own
+    colours, or turns dim gold if it's black.
+  - **A blink may be fully dark for 200 ms,** which then takes 0.8 s of lit eyes to earn again. It starts with
+    none, so eyes always open lit. The Pi animates the lids: about five pictures for a quick blink. A slow,
+    sleepy one can take as long as it likes above the minimum.
+  - White is only for a still. In a paler light, the weakest colour is cut to half the strongest.
 - **The Pi draws the mouth's other six lights:** steady blue while listening, a warm flicker while speaking.
 - **Asleep** is every light dark.
 - A sign says what was sent to the lights. They can't confirm it, so a dead light isn't noticed.
+- Gold is his usual colour. Blue is best kept out of the eyes, because it means listening. Both are for his
+  character to follow, and the board doesn't enforce them.
 - Colours are *guesses*, to be chosen by eye. Blue 60, dim gold 40 red and 28 green, white 127, each of 255.
 
 ## Starting, stopping and trouble
@@ -220,8 +232,11 @@ Only the bench can show:
 
 ## Open questions for hardware
 
-Only one is left: can the BOOT button be reached with the shell off? The answers to the others are in order 17's
-Notes, and are built into the design above.
+The earlier ones are answered in order 17's Notes, and built into the design above. Two are left:
+
+1. **Which way round are the lights?** For each ring, seen from in front of the robot: where is its first light, and
+   does it count clockwise? For the mouth: is 16 at the robot's right? Looks such as a sleepy lower half need it.
+2. Can the BOOT button be reached with the shell off?
 
 # Neck test
 
