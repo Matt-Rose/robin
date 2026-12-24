@@ -105,8 +105,7 @@ controller pins". Nothing is open now. Three things there affect the firmware:
 ## Outcome
 
 Design finished 24 Dec 2026, by one agent on Opus 5.6. It's in `head-controller/README.md`, with the reasons in
-`decisions.md` 12 to 14, all three marked as proposals. **The gate is still open: the owner hasn't reviewed
-it.** No firmware, and nothing in `safety-controller/` changed.
+`decisions.md` 12 to 14, all three confirmed by the owner. No firmware, and nothing in `safety-controller/` changed.
 
 - **"Escalate if" didn't fire.** The servo's own angle and current can find the clutch, if it has to stall at
   both end stops. That was tried in a throwaway model with invented friction, so the bench must confirm it.
@@ -117,11 +116,10 @@ it.** No firmware, and nothing in `safety-controller/` changed.
 - **Hardware's third note is in:** the board converts angles with their formula, which matches their table, and
   runs the "updating" pattern itself, with an answer the Pi can wait for.
 - **All four recommendations taken.** When the Pi goes quiet the neck holds and doesn't go limp.
-- **Building it isn't queued.** It splits into three: messages, rules and simulator; firmware on an emulated board;
-  and the tool that gives each servo its ID.
+- **Orders 16 to 19 build it.**
 
 `check` passes.
 
 ## Verdict
 
-<!-- The planner: accepted or not, why, and what was checked. -->
+Accepted by the owner, 24 Dec 2026. The gate is open.

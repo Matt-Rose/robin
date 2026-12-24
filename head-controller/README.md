@@ -3,7 +3,8 @@
 An RP2350-Zero in the head. It will move the neck and eyebrows and light the eyes and mouth, as the Pi
 asks. It has no say over the wheels, and the safety controller never waits for it.
 
-- **The head's own firmware is only a design,** below: work order 06, waiting for the owner's review.
+- **The head's own firmware is only a design,** below: work order 06, approved on 24 Dec 2026. Orders 16 to
+  19 build it.
 - **The neck test is built** and has its own section at the end: work order 12.
 
 Wiring, pins and current limits are in `HARDWARE.md`, "Head". Why it's done this way is in `decisions.md`
