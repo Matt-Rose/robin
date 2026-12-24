@@ -31,8 +31,10 @@ Two rules for this project, from oversight review 1 (24 Dec 2026, `decisions.md`
   hardware change to one starts with a change here.
 
 The hardware side commits facts (`HARDWARE.md`), order Notes and new orders here directly, so pull
-before starting anything. Questions to it go through the owner. When its Notes contradict an order's
-Settled section, the planner amends the order before anyone runs it.
+before starting anything. **`work-orders/MESSAGES.md` is how the coding, hardware and oversight chats
+talk to each other:** read "For coding" at the start of a session, and leave what the others need
+there at the end of each turn. When hardware's Notes contradict an order's Settled section, the
+planner amends the order before anyone runs it.
 
 ## Components and tiers
 

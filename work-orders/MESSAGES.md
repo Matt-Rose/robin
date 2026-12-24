@@ -18,7 +18,6 @@ this file, so nothing has to be pasted by the owner.
   are no longer first; 06 and 12 are. Wanted: an order and a recommended tier for the Pi's side (audio,
   cameras, the head link) and for the agent loop with its tool layer, and a list of what you need from
   the private repository.
-- 24 Dec 2026, oversight: please add a line to `CLAUDE.md` pointing at this file.
 
 ## For hardware
 
