@@ -41,8 +41,9 @@ readout that sends nothing: `pixi run python -m robin.safety_link /dev/ttyACM0`.
 | Turning | 1 rad/s | | Depth sensor | 250 ms |
 | Drop threshold | 35 mm below floor | | Motor | 100 ms |
 
-Simulated from full speed, at worst: stops 39 mm short of an edge on drop sensors alone, 57 mm with the
-depth sensors helping. Travels 22 mm after the stop button, 70 mm after the Pi goes quiet, 37 mm after
+Simulated from full speed, at worst: driving straight at an edge, it stops 39 mm short on drop sensors
+alone, 57 mm with the depth sensors helping. **The more nearly it runs alongside the edge, the closer it
+gets:** 28 mm at 45 degrees and 9 mm at 80, where the depth sensors no longer help. Travels 22 mm after the stop button, 70 mm after the Pi goes quiet, 37 mm after
 a crash. In 3,000 random approaches to an edge, forwards and in reverse, no wheel went over.
 
 ## Status lights

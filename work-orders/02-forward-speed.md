@@ -67,6 +67,8 @@ reproduced all the old figures. Each README figure is the worst of its runs:
 
 - Edge: 60 straight approaches from 1200 mm or more, each with its own seed and starting distance, with
   the depth sensors fitted and not. Distance short of the edge at rest.
+- Edge at 45 and 80 degrees from head-on: 40 approaches each, both sides, drop sensors alone. Added
+  after `/code-review` found that the README called the head-on figures the worst. It found nothing else.
 - Stop button, Pi going quiet and a crash (`hang_main` 1, watchdog on): 30 runs each at full speed, on
   three seeds. Travel from the event to rest.
 - Bump: 40 runs into a wall the depth sensors can't see. Depth past first contact.
