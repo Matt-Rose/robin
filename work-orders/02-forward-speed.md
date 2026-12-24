@@ -74,8 +74,8 @@ reproduced all the old figures. Each README figure is the worst of its runs:
 - Bump: 40 runs into a wall the depth sensors can't see. Depth past first contact.
 - Dead motor cable: 12 runs, either side. Change of heading at rest.
 
-`check`, `test-all` and `sabotage` pass. **`emulate` wasn't run:** this machine has no
-`arm-none-eabi-gcc`. Only a number in `core/` changed.
+`check`, `test-all`, `sabotage` and `emulate` pass, and the firmware builds with Arm's GCC 16.2. The last
+two were run later the same day, once the compiler was installed.
 
 ## Verdict
 
