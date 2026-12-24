@@ -131,19 +131,23 @@ firmware.
 
 Accepted limitation: when the Pi stutters, so does the face.
 
-## 14. A turn angle is trusted only after both end stops, and not to overrule until the bench agrees
+Narrowed by decision 16: the board adds the lights that show he's listening or watching.
 
-Owner's decision, 24 Dec 2026 (work order 06). The neck slips in a clutch when twisted, and
-nothing measures it. The servo's own angle and current can find it again: it stalls at the head's end stops
-only if the two are joined. In a throwaway model one stop was enough unless the clutch dragged harder than
-the servo could push. Then someone holding the head could make a badly wrong angle look right. Both stops,
-in turn, never did. The figures are in `head-controller/README.md`.
+## 14. The neck turns on a rigid joint, and lets go quickly when twisted
 
-Noticing a *new* slip rests on the servo's current rising first, which only the bench can show. Until then no
-turn angle supports overruling a stop (decision 2). Low current, which the order also listed, is kept as a
-second sign but would miss most slips, because a slipped clutch still carries the head.
+Owner's decision, 24 Dec 2026: rigid, replacing a printed clutch that slipped. The clutch would have worn, and
+a slip left the head's angle unknown, which took a 16-second search to put right. The servo's own encoder now
+gives the head's angle from power-on.
 
-Preferred, if there's room: an angle sensor on the neck itself, which would make all of this unnecessary.
+The cost is that a twist goes into the servo's plastic gears, and nobody publishes what they stand. So turning
+lets go after about 75 ms at its limit, where nod and roll, whose rods pop off, wait a second. The 75 ms is
+the planner's choice and a guess until the neck test. Then it holds where it was left until the Pi
+acknowledges, so that it doesn't push back against whoever moved it.
+
+Rejected: taking hold again and going straight back to the Pi's target, which would fight the person.
+
+**No overrule may rest on the head camera yet** (decision 2). Turning is no longer the reason. Nod and roll are:
+a popped rod can't be noticed reliably. An accelerometer in the head would settle it, before stage 1b.
 
 ## 15. The guard against private words is copied, and checks every commit about to be pushed
 
@@ -155,3 +159,20 @@ removes, though both go public.
 Accepted limitations: it knows only the words on its list, it can't read pictures or other binary files, and a
 chat that doesn't run it isn't stopped. A clone that hasn't been told where the list is only warns, so that
 strangers can work here.
+
+## 16. The board shows when he's listening or watching, whatever the Pi draws
+
+Made while amending the head's design, 24 Dec 2026. What the lights must say comes from hardware and oversight, who
+left open who draws it. It narrows decision 13, so it has been put to the owner.
+
+The Pi says that the ears or eyes are open, and the board puts the light for it over the Pi's picture. If the Pi
+drew these itself, any new expression could hide one by mistake, and the board could only confirm that a
+picture had arrived, not that it had the right light in it. The Pi sends no sound or picture until
+the board confirms the sign.
+
+- **Accepted:** less room for expression. The eye rings are always gold when the eyes are open and dark when they
+  aren't, so expressions there are made with brightness, and a blink dims and never goes dark. The mouth's two
+  end lights are taken too.
+- **Accepted:** the board can't know that the Pi is telling the truth. A program on the Pi that sent sound without
+  asking for the sign would go unseen, so order 13 puts the check at the one place where sound and
+  pictures leave.

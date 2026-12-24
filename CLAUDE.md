@@ -104,7 +104,7 @@ controller.
 | Safety controller: firmware | Main loop runs in an emulator | Sensor and battery code has only been compiled |
 | Safety controller: hardware | None bought | The bench list is in `safety-controller/README.md` |
 | Head controller: neck test | Done in simulation | Firmware only compiled. `head-controller/README.md` |
-| Head controller: link and firmware | Design only | Approved. Built by orders 16 to 19. `head-controller/README.md`, `decisions.md` 12 to 14 |
+| Head controller: link and firmware | Design only | Approved. Built by orders 16 to 19. `head-controller/README.md`, `decisions.md` 12 to 14 and 16 |
 | Everything else | Not started | |
 
 Watch out for: several numbers in `core/config.hpp` are guesses until the bench tests, above all

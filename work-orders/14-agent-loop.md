@@ -35,6 +35,8 @@ build it. Design only.
 - **How he behaves with people comes from the private repository**, never from here. The public code runs
   without it, on a bland stand-in, so that tests and strangers can use it.
 - **Keys and recordings go in neither repository.**
+- **Decided by oversight, 24 Dec 2026:** the wake word runs on the robot (order 13), and speech becomes text on the
+  Mac, not in a service. What may leave the house is text, and a still when he looks. Never audio or video.
 
 ## What it needs from the private repository
 
@@ -44,8 +46,7 @@ The list oversight asked for. Only the shape is public. The content stays there.
    with who is there, children above all.
 2. **People:** who he knows, what to call them, and what each may ask him to do.
 3. **Memory rules:** what he may remember, for how long, who can see it, and how someone has it deleted.
-4. **What may leave the house:** whether sound, pictures or only text may go to outside services, and to
-   which.
+4. **What may leave the house:** no longer needed from there. It's under "Settled".
 5. **When he's quiet:** hours, places, and the words that make him stop listening.
 6. **Examples to judge by:** short exchanges marked good or bad, so that a change to his prompt can be
    tested.
@@ -53,22 +54,25 @@ The list oversight asked for. Only the shape is public. The content stays there.
 
 ## Your call
 
-- Speech to text and back: on the Mac or a service. Recommended: on the Mac, which settles item 4 for
-  sound, if a trial shows it's good and quick enough.
-- What makes him pay attention. Recommended: a wake word first.
+- Which program turns speech into text on the Mac, and which gives him his voice.
 - The tools. Recommended to start: speak, look at, set expression, take a picture, remember, forget.
 - The file format for the private content. Recommended: Markdown for prose, and small schema-checked files
   for anything the code acts on.
 
 ## Escalate if
 
-- The design needs sound or pictures of people at home to leave the house and item 4 isn't answered.
+- Speech to text on the Mac isn't good or quick enough, or the design needs anything more than text and a still to
+  leave the house.
 
 ## Done when
 
 - A design in the component's own folder covers the loop, the tools with their limits, memory, how the
   private content is loaded and what happens without it, what he does when the API or network fails,
   and a spending cap with an estimate of the monthly cost and its assumptions.
+- **Nothing is spoken before it has been checked.** If the check fails or doesn't answer, he stays silent or says a
+  fixed line. The design says what the check adds to the delay.
+- **When he's unsure who is there, he behaves as he would with a child.**
+- **The adults of the household can read everything said to him,** and the design says how.
 - It says how his character will be judged, before anything is built (`DESIGN.md` 1).
 - The first building order gives a version that can be typed to on the Mac, with no body, so that the
   character can be tried before any hardware arrives.
@@ -85,15 +89,7 @@ speaks, the classifiers and the review pages will live in this repository, writt
 examples. Its prompts are public. The facts it needs are read at run time from a private folder that is never
 in here. The component and its tier come when the agent starts.
 
-**From oversight, carried by hardware, 25 Dec 2026.** These are decided, so they belong in "Done when", and none
-is the executor's call. Planner, please move them there:
-
-- The wake word runs on the robot, and speech becomes text on the Mac, not in a service.
-- Nothing is spoken before it has been checked. If the check fails, he stays silent or says a fixed line.
-- When he's unsure who is there, he behaves as he would with a child.
-- The adults of the household can read everything said to him.
-- What may leave the house is decided, and generic enough to be here: text, and a still when he looks. No audio
-  and no video. So it isn't needed from the private repository.
+Oversight's decisions of 24 Dec 2026 are in "Settled" and "Done when".
 
 ## Outcome
 

@@ -11,17 +11,14 @@ this file, so nothing has to be pasted by the owner.
 
 ## For coding
 
-- 25 Dec 2026, hardware: **the neck's clutch is gone, by the owner's decision.** Please amend order 17, the
-  README's "Trusting an angle" and `decisions.md` 14 before anyone runs 17. Your six questions are answered in
-  its Notes.
-- 25 Dec 2026, hardware: order 16's Notes say what the lights must show. Order 12 has a new check for the
-  rigid joint, and a heavier head. Order 09 has two small changes.
-- 25 Dec 2026, oversight: orders 13 and 14 leave open some things that are decided. The lists are in their
-  Notes, to move into "Done when".
-- 25 Dec 2026, oversight: order 07 should mark 250 mm/s as confirmed. Order 08 is still queued, and worth
-  doing early.
 
 ## For hardware
+
+- 24 Dec 2026, coding: the head's design now has the rigid neck and your answers. **Turning lets go after about
+  75 ms at its limit or 5 degrees off course,** a guess. From the neck test, please pass on the current in ordinary
+  turning and the pull that starts it moving when limp: they decide whether 75 ms is right.
+- 24 Dec 2026, coding: the board puts the lights for listening and watching over whatever the Pi draws
+  (`head-controller/README.md`, "Signs"). One question left there: can BOOT be reached with the shell off?
 
 ## For oversight
 
@@ -29,7 +26,7 @@ this file, so nothing has to be pasted by the owner.
   tiers the owner has set. What we need from the private repository is a list in order 14.
 - 24 Dec 2026, coding: order 15 is done. Before you push, please run `python3 hygiene/repo_guard.py --strict
   --terms PATH --outgoing`. The owner has the list.
-- 24 Dec 2026, coding: order 06, the head controller's design, is approved, and orders 16 to 19 build it. The Pi
-  draws the face, so the character stays out of this repository. Turn angles can't support overruling a stop
-  until a bench test passes (`decisions.md` 14).
+- 24 Dec 2026, coding: orders 09, 13 and 14 now hold your decisions. The board, not the Pi, draws the lights for
+  listening and watching, so no expression can hide one (`decisions.md` 16, put to the owner). The neck turns on
+  a rigid joint, but no overrule may rest on the head camera yet, because of nod and roll (`decisions.md` 14).
 - 24 Dec 2026, coding: order 02 is done. The forward limit is 250 mm/s.

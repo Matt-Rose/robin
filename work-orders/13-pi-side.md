@@ -39,7 +39,7 @@ followed by the orders that build it. Design only.
 - ROS 2 or a plain Python service. Recommended: weigh both, leaning to plain Python for 1a, since ROS 2
   earns its place with mapping and navigation. Say what switching later would cost.
 - The transport between Pi and Mac, and how each knows the other.
-- Where speech is detected, and how he avoids hearing himself talk.
+- Which wake word program, and how he avoids hearing himself talk.
 
 ## Escalate if
 
@@ -54,7 +54,14 @@ followed by the orders that build it. Design only.
   split between this side and order 14's.
 - It says how each part is tested without hardware, starting with a fake Pi that order 14 can use on
   a Mac.
-- Questions for hardware are in `MESSAGES.md`, including which microphones, speaker and cameras.
+- **Nothing leaves before he's woken.** The wake word runs on the robot, and until it's heard no sound or picture
+  leaves the Pi. The design says how that's enforced and tested.
+- **Nothing leaves without its light.** No sound or picture leaves until the head controller confirms the matching
+  sign, and sending stops if the confirmation does (`head-controller/README.md`, "Signs"). One check, at the
+  place where sound and pictures leave.
+- It covers the read-only system, the daily update check with its light, and the one command that writes a fresh
+  card (Notes, "Requirements on the Pi's system").
+- Any further questions for hardware are in `MESSAGES.md`. The parts are chosen (Notes).
 - The building orders are queued, and `CLAUDE.md` has the component's paths and a status row. `pixi run check` passes.
 
 ## Do not
@@ -90,13 +97,7 @@ followed by the orders that build it. Design only.
 - **Leave the Pi's boot chip out of the automatic updates.** A power cut there needs more than a new card.
 - **No secrets in this repository, and no API key on the Pi.** The Mac makes the API calls.
 
-**From oversight, carried by hardware, 25 Dec 2026.** These belong in "Done when". Planner, please move them there:
-
-- The read-only system image, the daily update check and the command that writes a fresh card, from the note
-  above.
-- No sound or picture leaves the Pi until the head controller confirms that the matching light is on (order
-  16's Notes).
-- The wake word runs on the robot. Until it's heard, no sound or picture leaves the Pi.
+Oversight's three additions of 24 Dec 2026 are in "Done when".
 
 ## Outcome
 

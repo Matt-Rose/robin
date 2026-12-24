@@ -25,7 +25,7 @@ cleared, or the robot armed, while the contact is closed when it shouldn't be.
 - **The input is GP26, analogue** (`HARDWARE.md`, "Safety controller"). Compare it with the battery
   reading. After the contact opens it falls slowly, so look for it leaving the battery's voltage.
 - **The review's arming test needs one change.** A healthy relay doesn't stay open when GP15 is held
-  high: the first edge closes it, and it lets go within 0.2 to 0.6 s. So hold GP15 high with the motors
+  high: the first edge closes it, and it lets go within 0.1 to 0.75 s. So hold GP15 high with the motors
   braked and wait for GP26 to fall. If it hasn't by 1.0 s, refuse to arm.
 - **Then pulse,** expect GP26 to rise again, and wait 0.5 s before moving, so that the hold is full. At
   worst about 1.6 s in all, inside `arm_timeout`.
@@ -35,12 +35,18 @@ cleared, or the robot armed, while the contact is closed when it shouldn't be.
   starting to fall, under 0.24 s or over 0.50 s refuses the next arming. When the stop button or the
   charger cut the coil, time it from the cut, and the lower limit is 0.15 s. Provisional until the relay
   is measured.
+- **A badly timed release is a fault that the Pi can't overrule.** The first and second in a row are cleared by an
+  acknowledgement and a fresh arming test that passes. After three in a row, only a person at the robot can
+  clear it. A well-timed release starts the count again.
 
 ## Your call
 
 - What counts as "leaving the battery's voltage". Recommended: 1 V below it, as a config value.
 - Whether `kRelayStuck` stays as a second check. Recommended: yes. The motors may answer briefly during
   the arming test's click, and that mustn't trip it.
+
+- What the person does to clear three bad releases. Recommended: switch the robot off and on, which needs no new
+  wiring. Say so in what the controller reports.
 
 ## Escalate if
 
@@ -94,7 +100,7 @@ charger cuts in, so the simulator is right. (calculated, not measured)
 - **Two more faults for the simulator:** the pump's bleed resistor open, so that it lets go far too
   late, and GP26 falling slowly because the motors are lightly loaded.
 
-**From hardware, 25 Dec 2026,** after oversight's review of the notes above:
+**From hardware, 25 Dec 2026,** after oversight's review of the notes above (planner: now in "Settled"):
 
 - The limits for the button and charger, under 0.15 s or over 0.50 s, are accepted.
 - Any "0.2 to 0.6 s" for the arming test's click is out of date: it's 0.1 to 0.75 s (`HARDWARE.md`).

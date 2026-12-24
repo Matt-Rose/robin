@@ -3,12 +3,12 @@
 An RP2350-Zero in the head. It will move the neck and eyebrows and light the eyes and mouth, as the Pi
 asks. It has no say over the wheels, and the safety controller never waits for it.
 
-- **The head's own firmware is only a design,** below: work order 06, approved on 24 Dec 2026. Orders 16 to
-  19 build it.
+- **The head's own firmware is only a design,** below: work order 06, approved on 24 Dec 2026, and amended the
+  same day for a rigid neck and for lights that show when he's listening or watching. Orders 16 to 19 build it.
 - **The neck test is built** and has its own section at the end: work order 12.
 
 Wiring, pins and current limits are in `HARDWARE.md`, "Head". Why it's done this way is in `decisions.md`
-12 to 14. A number marked *guess* waits for the bench.
+12 to 14 and 16. A number marked *guess* waits for the bench.
 
 ## Who does what
 
@@ -17,7 +17,8 @@ Wiring, pins and current limits are in `HARDWARE.md`, "Head". Why it's done this
 | Keeps every limit, whatever the Pi asks | Decides where to look, and what the face shows |
 | Eases each movement from where the head is now | Sends a target angle and a top speed for each joint |
 | Lets go when someone holds the head | Decides when to take hold again |
-| Says which angles can be trusted | Never uses an untrusted one to overrule a stop |
+| Says which joints may have been disturbed | Never overrules a stop on an angle in doubt |
+| Shows when he's listening or watching, over any picture | Sends no sound or picture until that light is confirmed |
 | Shows one face of its own, when it can't hear the Pi | Draws every other face, light by light, or names a pattern for the board to run |
 
 The board doesn't think up expressions, blink, follow faces or move the mouth to speech. Those are pictures and
@@ -35,13 +36,14 @@ with a bad checksum, type, version or length is dropped and counted.
 
 ### Command, Pi to board: 25 a second
 
-93 bytes, 8.4 ms on the wire, 21% of the link.
+94 bytes, 8.5 ms on the wire, 21% of the link.
 
 | Field | Type | Meaning |
 |---|---|---|
 | type, version | u8, u8 | 0x21, 1 |
 | seq | u16 | Counts up. Comes back in the status |
-| flags | u8 | 1 = hold the neck, 2 = find the clutch, 4 = go to rest and let go |
+| flags | u8 | 1 = hold the neck, 2 = go to rest and let go |
+| signs | u8 | 1 = ears open, 2 = eyes open, 4 = still from the left eye, 8 = still from the right. See "Signs" |
 | ack | u8 | The `event` being acknowledged, or 0 |
 | angle | i16 x3 | Nod, roll, turn: the **head's**, in 0.01 degrees. + is up, tilted left, turned left |
 | speed | u16 x3 | The fastest it may go there, 0.01 degrees a second |
@@ -51,21 +53,22 @@ with a bad checksum, type, version or length is dropped and counted.
 
 ### Status, board to Pi: 20 a second
 
-43 bytes, 4.1 ms on the wire, 8% of the link.
+44 bytes, 4.2 ms on the wire, 8% of the link.
 
 | Field | Type | Meaning |
 |---|---|---|
 | type, version | u8, u8 | 0x22, 1 |
 | seq, uptime | u16, u32 | Uptime in ms. If it falls, the board has restarted |
-| state | u8 | 0 no Pi, 1 awake, 2 finding the clutch, 3 resting |
+| state | u8 | 0 no Pi, 1 awake, 2 resting |
 | event, causes | u8, u16 | The latest thing that needs an acknowledgement, and why. 0 = nothing |
 | joint state | u8 x3 | Limp, checking, holding, moving, let go, or fault |
 | angle | i16 x3 | Measured, the head's, 0.01 degrees. At most 25 ms old when sent |
 | current | i16 x3 | mA |
 | temperature | u8 x3 | Degrees C |
 | disturbed | u8 x3 | Goes up whenever that joint may have been moved by hand. See "Trusting an angle" |
-| notes | u8 | 1 = turn angle known, 2 = a target was clipped, 4 = the lights were dimmed |
+| notes | u8 | 1 = a target was clipped, 2 = the lights were dimmed |
 | showing | u8 | What was last sent to the lights: 0 or 1 as in `show`, or 255 for the board's own face |
+| signs | u8 | The signs in what was last sent to the lights, numbered as in the command |
 | supply | u16 | mV, or 0 if GP26 isn't wired |
 | last command, rejected, bus errors | u16 x3 | |
 
@@ -77,14 +80,15 @@ with a bad checksum, type, version or length is dropped and counted.
 | Range | Nod 35, roll 20, turn 120 degrees either way | Clipped, and reported |
 | Speed | 80 degrees a second, 300 a second gained each second (*guess*) | Clipped |
 | Lights | All channels together, 25% of full: 4,590 of 18,360 | The whole picture is dimmed evenly, and reported |
-| Eyebrows | One moving at a time | The second waits for the first, about 0.2 s (*guess*) |
+| Eyebrows | Both together only while the neck is still. Otherwise one at a time, and the neck waits for a pair to finish | The later one waits, about 0.2 s (*guess*) |
 
 The lights' limit is on the total, because the reason for it is current. A few lights may be bright if the
-rest are dim.
+rest are dim. Signs are never dimmed: the rest of the picture is dimmed to make room for them.
 
 ## What the lights show
 
-Usually the picture the Pi sends. Two things have to outlast the Pi, so the board runs them itself:
+Usually the picture the Pi sends, with the signs on top. Two things have to outlast the Pi, so the board runs
+them itself, and neither has signs:
 
 - **Its own face:** eyes dark, and one dim amber light, still, in the middle of the mouth. It always means "the
   head can't hear the Pi", so the Pi must never draw it. It shows during start-up too.
@@ -99,6 +103,28 @@ else on the Pi sends commands meanwhile, or the pattern would end early.
 
 A new pattern is one more number, and one function from the time to 24 colours.
 
+### Signs: listening and watching
+
+People must be able to see when sound or pictures leave the robot. The Pi says what is open, and **the board
+puts the sign over the Pi's picture, so no expression can hide one, or show one that isn't true:**
+
+| Sign | While it's on | While it's off |
+|---|---|---|
+| Ears open: sound goes to the Mac | The mouth's two end lights are soft blue | Those two are dark |
+| Eyes open: video goes to the Mac | Both rings are gold. The Pi sets only how bright each light is, never below dim | Both rings are dark |
+| A still goes to Claude | That eye's ring is white, at half brightness, for at least 1 second | |
+
+- **The light comes first.** The Pi asks for a sign and sends nothing until a status less than 200 ms old says that
+  it's showing. If the sign goes, or the statuses stop, the Pi stops sending. To close, it stops sending
+  first and then drops the sign. Order 13 must put that check where the sound and pictures leave, not in
+  whatever asks for them.
+- **The board counts the second for a still,** so the Pi can't cut it short. With both eyes at once each ring
+  is a third as bright as full, to stay inside the limit.
+- **The Pi draws the mouth's other six lights:** steady blue while listening, a warm flicker while speaking.
+- **Asleep** is every light dark.
+- A sign says what was sent to the lights. They can't confirm it, so a dead light isn't noticed.
+- Colours are *guesses*, to be chosen by eye. Blue 60, dim gold 40 red and 28 green, white 127, each of 255.
+
 ## Starting, stopping and trouble
 
 **Nothing moves until the Pi asks.** At power-on the servos are limp and the board shows its own face. When
@@ -108,7 +134,8 @@ The eyebrows can't say where they are, so each jumps to its first position, one 
 | When | What it does | How it ends |
 |---|---|---|
 | No good command for 500 ms | Eases to a stop and **holds**. Own face, unless it's showing an update | Commands return |
-| A joint at its current limit, or 10 degrees astray, for 1 s | That joint goes limp. The others hold | The Pi acknowledges the event |
+| Nod or roll at its current limit, or 10 degrees astray, for 1 s | That joint goes limp. The others hold | The Pi acknowledges the event |
+| **Turn** at its current limit, or 5 degrees astray, for three readings running, about 75 ms (*guess*) | It goes limp. Once it has been still for 0.5 s it holds where it was left, and ignores targets | The Pi acknowledges the event |
 | A servo reports an error, or loses a limit | That joint goes limp | Acknowledged: the servo is restarted and checked again |
 | Three readings in a row missed | Keeps telling that servo to let go. Reported as a fault | It answers, and the Pi acknowledges |
 | A servo reaches 60 C (*guess*) | All ease to rest, then let go. At 70 the servo would drop the head by itself (maker) | Cooler, and acknowledged |
@@ -118,7 +145,14 @@ The eyebrows can't say where they are, so each jumps to its first position, one 
 - **Holding, not limp, when the Pi goes quiet:** limp drops the head, and a program restarting on the Pi is an
   ordinary event.
 - **After a restart** a servo that is still holding, with its limits right, is kept holding. Otherwise
-  every crash would drop the head. The turn angle counts as unknown.
+  every crash would drop the head.
+- **Turning lets go much sooner than nod and roll,** because a twist goes straight into the servo's plastic gears.
+  The other two have rods that pop off first. Letting go is also cheap: turning doesn't drop the head.
+  Ordinary movement shouldn't come near it. Speeding the head up takes less than 0.01 Nm (estimated
+  from its weight and size), and the servo gives about 0.2 at its limit. The neck test will show what friction adds.
+- **Rest** is 14 degrees of nod up with roll level, where the head's weight balances (calculated). The servos'
+  own friction should then hold it. If the neck test shows that it doesn't, rest is 35 degrees down, which
+  leaves the least to fall.
 - **An acknowledgement names the event,** as the safety controller's does, so an old one can't take hold of a
   head that someone has just grabbed again.
 - **A dead Mac or Wi-Fi isn't the board's concern.** The Pi must notice, and draw a face for it (order 13).
@@ -131,41 +165,16 @@ Looking with the head camera comes before overruling a stop, so a wrong angle co
 `head_link.py` will give the camera's direction only when all three angles can be trusted, and otherwise
 None.
 
-**Turning** goes through a clutch that slips when the head is twisted. The angle is unknown:
+- **Turning can always be trusted.** The joint is rigid, and the servo knows its own angle within one turn from
+  the moment it has power. The end stops keep the head well inside that turn.
+- **Nod and roll can't, after a disturbance.** Their pushrods pop off when pulled, and the servo then reports
+  its own angle as if nothing had happened. That can't be noticed reliably, and only a person can put it right.
+  `disturbed` goes up whenever it may have happened: at every start, and whenever the joint has been limp or
+  at its current limit. A sharp enough pull could still be missed.
 
-- after every start, and whenever the joint has been limp;
-- after any single reading above 350 mA (*guess*), except while searching, which pushes against the stops on
-  purpose. The figure has to be well below what it takes to slip the clutch;
-- after turning with unusually little current.
-
-**The last sign can't be relied on.** A slipped clutch still drags the head along, and the servo then feels
-much the same load as before. It only shows if the head stays behind. So the 350 mA is what matters, and
-until the bench test below has passed, no turn angle may be used to overrule a stop.
-
-**Finding the clutch,** when the Pi asks: nod and roll go level, then the servo turns at 30 degrees a second
-towards +140, and then -140. The end stops are at 135. A joined clutch stalls the servo at the stops, and
-a slipped one lets it run on, or clicks in on the way. **It counts as found only after stalling within 4
-degrees of both stops, one after the other.** A stall anywhere else means that someone is holding the head:
-let go, and tell the Pi.
-
-A throwaway model tried this on 4,000 random slips for each of four cases:
-
-| | Both stops | One stop only |
-|---|---|---|
-| Clutch drags less than the servo can push | Always found | Always found |
-| The same, and someone holds the head at random | 62% found, none wrong. The rest say "held" | 93% found, none wrong |
-| Clutch drags **more** than the servo can push | 31% found, none wrong. The rest say "held" | 31% found, none wrong |
-| The same, and someone holds the head | 22% found, none wrong | 30% found, **3 wrong, by up to 101 degrees** |
-
-"Wrong" is more than 5 degrees out. It takes about 16 seconds, 27 at worst. The model's friction is
-invented, so the table supports the rule, not the numbers. If the bench shows the drag is well under the
-servo's limit, one stop will do, in about half the time.
-
-**Nod and roll** can be wrong too: their pushrods pop off when pulled, and the servo then reports its own angle
-as if nothing had happened. They have no way back without a person. `disturbed` goes up whenever that may have
-happened, at every start included, and the Pi must check again before trusting the angle. How is open. The
-likeliest answer covers turning as well: move the joint a little, and see whether the camera's picture moves to
-match.
+**So until nod and roll can be checked, no overrule may rest on the head camera** (`decisions.md` 14). That
+matters only from stage 1b. Two ways to check: a small accelerometer in the head, which hardware has left two
+pins for (GP8 and GP9), or moving the joint a little to see whether the camera's picture moves to match.
 
 ## Inside the board
 
@@ -183,7 +192,8 @@ match.
   servos may take as long. Only the byte moving happens there. Every decision stays in the main loop.
 - **`core/` decides, `firmware/` moves bytes,** as in the safety controller. `core/dynamixel.*` is there
   already.
-- **New firmware goes in by hand,** over the board's own USB socket. The Pi can't do it. Logs come out there too.
+- **New firmware goes in by hand,** over the board's own USB socket, with the head's shell off. The Pi can't do
+  it. Logs come out there too.
 
 ## How it will be shown to work
 
@@ -191,35 +201,27 @@ Without hardware, in this order. Each check needs a sabotage that it catches.
 
 1. **Messages:** Python and C++ each read what the other wrote, for random contents. Each controller refuses
    the other's messages.
-2. **Rules,** in a simulator around the real `core/`, with three of the neck test's imaginary servos, a clutch
-   with its stops, and rods that pop off. Everything in the tables above is a test. Limits are judged by
+2. **Rules,** in a simulator around the real `core/`, with three of the neck test's imaginary servos, end stops for
+   turning, and rods that pop off. Everything in the tables above is a test. Limits are judged by
    what the imaginary servos and lights received, not by what the board reports.
-3. **Never a wrong angle called known:** thousands of random grabs, slips, restarts and lost messages, each
-   compared with the imaginary head's true angle. It must fail when only one stop is checked and the clutch
-   drags hard.
+3. **Thousands of random grabs, twists, restarts and lost messages:** the turn angle is always the imaginary
+   head's own, turning never resists a twist for longer than the rule allows, and ordinary movement never
+   sets the rule off. No picture the Pi can send hides or fakes a sign.
 4. **Plumbing,** on an emulated RP2350: both serial ports at full rate together, nothing lost.
 5. **For orders 13 and 14:** the simulator speaks the real link, so the Pi's program can run on a Mac with a
    head that isn't there.
 
 Only the bench can show:
 
-- **The clutch test, which decides whether turn angles can ever support an overrule.** Slip the clutch by
-  hand 20 times each way, slowly and sharply, with the neck holding. Every slip must have raised a reading
-  above the threshold, and ordinary movement never. If one gets through, the threshold is wrong or the head
-  needs its own angle sensor.
-- The clutch's drag, the currents and temperatures of a real head, and the one-wire bus at 115,200.
+- What turning feels like to the servo in ordinary movement, and what its gears take from outside. The neck test
+  measures both, and the 75 ms rests on them.
+- Whether the head stays put at rest, the currents and temperatures of a real head, and the one-wire bus at
+  115,200 with three servos on the full-length lead.
 
 ## Open questions for hardware
 
-1. **Can the servo turn past a slipped clutch?** Its drag has to be well below the servo's 0.2 Nm, and the
-   clutch must click in at 30 degrees a second.
-2. **Would a small angle sensor on the neck itself be possible?** It would replace the search, the
-   threshold and the clutch test.
-3. **Can a popped nod or roll rod be noticed?** Do those joints have end stops, and at what angles?
-4. **Is there a rest position** where the head stays put with the servos limp? Until there is, "rest" lets go
-   wherever it is.
-5. **May both eyebrows move together while the neck is still?** One after the other will be seen.
-6. **Can the board's USB socket and BOOT button be reached** once the head is closed?
+Only one is left: can the BOOT button be reached with the shell off? The answers to the others are in order 17's
+Notes, and are built into the design above.
 
 # Neck test
 
@@ -247,7 +249,12 @@ imaginary servo only. No hardware has been bought.
    built off-centre, pass `--zero`.
 4. `pixi run python -m robin.neck_test /dev/cu.usbmodem… nod` (or `roll`, `turn`). Try `--times 2` first.
 
-500 times means there and back: about 40 minutes for nod or roll and 70 for turn. **Stay with it, and
+5. **For turn, also try the gears** (order 12's Notes). Limp: twist the head by hand 20 times each way, pulling 45 mm
+   from the middle with a luggage scale, up to 10 N, and note the pull at which it starts to turn. Running: grab
+   it a few times, and the run should end as `held` or `astray`. It passes with no clicks or skipped teeth,
+   and a head that still comes back straight.
+
+The joint carries 350 g, to match the drawn head. 500 times means there and back: about 40 minutes for nod or roll and 70 for turn. **Stay with it, and
 keep the switch within reach.** A finished run ends limp, so hold the head as it stops. The record goes in `head-controller/runs/`, which git
 ignores. `short_by_deg` is how far from its target each movement came to rest, so that is where binding
 shows, along with `peak_ma`.

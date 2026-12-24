@@ -23,6 +23,8 @@ build on a head that isn't there.
   say so.
 - `core/` has no hardware code. The C++ framing is copied from the safety controller, not shared
   (`decisions.md` 12).
+- **The board draws the signs** for listening, watching and taking a still, over the Pi's picture (README,
+  "Signs", and `decisions.md` 16). Amended 24 Dec 2026, with the clutch taken out of the messages.
 - The Python framing is the one in `safety_link.py`, used and not copied.
 
 ## Your call
@@ -40,6 +42,11 @@ build on a head that isn't there.
 - Tests cover each language reading the other's messages, each controller refusing the other's, damaged and
   lost messages, the brightness limit, the board's own face, and the updating pattern with its answer, its
   30 minutes and a restart in the middle.
+- **Signs:** for random pictures from the Pi, no sign that's on is hidden or dimmed, none that's off is shown, and the
+  total stays within the limit, with both stills at once too. A still's ring lasts at least 1 second however soon
+  the Pi drops it. The status claims a sign only after the lights were sent it, and never during the board's
+  own face or an update.
+- `head_link.py` can say whether a sign is confirmed now, and says no once the last status is 200 ms old.
 - Lights are judged by the colours sent to them, not by what the board reports.
 - `sabotage` has an entry for each rule, and `pixi run check` passes.
 
@@ -51,7 +58,8 @@ build on a head that isn't there.
 ## Notes
 
 **From hardware, 25 Dec 2026.** What the lights must be able to say. Oversight has cleared these for this
-repository. The Pi may draw them, or the board may: the planner's choice.
+repository. The Pi may draw them, or the board may: the planner's choice. (Planner, 24 Dec 2026: the board
+draws the signs and the Pi the rest. It's all in the README now.)
 
 | State | Lights |
 |---|---|
