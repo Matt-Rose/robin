@@ -9,7 +9,7 @@ from math import cos, pi as PI, sin
 import pytest
 from head_sim import LIB, Pi, cfg
 
-from robin.head_link import Cause, Command, Joint, Show, State
+from robin.head_link import Cause, Command, Joint, State
 
 NAMES = ("nod", "roll", "turn")
 LEVEL = Command(hold=True, angle=(0, 0, 0), speed=(60, 60, 60))
@@ -669,6 +669,186 @@ def test_a_restart_ends_the_trust_in_nod_and_roll_but_not_in_turn() -> None:
     assert neck.link.status and neck.link.status.angle[2] == pytest.approx(70, abs=1)
 
 
+# ---- one thing wrong must not hide another ----
+
+
+@pytest.mark.parametrize("gone", [["nod"], ["roll"], ["nod", "roll"]])
+def test_a_twist_is_let_go_of_while_other_servos_are_silent(gone: list[str]) -> None:
+    neck = held()
+    for name in gone:
+        neck.head.set(f"{name}_deaf", 1)
+    neck.show(UP, 1000)
+    neck.head.set("turn_hand", 900)
+    neck.show(UP, 500)
+    assert neck.torque()[2] == 0
+    assert neck.head.get("turn_strain") <= RELEASED + 25
+    neck.head.set("turn_hand", 0)
+    neck.show(UP, 6000)
+    assert neck.torque()[2] == 1 and neck.joints()[2] == Joint.HOLDING
+
+
+@pytest.mark.parametrize("gone", ["nod", "turn"])
+def test_the_others_are_still_checked_while_one_is_silent(gone: str) -> None:
+    neck = held()
+    neck.head.set(f"{gone}_deaf", 1)
+    neck.show(UP, 1000)
+    neck.show(replace(UP, ack=neck.event()), 500)
+    neck.head.set("roll_reg100", 0)
+    neck.show(UP, 2000)
+    assert Cause.LIMIT_ROLL in neck.cause()
+    neck.head.set("roll_temperature", cfg("hot"))
+    neck.show(UP, 2000)
+    assert Cause.HOT in neck.cause()
+
+
+@pytest.mark.parametrize("gone", NAMES)
+def test_rest_is_finished_without_a_silent_servo(gone: str) -> None:
+    neck = held(replace(UP, angle=(-20, 10, 0)))
+    neck.head.set(f"{gone}_deaf", 1)
+    neck.show(replace(UP, angle=(-20, 10, 0)), 1000)
+    others = [i for i, n in enumerate(NAMES) if n != gone]
+    neck.show(Command(rest=True), 6000)
+    assert [neck.torque()[i] for i in others] == [0, 0]
+
+
+def test_a_servo_that_wont_switch_off_doesnt_stop_the_rest() -> None:
+    neck = held()
+    neck.head.set("roll_ignore_torque_off", 1)
+    neck.head.set("roll_reg100", 0)
+    neck.show(UP, 1500)
+    assert neck.joints()[1] == Joint.FAULT, "it isn't limp, so don't say so"
+    neck.head.set("turn_hand", 900)
+    neck.show(UP, 500)
+    assert neck.torque()[2] == 0
+    assert neck.head.get("turn_strain") <= RELEASED + 25
+
+
+def twisted(neck: Neck, c: Command) -> float:
+    """Twists the head, lets go, and says where that left it."""
+    neck.head.set("turn_hand", 700)
+    neck.show(c, 500)
+    neck.head.set("turn_hand", 0)
+    neck.show(c, 2500)
+    assert neck.torque()[2] == 1
+    return neck.servo("turn")
+
+
+@pytest.mark.parametrize("cut", ["watchdog_restart", "power_cycle"])
+def test_an_acknowledgement_from_before_a_restart_doesnt_count(cut: str) -> None:
+    neck = held()
+    twisted(neck, UP)
+    old = replace(UP, ack=neck.event())
+    neck.show(old, 3000)
+    neck.head.set(cut)
+    neck.show(old, 5000)
+    assert neck.event() == 0
+    left = twisted(neck, old)
+    neck.show(old, 2000)
+    assert neck.event() not in (0, old.ack)
+    assert neck.servo("turn") == pytest.approx(left, abs=1)
+
+
+def test_a_restart_doesnt_forget_that_someone_moved_the_head() -> None:
+    neck = held()
+    left = twisted(neck, UP)
+    event, cause = neck.event(), neck.cause()
+    neck.head.set("watchdog_restart")
+    neck.show(UP, 4000)
+    assert neck.servo("turn") == pytest.approx(left, abs=1)
+    assert (neck.event(), neck.cause()) == (event, cause)
+    neck.show(replace(UP, ack=event), 4000)
+    assert neck.servo("turn") == pytest.approx(0, abs=1)
+
+
+def test_a_restart_doesnt_take_hold_of_a_joint_that_was_let_go() -> None:
+    neck = held(knobs={"nod_gain": 5})
+    neck.head.set("nod_hand", 900)
+    neck.show(UP, 1500)
+    neck.head.set("nod_hand", 0)
+    assert neck.torque()[0] == 0
+    neck.head.set("watchdog_restart")
+    neck.show(UP, 4000)
+    assert neck.torque() == [0, 1, 1]
+
+
+def test_a_restart_goes_on_letting_go() -> None:
+    neck = held(knobs={"nod_gain": 5})
+    neck.head.set("nod_ignore_torque_off", 1)  # so that the restart comes first
+    neck.head.set("nod_hand", 900)
+    neck.show(UP, 1200)
+    assert neck.torque()[0] == 1 and neck.event()
+    neck.head.set("watchdog_restart")
+    neck.head.set("nod_ignore_torque_off", 0)
+    neck.show(UP, 500)
+    assert neck.torque() == [0, 1, 1]
+
+
+def test_heat_doesnt_wait_for_an_acknowledgement() -> None:
+    neck = held(replace(UP, angle=(-20, 7, 0)))
+    twisted(neck, replace(UP, angle=(-20, 7, 0)))
+    neck.head.set("nod_temperature", cfg("hot"))
+    neck.show(UP, 5000)
+    assert neck.torque() == [0, 0, 0]
+    assert neck.true()[:2] == pytest.approx((cfg("rest_nod"), 0), abs=1)
+
+
+def test_a_servo_that_comes_back_waits_to_be_told() -> None:
+    neck = held()
+    neck.head.set("roll_deaf", 1)
+    neck.show(UP, 500)
+    neck.show(replace(UP, ack=neck.event()), 500)
+    c = replace(UP, angle=(14, 10, 0))
+    neck.show(c, 1000)
+    assert neck.event() == 0
+    neck.head.set("roll_deaf", 0)
+    neck.show(c, 3000)
+    assert neck.torque()[1] == 0 and neck.cause() == Cause.SILENT_ROLL
+    neck.show(replace(c, ack=neck.event()), 4000)
+    assert neck.true()[1] == pytest.approx(10, abs=0.6)
+
+
+def test_a_servo_plugged_in_late_waits_to_be_told() -> None:
+    neck = Neck(roll_deaf=1)
+    neck.show(UP, 5000)
+    neck.head.set("roll_deaf", 0)
+    neck.show(UP, 3000)
+    assert neck.torque() == [1, 0, 1] and neck.cause() == Cause.SILENT_ROLL
+
+
+def test_rest_waits_too_while_someone_has_hold_of_the_head() -> None:
+    neck = held(replace(UP, angle=(-20, 7, 0)))
+    neck.head.set("turn_hand", 700)
+    neck.show(replace(UP, angle=(-20, 7, 0)), 400)
+    before = neck.true()[:2]
+    neck.show(Command(rest=True), 2000)
+    assert neck.true()[:2] == pytest.approx(before, abs=0.5)
+    assert neck.torque()[:2] == [1, 1]
+    neck.head.set("turn_hand", 0)
+    neck.show(Command(rest=True, ack=neck.event()), 5000)
+    assert neck.torque() == [0, 0, 0]
+
+
+@pytest.mark.parametrize("longer", [200, 5000])
+def test_a_power_cut_that_nobody_saw_ends_the_trust(longer: int) -> None:
+    neck = Neck(weight=0)
+    neck.show(LEVEL, 4000)
+    neck.link.checked()
+    neck.show(LEVEL, 100)
+    assert neck.link.direction is not None and neck.link.status
+    before = neck.link.status
+    neck.head.set("power_cycle")
+    # The head hears the Pi, but not the reverse, until it has been up for longer.
+    for _ in range((before.uptime_ms + longer) // 20):
+        neck.head.write(neck.link.command(LEVEL))
+        neck.head.step(20)
+        neck.head.discard()
+    neck.show(LEVEL, 100)
+    after = neck.link.status
+    assert after.uptime_ms > before.uptime_ms and after.disturbed == before.disturbed
+    assert set(neck.joints()) == {Joint.HOLDING}
+    assert neck.link.direction is None
+
+
 # ---- everything at once ----
 
 
@@ -682,7 +862,7 @@ def test_whatever_happens(seed: int) -> None:
         ack = neck.event() if rnd.random() < 0.6 else rnd.randrange(4)
         fast = rnd.uniform(5, 90)
         c = Command(hold=True, angle=angle, speed=(fast, fast, fast), ack=ack)
-        what = rnd.choice(["go", "go", "twist", "push", "restart", "quiet", "update"])
+        what = rnd.choice(["go", "go", "twist", "push", "restart", "quiet", "silent"])
         if what == "twist":
             neck.head.set("turn_hand", rnd.choice([-1, 1]) * rnd.uniform(200, 2000))
         elif what == "push":
@@ -690,14 +870,18 @@ def test_whatever_happens(seed: int) -> None:
             neck.head.set(name, rnd.choice([-1, 1]) * rnd.uniform(200, 1500))
         elif what == "restart":
             neck.head.set("watchdog_restart")
-        elif what == "update":
-            c = replace(c, show=Show.UPDATING)
+        elif what == "silent":  # for longer than this one step, sometimes
+            name = rnd.choice(["nod_deaf", "roll_deaf"])
+            neck.head.set(name, 1)
         neck.sending = what != "quiet"
         neck.show(c, rnd.choice([100, 500, 1500]))
         for n in NAMES:
             neck.head.set(f"{n}_hand", 0)
         neck.show(c, rnd.choice([0, 200, 1500]))
-        assert neck.head.get("turn_strain") <= RELEASED + 100 * (what == "restart")
+        assert neck.head.get("turn_strain") <= RELEASED + 25 + 100 * (what == "restart")
+        if rnd.random() < 0.3:
+            neck.head.set("nod_deaf", 0)
+            neck.head.set("roll_deaf", 0)
         # Each new status says where the head really was, not long before.
         been: list[float] = []
         seq = -1
@@ -711,6 +895,8 @@ def test_whatever_happens(seed: int) -> None:
                 assert min(been) - 1 <= s.angle[2] <= max(been) + 1
     neck.well()
     neck.sending = True
+    neck.head.set("nod_deaf", 0)
+    neck.head.set("roll_deaf", 0)
     for _ in range(3):  # and it always comes back
         neck.show(replace(UP, ack=neck.event()), 5000)
     assert neck.true() == pytest.approx((14, 0, 0), abs=0.8)

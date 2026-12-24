@@ -27,7 +27,7 @@ struct BusOut { uint8_t bytes[dxl::kMaxPacket]; size_t n; };
 
 class Neck {
  public:
-  explicit Neck(const HeadCfg& cfg = {}) : cfg_(cfg) {}
+  explicit Neck(uint32_t kept = 0, const HeadCfg& cfg = {});
   // `wait`: don't start moving yet, if the neck is still.
   void tick(uint32_t now, const Wish& wish, bool wait, const uint8_t* bus, size_t bus_n, BusOut& out);
 
@@ -43,6 +43,7 @@ class Neck {
   bool resting() const { return resting_; }
   uint32_t bus_errors() const { return errors_ + reader_.bad; }
   bool moving() const { return moving_; }        // or about to
+  uint32_t kept() const;                         // for the next Neck, if this board restarts
 
  private:
   enum class Phase : uint8_t {
@@ -71,6 +72,8 @@ class Neck {
     bool hold_again = false;    // once whoever turned it has let go
     bool fault = false;
     uint32_t not_before = 0;    // leave it alone until then
+    uint32_t look_after = 0;    // the same, for readings
+    uint32_t refused = 0;       // times it hasn't switched off when told
 
     uint32_t unseen = 3;        // readings missed in a row
     int32_t present = 2048, ma = 0, hot = 0;
@@ -91,6 +94,8 @@ class Neck {
   void patrolled(int j, const dxl::Answer& a);
   void step(int j, const dxl::Answer& a);
   void trouble(int j, int cause);
+  void announce(uint16_t cause);
+  bool dead(int j) const { return joint_[j].unseen >= cfg_.servo.fails_in_a_row; }
   void let_go(int j);
   void prepare(int j);
   void take_hold(int j, int32_t goal);

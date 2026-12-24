@@ -52,8 +52,9 @@ struct Sim {
   KNOBS(X)
 #undef X
   head::FaceCfg cfg;
-  head::Board board{0};
-  uint32_t t = 0, booted = 0, kept = 0, draws = 0;
+  head::Board board;
+  head::Kept kept;
+  uint32_t t = 0, booted = 0, draws = 0;
   head::Rgb lights[head::kLights]{};
   Wire to_board, to_pi;
   std::string at_pi;
@@ -115,7 +116,7 @@ struct Sim {
     }
     return out;
   }
-  void restart(uint32_t with) {
+  void restart(const head::Kept with) {
     board.~Board();
     new (&board) head::Board(with, cfg);
     kept = with;
@@ -173,7 +174,7 @@ int head_set(Sim* s, const char* n, double x) {
   if (!strcmp(n, "watchdog_restart")) { s->restart(s->kept); return 1; }
   if (!strcmp(n, "power_cycle")) {
     for (Joint& j : s->joint) j.restart();
-    s->restart(0);
+    s->restart({});
     return 1;
   }
   std::string rest;

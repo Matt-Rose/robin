@@ -163,7 +163,8 @@ The eyebrows can't say where they are, so each jumps to its first position, one 
 | Nod or roll at its current limit, or 10 degrees astray, for 1 s | That joint goes limp. The others hold | The Pi acknowledges the event |
 | **Turn** at its current limit, or 5 degrees astray, for three readings running, about 75 ms (*guess*) | It goes limp. Once it has been still for 0.5 s it holds where it was left, and ignores targets | The Pi acknowledges the event |
 | A servo reports an error, or loses a limit | That joint goes limp | Acknowledged: the servo is restarted and checked again |
-| Three readings in a row missed | Keeps telling that servo to let go. Reported as a fault | It answers, and the Pi acknowledges |
+| Three readings in a row missed | Keeps telling that servo to let go. Reported as a fault | It answers, and *then* the Pi acknowledges |
+| A servo won't switch off when told | Keeps telling it. Reported as a fault, not as limp | It switches off, and the Pi acknowledges |
 | A servo reaches 60 C (*guess*) | All ease to rest, then let go. At 70 the servo would drop the head by itself (maker) | Cooler, and acknowledged |
 | The board's loop stops for 100 ms | Its watchdog restarts it | See below |
 | The board goes quiet for 200 ms | Each servo stops by itself and **holds** | The board is back |
@@ -184,7 +185,13 @@ The eyebrows can't say where they are, so each jumps to its first position, one 
   their hands on the head.
 - **"Astray" allows for catching up.** It's measured from where the servo has been told to be in the last 0.1 s, so a
   servo that follows a little late isn't astray.
-- **Rest is finished once it's asked for,** even if the Pi goes quiet. It ends when the Pi asks to hold.
+- **Rest is finished once it's asked for,** even if the Pi goes quiet. It ends when the Pi asks to hold. It waits
+  for the acknowledgement if someone has just moved the head, unless a servo is hot.
+- **One silent servo doesn't hide trouble in the others.** It gets a turn on the wire every 0.1 s, and they keep theirs.
+  When it comes back it raises a new event, so that it can't move while someone is still plugging it in.
+- **A restart forgets none of this:** the event, its causes and the joints that wait for it are kept, as the
+  updating light is. A power cut does forget it, and leaves everything limp.
+- **An event never takes a number that the Pi is already acknowledging,** which may be left from before a restart.
 - **An acknowledgement names the event,** as the safety controller's does, so an old one can't take hold of a
   head that someone has just grabbed again.
 - **A dead Mac or Wi-Fi isn't the board's concern.** The Pi must notice, and draw a face for it (order 13).

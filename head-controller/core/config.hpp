@@ -65,6 +65,8 @@ struct HeadCfg {
   uint32_t answer_timeout = 8;        // the longest exchange takes 3.6
   uint32_t errand = 5;                // room to leave for one more exchange before the next period
   uint32_t reboot_ms = 500;           // GUESS
+  uint32_t retry = 100;               // a silent or stubborn servo gets a turn this often, so the others keep theirs
+  uint32_t servo_boot = 3000;         // GUESS. One that first answers later than this was plugged in by someone
 
   // --- Nod and roll: each servo's arm pushes a rod. In mm, from the joint's centre (HARDWARE.md) ---
   float rod = 40.5f;

@@ -15,6 +15,9 @@ struct BoardIn {
   uint16_t supply_mv = 0;           // 0 if it isn't wired
 };
 
+// What must survive a watchdog restart, but not a power cut.
+struct Kept { uint32_t updating = 0, neck = 0; };
+
 struct BoardOut {
   uint8_t pi[kMaxPacket];
   size_t pi_n;
@@ -22,13 +25,12 @@ struct BoardOut {
   uint16_t brow_us[2];  // left, right. 0 = no pulses
   bool draw;            // send `lights` now
   Rgb lights[kLights];
-  // Keep this where a watchdog restart doesn't lose it but a power cut does, and give it to the next Board.
-  uint32_t kept;
+  Kept kept;            // give it to the next Board
 };
 
 class Board {
  public:
-  explicit Board(uint32_t kept = 0, const FaceCfg& cfg = {}, const HeadCfg& head = {});
+  explicit Board(const Kept& kept = {}, const FaceCfg& cfg = {}, const HeadCfg& head = {});
   void tick(uint32_t now, const BoardIn& in, BoardOut& out);
 
  private:

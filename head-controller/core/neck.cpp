@@ -14,6 +14,24 @@ uint8_t id_of(int j) { return static_cast<uint8_t>(j + 1); }
 constexpr size_t kPatrols = kCount + 2;  // the limits, the torque and the temperature
 }  // namespace
 
+// `kept`: the last event's number, whether it's waiting, which joints wait with it, and its causes.
+Neck::Neck(uint32_t kept, const HeadCfg& cfg) : cfg_(cfg) {
+  last_event_ = static_cast<uint8_t>(kept);
+  if (kept & 1 << 8) event_ = last_event_;
+  causes_ = static_cast<uint16_t>(kept >> 16);
+  hot_ = (causes_ & kHot) != 0;
+  for (int j = 0; j < kJoints; j++) {
+    joint_[j].needs_ack = (kept & 1u << (9 + j)) != 0;
+    joint_[j].reboot = (causes_ & 1 << (kServoError + j)) != 0;
+  }
+}
+
+uint32_t Neck::kept() const {
+  uint32_t k = last_event_ | (event_ ? 1u << 8 : 0) | static_cast<uint32_t>(causes_) << 16;
+  for (int j = 0; j < kJoints; j++) if (joint_[j].needs_ack) k |= 1u << (9 + j);
+  return k;
+}
+
 void Neck::tick(uint32_t now, const Wish& wish, bool wait, const uint8_t* bus, size_t bus_n, BusOut& out) {
   now_ = now;
   wish_ = wish;
@@ -44,7 +62,8 @@ void Neck::decide() {
       event_ = 0;
       causes_ = 0;
       hot_ = false;
-      for (Servo& s : joint_) s.needs_ack = s.fault = false;
+      for (int j = 0; j < kJoints; j++)  // not for a silent servo: it would move as soon as it came back
+        if (!dead(j)) joint_[j].needs_ack = joint_[j].fault = false;
     }
   }
   if (hot_ || (wish_.heard && wish_.rest)) resting_ = true;
@@ -64,9 +83,7 @@ void Neck::decide() {
 }
 
 void Neck::trouble(int j, int cause) {
-  causes_ = static_cast<uint16_t>(causes_ | 1 << (cause + j));
-  if (++last_event_ == 0) last_event_ = 1;
-  event_ = last_event_;
+  announce(static_cast<uint16_t>(1 << (cause + j)));
   Servo& s = joint_[j];
   s.needs_ack = true;
   if (cause == kServoError) s.reboot = true;
@@ -75,6 +92,13 @@ void Neck::trouble(int j, int cause) {
   const bool by_hand = cause == kHeld || cause == kAstray;
   let_go(j);
   s.hold_again = j == kTurn && by_hand;
+}
+
+// Never a number that the Pi is already acknowledging, perhaps from before a restart.
+void Neck::announce(uint16_t cause) {
+  causes_ |= cause;
+  do last_event_++; while (last_event_ == 0 || last_event_ == wish_.ack);
+  event_ = last_event_;
 }
 
 void Neck::let_go(int j) {
@@ -119,7 +143,8 @@ int32_t Neck::goal_for(int j) const {
 void Neck::plan() {
   const float dt = std::fmin(static_cast<float>(now_ - planned_at_), 50.0f) / 1000;
   planned_at_ = now_;
-  const bool stay = !resting_ && (!wish_.heard || event_ || !wish_.hold);
+  const bool by_hand = (causes_ & (7 << kHeld | 7 << kAstray)) != 0;  // someone may still have hold of the head
+  const bool stay = hot_ ? false : resting_ ? by_hand : !wish_.heard || event_ || !wish_.hold;
   const bool blocked = wait_ && joint_[kNod].v == 0 && joint_[kRoll].v == 0 && joint_[kTurn].v == 0;
   bool all_there = resting_;  // being where the Pi last wanted is not being at rest
   moving_ = clipped_ = false;
@@ -131,7 +156,7 @@ void Neck::plan() {
     if (s.phase != Phase::Hold) {
       s.x = angle(j);
       s.v = 0;
-      all_there = all_there && s.phase == Phase::Limp;
+      all_there = all_there && (s.phase == Phase::Limp || s.phase == Phase::Release || dead(j));
       continue;
     }
     float target = wanted, most = std::fmin(wish_.speed[j], cfg_.top_speed);
@@ -170,7 +195,7 @@ void Neck::plan() {
 
 Joint Neck::state(int j) const {
   const Servo& s = joint_[j];
-  if (s.fault || s.unseen >= cfg_.servo.fails_in_a_row) return Joint::Fault;
+  if (s.fault || dead(j)) return Joint::Fault;
   switch (s.phase) {
     case Phase::Adopt:
     case Phase::Prepare: return Joint::Checking;
@@ -195,6 +220,7 @@ int32_t Neck::least_distance(const Servo& s) const {
 void Neck::looked(int j, const dxl::Answer& a) {
   Servo& s = joint_[j];
   if (a.error || a.n != dxl::reg::kMotion.size) return timed_out();
+  if (dead(j) && s.needs_ack && !event_) announce(static_cast<uint16_t>(1 << (kNoAnswer + j)));
   s.unseen = 0;
   s.ma = a.value(0, 2);
   s.present = a.value(6, 4);
@@ -223,10 +249,12 @@ void Neck::looked(int j, const dxl::Answer& a) {
 void Neck::timed_out() {
   errors_++;
   Servo& s = joint_[asked_];
-  if (about_ != About::Motion) { s.not_before = now_ + cfg_.period; return; }
-  if (s.unseen < cfg_.servo.fails_in_a_row && ++s.unseen < cfg_.servo.fails_in_a_row) return;
+  if (about_ != About::Motion) { s.not_before = now_ + (dead(asked_) ? cfg_.retry : cfg_.period); return; }
+  if (!dead(asked_) && ++s.unseen < cfg_.servo.fails_in_a_row) return;
+  s.look_after = now_ + cfg_.retry;
   // Without readings nothing can be judged, so don't go on pushing. Keep saying so: it may still hear.
-  if (s.phase == Phase::Hold || s.phase == Phase::Prepare || s.phase == Phase::Adopt) trouble(asked_, kNoAnswer);
+  if (s.phase == Phase::Hold || s.phase == Phase::Prepare || s.phase == Phase::Adopt ||
+      (s.phase == Phase::Boot && now_ > cfg_.servo_boot)) trouble(asked_, kNoAnswer);
 }
 
 void Neck::answered(const dxl::Answer& a) {
@@ -244,9 +272,7 @@ void Neck::patrolled(int j, const dxl::Answer& a) {
     s.hot = a.data[0];
     if (s.hot >= cfg_.hot && !hot_) {
       hot_ = true;
-      causes_ |= kHot;
-      if (++last_event_ == 0) last_event_ = 1;
-      event_ = last_event_;
+      announce(kHot);
     }
     return;
   }
@@ -266,8 +292,14 @@ void Neck::step(int j, const dxl::Answer& a) {
 
   if (s.phase == Phase::Release) {
     if (s.step == Step::TorqueOff) { s.step = Step::ConfirmOff; return; }
-    if (a.error || a.n != 1 || a.data[0]) { s.step = Step::TorqueOff; return; }
+    if (a.error || a.n != 1 || a.data[0]) {
+      s.step = Step::TorqueOff;
+      if (++s.refused >= cfg_.servo.fails_in_a_row && !s.fault) { trouble(j, kServoError); s.fault = true; }
+      s.not_before = now_ + cfg_.retry;
+      return;
+    }
     s.phase = Phase::Limp;
+    s.refused = 0;
     s.on = false;
     s.still_at = s.present;
     s.still_since = now_;
@@ -279,6 +311,8 @@ void Neck::step(int j, const dxl::Answer& a) {
     s.phase = s.on ? Phase::Adopt : Phase::Limp;
     s.step = Step::CheckLimit;
     s.limit = 0;
+    // Nod and roll were being let go of when this board restarted. Turning may have been taken hold of again.
+    if (s.on && s.needs_ack && j != kTurn) let_go(j);
     return;
   }
   if (s.phase == Phase::Adopt) {
@@ -425,6 +459,7 @@ void Neck::ask(BusOut& out) {
     if (!(unread_ & 1 << j)) continue;
     unread_ &= ~(1 << j);
     if (joint_[j].phase == Phase::Prepare && !due(j)) continue;  // restarting
+    if (dead(j) && static_cast<int32_t>(now_ - joint_[j].look_after) < 0) continue;
     return send(j, About::Motion, dxl::read(out.bytes, id_of(j), dxl::reg::kMotion));
   }
 

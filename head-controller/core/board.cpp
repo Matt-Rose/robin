@@ -2,9 +2,10 @@
 
 namespace head {
 
-// `kept` is 0, or 1 more than how long the updating light has been running.
-Board::Board(uint32_t kept, const FaceCfg& cfg, const HeadCfg& head)
-    : cfg_(cfg), face_(cfg), neck_(head), brows_(head), updating_(kept > 0), updating_ms_(kept ? kept - 1 : 0) {}
+// `kept.updating` is 0, or 1 more than how long the updating light has been running.
+Board::Board(const Kept& kept, const FaceCfg& cfg, const HeadCfg& head)
+    : cfg_(cfg), face_(cfg), neck_(kept.neck, head), brows_(head), updating_(kept.updating > 0),
+      updating_ms_(kept.updating ? kept.updating - 1 : 0) {}
 
 Show Board::show() const {
   if (updating_) return updating_ms_ < cfg_.updating_most ? Show::Updating : Show::OwnFace;
@@ -80,7 +81,7 @@ void Board::tick(uint32_t now, const BoardIn& in, BoardOut& out) {
     report(now);
     out.pi_n = encode_status(status_, out.pi);
   }
-  out.kept = updating_ ? updating_ms_ + 1 : 0;
+  out.kept = {updating_ ? updating_ms_ + 1 : 0, neck_.kept()};
   started_ = true;
 }
 

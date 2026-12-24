@@ -98,6 +98,9 @@ Done 24 Dec 2026, by one agent on Opus 5.6. The numbers are in `head-controller/
 - **Decided here, and now in the README:** while an event waits, no joint follows the Pi. With neither "hold" nor
   "rest", the neck stays as it is. Rest is finished even if the Pi goes quiet.
 - **The neck test's imaginary servo and table of limits are now shared** with this. Its tests passed unchanged.
+- **A code review then found nine faults,** each fixed with a test that failed first. The worst two: one silent servo
+  could stop the others being watched, so that a twist wasn't let go of; and a restart forgot that someone had moved the
+  head, and turned it back. The random histories now include silent servos.
 - **For order 18:** `BoardIn` takes the bytes from the servos' wire, our own echo included. `BoardOut` gives the bytes to
   send, and each eyebrow's pulse in microseconds, 0 for none. `tick()` works the wire at 115,200 baud.
 

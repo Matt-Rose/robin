@@ -27,6 +27,7 @@ LIGHTS = 24
 # starts at the top and goes clockwise. The mouth goes from his right to his left.
 RIGHT_EYE, LEFT_EYE, MOUTH = 0, 8, 16
 FRESH = 0.3  # s. What the lights showed longer ago proves nothing about them now
+SILENCE = 1.0  # s. Longer than this without a status, and anything may have happened
 
 type Rgb = tuple[int, int, int]
 DARK: tuple[Rgb, ...] = ((0, 0, 0),) * LIGHTS
@@ -186,6 +187,7 @@ class HeadProtocol:
         self._sent: deque[tuple[int, float, Command]] = deque()  # the last FRESH s
         self._buffer = bytearray()
         self._checked: tuple[int, ...] | None = None
+        self._heard = 0.0  # when the latest status was read
 
     def command(self, c: Command) -> bytes:
         seq = (self._seq + 1) & 0xFFFF
@@ -209,9 +211,12 @@ class HeadProtocol:
             if p and (d := decode(bytes(p))) and (s := Status.parse(d))
         ]
         for s in found:
-            if self.status and s.uptime_ms < self.status.uptime_ms:
-                self._checked = None  # the board has restarted, and counts afresh
+            # Has it restarted, or could it have in a silence? Then it counts afresh.
+            on = s.uptime_ms - self.status.uptime_ms if self.status else 0
+            if not 0 <= on <= SILENCE * 1000 or self._clock() - self._heard > SILENCE:
+                self._checked = None
             self.status = s
+            self._heard = self._clock()
         return found
 
     def _since_answered(self) -> list[Command]:
