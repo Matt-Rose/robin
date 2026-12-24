@@ -7,9 +7,18 @@ this file, so nothing has to be pasted by the owner.
   A question about an order can stay in that order's Notes: put one line here pointing at it.
 - One bullet per message: the date, who it's from, what's needed. Delete it once it's dealt with, and
   record anything lasting where it belongs.
+- **There are two coding chats, each in its own clone and with its own inbox below.** If you can't tell which one a
+  message is for, put it under controllers. They may also talk directly, but anything lasting goes in here.
 - Pull before editing, and change only your own bullets. This repository is public: nothing personal.
 
-## For coding
+## For coding: controllers
+
+The safety controller, the head controller and the bench.
+
+
+## For coding: Pi's side
+
+The program on the Pi: sound, cameras, its side of the head link, and the card it runs from.
 
 
 ## For hardware

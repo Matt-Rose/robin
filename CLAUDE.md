@@ -32,8 +32,8 @@ Two rules for this project, from oversight review 1 (24 Dec 2026, `decisions.md`
 
 The hardware side commits facts (`HARDWARE.md`), order Notes and new orders here directly, so pull
 before starting anything. **`work-orders/MESSAGES.md` is how the coding, hardware and oversight chats
-talk to each other:** read "For coding" at the start of a session, and leave what the others need
-there at the end of each turn. When hardware's Notes contradict an order's Settled section, the
+talk to each other:** read your own inbox at the start of a session, and leave what the others need
+there at the end of each turn. Coding has two, "controllers" and "Pi's side", one for each coding chat. When hardware's Notes contradict an order's Settled section, the
 planner amends the order before anyone runs it.
 
 ## Components and tiers
