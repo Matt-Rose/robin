@@ -59,6 +59,17 @@ A reader of decisions 3 to 5 can tell a settled point from one the owner hasn't 
 
 ## Notes
 
+**From the owner, 24 Dec 2026**, in the hardware chat, asked about each point by name. All five are
+confirmed:
+
+| Point | Mark |
+|---|---|
+| 4: eight drop sensors, not six | Confirmed 23 Dec 2026, with the parts list |
+| 4: two of them behind the drive wheels | Confirmed 24 Dec 2026 |
+| 5: the depth sensors get their own I2C bus | Confirmed 24 Dec 2026 |
+| 5: the drop sensors' bus stays at the slow speed | Confirmed 24 Dec 2026 |
+| 5: the two freed multiplexer channels go to decision 4's sensors | Confirmed 24 Dec 2026 |
+
 ## Outcome
 
 <!-- The executor: a short summary, pointing at where the numbers live. -->

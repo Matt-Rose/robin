@@ -63,6 +63,17 @@ link from the Pi that firmware can later be built against. Design only, no firmw
 
 ## Notes
 
+**From hardware, 24 Dec 2026.** Answers to the facts listed as missing (`HARDWARE.md`, "Head"):
+
+- Eyebrow servos: two MG90D. Lights: two rings of 8 and a mouth strip of 8, WS2812B.
+- Supply: 5 V, 5 A. The firmware must keep the current limits listed there, and check the neck servos'
+  mode and limits at every start, refusing to move if they're wrong.
+- Link: hardware has wired **UART4 on the Pi's header** (GPIO 12 and 13), not USB, because all four USB
+  ports are taken. The recommendation above to reuse the safety controller's framing still fits.
+- Suggested: a neck servo at its current limit for 1 second is being held or grabbed, so let it go limp
+  and tell the Pi.
+- Still open: the controller's own pins.
+
 ## Outcome
 
 <!-- The executor: a short summary, pointing at where the numbers live. -->

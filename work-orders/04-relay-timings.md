@@ -80,6 +80,14 @@ measurement: don't cite it.
 
 ## Notes
 
+**From hardware, 24 Dec 2026** (`HARDWARE.md`, "The motor relay"). Simulated circuit, not measured:
+
+- The hold can be kept between 0.25 and 0.5 s, and that's now the design. The relay opens 0.35 s after
+  the last pulse once trimmed, 0.26 to 0.46 s with tolerances. In `sim.cpp`'s terms, `pump_hold` 13 to
+  42 ms and `relay_hold` 250 to 420 ms. Please add 0.26 and 0.46 s in total to the cases.
+- The upper end is only 40 ms below `stop_dwell`. Order 09 removes the need to rely on time there.
+- Yes, a stop soon after arming gets a shorter hold: the capacitor needs 0.5 s after the relay closes.
+
 ## Outcome
 
 <!-- The executor: a short summary, pointing at where the numbers live. -->

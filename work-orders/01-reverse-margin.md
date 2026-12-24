@@ -74,6 +74,16 @@ caster 8 mm short of the edge at 24 mm, about 2 mm short at 30 and 30.5, and abo
 
 ## Notes
 
+**From hardware, 24 Dec 2026** (reasons and sources in `HARDWARE.md`, "Body"):
+
+- The trail is 30.5 mm by the maker's figures, not measured. It's the best figure there is, so hardware
+  asks for it as the default instead of 24. Whether to amend "The default stays 24" is the planner's call.
+- Hardware's own arithmetic puts the margin at +3 mm at 24, −3.5 at 30.5 and −8 at 35: about 5 mm
+  worse than the planner's probe. Trust the simulation, and say in the outcome why they differ, if it's
+  clear.
+- The tail sensors can go back 7 mm in today's tail, 25 mm as planned, about 40 at most. Please also
+  report the margins with them 25 and 40 mm further back.
+
 ## Outcome
 
 <!-- The executor: a short summary, pointing at where the numbers live. -->

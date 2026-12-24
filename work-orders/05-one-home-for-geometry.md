@@ -64,6 +64,10 @@ End the duplicate geometry, so that moving a sensor in `config.hpp` moves it in 
 
 ## Notes
 
+**From hardware, 24 Dec 2026:** mass confirmed as **6.0 kg**, not 6.3, for the whole robot with battery
+and head. The owner's 6.3 was the same 3D model with printed parts counted as solid. Not weighed yet,
+so the comment should say "from the 3D model, to be weighed". Source: `HARDWARE.md`, "Body".
+
 ## Outcome
 
 <!-- The executor: a short summary, pointing at where the numbers live. -->
