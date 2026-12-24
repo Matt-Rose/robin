@@ -4,7 +4,7 @@ An RP2350-Zero in the head. It will move the neck and eyebrows and light the eye
 asks. It has no say over the wheels, and the safety controller never waits for it.
 
 - **Everything it decides is built, in simulation:** the link and lights (work order 16), and the neck and eyebrows
-  (work order 17). The firmware around it is order 18. Nothing has run on a real board.
+  (work order 17). The firmware around it runs in an emulator (work order 18). Nothing has run on a real board.
 - **The neck test is built** and has its own section at the end: work order 12.
 
 Wiring, pins and current limits are in `HARDWARE.md`, "Head". Why it's done this way is in `decisions.md`
@@ -18,6 +18,8 @@ Wiring, pins and current limits are in `HARDWARE.md`, "Head". Why it's done this
 | `core/linkage.*` | Head angles against servo angles |
 | `core/brows.*` | The eyebrows, and when they may move |
 | `core/board.*` | Joins them. Pure logic, called every millisecond |
+| `firmware/head.cpp` | Pins, serial ports, lights' signal, main loop. No decisions |
+| `emulator/` | Runs that on an emulated board, and checks what its pins do |
 | `sim/head.cpp`, `../test/head_sim.py` | A head that isn't there, with weight, hands and wires that lose bytes. For order 13 too |
 | `../src/robin/head_link.py` | The Pi's side. `confirmed()` says whether sound or pictures may leave |
 
@@ -246,7 +248,8 @@ Without hardware, in this order. Each check needs a sabotage that it catches.
 3. **Thousands of random grabs, twists, restarts and lost messages:** the turn angle is always the imaginary
    head's own, turning never resists a twist for longer than the rule allows, and ordinary movement never
    sets the rule off. No picture the Pi can send hides or fakes a sign.
-4. **Plumbing,** on an emulated RP2350: both serial ports at full rate together, nothing lost.
+4. **Plumbing,** on an emulated board: both serial ports at full rate together, nothing lost. The emulator only
+   understands the older RP2040, so the program is built for that there. "The firmware", below, says what that leaves out.
 5. **For orders 13 and 14:** the simulator speaks the real link, so the Pi's program can run on a Mac with a
    head that isn't there.
 
@@ -264,6 +267,28 @@ The answers are in order 17's Notes and `HARDWARE.md`, and built into the design
 - **Which way a ring counts isn't known until one is bought.** It's a setting for each eye (`FaceCfg`, `RingCfg`),
   and the board does the turning round, so the Pi's pictures don't change.
 - **BOOT is hard to reach,** so the firmware must go into its update mode on request over USB (order 18).
+
+## The firmware
+
+`pixi run head-firmware` builds `firmware/build/head.uf2`. `pixi run emulate-head` runs the same `head.cpp` and `core/`
+in an emulator, with a Pi, three servos, a Mac and the lights around it, and takes about 10 seconds. With `--sabotage`
+it breaks the wiring in 18 ways, and each must be caught.
+
+**To put new firmware in,** plug the board's own USB socket into a Mac, then either:
+
+- `stty -f /dev/cu.usbmodem… 1200`. A drive called RP2350 appears: copy `head.uf2` onto it. Or
+- hold BOOT while plugging it in, if that doesn't work. The first time, it's the only way.
+
+The servos hold through this, and the new program takes over from the old without letting go. Once a second the same USB port says how long the board has been up, whether it had crashed,
+how many bytes it has lost, and its slowest loop.
+
+**Only a real board can show:**
+
+- Anything special to the RP2350, its own pins and clocks included.
+- The electrical side: the one-wire bus letting go in time, the level shifter, noise.
+- That the lights and eyebrows like the signals they get. The emulator only measures them.
+- Interrupts under real load. The chip gathers a few bytes before each one, and the emulator doesn't.
+- `HEAD_SUPPLY_WIRED` in `head.cpp` is 0 until the resistors on GP26 are fitted, so the status says 0 V.
 
 # Neck test
 

@@ -88,6 +88,8 @@ pixi run test-all   # adds 3,000 random approaches to an edge. About 4 minutes
 pixi run sabotage   # breaks each safety rule on purpose; a unit test must notice. Minutes
 pixi run firmware   # builds the Pico 2 firmware. Needs arm-none-eabi-gcc (not in conda-forge)
 pixi run neck-firmware  # builds the neck test for the head's RP2350-Zero. Same compiler
+pixi run head-firmware  # builds the head's own program
+pixi run emulate-head   # runs that on an emulated board. --sabotage breaks its wiring, to test the checks
 pixi run emulate    # runs the real main loop on an emulated Pico. Also needs Node 22.18+
 ```
 
@@ -95,7 +97,7 @@ pixi run emulate    # runs the real main loop on an emulated Pico. Also needs No
 Homebrew formula called `arm-none-eabi-gcc`: that has no C library, and the Pico SDK needs one.
 
 `check` gates every commit. `sabotage` covers the head controller too. Run `sabotage`, `test-all` and
-`emulate` too when changing the safety controller.
+`emulate` too when changing the safety controller, and `sabotage` and `emulate-head` when changing the head's.
 
 ## Implementation status
 
@@ -106,7 +108,7 @@ Homebrew formula called `arm-none-eabi-gcc`: that has no C library, and the Pico
 | Safety controller: hardware | None bought | The bench list is in `safety-controller/README.md` |
 | Head controller: neck test | Done in simulation | Firmware only compiled. `head-controller/README.md` |
 | Head controller: decisions | Done in simulation | Link, lights, neck, eyebrows. `head-controller/README.md`, `decisions.md` 12 to 14 and 16 |
-| Head controller: firmware | Not started | Order 18. The tool that numbers the servos is order 19 |
+| Head controller: firmware | Runs in an emulator | Never on a real board. The tool that numbers the servos is order 19 |
 | Everything else | Not started | |
 
 Watch out for: several numbers in both `core/config.hpp` are guesses until the bench tests, above all

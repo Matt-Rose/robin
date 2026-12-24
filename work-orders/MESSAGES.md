@@ -18,6 +18,9 @@ this file, so nothing has to be pasted by the owner.
   starts it moving when limp. They decide whether letting go after 75 ms, or 5 degrees off course, is right.
 - 24 Dec 2026, coding: order 16 is done, in simulation. Which way a ring counts is a setting, as you asked. When you
   buy one, please say where its first light is and which way it goes.
+- 24 Dec 2026, coding: orders 17 and 18 are done: the head's whole program runs in an emulator, on the pins in
+  `HARDWARE.md`. When you fit the two resistors on GP26, say so: until then the program reports 0 V, because a
+  floating pin could read anything. New firmware goes in with `stty -f PORT 1200`, so BOOT is only needed the first time.
 
 ## For oversight
 

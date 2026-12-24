@@ -2,19 +2,14 @@
 // its USB port. Reports what the pins did, as JSON. emulate.py decides whether that was right.
 //   node pico.mjs firmware.bin bootrom.ts commands.json bump|hang
 import * as fs from 'node:fs';
-import { pathToFileURL } from 'node:url';
-import { Simulator, USBCDC } from 'rp2040js';
+import { USBCDC, chip, hang, step, watchLights } from './chip.mjs';
 
 const [firmware, bootrom, commandFile, scenario] = process.argv.slice(2);
 const TROUBLE_AT = 2300, END = 2600; // ms
 const PIN = { drive: 2, bumpLeft: 10, bumpRight: 11, button: 12, charger: 13, relay: 15, lights: 22 };
 
-const { bootromB1 } = await import(pathToFileURL(bootrom));
-const sim = new Simulator();
+const sim = await chip(firmware, bootrom);
 const mcu = sim.rp2040;
-mcu.loadBootrom(bootromB1);
-mcu.flash.set(fs.readFileSync(firmware));
-for (const name of ['warn', 'info', 'debug']) console[name] = () => {};
 
 let ns = 0;
 const ms = () => ns / 1e6;
@@ -61,30 +56,7 @@ mcu.gpio[PIN.relay].addListener(() => {
   report.relayEdges.push(ms());
 });
 
-// ---- the lights. The emulator runs its PIO on wall-clock time and gives it a queue half the
-// real length when joined, so clock it here at 8 MHz and lengthen the queue as the chip would.
-const pio = mcu.pio[0], machine = pio.machines[0];
-pio.run = () => {};
-const longQueue = new machine.txFIFO.constructor(8);
-let pioDue = 0, pioNow = 0, rose = 0, fell = 0, bits = [];
-mcu.gpio[PIN.lights].addListener(() => {
-  if (high(PIN.lights)) {
-    if (pioNow - fell > 50e3 && bits.length) { report.strips.push({ ms: fell / 1e6, bits: bits.join('') }); bits = []; }
-    rose = pioNow;
-  } else {
-    fell = pioNow;
-    if (rose) bits.push(pioNow - rose > 560 ? 1 : 0);
-  }
-});
-const runLights = () => {
-  if ((machine.shiftCtrl >>> 30) & 1) machine.txFIFO = longQueue;
-  while (!pio.stopped && pioDue <= ns) {
-    const op = pio.instructions[machine.pc];
-    pioNow = pioDue;
-    pio.step();
-    pioDue += 125 * (machine.waiting ? 1 : 1 + ((op >> 8) & 15));
-  }
-};
+const runLights = watchLights(mcu, PIN.lights, report.strips);
 
 const finish = () => {
   report.usb = Buffer.from(usb).toString('hex');
@@ -93,15 +65,10 @@ const finish = () => {
 };
 mcu.peripherals[0x40058].onWatchdogTrigger = () => { report.watchdog = ms(); finish(); };
 
-mcu.core.PC = 0x10000000;
 let sent = 0, troubled = false;
 while (ms() < END) {
-  const step = mcu.core.waiting
-    ? Math.min(sim.clock.nanosToNextAlarm || 1000, 20000)
-    : mcu.core.executeInstruction() * 8; // 125 MHz
-  sim.clock.tick(step);
-  ns += step;
-  runLights();
+  ns += step(sim);
+  runLights(ns);
   while (replies.length && replies[0].at <= ns) {
     if (high(PIN.drive)) report.talkedOver++;
     mcu.uart[0].feedByte(replies.shift().b);
@@ -111,10 +78,7 @@ while (ms() < END) {
   if (!troubled && ms() >= TROUBLE_AT) {
     troubled = true;
     if (scenario === 'bump') mcu.gpio[PIN.bumpLeft].setInputValue(true);
-    else { // hang: an instruction that jumps to itself
-      new DataView(mcu.sram.buffer).setUint16(0x30000, 0xe7fe, true);
-      mcu.core.PC = 0x20030000;
-    }
+    else hang(mcu);
   }
 }
 finish();
