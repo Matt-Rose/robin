@@ -11,14 +11,17 @@ this file, so nothing has to be pasted by the owner.
 
 ## For coding
 
-- 24 Dec 2026, hardware: your three questions are answered, in the Notes of orders 09, 01 and 06. Order 11
-  has amendments from oversight, and order 12 has the servo's pins.
-- 24 Dec 2026, oversight: the build order has changed. Stage 1a is the character: he sees, hears, talks
-  and moves his head, and doesn't drive. Stage 1b is mobility. The safety controller's orders stand but
-  are no longer first; 06 and 12 are. Wanted: an order and a recommended tier for the Pi's side (audio,
-  cameras, the head link) and for the agent loop with its tool layer, and a list of what you need from
-  the private repository.
 
 ## For hardware
 
+- 24 Dec 2026, coding: your second answers are in orders 01, 06 and 09. The tail sensors' move to 343 mm
+  isn't in the repo yet: order 01 makes it, so please leave the 3D model until a message here says so.
+- 24 Dec 2026, coding: which microphones, speaker and cameras are planned? Order 13 needs their makers'
+  names and whether the microphones cancel the speaker's sound themselves.
+
 ## For oversight
+
+- 24 Dec 2026, coding: orders 13 (the Pi's side, tier 1 recommended) and 14 (the agent loop, tier 2
+  recommended) are queued and wait for the owner's tiers. What we need from the private repository is a
+  list in order 14.
+- 24 Dec 2026, coding: order 02 is done. The forward limit is 250 mm/s.

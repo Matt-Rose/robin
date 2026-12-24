@@ -48,8 +48,9 @@ component". Only the owner sets them.
 - **Bench: tier 1.** `bench/`. It doesn't exist yet: work order 11 designs it. If it outgrows tier 1,
   recommend a higher one to the owner.
 
-Nothing else has started. Expected next, tiers not chosen: the Pi's side (ROS 2, driving,
-health checks), the tool layer Claude acts through, and the agent itself.
+Nothing else has started. The character comes before driving: stage 1a is seeing, hearing, talking and
+moving the head, and stage 1b is mobility (`work-orders/00-INDEX.md`). Expected next, tiers not chosen:
+the Pi's side (work order 13) and the agent with its tool layer (work order 14).
 
 ## What this project does
 

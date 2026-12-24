@@ -26,8 +26,11 @@ link from the Pi that firmware can later be built against. Design only, no firmw
 - **It's separate from the safety controller**: its own chip, its own folder, its own link. It has no
   say over the wheels, and the safety controller never waits for it or depends on it.
 - **The hardware is as the review item and `HARDWARE.md`, "Head", say**, including the current limits the
-  firmware must keep. Only the controller's own pins are still open: list them as a question for
-  hardware. Don't choose them.
+  firmware must keep and the controller's pins. Nothing is left for hardware to choose.
+- **The turn angle can be unknown.** The neck slips in a clutch when it's twisted by hand, and nothing
+  measures the slip. The status message says whether the angle can be trusted. It can't after a grab,
+  after turning with unusually low current, or at every start, until the clutch has been found again
+  (`HARDWARE.md`, "After a slip"). While it can't, it must not support overruling a stop.
 - **The link is UART4 on the Pi's header**, GPIO 12 and 13. Hardware wired it because all four USB ports
   are taken (Notes).
 - **Shared numbers live in this repository** (`decisions.md` 10): servo limits and centre positions,
@@ -47,7 +50,7 @@ link from the Pi that firmware can later be built against. Design only, no firmw
 
 ## Escalate if
 
-- The link can't be designed without one of the hardware facts listed as missing above.
+- The clutch can't be found again reliably from what the servo reports.
 
 ## Done when
 

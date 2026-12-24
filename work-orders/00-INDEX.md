@@ -16,15 +16,17 @@ numbering, and `R1` is the review of 24 Dec 2026 against f432a58.
 
 ## What the queue is for now
 
-Oversight review 1: one order per item. Only 02 changes how the robot behaves, because only that item
-was decided. The rest move numbers to one home, measure, propose or tidy, and leave decisions to the
-owner.
+Two stages, as oversight set out on 24 Dec 2026. **Stage 1a, the character, comes first:** he sees, hears,
+talks and moves his head, and doesn't drive. Stage 1b is mobility.
 
-The safety controller is at tier 1, so one agent works through these with `/work-order N`, not
-`/run-orders` (`decisions.md` 9). A good sequence is 02, 08, 05, 01, 04, 07, 03, with 06 at any
-point. Orders 01, 02, 04, 05, 08 and 09 all edit
-`safety-controller/core/config.hpp`, so don't run two at once.
+- **1a:** 12 (drives the first servo test, and hardware is waiting for it), 06 (head controller), 13 (the
+  Pi's side, after 06) and 14 (the agent loop). 13 and 14 each wait for a tier from the owner.
+- **1b:** the safety controller, from oversight review 1 and the hardware side. A good sequence is 08, 05,
+  01, 04, 09, 07, 03, with 10 at any point. Orders 01, 04, 05, 08 and 09 all edit
+  `safety-controller/core/config.hpp`, so don't run two at once.
+- **Either:** 11, the bench tool.
 
-Orders 09 to 11 came from the hardware side on 24 Dec 2026, with notes added to 01, 04, 05, 06 and 07.
-10 is small and can go at any point. 09 follows 04. 11 is a new component, the bench, also at tier 1.
-12 is small, can go at any point, and is what the first hardware test of the head waits for.
+08 is small and keeps private things out of a public repository, so it needn't wait for 1b.
+
+Every component listed so far is at tier 1, so one agent works through its orders with `/work-order N`,
+not `/run-orders` (`decisions.md` 9).

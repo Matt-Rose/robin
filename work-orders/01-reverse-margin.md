@@ -38,10 +38,11 @@ the tail sensors must move back.
   controller then waits for a second reading (`floor_misses`), so it stops later. This is probably the
   gap between hardware's arithmetic, which allows for it, and the planner's first probe, which didn't
   try it.
-- **A negative margin with today's tail is expected**, and isn't a reason to stop. Hardware plans to move
-  the tail sensors back 25 mm once the caster is measured. Until then the close-start unit test is a
-  strict `xfail` whose reason names this order, so that it demands attention when the tail moves, and
-  `safety-controller/README.md` lists it under "Known gaps". Don't choose easier starts to make it pass.
+- **The tail sensors move back 7 mm**, mounted at -319 and landing at -343, everything else about them
+  unchanged. Hardware's decision for the first build (second note, below), and this order makes it,
+  because the repo goes first. Change the comments in `config.hpp` and `fx` in `sim.cpp`, or only
+  config if order 05 has run. Then leave a message for hardware, who move the 3D model to match.
+- **The close-start unit test must pass at the new position.** Don't choose easier starts to make it pass.
 
 ## Your call
 
@@ -56,25 +57,26 @@ the tail sensors must move back.
 
 ## Escalate if
 
-- The margin at 30.5 mm is still negative with the tail sensors 25 mm further back. Then the planned
-  fix isn't enough, which is news for the owner and hardware before anything else.
+- The margin at 30.5 mm is negative with the tail sensors 7 mm back. Then the first build's fix isn't
+  enough, which is news for the owner and hardware before anything else.
 
 ## Done when
 
 - `grep -nE '\b(24|277)\b' safety-controller/sim/sim.cpp` finds no caster geometry.
 - `safety-controller/README.md` has the margins at 24, 30, 30.5 and 35 mm in one place, each with the
-  tail sensors where they are and 7, 25 and 40 mm further back, for both kinds of edge. It gives the
+  tail sensors landing at 336 (the old position), 343, 361 and 376 mm behind the axle, for both kinds
+  of edge. It gives the
   braking rate and delays they assume, and repeats the 30.5 mm row at a pessimistic braking rate
   (`brake` 1000).
 - The outcome reads the result by this rule: a negative margin means the tail sensors must move back,
   or reverse must be slower, before a caster with that trail is fitted. It also says how far back the
   sensors would have to go to restore the 24 mm margin.
-- The config comment on `v_reverse` ("as little as 35 mm") agrees with the trail.
+- The config comment on `v_reverse` ("as little as 35 mm") agrees with the trail and the new position.
 - `pixi run check`, `pixi run test-all` and `pixi run sabotage` pass.
 
 ## Do not
 
-- Change `v_reverse` or the tail sensors' positions for good. Those wait for hardware's
+- Change `v_reverse`, or move the tail sensors further than the 7 mm. That waits for hardware's
   measurement and the owner.
 
 ## Planner's probe
