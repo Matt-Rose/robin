@@ -22,20 +22,19 @@ A reader of decisions 3 to 5 can tell a settled point from one the owner hasn't 
 - **Confirmed needs evidence**: a review item, a commit message or an entry that says the owner decided
   it. Everything else is a proposal, however sensible it looks. Don't infer consent from the code
   having been built.
-- **At f432a58 the repo holds no owner confirmation for any point in 3, 4 or 5.** Entries 2 and 8 say
-  "Owner's decision" and these don't. Review 1 has since confirmed one point. So, unless the owner
-  adds to the Notes below:
+- **The marks.** Amended 24 Dec 2026, when the owner confirmed every point in 4 and 5 through the
+  hardware chat (Notes):
 
 | Point | Mark |
 |---|---|
 | 3: the forward limit is 250 until braking is measured | Confirmed, R1-5, 24 Dec 2026 |
 | 3: 350 doesn't fit the sensors' lead | Neither: arithmetic, on a guessed braking rate |
 | 3: reading the drop sensors faster to buy room | Proposal |
-| 4: eight drop sensors, not six | Proposal |
-| 4: two of them behind the drive wheels | Proposal |
-| 5: the depth sensors get their own I2C bus | Proposal |
-| 5: the drop sensors' bus stays at the slow speed | Proposal |
-| 5: the two freed multiplexer channels go to decision 4's sensors | Proposal |
+| 4: eight drop sensors, not six | Confirmed, 23 Dec 2026 |
+| 4: two of them behind the drive wheels | Confirmed, 24 Dec 2026 |
+| 5: the depth sensors get their own I2C bus | Confirmed, 24 Dec 2026 |
+| 5: the drop sensors' bus stays at the slow speed | Confirmed, 24 Dec 2026 |
+| 5: the two freed multiplexer channels go to decision 4's sensors | Confirmed, 24 Dec 2026 |
 
 ## Your call
 

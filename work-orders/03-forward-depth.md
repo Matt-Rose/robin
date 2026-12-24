@@ -71,6 +71,11 @@ controller changes under this order.
 
 ## Notes
 
+**From the planner, 24 Dec 2026:** `HARDWARE.md`, "Body", now says the depth sensors stay where they are.
+By its arithmetic, splaying them 20° keeps a chair leg in view for longer but leaves each side blind to
+either low or high things, so it wants the memory in software. Use 20° for the splay arms. They are here
+to answer the review's question, not to move the sensors.
+
 ## Outcome
 
 <!-- The executor: a short summary, pointing at where the numbers live. -->

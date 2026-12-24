@@ -59,6 +59,21 @@ cleared, or the robot armed, while the contact is closed when it shouldn't be.
 
 ## Notes
 
+**From the planner, 24 Dec 2026,** after checking the order against the code. These amend "Settled":
+
+- **Don't depend on the battery reading.** If the INA260 fails, a comparison with it would refuse every
+  arming, and `decisions.md` 6 says a failed battery reading mustn't strand the robot. Compare GP26 with
+  its own level at the last pulse instead, and use the battery reading only as a cross-check.
+- **Only time a release when the relay had been closed for at least 0.5 s.** A stop sooner than that has
+  a shorter hold by design (`HARDWARE.md`), so timing it would refuse the next arming on a healthy
+  relay. The arming test's own click isn't timed either.
+- **The button and the charger cut the coil directly,** so the pump's 13 to 42 ms isn't part of those
+  releases. A healthy relay could then come in under 0.24 s. Don't apply the lower limit to them until
+  hardware has answered: does the hold capacitor still hold the relay when they cut the coil? The
+  simulator assumes it does.
+- **Refusing to arm needs a way back.** Say what clears a refusal for a badly timed release. Recommended:
+  an acknowledgement, then a fresh arming test that must pass.
+
 ## Outcome
 
 <!-- The executor: a short summary, pointing at where the numbers live. -->

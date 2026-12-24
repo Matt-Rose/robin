@@ -30,6 +30,10 @@ Two rules for this project, from oversight review 1 (24 Dec 2026, `decisions.md`
   `safety-controller/core/config.hpp`, once each. The hardware docs cite them from here, so a
   hardware change to one starts with a change here.
 
+The hardware side commits facts (`HARDWARE.md`), order Notes and new orders here directly, so pull
+before starting anything. Questions to it go through the owner. When its Notes contradict an order's
+Settled section, the planner amends the order before anyone runs it.
+
 ## Components and tiers
 
 Each component works at its own tier. What the tiers mean is in `STANDING.md`, "Tiers, one per

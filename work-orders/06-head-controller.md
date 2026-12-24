@@ -25,8 +25,11 @@ link from the Pi that firmware can later be built against. Design only, no firmw
   agent can hold it, and it can't move the wheels.
 - **It's separate from the safety controller**: its own chip, its own folder, its own link. It has no
   say over the wheels, and the safety controller never waits for it or depends on it.
-- **The hardware is as the review item says.** The eyebrow servos' type, the number of LEDs, the pins and
-  the power supply aren't given, so list them as questions for hardware. Don't choose them.
+- **The hardware is as the review item and `HARDWARE.md`, "Head", say**, including the current limits the
+  firmware must keep. Only the controller's own pins are still open: list them as a question for
+  hardware. Don't choose them.
+- **The link is UART4 on the Pi's header**, GPIO 12 and 13. Hardware wired it because all four USB ports
+  are taken (Notes).
 - **Shared numbers live in this repository** (`decisions.md` 10): servo limits and centre positions,
   once known, go in the head controller's own config here.
 
@@ -34,7 +37,7 @@ link from the Pi that firmware can later be built against. Design only, no firmw
 
 - Name and paths. Recommended, and already in `CLAUDE.md`: `head-controller/` for the C++ and
   `src/robin/head_link.py` for the Pi's side.
-- The link. Recommended: USB serial, with the framing and checksum the safety controller already uses
+- What runs over the link. Recommended: the framing and checksum the safety controller already uses
   (`core/protocol.cpp`, `safety_link.py`) but its own message types and version number, so neither
   controller can act on the other's messages.
 - What it does when the Pi goes quiet. Recommended: the neck eases to a stop and holds, and the face
@@ -53,8 +56,8 @@ link from the Pi that firmware can later be built against. Design only, no firmw
 - `head-controller/README.md` covers what it does and doesn't do, the messages each way with fields,
   units and rates, timeouts and what happens at each, start-up and crash behaviour, how it will be
   tested without hardware, and the open questions for hardware.
-- `decisions.md` records the link choice with what was rejected, marked as a proposal until the owner
-  confirms it.
+- `decisions.md` records the choice of UART over USB and of framing, with what was rejected, marked as a
+  proposal until the owner confirms it.
 - `pixi run check` passes.
 
 ## Do not

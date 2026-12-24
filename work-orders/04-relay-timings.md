@@ -56,13 +56,16 @@ would need to be at each end of the range. No value changes: the hold isn't meas
 - `safety-controller/README.md` has the table: each timing, how it depends, and the value or formula
   it needs at 0.1, 0.25 and 0.65 s. Each line in `config.hpp` that depends on the relay says so in its
   comment.
+- The table and the simulation also cover the relay as now designed (Notes): 0.26, 0.35 and 0.46 s from
+  the last pulse to opening, pump included. Those are the cases to judge by. The review's 0.1 and
+  0.65 s show what happens if the design's hold isn't achieved.
 - It gives the shortest hold that still lets the brake finish from `v_forward`, for an ordinary stop
   and for a crash, by arithmetic and by simulation (`relay_hold` at 100, 150, 200, 250, 400 and 650).
 - For each of those holds it reports the distance travelled after the stop button and after a crash,
   the speed at which the relay opened, and whether a stop could be cleared with the contact still
   closed.
-- It lists what hardware should measure, including whether a slow-charging capacitor gives a shorter
-  hold when a stop comes soon after arming.
+- It lists what hardware should measure, and what a stop within 0.5 s of the relay closing does, when
+  the hold is shorter (Notes).
 - The other places that state 0.25 s are listed: README "Any stop", the comment in `controller.cpp`
   above the pulse. They stay until it's measured.
 - `pixi run check` passes, with every value in `config.hpp` unchanged.

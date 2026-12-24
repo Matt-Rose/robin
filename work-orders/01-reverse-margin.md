@@ -25,14 +25,23 @@ the tail sensors must move back.
 - **The trail goes in `core/config.hpp`**, in the geometry block, and `sim/sim.cpp` reads it. The 24
   is written into `lift()` and `move()` (search for `cast_x`). The swivel's position, -277, is beside
   it each time and is caster geometry too, so it moves with it (`decisions.md` 10).
-- **The default stays 24.** The review decided no new value. The controller doesn't use the trail,
-  so this changes nothing the robot does.
+- **The default becomes 30.5**, from the maker's figures, with a comment saying it isn't measured yet.
+  Amended 24 Dec 2026: this said 24 until hardware gave a sourced figure (Notes). The controller
+  doesn't use the trail, so this changes nothing the robot does.
 - **Margin** means how far short of the edge the caster's contact point stays, at its worst: minus the
   largest `caster_overrun`. Negative means it went over.
 - **Start close to the edge.** After driving forwards, the caster trails behind its swivel and reaches
   furthest back. In reverse it swings round within a few hundred millimetres, which hides the
   problem. The existing tests start too far away to see it: `test_stops_at_an_edge_behind` starts
   about 360 mm off, and the sweep in `test/integration/` at least 84 mm off.
+- **Use an edge whose lower floor returns nothing** (`edge_drop` 2000) as well as the usual one. The
+  controller then waits for a second reading (`floor_misses`), so it stops later. This is probably the
+  gap between hardware's arithmetic, which allows for it, and the planner's first probe, which didn't
+  try it.
+- **A negative margin with today's tail is expected**, and isn't a reason to stop. Hardware plans to move
+  the tail sensors back 25 mm once the caster is measured. Until then the close-start unit test is a
+  strict `xfail` whose reason names this order, so that it demands attention when the tail moves, and
+  `safety-controller/README.md` lists it under "Known gaps". Don't choose easier starts to make it pass.
 
 ## Your call
 
@@ -42,19 +51,21 @@ the tail sensors must move back.
   0 to 1.6 rad away from trailing straight behind, edges square and up to 45 degrees oblique, several
   seeds, full reverse speed.
 - Where the measurement lives. Recommended: a test in `test/integration/` that prints the three
-  margins and asserts only the default trail's, plus a small close-start case in
+  margins, plus a small close-start case in
   `test/unit/test_safety_rules.py`.
 
 ## Escalate if
 
-- The margin at the default 24 mm is negative. Then the design as modelled is already unsafe, which
-  is news for the owner before anything else.
+- The margin at 30.5 mm is still negative with the tail sensors 25 mm further back. Then the planned
+  fix isn't enough, which is news for the owner and hardware before anything else.
 
 ## Done when
 
 - `grep -nE '\b(24|277)\b' safety-controller/sim/sim.cpp` finds no caster geometry.
-- `safety-controller/README.md` has the margins at 24, 30 and 35 mm in one place, with the braking
-  rate and delays they assume, and a second row at a pessimistic braking rate (`brake` 1000).
+- `safety-controller/README.md` has the margins at 24, 30, 30.5 and 35 mm in one place, each with the
+  tail sensors where they are and 7, 25 and 40 mm further back, for both kinds of edge. It gives the
+  braking rate and delays they assume, and repeats the 30.5 mm row at a pessimistic braking rate
+  (`brake` 1000).
 - The outcome reads the result by this rule: a negative margin means the tail sensors must move back,
   or reverse must be slower, before a caster with that trail is fitted. It also says how far back the
   sensors would have to go to restore the 24 mm margin.
@@ -63,14 +74,16 @@ the tail sensors must move back.
 
 ## Do not
 
-- Change `v_reverse`, the tail sensors' positions or the default trail. Those wait for hardware's
+- Change `v_reverse` or the tail sensors' positions for good. Those wait for hardware's
   measurement and the owner.
 
 ## Planner's probe
 
 A quick run on a scratch copy at f432a58 (square edge, one seed per start, close starts) put the
 caster 8 mm short of the edge at 24 mm, about 2 mm short at 30 and 30.5, and about 3 mm **over** at
-35. It shows the question is live. It isn't the measurement: don't cite it.
+35. A second run, with a lower floor that returns nothing, put it about 1 mm **over** at 30.5 with
+today's tail, and well short with the sensors 25 mm further back. These show the question is live. They
+aren't the measurement: don't cite them.
 
 ## Notes
 
