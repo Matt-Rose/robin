@@ -1,0 +1,34 @@
+# Runs at every commit, once `pixi run hooks` has been run in this clone. Never skip it with
+# --no-verify: if it's wrong about something, fix the hook.
+default_install_hook_types: [pre-commit, commit-msg]
+default_stages: [pre-commit]  # hooks that don't say otherwise don't run on the message
+
+repos:
+  # Secrets. Not in conda-forge, so pre-commit fetches and pins it.
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.1
+    hooks:
+      - id: gitleaks
+        stages: [pre-commit]
+      - id: gitleaks
+        alias: gitleaks-history
+        name: Detect hardcoded secrets (every commit)
+        entry: gitleaks git --redact --verbose
+        stages: [manual]
+
+  # Private words. See hygiene/repo_guard.py.
+  - repo: local
+    hooks:
+      - id: repo-guard
+        name: private words
+        entry: python3 hygiene/repo_guard.py --staged
+        language: system
+        pass_filenames: false
+        always_run: true
+        verbose: true  # keeps "NOT CHECKED" in sight
+      - id: repo-guard-message
+        name: private words (commit message)
+        entry: python3 hygiene/repo_guard.py --message
+        language: system
+        stages: [commit-msg]
+        always_run: true

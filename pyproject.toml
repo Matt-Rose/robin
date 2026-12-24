@@ -28,6 +28,7 @@ ninja = "*"
 ruff = "*"
 pyright = "*"
 pytest = "*"
+pre-commit = "*"  # fetches and pins gitleaks, which conda-forge doesn't have
 types-pyserial = "*"
 
 [tool.pixi.feature.dev.tasks]
@@ -43,7 +44,12 @@ sabotage = "python safety-controller/sabotage.py"
 emulate = "python safety-controller/emulator/emulate.py"
 firmware = "cmake -B safety-controller/firmware/build -S safety-controller/firmware -G Ninja && cmake --build safety-controller/firmware/build"
 neck-firmware = "cmake -B head-controller/firmware/build -S head-controller/firmware -G Ninja && cmake --build head-controller/firmware/build"
-check = { cmd = "echo PASS", depends-on = ["lint", "typecheck", "lint-cpp", "test"] }
+# This repository is public. `guard` looks for private words in the files here, and only warns if this clone
+# hasn't been told where the list is. `hooks` makes git check every commit, for secrets too.
+guard = "python hygiene/repo_guard.py --all"
+guard-secrets = "pre-commit run --hook-stage manual gitleaks-history --all-files"
+hooks = "pre-commit install"
+check = { cmd = "echo PASS", depends-on = ["lint", "typecheck", "lint-cpp", "test", "guard"] }
 
 [tool.pixi.environments]
 default = { features = ["dev"], solve-group = "default" }
@@ -51,6 +57,8 @@ default = { features = ["dev"], solve-group = "default" }
 [tool.ruff]
 line-length = 88
 target-version = "py314"
+# Runs from a bare clone on whatever Python is there. The Mac's own is 3.9.
+per-file-target-version = { "hygiene/*.py" = "py39" }
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP"]
@@ -64,11 +72,11 @@ typeCheckingMode = "strict"
 reportMissingTypeStubs = false
 reportUnknownMemberType = false
 reportUnknownVariableType = false
-include = ["src", "test", "scripts", "safety-controller"]
+include = ["src", "test", "scripts", "safety-controller", "hygiene"]
 exclude = ["**/build", ".pixi", "**/node_modules"]
-extraPaths = ["test"]
+extraPaths = ["test", "hygiene"]
 
 [tool.pytest.ini_options]
 addopts = "-q"
 testpaths = ["test"]
-pythonpath = ["test"]
+pythonpath = ["test", "hygiene"]

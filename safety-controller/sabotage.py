@@ -280,7 +280,13 @@ def attempt(item: tuple[str, str, str, str]) -> tuple[str, str, bool]:
         skip = shutil.ignore_patterns(
             "build", "firmware", "emulator", "runs", "__pycache__"
         )
-        for folder in ("src", "test", "safety-controller", "head-controller"):
+        for folder in (
+            "src",
+            "test",
+            "safety-controller",
+            "head-controller",
+            "hygiene",
+        ):
             shutil.copytree(ROOT / folder, copy / folder, ignore=skip)
         shutil.copy(ROOT / "pyproject.toml", copy)
         target = copy / file

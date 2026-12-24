@@ -1,6 +1,6 @@
 # 15 — A guard against private strings, and a secret scanner
 
-Status: queued
+Status: done
 Component: Safety controller
 Grade: sonnet
 Size: S
@@ -60,7 +60,20 @@ repository, which has no component of its own.
 
 ## Outcome
 
-<!-- The executor: a short summary, pointing at where the numbers live. -->
+Done 24 Dec 2026, by one agent on Opus 5.6 (the Grade says sonnet). `hygiene/repo_guard.py` explains itself at the
+top, and `decisions.md` 15 has the reasons.
+
+- **For the chats:** `python3 hygiene/repo_guard.py --strict --terms PATH --outgoing`, before pushing. It needs
+  Python 3.9 or later and nothing else.
+- **It checks every commit about to be pushed,** files, names and messages. A word that one commit adds and the
+  next removes is caught.
+- **Commit messages are checked,** and without strict mode a missing list only warns, both as recommended.
+- **`pixi run hooks` turns on the git hooks** for a clone: this guard, and gitleaks for secrets. Both were seen
+  to block a commit in a throwaway repository.
+- **gitleaks found nothing in the whole history. Private words haven't been looked for yet,** in the history or
+  anywhere else, because the owner hasn't said which list to use. Once that's set, run `--strict --history`.
+
+`check` passes, and now includes the guard.
 
 ## Verdict
 

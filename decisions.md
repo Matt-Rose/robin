@@ -108,7 +108,7 @@ limp, and nothing else can without a switch in its supply.
 
 ## 12. The head is on a serial port, with the safety controller's framing and its own messages
 
-**Proposal (work order 06), until the owner confirms it.** The port itself is settled: hardware wired UART4
+Owner's decision, 24 Dec 2026 (work order 06). The port itself is settled: hardware wired UART4
 because the cameras, the safety controller and the sound take all four USB ports.
 
 - **Rejected: USB,** through a hub. It would let the Pi flash the board and notice it being unplugged. The
@@ -121,7 +121,7 @@ because the cameras, the safety controller and the sound take all four USB ports
 
 ## 13. The Pi draws the face, except what has to outlast the Pi
 
-**Proposal (work order 06), until the owner confirms it.** The Pi sends all 24 lights, 25 times a second. The
+Owner's decision, 24 Dec 2026 (work order 06). The Pi sends all 24 lights, 25 times a second. The
 board dims a picture that would draw too much. It runs two things itself: its own face for when it can't hear
 the Pi, and "updating, don't switch off", which hardware asked for because the Pi is busy just then.
 
@@ -133,7 +133,7 @@ Accepted limitation: when the Pi stutters, so does the face.
 
 ## 14. A turn angle is trusted only after both end stops, and not to overrule until the bench agrees
 
-**Proposal (work order 06), until the owner confirms it.** The neck slips in a clutch when twisted, and
+Owner's decision, 24 Dec 2026 (work order 06). The neck slips in a clutch when twisted, and
 nothing measures it. The servo's own angle and current can find it again: it stalls at the head's end stops
 only if the two are joined. In a throwaway model one stop was enough unless the clutch dragged harder than
 the servo could push. Then someone holding the head could make a badly wrong angle look right. Both stops,
@@ -144,3 +144,14 @@ turn angle supports overruling a stop (decision 2). Low current, which the order
 second sign but would miss most slips, because a slipped clutch still carries the head.
 
 Preferred, if there's room: an angle sensor on the neck itself, which would make all of this unnecessary.
+
+## 15. The guard against private words is copied, and checks every commit about to be pushed
+
+Work order 15, 24 Dec 2026. It comes from the owner's other project and is copied, not shared, so this
+repository works alone. `--outgoing` is new: the hardware and oversight chats push from fresh clones without
+hooks, and looking only at the files as they end up would miss a word that one commit adds and the next
+removes, though both go public.
+
+Accepted limitations: it knows only the words on its list, it can't read pictures or other binary files, and a
+chat that doesn't run it isn't stopped. A clone that hasn't been told where the list is only warns, so that
+strangers can work here.

@@ -66,7 +66,9 @@ wheels may turn. Only the Pico's part exists so far.
 
 - **This repository is public.** No names, address, house layout, travel dates or family details,
   in code, comments, tests, docs or commit messages. The guidelines for how Robin behaves with
-  the family will live in a separate private repository.
+  the family will live in a separate private repository. **Before pushing, every chat runs this,** with the
+  path of the list of private words, which is never in here: `python3 hygiene/repo_guard.py --strict
+  --terms PATH --outgoing`. If it finds something, don't push: change the commits first.
 - **Robin moves among people.** Stops must work on the robot itself, without the Pi, the
   Mac or Wi-Fi. Never weaken one to make a test pass or a demo work.
 - **`safety-controller/core/` is the only place that decides whether the wheels may turn.** Keep
@@ -80,6 +82,7 @@ wheels may turn. Only the Pico's part exists so far.
 ```bash
 pixi install
 pixi run check      # lint, types, C++ warnings as errors, unit tests. Prints PASS. Under a minute
+pixi run hooks      # once per clone: git then checks each commit for private words and secrets
 pixi run test-all   # adds 3,000 random approaches to an edge. About 4 minutes
 pixi run sabotage   # breaks each safety rule on purpose; a unit test must notice. Minutes
 pixi run firmware   # builds the Pico 2 firmware. Needs arm-none-eabi-gcc (not in conda-forge)
@@ -101,7 +104,7 @@ controller.
 | Safety controller: firmware | Main loop runs in an emulator | Sensor and battery code has only been compiled |
 | Safety controller: hardware | None bought | The bench list is in `safety-controller/README.md` |
 | Head controller: neck test | Done in simulation | Firmware only compiled. `head-controller/README.md` |
-| Head controller: link and firmware | Design only | Waits for the owner's review. `head-controller/README.md`, `decisions.md` 12 to 14 |
+| Head controller: link and firmware | Design only | Approved. Built by orders 16 to 19. `head-controller/README.md`, `decisions.md` 12 to 14 |
 | Everything else | Not started | |
 
 Watch out for: several numbers in `core/config.hpp` are guesses until the bench tests, above all
@@ -114,6 +117,8 @@ the braking rate. The top speed is held down to 250 mm/s until that is measured 
   world, `emulator/` runs the firmware without a Pico.
 - `test/safety_sim.py`: the Python side of the simulator, shared by the tests.
 - Left and right are always the robot's own. Distances are mm, speeds mm/s at the wheel's rim.
+- `hygiene/`: the guard against private words. It runs from a bare clone, so standard library only, and
+  Python 3.9.
 - `HARDWARE.md`: wiring, electrical behaviour and where each hardware figure came from. The hardware
   side keeps it current. Read it before touching a pin.
 - Hardware design, parts and power are planned outside this repository. The numbers both sides need
