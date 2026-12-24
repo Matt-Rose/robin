@@ -84,7 +84,13 @@ with the safety controller and sensors once the robot drives.
   - One eyebrow moving at a time.
 - **Range:** nod ±35°, roll ±20°, turn ±120° (model).
 - **Being grabbed:** the nod and roll pushrods pop off at 20 to 35 N (a design target, untested). Turning
-  has no release yet; a slipping coupling is planned.
+  slips instead, in a printed clutch between the servo and the neck, at about 0.3 Nm (calculated:
+  0.17 to 0.4 depending on the printer; untested). The servo at its 600 mA limit gives about 0.2 Nm, so
+  by itself it shouldn't slip the clutch.
+- **After a slip, the turning servo's angle isn't the head's.** Nothing measures the difference. The
+  clutch engages at one angle only, and end stops at ±135° keep the head from winding up its cables
+  (model). To find it again, turn the servo slowly one way: friction carries the head to a stop, and
+  the clutch then clicks in as the servo catches up. If it hasn't by 135°, try the other way.
 - An overloaded neck servo switches itself off until it's restarted (maker).
 
 ## Body

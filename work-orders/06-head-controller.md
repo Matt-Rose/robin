@@ -76,6 +76,11 @@ link from the Pi that firmware can later be built against. Design only, no firmw
 - Suggested: a neck servo at its current limit for 1 second is being held or grabbed, so let it go limp
   and tell the Pi.
 - Still open: the controller's own pins.
+- **Turning now slips when the head is twisted by hand** (`HARDWARE.md`, "Being grabbed"). The design
+  needs a "head angle unknown" state: after a grab, or if turning takes less current than usual, the
+  reported turn angle can't be trusted, so it mustn't support overruling a stop until the clutch has
+  been found again. Recommended: treat every start as unknown too, since he may have been turned while
+  off.
 
 ## Outcome
 
