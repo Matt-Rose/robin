@@ -1,7 +1,7 @@
 # 06 — Head controller: component, tier and link from the Pi
 
 Status: queued
-Component: Head controller (not in CLAUDE.md until the owner picks its tier)
+Component: Head controller
 Grade: opus
 Size: M
 Requires: none
@@ -21,8 +21,8 @@ link from the Pi that firmware can later be built against. Design only, no firmw
 
 ## Settled
 
-- **The owner sets the tier** (`STANDING.md`, "Tiers, one per component"). The planner recommends
-  tier 1: it's small, one agent can hold it, and it can't move the wheels.
+- **It's at tier 1.** The owner accepted the planner's recommendation on 24 Dec 2026: it's small, one
+  agent can hold it, and it can't move the wheels.
 - **It's separate from the safety controller**: its own chip, its own folder, its own link. It has no
   say over the wheels, and the safety controller never waits for it or depends on it.
 - **The hardware is as the review item says.** The eyebrow servos' type, the number of LEDs, the pins and
@@ -32,8 +32,8 @@ link from the Pi that firmware can later be built against. Design only, no firmw
 
 ## Your call
 
-- Name and paths. Recommended: `head-controller/` for the C++ and `src/robin/head_link.py` for the
-  Pi's side.
+- Name and paths. Recommended, and already in `CLAUDE.md`: `head-controller/` for the C++ and
+  `src/robin/head_link.py` for the Pi's side.
 - The link. Recommended: USB serial, with the framing and checksum the safety controller already uses
   (`core/protocol.cpp`, `safety_link.py`) but its own message types and version number, so neither
   controller can act on the other's messages.
@@ -44,13 +44,12 @@ link from the Pi that firmware can later be built against. Design only, no firmw
 
 ## Escalate if
 
-- `CLAUDE.md` doesn't yet give the head controller a tier from the owner. **Stop: this order can't
-  start until then.**
+- The link can't be designed without one of the hardware facts listed as missing above.
 
 ## Done when
 
-- `CLAUDE.md` lists the component with the owner's tier and its paths, no longer lists it under
-  "Expected next", and has a status row for it ("Design only").
+- `CLAUDE.md`'s entry for the component has the right paths, and there is a status row for it
+  ("Design only").
 - `head-controller/README.md` covers what it does and doesn't do, the messages each way with fields,
   units and rates, timeouts and what happens at each, start-up and crash behaviour, how it will be
   tested without hardware, and the open questions for hardware.

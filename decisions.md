@@ -85,4 +85,4 @@ software's stopping margins are worked out from these numbers, so a copy that dr
 margin wrong without anything failing.
 
 Known exception until work orders 01 and 05 are done: the simulator has its own copies of the drop
-sensor positions, the caster and some wheel geometry. No mass is recorded anywhere yet.
+sensor positions, the caster and some wheel geometry. The mass isn't in config yet either.

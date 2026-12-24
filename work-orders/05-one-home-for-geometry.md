@@ -29,9 +29,9 @@ End the duplicate geometry, so that moving a sensor in `config.hpp` moves it in 
   values. The caster belongs to order 01.
 - **The beam's 9 degree half-angle** is in `sim.cpp` and `test_safety_budget.py`. It's a sensor number
   both sides need, so it moves to config.
-- **Mass:** `mass_kg` in the geometry block. No figure for it exists in this repository, so unless
-  the owner has put one in Notes it goes in as 0 with the comment "NOT MEASURED: from hardware".
-  Never estimate it. Nothing computes with it yet.
+- **Mass:** `mass_kg = 6.3` in the geometry block. The owner gave it from memory on 24 Dec 2026, so its
+  comment says "PROVISIONAL: hardware to confirm". Nothing computes with it yet, and nothing should
+  until it's confirmed.
 
 ## Your call
 

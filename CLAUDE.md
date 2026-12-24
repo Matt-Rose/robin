@@ -37,10 +37,11 @@ component". Only the owner sets them.
 
 - **Safety controller: tier 1.** `safety-controller/`, `src/robin/safety_link.py`,
   `test/safety_sim.py`, `test/**/test_safety_*.py`
+- **Head controller: tier 1.** `head-controller/`, `src/robin/head_link.py`. Neither exists yet: work
+  order 06 designs it.
 
-Nothing else has started. Expected next, tiers not chosen: the head controller (work order 06),
-the Pi's side (ROS 2, driving, health checks), the tool layer Claude acts through, and the agent
-itself.
+Nothing else has started. Expected next, tiers not chosen: the Pi's side (ROS 2, driving,
+health checks), the tool layer Claude acts through, and the agent itself.
 
 ## What this project does
 

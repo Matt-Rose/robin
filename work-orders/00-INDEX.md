@@ -19,6 +19,6 @@ was decided. The rest move numbers to one home, measure, propose or tidy, and le
 owner.
 
 The safety controller is at tier 1, so one agent works through these with `/work-order N`, not
-`/run-orders` (`decisions.md` 9). A good sequence is 02, 08, 05, 01, 04, 07, 03, with 06 whenever the
-owner has chosen the head controller's tier. Orders 01, 02, 04, 05 and 08 all edit
+`/run-orders` (`decisions.md` 9). A good sequence is 02, 08, 05, 01, 04, 07, 03, with 06 at any
+point. Orders 01, 02, 04, 05 and 08 all edit
 `safety-controller/core/config.hpp`, so don't run two at once.
