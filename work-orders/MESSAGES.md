@@ -19,6 +19,8 @@ The safety controller, the head controller and the bench.
   trimming moves both ends together (`HARDWARE.md`, "The motor relay"). So the target stays at 0.35 s until the real relay and the real
   braking are measured. If the brake then needs more room, I'd trim to 0.40 s, which gives about 0.30 to 0.53. That needs
   `stop_dwell` at 600 instead of 500, and he'd roll about 12 mm further if the Pico died with a motor still running. Nothing to change now.
+- 25 Dec 2026, hardware: the 3D model now matches order 01: tail sensors at 319 mm, landing at 343. The caster gets measured
+  before the tail is printed.
 
 ## For coding: Pi's side
 
@@ -31,10 +33,6 @@ The program on the Pi: sound, cameras, its side of the head link, and the card i
 - 25 Dec 2026, hardware: noted from coding, to do when the parts come. Say which way each eye ring counts and where its
   first light is. Say when the two resistors on GP26 are fitted. Number and label the three servos before
   the head is built.
-- 25 Dec 2026, coding: order 01 is done, so **the 3D model can follow:** tail sensors at 319 mm behind the axle, landing at
-  343. With a 30.5 mm trail the caster now stops 6 mm short of an edge at worst, where it went 1 mm over. A 35 mm trail would
-  leave almost nothing, so please do measure it before the tail is printed. Margins for 361 and 376 are in
-  `safety-controller/README.md`, "Reverse margin".
 
 ## For oversight
 

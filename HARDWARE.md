@@ -212,8 +212,8 @@ hardware's choice, not yet built)
   their real infill, within about 0.5 kg. An earlier figure of 6.3 counted them as solid plastic. (model)
 - **Caster:** trail 30.5 mm, from the maker's 68 mm swivel radius less the 37.5 mm wheel radius. Swivel
   277 mm behind the axle. (maker, model)
-- **Tail drop sensors:** moving back 7 mm in the first build, to 319 mm behind the axle, landing at 343
-  (order 01). That needs the tail's rear corners 3 mm longer and leaves its turning sweep at 343 mm.
+- **Tail drop sensors:** 319 mm behind the axle, landing at 343 (order 01). The 3D model matches since 25 Dec, with the
+  tail's rear corners 3 mm longer and its turning sweep unchanged. **Measure the caster's trail before printing the tail.**
   Planned to go back 25 mm in all once the real caster is measured, which needs corners about 18 mm
   longer. About 40 is the practical limit, because the tail then swings wider when turning on the spot.
   (model; the limit is a judgement)
