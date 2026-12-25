@@ -44,6 +44,7 @@ from robin.body.wire import (
     Eyes,
     FromPi,
     Hello,
+    Hush,
     Look,
     Message,
     Move,
@@ -51,8 +52,11 @@ from robin.body.wire import (
     Refused,
     Sleep,
     Sound,
+    Speak,
+    SpeakEnd,
     Stay,
     Still,
+    Voice,
     Welcome,
     Wish,
     encode,
@@ -248,6 +252,8 @@ class Gate:
                     case Alive():
                         pass
                     case Stay() | Sleep() | Eyes() | Still() | Look() | Move():
+                        found.append(m)
+                    case Speak() | Voice() | SpeakEnd() | Hush():
                         found.append(m)
                     case _:
                         self.hang_up("the Mac sent something that only the Pi may")

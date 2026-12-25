@@ -21,7 +21,8 @@ The real microphones, voice and wake word, as far as they can be built without t
   rules were fixed before anything was measured, so don't change them to fit a result.
 - LiveKit WakeWord, unless it fails that rule. The phrase is "Hello Robin" (`decisions.md` 17).
 - All sound out goes through the microphone board, on the left channel.
-- His mouth follows the loudness of what's being played: `Face.draw`'s `voice`, 0 to 1, which `main.py` leaves at 0 for now.
+- His voice, once it reaches the Pi, is built: `src/robin/body/voice.py`, with his mouth following it, `while_speaking`, and his name
+  stopping him. What's missing is a real `Speaker` (`voice.py`) and real `Microphones` (`main.py`).
 - Where the microphones and speaker are, and what feeds the board: `HARDWARE.md`, "Sound and cameras".
 
 ## Your call
@@ -50,6 +51,10 @@ The real microphones, voice and wake word, as far as they can be built without t
 - Commit a recording or a voice. Open an account or spend money: ask the owner.
 
 ## Notes
+
+**From order 22:** `test/fake_devices.py` has both for a Mac, over `sounddevice`: a start for `sound.py`. Not built: the Mac's mark on a
+sentence with his name in it, which stops the wake word from hearing him say it. It needs a field in `Speak`. If the speaker stops
+playing without an error, `voice.py` waits for it for ever.
 
 ## Outcome
 

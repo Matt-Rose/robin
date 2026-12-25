@@ -47,6 +47,7 @@ firmware = "cmake -B safety-controller/firmware/build -S safety-controller/firmw
 neck-firmware = "cmake -B head-controller/firmware/build -S head-controller/firmware -G Ninja && cmake --build head-controller/firmware/build --target neck_test"
 head-firmware = "cmake -B head-controller/firmware/build -S head-controller/firmware -G Ninja && cmake --build head-controller/firmware/build --target head"
 emulate-head = "python head-controller/emulator/emulate.py"
+fake-body-pretend = "python test/fake_body.py --pretend"
 # This repository is public. `guard` looks for private words in the files here, and only warns if this clone
 # hasn't been told where the list is. `hooks` makes git check every commit, for secrets too.
 guard = "python hygiene/repo_guard.py --all"
@@ -54,8 +55,20 @@ guard-secrets = "pre-commit run --hook-stage manual gitleaks-history --all-files
 hooks = "pre-commit install"
 check = { cmd = "echo PASS", depends-on = ["lint", "typecheck", "lint-cpp", "test", "guard"] }
 
+# The body to talk to (work order 22). Its two libraries are big, and nothing else needs them.
+[tool.pixi.feature.fake]
+platforms = ["osx-arm64"]
+
+[tool.pixi.feature.fake.dependencies]
+python-sounddevice = "*"
+py-opencv = { version = "*", build = "headless*" }
+
+[tool.pixi.feature.fake.tasks]
+fake-body = "python test/fake_body.py"
+
 [tool.pixi.environments]
 default = { features = ["dev"], solve-group = "default" }
+fake = ["dev", "fake"]
 
 [tool.ruff]
 line-length = 88

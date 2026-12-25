@@ -263,3 +263,18 @@ Still proposed: the rest, made in work order 21.
   if they move it.
 - **Accepted:** if his eyes are closed in the middle of a blink, video sent just before goes with the eye already dark, for at most the
   0.2 s that the board allows a blink.
+
+## 21. His voice is queued by the sentence, and the body to talk to is the real program
+
+Confirmed by the owner: that this is built ahead of a live try, which needs them at the Mac.
+Still proposed: the rest, made in work order 22.
+
+- **His voice's way through the Pi is built now, not with the sound board (order 23).** The body to talk to has to answer, and going round
+  the real program would have tested nothing. The board only has to supply a speaker.
+- **Sentences queue. A new one doesn't cut off the last.** The Mac will send an answer as several, each checked before it's spoken. To
+  interrupt him there's his name, or `hush`.
+- **The Pi reports the delay, and the Mac takes off its own part.** Each uses only its own clock.
+- **Rejected: standing in for his name with anything in the package.** The key is in `test/`, which doesn't go on the card.
+- **Its two libraries have an environment of their own,** because they're over 1 GB, and nothing else needs them.
+- **Accepted:** a pulled network in the fake is kinder than a real one. This Mac has already taken in what was on its way, so the gate
+  thinks it arrived. The simulated network in the tests is the strict one.

@@ -3,11 +3,14 @@
 The program on the body's Raspberry Pi 5. It lets the agent on the Mac hear, speak, see and move the head, and it
 decides when sound and pictures may leave. It can't move the wheels.
 
-**Status: the design is approved, and its core, face and neck are built, in simulation** (work orders 20 and 21). Nothing has run on a Pi.
+**Status: the design is approved, and its core, face, neck and the way his voice takes are built, in simulation** (work orders 20 to 22).
+Nothing has run on a Pi.
 
 - **Built:** when he listens, the gate, the connection and both its ends, going quiet when something goes away, his face, and
-  how he holds his head. It runs against the head controller's real decisions and over real TLS on a Mac.
-- **Not built:** the fake body to talk to (22), real sound and the wake word (23), real cameras (24),
+  how he holds his head, and saying what the Mac gives him to say. It runs against the head controller's real decisions and over real TLS on a Mac.
+- **Built, but not tried live:** the fake body to talk to ("Trying him on a Mac"). It works with made-up devices. Nobody has talked to it
+  yet, through a real microphone and camera.
+- **Not built:** real sound and the wake word (23), real cameras (24),
   the card (25), updates (26).
 
 `pixi run check` includes its tests, `pixi run test-all` adds 3,000 random runs, and `pixi run body-sabotage` breaks each rule to see
@@ -123,7 +126,7 @@ stalled loop has 200 ms at worst. The random runs found this: the first version 
 | `woken`: direction, score. `asleep`: why | `stay`: seconds. `sleep` |
 | `open`: which signs are confirmed | `eyes`: right, left or none. `still`: which eye |
 | `pose`: the head's angles and joints, whether the angles can be trusted, whether someone has just moved it | `look`: see "The face". `move`: angles and speeds |
-| `speaking`: how much has been played, and when it ended or was stopped | `speak`, the sound, `speak_end`. `hush` |
+| `speaking`: which sentence, when it started, ended or was stopped, how much was heard, and the delay | `speak`: its number, and which moment it answers. The sound, `speak_end`. `hush` |
 | `trouble`: which part, and when it's back. `no still`: why. `health`: heat, Wi-Fi, losses. `log` | `update`: now, or not now |
 
 ## Delay: from the end of a sentence to his first word
@@ -149,6 +152,15 @@ stalled loop has 200 ms at worst. The random runs found this: the first version 
 - **The wait needn't look like one.** His face can change as soon as the Mac thinks that they've finished, about 0.6 s in.
 - **Measuring it takes one clock.** Each piece of sound carries the Pi's time. The Mac says which piece ended the
   sentence, and the Pi reports how long after that the first sound was played.
+
+## His voice
+
+- **The Mac may send a sentence faster or slower than he can say it.** He starts once he has 60 ms of it, and waits for
+  60 ms again if it runs out. One sentence follows another without a gap.
+- **His name, `hush`, or losing the microphone board stops him at once,** and everything still waiting is forgotten. The Mac hears how
+  much of each sentence was heard. If the Mac goes, he finishes what has come.
+- **At most 60 s may wait to be said.** More, and he gives it all up. So order 14 sends at about the speed of talking.
+- **He can speak while asleep.** Nothing leaves the Pi for that, so it needs no light.
 
 ## Hearing
 
@@ -210,7 +222,7 @@ character stays out of this repository:
 - **Movements are held to 2 a second,** because faster flashing can harm some people. That's a careful *guess*, and it's no limit on
   his eyebrows or head.
 - **The mouth, unless the look says otherwise:** steady blue while listening, and a warm flicker that follows the
-  loudness of what's being played. The loudness comes with the sound (order 23). Until then it's always 0.
+  loudness of what's being played.
 - **What the Pi draws by itself:** six dim amber lights, breathing slowly, mean "I can't reach the Mac". They show for
   10 s when he loses it in a conversation, or when someone says his name while it's away. Two still ones mean that
   the microphones aren't working. The board's own face is one still light, so they differ.
@@ -349,6 +361,24 @@ RoboStack has it ready-made for the Pi and the Mac, as pixi packages. On 25 Dec 
 `slam_toolbox`, `robot_localization`, Zenoh and Foxglove resolved for both with this project's Python 3.14. For the Pi it's 659
 packages, a 665 MB download. It hasn't been run.
 
+## Trying him on a Mac
+
+    pixi run fake-body            # with this Mac's microphone, speaker and camera
+    pixi run fake-body-pretend    # with made-up ones. Works from anywhere, SSH too
+
+- **The first time, start it at the Mac itself.** macOS asks whether the terminal may use the microphone and the camera, on
+  the Mac's own screen only. Where nobody could see the question, it says so and stops.
+- **Wear headphones.** Nothing cancels the echo.
+- **Press space for "Hello Robin",** wait for the blue lights, and say something. His eyes open, he says it back, and he changes his look.
+  The other keys take a still, or pull the network, the head's cable, the camera or the microphone. The same key puts it back.
+- **Each answer prints its delay:** from the end of your sentence to his first sound, and how much of that was this side.
+  When you stop it with `q`, it compares them with the 0.25 s and 0.4 s under "Delay".
+- **macOS shows its microphone dot all the time,** because he always listens for his name. The camera is open only while his eyes are.
+- **For order 14:** `pixi run fake-body --port N --keys DIR` calls a Mac end that's already running on this machine. The
+  first run makes the certificates in `DIR`: `mac.*` for the Mac end, `robin-1.pem` for it to know the body by. Not inside this repository.
+- **What it can't tell you:** how the real lights look, how well his voice is removed from what he hears, and the real
+  delays. A pulled network is a little kinder here, because this Mac takes in what was already on its way.
+
 ## How it's tested without hardware
 
 **A fake body, first,** because order 14 can use it straight away. It's the real program, with the simulated head
@@ -379,6 +409,7 @@ packages, a 665 MB download. It hasn't been run.
 - Keep the Mac awake, and be ready to be called: the Mac listens, the Pi connects.
 - Keep the list of versions that he didn't come back from, and give it to the Pi when it asks ("Updates").
 - Expect him to have no expression in his eyes unless he's watching.
+- Send his voice at about the speed of talking: at most 60 s of it may wait ("His voice").
 - When `pose` says that someone has moved his head, wait until it says that he'll follow again, and then choose where to look afresh.
 
 ## Where things will be
@@ -390,9 +421,10 @@ packages, a 665 MB download. It hasn't been run.
 | `src/robin/body/gate.py` | The one way out |
 | `src/robin/body/attention.py` | Asleep, waking, awake. No I/O |
 | `src/robin/body/face.py`, `neck.py` | Looks into lights. Being grabbed. No I/O |
+| `src/robin/body/voice.py` | When he speaks, and how far he has got. No I/O |
 | `src/robin/body/sound.py`, `wake.py`, `eyes.py` | The devices |
 | `src/robin/body/main.py` | Joins them |
 | `body/system/` | The card and the updater |
 | `body/sabotage.py` | Breaks each rule, to test the tests |
 | `test/body_sim.py` | The fake body for tests: a made-up network, Mac and devices, and a listener on the wire |
-| `test/fake_body.py` | The live one, order 22 |
+| `test/fake_body.py`, `fake_devices.py` | The live one, and a Mac's devices for it |

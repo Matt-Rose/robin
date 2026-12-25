@@ -47,7 +47,7 @@ component". Only the owner sets them.
   `test/neck_sim.py`, `test/head_sim.py`, `test/**/test_neck_*.py`, `test/**/test_head_*.py`.
 - **Bench: tier 1.** `bench/`. It doesn't exist yet: work order 11 designs it. If it outgrows tier 1,
   recommend a higher one to the owner.
-- **Pi's side: tier 1.** `body/`, `src/robin/body/`, `test/body_sim.py`, `test/fake_body.py`, `test/**/test_body_*.py`.
+- **Pi's side: tier 1.** `body/`, `src/robin/body/`, `test/body_sim.py`, `test/fake_*.py`, `test/**/test_body_*.py`.
   Look at the tier again when driving and mapping join it.
 - **Agent, with its tool layer: tier 2.** Work order 14 designs it and chooses its paths.
 
@@ -93,6 +93,7 @@ pixi run neck-firmware  # builds the neck test for the head's RP2350-Zero. Same 
 pixi run head-firmware  # builds the head's own program
 pixi run emulate-head   # runs that on an emulated board. --sabotage breaks its wiring, to test the checks
 pixi run body-sabotage  # breaks each rule of the Pi's side; a unit test must notice
+pixi run fake-body  # talk to him, on a Mac. fake-body-pretend needs no microphone or camera
 pixi run emulate    # runs the real main loop on an emulated Pico. Also needs Node 22.18+
 ```
 
@@ -114,7 +115,8 @@ Homebrew formula called `arm-none-eabi-gcc`: that has no C library, and the Pico
 | Head controller: firmware | Runs in an emulator | Never on a real board |
 | Pi's side: gate, connection, waking | Done in simulation | Real TLS, on a Mac only. `body/README.md`, `decisions.md` 17 and 18 |
 | Pi's side: face and neck | Done in simulation | The colours are guesses, to be chosen by eye. `body/README.md` |
-| Pi's side: the rest | Designed | Sound, cameras, card. Orders 22 to 26 |
+| Pi's side: his voice, and a body to talk to | Works with made-up devices | Nobody has tried it live yet: "Trying him on a Mac" in `body/README.md` |
+| Pi's side: the rest | Designed | Sound board, wake word, cameras, card. Orders 23 to 26 |
 | Everything else | Not started | |
 
 Watch out for: several numbers in both `core/config.hpp` are guesses until the bench tests, above all

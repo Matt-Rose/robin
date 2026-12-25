@@ -14,6 +14,7 @@ from robin.body.wire import (
     HEADER,
     KINDS,
     VERSION,
+    VOICE,
     Alive,
     Asleep,
     BadMessage,
@@ -27,6 +28,7 @@ from robin.body.wire import (
     FromMac,
     FromPi,
     Hello,
+    Hush,
     Look,
     Message,
     Move,
@@ -35,11 +37,16 @@ from robin.body.wire import (
     Open,
     Pose,
     Refused,
+    Said,
     Sleep,
     Sound,
+    Speak,
+    SpeakEnd,
+    Speaking,
     Stay,
     Still,
     Trouble,
+    Voice,
     Welcome,
     Woken,
     WrongVersion,
@@ -69,6 +76,12 @@ EXAMPLES: list[Message] = [
     Eyes(Eye.RIGHT),
     Eyes(None),
     Still(Eye.LEFT),
+    Speaking(3, Said.STOPPED, 1.5, None),
+    Speak(3, 12.5),
+    Speak(4, None),
+    Voice(b"\1\2" * 960),
+    SpeakEnd(),
+    Hush(),
     Sound(b"\1\2" * 320, 12.5),
     Sound(b"", 0, while_speaking=True),
     Chunk(b"jpeg", 3.25, 7, Eye.LEFT, still=True, last=False),
@@ -109,7 +122,7 @@ def pi_takes(m: Message) -> bool:
 
 def test_each_end_takes_what_the_other_may_say_and_nothing_else() -> None:
     """The lists of what to expect are written out by hand, once at each end."""
-    assert kinds(FromPi) | kinds(FromMac) == set(KINDS.values())
+    assert kinds(FromPi) | kinds(FromMac) == set(KINDS.values()) | {Voice}
     for m in EXAMPLES:
         if not isinstance(m, Hello | Welcome | Refused):  # they come first, or never
             assert mac_takes(m) == (type(m) in kinds(FromPi) | {Sound, Chunk}), m
@@ -117,7 +130,7 @@ def test_each_end_takes_what_the_other_may_say_and_nothing_else() -> None:
 
 
 def test_every_message_arrives_as_it_was_sent_however_it_is_cut_up() -> None:
-    assert {type(m) for m in EXAMPLES} >= set(KINDS.values())
+    assert {type(m) for m in EXAMPLES} >= set(KINDS.values()) | {Voice}
     wire = b"".join(encode(m) for m in EXAMPLES)
     rnd = random.Random(1)
     for longest in (1, 7, 100, len(wire)):
@@ -159,6 +172,8 @@ def test_a_stay_that_never_ends_is_refused(seconds: bytes) -> None:
         (Look.kind, asdict(Look()) | {"blinks": {"every": 1}}),
         (Look.kind, asdict(Look()) | {"mouth": [[1, 2, 3]] * 5}),
         (65, b"\0"),  # a picture without its number
+        (VOICE, b"\0\0\0"),  # half a sample
+        (Speak.kind, {"number": 1.5, "answers": None}),
     ],
 )
 def test_nonsense_is_refused(kind: int, body: object) -> None:

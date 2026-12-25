@@ -18,7 +18,7 @@ import struct
 import subprocess
 import sys
 from collections import Counter, deque
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -28,6 +28,7 @@ from head_sim import Head, cfg
 from robin.body.gate import Identity, Picture
 from robin.body.mac import Assembler
 from robin.body.main import Body, Heard
+from robin.body.voice import MOST
 from robin.body.wire import (
     ALIVE,
     HEADER,
@@ -36,6 +37,7 @@ from robin.body.wire import (
     SOUND,
     STILL,
     VIDEO,
+    VOICE_RATE,
     Alive,
     Blinks,
     Channel,
@@ -45,6 +47,7 @@ from robin.body.wire import (
     Eyes,
     FromMac,
     Hello,
+    Hush,
     Look,
     Message,
     Move,
@@ -52,8 +55,11 @@ from robin.body.wire import (
     Refused,
     Sleep,
     Sound,
+    Speak,
+    SpeakEnd,
     Stay,
     Still,
+    Voice,
     Welcome,
     encode,
 )
@@ -363,6 +369,43 @@ class SimCameras:
         return [p for p in ready if p.eye not in self.gone]
 
 
+class SimSpeaker:
+    """Plays what it's given at the right pace. People hear it `late` seconds later."""
+
+    def __init__(self, clock: Callable[[], float], late: float = 0.04) -> None:
+        self._clock = clock
+        self._late = late
+        self.here = True
+        self.heard = b""  # all that it was ever given, less what was stopped
+        self._runs: list[tuple[float, int]] = []  # when each unbroken part begins
+
+    def play(self, data: bytes, /) -> None:
+        now = self._clock()
+        start = now + self._late
+        if self._runs and self._end() > start:
+            at, n = self._runs.pop()
+            self._runs.append((at, n + len(data) // 2))
+        else:
+            self._runs.append((start, len(data) // 2))
+        self.heard += data
+
+    def _end(self) -> float:
+        at, n = self._runs[-1]
+        return at + n / VOICE_RATE
+
+    def _count(self) -> int:
+        since = [(self._clock() - at, n) for at, n in self._runs]
+        return sum(min(max(round(s * VOICE_RATE), 0), n) for s, n in since)
+
+    def played(self) -> int | None:
+        return self._count() if self.here else None
+
+    def stop(self) -> None:
+        unheard = sum(n for _, n in self._runs) - self._count()
+        self.heard = self.heard[: len(self.heard) - 2 * unheard]
+        self._runs.clear()
+
+
 class Port:
     """The head's serial port, which can be unplugged."""
 
@@ -405,6 +448,7 @@ class World:
         self.mac = SimMac(self)
         self.microphones = SimMicrophones(self)
         self.cameras = SimCameras(self)
+        self.speaker = SimSpeaker(self.clock)
         self.recent: deque[Sound] = deque(maxlen=150)
         self.unplugged = False
         self.stuck = False  # the loop hangs, but the deadman still runs
@@ -425,12 +469,14 @@ class World:
         self.pipes = []
         gone, self.cameras = self.cameras.gone, SimCameras(self)
         self.cameras.gone = gone
+        self.speaker.stop()
         self.body = Body(
             "robin-1",
             "0",
             lambda: HeadLink(Port(self), self.clock, first=self._first()),
             self.microphones,
             self.cameras,
+            self.speaker,
             self._dial,
             self.clock,
             seed=self.seed,
@@ -580,6 +626,17 @@ def any_move(r: random.Random) -> Move:
     return Move(angle, (speed, speed, speed))
 
 
+def any_voice(r: random.Random) -> list[FromMac]:
+    """Something to say, or part of it, or what makes no sense."""
+    piece = Voice(r.randbytes(2 * r.choice([1, 480, 960, 960, 5000])))
+    whole = [piece] * r.randrange(0, 60)
+    if r.random() < 0.05:
+        whole = [Voice(bytes(60_000))] * round(MOST * VOICE_RATE / 30_000 + 1)
+    speak = Speak(r.randrange(100), r.choice([None, r.uniform(0, 9), -1e300]))
+    parts: list[FromMac] = [speak, *whole, SpeakEnd()]
+    return parts if r.random() < 0.7 else r.choice([parts[1:], parts[:-1], [Hush()]])
+
+
 def random_run(seed: int, ms: int = 6000) -> tuple[list[str], Counter[int]]:
     """Messages, faults and names at random moments. What was wrong, and what left."""
     w = World(seed)
@@ -611,7 +668,7 @@ def random_run(seed: int, ms: int = 6000) -> tuple[list[str], Counter[int]]:
             setattr(w.net, name, on)
 
     def happen() -> None:
-        match r.randrange(24):
+        match r.randrange(26):
             case 0 | 1 | 2 | 3:
                 w.say_name(r.uniform(0.05, 0.6))
             case 4 | 5 | 6:
@@ -636,6 +693,9 @@ def random_run(seed: int, ms: int = 6000) -> tuple[list[str], Counter[int]]:
                 w.mac.say(any_look(r))
             case 21 | 22:
                 w.mac.say(any_move(r))
+            case 23 | 24:
+                for m in any_voice(r):
+                    w.mac.say(m)
             case _:
                 w.net.up = r.choice([5, 100, 500, 5000])
 

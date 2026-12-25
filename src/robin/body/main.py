@@ -15,10 +15,12 @@ from robin.body.attention import Attention, State
 from robin.body.face import Face, Trouble as Shown
 from robin.body.gate import Deadman, Dial, Gate, Picture
 from robin.body.neck import Neck
+from robin.body.voice import Mouth, Speaker
 from robin.body.wire import (
     Asleep,
     Eye,
     Eyes,
+    Hush,
     Look,
     Move,
     NoStill,
@@ -26,9 +28,12 @@ from robin.body.wire import (
     Pose,
     Sleep,
     Sound,
+    Speak,
+    SpeakEnd,
     Stay,
     Still,
     Trouble,
+    Voice,
     Wish,
     Woken,
 )
@@ -73,6 +78,7 @@ class Body:
         open_head: Callable[[], HeadLink],
         microphones: Microphones,
         cameras: Cameras,
+        speaker: Speaker,
         dial: Dial,
         clock: Callable[[], float] = time.monotonic,
         seed: int | None = None,
@@ -101,6 +107,7 @@ class Body:
         self._was_connected = False
         self._face = Face(random.Random(seed))
         self._neck = Neck(clock)
+        self._mouth = Mouth(speaker, clock)
         self._shown: Shown | None = None  # what he shows without being asked
         self._away_until = -math.inf
         self._pose: Pose | None = None  # the last that the Mac was told
@@ -115,10 +122,12 @@ class Body:
         self._hear_the_head(now)
         for m in self.gate.receive():
             self._obey(m, now)
+        self._mouth.tick()
         troubles = self._listen(now)
         if self.gate.connected:
             self._away_until = -math.inf
         else:
+            self._mouth.end()  # no more of it is coming. He finishes what has come
             if self.attention.state is not State.ASLEEP:
                 self._away_until = now + AWAY
             self.attention.sleep("the Mac has gone")
@@ -137,6 +146,8 @@ class Body:
             troubles["neck"] = self._neck.trouble
         self._tell(troubles)
         self._tell_pose(now)
+        for said in self._mouth.news():
+            self.gate.tell(said)
         self.gate.flush()
         self._command(now)
 
@@ -180,7 +191,11 @@ class Body:
         self._command_at, self._asked = now + COMMAND, signs
         try:
             lights = self._face.draw(
-                now, signs, self.showing(Sign.EYES), trouble=self._shown
+                now,
+                signs,
+                self.showing(Sign.EYES),
+                self._mouth.loudness,
+                self._shown,
             )
             self._link.send(
                 Command(
@@ -204,7 +219,10 @@ class Body:
         heard = self._microphones.read()
         if heard is None:
             self.attention.sleep("microphones")
+            self._mouth.hush()  # the speaker is on the same board
             return {"microphones": "gone"}
+        if heard.name is not None:
+            self._mouth.hush()
         if heard.name is not None and not self.gate.connected:
             self._away_until = now + AWAY  # it's all that he can answer
         elif heard.name is not None and self._link:
@@ -217,7 +235,8 @@ class Body:
             for piece in heard.sound:
                 if piece.taken > self._offered:
                     self._offered = piece.taken
-                    self.gate.offer(piece)
+                    his = self._mouth.during(piece.taken)
+                    self.gate.offer(replace(piece, while_speaking=his))
         return {}
 
     def _obey(self, m: Wish, now: float) -> None:
@@ -233,6 +252,14 @@ class Body:
                 self._face.show(m, now)
             case Move():
                 self._neck.move(m.angle, m.speed)
+            case Speak():
+                self._mouth.speak(m.number, m.answers)
+            case Voice():
+                self._mouth.add(m.data)
+            case SpeakEnd():
+                self._mouth.end()
+            case Hush():
+                self._mouth.hush()
             case Still():
                 if not awake or self._still:
                     why = "another is being taken" if awake else "asleep"

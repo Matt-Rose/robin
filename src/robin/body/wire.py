@@ -21,6 +21,7 @@ LONGEST = 1 << 16  # bytes in one message. A picture is sent in pieces
 HEADER = struct.Struct("<BBHIQ")  # kind, version, flags, length, us on the Pi's clock
 
 RATE = 16000  # sound to the Mac: samples a second, one channel, 16 bits
+VOICE_RATE = 48000  # his voice, likewise
 PIECE = 0.02  # s of sound in one message
 CHUNK = 16_000  # bytes of a picture in one message. Two must fit in the gate's ROOM
 ALIVE = 0.5  # s. Each side says something at least this often, on both connections
@@ -118,6 +119,16 @@ class Chunk:
     last: bool
 
 
+# ---- his voice ----
+
+
+@dataclass(frozen=True)
+class Voice:
+    """The next piece of what he's saying, at VOICE_RATE. Any length."""
+
+    data: bytes
+
+
 # ---- either way ----
 
 
@@ -191,6 +202,23 @@ class Pose:
     )
 
 
+class Said(StrEnum):
+    STARTED = "started"
+    ENDED = "ended"
+    STOPPED = "stopped"  # before its end: by his name, by the Mac, or by a fault
+
+
+@dataclass(frozen=True)
+class Speaking:
+    """How far he has got with something that the Mac gave him to say."""
+
+    kind: ClassVar[int] = 11
+    number: int  # as in Speak
+    what: Said
+    played: float  # s of it that people have heard
+    delay: float | None  # s from Speak.answers to the first sound
+
+
 # ---- from the Mac ----
 
 
@@ -241,18 +269,43 @@ class Move:
     speed: Three  # at most, degrees a second
 
 
-type FromPi = Hello | Alive | Woken | Asleep | Open | NoStill | Trouble | Pose
-type Wish = Stay | Sleep | Eyes | Still | Look | Move  # what the Mac may ask for
-type FromMac = Welcome | Refused | Alive | Wish
-type Plain = FromPi | FromMac
-type Message = Plain | Sound | Chunk
+@dataclass(frozen=True)
+class Speak:
+    """Something to say. Its Voice follows, and then SpeakEnd. It's said after whatever
+    he's still saying."""
 
-SOUND, VIDEO, STILL = 64, 65, 66
-KINDS: dict[int, type[Plain]] = {
+    kind: ClassVar[int] = 38
+    number: int  # the Mac's own, to know it by in Speaking
+    answers: float | None  # when the sentence that it answers ended, on the Pi's clock
+
+
+@dataclass(frozen=True)
+class SpeakEnd:
+    kind: ClassVar[int] = 39
+
+
+@dataclass(frozen=True)
+class Hush:
+    """Stop talking, at once, and forget whatever was still to be said."""
+
+    kind: ClassVar[int] = 40
+
+
+type FromPi = (
+    Hello | Alive | Woken | Asleep | Open | NoStill | Trouble | Pose | Speaking
+)
+type Saying = Speak | Voice | SpeakEnd | Hush
+type Wish = Stay | Sleep | Eyes | Still | Look | Move | Saying  # what the Mac may ask
+type FromMac = Welcome | Refused | Alive | Wish
+type Message = FromPi | FromMac | Sound | Chunk
+
+SOUND, VIDEO, STILL, VOICE = 64, 65, 66, 67
+KINDS: dict[int, Any] = {  # those that are JSON
     c.kind: c
     for c in (
         *(Hello, Welcome, Refused, Alive, Woken, Asleep, Open, NoStill, Trouble),
         *(Pose, Stay, Sleep, Eyes, Still, Look, Move),
+        *(Speaking, Speak, SpeakEnd, Hush),
     )
 }
 _PICTURE = struct.Struct("<I")  # its number, ahead of the bytes
@@ -270,6 +323,8 @@ def encode(m: Message, now: float = 0) -> bytes:
         case Chunk():
             kind, body = STILL if m.still else VIDEO, _PICTURE.pack(m.picture) + m.data
             now, flags = m.taken, _LAST * m.last | _LEFT * (m.eye is Eye.LEFT)
+        case Voice():
+            kind, body = VOICE, m.data
         case _:
             kind = m.kind
             body = json.dumps(asdict(m), allow_nan=False).encode()
@@ -329,6 +384,10 @@ def _parse(kind: int, flags: int, body: bytes, taken: float) -> Message:
             kind == STILL,
             bool(flags & _LAST),
         )
+    if kind == VOICE:
+        if len(body) % 2:
+            raise ValueError("half a sample")
+        return Voice(body)
     return _object(KINDS[kind], json.loads(body, parse_constant=_refuse))
 
 

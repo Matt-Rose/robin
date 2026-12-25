@@ -281,10 +281,10 @@ def test_sound_cannot_be_passed_off_as_a_message() -> None:
 
 # Every module that the Pi's program may import, beyond its own. Anything new is a
 # deliberate change here. Only gate.py may have those that can open a connection.
-HARMLESS = set("collections collections.abc dataclasses enum json math".split())
+HARMLESS = set("array collections collections.abc dataclasses enum json math".split())
 MORE = set("pathlib random struct time types typing".split())
 GATE_ONLY = set("fcntl secrets select socket ssl sys termios threading".split())
-OURS = {"attention", "face", "gate", "neck", "wire"}
+OURS = {"attention", "face", "gate", "neck", "voice", "wire"}
 FORBIDDEN = {"__import__", "eval", "exec", "compile", "open", "globals", "getattr"}
 
 

@@ -17,7 +17,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 GATE, WIRE, MAC = "gate.py", "wire.py", "mac.py"
 ATTENTION, MAIN = "attention.py", "main.py"
-FACE, NECK = "face.py", "neck.py"
+FACE, NECK, MOUTH = "face.py", "neck.py", "voice.py"
 
 # (what is broken, file in src/robin/body, original text, replacement)
 SABOTAGE: list[tuple[str, str, str, str]] = [
@@ -153,7 +153,7 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
     ("a look shows trouble", FACE, "_not_amber(_colour(x))", "_colour(x)"),
     ("trouble like the board's", FACE, "if i in (1, 4) else", "if i == 2 else"),
     ("mouth lit while asleep", FACE, "Sign.EARS not in signs and not", "not"),
-    ("trouble not shown", MAIN, "trouble=self._shown", "trouble=None"),
+    ("trouble not shown", MAIN, "                self._shown,\n", ""),
     ("trouble shown for ever", MAIN, "now < self._away_until", "self._away_until > 0"),
     (
         "silent when called without the Mac",
@@ -228,6 +228,74 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
     ("sound as a message", GATE, "if isinstance(m, Sound | Chunk):", "if False:"),
     # only one way out
     ("a second way out", MAIN, "import time\n", "import socket\nimport time\n"),
+    # his voice
+    ("starts without waiting", MOUTH, "enough or self._open is None", "True"),
+    ("waits for ever for the rest", MOUTH, "enough or self._open is None", "enough"),
+    ("hush lets it finish", MOUTH, "        self._speaker.stop()\n", ""),
+    (
+        "a stopped sentence goes on",
+        MOUTH,
+        "self._open, self._given, self._played = None, 0, 0",
+        "self._given = self._played = 0",
+    ),
+    ("no limit on what waits", MOUTH, "> MOST * VOICE_RATE", "> math.inf"),
+    (
+        "a new sentence cuts the last",
+        MOUTH,
+        "        self.end()\n        start",
+        "        self.hush()\n        start",
+    ),
+    (
+        "a speaker that's gone",
+        MOUTH,
+        "        if played is None:\n            self.hush()\n            return\n",
+        "        played = played or 0\n",
+    ),
+    (
+        "delay forgets the question",
+        MOUTH,
+        "None if s.answers is None else began - s.answers",
+        "None if s.answers is None else 0.0",
+    ),
+    (
+        "delay from when it was noticed",
+        MOUTH,
+        "self._clock() - (self._played - s.start) / VOICE_RATE",
+        "self._clock()",
+    ),
+    ("his own voice isn't marked", MAIN, "replace(piece, while_speaking=his)", "piece"),
+    ("marked long after", MOUTH, "<= taken <= self._to", "<= taken"),
+    (
+        "his name doesn't stop him",
+        MAIN,
+        "        if heard.name is not None:\n            self._mouth.hush()\n",
+        "",
+    ),
+    (
+        "speaks without the board",
+        MAIN,
+        "            self._mouth.hush()  # the speaker is on the same board\n",
+        "",
+    ),
+    (
+        "waits for a mac that's gone",
+        MAIN,
+        "self._mouth.end()  # no more",
+        "pass  # no more",
+    ),
+    (
+        "the mac isn't told",
+        MAIN,
+        "            self.gate.tell(said)\n",
+        "            pass\n",
+    ),
+    (
+        "his mouth stays shut",
+        MAIN,
+        "                self._mouth.loudness,\n",
+        "                0,\n",
+    ),
+    ("half a sample", WIRE, "        if len(body) % 2:\n", "        if False:\n"),
 ]
 
 
@@ -243,7 +311,7 @@ def attempt(base: Path, item: tuple[str, str, str, str]) -> tuple[str, str, bool
         target.write_text(text.replace(old, new))
         # The random runs come last, because they're slow.
         tests = [str(f) for f in (copy / "test/unit").glob("test_body_*.py")]
-        tests.sort(key=lambda f: ("random" in f, "tls" in f, f))
+        tests.sort(key=lambda f: ("random" in f, "fake" in f, "tls" in f, f))
         here = {"PYTHONPATH": str(copy / "src"), "ROBIN_WORKERS": "2"}
         result = subprocess.run(
             [sys.executable, "-m", "pytest", "-x", "-p", "no:cacheprovider", *tests],
