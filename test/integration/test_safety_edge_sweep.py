@@ -6,6 +6,7 @@ Slow, so not part of `check`. APPROACHES sets how many each way.
 import math
 import os
 import random
+from concurrent.futures import ProcessPoolExecutor
 
 import pytest
 from safety_sim import Robot
@@ -15,8 +16,9 @@ from robin.safety_link import State
 APPROACHES = int(os.environ.get("APPROACHES", "1500"))
 
 
-def approach(rnd: random.Random, seed: int, direction: int) -> float:
+def approach(seed: int, direction: int) -> float:
     """How far past the edge the worst contact point got, mm. Negative: short of it."""
+    rnd = random.Random(f"{direction} {seed}")  # it ignores a minus sign
     a = rnd.uniform(-math.pi, math.pi)
     r = Robot(
         seed=seed,
@@ -40,6 +42,7 @@ def approach(rnd: random.Random, seed: int, direction: int) -> float:
 
 @pytest.mark.parametrize("direction", [1, -1], ids=["forwards", "reverse"])
 def test_no_wheel_goes_over(direction: int) -> None:
-    rnd = random.Random(direction)
-    worst = max(approach(rnd, i + 1, direction) for i in range(APPROACHES))
+    seeds = range(1, APPROACHES + 1)
+    with ProcessPoolExecutor() as pool:
+        worst = max(pool.map(approach, seeds, [direction] * APPROACHES, chunksize=25))
     assert worst < 0
