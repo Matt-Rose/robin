@@ -16,6 +16,7 @@ from robin.body.wire import PIECE, VOICE_RATE, Said, Speaking
 
 READY = 0.06  # s of voice to have before he starts, against hiccups in the Wi-Fi
 MOST = 60.0  # s of voice that may wait to be said. More, and he gives it all up
+ECHO = 0.3  # s after his own name in which it may still be heard as somebody else's
 PAUSE = 0.5  # s. A shorter silence is still part of his talking
 FULL = 0.2  # of the loudest that a number can say, on average: his mouth is wide open
 
@@ -42,6 +43,7 @@ def loudness(data: bytes) -> float:
 class _Sentence:
     number: int | None  # None: the Mac that knew it has gone
     answers: float | None
+    named: bool  # his own name is in it
     start: int  # which of the speaker's samples is its first
     length: int = 0  # samples so far
     whole: bool = False
@@ -62,14 +64,18 @@ class Mouth:
         self._played = 0  # the last that the speaker said
         self._news: list[Speaking] = []
         self._from = self._to = -math.inf  # when he last made a sound
+        self._naming = (
+            -math.inf,
+            -math.inf,
+        )  # when he last said his own name
         self.loudness = 0.0  # of what's heard now, 0 to 1
 
     # ---- what the Mac says ----
 
-    def speak(self, number: int, answers: float | None) -> None:
+    def speak(self, number: int, answers: float | None, named: bool) -> None:
         self.end()
         start = self._given + len(self._waiting) // 2
-        self._open = _Sentence(number, answers, start)
+        self._open = _Sentence(number, answers, named, start)
         self._sentences.append(self._open)
 
     def add(self, data: bytes) -> None:
@@ -140,6 +146,10 @@ class Mouth:
         while self._sentences:
             s = self._sentences[0]
             self._follow(s)
+            if s.named and s.started:
+                begun, until = self._naming
+                now = self._clock()
+                self._naming = (begun if now - until < PAUSE else now - ECHO), now
             if not s.whole or played < s.start + s.length:
                 break
             self._tell(s, Said.ENDED)
@@ -176,3 +186,8 @@ class Mouth:
     def during(self, taken: float) -> bool:
         """Might a piece of sound taken then have his own voice in it?"""
         return self._from - PIECE <= taken <= self._to
+
+    def naming(self, at: float) -> bool:
+        """If his name was heard then, was it his own voice that said it?"""
+        begun, until = self._naming
+        return begun <= at <= until + ECHO

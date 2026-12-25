@@ -93,6 +93,7 @@ pixi run neck-firmware  # builds the neck test for the head's RP2350-Zero. Same 
 pixi run head-firmware  # builds the head's own program
 pixi run emulate-head   # runs that on an emulated board. --sabotage breaks its wiring, to test the checks
 pixi run body-sabotage  # breaks each rule of the Pi's side; a unit test must notice
+pixi run judge-wake FOLDER --model FILE  # is the wake word good enough? FOLDER is private
 pixi run fake-body  # talk to him, on a Mac. fake-body-pretend needs no microphone or camera
 pixi run emulate    # runs the real main loop on an emulated Pico. Also needs Node 22.18+
 ```
@@ -116,7 +117,8 @@ Homebrew formula called `arm-none-eabi-gcc`: that has no C library, and the Pico
 | Pi's side: gate, connection, waking | Done in simulation | Real TLS, on a Mac only. `body/README.md`, `decisions.md` 17 and 18 |
 | Pi's side: face and neck | Done in simulation | The colours are guesses, to be chosen by eye. `body/README.md` |
 | Pi's side: his voice, and a body to talk to | Works with made-up devices | Nobody has tried it live yet: "Trying him on a Mac" in `body/README.md` |
-| Pi's side: the rest | Designed | Sound board, wake word, cameras, card. Orders 23 to 26 |
+| Pi's side: sound board, ears, wake word | Works with pretend devices | Never with the board or a real voice. `body/README.md`, "Hearing" |
+| Pi's side: the rest | Designed | Cameras, card, updates. Orders 24 to 26 |
 | Everything else | Not started | |
 
 Watch out for: several numbers in both `core/config.hpp` are guesses until the bench tests, above all

@@ -10,10 +10,12 @@ from pathlib import Path
 
 import pytest
 from fake_body import NAME, Fake, MacSide, Screen, higher, keys, summary
-from fake_devices import PretendSound, PretendVideo, SoundCard, Webcam
+from fake_devices import LooseSoundCard, PretendSound, PretendVideo, Webcam
 
 from robin.body.attention import State
 from robin.body.main import run
+from robin.body.sound import MAC, SoundCard
+from robin.body.wake import Spotter
 from robin.body.wire import Eye
 from robin.head_link import Sign
 
@@ -23,13 +25,13 @@ ROOT = Path(__file__).resolve().parent.parent.parent
 class Room:
     """The fake body, running, and somebody who presses keys and watches."""
 
-    def __init__(self, folder: Path) -> None:
+    def __init__(self, folder: Path, program: Spotter | None = None) -> None:
         mac_id, me = keys(folder)
         self.notes: deque[str] = deque()
         self.sd, self.cv2 = PretendSound(), PretendVideo()
         self.mac = MacSide(mac_id, me.certificate, 0, self.notes.append)
         self.mac.begin()
-        self.sound, self.camera = SoundCard(self.sd), Webcam(self.cv2)
+        self.sound, self.camera = LooseSoundCard(self.sd, MAC), Webcam(self.cv2)
         self.fake = Fake(
             self.sound,
             self.camera,
@@ -37,6 +39,7 @@ class Room:
             me,
             mac_id.certificate,
             lambda: self.sd.say(0.2, 0.4),
+            program,
         )
         self.pressed: deque[str] = deque()
         self._thread = threading.Thread(target=run, args=(self.fake.body, self._going))
@@ -64,6 +67,7 @@ class Room:
     def close(self) -> None:
         self.pressed.append("q")
         self._thread.join(3)
+        self.fake.ears.close()
         self.camera.close()
         self.sound.close()
         self.mac.end()
@@ -91,6 +95,24 @@ def test_say_his_name_and_talk_and_he_answers(room: Room) -> None:
     room.until(lambda: room.said("got a still"))
     text = Screen(room.fake, room.notes, open("/dev/null", "w")).frame()
     assert text.count("●") > 8 and "awake, connected, camera on" in text
+
+
+def test_a_wake_word_program_wakes_him_as_the_key_does(tmp_path: Path) -> None:
+    class Hears:
+        said = False
+
+        def feed(self, data: bytes, /) -> float:
+            return 0.8 if self.said else 0.1
+
+        def reset(self) -> None:
+            self.said = False
+
+    program = Hears()
+    room = Room(tmp_path / "keys", program)
+    room.until(lambda: room.fake.body.gate.connected)
+    program.said = True
+    room.until(lambda: room.shows(Sign.EARS))
+    room.close()
 
 
 def test_each_thing_that_can_be_pulled(room: Room) -> None:
@@ -135,7 +157,7 @@ def test_it_can_call_a_mac_end_that_is_already_running(tmp_path: Path) -> None:
     other.begin()
     ours = MacSide(None, me.certificate, other.port, notes.append)
     ours.begin()
-    sound, camera = SoundCard(PretendSound()), Webcam(PretendVideo())
+    sound, camera = LooseSoundCard(PretendSound(), MAC), Webcam(PretendVideo())
     fake = Fake(sound, camera, ours, me, mac_id.certificate)
     end = time.monotonic() + 5
 
@@ -145,6 +167,7 @@ def test_it_can_call_a_mac_end_that_is_already_running(tmp_path: Path) -> None:
 
     run(fake.body, going)
     assert "the Mac: the body has called" in notes
+    fake.ears.close()
     camera.close()
     sound.close()
     ours.end()
@@ -166,7 +189,7 @@ def test_a_camera_that_wont_open_is_missing_for_a_while() -> None:
 
 def test_a_real_unplugging_is_noticed_and_the_library_is_made_to_look_again() -> None:
     sd = PretendSound()
-    sound = SoundCard(sd)
+    sound = SoundCard(sd, MAC)
     assert sound.read() is not None
     sd.unplug()
     end = time.monotonic() + 5

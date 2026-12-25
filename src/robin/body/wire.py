@@ -16,7 +16,7 @@ from enum import StrEnum
 from types import UnionType
 from typing import Any, ClassVar, NoReturn, TypeAliasType, get_args, get_origin
 
-VERSION = 1
+VERSION = 2
 LONGEST = 1 << 16  # bytes in one message. A picture is sent in pieces
 HEADER = struct.Struct("<BBHIQ")  # kind, version, flags, length, us on the Pi's clock
 
@@ -279,6 +279,7 @@ class Speak:
     kind: ClassVar[int] = 38
     number: int  # the Mac's own, to know it by in Speaking
     answers: float | None  # when the sentence that it answers ended, on the Pi's clock
+    named: bool  # "Hello Robin" is in it. Then nobody can wake or stop him by it
 
 
 @dataclass(frozen=True)

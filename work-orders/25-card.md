@@ -54,6 +54,15 @@ written to.
 
 ## Notes
 
+**From order 23,** for the program that starts it all, `SoundCard(sounddevice, BOARD)`, `Chip(chip(usb.core, backend))` and
+`Ears(card, LiveKit(file), chip)`, each started:
+
+- The wake word file comes from `~/.config/robin/hello_robin.onnx` on the Mac. Check its hash, and refuse to build without it.
+- The chip answers only if this program may open the USB device 2886:001a: a `udev` rule. The maker says nothing about it.
+- Nothing else may hold the sound card, so no PipeWire or PulseAudio.
+- `usb` looks for its library by itself, and may not find conda's. Then hand it a backend: `usb.backend.libusb1.get_backend(find_library=...)`.
+- Try all of `test_body_sound.py` and `test_body_wake.py` there too. So far they've only run on a Mac.
+
 ## Outcome
 
 <!-- The executor: a short summary, pointing at where the numbers live. -->

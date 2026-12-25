@@ -1,7 +1,7 @@
 """Joins the parts: one loop, every 10 ms, that makes every decision.
 
-The devices are handed in, so that the simulator can use the same program. The real
-ones come with work orders 23 and 24.
+The devices are handed in, so that the simulator can use the same program. The real ones
+are in sound.py and wake.py. The cameras come with work order 24.
 """
 
 import math
@@ -56,10 +56,11 @@ class Heard:
     name: float | None = None  # when somebody finished saying his name
     direction: float | None = None  # where that came from
     score: float = 0
+    trouble: dict[str, str] = field(default_factory=dict[str, str])  # part: why
 
 
 class Microphones(Interface):
-    def read(self) -> Heard | None: ...  # None: they've gone
+    def read(self, awake: bool, /) -> Heard | None: ...  # None: they've gone
 
 
 class Cameras(Interface):
@@ -218,11 +219,13 @@ class Body:
     # ---- ears and eyes ----
 
     def _listen(self, now: float) -> dict[str, str]:
-        heard = self._microphones.read()
+        heard = self._microphones.read(self.attention.state is not State.ASLEEP)
         if heard is None:
             self.attention.sleep("microphones")
             self._mouth.hush()  # the speaker is on the same board
             return {"microphones": "gone"}
+        if heard.name is not None and self._mouth.naming(heard.name):
+            heard = replace(heard, name=None)  # he said it himself
         if heard.name is not None:
             self._mouth.hush()
         if heard.name is not None and not self.gate.connected:
@@ -241,7 +244,7 @@ class Body:
                     self._offered = piece.taken
                     his = self._mouth.during(piece.taken)
                     self.gate.offer(replace(piece, while_speaking=his))
-        return {}
+        return dict(heard.trouble)
 
     def _obey(self, m: Wish, now: float) -> None:
         awake = self.attention.state is State.AWAKE
@@ -257,7 +260,7 @@ class Body:
             case Move():
                 self._neck.move(m.angle, m.speed)
             case Speak():
-                self._mouth.speak(m.number, m.answers)
+                self._mouth.speak(m.number, m.answers, m.named)
             case Voice():
                 self._mouth.add(m.data)
             case SpeakEnd():

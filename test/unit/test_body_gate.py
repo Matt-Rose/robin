@@ -280,11 +280,17 @@ def test_sound_cannot_be_passed_off_as_a_message() -> None:
 # ---- there is only one way out ----
 
 # Every module that the Pi's program may import, beyond its own. Anything new is a
-# deliberate change here. Only gate.py may have those that can open a connection.
+# deliberate change here. Only gate.py may have those that can open a connection. The
+# sound library and USB's are handed in by whoever starts the program.
 HARMLESS = set("array collections collections.abc dataclasses enum json math".split())
 MORE = set("pathlib random struct time types typing".split())
 GATE_ONLY = set("fcntl secrets select socket ssl sys termios threading".split())
-OURS = {"attention", "face", "gate", "neck", "voice", "wire"}
+ONLY = {
+    "gate.py": GATE_ONLY,
+    "sound.py": {"numpy", "numpy.typing", "statistics", "threading"},
+    "wake.py": {"livekit.wakeword", "numpy", "threading"},
+}
+OURS = {"attention", "face", "gate", "main", "neck", "sound", "voice", "wire"}
 FORBIDDEN = {"__import__", "eval", "exec", "compile", "open", "globals", "getattr"}
 
 
@@ -296,8 +302,7 @@ def test_only_the_gate_can_open_a_connection() -> None:
         allowed = (
             HARMLESS | MORE | {f"robin.body.{x}" for x in OURS} | {"robin.head_link"}
         )
-        if path.name == "gate.py":
-            allowed |= GATE_ONLY
+        allowed |= ONLY.get(path.name, set())
         for node in ast.walk(ast.parse(path.read_text())):
             names: list[str] = []
             if isinstance(node, ast.Import):

@@ -1,9 +1,9 @@
 """A Mac's microphone, speaker and camera, as the fake body uses them, and pretend ones
 for a machine that has none, or that nobody is sitting at.
 
-`SoundCard` takes the module `sounddevice`, and `Webcam` takes `cv2`. `PretendSound` and
-`PretendVideo` stand in for those modules, so that everything here but the modules
-themselves is tested without them. Nothing is ever written to disk.
+The robot's own `SoundCard` takes the module `sounddevice`, and `Webcam` takes `cv2`.
+`PretendSound` and `PretendVideo` stand in for those modules, so that everything but the
+modules themselves is tested without them. Nothing is ever written to disk.
 """
 
 import ctypes
@@ -12,165 +12,52 @@ import math
 import threading
 import time
 from array import array
-from collections import deque
 from types import SimpleNamespace
 from typing import Any
 
 from robin.body.gate import Picture
-from robin.body.main import Heard
+from robin.body.sound import SoundCard
 from robin.body.voice import loudness
-from robin.body.wire import PIECE, RATE, VOICE_RATE, Eye, Sound
+from robin.body.wake import Spotter
+from robin.body.wire import VOICE_RATE, Eye
 
-AGAIN = 2.0  # s between tries to open a device that has gone
-
-
-class Talking:
-    """Is somebody? The real robot asks its sound chip. This goes by loudness: well
-    above the quietest that it has been lately."""
-
-    LEAST = 0.004  # a guess, of the loudest possible
-
-    def __init__(self) -> None:
-        self._floor = 0.01
-
-    def hears(self, data: bytes) -> bool:
-        level = loudness(data)
-        self._floor = min(level, self._floor * 1.01 + 1e-5)
-        return level > max(self.LEAST, 3 * self._floor)
+AGAIN = 2.0  # s between tries to open a camera that has gone
 
 
-class SoundCard:
-    """Microphone and speaker. One thing, as on the robot: they come and go together.
+class LooseSoundCard(SoundCard):
+    """The Mac's own, but a key can unplug it."""
 
-    The sound library calls _hear and _fill from a thread of its own."""
-
-    def __init__(self, sd: Any) -> None:
-        self._sd = sd
-        self._lock = threading.Lock()
-        self._pieces: deque[Sound] = deque(maxlen=150)  # 3 s, if nobody reads them
-        self._talking = Talking()
-        self._name: float | None = None
-        self._to_play = bytearray()
-        self._handed = 0  # samples given to the sound card since the last stop
-        self._block = (
-            0.0,
-            0,
-            0,
-        )  # the last: when it's heard, its first sample, how many
-        self._played = 0
-        self.pulled = False
-        self._streams: list[Any] = []
-        self._over = threading.Event()
-        self._open()
-        threading.Thread(target=self._keep, daemon=True).start()
-
-    # ---- opening, closing, and opening again. Slow, so not in the program's loop ----
+    pulled = False
 
     def _open(self) -> None:
-        common: dict[str, Any] = {"channels": 1, "dtype": "int16", "latency": "low"}
-        size = round(RATE * PIECE)
-        opened: list[Any] = []
-        try:
-            opened.append(
-                self._sd.RawInputStream(
-                    samplerate=RATE, blocksize=size, callback=self._hear, **common
-                )
-            )
-            opened.append(
-                self._sd.RawOutputStream(
-                    samplerate=VOICE_RATE, callback=self._fill, **common
-                )
-            )
-            for s in opened:
-                s.start()
-        except Exception as e:  # the library has errors of its own
-            for s in opened:
-                s.close()
-            self.trouble = str(e)
-            return
-        self.trouble = ""
-        self._streams = opened
-
-    def _close(self) -> None:
-        streams, self._streams = self._streams, []
-        for s in streams:
-            s.close()
-
-    def _keep(self) -> None:
-        tried = time.monotonic()
-        while not self._over.wait(0.05):
-            if self._streams and (self.pulled or not self.here):
-                self._close()
-            elif not self._streams and not self.pulled:
-                if time.monotonic() - tried > AGAIN or not self.trouble:
-                    tried = time.monotonic()
-                    # The library lists the devices once. This makes it look again.
-                    self._sd._terminate()
-                    self._sd._initialize()
-                    self._open()
-
-    def close(self) -> None:
-        self._over.set()
-        self._close()
+        if self.pulled:
+            self.trouble = "pulled"
+        else:
+            super()._open()
 
     @property
     def here(self) -> bool:
-        streams = self._streams
-        return not self.pulled and bool(streams) and all(s.active for s in streams)
+        return not self.pulled and super().here
 
-    # ---- the microphone ----
 
-    def _hear(self, data: Any, frames: int, at: Any, status: Any) -> None:
-        taken = time.monotonic() - (at.currentTime - at.inputBufferAdcTime)
-        self._pieces.append(Sound(bytes(data), taken))
+class Key:
+    """A key that stands for his name, and a real wake word program too, if any."""
 
-    def name(self) -> None:
-        """Somebody pressed the key that stands for his name."""
-        self._name = time.monotonic()
+    def __init__(self, program: Spotter | None = None) -> None:
+        self._program = program
+        self._pressed = False
 
-    def read(self) -> Heard | None:
-        if not self.here:
-            self._pieces.clear()
-            self._name = None
-            return None
-        found: list[Sound] = []
-        while self._pieces:
-            found.append(self._pieces.popleft())
-        speech = any([self._talking.hears(p.data) for p in found])
-        name, self._name = self._name, None
-        return Heard(found, speech, name, None, 1 if name else 0)
+    def press(self) -> None:
+        self._pressed = True
 
-    # ---- the speaker ----
+    def feed(self, data: bytes, /) -> float:
+        score = self._program.feed(data) if self._program else 0
+        pressed, self._pressed = self._pressed, False
+        return 1 if pressed else score
 
-    def _fill(self, out: Any, frames: int, at: Any, status: Any) -> None:
-        with self._lock:
-            data = bytes(self._to_play[: 2 * frames])
-            del self._to_play[: 2 * frames]
-            if data:
-                heard = time.monotonic() + at.outputBufferDacTime - at.currentTime
-                self._block = heard, self._handed, len(data) // 2
-                self._handed += len(data) // 2
-        out[:] = data + bytes(2 * frames - len(data))
-
-    def play(self, data: bytes, /) -> None:
-        with self._lock:
-            self._to_play += data
-
-    def stop(self) -> None:
-        """What the sound card already has, a few hundredths of a second, is heard."""
-        with self._lock:
-            self._to_play.clear()
-            self._handed = self._played = 0
-            self._block = (0.0, 0, 0)
-
-    def played(self) -> int | None:
-        if not self.here:
-            return None
-        with self._lock:
-            at, first, n = self._block
-            since = round((time.monotonic() - at) * VOICE_RATE)
-            self._played = max(self._played, first + min(since, n))
-            return self._played
+    def reset(self) -> None:
+        if self._program:
+            self._program.reset()
 
 
 class Webcam:
@@ -301,16 +188,23 @@ class _Stream:
 
 class PretendSound:
     """Instead of `sounddevice`. Its microphone hears a hiss, and a hum when say() has
-    been called. Its speaker is silent, and counts what it was given."""
+    been called. Its speaker is silent, and counts what it was given.
+
+    It knows one device. With two channels each way, as on the robot, the
+    right one hears a loud noise, and nothing may be played on it."""
 
     LATE = 0.02  # s, each way
 
     def __init__(self) -> None:
+        self.name = "reSpeaker XVF3800 Flex: USB Audio (hw:3,0)"
         self._until = 0.0  # the hum
         self._from = math.inf
         self.loud = 0  # blocks with something to hear in them
+        self.wrong = 0  # blocks with something on the right
         self.listed = True  # does the library know of a device that works?
         self.there = True  # is there one?
+        self.silent = False  # it has gone, but the library doesn't say so
+        self.pitch = 800.0  # Hz, of the hum
         self._streams: list[_Stream] = []
 
     def _terminate(self) -> None:
@@ -325,38 +219,62 @@ class PretendSound:
         for s in self._streams:
             s.close()
 
-    def _stream(self, call: Any, seconds: float) -> _Stream:
-        if not self.listed:
+    def _stream(self, call: Any, seconds: float, device: str | None) -> _Stream:
+        if not self.listed or device and device not in self.name:
             raise OSError("no such device")
+
+        def unless_silent(now: float) -> None:
+            if not self.silent:
+                call(now)
+
         self._streams = [s for s in self._streams if s.active]
-        self._streams.append(_Stream(call, seconds))
+        self._streams.append(_Stream(unless_silent, seconds))
         return self._streams[-1]
 
     def say(self, after: float, seconds: float) -> None:
         now = time.monotonic()
         self._from, self._until = now + after, now + after + seconds
 
-    def RawInputStream(self, *, blocksize: int, callback: Any, **_: Any) -> _Stream:
+    def RawInputStream(
+        self,
+        *,
+        samplerate: int,
+        blocksize: int,
+        channels: int,
+        callback: Any,
+        device: str | None,
+        **_: Any,
+    ) -> _Stream:
+        step = 2 * math.pi * self.pitch / samplerate
+
         def call(now: float) -> None:
             top = 6000 if self._from <= now < self._until else 20
-            wave = array("h", (round(top * math.sin(i / 5)) for i in range(blocksize)))
-            begun = now - blocksize / RATE - self.LATE
+            wave = array("h", bytes(2 * blocksize * channels))
+            for i in range(blocksize):
+                wave[i * channels] = round(top * math.sin(i * step))
+                if channels > 1:
+                    wave[i * channels + 1] = 20000 * (-1) ** i
+            begun = now - blocksize / samplerate - self.LATE
             at = SimpleNamespace(currentTime=now, inputBufferAdcTime=begun)
             callback(memoryview(wave.tobytes()), blocksize, at, None)
 
-        return self._stream(call, blocksize / RATE)
+        return self._stream(call, blocksize / samplerate, device)
 
-    def RawOutputStream(self, *, callback: Any, **_: Any) -> _Stream:
+    def RawOutputStream(
+        self, *, channels: int, callback: Any, device: str | None, **_: Any
+    ) -> _Stream:
         frames = 480
 
         def call(now: float) -> None:
-            out = bytearray(2 * frames)
+            out = bytearray(2 * frames * channels)
             late = now + self.LATE
             at = SimpleNamespace(currentTime=now, outputBufferDacTime=late)
             callback(memoryview(out), frames, at, None)
-            self.loud += loudness(bytes(out)) > 0.001
+            heard = array("h", bytes(out))
+            self.loud += loudness(heard[::channels].tobytes()) > 0.001
+            self.wrong += channels > 1 and any(heard[1::channels])
 
-        return self._stream(call, frames / VOICE_RATE)
+        return self._stream(call, frames / VOICE_RATE, device)
 
 
 class PretendVideo:

@@ -18,6 +18,7 @@ ROOT = Path(__file__).resolve().parent.parent
 GATE, WIRE, MAC = "gate.py", "wire.py", "mac.py"
 ATTENTION, MAIN = "attention.py", "main.py"
 FACE, NECK, MOUTH = "face.py", "neck.py", "voice.py"
+SOUND, WAKE = "sound.py", "wake.py"
 
 # (what is broken, file in src/robin/body, original text, replacement)
 SABOTAGE: list[tuple[str, str, str, str]] = [
@@ -320,6 +321,134 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
         "if False:  # or",
     ),
     ("half a sample", WIRE, "        if len(body) % 2:\n", "        if False:\n"),
+    # his ears
+    (
+        "sound from before his name given",
+        WAKE,
+        "            self._drop(ended)\n            self._open = True",
+        "            self._open = True",
+    ),
+    (
+        "ears open without his name",
+        WAKE,
+        "            if self._open:\n",
+        "            if awake:\n",
+    ),
+    (
+        "ears stay open when he sleeps",
+        WAKE,
+        "not awake:\n                self._open = False\n",
+        "not awake:\n                pass\n",
+    ),
+    (
+        "ears stay open without the card",
+        WAKE,
+        "            self._open, self._name, self._speech = False, None, False\n",
+        "",
+    ),
+    ("what was kept isn't forgotten", WAKE, "            self._kept.clear()\n\n", "\n"),
+    ("too much kept", WAKE, "(MOST if self._open else BACK)", "60"),
+    ("goes back too far", WAKE, "BACK = 0.3", "BACK = 1.5"),
+    (
+        "doesn't go back at all",
+        WAKE,
+        "self._named(end - BACK, score)",
+        "self._named(end, score)",
+    ),
+    (
+        "not reset after his name",
+        WAKE,
+        "                self._spotter.reset()\n        self._round",
+        "                pass\n        self._round",
+    ),
+    ("a hung thread not noticed", WAKE, " or now - self._round > STUCK", ""),
+    (
+        "one fault ends the thread",
+        WAKE,
+        "except Exception as e:",
+        "except KeyError as e:",
+    ),
+    ("a silent chip not told", WAKE, 'trouble["sound chip"] = "no answer"', "pass"),
+    (
+        "the chip not believed",
+        WAKE,
+        "                speech = told\n",
+        "                pass\n",
+    ),
+    ("chip's trouble not passed on", MAIN, "return dict(heard.trouble)", "return {}"),
+    ("he wakes himself", MAIN, "self._mouth.naming(heard.name)", "False"),
+    ("he hears nobody's name but once", MOUTH, "at <= until + ECHO", "at"),
+    (
+        "every sentence has his name",
+        MOUTH,
+        "if s.named and s.started:",
+        "if s.started:",
+    ),
+    # the board
+    ("another device used", SOUND, '"device": w.device,', '"device": None,'),
+    (
+        "the wrong channel heard",
+        SOUND,
+        'np.frombuffer(data, "<i2")[:: self',
+        'np.frombuffer(data, "<i2")[1 :: self',
+    ),
+    (
+        "speaks on the wrong channel",
+        SOUND,
+        "all_of_them[: len(data) // 2, 0]",
+        "all_of_them[: len(data) // 2, -1]",
+    ),
+    (
+        "silence isn't noticed",
+        SOUND,
+        "bool(streams) and lately and",
+        "bool(streams) and",
+    ),
+    (
+        "the library isn't made to look again",
+        SOUND,
+        "                self._sd._initialize()\n",
+        "",
+    ),
+    (
+        "too high is folded in",
+        SOUND,
+        'np.convolve(longer, self._taps, "valid")',
+        "longer[52 : 52 + len(x)]",
+    ),
+    (
+        "sound younger than it is",
+        SOUND,
+        "taken = now - age - self._thinner.late",
+        "taken = now",
+    ),
+    # its chip
+    (
+        "not ready isn't asked again",
+        SOUND,
+        "                if a[:1] != bytes([_AGAIN]):\n",
+        "                if True:\n",
+    ),
+    (
+        "a lost chip isn't looked for",
+        SOUND,
+        "        except Exception:\n            found.clear()\n",
+        "        except Exception:\n",
+    ),
+    ("behind isn't folded", SOUND, "(angle if angle <= 180 else 360 - angle)", "angle"),
+    (
+        "directions of noise",
+        SOUND,
+        "if speech and 0 <= angle < 360:",
+        "if 0 <= angle < 360:",
+    ),
+    ("an impossible direction", SOUND, "if speech and 0 <= angle < 360:", "if speech:"),
+    (
+        "an old answer believed",
+        SOUND,
+        "if self._clock() - self._answered < self.OLD",
+        "if True",
+    ),
 ]
 
 
@@ -356,7 +485,7 @@ def snapshot(base: Path) -> None:
     """One copy at the start, so that editing meanwhile can't change the answers.
     `build` goes too, dates and all, so that nothing is compiled again."""
     skip = shutil.ignore_patterns("firmware", "emulator", "runs", "__pycache__")
-    for folder in ("src", "test", "head-controller"):
+    for folder in ("src", "test", "head-controller", "body"):
         shutil.copytree(ROOT / folder, base / folder, ignore=skip)
     shutil.copy(ROOT / "pyproject.toml", base)
 

@@ -37,7 +37,7 @@ def send(w: World, data: bytes) -> None:
 
 
 def say(w: World, number: int, data: bytes, answers: float | None = None) -> None:
-    w.mac.say(Speak(number, answers))
+    w.mac.say(Speak(number, answers, False))
     send(w, data)
     w.mac.say(SpeakEnd())
 
@@ -86,7 +86,7 @@ def test_he_waits_for_a_little_of_it_before_he_starts() -> None:
     w = World()
     w.wake()
     piece = tone(0.02)
-    w.mac.say(Speak(1, None))
+    w.mac.say(Speak(1, None, False))
     for _ in range(round(READY / 0.02) - 1):
         w.mac.say(Voice(piece))
     w.run(200)
@@ -119,12 +119,12 @@ def test_one_sentence_follows_another_without_a_gap() -> None:
 def test_the_end_of_a_sentence_doesnt_wait_for_the_next() -> None:
     w = World()
     w.wake()
-    w.mac.say(Speak(1, None))
+    w.mac.say(Speak(1, None, False))
     send(w, tone(0.1))
     w.run(300)  # it has run out
     send(w, tone(0.02))
     w.mac.say(SpeakEnd())
-    w.mac.say(Speak(2, None))
+    w.mac.say(Speak(2, None, False))
     w.run(300)
     assert told(w) == [(1, Said.STARTED), (1, Said.ENDED)]
     assert w.speaker.heard == tone(0.1) + tone(0.02)
@@ -141,7 +141,7 @@ def test_what_the_mac_says_as_soon_as_he_calls_is_all_said() -> None:
     other.receive = lambda: b""  # pyright: ignore[reportAttributeAccessIssue]
     w.run(50)
     assert not w.body.gate.connected
-    talk.reply(encode(Speak(1, None)))
+    talk.reply(encode(Speak(1, None, False)))
     talk.reply(encode(Voice(tone(0.1))))
     w.run(100)
     other.receive = receive  # pyright: ignore[reportAttributeAccessIssue]
@@ -211,7 +211,7 @@ def test_he_stops_at_once(how: str) -> None:
 def test_the_rest_of_a_stopped_sentence_is_never_said() -> None:
     w = World()
     w.wake()
-    w.mac.say(Speak(1, None))
+    w.mac.say(Speak(1, None, False))
     send(w, tone(0.2))
     w.run(100)
     w.mac.say(Hush())
@@ -228,7 +228,7 @@ def test_the_rest_of_a_stopped_sentence_is_never_said() -> None:
 def test_when_the_mac_goes_he_finishes_what_has_come() -> None:
     w = World()
     w.wake()
-    w.mac.say(Speak(1, None))
+    w.mac.say(Speak(1, None, False))
     send(w, tone(1))
     w.run(1300)  # it has run out, and he's waiting for more
     send(w, tone(0.01))
@@ -248,7 +248,7 @@ def test_when_the_mac_goes_he_finishes_what_has_come() -> None:
 def test_more_than_he_could_ever_say_is_given_up() -> None:
     w = World()
     w.wake()
-    w.mac.say(Speak(1, None))
+    w.mac.say(Speak(1, None, False))
     second = Voice(bytes(VOICE_RATE))  # half a second, in fact
     for _ in range(round(MOST * 2) + 1):
         w.mac.say(second)
@@ -292,7 +292,7 @@ def test_his_mouth_follows_how_loud_he_is() -> None:
 def test_what_the_last_mac_never_heard_isnt_kept_for_the_next() -> None:
     now = [0.0]
     mouth = Mouth(SimSpeaker(lambda: now[0], late=0), lambda: now[0])
-    mouth.speak(1, None)
+    mouth.speak(1, None, False)
     mouth.add(tone(0.2))
     mouth.tick()
     now[0] = 0.1

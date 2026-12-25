@@ -276,6 +276,7 @@ class SimMicrophones:
         self._w = world
         self.here = True
         self.speech = True
+        self.trouble: dict[str, str] = {}
         self._name: float | None = None
         self._next = 0.0
 
@@ -284,7 +285,7 @@ class SimMicrophones:
         self._w.names.append(self._w.clock())
         self._name = self._w.clock() + sure_after
 
-    def read(self) -> Heard | None:
+    def read(self, awake: bool, /) -> Heard | None:
         now = self._w.clock()
         if not self.here:
             self._name, self._next = None, now
@@ -297,7 +298,7 @@ class SimMicrophones:
             self._next += PIECE
         self._w.recent.extend(pieces)
         if self._name is None or now < self._name:
-            return Heard(pieces, self.speech)
+            return Heard(pieces, self.speech, trouble=self.trouble)
         name, self._name = self._w.names[-1], None
         # The real one keeps the last few seconds, and gives what came after his name.
         # This one gives some of what came before it too, to see that it's refused.
@@ -632,7 +633,8 @@ def any_voice(r: random.Random) -> list[FromMac]:
     whole = [piece] * r.randrange(0, 60)
     if r.random() < 0.05:
         whole = [Voice(bytes(60_000))] * round(MOST * VOICE_RATE / 30_000 + 1)
-    speak = Speak(r.randrange(100), r.choice([None, r.uniform(0, 9), -1e300]))
+    answers = r.choice([None, r.uniform(0, 9), -1e300])
+    speak = Speak(r.randrange(100), answers, r.random() < 0.3)
     parts: list[FromMac] = [speak, *whole, SpeakEnd()]
     return parts if r.random() < 0.7 else r.choice([parts[1:], parts[:-1], [Hush()]])
 

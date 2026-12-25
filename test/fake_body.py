@@ -35,10 +35,10 @@ from body_sim import certificate
 from fake_devices import (
     ALLOWED,
     NOT_ASKED,
+    Key,
+    LooseSoundCard,
     PretendSound,
     PretendVideo,
-    SoundCard,
-    Talking,
     Webcam,
     permission,
 )
@@ -47,6 +47,8 @@ from head_sim import Head
 from robin.body.gate import Dialler, Identity, Picture
 from robin.body.mac import Connected, Event, Mac
 from robin.body.main import Body, run
+from robin.body.sound import MAC, Talking
+from robin.body.wake import Ears, LiveKit, Spotter
 from robin.body.wire import (
     PIECE,
     Asleep,
@@ -277,7 +279,7 @@ class Parrot:
         self._number += 1
         self._body.say(Stay(30))
         self._look()
-        self._body.say(Speak(self._number, ended))
+        self._body.say(Speak(self._number, ended, named=False))
         for s in list(self._pieces)[: n + self.AFTER]:
             self._body.say(Voice(higher(s.data)))
         self._body.say(SpeakEnd())
@@ -382,21 +384,25 @@ class Fake:
 
     def __init__(
         self,
-        sound: SoundCard,
+        sound: LooseSoundCard,
         camera: Webcam,
         mac: MacSide,
         me: Identity,
         theirs: Path,
         on_name: Callable[[], None] = lambda: None,
+        program: Spotter | None = None,
     ) -> None:
         self.head = LiveHead()
         self.sound = sound
+        self.key = Key(program)
+        self.ears = Ears(sound, self.key)
+        self.ears.start()
         self.camera = camera
         self.mac = mac
         self._on_name = on_name
         self.over = False
         dial = Dialler("127.0.0.1", mac.port, me, theirs)
-        self.body = Body(NAME, "fake", self._open, sound, camera, sound, dial)
+        self.body = Body(NAME, "fake", self._open, self.ears, camera, sound, dial)
         self.seen: tuple[list[Rgb], tuple[float, float], float] = (
             self.head.lights,
             self.head.brows,
@@ -411,7 +417,7 @@ class Fake:
     def press(self, key: str) -> None:
         match key:
             case " ":
-                self.sound.name()
+                self.key.press()
                 self._on_name()
             case "s":
                 self.mac.still()
@@ -632,9 +638,12 @@ def main() -> int:
     p.add_argument("--port", type=int, help="call a Mac end that's running here")
     p.add_argument("--keys", type=Path, help="its folder of certificates, with --port")
     p.add_argument("--camera", type=int, default=0, help="which one, from 0")
+    p.add_argument("--wake", type=Path, help="a wake word file, as well as the key")
     a = p.parse_args()
     if bool(a.port) != bool(a.keys):
         p.error("--port and --keys go together")
+    if a.wake and not a.wake.is_file():
+        p.error(f"there's no {a.wake}")
     if not sys.stdin.isatty():
         p.error("it needs a terminal")
     sd: Any = PretendSound()
@@ -649,7 +658,7 @@ def main() -> int:
         answer = None if a.port else mac_id
         mac = MacSide(answer, me.certificate, a.port or 0, notes.append)
         mac.begin()
-        sound, camera = SoundCard(sd), Webcam(cv2, a.camera)
+        sound, camera = LooseSoundCard(sd, MAC), Webcam(cv2, a.camera)
         fake = Fake(
             sound,
             camera,
@@ -657,11 +666,13 @@ def main() -> int:
             me,
             mac_id.certificate,
             (lambda: sd.say(0.5, 1.2)) if a.pretend else lambda: None,
+            LiveKit(a.wake) if a.wake else None,
         )
         notes.append("Wear headphones." if not a.pretend else "Everything is made up.")
         try:
             live(fake, notes)
         finally:
+            fake.ears.close()
             camera.close()
             sound.close()
             mac.end()

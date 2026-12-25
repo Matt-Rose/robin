@@ -295,3 +295,19 @@ away. Now the Pico keeps the nearest points and moves them as the wheels turn. T
   always allowed, even if the memory is wrong, so it can't trap him.
 - **Kept for later, both the owner's ideas:** the lidar's map feeding the memory, or a sensor in the head that he can point. Each has
   problems of its own, so neither is worth starting unless the memory holds him up too often.
+
+## 23. His ears keep their own lock, and the wake word file stays out of the repository
+
+Confirmed by the owner: a LiveKit account, and up to $2.50 of its credit for training.
+Still proposed: the rest, made in work order 23.
+
+- **`wake.py` gives out nothing from before his name, whatever the loop asks.** The gate checks the same thing again. They're two locks on
+  purpose, because this is the sound that nobody has agreed to send.
+- **When his name ended is reckoned, 0.3 s back from when the program is sure.** The program doesn't say. Too long a step would reach the words
+  before his name, and too short a one loses the first word after it. So a little of the name itself may be sent.
+- **Rejected: a rule that his name counts once a second.** The program is reset after each hit, and then heard none of 32 names twice.
+- **The Mac says which sentences have his name in them,** as a field that `speak` must have, so that nobody can forget it. The messages are now version 2.
+- **The trained file isn't committed.** It's 7 MB, and may be retrained often. **Accepted:** it's lost if that Mac is, and then costs an hour and $1.60 again.
+- **The score to require is a guess, 0.5, until real recordings.** The makers set it for a false alarm every 2 hours, and ours may be one a day at
+  most. So expect it to go up, and to miss more.
+- **Python is held to 3.14.** The lock had moved to 3.15, for which the wake word's runtime has no build.

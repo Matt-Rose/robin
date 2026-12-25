@@ -1,0 +1,189 @@
+"""The microphone board, with a pretend sound library and a pretend chip."""
+
+import math
+import struct
+import time
+from array import array
+from collections.abc import Callable
+from typing import Any
+
+import numpy as np
+import pytest
+from fake_devices import PretendSound
+
+from robin.body.sound import (
+    BOARD,
+    MAC,
+    Chip,
+    SoundCard,
+    Talking,
+    Thinner,
+    chip,
+    direction,
+)
+from robin.body.voice import loudness
+from robin.body.wire import PIECE, RATE, VOICE_RATE, Sound
+
+
+def until(what: Callable[[], object], seconds: float = 5) -> None:
+    end = time.monotonic() + seconds
+    while not what():
+        assert time.monotonic() < end
+        time.sleep(0.005)
+
+
+def heard(card: SoundCard, pieces: int) -> list[Sound]:
+    found: list[Sound] = []
+    until(lambda: found.extend(card.read() or []) or len(found) >= pieces)
+    return found
+
+
+def test_the_board_is_heard_on_its_left_and_at_the_macs_rate() -> None:
+    sd = PretendSound()
+    sd.say(0, 60)
+    card = SoundCard(sd, BOARD)
+    found = heard(card, 10)
+    card.close()
+    assert {len(p.data) for p in found} == {round(RATE * PIECE) * 2}
+    for a, b in zip(found, found[1:], strict=False):
+        assert b.taken - a.taken == pytest.approx(PIECE, abs=0.015)
+    # The hum, and nothing of the loud noise on the right.
+    assert loudness(found[-1].data) == pytest.approx(6000 / 32768 / math.sqrt(2), 0.02)
+    age = time.monotonic() - found[-1].taken
+    assert PIECE < age < 0.5
+
+
+def test_he_speaks_on_the_left_only() -> None:
+    sd = PretendSound()
+    card = SoundCard(sd, BOARD)
+    card.play(array("h", [9000] * round(VOICE_RATE * 0.1)).tobytes())
+    until(lambda: card.played() == round(VOICE_RATE * 0.1))
+    card.close()
+    assert sd.loud >= 9 and not sd.wrong
+
+
+def test_no_other_device_is_ever_used() -> None:
+    sd = PretendSound()
+    sd.name = "MacBook Pro Speakers"
+    card = SoundCard(sd, BOARD)
+    assert card.read() is None and card.played() is None and card.trouble
+    card.close()
+    card = SoundCard(sd, MAC)  # but a Mac uses its own
+    assert card.read() is not None
+    card.close()
+
+
+def test_a_board_that_only_falls_silent_has_gone_and_comes_back() -> None:
+    sd = PretendSound()
+    card = SoundCard(sd, BOARD)
+    assert card.read() is not None
+    sd.silent = True
+    until(lambda: card.read() is None and card.played() is None)
+    sd.silent = False
+    until(lambda: card.read() is not None)
+    card.close()
+
+
+@pytest.mark.parametrize(
+    ("hertz", "comes_through"), [(300, True), (6000, True), (8600, False)]
+)
+def test_what_is_too_high_isnt_folded_into_speech(
+    hertz: int, comes_through: bool
+) -> None:
+    t = np.arange(48000) / 48000
+    wave = (10000 * np.sin(2 * math.pi * hertz * t)).astype("<i2")
+    thinner = Thinner(48000)
+    out = b"".join(thinner.thin(x) for x in np.split(wave, 50))
+    assert len(out) == 2 * RATE
+    level = loudness(out[1000:]) * 32768 / (10000 / math.sqrt(2))
+    assert level == pytest.approx(1, 0.05) if comes_through else level < 0.01
+
+
+def test_talking_is_louder_than_the_room() -> None:
+    def hum(top: int) -> bytes:
+        return array("h", (round(top * math.sin(i / 5)) for i in range(320))).tobytes()
+
+    talking = Talking()
+    assert not any([talking.hears(hum(100)) for _ in range(100)])
+    assert talking.hears(hum(3000))
+    assert not talking.hears(hum(100))
+
+
+# ---- the chip ----
+
+
+class Core:
+    """Instead of `usb.core`."""
+
+    def __init__(self, *answers: bytes | Exception) -> None:
+        self.answers = list(answers)
+        self.asked: list[tuple[int, ...]] = []
+        self.found = 0
+
+    def find(self, **which: Any) -> Core | None:
+        assert (which["idVendor"], which["idProduct"]) == (0x2886, 0x1A)
+        self.found += 1
+        return self if self.answers else None
+
+    def ctrl_transfer(self, *what: int) -> array[int]:
+        self.asked.append(what)
+        a = self.answers.pop(0)
+        if isinstance(a, Exception):
+            raise a
+        return array("B", a)
+
+
+def answer(angle: int, speech: int) -> bytes:
+    return struct.pack("<BHH", 0, angle, speech)
+
+
+def test_the_question_is_the_makers_own() -> None:
+    core = Core(bytes([64, 0, 0, 0, 0]), answer(270, 1), answer(3, 0))
+    ask = chip(core)
+    assert ask() == (270, True)  # it wasn't ready the first time
+    assert ask() == (3, False)
+    assert core.asked[0][:5] == (0xC0, 0, 0x80 | 18, 20, 5)
+    assert core.found == 1
+
+
+def test_a_chip_that_went_is_looked_for_again() -> None:
+    core = Core(OSError("gone"), answer(1, 1), b"\x05\0\0\0\0", answer(2, 1))
+    ask = chip(core)
+    for good in (False, True, False, True):
+        if good:
+            assert ask()[1]
+        else:
+            with pytest.raises(OSError):
+                ask()
+    assert core.found == 3
+    with pytest.raises(OSError):
+        chip(Core())()
+
+
+def test_ahead_is_0_and_behind_looks_like_in_front() -> None:
+    assert direction(90) == direction(270) == 0
+    assert direction(0) == -90 and direction(180) == 90
+    assert direction(120) == direction(240) == 30
+
+
+def test_where_a_voice_came_from_is_the_middle_of_what_the_chip_said() -> None:
+    now = [0.0]
+    says: list[tuple[int, bool] | None] = []
+
+    def ask() -> tuple[int, bool]:
+        if (a := says.pop(0)) is None:
+            raise OSError("no")
+        return a
+
+    c = Chip(ask, lambda: now[0])
+    assert c.speech is None
+    for a in [(100, True), (110, True), (90, False), (179, True), None, (999, True)]:
+        says.append(a)
+        c.look()
+        now[0] += 0.05
+    assert c.speech is True
+    assert c.direction(0, 1) == 20  # of 10, 20 and 89
+    assert c.direction(0.04, 0.06) == 20
+    assert c.direction(5, 6) is None
+    now[0] += Chip.OLD
+    assert c.speech is None  # an old answer isn't believed

@@ -3,15 +3,16 @@
 The program on the body's Raspberry Pi 5. It lets the agent on the Mac hear, speak, see and move the head, and it
 decides when sound and pictures may leave. It can't move the wheels.
 
-**Status: the design is approved, and its core, face, neck and the way his voice takes are built, in simulation** (work orders 20 to 22).
+**Status: the design is approved, and its core, face, neck the way his voice takes, his ears and the wake word are built, in simulation** (work orders 20 to 23).
 Nothing has run on a Pi.
 
 - **Built:** when he listens, the gate, the connection and both its ends, going quiet when something goes away, his face, and
   how he holds his head, and saying what the Mac gives him to say. It runs against the head controller's real decisions and over real TLS on a Mac.
 - **Built, but not tried live:** the fake body to talk to ("Trying him on a Mac"). It works with made-up devices. Nobody has talked to it
   yet, through a real microphone and camera.
-- **Not built:** real sound and the wake word (23), real cameras (24),
-  the card (25), updates (26).
+- **Built, but never with the board:** the sound card and its chip (`sound.py`), and his ears and the wake word (`wake.py`). They run
+  against pretend devices, and the wake word program on speech that the Mac makes. No real voice has been tried.
+- **Not built:** real cameras (24), the card (25), updates (26), and the few lines that start it all on the Pi (25).
 
 `pixi run check` includes its tests, `pixi run test-all` adds 3,000 random runs, and `pixi run body-sabotage` breaks each rule to see
 that a test notices. *Guess* marks a number that waits for the bench, and *maker* one from a datasheet or maker's page.
@@ -126,7 +127,7 @@ stalled loop has 200 ms at worst. The random runs found this: the first version 
 | `woken`: someone said his name, asleep or awake: direction, score. `asleep`: why | `stay`: seconds. `sleep` |
 | `open`: which signs are confirmed | `eyes`: right, left or none. `still`: which eye |
 | `pose`: the head's angles and joints, whether the angles can be trusted, whether someone has just moved it | `look`: see "The face". `move`: angles and speeds |
-| `speaking`: which sentence, when it started, ended or was stopped, how much was heard, and the delay | `speak`: its number, and which moment it answers. The sound, `speak_end`. `hush` |
+| `speaking`: which sentence, when it started, ended or was stopped, how much was heard, and the delay | `speak`: its number, which moment it answers, and whether his name is in it. The sound, `speak_end`. `hush` |
 | `trouble`: which part, and when it's back. `no still`: why. `health`: heat, Wi-Fi, losses. `log` | `update`: now, or not now |
 
 ## Delay: from the end of a sentence to his first word
@@ -169,12 +170,21 @@ stalled loop has 200 ms at worst. The random runs found this: the first version 
   canceller listens to (maker). No other output is ever used.
 - **The board's 48 kHz version, first.** The 16 kHz one would make his voice sound like a telephone. The Pi turns
   the microphones' 48 kHz into 16. It's changed over USB if the board comes with the other.
+- **The board is found by its name, "3800 Flex"** (maker). If it isn't there, no other device is used, and he shows that he's deaf. If it falls
+  silent for 1 s, it counts as gone, and is opened again every 2 s.
+- **Only the left channel is used, both ways.** Coming in, that's the sound that the chip has cleaned (maker). The other one is cleaned less,
+  which may suit the wake word better: compare them on the bench.
+- **The chip is asked 20 times a second, over USB, whether somebody is speaking and where from** (`DOA_VALUE`, as in the maker's own
+  program). Where from is the middle of what it said during his name. If it doesn't answer, the Mac is told, there's no direction, and
+  loudness has to tell whether anybody's speaking.
+- **For the bench:** the maker doesn't say which way the angles run for microphones in a line. `direction()` takes 90 as straight ahead,
+  which follows from how they stand, and 0 as his right, which is a guess. If he turns the wrong way, change its sign.
 - **The left eye's camera has a microphone in it.** Hardware will take it off if it can. The card is set up so that Linux
   never uses it, whether or not it's there.
 
 **The wake word program: LiveKit WakeWord.** It's Apache-licensed, runs entirely on the Pi, needs no account there, and
-runs on this project's Python. Training a new phrase costs about $3 and needs a LiveKit account, and only the
-phrase is sent to them (maker). **The phrase is "Hello Robin",** the owner's choice. "Robin" alone comes up in ordinary
+runs on this project's Python. Training a new phrase costs about $1.60, which a new account's free credit covers. Only the
+phrases are sent to them (maker). **The phrase is "Hello Robin",** the owner's choice. "Robin" alone comes up in ordinary
 talk about him.
 
 - Its makers' test found 89% of wake words at one false alarm every 2 hours of constant talk and television. That's
@@ -185,13 +195,27 @@ talk about him.
 - **Rejected: openWakeWord first.** On Linux it needs a package that has no build for this Python, and it did worse in
   LiveKit's test. **Rejected: Porcupine,** which needs an account key on the Pi.
 
+**His ears keep a lock of their own,** apart from the gate's. While nobody has called him, the last 0.3 s of sound is all that exists, and
+`wake.py` gives out none of it, whatever it's asked. When the program is sure that it heard his name, he takes it that the name ended 0.3 s
+before. With the Mac's own voices the program was sure 0.01 to 0.12 s after the end, and once 0.42. So what's kept starts inside
+his name, and a little of "Robin" may be sent. Going back 0.3 s can't reach what was said before it, because nobody says "Hello Robin" in 0.6 s.
+
+**Training it:** put the account's three values in `~/.config/robin/livekit.env`, and run `pixi run train-wake` (`body/train_wake.sh`). It
+downloads about 4 GB once, and takes about an hour. The result is `~/.config/robin/hello_robin.onnx`. It isn't in this
+repository, and the card (order 25) takes it from there. Close names, such as "Hello Robert", are in the script as things to ignore. The
+published "Hey Jarvis" woke to 9 of 20 of the Mac's voices saying "Hey Travis", so expect the like.
+
+**Judging it:** `pixi run judge-wake FOLDER --model FILE`, by the rule above. `FOLDER` is private and holds `adults/`, `children/` and `ordinary/`:
+16-bit WAV files from the real microphones, one "Hello Robin" in each of the first two's. It prints totals for each level of certainty, and the lowest
+that passes. That number then replaces `SURE` in `wake.py`. It wants 20 recordings of each and 3 days, or it won't judge.
+
 **So that he doesn't hear himself:**
 
 1. The chip removes his voice from what the microphones hear (maker). It has to learn the room first, so his
    first words after starting may leak through.
 2. While he speaks, sound sent to the Mac is marked `while_speaking`, so that order 14 can doubt it.
 3. If someone says "Hello Robin" while he's talking, the Pi stops his voice at once, without asking the Mac. The Mac marks a
-   sentence that has his name in it, and the Pi ignores the wake word during that one.
+   sentence that has his name in it (`named` in `speak`), and the Pi ignores the wake word during that one, and for 0.3 s after.
 4. **The test:** he talks for 10 minutes at normal loudness in a quiet room. If the Mac makes more than one word
    out of it, the Pi sends silence while he speaks, and only his name can interrupt him.
 
@@ -370,6 +394,7 @@ packages, a 665 MB download. It hasn't been run.
 - **The first time, start it at the Mac itself.** macOS asks whether the terminal may use the microphone and the camera, on
   the Mac's own screen only. Where nobody could see the question, it says so and stops.
 - **Wear headphones.** Nothing cancels the echo.
+- **To call him by voice,** add `--wake FILE`, with a wake word file: `pixi run fake-body --wake ~/.config/robin/hello_robin.onnx`. The key works too.
 - **Press space for "Hello Robin",** wait for the blue lights, and say something. His eyes open, he says it back, and he changes his look.
   The other keys take a still, or pull the network, the head's cable, the camera or the sound. The same key puts it back.
 - **Each answer prints its delay:** from the end of your sentence to his first sound, and how much of that was this side.
@@ -406,7 +431,7 @@ packages, a 665 MB download. It hasn't been run.
 - Say `stay` at least every 30 s, and only while there's a conversation.
 - **Only stills go to Claude, never a frame of video.** The Pi can't see what the Mac does with one, and the white light
   only means something if this holds.
-- Mark sentences that contain his name. Say which piece of sound ended each sentence.
+- Mark sentences that contain his name, with `named`. A person can't interrupt one of those by saying it, so keep them short. Say which piece of sound ended each sentence.
 - Keep the Mac awake, and be ready to be called: the Mac listens, the Pi connects.
 - Keep the list of versions that he didn't come back from, and give it to the Pi when it asks ("Updates").
 - Expect him to have no expression in his eyes unless he's watching.
