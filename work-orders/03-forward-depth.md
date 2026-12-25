@@ -1,6 +1,6 @@
 # 03 — Propose how to remember an obstacle that has left view
 
-Status: queued
+Status: done
 Component: Safety controller
 Grade: opus
 Size: L
@@ -78,7 +78,14 @@ to answer the review's question, not to move the sensors.
 
 ## Outcome
 
-<!-- The executor: a short summary, pointing at where the numbers live. -->
+Done 25 Dec 2026, by one agent on Opus 5.6. **It waits for the owner's decision.** The proposal, with every figure, is
+`safety-controller/forward-depth.md`. The prototype and the comparison are on the branch `proposal-forward-depth`, not merged.
+
+- **Recommended: memory alone,** and the sensors stay put. It's the only arm that meets the rule under "Done when".
+- **Not in the order: memory isn't enough by itself.** An obstacle takes away only his forward speed, so on a curve he goes on turning into
+  it. The prototype's memory therefore looks along the path he's been told to drive.
+- **Splaying fails** `test_slows_before_an_edge_it_can_see` on the left, with the edge at 60° across his path. The order's arithmetic on it holds.
+- **On `main`:** the simulator has a round post, off by default, with its own tests. `core/` is unchanged by this order.
 
 ## Verdict
 
