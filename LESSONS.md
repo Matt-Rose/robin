@@ -46,3 +46,14 @@ question, and start each run's numbers somewhere new.
 A half-written test failed for its own reasons, and the run counted that as noticing a dozen broken rules. Only the odd
 test names gave it away. `body/sabotage.py` now copies everything once at the start, and first checks that the tests pass
 with nothing broken.
+
+## A judge that learns an exception needs the failure it could now miss
+
+Blinks made the eyes go dark for good reasons, so the simulated world's judge was taught to allow it. It then also forgave a light that
+had failed, because after both the program drops the sign. All 3,000 random runs passed, and proved less than before. When loosening a
+check, break the thing it guards on purpose, in the way closest to the exception, and see that it's still caught.
+
+## A stand-in for the other end hides what the real one refuses
+
+The Pi gained a message, and so did the simulator's Mac. The real Mac end didn't, and would have hung up on every body. Where the tests
+use a stand-in, also run everything that can cross through both real ends.

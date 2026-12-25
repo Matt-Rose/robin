@@ -8,7 +8,19 @@ from body_sim import World
 
 from robin.body.face import amber
 from robin.body.neck import TRIES
-from robin.body.wire import Blinks, Eye, EyeLook, Eyes, Look, Move, Pose, Sleep, Trouble
+from robin.body.wire import (
+    Blinks,
+    Eye,
+    EyeLook,
+    Eyes,
+    Look,
+    Move,
+    Movement,
+    Pose,
+    Sleep,
+    Stay,
+    Trouble,
+)
 from robin.head_link import Rgb, Sign
 
 RED: Rgb = (200, 0, 0)
@@ -94,14 +106,64 @@ def test_the_mac_hears_of_a_joint_that_wont_come_back() -> None:
     w.run(int(1000 * sum(TRIES)))
     assert not w.got(Trouble)
     w.run(5000)
-    assert w.got(Trouble) == [Trouble("neck", "a fault that won't clear")]
-    w.head.set("roll_deaf", 0)
     w.mac.say(Sleep())
     w.run(500)
     w.say_name()
-    w.run(9000)
+    w.run(3000)  # another try is coming, but nothing is mended yet
+    assert w.got(Trouble) == [Trouble("neck", "a fault that won't clear")]
+    w.head.set("roll_deaf", 0)
+    w.run(6000)
     assert w.got(Trouble)[-1] == Trouble("neck", "")
     assert w.got(Pose)[-1].joints == ("holding",) * 3
+
+
+@pytest.mark.parametrize("sign", [1, -1])
+def test_no_number_that_the_mac_can_send_stops_the_program(sign: int) -> None:
+    w = World()
+    w.wake()
+    w.mac.say(Eyes(Eye.LEFT))
+    big, long = sign * 1.7e308, sign * 10**400
+    three, six = (big, big, big), (long, long, long)
+    eye = EyeLook(six, big, big, big, big, big, big)
+    blinks = Blinks(big, big, big)
+    look = Look(eye, eye, Movement.SHIMMERING, big, big, blinks, (six,) * 6, (big, big))  # pyright: ignore[reportArgumentType]
+    for m in (Move(three, three), look, Look(), Stay(big), look):
+        w.mac.say(m)
+        w.run(1000)
+    assert not w.wrong
+
+
+def test_the_judge_knows_a_blink_from_a_light_that_failed() -> None:
+    """The simulated world's own judge, which every other test relies on."""
+
+    def dark() -> World:
+        w = World()
+        w.wake()
+        w.mac.say(Look(blinks=Blinks(every=1.5, vary=0)))
+        w.mac.say(Eyes(Eye.RIGHT))
+        w.run(500)
+        while any(map(any, w.head.right_eye)):
+            w.step()
+        w.need(Sign.EYES, "left in the dark")
+        return w
+
+    blink = dark()
+    blink.run(300)
+    assert not blink.wrong
+    failed = dark()
+    failed.head.set("board_dead")
+    failed.run(300)
+    assert "left in the dark" in failed.wrong
+    cut = World()
+    cut.wake()
+    cut.mac.say(Look(blinks=NEVER))
+    cut.mac.say(Eyes(Eye.RIGHT))
+    cut.run(500)
+    cut.stuck = True
+    while any(map(any, cut.head.right_eye)):
+        cut.step()
+    cut.need(Sign.EYES, "left after the light")
+    assert "left after the light" in cut.wrong
 
 
 # ---- what he shows by himself ----

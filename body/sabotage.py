@@ -161,7 +161,29 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
         "self._away_until = now + AWAY  # it's all",
         "pass  # it's all",
     ),
+    ("a new look puts off a blink", FACE, "min(due, self._next)", "self._next"),
+    ("colours past the end", FACE, "    return _clip(x, 0, 255)\n", "    return x\n"),
     # the neck
+    ("numbers past the end", NECK, "max(-most, min(most, v))", "v"),
+    (
+        "a dead joint ends it all",
+        NECK,
+        "may = not fault",
+        "may = Joint.FAULT not in s.joints",
+    ),
+    (
+        "goes back after a silence",
+        NECK,
+        "self._target = None  # anything",
+        "pass  # anything",
+    ),
+    (
+        "mended by a call",
+        NECK,
+        "        self._tries = 0\n        self._try_at = None\n",
+        "        self._tries = 0\n        self._try_at, self.trouble = None, ''\n",
+    ),
+    ("the Mac refuses a message", MAC, " | Pose():", ":"),
     (
         "goes back after a grab",
         NECK,

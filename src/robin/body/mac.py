@@ -28,24 +28,21 @@ from robin.body.wire import (
     Channel,
     Chunk,
     Decoder,
-    Eyes,
     Hello,
     Message,
     NoStill,
     Open,
+    Pose,
     Refused,
-    Sleep,
     Sound,
-    Stay,
-    Still,
     Trouble,
     Welcome,
+    Wish,
     Woken,
     encode,
 )
 
-type Event = Woken | Asleep | Open | NoStill | Trouble | Sound | Picture
-type Order = Stay | Sleep | Eyes | Still
+type Event = Woken | Asleep | Open | NoStill | Trouble | Pose | Sound | Picture
 
 
 class Assembler:
@@ -80,10 +77,10 @@ class Connected:
         self._pictures = Assembler()
         self.gone = ""  # why, once it has
 
-    def say(self, m: Order) -> None:
+    def say(self, m: Wish) -> None:
         self._write(Channel.TALK, m)
 
-    def _write(self, channel: Channel, m: Order | Alive | Welcome) -> None:
+    def _write(self, channel: Channel, m: Wish | Alive | Welcome) -> None:
         if not self.gone:
             self._lines[channel].write(encode(m))
 
@@ -100,7 +97,9 @@ class Connected:
             case Chunk():
                 if p := self._pictures.add(m):
                     self._add(p)
-            case Woken() | Asleep() | Open() | NoStill() | Trouble() | Sound():
+            case Woken() | Asleep() | Open() | NoStill() | Trouble() | Pose():
+                self._add(m)
+            case Sound():
                 self._add(m)
             case Alive():
                 pass

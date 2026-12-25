@@ -54,6 +54,10 @@ def _clip(x: float, low: float = 0, high: float = 1) -> float:
     return max(low, min(high, x))
 
 
+def _channel(x: float) -> float:
+    return _clip(x, 0, 255)
+
+
 def _mix(a: Light, b: Light, part: float) -> Light:
     r, g, b_ = (x + (y - x) * part for x, y in zip(a, b, strict=True))
     return r, g, b_
@@ -115,8 +119,8 @@ def _glance(left: float, up: float, soft: float) -> list[float]:
 
 
 def _shape(e: EyeLook) -> Ring:
-    r, g, b = (_clip(c, 0, 255) for c in e.colour)
-    colour = _tint((r, g, b))
+    r, g, b = e.colour
+    colour = _tint((_channel(r), _channel(g), _channel(b)))
     if max(colour) < 1:
         colour = GOLD  # black isn't a colour for an open eye
     soft = _clip(e.soft)
@@ -175,25 +179,31 @@ class Lids:
     def __init__(self, rng: random.Random) -> None:
         self._random = rng
         self._blinks = Blinks()
-        self._next = math.inf
+        self._next: float | None = None  # not planned yet
         self._steps: list[float] = []  # how far closed, in the pictures to come
         self._eyes: tuple[Eye, ...] = ()
         self._dark = dict.fromkeys(Eye, 0.0)  # when each eye was last not simply lit
 
     def change(self, blinks: Blinks, now: float) -> None:
-        self._blinks = blinks
-        self._plan(now)
+        """Looks may change more often than he blinks. So a blink that's due already can
+        come sooner because of a new look, but never later."""
+        if blinks != self._blinks:
+            due, self._blinks = self._next, blinks
+            self._next = self._plan(now)
+            if due is not None and blinks.every > 0:
+                self._next = min(due, self._next)
 
-    def _plan(self, now: float) -> None:
+    def _plan(self, now: float) -> float:
         b = self._blinks
         if b.every <= 0:
-            self._next = math.inf
-            return
+            return math.inf
         vary = _clip(b.vary)
-        self._next = now + b.every * self._random.uniform(1 - vary, 1 + vary)
+        return now + b.every * self._random.uniform(1 - vary, 1 + vary)
 
     def step(self, now: float, lit: dict[Eye, bool]) -> dict[Eye, float]:
         """`lit`: which eyes people can see open now, as the board has confirmed."""
+        if self._next is None:
+            self._next = self._plan(now)
         for eye in Eye:
             if not lit[eye]:
                 self._dark[eye] = now
@@ -212,7 +222,7 @@ class Lids:
         for eye in self._eyes:
             self._dark[eye] = now
         if not self._steps:
-            self._plan(now)
+            self._next = self._plan(now)
         return {eye: closed if eye in self._eyes else 0.0 for eye in Eye}
 
 
@@ -233,7 +243,6 @@ class Face:
         self._voice = 0.0
         self._still = dict.fromkeys(Eye, -math.inf)  # when each one's last still began
         self._stills = Sign(0)
-        self._begun = False
 
     def show(self, look: Look, now: float) -> None:
         self._look, self._since = look, now
@@ -256,9 +265,6 @@ class Face:
     ) -> Sequence[Rgb]:
         """The next picture, for a command that asks for `signs`. `seen`: does the head
         confirm that the eyes are open? `voice`: how loud he's speaking, 0 to 1."""
-        if not self._begun:
-            self._begun = True
-            self._lids.change(self._look.blinks, now)
         lights = list(DARK)
         self._draw_eyes(now, signs, seen, lights)
         self._draw_mouth(now, signs, voice, trouble, lights)
@@ -331,7 +337,7 @@ class Face:
         if Sign.EARS not in signs and not self._voice:
             ring = [(0, 0, 0)] * 6
         elif look is not None:
-            ring = [_times(x, 1) for x in look]
+            ring = [(_channel(r), _channel(g), _channel(b)) for r, g, b in look]
         elif self._voice:
             wide = 0.5 + 2.5 * self._voice  # lights, either side of the middle
             level = 0.3 + 0.7 * self._voice * self._random.uniform(0.85, 1)

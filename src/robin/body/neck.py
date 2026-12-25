@@ -35,6 +35,12 @@ BY_HAND = (
 NOWHERE: Three = (0, 0, 0)
 
 
+def _limit(x: Three, most: float) -> Three:
+    """The board has limits of its own. This is so that any number can be sent."""
+    a, b, c = (max(-most, min(most, v)) for v in x)
+    return a, b, c
+
+
 @dataclass(frozen=True)
 class Order:
     """The neck's part of a command."""
@@ -63,16 +69,15 @@ class Neck:
         self.trouble = ""  # a fault that he has stopped trying to clear
 
     def woken(self) -> None:
-        """Someone wants him, so a fault gets its tries again."""
+        """Someone wants him, so a fault gets its tries again. It isn't mended yet."""
         self._tries = 0
         self._try_at = None
-        self.trouble = ""
 
     def move(self, angle: Three, speed: Three) -> None:
         """Ignored while someone has hold of the head, and while it's at rest. The Mac
         may not have known that yet when it asked."""
         if self._hold and not self._event:
-            self._target = angle, speed
+            self._target = _limit(angle, 180), _limit(speed, 360)
 
     def tick(self, status: Status | None, awake: bool, mac: bool) -> Order:
         """`status`: the head's latest, or None if there's been none for a while."""
@@ -87,6 +92,8 @@ class Neck:
         self._hold = awake or self._hold and not rest
         if status:
             self._look(status, now)
+        else:
+            self._target = None  # anything may happen to a head that nobody hears
         angle, speed = self._target or (NOWHERE, NOWHERE)
         return Order(self._hold, rest, self._ack, angle, speed)
 
@@ -102,19 +109,19 @@ class Neck:
         if s.event != self._event:
             self._event = s.event
             self._still_since = now
-        by_hand = bool(s.causes & BY_HAND)
-        faulty = bool(s.causes & ~BY_HAND) or Joint.FAULT in s.joints
-        self.moved = bool(s.event) and by_hand
+        fault = bool(s.causes & ~BY_HAND)
+        self.moved = bool(s.event and s.causes & BY_HAND)
         if s.event:
             self._target = None
         settled = now - self._still_since >= STILL
-        if not faulty:
+        # A hand on one joint can be acknowledged whatever is wrong with another.
+        may = not fault
+        if not fault and Joint.FAULT not in s.joints:
             self._well(now)
-        elif not self._due(now):
-            return
-        elif settled or not s.event:
+        elif self._due(now) and (settled or not fault):
             self._tried(now)
-        if s.event and settled:
+            may = True
+        if s.event and settled and may:
             self._ack = s.event
 
     def _well(self, now: float) -> None:

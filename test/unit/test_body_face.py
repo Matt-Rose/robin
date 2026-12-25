@@ -210,6 +210,17 @@ def test_no_blink_is_cut_short(name: str, slow: float) -> None:
     assert min(gaps) >= 1000
 
 
+def test_he_blinks_however_often_his_look_changes() -> None:
+    s = Shown()
+    found = 0
+    for i in range(20):
+        colour = (110, 20 + 2 * i, 0)
+        b = Blinks(every=5 + i % 2 * 0.1)  # those too, at times
+        s.face.show(Look(EyeLook(colour), EyeLook(colour), blinks=b), s.head.clock())
+        found += len(blinks(s, 2000)) - (i == 0)  # opening isn't a blink
+    assert 4 <= found <= 12
+
+
 def test_he_can_close_one_eye() -> None:
     s = Shown(Look(blinks=Blinks(every=1.5, vary=0, eye=Eye.LEFT)))
     both = [(light(x[:8]), light(x[8:16])) for x in s.go(5000)]
@@ -300,6 +311,19 @@ def test_the_mouth_follows_his_voice() -> None:
 def test_a_look_may_have_a_mouth_of_its_own() -> None:
     s = Shown(EXAMPLES["mouth"])
     assert s.run(1000)[17:23] == [*SIX, *SIX, *SIX]
+
+
+def test_a_colour_past_the_end_fades_like_one_at_the_end() -> None:
+    def halfway(red: int) -> Rgb:
+        s = Shown(Look(blinks=NEVER, mouth=((0, 0, 90),) * 6))  # pyright: ignore[reportArgumentType]
+        s.run(1000)
+        s.face.show(
+            Look(blinks=NEVER, change=1, mouth=((red, 0, 90),) * 6),  # pyright: ignore[reportArgumentType]
+            s.head.clock(),
+        )
+        return s.run(500)[18]
+
+    assert halfway(100_000) == halfway(255) and 100 < halfway(255)[0] < 150
 
 
 # ---- trouble ----

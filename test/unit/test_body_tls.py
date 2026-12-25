@@ -31,6 +31,9 @@ from robin.body.wire import (
     Eye,
     Eyes,
     Hello,
+    Look,
+    Move,
+    Pose,
     Refused,
     Sleep,
     Sound,
@@ -105,10 +108,14 @@ def test_a_conversation_over_the_real_thing(keys: dict[str, Identity]) -> None:
             assert p.jpeg == jpeg and p.still and p.eye is Eye.LEFT
             assert abs(p.taken - still.taken) < 1e-5
 
-            for m in (Stay(5), Eyes(None), Sleep()):
+            pose = Pose((0, 0, 1), ("limp", "limp", "limp"), False, False)
+            pi.gate.tell(pose)
+            assert await pi.go(lambda: pose in events)
+            wishes = [Stay(5), Eyes(None), Look(), Move((1, 2, 3), (9, 9, 9)), Sleep()]
+            for m in wishes:
                 body.say(m)
-            assert await pi.go(lambda: len(pi.obeyed) == 3)
-            assert pi.obeyed == [Stay(5), Eyes(None), Sleep()]
+            assert await pi.go(lambda: len(pi.obeyed) == len(wishes))
+            assert pi.obeyed == wishes
             # Both ends say something often enough to keep the line up.
             assert not await pi.go(lambda: not pi.gate.connected, 2)
             pi.gate.tell(Asleep("bye"))

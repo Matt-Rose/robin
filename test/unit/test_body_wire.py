@@ -3,11 +3,13 @@
 import json
 import random
 from dataclasses import asdict
+from typing import TypeAliasType, get_args
 
 import pytest
+from body_sim import World
 
 from robin.body.gate import Picture
-from robin.body.mac import Assembler
+from robin.body.mac import Assembler, Connected
 from robin.body.wire import (
     HEADER,
     KINDS,
@@ -16,11 +18,14 @@ from robin.body.wire import (
     Asleep,
     BadMessage,
     Blinks,
+    Channel,
     Chunk,
     Decoder,
     Eye,
     EyeLook,
     Eyes,
+    FromMac,
+    FromPi,
     Hello,
     Look,
     Message,
@@ -74,6 +79,41 @@ EXAMPLES: list[Message] = [
 def message(kind: int, body: object) -> bytes:
     text = body if isinstance(body, bytes) else json.dumps(body).encode()
     return HEADER.pack(kind, VERSION, 0, len(text), 0) + text
+
+
+def kinds(which: TypeAliasType) -> set[type]:
+    """Every class in a union of messages."""
+    found: set[type] = set()
+    for t in get_args(which.__value__):
+        found |= kinds(t) if isinstance(t, TypeAliasType) else {t}
+    return found
+
+
+def mac_takes(m: Message) -> bool:
+    body = Connected(Hello("robin-1", "talk", "abc", "0"), {})
+    try:
+        body.hear(m)
+    except BadMessage:
+        return False
+    return True
+
+
+def pi_takes(m: Message) -> bool:
+    w = World()
+    w.run(500)
+    talk = next(p for p in w.pipes if p.channel is Channel.TALK)
+    talk.reply(encode(m))
+    w.run(10)
+    return w.body.gate.connected
+
+
+def test_each_end_takes_what_the_other_may_say_and_nothing_else() -> None:
+    """The lists of what to expect are written out by hand, once at each end."""
+    assert kinds(FromPi) | kinds(FromMac) == set(KINDS.values())
+    for m in EXAMPLES:
+        if not isinstance(m, Hello | Welcome | Refused):  # they come first, or never
+            assert mac_takes(m) == (type(m) in kinds(FromPi) | {Sound, Chunk}), m
+            assert pi_takes(m) == (type(m) in kinds(FromMac)), m
 
 
 def test_every_message_arrives_as_it_was_sent_however_it_is_cut_up() -> None:

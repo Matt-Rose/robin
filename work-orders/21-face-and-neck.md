@@ -58,6 +58,10 @@ Built, in simulation. `body/README.md`, "The face" and "The neck", says what he 
 - **His blinks showed two gaps in the simulated world,** both closed. The listener took a blink for a closed eye. And a stalled network
   only held up what the Pi sent, so a silent Mac went unnoticed.
 
+**Code review found eight more,** all fixed, each with a test. The worst: the real Mac end had never been told about the head's new message,
+so it would have hung up on every body, and only the simulator's own Mac hid that. A test now offers every message to both real ends.
+And the first version of the judge that allows for blinks also forgave a light that had failed (`LESSONS.md`).
+
 **Not covered:** the loudness of his voice, which comes with order 23. Whether the looks please, which needs real lights.
 
 ## Verdict

@@ -204,7 +204,8 @@ character stays out of this repository:
   lights that make up the least light: two in gold, three in pure red.
 - **A quick blink is five pictures,** 200 ms: closing, black for three, opening. Closing and opening keep the least light, so it's
   black for 120 ms, inside the board's 200 even if a command is lost. Blinks are at least 1 s apart, because the board wants 0.8 s of
-  light in between. The timing is random, from a seed, so tests can repeat it.
+  light in between. The timing is random, from a seed, so tests can repeat it. A new look can bring the
+  next blink forward, but never puts it off.
 - **Closed eyes are dark.** The board insists, so his eyes only have expression while video is being sent.
 - **Movements are held to 2 a second,** because faster flashing can harm some people. That's a careful *guess*, and it's no limit on
   his eyebrows or head.
@@ -222,9 +223,10 @@ character stays out of this repository:
 - **After someone moves his head,** the Pi waits until it has been still for 2 s, and only then acknowledges. It has forgotten
   where he was going, and asks for no speed at all, so his head stays wherever it was left. The Mac is told at once, and again
   when he'll follow. A `move` that arrives in between is ignored, because the Mac may not have known.
-- **After the head restarts,** he stays put in the same way, because it may have been limp.
+- **After the head restarts, or isn't heard for 1 s,** he stays put in the same way, because it may have been limp.
 - **After a fault,** the Pi acknowledges after 5 s, 30 s and 2 minutes. If it's still there, it stops trying and
-  tells the Mac. He tries again when he's next called. A minute without a fault starts the count again.
+  tells the Mac. He tries again when he's next called. A minute without a fault starts the count again. If the
+  joint is only silent, the others go on following the Mac meanwhile, and can still be moved by hand.
 - **He holds his head up** while awake, and for 10 minutes after, or until the Mac has been gone for 60 s. Then it goes to rest.
   Taking hold again needs about 2 s, so his lights answer first and his head follows.
 

@@ -188,7 +188,40 @@ def test_after_a_restart_he_doesnt_go_back_either(how: str) -> None:
     assert h.at("turn") == pytest.approx(-60, abs=1)
 
 
+def test_nor_after_a_restart_that_nobody_saw() -> None:
+    """The head was off for longer than it had been on, so its uptime gives no clue."""
+    h = up((14, 0, 60), weight=0)
+    h.go(14, 0, -60)
+    h.run(300)
+    h.head.set("power_cycle")
+    status, h.link.status = h.link.status, None
+    assert status
+    for _ in range(status.uptime_ms // 100 + 10):
+        h.neck.tick(None, True, True)
+        h.head.step(100)
+        h.head.discard()
+    h.run(6000)
+    assert h.link.status and h.link.status.uptime_ms > status.uptime_ms
+    assert h.torque() == [1, 1, 1]
+    assert h.at("turn") > 20
+
+
 # ---- faults ----
+
+
+def test_a_dead_joint_doesnt_stop_him_from_being_moved_or_from_following() -> None:
+    h = up()
+    h.head.set("roll_deaf", 1)
+    h.run(int(1000 * (sum(TRIES) + 5)))
+    assert h.neck.trouble
+    h.head.set("turn_hand", 900)
+    h.run(400)
+    h.head.set("turn_hand", 0)
+    h.run(4000)
+    assert not h.neck.moved and h.neck.trouble
+    h.go(14, 0, -30)
+    h.run(4000)
+    assert h.at("turn") == pytest.approx(-30, abs=1)
 
 
 def test_a_fault_is_tried_three_times_and_then_told() -> None:

@@ -68,6 +68,13 @@ def made(taken: float, size: int) -> bytes:
     return _TRUTH.pack(taken, taken) * (size // _TRUTH.size)
 
 
+def own_face(lights: list[Rgb]) -> bool:
+    """The board's: one amber light in the middle of the mouth. It can't hear the Pi, so
+    dark eyes aren't blinking."""
+    dark = (0, 0, 0)
+    return lights[16:] == [dark] * 3 + [(60, 25, 0)] + [dark] * 4
+
+
 def seen(lights: list[Rgb]) -> Sign:
     """What a person can tell from the lights, by the head's README, "Signs"."""
     signs = Sign(0)
@@ -478,7 +485,9 @@ class World:
         elif Sign.EYES in self.visible:
             if self._dark_at is None:
                 self._dark_at = self.ms
-            if self.ms - self._dark_at <= cfg("blink") + cfg("draw_every"):
+            longest = cfg("blink") + cfg("draw_every")
+            blinking = not own_face(self._lights)
+            if blinking and self.ms - self._dark_at <= longest:
                 signs |= Sign.EYES
             else:
                 self._dark_at = None
@@ -533,6 +542,8 @@ def any_look(r: random.Random) -> Look:
 
     def colour() -> tuple[int, int, int]:
         top = r.choice([0, 4, 60, 255, 255, 1000])
+        if r.random() < 0.02:
+            top = 10**400
         return r.randint(0, top), r.randint(0, top), r.randint(0, top)
 
     def eye() -> EyeLook:
@@ -563,6 +574,9 @@ def any_look(r: random.Random) -> Look:
 def any_move(r: random.Random) -> Move:
     angle = r.uniform(-40, 40), r.uniform(-25, 25), r.uniform(-130, 130)
     speed = r.uniform(5, 90)
+    if r.random() < 0.05:
+        speed = r.choice([-1e307, -1, 0, 1e307])
+        angle = angle[0], r.choice([-1e307, 1e307]), angle[2]
     return Move(angle, (speed, speed, speed))
 
 
