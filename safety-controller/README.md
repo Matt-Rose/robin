@@ -162,6 +162,9 @@ Eight NeoPixels, battery end first. The first one that isn't green is where the 
 3. **One dead motor cable** swings the robot about 29 degrees before the relay opens, if the
    motor keeps its last speed when it hears nothing. The bench list below settles that.
 4. **Wi-Fi loss isn't visible here.** The Pi must stop calling `drive()` when the Mac goes quiet.
+5. **It forgets what it can no longer see.** The depth sensors see about 47 mm either side of the middle at the bumper's face,
+   and the bumper reaches 236. So a chair leg near its end is seen from further back, then forgotten, and hit at full speed.
+   Order 03 proposes a cure.
 
 ## Wiring this code expects
 

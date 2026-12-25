@@ -42,6 +42,8 @@ uint8_t crc_table_free(const uint8_t* p, int n) {  // written apart from the cor
 // The relay: pump_high is how long the pump holds with its pin stuck high. pump_shorted: a steady high pin
 // holds the relay for ever. rail_falls: mV the motors' supply loses each ms once the contact opens. sag and
 // regen: mV, while driving and while braking. sense: 1 the wire reads 0 V, 2 it reads full scale.
+// post: an upright, round obstacle, post_w across. A depth zone sees it if it fills post_share of the zone's
+// width, which is a guess. Only the bumper's bar can touch it: the rest of the body isn't modelled.
 // dark_from: floor beyond this x returns nothing to any sensor. noise: mm, drop sensors.
 // relay_close: ms from the first pulse to the contact closing. hold_builds: ms after closing until
 // relay_hold is reached, evenly from nothing. hang_main: 1 frozen, 2 pin stuck high, 3 pin stuck low.
@@ -50,7 +52,8 @@ uint8_t crc_table_free(const uint8_t* p, int n) {  // written apart from the cor
   X(edge_on, 0) X(edge_nx, 1) X(edge_ny, 0) X(edge_d, 1e9) \
   X(edge_drop, 180) X(rug_on, 0) X(rug_x0, 0) X(rug_x1, 0) \
   X(rug_h, 0) X(wall_on, 0) X(wall_x, 1e9) X(wall_h, 400) \
-  X(wall_unseen, 0) X(dark_from, 1e9) X(noise, 1.5) X(brake, 1500) \
+  X(wall_unseen, 0) X(post_on, 0) X(post_x, 1e9) X(post_y, 0) X(post_w, 60) \
+  X(post_h, 700) X(post_share, 0.25) X(dark_from, 1e9) X(noise, 1.5) X(brake, 1500) \
   X(coast, 196) X(track_tau, 40) X(motor_boot, 300) X(floor_period, 29) \
   X(floor_lag, 20) X(depth_period, 67) X(depth_lag, 20) X(relay_hold, 250) \
   X(pump_hold, 40) X(pump_high, 200) X(relay_close, 0) X(hold_builds, 500) X(relay_welded, 0) X(button, 0) X(charger, 0) \
@@ -119,6 +122,35 @@ struct Sim {
   V caster() { return world(cfg.caster_x + cfg.caster_trail * cast_x, cfg.caster_trail * cast_y); }
   V bumper_end(int side) { return world(cfg.bumper_front, side * cfg.bumper_half_width); }
 
+  V post() {  // its centre, in the robot's frame
+    const double dx = p.post_x - pos.x, dy = p.post_y - pos.y;
+    return {dx * cos(th) + dy * sin(th), dy * cos(th) - dx * sin(th)};
+  }
+  double post_hit() {  // how deep the bumper's bar is in it. Negative: the gap between them
+    const V c = post();
+    const double front = cfg.bumper_front, half = cfg.bumper_half_width;
+    const double dx = c.x - std::clamp(c.x, front - cfg.bumper_thick, front), dy = c.y - std::clamp(c.y, -half, half);
+    return p.post_w / 2 - hypot(dx, dy);
+  }
+  // What one zone reports for the post, 0 if it doesn't see it. ux, uz: per mm of reported distance.
+  double post_seen(const DepthCfg& c, double ux, double uz, double column) {
+    const V at = post();
+    const double r = p.post_w / 2, ox = c.x - at.x, oy = c.y - at.y;
+    double nearest = 1e9;
+    int filled = 0;
+    constexpr int kSlices = 16;
+    for (int k = 0; k < kSlices; k++) {
+      const double uy = tan((column + (k - (kSlices - 1) / 2.0) / kSlices) * 5.625 * M_PI / 180);
+      const double a = ux * ux + uy * uy, b = ox * ux + oy * uy, q = b * b - a * (ox * ox + oy * oy - r * r);
+      if (q < 0) continue;
+      const double d = (-b - sqrt(q)) / a, z = c.z + d * uz;
+      if (d < 20 || d > 3500 || z < 0 || z > p.post_h) continue;
+      filled++;
+      nearest = std::min(nearest, d);
+    }
+    return filled > 0 && filled >= p.post_share * kSlices ? nearest : 0;
+  }
+
   // Body height above flat floor at body x, from the rug under wheels and caster.
   double lift(double x) {
     const double front = (std::max(0.0, ground(wheel(+1))) + std::max(0.0, ground(wheel(-1)))) / 2;
@@ -156,6 +188,8 @@ struct Sim {
         if (bumper || wall) { f.mm[i] = static_cast<uint16_t>(d); break; }
         if (z <= ground(w)) { if (w.x <= p.dark_from) f.mm[i] = static_cast<uint16_t>(d); break; }
       }
+      const double post = p.post_on ? post_seen(c, cp - te * sp, sp + te * cp, 3.5 - i % 8) : 0;
+      if (post > 0 && (f.mm[i] == 0 || post < f.mm[i])) f.mm[i] = static_cast<uint16_t>(post);
     }
     return f;
   }
@@ -267,6 +301,7 @@ struct Sim {
       overrun = std::max(worst_wheel, worst_caster);
     }
     if (p.wall_on) hit = std::max(hit, std::max(bumper_end(+1).x, bumper_end(-1).x) - p.wall_x);
+    if (p.post_on) hit = std::max(hit, post_hit());
   }
 
   // ---- the microcontroller ----
@@ -302,8 +337,9 @@ struct Sim {
     if (static_cast<long>(t) % 5) return;
     Inputs in{};
     in.now_ms = clock0 + static_cast<uint32_t>(t);
-    in.bump_left = p.bump_left || (p.wall_on && bumper_end(+1).x > p.wall_x);
-    in.bump_right = p.bump_right || (p.wall_on && bumper_end(-1).x > p.wall_x);
+    const bool touch = p.post_on && post_hit() > 0;  // near the middle, it presses both switches
+    in.bump_left = p.bump_left || (p.wall_on && bumper_end(+1).x > p.wall_x) || (touch && post().y > -80);
+    in.bump_right = p.bump_right || (p.wall_on && bumper_end(-1).x > p.wall_x) || (touch && post().y < 80);
     in.stop_button = p.button;
     in.charger = p.charger;
     memcpy(in.floor, floor, sizeof floor);
