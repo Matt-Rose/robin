@@ -106,6 +106,14 @@ def test_being_told_that_hes_awake_opens_nothing() -> None:
     assert room.hear(awake=True).sound == []
 
 
+def test_wrongly_told_that_hes_awake_they_still_start_from_his_name() -> None:
+    room = Room()
+    room.pass_(1)
+    ended = room.name()
+    heard = room.hear(awake=True)  # but nobody had called him yet
+    assert heard.sound and min(p.taken for p in heard.sound) >= ended - 1e-9
+
+
 def test_a_name_that_wakes_nobody_closes_them_again() -> None:
     room = Room()
     room.name()
