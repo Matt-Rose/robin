@@ -5,6 +5,7 @@ from the kernel's videodev2.h, for 64-bit Linux. `Kernel` is handed in, so that 
 can pretend to be one. Every fault is an OSError.
 """
 
+import errno
 import fcntl
 import mmap
 import os
@@ -97,8 +98,10 @@ def sizes(kernel: Kernel, path: str, packed: int = JPEG) -> set[Size]:
             data = bytearray(_FRAMESIZE.pack(i, packed, 0, 0, 0))
             try:
                 kernel.ask(file, FRAMESIZES, data)
-            except OSError:  # that was the last
-                break
+            except OSError as e:
+                if e.errno in (errno.EINVAL, errno.ENOTTY):  # no more, or none at all
+                    break
+                raise  # it may answer the next time
             _, _, kind, wide, high = _FRAMESIZE.unpack(data)
             if kind == _DISCRETE:
                 found.add((wide, high))

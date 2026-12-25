@@ -176,7 +176,7 @@ class _One(threading.Thread):
         lens, still = self._lens, wanted is not Sign.EYES
         camera = self._finder.open(self._eye, lens.still if still else lens.video)
         try:
-            begun = good = time.monotonic()
+            good = first = time.monotonic()
             count, sent = 0, -math.inf
             while self._wanted() is wanted:
                 f = camera.frame(LOOK)
@@ -187,7 +187,9 @@ class _One(threading.Thread):
                         raise OSError("no pictures come")
                     continue
                 good, count = now, count + 1
-                if count <= OLD or still and now - begun < lens.settle:
+                if count == 1:
+                    first = now  # it can't settle before it can see
+                if count <= OLD or still and now - first < lens.settle:
                     continue
                 p = Picture(jpeg, min(f.stamp, now) - LATE, self._eye, still)
                 if still:

@@ -53,6 +53,9 @@ kernel with its own test camera. No real camera has been tried. What to check on
 `linuxpy` wasn't used, because of its licence (`decisions.md` 26). While a picture waits, the gate is now asked every 2 ms.
 Which picture is sent over a slow link was tested already, in `test_body_gate.py`. The rest is in `test_body_eyes.py`.
 
+The code review found two faults, both fixed: a camera that was slow to start used up its settling time before it could see, and one passing
+error while a camera was asked its sizes made it missing until it was plugged in again.
+
 ## Verdict
 
 <!-- The planner: accepted or not, why, and what was checked. -->

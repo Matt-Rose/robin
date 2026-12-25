@@ -7,7 +7,7 @@ import pytest
 from body_sim import World
 from fake_cameras import LooseEyes, PretendCamera, PretendLinux, shows
 
-from robin.body.eyes import AGAIN, LENSES, STALL, whole
+from robin.body.eyes import AGAIN, LENSES, STALL, Finder, whole
 from robin.body.gate import Picture
 from robin.body.v4l2 import Camera, sizes
 from robin.body.wire import Eye, Eyes, Still
@@ -143,6 +143,24 @@ def test_a_still_is_full_size_and_waits_until_the_camera_has_settled(
     until(eyes.read)
     camera = eyes.linux.left if eye is Eye.LEFT else eyes.linux.right
     assert camera.sizes == [(1920, 1080), LENSES[eye].still, (1920, 1080)]
+
+
+def test_a_camera_settles_only_once_it_can_see(eyes: LooseEyes) -> None:
+    eyes.linux.right.slow = 1.0
+    eyes.still(Eye.RIGHT)
+    until(lambda: eyes.linux.right.streaming)
+    until(lambda: not eyes.running)
+    [p] = eyes.read()
+    assert shows(p.jpeg)[2] >= LENSES[Eye.RIGHT].settle * 30 * 0.8  # its number
+
+
+def test_a_camera_that_fails_to_say_what_it_can_do_is_asked_again() -> None:
+    linux = PretendLinux()
+    linux.left.unsure = 1
+    finder = Finder(linux)
+    with pytest.raises(OSError):
+        finder.find(Eye.LEFT)
+    assert finder.find(Eye.LEFT) == "/dev/video2"
 
 
 def test_giving_up_a_still_closes_the_camera_at_once(eyes: LooseEyes) -> None:

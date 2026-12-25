@@ -109,7 +109,7 @@ stalled loop has 200 ms at worst. The random runs found this: the first version 
 - **The right eye's picture is strongly curved.** The Mac straightens it.
 - **A camera is only opened while its eye is open.** A closed eye isn't just unsent: the camera isn't running. A still
   that's given up closes its camera at once. If this program hangs, a camera may run on with the light off, but nothing leaves.
-- **The direction of a voice** comes from the sound chip and is sent with `woken`. It isn't sent while he's awake yet, though order 14 will want it. It's measured from the
+- **The direction of a voice** comes from the sound chip and is sent with `woken`. It isn't sent while he's awake yet: that's order 44. It's measured from the
   body, which holds the microphones, so the head's angle isn't added. A voice behind him
   can look like one in front, so if he turns and sees nobody, the mirrored angle is the next to try (`HARDWARE.md`).
 

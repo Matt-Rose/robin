@@ -288,7 +288,7 @@ GATE_ONLY = set("fcntl secrets select socket ssl sys termios threading".split())
 ONLY = {
     "gate.py": GATE_ONLY,
     "eyes.py": {"threading"},
-    "v4l2.py": {"contextlib", "fcntl", "mmap", "os", "select"},
+    "v4l2.py": {"contextlib", "errno", "fcntl", "mmap", "os", "select"},
     "sound.py": {"contextlib", "numpy", "numpy.typing", "statistics", "threading"},
     "wake.py": {"livekit.wakeword", "numpy", "threading"},
 }

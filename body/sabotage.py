@@ -469,7 +469,7 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
         "while self._wanted() or not self._over:",
     ),
     ("camera not closed", EYES, "            camera.close()\n", "            pass\n"),
-    ("still before it has settled", EYES, "now - begun < lens.settle", "False"),
+    ("still before it has settled", EYES, "now - first < lens.settle", "False"),
     (
         "still at video's size",
         EYES,
@@ -515,6 +515,13 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
         "            raise\n",
     ),
     ("left eye not focused", V4L2, "        if focus:\n", "        if False:\n"),
+    ("settling counted from opening", EYES, "if count == 1:", "if False:"),
+    (
+        "a passing failure believed",
+        V4L2,
+        "if e.errno in (errno.EINVAL, errno.ENOTTY):",
+        "if True:",
+    ),
     (
         "gate asked only at each tick",
         MAIN,

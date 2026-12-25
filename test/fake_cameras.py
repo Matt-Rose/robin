@@ -41,7 +41,8 @@ class PretendCamera:
     smaller: bool = False  # makes another size than it was asked for
     other_clock: bool = False
     ahead: float = 0.0  # s that its stamps are in the future, as Linux's own test one's
-    slow: float = 0.05  # s to start
+    slow: float = 0.05  # s from starting to its first picture
+    unsure: int = 0  # how many more times it fails to say what it can do
     # what has happened to it
     focused: bool = False
     streaming: bool = False
@@ -171,7 +172,7 @@ class PretendLinux:
 
     def ask(self, file: int, request: int, data: bytearray, /) -> None:
         assert len(data) == request >> 16 & 0x3FFF, "the wrong size for this request"
-        number, slow = request & 0xFF, 0.0
+        number = request & 0xFF
         assert request >> 8 & 0xFF == ord("V")
         with self._lock:
             f = self._file(file)
@@ -179,15 +180,17 @@ class PretendLinux:
             answer = getattr(self, f"_ask_{number}", None)
             assert answer, f"request {number} isn't pretended"
             answer(f, data)
-            if number == 18:
-                slow = f.camera.slow
-        time.sleep(slow)
 
     def _ask_74(self, f: _File, data: bytearray) -> None:  # one of its sizes
         i, packed = struct.unpack_from("<II", data)
         f.camera.asked += i == 0
         able = sorted(f.camera.able)
-        if packed != MJPG or i >= len(able) or f.path not in self._paths:
+        if f.path not in self._paths:
+            raise OSError(25, "Inappropriate ioctl for device")
+        if i and f.camera.unsure:
+            f.camera.unsure -= 1
+            raise OSError(5, "Input/output error")
+        if packed != MJPG or i >= len(able):
             raise BAD
         struct.pack_into("<III", data, 8, 1, *able[i])
 
