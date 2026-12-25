@@ -19,12 +19,14 @@ numbering, and `R1` is the review of 24 Dec 2026 against f432a58.
 Two stages, as oversight set out on 24 Dec 2026. **Stage 1a, the character, comes first:** he sees, hears,
 talks and moves his head, and doesn't drive. Stage 1b is mobility.
 
-- **1a:** the Pi's side, 21 to 26, building the design in `body/README.md`, and 14 (the agent
-  loop). For the Pi's side, 21 and 22 come first, because they give 14 a body to talk to. 25 can be done at any point.
+- **1a:** the Pi's side, 21 to 26, building the design in `body/README.md`, and 32 to 43, building the agent's in
+  `agent/README.md`. For the Pi's side, 21 and 22 come first, because they give the agent a body to talk to. 25 can be done at any point.
+  **The agent's wait for the owner to review 14.** 32 to 34 come first: someone to type to, a judge, and the choice of model. If he isn't good
+  company by then, the rest isn't worth building. 38 (hearing) and 39 (his voice) can be done at any point after the review.
 - **1b:** the safety controller, from oversight review 1 and the hardware side. Those are done, and so is 27, the
   memory of obstacles that came out of 03.
 - **Either:** 11, the bench tool, is done in simulation. 30 is its Pico's firmware, and 31 the motor's voltage sweep, which waits for hardware.
-- **Either:** 28, then 29: a list of what's wrong with him, so that he can say so. The owner's idea. 14 gives him the words.
+- **Either:** 28, then 29: a list of what's wrong with him, so that he can say so. The owner's idea. 40 gives him the words.
 
-The agent (14) is at tier 2, so its orders go through `/run-orders`. Every other component is at tier 1,
+The agent is at tier 2, so its orders go through `/run-orders`. Every other component is at tier 1,
 where one agent works through the orders with `/work-order N` (`decisions.md` 9).

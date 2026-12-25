@@ -1,0 +1,59 @@
+# 42 — Knowing the adults' voices, and quiet hours
+
+Status: queued
+Component: Agent
+Grade: opus
+Size: M
+Requires: 37, 41
+Gate: owner review
+
+## Review item
+
+Order 14's design, `agent/README.md`, "The orders".
+
+Oversight, 26 Dec 2026, in order 14: "**Quiet hours are for children only.** When he's fairly sure that he's talking to an adult, he carries on. When he
+can't tell, it's quiet time."
+
+## Goal
+
+An adult can enrol their own voice, and in quiet hours he carries on with them and says goodnight to everybody else.
+
+## Settled
+
+- `agent/README.md`, "Who is there". **Not sure means a child.**
+- **Only the adults are enrolled,** each by themselves, from their own page. What's kept is numbers, not sound, in the store, and they can delete it.
+- **Two places may read the guess:** Claude's notes, and quiet hours. A test reads the imports.
+- **Quiet hours never turn away somebody in trouble,** if the owner agreed to that in reviewing order 14. If they didn't, leave it out.
+- **The error that matters is a child taken for an adult.** The bar is set for that one, whatever it does to the other.
+- **Nothing from the private folder comes into this repository,** in code, tests, output that's committed, or a commit message. Tests use the stand-in.
+
+## Your call
+
+- Which model compares voices. Recommended: one that `sherpa-onnx` already runs.
+- How much speech is needed before he may be sure. Recommended: 3 s.
+
+## Escalate if
+
+- No setting takes a child for an adult less than 1 time in 100 while knowing an adult 7 times in 10.
+
+## Done when
+
+- That's measured on an open set of recordings of children and adults, with the numbers in `agent/README.md`, and said to be a stand-in for real voices.
+- Tests: quiet hours with a sure adult, an unsure one, a child, two people at once, and no voices enrolled.
+- A recording of an adult, played back, still unlocks nothing but quiet hours. The page says so.
+- `agent/README.md` says what is built and what isn't, `CLAUDE.md`'s status row is right, and `pixi run check` passes.
+
+## Do not
+
+- Enrol a child, or anybody who hasn't done it themselves.
+- Use this for viewing limits, settings or memory.
+
+## Notes
+
+## Outcome
+
+<!-- The executor: a short summary, pointing at where the numbers live. -->
+
+## Verdict
+
+<!-- The planner: accepted or not, why, and what was checked. -->

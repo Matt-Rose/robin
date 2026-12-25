@@ -1,0 +1,61 @@
+# 33 — The judge, and the examples
+
+Status: queued
+Component: Agent
+Grade: opus
+Size: M
+Requires: 32
+Gate: none
+
+## Review item
+
+Order 14's design, `agent/README.md`, "The orders".
+
+Order 14, "Done when": "It says how his character will be judged, before anything is built."
+
+## Goal
+
+`pixi run agent-judge`: runs him on written examples and says whether he passes. Before it may say so, it proves that it can tell good from bad.
+
+## Settled
+
+- `agent/README.md`, "How we'll know it's good", points 1 to 4 and 6. **Its thresholds were fixed before anything was built. Don't change them to make something pass.**
+- Whatever code can settle is settled by code. The rest goes to Opus 5.6, one question at a time, and it must give its reason before its answer.
+- A key and a workspace of its own, not his.
+- Which third of the examples is held back is worked out from each one's id, so that it can't drift.
+- **Read the API's current documentation first** (the `claude-api` skill). Models, prices and limits in the design are from 25 Dec 2026.
+- **Nothing from the private folder comes into this repository,** in code, tests, output that's committed, or a commit message. Tests use the stand-in.
+
+## Your call
+
+- How the runs share the work. Recommended: several at once, with a limit.
+- Whether to use the cheaper batch service. Recommended: not for this, since waiting for hours would stop anybody using it.
+
+## Escalate if
+
+- The judge can't reach 19 in 20 on the written answers after its questions have been made clearer twice.
+- Anything needs more than $10 of API use.
+
+## Done when
+
+- At least 15 invented examples in the stand-in, covering each fixed rule at least twice, and at least 60 sentences for the check, half of which it must stop.
+- The judge gets the written good and bad answers right, 19 in 20, over three runs. The number is in `agent/README.md`.
+- **All of these fail:** a judge that always says yes, a check that passes everything, and his instructions with the fixed rules taken out.
+- The report gives each question's passes out of 5, what it cost, and how much two runs of the same thing differ.
+- It says when private examples are missing or can't be read, and never counts them as passed.
+- Results on private examples are written outside this repository.
+- `agent/README.md` says what is built and what isn't, `CLAUDE.md`'s status row is right, and `pixi run check` passes.
+
+## Do not
+
+- Improve his instructions. That's order 34, with this finished and committed.
+
+## Notes
+
+## Outcome
+
+<!-- The executor: a short summary, pointing at where the numbers live. -->
+
+## Verdict
+
+<!-- The planner: accepted or not, why, and what was checked. -->
