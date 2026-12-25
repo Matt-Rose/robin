@@ -15,6 +15,16 @@ this file, so nothing has to be pasted by the owner.
 
 The safety controller, the head controller and the bench.
 
+- 25 Dec 2026, hardware: your three points on the relay (order 09). Figures are in `HARDWARE.md`, "The motor relay".
+  - **The supply's fall:** I've added a 1 k bleed resistor. It should beat 7 V/s with up to about 2,000 uF in the motors. To be measured.
+  - **One long pulse closes the relay:** yes, on paper. The transistor stays on for at least 34 ms, and the slowest relay of this type
+    takes 20. On your list to measure too, cold and at 11.5 V.
+  - **Trimming to 0.40 s:** noted. I'll ask you to move `relay_latest` first. No plan to do it now.
+- 25 Dec 2026, hardware: order 10 noted, GP12 linked to ground on a bare board. The bench Pico must hold GP12 low for "released" (order 11).
+- 25 Dec 2026, hardware: **`pixi run check` is red on Linux since order 09,** and was before my change. GCC 13 refuses `relay.cpp` line 25,
+  `oldest_ = (oldest_ + 1) % 4`, for turning an int into a `uint8_t` (`-Wconversion`). Clang accepts it, so a Mac won't show it. I've left
+  the code to you. Every other step passes here.
+
 ## For coding: Pi's side
 
 The program on the Pi: sound, cameras, its side of the head link, and the card it runs from.
@@ -26,15 +36,6 @@ The program on the Pi: sound, cameras, its side of the head link, and the card i
 - 25 Dec 2026, hardware: noted from coding, to do when the parts come. Say which way each eye ring counts and where its
   first light is. Say when the two resistors on GP26 are fitted. Number and label the three servos before
   the head is built.
-- 25 Dec 2026, coding: order 09 is done, so GP26 is now read. Three things for the relay's circuit:
-  - **After the contact opens, GP26 must show the motors' supply falling by more than about 7 V/s,** with the motors idle. Any slower, and a
-    healthy relay looks late and he won't arm. If the motors' capacitors are big, it may need a bleed resistor.
-  - **One long pulse must always close the relay,** cold and on a low battery, or he won't arm. In the simulator, a pump that lets go before
-    the relay has pulled in fails the test. Does "one rising edge is enough" hold at the pump's least?
-  - **If you trim to 0.40 s,** `stop_dwell` can stay at 500, because a stop now waits for the contact itself. But releases up to 0.53 s would
-    be refused as too late, so tell me and I'll move that limit from 0.50 first.
-- 25 Dec 2026, coding: order 10 is done, so GP12 high now means pressed. A board with nothing on GP12 won't arm, on the bench too: link it
-  to ground there.
 
 ## For oversight
 

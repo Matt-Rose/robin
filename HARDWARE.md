@@ -18,14 +18,13 @@ When a bench test replaces a figure, change it here to **measured**, with the da
 
 ## Safety controller (Pico 2)
 
-Pins are in `safety-controller/firmware/board.hpp`. Differences from it are listed as orders 09 and
-10, and noted below.
+Pins are in `safety-controller/firmware/board.hpp`.
 
 | Signal | Behaviour |
 |---|---|
 | GP15, relay pulse | 100 Hz into a level shifter at 5 V, then a capacitor-and-diode pump that turns on the relay's transistor |
-| GP26 (ADC0), relay sense. **New, order 09** | The motor supply after the relay's contact, through 100k over 22k: pin voltage = supply × 0.180. Analogue, no internal pulls |
-| GP12, stop button. **Changes sense, order 10** | Second contact, normally closed to ground. High = pressed, or a broken wire |
+| GP26 (ADC0), relay sense | The motor supply after the relay's contact, through 100k over 22k: pin voltage = supply × 0.180. Analogue, no internal pulls |
+| GP12, stop button | Second contact, normally closed to ground. High = pressed, or a broken wire. On a bare board, link it to ground |
 | GP13, charger | Low = plugged in, through 2.2k. A second, separate wire lets the plug hold the relay open without the Pico |
 | RUN | A reset button that can be reached without tools |
 | BOOTSEL | Under a cover, on purpose (`decisions.md` 7) |
@@ -44,10 +43,18 @@ Pins are in `safety-controller/firmware/board.hpp`. Differences from it are list
 - **One rising edge on GP15 is enough to close it.** It then lets go by itself, usually within 0.6 s and
   at worst about 0.75 s. It can be as short as 0.1 s, because the hold hasn't built up.
   (calculated)
+  - One edge keeps the transistor fully on for 79 ms, or 34 ms at worst: cold, parts at the wrong end of their
+    tolerance, 4.4 V at the level shifter. (calculated)
+  - Relays of this type close in about 7 ms, and the slowest listed in 20. (makers, for similar relays: ours publishes neither)
+  - They need 7.8 V at most at room temperature, and about 9.7 V with a coil at 85 C. Cold makes it easier. Even at the 11.5 V cut-off
+    the coil gets about 11 V. (makers; calculated)
 - **If GP15 or the level shifter sticks high,** the pump takes up to 0.27 s to let go, not 42 ms.
   (calculated)
 - **After the contact opens,** the motors' own capacitors keep GP26 up for a while. Look for it falling
-  away from the battery's voltage, not for zero. How fast is unknown until measured.
+  away from the battery's voltage, not for zero.
+  - **A 1 k bleed resistor, R10, now sits across the motor supply,** so that it falls even if the motors draw nothing. With the lamp it
+    gives over 7 V/s for up to about 2,000 uF in the motors: 34 V/s at 470 uF, 16 at 1,000. (calculated)
+  - What the motors hold isn't published. If the bench shows less than about 15 V/s, a second 1 k goes in parallel.
 
 ### Supply
 
