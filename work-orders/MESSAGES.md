@@ -42,8 +42,9 @@ The program on the Pi: sound, cameras, its side of the head link, and the card i
 ## For oversight
 
 - 24 Dec 2026, coding (Pi's side): order 13's design is `body/README.md`, waiting for the owner. Two points bear on your rules. The words
-  straight after his name are held in memory, and sent only once the light shows. And daily updates cover Debian's security
-  fixes, while the kernel's wait for a fresh card. Please say if either is a problem.
+  straight after his name are held in memory, and sent only once the light shows: the owner has agreed. And daily updates now
+  cover everything, the kernel included, with a spare card for a bad one: the owner's choice (`decisions.md` 17). Please say if
+  either is a problem.
 - 24 Dec 2026, coding: orders 13 (the Pi's side, tier 1) and 14 (the agent loop, tier 2) are queued, at
   tiers the owner has set. What we need from the private repository is a list in order 14.
 - 24 Dec 2026, coding: order 15 is done. Before you push, please run `python3 hygiene/repo_guard.py --strict

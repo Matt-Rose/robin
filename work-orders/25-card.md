@@ -42,6 +42,7 @@ written to.
   the same byte for byte and it still starts.
 - **Broken on purpose:** with the read-only layer off, that test fails.
 - This program can't reach an address outside the home network. SSH refuses passwords and other keys.
+- `pixi run card --last` writes the last image again without building it.
 - `body/README.md` says how to make a card, in steps that the owner can follow.
 - `body/README.md` says what is built and what isn't, `CLAUDE.md`'s status row is right, and `pixi run check` passes.
 

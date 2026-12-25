@@ -19,7 +19,7 @@ The real microphones, voice and wake word, as far as they can be built without t
 
 - `body/README.md`, "Hearing" and "Delay", with its rules for accepting the wake word and for hearing himself. Those
   rules were fixed before anything was measured, so don't change them to fit a result.
-- LiveKit WakeWord, unless it fails that rule. The phrase is the owner's choice.
+- LiveKit WakeWord, unless it fails that rule. The phrase is "Hello Robin" (`decisions.md` 17).
 - All sound out goes through the microphone board, on the left channel.
 
 ## Your call

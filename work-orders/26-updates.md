@@ -18,7 +18,8 @@ The daily check, applying what it finds, and sending a new version of this progr
 ## Settled
 
 - `body/README.md`, "Updates". No light, no update.
-- Debian's security fixes only, unless the owner decides otherwise.
+- All the system's normal updates, with the kernel and the firmware on the card (`decisions.md` 17). Never the boot chip.
+- Versions that he didn't come back from are held, so that a fresh card doesn't fetch them again.
 
 ## Your call
 
@@ -32,6 +33,9 @@ The daily check, applying what it finds, and sending a new version of this progr
 ## Done when
 
 - **In the emulator:** an old package is found and replaced, with nothing written before the light is confirmed.
+- A new kernel goes in and starts, with the read-only layer working. **Broken on purpose:** with its module left out of the
+  starting image, the check before restarting notices.
+- A made-up update that stops it starting is held by the Mac, and a fresh card then skips it and takes the next version.
 - After the restart, the light stays until the card is seen to be read-only.
 - **The power is cut at 50 random moments of an update.** The result is recorded as a count: starts normally, starts and
   repairs itself, or needs a fresh card. The first two must be all of them outside step 4.
@@ -41,7 +45,7 @@ The daily check, applying what it finds, and sending a new version of this progr
 
 ## Do not
 
-- Touch the kernel, the firmware or the boot chip.
+- Touch the boot chip, or install its updater.
 
 ## Notes
 

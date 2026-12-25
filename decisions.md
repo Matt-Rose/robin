@@ -180,3 +180,18 @@ in each ring, keeps white for stills, and limits how long a blink is dark. Every
 - **Accepted:** the board can't know that the Pi is telling the truth. A program on the Pi that sent sound without
   asking for the sign would go unseen, so order 13 puts the check at the one place where sound and
   pictures leave.
+
+## 17. He wakes to "Hello Robin", keeps the words after it, and updates everything
+
+Owner's decisions, 25 Dec 2026, on order 13's design.
+
+- **The wake phrase is "Hello Robin".** The planner had suggested "Hey Robin".
+- **The words straight after his name are held in the Pi's memory** until the light is confirmed, and thrown away if it
+  isn't. Nothing from before his name is kept for sending. The owner allowed more than the planner's 2 s. It stays at 2 until
+  the bench shows a need, because words sent long after they were spoken would have been spoken with no light showing.
+- **Daily updates cover everything the system normally would, the kernel included.** The planner had suggested Debian's
+  security fixes only, since a bad kernel can stop the Pi starting. The owner prefers to be current, and to put in a
+  spare card when one goes wrong. **Accepted:** now and then he won't start until someone swaps the card.
+  - The planner added a list, on the Mac, of versions that he didn't come back from. Otherwise a fresh card would
+    fetch the same bad one the next day.
+  - The Pi's boot chip stays out of it, because a fresh card wouldn't repair that.

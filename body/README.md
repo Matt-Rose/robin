@@ -40,11 +40,12 @@ He goes back to sleep when:
 **Only his name opens the ears.** The Mac can't, so he can speak first but can't hear the answer unless someone
 says his name.
 
-**The words straight after his name** would be lost while the light comes on, as in "Hey Robin, what's the time?" In
+**The words straight after his name** would be lost while the light comes on, as in "Hello Robin, what's the time?" In
 the simulator the light is confirmed 65 ms after it's asked for, 108 at worst, and the wake word program takes
 longer than that to be sure (*guess:* 0.2 to 0.5 s). So the Pi holds sound in memory from the end of his name,
 2 s at most, and sends it once the light is confirmed. If the light doesn't come, it's thrown away. Nothing
-from before his name is ever sent. **This is question 1 for the owner.**
+from before his name is ever sent. The owner agreed, and offered longer (`decisions.md` 17). It wouldn't help yet: the wake
+word's 0.5 s and the light's 1 s limit fit inside 2 s. If the bench shows otherwise, it may go up to 5 s.
 
 **To close,** the Pi stops sending, waits for what it has already sent to go, and only then drops the light. If the
 light goes first, it cuts the connection and throws away whatever hadn't left.
@@ -136,8 +137,8 @@ If a piece fails, sound and video are dropped, and a still is abandoned and the 
 
 **The wake word program: LiveKit WakeWord.** It's Apache-licensed, runs entirely on the Pi, needs no account there, and
 runs on this project's Python. Training a new phrase costs about $3 and needs a LiveKit account, and only the
-phrase is sent to them (maker). **The phrase is question 3 for the owner.** I suggest "Hey Robin": "Robin" alone comes
-up in ordinary talk about him.
+phrase is sent to them (maker). **The phrase is "Hello Robin",** the owner's choice. "Robin" alone comes up in ordinary
+talk about him.
 
 - Its makers' test found 89% of wake words at one false alarm every 2 hours of constant talk and television. That's
   their own test, of a different phrase. **They don't mention children, whose voices are harder.**
@@ -152,7 +153,7 @@ up in ordinary talk about him.
 1. The chip removes his voice from what the microphones hear (maker). It has to learn the room first, so his
    first words after starting may leak through.
 2. While he speaks, sound sent to the Mac is marked `while_speaking`, so that order 14 can doubt it.
-3. If someone says "Hey Robin" while he's talking, the Pi stops his voice at once, without asking the Mac. The Mac marks a
+3. If someone says "Hello Robin" while he's talking, the Pi stops his voice at once, without asking the Mac. The Mac marks a
    sentence that has his name in it, and the Pi ignores the wake word during that one.
 4. **The test:** he talks for 10 minutes at normal loudness in a quiet room. If the Mac makes more than one word
    out of it, the Pi sends silence while he speaks, and only his name can interrupt him.
@@ -238,11 +239,15 @@ Raspberry Pi OS Lite, 64-bit, Debian 13.
 - **It checks 2 minutes after every start, and then every 24 hours.** So a day on which it was off needs no special
   treatment. It can't use Linux's own "catch up on missed runs", which relies on a file that a read-only card
   loses. The Mac records the last check, and says so if there hasn't been one for 7 days of use.
-- **Daily updates are Debian's own security fixes only.** The kernel, the firmware and Raspberry Pi's packages come with
-  a fresh card. Those are what the Pi starts from, so a power cut or a bad version there would stop it starting, and
-  there are recent reports of kernel updates breaking the read-only layer. The cost is that their security fixes
-  wait. The Mac asks for a fresh card when the current one is 60 days old. **This is question 2 for the owner.**
-- **The boot chip is never touched.** Its updater isn't installed.
+- **It installs everything that the system normally would:** Debian's and Raspberry Pi's packages, with the kernel and the
+  firmware that's on the card. That's the owner's choice (`decisions.md` 17). A bad one may stop him starting, and then the
+  spare card goes in.
+- **A fresh card mustn't fetch the same bad update the next day.** Before restarting, the Pi tells the Mac what it
+  installed, old and new versions. If he isn't back within 10 minutes, the Mac says so and holds those versions. The Pi
+  asks for that list before every update, and doesn't install without it. A later version goes in as usual, and the
+  owner can lift a hold.
+- **The boot chip is still never touched,** and its updater isn't installed. It isn't on the card, so a fresh card
+  wouldn't repair it.
 
 How one is applied:
 
@@ -250,13 +255,15 @@ How one is applied:
 2. Wait until he has been asleep for 10 minutes, or the Mac says "now". One that has waited 7 days goes in at the next
    start.
 3. Rest the head, ask for the updating light, and wait for `link.updating`. **No light, no update.**
-4. Make the card writable, install, check, make it read-only, restart. Usually a minute or two (*guess*), and it's
-   stopped after 20, inside the board's 30.
+4. Make the card writable, install, check, make it read-only, restart. Usually a few minutes (*guess*), and it's
+   stopped after 20, inside the board's 30. The check includes that a new kernel's starting image holds the module for the
+   read-only layer: that seems to be behind recent reports of kernel updates breaking it. If it's missing, it's rebuilt before
+   restarting.
 5. After the restart, the program keeps the light on until it has seen for itself that the card is read-only again.
 
 A power cut during step 4 can still spoil the card. The spare is for that. **Rejected for now:** two copies of the
 system on one card, which would survive it. That needs a layout and an updater of our own, to protect against a
-minute or two a week.
+few minutes a week.
 
 New versions of this program go the same way: `pixi run body-deploy` on the Mac, with the same light.
 
@@ -271,19 +278,37 @@ New versions of this program go the same way: `pixi run body-deploy` on the Mac,
 - **Wi-Fi password, keys and certificates** come from a private folder on the Mac, and it refuses one inside this
   repository. No API key is on the card.
 - It only writes to a removable disk of a card's size. It shows what's on the disk, and asks first.
-- It labels the card with the date and the program's version, and keeps the last two images on the Mac.
+- It labels the card with the date and the program's version, and keeps the last two images on the Mac. **Keep a spare card
+  written.** Then a bad update costs one card swap, and `pixi run card --last` writes the next spare without building.
 
 ## ROS 2 or plain Python
 
-**Plain Python for stage 1a.** ROS 2 earns its place with mapping and navigation, and:
+**Both, each for its own job. Plain Python for stage 1a, and ROS 2 for driving, from stage 1b.** Nothing in ROS 2's mapping
+or navigation is to be rebuilt here.
 
-- **It fits the privacy rule badly.** In ROS 2 any program on the network may listen to any stream. "One way out" would have
-  to be added on top.
-- On the Pi's system it would have to be built from source (its supported system is Ubuntu 26.04).
+| Job | In ROS 2 already | Plan |
+|---|---|---|
+| Mapping, finding a way, avoiding things, joining wheels and gyro, lidar drivers | Yes, and years of work: `slam_toolbox`, Nav2, `robot_localization` | **Use them,** in stage 1b |
+| Recording and replaying, seeing what he senses | Yes: `rosbag2`, Foxglove | Use them with the above |
+| Opening a camera or a microphone | Yes, thin wrappers | A few lines each here, because each must close with its light |
+| Wake word, removing his own voice | Wrappers around the same programs and the same chip | The same programs, directly |
+| The gate, his lights, his face, being grabbed, the card and its updates | No | Ours either way |
 
-**Switching later is cheap, because it needn't replace this.** Mapping needs the lidar, the wheels and the gyro,
-none of which are here. They'd be a separate ROS 2 program beside this one, and sound and pictures would stay behind the gate. If
-mapping wants the head's angles or a camera, that's one small adapter that reads the messages above.
+**It could be secured.** A VPN such as WireGuard between the Pi and the Mac, with ROS 2 kept to it, would keep the rest of the
+network out. SSH tunnels carry only TCP, so they suit ROS 2's Zenoh transport and not its usual one. Zenoh also has TLS of its own.
+
+**What a tunnel doesn't settle is the light.** It decides who may listen, and our rule is about when. Sound published in ROS 2 is
+open to every program inside the tunnel, and may wait in a queue and leave after the light has gone out. So sound and
+pictures would need this same gate and connection in front of ROS 2, and in stage 1a that's nearly all there is.
+
+**In stage 1b** the ROS 2 programs run beside this one. Lidar, wheels and gyro go to the Mac over ROS 2, inside WireGuard or
+Zenoh's TLS. Sound and pictures stay behind the gate. If mapping wants the head's angles, that's a small adapter that
+reads the messages above. If it wants a camera, that goes through the gate too, with the eye lit.
+
+**Installing it isn't an obstacle.** An earlier version of this page said that it would have to be built from source, which was wrong.
+RoboStack has it ready-made for the Pi and the Mac, as pixi packages. On 25 Dec 2026, ROS 2 Lyrical with Nav2,
+`slam_toolbox`, `robot_localization`, Zenoh and Foxglove resolved for both with this project's Python 3.14. For the Pi it's 659
+packages, a 665 MB download. It hasn't been run.
 
 ## How it's tested without hardware
 
@@ -313,6 +338,7 @@ mapping wants the head's angles or a camera, that's one small adapter that reads
   only means something if this holds.
 - Mark sentences that contain his name. Say which piece of sound ended each sentence.
 - Keep the Mac awake, and be ready to be called: the Mac listens, the Pi connects.
+- Keep the list of versions that he didn't come back from, and give it to the Pi when it asks ("Updates").
 - Expect him to have no expression in his eyes unless he's watching.
 
 ## Where things will be
