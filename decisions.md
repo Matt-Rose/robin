@@ -10,6 +10,10 @@ reader who finds an entry should be able to trust it without reading the rest of
 Entry numbers are permanent. A withdrawn decision keeps its number, with a one-line body
 saying it's withdrawn, why, and what replaced it.
 
+**Who decided it.** Under its title, a new entry says what the owner has agreed to, "Confirmed by the owner", with the date or
+review item that shows it, and what the owner hasn't been asked or hasn't answered, "Still proposed". Code that's already built
+isn't evidence that anyone agreed to it. Entries 3 to 5 and 19 are marked this way. In the others, "Owner's decision" means confirmed.
+
 ## 1. The safety controller is C++, and its decisions are separate from its hardware code
 
 ST's sensor drivers are already C++, and nothing in it can pause for garbage collection, which
@@ -33,7 +37,11 @@ Rejected: retreat only. It would strand the robot at every dark patch of floor.
 
 ## 3. Top speed is 250 mm/s until braking is measured
 
-Owner's decision, 24 Dec 2026 (R1-5, `work-orders/02-forward-speed.md`). Stopping distance grows with
+Confirmed by the owner: the limit of 250 until braking is measured (R1-5, 24 Dec 2026, `work-orders/02-forward-speed.md`).
+Still proposed: reading the drop sensors faster, to buy room.
+Neither: that 350 doesn't fit. That's arithmetic on a guessed braking rate.
+
+Stopping distance grows with
 the square of speed and rests on a guessed braking rate. At 250 it leaves about 23 mm of the front drop
 sensors' lead to spare, so braking can turn out a good deal worse than the guess before a wheel reaches
 an edge. The arithmetic is in `test/unit/test_safety_budget.py`, which insists on 20 mm.
@@ -46,11 +54,19 @@ the drop sensors faster would also buy some room, at some cost in noise immunity
 
 ## 4. Eight drop sensors, not six
 
+Confirmed by the owner: eight, with the parts list (23 Dec 2026), and two of them behind the drive wheels (24 Dec 2026, in the
+hardware chat, order 07).
+Still proposed: nothing.
+
 With six, nothing saw the floor behind the drive wheels, and reversing almost alongside an edge
 could put a wheel over before either tail sensor noticed. Random approaches in simulation found
 it. `test_why_there_are_sensors_behind_the_wheels` shows the difference.
 
 ## 5. The two depth sensors have their own I2C bus
+
+Confirmed by the owner: their own bus, the drop sensors' bus staying slow, and the two freed multiplexer channels going to
+decision 4's sensors (24 Dec 2026, in the hardware chat, order 07).
+Still proposed: nothing.
 
 They load about 84 KB at power-up and send large frames, which would take many seconds and starve
 the drop sensors at the drop sensors' slow, noise-tolerant speed. It also frees the multiplexer's
@@ -215,7 +231,10 @@ Approved by the owner, 25 Dec 2026. The reasons are in `body/README.md`; this is
 
 ## 19. The relay is tested at every arming, and three bad releases need a person
 
-The hardware side asked for it, 24 and 25 Dec 2026 (order 09). Before this, whether the motors had power was inferred from time and
+Confirmed by the owner: nothing yet. The hardware side asked for all of it, 24 and 25 Dec 2026 (order 09).
+Still proposed: switching off and on as the way to clear three bad releases, and the longer arming.
+
+Before this, whether the motors had power was inferred from time and
 from their silence. Now the motors' supply is read after the relay's contact.
 
 - **It can only refuse.** The reading may keep a stop from being cleared, or him from arming. It never delays a brake or stops a run, so a

@@ -1,6 +1,6 @@
 # 07 — Mark what the owner has confirmed in decisions 3 to 5
 
-Status: queued
+Status: done
 Component: Safety controller
 Grade: sonnet
 Size: S
@@ -71,7 +71,15 @@ confirmed:
 
 ## Outcome
 
-<!-- The executor: a short summary, pointing at where the numbers live. -->
+Done 25 Dec 2026, by one agent on Opus 5.6. Entries 3 to 5 of `decisions.md` carry the marks, and the introduction explains them. Entry 19,
+which is newer than this order, has them too.
+
+One proposal is open in entries 3 to 5, and two in 19. Each can be answered yes or no:
+
+1. **Entry 3:** once braking has been measured, may the drop sensors be read four times faster if that would allow a higher speed? It
+   would save about 8 mm of stopping distance, and the readings may be noisier. Nothing changes until then.
+2. **Entry 19:** after three badly timed relay releases in a row, must he be switched off and on before he'll drive again?
+3. **Entry 19:** may arming take 1 to 1.5 s, so that the relay can be tested each time?
 
 ## Verdict
 
