@@ -91,6 +91,7 @@ struct Sim {
   double pump = 0, coil_hold = 0, coil_on = 0, closed_for = 0, rail = 0;
   uint8_t bad_releases = 0;         // what the Pico keeps where a crash can't reach it
   std::deque<Reply> bus;
+  uint8_t asked[kMotorFrame] = {}; double asked_at = -1;  // the last request, for the bench's simulator
   std::vector<uint8_t> pi_in, pi_out, motor_rx;
   FloorIn floor[kFloor]{}; double floor_next[kFloor]; std::deque<std::pair<double, FloorIn>> floor_pipe[kFloor];
   DepthIn depth[kDepth]{}; double depth_next[kDepth]; std::deque<std::pair<double, DepthIn>> depth_pipe[kDepth];
@@ -265,6 +266,8 @@ struct Sim {
   bool cut(const Motor& w) { return (w.id == 1 ? p.cut_rs485_left : p.cut_rs485_right) != 0; }
 
   void on_bus(const uint8_t* f) {  // motors hear a request
+    memcpy(asked, f, sizeof asked);
+    asked_at = t;
     for (auto& w : m) {
       if (!w.awake || cut(w) || f[0] != w.id || crc_table_free(f, 9) != f[9]) continue;
       if (f[1] == 0x64 && !p.motor_deaf) {

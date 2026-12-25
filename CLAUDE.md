@@ -45,8 +45,7 @@ component". Only the owner sets them.
   `test/safety_sim.py`, `test/**/test_safety_*.py`
 - **Head controller: tier 1.** `head-controller/`, `src/robin/neck_*.py`, `src/robin/head_link.py`,
   `test/neck_sim.py`, `test/head_sim.py`, `test/**/test_neck_*.py`, `test/**/test_head_*.py`.
-- **Bench: tier 1.** `bench/`. It doesn't exist yet: work order 11 designs it. If it outgrows tier 1,
-  recommend a higher one to the owner.
+- **Bench: tier 1.** `bench/`, `test/**/test_bench_*.py`. If it outgrows tier 1, recommend a higher one to the owner.
 - **Pi's side: tier 1.** `body/`, `src/robin/body/`, `test/body_sim.py`, `test/fake_*.py`, `test/**/test_body_*.py`.
   Look at the tier again when driving and mapping join it.
 - **Agent, with its tool layer: tier 2.** Work order 14 designs it and chooses its paths.
@@ -95,13 +94,14 @@ pixi run emulate-head   # runs that on an emulated board. --sabotage breaks its 
 pixi run body-sabotage  # breaks each rule of the Pi's side; a unit test must notice
 pixi run judge-wake FOLDER --model FILE  # is the wake word good enough? FOLDER is private
 pixi run fake-body  # talk to him, on a Mac. fake-body-pretend needs no microphone or camera
+pixi run bench list # the hardware tests. `run TEST --pretend` tries one on a pretend bench
 pixi run emulate    # runs the real main loop on an emulated Pico. Also needs Node 22.18+
 ```
 
 `arm-none-eabi-gcc` on a Mac: `brew install --cask gcc-arm-embedded`, which is Arm's own build. Not the
 Homebrew formula called `arm-none-eabi-gcc`: that has no C library, and the Pico SDK needs one.
 
-`check` gates every commit. `sabotage` covers the head controller too, and `body-sabotage` the Pi's side. Run `sabotage`, `test-all` and
+`check` gates every commit. `sabotage` covers the head controller and the bench too, and `body-sabotage` the Pi's side. Run `sabotage`, `test-all` and
 `emulate` too when changing the safety controller, and `sabotage` and `emulate-head` when changing the head's.
 
 ## Implementation status
@@ -119,6 +119,8 @@ Homebrew formula called `arm-none-eabi-gcc`: that has no C library, and the Pico
 | Pi's side: his voice, and a body to talk to | Works with made-up devices | Nobody has tried it live yet: "Trying him on a Mac" in `body/README.md` |
 | Pi's side: sound board, ears, wake word | Works with pretend devices | "Hello Robin" is trained. Never with the board or a real voice. `body/README.md`, "Hearing" |
 | Pi's side: the rest | Designed | Cameras, card, updates. Orders 24 to 26 |
+| Bench: the tool and its tests | Done in simulation | Never with real instruments. `bench/README.md`, `decisions.md` 24 |
+| Bench: its Pico's firmware | Not started | Orders 30 and 31 |
 | Everything else | Not started | |
 
 Watch out for: several numbers in both `core/config.hpp` are guesses until the bench tests, above all
@@ -131,6 +133,7 @@ the braking rate and how soon the neck lets go of a twist. The top speed is held
   world, `emulator/` runs the firmware without a Pico.
 - `test/safety_sim.py`: the Python side of the simulator, shared by the tests.
 - Left and right are always the robot's own. Distances are mm, speeds mm/s at the wheel's rim.
+- `bench/`: runs hardware tests from a Mac. `core/` is its own Pico's decisions. Its limits are never loosened to get a test to run.
 - `hygiene/`: the guard against private words. It runs from a bare clone, so standard library only, and
   Python 3.9.
 - `HARDWARE.md`: wiring, electrical behaviour and where each hardware figure came from. The hardware

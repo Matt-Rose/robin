@@ -311,3 +311,19 @@ Still proposed: the rest, made in work order 23.
 - **The score to require is a guess, 0.5, until real recordings.** The makers set it for a false alarm every 2 hours, and ours may be one a day at
   most. So expect it to go up, and to miss more.
 - **Python is held to 3.14.** The lock had moved to 3.15, for which the wake word's runtime has no build.
+
+## 24. The bench Pico, not the Mac, has the last word on the bench's power
+
+Confirmed by the owner: that Claude Code runs the tests itself (24 Dec 2026).
+Still proposed: the rest, made in work order 11 from hardware's Notes.
+
+- **The limits live in the bench Pico,** and the Mac asks for them. It opens the supply's relay after a second of silence, wants a new press for each batch of
+  movements, and cuts the power if the voltage goes over the profile's trip level. The supply can't say what its own trip is set to, so this checks it.
+- **A press is good for two minutes, and never switches anything on by itself.** After any cut, the tool has to ask for no power before it can have it
+  again.
+- **The Mac switches off in two ways at once,** through the bench Pico and the supply. **Accepted:** neither can be promised. Only the hand switch can.
+- **The pretend bench uses the safety controller's own simulator,** so the tests can be checked against true answers. That's how two were found to
+  time events late: they waited for a clear drop instead of tracing it back to its start.
+- **Rejected: an existing library for the supply.** `tenma-serial` is GPL-3. `koradctl` would do, but the checking, which is most of the work, would still be ours.
+- **Summaries are public and recordings aren't.** A recording is too much to keep in git for ever, and its checksum is in the summary. **Accepted:** if that Mac is lost, so are they.
+- **A `robot` profile, which hardware didn't ask for:** the board with its motors draws too much for `safety_board`, and mustn't have the voltage of `motor`.

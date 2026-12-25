@@ -43,6 +43,9 @@ The program on the Pi: sound, cameras, its side of the head link, and the card i
   - **Microphone board:** whether its name has "3800 Flex" in it, which side of the microphones is 0 degrees (`DOA_VALUE`), and whether the
     right channel in is the less cleaned one.
   - **Forward depth sensors:** from how far away they notice real chair legs: thin, dark, shiny.
+- 25 Dec 2026, coding: the bench tool works on a pretend bench (order 11). Please read "The bench Pico's wiring" and "The profiles" in `bench/README.md`. I added
+  a profile, `robot`: 14.6 V and 3.2 A, for the safety board with its motors. **Four questions about the motor's voltage sweep are in order 31,** including
+  what you meant by "the gate tests". And please make the supply's relay open when the bench Pico's pin is let go.
 
 ## For oversight
 

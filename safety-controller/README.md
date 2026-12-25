@@ -190,6 +190,8 @@ Pins are in `firmware/board.hpp` (proposed, nothing is wired).
 
 ## Measure on the bench, then set in `config.hpp`
 
+`bench/` runs four of these: the relay opening, the battery reading, the motors answering and the brake.
+
 - [ ] Braking rate (assumed 1,500 mm/s²) and time from brake frame to braking (10 ms)
 - [ ] The relay's hold and closing times, and the reboot after a crash: "What depends on the relay", above
 - [ ] Time from relay closing to both motors answering (`arm_timeout`, 2 s)

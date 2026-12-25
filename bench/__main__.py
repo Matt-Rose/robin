@@ -1,0 +1,232 @@
+"""Runs a test on the bench. See README.md.
+
+python -m bench list
+python -m bench run relay-open --trip 15 --fuse 2 --pretend
+"""
+
+import argparse
+import json
+import signal
+import sys
+import time
+from collections.abc import Callable
+from pathlib import Path
+from statistics import mean
+from typing import Any
+
+import serial
+
+from bench import BenchError
+from bench.experiments import EXPERIMENTS, TIMING, Experiment, perform
+from bench.guardian import Guardian
+from bench.ports import ComesAndGoes, Nothing
+from bench.results import HERE, Calibration, commit, save
+from bench.rig import Answers, Rig, say
+from bench.simulated import PretendBench
+
+DIVIDER = 115e3  # ohms: what channel 0 itself puts across the capacitor
+TIMING_LASTS = 24 * 3600.0  # s
+LOW, HIGH = 12.0, 14.4  # V, to calibrate at
+
+
+class Memory:
+    """What this Mac knows about this bench: its calibration, and when its timing was
+    last checked. Not in the repository. A pretend bench has its own."""
+
+    def __init__(self, path: Path) -> None:
+        self._path = path
+        self._d: dict[str, Any] = json.loads(path.read_text()) if path.exists() else {}
+
+    def _write(self) -> None:
+        self._path.parent.mkdir(parents=True, exist_ok=True)
+        self._path.write_text(json.dumps(self._d, indent=2) + "\n")
+
+    @property
+    def calibration(self) -> Calibration:
+        if (c := self._d.get("calibration")) is None:
+            return Calibration()
+        return Calibration(
+            tuple(c["volts_per_count"]), tuple(c["zero"]), tuple(c["measured"])
+        )
+
+    @calibration.setter
+    def calibration(self, c: Calibration) -> None:
+        self._d["calibration"] = vars(c)
+        self._write()
+
+    @property
+    def counts(self) -> list[list[float]] | None:
+        """Of channels 0 and 1, at LOW and then at HIGH."""
+        return self._d.get("counts")
+
+    @counts.setter
+    def counts(self, counts: list[list[float]]) -> None:
+        self._d["counts"] = counts
+        self._write()
+
+    def timing_checked(self, passed: bool, now: float) -> None:
+        self._d["timing"] = now if passed else None
+        self._write()
+
+    def why_not(self, experiment: Experiment, now: float) -> str | None:
+        checked = self._d.get("timing")
+        if experiment.timed and (checked is None or now - checked > TIMING_LASTS):
+            return "check the timing first: python -m bench timing"
+        channel = experiment.measures
+        if channel is not None and not self.calibration.measured[channel]:
+            return f"calibrate channel {channel} first: python -m bench calibrate"
+        return None
+
+
+def arguments(argv: list[str]) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(prog="python -m bench")
+    commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("list", help="the tests, their wiring and their limits")
+
+    def command(name: str, help: str) -> argparse.ArgumentParser:
+        c = commands.add_parser(name, help=help)
+        c.add_argument("--pretend", action="store_true", help="on a simulated bench")
+        return c
+
+    def ports(c: argparse.ArgumentParser) -> None:
+        for port in ("supply", "pico", "robot"):
+            c.add_argument(f"--{port}", metavar="PORT")
+
+    def answers(c: argparse.ArgumentParser) -> None:
+        # No defaults: ask whoever is at the bench, every time.
+        c.add_argument("--trip", type=float, required=True, help="V, on its panel")
+        c.add_argument("--fuse", type=float, required=True, help="A")
+        c.add_argument(
+            "--attended", action="store_true", help="somebody is at the bench"
+        )
+
+    run = command("run", "one test")
+    run.add_argument("test", choices=EXPERIMENTS)
+    calibrate = command("calibrate", "reads channels 0 and 1 at two voltages")
+    timing = command("timing", "checks the bench Pico against a known capacitor")
+    timing.add_argument("--ohms", type=float, required=True)
+    timing.add_argument("--microfarads", type=float, required=True)
+    meter = command("meter", "what a handheld meter said while calibrating")
+    meter.add_argument("channel", type=int, choices=(0, 1))
+    meter.add_argument("low", type=float)
+    meter.add_argument("high", type=float)
+    for c in (run, calibrate, timing):
+        ports(c)
+    for c in (run, calibrate):
+        answers(c)
+    return parser.parse_args(argv)
+
+
+def make_rig(a: argparse.Namespace) -> Rig:
+    if a.pretend:
+        experiment = EXPERIMENTS.get(getattr(a, "test", ""))
+        bench = PretendBench(motors=experiment is None or experiment.needs_motors)
+        if a.command == "timing":
+            bench.set("rc_ms", time_constant(a) * 1000)
+        if a.command == "calibrate":
+            bench.set("probe_supply", 1)
+        return bench.rig()
+    timing = a.command == "timing"  # that needs only the bench Pico
+    if not (a.pico and (timing or (a.supply and a.robot))):
+        sys.exit("say which ports: --supply, --pico and --robot, or --pretend")
+
+    def port(path: str, baud: int) -> serial.Serial:
+        return serial.Serial(path, baud, timeout=0, write_timeout=0.5)
+
+    return Rig(
+        Nothing() if timing else port(a.supply, 9600),
+        port(a.pico, 115200),
+        Nothing()
+        if timing
+        else ComesAndGoes(lambda: port(a.robot, 115200), time.monotonic),
+        time.monotonic,
+        time.sleep,
+        lambda: Guardian(a.supply),
+        say,
+    )
+
+
+def time_constant(a: argparse.Namespace) -> float:
+    return a.microfarads * 1e-6 / (1 / a.ohms + 1 / DIVIDER)
+
+
+def calibrate(
+    rig: Rig, answers: Answers, tell: Callable[[str], object]
+) -> list[list[float]]:
+    counts: list[list[float]] = []
+    tell("Channels 0 and 1 must both be on the supply for this.")
+    with rig.powered("safety_board", LOW, 1.0, answers):
+        for name, volts in (("low", LOW), ("high", HIGH)):
+            rig.set_volts("safety_board", volts, 1.0)
+            tell(f"Read the meter now, and write it down as the {name} one.")
+            rig.wait(20)
+            with rig.record() as recording:
+                rig.wait(0.5)
+            counts.append(
+                [mean(three[c] for _, three in recording.samples) for c in (0, 1)]
+            )
+    return counts
+
+
+def _stop(*_: object) -> None:
+    sys.exit(1)  # so that everything switches off on the way out
+
+
+def main(argv: list[str], folder: Path = HERE) -> int:
+    a = arguments(argv)
+    if a.command == "list":
+        for e in EXPERIMENTS.values():
+            print(f"{e.name}\n  {e.what}\n  Wiring: {e.wiring}")
+            print(f"  {e.volts} V, {e.amps} A at most, as {e.profile}.")
+            print(f"  Limits: {e.limits}\n")
+        return 0
+    signal.signal(signal.SIGTERM, _stop)
+    memory = Memory(folder / "raw" / ("pretend.json" if a.pretend else "bench.json"))
+    try:
+        return act(a, memory, folder)
+    except (BenchError, OSError, ValueError) as e:
+        print(f"STOPPED: {e}")
+        return 1
+
+
+def act(a: argparse.Namespace, memory: Memory, folder: Path) -> int:
+    if a.command == "meter":
+        if memory.counts is None:
+            raise BenchError("calibrate first: python -m bench calibrate")
+        channel: int = a.channel
+        low, high = memory.counts
+        memory.calibration = memory.calibration.from_meter(
+            channel, (low[channel], a.low), (high[channel], a.high)
+        )
+        return 0
+    if a.command == "calibrate":
+        answers = Answers(a.trip, a.fuse, a.attended)
+        memory.counts = calibrate(make_rig(a), answers, print if a.pretend else say)
+        print("now: python -m bench meter CHANNEL LOW HIGH")
+        return 0
+
+    if a.command == "timing":
+        experiment, answers = TIMING, Answers(0, 0, False)
+        settings = {"time_constant_s": time_constant(a)}
+    else:
+        experiment, answers = EXPERIMENTS[a.test], Answers(a.trip, a.fuse, a.attended)
+        settings = {}
+        if why := memory.why_not(experiment, time.time()):
+            raise BenchError(why)
+    result, recordings = perform(
+        experiment, make_rig(a), answers, memory.calibration, a.pretend, **settings
+    )
+    if a.command == "timing":
+        memory.timing_checked(result.passed, time.time())
+    path = save(result, recordings, commit(), folder)
+    verdict = "PASS" if result.passed else "FAIL"
+    print(
+        f"{'PRETEND ' if a.pretend else ''}{verdict} {experiment.name} {result.error}"
+    )
+    print(json.dumps(result.measures, indent=2))
+    print(f"limits: {result.limits}\nsaved: {path}")
+    return 0 if result.passed else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

@@ -1,0 +1,103 @@
+// The bench Pico's decisions: when the supply may reach the bench, and what the robot's inputs are faked as.
+// The Mac asks, and this decides. Pure logic, so the simulator runs the same code. The wiring is in README.md.
+#pragma once
+#include <cstddef>
+#include <cstdint>
+
+#include "../../safety-controller/core/protocol.hpp"
+
+namespace bench {
+
+struct Profile {
+  const char* name;
+  uint16_t max_mv, max_ma;
+  uint16_t trip_mv;   // what a person sets the supply's over-voltage level to, on its panel
+  bool needs_press;   // it moves something or draws over 1 A, so somebody must be there
+};
+
+// Hard caps, whatever a profile says. The supply could give 30 V.
+constexpr uint16_t kCapMv = 20000, kCapMa = 5000;
+constexpr Profile kProfiles[] = {
+    {"safety_board", 14600, 1000, 15000, false},
+    {"robot", 14600, 3200, 15000, true},  // the safety board with its motors. Its clamps conduct at about 17 V
+    {"motor", 19500, 3200, 20000, true},  // a motor alone: never with the safety board connected
+    {"head", 13500, 4000, 14000, true},
+};
+constexpr int kProfileCount = sizeof kProfiles / sizeof kProfiles[0];
+constexpr bool within_caps() {
+  for (const Profile& p : kProfiles)
+    if (p.max_mv > kCapMv || p.max_ma > kCapMa || p.trip_mv > kCapMv || p.trip_mv <= p.max_mv ||
+        (p.max_ma > 1000 && !p.needs_press))
+      return false;
+  return true;
+}
+static_assert(within_caps(), "a profile breaks a rule of the bench");
+
+constexpr uint32_t kQuiet = 1000;      // ms without a message, and everything goes back to its default
+constexpr uint32_t kDebounce = 30;     // ms that the button must be steady
+constexpr uint32_t kOverFor = 20;      // ms over a profile's trip level. Shorter spikes come from the relay's own coil
+constexpr uint32_t kBatch = 120'000;   // ms that one press is good for, at most
+
+// The robot's inputs. A 1 is healthy. 0, the default, is whatever would stop the robot.
+enum Output : uint8_t {
+  kStopReleased = 1, kLeftReleased = 2, kRightReleased = 4, kChargerPinClear = 8, kChargerWireClear = 16,
+  kCoilContact = 32, kRunning = 64,  // 0 holds the safety Pico in reset
+  kTimingCheck = 128,  // charges the known capacitor
+};
+
+constexpr uint8_t kVersion = 1;
+enum Message : uint8_t { kCommand = 0x11, kState = 0x12, kSamples = 0x13, kEvents = 0x14, kProfile = 0x15 };
+enum Flag : uint8_t { kLinkUp = 1, kPower = 2, kPermitted = 4, kButton = 8, kNeedsOff = 16, kOver = 32 };
+enum Kind : uint8_t { kPulse, kToMotors, kFromMotors };  // GP15's level, and bytes on the motors' line
+
+constexpr uint32_t kSampleUs = 100;  // three channels together, 10,000 times a second
+constexpr int kChannels = 3;
+
+struct Command {
+  uint16_t seq = 0;
+  uint8_t profile = 0xFF, batch = 0, outputs = 0;
+  bool power = false, record = false;
+};
+
+class Bench {
+ public:
+  // Call it every millisecond or so. volts_mv: the higher of channels 0 and 1. rx: what came from the Mac.
+  void tick(uint32_t now_ms, bool button, uint32_t volts_mv, const uint8_t* rx, size_t n);
+
+  bool power() const { return power_; }  // the relay in the supply's positive lead
+  uint8_t outputs() const { return up() ? cmd_.outputs : 0; }
+  bool record() const { return up() && cmd_.record; }
+  size_t state(uint32_t now_us, uint16_t dropped, uint8_t out[sc::kMaxPacket]) const;
+  static size_t profile(int i, uint8_t out[sc::kMaxPacket]);
+
+ private:
+  bool up() const { return heard_ && quiet_ <= kQuiet; }
+  bool push(uint8_t byte);
+
+  Command cmd_;
+  bool heard_ = false, power_ = false;
+  bool needs_off_ = true;    // the Mac must ask for no power before it's given any
+  uint32_t quiet_ = 0, last_ = 0;
+  bool first_ = true;
+
+  uint32_t over_for_ = 0;
+  bool over_ = false;        // why the power was last cut, until it's next given
+
+  bool raw_ = false, pressed_ = false;
+  uint32_t steady_ = 0;
+  bool permitted_ = false;
+  uint8_t batch_ = 0;        // that the permission, or the wait for it, belongs to
+  uint32_t used_ = 0;
+
+  uint8_t buf_[sc::kMaxPacket];
+  size_t n_ = 0;
+  bool overflow_ = false;
+};
+
+// Packs readings and events for the Mac.
+size_t samples(uint32_t first_us, const uint16_t (*at)[kChannels], int n, uint8_t out[sc::kMaxPacket]);
+struct Event { uint32_t us; uint8_t kind, value; };
+size_t events(const Event* e, int n, uint8_t out[sc::kMaxPacket]);
+constexpr int kMostSamples = 14, kMostEvents = 15;
+
+}  // namespace bench

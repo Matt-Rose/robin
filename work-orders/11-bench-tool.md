@@ -1,6 +1,6 @@
 # 11 — A bench tool, so that Claude Code can run the hardware tests
 
-Status: queued
+Status: done
 Component: Bench (tier 1, set by the owner 24 Dec 2026)
 Grade: opus
 Size: L
@@ -105,9 +105,26 @@ the Mac.
 
 **From hardware, 25 Dec 2026,** after order 10: the bench Pico must hold GP12 low for "released". Left open, it means pressed.
 
+**From coding, 25 Dec 2026,** before running it. Hardware's Notes above replace the points in "Settled" that they contradict: the 15 minutes, and
+asking for the trip level once a session. The order was too big, so it's split: this one is the Mac's side and the bench Pico's decisions, 30 is
+the bench Pico's firmware, and 31 is the motor's voltage sweep, which needs an answer from hardware first.
+
 ## Outcome
 
-<!-- The executor: a short summary, pointing at where the numbers live. -->
+Done by one agent on Opus 5.6, 25 Dec 2026, in simulation only. The design, wiring and limits are in `bench/README.md`, and the choices in
+`decisions.md` 24.
+
+- **All four tests run end to end** on a pretend bench that uses the bench Pico's real decision code and the safety controller's own simulator. Each finds
+  the simulated robot's true figure: the relay's hold to within 3 ms, the braking rate to within 5%.
+- **The supply can confirm enough for point 2,** with one gap. It can't say what its over-voltage level is. A person confirms it, and the bench Pico cuts the
+  power itself if the voltage goes over.
+- **A fourth profile, `robot`:** the safety board with its motors needs more than `safety_board`'s 1 A, but must never go over 14.6 V.
+- **Our own supply driver,** about 100 lines. `tenma-serial` is GPL-3. `koradctl` is sound and freely licensed, but it leaves the checking of each setting to
+  the caller, which is most of the work. Its author has this model, and that settled which status bit shows the trips. The driver accepts either.
+- **The code review found eight faults, all fixed.** The worst: the tool would have stopped as soon as the safety Pico was held in reset, because its serial port
+  vanishes then. The pretend bench now does the same.
+- **Not done:** loading the safety Pico, and halting a real one through the debug probe. Both are in order 30.
+
 
 ## Verdict
 

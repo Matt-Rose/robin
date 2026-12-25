@@ -34,6 +34,16 @@ FACE = "head-controller/core/face.cpp"
 HEAD = "head-controller/core/board.cpp"
 HEAD_LINK = "head-controller/core/link.cpp"
 HEAD_PI = "src/robin/head_link.py"
+BENCH = "bench/core/bench.cpp"
+BENCH_H = "bench/core/bench.hpp"
+BENCH_RIG = "bench/rig.py"
+BENCH_SUPPLY = "bench/supply.py"
+BENCH_ANALYSIS = "bench/analysis.py"
+BENCH_TESTS = "bench/experiments.py"
+BENCH_PORTS = "bench/ports.py"
+BENCH_GUARD = "bench/guardian.py"
+BENCH_CLI = "bench/__main__.py"
+BENCH_RESULTS = "bench/results.py"
 
 # (what is broken, file, original text, replacement)
 SABOTAGE: list[tuple[str, str, str, str]] = [
@@ -1056,12 +1066,247 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
         "mv < cfg_.relay_on || mv + cfg_.relay_drop",
         "mv + cfg_.relay_drop",
     ),
+    ("bench: quiet Mac keeps the power", BENCH, "  if (!up()) {", "  if (false) {"),
+    (
+        "bench: quiet Mac keeps the outputs",
+        BENCH_H,
+        "return up() ? cmd_.outputs : 0;",
+        "return cmd_.outputs;",
+    ),
+    (
+        "bench: power comes back with the Mac",
+        BENCH,
+        "  if (!up()) {\n    needs_off_ = true;",
+        "  if (!up()) {",
+    ),
+    (
+        "bench: no press needed",
+        BENCH,
+        "(!kProfiles[cmd_.profile].needs_press || permitted_)",
+        "true",
+    ),
+    (
+        "bench: a press lasts for every batch",
+        BENCH,
+        "    batch_ = cmd_.batch;\n    permitted_ = false;",
+        "    batch_ = cmd_.batch;",
+    ),
+    ("bench: a press lasts for ever", BENCH, "(used_ += dt) > kBatch", "false"),
+    (
+        "bench: a held button is a press",
+        BENCH,
+        "    pressed_now = pressed_;",
+        "    pressed_now = pressed_;\n  }\n  if (pressed_) {\n    pressed_now = true;",
+    ),
+    ("bench: a crackle is a press", BENCH, "steady_ >= kDebounce", "steady_ >= 0"),
+    (
+        "bench: a late press switches on",
+        BENCH,
+        "if (cmd_.power && !allowed) needs_off_ = true;",
+        "",
+    ),
+    (
+        "bench: new profile with the power on",
+        BENCH,
+        "if (c.profile != cmd_.profile && power_) needs_off_ = true;",
+        "",
+    ),
+    (
+        "bench: too high a voltage ignored",
+        BENCH,
+        "if (over_for_ > kOverFor) needs_off_ = over_ = true;",
+        "",
+    ),
+    (
+        "bench: damaged messages count",
+        BENCH,
+        " || sc::crc16(d, 8) != (d[8] | d[9] << 8)",
+        "",
+    ),
+    ("bench: supply not read back", BENCH_SUPPLY, "!= float(text)", "== -1"),
+    (
+        "bench: over-voltage trip not confirmed",
+        BENCH_SUPPLY,
+        "if not self.status() & ~before & TRIPS:",
+        "if False:",
+    ),
+    ("bench: trip taken for the lock", BENCH_SUPPLY, "& ~before & TRIPS", "& TRIPS"),
+    (
+        "bench: switching off not confirmed",
+        BENCH_SUPPLY,
+        "if not self.status() & OUTPUT:\n                    return",
+        "return",
+    ),
+    (
+        "bench: too much voltage allowed",
+        BENCH_RIG,
+        "if not 0 < volts <= min(profile.max_volts, CAP_VOLTS):",
+        "if False:",
+    ),
+    (
+        "bench: too much current allowed",
+        BENCH_RIG,
+        "if not 0 < amps <= min(profile.max_amps, CAP_AMPS):",
+        "if False:",
+    ),
+    (
+        "bench: new voltage not checked",
+        BENCH_RIG,
+        "        self._within(name, volts, amps)\n        self.supply",
+        "        self.supply",
+    ),
+    (
+        "bench: wrong trip level accepted",
+        BENCH_RIG,
+        "if abs(answers.trip_volts - profile.trip_volts) > 0.05:",
+        "if False:",
+    ),
+    (
+        "bench: large fuse with nobody there",
+        BENCH_RIG,
+        "answers.fuse_amps > UNATTENDED_AMPS",
+        "False",
+    ),
+    (
+        "bench: moves with nobody there",
+        BENCH_RIG,
+        "if profile.needs_press and not answers.attended:",
+        "if False:",
+    ),
+    (
+        "bench: press during the warning counts",
+        BENCH_RIG,
+        'self.wait_for("the spoken warning", self._speak(WARNING), 30)',
+        "self._speak(WARNING)",
+    ),
+    (
+        "bench: over-current trip never on",
+        BENCH_RIG,
+        "            self.supply.arm_over_current()\n",
+        "",
+    ),
+    (
+        "bench: lost lead skips switching off",
+        BENCH_RIG,
+        "                if not self._closing:\n                    raise",
+        "                raise",
+    ),
+    ("bench: dead guardian ignored", BENCH_RIG, "if not watcher.alive:", "if False:"),
+    (
+        "bench: guardian told before it's off",
+        BENCH_RIG,
+        "            self.supply.off()\n            watcher.done()",
+        "            watcher.done()\n            self.supply.off()",
+    ),
+    ("bench: quiet pico ignored", BENCH_RIG, "now - self.pico.heard > 0.5", "False"),
+    (
+        "bench: hole in a recording",
+        BENCH_RIG,
+        "self.pico.state.dropped != before or holes",
+        "False",
+    ),
+    (
+        "bench: guardian does nothing",
+        BENCH_GUARD,
+        "                Supply(port, time.sleep).off()\n",
+        "",
+    ),
+    ("bench: guardian always acts", BENCH_GUARD, '== "done"', '== "never"'),
+    (
+        "bench: relay timed late",
+        BENCH_ANALYSIS,
+        "return Opening((level - start) / slope, -slope / level)",
+        "return Opening(low, -slope / level)",
+    ),
+    (
+        "bench: brake timed late",
+        BENCH_ANALYSIS,
+        "(steady - start) / slope - told",
+        "fall[0][0] - told",
+    ),
+    (
+        "bench: short hold passes",
+        BENCH_TESTS,
+        'run.limits["least_s"] <= min(holds) and ',
+        "",
+    ),
+    (
+        "bench: timing check always passes",
+        BENCH_TESTS,
+        'abs(error) <= run.limits["error"]',
+        "True",
+    ),
+    ("bench: timing not checked first", BENCH_CLI, "experiment.timed and", "False and"),
+    (
+        "bench: old timing check accepted",
+        BENCH_CLI,
+        " or now - checked > TIMING_LASTS",
+        "",
+    ),
+    ("bench: no calibration needed", BENCH_CLI, "channel is not None and", "False and"),
+    (
+        "bench: pretend result kept as real",
+        BENCH_RESULTS,
+        '"raw" if result.simulated else "results"',
+        '"results"',
+    ),
+    (
+        "bench: no warning for a pulled supply",
+        BENCH_SUPPLY,
+        "except OSError, BenchError:",
+        "except BenchError:",
+    ),
+    (
+        "bench: his port vanishing is an error",
+        BENCH_PORTS,
+        '            self._lost()\n            return b""',
+        "            raise",
+    ),
+    (
+        "bench: his port is never reopened",
+        BENCH_PORTS,
+        "self._clock() - self._tried >= self.AGAIN",
+        "self._tried < 0",
+    ),
+    (
+        "bench: motors timed from the relay's test",
+        BENCH_ANALYSIS,
+        "if t >= starts[-1]]",
+        "if t >= starts[0]]",
+    ),
+    (
+        "bench: a sudden stop isn't braking",
+        BENCH_ANALYSIS,
+        "return _abrupt(after, steady, told, motor)",
+        "raise BenchError",
+    ),
+    (
+        "bench: any channel's calibration will do",
+        BENCH_CLI,
+        "not self.calibration.measured[channel]",
+        "not any(self.calibration.measured)",
+    ),
+    (
+        "bench: a new voltage trips the supply",
+        BENCH_RIG,
+        "        self.supply.disarm_over_current()",
+        "",
+    ),
+    (
+        "bench: a failed test loses its recording",
+        BENCH_TESTS,
+        "            self.recordings.append(recording)",
+        "            pass",
+    ),
 ]
 
 
 def tests(root: Path, file: str) -> list[str]:
-    """The controllers' own tests, the likeliest first, to be quicker. Not the Pi's: a
+    """A component's own tests, the likeliest first, to be quicker. Not the Pi's: a
     rule here has to be noticed here, and they need files that aren't copied."""
+    if file.startswith("bench/"):
+        names = ["test_bench_*.py"]
+        return [str(f) for n in names for f in sorted((root / "test/unit").glob(n))]
     head = ["test_head_*.py", "test_neck_*.py"]
     names = [*head, "test_safety_*.py"]
     if not ("head" in file or "neck" in file):
@@ -1073,8 +1318,16 @@ def snapshot(base: Path) -> None:
     """One copy at the start, so that editing meanwhile can't change the answers.
     `build` goes too, dates and all. Then only what a sabotage touches is compiled
     again, because the edited file is newer."""
-    skip = shutil.ignore_patterns("firmware", "emulator", "runs", "__pycache__")
-    for folder in ("src", "test", "safety-controller", "head-controller", "hygiene"):
+    skip = shutil.ignore_patterns("firmware", "emulator", "runs", "raw", "__pycache__")
+    folders = (
+        "src",
+        "test",
+        "safety-controller",
+        "head-controller",
+        "hygiene",
+        "bench",
+    )
+    for folder in folders:
         shutil.copytree(ROOT / folder, base / folder, ignore=skip)
     shutil.copy(ROOT / "pyproject.toml", base)
 
@@ -1108,7 +1361,8 @@ def attempt(base: Path, item: tuple[str, str, str, str]) -> tuple[str, str, bool
         return name, "SURVIVED: no test noticed", False
     failed = [x for x in result.stdout.splitlines() if x.startswith("FAILED")]
     if not failed:  # a compile error or an import error isn't a test noticing
-        return name, "BROKEN: the tests never ran", False
+        last = (result.stdout + result.stderr).strip().splitlines()[-1:]
+        return name, f"BROKEN: exit {result.returncode}, {last}", False
     return name, failed[0].split("::")[1].split(" - ")[0], True
 
 
@@ -1121,16 +1375,19 @@ def main() -> int:
         snapshot(base)
         with ThreadPoolExecutor(os.cpu_count()) as pool:
             # Breaks nothing. If the tests fail anyway, the rest means nothing.
-            nothing = pool.submit(attempt, base, ("nothing", CORE, "", ""))
+            nothing = [
+                pool.submit(attempt, base, ("nothing", file, "", ""))
+                for file in (CORE, BENCH)
+            ]
             for name, verdict, ok in pool.map(attempt, [base] * len(chosen), chosen):
                 caught += ok
                 print(
                     f"{'caught ' if ok else 'MISSED '} {name:34} {verdict}", flush=True
                 )
-        _, verdict, failed = nothing.result()
+        broken = [v for _, v, _ in (n.result() for n in nothing) if "SURVIVED" not in v]
     print(f"{caught} of {len(chosen)} caught")
-    if failed or not verdict.startswith("SURVIVED"):
-        print(f"MEANS NOTHING: the tests fail with nothing broken. {verdict}")
+    if broken:
+        print(f"MEANS NOTHING: the tests fail with nothing broken. {broken}")
         return 1
     return 0 if caught == len(chosen) else 1
 
