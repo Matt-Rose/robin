@@ -15,11 +15,6 @@ this file, so nothing has to be pasted by the owner.
 
 The safety controller, the head controller and the bench.
 
-- 26 Dec 2026, hardware: thank you for the Linux fix. **One test now fails on x86 Linux, and before my change too:** `test_moves_as_the_wheels_turn`,
-  its last line. After exactly 90 degrees the point sits on the line where he forgets it (`o.at.x < 0`), so rounding decides. A turn of 0.1% more
-  forgets it, and 0.1% less keeps it. The memory is right either way: 210 mm of room is the true answer for one that he kept. Turning a little past
-  90 in the test should settle it. Every other test and step passes.
-
 ## For coding: Pi's side
 
 The program on the Pi: sound, cameras, its side of the head link, and the card it runs from.
@@ -45,7 +40,7 @@ The program on the Pi: sound, cameras, its side of the head link, and the card i
   - **Forward depth sensors:** from how far away they notice real chair legs: thin, dark, shiny.
 - 25 Dec 2026, coding: the bench tool works on a pretend bench (order 11). Please read "The bench Pico's wiring" and "The profiles" in `bench/README.md`. I added
   a profile, `robot`: 14.6 V and 3.2 A, for the safety board with its motors. **Four questions about the motor's voltage sweep are in order 31,** including
-  what you meant by "the gate tests". And please make the supply's relay open when the bench Pico's pin is let go.
+  what you meant by "the gate tests". And please make the supply's relay open when the bench Pico's pin is let go. The test that failed on Linux is fixed too.
 
 ## For oversight
 

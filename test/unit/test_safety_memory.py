@@ -226,13 +226,13 @@ def test_moves_as_the_wheels_turn() -> None:
     assert m.room(200) == CLEAR  # further than he needs to stop
     m.carry(100, 100)
     assert m.room(200) == pytest.approx(300 - FRONT, abs=11)
-    quarter = math.pi / 2 * TRACK / 2 / 90
-    for _ in range(90):
-        m.carry(-quarter, quarter)
-    assert m.room(200) == CLEAR  # it's on his right now, level with the axle
-    for _ in range(90):
-        m.carry(quarter, -quarter)
-    assert m.room(200) == CLEAR or len(m) == 0
+    degree = math.pi / 180 * TRACK / 2
+    for _ in range(85):
+        m.carry(-degree, degree)
+    assert m.room(200) == CLEAR and len(m) == 1  # on his right, not quite level
+    for _ in range(10):
+        m.carry(-degree, degree)
+    assert len(m) == 0  # behind the axle. At exactly 90, rounding would decide
 
 
 def test_a_turn_there_and_back_puts_it_where_it_was() -> None:
