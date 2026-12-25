@@ -143,7 +143,7 @@ int main() {
     in.now_ms = to_ms_since_boot(get_absolute_time());
     in.bump_left = gpio_get(board::kBumpLeft);
     in.bump_right = gpio_get(board::kBumpRight);
-    in.stop_button = !gpio_get(board::kStopButton);
+    in.stop_button = gpio_get(board::kStopButton);
     in.charger = !gpio_get(board::kCharger);
     in.relay_mv = relay_mv();
     sensors::latest(in.floor, in.depth, in.battery);

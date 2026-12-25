@@ -10,6 +10,8 @@ here (see fake_sensors.cpp), so only hardware will test that.
 import json
 import subprocess
 import tempfile
+from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
@@ -115,12 +117,41 @@ def check_hang(seen: dict[str, Any]) -> None:
     assert 45 < seen["watchdog"] - TROUBLE < 56
 
 
+def check_cut(seen: dict[str, Any]) -> None:
+    """The stop button's wire was never connected."""
+    statuses = Protocol().feed(bytes.fromhex(seen["usb"]))
+    assert len(statuses) > 50 and Hazard.STOP_BUTTON in statuses[-1].hazards
+    assert {s.state for s in statuses} <= {State.PARKED, State.STOPPED}
+    assert not seen["relayEdges"], "the relay is never pulsed"
+    assert seen["frames"] and all(f["brake"] for f in seen["frames"])
+
+
+def check_snap(seen: dict[str, Any]) -> None:
+    """It breaks while he's driving."""
+    statuses = Protocol().feed(bytes.fromhex(seen["usb"]))
+    assert State.RUN in {s.state for s in statuses}
+    assert statuses[-1].state == State.STOPPED
+    assert statuses[-1].causes == Hazard.STOP_BUTTON
+    assert seen["relayEdges"][-1] < TROUBLE + 6
+    after = [f for f in seen["frames"] if f["ms"] > TROUBLE + 6]
+    assert after and all(f["brake"] for f in after)
+
+
+CHECKS: dict[str, tuple[Callable[[dict[str, Any]], None], str]] = {
+    "bump": (check_bump, "drives, reports, and stops on a bump"),
+    "hang": (check_hang, "a hung program lets go of the relay, and is reset"),
+    "cut": (check_cut, "without the stop button's wire, it never arms"),
+    "snap": (check_snap, "if that wire breaks on the move, it stops"),
+}
+
+
 def main() -> None:
     build()
-    check_bump(emulate("bump"))
-    print("PASS  drives, reports, and stops on a bump")
-    check_hang(emulate("hang"))
-    print("PASS  a hung program lets go of the relay, and the watchdog resets it")
+    with ThreadPoolExecutor() as pool:
+        for name, seen in zip(CHECKS, pool.map(emulate, CHECKS), strict=True):
+            check, what = CHECKS[name]
+            check(seen)
+            print(f"PASS  {what}")
 
 
 if __name__ == "__main__":

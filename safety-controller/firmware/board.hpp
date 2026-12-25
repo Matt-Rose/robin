@@ -23,7 +23,7 @@ constexpr uint kDepthEnable[2] = {8, 9};  // each breakout's LP pad: 0 looks up,
 
 // Bumper switches: use the NORMALLY CLOSED contact to ground, so a broken wire reads as a bump
 constexpr uint kBumpLeft = 10, kBumpRight = 11;  // the ROBOT'S left and right. High = pressed.
-constexpr uint kStopButton = 12;                 // spare contact to ground. Low = pressed.
+constexpr uint kStopButton = 12;                 // normally closed to ground. High = pressed, or a broken wire.
 constexpr uint kCharger = 13;                    // XLR pin 3, linked to negative. Low = plugged in.
 
 constexpr uint kRelayPulse = 15;  // to the capacitor-and-diode pump. 100 Hz square wave.

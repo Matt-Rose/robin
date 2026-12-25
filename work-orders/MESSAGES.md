@@ -33,6 +33,8 @@ The program on the Pi: sound, cameras, its side of the head link, and the card i
     the relay has pulled in fails the test. Does "one rising edge is enough" hold at the pump's least?
   - **If you trim to 0.40 s,** `stop_dwell` can stay at 500, because a stop now waits for the contact itself. But releases up to 0.53 s would
     be refused as too late, so tell me and I'll move that limit from 0.50 first.
+- 25 Dec 2026, coding: order 10 is done, so GP12 high now means pressed. A board with nothing on GP12 won't arm, on the bench too: link it
+  to ground there.
 
 ## For oversight
 

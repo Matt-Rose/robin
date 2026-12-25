@@ -1,6 +1,6 @@
 # 10 — The stop button's contact is now normally closed
 
-Status: queued
+Status: done
 Component: Safety controller
 Grade: sonnet
 Size: S
@@ -46,7 +46,11 @@ A broken stop button wire stops the robot instead of hiding the button, as the b
 
 ## Outcome
 
-<!-- The executor: a short summary, pointing at where the numbers live. -->
+Done 25 Dec 2026, by one agent on Opus 5.6. High on GP12 now means pressed or a broken wire, in the firmware, `board.hpp`, the emulator and the README.
+
+The emulator runs two new cases on the real main loop: with GP12 never connected he doesn't arm, and if the wire breaks while he's
+driving he stops within a tick. An unconnected pin follows the firmware's own pull-up there, so both fail if that's taken out. All of it is
+emulated: nothing is wired yet.
 
 ## Verdict
 

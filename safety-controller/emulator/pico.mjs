@@ -1,6 +1,7 @@
 // Runs the compiled firmware on an emulated Pico, with two motors on its RS485 line and a Pi on
 // its USB port. Reports what the pins did, as JSON. emulate.py decides whether that was right.
-//   node pico.mjs firmware.bin bootrom.ts commands.json bump|hang
+//   node pico.mjs firmware.bin bootrom.ts commands.json bump|hang|cut|snap
+// cut: the stop button's wire was never connected. snap: it breaks while he's driving.
 import * as fs from 'node:fs';
 import { USBCDC, chip, hang, step, watchLights } from './chip.mjs';
 
@@ -46,9 +47,16 @@ mcu.uart[0].onByte = (byte) => {
   frame = [];
 };
 
-// ---- switches at rest: bumpers and RS485 idle, button and charger open
-for (const pin of [PIN.bumpLeft, PIN.bumpRight]) mcu.gpio[pin].setInputValue(false);
-for (const pin of [PIN.button, PIN.charger, 1]) mcu.gpio[pin].setInputValue(true);
+// ---- switches at rest: bumpers and button closed to ground, charger open, RS485 idle
+for (const pin of [PIN.bumpLeft, PIN.bumpRight, PIN.button]) mcu.gpio[pin].setInputValue(false);
+for (const pin of [PIN.charger, 1]) mcu.gpio[pin].setInputValue(true);
+// A pin with nothing on it goes where the firmware's own pull-up takes it, if it has turned that on.
+const PULL_UP = 1 << 3;
+let wired = scenario !== 'cut', floating = false;
+const runButton = () => {
+  const pulled = !wired && (mcu.gpio[PIN.button].padValue & PULL_UP) !== 0;
+  if (pulled !== floating) mcu.gpio[PIN.button].setInputValue(floating = pulled);
+};
 // Only real changes of level: setting the pin up also counts as a change of state.
 let relayWas = false;
 mcu.gpio[PIN.relay].addListener(() => {
@@ -80,6 +88,7 @@ while (ms() < END) {
   const passed = step(sim);
   ns += passed;
   runRail(passed);
+  runButton();
   runLights(ns);
   while (replies.length && replies[0].at <= ns) {
     if (high(PIN.drive)) report.talkedOver++;
@@ -90,7 +99,8 @@ while (ms() < END) {
   if (!troubled && ms() >= TROUBLE_AT) {
     troubled = true;
     if (scenario === 'bump') mcu.gpio[PIN.bumpLeft].setInputValue(true);
-    else hang(mcu);
+    if (scenario === 'snap') wired = false;
+    if (scenario === 'hang') hang(mcu);
   }
 }
 finish();

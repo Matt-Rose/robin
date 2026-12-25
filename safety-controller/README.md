@@ -172,6 +172,8 @@ Pins are in `firmware/board.hpp` (proposed, nothing is wired).
 
 - RS485 board's `RSE` pin to GP2. Motor IDs: robot's left 1, right 2. Set each ID with only that motor on the bus, as Waveshare asks.
 - Bumper switches: normally closed contacts to ground, so a broken wire reads as a bump.
+- Stop button on GP12: its second contact, normally closed to ground, so a broken wire reads as pressed. Its first contact cuts the
+  relay's coil by itself, without the Pico. The charger's pin, GP13, is the other way round: low means plugged in.
 - Drop sensors on the multiplexer (GP4/5, 100 kHz). Depth sensors straight on GP6/7 at 400 kHz,
   with each breakout's `LP` pad to GP8/9 so they can be given different addresses.
 - Battery sensor (INA260, address 0x40) on the drop sensors' bus, ahead of the multiplexer.
