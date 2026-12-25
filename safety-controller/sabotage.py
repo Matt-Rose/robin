@@ -824,22 +824,21 @@ def likeliest(root: Path, file: str) -> list[str]:
     return [str(f) for n in names for f in sorted((root / "test/unit").glob(n))]
 
 
-def attempt(item: tuple[str, str, str, str]) -> tuple[str, str, bool]:
+def snapshot(base: Path) -> None:
+    """One copy at the start, so that editing meanwhile can't change the answers.
+    `build` goes too, dates and all. Then only what a sabotage touches is compiled
+    again, because the edited file is newer."""
+    skip = shutil.ignore_patterns("firmware", "emulator", "runs", "__pycache__")
+    for folder in ("src", "test", "safety-controller", "head-controller", "hygiene"):
+        shutil.copytree(ROOT / folder, base / folder, ignore=skip)
+    shutil.copy(ROOT / "pyproject.toml", base)
+
+
+def attempt(base: Path, item: tuple[str, str, str, str]) -> tuple[str, str, bool]:
     name, file, old, new = item
     with tempfile.TemporaryDirectory() as scratch:
-        copy = Path(scratch)
-        # `build` goes too, dates and all. Then only what the sabotage touches is
-        # compiled again, because the edited file is newer.
-        skip = shutil.ignore_patterns("firmware", "emulator", "runs", "__pycache__")
-        for folder in (
-            "src",
-            "test",
-            "safety-controller",
-            "head-controller",
-            "hygiene",
-        ):
-            shutil.copytree(ROOT / folder, copy / folder, ignore=skip)
-        shutil.copy(ROOT / "pyproject.toml", copy)
+        copy = Path(scratch) / "copy"
+        shutil.copytree(base, copy)
         target = copy / file
         text = target.read_text()
         if text.count(old) == 0:
@@ -873,11 +872,22 @@ def main() -> int:
     wanted = sys.argv[1] if len(sys.argv) > 1 else ""
     chosen = [s for s in SABOTAGE if wanted in s[0]]
     caught = 0
-    with ThreadPoolExecutor(os.cpu_count()) as pool:
-        for name, verdict, ok in pool.map(attempt, chosen):
-            caught += ok
-            print(f"{'caught ' if ok else 'MISSED '} {name:34} {verdict}", flush=True)
+    with tempfile.TemporaryDirectory() as scratch:
+        base = Path(scratch) / "base"
+        snapshot(base)
+        with ThreadPoolExecutor(os.cpu_count()) as pool:
+            # Breaks nothing. If the tests fail anyway, the rest means nothing.
+            nothing = pool.submit(attempt, base, ("nothing", CORE, "", ""))
+            for name, verdict, ok in pool.map(attempt, [base] * len(chosen), chosen):
+                caught += ok
+                print(
+                    f"{'caught ' if ok else 'MISSED '} {name:34} {verdict}", flush=True
+                )
+        _, verdict, failed = nothing.result()
     print(f"{caught} of {len(chosen)} caught")
+    if failed or not verdict.startswith("SURVIVED"):
+        print(f"MEANS NOTHING: the tests fail with nothing broken. {verdict}")
+        return 1
     return 0 if caught == len(chosen) else 1
 
 
