@@ -22,7 +22,7 @@ RelayWatch::Release RelayWatch::tick(uint16_t raw, uint32_t dt, Drive drive, boo
   first_ = false;
   const bool falling = mv + cfg_.relay_falling < before_[oldest_];
   before_[oldest_] = mv;
-  oldest_ = (oldest_ + 1) % 4;
+  oldest_ = static_cast<uint8_t>((oldest_ + 1) % 4);
   mv_ = mv;
 
   if (drive == Drive::Off) {
