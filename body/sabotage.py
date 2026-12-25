@@ -337,8 +337,8 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
     (
         "ears stay open when he sleeps",
         WAKE,
-        "not awake:\n                self._open = False\n",
-        "not awake:\n                pass\n",
+        "                if name is None:\n                    self._open = False\n",
+        "                if name is None:\n                    pass\n",
     ),
     (
         "ears stay open without the card",
@@ -347,6 +347,14 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
         "",
     ),
     ("what was kept isn't forgotten", WAKE, "            self._kept.clear()\n\n", "\n"),
+    ("between sleep and his name given", WAKE, "self._drop(name[0])", "pass"),
+    ("deaf while a named one waits", MOUTH, "s.started and heard:", "s.started:"),
+    (
+        "one failed start ends it",
+        SOUND,
+        "        with suppress(Exception):",
+        "        with suppress(KeyError):",
+    ),
     ("too much kept", WAKE, "(MOST if self._open else BACK)", "60"),
     ("goes back too far", WAKE, "BACK = 0.3", "BACK = 1.5"),
     (
@@ -381,8 +389,8 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
     (
         "every sentence has his name",
         MOUTH,
-        "if s.named and s.started:",
-        "if s.started:",
+        "if s.named and s.started",
+        "if s.started",
     ),
     # the board
     ("another device used", SOUND, '"device": w.device,', '"device": None,'),
@@ -407,8 +415,8 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
     (
         "the library isn't made to look again",
         SOUND,
-        "                self._sd._initialize()\n",
-        "",
+        "            self._sd._initialize()\n",
+        "            pass\n",
     ),
     (
         "too high is folded in",

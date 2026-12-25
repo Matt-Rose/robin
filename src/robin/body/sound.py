@@ -11,6 +11,7 @@ import threading
 import time
 from collections import deque
 from collections.abc import Callable
+from contextlib import suppress
 from dataclasses import dataclass
 from statistics import median
 from typing import Any
@@ -135,10 +136,19 @@ class SoundCard:
                 self._close()
             elif not self._streams and time.monotonic() - tried > AGAIN:
                 tried = time.monotonic()
-                # The library lists the devices once. This makes it look again.
-                self._sd._terminate()
-                self._sd._initialize()
-                self._open()
+                self._look_again()
+
+    def _look_again(self) -> None:
+        """The library lists the devices once. This makes it list them afresh. It may
+        fail while a board is still settling, and then the next try may work."""
+        with suppress(Exception):  # it has nothing to end if the last try failed
+            self._sd._terminate()
+        try:
+            self._sd._initialize()
+        except Exception as e:
+            self.trouble = str(e)
+            return
+        self._open()
 
     def close(self) -> None:
         self._over.set()

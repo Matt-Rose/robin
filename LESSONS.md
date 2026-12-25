@@ -57,3 +57,9 @@ check, break the thing it guards on purpose, in the way closest to the exception
 
 The Pi gained a message, and so did the simulator's Mac. The real Mac end didn't, and would have hung up on every body. Where the tests
 use a stand-in, also run everything that can cross through both real ends.
+
+## A random test that never dawdles proves less than it says
+
+The ears promise that nothing from before his name gets out, whatever happens, and 300 random runs agreed. But the test always read straight
+after each event. The fault needed two events before one read: he was told to sleep, and then called. Real loops are held up. So let a
+random test skip its turn to look, and let several things happen in between.

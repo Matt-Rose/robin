@@ -84,6 +84,21 @@ def test_a_board_that_only_falls_silent_has_gone_and_comes_back() -> None:
     card.close()
 
 
+def test_a_library_that_fails_to_start_is_started_again(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr("robin.body.sound.AGAIN", 0.1)
+    sd = PretendSound()
+    card = SoundCard(sd, BOARD)
+    sd.unsettled = 3
+    sd.unplug()
+    until(lambda: card.trouble == "not ready")
+    sd.there = True
+    until(lambda: card.read() is not None)
+    assert not sd.unsettled and not card.trouble
+    card.close()
+
+
 @pytest.mark.parametrize(
     ("hertz", "comes_through"), [(300, True), (6000, True), (8600, False)]
 )

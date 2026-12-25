@@ -203,14 +203,23 @@ class PretendSound:
         self.wrong = 0  # blocks with something on the right
         self.listed = True  # does the library know of a device that works?
         self.there = True  # is there one?
+        self.unsettled = 0  # how many more times the library can't start
         self.silent = False  # it has gone, but the library doesn't say so
         self.pitch = 800.0  # Hz, of the hum
         self._streams: list[_Stream] = []
+        self._started = True
 
     def _terminate(self) -> None:
+        if not self._started:
+            raise OSError("not started")
+        self._started = False
         assert not any(s.active for s in self._streams), "streams are still open"
 
     def _initialize(self) -> None:
+        if self.unsettled:
+            self.unsettled -= 1
+            raise OSError("not ready")
+        self._started = True
         self.listed = self.there
 
     def unplug(self) -> None:

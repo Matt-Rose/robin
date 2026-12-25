@@ -134,18 +134,30 @@ def test_whatever_happens_nothing_from_before_his_name_gets_out(seed: int) -> No
                 room.ears.work()
             case _:
                 pass
+        if r.random() < 0.3:
+            continue  # the loop is held up, and things pile up
         heard = room.ears.read(awake)
         if heard is None:
             awake, opened = False, float("inf")
             continue
-        if heard.name is None and not awake:
-            opened = float("inf")
-            assert heard.sound == []
-        elif heard.name is not None:
+        if not awake:  # only a name can open them, and only from there on
+            opened = heard.name or float("inf")
+        if heard.name is not None:
             opened = min(opened, heard.name)
             awake = r.random() < 0.8  # or the Mac was away
         assert all(p.taken >= opened - 1e-9 for p in heard.sound)
         assert heard.sound == sorted(heard.sound, key=lambda p: p.taken)
+
+
+def test_called_just_after_he_slept_he_gives_nothing_of_what_was_between() -> None:
+    room = Room()
+    room.name()
+    room.hear(awake=True)
+    room.pass_(2)  # the loop is held up. He has been told to sleep, and people talk
+    ended = room.name()
+    heard = room.hear(awake=False)
+    assert heard.name == pytest.approx(ended)
+    assert min(p.taken for p in heard.sound) >= ended - 1e-9
 
 
 def test_little_is_kept_while_he_isnt_called() -> None:
@@ -267,6 +279,18 @@ def test_he_doesnt_wake_or_stop_himself_by_saying_his_name() -> None:
     assert [s.what for s in w.got(Speaking)] == [Said.STARTED]  # still talking
     w.run(1000)
     w.say_name()  # somebody else's, when he has finished
+    w.run(500)
+    assert len(w.got(Woken)) == 1
+
+
+def test_a_sentence_that_never_ends_doesnt_make_him_deaf_to_his_name() -> None:
+    w = World()
+    w.run(500)
+    w.mac.say(Speak(1, None, True))
+    for _ in range(25):
+        w.mac.say(Voice(bytes(1920)))
+    w.run(3000)  # the Mac's speech service has failed, and he's silent
+    w.say_name()
     w.run(500)
     assert len(w.got(Woken)) == 1
 

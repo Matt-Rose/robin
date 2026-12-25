@@ -137,8 +137,9 @@ class Mouth:
         while self._ahead and self._ahead[0][0] <= played:
             self._ahead.popleft()
         self.loudness = 0.0
-        if 0 < played < self._given:
-            now = self._clock()
+        now = self._clock()
+        heard = 0 < played < self._given
+        if heard:
             if now - self._to > PAUSE:
                 self._from = now
             self._to = now
@@ -146,9 +147,8 @@ class Mouth:
         while self._sentences:
             s = self._sentences[0]
             self._follow(s)
-            if s.named and s.started:
+            if s.named and s.started and heard:  # not while it waits for the rest
                 begun, until = self._naming
-                now = self._clock()
                 self._naming = (begun if now - until < PAUSE else now - ECHO), now
             if not s.whole or played < s.start + s.length:
                 break

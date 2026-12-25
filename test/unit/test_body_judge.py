@@ -13,6 +13,11 @@ from robin.body.wire import PIECE, RATE
 ROOT = Path(__file__).resolve().parents[2]
 
 
+if not (ROOT / "body").exists():
+    # The other components' sabotage runs copy only their own folders.
+    pytest.skip("a copy without this component", allow_module_level=True)
+
+
 def _load() -> Any:
     spec = importlib.util.spec_from_file_location("judge", ROOT / "body" / "judge.py")
     assert spec and spec.loader

@@ -287,7 +287,7 @@ MORE = set("pathlib random struct time types typing".split())
 GATE_ONLY = set("fcntl secrets select socket ssl sys termios threading".split())
 ONLY = {
     "gate.py": GATE_ONLY,
-    "sound.py": {"numpy", "numpy.typing", "statistics", "threading"},
+    "sound.py": {"contextlib", "numpy", "numpy.typing", "statistics", "threading"},
     "wake.py": {"livekit.wakeword", "numpy", "threading"},
 }
 OURS = {"attention", "face", "gate", "main", "neck", "sound", "voice", "wire"}

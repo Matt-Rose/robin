@@ -160,8 +160,11 @@ class Ears:
                 (self._name, None),
                 (self._speech, False),
             )
-            if name is None and not awake:
-                self._open = False
+            if not awake:  # what's left of when he was isn't for giving out
+                if name is None:
+                    self._open = False
+                else:
+                    self._drop(name[0])
             sound: list[Sound] = []
             if self._open:
                 sound = list(self._kept)
