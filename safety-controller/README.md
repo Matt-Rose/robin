@@ -38,6 +38,9 @@ readout that sends nothing: `pixi run python -m robin.safety_link /dev/ttyACM0`.
   the edge.** The Pico can't tell a dark floor from a drop; the camera has to.
 - **Depth sensors** slow it rather than stop it: 150 mm/s when the floor ahead ends or can't be
   read, and to a halt 50 mm short of an obstacle over 40 mm tall. It can still turn or back away.
+- **It remembers obstacles** that have left the depth sensors' view, up to 450 mm ahead, and carries them along as the wheels turn. It
+  halts 50 mm before the bumper would meet one along the path it's told to drive, turning included. `REMEMBERED` in the limits means
+  that what holds it is out of view: back straight away, always allowed, to see whether it has gone. `forward-depth.md` has the reasons.
 
 | Limit | Value | | Counts as lost after | |
 |---|---|---|---|---|
@@ -58,16 +61,16 @@ worst of 402 close starts. The worst is always square on, with the caster still 
 
 | Caster's trail | Braking, mm/s² | Lower floor | Beams land at 336 | **343 (now)** | 361 | 376 |
 |---|---|---|---|---|---|---|
-| 24 | 1500 | 180 below | 8.3 | 15.3 | 33.3 | 48.3 |
+| 24 | 1500 | 180 below | 8.4 | 15.4 | 33.4 | 48.4 |
 | | | no reading | 5.7 | 12.7 | 30.7 | 45.7 |
-| 30 | 1500 | 180 below | 2.3 | 9.3 | 27.3 | 42.3 |
-| | | no reading | **-0.5** | 6.5 | 24.5 | 39.5 |
-| **30.5 (now)** | 1500 | 180 below | 1.8 | **8.8** | 26.8 | 41.8 |
-| | | no reading | **-1.0** | **6.0** | 24.0 | 39.0 |
-| 35 | 1500 | 180 below | **-2.7** | 4.3 | 22.3 | 37.3 |
-| | | no reading | **-5.5** | 1.5 | 19.5 | 34.5 |
-| 30.5 | 1000 | 180 below | 0.3 | 7.3 | 25.3 | 40.3 |
-| | | no reading | **-2.5** | 4.5 | 22.5 | 37.5 |
+| 30 | 1500 | 180 below | 2.4 | 9.4 | 27.4 | 42.4 |
+| | | no reading | **-0.4** | 6.6 | 24.6 | 39.6 |
+| **30.5 (now)** | 1500 | 180 below | 1.9 | **8.9** | 26.9 | 41.9 |
+| | | no reading | **-0.9** | **6.1** | 24.1 | 39.1 |
+| 35 | 1500 | 180 below | **-2.6** | 4.4 | 22.4 | 37.4 |
+| | | no reading | **-5.4** | 1.6 | 19.6 | 34.6 |
+| 30.5 | 1000 | 180 below | 0.4 | 7.4 | 25.4 | 40.4 |
+| | | no reading | **-2.4** | 4.6 | 22.6 | 37.6 |
 
 - "Beams land at" is mm behind the axle. "No reading" is a floor too far down or too dark: the controller waits for a second
   look, so it stops later.
@@ -162,9 +165,9 @@ Eight NeoPixels, battery end first. The first one that isn't green is where the 
 3. **One dead motor cable** swings the robot about 29 degrees before the relay opens, if the
    motor keeps its last speed when it hears nothing. The bench list below settles that.
 4. **Wi-Fi loss isn't visible here.** The Pi must stop calling `drive()` when the Mac goes quiet.
-5. **It forgets what it can no longer see.** The depth sensors see about 47 mm either side of the middle at the bumper's face,
-   and the bumper reaches 236. So a chair leg near its end is seen from further back, then forgotten, and hit at full speed.
-   `forward-depth.md` proposes a cure, which the owner hasn't decided on yet.
+5. **It can't remember what it never saw.** The depth sensors see about 47 mm either side of the middle at the bumper's face, and
+   the bumper reaches 236. On a curve, a chair leg can swing in from outside the view, and only the bumper notices: 89 of the 423
+   simulated posts in its way. It also refuses gaps with less than about 30 mm to spare. `forward-depth.md`.
 
 ## Wiring this code expects
 
@@ -190,8 +193,9 @@ Pins are in `firmware/board.hpp` (proposed, nothing is wired).
 - [ ] Braking rate (assumed 1,500 mm/s²) and time from brake frame to braking (10 ms)
 - [ ] The relay's hold and closing times, and the reboot after a crash: "What depends on the relay", above
 - [ ] Time from relay closing to both motors answering (`arm_timeout`, 2 s)
-- [ ] How fast GP26 falls after the contact opens, with the motors idle: over 7 V/s, or the timing misjudges a healthy relay
-- [ ] That one long pulse always closes the relay, cold and on a low battery
+- [ ] How fast GP26 falls after the contact opens, with the motors idle: over 7 V/s, or the timing misjudges a healthy relay.
+      Under about 15, hardware fits a second bleed resistor
+- [ ] That one long pulse always closes the relay, cold and at 11.5 V
 - [ ] `relay_soonest`, `relay_latest` and `relay_soonest_cut`, from the measured hold
 - [ ] Each drop sensor's reading on flat floor (`baseline_mm`: 40 front, 119 tail, 66 behind the wheels), then on the kinds
       of floor it will meet: thick, thin, shiny and very dark
@@ -199,6 +203,8 @@ Pins are in `firmware/board.hpp` (proposed, nothing is wired).
 - [ ] How often each drop sensor really reports (assumed every 29 ms with eight on the bus)
 - [ ] Battery voltage in the status against a meter
 - [ ] Which way up each depth sensor's grid is (`transpose`, `flip_rows`, `flip_cols`)
+- [ ] From how far away the depth sensors see real chair legs: thin, dark and shiny ones. The memory can't hold what they miss
+- [ ] The longest loop, driving with a full memory: over 5 ms, and the relay's pulse slows (`forward-depth.md`: about 1.6 ms expected)
 - [ ] That the motor reports mode 2 at power-on, and goes quiet when the relay opens
 - [ ] What a spinning motor does when its RS485 cable is pulled
 - [ ] Button and charger, each with a wheel spinning: it brakes, then loses power

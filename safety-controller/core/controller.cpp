@@ -13,7 +13,7 @@ float toward(float v, float to, float step) { return to > v ? fminf(v + step, to
 }  // namespace
 
 Controller::Controller(const Config& cfg, bool watchdog_reset, uint8_t bad_releases)
-    : cfg_(cfg), relay_(cfg_), bad_releases_(bad_releases) {
+    : cfg_(cfg), memory_(cfg_), relay_(cfg_), bad_releases_(bad_releases) {
   for (auto& a : floor_age_) a = UINT32_MAX;
   for (auto& a : depth_age_) a = UINT32_MAX;
   for (auto& c : clearance_) c = kFar;
@@ -99,7 +99,8 @@ void Controller::read_sensors(const Inputs& in, uint32_t dt) {
     floor_bad_[i] = off > cfg_.floor_far || off < -static_cast<int>(cfg_.floor_near);
   }
 
-  bool fresh = false;
+  carry_memory();  // to where he is now, before anything new is added
+  bool fresh[kDepth] = {}, any = false;
   for (int i = 0; i < kDepth; i++) {
     const DepthIn& d = in.depth[i];
     depth_age_[i] = older(depth_age_[i], dt);
@@ -107,15 +108,24 @@ void Controller::read_sensors(const Inputs& in, uint32_t dt) {
     depth_seen_[i] = true;
     depth_count_[i] = d.count;
     depth_age_[i] = 0;
-    fresh = true;
+    fresh[i] = any = true;
   }
-  if (fresh) look_ahead(in);
+  if (any) look_ahead(in, fresh);
+}
+
+void Controller::carry_memory() {
+  float mm[2];
+  for (int i = 0; i < 2; i++) {
+    mm[i] = static_cast<float>(motor_[i].odometer - carried_[i]) / 32768 * 2 * kPi * cfg_.wheel_radius;
+    carried_[i] = motor_[i].odometer;
+  }
+  memory_.carry(mm[0], mm[1]);
 }
 
 // Turns the two depth frames into "nearest obstacle" and "is the floor there".
 // The sensor reports distance along its own axis, not along each zone's ray (ST calls it
 // perpendicular distance), so a zone's point is d * (1, tan az, tan el).
-void Controller::look_ahead(const Inputs& in) {
+void Controller::look_ahead(const Inputs& in, const bool* fresh) {
   edge_ahead_ = false;
   for (int s = 0; s < kDepth; s++) {
     const DepthCfg& c = cfg_.depth[s];
@@ -123,6 +133,8 @@ void Controller::look_ahead(const Inputs& in) {
     if (!c.fitted) continue;
     const float sp = sinf(c.pitch_deg * kPi / 180), cp = cosf(c.pitch_deg * kPi / 180);
     int missing = 0;
+    Memory::Point at[kZones];
+    bool obstacle[kZones] = {};
     for (int i = 0; i < kZones; i++) {
       int row = i / 8, col = i % 8;
       if (c.transpose) { const int t = row; row = col; col = t; }
@@ -136,7 +148,9 @@ void Controller::look_ahead(const Inputs& in) {
 
       if (d > 0) {
         if (x < cfg_.bumper_front + 15 && z < 75 && z > 0) continue;  // our own bumper
-        if (z > cfg_.obstacle_low && z < cfg_.obstacle_high && fabsf(y) < cfg_.corridor)
+        at[i] = {x, y, z};
+        obstacle[i] = z > cfg_.obstacle_low && z < cfg_.obstacle_high;
+        if (obstacle[i] && fabsf(y) < cfg_.corridor)
           clearance_[s] = fminf(clearance_[s], fmaxf(0, x - cfg_.bumper_front));
       }
       if (uz < 0) {  // this zone should meet the floor
@@ -148,6 +162,7 @@ void Controller::look_ahead(const Inputs& in) {
       }
     }
     if (missing >= 2) edge_ahead_ = true;
+    if (fresh[s]) memory_.look(s, in.depth[s].mm, at, obstacle);  // an old picture says where things were
   }
 }
 
@@ -384,6 +399,17 @@ void Controller::set_speeds(uint32_t dt) {
     const float room = fminf(clearance_[0], clearance_[1]) - cfg_.standoff;
     const float near = room > 0 ? sqrtf(2 * cfg_.approach_decel * room) : 0;
     if (v > near) { v = near; limits_ |= kLimObstacle; }
+    // One along the path he's been told to drive slows all of it, turning included, or the bumper's end would
+    // swing into what he can no longer see.
+    const float fastest = fabsf(v) + fabsf(w);
+    const Memory::Room ahead = memory_.room(v, w);
+    const float left = ahead.mm - cfg_.standoff;
+    const float most = left > 0 ? sqrtf(2 * cfg_.approach_decel * left) : 0;
+    if (fastest > most) {
+      v *= most / fastest;
+      w *= most / fastest;
+      limits_ |= ahead.in_view ? kLimObstacle : kLimRemembered;
+    }
   }
 
   const auto ramp = [&](float now, float to) {

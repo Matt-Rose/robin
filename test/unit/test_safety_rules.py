@@ -461,19 +461,6 @@ def test_stops_short_of_a_post_in_the_middle(width: int, side: int) -> None:
     assert 20 < 1000 - width / 2 - 88 - r.x < 90
 
 
-@pytest.mark.parametrize(
-    "side,switch", [(200, Hazard.BUMP_LEFT), (-200, Hazard.BUMP_RIGHT)]
-)
-def test_known_gap_a_post_near_the_bumpers_end_is_only_felt(
-    side: int, switch: Hazard
-) -> None:
-    """The depth sensors see it from further back, and forget it once it leaves their
-    view. Known gap 5 in the README; forward-depth.md proposes a cure."""
-    r = Robot(post_on=1, post_x=1000, post_y=side).cruise(1000, ms=0)
-    assert r.run_to_stop() and r.causes == switch
-    assert 0 < r.hit < 30
-
-
 def test_a_post_beside_the_bumper_is_missed() -> None:
     r = Robot(post_on=1, post_x=1000, post_y=275).cruise(1000, ms=8000)
     assert r.x > 1100 and r.hit == 0 and r.state == State.RUN

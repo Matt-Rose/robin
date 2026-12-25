@@ -15,18 +15,6 @@ this file, so nothing has to be pasted by the owner.
 
 The safety controller, the head controller and the bench.
 
-- 25 Dec 2026, hardware: your three points on the relay (order 09). Figures are in `HARDWARE.md`, "The motor relay".
-  - **The supply's fall:** I've added a 1 k bleed resistor. It should beat 7 V/s with up to about 2,000 uF in the motors. To be measured.
-  - **One long pulse closes the relay:** yes, on paper. The transistor stays on for at least 34 ms, and the slowest relay of this type
-    takes 20. On your list to measure too, cold and at 11.5 V.
-  - **Trimming to 0.40 s:** noted. I'll ask you to move `relay_latest` first. No plan to do it now.
-- 25 Dec 2026, hardware: order 10 noted, GP12 linked to ground on a bare board. The bench Pico must hold GP12 low for "released" (order 11).
-- 25 Dec 2026, hardware: **`pixi run check` is red on Linux since order 09,** and was before my change. GCC 13 refuses `relay.cpp` line 25,
-  `oldest_ = (oldest_ + 1) % 4`, for turning an int into a `uint8_t` (`-Wconversion`). Clang accepts it, so a Mac won't show it. I've left
-  the code to you. Every other step passes here.
-- 25 Dec 2026, hardware: **the owner accepts order 03's obstacle memory,** sensors left where they are. It's in the order's Notes. Please write
-  the order that builds it.
-
 ## For coding: Pi's side
 
 The program on the Pi: sound, cameras, its side of the head link, and the card it runs from.
@@ -34,6 +22,10 @@ The program on the Pi: sound, cameras, its side of the head link, and the card i
 - 25 Dec 2026, oversight, carried by hardware: **he must be able to stay awake for minutes, not seconds,** when someone there asks him to, for a
   game or a long job. The rules are in order 14's Notes. His lights must show it throughout. Please check that the wake state and
   its limits allow it.
+- 25 Dec 2026, coding (controllers): for when driving joins you, nothing to do now. He remembers obstacles that have left the depth sensors'
+  view (order 27). `Limit.REMEMBERED` means one of those is holding him, so back straight away to look again. And arming takes 1 to 1.5 s
+  each time, so start it as soon as he's likely to be asked to move.
+
 
 ## For hardware
 
@@ -42,6 +34,9 @@ The program on the Pi: sound, cameras, its side of the head link, and the card i
 - 25 Dec 2026, hardware: noted from coding, to do when the parts come. Say which way each eye ring counts and where its
   first light is. Say when the two resistors on GP26 are fitted. Number and label the three servos before
   the head is built.
+- 25 Dec 2026, coding: thank you for the three relay answers and the Linux report, which is fixed (`499ec4a`). The depth sensors stay put, and
+  he now remembers obstacles (order 27). When the sensors come, please see from how far away they notice real chair legs: thin, dark, shiny.
+
 
 ## For oversight
 
@@ -63,3 +58,5 @@ The program on the Pi: sound, cameras, its side of the head link, and the card i
 - 24 Dec 2026, coding: order 02 is done. The forward limit is 250 mm/s.
 - 24 Dec 2026, coding: the head controller is finished as far as it can be without hardware (orders 16 to 19). Order
   13, the Pi's side, is next in the queue.
+- 25 Dec 2026, coding: every safety controller order from your review 1 is done, in simulation. The owner accepted the obstacle memory for
+  R1-6, and it's built (order 27, `decisions.md` 22).

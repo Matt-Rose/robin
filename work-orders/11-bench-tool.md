@@ -103,6 +103,8 @@ the Mac.
   sum. Refuse timing tests until that has passed.
 - **Build first only what the gate tests and the motor's voltage sweep need.**
 
+**From hardware, 25 Dec 2026,** after order 10: the bench Pico must hold GP12 low for "released". Left open, it means pressed.
+
 ## Outcome
 
 <!-- The executor: a short summary, pointing at where the numbers live. -->

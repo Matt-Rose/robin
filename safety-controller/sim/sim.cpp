@@ -44,6 +44,7 @@ uint8_t crc_table_free(const uint8_t* p, int n) {  // written apart from the cor
 // regen: mV, while driving and while braking. sense: 1 the wire reads 0 V, 2 it reads full scale.
 // post: an upright, round obstacle, post_w across. A depth zone sees it if it fills post_share of the zone's
 // width, which is a guess. Only the bumper's bar can touch it: the rest of the body isn't modelled.
+// slip: how much further a wheel turns than it carries him, as a fraction. depth_noise: mm, each way, on every zone.
 // dark_from: floor beyond this x returns nothing to any sensor. noise: mm, drop sensors.
 // relay_close: ms from the first pulse to the contact closing. hold_builds: ms after closing until
 // relay_hold is reached, evenly from nothing. hang_main: 1 frozen, 2 pin stuck high, 3 pin stuck low.
@@ -59,7 +60,7 @@ uint8_t crc_table_free(const uint8_t* p, int n) {  // written apart from the cor
   X(pump_hold, 40) X(pump_high, 200) X(relay_close, 0) X(hold_builds, 500) X(relay_welded, 0) X(button, 0) X(charger, 0) \
   X(bump_left, 0) X(bump_right, 0) X(cut_rs485_left, 0) X(cut_rs485_right, 0) \
   X(rs485_noise, 0) X(motor_error, 0) X(motor_mode, 2) X(motor_deaf, 0) \
-  X(dead_floor, -1) X(blind_floor, -1) X(dead_depth, -1) X(hang_main, 0) \
+  X(slip_left, 0) X(slip_right, 0) X(depth_noise, 0) X(dead_floor, -1) X(blind_floor, -1) X(dead_depth, -1) X(hang_main, 0) \
   X(hang_sensors, 0) X(watchdog, 1) X(stall_ms, 0) \
   X(pump_shorted, 0) X(rail_falls, 100) X(sag, 300) X(regen, 300) X(sense, 0) \
   X(battery_mv, 13200) X(dead_battery, 0)
@@ -98,6 +99,7 @@ struct Sim {
   double sensors_ready = 0;
   uint32_t rng = 1;
   double overrun = -1e9, worst_wheel = -1e9, worst_caster = -1e9;  // furthest contact past the edge
+  double first_seen = -1;    // how far ahead of the bumper the post was when a depth sensor first saw it
   double hit = 0;            // deepest the bumper went into an obstacle
   double travel = 0, moving_since_mark = 0;
   int resets = 0;
@@ -189,7 +191,12 @@ struct Sim {
         if (z <= ground(w)) { if (w.x <= p.dark_from) f.mm[i] = static_cast<uint16_t>(d); break; }
       }
       const double post = p.post_on ? post_seen(c, cp - te * sp, sp + te * cp, 3.5 - i % 8) : 0;
-      if (post > 0 && (f.mm[i] == 0 || post < f.mm[i])) f.mm[i] = static_cast<uint16_t>(post);
+      if (post > 0 && (f.mm[i] == 0 || post < f.mm[i])) {
+        f.mm[i] = static_cast<uint16_t>(post);
+        if (first_seen < 0) first_seen = this->post().x - p.post_w / 2 - cfg.bumper_front;
+      }
+      if (f.mm[i] > 0 && p.depth_noise > 0)
+        f.mm[i] = static_cast<uint16_t>(std::max(1.0, f.mm[i] + (rnd() * 2 - 1) * p.depth_noise));
     }
     return f;
   }
@@ -281,7 +288,7 @@ struct Sim {
       if (!w.awake) w.v -= std::copysign(std::min(fabs(w.v), p.coast / 1000), w.v);
       else if (w.braking) w.v -= std::copysign(std::min(fabs(w.v), p.brake / 1000), w.v);
       else w.v += (w.side * w.target * 2 * M_PI * cfg.wheel_radius / 60 - w.v) / p.track_tau;
-      w.turns += w.v / 1000 / (2 * M_PI * cfg.wheel_radius);
+      w.turns += w.v * (1 + (w.id == 1 ? p.slip_left : p.slip_right)) / 1000 / (2 * M_PI * cfg.wheel_radius);
     }
     const double v = (m[0].v + m[1].v) / 2, om = (m[1].v - m[0].v) / cfg.track;  // mm/s, rad/s
     pos.x += v * cos(th) / 1000;
@@ -387,6 +394,8 @@ struct Sim {
     if (n == "wheel_overrun") return worst_wheel;
     if (n == "caster_overrun") return worst_caster;
     if (n == "hit") return hit;
+    if (n == "first_seen") return first_seen;
+    if (n == "remembered") return ctl ? ctl->remembered() : 0;
     if (n == "travel") return travel;
     if (n == "distance") return moving_since_mark;
     if (n == "resets") return resets;
@@ -410,6 +419,7 @@ struct Sim {
     else if (n == "cfg.front_x") for (int i = 0; i < 4; i++) cfg.floor[i].x = static_cast<float>(v);
     else if (n == "power_cycle") { boot(false); coil_hold = coil_on = pump = 0; }
     else if (n == "cfg.check_relay") cfg.check_relay = v != 0;
+    else if (n == "cfg.remember_within") cfg.remember_within = static_cast<float>(v);
     else if (n == "cfg.v_forward") cfg.v_forward = static_cast<float>(v);
     else if (n == "cfg.depth_fitted") cfg.depth[0].fitted = cfg.depth[1].fitted = v != 0;
     else if (double* q = p.find(n)) *q = v;
@@ -434,6 +444,20 @@ int sim_read(Sim* s, uint8_t* b, int max) {
 void sim_lights(Sim* s, uint8_t* b) { memcpy(b, s->lights, sizeof s->lights); }
 void t_motor_speed(uint8_t* o, int id, int rpm) { motor_speed(o, static_cast<uint8_t>(id), static_cast<int16_t>(rpm)); }
 void t_motor_brake(uint8_t* o, int id) { motor_brake(o, static_cast<uint8_t>(id)); }
+// The memory by itself, for tests of its rules.
+struct Remember { Config cfg; Memory memory{cfg}; };
+Remember* mem_new() { return new Remember; }
+void mem_free(Remember* r) { delete r; }
+void mem_add(Remember* r, int sensor, double x, double y) {
+  r->memory.add(sensor, {static_cast<float>(x), static_cast<float>(y), 200});
+}
+void mem_carry(Remember* r, double left, double right) { r->memory.carry(static_cast<float>(left), static_cast<float>(right)); }
+double mem_room(Remember* r, double v, double w, int* in_view) {
+  const Memory::Room room = r->memory.room(static_cast<float>(v), static_cast<float>(w));
+  *in_view = room.in_view;
+  return room.mm;
+}
+int mem_count(Remember* r) { return r->memory.count(); }
 int t_crc8(const uint8_t* b, int n) { return crc8_maxim(b, n); }
 double cfg_get(const char* n) {
   const Config c;
@@ -448,6 +472,9 @@ double cfg_get(const char* n) {
   if (s == "floor_misses") return c.floor_misses;
   if (s == "motor_timeout") return c.motor_timeout;
   if (s == "depth_timeout") return c.depth_timeout;
+  if (s == "standoff") return c.standoff;
+  if (s == "remember_within") return c.remember_within;
+  if (s == "forget_after") return c.forget_after;
   if (s == "tail_x") return c.floor[4].x;
   if (s == "caster_x") return c.caster_x;
   if (s == "caster_trail") return c.caster_trail;

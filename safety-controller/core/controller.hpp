@@ -3,6 +3,7 @@
 #pragma once
 #include "config.hpp"
 #include "lights.hpp"
+#include "memory.hpp"
 #include "protocol.hpp"
 #include "relay.hpp"
 
@@ -41,6 +42,7 @@ constexpr uint32_t kDirectional = kDropAll | kBumpLeft | kBumpRight;
 
 enum Limit : uint8_t {  // why the wheels are slower than asked
   kLimSpeed = 1, kLimObstacle = 2, kLimEdge = 4, kLimRecover = 8, kLimOverruled = 16,
+  kLimRemembered = 32,  // an obstacle that has left the view. If it's gone, only backing away will show that
 };
 
 struct FloorIn { uint8_t count; bool valid; uint16_t mm; };  // count changes on each new reading
@@ -77,6 +79,7 @@ class Controller {
   uint32_t tolerated() const { return tolerated_; }
   uint8_t bad_releases() const { return bad_releases_; }
   LightState lights() const;
+  int remembered() const { return memory_.count(); }
 
  private:
   struct Motor {
@@ -92,7 +95,8 @@ class Controller {
   void read_battery(const Inputs&, uint32_t dt);
   void read_relay(const Inputs&, uint32_t dt);
   void read_motors(const Inputs&, uint32_t dt);
-  void look_ahead(const Inputs&);
+  void look_ahead(const Inputs&, const bool* fresh);
+  void carry_memory();
   uint32_t find_hazards(const Inputs&, uint32_t dt);
   void update_tolerated(uint32_t dt);
   void step_state(uint32_t dt);
@@ -129,6 +133,8 @@ class Controller {
   uint16_t floor_mm_[kFloor] = {};
   float clearance_[kDepth];  // to the nearest obstacle ahead of the bumper, per sensor
   bool edge_ahead_ = false;
+  Memory memory_;
+  int32_t carried_[2] = {};  // the odometers, when the memory was last moved
 
   Battery battery_ = Battery::Unknown;
   uint8_t battery_count_ = 0;

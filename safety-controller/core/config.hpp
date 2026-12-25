@@ -114,6 +114,13 @@ struct Config {
   float approach_decel = 500;
   float edge_depth = 50;      // floor this far below expected counts as missing
   float edge_range = 350;     // ahead of the bumper
+  // Remembered obstacles, mm. Chosen in simulation: forward-depth.md
+  float remember_within = 450;  // ahead of the bumper. Further off, a zone is too wide to say where a thing is
+  float remember_same = 25;     // nearer together than this: the same point
+  float remember_margin = 8;    // beside the bumper
+  float remember_gone = 100;    // the view reaches this far past it...
+  uint8_t remember_looks = 3;   // ...in this many of a sensor's pictures running: it's gone
+  float forget_after = 1500;    // travelled without seeing it
 
   // --- Motors ---
   float runaway_margin = 100;   // mm/s above what was asked

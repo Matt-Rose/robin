@@ -19,6 +19,7 @@ ROOT = Path(__file__).resolve().parent.parent
 CORE = "safety-controller/core/controller.cpp"
 LIGHTS = "safety-controller/core/lights.cpp"
 RELAY = "safety-controller/core/relay.cpp"
+MEMORY = "safety-controller/core/memory.cpp"
 PROTOCOL = "safety-controller/core/protocol.cpp"
 CONFIG = "safety-controller/core/config.hpp"
 LINK = "src/robin/safety_link.py"
@@ -142,6 +143,90 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
     ("forward limit raised", CONFIG, "v_forward = 250;", "v_forward = 300;"),
     ("edges ahead ignored", CORE, "if (v > 0 && edge_ahead_)", "if (0)"),
     ("obstacles ignored", CORE, "if (v > near) {", "if (0) {"),
+    (
+        "memory: nothing remembered",
+        CORE,
+        "if (fresh[s]) memory_.look(",
+        "if (0) memory_.look(",
+    ),
+    ("memory: an old picture used again", CORE, "if (fresh[s]) memory_", "memory_"),
+    ("memory: not carried along", CORE, "  memory_.carry(mm[0], mm[1]);", ""),
+    ("memory: wheels swapped", CORE, "carry(mm[0], mm[1])", "carry(mm[1], mm[0])"),
+    ("memory: turning not slowed", CORE, "      w *= most / fastest;\n", ""),
+    ("memory: no standoff", CORE, "ahead.mm - cfg_.standoff", "ahead.mm"),
+    (
+        "memory: the Pi isn't told",
+        CORE,
+        "ahead.in_view ? kLimObstacle : kLimRemembered",
+        "kLimObstacle",
+    ),
+    (
+        "memory: always said to be out of view",
+        CORE,
+        "ahead.in_view ? kLimObstacle : kLimRemembered",
+        "kLimRemembered",
+    ),
+    ("memory: turns not followed", MEMORY, "o.at.y = y * c - x * s;", "o.at.y = y;"),
+    ("memory: never forgets behind", MEMORY, "o.at.x < 0 || ", ""),
+    (
+        "memory: never forgets by distance",
+        MEMORY,
+        " || o.travelled > cfg_.forget_after",
+        "",
+    ),
+    ("memory: a new sight doesn't count", MEMORY, "    o.travelled = 0;\n", ""),
+    (
+        "memory: distant things kept",
+        MEMORY,
+        " || at.x > cfg_.bumper_front + cfg_.remember_within",
+        "",
+    ),
+    (
+        "memory: wide things shrink",
+        MEMORY,
+        "if (at.x < o.at.x) o.at = at;",
+        "o.at = at;",
+    ),
+    (
+        "memory: every sight a new point",
+        MEMORY,
+        "    if (dx * dx",
+        "    if (1 || dx * dx",
+    ),
+    ("memory: full means full", MEMORY, "furthest->at.x > at.x) spare", "0) spare"),
+    (
+        "memory: a further thing pushes out a nearer",
+        MEMORY,
+        "furthest != nullptr && furthest->at.x > at.x",
+        "furthest != nullptr",
+    ),
+    (
+        "memory: gone after one look",
+        CONFIG,
+        "remember_looks = 3;",
+        "remember_looks = 1;",
+    ),
+    (
+        "memory: never sees that it's gone",
+        MEMORY,
+        "if (o.gone >= cfg_.remember_looks) o.used = false;",
+        "",
+    ),
+    (
+        "memory: sure at the sides of the view",
+        MEMORY,
+        "col < 1 || col > 6",
+        "col < 0 || col > 7",
+    ),
+    (
+        "memory: can't back straight away",
+        MEMORY,
+        "if (v < 0 && w > -0.001f",
+        "if (0 && w > -0.001f",
+    ),
+    ("memory: may push what he touches", MEMORY, "inside && x < was;", "false;"),
+    ("memory: no margin at the sides", MEMORY, " + cfg_.remember_margin", ""),
+    ("memory: curves not followed", MEMORY, "fabsf(turn) > 1e-4f;", "false;"),
     ("right motor backwards", CORE, "left_ : -right_", "left_ : right_"),
     (
         "ages wrap",

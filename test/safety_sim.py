@@ -29,7 +29,7 @@ def build() -> C.CDLL:
         options = ["-std=c++17", "-O2", "-Wall", "-Wextra", "-shared", "-fPIC", *flags]
         subprocess.run([compiler, *options, "-o", out, *src], check=True)
     lib = C.CDLL(str(out))
-    lib.sim_new.restype = C.c_void_p
+    lib.sim_new.restype = lib.mem_new.restype = C.c_void_p
     signatures = {
         "sim_free": ([C.c_void_p], None),
         "sim_set": ([C.c_void_p, C.c_char_p, C.c_double], C.c_int),
@@ -39,6 +39,14 @@ def build() -> C.CDLL:
         "sim_read": ([C.c_void_p, C.c_char_p, C.c_int], C.c_int),
         "sim_lights": ([C.c_void_p, C.c_char_p], None),
         "cfg_get": ([C.c_char_p], C.c_double),
+        "mem_free": ([C.c_void_p], None),
+        "mem_add": ([C.c_void_p, C.c_int, C.c_double, C.c_double], None),
+        "mem_carry": ([C.c_void_p, C.c_double, C.c_double], None),
+        "mem_room": (
+            [C.c_void_p, C.c_double, C.c_double, C.POINTER(C.c_int)],
+            C.c_double,
+        ),
+        "mem_count": ([C.c_void_p], C.c_int),
     }
     for name, (arguments, result) in signatures.items():
         function = getattr(lib, name)
@@ -53,6 +61,31 @@ LIB = build()
 def cfg(name: str) -> float:
     """A number from core/config.hpp, so that tests don't repeat it."""
     return LIB.cfg_get(name.encode())
+
+
+class Memory:
+    """The controller's memory of obstacles, by itself. mm, in the robot's frame."""
+
+    def __init__(self, *points: tuple[float, float]) -> None:
+        self._memory = C.c_void_p(LIB.mem_new())
+        for x, y in points:
+            self.add(x, y)
+
+    def __del__(self) -> None:
+        LIB.mem_free(self._memory)
+
+    def __len__(self) -> int:
+        return LIB.mem_count(self._memory)
+
+    def add(self, x: float, y: float) -> None:
+        LIB.mem_add(self._memory, 0, x, y)
+
+    def carry(self, left: float, right: float) -> None:
+        LIB.mem_carry(self._memory, left, right)
+
+    def room(self, v: float, w: float = 0) -> float:
+        """How far the faster wheel may go. 4000: nothing in the way."""
+        return LIB.mem_room(self._memory, v, w, C.byref(C.c_int()))
 
 
 class Robot:

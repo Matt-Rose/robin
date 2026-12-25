@@ -83,6 +83,7 @@ class Limit(IntFlag):
     EDGE = 4
     RECOVER = 8  # an acknowledged drop or bump is still there
     OVERRULED = 16
+    REMEMBERED = 32  # an obstacle out of view. Back straight away to look again
     EDGE_SEEN = 0x80
 
 

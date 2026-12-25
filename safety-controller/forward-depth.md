@@ -1,13 +1,14 @@
-# Remembering an obstacle that has left the view: a proposal
+# Remembering an obstacle that has left the view
 
-For work order 03. **Nothing here is built into the controller.** It's for the owner to accept or refuse. All figures are
-simulated, at 250 mm/s. The prototype is on the branch `proposal-forward-depth`, and its `safety-controller/compare_depth.py` prints every
-figure here in about a minute.
+**Built:** the memory, in `core/memory.cpp` (work order 27). The owner accepted it on 25 Dec 2026, from the comparison of four ways that
+order 03 asked for. All figures are simulated, at 250 mm/s. Those for the memory are the real controller's, printed by
+`pixi run pytest -s test/integration/test_safety_obstacle_memory.py`. Those for the other three ways are the prototype's, on the branch
+`proposal-forward-depth`.
 
 ## In short
 
-**Recommended: remember obstacles in software, and leave the sensors where they are.** Today he drives into about two thirds of the
-posts that his depth sensors saw in good time. With a memory he hit none of 317 on the order's grid, and 1 of 280 in cases that
+**He remembers obstacles in software, and the sensors stay where they are.** Without a memory he drove into about two thirds of the
+posts that his depth sensors had seen in good time. With it he hits none of 317 on the order's grid, and 1 of 280 in cases that
 weren't used to tune it.
 
 It costs three things:
@@ -21,8 +22,8 @@ It costs three things:
 ## The problem
 
 The two sensors sit about 114 mm behind the bumper's face and see 45 degrees. At the bumper's face that's about 47 mm either
-side of the middle, and the bumper reaches 236. The controller works only from the latest picture, so a chair leg near the
-bumper's end is seen from a metre away, slips out of view, and is hit at full speed.
+side of the middle, and the bumper reaches 236. The controller worked only from the latest picture, so a chair leg near the
+bumper's end was seen from a metre away, slipped out of view, and was hit at full speed.
 
 There's a second fault, which the review didn't mention: **an obstacle only takes away his forward speed.** On a curve he stops going
 forwards but goes on turning, and swings the bumper's end into it. A memory that only asked "is something ahead?"
@@ -34,7 +35,7 @@ One upright post, 20, 60 or 150 mm wide, every 20 mm across his path, driving st
 each way. "Seen in time" is first seen at least 200 mm ahead of the bumper. The last row is a different set: other widths,
 positions and curves, with 15 mm of noise on every distance.
 
-| | As now | Memory | Splay | Both |
+| | Latest picture only | **Memory (built)** | Splay | Both |
 |---|---|---|---|---|
 | Hit, of those seen in time: straight | 45 of 83 | **0 of 83** | 27 of 83 | 0 of 83 |
 | Hit, of those seen in time: curves | 173 of 234 | **0 of 234** | 187 of 297 | 0 of 297 |
@@ -59,9 +60,12 @@ sensors to do it properly.
 - **It keeps the nearest 32 points** where a zone saw an obstacle within 450 mm of the bumper, and moves them as his wheels turn.
 - **It looks along the path he's been told to drive,** 240 mm of it, and slows him so that he stops 50 mm short of the
   bumper meeting any point. That includes turning on the spot. The present rule stays as it is, underneath.
-- **It forgets a point** when he sees that place afresh, when he sees past it in three pictures running, after 1.5 m without a sight
-  of it, or when it's behind the axle.
+- **It forgets a point** when he sees that place afresh, when one sensor sees past it in three pictures running, after 1.5 m without a
+  sight of it, or when it's behind the axle.
 - **It can only slow him.** It never causes a stop that must be acknowledged, and backing straight away is always allowed.
+- **The Pi is told** when what holds him has left the view (`Limit.REMEMBERED`), because only backing away will show whether it's gone.
+- **It's kept through a stop, and while he's parked,** but not through a crash or a restart of the Pico.
+- **After an acknowledged drop or bump it isn't used,** until that has cleared. He's then slow, and going the way he was let.
 
 ## What it costs
 
@@ -71,21 +75,25 @@ sensors to do it properly.
 |---|---|---|
 | None | 0 | 16 |
 | Both wheels turn 10% further than he moves | 0 | 16 |
-| Both turn 10% less than he moves, as when he's pushed or slides | 4 | 16 |
-| One wheel 10% too far | 0 | 17 |
-| One wheel 25% too far | 3 | 17 |
+| Both turn 10% less than he moves, as when he's pushed or slides | 2 | 16 |
+| One wheel 10% too far | 0 | 14 |
+| One wheel 25% too far | 3 | 16 |
 
 **When the obstacle goes away** after he has stopped for it, a 60 mm post here:
 
-| Post's distance to the side, mm | 0, 40 | 80 | 120 | 160 to 240 |
-|---|---|---|---|---|
-| Before he can go on | nothing, he sees it's gone | back up 210 mm | 300 mm | 500 to 530 mm |
+| Post's distance to the side, mm | 0 | 40 | 80 | 120 | 160 to 240 |
+|---|---|---|---|---|---|
+| Before he can go on | nothing, he sees it's gone | back up 45 mm | 220 mm | 310 mm | 500 to 530 mm |
 
-The Pi has to do that backing. It's told that an obstacle is holding him, but not whether it's a remembered one, so it would need to be.
+The Pi has to do that backing.
 
-**Turning on the spot close to something** will now be refused where he'd touch it. He has to back up first. Today he'd turn into it.
+**If he's picked up, or pushed far while his motors are off,** he remembers things where they no longer are. The same backing clears it.
 
-**Work on the Pico:** at most 768 short steps every 5 ms. That should be a small part of the time, but it hasn't been measured on a chip.
+**Turning on the spot close to something** is refused where he'd touch it. He has to back up first.
+
+**Work on the Pico:** the slowest loop, with 32 points and a new picture from both sensors, is about 120,000 instructions, against 27,000
+before. Counted on an emulated Cortex-M33 (QEMU). At 150 MHz that's 0.8 ms of the loop's 5, or 1.6 if each takes two cycles. Nothing has been
+measured on a real Pico.
 
 ## What the simulator can't say
 
@@ -93,10 +101,8 @@ The Pi has to do that backing. It's told that an obstacle is holding him, but no
 - Only the bumper's bar can touch anything. The wheels, sides and tail aren't modelled.
 - Nothing moves except him. People do.
 
-## If it's accepted
+## If it turns out to hold him up too often
 
-A new work order would move the prototype into `core/`, with a unit test and a sabotage entry for each rule above, tell the Pi when it's
-a remembered obstacle that holds him, and measure its time on the Pico. No hardware changes.
-
-**The other choice for something that has gone** is to forget after a few seconds as well. He'd free himself, but would also
-forget a chair leg that's still there, and nudge it. I'd start without that.
+- **Forget after a few seconds as well.** He'd free himself, but would also forget a chair leg that's still there, and nudge it.
+- **The owner's two ideas, for then and not now:** let the lidar's map add to the memory or clear it, or give the head a sensor he can point.
+  A map from the Mac may safely add caution. Letting it clear a point would let the Mac overrule the Pico, which needs more thought.

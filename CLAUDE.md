@@ -86,7 +86,7 @@ wheels may turn. Only the Pico's part exists so far.
 pixi install
 pixi run check      # lint, types, C++ warnings as errors, unit tests. Prints PASS. Under a minute
 pixi run hooks      # once per clone: git then checks each commit for private words and secrets
-pixi run test-all   # adds 3,000 random approaches to an edge, on every core, the reverse margins, and 3,000 random runs of the Pi's side. 2 to 5 minutes
+pixi run test-all   # adds 3,000 random approaches to an edge, on every core, the reverse margins, posts in his way, and 3,000 random runs of the Pi's side. 2 to 5 minutes
 pixi run sabotage   # breaks each safety rule on purpose; a unit test must notice. Minutes
 pixi run firmware   # builds the Pico 2 firmware. Needs arm-none-eabi-gcc (not in conda-forge)
 pixi run neck-firmware  # builds the neck test for the head's RP2350-Zero. Same compiler

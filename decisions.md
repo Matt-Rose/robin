@@ -38,7 +38,7 @@ Rejected: retreat only. It would strand the robot at every dark patch of floor.
 ## 3. Top speed is 250 mm/s until braking is measured
 
 Confirmed by the owner: the limit of 250 until braking is measured (R1-5, 24 Dec 2026, `work-orders/02-forward-speed.md`).
-Still proposed: reading the drop sensors faster, to buy room.
+Still proposed: reading the drop sensors faster, to buy room. The owner will decide once braking is measured (25 Dec 2026).
 Neither: that 350 doesn't fit. That's arithmetic on a guessed braking rate.
 
 Stopping distance grows with
@@ -278,3 +278,20 @@ Still proposed: the rest, made in work order 22.
 - **Its two libraries have an environment of their own,** because they're over 1 GB, and nothing else needs them.
 - **Accepted:** a pulled network in the fake is kinder than a real one. This Mac has already taken in what was on its way, so the gate
   thinks it arrived. The simulated network in the tests is the strict one.
+
+## 22. He remembers obstacles that have left his view, and the depth sensors stay put
+
+Confirmed by the owner: the memory, its costs, and leaving the sensors where they are (25 Dec 2026, order 03).
+Still proposed: nothing.
+
+The depth sensors see only the middle of the bumper's path, so he used to drive into chair legs that he'd seen a metre
+away. Now the Pico keeps the nearest points and moves them as the wheels turn. The comparison, the figures and the costs are in
+`safety-controller/forward-depth.md`.
+
+- **It looks along the path he's told to drive.** Asking only "is something ahead?" wasn't enough: an obstacle took away his forward speed,
+  and he went on turning into it.
+- **Rejected: turning the sensors outwards.** It hit more than the memory does, and lost sight of some floor edges on his left.
+- **Accepted:** he refuses tight gaps, and may have to back up half a metre to see that something has gone. Backing straight away is
+  always allowed, even if the memory is wrong, so it can't trap him.
+- **Kept for later, both the owner's ideas:** the lidar's map feeding the memory, or a sensor in the head that he can point. Each has
+  problems of its own, so neither is worth starting unless the memory holds him up too often.
