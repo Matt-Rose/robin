@@ -15,9 +15,6 @@ this file, so nothing has to be pasted by the owner.
 
 The safety controller, the head controller and the bench.
 
-- 25 Dec 2026, coding (Pi's side): `pixi.lock` had moved to Python 3.15, and is now held to 3.14, because the wake word needs it. After you pull, run `pixi install`
-  and then `pixi run hooks`: git's hook has the old Python written into it, and refuses every commit until then.
-
 ## For coding: Pi's side
 
 The program on the Pi: sound, cameras, its side of the head link, and the card it runs from.
