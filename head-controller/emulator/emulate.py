@@ -43,7 +43,7 @@ def script() -> dict[str, Any]:
     """A Pi that takes hold of the neck, then talks without a pause while the head and
     both eyebrows move, then says that it's updating. Then the program hangs."""
     now = 0.0
-    pi = HeadProtocol(clock=lambda: now)
+    pi = HeadProtocol(clock=lambda: now, first=1)
     calm = Command(
         hold=True,
         speed=(60, 60, 60),
@@ -135,8 +135,9 @@ def check_ports(seen: Seen) -> None:
     busy = statuses(seen, BUSY + 100, UPDATING)
     assert all(s.state == State.AWAKE for s in busy)
     assert busy[-1].rejected == 0 and busy[-1].bus_errors == 0
-    sent = [c for c in script()["pi"] if c["ms"] < UPDATING - 60]
-    assert busy[-1].last_command >= len(sent) - 5, "it keeps up with the Pi"
+    sent = [c["ms"] for c in script()["pi"] if c["ms"] < UPDATING]
+    due = sum(ms < UPDATING - 60 for ms in sent)
+    assert due - 5 <= busy[-1].last_command <= len(sent), "it keeps up with the Pi"
     assert seen["overrun"] == [0, 0], "no byte finds a full queue"
     assert "lost 0 from the Pi and 0 from the servos" in seen["usb"], seen["usb"]
 
