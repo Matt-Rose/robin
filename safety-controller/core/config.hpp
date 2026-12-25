@@ -14,6 +14,7 @@ struct FloorCfg {
   bool fitted;
   bool front;            // which way is "away", for an ordinary retreat
   uint16_t baseline_mm;  // reading over flat floor. CALIBRATE on the real robot.
+  float x, y;            // where the beam lands, mm, robot frame
 };
 
 struct DepthCfg {
@@ -30,16 +31,20 @@ struct Config {
   float wheel_radius = 50.35f;
   float track = 407.0f;         // between tyre centres
   float bumper_front = 88.0f;   // bumper's leading face, ahead of the axle
-  // Drop sensors: final model positions, 22 Dec 2026. (forward, left) is where the beam lands.
+  float bumper_half_width = 236.5f;
+  float bumper_low = 39, bumper_high = 59, bumper_thick = 20;  // the bar, as the depth sensors see it
+  float mass_kg = 6.0f;         // from the 3D model, to be weighed. Whole robot, with battery and head
+  // Drop sensors: final model positions, 22 Dec 2026.
+  float floor_beam_deg = 9;     // half the angle that one sees (maker). It reports the nearest thing in it
   FloorCfg floor[kFloor] = {
-      {true, true, 40},     // 0 front left, outer   (+75, +212)
-      {true, true, 40},     // 1 front left, inner   (+78, +150)
-      {true, true, 40},     // 2 front right, inner  (+78, -150)
-      {true, true, 40},     // 3 front right, outer  (+75, -212)
-      {true, false, 119},   // 4 tail left           (-336, +60): sits at -312, tilted 11.4 deg back
-      {true, false, 119},   // 5 tail right          (-336, -60)
-      {true, false, 66},    // 6 behind the left wheel   (-75, +212), straight down
-      {true, false, 66},    // 7 behind the right wheel  (-75, -212)
+      {true, true, 40, 75.2f, 212},     // 0 front left, outer
+      {true, true, 40, 78.4f, 150},     // 1 front left, inner
+      {true, true, 40, 78.4f, -150},    // 2 front right, inner
+      {true, true, 40, 75.2f, -212},    // 3 front right, outer
+      {true, false, 119, -336, 60},     // 4 tail left: sits at -312, tilted 11.4 deg back
+      {true, false, 119, -336, -60},    // 5 tail right
+      {true, false, 66, -75, 212},      // 6 behind the left wheel, straight down
+      {true, false, 66, -75, -212},     // 7 behind the right wheel
   };
   DepthCfg depth[kDepth] = {
       {true, -25.3f, -14.0f, 144.2f, +20.0f, false, false, false},
@@ -85,7 +90,7 @@ struct Config {
   uint32_t battery_timeout = 3000;   // ms
 
   // --- Forward depth ---
-  float corridor = 250;       // half-width that matters; the bumper's is 236.5
+  float corridor = 250;       // half-width that matters. Wider than the bumper
   float obstacle_low = 40, obstacle_high = 480;
   float standoff = 50;        // stop this far short of an obstacle
   float approach_decel = 500;

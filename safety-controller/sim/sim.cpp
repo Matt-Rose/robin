@@ -93,10 +93,6 @@ struct Sim {
   double travel = 0, moving_since_mark = 0;
   int resets = 0;
 
-  // Sensor footprints on the floor: x, y, beam radius, height. From the 3D model.
-  double fx[kFloor] = {75.2, 78.4, 78.4, 75.2, -336, -336, -75, -75};
-  double fy[kFloor] = {212, 150, -150, -212, 60, -60, 212, -212};
-
   double rnd() { rng = rng * 1664525u + 1013904223u; return (rng >> 8) / 16777216.0; }
 
   Sim() {
@@ -113,23 +109,27 @@ struct Sim {
   }
   V world(double x, double y) { return {pos.x + x * cos(th) - y * sin(th), pos.y + x * sin(th) + y * cos(th)}; }
 
+  V wheel(int side) { return world(0, side * cfg.track / 2); }
+  V bumper_end(int side) { return world(cfg.bumper_front, side * cfg.bumper_half_width); }
+
   // Body height above flat floor at body x, from the rug under wheels and caster.
   double lift(double x) {
-    const double front = (std::max(0.0, ground(world(0, 203.5))) + std::max(0.0, ground(world(0, -203.5)))) / 2;
+    const double front = (std::max(0.0, ground(wheel(+1))) + std::max(0.0, ground(wheel(-1)))) / 2;
     const double rear = std::max(0.0, ground(world(-277 + 24 * cast_x, 24 * cast_y)));
     return front + (rear - front) * (x / -277.0);
   }
 
   FloorIn read_floor(int i) {
-    const double h = cfg.floor[i].baseline_mm, r = h * tan(9 * M_PI / 180);
+    const FloorCfg& c = cfg.floor[i];
+    const double h = c.baseline_mm, r = h * tan(cfg.floor_beam_deg * M_PI / 180);
     double best = 1e9;
     for (int a = 0; a < 9; a++) {
       const double rr = a == 8 ? 0 : r;
-      const V w = world(fx[i] + rr * cos(a * M_PI / 4), fy[i] + rr * sin(a * M_PI / 4));
-      best = std::min(best, h + lift(fx[i]) - ground(w));
+      const V w = world(c.x + rr * cos(a * M_PI / 4), c.y + rr * sin(a * M_PI / 4));
+      best = std::min(best, h + lift(c.x) - ground(w));
     }
     FloorIn f{0, true, 0};
-    if (world(fx[i], fy[i]).x > p.dark_from || best > 1200 || p.blind_floor == i) f.valid = false;
+    if (world(c.x, c.y).x > p.dark_from || best > 1200 || p.blind_floor == i) f.valid = false;
     else f.mm = static_cast<uint16_t>(std::max(0.0, best + (rnd() * 2 - 1) * p.noise * 2));
     return f;
   }
@@ -143,7 +143,8 @@ struct Sim {
       for (double d = 20; d < 3500; d += d < 700 ? 5 : 20) {
         const double x = c.x + d * (cp - te * sp), y = c.y + d * ta, z = c.z + d * (sp + te * cp);
         const V w = world(x, y);
-        const bool bumper = x > 68 && x < 88 && fabs(y) < 236 && z > 39 && z < 59;
+        const bool bumper = x > cfg.bumper_front - cfg.bumper_thick && x < cfg.bumper_front &&
+                            fabs(y) < cfg.bumper_half_width && z > cfg.bumper_low && z < cfg.bumper_high;
         const bool wall = p.wall_on && !p.wall_unseen && w.x > p.wall_x && z < p.wall_h;
         if (bumper || wall) { f.mm[i] = static_cast<uint16_t>(d); break; }
         if (z <= ground(w)) { if (w.x <= p.dark_from) f.mm[i] = static_cast<uint16_t>(d); break; }
@@ -209,7 +210,7 @@ struct Sim {
         w.target = static_cast<int16_t>((f[2] << 8) | f[3]);
         w.braking = f[7] == 0xFF && p.motor_mode == 2;
       }
-      const int16_t rpm = static_cast<int16_t>(lround(w.side * w.v * 60 / (2 * M_PI * 50.35)));
+      const int16_t rpm = static_cast<int16_t>(lround(w.side * w.v * 60 / (2 * M_PI * cfg.wheel_radius)));
       double turn = fmod(w.side * w.turns, 1.0);
       if (turn < 0) turn += 1;
       const uint16_t at = static_cast<uint16_t>(turn * 32767);
@@ -227,10 +228,10 @@ struct Sim {
     for (auto& w : m) {
       if (!w.awake) w.v -= std::copysign(std::min(fabs(w.v), p.coast / 1000), w.v);
       else if (w.braking) w.v -= std::copysign(std::min(fabs(w.v), p.brake / 1000), w.v);
-      else w.v += (w.side * w.target * 2 * M_PI * 50.35 / 60 - w.v) / p.track_tau;
-      w.turns += w.v / 1000 / (2 * M_PI * 50.35);
+      else w.v += (w.side * w.target * 2 * M_PI * cfg.wheel_radius / 60 - w.v) / p.track_tau;
+      w.turns += w.v / 1000 / (2 * M_PI * cfg.wheel_radius);
     }
-    const double v = (m[0].v + m[1].v) / 2, om = (m[1].v - m[0].v) / 407.0;  // mm/s, rad/s
+    const double v = (m[0].v + m[1].v) / 2, om = (m[1].v - m[0].v) / cfg.track;  // mm/s, rad/s
     pos.x += v * cos(th) / 1000;
     pos.y += v * sin(th) / 1000;
     th += om / 1000;
@@ -243,11 +244,11 @@ struct Sim {
     cast_x = cos(a);
     cast_y = sin(a);
     if (p.edge_on) {
-      worst_wheel = std::max({worst_wheel, past_edge(world(0, 203.5)), past_edge(world(0, -203.5))});
+      worst_wheel = std::max({worst_wheel, past_edge(wheel(+1)), past_edge(wheel(-1))});
       worst_caster = std::max(worst_caster, past_edge(world(-277 + 24 * cast_x, 24 * cast_y)));
       overrun = std::max(worst_wheel, worst_caster);
     }
-    if (p.wall_on) hit = std::max(hit, std::max(world(88, 236).x, world(88, -236).x) - p.wall_x);
+    if (p.wall_on) hit = std::max(hit, std::max(bumper_end(+1).x, bumper_end(-1).x) - p.wall_x);
   }
 
   // ---- the microcontroller ----
@@ -282,8 +283,8 @@ struct Sim {
     if (static_cast<long>(t) % 5) return;
     Inputs in{};
     in.now_ms = clock0 + static_cast<uint32_t>(t);
-    in.bump_left = p.bump_left || (p.wall_on && world(88, 236).x > p.wall_x);
-    in.bump_right = p.bump_right || (p.wall_on && world(88, -236).x > p.wall_x);
+    in.bump_left = p.bump_left || (p.wall_on && bumper_end(+1).x > p.wall_x);
+    in.bump_right = p.bump_right || (p.wall_on && bumper_end(-1).x > p.wall_x);
     in.stop_button = p.button;
     in.charger = p.charger;
     memcpy(in.floor, floor, sizeof floor);
@@ -345,6 +346,8 @@ struct Sim {
     else if (n == "seed") rng = static_cast<uint32_t>(v) * 2654435761u + 1;
     else if (n == "clock0") clock0 = static_cast<uint32_t>(v);
     else if (n == "cfg.wheel_sensors") cfg.floor[6].fitted = cfg.floor[7].fitted = v != 0;
+    else if (n == "cfg.tail_x") cfg.floor[4].x = cfg.floor[5].x = static_cast<float>(v);
+    else if (n == "cfg.front_x") for (int i = 0; i < 4; i++) cfg.floor[i].x = static_cast<float>(v);
     else if (n == "cfg.v_forward") cfg.v_forward = static_cast<float>(v);
     else if (n == "cfg.depth_fitted") cfg.depth[0].fitted = cfg.depth[1].fitted = v != 0;
     else if (double* q = p.find(n)) *q = v;
@@ -383,6 +386,9 @@ double cfg_get(const char* n) {
   if (s == "floor_misses") return c.floor_misses;
   if (s == "motor_timeout") return c.motor_timeout;
   if (s == "depth_timeout") return c.depth_timeout;
+  if (s == "front_outer_x") return c.floor[0].x;
+  if (s == "front_baseline") return c.floor[0].baseline_mm;
+  if (s == "floor_beam_deg") return c.floor_beam_deg;
   return NAN;
 }
 }

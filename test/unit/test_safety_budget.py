@@ -6,8 +6,8 @@ import math
 
 from safety_sim import Robot, cfg
 
-LEAD = 75.2  # outer front drop sensor ahead of the wheel's contact point, mm
-BEAM = 40 * math.tan(math.radians(9))
+LEAD = cfg("front_outer_x")  # outer front drop sensor ahead of the wheel's contact, mm
+BEAM = cfg("front_baseline") * math.tan(math.radians(cfg("floor_beam_deg")))
 BRAKE = 1500  # mm/s^2, an estimate: about 2 cm from 250 mm/s. MEASURE.
 # One round of the sensor core at 100 kHz: 8 drop sensors at 2.7 ms and a depth frame at
 # 7 ms. Only the bench can confirm it. At 400 kHz it would be about 13.

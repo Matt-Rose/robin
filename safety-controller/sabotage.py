@@ -67,7 +67,7 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
     (
         "sensor behind a wheel missing",
         CONFIG,
-        "{true, false, 66},    // 6",
+        "{true, false, 66, -75, 212},      // 6",
         "{},  // 6",
     ),
     ("repeated message accepted", CORE, "if (any_cmd_ && c.seq == cmd_.seq)", "if (0)"),

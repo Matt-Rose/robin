@@ -1,6 +1,6 @@
 # 05 — The simulator reads sensor positions from config, and mass gets a home
 
-Status: queued
+Status: done
 Component: Safety controller
 Grade: sonnet
 Size: M
@@ -69,7 +69,17 @@ so the comment should say "from the 3D model, to be weighed". Source: `HARDWARE.
 
 ## Outcome
 
-<!-- The executor: a short summary, pointing at where the numbers live. -->
+Done 25 Dec 2026, by one agent on Opus 5.6, not the Sonnet that the Grade names: the owner asked for orders 08, 05, 01
+and 04 in one go.
+
+- **`config.hpp` now holds** where each drop sensor's beam lands, the beam's half-angle, the bumper's size and the mass.
+  `sim.cpp` reads them, and its own copies are gone, except the caster's (order 01).
+- **No result moved.** The same 480 seeded stops, before and after, agree to within 0.00003 mm: forwards and in reverse,
+  five angles, six seeds, with and without the depth sensors and those behind the wheels, over both kinds of edge.
+- **The bumper is now 236.5 mm to each side in the simulator, not 236.** Over 40 seeded runs at a wall that moved the
+  robot by 0.24 mm at most.
+- `test_the_simulator_reads_where_the_sensors_are` moves the sensors 40 mm in config and checks that the robot stops
+  40 mm sooner, both ways.
 
 ## Verdict
 

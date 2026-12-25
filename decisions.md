@@ -90,8 +90,8 @@ timings have one home, `safety-controller/core/config.hpp`, and the hardware doc
 software's stopping margins are worked out from these numbers, so a copy that drifts would make a
 margin wrong without anything failing.
 
-Known exception until work orders 01 and 05 are done: the simulator has its own copies of the drop
-sensor positions, the caster and some wheel geometry. The mass isn't in config yet either.
+The simulator reads the same config, so moving a sensor there moves it in the simulator (order 05).
+Known exception until work order 01 is done: the simulator has its own copy of the caster's geometry.
 
 ## 11. The neck test's decisions are on the board, and the board does the easing
 

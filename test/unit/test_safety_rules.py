@@ -103,6 +103,28 @@ def test_edge_without_the_depth_sensors_help() -> None:
     assert r.overrun < 0
 
 
+@pytest.mark.parametrize("direction,knob,at", [(1, "front_x", 75), (-1, "tail_x", 336)])
+def test_the_simulator_reads_where_the_sensors_are(
+    direction: int, knob: str, at: float
+) -> None:
+    """So that moving one in config.hpp moves it here (decisions.md 10)."""
+
+    def stops_at(x: float) -> float:
+        r = Robot(
+            **{f"cfg_{knob}": direction * x},
+            cfg_depth_fitted=0,
+            edge_on=1,
+            edge_nx=direction,
+            edge_d=900,
+        ).cruise(direction * 1000, ms=0)
+        assert r.run_to_stop(20000) is not None
+        r.run(1000)
+        return direction * r.x
+
+    # Within how far it goes between two readings.
+    assert stops_at(at) - stops_at(at + 40) == pytest.approx(40, abs=9)
+
+
 def test_floor_that_returns_nothing_is_a_drop() -> None:
     r = Robot(dark_from=900).cruise(1000, ms=0)
     assert r.run_to_stop(20000) is not None
