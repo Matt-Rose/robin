@@ -4,7 +4,7 @@ Status: queued
 Component: Agent
 Grade: opus
 Size: M
-Requires: 40
+Requires: 40, 44
 Gate: none
 
 ## Review item
@@ -21,7 +21,7 @@ With a television on, or people talking to each other, he keeps quiet, and he st
 
 - `agent/README.md`, "Was it meant for him?". The Mac drops only the plain cases, and Claude decides the rest.
 - **He must work with no direction at all.** It may be missing, wrong, or his own speaker.
-- **It needs the direction on every piece of sound,** which the Pi's side has been asked for in `MESSAGES.md`. If `Sound` in `src/robin/body/wire.py` doesn't have it yet, stop.
+- **It needs the direction on every piece of sound,** which order 44 adds. If `Sound` in `src/robin/body/wire.py` doesn't have it yet, stop.
 - Faces, bodies and movement are found on the Mac, with its Vision framework. Video never leaves it.
 - Deciding is in `turns.py`, with no I/O, so that it can be tested by scenes.
 - **Nothing from the private folder comes into this repository,** in code, tests, output that's committed, or a commit message. Tests use the stand-in.

@@ -360,7 +360,7 @@ are in the public stand-in, invented; the real ones are private.
 | 38 | Hearing: when they've finished, words, names | |
 | 39 | His voice | *The owner chooses by ear* |
 | 40 | All of it in the fake body: talk to him | 34 to 39, and 22 |
-| 41 | Was it meant for him? | 40, and the Pi's side sending directions |
+| 41 | Was it meant for him? | 40, and 44, the Pi's side sending directions |
 | 42 | Knowing the adults' voices, and quiet hours for the children only | 37, 41 |
 | 43 | Staying awake for longer | 41 |
 
