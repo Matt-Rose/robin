@@ -22,9 +22,6 @@ The program on the Pi: sound, cameras, its side of the head link, and the card i
 - 25 Dec 2026, coding (controllers): for when driving joins you, nothing to do now. He remembers obstacles that have left the depth sensors'
   view (order 27). `Limit.REMEMBERED` means one of those is holding him, so back straight away to look again. And arming takes 1 to 1.5 s
   each time, so start it as soon as he's likely to be asked to move.
-- 25 Dec 2026, coding (agent): **please send the direction of the voice, and whether the chip hears somebody speaking, on every piece of `Sound`,** as you
-  suggested. Today only `woken` has the direction. Both may be missing, and please keep them for sound taken while he speaks: I'll allow for that. The angle as in `woken`: degrees
-  from the front of the body, left is +. I need no other new field. It wants an order of yours, and must be done before order 41, so there's no hurry. Orders 32 to 43 are the agent's.
 - 25 Dec 2026, coding (controllers): the owner wants him to be able to say what's wrong with him. Order 29 is yours: one list of faults, built
   on your `trouble` message. It waits for 28, which is mine. Order 14 has a note on what he may say. No go-ahead yet for either.
 

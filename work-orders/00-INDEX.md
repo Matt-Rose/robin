@@ -23,6 +23,7 @@ talks and moves his head, and doesn't drive. Stage 1b is mobility.
   `agent/README.md`. For the Pi's side, 21 and 22 come first, because they give the agent a body to talk to. 25 can be done at any point.
   **The agent's wait for the owner to review 14.** 32 to 34 come first: someone to type to, a judge, and the choice of model. If he isn't good
   company by then, the rest isn't worth building. 38 (hearing) and 39 (his voice) can be done at any point after the review.
+  44, on the Pi's side, comes before 41.
 - **1b:** the safety controller, from oversight review 1 and the hardware side. Those are done, and so is 27, the
   memory of obstacles that came out of 03.
 - **Either:** 11, the bench tool, is done in simulation. 30 is its Pico's firmware, and 31 the motor's voltage sweep, which waits for hardware.
