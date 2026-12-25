@@ -108,6 +108,19 @@ def test_a_bench_rig_without_the_relay_can_do_without() -> None:
     assert r.t - at >= 450, "it can't see the contact, so it waits `stop_dwell`"
 
 
+@pytest.mark.parametrize("boot", [300, 900])
+def test_it_waits_for_the_motors_as_well_as_the_hold(boot: int) -> None:
+    r = Robot(motor_boot=boot)
+    r.run(300)
+    r.enable = True
+    closed_at = 0.0
+    while r.state != State.RUN:
+        r.run(1, step=1)
+        closed_at = closed_at if r.contact else r.t
+        assert r.t < 5000
+    assert max(500, boot) <= r.t - closed_at < max(500, boot) + 60
+
+
 # ---------------------------------------------------------------- faults
 
 
