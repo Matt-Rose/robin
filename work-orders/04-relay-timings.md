@@ -1,6 +1,6 @@
 # 04 — Which timings depend on the relay, and what they need to be
 
-Status: queued
+Status: done
 Component: Safety controller
 Grade: sonnet
 Size: M
@@ -93,7 +93,20 @@ measurement: don't cite it.
 
 ## Outcome
 
-<!-- The executor: a short summary, pointing at where the numbers live. -->
+Done 25 Dec 2026, by one agent on Opus 5.6, not the Sonnet that the Grade names: the owner asked for orders 08, 05, 01
+and 04 in one go. Both tables are in `safety-controller/README.md`, "What depends on the relay". No value changed.
+
+- **The relay as designed works with today's settings,** at 0.26, 0.35 and 0.46 s. The brake finishes in every kind of stop,
+  and no stop can be cleared with the contact closed.
+- **Shortest hold that will do,** from 250 mm/s: 178 ms for any stop, 176 from the button's own cut, 243 after a crash.
+  Arithmetic gives 177, 177 and 242.
+- **A requirement on the hardware:** at 0.1 s nothing in config can help. A crash would need a watchdog of less than no time, or
+  a top speed of 38 mm/s. So the relay must hold for at least 243 ms after the last pulse, and more if braking proves weaker
+  than 1500 mm/s².
+- **Recommended, once braking is measured:** if it's below about 1,400 mm/s², trim the hold so that its least is 0.3 s, or shorten
+  `kWatchdogMs`. If the hold can pass 0.46 s, raise `stop_dwell` with it, unless order 09's sensing has replaced it.
+- The simulator has two new knobs, both off by default: `relay_close`, and `hold_builds` for the capacitor filling
+  after arming. That it fills evenly is a simplification.
 
 ## Verdict
 

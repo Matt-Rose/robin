@@ -40,7 +40,8 @@ uint8_t crc_table_free(const uint8_t* p, int n) {  // written apart from the cor
 }  // namespace
 
 // dark_from: floor beyond this x returns nothing to any sensor. noise: mm, drop sensors.
-// hang_main: 1 frozen, 2 pin stuck high, 3 pin stuck low.
+// relay_close: ms from the first pulse to the contact closing. hold_builds: ms after closing until
+// relay_hold is reached, evenly from nothing. hang_main: 1 frozen, 2 pin stuck high, 3 pin stuck low.
 // The knobs tests can turn, with their normal values.
 #define KNOBS(X) \
   X(edge_on, 0) X(edge_nx, 1) X(edge_ny, 0) X(edge_d, 1e9) \
@@ -49,7 +50,7 @@ uint8_t crc_table_free(const uint8_t* p, int n) {  // written apart from the cor
   X(wall_unseen, 0) X(dark_from, 1e9) X(noise, 1.5) X(brake, 1500) \
   X(coast, 196) X(track_tau, 40) X(motor_boot, 300) X(floor_period, 29) \
   X(floor_lag, 20) X(depth_period, 67) X(depth_lag, 20) X(relay_hold, 250) \
-  X(pump_hold, 40) X(relay_welded, 0) X(button, 0) X(charger, 0) \
+  X(pump_hold, 40) X(relay_close, 0) X(hold_builds, 0) X(relay_welded, 0) X(button, 0) X(charger, 0) \
   X(bump_left, 0) X(bump_right, 0) X(cut_rs485_left, 0) X(cut_rs485_right, 0) \
   X(rs485_noise, 0) X(motor_error, 0) X(motor_mode, 2) X(motor_deaf, 0) \
   X(dead_floor, -1) X(blind_floor, -1) X(dead_depth, -1) X(hang_main, 0) \
@@ -78,7 +79,7 @@ struct Sim {
   double cast_x = -1, cast_y = 0;   // unit vector from swivel to caster contact, body frame
   Motor m[2]{{1, +1}, {2, -1}};
   bool pin = false, last_pin = false, contact = false;
-  double pump = 0, coil_hold = 0;
+  double pump = 0, coil_hold = 0, coil_on = 0, closed_for = 0;
   std::deque<Reply> bus;
   std::vector<uint8_t> pi_in, pi_out, motor_rx;
   FloorIn floor[kFloor]{}; double floor_next[kFloor]; std::deque<std::pair<double, FloorIn>> floor_pipe[kFloor];
@@ -193,8 +194,12 @@ struct Sim {
     last_pin = pin;
     pump -= 1;
     const bool driven = pump > 0 && !p.button && !p.charger;
-    coil_hold = driven ? p.relay_hold : coil_hold - 1;
+    const double built = p.hold_builds > 0 ? std::min(1.0, closed_for / p.hold_builds) : 1;
+    coil_on = driven ? coil_on + 1 : 0;
+    if (driven) coil_hold = contact || coil_on > p.relay_close ? std::max(1.0, p.relay_hold * built) : 0;
+    else coil_hold -= 1;
     contact = coil_hold > 0 || p.relay_welded;
+    closed_for = contact ? closed_for + 1 : 0;
     for (auto& w : m) {
       w.boot = contact ? w.boot + 1 : 0;
       const bool awake = w.boot > p.motor_boot;

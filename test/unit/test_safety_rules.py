@@ -350,6 +350,18 @@ def test_occasional_rs485_errors_do_not_stop_it() -> None:
     assert r.state == State.RUN
 
 
+@pytest.mark.parametrize("closing,arms", [(300, True), (1500, True), (1900, False)])
+def test_a_relay_slow_to_close_still_arms_within_reason(
+    closing: int, arms: bool
+) -> None:
+    r = Robot(relay_close=closing)
+    r.run(300)
+    r.enable = True
+    r.run(2500)
+    assert r.state == (State.RUN if arms else State.STOPPED)
+    assert arms or Hazard.MOTOR_SILENT in r.causes
+
+
 def test_welded_relay_is_noticed() -> None:
     r = Robot().cruise(200)
     r.set("relay_welded", 1)

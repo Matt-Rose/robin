@@ -21,9 +21,8 @@ talks and moves his head, and doesn't drive. Stage 1b is mobility.
 
 - **1a:** the Pi's side, 21 to 26, building the design in `body/README.md`, and 14 (the agent
   loop). For the Pi's side, 21 and 22 come first, because they give 14 a body to talk to. 25 can be done at any point.
-- **1b:** the safety controller, from oversight review 1 and the hardware side. A good sequence is 04, 09,
-  07, 03, with 10 at any point. Orders 04 and 09 both edit
-  `safety-controller/core/config.hpp`, so don't run two at once.
+- **1b:** the safety controller, from oversight review 1 and the hardware side. A good sequence is 09,
+  07, 03, with 10 at any point.
 - **Either:** 11, the bench tool.
 
 The agent (14) is at tier 2, so its orders go through `/run-orders`. Every other component is at tier 1,

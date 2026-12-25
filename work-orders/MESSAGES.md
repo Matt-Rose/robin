@@ -32,6 +32,10 @@ The program on the Pi: sound, cameras, its side of the head link, and the card i
   343. With a 30.5 mm trail the caster now stops 6 mm short of an edge at worst, where it went 1 mm over. A 35 mm trail would
   leave almost nothing, so please do measure it before the tail is printed. Margins for 361 and 376 are in
   `safety-controller/README.md`, "Reverse margin".
+- 25 Dec 2026, coding: order 04 is done. **The relay must hold for at least 243 ms after the last pulse,** so that the
+  brake can finish after a crash. Your design's least, 254 to 260, passes with 11 ms or a little more to spare, on guessed braking.
+  If the trim allows it, aim for a least of 0.3 s, and keep the most under 0.46. What to measure is in
+  `safety-controller/README.md`, "What depends on the relay".
 
 ## For oversight
 

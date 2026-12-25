@@ -56,6 +56,7 @@ struct Config {
   // --- Speed limits, mm/s and mrad/s ---
   // Forward: held at 250 by the owner until braking is measured (decisions.md 3). On the guessed braking
   // rate that stops about 23 mm inside the sensors' 75 mm lead: test/unit/test_safety_budget.py.
+  // The brake also has to finish before the relay opens, even after a crash: README, "What depends on the relay".
   float v_forward = 250;  // of the faster wheel
   float v_creep = 150;    // edge or unreadable floor seen ahead
   float v_reverse = 100;  // the tail sensors lead the caster by as little as 35 mm: README, "Reverse margin"
@@ -69,12 +70,13 @@ struct Config {
   uint32_t floor_timeout = 100;  // 3 missed readings, one every ~29 ms
   uint32_t depth_timeout = 250;  // ~4 missed frames at 15 Hz
   uint32_t motor_timeout = 100;  // 10 missed replies
-  uint32_t arm_timeout = 2000;   // relay closed -> both motors answering. UNKNOWN: measure.
+  uint32_t arm_timeout = 2000;   // relay closing, then both motors answering. UNKNOWN: measure.
   uint32_t loop_late = 25;       // main loop runs every 5 ms
 
-  // --- Stopping and clearing, ms ---
-  uint32_t stop_dwell = 500;  // relay needs ~250 to open after the pulse ends
-  uint32_t relay_open = 1500; // motors silent by now, or the relay is stuck
+  // --- Stopping and clearing, ms. The first two depend on how long the relay holds: 260 to 460 as
+  // designed, not measured. README, "What depends on the relay" ---
+  uint32_t stop_dwell = 500;  // must outlast the hold, or a stop can be cleared with the motors still powered
+  uint32_t relay_open = 1500; // must outlast the hold and the motors' own capacitors. Still answering: the relay is stuck
   bool check_relay = true;    // false only for a bench rig that powers the motors separately
   uint32_t clear_hold = 200;  // hazard must be gone this long before full movement returns
 

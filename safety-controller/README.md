@@ -73,6 +73,54 @@ worst of 402 close starts. The worst is always square on, with the caster still 
 
 `pixi run pytest -s test/integration/test_safety_reverse_margin.py` prints this table.
 
+### What depends on the relay
+
+"Hold" is the time from the last pulse to the relay opening, pump included. The design's is 0.26 to 0.46 s, calculated and
+not measured (`HARDWARE.md`). **The brake needs 178 ms of it from 250 mm/s, or 243 ms after a crash,** which starts with
+the watchdog's 50 ms and a reboot. By arithmetic: 250 / 1500 s of braking, plus 10 ms or 75 ms before it starts.
+
+| Setting | Now | Depends on the hold how | At 0.1 s | 0.25 s | 0.65 s |
+|---|---|---|---|---|---|
+| `stop_dwell` | 500 | Must be longer, or a stop can be cleared with the motors still powered | over 100 | over 250 | **over 650** |
+| `relay_open` | 1500 | Longer than the hold + the motors' capacitors (unknown) + `motor_timeout` 100, or a good relay is called stuck | over 200 + them | over 350 + them | over 750 + them |
+| `v_forward` | 250 | At most 1500 x (hold - 0.075 s), to finish braking after a crash | **38** | 262 | not the limit |
+| `kWatchdogMs` | 50 | At most the hold - 167 ms of braking - 25 ms for the reboot and the bus | **impossible** | 58 | not the limit |
+| `arm_timeout` | 2000 | Not on the hold, but on closing: closing + the motors starting must take less. If they take 0.3 s, closing may take 1.6 | same | same | same |
+| `kTickUs` | 5000 | On the pump only: it makes the pulse, and the pump must outlast 5 ms between edges (13 at least, as designed) | same | same | same |
+
+These don't depend on it: `link_timeout`, `floor_timeout`, `depth_timeout` and `motor_timeout` only decide when to stop.
+`loop_late` allows a gap that the pump may not cover, but the capacitor then does. `clear_hold` counts from the hazard going.
+In the tests, `relay_hold`, `pump_hold` in `sim.cpp` and `still` in `test_safety_rules.py` (450, so a hold up to about
+460) assume a hold too.
+
+Simulated from 250 mm/s, the worst of ten moments in the loop. "Opens at" is how fast it's still going when the relay opens; from
+there it coasts.
+
+| Pump + capacitor, ms | Any stop: travel, opens at | Stop button: travel, opens at | Crash: travel, opens at | Cleared with the relay closed? |
+|---|---|---|---|---|
+| **13 + 247, the design's least** | 22 mm, still | 22 mm, still | 37 mm, still | no |
+| **28 + 322, as trimmed** | 22 mm, still | 22 mm, still | 37 mm, still | no |
+| **42 + 418, its most** | 22 mm, still | 22 mm, still | 37 mm, still | no |
+| 40 + 100 | 28 mm, 56 mm/s | 48 mm, 113 mm/s | 87 mm, 153 mm/s | no |
+| 40 + 150 | 22 mm, still | 25 mm, 38 mm/s | 49 mm, 78 mm/s | no |
+| 40 + 200 | 22 mm, still | 22 mm, still | 37 mm, 3 mm/s | no |
+| 40 + 250 | 22 mm, still | 22 mm, still | 37 mm, still | no |
+| 40 + 400 | 22 mm, still | 22 mm, still | 37 mm, still | no |
+| 40 + 650 | 22 mm, still | 22 mm, still | 37 mm, still | **yes** |
+
+- **The button and the charger cut the coil themselves,** so the pump's share doesn't count, and they get the shortest hold.
+- **The design works, but its shortest hold has only 11 ms to spare after a crash.** Braking weaker than about 1,360 mm/s²
+  would use that up; as trimmed, 910 would still do. At 1000 with the shortest hold, the relay opens at 65 mm/s and a crash
+  takes 55 mm.
+- **A stop within 0.5 s of the relay closing** gets a shorter hold, because the capacitor is still filling. The brake
+  still finishes, even if the motors answer at once: the hold grows faster than the speed does.
+- **To measure:** the hold, warm and cold, after a pulse stops and after the button; how long closing takes; how long the
+  motors still answer after the contact opens; how long the Pico takes from the watchdog to its first brake
+  frame (10 ms is a guess); and the braking rate.
+
+`pixi run pytest -s test/integration/test_safety_relay_hold.py` prints the second table and the two shortest holds. "About
+0.25 s" under "Behaviour" and in `controller.cpp`, above the pulse, stays until the hold is measured.
+
 ## Status lights
 
 Eight NeoPixels, battery end first. The first one that isn't green is where the trouble is.
@@ -122,6 +170,7 @@ Pins are in `firmware/board.hpp` (proposed, nothing is wired).
 ## Measure on the bench, then set in `config.hpp`
 
 - [ ] Braking rate (assumed 1,500 mm/s²) and time from brake frame to braking (10 ms)
+- [ ] The relay's hold and closing times, and the reboot after a crash: "What depends on the relay", above
 - [ ] Time from relay closing to both motors answering (`arm_timeout`, 2 s)
 - [ ] Each drop sensor's reading on flat floor (`baseline_mm`: 40 front, 119 tail, 66 behind the wheels), then on the kinds
       of floor it will meet: thick, thin, shiny and very dark
