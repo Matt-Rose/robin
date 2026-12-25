@@ -6,6 +6,7 @@ from body_sim import World
 
 from robin.body.attention import State
 from robin.body.gate import Picture
+from robin.body.main import run
 from robin.body.wire import (
     VIDEO,
     Asleep,
@@ -110,8 +111,10 @@ def test_the_head(how: str) -> None:
     w.run(1500)
     assert w.left == before
     assert asleep(w)
+    assert w.got(Trouble) == [Trouble("head", "no answer")]
     fault(False)
     w.run(1000)
+    assert w.got(Trouble)[1:] == [Trouble("head", "")]
     works(w)
 
 
@@ -163,6 +166,32 @@ def test_this_program_crashes() -> None:
     w.net.stalled = False
     w.run(600)
     works(w)
+
+
+@pytest.mark.parametrize("how", ["ends", "raises"])
+def test_the_loop_stops_with_something_on_its_way(how: str) -> None:
+    w = World()
+    w.wake()
+    w.net.up = 20
+    w.mac.say(Still(Eye.LEFT))
+    w.run(1000)
+    assert w.body.gate.holding
+    w.stuck = True  # from here on, run() does the ticking
+    end = w.ms + 50
+
+    def going() -> bool:
+        w.run(10)
+        if w.ms >= end and how == "raises":
+            raise KeyError
+        return w.ms < end
+
+    try:
+        run(w.body, going)
+    except KeyError:
+        assert how == "raises"
+    assert all(p.closed for p in w.pipes)  # already, with no help from the deadman
+    w.run(1500)  # it takes its time to exit
+    assert not w.wrong
 
 
 def test_this_program_hangs_with_something_on_its_way() -> None:

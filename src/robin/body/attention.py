@@ -26,6 +26,7 @@ class Attention:
         self._clock = clock
         self.state = State.ASLEEP
         self.why = "start"  # he last went to sleep
+        self.slept = 0  # how often. He may sleep and wake again within one tick
         self.since = 0.0  # the end of his name. Nothing from before it may ever leave
         self._lit = 0.0  # when the ears' light was last seen
         self._until = 0.0  # what the Mac's last `stay` bought
@@ -51,6 +52,7 @@ class Attention:
     def sleep(self, why: str) -> None:
         if self.state is not State.ASLEEP:
             self.state, self.why = State.ASLEEP, why
+            self.slept += 1
 
     def tick(self, lit: bool) -> None:
         """`lit`: is the ears' light confirmed at this moment?"""

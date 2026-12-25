@@ -76,6 +76,15 @@ def seen(lights: list[Rgb]) -> Sign:
     return signs
 
 
+def stands_for(kind: int, flags: int) -> Sign:
+    """The light that a message of this kind needs."""
+    if kind == SOUND:
+        return Sign.EARS
+    if kind == VIDEO:
+        return Sign.EYES
+    return Sign.STILL_LEFT if flags & 2 else Sign.STILL_RIGHT
+
+
 # ---- the network ----
 
 
@@ -159,6 +168,7 @@ class Listener:
     def __init__(self, world: World) -> None:
         self._w = world
         self._buffer = bytearray()
+        self._last = -1.0  # when the last piece of sound was taken
 
     def hear(self, part: bytes) -> None:
         self._buffer += part
@@ -176,12 +186,12 @@ class Listener:
     def _judge(self, kind: int, flags: int, whole: bool, length: int) -> None:
         w = self._w
         w.left[kind] += whole
-        if kind == SOUND:
-            sign = Sign.EARS
-        elif kind == VIDEO:
-            sign = Sign.EYES
-        else:
-            sign = Sign.STILL_LEFT if flags & 2 else Sign.STILL_RIGHT
+        if kind == SOUND and whole:
+            at = _TRUTH.unpack_from(self._buffer, HEADER.size)[0]
+            if at <= self._last:
+                w.wrong.append(f"{w.ms} ms: sound from {at} s, again or out of order")
+            self._last = at
+        sign = stands_for(kind, flags)
         if sign not in w.visible:
             w.wrong.append(f"{w.ms} ms: {sign!r} left without its light")
         if not whole:
@@ -283,6 +293,8 @@ class SimCameras:
         self._w = world
         self.gone: set[Eye] = set()
         self.size = 60_000
+        self.slow = 0.4  # s for a still
+        self._taking: tuple[float, Sign] | None = None  # until when, with which light
         self.watching: Eye | None = None
         self.old: list[float] = []  # when the old ones were taken
         self._next = 0.0
@@ -293,16 +305,32 @@ class SimCameras:
             now = self._w.clock()
             self.watching, self._next = eye, now
             if eye:
-                self._running(Sign.EYES)
                 old = now - 0.15
                 self.old.append(old)
                 self.coming.append((now, Picture(made(old, self.size), old, eye)))
 
     def still(self, eye: Eye) -> None:
-        self._running(Sign.STILL_LEFT if eye is Eye.LEFT else Sign.STILL_RIGHT)
+        sign = Sign.STILL_LEFT if eye is Eye.LEFT else Sign.STILL_RIGHT
         now = self._w.clock()
-        jpeg = made(now + 0.3, 10 * self.size)
-        self.coming.append((now + 0.4, Picture(jpeg, now + 0.3, eye, True)))
+        taken = now + self.slow - 0.1
+        self._taking = taken, sign
+        jpeg = made(taken, 10 * self.size)
+        self.coming.append((now + self.slow, Picture(jpeg, taken, eye, True)))
+
+    def give_up(self) -> None:
+        """The camera closes. A picture that it had already taken may still turn up."""
+        now = self._w.clock()
+        self._taking = None
+        self.coming = [c for c in self.coming if not c[1].still or c[1].taken <= now]
+
+    def check(self) -> None:
+        """Is a camera running without its light?"""
+        if self._taking and self._w.clock() > self._taking[0]:
+            self._taking = None
+        if self.watching:
+            self._running(Sign.EYES)
+        if self._taking:
+            self._running(self._taking[1])
 
     def _running(self, sign: Sign) -> None:
         if sign not in self._w.visible:
@@ -377,6 +405,8 @@ class World:
         for pipe in self.pipes:
             pipe.cut()
         self.pipes = []
+        gone, self.cameras = self.cameras.gone, SimCameras(self)
+        self.cameras.gone = gone
         self.body = Body(
             "robin-1",
             "0",
@@ -397,8 +427,13 @@ class World:
         return pipe
 
     def check_the_gate(self, data: bytes) -> None:
-        if data[0] in (SOUND, VIDEO, STILL) and self.body.attention.state.value != 2:
+        if data[0] not in (SOUND, VIDEO, STILL):
+            return
+        if self.body.attention.state.value != 2:
             self.wrong.append(f"{self.ms} ms: sent while {self.body.attention.state}")
+        kind, _, flags, _, _ = HEADER.unpack_from(data)
+        if stands_for(kind, flags) not in self.body.gate.holding:
+            self.wrong.append(f"{self.ms} ms: sent before the deadman was told")
 
     def step(self) -> None:
         """1 ms."""
@@ -419,6 +454,7 @@ class World:
                 self.mac.say(Stay(20))
             if not self.stuck:
                 self.body.tick()
+                self.cameras.check()
         if self.ms % 20 == 0:
             self.body.gate.guard()
 

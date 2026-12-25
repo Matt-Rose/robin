@@ -306,6 +306,23 @@ def test_so_does_the_deadman_if_the_loop_hangs(keys: dict[str, Identity]) -> Non
     asyncio.run(hang())
 
 
+def test_the_deadman_can_cut_while_the_loop_is_in_the_middle_of_a_send(
+    keys: dict[str, Identity],
+) -> None:
+    mac = Deaf(keys)
+    space: dict[str, Callable[..., tuple[TlsPipe, int]]] = {}
+    exec(FILL, space)
+    pipe, total = space["fill"](*arguments(keys, mac.port))
+    # What a send that hasn't returned does to the buffer it was given.
+    unsent = pipe._unsent  # pyright: ignore[reportPrivateUsage]
+    unsent += b"more"
+    with memoryview(unsent):
+        pipe.cut()
+    assert pipe.closed
+    mac.listen()
+    assert mac.received < total - 20_000
+
+
 def test_the_certificate_itself_is_checked_not_only_who_signed_it(
     keys: dict[str, Identity],
 ) -> None:

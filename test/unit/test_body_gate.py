@@ -13,6 +13,7 @@ from robin.body.wire import (
     STILL,
     VIDEO,
     Asleep,
+    Channel,
     Chunk,
     Eye,
     Eyes,
@@ -23,6 +24,7 @@ from robin.body.wire import (
     Stay,
     Still,
     Woken,
+    encode,
 )
 from robin.head_link import Sign
 
@@ -127,6 +129,71 @@ def test_a_still_is_never_from_the_other_eye_or_two_at_once() -> None:
     w.run(3000)
     assert [p.eye for p in w.got(Picture)] == [Eye.LEFT]
     assert w.got(NoStill) == [NoStill("right", "another is being taken")]
+
+
+def test_a_late_still_does_not_answer_the_next_request() -> None:
+    w = World()
+    w.wake()
+    w.cameras.slow = 20
+    w.mac.say(Still(Eye.LEFT))
+    w.run(10_100)
+    assert w.got(NoStill) == [NoStill("left", "it took too long")]
+    now = w.clock()
+    late = Picture(made(now, 1000), now, Eye.LEFT, still=True)
+    w.cameras.coming.append((now + 0.4, late))
+    w.cameras.slow = 0.6
+    w.mac.say(Still(Eye.LEFT))
+    w.run(2000)
+    assert len(w.got(NoStill)) == 1
+    [p] = w.got(Picture)
+    assert len(p.jpeg) == 10 * w.cameras.size
+
+
+def test_a_still_that_loses_its_light_closes_its_camera() -> None:
+    """Going to sleep is the usual way. The board shows the light for 1 s, not more."""
+    w = World()
+    w.wake()
+    w.cameras.slow = 3
+    w.mac.say(Still(Eye.LEFT))
+    w.run(1500)
+    w.mac.say(Sleep())
+    w.run(3000)
+    assert Sign.STILL_LEFT not in w.visible
+    assert w.got(NoStill) == [NoStill("left", "asleep")]
+    assert not w.wrong  # the simulated camera says if it ran in the dark
+
+
+def test_his_name_while_awake_sends_nothing_twice() -> None:
+    w = World()
+    w.wake()
+    w.run(1000)
+    w.say_name()
+    w.run(1000)
+    taken = [s.taken for s in w.got(Sound)]
+    assert taken == sorted(set(taken))
+    assert max(b - a for a, b in zip(taken, taken[1:], strict=False)) < 0.021
+
+
+def test_told_to_sleep_and_called_at_the_same_moment() -> None:
+    """The Mac hears of both, and his eyes don't stay open from before."""
+    w = World()
+    w.wake()
+    w.mac.say(Eyes(Eye.RIGHT))
+    w.run(500)
+    assert w.cameras.watching
+    w.run(10 - w.ms % 10)
+    w.microphones.name(0)
+    for pipe in w.pipes:
+        if pipe.channel is Channel.TALK:
+            pipe.reply(encode(Sleep()))
+    w.net.delay = 0
+    w.run(300)
+    states = [m for m in w.mac.heard if isinstance(m, Woken | Asleep)]
+    assert [type(m) for m in states] == [Woken, Asleep, Woken]
+    assert w.body.attention.state is State.AWAKE
+    assert w.cameras.watching is None
+    assert Sign.EYES not in w.visible
+    assert not w.wrong
 
 
 def test_a_slow_link_means_fewer_pictures_and_no_late_ones() -> None:

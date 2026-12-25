@@ -24,11 +24,12 @@ from robin.body.wire import (
     Trouble,
     Woken,
 )
-from robin.head_link import Command, HeadLink, Sign
+from robin.head_link import Command, HeadLink, Sign, State as Head, Status
 
 TICK = 0.01  # s
 COMMAND = 0.04  # s between commands to the head
 REOPEN = 0.5  # s between tries to find the head again
+HEAD = 1.0  # s without the head hearing and answering, before the Mac is told
 STILL = 10.0  # s from asking for a still to giving up
 
 
@@ -48,6 +49,7 @@ class Microphones(Interface):
 class Cameras(Interface):
     def watch(self, eye: Eye | None, /) -> None: ...  # the others are closed
     def still(self, eye: Eye, /) -> None: ...
+    def give_up(self) -> None: ...  # stop taking a still, and close that camera
     def read(self) -> list[Picture]: ...
     def missing(self) -> set[Eye]: ...
 
@@ -68,6 +70,8 @@ class Body:
         self._microphones = microphones
         self._cameras = cameras
         self._link: HeadLink | None = None
+        self._status: Status | None = None
+        self._head_at = clock()  # when it last heard and answered
         self._reopen_at = 0.0
         self._command_at = 0.0
         self._asked = Sign(0)
@@ -75,10 +79,12 @@ class Body:
         self.gate = Gate(name, program, self.attention, self.showing, dial, clock)
         self._video: Eye | None = None
         self._still: Eye | None = None
-        self._still_at = 0.0
+        self._still_at = self._still_from = 0.0
         self._still_taking = self._still_offered = False
+        self._offered = 0.0  # when the last sound given to the gate was taken
+        self._slept = 0
         self._heard = Heard()  # the last time that somebody said his name
-        self._told = (State.ASLEEP, Sign(0), dict[str, str]())
+        self._told = (State.ASLEEP, 0, Sign(0), dict[str, str]())
         self._was_connected = False
 
     def showing(self, signs: Sign) -> bool:
@@ -95,6 +101,7 @@ class Body:
             self.attention.sleep("the Mac has gone")
         if self._link is None:
             self.attention.sleep("head")
+        if self._link is None or now - self._head_at > HEAD:
             troubles["head"] = "no answer"
         self.attention.tick(self.showing(Sign.EARS))
         self._look(now, troubles)
@@ -111,6 +118,11 @@ class Body:
                 self._link = self._open_head()
             if self._link:
                 self._link.poll()
+                # A pulled wire is only silence. If it's the other wire, the head
+                # answers, but says that it can't hear.
+                s = self._link.status
+                if s and s is not self._status and s.state is not Head.NO_PI:
+                    self._status, self._head_at = s, now
         except OSError:  # serial's errors are OSErrors
             self._link = None
 
@@ -148,8 +160,11 @@ class Body:
         if heard.speech:
             self.attention.speech()
         if self.attention.state is not State.ASLEEP:
+            # What was kept since his name may have been sent already, if he was awake.
             for piece in heard.sound:
-                self.gate.offer(piece)
+                if piece.taken > self._offered:
+                    self._offered = piece.taken
+                    self.gate.offer(piece)
         return {}
 
     def _obey(self, m: Stay | Sleep | Eyes | Still, now: float) -> None:
@@ -173,6 +188,9 @@ class Body:
         missing = self._cameras.missing()
         troubles.update({f"{eye} eye": "gone" for eye in missing})
         awake = self.attention.state is State.AWAKE
+        if self._slept != self.attention.slept:
+            self._slept = self.attention.slept
+            awake = False  # for this once, even if he has woken again since
         if not awake or self._video in missing:
             self._video = None
         if self._video is None:
@@ -182,10 +200,13 @@ class Body:
         if self._still:
             self._take(self._still, now, awake, missing)
         for p in self._cameras.read():
-            if p.still and p.eye is self._still and not self._still_offered:
-                self._still_offered = True
-                self.gate.offer(p)
-            elif not p.still and p.eye is watching:
+            if p.still:
+                # One from an earlier request may still turn up.
+                mine = self._still_taking and p.taken >= self._still_from
+                if mine and p.eye is self._still and not self._still_offered:
+                    self._still_offered = True
+                    self.gate.offer(p)
+            elif p.eye is watching:
                 self.gate.offer(p)
 
     def _take(self, eye: Eye, now: float, awake: bool, missing: set[Eye]) -> None:
@@ -200,29 +221,35 @@ class Body:
         elif self._still_offered:
             if not self.gate.busy(sign):
                 self._still = None
-        elif not self._still_taking and self.showing(sign):
-            self._still_taking = True
+        elif self._still_taking:
+            if not self.showing(sign):
+                why = "its light went out"
+        elif self.showing(sign):
+            self._still_taking, self._still_from = True, now
             self._cameras.still(eye)
         if why:
             self._still = None
+            self._cameras.give_up()
             self.gate.give_up(sign)
             self.gate.tell(NoStill(eye, why))
 
     # ---- what the Mac is told ----
 
     def _tell(self, troubles: dict[str, str]) -> None:
-        state, signs, told = self._told
+        state, slept, signs, told = self._told
         connected = self.gate.connected
         if connected and not self._was_connected:
             state, signs, told = State.ASLEEP, Sign(0), {}
+            slept = self.attention.slept
         self._was_connected = connected
         if not connected:
             return
         now = self.attention.state
+        if state is State.AWAKE and slept != self.attention.slept:
+            self.gate.tell(Asleep(self.attention.why))
+            state = State.ASLEEP
         if now is State.AWAKE and state is not State.AWAKE:
             self.gate.tell(Woken(self._heard.direction, self._heard.score))
-        if now is not State.AWAKE and state is State.AWAKE:
-            self.gate.tell(Asleep(self.attention.why))
         showing = Sign(0)
         for s in Sign:
             if self.showing(s):
@@ -232,7 +259,7 @@ class Body:
         for part in troubles.keys() | told.keys():
             if (why := troubles.get(part, "")) != told.get(part, ""):
                 self.gate.tell(Trouble(part, why))
-        self._told = now, showing, troubles
+        self._told = now, self.attention.slept, showing, troubles
 
 
 def _still_sign(eye: Eye) -> Sign:
@@ -249,4 +276,6 @@ def run(body: Body, going: Callable[[], bool] = lambda: True) -> None:
             body.tick()
             time.sleep(max(0, start + TICK - time.monotonic()))
     finally:
+        # The lights go out soon after this. Nothing may still be on its way by then.
+        body.gate.hang_up("stopping")
         deadman.stop()

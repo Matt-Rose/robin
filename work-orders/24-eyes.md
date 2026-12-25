@@ -18,6 +18,7 @@ Video and stills from the two USB cameras, passed on as the cameras make them.
 ## Settled
 
 - `body/README.md`, "What crosses". A camera is open only while its eye is.
+- `give_up()` closes a still's camera at once, even halfway through focusing (`Cameras` in `src/robin/body/main.py`).
 - A picture may leave only if it was taken after its light was confirmed. The camera's own time stamp decides.
 
 ## Your call

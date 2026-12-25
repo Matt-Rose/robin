@@ -54,10 +54,14 @@ controller's real code.
 ## Outcome
 
 Built, in simulation and over real TLS on a Mac. `body/README.md` says what is and isn't built. The random runs are
-`test/unit/test_body_random.py`, and ten times as many in `test/integration/`. What they found:
+`test/unit/test_body_random.py`, and ten times as many in `test/integration/test_body_random_many.py`. What they found:
 
 - An old answer could confirm a dark light after a restart. Fixed in `head_link.py` by the controllers chat (`LESSONS.md`).
 - The deadman was too slow by 0.1 s. Its limit is now worked out from the head's (`body/README.md`, "The gate").
+
+**Code review found nine more,** all fixed, each with a test: among them that the deadman could trip over the very send it was meant to
+cut, that saying his name while he was awake sent some sound twice, and that `test-all` had stopped running altogether because
+two test files had the same name.
 
 **Escalated:** a piece can still leave after its light, if the whole program freezes while the link is stalled. Accepted on the
 adjudicator's advice, bounded by amount, in `body/README.md`, "The gate", and `decisions.md` 18.

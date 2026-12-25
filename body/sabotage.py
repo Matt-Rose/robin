@@ -105,8 +105,37 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
         "self._video if self.showing(Sign.EYES) else None",
         "self._video",
     ),
-    ("still taken before its light", MAIN, "and self.showing(sign):", "and True:"),
+    ("still taken before its light", MAIN, "elif self.showing(sign):", "elif True:"),
     ("still waits for ever", MAIN, "now - self._still_at > STILL", "False"),
+    ("sound sent twice", MAIN, "if piece.taken > self._offered:", "if True:"),
+    ("a late still answers", MAIN, "and p.taken >= self._still_from", ""),
+    ("a still's camera left on", MAIN, "self._cameras.give_up()", "pass"),
+    (
+        "a nap goes untold",
+        MAIN,
+        "state is State.AWAKE and slept != self.attention.slept",
+        "state is State.AWAKE and now is not State.AWAKE",
+    ),
+    ("eyes open across a nap", MAIN, "awake = False  # for this once", "pass  #"),
+    ("silent head untold", MAIN, "now - self._head_at > HEAD", "False"),
+    ("deaf head untold", MAIN, "and s.state is not Head.NO_PI", ""),
+    ("stops without hanging up", MAIN, 'body.gate.hang_up("stopping")', "pass"),
+    (
+        "deadman not told first",
+        GATE,
+        "self.holding |= Sign.EARS  # first, for the deadman to see",
+        "pass",
+    ),
+    ("deadman not told of pictures", GATE, "self.holding |= p.sign", "pass"),
+    (
+        "deadman trips over a send",
+        GATE,
+        """            self._socket.close()
+        except OSError:""",
+        """            self._unsent.clear()
+            self._socket.close()
+        except OSError:""",
+    ),
     # the messages
     ("endless numbers", WIRE, "if math.isfinite(x):", "if True:"),
     ("wrong version", WIRE, "if version != VERSION and", "if False and"),

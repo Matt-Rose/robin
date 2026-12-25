@@ -101,7 +101,8 @@ stalled loop has 200 ms at worst. The random runs found this: the first version 
 - **A still is slow** because the camera has to change size. It stops video from that eye while it does, and the left
   eye focuses first. The still's white light stays on until the picture has gone.
 - **The right eye's picture is strongly curved.** The Mac straightens it.
-- **A camera is only opened while its eye is open.** A closed eye isn't just unsent: the camera isn't running.
+- **A camera is only opened while its eye is open.** A closed eye isn't just unsent: the camera isn't running. A still
+  that's given up closes its camera at once. If this program hangs, a camera may run on with the light off, but nothing leaves.
 - **The direction of a voice** comes from the sound chip and is sent with `woken`, and while he's awake. It's measured from the
   body, which holds the microphones, so the head's angle isn't added. A voice behind him
   can look like one in front, so if he turns and sees nobody, the mirrored angle is the next to try (`HARDWARE.md`).
@@ -220,7 +221,7 @@ character stays out of this repository:
 | What | What happens | When it's back |
 |---|---|---|
 | **The Mac, or Wi-Fi** (no message for 1.5 s; both sides send one every 0.5 s) | Ears and eyes close. His voice finishes what has already arrived. "Can't reach the Mac". The head holds, and rests after 60 s | Connects by itself, and stays asleep until he's called |
-| **The head** (no fresh answer, or its port gives an error) | No light can be confirmed, so nothing leaves. He can still speak | Asleep until he's called |
+| **The head** (no fresh answer, it says it can't hear, or its port gives an error) | No light can be confirmed, so nothing leaves. The Mac is told after 1 s. He can still speak | Asleep until he's called |
 | **A camera** | Its eye closes and the Mac is told. The rest carries on | Found again within 2 s, and opened if asked |
 | **The microphones** | He goes to sleep and can't wake. No voice either: it's the same board. Two still lights | Found again within 2 s |
 | **This program crashes** | Its connections close with it. The board shows its own face within 0.5 s | Restarted within 2 s, asleep |

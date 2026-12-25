@@ -349,6 +349,7 @@ class Gate:
                 return
             self._sound.popleft()
             if verdict is Verdict.SEND:
+                self.holding |= Sign.EARS  # first, for the deadman to see
                 line.send(data, now, Sign.EARS)
 
     def _flush_pictures(self, now: float) -> None:
@@ -368,6 +369,7 @@ class Gate:
             if verdict is Verdict.WAIT:
                 return
             if verdict is Verdict.SEND:
+                self.holding |= p.sign
                 line.send(data, now, p.sign)
                 self._at += len(part)
             if verdict is Verdict.DROP or last:
@@ -464,10 +466,15 @@ class TlsPipe:
             self._close(str(e))
 
     def _close(self, why: str) -> None:
+        # The deadman may be here while the loop is stuck in the middle of a send. So
+        # the socket goes first, and nothing is changed that the loop may be holding.
         self.closed = self.closed or why
         self.ready = False
-        self._unsent.clear()
-        self._socket.close()
+        try:
+            self._socket.close()
+        except OSError:
+            pass  # it's closed all the same
+        self._unsent = bytearray()
 
     def cut(self) -> None:
         self._close("cut")
