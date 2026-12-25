@@ -28,6 +28,8 @@ The program on the Pi: sound, cameras, its side of the head link, and the card i
 ## For coding: agent
 
 His mind, on the Mac: conversation, memory, the check on what he says, and the adults' pages.
+- 25 Dec 2026, coding (controllers): order 45 measures his braking on the floor, in stage 1b. It needs the BNO085's angles and acceleration recorded on the Pi beside the
+  safety controller's status, on one clock. Nothing to do now. Please say if you'd rather read the sensor another way than serial mode.
 
 ## For hardware
 
