@@ -73,6 +73,34 @@ Proposed, checked against the Pi 5's pin functions. All signals are 3.3 V.
   I2C1 off in serial mode, because the gyro drives the line.
 - **Lidar:** stop its motor when the robot is parked.
 - USB: safety controller, microphones and speaker on the USB 2 ports; one camera on each USB 3 port.
+- **Supply:** the Pi isn't fed through its header. A 52Pi EP-0225 board feeds its USB-C socket, and offers 5.15 V at 5 A
+  by USB Power Delivery (maker). The Pi should then allow its USB ports 1.6 A by itself, and other owners report
+  that it does. **Set `usb_max_current_enable=1` as well:** the supply can give it.
+- **The EP-0225 has an "always on" switch, off as sold** (maker). Set it to on, or the Pi may not start when power comes back
+  until somebody presses the board's button. Hardware does this at the first build.
+- **USB load:** just under 1 A at worst with everything playing: left eye 0.2 A (maker), right eye about 0.25 A (from its
+  sister model), microphone board about 0.4 A with the speaker flat out (calculated), and the safety
+  controller under 0.1 A. So 0.6 A wouldn't be enough.
+
+## Sound and cameras
+
+- **The microphones and the speaker are both in the body,** and don't move with the head. (model)
+  - Microphones: four in a row, 99 mm from first to last, across the front just below the neck, 257 mm above the
+    floor, facing forward.
+  - Speaker: in the middle of the chest, 105 mm above the floor. It's 155 mm from the microphones.
+  - **So the direction of a voice is measured from the body.** Don't add the head's angle to it. It covers the front
+    half only.
+  - The path from speaker to microphones never changes, which should suit the echo canceller. The turning servo sits about
+    50 mm behind the microphones, so expect to hear it.
+- **The microphone board runs from USB alone.** Never join it to the robot's 12 V supply, which reaches 14.6 V: the
+  amplifier's limit in use is 14.4 V (maker). The amplifier works from 3.5 V (maker), but the board's maker
+  doesn't say that USB feeds it: check when it comes.
+  - At 5 V it should give about 1.3 W into the 8 ohm speaker (calculated), or about 87 dB at 1 m: far louder than talking.
+- **The left eye, B029001, has a microphone,** by its sellers' pages. It comes out of its metal case to be fitted, and the
+  microphone will be taken off its board then, if that can be done cleanly. Until hardware says it's gone, assume that it
+  works, and keep it switched off in software.
+- **The right eye** lists no microphone, where its maker lists them for other models. Check both cameras for a sound
+  device when they arrive.
 
 ## Head
 
