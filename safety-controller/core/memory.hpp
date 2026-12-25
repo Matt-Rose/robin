@@ -17,7 +17,7 @@ class Memory {
 
   explicit Memory(const Config& cfg) : cfg_(cfg) {}
   void carry(float left, float right);  // mm that each wheel has rolled since the last call
-  // One new picture. mm: as the sensor gave it. at, obstacle: where each zone's point is, and whether it's one.
+  // One new picture. mm: as the sensor gave it, kUnsure included. at, obstacle: where each zone's point is, and whether it's one.
   void look(int sensor, const uint16_t* mm, const Point* at, const bool* obstacle);
   void add(int sensor, const Point& at);
   Room room(float v, float w) const;  // along the path of this speed and turn, mm/s at the rim
@@ -28,7 +28,7 @@ class Memory {
     bool used;
     Point at;
     float travelled;  // since it was last seen
-    uint8_t gone;     // pictures running that saw past it
+    uint8_t gone[kDepth];  // pictures running, from each sensor, that saw past it
     uint8_t view;     // one bit for each sensor whose latest picture shows it
   };
   void forget_seen_past(int sensor, const uint16_t* mm, const bool* obstacle);

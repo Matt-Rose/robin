@@ -87,15 +87,26 @@ def test_the_latest_picture_still_stops_him_without_the_memory() -> None:
 
 
 def test_goes_on_by_himself_when_he_sees_that_it_has_gone() -> None:
-    r = held_by_post(0)
+    r = held_by_post(0, post_h=250)
     at = r.x
     r.set("post_on", 0)
     r.run(3000)
     assert r.x > at + 200
 
 
-def test_one_picture_without_it_does_not_mean_that_it_has_gone() -> None:
+def test_something_tall_needs_a_short_look_from_further_back() -> None:
+    """Its upper part has left the top of the view. It might be a table."""
     r = held_by_post(0)
+    at = r.x
+    r.set("post_on", 0)
+    r.run(1000)
+    assert r.remembered > 0
+    r.drive(-100)
+    assert r.run(3000, lambda r: r.remembered == 0) and at - r.x < 60
+
+
+def test_one_picture_without_it_does_not_mean_that_it_has_gone() -> None:
+    r = held_by_post(0, post_h=250)
     r.set("post_on", 0)
     r.run(100)  # one or two from each sensor
     assert r.remembered > 0
@@ -140,6 +151,34 @@ def test_it_is_kept_through_a_stop() -> None:
     assert r.clear()
     r.cruise(1000)
     assert r.x < at + 5 and r.hit == 0
+
+
+@pytest.mark.parametrize("height", [100, 700])
+@pytest.mark.parametrize("side", [0, 40, 150])
+def test_an_echo_he_cannot_trust_is_not_open_space(side: int, height: int) -> None:
+    r = Robot(post_on=1, post_x=1000, post_y=side, post_h=height, post_fades=300)
+    r.cruise(1000, ms=9000)
+    assert r.state == State.RUN and r.hit == 0 and r.speed < 5
+
+
+@pytest.mark.parametrize("side,height", [(20, 250), (40, 100), (40, 150)])
+def test_a_thin_leg_between_two_zones_is_not_forgotten(side: int, height: int) -> None:
+    r = Robot(post_on=1, post_x=1000, post_y=side, post_h=height, post_fades=300)
+    r.set("post_w", 20)
+    r.cruise(1000, ms=9000)
+    assert r.first_seen > 200 and r.hit == 0 and r.speed < 5
+
+
+@pytest.mark.parametrize("speed", [30, 60, 120, 1000])
+@pytest.mark.parametrize("low", [330, 370, 400, 430])
+def test_a_bar_that_leaves_the_top_of_the_view_is_remembered(
+    low: int, speed: int
+) -> None:
+    r = Robot(post_on=1, post_x=900, post_y=0, post_w=30, post_from=low)
+    r.set("post_h", low + 20)
+    r.cruise(speed, ms=700 + 1000 * 1000 // min(speed, 250))
+    assert r.first_seen > 100
+    assert 885 - FRONT - r.x > 20 and r.speed < 5
 
 
 # ---------------------------------------------------------------- the memory by itself
@@ -261,3 +300,107 @@ def test_when_it_is_full_a_further_thing_is_ignored() -> None:
     m = full(300)
     m.add(500, 0)
     assert len(m) == 32 and m.room(200) == pytest.approx(300 - FRONT, abs=11)
+
+
+def test_of_two_as_near_he_reports_the_one_he_can_see() -> None:
+    for x in (200, 92):  # some way off, and all but touching
+        for visible in (-60, 60):  # whichever of them he notes first
+            m = Memory((x, -60), (x, 60))
+            m.see_nothing(sure=False)
+            assert m.room_and_view(200)[1] is False
+            m.add(x, visible)
+            assert m.room_and_view(200)[1] is True
+
+
+@pytest.mark.parametrize("ends", [(240, 258), (258, 240)])
+def test_two_sights_do_not_make_a_thing_narrower(ends: tuple[int, int]) -> None:
+    m = Memory((200, ends[0]), (195, ends[1]))
+    assert m.room(200) < CLEAR  # the inner end, going straight on
+    m = Memory((200, -ends[0]), (195, -ends[1]))
+    assert m.room(200) < CLEAR
+
+
+# What a new picture does to a point 250 mm ahead of the axle and 200 mm up.
+
+
+def seen_at_250(z: float = 200) -> Memory:
+    m = Memory()
+    m.add(250, 30, z)
+    return m
+
+
+def still_there(m: Memory) -> bool:
+    return m.room(200) == pytest.approx(250 - FRONT, abs=11)
+
+
+@pytest.mark.parametrize("wall", [450, None])
+def test_seen_past_three_times_it_is_gone(wall: float | None) -> None:
+    m = seen_at_250()
+    for look in range(3):
+        assert look == 0 or still_there(m)
+        if wall is None:
+            m.see_nothing()
+        else:
+            m.see_wall(wall)
+    assert not still_there(m)
+
+
+def test_a_wall_close_behind_does_not_show_that_it_has_gone() -> None:
+    m = seen_at_250()
+    for _ in range(9):
+        m.see_wall(320)
+        assert still_there(m)
+
+
+def test_nor_does_the_floor_close_behind() -> None:
+    m, away = seen_at_250(), 278  # mm, along the way that the sensor points
+    for _ in range(9):
+        m.see_no_obstacle(away + 60)
+    assert still_there(m)
+    for _ in range(3):
+        m.see_no_obstacle(away + 110)
+    assert not still_there(m)
+
+
+def test_something_as_near_in_the_next_zone_may_be_the_same_thing() -> None:
+    without, m = Memory(), seen_at_250()  # which is in column 2
+    for _ in range(9):
+        without.see_wall(250, column=3)
+        m.see_wall(250, column=3)
+    assert len(m) == len(without) + 1
+    for _ in range(3):
+        m.see_wall(250, column=5)
+    assert m.room(200) == without.room(200)
+
+
+def test_an_echo_that_cannot_be_trusted_shows_nothing() -> None:
+    m = seen_at_250()
+    for _ in range(9):
+        m.see_nothing(sure=False)
+    assert still_there(m)
+
+
+def test_each_sensor_needs_three_pictures_of_its_own() -> None:
+    m = seen_at_250(z=140)  # where their views overlap
+    m.see_nothing(0)
+    m.see_nothing(0)
+    m.see_nothing(1)
+    m.see_nothing(1)
+    assert still_there(m)
+    m.see_nothing(1)
+    assert not still_there(m)
+
+
+@pytest.mark.parametrize(
+    "x,y,z,sensor",
+    [(250, 30, 373, 0), (250, 140, 200, 0), (250, -140, 200, 0), (100, 0, 35, 1)],
+    ids=["top", "left", "right", "bottom"],
+)
+def test_at_the_edges_of_the_view_nothing_is_shown_to_have_gone(
+    x: float, y: float, z: float, sensor: int
+) -> None:
+    m = Memory()
+    m.add(x, y, z)
+    for _ in range(9):
+        m.see_nothing(sensor)
+    assert m.room(200) == pytest.approx(x - FRONT, abs=11)

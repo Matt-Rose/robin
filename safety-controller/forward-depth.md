@@ -9,7 +9,8 @@ order 03 asked for. All figures are simulated, at 250 mm/s. Those for the memory
 
 **He remembers obstacles in software, and the sensors stay where they are.** Without a memory he drove into about two thirds of the
 posts that his depth sensors had seen in good time. With it he hits none of 317 on the order's grid, and 1 of 280 in cases that
-weren't used to tune it.
+weren't used to tune it. In a random mix of thin, low and shiny things, noise and slip, he hits about 1%, against 74% without. Those were
+last seen beyond the memory's reach. In 4,000 random runs he never hit anything that he had remembered.
 
 It costs three things:
 
@@ -60,8 +61,10 @@ sensors to do it properly.
 - **It keeps the nearest 32 points** where a zone saw an obstacle within 450 mm of the bumper, and moves them as his wheels turn.
 - **It looks along the path he's been told to drive,** 240 mm of it, and slows him so that he stops 50 mm short of the
   bumper meeting any point. That includes turning on the spot. The present rule stays as it is, underneath.
-- **It forgets a point** when he sees that place afresh, when one sensor sees past it in three pictures running, after 1.5 m without a
-  sight of it, or when it's behind the axle.
+- **It forgets a point** when he sees the thing afresh, when one sensor sees at least 100 mm past it in three pictures running, after
+  1.5 m without a sight of it, or when it's behind the axle.
+- **When in doubt, it keeps it.** None of these shows that a thing has gone: a wall close behind it, an echo that the sensor doesn't trust,
+  something as near in the next zone, or a picture that has it at the edge of the view. A table top leaves by the top edge, for example.
 - **It can only slow him.** It never causes a stop that must be acknowledged, and backing straight away is always allowed.
 - **The Pi is told** when what holds him has left the view (`Limit.REMEMBERED`), because only backing away will show whether it's gone.
 - **It's kept through a stop, and while he's parked,** but not through a crash or a restart of the Pico.
@@ -76,14 +79,14 @@ sensors to do it properly.
 | None | 0 | 16 |
 | Both wheels turn 10% further than he moves | 0 | 16 |
 | Both turn 10% less than he moves, as when he's pushed or slides | 2 | 16 |
-| One wheel 10% too far | 0 | 14 |
-| One wheel 25% too far | 3 | 16 |
+| One wheel 10% too far | 0 | 18 |
+| One wheel 25% too far | 3 | 20 |
 
 **When the obstacle goes away** after he has stopped for it, a 60 mm post here:
 
 | Post's distance to the side, mm | 0 | 40 | 80 | 120 | 160 to 240 |
 |---|---|---|---|---|---|
-| Before he can go on | nothing, he sees it's gone | back up 45 mm | 220 mm | 310 mm | 500 to 530 mm |
+| Before he can go on | nothing, or back up 35 mm if it was tall | 50 mm | 130 to 280 mm | 270 to 370 mm | 450 to 530 mm |
 
 The Pi has to do that backing.
 
@@ -91,7 +94,7 @@ The Pi has to do that backing.
 
 **Turning on the spot close to something** is refused where he'd touch it. He has to back up first.
 
-**Work on the Pico:** the slowest loop, with 32 points and a new picture from both sensors, is about 120,000 instructions, against 27,000
+**Work on the Pico:** the slowest loop, with 32 points and a new picture from both sensors, is about 125,000 instructions, against 27,000
 before. Counted on an emulated Cortex-M33 (QEMU). At 150 MHz that's 0.8 ms of the loop's 5, or 1.6 if each takes two cycles. Nothing has been
 measured on a real Pico.
 
@@ -99,6 +102,7 @@ measured on a real Pico.
 
 - A post counts as seen if it fills a quarter of a zone's width. That's a guess. Thin, dark or shiny chair legs may be seen later or not at all.
 - Only the bumper's bar can touch anything. The wheels, sides and tail aren't modelled.
+- Real echoes are messier. A thing so dark that it gives no echo at all looks just like open space, and is forgotten.
 - Nothing moves except him. People do.
 
 ## If it turns out to hold him up too often

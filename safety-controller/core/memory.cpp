@@ -41,22 +41,25 @@ void Memory::add(int sensor, const Point& at) {
     if (furthest == nullptr || o.at.x > furthest->at.x) furthest = &o;
     const float dx = o.at.x - at.x, dy = o.at.y - at.y;
     if (dx * dx + dy * dy > cfg_.remember_same * cfg_.remember_same) continue;
+    if (fabsf(dy) > cfg_.remember_margin) continue;  // or a thing's end moves in by more than the margin allows for
     if (at.x < o.at.x) o.at = at;  // the nearer one, or a wide thing shrinks as it leaves the view
     o.travelled = 0;
-    o.gone = 0;
+    o.gone[sensor] = 0;
     o.view = static_cast<uint8_t>(o.view | bit);
     return;
   }
   if (spare == nullptr && furthest != nullptr && furthest->at.x > at.x) spare = furthest;
-  if (spare != nullptr) *spare = {true, at, 0, 0, bit};
+  if (spare != nullptr) *spare = {true, at, 0, {}, bit};
 }
 
 // Forgets what this picture looks at again, because it's about to be put back where it is now, and what it looks
-// straight past. At the sides of the view it can't be sure of that, so it doesn't.
+// straight past. At the edges of the view it can't be sure of that, so it doesn't.
 void Memory::forget_seen_past(int sensor, const uint16_t* mm, const bool* obstacle) {
   const DepthCfg& c = cfg_.depth[sensor];
   const float sp = sinf(c.pitch_deg * kPi / 180), cp = cosf(c.pitch_deg * kPi / 180);
   const float step = 5.625f * kPi / 180;
+  // The edges of the two views together: where theirs meet, one sensor takes over from the other.
+  const int top = c.pitch_deg > 0 ? 1 : 0, bottom = c.pitch_deg < 0 ? 6 : 7;
   const auto zone = [&](int row, int col) {
     int i = c.flip_rows ? 7 - row : row, j = c.flip_cols ? 7 - col : col;
     if (c.transpose) { const int t = i; i = j; j = t; }
@@ -69,12 +72,22 @@ void Memory::forget_seen_past(int sensor, const uint16_t* mm, const bool* obstac
     if (d < 20) continue;
     const int col = static_cast<int>(lroundf(3.5f - atanf(left / d) / step));
     const int row = static_cast<int>(lroundf(3.5f - atanf((up * cp - ahead * sp) / d) / step));
-    if (col < 1 || col > 6 || row < 0 || row > 7) continue;
-    const float here = mm[zone(row, col)];
-    if (obstacle[zone(row, col)] && fabsf(here - d) < cfg_.remember_gone) { o.used = false; continue; }
-    const bool past = here <= 0 || here >= d + cfg_.remember_gone;  // no reading is what open space gives
-    o.gone = past ? static_cast<uint8_t>(o.gone + 1) : uint8_t{0};
-    if (o.gone >= cfg_.remember_looks) o.used = false;
+    if (col < 1 || col > 6 || row < top || row > bottom) continue;
+    const int i = zone(row, col);
+    const float beyond = mm[i] == 0 ? kFar : mm[i] - d;  // how far past it this zone sees
+    if (obstacle[i] && fabsf(beyond) < cfg_.remember_same) { o.used = false; continue; }
+    // Less than that beyond it may be a wall that it stands against, so it's kept.
+    bool past = beyond >= cfg_.remember_gone;
+    // Not if something here, or in the next zone, where a thin one may have moved, is as near or can't be trusted:
+    // it may be shiny or dark, and still there.
+    for (int r = row > 0 ? row - 1 : 0; r <= row + 1 && r < 8; r++)
+      for (int k = col - 1; k <= col + 1; k++) {
+        const int n = zone(r, k);
+        if (mm[n] == kUnsure || (obstacle[n] && mm[n] < d + cfg_.remember_gone)) past = false;
+      }
+    uint8_t& gone = o.gone[sensor];
+    gone = past ? static_cast<uint8_t>(gone + 1) : uint8_t{0};
+    if (gone >= cfg_.remember_looks) o.used = false;
   }
 }
 
@@ -101,7 +114,7 @@ Memory::Room Memory::room(float v, float w) const {
     bool inside = o.at.x > back && o.at.x < cfg_.bumper_front && fabsf(o.at.y) < half;
     for (int i = 1; i <= kSteps; i++) {
       const float s = kStep * static_cast<float>(i);
-      if (s > room.mm) break;
+      if (s - kStep > room.mm) break;
       const float dx = o.at.x - at[i].x, dy = o.at.y - at[i].y;
       const float x = dx * at[i].c + dy * at[i].s, y = dy * at[i].c - dx * at[i].s;
       const bool in = x > back && x < cfg_.bumper_front && fabsf(y) < half;

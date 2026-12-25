@@ -9,6 +9,7 @@ namespace sc {
 constexpr int kFloor = 8;  // mux channels available for downward drop sensors
 constexpr int kDepth = 2;  // forward VL53L5CX: 0 looks up, 1 looks down
 constexpr int kZones = 64;
+constexpr uint16_t kUnsure = 0xFFFF;  // from a depth zone: an echo that it doesn't trust. 0 = no echo at all
 
 struct FloorCfg {
   bool fitted;

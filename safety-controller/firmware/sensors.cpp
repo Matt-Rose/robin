@@ -143,7 +143,7 @@ void depth_poll(int i) {
   for (int z = 0; z < sc::kZones; z++) {
     const uint8_t st = frame.target_status[z];
     const bool good = (st == 5 || st == 9) && frame.distance_mm[z] > 0;  // ST: 5 and 9 are valid
-    shared_depth[i].mm[z] = good ? static_cast<uint16_t>(frame.distance_mm[z]) : 0;
+    shared_depth[i].mm[z] = good ? static_cast<uint16_t>(frame.distance_mm[z]) : st == 255 ? 0 : sc::kUnsure;  // 255: no target
   }
   shared_depth[i].count++;
   critical_section_exit(&lock);

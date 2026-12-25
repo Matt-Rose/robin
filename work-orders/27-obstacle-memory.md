@@ -48,17 +48,24 @@ Move order 03's prototype into the controller, so that he stops short of a chair
 
 - **A fault in the prototype, fixed here:** a new picture from one sensor made it use the other sensor's old picture again. That put
   points back where they had been, and counted "three pictures running" about twice as fast as meant.
-- **A rule left out:** the prototype wouldn't call a thing gone if a neighbouring zone still saw something as near. Without that rule
-  every figure is the same.
+- **A code review found six more, all fixed.** Three could make him forget a thing that was still there: a wall close behind it, an echo that
+  the sensor doesn't trust, and a table top or bar leaving by the top of the view. The last failed in the simulator at most speeds. The
+  others: the sensors' looks counted together, the Pi told "out of view" of something in plain view, and a thing's end moving in when two
+  sights were merged.
+- **Why the grid hadn't shown them:** it had only tall, lone posts in open space, and a tall post is saved by its upper part. There are now tests
+  with low things, thin things, walls, bad echoes and overhead bars, and a random mix of 4,000.
+- **The firmware** now tells "no echo" from "an echo that it doesn't trust" (`kUnsure`). That line has only been compiled.
 
 ## Outcome
 
 Done 25 Dec 2026, by one agent on Opus 5.6. In simulation only.
 
 - **The grid:** 0 hit of 317 seen in time. **Other cases:** 1 of 280. As the prototype, and never trapped. Floor edges are seen on both sides.
-- **One cost changed:** something 40 mm to the side that goes away now needs 45 mm of backing up before he sees that. The prototype needed none.
-- **On the Pico:** about 120,000 instructions in the slowest loop, counted on an emulated Cortex-M33: 0.8 to 1.6 ms of 5.
-- `test/unit/test_safety_memory.py` has the rules, `test/integration/test_safety_obstacle_memory.py` the grid, and `sabotage.py` 24 new entries.
+- **A random mix:** about 1% hit of those seen in time, and none that he had remembered.
+- **One cost grew:** when something tall straight ahead goes away, such as a person stepping aside, he must back up about 35 mm to see that.
+  The prototype needed nothing.
+- **On the Pico:** about 125,000 instructions in the slowest loop, counted on an emulated Cortex-M33: 0.8 to 1.6 ms of 5.
+- `test/unit/test_safety_memory.py` has the rules, `test/integration/test_safety_obstacle_memory.py` the grid, and `sabotage.py` 35 new entries.
 - The Pi's side gets `Limit.REMEMBERED` in the status. The message's layout hasn't changed.
 
 ## Verdict

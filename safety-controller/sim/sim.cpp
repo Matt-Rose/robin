@@ -43,7 +43,8 @@ uint8_t crc_table_free(const uint8_t* p, int n) {  // written apart from the cor
 // holds the relay for ever. rail_falls: mV the motors' supply loses each ms once the contact opens. sag and
 // regen: mV, while driving and while braking. sense: 1 the wire reads 0 V, 2 it reads full scale.
 // post: an upright, round obstacle, post_w across. A depth zone sees it if it fills post_share of the zone's
-// width, which is a guess. Only the bumper's bar can touch it: the rest of the body isn't modelled.
+// width, which is a guess. Only the bumper's bar can touch it: the rest of the body isn't modelled. post_from: its
+// foot is this high up, so a bar or a shelf. post_fades: nearer than this, its echo can't be trusted.
 // slip: how much further a wheel turns than it carries him, as a fraction. depth_noise: mm, each way, on every zone.
 // dark_from: floor beyond this x returns nothing to any sensor. noise: mm, drop sensors.
 // relay_close: ms from the first pulse to the contact closing. hold_builds: ms after closing until
@@ -54,7 +55,7 @@ uint8_t crc_table_free(const uint8_t* p, int n) {  // written apart from the cor
   X(edge_drop, 180) X(rug_on, 0) X(rug_x0, 0) X(rug_x1, 0) \
   X(rug_h, 0) X(wall_on, 0) X(wall_x, 1e9) X(wall_h, 400) \
   X(wall_unseen, 0) X(post_on, 0) X(post_x, 1e9) X(post_y, 0) X(post_w, 60) \
-  X(post_h, 700) X(post_share, 0.25) X(dark_from, 1e9) X(noise, 1.5) X(brake, 1500) \
+  X(post_h, 700) X(post_from, 0) X(post_fades, 0) X(post_share, 0.25) X(dark_from, 1e9) X(noise, 1.5) X(brake, 1500) \
   X(coast, 196) X(track_tau, 40) X(motor_boot, 300) X(floor_period, 29) \
   X(floor_lag, 20) X(depth_period, 67) X(depth_lag, 20) X(relay_hold, 250) \
   X(pump_hold, 40) X(pump_high, 200) X(relay_close, 0) X(hold_builds, 500) X(relay_welded, 0) X(button, 0) X(charger, 0) \
@@ -129,6 +130,7 @@ struct Sim {
     return {dx * cos(th) + dy * sin(th), dy * cos(th) - dx * sin(th)};
   }
   double post_hit() {  // how deep the bumper's bar is in it. Negative: the gap between them
+    if (p.post_from > cfg.bumper_high) return -1;
     const V c = post();
     const double front = cfg.bumper_front, half = cfg.bumper_half_width;
     const double dx = c.x - std::clamp(c.x, front - cfg.bumper_thick, front), dy = c.y - std::clamp(c.y, -half, half);
@@ -146,7 +148,7 @@ struct Sim {
       const double a = ux * ux + uy * uy, b = ox * ux + oy * uy, q = b * b - a * (ox * ox + oy * oy - r * r);
       if (q < 0) continue;
       const double d = (-b - sqrt(q)) / a, z = c.z + d * uz;
-      if (d < 20 || d > 3500 || z < 0 || z > p.post_h) continue;
+      if (d < 20 || d > 3500 || z < p.post_from || z > p.post_h) continue;
       filled++;
       nearest = std::min(nearest, d);
     }
@@ -192,10 +194,10 @@ struct Sim {
       }
       const double post = p.post_on ? post_seen(c, cp - te * sp, sp + te * cp, 3.5 - i % 8) : 0;
       if (post > 0 && (f.mm[i] == 0 || post < f.mm[i])) {
-        f.mm[i] = static_cast<uint16_t>(post);
+        f.mm[i] = post < p.post_fades ? kUnsure : static_cast<uint16_t>(post);
         if (first_seen < 0) first_seen = this->post().x - p.post_w / 2 - cfg.bumper_front;
       }
-      if (f.mm[i] > 0 && p.depth_noise > 0)
+      if (f.mm[i] > 0 && f.mm[i] != kUnsure && p.depth_noise > 0)
         f.mm[i] = static_cast<uint16_t>(std::max(1.0, f.mm[i] + (rnd() * 2 - 1) * p.depth_noise));
     }
     return f;
@@ -448,8 +450,25 @@ void t_motor_brake(uint8_t* o, int id) { motor_brake(o, static_cast<uint8_t>(id)
 struct Remember { Config cfg; Memory memory{cfg}; };
 Remember* mem_new() { return new Remember; }
 void mem_free(Remember* r) { delete r; }
-void mem_add(Remember* r, int sensor, double x, double y) {
-  r->memory.add(sensor, {static_cast<float>(x), static_cast<float>(y), 200});
+void mem_add(Remember* r, int sensor, double x, double y, double z) {
+  r->memory.add(sensor, {static_cast<float>(x), static_cast<float>(y), static_cast<float>(z)});
+}
+// A picture of a flat wall at x. Every other zone says `raw`: all of them if x is 0, or all but one column.
+void mem_look(Remember* r, int sensor, double x, int raw, int column) {
+  uint16_t mm[kZones];
+  Memory::Point at[kZones] = {};
+  bool obstacle[kZones] = {};
+  const DepthCfg& c = r->cfg.depth[sensor];
+  const double pitch = c.pitch_deg * M_PI / 180;
+  for (int i = 0; i < kZones; i++) {
+    const double te = tan((3.5 - i / 8) * 5.625 * M_PI / 180), ta = tan((3.5 - i % 8) * 5.625 * M_PI / 180);
+    const bool wall = x > 0 && (column < 0 || i % 8 == column);
+    const double d = wall ? (x - c.x) / (cos(pitch) - te * sin(pitch)) : 0, z = c.z + d * (sin(pitch) + te * cos(pitch));
+    mm[i] = wall ? static_cast<uint16_t>(d) : static_cast<uint16_t>(raw);
+    at[i] = {static_cast<float>(x), static_cast<float>(c.y + d * ta), static_cast<float>(z)};
+    obstacle[i] = wall && z > r->cfg.obstacle_low && z < r->cfg.obstacle_high;
+  }
+  r->memory.look(sensor, mm, at, obstacle);
 }
 void mem_carry(Remember* r, double left, double right) { r->memory.carry(static_cast<float>(left), static_cast<float>(right)); }
 double mem_room(Remember* r, double v, double w, int* in_view) {

@@ -143,7 +143,7 @@ void Controller::look_ahead(const Inputs& in, const bool* fresh) {
       const float te = tanf((3.5f - static_cast<float>(row)) * 5.625f * kPi / 180);
       const float ta = tanf((3.5f - static_cast<float>(col)) * 5.625f * kPi / 180);
       const float ux = cp - te * sp, uz = sp + te * cp;  // per mm of reported distance
-      const float d = in.depth[s].mm[i];
+      const float d = in.depth[s].mm[i] == kUnsure ? 0 : in.depth[s].mm[i];
       const float x = c.x + d * ux, y = c.y + d * ta, z = c.z + d * uz;
 
       if (d > 0) {

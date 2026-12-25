@@ -143,6 +143,65 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
     ("forward limit raised", CONFIG, "v_forward = 250;", "v_forward = 300;"),
     ("edges ahead ignored", CORE, "if (v > 0 && edge_ahead_)", "if (0)"),
     ("obstacles ignored", CORE, "if (v > near) {", "if (0) {"),
+    ("memory: a new sight doesn't count", MEMORY, "    o.travelled = 0;\n", ""),
+    (
+        "memory: never sees that it's gone",
+        MEMORY,
+        "if (gone >= cfg_.remember_looks) o.used = false;",
+        "",
+    ),
+    (
+        "memory: sure at the sides of the view",
+        MEMORY,
+        "col < 1 || col > 6",
+        "col < 0 || col > 7",
+    ),
+    ("memory: sure at the top of the view", MEMORY, "c.pitch_deg > 0 ? 1 : 0", "0"),
+    ("memory: sure at the bottom of the view", MEMORY, "c.pitch_deg < 0 ? 6 : 7", "7"),
+    ("memory: a gap where the views meet", MEMORY, "c.pitch_deg > 0 ? 1 : 0", "1"),
+    (
+        "memory: no echo shows nothing",
+        MEMORY,
+        "mm[i] == 0 ? kFar : mm[i] - d",
+        "mm[i] - d",
+    ),
+    (
+        "memory: a wall close behind replaces it",
+        MEMORY,
+        "fabsf(beyond) < cfg_.remember_same",
+        "fabsf(beyond) < cfg_.remember_gone",
+    ),
+    (
+        "memory: a wall close behind shows it's gone",
+        MEMORY,
+        "beyond >= cfg_.remember_gone",
+        "beyond >= cfg_.remember_same",
+    ),
+    (
+        "memory: the sensors count together",
+        MEMORY,
+        "gone = o.gone[sensor];",
+        "gone = o.gone[0];",
+    ),
+    (
+        "memory: things get narrower",
+        MEMORY,
+        "if (fabsf(dy) > cfg_.remember_margin) continue;",
+        "",
+    ),
+    (
+        "memory: gone if it moved a zone",
+        MEMORY,
+        "(obstacle[n] && mm[n] < d",
+        "(0 && mm[n] < d",
+    ),
+    ("memory: a bad echo is open space", MEMORY, "mm[n] == kUnsure || ", ""),
+    (
+        "memory: ties not looked at",
+        MEMORY,
+        "if (s - kStep > room.mm)",
+        "if (s > room.mm)",
+    ),
     (
         "memory: nothing remembered",
         CORE,
@@ -174,7 +233,6 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
         " || o.travelled > cfg_.forget_after",
         "",
     ),
-    ("memory: a new sight doesn't count", MEMORY, "    o.travelled = 0;\n", ""),
     (
         "memory: distant things kept",
         MEMORY,
@@ -205,18 +263,6 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
         CONFIG,
         "remember_looks = 3;",
         "remember_looks = 1;",
-    ),
-    (
-        "memory: never sees that it's gone",
-        MEMORY,
-        "if (o.gone >= cfg_.remember_looks) o.used = false;",
-        "",
-    ),
-    (
-        "memory: sure at the sides of the view",
-        MEMORY,
-        "col < 1 || col > 6",
-        "col < 0 || col > 7",
     ),
     (
         "memory: can't back straight away",
@@ -1013,10 +1059,13 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
 ]
 
 
-def likeliest(root: Path, file: str) -> list[str]:
-    """The tests to try first, to be quicker. All the others still run if they pass."""
-    head = "head" in file or "neck" in file
-    names = ("test_head_*.py", "test_neck_*.py") if head else ("test_safety_*.py",)
+def tests(root: Path, file: str) -> list[str]:
+    """The controllers' own tests, the likeliest first, to be quicker. Not the Pi's: a
+    rule here has to be noticed here, and they need files that aren't copied."""
+    head = ["test_head_*.py", "test_neck_*.py"]
+    names = [*head, "test_safety_*.py"]
+    if not ("head" in file or "neck" in file):
+        names = ["test_safety_*.py", *head]
     return [str(f) for n in names for f in sorted((root / "test/unit").glob(n))]
 
 
@@ -1048,8 +1097,7 @@ def attempt(base: Path, item: tuple[str, str, str, str]) -> tuple[str, str, bool
                 "-x",
                 "-p",
                 "no:cacheprovider",
-                *likeliest(copy, file),
-                "test/unit",
+                *tests(copy, file),
             ],
             cwd=copy,
             env={**os.environ, "PYTHONPATH": str(copy / "src")},

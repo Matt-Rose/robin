@@ -40,7 +40,8 @@ def build() -> C.CDLL:
         "sim_lights": ([C.c_void_p, C.c_char_p], None),
         "cfg_get": ([C.c_char_p], C.c_double),
         "mem_free": ([C.c_void_p], None),
-        "mem_add": ([C.c_void_p, C.c_int, C.c_double, C.c_double], None),
+        "mem_add": ([C.c_void_p, C.c_int, *[C.c_double] * 3], None),
+        "mem_look": ([C.c_void_p, C.c_int, C.c_double, C.c_int, C.c_int], None),
         "mem_carry": ([C.c_void_p, C.c_double, C.c_double], None),
         "mem_room": (
             [C.c_void_p, C.c_double, C.c_double, C.POINTER(C.c_int)],
@@ -77,15 +78,33 @@ class Memory:
     def __len__(self) -> int:
         return LIB.mem_count(self._memory)
 
-    def add(self, x: float, y: float) -> None:
-        LIB.mem_add(self._memory, 0, x, y)
+    def add(self, x: float, y: float, z: float = 200) -> None:
+        LIB.mem_add(self._memory, 0, x, y, z)
+
+    def see_wall(self, x: float, sensor: int = 0, column: int = -1) -> None:
+        """One picture, of a flat wall at x, or of a strip of it in one column of zones.
+        Sensor 0 looks up, 1 looks down."""
+        LIB.mem_look(self._memory, sensor, x, 0, column)
+
+    def see_no_obstacle(self, mm: int) -> None:
+        """One picture, of something that far off but too low or high to matter."""
+        LIB.mem_look(self._memory, 0, 0, mm, -1)
+
+    def see_nothing(self, sensor: int = 0, sure: bool = True) -> None:
+        """One picture, with no echo at all, or none that can be trusted."""
+        LIB.mem_look(self._memory, sensor, 0, 0 if sure else 0xFFFF, -1)
 
     def carry(self, left: float, right: float) -> None:
         LIB.mem_carry(self._memory, left, right)
 
     def room(self, v: float, w: float = 0) -> float:
         """How far the faster wheel may go. 4000: nothing in the way."""
-        return LIB.mem_room(self._memory, v, w, C.byref(C.c_int()))
+        return self.room_and_view(v, w)[0]
+
+    def room_and_view(self, v: float, w: float = 0) -> tuple[float, bool]:
+        """The same, and whether he can see what's in the way."""
+        in_view = C.c_int()
+        return LIB.mem_room(self._memory, v, w, C.byref(in_view)), bool(in_view.value)
 
 
 class Robot:

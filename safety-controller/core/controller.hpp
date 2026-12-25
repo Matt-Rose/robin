@@ -46,7 +46,7 @@ enum Limit : uint8_t {  // why the wheels are slower than asked
 };
 
 struct FloorIn { uint8_t count; bool valid; uint16_t mm; };  // count changes on each new reading
-struct DepthIn { uint8_t count; uint16_t mm[kZones]; };      // 0 = no usable return
+struct DepthIn { uint8_t count; uint16_t mm[kZones]; };      // 0 = nothing there, or kUnsure
 
 struct BatteryIn { uint8_t count; uint16_t mv; int16_t ma; };
 

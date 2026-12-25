@@ -8,6 +8,7 @@ A second robot, which can't see the post at all, says which posts he'd have hit.
 """
 
 import math
+import random
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass, replace
 from functools import cache
@@ -158,6 +159,82 @@ def test_slipping_wheels_cost_little() -> None:
         knobs = (("slip_left", left), ("slip_right", right))
         s = score(f"slip, {name}", [replace(c, knobs=knobs) for c in GRID])
         assert s.early_hit <= most and s.trapped == 0
+
+
+def random_case(seed: int) -> Case:
+    r = random.Random(seed)
+    knobs: list[tuple[str, float]] = [
+        ("seed", seed + 1),
+        ("post_h", r.choice((90, 120, 200, 300, 450, 700))),
+        ("depth_noise", r.choice((0, 5, 10, 15))),
+    ]
+    if r.random() < 0.4:
+        knobs.append(("post_fades", r.choice((150, 200, 250, 300))))
+    if r.random() < 0.3:
+        knobs += [
+            (f"slip_{side}", r.uniform(-0.05, 0.05)) for side in ("left", "right")
+        ]
+    width = r.choice((12, 16, 20, 30, 45, 60, 100))
+    bend = r.choice((0, 0, 1000, -1000, 600, -600, 2000, -2000))
+    return Case(width, r.randint(-235, 235), bend, tuple(knobs))
+
+
+def at_random(seed: int) -> tuple[bool, bool, bool]:
+    """Whether it was seen in time, was ever remembered, and was hit."""
+    case, noted = random_case(seed), False
+    r = place(case).cruise(*wheels(case.bend), ms=700)
+    for _ in range(350):
+        r.run(20)
+        noted = noted or r.remembered > 0
+        if r.travel > AHEAD + case.width + 60 or r.state != State.RUN:
+            break
+    return r.first_seen >= IN_TIME, noted, r.hit > 0
+
+
+def test_nothing_that_he_remembers_is_hit_in_a_random_mix() -> None:
+    """Thin and wide, low and tall, bad echoes, noise and slip, all together."""
+    with ProcessPoolExecutor() as pool:
+        runs = list(pool.map(at_random, range(4000), chunksize=16))
+    early = [(noted, hit) for in_time, noted, hit in runs if in_time]
+    missed = sum(hit for _, hit in early)
+    forgotten = sum(noted and hit for noted, hit in early)
+    print(
+        f"\nrandom: hit {missed} of {len(early)} seen in time, {forgotten} of which"
+        " he had remembered"
+    )
+    assert len(early) > 3000 and forgotten == 0 and missed < len(early) / 50
+
+
+def low_thing(case: Case) -> float | None:
+    """How far short of it he stops, if he saw it in time."""
+    r = Robot(post_on=1, post_x=1000, post_y=case.side, post_w=case.width)
+    for name, value in case.knobs:
+        r.set(name, value)
+    r.cruise(1000, ms=9000)
+    gap = 1000 - case.width / 2 - FRONT - r.x
+    return gap if r.first_seen >= IN_TIME else None
+
+
+def test_walls_behind_and_bad_echoes_do_not_make_him_forget() -> None:
+    """Low things, because a tall one is also remembered by its upper part."""
+    cases = [
+        Case(w, side, 0, (("post_h", high), *knobs))
+        for w, side, high, knobs in product(
+            (20, 45, 60),
+            range(0, 240, 20),
+            (100, 150, 250),
+            (
+                (("wall_on", 1), ("wall_x", 1070)),
+                (("wall_on", 1), ("wall_x", 1100)),
+                (("post_fades", 200),),
+                (("post_fades", 300),),
+            ),
+        )
+    ]
+    with ProcessPoolExecutor() as pool:
+        gaps = [g for g in pool.map(low_thing, cases, chunksize=8) if g is not None]
+    print(f"\nlow, {len(gaps)} seen in time: stops {min(gaps):.0f} mm short at least")
+    assert len(gaps) > 200 and min(gaps) > 20
 
 
 def taken_away(side: int) -> float:
