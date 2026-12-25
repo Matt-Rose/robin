@@ -287,10 +287,12 @@ MORE = set("pathlib random struct time types typing".split())
 GATE_ONLY = set("fcntl secrets select socket ssl sys termios threading".split())
 ONLY = {
     "gate.py": GATE_ONLY,
+    "eyes.py": {"threading"},
+    "v4l2.py": {"contextlib", "fcntl", "mmap", "os", "select"},
     "sound.py": {"contextlib", "numpy", "numpy.typing", "statistics", "threading"},
     "wake.py": {"livekit.wakeword", "numpy", "threading"},
 }
-OURS = {"attention", "face", "gate", "main", "neck", "sound", "voice", "wire"}
+OURS = set("attention face gate main neck sound v4l2 voice wire".split())
 FORBIDDEN = {"__import__", "eval", "exec", "compile", "open", "globals", "getattr"}
 
 

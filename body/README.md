@@ -12,7 +12,9 @@ Nothing has run on a Pi.
   yet, through a real microphone and camera.
 - **Built, but never with the board:** the sound card and its chip (`sound.py`), and his ears and the wake word (`wake.py`). They run
   against pretend devices, and the wake word program on speech that the Mac makes. No real voice has been tried.
-- **Not built:** real cameras (24), the card (25), updates (26), and the few lines that start it all on the Pi (25).
+- **Built, but never with a real camera:** his eyes (`eyes.py`), and the few of Linux's camera calls that they need (`v4l2.py`). The first runs
+  against a pretend Linux. The second has also run on a real Linux kernel, with the kernel's own test camera.
+- **Not built:** the card (25), updates (26), and the few lines that start it all on the Pi (25).
 
 `pixi run check` includes its tests, `pixi run test-all` adds 3,000 random runs, and `pixi run body-sabotage` breaks each rule to see
 that a test notices. *Guess* marks a number that waits for the bench, and *maker* one from a datasheet or maker's page.
@@ -107,7 +109,7 @@ stalled loop has 200 ms at worst. The random runs found this: the first version 
 - **The right eye's picture is strongly curved.** The Mac straightens it.
 - **A camera is only opened while its eye is open.** A closed eye isn't just unsent: the camera isn't running. A still
   that's given up closes its camera at once. If this program hangs, a camera may run on with the light off, but nothing leaves.
-- **The direction of a voice** comes from the sound chip and is sent with `woken`, and while he's awake. It's measured from the
+- **The direction of a voice** comes from the sound chip and is sent with `woken`. It isn't sent while he's awake yet, though order 14 will want it. It's measured from the
   body, which holds the microphones, so the head's angle isn't added. A voice behind him
   can look like one in front, so if he turns and sees nobody, the mirrored angle is the next to try (`HARDWARE.md`).
 
@@ -232,6 +234,34 @@ that passes. That number then replaces `SURE` in `wake.py`. It wants 20 recordin
    sentence that has his name in it (`named` in `speak`), and the Pi ignores the wake word during that one, and for 0.3 s after.
 4. **The test:** he talks for 10 minutes at normal loudness in a quiet room. If the Mac makes more than one word
    out of it, the Pi sends silence while he speaks, and only his name can interrupt him.
+
+## Seeing
+
+`eyes.py` runs a thread for each eye, which does what's slow. The loop says which eye is wanted, and fetches what there is.
+
+- **A camera is known by the sizes that it can make,** not by its number, which can change. Only the left can do 4656 x 3496, and of
+  the others only the right can do 3840 x 2160. A camera that can do neither is left alone.
+- **Linux's own interface is used directly** (`v4l2.py`): no library, nothing decoded. The left eye's microphone is never touched.
+- **A picture counts as 0.1 s older than its time stamp** (*guess*). Linux stamps it when it begins to arrive, and by then it has been
+  taken and packed. The gate must never think that one is younger than it is.
+- **The first two pictures after opening are thrown away** (*guess*). A camera may hand over one from the last time, with a new stamp.
+- **A still waits until the camera has settled:** 0.5 s on the right and 1.2 s on the left, which also focuses (*guesses*).
+- **Damaged pictures are dropped.** After 2 s without a good one the camera counts as gone, and is looked for every 2 s.
+- **While a picture waits, the loop asks the gate every 2 ms.** At every 10 ms, video could never have passed 26 Mbit/s. What limits it now is the
+  32 KB that may be on its way: about 50 Mbit/s if the network answers in 5 ms, and 26 if it takes 10.
+
+**What to check on each real camera,** on the Pi. `v4l2-ctl` is from Debian's `v4l-utils`:
+
+1. **Formats, sizes and speeds:** `v4l2-ctl --list-formats-ext`. Both need `MJPG` at 1920 x 1080, the right at 3840 x 2160 and the left at 4656 x 3496.
+   He won't find an eye that lacks its big one. Write down the size of a picture at 1080p too: 25 Mbit/s is a guess.
+2. **Its age:** film a running stopwatch, and compare it with `taken`. If a picture is ever more than 0.1 s older than its stamp, raise `LATE`.
+3. **Old pictures:** cover the lens while it's closed, uncover it and open it. If a third dark one comes, raise `OLD`.
+4. **Time to a still:** from the request until all of it is at the Mac, in good light and in the evening. 1.5 to 2.5 s is a guess.
+5. **Settling:** is a still as bright, and its colours as good, as one taken 5 s later? If not, raise `settle`.
+6. **Focus,** left only: does it focus by itself, and within 1.2 s, on something near and then far? Is the focus setting (`FOCUS_AUTO`) taken?
+7. **Opening and closing:** how long each takes, and whether the camera has a light of its own that stays on after closing.
+8. **Unplugging,** while he watches and while he doesn't, and swapping the two USB ports.
+9. **Both together:** each works while the other is plugged in, and neither is slowed by the sound board.
 
 ## The face
 
@@ -437,7 +467,7 @@ packages, a 665 MB download. It hasn't been run.
 | Face and neck | All of it, against the board's real code | Whether the looks please |
 | Sound | Pieces, queues, resampling, unplugging | The board, its echo cancelling, every delay |
 | Wake word | The program, on speech that the Mac makes | Real voices, above all children's |
-| Cameras | Choosing and dropping pictures, unplugging | Both cameras: formats, sizes, speed, focus |
+| Cameras | Choosing and dropping pictures, stalls, unplugging. The calls to Linux, on a real kernel with a pretend camera | The list under "Seeing" |
 | Card and updates | Started in an emulator, with the power cut at random times, idle and in an update | The Pi's own starting, and its devices |
 
 ## What order 14 must do
@@ -464,8 +494,10 @@ packages, a 665 MB download. It hasn't been run.
 | `src/robin/body/face.py`, `neck.py` | Looks into lights. Being grabbed. No I/O |
 | `src/robin/body/voice.py` | When he speaks, and how far he has got. No I/O |
 | `src/robin/body/sound.py`, `wake.py`, `eyes.py` | The devices |
+| `src/robin/body/v4l2.py` | Linux's camera calls, for `eyes.py` |
 | `src/robin/body/main.py` | Joins them |
 | `body/system/` | The card and the updater |
 | `body/sabotage.py` | Breaks each rule, to test the tests |
+| `test/fake_cameras.py` | A pretend Linux with his two cameras |
 | `test/body_sim.py` | The fake body for tests: a made-up network, Mac and devices, and a listener on the wire |
 | `test/fake_body.py`, `fake_devices.py` | The live one, and a Mac's devices for it |

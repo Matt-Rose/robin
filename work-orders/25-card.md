@@ -61,6 +61,10 @@ written to.
 - The chip answers only if this program may open the USB device 2886:001a: a `udev` rule. The maker says nothing about it.
 - Nothing else may hold the sound card, so no PipeWire or PulseAudio.
 - `usb` looks for its library by itself, and may not find conda's. Then hand it a backend: `usb.backend.libusb1.get_backend(find_library=...)`.
+- **From order 24,** the cameras are `Eyes(Linux())`, from `eyes.py` and `v4l2.py`. This program must be allowed to open `/dev/video*`: the group `video`.
+  Nothing else may hold them.
+- **The camera calls can be tested there without a camera.** Debian's ordinary kernel has `vivid`, a test camera (`modprobe vivid`). Its cloud kernel doesn't.
+  It can't make JPEGs, so hand `Camera` and `sizes` its own format, `YUYV`. Unplug it through `/sys/bus/platform/drivers/vivid/unbind`.
 - Try all of `test_body_sound.py` and `test_body_wake.py` there too. So far they've only run on a Mac.
 
 ## Outcome

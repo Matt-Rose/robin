@@ -40,6 +40,7 @@ from robin.body.wire import (
 from robin.head_link import Command, HeadLink, Sign, State as Head, Status
 
 TICK = 0.01  # s
+SOON = 0.002  # s, while a picture waits. See between()
 COMMAND = 0.04  # s between commands to the head
 REOPEN = 0.5  # s between tries to find the head again
 HEAD = 1.0  # s without the head hearing and answering, before the Mac is told
@@ -275,6 +276,12 @@ class Body:
                     self._still, self._still_at = m.eye, now
                     self._still_taking = self._still_offered = False
 
+    def between(self) -> None:
+        """Between two ticks. The gate lets out 32 KB of pictures at a time, so asking
+        only at each tick would hold video to 26 Mbit/s, however good the network is."""
+        if self.gate.waiting:
+            self.gate.flush()
+
     def _look(self, now: float, troubles: dict[str, str]) -> None:
         missing = self._cameras.missing()
         troubles.update({f"{eye} eye": "gone" for eye in missing})
@@ -383,7 +390,9 @@ def run(body: Body, going: Callable[[], bool] = lambda: True) -> None:
         while going():
             start = time.monotonic()
             body.tick()
-            time.sleep(max(0, start + TICK - time.monotonic()))
+            while (left := start + TICK - time.monotonic()) > 0:
+                time.sleep(min(left, SOON) if body.gate.waiting else left)
+                body.between()
     finally:
         # The lights go out soon after this. Nothing may still be on its way by then.
         body.gate.hang_up("stopping")

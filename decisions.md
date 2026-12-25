@@ -355,3 +355,18 @@ Questions for the owner:
 3. Adults' voices only?
 4. Should quiet hours give way when somebody is in trouble?
 5. No child talks to him until the examples pass, the flags reach you and the pages work: agreed?
+
+## 26. His cameras are reached without a library
+
+Confirmed by the owner: nothing yet.
+Still proposed: all of it, made in work order 24.
+
+- **Rejected: `linuxpy`, which the order recommended.** It's under the GPL, and this repository is public and has no licence yet, so using it could
+  settle that question for the owner by accident. We need eight calls to Linux, about 200 lines, and the layouts are fixed for good.
+- **Those calls were tried on a real kernel,** because a pretend one written by the same hand can share its mistakes: Debian 13 in an emulator, with
+  `vivid`, the kernel's own test camera. It opened, filmed, closed, left nothing open, and noticed an unplugging. It doesn't
+  make JPEGs, so it filmed in another format. The test isn't in the repository yet: order 25 brings a Linux to run it in.
+- **Which eye is which goes by what a camera can do.** Its number changes, and going by the USB port would swap his eyes if somebody swapped the plugs.
+- **Pictures are taken to be older than they say.** The time stamp is the start of arriving, not of the picture. Guessing too much only loses the
+  first picture or so after his eyes open. Guessing too little could send one from before the light.
+- **Accepted:** when an eye closes, its camera runs on for up to 20 ms, and then for as long as Linux takes to stop it. Nothing from then leaves.

@@ -10,6 +10,7 @@ from pathlib import Path
 
 import pytest
 from fake_body import NAME, Fake, MacSide, Screen, higher, keys, summary
+from fake_cameras import LooseEyes
 from fake_devices import LooseSoundCard, PretendSound, PretendVideo, Webcam
 
 from robin.body.attention import State
@@ -28,10 +29,10 @@ class Room:
     def __init__(self, folder: Path, program: Spotter | None = None) -> None:
         mac_id, me = keys(folder)
         self.notes: deque[str] = deque()
-        self.sd, self.cv2 = PretendSound(), PretendVideo()
+        self.sd = PretendSound()
         self.mac = MacSide(mac_id, me.certificate, 0, self.notes.append)
         self.mac.begin()
-        self.sound, self.camera = LooseSoundCard(self.sd, MAC), Webcam(self.cv2)
+        self.sound, self.camera = LooseSoundCard(self.sd, MAC), LooseEyes()
         self.fake = Fake(
             self.sound,
             self.camera,
@@ -88,7 +89,7 @@ def test_say_his_name_and_talk_and_he_answers(room: Room) -> None:
     room.until(lambda: room.mac.delays)
     room.until(lambda: room.sd.loud)  # it reached the speaker
     # What it really is, on a machine that isn't busy, is for the fake body to print.
-    assert 0.05 < room.mac.delays[0] < 1
+    assert 0.03 < room.mac.delays[0] < 1
     assert "good" in summary([0.1, 0.2]) and "TOO SLOW" in summary([0.1, 0.5])
     room.pressed.append("s")
     room.until(lambda: room.shows(Sign.STILL_RIGHT))

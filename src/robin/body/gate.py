@@ -295,6 +295,11 @@ class Gate:
         else:
             self._next[what.still] = what
 
+    @property
+    def waiting(self) -> bool:
+        """Is there a picture, or part of one, that hasn't left?"""
+        return self._current is not None or bool(self._next)
+
     def give_up(self, sign: Sign) -> None:
         """Send no more of this. What's on its way still needs its light."""
         if sign is Sign.EARS:

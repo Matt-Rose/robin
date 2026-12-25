@@ -32,13 +32,13 @@ from types import ModuleType
 from typing import Any, TextIO
 
 from body_sim import certificate
+from fake_cameras import LooseEyes
 from fake_devices import (
     ALLOWED,
     NOT_ASKED,
     Key,
     LooseSoundCard,
     PretendSound,
-    PretendVideo,
     Webcam,
     permission,
 )
@@ -385,7 +385,7 @@ class Fake:
     def __init__(
         self,
         sound: LooseSoundCard,
-        camera: Webcam,
+        camera: Webcam | LooseEyes,
         mac: MacSide,
         me: Identity,
         theirs: Path,
@@ -647,7 +647,7 @@ def main() -> int:
     if not sys.stdin.isatty():
         p.error("it needs a terminal")
     sd: Any = PretendSound()
-    cv2: Any = PretendVideo()
+    cv2: Any = None
     if not a.pretend:
         if (real := _real()) is None:
             return 1
@@ -658,7 +658,8 @@ def main() -> int:
         answer = None if a.port else mac_id
         mac = MacSide(answer, me.certificate, a.port or 0, notes.append)
         mac.begin()
-        sound, camera = LooseSoundCard(sd, MAC), Webcam(cv2, a.camera)
+        sound = LooseSoundCard(sd, MAC)
+        camera = LooseEyes() if a.pretend else Webcam(cv2, a.camera)
         fake = Fake(
             sound,
             camera,

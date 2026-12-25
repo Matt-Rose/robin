@@ -519,6 +519,8 @@ class World:
             if not self.stuck:
                 self.body.tick()
                 self.cameras.check()
+        elif self.ms % 2 == 0 and not self.stuck:
+            self.body.between()
         if self.ms % 20 == 0:
             self.body.gate.guard()
 

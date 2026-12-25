@@ -19,6 +19,7 @@ GATE, WIRE, MAC = "gate.py", "wire.py", "mac.py"
 ATTENTION, MAIN = "attention.py", "main.py"
 FACE, NECK, MOUTH = "face.py", "neck.py", "voice.py"
 SOUND, WAKE = "sound.py", "wake.py"
+EYES, V4L2 = "eyes.py", "v4l2.py"
 
 # (what is broken, file in src/robin/body, original text, replacement)
 SABOTAGE: list[tuple[str, str, str, str]] = [
@@ -456,6 +457,69 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
         SOUND,
         "if self._clock() - self._answered < self.OLD",
         "if True",
+    ),
+    # his eyes
+    ("picture looks younger than it is", EYES, "min(f.stamp, now) - LATE", "f.stamp"),
+    ("time in the future believed", EYES, "min(f.stamp, now)", "f.stamp"),
+    ("camera's old picture given", EYES, "OLD = 2 ", "OLD = 0 "),
+    (
+        "camera left running",
+        EYES,
+        "while self._wanted() is wanted:",
+        "while self._wanted() or not self._over:",
+    ),
+    ("camera not closed", EYES, "            camera.close()\n", "            pass\n"),
+    ("still before it has settled", EYES, "now - begun < lens.settle", "False"),
+    (
+        "still at video's size",
+        EYES,
+        "lens.still if still else",
+        "lens.video if still else",
+    ),
+    (
+        "still given after giving up",
+        EYES,
+        "self._asked = self._still = None",
+        "self._asked = None",
+    ),
+    (
+        "giving up doesn't stop the camera",
+        EYES,
+        "            self._asked = self._still = None",
+        "            self._still = None",
+    ),
+    (
+        "old frame kept when his eye closes",
+        EYES,
+        "                self._watch = on\n                self._frame = None\n",
+        "                self._watch = on\n",
+    ),
+    ("every picture sent", EYES, "EVERY = 0.1 ", "EVERY = 0.0 "),
+    ("a stall not noticed", EYES, "if now - good > STALL:", "if False:"),
+    ("half a picture passed on", EYES, " and end > 0 else", " else"),
+    ("eyes swapped", EYES, "for eye in (Eye.LEFT, Eye.RIGHT):", "for eye in Eye:"),
+    (
+        "each camera asked every time",
+        EYES,
+        "sorted(here - self._known.keys())",
+        "sorted(here)",
+    ),
+    ("lost camera not looked for", EYES, "AGAIN = 2.0 ", "AGAIN = 60.0 "),
+    ("damaged picture passed on", V4L2, 'b"" if flags & _BAD else ', ""),
+    ("another clock believed", V4L2, "if not flags & _MONOTONIC:", "if False:"),
+    ("another size accepted", V4L2, "if got != [*size, packed]:", "if False:"),
+    (
+        "a failed start leaves it open",
+        V4L2,
+        "            self.close()\n            raise\n",
+        "            raise\n",
+    ),
+    ("left eye not focused", V4L2, "        if focus:\n", "        if False:\n"),
+    (
+        "gate asked only at each tick",
+        MAIN,
+        "        if self.gate.waiting:\n",
+        "        if False:\n",
     ),
 ]
 

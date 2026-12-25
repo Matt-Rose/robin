@@ -83,7 +83,7 @@ wheels may turn. Only the Pico's part exists so far.
 
 ```bash
 pixi install
-pixi run check      # lint, types, C++ warnings as errors, unit tests. Prints PASS. Under a minute
+pixi run check      # lint, types, C++ warnings as errors, unit tests. Prints PASS. 1 to 2 minutes
 pixi run hooks      # once per clone: git then checks each commit for private words and secrets
 pixi run test-all   # adds 3,000 random approaches to an edge, on every core, the reverse margins, posts in his way, and 3,000 random runs of the Pi's side. 2 to 5 minutes
 pixi run sabotage   # breaks each safety rule on purpose; a unit test must notice. Minutes
@@ -118,7 +118,8 @@ Homebrew formula called `arm-none-eabi-gcc`: that has no C library, and the Pico
 | Pi's side: face and neck | Done in simulation | The colours are guesses, to be chosen by eye. `body/README.md` |
 | Pi's side: his voice, and a body to talk to | Works with made-up devices | Nobody has tried it live yet: "Trying him on a Mac" in `body/README.md` |
 | Pi's side: sound board, ears, wake word | Works with pretend devices | "Hello Robin" is trained. Never with the board or a real voice. `body/README.md`, "Hearing" |
-| Pi's side: the rest | Designed | Cameras, card, updates. Orders 24 to 26 |
+| Pi's side: eyes | Work with a pretend Linux | Its camera calls also ran on a real kernel. Never with a real camera. `body/README.md`, "Seeing" |
+| Pi's side: the rest | Designed | Card, updates. Orders 25 and 26 |
 | Bench: the tool and its tests | Done in simulation | Never with real instruments. `bench/README.md`, `decisions.md` 24 |
 | Bench: its Pico's firmware | Not started | Orders 30 and 31 |
 | Agent: his mind, on the Mac | Designed, waiting for the owner's review | Orders 32 to 43. `agent/README.md`, `decisions.md` 25 |

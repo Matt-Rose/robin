@@ -1,6 +1,6 @@
 # 24 — The cameras
 
-Status: queued
+Status: done
 Component: Pi's side
 Grade: opus
 Size: S
@@ -47,7 +47,11 @@ Video and stills from the two USB cameras, passed on as the cameras make them.
 
 ## Outcome
 
-<!-- The executor: a short summary, pointing at where the numbers live. -->
+Both eyes work against a pretend Linux: video, stills, giving up, stalls, damaged pictures and unplugging. The calls to Linux also ran on a real
+kernel with its own test camera. No real camera has been tried. What to check on each, and every guess, is in `body/README.md`, "Seeing".
+
+`linuxpy` wasn't used, because of its licence (`decisions.md` 26). While a picture waits, the gate is now asked every 2 ms.
+Which picture is sent over a slow link was tested already, in `test_body_gate.py`. The rest is in `test_body_eyes.py`.
 
 ## Verdict
 
