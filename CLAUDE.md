@@ -33,7 +33,7 @@ Two rules for this project, from oversight review 1 (24 Dec 2026, `decisions.md`
 The hardware side commits facts (`HARDWARE.md`), order Notes and new orders here directly, so pull
 before starting anything. **`work-orders/MESSAGES.md` is how the coding, hardware and oversight chats
 talk to each other:** read your own inbox at the start of a session, and leave what the others need
-there at the end of each turn. Coding has two, "controllers" and "Pi's side", one for each coding chat. When hardware's Notes contradict an order's Settled section, the
+there at the end of each turn. Coding has three, "controllers", "Pi's side" and "agent", one for each coding chat. When hardware's Notes contradict an order's Settled section, the
 planner amends the order before anyone runs it.
 
 ## Components and tiers
@@ -48,7 +48,7 @@ component". Only the owner sets them.
 - **Bench: tier 1.** `bench/`, `test/**/test_bench_*.py`. If it outgrows tier 1, recommend a higher one to the owner.
 - **Pi's side: tier 1.** `body/`, `src/robin/body/`, `test/body_sim.py`, `test/fake_*.py`, `test/**/test_body_*.py`.
   Look at the tier again when driving and mapping join it.
-- **Agent, with its tool layer: tier 2.** Work order 14 designs it and chooses its paths.
+- **Agent, with its tool layer: tier 2.** `agent/`, `src/robin/agent/`, `test/agent_*.py`, `test/**/test_agent_*.py`. Only `agent/` exists yet.
 
 Only the controllers and part of the Pi's side have any code yet. The character comes before driving: stage 1a is seeing,
 hearing, talking and moving the head, and stage 1b is mobility (`work-orders/00-INDEX.md`).
@@ -121,6 +121,7 @@ Homebrew formula called `arm-none-eabi-gcc`: that has no C library, and the Pico
 | Pi's side: the rest | Designed | Cameras, card, updates. Orders 24 to 26 |
 | Bench: the tool and its tests | Done in simulation | Never with real instruments. `bench/README.md`, `decisions.md` 24 |
 | Bench: its Pico's firmware | Not started | Orders 30 and 31 |
+| Agent: his mind, on the Mac | Designed, waiting for the owner's review | Orders 32 to 43. `agent/README.md`, `decisions.md` 25 |
 | Everything else | Not started | |
 
 Watch out for: several numbers in both `core/config.hpp` are guesses until the bench tests, above all
@@ -134,6 +135,8 @@ the braking rate and how soon the neck lets go of a twist. The top speed is held
 - `test/safety_sim.py`: the Python side of the simulator, shared by the tests.
 - Left and right are always the robot's own. Distances are mm, speeds mm/s at the wheel's rim.
 - `bench/`: runs hardware tests from a Mac. `core/` is its own Pico's decisions. Its limits are never loosened to get a test to run.
+- `agent/`: the agent's design. Later his public instructions and an invented household. What he's really like is in a private folder
+  outside this repository, and nothing from it comes in here.
 - `hygiene/`: the guard against private words. It runs from a bare clone, so standard library only, and
   Python 3.9.
 - `HARDWARE.md`: wiring, electrical behaviour and where each hardware figure came from. The hardware

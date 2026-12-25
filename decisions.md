@@ -327,3 +327,31 @@ Still proposed: the rest, made in work order 11 from hardware's Notes.
 - **Rejected: an existing library for the supply.** `tenma-serial` is GPL-3. `koradctl` would do, but the checking, which is most of the work, would still be ours.
 - **Summaries are public and recordings aren't.** A recording is too much to keep in git for ever, and its checksum is in the summary. **Accepted:** if that Mac is lost, so are they.
 - **A `robot` profile, which hardware didn't ask for:** the board with its motors draws too much for `safety_board`, and mustn't have the voltage of `motor`.
+
+## 25. His mind is our own loop, and nothing is said that the check hasn't signed
+
+Confirmed by the owner: nothing yet.
+Still proposed: all of it, made in work order 14. The design is `agent/README.md`.
+
+- **Our own loop, not Anthropic's hosted agents.** It has to stop in the middle of a sentence and check before it speaks, and the hosted ones keep the conversation until
+  it's deleted.
+- **Looks and movement are marks in his text, not tools.** Current models return what they write before a tool call as an empty block, so his first sentence would be
+  lost, and each tool costs a second request.
+- **Every sentence is checked by a second, smaller model while its sound is being made.** Checking the whole answer first would be safer about how sentences add up, but
+  would take seconds. The check sees the sentences before it instead. **Accepted:** he may stop half way through an answer.
+- **He can't delete, only ask an adult to.** Whoever could talk him into deleting could hide what was said to him.
+- **Not sure who it is means a child,** and only two places may read the guess. What he says aloud is checked for the youngest, whoever is there.
+- **Rejected: recognising people by face.** Claude won't name anybody in a picture, and doing it here would need the children's faces on file.
+- **Proposed: only the adults' voices are enrolled,** since quiet hours need no more. **Accepted:** he can't tell the children apart until one says who's speaking.
+- **Speech to text is Parakeet, on the processor.** Whisper did better on unusual names, but typically took 0.9 s where Parakeet took 0.3 s. **Accepted:** names need extra
+  help, and nobody has published how either does with children.
+- **The private folder must load or he doesn't start.** Falling back to the bland stand-in would quietly drop the family's own rules.
+- **The delay will probably miss order 13's 2.0 s by a little.** The check runs over the internet, so its 0.15 s was too hopeful.
+
+Questions for the owner:
+
+1. The cap: $3 a day and $40 a month in the program, and $50 at Anthropic?
+2. Are a password for each adult and pages on the home network right for reading what's said to him?
+3. Adults' voices only?
+4. Should quiet hours give way when somebody is in trouble?
+5. No child talks to him until the examples pass, the flags reach you and the pages work: agreed?

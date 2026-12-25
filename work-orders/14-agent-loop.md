@@ -1,6 +1,6 @@
 # 14 — The agent loop and its tool layer for stage 1a
 
-Status: queued
+Status: done
 Component: Agent
 Grade: opus
 Size: M
@@ -151,8 +151,19 @@ are the parts that shape the design:
 
 ## Outcome
 
-<!-- The executor: a short summary, pointing at where the numbers live. -->
+The design is `agent/README.md`, and the building orders are 32 to 43. **It waits for the owner's review.** The choices, and what the owner is asked, are in
+`decisions.md` 25.
+
+- **Speech to text on the Mac is quick enough,** at 0.08 to 0.3 s a sentence, and good on clean adult speech but for unusual names. Whether it's good enough for
+  children isn't known, and order 38 has the bar.
+- **The voice isn't chosen.** The one tried was too slow as it stood. Order 39.
+- **The delay is likely to be 2.0 to 2.5 s,** a little over order 13's target of 2.0. Mostly guesses, until order 34.
+- **The check adds about 0.25 s** (a guess). Nothing is spoken before it passes.
+- **About $28 a month,** with a proposed cap of $40.
+
+Three departures from what the order suggested: looks and movement are marks in his text and not tools, he can only ask for something to be forgotten,
+and only the adults' voices are to be enrolled.
 
 ## Verdict
 
-<!-- The planner: accepted or not, why, and what was checked. -->
+Waiting for the owner's review.
