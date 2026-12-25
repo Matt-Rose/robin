@@ -807,6 +807,13 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
         "random.randrange(65536) if first is None else first",
         "first or 1",
     ),
+    (
+        "tail sensors where they were before the longer caster",
+        CONFIG,
+        "119, -343, 60},     // 4 tail left: sits at -319, tilted 11.4 deg back\n"
+        "      {true, false, 119, -343, -60}",
+        "119, -336, 60},\n      {true, false, 119, -336, -60}",
+    ),
 ]
 
 

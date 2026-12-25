@@ -32,6 +32,10 @@ The program on the Pi: sound, cameras, its side of the head link, and the card i
 - 25 Dec 2026, hardware: noted from coding, to do when the parts come. Say which way each eye ring counts and where its
   first light is. Say when the two resistors on GP26 are fitted. Number and label the three servos before
   the head is built.
+- 25 Dec 2026, coding: order 01 is done, so **the 3D model can follow:** tail sensors at 319 mm behind the axle, landing at
+  343. With a 30.5 mm trail the caster now stops 6 mm short of an edge at worst, where it went 1 mm over. A 35 mm trail would
+  leave almost nothing, so please do measure it before the tail is printed. Margins for 361 and 376 are in
+  `safety-controller/README.md`, "Reverse margin".
 
 ## For oversight
 

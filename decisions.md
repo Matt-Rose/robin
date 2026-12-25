@@ -91,7 +91,7 @@ software's stopping margins are worked out from these numbers, so a copy that dr
 margin wrong without anything failing.
 
 The simulator reads the same config, so moving a sensor there moves it in the simulator (order 05).
-Known exception until work order 01 is done: the simulator has its own copy of the caster's geometry.
+So does the caster (order 01).
 
 ## 11. The neck test's decisions are on the board, and the board does the easing
 

@@ -1,6 +1,6 @@
 # 01 — Caster trail in config, and the reverse margin at 24, 30 and 35 mm
 
-Status: queued
+Status: done
 Component: Safety controller
 Grade: sonnet
 Size: M
@@ -114,7 +114,21 @@ without waiting for the caster. The tail hasn't been printed, so nothing is lost
 
 ## Outcome
 
-<!-- The executor: a short summary, pointing at where the numbers live. -->
+Done 25 Dec 2026, by one agent on Opus 5.6, not the Sonnet that the Grade names: the owner asked for orders 08, 05, 01
+and 04 in one go. The margins are in `safety-controller/README.md`, "Reverse margin".
+
+- **With the 30.5 mm trail, the old position is not safe and the new one is.** Over a floor that returns nothing, the worst
+  goes from 1.0 mm over the edge to 6.0 mm short of it. Braking at 1000 mm/s² instead of 1500 leaves 4.5.
+- **By the rule above:** at the old position, trails of 30, 30.5 and 35 mm are all negative, so the tail sensors had to
+  move back. At the new one none is. A 35 mm trail would keep only 1.5 mm, which the hand arithmetic below puts at 1 mm
+  over, so a caster like that needs them further back still.
+- **To restore the margin of a 24 mm trail:** 6.5 mm back for a 30.5 mm trail, so the 7 mm does it. 11 mm for a 35 mm
+  trail.
+- **Why hardware's arithmetic is 2.5 mm lower:** it adds up every worst delay at once, with 10 ms for the motor to act, and
+  the simulator has no such delay. Whole rpm also hold reverse to 95 mm/s, not 100. Its figures come out exactly the
+  same when worked again. Where they disagree, plan by the arithmetic: the motor's delay is real, if unmeasured.
+- The close-start test, `test_stops_at_an_edge_just_behind`, fails with the tail where it was, and passes now. It's in
+  `sabotage` too.
 
 ## Verdict
 

@@ -46,6 +46,33 @@ alone, 57 mm with the depth sensors helping. **The more nearly it runs alongside
 gets:** 28 mm at 45 degrees and 9 mm at 80, where the depth sensors no longer help. Travels 22 mm after the stop button, 70 mm after the Pi goes quiet, 37 mm after
 a crash. In 3,000 random approaches to an edge, forwards and in reverse, no wheel went over.
 
+### Reverse margin
+
+How far short of an edge the caster stops, reversing at full speed, in mm. **Negative: it went over.** Each figure is the
+worst of 402 close starts. The worst is always square on, with the caster still trailing from driving forwards.
+
+| Caster's trail | Braking, mm/s² | Lower floor | Beams land at 336 | **343 (now)** | 361 | 376 |
+|---|---|---|---|---|---|---|
+| 24 | 1500 | 180 below | 8.3 | 15.3 | 33.3 | 48.3 |
+| | | no reading | 5.7 | 12.7 | 30.7 | 45.7 |
+| 30 | 1500 | 180 below | 2.3 | 9.3 | 27.3 | 42.3 |
+| | | no reading | **-0.5** | 6.5 | 24.5 | 39.5 |
+| **30.5 (now)** | 1500 | 180 below | 1.8 | **8.8** | 26.8 | 41.8 |
+| | | no reading | **-1.0** | **6.0** | 24.0 | 39.0 |
+| 35 | 1500 | 180 below | **-2.7** | 4.3 | 22.3 | 37.3 |
+| | | no reading | **-5.5** | 1.5 | 19.5 | 34.5 |
+| 30.5 | 1000 | 180 below | 0.3 | 7.3 | 25.3 | 40.3 |
+| | | no reading | **-2.5** | 4.5 | 22.5 | 37.5 |
+
+- "Beams land at" is mm behind the axle. "No reading" is a floor too far down or too dark: the controller waits for a second
+  look, so it stops later.
+- **Assumed, not measured:** the braking rates, the trail, a reading every 29 ms that takes 20 ms, and motors that brake at once.
+  Adding up every worst delay by hand, with 10 ms for the motors to act, gives 2.5 mm less than the 1500 rows.
+- **The rule:** a negative margin means the tail sensors must move back, or reverse must be slower, before that caster is
+  fitted. A millimetre of trail costs a millimetre of margin, and a millimetre further back returns it.
+
+`pixi run pytest -s test/integration/test_safety_reverse_margin.py` prints this table.
+
 ## Status lights
 
 Eight NeoPixels, battery end first. The first one that isn't green is where the trouble is.
@@ -98,6 +125,7 @@ Pins are in `firmware/board.hpp` (proposed, nothing is wired).
 - [ ] Time from relay closing to both motors answering (`arm_timeout`, 2 s)
 - [ ] Each drop sensor's reading on flat floor (`baseline_mm`: 40 front, 119 tail, 66 behind the wheels), then on the kinds
       of floor it will meet: thick, thin, shiny and very dark
+- [ ] The caster's trail, before the tail is printed (`caster_trail`, 30.5), and the tail sensors' final place
 - [ ] How often each drop sensor really reports (assumed every 29 ms with eight on the bus)
 - [ ] Battery voltage in the status against a meter
 - [ ] Which way up each depth sensor's grid is (`transpose`, `flip_rows`, `flip_cols`)
@@ -109,5 +137,5 @@ Pins are in `firmware/board.hpp` (proposed, nothing is wired).
 ## Sources
 
 DDSM115 frames: waveshare.com/wiki/DDSM115, tested against its worked examples. Geometry: the 3D model
-of 22 Dec 2026. ST's sensor drivers are fetched at build time at fixed versions, unmodified; only their
+of 22 Dec 2026, with the tail sensors 7 mm further back (order 01). The caster's trail: its maker's drawing. ST's sensor drivers are fetched at build time at fixed versions, unmodified; only their
 I2C functions are replaced (`firmware/port/`), because the originals retry for ever.

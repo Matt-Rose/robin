@@ -95,6 +95,18 @@ def test_stops_at_an_edge_behind(caster_angle: float) -> None:
     assert r.speed == 0 and r.overrun < 0
 
 
+@pytest.mark.parametrize("drop", [180, 2000])
+@pytest.mark.parametrize("near", [4, 12, 50, 100])
+def test_stops_at_an_edge_just_behind(near: float, drop: float) -> None:
+    """After driving forwards the caster still trails behind its swivel, which is as far
+    back as it reaches. From further away it swings round first, and hides this."""
+    r = Robot(edge_on=1, edge_nx=-1, edge_d=near - cfg("tail_x"), edge_drop=drop)
+    r.cruise(-1000, ms=0)
+    assert r.run_to_stop(3000) is not None
+    r.run(700)
+    assert r.speed == 0 and r.caster_overrun < 0, r.caster_overrun
+
+
 def test_edge_without_the_depth_sensors_help() -> None:
     """The drop sensors must be enough alone, at full speed."""
     r = Robot(cfg_depth_fitted=0, edge_on=1, edge_d=1200).cruise(1000, ms=0)
@@ -103,7 +115,7 @@ def test_edge_without_the_depth_sensors_help() -> None:
     assert r.overrun < 0
 
 
-@pytest.mark.parametrize("direction,knob,at", [(1, "front_x", 75), (-1, "tail_x", 336)])
+@pytest.mark.parametrize("direction,knob,at", [(1, "front_x", 75), (-1, "tail_x", 340)])
 def test_the_simulator_reads_where_the_sensors_are(
     direction: int, knob: str, at: float
 ) -> None:

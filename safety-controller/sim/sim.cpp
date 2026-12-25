@@ -110,13 +110,14 @@ struct Sim {
   V world(double x, double y) { return {pos.x + x * cos(th) - y * sin(th), pos.y + x * sin(th) + y * cos(th)}; }
 
   V wheel(int side) { return world(0, side * cfg.track / 2); }
+  V caster() { return world(cfg.caster_x + cfg.caster_trail * cast_x, cfg.caster_trail * cast_y); }
   V bumper_end(int side) { return world(cfg.bumper_front, side * cfg.bumper_half_width); }
 
   // Body height above flat floor at body x, from the rug under wheels and caster.
   double lift(double x) {
     const double front = (std::max(0.0, ground(wheel(+1))) + std::max(0.0, ground(wheel(-1)))) / 2;
-    const double rear = std::max(0.0, ground(world(-277 + 24 * cast_x, 24 * cast_y)));
-    return front + (rear - front) * (x / -277.0);
+    const double rear = std::max(0.0, ground(caster()));
+    return front + (rear - front) * (x / cfg.caster_x);
   }
 
   FloorIn read_floor(int i) {
@@ -238,14 +239,14 @@ struct Sim {
     travel += v / 1000;
     moving_since_mark += (fabs(m[0].v) + fabs(m[1].v)) / 2000;
     // Caster: the contact rolls along its own direction, so the swivel drags it into line.
-    const double sx = v, sy = om * -277;
-    const double psi = -(sx * -cast_y + sy * cast_x) / 24 - om;
+    const double sx = v, sy = om * cfg.caster_x;
+    const double psi = -(sx * -cast_y + sy * cast_x) / cfg.caster_trail - om;
     const double a = atan2(cast_y, cast_x) + psi / 1000;
     cast_x = cos(a);
     cast_y = sin(a);
     if (p.edge_on) {
       worst_wheel = std::max({worst_wheel, past_edge(wheel(+1)), past_edge(wheel(-1))});
-      worst_caster = std::max(worst_caster, past_edge(world(-277 + 24 * cast_x, 24 * cast_y)));
+      worst_caster = std::max(worst_caster, past_edge(caster()));
       overrun = std::max(worst_wheel, worst_caster);
     }
     if (p.wall_on) hit = std::max(hit, std::max(bumper_end(+1).x, bumper_end(-1).x) - p.wall_x);
@@ -347,6 +348,7 @@ struct Sim {
     else if (n == "clock0") clock0 = static_cast<uint32_t>(v);
     else if (n == "cfg.wheel_sensors") cfg.floor[6].fitted = cfg.floor[7].fitted = v != 0;
     else if (n == "cfg.tail_x") cfg.floor[4].x = cfg.floor[5].x = static_cast<float>(v);
+    else if (n == "cfg.caster_trail") cfg.caster_trail = static_cast<float>(v);
     else if (n == "cfg.front_x") for (int i = 0; i < 4; i++) cfg.floor[i].x = static_cast<float>(v);
     else if (n == "cfg.v_forward") cfg.v_forward = static_cast<float>(v);
     else if (n == "cfg.depth_fitted") cfg.depth[0].fitted = cfg.depth[1].fitted = v != 0;
@@ -386,6 +388,9 @@ double cfg_get(const char* n) {
   if (s == "floor_misses") return c.floor_misses;
   if (s == "motor_timeout") return c.motor_timeout;
   if (s == "depth_timeout") return c.depth_timeout;
+  if (s == "tail_x") return c.floor[4].x;
+  if (s == "caster_x") return c.caster_x;
+  if (s == "caster_trail") return c.caster_trail;
   if (s == "front_outer_x") return c.floor[0].x;
   if (s == "front_baseline") return c.floor[0].baseline_mm;
   if (s == "floor_beam_deg") return c.floor_beam_deg;

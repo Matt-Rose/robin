@@ -33,16 +33,18 @@ struct Config {
   float bumper_front = 88.0f;   // bumper's leading face, ahead of the axle
   float bumper_half_width = 236.5f;
   float bumper_low = 39, bumper_high = 59, bumper_thick = 20;  // the bar, as the depth sensors see it
+  float caster_x = -277;        // its swivel
+  float caster_trail = 30.5f;   // swivel to where the wheel touches the floor (maker). Not measured yet
   float mass_kg = 6.0f;         // from the 3D model, to be weighed. Whole robot, with battery and head
-  // Drop sensors: final model positions, 22 Dec 2026.
+  // Drop sensors: model positions of 22 Dec 2026, with the tail's 7 mm further back (work order 01).
   float floor_beam_deg = 9;     // half the angle that one sees (maker). It reports the nearest thing in it
   FloorCfg floor[kFloor] = {
       {true, true, 40, 75.2f, 212},     // 0 front left, outer
       {true, true, 40, 78.4f, 150},     // 1 front left, inner
       {true, true, 40, 78.4f, -150},    // 2 front right, inner
       {true, true, 40, 75.2f, -212},    // 3 front right, outer
-      {true, false, 119, -336, 60},     // 4 tail left: sits at -312, tilted 11.4 deg back
-      {true, false, 119, -336, -60},    // 5 tail right
+      {true, false, 119, -343, 60},     // 4 tail left: sits at -319, tilted 11.4 deg back
+      {true, false, 119, -343, -60},    // 5 tail right
       {true, false, 66, -75, 212},      // 6 behind the left wheel, straight down
       {true, false, 66, -75, -212},     // 7 behind the right wheel
   };
@@ -56,7 +58,7 @@ struct Config {
   // rate that stops about 23 mm inside the sensors' 75 mm lead: test/unit/test_safety_budget.py.
   float v_forward = 250;  // of the faster wheel
   float v_creep = 150;    // edge or unreadable floor seen ahead
-  float v_reverse = 100;  // rear sensors lead the caster by as little as 35 mm
+  float v_reverse = 100;  // the tail sensors lead the caster by as little as 35 mm: README, "Reverse margin"
   float v_recover = 80;   // either wheel, while an acknowledged drop or bump is still there
   float recover_mm = 300; // furthest either way per acknowledgement
   float omega = 1000;     // mrad/s: the tail sweeps at 0.34 m/s

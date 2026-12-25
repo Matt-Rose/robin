@@ -86,7 +86,7 @@ wheels may turn. Only the Pico's part exists so far.
 pixi install
 pixi run check      # lint, types, C++ warnings as errors, unit tests. Prints PASS. Under a minute
 pixi run hooks      # once per clone: git then checks each commit for private words and secrets
-pixi run test-all   # adds 3,000 random approaches to an edge, on every core. About a minute
+pixi run test-all   # adds 3,000 random approaches to an edge, on every core, and the reverse margins. About 2 minutes
 pixi run sabotage   # breaks each safety rule on purpose; a unit test must notice. Minutes
 pixi run firmware   # builds the Pico 2 firmware. Needs arm-none-eabi-gcc (not in conda-forge)
 pixi run neck-firmware  # builds the neck test for the head's RP2350-Zero. Same compiler
@@ -129,5 +129,5 @@ the braking rate and how soon the neck lets go of a twist. The top speed is held
 - `HARDWARE.md`: wiring, electrical behaviour and where each hardware figure came from. The hardware
   side keeps it current. Read it before touching a pin.
 - Hardware design, parts and power are planned outside this repository. The numbers both sides need
-  are not: see the second rule under "Working agreements". The caster's are still
-  in `sim/sim.cpp` until work order 01 is done.
+  are not: see the second rule under "Working agreements". The simulator
+  reads them from the same config.
