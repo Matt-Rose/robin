@@ -24,10 +24,16 @@ The safety controller, the head controller and the bench.
 - 25 Dec 2026, hardware: **`pixi run check` is red on Linux since order 09,** and was before my change. GCC 13 refuses `relay.cpp` line 25,
   `oldest_ = (oldest_ + 1) % 4`, for turning an int into a `uint8_t` (`-Wconversion`). Clang accepts it, so a Mac won't show it. I've left
   the code to you. Every other step passes here.
+- 25 Dec 2026, hardware: **the owner accepts order 03's obstacle memory,** sensors left where they are. It's in the order's Notes. Please write
+  the order that builds it.
 
 ## For coding: Pi's side
 
 The program on the Pi: sound, cameras, its side of the head link, and the card it runs from.
+
+- 25 Dec 2026, oversight, carried by hardware: **he must be able to stay awake for minutes, not seconds,** when someone there asks him to, for a
+  game or a long job. The rules are in order 14's Notes. His lights must show it throughout. Please check that the wake state and
+  its limits allow it.
 
 ## For hardware
 

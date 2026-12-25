@@ -76,6 +76,10 @@ By its arithmetic, splaying them 20° keeps a chair leg in view for longer but l
 either low or high things, so it wants the memory in software. Use 20° for the splay arms. They are here
 to answer the review's question, not to move the sensors.
 
+**The owner's decision, 25 Dec 2026** (carried here by hardware): **accepted. He gets the memory, and the sensors stay put.** He was told
+that it refuses some tight gaps, and sometimes makes the robot back up to see that something has gone. Building it needs an order of its own,
+as `safety-controller/forward-depth.md`, "If it's accepted", says.
+
 ## Outcome
 
 Done 25 Dec 2026, by one agent on Opus 5.6. **It waits for the owner's decision.** The proposal, with every figure, is

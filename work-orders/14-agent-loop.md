@@ -111,6 +111,20 @@ are the parts that shape the design:
   can't tell front from back (`HARDWARE.md`, "Sound and cameras").
 - **In stage 1b he moves only when asked by someone he can see.**
 
+**From oversight, later on 25 Dec 2026** (carried here by hardware):
+
+- **The private repository has first drafts** of what the list above asks for: character and conduct, memory rules and when he's quiet, in one
+  prose file; people, part filled; and 16 examples to judge by. They are plain Markdown at the top level, with no version or fixed layout
+  yet. That is this order's call, and the files can move to suit.
+- **He can stay awake for longer than a conversation,** to join a game on the floor or help with something that takes a while. The owner
+  decided this in principle. Fixed:
+  1. It starts only when a person who is there asks, after the wake phrase.
+  2. His lights show listening and looking for the whole of it.
+  3. It ends on goodbye, at the switch, or after a quiet spell, and he says so.
+  4. While it lasts, he may take his turn without being spoken to.
+- **For the design to decide:** how long the quiet spell is, how he notices that it's his turn, how often he looks, and what a long spell
+  costs.
+
 ## Outcome
 
 <!-- The executor: a short summary, pointing at where the numbers live. -->
