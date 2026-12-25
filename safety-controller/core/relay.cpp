@@ -4,10 +4,17 @@
 
 namespace sc {
 namespace {
-constexpr uint8_t kSure = 2;  // readings in a row, so that one bad reading means nothing
+// So that one bad reading means nothing, high or low. It costs one reading's delay.
+uint16_t middle(uint16_t a, uint16_t b, uint16_t c) {
+  return std::max(std::min(a, b), std::min(std::max(a, b), c));
 }
+}  // namespace
 
-RelayWatch::Release RelayWatch::tick(uint16_t mv, uint32_t dt, Drive drive, bool cut) {
+RelayWatch::Release RelayWatch::tick(uint16_t raw, uint32_t dt, Drive drive, bool cut) {
+  if (first_) last_[0] = last_[1] = raw;
+  const uint16_t mv = middle(raw, last_[0], last_[1]);
+  last_[0] = last_[1];
+  last_[1] = raw;
   if (first_) {
     level_ = mv;  // after a crash it may still be closed, so this is worth having
     for (auto& b : before_) b = mv;
@@ -28,11 +35,9 @@ RelayWatch::Release RelayWatch::tick(uint16_t mv, uint32_t dt, Drive drive, bool
 
   if (!closed_) {
     lowest_ = std::min(lowest_, mv);
-    in_a_row_ = mv >= cfg_.relay_on && mv >= lowest_ + cfg_.relay_rise ? in_a_row_ + 1 : 0;
-    if (in_a_row_ < kSure) return Release::None;
+    if (mv < cfg_.relay_on || mv < lowest_ + cfg_.relay_rise) return Release::None;
     closed_ = true;
     closed_for_ = 0;
-    in_a_row_ = 0;
     level_ = mv;
     return Release::None;
   }
@@ -40,16 +45,13 @@ RelayWatch::Release RelayWatch::tick(uint16_t mv, uint32_t dt, Drive drive, bool
   if (drive == Drive::Pulsed) {  // it should be closed, and the motors' own silence says if it isn't
     level_ = mv;
     closed_for_ += dt;
-    in_a_row_ = 0;
     return Release::None;
   }
   if (drive == Drive::High) level_ = std::max(level_, mv);
   const bool gone = mv < cfg_.relay_on || mv + cfg_.relay_drop < level_;
   if (!gone && !falling) flat_at_ = off_for_;
-  in_a_row_ = gone ? in_a_row_ + 1 : 0;
-  if (in_a_row_ < kSure) return Release::None;
+  if (!gone) return Release::None;
   closed_ = false;
-  in_a_row_ = 0;
   lowest_ = mv;
   return opened();
 }

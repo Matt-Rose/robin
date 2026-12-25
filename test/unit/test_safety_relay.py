@@ -293,3 +293,30 @@ def test_one_bad_reading_means_nothing() -> None:
     r.set("sense", 0)
     r.run(600)
     assert r.causes == Hazard.BUMP_LEFT
+
+
+@pytest.mark.parametrize("at", range(-10, 60, 5))
+def test_one_high_reading_doesnt_look_like_a_release(at: int) -> None:
+    """The level it falls away from mustn't come from a single reading."""
+    r = Robot().cruise(200)
+    for ms in range(-20, 100, 5):
+        if ms == 0:
+            r.set("bump_left", 1)
+        r.set("sense", 2 if ms == at else 0)
+        r.run(5, step=5)
+    r.run(600)
+    assert r.causes == Hazard.BUMP_LEFT and r.status.bad_releases == 0
+    assert r.status.release_ms > 240
+
+
+@pytest.mark.parametrize("at", range(0, 300, 20))
+def test_nor_does_one_spoil_the_arming_test(at: int) -> None:
+    r = Robot()
+    r.run(300)
+    r.enable = True
+    r.run(at + 20, step=5)
+    r.set("sense", 2)
+    r.run(5, step=5)
+    r.set("sense", 0)
+    assert r.run(3000, lambda r: r.state in (State.RUN, State.STOPPED))
+    assert r.state == State.RUN, r.causes

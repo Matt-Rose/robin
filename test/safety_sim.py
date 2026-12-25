@@ -150,6 +150,10 @@ class Robot:
     def run_to_stop(self, ms: float = 20000, step: int = 10) -> int | None:
         return self.run(ms, lambda r: r.state == State.STOPPED, step)
 
+    def step(self, ms: int) -> None:
+        """Advance time and nothing else, for a Pi that isn't this one."""
+        LIB.sim_step(self._sim, ms)
+
     def lights(self) -> list[str]:
         """Colour names, battery first. Blinking and pulsing need several looks."""
         strip = self._strip()

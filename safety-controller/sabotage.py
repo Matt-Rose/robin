@@ -907,7 +907,18 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
         "if (!gone && !falling)",
         "if (!gone)",
     ),
-    ("relay: one bad reading is enough", RELAY, "kSure = 2;", "kSure = 1;"),
+    (
+        "relay: one bad reading is enough",
+        RELAY,
+        "const uint16_t mv = middle(raw, last_[0], last_[1]);",
+        "const uint16_t mv = raw;",
+    ),
+    (
+        "relay: clears a stop nobody asked about",
+        LINK,
+        "            if s.stop_id != stop:\n                return False\n",
+        "            stop = s.stop_id\n",
+    ),
     (
         "relay: 0 V is a level like any other",
         RELAY,

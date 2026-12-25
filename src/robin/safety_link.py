@@ -1,6 +1,6 @@
 """Pi side of the safety controller's USB link.
 
-    link = Link("/dev/ttyACM0")
+    link = Link.open("/dev/ttyACM0")
     link.drive(left, right)      # mm/s at each wheel's rim. Call at 20 Hz or faster.
     link.status                  # latest Status, or None
 
@@ -16,6 +16,7 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from enum import IntEnum, IntFlag
+from typing import Protocol as Interface
 
 import serial
 
@@ -246,10 +247,25 @@ class Protocol:
         return found
 
 
+class Port(Interface):
+    def read(self, size: int, /) -> bytes: ...
+    def write(self, data: bytes, /) -> object: ...
+
+
 class Link(Protocol):
-    def __init__(self, port: str) -> None:
-        super().__init__()
-        self._port = serial.Serial(port, 115200, timeout=0, write_timeout=0.05)
+    def __init__(
+        self,
+        port: Port,
+        clock: Callable[[], float] = time.monotonic,
+        sleep: Callable[[float], None] = time.sleep,
+    ) -> None:
+        super().__init__(clock)
+        self._port = port
+        self._sleep = sleep
+
+    @classmethod
+    def open(cls, path: str) -> Link:
+        return cls(serial.Serial(path, 115200, timeout=0, write_timeout=0.05))
 
     def poll(self) -> list[Status]:
         return self.feed(self._port.read(4096))
@@ -275,25 +291,29 @@ class Link(Protocol):
         OVERRULE CAN DRIVE IT OVER A REAL EDGE. The sensors named in status.hazards are
         ignored until they clear, so look first: at the head camera, not just at these
         readings. Anything other than a drop or bump must have gone before either
-        works."""
+        works.
+
+        It clears the stop in self.status, and no other. False if something new comes up
+        meanwhile: read the status again, and decide about that."""
         s = self.status
         if s is None or s.state != State.STOPPED or s.blocking:
             return False
+        stop = s.stop_id
         deadline = time.monotonic() + 2.0  # the relay has to be seen to open first
         while time.monotonic() < deadline:
             if s.state != State.STOPPED:
                 return True
-            self._port.write(
-                self.command(enable=False, ack=s.stop_id, overrule=overrule)
-            )
-            time.sleep(0.02)
+            if s.stop_id != stop:
+                return False
+            self._port.write(self.command(enable=False, ack=stop, overrule=overrule))
+            self._sleep(0.02)
             self.poll()
             s = self.status or s
         return False
 
 
 def main() -> None:
-    link = Link(sys.argv[1])
+    link = Link.open(sys.argv[1])
     while True:
         for s in link.poll()[-1:]:
             line = (
