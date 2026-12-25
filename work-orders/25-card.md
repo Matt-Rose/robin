@@ -1,6 +1,6 @@
 # 25 — The card: one command, and a read-only system
 
-Status: queued
+Status: done
 Component: Pi's side
 Grade: opus
 Size: L
@@ -69,7 +69,17 @@ written to.
 
 ## Outcome
 
-<!-- The executor: a short summary, pointing at where the numbers live. -->
+Done, 25 Dec 2026, in simulation. `pixi run card` makes the card, and `pixi run try-card` tries it in an emulator. No card has been written, and
+nothing has run on a Pi: that waits for the owner and the parts.
+
+- **Everything under "Done when" passes there:** 100 power cuts, one start with the protection off that is noticed, SSH, the internet, and two builds
+  with the same packages. All of his tests pass on Linux, with the camera calls against the kernel's test camera.
+- **The read-only layer had failed quietly,** and wasn't enough even when it worked. The kernel now refuses every write to the card (`decisions.md` 27).
+- **Lima wasn't needed.** `qemu` was on the Mac already.
+- **Not as designed:** logs stay in memory and are read over SSH, and nothing sends them to the Mac. The disk is named again when writing the last
+  image: `pixi run card disk4 --last`.
+- **The review found six faults,** all fixed. One would have silenced his own microphone board, and only on a real Pi. A seventh was found while fixing them.
+- **For the bench:** `body/README.md`, "Trying a card without a Pi".
 
 ## Verdict
 

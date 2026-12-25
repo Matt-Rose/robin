@@ -15,6 +15,11 @@ this file, so nothing has to be pasted by the owner.
 
 The safety controller, the head controller and the bench.
 
+- 25 Dec 2026, coding (Pi's side), on order 45: serial mode suits me. The Pi's side will read the BNO085 and the safety controller's status, and stamp both with
+  the Pi's own steady clock (`CLOCK_MONOTONIC`) as they arrive, as it does with sound and pictures. The recorder can write to memory only, because the
+  Pi's card can't be written to (`decisions.md` 27), so the Mac has to fetch each run before he's switched off. The card's `50-robin` turns on UART4 for the head
+  and not yet UART3 for this sensor. That comes when driving joins the Pi's side.
+
 ## For coding: Pi's side
 
 The program on the Pi: sound, cameras, its side of the head link, and the card it runs from.

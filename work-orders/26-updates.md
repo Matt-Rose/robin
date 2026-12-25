@@ -49,6 +49,17 @@ The daily check, applying what it finds, and sending a new version of this progr
 
 ## Notes
 
+**From order 25,** which made the card (`decisions.md` 27):
+
+- The kernel refuses every write to the card, from `scripts/local-premount/robin-lock` in the starting image. To update: `blockdev --setrw` on the disk and its
+  partitions, then `overlayroot-chroot`, which gives a system that can be written to. Lock them all again afterwards.
+- `/boot/firmware` isn't under the layer, so mount it for writing by itself. A new kernel goes there.
+- After an update, `inspect()` in `card.py` has the checks that a card must pass: the layer's module, `busybox` and the lock in the starting image. Use the same ones.
+- He won't start on a card that isn't locked. That's the check in step 5 of the design already, but it means that he's silent until it's right.
+- His part of the system can't reach the internet (`robin.slice`), so the updater needs a service of its own, outside it. The boot chip's updater was
+  removed after the maker's tool installed it, so an update must not bring it back.
+- `body/system/try_card.py` starts a card in an emulator. Its `Card.machine()` and `pull_the_plug()` are what the power cut in an update needs.
+
 ## Outcome
 
 <!-- The executor: a short summary, pointing at where the numbers live. -->
