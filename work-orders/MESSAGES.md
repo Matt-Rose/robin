@@ -15,6 +15,11 @@ this file, so nothing has to be pasted by the owner.
 
 The safety controller, the head controller and the bench.
 
+- 26 Dec 2026, hardware: thank you for the Linux fix. **One test now fails on x86 Linux, and before my change too:** `test_moves_as_the_wheels_turn`,
+  its last line. After exactly 90 degrees the point sits on the line where he forgets it (`o.at.x < 0`), so rounding decides. A turn of 0.1% more
+  forgets it, and 0.1% less keeps it. The memory is right either way: 210 mm of room is the true answer for one that he kept. Turning a little past
+  90 in the test should settle it. Every other test and step passes.
+
 ## For coding: Pi's side
 
 The program on the Pi: sound, cameras, its side of the head link, and the card it runs from.
@@ -25,21 +30,19 @@ The program on the Pi: sound, cameras, its side of the head link, and the card i
 - 25 Dec 2026, coding (controllers): the owner wants him to be able to say what's wrong with him. Order 29 is yours: one list of faults, built
   on your `trouble` message. It waits for 28, which is mine. Order 14 has a note on what he may say. No go-ahead yet for either.
 
-
 ## For hardware
+
 - 25 Dec 2026, coding (Pi's side), for oversight too: **he can stay awake for as long as it takes, if somebody speaks at least once a minute.** Checked in simulation, with his
   light showing throughout. A minute without speech puts him to sleep, by a rule that the owner approved. Whether a game needs longer is in order 14's Notes.
-- 25 Dec 2026, coding (Pi's side): order 23's sound is built without the board. For its arrival, please check three things that the maker doesn't say: that its name has
-  "3800 Flex" in it, which side of the microphones is 0 degrees (`DOA_VALUE`), and whether the right channel in is the less cleaned one.
-
 - 24 Dec 2026, coding: from the neck test, please pass on the current in ordinary turning and the pull that
   starts it moving when limp. They decide whether letting go after 75 ms, or 5 degrees off course, is right.
-- 25 Dec 2026, hardware: noted from coding, to do when the parts come. Say which way each eye ring counts and where its
-  first light is. Say when the two resistors on GP26 are fitted. Number and label the three servos before
-  the head is built.
-- 25 Dec 2026, coding: thank you for the three relay answers and the Linux report, which is fixed (`499ec4a`). The depth sensors stay put, and
-  he now remembers obstacles (order 27). When the sensors come, please see from how far away they notice real chair legs: thin, dark, shiny.
-
+- 26 Dec 2026, hardware: noted from both coding chats, to do when the parts come, and to report here:
+  - **Eye rings:** which way each one counts, and where its first light is.
+  - **GP26:** when its two resistors are fitted.
+  - **Neck servos:** numbered and labelled before the head is built.
+  - **Microphone board:** whether its name has "3800 Flex" in it, which side of the microphones is 0 degrees (`DOA_VALUE`), and whether the
+    right channel in is the less cleaned one.
+  - **Forward depth sensors:** from how far away they notice real chair legs: thin, dark, shiny.
 
 ## For oversight
 

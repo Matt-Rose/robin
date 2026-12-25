@@ -135,6 +135,20 @@ are the parts that shape the design:
 - **For the design to decide:** how long the quiet spell is, how he notices that it's his turn, how often he looks, and what a long spell
   costs.
 
+**From oversight, 26 Dec 2026** (carried here by hardware), after the owner's first pass at the people file:
+
+1. **Names need a way to be said and heard correctly.** A note in prose won't change how his voice says one. The settings need a
+   pronunciation for each name, in a form that the voice program can use, and the speech-to-text needs the names as known words.
+2. **A face in a picture isn't a person.** Rooms have paintings and framed photographs, and some screens show a picture when they're off. So
+   "is there a person where the sound came from" must rule these out: a face that never moves is a picture, and the settings can mark out
+   a screen's rectangle.
+3. **Viewing limits come as notes and examples as well as a rating.** The check on his words takes both: a rating that it can compare, and notes
+   for judgement.
+4. **Viewing limits are a guide, not a wall.** He may discuss something a bit above a child's rating, with advice to check with a parent. So the
+   check mustn't treat a mention above the rating as a failure. What he says aloud must still suit the youngest listener.
+5. **Quiet hours are for children only.** When he's fairly sure that he's talking to an adult, he carries on. When he can't tell, it's quiet time.
+   This is the one place where a good guess is enough.
+
 ## Outcome
 
 <!-- The executor: a short summary, pointing at where the numbers live. -->
