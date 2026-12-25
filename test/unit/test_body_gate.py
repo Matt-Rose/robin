@@ -288,11 +288,13 @@ GATE_ONLY = set("fcntl secrets select socket ssl sys termios threading".split())
 ONLY = {
     "gate.py": GATE_ONLY,
     "eyes.py": {"threading"},
+    # It only hands the two libraries over, to those who use them.
+    "start.py": {"signal", "sounddevice", "sys", "tomllib", "usb.core"},
     "v4l2.py": {"contextlib", "errno", "fcntl", "mmap", "os", "select"},
     "sound.py": {"contextlib", "numpy", "numpy.typing", "statistics", "threading"},
     "wake.py": {"livekit.wakeword", "numpy", "threading"},
 }
-OURS = set("attention face gate main neck sound v4l2 voice wire".split())
+OURS = set("attention eyes face gate main neck sound v4l2 voice wake wire".split())
 FORBIDDEN = {"__import__", "eval", "exec", "compile", "open", "globals", "getattr"}
 
 

@@ -1,0 +1,11 @@
+# METABEGIN
+# X-Env-Layer-Name: robin-emulated
+# X-Env-Layer-Category: app
+# X-Env-Layer-Desc: Debian's own kernel, so that the card can start in an emulator
+# X-Env-Layer-Version: 1.0.0
+# X-Env-Layer-Requires: robin
+# METAEND
+---
+mmdebstrap:
+  packages:
+    - linux-image-arm64

@@ -14,7 +14,9 @@ Nothing has run on a Pi.
   against pretend devices, and the wake word program on speech that the Mac makes. No real voice has been tried.
 - **Built, but never with a real camera:** his eyes (`eyes.py`), and the few of Linux's camera calls that they need (`v4l2.py`). The first runs
   against a pretend Linux. The second has also run on a real Linux kernel, with the kernel's own test camera.
-- **Not built:** the card (25), updates (26), and the few lines that start it all on the Pi (25).
+- **Built, but never on a Pi:** the card (`body/system/`), and the program that starts it all (`start.py`). The card has only started in an
+  emulator, with Debian's kernel. His tests pass on Linux too, not only on a Mac.
+- **Not built:** updates (26). Until then the card's system stays as it was built, so build a fresh one now and then.
 
 `pixi run check` includes its tests, `pixi run test-all` adds 3,000 random runs, and `pixi run body-sabotage` breaks each rule to see
 that a test notices. *Guess* marks a number that waits for the bench, and *maker* one from a datasheet or maker's page.
@@ -353,7 +355,15 @@ board can't know that the Pi is truthful (`decisions.md` 16).
 Raspberry Pi OS Lite, 64-bit, Debian 13.
 
 - **Read-only.** The card is mounted read-only with a layer in memory on top (`overlayroot`, which is what Raspberry
-  Pi's own setting uses). Everything written is gone at the next start. Logs go to the Mac.
+  Pi's own setting uses). Everything written is gone at the next start.
+- **Locked by the kernel too.** Before anything uses the card, the starting image tells the kernel to refuse every write to it, from any program.
+  The layer alone wasn't enough, and once failed without a word (`decisions.md` 27).
+- **He doesn't run on a card that can be written to.** `journalctl -u robin` then shows him being started again every second.
+- **Logs stay in memory,** 64 MB of them, and are gone when he restarts. From the Mac: `ssh -i ~/.config/robin/card/keeper keeper@robin-1.local
+  journalctl -u robin`. The design had them sent to the Mac. That isn't built, and `trouble` already tells the Mac what matters.
+- **He runs as a user of his own,** `robin`, who may use the head's serial port, the sound board and the cameras, and can't write to anything. If
+  he stops, he's started again after 1 s. If the whole Pi hangs, its own watchdog restarts it after 15 s.
+- **No device but the microphone board may have sound.** Any other one's is switched off as it's plugged in, the left eye's microphone too.
 - **The clock** is wrong until the network sets it. Certificates are dated from well before the card was made, and the update
   check waits for the right time.
 
@@ -378,7 +388,7 @@ How one is applied:
 2. Wait until he has been asleep for 10 minutes, or the Mac says "now". One that has waited 7 days goes in at the next
    start.
 3. Rest the head, ask for the updating light, and wait for `link.updating`. **No light, no update.**
-4. Make the card writable, install, check, make it read-only, restart. Usually a few minutes (*guess*), and it's
+4. Unlock the card (`blockdev --setrw`), make it writable, install, check, make it read-only, restart. Usually a few minutes (*guess*), and it's
    stopped after 20, inside the board's 30. The check includes that a new kernel's starting image holds the module for the
    read-only layer: that seems to be behind recent reports of kernel updates breaking it. If it's missing, it's rebuilt before
    restarting.
@@ -392,17 +402,61 @@ New versions of this program go the same way: `pixi run body-deploy` on the Mac,
 
 ### A fresh card
 
-`pixi run card /dev/diskN` builds the system, writes it and reads it back.
+**The first time,** on the Mac:
 
-- It's built with Raspberry Pi's own tool, `rpi-image-gen`, in a small Linux machine on the Mac (Lima, one thing to
-  install). It's a finished system, so the first start needs no network and is like every other.
+1. `pixi run card --prepare`. It asks for the country and the Wi-Fi's name and password, makes the keys and certificates, and puts them all in
+   `~/.config/robin/card`. Keep a copy of that folder somewhere safe: a card made with other keys can't talk to the Mac that has these.
+2. The wake word file must be in `~/.config/robin` already.
+
+**Each time:**
+
+1. Put a card in the Mac: 8 to 128 GB. Everything on it will be lost.
+2. `diskutil list` shows its name. It's the `external` or `internal` one of the card's size, such as `disk4`.
+3. `pixi run card disk4`. It builds the system, in about 5 minutes. Then it shows what's on that disk, and waits until you type the
+   disk's name again. macOS asks for the Mac's password, because writing to a whole disk needs it.
+4. It reads the card back, compares it, and ejects it. If it says that the card is bad, use another one.
+5. Put it in the Pi and switch it on. He calls the Mac within a minute (*guess*).
+
+`pixi run card --build` only builds. `pixi run card disk4 --last` writes the last one again.
+
+**How it's made, and why:**
+
+- It's built with Raspberry Pi's own tool, `rpi-image-gen`, in a small Debian machine on the Mac. That runs in `qemu`, which was there already (`brew
+  install qemu`), so Lima wasn't needed. The machine is made once, about 2 GB in `~/.cache/robin/card`. Each build works in a copy of it that is then
+  deleted, because the copy has held the Wi-Fi password.
+- It's a finished system, so the first start needs no network and is like every other.
+- **It won't finish** if the read-only layer's module is missing from the starting image, if Linux couldn't keep him to the home network, or if
+  the boot chip's updater is there.
 - **Rejected:** the standard system, which sets itself up at the first start. It can't be tested before it's in the robot,
   and it's writable while it does so.
 - **Wi-Fi password, keys and certificates** come from a private folder on the Mac, and it refuses one inside this
   repository. No API key is on the card.
 - It only writes to a removable disk of a card's size. It shows what's on the disk, and asks first.
-- It labels the card with the date and the program's version, and keeps the last two images on the Mac. **Keep a spare card
-  written.** Then a bad update costs one card swap, and `pixi run card --last` writes the next spare without building.
+- The program's version is the date and the commit, and he tells the Mac when he calls. It keeps the last two images on the Mac, where only your
+  account can read them, because they hold the Wi-Fi password. **Keep a spare card
+  written.** Then a bad update costs one card swap, and `pixi run card disk4 --last` writes the next spare without building.
+
+### Trying a card without a Pi
+
+`pixi run try-card` builds one with made-up secrets and tries it in an emulator:
+
+- **He starts, and calls the Mac,** over the real connection, and says what's missing: everything, in there. Killed, he comes back.
+- **Only the Mac's key gets in over SSH.** Nothing else answers from outside, but for finding him by name.
+- **He can't reach the internet.** The same question outside his part of the system gets an answer.
+- **Whatever is written is gone after a restart,** and the card is the same byte for byte after 100 power cuts at random moments.
+- **Nobody can write to it,** not even the system's own administrator, and not straight to the disk either.
+- **Broken on purpose:** unlocked and without the read-only layer, one start is enough to change the card. It's noticed, and he doesn't run.
+- **All of his tests, on Linux,** and the camera calls against the kernel's own test camera.
+
+**What that leaves out,** because a Pi 5 can't be emulated: its own kernel and how it starts from a card, Wi-Fi, its serial ports, USB, the
+watchdog, and every device. For the bench:
+
+1. Does it start, and how long until he calls the Mac?
+2. Is the head on `/dev/ttyAMA4`? If not, set `head` in the private folder's `robin.toml`.
+3. `vcgencmd get_config usb_max_current_enable` should say 1.
+4. `arecord -l` should list the microphone board and nothing else, with both eyes plugged in.
+5. `sudo sh -c 'echo c > /proc/sysrq-trigger'` crashes Linux on purpose. Does the watchdog restart it?
+6. `sudo touch /left-behind`, restart, and it should be gone.
 
 ## ROS 2 or plain Python
 

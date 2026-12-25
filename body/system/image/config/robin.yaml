@@ -1,0 +1,26 @@
+# The Pi's system, for rpi-image-gen. card.py gives it what comes from the private folder.
+device:
+  layer: rpi5
+  user1: keeper
+  user1sudo: nopasswd  # it has no password, and only the Mac's key gets in
+
+image:
+  layer: image-rpios
+  name: robin
+  devid_scheme: partuuid
+  boot_part_size: 512M  # room for a second kernel during an update
+  root_part_size: 4G  # and for updates. The rest of the card stays empty
+
+fs:
+  # The tool's own choice, 16 KB, can be read only by a Pi 5's kernel
+  ext4_mkfs_args: "-F -b 4096"
+
+rpisec:
+  eepromupd: n
+
+ssh:
+  pubkey_only: y
+
+layer:
+  base: trixie-minbase
+  ours: robin

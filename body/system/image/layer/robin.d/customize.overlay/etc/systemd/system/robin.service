@@ -1,0 +1,26 @@
+[Unit]
+Description=Robin
+StartLimitIntervalSec=0
+
+[Service]
+User=robin
+Slice=robin.slice
+# The read-only layer gives up quietly when something is wrong. He doesn't run without
+# it, nor when the kernel would let anything write to the card.
+ExecStartPre=/usr/bin/grep -q "^overlayroot / overlay " /proc/mounts
+ExecStartPre=/bin/sh -c 'test "$(lsblk -dno RO "$(findmnt -no SOURCE /media/root-ro)" | tr -d " ")" = 1'
+ExecStart=/opt/robin/.pixi/envs/body/bin/python -m robin.body.start /etc/robin
+WorkingDirectory=/opt/robin
+Environment=PYTHONUNBUFFERED=1
+Restart=always
+RestartSec=1
+TimeoutStopSec=5
+Nice=-10
+LimitCORE=0
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

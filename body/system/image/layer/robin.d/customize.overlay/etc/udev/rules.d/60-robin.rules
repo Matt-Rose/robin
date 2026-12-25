@@ -1,0 +1,6 @@
+# The sound chip, so that his program may ask it who is speaking.
+SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="2886", ATTR{idProduct}=="001a", GROUP="robin", MODE="0660"
+
+# Only the microphone board may have sound. The left eye's camera has a microphone that
+# must never be heard, so any other device's sound is switched off when it's plugged in.
+ACTION=="add", SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_interface", ATTR{bInterfaceClass}=="01", ATTRS{idVendor}!="2886", ATTR{authorized}="0"

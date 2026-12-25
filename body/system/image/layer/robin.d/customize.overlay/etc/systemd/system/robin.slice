@@ -1,0 +1,4 @@
+# Everything of his runs in here, and none of it can reach past the home network.
+[Slice]
+IPAddressDeny=any
+IPAddressAllow=localhost link-local 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 fc00::/7 224.0.0.251 ff02::fb

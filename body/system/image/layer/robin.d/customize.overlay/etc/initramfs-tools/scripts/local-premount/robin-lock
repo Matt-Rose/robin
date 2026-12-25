@@ -1,0 +1,10 @@
+#!/bin/sh
+# Before anything mounts the card, the kernel is told to refuse every write to it, from
+# any program and by any route. The layer over / keeps programs working; this keeps the
+# card as it is. overlayroot=disabled on the kernel's command line leaves it writable.
+[ "$1" = prereqs ] && exit 0
+grep -q overlayroot=disabled /proc/cmdline && exit 0
+. /scripts/functions
+part=$(readlink -f "$(resolve_device "$ROOT")")
+disk=$(basename "$(dirname "$(readlink -f "/sys/class/block/${part##*/}")")")
+/sbin/blockdev-robin --setro "/dev/$disk" "$part" || log_failure_msg "the card isn't locked"

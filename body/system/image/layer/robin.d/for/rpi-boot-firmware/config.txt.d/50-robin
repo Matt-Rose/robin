@@ -1,0 +1,10 @@
+
+# The supply can give the USB ports 1.6 A (HARDWARE.md, "Pi 5 header")
+usb_max_current_enable=1
+
+# The head controller: GPIO 12 to its RX, 13 from its TX
+dtoverlay=uart4-pi5
+dtoverlay=
+
+# His sound comes from the microphone board, and he has no screen
+dtparam=audio=off

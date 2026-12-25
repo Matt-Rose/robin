@@ -1,0 +1,54 @@
+# METABEGIN
+# X-Env-Layer-Name: robin
+# X-Env-Layer-Category: app
+# X-Env-Layer-Desc: Robin's program, a read-only card, and nothing that it doesn't need
+# X-Env-Layer-Version: 1.0.0
+# X-Env-Layer-Requires: trixie-minbase
+#
+# X-Env-VarPrefix: robin
+#
+# X-Env-Var-program:
+# X-Env-Var-program-Desc: A tar file of /opt/robin, with its environment
+# X-Env-Var-program-Required: y
+# X-Env-Var-program-Valid: file
+# X-Env-Var-program-Set: y
+#
+# X-Env-Var-private:
+# X-Env-Var-private-Desc: The folder that becomes /etc/robin
+# X-Env-Var-private-Required: y
+# X-Env-Var-private-Valid: dir
+# X-Env-Var-private-Set: y
+# METAEND
+---
+mmdebstrap:
+  packages:
+    - overlayroot
+    # Without it that one gives up, says so only in a log, and leaves the card writable
+    - busybox
+    - nftables
+  customize-hooks:
+    - |-
+      set -eu
+      # Its groups: the head's serial port, the sound board, the cameras.
+      chroot "$1" adduser --system --group --no-create-home --home /nonexistent robin
+      for g in dialout audio video plugdev; do chroot "$1" adduser robin "$g"; done
+      mkdir -p "$1/opt" "$1/etc/robin"
+      tar -C "$1/opt" --no-same-owner -xf "$IGconf_robin_program"
+      cp "$IGconf_robin_private"/* "$1/etc/robin/"
+      chroot "$1" sh -c 'chown -R root:robin /etc/robin; chmod 750 /etc/robin; chmod 640 /etc/robin/*'
+    - |-
+      set -eu
+      # The boot chip isn't on the card, so nothing here may touch it.
+      chroot "$1" apt-get purge -y rpi-eeprom flashrom
+      # Updates come with his light on, from our own program, and never by themselves.
+      chroot "$1" systemctl mask apt-daily.timer apt-daily-upgrade.timer
+      # These want a card that can be written to, and would only fail.
+      chroot "$1" systemctl mask systemd-remount-fs.service e2scrub_all.timer e2scrub_reap.service
+    - |-
+      set -eu
+      # Linux's check of the disk writes to it, so robin.d/for/linux-base turns that off. A
+      # card that's never written to needs none. initramfs-tools/ there locks the card.
+      # By name, and not left to be guessed: that is what broke in others' reports.
+      echo overlay >> "$1/etc/initramfs-tools/modules"
+      echo 'overlayroot="tmpfs"' > "$1/etc/overlayroot.conf"
+    - $BDEBSTRAP_HOOKS/enable-units "$1" robin nftables

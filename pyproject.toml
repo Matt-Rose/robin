@@ -58,6 +58,8 @@ head-firmware = "cmake -B head-controller/firmware/build -S head-controller/firm
 emulate-head = "python head-controller/emulator/emulate.py"
 fake-body-pretend = "python test/fake_body.py --pretend"
 judge-wake = "python body/judge.py"
+card = "python body/system/card.py"
+try-card = "python body/system/try_card.py"  # the card in an emulator. Needs qemu, and about 20 minutes
 train-wake = "body/train_wake.sh"
 # This repository is public. `guard` looks for private words in the files here, and only warns if this clone
 # hasn't been told where the list is. `hooks` makes git check every commit, for secrets too.
@@ -78,6 +80,7 @@ fake-body = "python test/fake_body.py"
 
 [tool.pixi.environments]
 default = { features = ["dev"], solve-group = "default" }
+body = { features = [], solve-group = "default" }  # what goes on the card
 fake = ["dev", "fake"]
 
 [tool.ruff]
@@ -100,9 +103,9 @@ reportUnknownMemberType = false
 reportUnknownVariableType = false
 include = ["src", "test", "scripts", "safety-controller", "body", "hygiene", "bench"]
 exclude = ["**/build", ".pixi", "**/node_modules"]
-extraPaths = ["test", "hygiene"]
+extraPaths = ["test", "hygiene", "body/system"]
 
 [tool.pytest.ini_options]
 addopts = "-q"
 testpaths = ["test"]
-pythonpath = ["test", "hygiene", "."]
+pythonpath = ["test", "hygiene", ".", "body/system"]

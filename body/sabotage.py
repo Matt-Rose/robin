@@ -20,8 +20,9 @@ ATTENTION, MAIN = "attention.py", "main.py"
 FACE, NECK, MOUTH = "face.py", "neck.py", "voice.py"
 SOUND, WAKE = "sound.py", "wake.py"
 EYES, V4L2 = "eyes.py", "v4l2.py"
+CARD = "../../../body/system/card.py"
 
-# (what is broken, file in src/robin/body, original text, replacement)
+# (what is broken, file from src/robin/body, original text, replacement)
 SABOTAGE: list[tuple[str, str, str, str]] = [
     # the gate's four rules
     ("sent while asleep", GATE, "a.state is State.ASLEEP or ", ""),
@@ -553,6 +554,32 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
         MAIN,
         "        if self.gate.waiting:\n",
         "        if False:\n",
+    ),
+    # the card
+    ("a fixed disk erased", CARD, 'if not info.get("RemovableMedia"):', "if False:"),
+    ("part of a disk erased", CARD, 'if not info.get("WholeDisk"):', "if False:"),
+    ("this Mac's own erased", CARD, 'if info.get("SystemImage") or', "if False and"),
+    ("too big a disk erased", CARD, "if not SMALLEST <= size <= BIGGEST:", "if False:"),
+    (
+        "erased without a yes",
+        CARD,
+        'if input(f"To go ahead, type {disk}: ").strip() != disk:',
+        "if False:",
+    ),
+    ("a swapped card erased", CARD, "if about(disk) != info:", "if False:"),
+    ("a bad card not noticed", CARD, "if not same(image, raw):", "if False:"),
+    (
+        "secrets in public",
+        CARD,
+        "if folder.resolve().is_relative_to(ROOT):",
+        "if False:",
+    ),
+    ("another wake word", CARD, " or sha256(wake) != p.wake_sha256", ""),
+    (
+        "the Wi-Fi's file for all",
+        CARD,
+        "settings.touch(0o600)",
+        "settings.touch(0o644)",
     ),
 ]
 

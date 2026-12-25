@@ -364,8 +364,26 @@ Still proposed: all of it, made in work order 24.
   settle that question for the owner by accident. We need eight calls to Linux, about 200 lines, and the layouts are fixed for good.
 - **Those calls were tried on a real kernel,** because a pretend one written by the same hand can share its mistakes: Debian 13 in an emulator, with
   `vivid`, the kernel's own test camera. It opened, filmed, closed, left nothing open, and noticed an unplugging. It doesn't
-  make JPEGs, so it filmed in another format. The test isn't in the repository yet: order 25 brings a Linux to run it in.
+  make JPEGs, so it filmed in another format. `pixi run try-card` runs that test again.
 - **Which eye is which goes by what a camera can do.** Its number changes, and going by the USB port would swap his eyes if somebody swapped the plugs.
 - **Pictures are taken to be older than they say.** The time stamp is the start of arriving, not of the picture. Guessing too much only loses the
   first picture or so after his eyes open. Guessing too little could send one from before the light.
 - **Accepted:** when an eye closes, its camera runs on for up to 20 ms, and then for as long as Linux takes to stop it. Nothing from then leaves.
+
+## 27. The card is locked by the kernel, and he won't run if it isn't
+
+Confirmed by the owner: that nothing is ever written to the card in use (work order 13).
+Still proposed: how, below, made in work order 25.
+
+- **The read-only layer wasn't enough, and failed without a word.** `overlayroot` needs a program that isn't installed with it, `busybox`. Without
+  it, it says so in a log, and the system starts as usual on a card that can be written to. Only comparing the whole card after a start showed it.
+- **Two more ways past it.** Linux's own check of the disk writes a time to it at each start. And the layer can't cover the part that the Pi starts
+  from, where a file that was written stayed.
+- **So the kernel is told to refuse every write to that disk,** before anything uses it. The layer is still there, so that programs can work.
+- **He doesn't run unless both are in place.** Rejected: running anyway and reporting it. "Nothing is stored" is a promise to the family, and a card
+  that breaks it looks the same as one that keeps it. The price: if this ever goes wrong, he's dead until there's a new card, and only SSH can say why.
+- **Order 26 has to unlock it for an update,** and lock it again.
+- **The builder is `qemu`, not Lima,** because it was installed already and the emulator needs it anyway.
+- **Ordinary 4 KB blocks on the card.** The maker's tool uses 16 KB, which only a Pi 5's kernel can read, so no other computer could rescue it.
+- **Accepted:** the maker's tool, Pixi and Debian's image are pinned by checksum. The Debian and Raspberry Pi packages are whatever is current
+  on the day, because old ones disappear from their servers and an old card is an unpatched one. The list of them is kept beside each image.

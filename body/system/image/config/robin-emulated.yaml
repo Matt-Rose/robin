@@ -1,0 +1,6 @@
+# The same, and Debian's own kernel beside the Pi's, because a Pi 5 can't be emulated.
+include:
+  file: robin.yaml
+
+layer:
+  emulated: robin-emulated

@@ -1,0 +1,68 @@
+"""Starts him, on the Pi: joins the real devices to the program, and runs it.
+
+    python -m robin.body.start /etc/robin
+
+The folder holds robin.toml, this body's certificate and key, the Mac's certificate,
+and the wake word file. `pixi run card` puts them there. Whatever isn't plugged in is
+missing, never a reason not to start: he shows it, and looks for it again.
+"""
+
+import signal
+import sys
+import tomllib
+from collections.abc import Callable
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+from robin.body.eyes import Eyes
+from robin.body.gate import Dialler, Identity
+from robin.body.main import Body, run
+from robin.body.sound import BOARD, Chip, SoundCard, chip
+from robin.body.v4l2 import Linux
+from robin.body.wake import Ears, LiveKit
+from robin.head_link import HeadLink
+
+
+@dataclass(frozen=True)
+class Settings:
+    name: str  # which body this is
+    program: str  # which version of this program
+    mac: str  # the Mac's name on the network
+    port: int
+    head: str  # the head's serial port
+
+
+def settings(folder: Path) -> Settings:
+    """Stops with a plain reason if one is missing or misspelt."""
+    return Settings(**tomllib.loads((folder / "robin.toml").read_text()))
+
+
+def main(folder: Path, sounddevice: Any, usb: Any, going: Callable[[], bool]) -> None:
+    s = settings(folder)
+    me = Identity(folder / f"{s.name}.pem", folder / f"{s.name}.key")
+    card = SoundCard(sounddevice, BOARD)
+    board = Chip(chip(usb))
+    board.start()
+    ears = Ears(card, LiveKit(folder / "hello_robin.onnx"), board)
+    ears.start()
+    eyes = Eyes(Linux())
+    dial = Dialler(s.mac, s.port, me, folder / "mac.pem")
+    body = Body(
+        s.name, s.program, lambda: HeadLink.open(s.head), ears, eyes, card, dial
+    )
+    print(f"{s.name}, program {s.program}, started", flush=True)
+    try:
+        run(body, going)
+    finally:
+        for device in (ears, board, eyes, card):
+            device.close()
+
+
+if __name__ == "__main__":
+    import sounddevice
+    import usb.core
+
+    stopping: list[int] = []
+    signal.signal(signal.SIGTERM, lambda number, _: stopping.append(number))
+    main(Path(sys.argv[1]), sounddevice, usb.core, lambda: not stopping)

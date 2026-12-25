@@ -1,0 +1,298 @@
+"""Tries the card out without a Pi: the system that `pixi run card` builds, in an
+emulator, with Debian's kernel because a Pi 5 can't be emulated.
+
+    pixi run try-card                  # builds one, and tries everything
+    pixi run try-card --cuts 20        # fewer power cuts
+    pixi run try-card --image FILE     # one that's already built
+    pixi run try-card --only cuts      # only the parts with "cuts" in their names
+
+It uses made-up secrets, and a folder of its own.
+"""
+
+import argparse
+import asyncio
+import os
+import random
+import subprocess
+import sys
+import tempfile
+import time
+import traceback
+from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass
+from pathlib import Path
+
+import card
+from machine import CACHE, Failed, Machine, layer, our_key, private
+
+from robin.body.gate import Identity
+from robin.body.mac import Mac
+from robin.body.wire import Trouble
+
+MADE_UP = CACHE / "made-up/card"
+PORT = 4747
+STARTS = 90.0  # s to take commands, at most
+AT_ONCE = 4  # cards, for the power cuts
+
+
+def made_up() -> Path:
+    wake = private(MADE_UP.parent) / "hello_robin.onnx"
+    if not wake.exists():
+        wake.write_bytes((card.FOLDER.parent / "hello_robin.onnx").read_bytes())
+    answers = {
+        "name": "robin-1",
+        "mac": "10.0.2.2",  # how the emulator's guest reaches this Mac
+        "port": PORT,
+        "country": "JP",  # any will do
+        "wifi": "made up",
+        "password": "made up password",
+        "wake_sha256": card.sha256(wake),
+    }
+    card.prepare(MADE_UP, answers)
+    return MADE_UP
+
+
+@dataclass
+class Card:
+    """One image, and whatever has been written over it since."""
+
+    image: Path
+    folder: Path  # for what's written
+    name: str = "card"
+
+    def __post_init__(self) -> None:
+        self.disk = self.folder / f"{self.name}.qcow2"
+        make = ["qemu-img", "create", "-q", "-f", "qcow2", "-F", "raw"]
+        subprocess.run([*make, "-b", str(self.image), str(self.disk)], check=True)
+
+    def machine(self, more: str = "", key: Path | None = None) -> Machine:
+        # The card's own options, but for where the Pi's console is.
+        own = self.image.with_suffix(".cmdline").read_text().split()
+        own = [o for o in own if not o.startswith("console=")]
+        start = " ".join([*own, "console=ttyAMA0", more])
+        kernel = ["-kernel", str(self.image.with_suffix(".kernel"))]
+        kernel += ["-initrd", str(self.image.with_suffix(".initrd")), "-append", start]
+        drives = [f"if=virtio,file={self.disk}"]
+        key = key or MADE_UP / "keeper"
+        return Machine(drives, kernel, "keeper", key, memory=2048, processors=2)
+
+    def unchanged(self) -> bool:
+        compare = ["qemu-img", "compare", "-q", str(self.image), str(self.disk)]
+        done = subprocess.run(compare)
+        if done.returncode > 1:
+            raise Failed("the two can't be compared")
+        return done.returncode == 0
+
+
+def need(yes: object, otherwise: str) -> None:
+    if not yes:
+        raise Failed(otherwise)
+
+
+# ---- what is tried ----
+
+
+def starts_and_calls_the_mac(c: Card) -> None:
+    async def call() -> tuple[str, set[str]]:
+        me = Identity(MADE_UP / "mac.pem", MADE_UP / "mac.key")
+        bodies = {"robin-1": MADE_UP / "robin-1.pem"}
+        async with asyncio.timeout(STARTS), Mac(me, bodies, PORT, "127.0.0.1") as mac:
+            body = await mac.next()
+            gone: set[str] = set()
+            async for event in body:
+                if isinstance(event, Trouble) and event.why:
+                    gone.add(event.part)
+                if {"head", "microphones", "right eye", "left eye"} <= gone:
+                    break
+            return body.name, gone
+
+    began = time.monotonic()
+    with c.machine() as m:
+        name, gone = asyncio.run(call())
+        print(f"    {name} called after {time.monotonic() - began:.0f} s,", end=" ")
+        print(f"without {', '.join(sorted(gone))}")
+        m.wait(STARTS)
+        need(m.run("systemctl is-active robin").strip() == "active", "it isn't running")
+        m.run("sudo pkill -KILL -u robin")
+        time.sleep(2.5)
+        need(m.run("systemctl is-active robin").strip() == "active", "it stayed dead")
+        need("failed" not in m.run("systemctl --failed --plain -q"), "something failed")
+
+
+def his_libraries_find_what_they_need(c: Card) -> None:
+    """There's nothing plugged in, so this is as far as it goes."""
+    ask = "import usb.core, sounddevice; print(list(usb.core.find(find_all=True)))"
+    ask += "; print([h['name'] for h in sounddevice.query_hostapis()])"
+    python = "/opt/robin/.pixi/envs/body/bin/python"
+    with c.machine() as m:
+        m.wait(STARTS)
+        said = m.run(f'sudo -u robin {python} -c "{ask}"')
+        need("ALSA" in said, f"no sound system: {said}")
+
+
+def only_the_macs_key_gets_in(c: Card) -> None:
+    with c.machine() as m:
+        m.wait(STARTS)
+        said = m.run("sudo sshd -T")
+        for line in ("passwordauthentication no", "permitrootlogin no"):
+            need(line in said, f"sshd doesn't say: {line}")
+        where = ["-p", str(m.port), "keeper@127.0.0.1", "true"]
+        options = ["StrictHostKeyChecking=no", "UserKnownHostsFile=/dev/null"]
+        options += ["IdentitiesOnly=yes", "BatchMode=yes", "LogLevel=ERROR"]
+        ssh = ["ssh", "-F", "/dev/null", *(x for o in options for x in ("-o", o))]
+        for what, how in (
+            ("another key", ["-i", str(our_key())]),
+            ("a password", ["-o", "PubkeyAuthentication=no"]),
+        ):
+            done = subprocess.run([*ssh, *how, *where], capture_output=True, text=True)
+            need("Permission denied (publickey)" in done.stderr, f"{what}: {done}")
+        # Names of ports, and whoever listens on them, beyond this machine itself.
+        open_ = m.run("sudo ss -Hlntu | awk '{print $1, $5}'").splitlines()
+        far = {x for x in open_ if "127.0.0." not in x and "[::1]" not in x}
+        ports = {(x.split()[0], x.rsplit(":", 1)[1]) for x in far}
+        allowed = {("tcp", "22"), ("udp", "68"), ("udp", "546"), ("udp", "5353")}
+        need(ports <= allowed, f"something else listens: {ports - allowed}")
+
+
+def he_cannot_reach_beyond_the_home(c: Card) -> None:
+    """The same question, asked in his slice and outside it."""
+    ask = "timeout 5 bash -c '</dev/tcp/{}'"
+    his = "sudo systemd-run -q --wait --pipe --slice=robin.slice --uid=robin "
+    with c.machine() as m:
+        m.wait(STARTS)
+        for far in ("1.1.1.1/443", "8.8.8.8/53"):
+            need(m.try_(ask.format(far)).returncode == 0, "is this Mac online?")
+            need(m.try_(his + ask.format(far)).returncode != 0, f"he reached {far}")
+        need(
+            m.run("systemctl show -P Slice robin").strip() == "robin.slice", "his slice"
+        )
+        m.run(his + ask.format("127.0.0.1/22"))
+        need(m.run(f"{his} id -Gn").split().count("video") == 1, "no cameras for him")
+
+
+def whatever_is_written_is_gone(c: Card) -> None:
+    with c.machine() as m:
+        m.wait(STARTS)
+        for d in (
+            "/",
+            "/etc",
+            "/var/log",
+            "/opt/robin",
+            "/boot/firmware",
+            "/home/keeper",
+        ):
+            m.try_(f"echo a secret | sudo tee {d}/left-behind")  # some refuse
+        # Straight to the disk, past every layer, and to one mounted for writing.
+        for past in (
+            "dd if=/dev/urandom of=/dev/vda bs=512 seek=100000 count=8 oflag=direct",
+            "dd if=/dev/urandom of=/dev/vda1 bs=1M seek=300 count=1 conv=fsync",
+            "mount -o remount,rw /media/root-ro",
+            "mount -o remount,rw /boot/firmware",
+        ):
+            need(m.try_("sudo " + past).returncode, f"this was allowed: {past}")
+        m.run("sudo sync")
+        need(m.run("tail -n +2 /proc/swaps") == "", "there's swap")
+        m.run("sudo dd if=/dev/zero of=/var/big bs=1M count=200 && sudo sync")
+    need(c.unchanged(), "something was written to the card")
+    with c.machine() as m:
+        m.wait(STARTS)
+        need(
+            m.try_("sudo find / -xdev -name left-behind | grep .").returncode,
+            "it stayed",
+        )
+
+
+def power_cuts(c: Card, cuts: int) -> None:
+    """At any moment, from the first to well after it has started."""
+    lots = [cuts // AT_ONCE + (i < cuts % AT_ONCE) for i in range(AT_ONCE)]
+
+    def one(i: int) -> None:
+        r = random.Random(i)
+        mine = Card(c.image, c.folder, f"cuts-{i}")
+        for _ in range(lots[i]):
+            with mine.machine() as m:
+                time.sleep(r.uniform(0.2, 15))
+                need(m.is_on(), "it stopped by itself:\n" + m.said()[-2000:])
+        need(mine.unchanged(), "something was written to the card")
+        with mine.machine() as m:
+            m.wait(STARTS)
+            m.run("systemctl is-active robin")
+
+    with ThreadPoolExecutor(AT_ONCE) as pool:
+        list(pool.map(one, range(AT_ONCE)))
+
+
+def cuts_without_the_read_only_layer(c: Card) -> None:
+    """Broken on purpose. If this one doesn't change, the others prove nothing."""
+    mine = Card(c.image, c.folder, "broken")
+    with mine.machine("overlayroot=disabled rw") as m:
+        m.wait(STARTS)
+        need(
+            m.try_("systemctl is-active robin").returncode, "he runs without the layer"
+        )
+    need(not mine.unchanged(), "nobody noticed that the card could be written to")
+
+
+def his_tests_pass_on_linux(_: Card) -> None:
+    """So far they'd only run on a Mac. In the machine that builds, not on the card."""
+    with tempfile.TemporaryDirectory(dir=private(CACHE)) as scratch:
+        disk = layer(card.builder(), Path(scratch) / "disk.qcow2")
+        with Machine([f"if=virtio,file={disk}"], memory=6144, processors=6) as m:
+            m.wait()
+            m.run("mkdir /opt/robin && tar -C /opt/robin -xf -", 60, everything())
+            m.run("cd /opt/robin && pixi install --frozen 2>&1", 1200)
+            m.run("modprobe vivid")
+            tests = "test/unit/test_body_*.py test/integration/test_body_v4l2.py"
+            said = m.run(f"cd /opt/robin && pixi run --frozen pytest -rs {tests}", 900)
+            print("   ", said.strip().splitlines()[-1])
+
+
+def everything() -> bytes:
+    """The repository as it is now, with what isn't committed yet."""
+    listed = ["git", "-C", str(card.ROOT), "ls-files", "-zco", "--exclude-standard"]
+    names = subprocess.run(listed, check=True, capture_output=True).stdout
+    tar = ["tar", "-C", str(card.ROOT), "--no-xattrs", "--null", "-T", "-", "-cf", "-"]
+    env = {**os.environ, "COPYFILE_DISABLE": "1"}
+    done = subprocess.run(tar, input=names, check=True, capture_output=True, env=env)
+    return done.stdout
+
+
+def main() -> int:
+    p = argparse.ArgumentParser(description="Tries the card out in an emulator.")
+    p.add_argument("--image", type=Path)
+    p.add_argument("--cuts", type=int, default=100)
+    p.add_argument("--only", default="")
+    a = p.parse_args()
+    folder = made_up()
+    image = a.image or card.build(folder, emulated=True)
+    tries: list[Callable[[Card], None]] = [
+        his_tests_pass_on_linux,
+        starts_and_calls_the_mac,
+        his_libraries_find_what_they_need,
+        only_the_macs_key_gets_in,
+        he_cannot_reach_beyond_the_home,
+        whatever_is_written_is_gone,
+        cuts_without_the_read_only_layer,
+        lambda c: power_cuts(c, a.cuts),
+    ]
+    names = [t.__name__.replace("_", " ") for t in tries[:-1]] + [
+        f"{a.cuts} power cuts"
+    ]
+    bad = 0
+    for name, attempt in zip(names, tries, strict=True):
+        if a.only not in name:
+            continue
+        with tempfile.TemporaryDirectory(dir=private(CACHE)) as scratch:
+            try:
+                attempt(Card(image, Path(scratch)))
+                print(f"good  {name}", flush=True)
+            except Exception:
+                bad += 1
+                print(f"BAD   {name}\n{traceback.format_exc()[-3000:]}", flush=True)
+    print("FAIL" if bad else "PASS")
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
