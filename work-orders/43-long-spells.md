@@ -32,7 +32,7 @@ Asked to play or to help, he stays, takes his turn, and stops when he should.
 
 ## Escalate if
 
-- An hour costs over $2.
+- An hour costs over $2, or testing needs over $5.
 - He takes his turn at the wrong time more than 1 time in 5, in the scenes.
 
 ## Done when

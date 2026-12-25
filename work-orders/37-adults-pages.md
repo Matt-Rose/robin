@@ -19,7 +19,9 @@ Pages on the home network where the adults read conversations, deal with flags a
 
 - `agent/README.md`, "The adults can read everything" and "The private folder".
 - **A separate program from him,** with its own start. It may be up when he's down, and the other way round.
-- **A password for each adult,** kept only as a slow hash. TLS. Wrong guesses are slowed down. No page, picture or count is given without signing in.
+- **A passkey for each adult, and a password in case it fails,** kept only as a slow hash. The owner chose passkeys. TLS.
+- **Passkeys need a name with a certificate,** not a bare address. The owner's other project has that on this Mac, through Caddy, and its passkey code can be adapted. Ask the owner where it is. These pages get their own name beside it. **Changing its Caddy settings is the owner's to approve first,** and it must keep working.
+- Wrong guesses are slowed down. No page, picture or count is given without signing in.
 - **It can't be reached from outside the home network,** and he can't change anything through it.
 - **The page shows everything,** what the check stopped included, and marks what he never said aloud.
 - Settings are written to the private folder's own files, checked by the same loader first, and the old file is kept.
@@ -41,7 +43,9 @@ Pages on the home network where the adults read conversations, deal with flags a
 - Deleting a conversation says that backups hold it for up to 14 days.
 - "Good" or "bad" beside an answer writes an example in the private folder that the judge can read.
 - `/security-review` has been run on it, and what it found is dealt with.
-- The owner has used it on a phone.
+- The owner has signed in with a passkey on a phone, and with the password when it's refused.
+- A test shows that a passkey for one name doesn't work for another, and that an adult can remove a lost phone's.
+- **A switch for `commissioned`,** which says what it means, and refuses while the examples haven't passed or no message has ever reached an adult.
 - `agent/README.md` says what is built and what isn't, `CLAUDE.md`'s status row is right, and `pixi run check` passes.
 
 ## Do not

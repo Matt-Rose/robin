@@ -151,7 +151,7 @@ are the parts that shape the design:
 
 ## Outcome
 
-The design is `agent/README.md`, and the building orders are 32 to 43. **It waits for the owner's review.** The choices, and what the owner is asked, are in
+The design is `agent/README.md`, and the building orders are 32 to 43, and 46. The choices, and what the owner is asked, are in
 `decisions.md` 25.
 
 - **Speech to text on the Mac is quick enough,** at 0.08 to 0.3 s a sentence, and good on clean adult speech but for unusual names. Whether it's good enough for
@@ -162,8 +162,9 @@ The design is `agent/README.md`, and the building orders are 32 to 43. **It wait
 - **About $28 a month,** with a proposed cap of $40.
 
 Three departures from what the order suggested: looks and movement are marks in his text and not tools, he can only ask for something to be forgotten,
-and only the adults' voices are to be enrolled.
+and only the adults' voices were to be enrolled, which the owner changed.
 
 ## Verdict
 
-Waiting for the owner's review.
+**Accepted by the owner, 25 Dec 2026,** with changes, all of them made: a passkey for each adult, with a password as well; the children's voices to be tried too (order 46); supervised
+experiments with children before he's commissioned; and testing planned to fit the monthly API credit, starting from what the owner's other project learnt. `decisions.md` 25.

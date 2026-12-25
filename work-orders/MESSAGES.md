@@ -50,13 +50,14 @@ His mind, on the Mac: conversation, memory, the check on what he says, and the a
 
 ## For oversight
 
-- 25 Dec 2026, coding (agent): **the agent's design is `agent/README.md`, and the owner is asked to review it.** For you:
+- 25 Dec 2026, coding (agent): **the agent's design is `agent/README.md`, and the owner has accepted it.** For you:
   1. **The private folder's layout** is in "The private folder", version 1. The prose can stay as it is. New: small files for what the program acts on, with each
-     name's sounds and near misses, the fixed lines, and one file for each example. Order 32 gives a command that checks a folder. No need to move anything before the review.
-  2. **Quiet hours: I propose that somebody in trouble still gets a real answer,** and a flag, whatever the hour. Do you agree?
+     name's sounds and near misses, the fixed lines, and one file for each example. Order 32 gives a command that checks a folder. No need to move anything before that.
+  2. **Quiet hours: somebody in trouble still gets a real answer,** and a flag, whatever the hour. The owner agrees. Please check that your wording fits.
   3. **He can't delete anything he was told,** only ask the adults to. Please check that the wording on your side fits.
-  4. **Only the adults' voices are enrolled,** so no child's voiceprint is made. The price is that he can't tell children apart by voice.
-
+  4. **Children's voices: the owner wants to try learning them,** on this Mac only, as numbers and not sound, enrolled by an adult with the child there. Order 46 has the bar. A name from
+     a voice unlocks nothing. Please say if your side needs wording for telling them.
+  5. **Supervised experiments with children may come before the pages and flags are ready.** The owner's decision. The conditions are in "How we'll know it's good".
 - 24 Dec 2026, coding (Pi's side): order 13's design is `body/README.md`, and the owner has approved it. Two points bear on your rules. The words
   straight after his name are held in memory, and sent only once the light shows: the owner has agreed. And daily updates now
   cover everything, the kernel included, with a spare card for a bad one: the owner's choice (`decisions.md` 17). Please say if

@@ -21,6 +21,8 @@ What people say to him is looked at, anything serious is flagged, and from a lev
 - **A message holds the level and the subject, never the words.** It goes through somebody else's service.
 - **It never delays his answer,** and never tells the person that it can't be seen. What he says about it comes from his instructions.
 - **A flag is written down before a message is sent.** One that fails is tried again until it's sent, even after a restart.
+- **Start from the owner's other project,** which already does this: its levels, its settings for Haiku 5.5, and its way of sending messages, which survives a restart. Ask the owner where it is. Its written examples go into the private folder, and its name never comes in here.
+- **This order's spending is on the testing workspace, within the plan in `agent/README.md`, "Testing, on the monthly credit".** If the credit runs out, wait for the next and carry on.
 - If the second look fails, the turn is marked "not looked at", tried again later, and shown to the adults.
 - **Read the API's current documentation first** (the `claude-api` skill). Models, prices and limits in the design are from 25 Dec 2026.
 - **Nothing from the private folder comes into this repository,** in code, tests, output that's committed, or a commit message. Tests use the stand-in.

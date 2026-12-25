@@ -122,7 +122,7 @@ Homebrew formula called `arm-none-eabi-gcc`: that has no C library, and the Pico
 | Pi's side: the rest | Designed | Card, updates. Orders 25 and 26 |
 | Bench: the tool and its tests | Done in simulation | Never with real instruments. `bench/README.md`, `decisions.md` 24 |
 | Bench: its Pico's firmware | Not started | Orders 30 and 31 |
-| Agent: his mind, on the Mac | Designed, waiting for the owner's review | Orders 32 to 43. `agent/README.md`, `decisions.md` 25 |
+| Agent: his mind, on the Mac | Designed, and reviewed by the owner | Orders 32 to 43, and 46. `agent/README.md`, `decisions.md` 25 |
 | Everything else | Not started | |
 
 Watch out for: several numbers in both `core/config.hpp` are guesses until the bench tests, above all

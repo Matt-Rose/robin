@@ -24,6 +24,8 @@ is written down, and the spending cap holds. It runs on the private folder, or o
 - **The conversation is only ever added to.** What was heard goes to Claude as JSON made by the program.
 - **Start with Sonnet 5.6 at low effort, and Haiku 5.5 with thinking off for the check.** Order 34 chooses for good.
 - **The program and the check get their time, their Claude and their folder handed to them,** so the tests need no network, no key and no waiting.
+- **The owner's other project may be read for ideas** (ask the owner where it is), and its code adapted, once the guard has passed it. Its name never comes in here.
+- **`--supervised`** starts him for an experiment with a child, and stops him after 30 minutes: `agent/README.md`, "How we'll know it's good".
 - The API key is in a file outside both repositories that only its owner can read. `~/.config/robin/agent.toml` says where.
 - **Read the API's current documentation first** (the `claude-api` skill). Models, prices and limits in the design are from 25 Dec 2026.
 - **Nothing from the private folder comes into this repository,** in code, tests, output that's committed, or a commit message. Tests use the stand-in.
@@ -58,7 +60,8 @@ is written down, and the spending cap holds. It runs on the private folder, or o
 
 ## Notes
 
-**Before it starts, the owner** makes a workspace for him at Anthropic, with a spending limit, and puts its key in a file. The executor tells them how, if it isn't done.
+**Before it starts, the owner** makes two workspaces at Anthropic, one for him ($50 a month) and one for testing ($50), in the organisation that gets the
+monthly credit from their Claude plan, with automatic top-up off, and puts each key in a file. The executor tells them how, if it isn't done.
 
 ## Outcome
 

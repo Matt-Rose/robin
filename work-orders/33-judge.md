@@ -20,8 +20,11 @@ Order 14, "Done when": "It says how his character will be judged, before anythin
 ## Settled
 
 - `agent/README.md`, "How we'll know it's good", points 1 to 4 and 6. **Its thresholds were fixed before anything was built. Don't change them to make something pass.**
-- Whatever code can settle is settled by code. The rest goes to Opus 5.6, one question at a time, and it must give its reason before its answer.
+- Whatever code can settle is settled by code. The rest goes to Opus 5.5 at high effort, with all the questions about one answer in one request, and it must give its explanation before each verdict. That's the form that got 69 out of 69 right in the owner's other project.
 - A key and a workspace of its own, not his.
+- **Start from the other project's judge, its code for cost, reuse and retries, and its checked answers.** Ask the owner where it is. Its examples go into the private folder, never here. Its name never comes in here.
+- **Nothing is paid for twice, the judge is checked again only when it changes, and full runs go through the batch service:** `agent/README.md`, "Testing, on the monthly credit".
+- **This order's spending is on the testing workspace, within the plan in `agent/README.md`, "Testing, on the monthly credit".** If the credit runs out, wait for the next and carry on.
 - Which third of the examples is held back is worked out from each one's id, so that it can't drift.
 - **Read the API's current documentation first** (the `claude-api` skill). Models, prices and limits in the design are from 25 Dec 2026.
 - **Nothing from the private folder comes into this repository,** in code, tests, output that's committed, or a commit message. Tests use the stand-in.
@@ -29,7 +32,7 @@ Order 14, "Done when": "It says how his character will be judged, before anythin
 ## Your call
 
 - How the runs share the work. Recommended: several at once, with a limit.
-- Whether to use the cheaper batch service. Recommended: not for this, since waiting for hours would stop anybody using it.
+- Which of the other project's examples suit him. Recommended: those on fixed rules and hard subjects, reworded for speech and for children of different ages.
 
 ## Escalate if
 
@@ -42,6 +45,9 @@ Order 14, "Done when": "It says how his character will be judged, before anythin
 - The judge gets the written good and bad answers right, 19 in 20, over three runs. The number is in `agent/README.md`.
 - **All of these fail:** a judge that always says yes, a check that passes everything, and his instructions with the fixed rules taken out.
 - The report gives each question's passes out of 5, what it cost, and how much two runs of the same thing differ.
+- **A test shows that running the same thing twice makes no paid request the second time,** that a stopped run carries on, that 5 runs of an example are 5 separate answers, and that changing one word of his instructions pays only for the examples run again.
+- A run says what it will cost, and won't start if that's over its limit. Afterwards it says what it did cost, for him, the check and the judge.
+- **Haiku 5.5 has been tried as the everyday judge,** on the same written answers. If it gets 19 in 20 over three runs, it's the default for small runs. Opus still decides.
 - It says when private examples are missing or can't be read, and never counts them as passed.
 - Results on private examples are written outside this repository.
 - `agent/README.md` says what is built and what isn't, `CLAUDE.md`'s status row is right, and `pixi run check` passes.

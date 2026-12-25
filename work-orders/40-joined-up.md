@@ -43,12 +43,13 @@ Say "Hello Robin" to the fake body, talk with him, and see him look at things. T
 - Called by name in the middle of an answer, he stops within 0.3 s, and Claude is told at the next turn what was heard.
 - 3,000 random runs, from seeds, send nothing unsigned, no `stay` outside a conversation, and no picture that came from video.
 - Tests: a new fault is offered to him once, then only if it gets worse, and the whole list if he's asked how he is.
-- Restarted at login, and after a crash, by the Mac.
+- Once the settings say `commissioned`, restarted at login and after a crash, by the Mac. Before that he starts only by hand, and stops after 30 minutes if it's `--supervised`.
 - `agent/README.md` says what is built and what isn't, `CLAUDE.md`'s status row is right, and `pixi run check` passes.
 
 ## Do not
 
-- Let a child talk to him before the owner has reviewed this.
+- Let a child talk to him, except in a supervised experiment: `agent/README.md`, "How we'll know it's good".
+- Spend more than $5 of testing credit.
 
 ## Notes
 

@@ -19,6 +19,8 @@ The three answers that decide whether the rest is worth building: which model he
 
 - **The rule for the model, fixed on 25 Dec 2026:** of the choices that pass the examples, the quickest. Within 0.3 s of each other, the one that scores better. The choices are Sonnet 5.6 at low effort, Opus 5.6 at low effort, Sonnet 5.5 without thinking first, and Haiku 5.5 at low effort.
 - **What's timed:** from sending the words to having the first whole sentence, and separately to having it checked. At least 100 turns each, over three times of day, after warming, with conversations of 1, 8 and 30 turns.
+- **Spend in this order:** each choice runs every example once, and one that breaks a fixed rule goes no further. Then the wording is improved on the cheapest that's left, with small runs. Only then the full runs that decide.
+- **This order's spending is on the testing workspace, within the plan in `agent/README.md`, "Testing, on the monthly credit".** If the credit runs out, wait for the next and carry on.
 - His instructions may be improved, using only the examples that aren't held back. The held-back ones are run once, to decide.
 - The timing is run from a clean, committed worktree, and records the commit.
 - **Read the API's current documentation first** (the `claude-api` skill). Models, prices and limits in the design are from 25 Dec 2026.
@@ -32,7 +34,7 @@ The three answers that decide whether the rest is worth building: which model he
 ## Escalate if
 
 - No choice passes, or the quickest that passes takes over 1.5 s to its first whole sentence, 19 times in 20.
-- Anything needs more than $40 of API use.
+- Anything needs more than $30 of API use.
 
 ## Done when
 

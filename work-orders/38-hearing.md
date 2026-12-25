@@ -45,6 +45,7 @@ Sound goes in, and out come sentences as text, soon after each has ended, with n
 ## Do not
 
 - Send sound anywhere.
+- Ask the family for recordings twice. One session serves this order and 46.
 - Commit a recording of a real person.
 
 ## Notes

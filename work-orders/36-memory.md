@@ -20,7 +20,8 @@ He remembers people and earlier conversations, and an adult can make him forget.
 - `agent/README.md`, "Memory", and `recall`, `remember` and `ask_to_forget` under "Tools, with their limits".
 - **Every note points at the turns that it came from,** so deleting those deletes it.
 - **He has no way to delete.**
-- Who said it and who else was there goes with every note.
+- Who said it and who else was there goes with every note, marked as told or guessed. **A guess is never enough to repeat a confidence.**
+- **This order's spending is on the testing workspace, within the plan in `agent/README.md`, "Testing, on the monthly credit".** If the credit runs out, wait for the next and carry on.
 - **Read the API's current documentation first** (the `claude-api` skill). Models, prices and limits in the design are from 25 Dec 2026.
 - **Nothing from the private folder comes into this repository,** in code, tests, output that's committed, or a commit message. Tests use the stand-in.
 

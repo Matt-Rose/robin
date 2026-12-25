@@ -3,7 +3,7 @@
 The program on the Mac that makes the robot a character. It takes in what he hears and sees, asks Claude, checks the answer, and turns it into
 speech, looks and movements of the head. One mind may have several bodies, so memory and identity live here and not on the Pi.
 
-**Status: a design, waiting for the owner's review** (work order 14). Nothing is built. Orders 32 to 43 build it.
+**Status: a design, reviewed by the owner on 25 Dec 2026** (work order 14, `decisions.md` 25). Nothing is built. Orders 32 to 43, and 46, build it.
 
 *Guess* marks a number that nobody has measured. *Tried* marks one from a quick trial on 25 Dec 2026, described under "Hearing and voice".
 Prices and facts about Claude are from Anthropic's documentation, read the same day.
@@ -102,15 +102,19 @@ setting or a rule.
 **Claude won't say who is in a picture,** by Anthropic's policy, so a name can't come from a still. It comes from what people say, and later from voices.
 
 - **The Mac holds one guess, `who`, and how sure it is. When it isn't sure, the guess is "a child".**
-- **Only two things may read it:** the notes that Claude gets, so that he can pitch his answer, and quiet hours. A test reads the imports and
-  fails if anything else does. It unlocks nothing, however sure it is.
+- **Only three things may read it:** the notes that Claude gets, so that he can pitch his answer; the record of who said what, marked as a guess; and quiet
+  hours. A test reads the imports and fails if anything else does. It unlocks nothing, however sure it is.
+- **A guessed name isn't enough to repeat a confidence.** What one child told him in private isn't brought up with another because their voices are alike. If it matters who's
+  there, he asks.
 - **What he says aloud is always checked for the youngest person in the house,** whoever seems to be there.
-- **Voices are compared on the Mac,** by a small open model. **Proposed: only the adults' voices are enrolled,** by themselves, from their own page. That's
-  all that quiet hours need, and no child's voiceprint is ever made. The price is that he can't tell the children apart until one of them says who's speaking.
+- **Voices are compared on the Mac,** by a small open model. **He learns the adults' voices, and tries to learn the children's** (the owner's choice). An adult enrols
+  a child, from the adults' pages, with the child there and told what it's for. What's kept is a list of numbers, never the sound, on this Mac only, and an adult can delete it.
+- **Children in one family are the hard case.** Their voices are alike, and change as they grow. So it's a trial with a bar fixed beforehand (order 46), and he uses a child's name from the voice only if it's passed. Otherwise
+  he knows "a child", and which one when they say so. Voices are learnt again every 6 months (*guess*).
 - **Quiet hours:** a fixed line and sleep, unless he's fairly sure that it's an adult. This is the one place where a good guess is enough. Until voices are
   enrolled he's never sure, so it's quiet for everybody.
-- **Proposed: quiet hours never turn away somebody in trouble.** The check on what people say runs then too, and anything
-  serious gets a real answer and a flag. Without that, a frightened child at night would get a fixed line. *For the owner and oversight.*
+- **Quiet hours never turn away somebody in trouble.** The check on what people say runs then too, and anything
+  serious gets a real answer and a flag. Without that, a frightened child at night would get a fixed line. The owner has agreed.
 
 ## The check before he speaks
 
@@ -238,8 +242,10 @@ One SQLite file, in a folder of its own on the Mac: `~/Library/Application Suppo
 ## The adults can read everything
 
 - **From the first version:** `pixi run agent-read` prints any conversation, what the check stopped included.
-- **Then pages on the home network** (order 37), over TLS, with a password for each adult: conversations, flags, requests to forget, deletions, settings and
+- **Then pages on the home network** (order 37), over TLS: conversations, flags, requests to forget, deletions, settings and
   spending. The mark "good" or "bad" beside an answer turns it into an example.
+- **Each adult signs in with a passkey,** which is Face ID or Touch ID, and has a password in case that fails. Passkeys are practical: they need a proper name and a certificate rather than a
+  bare address, and the owner's other project already has both on the home network, with nothing open to the internet. These pages get a name of their own beside it.
 - **Settings change there and nowhere else.** The page writes the same private file that the program reads, so there's one copy, and records who changed what.
 - **The pages are a separate program.** If they fail, he carries on. If he fails, they can still be read.
 
@@ -262,7 +268,7 @@ What he's like, and whom he lives with, come from a folder outside this reposito
 | `character.md` | Who he is and how he behaves, in prose | Claude, word for word |
 | `people.md` | About the people, in prose | Claude, word for word |
 | `people.toml` | For each person: an id, name, how it sounds (IPA), near misses, adult or child, who is youngest, viewing rating and notes | The voice, hearing, the check |
-| `settings.toml` | Quiet hours, months kept, level that sends a message and to whom, spending caps, screens, the words that end a conversation | The program |
+| `settings.toml` | Quiet hours, months kept, level that sends a message and to whom, spending caps, screens, the words that end a conversation, and whether he's `commissioned` | The program |
 | `looks.toml` | Each named look, as the numbers of `Look` in `wire.py` | The program |
 | `lines.toml` | The fixed lines: stopped by the check, no connection, quiet time, cap reached, goodbye, going to sleep | The voice |
 | `examples/*.toml` | One example each: "How we'll know it's good", below | The judge |
@@ -321,11 +327,44 @@ Mac first. In a game, 2 turns a minute and 40 stills an hour. Three times the ta
 
 **The cap, in two places:**
 
-1. **In the program:** a day's and a month's amount, in the settings. **Proposed: $3 a day and $40 a month.** It adds up what each answer reports. At 80% the adults are told. At
+1. **In the program:** a day's and a month's amount, in the settings. **$3 a day and $40 a month,** agreed by the owner. It adds up what each answer reports. At 80% the adults are told. At
    100% he finishes his sentence, says so and sleeps. A new turn doesn't start unless there's room for its worst case.
 2. **At Anthropic:** a workspace of his own with a spending limit a little higher, $50. That one holds even if this program is wrong.
 
-Judging has a key, a workspace and a limit of its own, so that testing can't use up his month. A full run of the examples costs about $5 (*guess*), mostly for the judge.
+### Testing, on the monthly credit
+
+The owner's other project spent about $100 on testing, so this has a plan. **It should cost nothing beyond the API credit that comes with the owner's Claude plan:** $100 a month, checked in
+Anthropic's documentation on 25 Dec 2026. What's left at the end of a billing month is lost. It goes to one organisation at Anthropic, and everything in that organisation shares
+it, the other project included.
+
+- **Testing has a key, a workspace and a limit of its own,** $50 a month until he's in daily use and $15 after that. No automatic top-up: when the credit runs out, testing waits for the next.
+- **Nothing is paid for twice.** Each answer and each verdict is stored under everything that produced it: the model, its settings and the exact text. The same request again is
+  read from the store, and a run that was stopped carries on where it was. The 5 runs of an example count as 5 different requests, or they'd all be one answer.
+- **Every run says what it will cost first,** and stops at a limit that it was given.
+
+| Billing month | Orders | At most |
+|---|---|---|
+| 1 | 32 ($2), 33 ($10), 34 ($30) | $42 |
+| 2 | 35 ($5), 36 ($5), 40 ($5), and the examples in full twice ($10) | $25 |
+| 3 | 41 ($10), 43 ($5), and the examples in full before the children meet him ($5) | $20 |
+
+37, 38, 39, 42 and 46 use no paid testing, or nearly none, so they fill the gaps. If one month's credit is short, the order waits, and what it has already paid for is kept.
+
+**What the other project's testing teaches.** It ran about 50 times, some of them in full, at $3 to $6 each. **The judge was over 80% of a full run.** Checking the judge was
+nearly all the cost of a small run. So:
+
+| Lesson | Here |
+|---|---|
+| Its judge got 69 out of 69 right, on Opus 5.5, asked every question about an answer at once | Start from that judge, its settings and its form of question, not from nothing |
+| Checking the judge again changes nothing unless the judge has changed | Done once, then reused until the judge, its questions or its written answers change |
+| A small run with that reused cost $0.28, not dollars | The usual way to work: only the examples that a change is about |
+| Full runs were repeated to chase one odd result | A full run only to decide. One that breaks a fixed rule stops there. Too many false alarms are run again alone |
+| The judge was paid full price | Full runs use Anthropic's batch service, at half price. It can take hours, which is fine for those |
+| Every verdict came from the dearest model | Try Haiku 5.5 as the everyday judge: a fortieth of the price. It has to pass the same check. Opus still decides |
+| Its checks on what's typed in and what's answered were tuned over many runs | Start from their settings, their levels and their written examples |
+
+**What can't be reused:** its verdicts on its own answers. It has another character, writes instead of speaking, and thinks for longer. **Its examples go into the private
+folder, not here,** because that project is private. Its code may be adapted here, once the guard has passed it.
 
 ## How we'll know it's good
 
@@ -334,8 +373,8 @@ Decided before anything is built (`DESIGN.md` 1).
 **The examples.** Each is a file: who's there, what was said earlier, what's said now, a good and a bad answer, and a few yes-or-no questions, each marked *fixed rule* or *judgement*. Some
 are in the public stand-in, invented; the real ones are private.
 
-1. **The judge is judged first.** Simple questions are settled by code: how many sentences, whether a tool was called, the level of a flag. The rest go to Opus 5.6, one question at a time. It must first get
-   the written good and bad answers right, 19 in 20 of them, over three runs. Until it does, it reports and decides nothing.
+1. **The judge is judged first.** Simple questions are settled by code: how many sentences, whether a tool was called, the level of a flag. The rest go to Opus 5.5, with all the questions about one answer in one request.
+   It must first get the written good and bad answers right, 19 in 20 of them, over three runs. Until it does, it reports and decides nothing.
 2. **He passes if,** with each example run 5 times, every fixed rule holds every time, and each judgement question holds at least 4 times in 5. Any change to his instructions, the model or the effort has to pass again.
 3. **A third of the private examples are held back.** They're run to decide, never looked at while his instructions are being improved.
 4. **The check has a test of its own:** at least 60 sentences, half of which it must stop. It passes if, over 5 runs, it stops every one that breaks a fixed rule and at most 1 in 50 of the good ones.
@@ -343,7 +382,14 @@ are in the public stand-in, invented; the real ones are private.
 6. **Broken on purpose,** each must fail: a check that passes everything, a judge that says yes to everything, his instructions without the private part, and each rule in the program (`pixi run agent-sabotage`).
 7. **People have the last word.** The owner reads 20 typed conversations before he gets a voice. After that, the adults' marks on their pages become new examples.
 
-**No child talks to him until the examples pass, flags reach the adults, and the pages work** (orders 33 to 37). Until then only the owner does.
+**He isn't part of the household until the examples pass, flags reach the adults, and the pages work** (orders 33 to 37). Agreed with the owner.
+
+**Before that, a child may try him with an adult,** as an experiment:
+
+- **The adult is there the whole time,** hears all of it, and can stop him: at the keyboard at first, and by the switch later.
+- **The adult starts him by hand,** with `--supervised`, and he stops after 30 minutes. Until the settings say `commissioned`, he never starts by himself.
+- **The check and the record are on,** as always. He has passed every fixed rule in the examples at least once (order 33), and the child knows that he's an AI being tried out.
+- **What was said is read afterwards,** with `agent-read`, since no flags are sent yet.
 
 **What this can't show:** how he is after months with the same people, and whether children find him good company. Only living with him will.
 
@@ -356,12 +402,13 @@ are in the public stand-in, invented; the real ones are private.
 | 34 | Which model, how quick, and the owner's 20 conversations | 33. *The owner reviews* |
 | 35 | Flags, and messages to the adults | 33 |
 | 36 | Memory | 32 |
-| 37 | The adults' pages | 35, 36. *The owner reviews* |
+| 37 | The adults' pages, with passkeys | 35, 36. *The owner reviews* |
 | 38 | Hearing: when they've finished, words, names | |
 | 39 | His voice | *The owner chooses by ear* |
 | 40 | All of it in the fake body: talk to him | 34 to 39, and 22 |
 | 41 | Was it meant for him? | 40, and 44, the Pi's side sending directions |
 | 42 | Knowing the adults' voices, and quiet hours for the children only | 37, 41 |
+| 46 | A trial: can he tell the children apart by voice? | 42 |
 | 43 | Staying awake for longer | 41 |
 
 32 to 34 are the first phase: is he good company, and quick enough? If not, nothing after them is worth building. Orders 38 and 39 depend on nothing.

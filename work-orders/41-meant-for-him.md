@@ -33,6 +33,7 @@ With a television on, or people talking to each other, he keeps quiet, and he st
 
 ## Escalate if
 
+- Anything needs more than $10 of API use.
 - Vision can't be used from this project's Python, or takes over 0.1 s a frame.
 
 ## Done when

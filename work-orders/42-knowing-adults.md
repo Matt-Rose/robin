@@ -21,9 +21,9 @@ An adult can enrol their own voice, and in quiet hours he carries on with them a
 ## Settled
 
 - `agent/README.md`, "Who is there". **Not sure means a child.**
-- **Only the adults are enrolled,** each by themselves, from their own page. What's kept is numbers, not sound, in the store, and they can delete it.
-- **Two places may read the guess:** Claude's notes, and quiet hours. A test reads the imports.
-- **Quiet hours never turn away somebody in trouble,** if the owner agreed to that in reviewing order 14. If they didn't, leave it out.
+- **Here only the adults are enrolled,** each by themselves, from their own page. Children are order 46. What's kept is numbers, not sound, in the store, and they can delete it.
+- **Three places may read the guess:** Claude's notes, the record of who said what, and quiet hours. A test reads the imports.
+- **Quiet hours never turn away somebody in trouble.** Agreed by the owner.
 - **The error that matters is a child taken for an adult.** The bar is set for that one, whatever it does to the other.
 - **Nothing from the private folder comes into this repository,** in code, tests, output that's committed, or a commit message. Tests use the stand-in.
 
@@ -39,14 +39,15 @@ An adult can enrol their own voice, and in quiet hours he carries on with them a
 ## Done when
 
 - That's measured on an open set of recordings of children and adults, with the numbers in `agent/README.md`, and said to be a stand-in for real voices.
+- Somebody in trouble in quiet hours gets a real answer and a flag, in every one of at least 5 invented examples, run 5 times.
 - Tests: quiet hours with a sure adult, an unsure one, a child, two people at once, and no voices enrolled.
 - A recording of an adult, played back, still unlocks nothing but quiet hours. The page says so.
 - `agent/README.md` says what is built and what isn't, `CLAUDE.md`'s status row is right, and `pixi run check` passes.
 
 ## Do not
 
-- Enrol a child, or anybody who hasn't done it themselves.
-- Use this for viewing limits, settings or memory.
+- Enrol a child, which is order 46, or an adult who hasn't done it themselves.
+- Use this for viewing limits, settings, or repeating what somebody said in confidence.
 
 ## Notes
 
