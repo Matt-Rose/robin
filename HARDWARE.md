@@ -90,6 +90,9 @@ Proposed, checked against the Pi 5's pin functions. All signals are 3.3 V.
   - Speaker: in the middle of the chest, 105 mm above the floor. It's 155 mm from the microphones.
   - **So the direction of a voice is measured from the body.** Don't add the head's angle to it. It covers the front
     half only.
+  - **A voice behind him can look like one in front.** Microphones in a straight line can't tell front from back, so a
+    voice at 150 degrees looks like one at 30, on the same side. (physics) If he turns to a voice and
+    sees nobody, the mirrored angle behind him is the next place to look.
   - The path from speaker to microphones never changes, which should suit the echo canceller. The turning servo sits about
     50 mm behind the microphones, so expect to hear it.
 - **The microphone board runs from USB alone.** Never join it to the robot's 12 V supply, which reaches 14.6 V: the
