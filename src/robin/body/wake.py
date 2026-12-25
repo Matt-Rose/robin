@@ -22,8 +22,9 @@ from robin.body.wire import PIECE, Sound
 
 SURE = 0.5  # the program's score that counts, 0 to 1. A guess, until body/judge.py
 # s that it goes back from when the program is sure. With the Mac's own voices that's
-# 0.12 s after the end of his name, once 0.42. So this lands a little inside his name,
-# and never before it: nobody says it in less than twice this.
+# from 0.02 s before the end of his name to 0.12 after, and now and then up to 0.7. The
+# quickest of them says "Hello Robin" in 0.57 s. So this never reaches what was said
+# before it, and usually lands inside his name.
 BACK = 0.3
 STUCK = 1.0  # s without a round of the thread, and he's deaf
 MOST = 3.0  # s kept, if nobody fetches it

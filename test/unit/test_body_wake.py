@@ -182,8 +182,9 @@ def test_little_is_kept_while_he_isnt_called() -> None:
 
 
 def test_he_never_goes_back_to_before_his_name() -> None:
-    quickest = 0.66  # s: the quickest of the Mac's voices to say a name as long as his
-    assert BACK <= quickest / 2  # so even if the program is sure well before the end
+    quickest = 0.57  # s: the quickest of the Mac's voices to say "Hello Robin"
+    early = 0.1  # s before its end that the program might be sure. It was 0.02 at most
+    assert BACK + early < quickest
 
 
 def test_the_mac_is_told_that_the_sound_chip_is_silent() -> None:

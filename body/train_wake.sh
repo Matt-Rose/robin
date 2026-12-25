@@ -1,5 +1,6 @@
 #!/bin/sh
-# Trains the wake word "Hello Robin", on a Mac with Apple's own chip. About an hour.
+# Trains the wake word "Hello Robin", on a Mac with Apple's own chip. About an
+# hour and a half, and 12 GB of disk.
 #
 # It makes speech with LiveKit's service, which costs about $1.60 of the account's credit
 # the first time. Speech that's already made is kept, and costs nothing again. Only the

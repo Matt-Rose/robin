@@ -117,7 +117,7 @@ Homebrew formula called `arm-none-eabi-gcc`: that has no C library, and the Pico
 | Pi's side: gate, connection, waking | Done in simulation | Real TLS, on a Mac only. `body/README.md`, `decisions.md` 17 and 18 |
 | Pi's side: face and neck | Done in simulation | The colours are guesses, to be chosen by eye. `body/README.md` |
 | Pi's side: his voice, and a body to talk to | Works with made-up devices | Nobody has tried it live yet: "Trying him on a Mac" in `body/README.md` |
-| Pi's side: sound board, ears, wake word | Works with pretend devices | Never with the board or a real voice. `body/README.md`, "Hearing" |
+| Pi's side: sound board, ears, wake word | Works with pretend devices | "Hello Robin" is trained. Never with the board or a real voice. `body/README.md`, "Hearing" |
 | Pi's side: the rest | Designed | Cameras, card, updates. Orders 24 to 26 |
 | Everything else | Not started | |
 

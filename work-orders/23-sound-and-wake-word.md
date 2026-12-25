@@ -1,6 +1,6 @@
 # 23 — Sound, and his name
 
-Status: queued
+Status: done
 Component: Pi's side
 Grade: opus
 Size: M
@@ -58,7 +58,12 @@ playing without an error, `voice.py` waits for it for ever.
 
 ## Outcome
 
-<!-- The executor: a short summary, pointing at where the numbers live. -->
+Done on 25 Dec 2026, without the board. `sound.py` is the board and its chip, and `wake.py` his ears, with a lock of their own.
+The fake body runs on both. "Hello Robin" is trained, and hears nearly all of the Mac's own voices. The numbers, and how to train
+and judge it, are in `body/README.md`, "Hearing". The choices are in `decisions.md` 23.
+
+Only the bench can show: real voices, above all children's, the echo canceller, the chip's angles, and the board's name.
+Nothing has run on Linux. What starts it all on the Pi is order 25's, in its Notes.
 
 ## Verdict
 

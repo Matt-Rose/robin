@@ -197,13 +197,27 @@ talk about him.
 
 **His ears keep a lock of their own,** apart from the gate's. While nobody has called him, the last 0.3 s of sound is all that exists, and
 `wake.py` gives out none of it, whatever it's asked. When the program is sure that it heard his name, he takes it that the name ended 0.3 s
-before. With the Mac's own voices the program was sure 0.01 to 0.12 s after the end, and once 0.42. So what's kept starts inside
-his name, and a little of "Robin" may be sent. Going back 0.3 s can't reach what was said before it, because nobody says "Hello Robin" in 0.6 s.
+before. With the Mac's own voices the program was sure between 0.02 s before the end and 0.12 after, and now and then up to 0.7 after. The
+quickest of them says "Hello Robin" in 0.57 s, so going back 0.3 s can't reach what was said before it. Usually it starts inside his name,
+and a little of "Robin" may be sent. When the program is slow to be sure, the first word after his name can be lost.
 
 **Training it:** put the account's three values in `~/.config/robin/livekit.env`, and run `pixi run train-wake` (`body/train_wake.sh`). It
-downloads about 4 GB once, and takes about an hour. The result is `~/.config/robin/hello_robin.onnx`. It isn't in this
-repository, and the card (order 25) takes it from there. Close names, such as "Hello Robert", are in the script as things to ignore. The
-published "Hey Jarvis" woke to 9 of 20 of the Mac's voices saying "Hey Travis", so expect the like.
+takes about an hour and a half, and leaves about 12 GB in `~/.cache` (`robin/train`, `livekit-wakeword`, `huggingface`), which saves time and credit
+if it's trained again. The result is `~/.config/robin/hello_robin.onnx`. It isn't in this
+repository, and the card (order 25) takes it from there. Close names, such as "Hello Robert", are in the script as things to ignore.
+
+**The first one,** trained on 25 Dec 2026 (SHA-256 `d73b59b2...`), on 12 of the Mac's own voices, in a quiet room and in steady noise, at a
+certainty of 0.5. These are artificial voices, all adult and close up, so they say nothing about the rule above:
+
+| Said | Woke him |
+|---|---|
+| "Hello Robin", slowly, normally and fast | 11, 11 and 12 of 12, all the British ones included |
+| "Hello Robin" straight after another sentence | 11 of 12 |
+| "Hello Robert" | 3 or 4 of 12. At 0.8, 1 or 2 |
+| "Hello Ruben", "Hello Rob" | 1 or 2, and 0 or 1. At 0.8, none |
+| "Hello robot", "There's a robin in the garden", "Is Robin asleep?", other talk | None |
+
+At 0.8 it still heard 9 to 12 of 12, so that may turn out to be the better setting.
 
 **Judging it:** `pixi run judge-wake FOLDER --model FILE`, by the rule above. `FOLDER` is private and holds `adults/`, `children/` and `ordinary/`:
 16-bit WAV files from the real microphones, one "Hello Robin" in each of the first two's. It prints totals for each level of certainty, and the lowest
