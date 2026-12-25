@@ -30,7 +30,7 @@ readout that sends nothing: `pixi run python -m robin.safety_link /dev/ttyACM0`.
 - **Overruling**, `clear(overrule=True)`: the Pi may then go any way it likes, at the same slow speed.
   Only the sensors named in that stop are ignored, and only until they clear; any other still stops
   it. The button, the charger and faults can't be overruled. **Overruling a real edge drives it over
-  the edge.** The Pico can't tell a dark floor from the steps; the camera has to.
+  the edge.** The Pico can't tell a dark floor from a drop; the camera has to.
 - **Depth sensors** slow it rather than stop it: 150 mm/s when the floor ahead ends or can't be
   read, and to a halt 50 mm short of an obstacle over 40 mm tall. It can still turn or back away.
 
@@ -96,8 +96,8 @@ Pins are in `firmware/board.hpp` (proposed, nothing is wired).
 
 - [ ] Braking rate (assumed 1,500 mm/s²) and time from brake frame to braking (10 ms)
 - [ ] Time from relay closing to both motors answering (`arm_timeout`, 2 s)
-- [ ] Each drop sensor's reading on flat floor (`baseline_mm`: 40 front, 119 tail, 66 behind the wheels), then on the rug and
-      on the darkest floor
+- [ ] Each drop sensor's reading on flat floor (`baseline_mm`: 40 front, 119 tail, 66 behind the wheels), then on the kinds
+      of floor it will meet: thick, thin, shiny and very dark
 - [ ] How often each drop sensor really reports (assumed every 29 ms with eight on the bus)
 - [ ] Battery voltage in the status against a meter
 - [ ] Which way up each depth sensor's grid is (`transpose`, `flip_rows`, `flip_cols`)

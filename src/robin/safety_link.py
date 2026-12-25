@@ -266,7 +266,7 @@ class Link(Protocol):
         A drop or bump may still be there. Then movement is slow, 300 mm at a time, and
         only straight back from it, unless overrule=True, which allows any direction.
 
-        OVERRULE CAN DRIVE IT DOWN THE STEPS. The sensors named in status.hazards are
+        OVERRULE CAN DRIVE IT OVER A REAL EDGE. The sensors named in status.hazards are
         ignored until they clear, so look first: at the head camera, not just at these
         readings. Anything other than a drop or bump must have gone before either
         works."""

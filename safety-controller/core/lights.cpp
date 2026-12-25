@@ -4,7 +4,7 @@
 
 namespace sc {
 namespace {
-// Dim on purpose: this is a living room. Out of 255.
+// Dim on purpose. Out of 255.
 constexpr Rgb kGreen{0, 32, 0}, kAmber{36, 14, 0}, kRed{44, 0, 0}, kOff{0, 0, 0};
 
 constexpr uint32_t kSelfTrouble = kWatchdog | kLoopLate;

@@ -68,6 +68,8 @@ wheels may turn. Only the Pico's part exists so far.
   the family will live in a separate private repository. **Before pushing, every chat runs this,** with the
   path of the list of private words, which is never in here: `python3 hygiene/repo_guard.py --strict
   --terms PATH --outgoing`. If it finds something, don't push: change the commits first.
+- **Commit times are in UTC,** because a timezone says where someone is. `.claude/settings.json` sets `TZ=UTC` for
+  Claude Code. Anywhere else, commit with `TZ=UTC git commit`.
 - **Robin moves among people.** Stops must work on the robot itself, without the Pi, the
   Mac or Wi-Fi. Never weaken one to make a test pass or a demo work.
 - **`safety-controller/core/` is the only place that decides whether the wheels may turn.** Keep

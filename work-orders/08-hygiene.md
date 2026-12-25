@@ -1,6 +1,6 @@
 # 08 — UTC commit timestamps, and comments that describe the room
 
-Status: queued
+Status: done
 Component: Safety controller
 Grade: sonnet
 Size: S
@@ -63,7 +63,14 @@ Keep the robot's surroundings out of this public repository.
 
 ## Outcome
 
-<!-- The executor: a short summary, pointing at where the numbers live. -->
+Done 25 Dec 2026, by one agent on Opus 5.6, not the Sonnet that the Grade names: the owner asked for orders 08, 05, 01
+and 04 in one go.
+
+- The four places are reworded, and so is the bench list's item. No threshold changed, and the warning about overruling
+  is as strong as it was.
+- `TZ=UTC` is in `.claude/settings.json` and reaches the shell that commits. The local timezone happened to be the same
+  as UTC when this was done, so a commit's `+0000` alone wouldn't have shown it: the variable itself was checked.
+- Commits made elsewhere need `TZ=UTC git commit`: `CLAUDE.md`, "Critical constraints".
 
 ## Verdict
 

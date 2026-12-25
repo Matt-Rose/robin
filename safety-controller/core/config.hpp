@@ -72,7 +72,7 @@ struct Config {
   uint32_t clear_hold = 200;  // hazard must be gone this long before full movement returns
 
   // --- Drop sensors, mm from baseline ---
-  // Driving on and off a 15 mm rug moves readings by up to 19 mm. A step down adds ~180.
+  // An ordinary change in floor height moves readings by up to 19 mm. A drop moves them far more.
   uint16_t floor_far = 35;
   uint16_t floor_near = 30;   // something under the sensor: it can't see the floor
   uint8_t floor_misses = 2;   // consecutive readings with no usable return (dark floor, void)
