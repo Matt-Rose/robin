@@ -5,7 +5,8 @@ import * as fs from 'node:fs';
 import { USBCDC, chip, hang, step, watchLights } from './chip.mjs';
 
 const [firmware, bootrom, commandFile, scenario] = process.argv.slice(2);
-const TROUBLE_AT = 2300, END = 2600; // ms
+const TROUBLE_AT = 2900, END = 3400; // ms
+const HOLD = 300e6, FALLS = 100 / 1e6; // the relay lets go this many ns after the last edge, then mV per ns
 const PIN = { drive: 2, bumpLeft: 10, bumpRight: 11, button: 12, charger: 13, relay: 15, lights: 22 };
 
 const sim = await chip(firmware, bootrom);
@@ -54,11 +55,20 @@ mcu.gpio[PIN.relay].addListener(() => {
   if (high(PIN.relay) === relayWas) return;
   relayWas = !relayWas;
   report.relayEdges.push(ms());
+  relayEdge = ns;
 });
+
+// ---- the motors' supply after the relay's contact, through 100k over 22k
+let rail = 0, relayEdge = -Infinity;
+const runRail = (passed) => {
+  rail = ns - relayEdge < HOLD ? 13200 : Math.max(0, rail - FALLS * passed);
+  mcu.adc.channelValues[0] = Math.round(rail * 22 / 122 / 3300 * 4096);
+};
 
 const runLights = watchLights(mcu, PIN.lights, report.strips);
 
 const finish = () => {
+  report.kept = mcu.peripherals[0x40058].scratchData[0];
   report.usb = Buffer.from(usb).toString('hex');
   fs.writeSync(1, JSON.stringify(report));
   process.exit(0);
@@ -67,7 +77,9 @@ mcu.peripherals[0x40058].onWatchdogTrigger = () => { report.watchdog = ms(); fin
 
 let sent = 0, troubled = false;
 while (ms() < END) {
-  ns += step(sim);
+  const passed = step(sim);
+  ns += passed;
+  runRail(passed);
   runLights(ns);
   while (replies.length && replies[0].at <= ns) {
     if (high(PIN.drive)) report.talkedOver++;

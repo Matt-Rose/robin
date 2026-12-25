@@ -39,6 +39,9 @@ uint8_t crc_table_free(const uint8_t* p, int n) {  // written apart from the cor
 }
 }  // namespace
 
+// The relay: pump_high is how long the pump holds with its pin stuck high. pump_shorted: a steady high pin
+// holds the relay for ever. rail_falls: mV the motors' supply loses each ms once the contact opens. sag and
+// regen: mV, while driving and while braking. sense: 1 the wire reads 0 V, 2 it reads full scale.
 // dark_from: floor beyond this x returns nothing to any sensor. noise: mm, drop sensors.
 // relay_close: ms from the first pulse to the contact closing. hold_builds: ms after closing until
 // relay_hold is reached, evenly from nothing. hang_main: 1 frozen, 2 pin stuck high, 3 pin stuck low.
@@ -50,11 +53,12 @@ uint8_t crc_table_free(const uint8_t* p, int n) {  // written apart from the cor
   X(wall_unseen, 0) X(dark_from, 1e9) X(noise, 1.5) X(brake, 1500) \
   X(coast, 196) X(track_tau, 40) X(motor_boot, 300) X(floor_period, 29) \
   X(floor_lag, 20) X(depth_period, 67) X(depth_lag, 20) X(relay_hold, 250) \
-  X(pump_hold, 40) X(relay_close, 0) X(hold_builds, 0) X(relay_welded, 0) X(button, 0) X(charger, 0) \
+  X(pump_hold, 40) X(pump_high, 200) X(relay_close, 0) X(hold_builds, 500) X(relay_welded, 0) X(button, 0) X(charger, 0) \
   X(bump_left, 0) X(bump_right, 0) X(cut_rs485_left, 0) X(cut_rs485_right, 0) \
   X(rs485_noise, 0) X(motor_error, 0) X(motor_mode, 2) X(motor_deaf, 0) \
   X(dead_floor, -1) X(blind_floor, -1) X(dead_depth, -1) X(hang_main, 0) \
   X(hang_sensors, 0) X(watchdog, 1) X(stall_ms, 0) \
+  X(pump_shorted, 0) X(rail_falls, 100) X(sag, 300) X(regen, 300) X(sense, 0) \
   X(battery_mv, 13200) X(dead_battery, 0)
 struct Knobs {
 #define X(name, value) double name = value;
@@ -79,7 +83,8 @@ struct Sim {
   double cast_x = -1, cast_y = 0;   // unit vector from swivel to caster contact, body frame
   Motor m[2]{{1, +1}, {2, -1}};
   bool pin = false, last_pin = false, contact = false;
-  double pump = 0, coil_hold = 0, coil_on = 0, closed_for = 0;
+  double pump = 0, coil_hold = 0, coil_on = 0, closed_for = 0, rail = 0;
+  uint8_t bad_releases = 0;         // what the Pico keeps where a crash can't reach it
   std::deque<Reply> bus;
   std::vector<uint8_t> pi_in, pi_out, motor_rx;
   FloorIn floor[kFloor]{}; double floor_next[kFloor]; std::deque<std::pair<double, FloorIn>> floor_pipe[kFloor];
@@ -190,22 +195,29 @@ struct Sim {
   // ---- power and motors ----
   void electrics() {
     // Pump: only edges charge it. A pin stuck high or low lets it drain.
-    if (pin != last_pin) pump = p.pump_hold;
+    if (pin != last_pin) pump = pin ? std::max(p.pump_hold, p.pump_high) : p.pump_hold;
     last_pin = pin;
     pump -= 1;
-    const bool driven = pump > 0 && !p.button && !p.charger;
+    const bool driven = (pump > 0 || (p.pump_shorted && pin)) && !p.button && !p.charger;
     const double built = p.hold_builds > 0 ? std::min(1.0, closed_for / p.hold_builds) : 1;
     coil_on = driven ? coil_on + 1 : 0;
     if (driven) coil_hold = contact || coil_on > p.relay_close ? std::max(1.0, p.relay_hold * built) : 0;
     else coil_hold -= 1;
     contact = coil_hold > 0 || p.relay_welded;
     closed_for = contact ? closed_for + 1 : 0;
+    double supply = p.battery_mv;
+    if (m[0].awake && fabs(m[0].v) + fabs(m[1].v) > 10) supply += m[0].braking ? p.regen : -p.sag;
+    rail = contact ? rail + (supply - rail) / 2 : std::max(0.0, rail - p.rail_falls);
     for (auto& w : m) {
       w.boot = contact ? w.boot + 1 : 0;
       const bool awake = w.boot > p.motor_boot;
       if (awake && !w.awake) { w.target = 0; w.braking = false; }
       w.awake = awake;
     }
+  }
+  uint16_t read_rail() {
+    if (p.sense != 0) return p.sense == 1 ? 0 : 18300;
+    return static_cast<uint16_t>(std::max(0.0, rail + (rnd() - 0.5) * 30));
   }
   bool cut(const Motor& w) { return (w.id == 1 ? p.cut_rs485_left : p.cut_rs485_right) != 0; }
 
@@ -259,7 +271,8 @@ struct Sim {
 
   // ---- the microcontroller ----
   void boot(bool watchdog) {
-    ctl = std::make_unique<Controller>(cfg, watchdog);
+    if (!watchdog) bad_releases = 0;
+    ctl = std::make_unique<Controller>(cfg, watchdog, bad_releases);
     pin = false;
     motor_rx.clear();
     pi_in.clear();
@@ -296,6 +309,7 @@ struct Sim {
     memcpy(in.floor, floor, sizeof floor);
     memcpy(in.depth, depth, sizeof depth);
     in.battery = battery;
+    in.relay_mv = read_rail();
     in.pi_rx = pi_in.data(); in.pi_rx_n = pi_in.size();
     in.motor_rx = motor_rx.data(); in.motor_rx_n = motor_rx.size();
     Outputs out{};
@@ -303,6 +317,7 @@ struct Sim {
     pi_in.clear();
     motor_rx.clear();
     pin = out.relay_pin;
+    bad_releases = ctl->bad_releases();
     draw_lights(ctl->lights(), in.now_ms, lights);
     on_bus(out.motor_tx);
     pi_out.insert(pi_out.end(), out.pi_tx, out.pi_tx + out.pi_tx_n);
@@ -329,6 +344,8 @@ struct Sim {
     if (n == "right") return m[1].v;
     if (n == "speed") return std::max(fabs(m[0].v), fabs(m[1].v));
     if (n == "contact") return contact;
+    if (n == "rail") return rail;
+    if (n == "pin") return pin;
     if (n == "braking") return m[0].braking && m[1].braking;
     if (n == "overrun") return overrun;
     if (n == "wheel_overrun") return worst_wheel;
@@ -355,6 +372,8 @@ struct Sim {
     else if (n == "cfg.tail_x") cfg.floor[4].x = cfg.floor[5].x = static_cast<float>(v);
     else if (n == "cfg.caster_trail") cfg.caster_trail = static_cast<float>(v);
     else if (n == "cfg.front_x") for (int i = 0; i < 4; i++) cfg.floor[i].x = static_cast<float>(v);
+    else if (n == "power_cycle") { boot(false); coil_hold = coil_on = pump = 0; }
+    else if (n == "cfg.check_relay") cfg.check_relay = v != 0;
     else if (n == "cfg.v_forward") cfg.v_forward = static_cast<float>(v);
     else if (n == "cfg.depth_fitted") cfg.depth[0].fitted = cfg.depth[1].fitted = v != 0;
     else if (double* q = p.find(n)) *q = v;

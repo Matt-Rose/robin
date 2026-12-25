@@ -22,16 +22,16 @@ FetchContent_MakeAvailable(vl53l5cx vl53l4cd)
 
 add_executable(safety_controller
   main.cpp sensors.cpp port/st_port.cpp
-  ../core/controller.cpp ../core/protocol.cpp ../core/lights.cpp
+  ../core/controller.cpp ../core/protocol.cpp ../core/lights.cpp ../core/relay.cpp
   ${vl53l5cx_SOURCE_DIR}/src/vl53l5cx_api.cpp
   ${vl53l4cd_SOURCE_DIR}/src/vl53l4cd_api.cpp)
 target_include_directories(safety_controller PRIVATE port)
 target_include_directories(safety_controller SYSTEM PRIVATE
   ${vl53l5cx_SOURCE_DIR}/src ${vl53l4cd_SOURCE_DIR}/src)
 set_source_files_properties(main.cpp sensors.cpp ../core/controller.cpp ../core/protocol.cpp ../core/lights.cpp
-  PROPERTIES COMPILE_OPTIONS "-Wall;-Wextra")
+  ../core/relay.cpp PROPERTIES COMPILE_OPTIONS "-Wall;-Wextra")
 
-target_link_libraries(safety_controller pico_stdlib pico_multicore hardware_i2c hardware_uart hardware_watchdog hardware_pio)
+target_link_libraries(safety_controller pico_stdlib pico_multicore hardware_adc hardware_i2c hardware_uart hardware_watchdog hardware_pio)
 pico_generate_pio_header(safety_controller ${CMAKE_CURRENT_LIST_DIR}/lights.pio)
 robin_usb_settings(safety_controller)
 

@@ -4,12 +4,13 @@
 #include "config.hpp"
 #include "lights.hpp"
 #include "protocol.hpp"
+#include "relay.hpp"
 
 namespace sc {
 
 enum class State : uint8_t {
   Parked,   // motors unpowered. The normal idle state.
-  Arming,   // relay closing, waiting for both motors to answer
+  Arming,   // testing the relay, then closing it and waiting for both motors to answer
   Run,      // following the Pi's speeds, within limits
   Stopped,  // something tripped. Needs clearing AND acknowledging.
 };
@@ -30,7 +31,10 @@ enum Hazard : uint32_t {
   kLoopLate = 1u << 18,
   kRecoverySpent = 1u << 19,
   kWatchdog = 1u << 20,
-  kRelayStuck = 1u << 21,
+  kRelayStuck = 1u << 21,   // the contact is closed when it should be open
+  kRelayTiming = 1u << 22,  // it let go too soon or too late
+  kRelayUnseen = 1u << 23,  // pulsed, and the motors' supply never came up: relay, pump or sense wire
+  kRelayLocked = 1u << 24,  // badly timed three times running. Only switching the robot off and on clears it
 };
 // These have a safe way out, so they can be acknowledged while still present.
 constexpr uint32_t kDirectional = kDropAll | kBumpLeft | kBumpRight;
@@ -50,25 +54,28 @@ struct Inputs {
   FloorIn floor[kFloor];
   DepthIn depth[kDepth];
   BatteryIn battery;
+  uint16_t relay_mv;  // the motors' supply, after the relay's contact
   const uint8_t* pi_rx; size_t pi_rx_n;
   const uint8_t* motor_rx; size_t motor_rx_n;
 };
 
 struct Outputs {
-  bool relay_pin;  // toggles every tick while the motors may have power, otherwise low
+  bool relay_pin;  // toggles every tick while the motors may have power. Held high once, to test the relay
   uint8_t motor_tx[kMotorFrame];
   uint8_t pi_tx[kMaxPacket]; size_t pi_tx_n;  // 0 when nothing is due
 };
 
 class Controller {
  public:
-  explicit Controller(const Config& cfg, bool watchdog_reset = false);
+  // bad_releases: from before a crash, so that a restart can't wipe them. 0 when the power comes on.
+  explicit Controller(const Config& cfg, bool watchdog_reset = false, uint8_t bad_releases = 0);
   void tick(const Inputs& in, Outputs& out);
 
   State state() const { return state_; }
   uint32_t hazards() const { return hazards_; }
   uint32_t causes() const { return causes_; }
   uint32_t tolerated() const { return tolerated_; }
+  uint8_t bad_releases() const { return bad_releases_; }
   LightState lights() const;
 
  private:
@@ -83,6 +90,7 @@ class Controller {
   void read_link(const Inputs&, uint32_t dt);
   void read_sensors(const Inputs&, uint32_t dt);
   void read_battery(const Inputs&, uint32_t dt);
+  void read_relay(const Inputs&, uint32_t dt);
   void read_motors(const Inputs&, uint32_t dt);
   void look_ahead(const Inputs&);
   uint32_t find_hazards(const Inputs&, uint32_t dt);
@@ -133,7 +141,12 @@ class Controller {
   size_t rx_n_ = 0;
   int asked_ = -1;  // motor the last request went to
   uint32_t runaway_for_ = 0;
-  uint32_t unpowered_ = 0;  // since the relay's pulse ended
+
+  RelayWatch relay_;
+  RelayWatch::Drive drive_ = RelayWatch::Drive::Off;
+  enum class Arm : uint8_t { Test, Close } arm_ = Arm::Test;
+  bool clicked_ = false;  // the test has seen it close
+  uint8_t bad_releases_;  // in a row
 
   float left_ = 0, right_ = 0;  // mm/s now being asked of the wheels
   uint8_t limits_ = 0;

@@ -19,12 +19,17 @@ readout that sends nothing: `pixi run python -m robin.safety_link /dev/ttyACM0`.
 
 ## Behaviour
 
-`PARKED` (motors unpowered) → `ARMING` (relay closing, motors answering) → `RUN` → `STOPPED`.
+`PARKED` (motors unpowered) → `ARMING` (testing the relay, then closing it) → `RUN` → `STOPPED`.
 
 - **Any stop:** both motors get a brake frame within 10 ms, the relay's pulse ends in the same
   tick, and the capacitor lets the relay open about 0.25 s later.
 - **Leaving `STOPPED`:** the cause must be gone, and the Pi must send that stop's number with speeds
   at zero and `enable` off. Nothing ever restarts by itself. A new cause changes the number.
+- **Arming takes 1 to 1.5 s,** motors braked throughout. One long pulse must close the relay, and it must let go by
+  itself within 1 s. Then it closes to stay, and nothing moves for 0.5 s, until its hold is full. You hear click, clack, click.
+- **The relay's contact is watched** through the motors' supply. A stop can't be cleared until it has been seen to open. Every
+  release is timed, and one that's too quick or too slow is a fault. **After three of those in a row, only switching the
+  robot off and on clears it** (`RELAY_LOCKED`). Restarting the Pi or a crash of the Pico doesn't.
 - **Drops and bumps** can be acknowledged while still present. Movement is then slow (80 mm/s, 300 mm
   per acknowledgement) and only straight back from it, unless the Pi overrules.
 - **Overruling**, `clear(overrule=True)`: the Pi may then go any way it likes, at the same slow speed.
@@ -81,11 +86,14 @@ the watchdog's 50 ms and a reboot. By arithmetic: 250 / 1500 s of braking, plus 
 
 | Setting | Now | Depends on the hold how | At 0.1 s | 0.25 s | 0.65 s |
 |---|---|---|---|---|---|
-| `stop_dwell` | 500 | Must be longer, or a stop can be cleared with the motors still powered | over 100 | over 250 | **over 650** |
+| `stop_dwell` | 500 | Not any more: a stop also waits until the contact is seen to open | same | same | same |
 | `relay_open` | 1500 | Longer than the hold + the motors' capacitors (unknown) + `motor_timeout` 100, or a good relay is called stuck | over 200 + them | over 350 + them | over 750 + them |
+| `relay_test` | 1000 | Longer than the slowest hold after one long pulse, with the pump's 270, and then the supply's fall by 1 V | over 370 | over 520 | over 920, too near |
+| `relay_soonest`, `relay_latest` | 240, 500 | They're the limits of a healthy hold, so they move with it | move them | move them | move them |
+| `relay_soonest_cut` | 150 | The same, for the button and the charger | move it | fits | fits |
 | `v_forward` | 250 | At most 1500 x (hold - 0.075 s), to finish braking after a crash | **38** | 262 | not the limit |
 | `kWatchdogMs` | 50 | At most the hold - 167 ms of braking - 25 ms for the reboot and the bus | **impossible** | 58 | not the limit |
-| `arm_timeout` | 2000 | Not on the hold, but on closing: closing + the motors starting must take less. If they take 0.3 s, closing may take 1.6 | same | same | same |
+| `arm_timeout` | 2000 | The test + closing + 500 for the hold to fill. The slowest healthy relay takes 1.43 s, simulated | about 1.0 s | about 1.2 s | about 1.7 s |
 | `kTickUs` | 5000 | On the pump only: it makes the pulse, and the pump must outlast 5 ms between edges (13 at least, as designed) | same | same | same |
 
 These don't depend on it: `link_timeout`, `floor_timeout`, `depth_timeout` and `motor_timeout` only decide when to stop.
@@ -96,7 +104,7 @@ In the tests, `relay_hold`, `pump_hold` in `sim.cpp` and `still` in `test_safety
 Simulated from 250 mm/s, the worst of ten moments in the loop. "Opens at" is how fast it's still going when the relay opens; from
 there it coasts.
 
-| Pump + capacitor, ms | Any stop: travel, opens at | Stop button: travel, opens at | Crash: travel, opens at | Cleared with the relay closed? |
+| Pump + capacitor, ms | Any stop: travel, opens at | Stop button: travel, opens at | Crash: travel, opens at | Still closed when `stop_dwell` ends? |
 |---|---|---|---|---|
 | **13 + 247, the design's least** | 22 mm, still | 22 mm, still | 37 mm, still | no |
 | **28 + 322, as trimmed** | 22 mm, still | 22 mm, still | 37 mm, still | no |
@@ -106,14 +114,16 @@ there it coasts.
 | 40 + 200 | 22 mm, still | 22 mm, still | 37 mm, 3 mm/s | no |
 | 40 + 250 | 22 mm, still | 22 mm, still | 37 mm, still | no |
 | 40 + 400 | 22 mm, still | 22 mm, still | 37 mm, still | no |
-| 40 + 650 | 22 mm, still | 22 mm, still | 37 mm, still | **yes** |
+| 40 + 650 | 22 mm, still | 22 mm, still | 37 mm, still | yes, so clearing waits for it |
 
 - **The button and the charger cut the coil themselves,** so the pump's share doesn't count, and they get the shortest hold.
 - **The design works, but its shortest hold has only 11 ms to spare after a crash.** Braking weaker than about 1,360 mm/s²
   would use that up; as trimmed, 910 would still do. At 1000 with the shortest hold, the relay opens at 65 mm/s and a crash
   takes 55 mm.
-- **A stop within 0.5 s of the relay closing** gets a shorter hold, because the capacitor is still filling. The brake
-  still finishes, even if the motors answer at once: the hold grows faster than the speed does.
+- **Nothing moves until the relay has been closed for 0.5 s,** because its capacitor takes that long to fill. A stop before
+  then gets a shorter hold, with nothing to brake. It isn't timed.
+- **The motors' supply must fall by more than about 7 V/s once the contact opens.** Any slower, and a healthy release looks
+  late, so it would refuse to arm. How fast it falls isn't known yet.
 - **To measure:** the hold, warm and cold, after a pulse stops and after the button; how long closing takes; how long the
   motors still answer after the contact opens; how long the Pico takes from the watchdog to its first brake
   frame (10 ms is a guess); and the braking rate.
@@ -163,7 +173,10 @@ Pins are in `firmware/board.hpp` (proposed, nothing is wired).
   with each breakout's `LP` pad to GP8/9 so they can be given different addresses.
 - Battery sensor (INA260, address 0x40) on the drop sensors' bus, ahead of the multiplexer.
 - Status lights on GP22 through a 74AHCT125 level shifter, kept away from the relay's pin.
-- Relay pulse on GP15: 100 Hz square wave. The pump must let go within about 50 ms of it stopping.
+- Relay pulse on GP15: 100 Hz square wave. The pump must let go within about 50 ms of it stopping. At each arming it's first held
+  high, for up to 1 s, to test the relay.
+- Relay sense on GP26 (ADC0): the motors' supply after the relay's contact, through 100k over 22k. No pulls. If the wire breaks,
+  he won't arm, but a run under way goes on, and stops as usual.
 - The Pi can't reflash the Pico over USB unless built with `-DFLASH_OVER_USB=ON`. Use that at the
   bench, not in the robot.
 
@@ -172,6 +185,9 @@ Pins are in `firmware/board.hpp` (proposed, nothing is wired).
 - [ ] Braking rate (assumed 1,500 mm/s²) and time from brake frame to braking (10 ms)
 - [ ] The relay's hold and closing times, and the reboot after a crash: "What depends on the relay", above
 - [ ] Time from relay closing to both motors answering (`arm_timeout`, 2 s)
+- [ ] How fast GP26 falls after the contact opens, with the motors idle: over 7 V/s, or the timing misjudges a healthy relay
+- [ ] That one long pulse always closes the relay, cold and on a low battery
+- [ ] `relay_soonest`, `relay_latest` and `relay_soonest_cut`, from the measured hold
 - [ ] Each drop sensor's reading on flat floor (`baseline_mm`: 40 front, 119 tail, 66 behind the wheels), then on the kinds
       of floor it will meet: thick, thin, shiny and very dark
 - [ ] The caster's trail, before the tail is printed (`caster_trail`, 30.5), and the tail sensors' final place

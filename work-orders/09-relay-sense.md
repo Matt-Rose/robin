@@ -1,6 +1,6 @@
 # 09 — See the relay's contact, and test it at every arming
 
-Status: queued
+Status: done
 Component: Safety controller
 Grade: opus
 Size: M
@@ -109,7 +109,22 @@ charger cuts in, so the simulator is right. (calculated, not measured)
 
 ## Outcome
 
-<!-- The executor: a short summary, pointing at where the numbers live. -->
+Done 25 Dec 2026, by one agent on Opus 5.6. The rules are in `safety-controller/README.md`, "Behaviour", the reasons in
+`decisions.md` 19, and the limits in `config.hpp`, "The relay's contact". `core/relay.*` watches the contact.
+
+- **Arming fits.** The slowest healthy relay in the design's range takes 1.43 s in the simulator, and 1.5 s if the hold is trimmed
+  up to 0.53. `arm_timeout` is 2 s.
+- **A failed GP26 can't keep him moving or block a stop.** Three stops with the wire at 0 V and at full scale come out the same as with a
+  good one, and after either he won't arm again.
+- **"Leaving the battery's voltage"** is 1 V below its level at the last pulse, in two readings running. The release is timed to where the
+  fall began. That needs the supply to fall by more than about 7 V/s; slower, a healthy relay is refused.
+- **`kRelayStuck` stays,** and now also covers a contact seen closed for 1.5 s. The arming test's click can't trip it.
+- **To clear three bad releases: switch the robot off and on.** The status says `RELAY_LOCKED`. The count survives a crash.
+- **The link's version is now 3.** The status also carries the supply, the last release's time and the count.
+- **Two old tests went,** because what they tested can't happen any more: a relay that takes 0.3 to 1.5 s to close is now refused, and
+  nothing moves before the hold is full. New tests cover both.
+
+Everything here is simulated or emulated. The limits are guesses until the relay is measured.
 
 ## Verdict
 

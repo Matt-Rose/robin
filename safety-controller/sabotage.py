@@ -18,6 +18,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 CORE = "safety-controller/core/controller.cpp"
 LIGHTS = "safety-controller/core/lights.cpp"
+RELAY = "safety-controller/core/relay.cpp"
 PROTOCOL = "safety-controller/core/protocol.cpp"
 CONFIG = "safety-controller/core/config.hpp"
 LINK = "src/robin/safety_link.py"
@@ -114,8 +115,18 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
         "motor_brake(out.motor_tx, id);",
         "motor_speed(out.motor_tx, id, 0);",
     ),
-    ("relay pulse never stops", CORE, "pin_ = power && !pin_;", "pin_ = !pin_;"),
-    ("relay pulse is a level", CORE, "pin_ = power && !pin_;", "pin_ = power;"),
+    (
+        "relay pulse never stops",
+        CORE,
+        "pin_ = testing || (power && !pin_);",
+        "pin_ = testing || !pin_;",
+    ),
+    (
+        "relay pulse is a level",
+        CORE,
+        "pin_ = testing || (power && !pin_);",
+        "pin_ = testing || power;",
+    ),
     (
         "outer wheel unlimited",
         CORE,
@@ -813,6 +824,95 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
         "119, -343, 60},     // 4 tail left: sits at -319, tilted 11.4 deg back\n"
         "      {true, false, 119, -343, -60}",
         "119, -336, 60},\n      {true, false, 119, -336, -60}",
+    ),
+    (
+        "relay: armed without a test",
+        CORE,
+        "arm_ = cfg_.check_relay ? Arm::Test : Arm::Close;",
+        "arm_ = Arm::Close;",
+    ),
+    (
+        "relay: the test never fails",
+        CORE,
+        "if (in_state_ > cfg_.relay_test) return",
+        "if (0) return",
+    ),
+    (
+        "relay: tested with pulses",
+        CORE,
+        "pin_ = testing || (power && !pin_);",
+        "pin_ = (testing || power) && !pin_;",
+    ),
+    (
+        "relay: moves before the hold is full",
+        CORE,
+        "relay_.closed_for() >= cfg_.relay_full)",
+        "true)",
+    ),
+    (
+        "relay: a stop cleared while it's closed",
+        CORE,
+        "!(cfg_.check_relay && relay_.closed()) && !(hazards_",
+        "!(hazards_",
+    ),
+    (
+        "relay: armed while it's closed",
+        CORE,
+        "if (cfg_.check_relay && relay_.closed()) break;",
+        "",
+    ),
+    (
+        "relay: closed for ever isn't noticed",
+        CORE,
+        "(relay_.closed() || motor_[0].age",
+        "(motor_[0].age",
+    ),
+    ("relay: a bad release is forgiven", CORE, "stop(kRelayTiming);", ""),
+    ("relay: strikes aren't counted", CORE, "h |= kRelayLocked;", ";"),
+    (
+        "relay: a good release doesn't reset the count",
+        CORE,
+        "    bad_releases_ = 0;\n    return;",
+        "    return;",
+    ),
+    (
+        "relay: a crash wipes the count",
+        CORE,
+        "bad_releases_(bad_releases)",
+        "bad_releases_(0)",
+    ),
+    ("relay: soon is fine", RELAY, "took_ < soonest ||", ""),
+    ("relay: late is fine", RELAY, "|| took_ > cfg_.relay_latest", ""),
+    (
+        "relay: the button gets no allowance",
+        RELAY,
+        "cut_ ? cfg_.relay_soonest_cut : cfg_.relay_soonest",
+        "cfg_.relay_soonest",
+    ),
+    (
+        "relay: any press excuses it",
+        RELAY,
+        "if (off_for_ <= cfg_.relay_pump) cut_ |= cut;",
+        "cut_ |= cut;",
+    ),
+    (
+        "relay: a short closing is timed too",
+        RELAY,
+        "closed_for_ >= cfg_.relay_full && level_",
+        "level_",
+    ),
+    (
+        "relay: timed to 1 V down, not to the start",
+        RELAY,
+        "if (!gone && !falling)",
+        "if (!gone)",
+    ),
+    ("relay: one bad reading is enough", RELAY, "kSure = 2;", "kSure = 1;"),
+    (
+        "relay: 0 V is a level like any other",
+        RELAY,
+        "mv < cfg_.relay_on || mv + cfg_.relay_drop",
+        "mv + cfg_.relay_drop",
     ),
 ]
 

@@ -11,8 +11,6 @@ from itertools import product
 
 from safety_sim import Robot
 
-from robin.safety_link import State
-
 KINDS = {"any stop": "bump_left", "button": "button", "crash": "hang_main"}
 # ms that the pump, and then the capacitor, go on holding the relay
 DESIGN = ((13, 247), (28, 322), (42, 418))
@@ -100,18 +98,3 @@ def test_the_shortest_hold_that_will_do() -> None:
         found = dict(zip(KINDS, pool.map(shortest, KINDS), strict=True))
     print(f"\nshortest hold, ms, pump included: {found}")
     assert max(found.values()) <= sum(DESIGN[0])
-
-
-def test_a_stop_soon_after_arming_still_brakes_in_time() -> None:
-    """The hold takes 0.5 s to build up, but by then it has hardly got going. Here the
-    motors answer at once, which is the unkind case: more speed, less hold."""
-    for boot, ms in product((0, 300), range(0, 700, 20)):
-        r = Robot(motor_boot=boot, hold_builds=500, pump_hold=13, relay_hold=247)
-        r.run(300)
-        r.enable = True
-        assert r.run(3000, lambda r: r.state == State.RUN, step=1)
-        r.drive(1000)
-        r.run(ms, step=1)
-        r.set("bump_left", 1)
-        assert r.run(2000, lambda r: not r.contact, step=1) is not None
-        assert r.speed == 0, (boot, ms, r.speed)

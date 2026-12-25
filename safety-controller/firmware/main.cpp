@@ -4,6 +4,7 @@
 
 #include "../core/controller.hpp"
 #include "board.hpp"
+#include "hardware/adc.h"
 #include "hardware/clocks.h"
 #include "hardware/gpio.h"
 #include "hardware/pio.h"
@@ -42,6 +43,26 @@ void motor_send(const uint8_t* frame) {
   uart_write_blocking(uart0, frame, sc::kMotorFrame);
   uart_tx_wait_blocking(uart0);  // 0.9 ms. Then let go at once: the motor answers quickly.
   gpio_put(board::kMotorDrive, false);
+}
+
+void relay_sense_init() {
+  adc_init();
+  adc_gpio_init(board::kRelaySense);  // no pulls
+  adc_select_input(board::kRelaySense - 26);
+}
+
+uint16_t relay_mv() {
+  uint32_t sum = 0;
+  for (int i = 0; i < 8; i++) sum += adc_read();  // 2 us each
+  const uint32_t pin = sum * 3300 / (8 * 4096);
+  return static_cast<uint16_t>(pin * (board::kSenseTop + board::kSenseBottom) / board::kSenseBottom);
+}
+
+// The relay's bad releases, where a crash can't reach them and a power cut does.
+constexpr uint32_t kKept = 0x52424E00;  // so that anything else there isn't taken for a count
+uint8_t kept_bad_releases() {
+  const uint32_t kept = watchdog_hw->scratch[0];
+  return (kept & 0xFFFFFF00) == kKept ? static_cast<uint8_t>(kept) : 0;
 }
 
 void led(sc::State s, uint32_t now) {
@@ -94,7 +115,7 @@ int main() {
   // at their last speed. Talk to them before anything slower.
   motor_bus_init();
   static const sc::Config config;
-  static sc::Controller controller(config, crashed);
+  static sc::Controller controller(config, crashed, crashed ? kept_bad_releases() : 0);
   uint8_t brake[sc::kMotorFrame];
   for (int round = 0; round < 2; round++) {
     for (uint8_t id = 1; id <= 2; id++) {
@@ -111,6 +132,7 @@ int main() {
   lights_init();
   stdio_usb_init();
   sensors::start();
+  relay_sense_init();
 
   static sc::Inputs in;
   static sc::Outputs out;
@@ -123,6 +145,7 @@ int main() {
     in.bump_right = gpio_get(board::kBumpRight);
     in.stop_button = !gpio_get(board::kStopButton);
     in.charger = !gpio_get(board::kCharger);
+    in.relay_mv = relay_mv();
     sensors::latest(in.floor, in.depth, in.battery);
 
     in.pi_rx = pi_rx;
@@ -142,6 +165,7 @@ int main() {
     gpio_put(board::kRelayPulse, out.relay_pin);
     motor_send(out.motor_tx);
     watchdog_update();
+    watchdog_hw->scratch[0] = kKept | controller.bad_releases();
 
     // Status is dropped, never waited for, if the Pi isn't reading.
     if (out.pi_tx_n && stdio_usb_connected() && tud_cdc_write_available() >= out.pi_tx_n)

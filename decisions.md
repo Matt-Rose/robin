@@ -212,3 +212,18 @@ Approved by the owner, 25 Dec 2026. The reasons are in `body/README.md`; this is
   conversations at every hiccup.
 - **Rejected: letting the system's own send queue empty by itself.** That's how a connection normally ends, even after a crash, and
   it would go on sending after the light had gone out.
+
+## 19. The relay is tested at every arming, and three bad releases need a person
+
+The hardware side asked for it, 24 and 25 Dec 2026 (order 09). Before this, whether the motors had power was inferred from time and
+from their silence. Now the motors' supply is read after the relay's contact.
+
+- **It can only refuse.** The reading may keep a stop from being cleared, or him from arming. It never delays a brake or stops a run, so a
+  broken wire can't cause a stop at a bad moment, or prevent one.
+- **It's compared with its own level at the last pulse,** not with the battery sensor, because a failed battery sensor mustn't strand him
+  (decision 6).
+- **After three badly timed releases in a row, he must be switched off and on.** Chosen over a new button, which would need wiring, and
+  over pressing the stop button, which people do for other reasons. The count is kept where a crash of the Pico can't wipe it.
+- **Accepted: it can't tell why.** Switching off and on clears the count even if nothing was mended, and it then takes three more. Each of
+  those runs passes the arming test first, so the contact does open.
+- **Accepted: arming takes 1 to 1.5 s,** where it used to take only as long as the motors need to start.

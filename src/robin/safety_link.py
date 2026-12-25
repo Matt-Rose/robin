@@ -19,7 +19,7 @@ from enum import IntEnum, IntFlag
 
 import serial
 
-VERSION = 2
+VERSION = 3
 
 
 class State(IntEnum):
@@ -51,7 +51,10 @@ class Hazard(IntFlag):
     LOOP_LATE = 1 << 18
     RECOVERY_SPENT = 1 << 19
     WATCHDOG = 1 << 20
-    RELAY_STUCK = 1 << 21
+    RELAY_STUCK = 1 << 21  # its contact is closed when it should be open
+    RELAY_TIMING = 1 << 22  # it let go too soon or too late
+    RELAY_UNSEEN = 1 << 23  # pulsed, and the motors' supply never came up
+    RELAY_LOCKED = 1 << 24  # three bad ones running: switch the robot off and on
 
 
 DIRECTIONAL = Hazard(0x3FF)  # drops and bumps: can be acknowledged while still there
@@ -113,7 +116,7 @@ def decode(packet: bytes) -> bytes | None:
     return payload
 
 
-_STATUS = struct.Struct("<BBHIBBIIIBHHhhhhiiBBh8HBHh")
+_STATUS = struct.Struct("<BBHIBBIIIBHHhhhhiiBBh8HBHhHHB")
 
 
 @dataclass(frozen=True)
@@ -137,6 +140,9 @@ class Status:
     battery: Battery
     battery_mv: int  # smoothed over about 5 s
     battery_ma: int
+    relay_mv: int  # the motors' supply, after the relay's contact
+    release_ms: int  # how long the relay last took to let go, 0 = not timed yet
+    bad_releases: int  # badly timed, in a row
 
     @classmethod
     def parse(cls, p: bytes) -> Status | None:
@@ -162,7 +168,7 @@ class Status:
             f[21:29],
             Battery(f[29]),
             f[30],
-            f[31],
+            *f[31:35],
         )
 
     @property
@@ -273,7 +279,7 @@ class Link(Protocol):
         s = self.status
         if s is None or s.state != State.STOPPED or s.blocking:
             return False
-        deadline = time.monotonic() + 1.0
+        deadline = time.monotonic() + 2.0  # the relay has to be seen to open first
         while time.monotonic() < deadline:
             if s.state != State.STOPPED:
                 return True
@@ -293,6 +299,7 @@ def main() -> None:
             line = (
                 f"{s.state.name:8} {s.battery_mv / 1000:.2f}V floor={s.floor_mm} "
                 f"ahead={s.clearance_mm} wheels={s.measured} "
+                f"relay={s.relay_mv / 1000:.1f}V let_go={s.release_ms}ms "
                 f"now={s.hazards!s} because={s.causes!s}"
             )
             print(f"\x1b[2K\r{line}", end="", flush=True)

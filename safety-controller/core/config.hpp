@@ -73,12 +73,26 @@ struct Config {
   uint32_t arm_timeout = 2000;   // relay closing, then both motors answering. UNKNOWN: measure.
   uint32_t loop_late = 25;       // main loop runs every 5 ms
 
-  // --- Stopping and clearing, ms. The first two depend on how long the relay holds: 260 to 460 as
-  // designed, not measured. README, "What depends on the relay" ---
-  uint32_t stop_dwell = 500;  // must outlast the hold, or a stop can be cleared with the motors still powered
-  uint32_t relay_open = 1500; // must outlast the hold and the motors' own capacitors. Still answering: the relay is stuck
+  // --- Stopping and clearing, ms. README, "What depends on the relay" ---
+  uint32_t stop_dwell = 500;  // at least this long, and until the relay's contact is seen to open
+  // Must outlast the hold (260 to 460 as designed) and the motors' own capacitors. After that, a contact seen closed or a
+  // motor still answering means the relay is stuck.
+  uint32_t relay_open = 1500;
   bool check_relay = true;    // false only for a bench rig that powers the motors separately
   uint32_t clear_hold = 200;  // hazard must be gone this long before full movement returns
+
+  // --- The relay's contact, seen through the motors' supply (GP26). mV and ms ---
+  // Provisional until the relay is measured. Where they come from: HARDWARE.md, "The motor relay", and order 09.
+  uint16_t relay_on = 10000;       // less than this and it's surely open: the battery's cut-off is 11.5 V
+  uint16_t relay_drop = 1000;      // this far below its level at the last pulse: open
+  uint16_t relay_rise = 500;       // this far above its lowest since: closed again
+  uint16_t relay_falling = 100;    // in 4 readings, 20 ms. Less than this is noise
+  uint32_t relay_test = 1000;      // one long pulse must have let go by now. The slowest healthy one takes 750
+  uint32_t relay_full = 500;       // closed for this long before the hold is at its longest
+  uint32_t relay_soonest = 240, relay_latest = 500;  // a release, from the last pulse
+  uint32_t relay_soonest_cut = 150;  // when the button or the charger cut the coil: no pump, and two contacts
+  uint32_t relay_pump = 50;        // the pump has let go by now
+  uint8_t relay_strikes = 3;       // badly timed releases in a row, before only a person can clear it
 
   // --- Drop sensors, mm from baseline ---
   // An ordinary change in floor height moves readings by up to 19 mm. A drop moves them far more.

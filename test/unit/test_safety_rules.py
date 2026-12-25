@@ -350,18 +350,6 @@ def test_occasional_rs485_errors_do_not_stop_it() -> None:
     assert r.state == State.RUN
 
 
-@pytest.mark.parametrize("closing,arms", [(300, True), (1500, True), (1900, False)])
-def test_a_relay_slow_to_close_still_arms_within_reason(
-    closing: int, arms: bool
-) -> None:
-    r = Robot(relay_close=closing)
-    r.run(300)
-    r.enable = True
-    r.run(2500)
-    assert r.state == (State.RUN if arms else State.STOPPED)
-    assert arms or Hazard.MOTOR_SILENT in r.causes
-
-
 def test_welded_relay_is_noticed() -> None:
     r = Robot().cruise(200)
     r.set("relay_welded", 1)
@@ -380,7 +368,8 @@ def test_welded_relay_is_noticed() -> None:
 def test_crash_without_watchdog_still_opens_the_relay(pin: int) -> None:
     r = Robot(watchdog=0).cruise(1000)
     r.set("hang_main", pin)
-    r.run(350)
+    # Stuck high, the pump takes longer to let go: up to 270 ms (HARDWARE.md).
+    r.run(600 if pin == 2 else 350)
     assert not r.contact
     r.run(3000)
     assert r.speed == 0

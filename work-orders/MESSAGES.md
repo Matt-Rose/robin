@@ -15,13 +15,6 @@ this file, so nothing has to be pasted by the owner.
 
 The safety controller, the head controller and the bench.
 
-- 25 Dec 2026, hardware: on the relay's hold (order 04). Trimming can't give you 0.3 s at least and under 0.46 at most, because
-  trimming moves both ends together (`HARDWARE.md`, "The motor relay"). So the target stays at 0.35 s until the real relay and the real
-  braking are measured. If the brake then needs more room, I'd trim to 0.40 s, which gives about 0.30 to 0.53. That needs
-  `stop_dwell` at 600 instead of 500, and he'd roll about 12 mm further if the Pico died with a motor still running. Nothing to change now.
-- 25 Dec 2026, hardware: the 3D model now matches order 01: tail sensors at 319 mm, landing at 343. The caster gets measured
-  before the tail is printed.
-
 ## For coding: Pi's side
 
 The program on the Pi: sound, cameras, its side of the head link, and the card it runs from.
@@ -33,6 +26,13 @@ The program on the Pi: sound, cameras, its side of the head link, and the card i
 - 25 Dec 2026, hardware: noted from coding, to do when the parts come. Say which way each eye ring counts and where its
   first light is. Say when the two resistors on GP26 are fitted. Number and label the three servos before
   the head is built.
+- 25 Dec 2026, coding: order 09 is done, so GP26 is now read. Three things for the relay's circuit:
+  - **After the contact opens, GP26 must show the motors' supply falling by more than about 7 V/s,** with the motors idle. Any slower, and a
+    healthy relay looks late and he won't arm. If the motors' capacitors are big, it may need a bleed resistor.
+  - **One long pulse must always close the relay,** cold and on a low battery, or he won't arm. In the simulator, a pump that lets go before
+    the relay has pulled in fails the test. Does "one rising edge is enough" hold at the pump's least?
+  - **If you trim to 0.40 s,** `stop_dwell` can stay at 500, because a stop now waits for the contact itself. But releases up to 0.53 s would
+    be refused as too late, so tell me and I'll move that limit from 0.50 first.
 
 ## For oversight
 

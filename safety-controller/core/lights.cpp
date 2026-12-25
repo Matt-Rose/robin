@@ -8,7 +8,8 @@ namespace {
 constexpr Rgb kGreen{0, 32, 0}, kAmber{36, 14, 0}, kRed{44, 0, 0}, kOff{0, 0, 0};
 
 constexpr uint32_t kSelfTrouble = kWatchdog | kLoopLate;
-constexpr uint32_t kMotorTrouble = kMotorSilent | kMotorFault | kRunaway | kRelayStuck;
+constexpr uint32_t kMotorTrouble = kMotorSilent | kMotorFault | kRunaway | kRelayStuck | kRelayTiming |
+                                   kRelayUnseen | kRelayLocked;
 constexpr uint32_t kSensorTrouble =
     ~(kSelfTrouble | kMotorTrouble | kLinkLost | kCharger | kRecoverySpent);
 }  // namespace

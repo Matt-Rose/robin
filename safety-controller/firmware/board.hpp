@@ -27,6 +27,8 @@ constexpr uint kStopButton = 12;                 // spare contact to ground. Low
 constexpr uint kCharger = 13;                    // XLR pin 3, linked to negative. Low = plugged in.
 
 constexpr uint kRelayPulse = 15;  // to the capacitor-and-diode pump. 100 Hz square wave.
+constexpr uint kRelaySense = 26;  // ADC0. The motors' supply after the relay's contact, through 100k over 22k
+constexpr uint32_t kSenseTop = 100, kSenseBottom = 22;
 constexpr uint kLed = 25;
 
 // Status lights: 8 NeoPixels, through a 74AHCT125 level shifter. Kept well away from GP15: a stray

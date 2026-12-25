@@ -12,7 +12,8 @@ float clampf(float v, float lo, float hi) { return v < lo ? lo : v > hi ? hi : v
 float toward(float v, float to, float step) { return to > v ? fminf(v + step, to) : fmaxf(v - step, to); }
 }  // namespace
 
-Controller::Controller(const Config& cfg, bool watchdog_reset) : cfg_(cfg) {
+Controller::Controller(const Config& cfg, bool watchdog_reset, uint8_t bad_releases)
+    : cfg_(cfg), relay_(cfg_), bad_releases_(bad_releases) {
   for (auto& a : floor_age_) a = UINT32_MAX;
   for (auto& a : depth_age_) a = UINT32_MAX;
   for (auto& c : clearance_) c = kFar;
@@ -28,6 +29,7 @@ void Controller::tick(const Inputs& in, Outputs& out) {
   read_sensors(in, dt);
   read_motors(in, dt);
   read_battery(in, dt);
+  read_relay(in, dt);
   hazards_ = find_hazards(in, dt);
   update_tolerated(dt);
   step_state(dt);
@@ -47,8 +49,11 @@ void Controller::tick(const Inputs& in, Outputs& out) {
 
   // The relay's pulse. Reached only if everything above ran and agreed. When it ends, the
   // capacitor holds the relay for ~0.25 s, which is the time the brake has to work.
-  const bool power = state_ == State::Arming || state_ == State::Run;
-  pin_ = power && !pin_;
+  using Drive = RelayWatch::Drive;
+  const bool testing = state_ == State::Arming && arm_ == Arm::Test;
+  const bool power = state_ == State::Run || (state_ == State::Arming && !testing);
+  drive_ = testing ? Drive::High : power ? Drive::Pulsed : Drive::Off;
+  pin_ = testing || (power && !pin_);
   out.relay_pin = pin_;
 
   out.pi_tx_n = 0;
@@ -198,6 +203,17 @@ void Controller::read_battery(const Inputs& in, uint32_t dt) {
   else if (sure < battery_) battery_ = sure;
 }
 
+void Controller::read_relay(const Inputs& in, uint32_t dt) {
+  const auto how = relay_.tick(in.relay_mv, dt, drive_, in.stop_button || in.charger);
+  if (!cfg_.check_relay || how == RelayWatch::Release::None) return;
+  if (how == RelayWatch::Release::Good) {
+    bad_releases_ = 0;
+    return;
+  }
+  if (bad_releases_ < cfg_.relay_strikes) bad_releases_++;
+  stop(kRelayTiming);  // from Parked too: it has to be acknowledged before the next arming
+}
+
 LightState Controller::lights() const {
   const auto report = [&](int shift) { return static_cast<Report>(cmd_.health >> shift & 3); };
   return {battery_, static_cast<uint8_t>(state_), hazards_, causes_, tolerated_,
@@ -226,7 +242,8 @@ uint32_t Controller::find_hazards(const Inputs& in, uint32_t dt) {
   for (const auto& m : motor_) {
     if (state_ == State::Run && m.age > cfg_.motor_timeout) h |= kMotorSilent;
     const bool spoke = m.age <= cfg_.motor_timeout;
-    if ((state_ == State::Run || state_ == State::Arming) && spoke &&
+    const bool powered = state_ == State::Run || (state_ == State::Arming && arm_ == Arm::Close);
+    if (powered && spoke &&
         ((m.last.error & 0x1F) || m.last.mode != kSpeedLoop))  // brake only works in speed loop
       h |= kMotorFault;
   }
@@ -235,11 +252,11 @@ uint32_t Controller::find_hazards(const Inputs& in, uint32_t dt) {
   runaway_for_ = state_ == State::Run && fast ? runaway_for_ + dt : 0;
   if (runaway_for_ > cfg_.runaway_time) h |= kRunaway;
 
-  // Still answering long after the pulse ended: the relay's contacts have probably welded.
-  unpowered_ = state_ == State::Parked || state_ == State::Stopped ? older(unpowered_, dt) : 0;
-  if (cfg_.check_relay && unpowered_ > cfg_.relay_open &&
-      (motor_[0].age <= cfg_.motor_timeout || motor_[1].age <= cfg_.motor_timeout))
+  // Long after the pulse ended, the contact is still closed, or a motor still answers. It has probably welded.
+  if (cfg_.check_relay && relay_.off_for() > cfg_.relay_open &&
+      (relay_.closed() || motor_[0].age <= cfg_.motor_timeout || motor_[1].age <= cfg_.motor_timeout))
     h |= kRelayStuck;
+  if (cfg_.check_relay && bad_releases_ >= cfg_.relay_strikes) h |= kRelayLocked;
   return h;
 }
 
@@ -273,14 +290,30 @@ void Controller::step_state(uint32_t dt) {
     case State::Parked:
       if (!cmd_.enable || (hazards_ & kLinkLost)) break;
       if (trouble) return stop(trouble);
+      if (cfg_.check_relay && relay_.closed()) break;  // not until it has opened from last time
       for (auto& m : motor_) m.age = UINT32_MAX;  // replies from before don't count
+      arm_ = cfg_.check_relay ? Arm::Test : Arm::Close;
+      clicked_ = false;
       enter(State::Arming);
       break;
 
     case State::Arming:
       if (trouble) return stop(trouble);
       if (!cmd_.enable) return enter(State::Parked);
-      if (motor_[0].age <= cfg_.motor_timeout && motor_[1].age <= cfg_.motor_timeout) {
+      if (arm_ == Arm::Test) {  // the pin is held high, and a healthy relay closes once and lets go
+        if (relay_.closed()) {
+          clicked_ = true;
+        } else if (clicked_) {
+          arm_ = Arm::Close;
+          for (auto& m : motor_) m.age = UINT32_MAX;  // nor do replies from the click
+          break;
+        }
+        if (in_state_ > cfg_.relay_test) return stop(clicked_ ? kRelayStuck : kRelayUnseen);
+        break;
+      }
+      if (cfg_.check_relay && !(relay_.closed() && relay_.closed_for() >= cfg_.relay_full)) {
+        if (in_state_ > cfg_.arm_timeout) return stop(kRelayUnseen);  // and until then its hold isn't full
+      } else if (motor_[0].age <= cfg_.motor_timeout && motor_[1].age <= cfg_.motor_timeout) {
         if (cmd_.still()) enter(State::Run);  // never start on a speed left over from before
       } else if (in_state_ > cfg_.arm_timeout) {
         return stop(kMotorSilent);
@@ -299,7 +332,7 @@ void Controller::step_state(uint32_t dt) {
     case State::Stopped:
       stop(hazards_);  // records anything new
       if (fresh_ack_ && cmd_.ack == stop_id_ && in_state_ >= cfg_.stop_dwell &&
-          !(hazards_ & ~kDirectional)) {
+          !(cfg_.check_relay && relay_.closed()) && !(hazards_ & ~kDirectional)) {
         tolerated_ = hazards_;
         overruled_ = cmd_.overrule;
         recover_left_ = cfg_.recover_mm;
@@ -395,6 +428,9 @@ size_t Controller::write_status(uint32_t now, uint8_t* out) {
   u8(static_cast<uint8_t>(battery_));
   u16(static_cast<uint32_t>(battery_mv_));
   s16(battery_ma_);
+  u16(relay_.mv());
+  u16(relay_.took());
+  u8(bad_releases_);
   return encode_packet(p, n, out);
 }
 
