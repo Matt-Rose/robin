@@ -1,0 +1,57 @@
+# 29 — One list of what's wrong with him
+
+Status: queued
+Component: Pi's side
+Grade: opus
+Size: M
+Requires: 28
+Gate: none
+
+## Review item
+
+The owner, 25 Dec 2026:
+
+> Is there a way for suspected hardware faults to be reported up the stack so he can tell me about them verbally? (Makes me think of
+> Marvin complaining about the diodes down his left side.)
+
+## Goal
+
+The Pi gathers every fault and suspicion into one list and keeps the Mac told, so that he can say what's wrong with him and be right about it.
+Order 14 gives him the words.
+
+## Settled
+
+- **It builds on `trouble`,** which already carries the head, the neck, the microphones and the eyes to the Mac.
+- **Each entry has:** the part and its side, what was seen, whether it's *broken* or only *suspected*, when it began, how often it has
+  happened, and what he can't do because of it.
+- **The safety controller joins the list.** The Pi reads its status. In stage 1a that's all it does: it sends nothing that arms or moves him.
+- **A person's doing isn't a fault:** the stop button, the charger, a bump, a drop, or someone turning his head.
+- **It's kept through a restart of the Pi,** or a fault that comes and goes would never add up to a suspicion. The card is read-only
+  (order 25), so either the Mac keeps the history or there's a small place that can be written.
+- **The lights on his back don't depend on any of this.** His voice comes from the Mac, so without the Mac he can't speak of a fault.
+
+## Your call
+
+- What makes a suspicion. Recommended to start: a part that has failed and come back three times in a day; a relay release drifting
+  towards either limit; a sensor that misses many more readings than its twin on the other side.
+- Where the history lives. Recommended: the Mac.
+
+## Escalate if
+
+- It would need a message that lets the Mac clear a stop. It mustn't.
+
+## Done when
+
+- Each fault that the simulators can make ends up in the list under the right name and side, and leaves it when it's mended.
+- One bad reading makes no entry. Neither does anything on the list of people's doings.
+- `check` and `body-sabotage` pass.
+
+## Do not
+
+- Decide what he says, or how he feels about it. That's order 14 and the private repository.
+
+## Notes
+
+## Outcome
+
+## Verdict

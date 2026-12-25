@@ -24,6 +24,7 @@ talks and moves his head, and doesn't drive. Stage 1b is mobility.
 - **1b:** the safety controller, from oversight review 1 and the hardware side. Those are done, and so is 27, the
   memory of obstacles that came out of 03.
 - **Either:** 11, the bench tool.
+- **Either:** 28, then 29: a list of what's wrong with him, so that he can say so. The owner's idea. 14 gives him the words.
 
 The agent (14) is at tier 2, so its orders go through `/run-orders`. Every other component is at tier 1,
 where one agent works through the orders with `/work-order N` (`decisions.md` 9).

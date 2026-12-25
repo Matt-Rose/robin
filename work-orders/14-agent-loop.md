@@ -126,6 +126,12 @@ are the parts that shape the design:
   least once a minute,** with his light showing throughout. After 60 s without speech the Pi puts him to sleep, whatever the Mac says
   (`QUIET` in `attention.py`). His own voice doesn't count. If a game needs a longer quiet spell than that, it changes a rule that the owner approved in
   order 13, so ask the owner.
+- **He can say what's wrong with him.** Asked for by the owner, 25 Dec 2026. Orders 28 and 29 make a list of faults and suspicions, with the
+  part and its side. For this design:
+  1. He speaks only of what's on the list, and says whether it's broken or only suspected. He never makes up a fault, even for a joke.
+     How much he grumbles is a matter of character, so it's for the private repository.
+  2. He mentions a new one once, when someone next talks to him, and again only if asked or if it gets worse.
+  3. Asked how he is, he can give the whole list.
 - **For the design to decide:** how long the quiet spell is, how he notices that it's his turn, how often he looks, and what a long spell
   costs.
 

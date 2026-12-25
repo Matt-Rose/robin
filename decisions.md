@@ -231,8 +231,8 @@ Approved by the owner, 25 Dec 2026. The reasons are in `body/README.md`; this is
 
 ## 19. The relay is tested at every arming, and three bad releases need a person
 
-Confirmed by the owner: nothing yet. The hardware side asked for all of it, 24 and 25 Dec 2026 (order 09).
-Still proposed: switching off and on as the way to clear three bad releases, and the longer arming.
+Confirmed by the owner: switching off and on after three bad releases, and arming that takes 1 to 1.5 s each time (25 Dec 2026).
+Still proposed: nothing. The hardware side asked for all of it, 24 and 25 Dec 2026 (order 09).
 
 Before this, whether the motors had power was inferred from time and
 from their silence. Now the motors' supply is read after the relay's contact.
