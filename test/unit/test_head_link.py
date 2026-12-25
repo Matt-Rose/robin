@@ -15,6 +15,7 @@ from robin.head_link import (
     LIGHTS,
     Cause,
     Command,
+    HeadLink,
     HeadProtocol,
     Joint,
     Rgb,
@@ -230,7 +231,7 @@ def test_one_sign_doesnt_confirm_another() -> None:
 
 
 def test_half_of_what_was_asked_for_is_not_enough() -> None:
-    pi = HeadProtocol()
+    pi = HeadProtocol(first=1)
     pi.command(Command(signs=EARS | EYES))
     fields = [1, 50, 1, 0, 0, *[0] * 15, 0, 0, Show.PICTURE, EARS, 0, 1, 0, 0]
     out = C.create_string_buffer(101)
@@ -289,6 +290,35 @@ def test_an_answer_that_waited_unread_proves_nothing() -> None:
     pi.head.step(3000)
     assert pi.link.poll()
     assert not pi.link.confirmed(EARS)
+
+
+def test_an_answer_read_before_a_command_was_sent_proves_nothing() -> None:
+    """The Pi's program restarts, reads one answer to its old self, and then the wire
+    breaks. In time its own count comes round to that number."""
+    head = Head()
+    before = HeadLink(head, head.clock, first=1)
+    for _ in range(20):
+        before.send(Command(signs=EARS))
+        head.step(40)
+    head.step(60)
+    after = HeadLink(head, head.clock, first=1)
+    assert after.poll()[-1].last_command == 20
+    head.set("cut_to_pi")
+    head.set("cut_to_board")
+    for _ in range(40):
+        after.send(Command(signs=EARS))
+        assert not after.confirmed(EARS)
+        head.step(40)
+
+
+def test_each_program_counts_from_a_number_of_its_own() -> None:
+    """Or the board's answers to the one before could pass for answers to this one,
+    if the board isn't hearing it."""
+    firsts: set[int] = set()
+    for _ in range(20):
+        _, fields = read_command(HeadProtocol().command(Command()))
+        firsts.add(fields[0])
+    assert len(firsts) > 15
 
 
 def test_an_answer_from_before_an_update_doesnt_confirm_a_sign_after_it() -> None:

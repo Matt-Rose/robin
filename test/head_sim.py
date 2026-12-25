@@ -135,7 +135,7 @@ class Pi:
 
     def __init__(self, **knobs: float) -> None:
         self.head = Head(**knobs)
-        self.link = HeadLink(self.head, self.head.clock)
+        self.link = HeadLink(self.head, self.head.clock, first=1)
         self.sending = True
 
     def watch(self, c: Command, ms: int) -> Iterator[list[Rgb]]:

@@ -85,6 +85,9 @@ with a bad checksum, type, version, length or `show` is dropped and counted.
 | supply | u16 | mV, or 0 if GP26 isn't wired |
 | last command, rejected, bus errors | u16 x3 | The first is the command whose picture was last sent to the lights |
 
+**The Pi's program starts its count at a random number,** and an answer only counts if it was read after the command was
+sent. Otherwise, after a restart, the board's answers to the last program could confirm a light that is dark.
+
 ## Limits it keeps
 
 | What | Limit | If the Pi asks for more |

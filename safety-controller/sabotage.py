@@ -795,6 +795,18 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
         "write_timeout=0.05, exclusive=True",
         "write_timeout=0.05",
     ),
+    (
+        "head link: an answer from before the question",
+        HEAD_PI,
+        "s.last_command == seq and self._heard > at",
+        "s.last_command == seq",
+    ),
+    (
+        "head link: every program counts from 1",
+        HEAD_PI,
+        "random.randrange(65536) if first is None else first",
+        "first or 1",
+    ),
 ]
 
 

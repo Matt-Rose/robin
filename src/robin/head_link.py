@@ -9,6 +9,7 @@ The head shows a face of its own if this goes quiet for 500 ms. A command always
 carries the whole picture, so a lost one costs nothing.
 """
 
+import random
 import struct
 import time
 from collections import deque
@@ -180,10 +181,16 @@ class Status:
 class HeadProtocol:
     """Bytes in, bytes out. No I/O, so the tests use it too."""
 
-    def __init__(self, clock: Callable[[], float] = time.monotonic) -> None:
+    def __init__(
+        self, clock: Callable[[], float] = time.monotonic, first: int | None = None
+    ) -> None:
+        """`first` is the first command's number, for a test that has to repeat.
+
+        Otherwise it's random. After a restart, the board may still be answering the
+        program before this one, and its numbers mustn't be mistaken for ours."""
         self.status: Status | None = None  # the latest, however old
         self._clock = clock
-        self._seq = 0
+        self._seq = (random.randrange(65536) if first is None else first) - 1
         self._sent: deque[tuple[int, float, Command]] = deque()  # the last FRESH s
         self._buffer = bytearray()
         self._checked: tuple[int, ...] | None = None
@@ -224,11 +231,13 @@ class HeadProtocol:
         that's too long ago to say what they show now.
 
         An answer's age counts from when its command was sent, not from when the answer
-        was read. A status may have waited unread while this program was busy."""
+        was read. A status may have waited unread while this program was busy. And one
+        read before a command was sent can't be the answer to it, whatever its number:
+        the numbers come round again every 44 minutes."""
         self._forget()
-        sent = list(self._sent)
-        for i, (seq, _, _) in enumerate(sent):
-            if self.status and self.status.last_command == seq:
+        s, sent = self.status, list(self._sent)
+        for i, (seq, at, _) in enumerate(sent):
+            if s and s.last_command == seq and self._heard > at:
                 return [c for _, _, c in sent[i:]]
         return []
 
@@ -280,8 +289,13 @@ class Port(Interface):
 
 
 class HeadLink(HeadProtocol):
-    def __init__(self, port: Port, clock: Callable[[], float] = time.monotonic) -> None:
-        super().__init__(clock)
+    def __init__(
+        self,
+        port: Port,
+        clock: Callable[[], float] = time.monotonic,
+        first: int | None = None,
+    ) -> None:
+        super().__init__(clock, first)
         self._port = port
 
     @classmethod
