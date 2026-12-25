@@ -106,10 +106,8 @@ here. When to use it is his character, and stays out of this repository.
 
 ## Outcome
 
-The design is `body/README.md`, and the building orders are 20 to 26. They wait for the owner's review, and so do the
-three questions marked in the design: the words straight after his name, what the daily updates cover, and the
-wake phrase. The delay budget is met, by the design's own estimates. The one figure there that was tried is how soon a light is
-confirmed, in the simulator. When the owner approves, the main choices go into `decisions.md`.
+The design is `body/README.md`, and the building orders are 20 to 26. The owner approved it on 25 Dec 2026, with the answers in
+`decisions.md` 17 and the main choices in 18. The delay budget is met, by the design's own estimates.
 
 An order for the bench comes when the parts are bought.
 

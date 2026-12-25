@@ -1,6 +1,6 @@
 # 20 — The gate, the connection, and when he's awake
 
-Status: queued
+Status: done
 Component: Pi's side
 Grade: opus
 Size: L
@@ -53,7 +53,18 @@ controller's real code.
 
 ## Outcome
 
-<!-- The executor: a short summary, pointing at where the numbers live. -->
+Built, in simulation and over real TLS on a Mac. `body/README.md` says what is and isn't built. The random runs are
+`test/unit/test_body_random.py`, and ten times as many in `test/integration/`. What they found:
+
+- An old answer could confirm a dark light after a restart. Fixed in `head_link.py` by the controllers chat (`LESSONS.md`).
+- The deadman was too slow by 0.1 s. Its limit is now worked out from the head's (`body/README.md`, "The gate").
+
+**Escalated:** a piece can still leave after its light, if the whole program freezes while the link is stalled. Accepted on the
+adjudicator's advice, bounded by amount, in `body/README.md`, "The gate", and `decisions.md` 18.
+
+**Not covered:** Linux. The count of what's on its way and the system's own limit are written for it but have only run on a
+Mac, and order 25's emulator is the first place that can try them. The messages for looks, the neck, his voice, health and updates
+come with the orders that need them.
 
 ## Verdict
 

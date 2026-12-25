@@ -1,0 +1,182 @@
+"""Break each rule of the Pi's side on purpose, and check that a unit test notices.
+
+    pixi run body-sabotage            # all of them
+    pixi run body-sabotage light      # those with "light" in the name
+
+A test that can't fail proves nothing. Add a line here with every new rule.
+"""
+
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+GATE, WIRE, MAC = "gate.py", "wire.py", "mac.py"
+ATTENTION, MAIN = "attention.py", "main.py"
+
+# (what is broken, file in src/robin/body, original text, replacement)
+SABOTAGE: list[tuple[str, str, str, str]] = [
+    # the gate's four rules
+    ("sent while asleep", GATE, "a.state is State.ASLEEP or ", ""),
+    ("sent from before his name", GATE, " or taken < a.since:  # 1", ":"),
+    (
+        "held words not kept",
+        GATE,
+        "Verdict.WAIT if sign is Sign.EARS",
+        "Verdict.DROP if 1",
+    ),
+    ("sent without its light", GATE, "if not self._showing(sign):  # 2", "if False:"),
+    (
+        "picture older than its light",
+        GATE,
+        "if sign is not Sign.EARS and taken < self._lit[sign]:  # 3",
+        "if False:",
+    ),
+    (
+        "too much on its way",
+        GATE,
+        "if line.waiting + size > line.room:  # 4",
+        "if False:",
+    ),
+    ("old sound sent", GATE, "if piece.taken < now - HELD:", "if False:"),
+    # when a light goes first
+    (
+        "light lost, not cut off",
+        GATE,
+        "if signs and not self._showing(signs):",
+        "if False:",
+    ),
+    ("stuck, not cut off", GATE, "if line.oldest() < now - STUCK:", "if False:"),
+    ("light dropped too soon", GATE, "        self.holding = signs\n", ""),
+    ("deadman asleep", GATE, "if self.holding and self._clock()", "if 0 and 0"),
+    ("deadman too slow", GATE, "STALLED = 0.12", "STALLED = 0.3"),
+    ("cut leaves the rest to go", GATE, 'struct.pack("ii", 1, 0)', "bytes(8)"),
+    # who's there
+    (
+        "any Mac will do",
+        GATE,
+        "if self._tls.getpeercert(True) != self._pin:",
+        "if False:",
+    ),
+    ("strangers welcome", GATE, "ssl.CERT_REQUIRED", "ssl.CERT_NONE"),
+    ("another body's name", MAC, "name is None or name != hello.body", "False"),
+    ("a dead Mac not noticed", GATE, "if now - line.heard >", "if 0 >"),
+    ("its first call again is late", GATE, "SOON, LATER = 0.5,", "SOON, LATER = 2.0,"),
+    # when he's awake
+    ("awake without a light", ATTENTION, "if lit:", "if True:"),
+    ("stay without end", ATTENTION, "min(seconds, STAY)", "seconds"),
+    ("the Mac wakes him", MAIN, "attention.stay(m.seconds)", "attention.name(now)"),
+    (
+        "awake though nobody speaks",
+        ATTENTION,
+        "now - self._speech >= QUIET",
+        "False",
+    ),
+    ("awake though the Mac is quiet", ATTENTION, "now >= self._until", "False"),
+    (
+        "old stay counts again",
+        ATTENTION,
+        "self._lit, self._until = now, now + FIRST",
+        "self._lit = now",
+    ),
+    ("name long ago", ATTENTION, "max(min(ended, now), now - HELD)", "ended"),
+    # the loop
+    (
+        "awake without the Mac",
+        MAIN,
+        "        if not self.gate.connected:\n            self.attention",
+        "        if False:\n            self.attention",
+    ),
+    ("awake without microphones", MAIN, 'self.attention.sleep("microphones")', "pass"),
+    ("camera left on", MAIN, "if self.showing(Sign.EYES) else None", "or Eye.RIGHT"),
+    (
+        "eyes stay open while asleep",
+        MAIN,
+        "if not awake or self._video in missing:",
+        "if self._video in missing:",
+    ),
+    (
+        "camera runs before its light",
+        MAIN,
+        "self._video if self.showing(Sign.EYES) else None",
+        "self._video",
+    ),
+    ("still taken before its light", MAIN, "and self.showing(sign):", "and True:"),
+    ("still waits for ever", MAIN, "now - self._still_at > STILL", "False"),
+    # the messages
+    ("endless numbers", WIRE, "if math.isfinite(x):", "if True:"),
+    ("wrong version", WIRE, "if version != VERSION and", "if False and"),
+    ("huge message", WIRE, "if length > LONGEST:", "if False:"),
+    ("extra fields", WIRE, "values.keys() != names.keys()", "False"),
+    ("half a picture", MAC, "if c.picture != self._number:", "if False:"),
+    ("sound as a message", GATE, "if isinstance(m, Sound | Chunk):", "if False:"),
+    # only one way out
+    ("a second way out", MAIN, "import time\n", "import socket\nimport time\n"),
+]
+
+
+def attempt(base: Path, item: tuple[str, str, str, str]) -> tuple[str, str, bool]:
+    name, file, old, new = item
+    with tempfile.TemporaryDirectory() as scratch:
+        copy = Path(scratch) / "copy"
+        shutil.copytree(base, copy)
+        target = copy / "src/robin/body" / file
+        text = target.read_text()
+        if text.count(old) != 1:
+            return name, f"OUT OF DATE: {text.count(old)} times in the code", False
+        target.write_text(text.replace(old, new))
+        # The random runs come last, because they're slow.
+        tests = [str(f) for f in (copy / "test/unit").glob("test_body_*.py")]
+        tests.sort(key=lambda f: ("random" in f, "tls" in f, f))
+        here = {"PYTHONPATH": str(copy / "src"), "ROBIN_WORKERS": "2"}
+        result = subprocess.run(
+            [sys.executable, "-m", "pytest", "-x", "-p", "no:cacheprovider", *tests],
+            cwd=copy,
+            env={**os.environ, **here},
+            capture_output=True,
+            text=True,
+        )
+    if result.returncode == 0:
+        return name, "SURVIVED: no test noticed", False
+    failed = [x for x in result.stdout.splitlines() if x.startswith("FAILED")]
+    if not failed:  # an import error isn't a test noticing
+        return name, "BROKEN: the tests never ran", False
+    return name, failed[0].split("::")[1].split(" - ")[0], True
+
+
+def snapshot(base: Path) -> None:
+    """One copy at the start, so that editing meanwhile can't change the answers.
+    `build` goes too, dates and all, so that nothing is compiled again."""
+    skip = shutil.ignore_patterns("firmware", "emulator", "runs", "__pycache__")
+    for folder in ("src", "test", "head-controller"):
+        shutil.copytree(ROOT / folder, base / folder, ignore=skip)
+    shutil.copy(ROOT / "pyproject.toml", base)
+
+
+def main() -> int:
+    wanted = sys.argv[1] if len(sys.argv) > 1 else ""
+    # The first breaks nothing. If the tests fail anyway, the rest means nothing.
+    nothing = ("nothing", GATE, "import ssl", "import ssl")
+    chosen = [nothing, *(s for s in SABOTAGE if wanted in s[0])]
+    good = 0
+    with tempfile.TemporaryDirectory() as scratch:
+        base = Path(scratch) / "base"
+        snapshot(base)
+        with ThreadPoolExecutor(max(1, (os.cpu_count() or 2) // 2)) as pool:
+            answers = pool.map(attempt, [base] * len(chosen), chosen)
+            for item, (name, verdict, ok) in zip(chosen, answers, strict=True):
+                if item is nothing:
+                    ok = verdict.startswith("SURVIVED")
+                    verdict = "as it should be" if ok else f"tests fail: {verdict}"
+                good += ok
+                print(f"{'good' if ok else 'BAD '} {name:34} {verdict}", flush=True)
+    print(f"{good} of {len(chosen)} good")
+    return 0 if good == len(chosen) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

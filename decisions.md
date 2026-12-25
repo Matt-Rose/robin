@@ -195,3 +195,20 @@ Owner's decisions, 25 Dec 2026, on order 13's design.
   - The planner added a list, on the Mac, of versions that he didn't come back from. Otherwise a fresh card would
     fetch the same bad one the next day.
   - The Pi's boot chip stays out of it, because a fresh card wouldn't repair that.
+
+## 18. The Pi's side: plain Python for the character, ROS 2 for driving, and one way out
+
+Approved by the owner, 25 Dec 2026. The reasons are in `body/README.md`; this is the short list.
+
+- **Plain Python for stage 1a, ROS 2 beside it for mapping and navigation from 1b.** The owner questioned doing without ROS 2, and was
+  right that its navigation shouldn't be rebuilt. A VPN could secure it, but only says who may listen. The rule here
+  is about when, so sound and pictures stay behind the gate in either case.
+- **The Pi calls the Mac,** and each knows the other's certificate. Nothing on the Pi waits to be called but SSH.
+- **Everything that needs a light goes through `gate.py`,** and is asked about just before it leaves. What has been let through can't be
+  called back, so little is let through at a time, and the connection is cut if its light goes first.
+- **Accepted: one exception.** If the whole program freezes while the link is stalled, what was already let through may arrive after the
+  light has gone: at most 0.25 s of sound and 32 KB of pictures, recorded while it was on (`body/README.md`, "The gate").
+  Rejected: making the system give up within 0.3 s. It counts from its first retry, so it would still be too late, and it would end
+  conversations at every hiccup.
+- **Rejected: letting the system's own send queue empty by itself.** That's how a connection normally ends, even after a crash, and
+  it would go on sending after the light had gone out.

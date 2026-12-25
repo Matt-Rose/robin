@@ -22,6 +22,8 @@ Video and stills from the two USB cameras, passed on as the cameras make them.
 
 ## Your call
 
+- How often to ask the gate. It lets out 32 KB of pictures at a time and the loop asks every 10 ms, so 26 Mbit/s at most, which
+  is about what video is guessed to need. Recommended: ask more often while a picture waits.
 - How to reach the cameras. Recommended: `linuxpy`, straight to Linux's own camera interface, with nothing decoded.
 - How many pictures to throw away while the camera settles, for a still. A guess until there is one.
 

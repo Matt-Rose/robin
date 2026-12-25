@@ -20,7 +20,8 @@ written to.
 
 - `body/README.md`, "The Pi's system" and "A fresh card".
 - No secret in this repository, and no API key on the card.
-- The boot chip's updater isn't installed. Neither eye's camera may be used as a microphone.
+- The boot chip's updater isn't installed. Neither eye's camera may be used as a microphone: the left one has one.
+- `usb_max_current_enable=1` is set (`HARDWARE.md`, "Pi 5 header").
 - The kernel's module for the read-only layer is always put in the starting image, by name. Leaving it to be guessed is
   what broke in recent reports.
 
@@ -41,6 +42,7 @@ written to.
 - **In the emulator:** it starts, this program runs, and after 100 power cuts at random moments, the card's contents are
   the same byte for byte and it still starts.
 - **Broken on purpose:** with the read-only layer off, that test fails.
+- `test/unit/test_body_tls.py` passes there, and so on Linux: counting what's on its way has only run on a Mac.
 - This program can't reach an address outside the home network. SSH refuses passwords and other keys.
 - `pixi run card --last` writes the last image again without building it.
 - `body/README.md` says how to make a card, in steps that the owner can follow.

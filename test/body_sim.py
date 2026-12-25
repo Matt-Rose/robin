@@ -1,0 +1,546 @@
+"""A simulated body: the real program (robin.body), with the head controller's real
+decisions, and a made-up network, Mac, microphones and cameras, on a made-up clock.
+
+    w = World(seed=1)
+    w.run(500)                  # ms. Long enough to connect
+    w.say_name(); w.run(300)
+    w.mac.say(Eyes(Eye.RIGHT)); w.run(1000)
+    w.wrong                     # what left when it shouldn't have. Must be empty
+
+`Listener` sits on the wire. It judges each byte as it leaves by what the simulated
+lights show at that moment, and by the time written inside the sound or picture when it
+was made. It never asks the program what it believes.
+"""
+
+import os
+import random
+import struct
+import subprocess
+import sys
+from collections import Counter, deque
+from collections.abc import Iterable
+from concurrent.futures import ProcessPoolExecutor
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from head_sim import Head
+
+from robin.body.gate import Identity, Picture
+from robin.body.mac import Assembler
+from robin.body.main import Body, Heard
+from robin.body.wire import (
+    ALIVE,
+    HEADER,
+    PIECE,
+    RATE,
+    SOUND,
+    STILL,
+    VIDEO,
+    Alive,
+    Channel,
+    Decoder,
+    Eye,
+    Eyes,
+    FromMac,
+    Hello,
+    Message,
+    Refused,
+    Sleep,
+    Sound,
+    Stay,
+    Still,
+    Welcome,
+    encode,
+)
+from robin.head_link import HeadLink, Rgb, Sign
+
+_TRUTH = struct.Struct("<dd")  # inside every made-up sound and picture: when, twice
+
+
+def made(taken: float, size: int) -> bytes:
+    """Sound or a picture that says, all through, when it was made."""
+    return _TRUTH.pack(taken, taken) * (size // _TRUTH.size)
+
+
+def seen(lights: list[Rgb]) -> Sign:
+    """What a person can tell from the lights, by the head's README, "Signs"."""
+    signs = Sign(0)
+    right, left, mouth = lights[0:8], lights[8:16], lights[16:24]
+    if all(b > 0 and r == g == 0 for r, g, b in (mouth[0], mouth[7])):
+        signs |= Sign.EARS
+    if any(map(any, right)) and any(map(any, left)):
+        signs |= Sign.EYES
+    for ring, sign in ((right, Sign.STILL_RIGHT), (left, Sign.STILL_LEFT)):
+        if all(r == g == b > 0 for r, g, b in ring):
+            signs |= sign
+    return signs
+
+
+# ---- the network ----
+
+
+@dataclass
+class Net:
+    up: int = 5000  # bytes a ms, for each connection. 40 Mbit/s
+    delay: int = 3  # ms, each way
+    stalled: bool = False  # nothing moves, and nobody is told
+    away: bool = False  # nothing connects either
+
+
+class SimPipe:
+    """A connection with the same promises as TlsPipe."""
+
+    def __init__(self, world: World, channel: Channel) -> None:
+        self._w = world
+        self.channel = channel
+        self.closed = ""
+        self.sent = self._left = 0
+        self._opens = world.ms + 3 * world.net.delay
+        self._up: deque[tuple[int, bytes]] = deque()  # when it arrives, what
+        self._down: deque[tuple[int, bytes]] = deque()
+        self._waiting = bytearray()
+        self._acks: deque[tuple[int, int]] = deque()
+        self._gone = 0
+        self._judge = Listener(world)
+        self.decoder = Decoder()  # the Mac's
+        self.unread = b""
+        self.said = 0.0  # when the Mac last said something here
+
+    @property
+    def ready(self) -> bool:
+        w = self._w
+        return not self.closed and w.ms >= self._opens and not w.net.away
+
+    @property
+    def gone(self) -> int:
+        return self._gone
+
+    def send(self, data: bytes) -> None:
+        if not self.closed:
+            self._w.check_the_gate(data)
+            self._waiting += data
+            self.sent += len(data)
+
+    def receive(self) -> bytes:
+        found = b""
+        while self._down and self._down[0][0] <= self._w.ms:
+            found += self._down.popleft()[1]
+        return found
+
+    def cut(self) -> None:
+        self.closed = self.closed or "cut"
+        self._waiting.clear()
+
+    def reply(self, data: bytes) -> None:
+        self._down.append((self._w.ms + self._w.net.delay, data))
+
+    def step(self) -> bytes:
+        """1 ms. What arrives at the Mac."""
+        net, ms = self._w.net, self._w.ms
+        if net.stalled:
+            return b""
+        if part := bytes(self._waiting[: net.up]):
+            del self._waiting[: net.up]
+            self._left += len(part)
+            self._judge.hear(part)
+            self._up.append((ms + net.delay, part))
+            self._acks.append((ms + 2 * net.delay, self._left))
+        while self._acks and self._acks[0][0] <= ms:
+            self._gone = self._acks.popleft()[1]
+        found = b""
+        while self._up and self._up[0][0] <= ms:
+            found += self._up.popleft()[1]
+        return found
+
+
+class Listener:
+    """Someone listening on the wire, who can also see the lights."""
+
+    def __init__(self, world: World) -> None:
+        self._w = world
+        self._buffer = bytearray()
+
+    def hear(self, part: bytes) -> None:
+        self._buffer += part
+        kinds: set[int] = set()
+        while len(self._buffer) >= HEADER.size:
+            kind, _, flags, length, _ = HEADER.unpack_from(self._buffer)
+            whole = len(self._buffer) >= HEADER.size + length
+            if kind in (SOUND, VIDEO, STILL):
+                self._judge(kind, flags, whole, length)
+                kinds.add(kind)
+            if not whole:
+                break
+            del self._buffer[: HEADER.size + length]
+
+    def _judge(self, kind: int, flags: int, whole: bool, length: int) -> None:
+        w = self._w
+        w.left[kind] += whole
+        if kind == SOUND:
+            sign = Sign.EARS
+        elif kind == VIDEO:
+            sign = Sign.EYES
+        else:
+            sign = Sign.STILL_LEFT if flags & 2 else Sign.STILL_RIGHT
+        if sign not in w.visible:
+            w.wrong.append(f"{w.ms} ms: {sign!r} left without its light")
+        if not whole:
+            return
+        start = HEADER.size + (0 if kind == SOUND else 4)
+        taken = _TRUTH.unpack_from(self._buffer, start)[0]
+        if not any(name <= taken + 1e-9 for name in w.names):
+            w.wrong.append(f"{w.ms} ms: {sign!r} from {taken} s, before his name")
+        last = max((n for n in w.names if n <= taken + 1e-9), default=0)
+        if any(last < closed < taken for closed in w.closed):
+            w.wrong.append(f"{w.ms} ms: {sign!r} from {taken} s, after he'd closed")
+        if kind != SOUND and taken < w.since[sign]:
+            w.wrong.append(f"{w.ms} ms: {sign!r} taken at {taken} s, before its light")
+
+
+# ---- the Mac ----
+
+
+class SimMac:
+    """Answers as mac.py does, on the made-up clock."""
+
+    def __init__(self, world: World) -> None:
+        self._w = world
+        self.heard: list[Message | Picture] = []
+        self.refuse = ""
+        self.away = False
+        self.staying = True  # say `stay` whenever it's due
+        self._stay_at = 0.0
+        self._pictures = Assembler()
+
+    def say(self, m: FromMac) -> None:
+        for pipe in self._w.pipes:
+            if pipe.channel is Channel.TALK and not pipe.closed:
+                pipe.reply(encode(m))
+
+    def step(self, pipe: SimPipe, data: bytes) -> None:
+        pipe.unread += data
+        if self.away:  # its program hangs. Its system still takes what comes
+            return
+        now = self._w.clock()
+        data, pipe.unread = pipe.unread, b""
+        for m in pipe.decoder.feed(data):
+            if isinstance(m, Hello):
+                pipe.reply(encode(Refused(self.refuse) if self.refuse else Welcome()))
+                pipe.said = now
+            elif isinstance(m, Alive):
+                pass
+            elif isinstance(m, Sound) or not hasattr(m, "picture"):
+                self.heard.append(m)
+            elif p := self._pictures.add(m):  # pyright: ignore[reportArgumentType]
+                self.heard.append(p)
+        if pipe.said and now - pipe.said >= ALIVE:
+            pipe.said = now
+            pipe.reply(encode(Alive()))
+
+
+# ---- the devices ----
+
+
+class SimMicrophones:
+    def __init__(self, world: World) -> None:
+        self._w = world
+        self.here = True
+        self.speech = True
+        self._name: float | None = None
+        self._next = 0.0
+
+    def name(self, sure_after: float) -> None:
+        """His name ends now. The wake word program is sure of it a little later."""
+        self._w.names.append(self._w.clock())
+        self._name = self._w.clock() + sure_after
+
+    def read(self) -> Heard | None:
+        now = self._w.clock()
+        if not self.here:
+            self._name, self._next = None, now
+            return None
+        pieces: list[Sound] = []
+        self._next = max(self._next, now - 3)  # what the device itself would keep
+        while self._next + PIECE <= now:
+            size = round(RATE * PIECE) * 2
+            pieces.append(Sound(made(self._next, size), self._next))
+            self._next += PIECE
+        self._w.recent.extend(pieces)
+        if self._name is None or now < self._name:
+            return Heard(pieces, self.speech)
+        name, self._name = self._w.names[-1], None
+        # The real one keeps the last few seconds, and gives what came after his name.
+        # This one gives some of what came before it too, to see that it's refused.
+        kept = [p for p in self._w.recent if p.taken > name - 0.5]
+        return Heard(kept, self.speech, name, 20.0, 0.9)
+
+
+class SimCameras:
+    """One frame every 100 ms, which takes 30 ms to arrive. A still takes 400. As real
+    ones may, it starts by handing over an old picture that it still had."""
+
+    def __init__(self, world: World) -> None:
+        self._w = world
+        self.gone: set[Eye] = set()
+        self.size = 60_000
+        self.watching: Eye | None = None
+        self.old: list[float] = []  # when the old ones were taken
+        self._next = 0.0
+        self.coming: list[tuple[float, Picture]] = []
+
+    def watch(self, eye: Eye | None) -> None:
+        if eye != self.watching:
+            now = self._w.clock()
+            self.watching, self._next = eye, now
+            if eye:
+                self._running(Sign.EYES)
+                old = now - 0.15
+                self.old.append(old)
+                self.coming.append((now, Picture(made(old, self.size), old, eye)))
+
+    def still(self, eye: Eye) -> None:
+        self._running(Sign.STILL_LEFT if eye is Eye.LEFT else Sign.STILL_RIGHT)
+        now = self._w.clock()
+        jpeg = made(now + 0.3, 10 * self.size)
+        self.coming.append((now + 0.4, Picture(jpeg, now + 0.3, eye, True)))
+
+    def _running(self, sign: Sign) -> None:
+        if sign not in self._w.visible:
+            self._w.wrong.append(f"{self._w.ms} ms: a camera ran without {sign!r}")
+
+    def missing(self) -> set[Eye]:
+        return self.gone
+
+    def read(self) -> list[Picture]:
+        now = self._w.clock()
+        if self.watching and now >= self._next and self.watching not in self.gone:
+            self._next = now + 0.1
+            p = Picture(made(now, self.size), now, self.watching)
+            self.coming.append((now + 0.03, p))
+        ready = [p for at, p in self.coming if at <= now]
+        self.coming = [(at, p) for at, p in self.coming if at > now]
+        return [p for p in ready if p.eye not in self.gone]
+
+
+class Port:
+    """The head's serial port, which can be unplugged."""
+
+    def __init__(self, world: World) -> None:
+        self._w = world
+
+    def read(self, size: int = 1, /) -> bytes:
+        if self._w.unplugged:
+            raise OSError("unplugged")
+        return self._w.head.read(size)
+
+    def write(self, data: bytes, /) -> int:
+        if self._w.unplugged:
+            raise OSError("unplugged")
+        return self._w.head.write(data)
+
+
+# ---- all of it ----
+
+
+@dataclass
+class World:
+    seed: int = 0
+    ms: int = 0
+    wrong: list[str] = field(default_factory=list[str])
+    left: Counter[int] = field(default_factory=Counter[int])  # whole messages, by kind
+    names: list[float] = field(default_factory=list[float])  # when each really ended
+    closed: list[float] = field(default_factory=list[float])  # nothing newer may leave
+
+    def __post_init__(self) -> None:
+        self.random = random.Random(self.seed)
+        self._firsts = random.Random(~self.seed)
+        self.head = Head(seed=self.seed % 1000 + 1)
+        self._now = self.head.clock()
+        self._lights: list[Rgb] = []
+        self.net = Net()
+        self.pipes: list[SimPipe] = []
+        self.mac = SimMac(self)
+        self.microphones = SimMicrophones(self)
+        self.cameras = SimCameras(self)
+        self.recent: deque[Sound] = deque(maxlen=150)
+        self.unplugged = False
+        self.stuck = False  # the loop hangs, but the deadman still runs
+        self.visible = Sign(0)
+        self.since = dict.fromkeys(Sign, float("inf"))
+        self.start()
+
+    def clock(self) -> float:
+        return self._now
+
+    def start(self) -> None:
+        """Start the program, afresh. Whatever it had is gone, as after a crash."""
+        for pipe in self.pipes:
+            pipe.cut()
+        self.pipes = []
+        self.body = Body(
+            "robin-1",
+            "0",
+            lambda: HeadLink(Port(self), self.clock, first=self._first()),
+            self.microphones,
+            self.cameras,
+            self._dial,
+            self.clock,
+        )
+
+    def _first(self) -> int:
+        """Where a new program starts counting commands: anywhere, but repeatably."""
+        return self._firsts.randrange(1 << 16)
+
+    def _dial(self, channel: Channel) -> SimPipe:
+        pipe = SimPipe(self, channel)
+        self.pipes = [p for p in self.pipes if not p.closed] + [pipe]
+        return pipe
+
+    def check_the_gate(self, data: bytes) -> None:
+        if data[0] in (SOUND, VIDEO, STILL) and self.body.attention.state.value != 2:
+            self.wrong.append(f"{self.ms} ms: sent while {self.body.attention.state}")
+
+    def step(self) -> None:
+        """1 ms."""
+        self.ms += 1
+        self.head.step(1)
+        self._now = self.head.clock()
+        if (lights := self.head.lights) != self._lights:
+            self._lights, self.visible = lights, seen(lights)
+            for sign in self.since:
+                on = sign in self.visible
+                self.since[sign] = (
+                    min(self.since[sign], self._now) if on else float("inf")
+                )
+        for pipe in self.pipes:
+            self.mac.step(pipe, pipe.step())
+        if self.ms % 10 == 0:
+            if self.mac.staying and self.ms % 1000 == 0:
+                self.mac.say(Stay(20))
+            if not self.stuck:
+                self.body.tick()
+        if self.ms % 20 == 0:
+            self.body.gate.guard()
+
+    def run(self, ms: int) -> None:
+        for _ in range(ms):
+            self.step()
+
+    def say_name(self, sure_after: float = 0.3) -> None:
+        self.microphones.name(sure_after)
+
+    def wake(self) -> None:
+        """Connect, say his name, and wait until he's awake."""
+        self.run(500)
+        self.say_name()
+        self.run(700)
+        assert self.body.attention.state.value == 2, self.body.attention
+
+    def got[T](self, kind: type[T]) -> list[T]:
+        return [m for m in self.mac.heard if isinstance(m, kind)]
+
+
+# ---- anything, at any time ----
+
+
+def random_run(seed: int, ms: int = 6000) -> tuple[list[str], Counter[int]]:
+    """Messages, faults and names at random moments. What was wrong, and what left."""
+    w = World(seed)
+    r = w.random
+    w.net = Net(r.choice([100, 500, 5000]), r.choice([1, 3, 10, 40]))
+    ends: list[tuple[int, str]] = []  # when each fault is over
+
+    def fault(name: str, longest: int) -> None:
+        ends.append((w.ms + r.randrange(20, longest), name))
+        begin(name)
+
+    def begin(name: str) -> None:
+        change(name, True)
+
+    def change(name: str, on: bool) -> None:
+        if name in ("cut_to_board", "cut_to_pi", "board_dead"):
+            w.head.set(name, on)
+        elif name in ("lose", "garble"):
+            w.head.set(name, on * r.choice([0.02, 0.2, 0.6]))
+        elif name in ("unplugged", "stuck"):
+            setattr(w, name, on)
+        elif name == "microphones":
+            w.microphones.here = not on
+        elif name == "camera":
+            w.cameras.gone = {r.choice(list(Eye))} if on else set()
+        elif name == "mac":
+            w.mac.away = on
+        else:
+            setattr(w.net, name, on)
+
+    def happen() -> None:
+        match r.randrange(20):
+            case 0 | 1 | 2 | 3:
+                w.say_name(r.uniform(0.05, 0.6))
+            case 4 | 5 | 6:
+                w.mac.say(Eyes(r.choice([Eye.RIGHT, Eye.LEFT, None])))
+            case 7 | 8 | 9:
+                w.mac.say(Still(r.choice(list(Eye))))
+            case 10:
+                w.mac.say(Sleep())
+            case 11:
+                w.start()
+            case 12:
+                fault(r.choice(["stalled", "away", "mac"]), 2500)
+            case 13 | 14 | 15:
+                fault(r.choice(["cut_to_board", "cut_to_pi", "unplugged"]), 1500)
+            case 16:
+                fault(r.choice(["lose", "garble"]), 1500)
+            case 17:
+                fault("stuck", 1500)
+            case 18:
+                fault(r.choice(["microphones", "camera"]), 1000)
+            case _:
+                w.net.up = r.choice([5, 100, 500, 5000])
+
+    w.run(r.randrange(200, 600))
+    w.say_name(r.uniform(0.05, 0.6))
+    looking = w.ms + 700  # by now he's awake, if nothing has gone wrong yet
+    following = w.ms + r.choice([r.randrange(1, 800), r.randrange(800, 2000)])
+    while w.ms < ms:
+        if w.ms == looking:
+            w.mac.say(Eyes(r.choice(list(Eye))))
+            if r.random() < 0.5:
+                w.mac.say(Still(r.choice(list(Eye))))
+        if w.ms == following:
+            happen()
+            # Often two at almost the same moment: that's where the mistakes are.
+            following = w.ms + r.choice([1, r.randrange(1, 60), r.randrange(1, 800)])
+        for end, name in ends:
+            if end == w.ms:
+                change(name, False)
+        w.step()
+    return [f"seed {seed}: {x}" for x in w.wrong], w.left
+
+
+def random_runs(seeds: Iterable[int]) -> tuple[list[str], Counter[int]]:
+    """Many of them, on every processor, or as many as ROBIN_WORKERS says."""
+    wrong: list[str] = []
+    left: Counter[int] = Counter()
+    workers = int(os.environ.get("ROBIN_WORKERS", 0)) or None
+    with ProcessPoolExecutor(workers) as pool:
+        for bad, sent in pool.map(random_run, seeds, chunksize=5):
+            wrong += bad
+            left += sent
+    return wrong, left
+
+
+# ---- certificates ----
+
+
+def certificate(
+    folder: Path, name: str, days: tuple[int, int] = (2020, 2050)
+) -> Identity:
+    """A new one, made with the environment's own openssl. The days are years."""
+    me = Identity(folder / f"{name}.pem", folder / f"{name}.key")
+    command = f"{sys.prefix}/bin/openssl req -x509 -newkey ec -noenc -subj /CN={name}"
+    command += " -pkeyopt ec_paramgen_curve:prime256v1"
+    command += f" -not_before {days[0]}0101000000Z -not_after {days[1]}0101000000Z"
+    command += f" -out {me.certificate} -keyout {me.key}"
+    subprocess.run(command.split(), check=True, capture_output=True)
+    return me

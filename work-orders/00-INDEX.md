@@ -19,8 +19,8 @@ numbering, and `R1` is the review of 24 Dec 2026 against f432a58.
 Two stages, as oversight set out on 24 Dec 2026. **Stage 1a, the character, comes first:** he sees, hears,
 talks and moves his head, and doesn't drive. Stage 1b is mobility.
 
-- **1a:** the Pi's side, 20 to 26, once the owner has approved order 13's design (`body/README.md`), and 14 (the agent
-  loop). For the Pi's side, 20, 21, 22 come first, because they give 14 a body to talk to. 25 can be done at any point.
+- **1a:** the Pi's side, 21 to 26, building the design in `body/README.md`, and 14 (the agent
+  loop). For the Pi's side, 21 and 22 come first, because they give 14 a body to talk to. 25 can be done at any point.
 - **1b:** the safety controller, from oversight review 1 and the hardware side. A good sequence is 04, 09,
   07, 03, with 10 at any point. Orders 04 and 09 both edit
   `safety-controller/core/config.hpp`, so don't run two at once.

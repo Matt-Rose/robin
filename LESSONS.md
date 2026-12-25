@@ -32,3 +32,17 @@ the event and the brake, including waiting for a turn.
 
 GCC accepted three conversions that clang rejects under the same flags. The Mac uses clang, so
 check C++ changes with both.
+
+## An answer must be younger than its question
+
+The head repeats the number of the last command it showed, and `confirmed()` matched that number. After the Pi's program
+restarted and counted from 1 again, an old answer to an earlier command 17 confirmed a new command 17, with the lights dark. Each
+part was right on its own. What found it was a listener on the simulated wire that compares what leaves with what the lights
+show, and never asks the program what it believes. When matching a number, also check that the answer came after the
+question, and start each run's numbers somewhere new.
+
+## Don't edit the tests while a sabotage run is reading them
+
+A half-written test failed for its own reasons, and the run counted that as noticing a dozen broken rules. Only the odd
+test names gave it away. `body/sabotage.py` now copies everything once at the start, and first checks that the tests pass
+with nothing broken.

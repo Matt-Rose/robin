@@ -42,6 +42,7 @@ lint-cpp = "c++ -std=c++17 -Wall -Wextra -Wconversion -Wno-sign-conversion -Werr
 # the head controller too.
 sabotage = "python safety-controller/sabotage.py"
 emulate = "python safety-controller/emulator/emulate.py"
+body-sabotage = "python body/sabotage.py"
 firmware = "cmake -B safety-controller/firmware/build -S safety-controller/firmware -G Ninja && cmake --build safety-controller/firmware/build"
 neck-firmware = "cmake -B head-controller/firmware/build -S head-controller/firmware -G Ninja && cmake --build head-controller/firmware/build --target neck_test"
 head-firmware = "cmake -B head-controller/firmware/build -S head-controller/firmware -G Ninja && cmake --build head-controller/firmware/build --target head"
@@ -74,7 +75,7 @@ typeCheckingMode = "strict"
 reportMissingTypeStubs = false
 reportUnknownMemberType = false
 reportUnknownVariableType = false
-include = ["src", "test", "scripts", "safety-controller", "hygiene"]
+include = ["src", "test", "scripts", "safety-controller", "body", "hygiene"]
 exclude = ["**/build", ".pixi", "**/node_modules"]
 extraPaths = ["test", "hygiene"]
 

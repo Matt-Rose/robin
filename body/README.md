@@ -3,8 +3,15 @@
 The program on the body's Raspberry Pi 5. It lets the agent on the Mac hear, speak, see and move the head, and it
 decides when sound and pictures may leave. It can't move the wheels.
 
-**Status: a design, waiting for the owner's approval** (work order 13). Nothing is built. The building orders are
-20 to 26. *Guess* marks a number that waits for the bench, and *maker* one from a datasheet or maker's page.
+**Status: the design is approved, and its core is built, in simulation** (work order 20). Nothing has run on a Pi.
+
+- **Built:** when he listens, the gate, the connection and both its ends, and going quiet when something goes away. It runs
+  against the head controller's real decisions and over real TLS on a Mac.
+- **Not built:** face and neck (order 21), the fake body to talk to (22), real sound and the wake word (23), real cameras (24),
+  the card (25), updates (26). Until 21, the program asks the head for signs only, with no picture of its own.
+
+`pixi run check` includes its tests, `pixi run test-all` adds 3,000 random runs, and `pixi run body-sabotage` breaks each rule to see
+that a test notices. *Guess* marks a number that waits for the bench, and *maker* one from a datasheet or maker's page.
 
 ## Who does what
 
@@ -18,8 +25,8 @@ decides when sound and pictures may leave. It can't move the wheels.
 
 One plain Python program, `src/robin/body/`, with the head link that exists already (`head_link.py`). One loop makes
 every decision. Threads only fetch sound and pictures and run the wake word, so nothing slow holds up the
-head's 25 commands a second. The loop reads the head's answers every 10 ms. If it stalls for 300 ms, `confirmed()`
-turns false and sending stops. The program locks the head's port, so a second copy can't start.
+head's 25 commands a second. The loop reads the head's answers every 10 ms. If it stalls for 120 ms with something on its way
+to the Mac, one more small thread, the deadman, cuts the connection. The program locks the head's port, so a second copy can't start.
 
 ## When he listens
 
@@ -52,16 +59,30 @@ light goes first, it cuts the connection and throws away whatever hadn't left.
 
 ## The gate
 
-One module, `gate.py`, is the only one that can send anything. Every piece of sound, and every 16 KB of a picture,
+One module, `gate.py`, is the only one that can send anything. Every piece of sound, and every 16,000 bytes of a picture,
 passes this test there, just before it leaves:
 
 1. He is awake.
 2. `link.confirmed()` is true for that piece's own sign: ears, eyes, or a still from that eye.
 3. A picture was taken after its light was confirmed.
-4. The last piece has gone. Nothing queues behind the gate, where it could leave after the light had gone out. The
-   system's own send buffer is kept to 32 KB.
+4. There's room. At most 8 KB of sound or 32 KB of pictures may be on its way, counted until the Mac has it. Anything
+   more waits in front of the gate, and is asked about again.
 
-If a piece fails, sound and video are dropped, and a still is abandoned and the Mac told.
+If a piece fails, sound and video are dropped, and a still is abandoned and the Mac told. Sound older than 2 s is dropped too.
+
+**What's on its way still needs its light.** Its sign is held until the Mac has it all. If the light goes first, or it
+takes over 1 s, the connection is cut, which throws away whatever the system still held. A crash does the same, because the
+system is told to at the start. Only what the Wi-Fi hardware already has can't be called back: a few packets at most (*guess*).
+
+**Accepted: one case where a piece can leave after its light.** If the whole program is frozen, the deadman included, for about half a
+second while the link is stalled or slow, the system may still deliver what the gate had already let through: at most 8 KB
+of sound, 0.25 s, and 32 KB of pictures, all recorded while the light was on. If the Mac doesn't answer at all, Linux gives
+up after a little over 1 s (from its source, not tried yet). If the link is slow but moving, only the amount is limited, not the
+time. A shorter limit wouldn't beat the light, and would end conversations at every hiccup of the Wi-Fi. If the real Pi
+turns out to freeze like that in ordinary use, lock the program's memory (order 25).
+
+**The deadman's 120 ms:** a confirmation can be 300 ms old already, and the head drops its light after 500 ms without commands. So a
+stalled loop has 200 ms at worst. The random runs found this: the first version waited 300.
 
 ## What crosses
 
@@ -81,14 +102,16 @@ If a piece fails, sound and video are dropped, and a still is abandoned and the 
   eye focuses first. The still's white light stays on until the picture has gone.
 - **The right eye's picture is strongly curved.** The Mac straightens it.
 - **A camera is only opened while its eye is open.** A closed eye isn't just unsent: the camera isn't running.
-- **The direction of a voice** comes from the sound chip and is sent with `woken`, and while he's awake.
+- **The direction of a voice** comes from the sound chip and is sent with `woken`, and while he's awake. It's measured from the
+  body, which holds the microphones, so the head's angle isn't added. A voice behind him
+  can look like one in front, so if he turns and sees nobody, the mirrored angle is the next to try (`HARDWARE.md`).
 
 ### The connection
 
 - **The Pi calls the Mac.** Two TLS 1.3 connections: one for sound and messages, one for pictures, so that a picture
   never holds up a word. Nothing on the Pi listens except SSH, which takes the Mac's key only.
 - **Each knows the other by its key.** The card is written with the Pi's own certificate and the Mac's, and each side
-  refuses any other. The Pi's certificate names the body, so one Mac can tell several apart.
+  refuses any other. When it's the Mac that refuses, the Pi sees only that it hung up. The Pi's certificate names the body, so one Mac can tell several apart.
 - It finds the Mac by its `.local` name. If the connection is lost it tries again after 0.5 s, then every 2 s.
 - **Messages** have a 16-byte header: kind, version, length, and the time on the Pi's clock. A wrong version is refused
   with a reason. The Mac is told if the Pi is running an older program.
@@ -100,7 +123,7 @@ If a piece fails, sound and video are dropped, and a still is abandoned and the 
 | `open`: which signs are confirmed | `eyes`: right, left or none. `still`: which eye |
 | `head`: angles, joints, whether they can be trusted | `look`: see "The face". `move`: angles and speeds |
 | `speaking`: how much has been played, and when it ended or was stopped | `speak`, the sound, `speak_end`. `hush` |
-| `trouble`: which part. `health`: heat, Wi-Fi, losses. `log` | `update`: now, or not now |
+| `trouble`: which part, and when it's back. `no still`: why. `health`: heat, Wi-Fi, losses. `log` | `update`: now, or not now |
 
 ## Delay: from the end of a sentence to his first word
 
@@ -132,8 +155,8 @@ If a piece fails, sound and video are dropped, and a still is abandoned and the 
   canceller listens to (maker). No other output is ever used.
 - **The board's 48 kHz version, first.** The 16 kHz one would make his voice sound like a telephone. The Pi turns
   the microphones' 48 kHz into 16. It's changed over USB if the board comes with the other.
-- **The left eye's camera may have a microphone in it.** The makers' pages disagree. The card is set up so that Linux
-  never uses it.
+- **The left eye's camera has a microphone in it.** Hardware will take it off if it can. The card is set up so that Linux
+  never uses it, whether or not it's there.
 
 **The wake word program: LiveKit WakeWord.** It's Apache-licensed, runs entirely on the Pi, needs no account there, and
 runs on this project's Python. Training a new phrase costs about $3 and needs a LiveKit account, and only the
@@ -201,6 +224,7 @@ character stays out of this repository:
 | **A camera** | Its eye closes and the Mac is told. The rest carries on | Found again within 2 s, and opened if asked |
 | **The microphones** | He goes to sleep and can't wake. No voice either: it's the same board. Two still lights | Found again within 2 s |
 | **This program crashes** | Its connections close with it. The board shows its own face within 0.5 s | Restarted within 2 s, asleep |
+| **This program freezes whole,** deadman and all | The board shows its own face after 0.5 s. A little may leave after the light: "Accepted", under "The gate" | Asleep until he's called |
 | **The Pi hangs** | The same. Its watchdog restarts it within 15 s | As at the start |
 | **The power** | Everything stops. The card was read-only | As at the start |
 
@@ -213,7 +237,7 @@ happened last time, because the Mac keeps all of that.
 | Rule | Enforced by | Tested by |
 |---|---|---|
 | Nothing leaves before he's woken | The gate, rule 1. The Mac has no message that opens the ears | Random sequences of every message and fault: a listener on the wire counts each piece sent while asleep. It must be none |
-| Nothing leaves without its light | The gate, rules 2 to 4, against the board's real code | The same runs check each piece against what the simulated **lights** showed when it left, not what the Pi believed |
+| Nothing leaves without its light, but for the case accepted under "The gate" | The gate, rules 2 to 4, against the board's real code | The same runs check each piece against what the simulated **lights** showed when it left, not what the Pi believed |
 | There's only one way out | Only `gate.py` may import anything that can open a connection | A test reads every module's imports |
 | Only our Mac | Certificates on both sides | A stranger's certificate, an expired one, none, and another body's name, are each refused |
 | Nothing reaches the internet | Linux blocks this program from every address outside the home network. Only the updater, a separate program, can reach out | On the card, in an emulator: it tries and fails |
@@ -345,7 +369,7 @@ packages, a 665 MB download. It hasn't been run.
 
 | Where | What |
 |---|---|
-| `src/robin/body/wire.py` | The messages, used by both sides |
+| `src/robin/body/wire.py` | The messages, used by both sides. Each order adds its own |
 | `src/robin/body/mac.py` | The Mac's end of the connection, for order 14 |
 | `src/robin/body/gate.py` | The one way out |
 | `src/robin/body/attention.py` | Asleep, waking, awake. No I/O |
@@ -354,4 +378,5 @@ packages, a 665 MB download. It hasn't been run.
 | `src/robin/body/main.py` | Joins them |
 | `body/system/` | The card and the updater |
 | `body/sabotage.py` | Breaks each rule, to test the tests |
-| `test/body_sim.py`, `test/fake_body.py` | The fake body |
+| `test/body_sim.py` | The fake body for tests: a made-up network, Mac and devices, and a listener on the wire |
+| `test/fake_body.py` | The live one, order 22 |

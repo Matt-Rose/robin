@@ -51,7 +51,7 @@ component". Only the owner sets them.
   Look at the tier again when driving and mapping join it.
 - **Agent, with its tool layer: tier 2.** Work order 14 designs it and chooses its paths.
 
-Only the first two have any code yet. The character comes before driving: stage 1a is seeing,
+Only the controllers and part of the Pi's side have any code yet. The character comes before driving: stage 1a is seeing,
 hearing, talking and moving the head, and stage 1b is mobility (`work-orders/00-INDEX.md`).
 
 ## What this project does
@@ -92,13 +92,14 @@ pixi run firmware   # builds the Pico 2 firmware. Needs arm-none-eabi-gcc (not i
 pixi run neck-firmware  # builds the neck test for the head's RP2350-Zero. Same compiler
 pixi run head-firmware  # builds the head's own program
 pixi run emulate-head   # runs that on an emulated board. --sabotage breaks its wiring, to test the checks
+pixi run body-sabotage  # breaks each rule of the Pi's side; a unit test must notice
 pixi run emulate    # runs the real main loop on an emulated Pico. Also needs Node 22.18+
 ```
 
 `arm-none-eabi-gcc` on a Mac: `brew install --cask gcc-arm-embedded`, which is Arm's own build. Not the
 Homebrew formula called `arm-none-eabi-gcc`: that has no C library, and the Pico SDK needs one.
 
-`check` gates every commit. `sabotage` covers the head controller too. Run `sabotage`, `test-all` and
+`check` gates every commit. `sabotage` covers the head controller too, and `body-sabotage` the Pi's side. Run `sabotage`, `test-all` and
 `emulate` too when changing the safety controller, and `sabotage` and `emulate-head` when changing the head's.
 
 ## Implementation status
@@ -111,7 +112,8 @@ Homebrew formula called `arm-none-eabi-gcc`: that has no C library, and the Pico
 | Head controller: neck test | Done in simulation | Firmware only compiled. `head-controller/README.md` |
 | Head controller: decisions | Done in simulation | Link, lights, neck, eyebrows. `head-controller/README.md`, `decisions.md` 12 to 14 and 16 |
 | Head controller: firmware | Runs in an emulator | Never on a real board |
-| Pi's side | Designed, waiting for the owner's approval | `body/README.md`. Orders 20 to 26 build it |
+| Pi's side: gate, connection, waking | Done in simulation | Real TLS, on a Mac only. `body/README.md`, `decisions.md` 17 and 18 |
+| Pi's side: the rest | Designed | Face, sound, cameras, card. Orders 21 to 26 |
 | Everything else | Not started | |
 
 Watch out for: several numbers in both `core/config.hpp` are guesses until the bench tests, above all
