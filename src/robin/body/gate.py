@@ -197,6 +197,11 @@ class Gate:
     def connected(self) -> bool:
         return bool(self._lines) and all(x.welcomed for x in self._lines.values())
 
+    @property
+    def calling(self) -> bool:
+        """Is there a connection, or the start of one?"""
+        return bool(self._lines)
+
     def _call(self, now: float) -> None:
         if now < self._call_at:
             return

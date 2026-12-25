@@ -229,8 +229,13 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
     # only one way out
     ("a second way out", MAIN, "import time\n", "import socket\nimport time\n"),
     # his voice
-    ("starts without waiting", MOUTH, "enough or self._open is None", "True"),
-    ("waits for ever for the rest", MOUTH, "enough or self._open is None", "enough"),
+    ("starts without waiting", MOUTH, "waiting >= READY * VOICE_RATE", "waiting > 0"),
+    (
+        "waits for the next sentence",
+        MOUTH,
+        "for s in self._sentences if s.whole]",
+        "for s in self._sentences if self._open is None]",
+    ),
     ("hush lets it finish", MOUTH, "        self._speaker.stop()\n", ""),
     (
         "a stopped sentence goes on",
@@ -280,8 +285,8 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
     (
         "waits for a mac that's gone",
         MAIN,
-        "self._mouth.end()  # no more",
-        "pass  # no more",
+        "self._mouth.alone()",
+        "pass",
     ),
     (
         "the mac isn't told",
@@ -294,6 +299,25 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
         MAIN,
         "                self._mouth.loudness,\n",
         "                0,\n",
+    ),
+    (
+        "gone before it has begun",
+        MAIN,
+        "if not self.gate.calling:",
+        "if not self.gate.connected:",
+    ),
+    (
+        "tells the next mac",
+        MOUTH,
+        "            s.number = None\n",
+        "            pass\n",
+    ),
+    ("old news for the next mac", MOUTH, "        self._news.clear()\n", ""),
+    (
+        "the mac doesn't hear his name",
+        MAIN,
+        "if self.attention.state is State.AWAKE:  # or",
+        "if False:  # or",
     ),
     ("half a sample", WIRE, "        if len(body) % 2:\n", "        if False:\n"),
 ]

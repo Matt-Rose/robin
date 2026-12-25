@@ -104,6 +104,9 @@ class SoundCard:
             elif not self._streams and not self.pulled:
                 if time.monotonic() - tried > AGAIN or not self.trouble:
                     tried = time.monotonic()
+                    # The library lists the devices once. This makes it look again.
+                    self._sd._terminate()
+                    self._sd._initialize()
                     self._open()
 
     def close(self) -> None:
@@ -263,7 +266,8 @@ class Webcam:
                 p = Picture(jpeg.tobytes(), taken, eye, still is not None)
                 with self._news:
                     if eye is (self._still if still else self._watch):
-                        self._ready = [p]
+                        # The newest frame, but a still is never thrown away.
+                        self._ready = [*(x for x in self._ready if x.still), p]
                         self._still = None if still else self._still
             taken = now
         return True
@@ -305,6 +309,28 @@ class PretendSound:
         self._until = 0.0  # the hum
         self._from = math.inf
         self.loud = 0  # blocks with something to hear in them
+        self.listed = True  # does the library know of a device that works?
+        self.there = True  # is there one?
+        self._streams: list[_Stream] = []
+
+    def _terminate(self) -> None:
+        assert not any(s.active for s in self._streams), "streams are still open"
+
+    def _initialize(self) -> None:
+        self.listed = self.there
+
+    def unplug(self) -> None:
+        """The device really goes, instead of the key that says so."""
+        self.there = self.listed = False
+        for s in self._streams:
+            s.close()
+
+    def _stream(self, call: Any, seconds: float) -> _Stream:
+        if not self.listed:
+            raise OSError("no such device")
+        self._streams = [s for s in self._streams if s.active]
+        self._streams.append(_Stream(call, seconds))
+        return self._streams[-1]
 
     def say(self, after: float, seconds: float) -> None:
         now = time.monotonic()
@@ -318,7 +344,7 @@ class PretendSound:
             at = SimpleNamespace(currentTime=now, inputBufferAdcTime=begun)
             callback(memoryview(wave.tobytes()), blocksize, at, None)
 
-        return _Stream(call, blocksize / RATE)
+        return self._stream(call, blocksize / RATE)
 
     def RawOutputStream(self, *, callback: Any, **_: Any) -> _Stream:
         frames = 480
@@ -330,7 +356,7 @@ class PretendSound:
             callback(memoryview(out), frames, at, None)
             self.loud += loudness(bytes(out)) > 0.001
 
-        return _Stream(call, frames / VOICE_RATE)
+        return self._stream(call, frames / VOICE_RATE)
 
 
 class PretendVideo:

@@ -40,7 +40,7 @@ def loudness(data: bytes) -> float:
 
 @dataclass
 class _Sentence:
-    number: int
+    number: int | None  # None: the Mac that knew it has gone
     answers: float | None
     start: int  # which of the speaker's samples is its first
     length: int = 0  # samples so far
@@ -90,6 +90,14 @@ class Mouth:
             self._open.whole = True
             self._open = None
 
+    def alone(self) -> None:
+        """The Mac has gone. He finishes what has come, and tells nobody: the next one
+        to call may count from the same number."""
+        self.end()
+        self._news.clear()
+        for s in self._sentences:
+            s.number = None
+
     def hush(self) -> None:
         """At once. The rest of an unfinished sentence is ignored when it comes."""
         if not self._sentences:
@@ -116,11 +124,10 @@ class Mouth:
             self.hush()
             return
         self._played = played
-        enough = len(self._waiting) >= 2 * READY * VOICE_RATE
-        if self._waiting and (enough or self._open is None or played < self._given):
-            self._speaker.play(bytes(self._waiting))
-            self._given += len(self._waiting) // 2
-            self._waiting.clear()
+        if n := self._may_go(played):
+            self._speaker.play(bytes(self._waiting[: 2 * n]))
+            self._given += n
+            del self._waiting[: 2 * n]
         while self._ahead and self._ahead[0][0] <= played:
             self._ahead.popleft()
         self.loudness = 0.0
@@ -138,14 +145,27 @@ class Mouth:
             self._tell(s, Said.ENDED)
             self._sentences.popleft()
 
+    def _may_go(self, played: int) -> int:
+        """How many of the waiting samples to give to the speaker now."""
+        waiting = len(self._waiting) // 2
+        if waiting >= READY * VOICE_RATE or played < self._given:
+            return waiting
+        # Too few to start with, unless no more of that sentence is coming.
+        ends = [s.start + s.length for s in self._sentences if s.whole]
+        return max(0, max(ends, default=0) - self._given)
+
     def _follow(self, s: _Sentence) -> None:
         if not s.started and s.length and self._played > s.start:
             s.started = True
+            if s.number is None:
+                return
             began = self._clock() - (self._played - s.start) / VOICE_RATE
             delay = None if s.answers is None else began - s.answers
             self._news.append(Speaking(s.number, Said.STARTED, 0, delay))
 
     def _tell(self, s: _Sentence, what: Said) -> None:
+        if s.number is None:
+            return
         heard = min(max(self._played - s.start, 0), s.length) / VOICE_RATE
         self._news.append(Speaking(s.number, what, heard, None))
 

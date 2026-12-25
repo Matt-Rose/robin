@@ -123,7 +123,7 @@ stalled loop has 200 ms at worst. The random runs found this: the first version 
 | From the Pi | From the Mac |
 |---|---|
 | `hello`: body, versions, what it has | `welcome`, or why not |
-| `woken`: direction, score. `asleep`: why | `stay`: seconds. `sleep` |
+| `woken`: someone said his name, asleep or awake: direction, score. `asleep`: why | `stay`: seconds. `sleep` |
 | `open`: which signs are confirmed | `eyes`: right, left or none. `still`: which eye |
 | `pose`: the head's angles and joints, whether the angles can be trusted, whether someone has just moved it | `look`: see "The face". `move`: angles and speeds |
 | `speaking`: which sentence, when it started, ended or was stopped, how much was heard, and the delay | `speak`: its number, and which moment it answers. The sound, `speak_end`. `hush` |
@@ -158,7 +158,8 @@ stalled loop has 200 ms at worst. The random runs found this: the first version 
 - **The Mac may send a sentence faster or slower than he can say it.** He starts once he has 60 ms of it, and waits for
   60 ms again if it runs out. One sentence follows another without a gap.
 - **His name, `hush`, or losing the microphone board stops him at once,** and everything still waiting is forgotten. The Mac hears how
-  much of each sentence was heard. If the Mac goes, he finishes what has come.
+  much of each sentence was heard, and always hears that his name was said. Only the Mac can keep back a sentence that it hasn't sent yet.
+  If the Mac goes, he finishes what has come, and the next Mac to answer hears nothing about that.
 - **At most 60 s may wait to be said.** More, and he gives it all up. So order 14 sends at about the speed of talking.
 - **He can speak while asleep.** Nothing leaves the Pi for that, so it needs no light.
 
@@ -370,12 +371,12 @@ packages, a 665 MB download. It hasn't been run.
   the Mac's own screen only. Where nobody could see the question, it says so and stops.
 - **Wear headphones.** Nothing cancels the echo.
 - **Press space for "Hello Robin",** wait for the blue lights, and say something. His eyes open, he says it back, and he changes his look.
-  The other keys take a still, or pull the network, the head's cable, the camera or the microphone. The same key puts it back.
+  The other keys take a still, or pull the network, the head's cable, the camera or the sound. The same key puts it back.
 - **Each answer prints its delay:** from the end of your sentence to his first sound, and how much of that was this side.
   When you stop it with `q`, it compares them with the 0.25 s and 0.4 s under "Delay".
 - **macOS shows its microphone dot all the time,** because he always listens for his name. The camera is open only while his eyes are.
 - **For order 14:** `pixi run fake-body --port N --keys DIR` calls a Mac end that's already running on this machine. The
-  first run makes the certificates in `DIR`: `mac.*` for the Mac end, `robin-1.pem` for it to know the body by. Not inside this repository.
+  first run makes the certificates in `DIR`: `mac.*` for the Mac end, `robin-1.pem` for it to know the body by. It never replaces one that's there. Not inside this repository.
 - **What it can't tell you:** how the real lights look, how well his voice is removed from what he hears, and the real
   delays. A pulled network is a little kinder here, because this Mac takes in what was already on its way.
 
@@ -409,6 +410,7 @@ packages, a 665 MB download. It hasn't been run.
 - Keep the Mac awake, and be ready to be called: the Mac listens, the Pi connects.
 - Keep the list of versions that he didn't come back from, and give it to the Pi when it asks ("Updates").
 - Expect him to have no expression in his eyes unless he's watching.
+- On `woken`, stop whatever he was going to say next. The Pi has already stopped what it had.
 - Send his voice at about the speed of talking: at most 60 s of it may wait ("His voice").
 - When `pose` says that someone has moved his head, wait until it says that he'll follow again, and then choose where to look afresh.
 

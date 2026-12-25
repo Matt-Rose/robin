@@ -742,6 +742,6 @@ def certificate(
     command = f"{sys.prefix}/bin/openssl req -x509 -newkey ec -noenc -subj /CN={name}"
     command += " -pkeyopt ec_paramgen_curve:prime256v1"
     command += f" -not_before {days[0]}0101000000Z -not_after {days[1]}0101000000Z"
-    command += f" -out {me.certificate} -keyout {me.key}"
-    subprocess.run(command.split(), check=True, capture_output=True)
+    files = ["-out", str(me.certificate), "-keyout", str(me.key)]  # may have spaces
+    subprocess.run([*command.split(), *files], check=True, capture_output=True)
     return me

@@ -151,6 +151,8 @@ class Hello:
 
 @dataclass(frozen=True)
 class Woken:
+    """Someone said his name, and he's awake. He may have been already."""
+
     kind: ClassVar[int] = 5
     direction: float | None  # where the voice came from: degrees, left is +
     score: float

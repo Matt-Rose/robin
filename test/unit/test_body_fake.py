@@ -1,6 +1,7 @@
 """The body to talk to, with pretend devices, in real time and over the real connection:
 that what somebody will try on a Mac works before they sit down at one."""
 
+import re
 import threading
 import time
 from collections import deque
@@ -161,6 +162,60 @@ def test_a_camera_that_wont_open_is_missing_for_a_while() -> None:
         time.sleep(0.01)
     assert camera.missing() == set(Eye)
     camera.close()
+
+
+def test_a_real_unplugging_is_noticed_and_the_library_is_made_to_look_again() -> None:
+    sd = PretendSound()
+    sound = SoundCard(sd)
+    assert sound.read() is not None
+    sd.unplug()
+    end = time.monotonic() + 5
+    while sound.trouble != "no such device" and time.monotonic() < end:
+        time.sleep(0.01)
+    assert sound.read() is None and sound.played() is None
+    sd.there = True
+    while not sound.here and time.monotonic() < end:
+        time.sleep(0.01)
+    assert sound.read() is not None
+    sound.close()
+
+
+def test_a_still_isnt_lost_if_the_program_is_slow_to_fetch_it() -> None:
+    camera = Webcam(PretendVideo())
+    camera.watch(Eye.RIGHT)
+    camera.still(Eye.RIGHT)
+    time.sleep(0.6)  # several frames later
+    found = camera.read()
+    assert [p.still for p in found] == [True, False]
+    camera.close()
+
+
+def test_the_screen_fits_the_terminal(tmp_path: Path) -> None:
+    room = Room(tmp_path)
+    notes = deque(f"note {i} " + "x" * 100 for i in range(20))
+    screen = Screen(room.fake, notes, open("/dev/null", "w"))
+    for wide, high in ((80, 24), (40, 10)):
+        rows = screen.frame((wide, high)).split("\r\n")
+        assert len(rows) <= high
+        plain = [re.sub(r"\x1b\[[0-9;?]*[a-zA-Z]", "", row) for row in rows]
+        assert max(map(len, plain)) < wide
+    assert "note 19" in screen.frame((80, 24))
+    room.close()
+
+
+def test_a_pair_of_keys_is_used_as_it_is_or_refused_never_replaced(
+    tmp_path: Path,
+) -> None:
+    folder = tmp_path / "a folder"  # with a space
+    mac, me = keys(folder)
+    before = mac.certificate.read_bytes()
+    mac.key.unlink()  # the Mac keeps it somewhere else
+    assert keys(folder) == (mac, me)
+    assert mac.certificate.read_bytes() == before
+    me.key.unlink()
+    with pytest.raises(SystemExit):
+        keys(folder)
+    assert mac.certificate.read_bytes() == before
 
 
 def test_keys_are_never_made_inside_the_repository() -> None:

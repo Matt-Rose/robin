@@ -4,12 +4,13 @@ import math
 from array import array
 
 import pytest
-from body_sim import World
+from body_sim import SimSpeaker, World
 
 from robin.body.attention import State
-from robin.body.voice import FULL, MOST, READY, loudness
+from robin.body.voice import FULL, MOST, READY, Mouth, loudness
 from robin.body.wire import (
     VOICE_RATE,
+    Channel,
     Hush,
     Said,
     Sound,
@@ -17,6 +18,8 @@ from robin.body.wire import (
     SpeakEnd,
     Speaking,
     Voice,
+    Woken,
+    encode,
 )
 
 
@@ -111,6 +114,74 @@ def test_one_sentence_follows_another_without_a_gap() -> None:
     assert sorted(told(w)) == sorted(order)
     delay = w.got(Speaking)[-2].delay
     assert delay == pytest.approx(0.4 + 0.045, abs=0.02)
+
+
+def test_the_end_of_a_sentence_doesnt_wait_for_the_next() -> None:
+    w = World()
+    w.wake()
+    w.mac.say(Speak(1, None))
+    send(w, tone(0.1))
+    w.run(300)  # it has run out
+    send(w, tone(0.02))
+    w.mac.say(SpeakEnd())
+    w.mac.say(Speak(2, None))
+    w.run(300)
+    assert told(w) == [(1, Said.STARTED), (1, Said.ENDED)]
+    assert w.speaker.heard == tone(0.1) + tone(0.02)
+
+
+def test_what_the_mac_says_as_soon_as_he_calls_is_all_said() -> None:
+    """The two connections are welcomed at different moments."""
+    w = World()
+    while not all(p.ready for p in w.pipes) or not w.pipes:
+        w.step()
+    talk = next(p for p in w.pipes if p.channel is Channel.TALK)
+    other = next(p for p in w.pipes if p.channel is not Channel.TALK)
+    receive = other.receive
+    other.receive = lambda: b""  # pyright: ignore[reportAttributeAccessIssue]
+    w.run(50)
+    assert not w.body.gate.connected
+    talk.reply(encode(Speak(1, None)))
+    talk.reply(encode(Voice(tone(0.1))))
+    w.run(100)
+    other.receive = receive  # pyright: ignore[reportAttributeAccessIssue]
+    w.run(20)
+    assert w.body.gate.connected
+    send(w, tone(0.3))
+    w.mac.say(SpeakEnd())
+    w.run(600)
+    assert w.speaker.heard == tone(0.1) + tone(0.3)
+    assert told(w) == [(1, Said.STARTED), (1, Said.ENDED)]
+
+
+def test_the_mac_hears_his_name_though_hes_awake_and_silent() -> None:
+    """Between two sentences there's nothing to stop. Only the Mac can stop the next."""
+    w = World()
+    w.wake()
+    assert len(w.got(Woken)) == 1
+    say(w, 1, tone(0.1))
+    w.run(400)
+    w.say_name(0.1)
+    w.run(200)
+    assert len(w.got(Woken)) == 2
+
+
+def test_a_new_mac_isnt_told_about_the_last_ones_sentences() -> None:
+    w = World()
+    w.wake()
+    say(w, 1, tone(4))
+    w.run(200)
+    for pipe in w.pipes:
+        pipe.closed = "reset"
+    w.run(1500)
+    assert w.body.gate.connected
+    w.mac.heard.clear()
+    say(w, 1, tone(0.2))
+    w.run(2000)
+    assert told(w) == []  # the old one is still being said
+    w.run(1000)
+    assert told(w) == [(1, Said.STARTED), (1, Said.ENDED)]
+    assert w.speaker.heard == tone(4) + tone(0.2)
 
 
 @pytest.mark.parametrize("how", ["his name", "hush", "microphones", "speaker"])
@@ -216,6 +287,18 @@ def test_his_mouth_follows_how_loud_he_is() -> None:
     assert loud > 3 * quiet > 0
     assert lit() == 0
     assert not w.wrong
+
+
+def test_what_the_last_mac_never_heard_isnt_kept_for_the_next() -> None:
+    now = [0.0]
+    mouth = Mouth(SimSpeaker(lambda: now[0], late=0), lambda: now[0])
+    mouth.speak(1, None)
+    mouth.add(tone(0.2))
+    mouth.tick()
+    now[0] = 0.1
+    mouth.tick()
+    mouth.alone()
+    assert mouth.news() == []
 
 
 def test_loudness_is_a_part_of_the_loudest() -> None:

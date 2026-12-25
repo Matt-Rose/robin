@@ -16,6 +16,7 @@ import asyncio
 import math
 import os
 import select
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -374,15 +375,10 @@ class MacSide(threading.Thread):
 class Fake:
     """The body, and what the keys do to it."""
 
-    KEYS = {
-        " ": 'say "Hello Robin"',
-        "s": "ask for a still",
-        "n": "pull the network",
-        "h": "pull the head's cable",
-        "c": "pull the camera",
-        "m": "pull the microphone and speaker",
-        "q": "stop",
-    }
+    KEYS = (
+        'space "Hello Robin"   s take a still   q stop',
+        "Pull, or put back:   n network   h head   c camera   m microphone, speaker",
+    )
 
     def __init__(
         self,
@@ -494,20 +490,22 @@ class Screen(threading.Thread):
         self._fake, self._notes, self._out = fake, notes, out
         self._over = threading.Event()
 
-    def frame(self) -> str:
+    def frame(self, size: tuple[int, int] | None = None) -> str:
+        """All of it, no bigger than the terminal: columns, lines."""
+        wide, high = size or shutil.get_terminal_size()
         lights, brows, turned = self._fake.seen
-        keys = [f"{'space' if k == ' ' else k}: {v}" for k, v in Fake.KEYS.items()]
         rows = [
-            *picture(lights, brows),
             "",
             f"  {self._fake.states()}. Head turned {turned:.0f} degrees",
             "",
-            *(f"  {'   '.join(keys[i : i + 3])}" for i in range(0, len(keys), 3)),
-            "  The same key puts it back.",
+            *(f"  {k}" for k in Fake.KEYS),
             "",
-            *(f"  {n}" for n in list(self._notes)),
         ]
-        return "\x1b[H" + "".join(f"{row}\x1b[K\r\n" for row in rows) + "\x1b[J"
+        face = picture(lights, brows)
+        room = max(0, high - len(face) - len(rows))
+        rows += [f"  {n}" for n in list(self._notes)[-room:]] if room else []
+        rows = [*face, *(row[: wide - 1] for row in rows)][:high]
+        return "\x1b[H" + "\r\n".join(f"{row}\x1b[K" for row in rows) + "\x1b[J"
 
     def run(self) -> None:
         while not self._over.wait(0.08):
@@ -532,7 +530,8 @@ def summary(delays: list[float]) -> str:
 
 
 def keys(folder: Path) -> tuple[Identity, Identity]:
-    """The Mac's and the body's, made now if they aren't there yet."""
+    """The Mac's and the body's, made now if they aren't there yet. The Mac's own key
+    may be kept somewhere else, because the body doesn't need it."""
     if folder.resolve().is_relative_to(ROOT):
         raise SystemExit("Keys never go in this repository. Choose another folder.")
     folder.mkdir(parents=True, exist_ok=True)
@@ -540,8 +539,12 @@ def keys(folder: Path) -> tuple[Identity, Identity]:
     found: list[Identity] = []
     for name in ("mac", NAME):
         me = Identity(folder / f"{name}.pem", folder / f"{name}.key")
-        if not (me.certificate.exists() and me.key.exists()):
+        if not me.certificate.exists() and not me.key.exists():
             me = certificate(folder, name)
+        elif not me.certificate.exists() or name == NAME and not me.key.exists():
+            raise SystemExit(
+                f"Half of {name}'s pair, .pem and .key, isn't in {folder}."
+            )
         found.append(me)
     return found[0], found[1]
 

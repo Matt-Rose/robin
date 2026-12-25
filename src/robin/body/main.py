@@ -122,12 +122,13 @@ class Body:
         self._hear_the_head(now)
         for m in self.gate.receive():
             self._obey(m, now)
+        if not self.gate.calling:
+            self._mouth.alone()
         self._mouth.tick()
         troubles = self._listen(now)
         if self.gate.connected:
             self._away_until = -math.inf
         else:
-            self._mouth.end()  # no more of it is coming. He finishes what has come
             if self.attention.state is not State.ASLEEP:
                 self._away_until = now + AWAY
             self.attention.sleep("the Mac has gone")
@@ -146,8 +147,9 @@ class Body:
             troubles["neck"] = self._neck.trouble
         self._tell(troubles)
         self._tell_pose(now)
-        for said in self._mouth.news():
-            self.gate.tell(said)
+        if self.gate.connected:
+            for said in self._mouth.news():
+                self.gate.tell(said)
         self.gate.flush()
         self._command(now)
 
@@ -227,6 +229,8 @@ class Body:
             self._away_until = now + AWAY  # it's all that he can answer
         elif heard.name is not None and self._link:
             self._heard = heard
+            if self.attention.state is State.AWAKE:  # or it's told once he is
+                self.gate.tell(Woken(heard.direction, heard.score))
             self.attention.name(heard.name)
         if heard.speech:
             self.attention.speech()
