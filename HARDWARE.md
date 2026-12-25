@@ -35,6 +35,8 @@ Pins are in `safety-controller/firmware/board.hpp`. Differences from it are list
 - **Opening:** 0.35 s after the last pulse once trimmed on the bench. With supply, temperature and
   ageing: 0.26 to 0.46 s. Of that, the pump takes 13 to 42 ms and a capacitor holds the relay for the
   rest. (calculated; the relay's own drop-out voltage is a guess)
+- **It must hold for at least 0.243 s,** so that the brake can finish after a crash (order 04). A least of 0.3 s with a most
+  under 0.46 can't be had by trimming: the spread is a ratio, about 1 to 1.8, so 0.3 at the bottom means about 0.53 at the top.
 - **When the stop button or the charger cuts in,** the relay still holds, for 0.24 to 0.39 s from the cut.
   The capacitor feeds the coil directly, so only the pump's 13 to 42 ms is skipped. (calculated)
 - **Hold after arming:** full 0.5 s after the relay closes. A stop sooner than that gets a shorter hold.

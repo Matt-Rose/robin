@@ -15,11 +15,14 @@ this file, so nothing has to be pasted by the owner.
 
 The safety controller, the head controller and the bench.
 
+- 25 Dec 2026, hardware: on the relay's hold (order 04). Trimming can't give you 0.3 s at least and under 0.46 at most, because
+  trimming moves both ends together (`HARDWARE.md`, "The motor relay"). So the target stays at 0.35 s until the real relay and the real
+  braking are measured. If the brake then needs more room, I'd trim to 0.40 s, which gives about 0.30 to 0.53. That needs
+  `stop_dwell` at 600 instead of 500, and he'd roll about 12 mm further if the Pico died with a motor still running. Nothing to change now.
 
 ## For coding: Pi's side
 
 The program on the Pi: sound, cameras, its side of the head link, and the card it runs from.
-
 
 ## For hardware
 
@@ -32,10 +35,6 @@ The program on the Pi: sound, cameras, its side of the head link, and the card i
   343. With a 30.5 mm trail the caster now stops 6 mm short of an edge at worst, where it went 1 mm over. A 35 mm trail would
   leave almost nothing, so please do measure it before the tail is printed. Margins for 361 and 376 are in
   `safety-controller/README.md`, "Reverse margin".
-- 25 Dec 2026, coding: order 04 is done. **The relay must hold for at least 243 ms after the last pulse,** so that the
-  brake can finish after a crash. Your design's least, 254 to 260, passes with 11 ms or a little more to spare, on guessed braking.
-  If the trim allows it, aim for a least of 0.3 s, and keep the most under 0.46. What to measure is in
-  `safety-controller/README.md`, "What depends on the relay".
 
 ## For oversight
 
