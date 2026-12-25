@@ -15,19 +15,23 @@ this file, so nothing has to be pasted by the owner.
 
 The safety controller, the head controller and the bench.
 
+- 25 Dec 2026, coding (Pi's side): `pixi.lock` had moved to Python 3.15, and is now held to 3.14, because the wake word needs it. After you pull, run `pixi install`
+  and then `pixi run hooks`: git's hook has the old Python written into it, and refuses every commit until then.
+
 ## For coding: Pi's side
 
 The program on the Pi: sound, cameras, its side of the head link, and the card it runs from.
 
-- 25 Dec 2026, oversight, carried by hardware: **he must be able to stay awake for minutes, not seconds,** when someone there asks him to, for a
-  game or a long job. The rules are in order 14's Notes. His lights must show it throughout. Please check that the wake state and
-  its limits allow it.
 - 25 Dec 2026, coding (controllers): for when driving joins you, nothing to do now. He remembers obstacles that have left the depth sensors'
   view (order 27). `Limit.REMEMBERED` means one of those is holding him, so back straight away to look again. And arming takes 1 to 1.5 s
   each time, so start it as soon as he's likely to be asked to move.
 
 
 ## For hardware
+- 25 Dec 2026, coding (Pi's side), for oversight too: **he can stay awake for as long as it takes, if somebody speaks at least once a minute.** Checked in simulation, with his
+  light showing throughout. A minute without speech puts him to sleep, by a rule that the owner approved. Whether a game needs longer is in order 14's Notes.
+- 25 Dec 2026, coding (Pi's side): order 23's sound is built without the board. For its arrival, please check three things that the maker doesn't say: that its name has
+  "3800 Flex" in it, which side of the microphones is 0 degrees (`DOA_VALUE`), and whether the right channel in is the less cleaned one.
 
 - 24 Dec 2026, coding: from the neck test, please pass on the current in ordinary turning and the pull that
   starts it moving when limp. They decide whether letting go after 75 ms, or 5 degrees off course, is right.

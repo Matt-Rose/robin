@@ -122,6 +122,10 @@ are the parts that shape the design:
   2. His lights show listening and looking for the whole of it.
   3. It ends on goodbye, at the switch, or after a quiet spell, and he says so.
   4. While it lasts, he may take his turn without being spoken to.
+- **What the Pi allows today** (checked in simulation, 25 Dec 2026): he stays awake for as long as the Mac keeps saying `stay` and **somebody speaks at
+  least once a minute,** with his light showing throughout. After 60 s without speech the Pi puts him to sleep, whatever the Mac says
+  (`QUIET` in `attention.py`). His own voice doesn't count. If a game needs a longer quiet spell than that, it changes a rule that the owner approved in
+  order 13, so ask the owner.
 - **For the design to decide:** how long the quiet spell is, how he notices that it's his turn, how often he looks, and what a long spell
   costs.
 
