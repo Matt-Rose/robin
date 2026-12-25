@@ -11,9 +11,10 @@ Refused: they are how two versions tell each other that they differ.
 import json
 import math
 import struct
-from dataclasses import dataclass, fields
+from dataclasses import asdict, dataclass, field, fields, is_dataclass
 from enum import StrEnum
-from typing import Any, ClassVar, NoReturn
+from types import UnionType
+from typing import Any, ClassVar, NoReturn, TypeAliasType, get_args, get_origin
 
 VERSION = 1
 LONGEST = 1 << 16  # bytes in one message. A picture is sent in pieces
@@ -38,6 +39,55 @@ class WrongVersion(BadMessage):
 class Eye(StrEnum):
     RIGHT = "right"
     LEFT = "left"
+
+
+# ---- a look. Only numbers, so his character stays out of this repository ----
+
+type Colour = tuple[int, int, int]  # red, green, blue, 0 to 255
+
+
+class Movement(StrEnum):
+    STEADY = "steady"
+    BREATHING = "breathing"
+    SHIMMERING = "shimmering"
+
+
+@dataclass(frozen=True)
+class EyeLook:
+    """One ring. Except for the colour, 0 to 1 unless it says otherwise."""
+
+    colour: Colour = (110, 77, 0)
+    bright: float = 1
+    upper: float = 0  # how far each lid is closed
+    lower: float = 0
+    left: float = 0  # which way it glances: -1 to 1, his own left and up are +
+    up: float = 0
+    soft: float = 0.3  # the edges of the lids and of the glance
+
+
+@dataclass(frozen=True)
+class Blinks:
+    every: float = 5  # s from one to the next. 0: he doesn't
+    vary: float = 0.5  # 0: like clockwork. 1: anything from none to twice that
+    slow: float = 0.04  # s for the lids to close, and again to open
+    eye: Eye | None = None  # one only, or both
+
+
+@dataclass(frozen=True)
+class Look:
+    """How he looks until the next one. face.py draws it."""
+
+    kind: ClassVar[int] = 36
+    right: EyeLook = field(default_factory=EyeLook)
+    left: EyeLook = field(default_factory=EyeLook)
+    movement: Movement = Movement.STEADY
+    pace: float = 0.25  # times a second
+    change: float = 0.3  # s to get here from the last look
+    blinks: Blinks = field(default_factory=Blinks)
+    # The six middle lights, from his right to his left. None: what the mouth does by
+    # itself, by whether he's listening or speaking
+    mouth: tuple[Colour, Colour, Colour, Colour, Colour, Colour] | None = None
+    brows: tuple[float, float] = (0, 0)  # left, right: degrees from level
 
 
 class Channel(StrEnum):
@@ -125,6 +175,22 @@ class Trouble:
     why: str
 
 
+type Three = tuple[float, float, float]  # nod, roll, turn. Up, left and left are +
+
+
+@dataclass(frozen=True)
+class Pose:
+    """How the head is. Sent when that changes."""
+
+    kind: ClassVar[int] = 10
+    angle: Three
+    joints: tuple[str, str, str]  # head_link.Joint, in small letters
+    trusted: bool  # may the angles be used to say where the camera points?
+    moved: (
+        bool  # someone has just moved it by hand. Until it's false, `move` is ignored
+    )
+
+
 # ---- from the Mac ----
 
 
@@ -166,8 +232,18 @@ class Still:
     eye: Eye
 
 
-type FromPi = Hello | Alive | Woken | Asleep | Open | NoStill | Trouble
-type FromMac = Welcome | Refused | Alive | Stay | Sleep | Eyes | Still
+@dataclass(frozen=True)
+class Move:
+    """Turn the head. The board limits both, and eases it."""
+
+    kind: ClassVar[int] = 37
+    angle: Three
+    speed: Three  # at most, degrees a second
+
+
+type FromPi = Hello | Alive | Woken | Asleep | Open | NoStill | Trouble | Pose
+type Wish = Stay | Sleep | Eyes | Still | Look | Move  # what the Mac may ask for
+type FromMac = Welcome | Refused | Alive | Wish
 type Plain = FromPi | FromMac
 type Message = Plain | Sound | Chunk
 
@@ -176,7 +252,7 @@ KINDS: dict[int, type[Plain]] = {
     c.kind: c
     for c in (
         *(Hello, Welcome, Refused, Alive, Woken, Asleep, Open, NoStill, Trouble),
-        *(Stay, Sleep, Eyes, Still),
+        *(Pose, Stay, Sleep, Eyes, Still, Look, Move),
     )
 }
 _PICTURE = struct.Struct("<I")  # its number, ahead of the bytes
@@ -196,8 +272,7 @@ def encode(m: Message, now: float = 0) -> bytes:
             now, flags = m.taken, _LAST * m.last | _LEFT * (m.eye is Eye.LEFT)
         case _:
             kind = m.kind
-            values = {f.name: getattr(m, f.name) for f in fields(m)}
-            body = json.dumps(values, allow_nan=False).encode()
+            body = json.dumps(asdict(m), allow_nan=False).encode()
     if len(body) > LONGEST:
         raise ValueError(f"{len(body)} bytes is too long for one message")
     return HEADER.pack(kind, VERSION, flags, len(body), round(now * 1e6)) + body
@@ -207,22 +282,39 @@ def _refuse(text: str) -> NoReturn:
     raise ValueError(text)
 
 
-def _value(wanted: object, x: Any) -> Any:
+def _value(wanted: Any, x: Any) -> Any:
     """`x`, if it's what a field of this type may hold. JSON can't say 1.0, only 1."""
-    if wanted is str and isinstance(x, str):
+    if isinstance(wanted, TypeAliasType):
+        wanted = wanted.__value__
+    if get_origin(wanted) is UnionType:  # always something or None
+        [wanted] = [t for t in get_args(wanted) if t is not type(None)]
+        return None if x is None else _value(wanted, x)
+    if get_origin(wanted) is tuple:
+        if not isinstance(x, list):
+            raise ValueError(x)
+        parts: list[Any] = x
+        return tuple(_value(t, v) for t, v in zip(get_args(wanted), parts, strict=True))
+    if is_dataclass(wanted):
+        return _object(wanted, x)
+    if wanted in (str, bool) and isinstance(x, wanted):
         return x
-    if wanted == Eye | None and x is None or wanted == float | None and x is None:
-        return None
-    if wanted in (Eye, Eye | None):
-        return Eye(x)
+    if isinstance(x, str) and issubclass(wanted, StrEnum):
+        return wanted(x)
     if isinstance(x, bool):
         raise ValueError(x)
     if wanted is int and isinstance(x, int):
         return x
-    if wanted in (float, float | None) and isinstance(x, int | float):
-        if math.isfinite(x):
-            return float(x)
+    if wanted is float and isinstance(x, int | float) and math.isfinite(x):
+        return float(x)
     raise ValueError(x)
+
+
+def _object(c: Any, x: Any) -> Any:
+    names = {f.name: f.type for f in fields(c)}
+    if not isinstance(x, dict) or x.keys() != names.keys():
+        raise ValueError("wrong fields")
+    values: dict[str, Any] = x
+    return c(**{name: _value(t, values[name]) for name, t in names.items()})
 
 
 def _parse(kind: int, flags: int, body: bytes, taken: float) -> Message:
@@ -237,12 +329,7 @@ def _parse(kind: int, flags: int, body: bytes, taken: float) -> Message:
             kind == STILL,
             bool(flags & _LAST),
         )
-    c = KINDS[kind]
-    values: Any = json.loads(body, parse_constant=_refuse)
-    names = {f.name: f.type for f in fields(c)}
-    if not isinstance(values, dict) or values.keys() != names.keys():
-        raise ValueError("wrong fields")
-    return c(**{name: _value(t, values[name]) for name, t in names.items()})
+    return _object(KINDS[kind], json.loads(body, parse_constant=_refuse))
 
 
 class Decoder:

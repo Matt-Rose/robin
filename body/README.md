@@ -3,12 +3,12 @@
 The program on the body's Raspberry Pi 5. It lets the agent on the Mac hear, speak, see and move the head, and it
 decides when sound and pictures may leave. It can't move the wheels.
 
-**Status: the design is approved, and its core is built, in simulation** (work order 20). Nothing has run on a Pi.
+**Status: the design is approved, and its core, face and neck are built, in simulation** (work orders 20 and 21). Nothing has run on a Pi.
 
-- **Built:** when he listens, the gate, the connection and both its ends, and going quiet when something goes away. It runs
-  against the head controller's real decisions and over real TLS on a Mac.
-- **Not built:** face and neck (order 21), the fake body to talk to (22), real sound and the wake word (23), real cameras (24),
-  the card (25), updates (26). Until 21, the program asks the head for signs only, with no picture of its own.
+- **Built:** when he listens, the gate, the connection and both its ends, going quiet when something goes away, his face, and
+  how he holds his head. It runs against the head controller's real decisions and over real TLS on a Mac.
+- **Not built:** the fake body to talk to (22), real sound and the wake word (23), real cameras (24),
+  the card (25), updates (26).
 
 `pixi run check` includes its tests, `pixi run test-all` adds 3,000 random runs, and `pixi run body-sabotage` breaks each rule to see
 that a test notices. *Guess* marks a number that waits for the bench, and *maker* one from a datasheet or maker's page.
@@ -122,7 +122,7 @@ stalled loop has 200 ms at worst. The random runs found this: the first version 
 | `hello`: body, versions, what it has | `welcome`, or why not |
 | `woken`: direction, score. `asleep`: why | `stay`: seconds. `sleep` |
 | `open`: which signs are confirmed | `eyes`: right, left or none. `still`: which eye |
-| `head`: angles, joints, whether they can be trusted | `look`: see "The face". `move`: angles and speeds |
+| `pose`: the head's angles and joints, whether the angles can be trusted, whether someone has just moved it | `look`: see "The face". `move`: angles and speeds |
 | `speaking`: how much has been played, and when it ended or was stopped | `speak`, the sound, `speak_end`. `hush` |
 | `trouble`: which part, and when it's back. `no still`: why. `health`: heat, Wi-Fi, losses. `log` | `update`: now, or not now |
 
@@ -195,26 +195,38 @@ character stays out of this repository:
 | Mouth | Shape and colour of the six middle lights |
 | Eyebrows | An angle for each |
 
-- **Sleepy** is the upper lid half closed. In the simulator the board shows a gold ring lit in its lower half exactly as
-  drawn at 80 of 255 in red. At 32, the board brightens it to its minimum, 67.
-- **A quick blink is five pictures,** 200 ms: closing, closed for three, opening. It's never dark for longer than the 200 ms
-  that the board allows. The timing is random, from a seed, so tests can repeat it.
+- **The Pi keeps to the board's rules by itself,** so what it draws is what people see. An open eye always has the board's least
+  light, in its own colours, except when it's black in a blink. The board changes a look for one reason only: too much light in
+  all, which it dims evenly. The tests compare every picture with the lights, for the example looks and for random ones.
+- **Sleepy** is the upper lid half closed: the lower half of the ring lit, and the two lights at the sides at half strength, because
+  the lid's edge crosses them.
+- **Lids never shut completely while he watches,** except in a blink. A look that asks for it gets a slit of the brightest
+  lights that make up the least light: two in gold, three in pure red.
+- **A quick blink is five pictures,** 200 ms: closing, black for three, opening. Closing and opening keep the least light, so it's
+  black for 120 ms, inside the board's 200 even if a command is lost. Blinks are at least 1 s apart, because the board wants 0.8 s of
+  light in between. The timing is random, from a seed, so tests can repeat it.
 - **Closed eyes are dark.** The board insists, so his eyes only have expression while video is being sent.
+- **Movements are held to 2 a second,** because faster flashing can harm some people. That's a careful *guess*, and it's no limit on
+  his eyebrows or head.
 - **The mouth, unless the look says otherwise:** steady blue while listening, and a warm flicker that follows the
-  loudness of what's being played.
+  loudness of what's being played. The loudness comes with the sound (order 23). Until then it's always 0.
 - **What the Pi draws by itself:** six dim amber lights, breathing slowly, mean "I can't reach the Mac". They show for
   10 s when he loses it in a conversation, or when someone says his name while it's away. Two still ones mean that
   the microphones aren't working. The board's own face is one still light, so they differ.
+- **Amber in the mouth is kept for trouble.** If a look asks for it there, it comes out a little pink.
+- **A look lasts until the next one,** through sleep and a lost connection too.
 
 ## The neck
 
-- **`move` goes to the board as it comes.** The board limits and eases it.
-- **After someone moves his head,** the Pi waits until it has been still for 2 s, takes the angle where it was
-  left as the new target, and only then acknowledges. So he never pulls back. The Mac is told.
+- **`move` goes to the board as it comes.** The board limits and eases it. Until the first one, he takes hold where his head is.
+- **After someone moves his head,** the Pi waits until it has been still for 2 s, and only then acknowledges. It has forgotten
+  where he was going, and asks for no speed at all, so his head stays wherever it was left. The Mac is told at once, and again
+  when he'll follow. A `move` that arrives in between is ignored, because the Mac may not have known.
+- **After the head restarts,** he stays put in the same way, because it may have been limp.
 - **After a fault,** the Pi acknowledges after 5 s, 30 s and 2 minutes. If it's still there, it stops trying and
-  tells the Mac.
-- **He holds his head up** while awake, and for 10 minutes after. Then it goes to rest. Taking hold again needs
-  about 2 s, so his lights answer first and his head follows.
+  tells the Mac. He tries again when he's next called. A minute without a fault starts the count again.
+- **He holds his head up** while awake, and for 10 minutes after, or until the Mac has been gone for 60 s. Then it goes to rest.
+  Taking hold again needs about 2 s, so his lights answer first and his head follows.
 
 ## When something goes away
 
@@ -365,6 +377,7 @@ packages, a 665 MB download. It hasn't been run.
 - Keep the Mac awake, and be ready to be called: the Mac listens, the Pi connects.
 - Keep the list of versions that he didn't come back from, and give it to the Pi when it asks ("Updates").
 - Expect him to have no expression in his eyes unless he's watching.
+- When `pose` says that someone has moved his head, wait until it says that he'll follow again, and then choose where to look afresh.
 
 ## Where things will be
 

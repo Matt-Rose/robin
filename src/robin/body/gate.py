@@ -44,7 +44,9 @@ from robin.body.wire import (
     Eyes,
     FromPi,
     Hello,
+    Look,
     Message,
+    Move,
     NoStill,
     Refused,
     Sleep,
@@ -52,6 +54,7 @@ from robin.body.wire import (
     Stay,
     Still,
     Welcome,
+    Wish,
     encode,
 )
 from robin.head_link import Sign
@@ -223,12 +226,12 @@ class Gate:
         for line in self._lines.values():
             line.pipe.cut()
 
-    def receive(self) -> list[Stay | Sleep | Eyes | Still]:
+    def receive(self) -> list[Wish]:
         """What the Mac says. Also calls it, greets it, and notices when it has gone."""
         now = self._clock()
         if not self._lines:
             self._call(now)
-        found: list[Stay | Sleep | Eyes | Still] = []
+        found: list[Wish] = []
         for channel, line in self._lines.items():
             try:
                 messages = line.read(now)
@@ -244,7 +247,7 @@ class Gate:
                         return []
                     case Alive():
                         pass
-                    case Stay() | Sleep() | Eyes() | Still():
+                    case Stay() | Sleep() | Eyes() | Still() | Look() | Move():
                         found.append(m)
                     case _:
                         self.hang_up("the Mac sent something that only the Pi may")

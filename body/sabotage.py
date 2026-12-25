@@ -17,6 +17,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 GATE, WIRE, MAC = "gate.py", "wire.py", "mac.py"
 ATTENTION, MAIN = "attention.py", "main.py"
+FACE, NECK = "face.py", "neck.py"
 
 # (what is broken, file in src/robin/body, original text, replacement)
 SABOTAGE: list[tuple[str, str, str, str]] = [
@@ -88,8 +89,8 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
     (
         "awake without the Mac",
         MAIN,
-        "        if not self.gate.connected:\n            self.attention",
-        "        if False:\n            self.attention",
+        'self.attention.sleep("the Mac has gone")',
+        "pass",
     ),
     ("awake without microphones", MAIN, 'self.attention.sleep("microphones")', "pass"),
     ("camera left on", MAIN, "if self.showing(Sign.EYES) else None", "or Eye.RIGHT"),
@@ -136,11 +137,71 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
             self._socket.close()
         except OSError:""",
     ),
+    # the face
+    ("too little light", FACE, "_enough([_tint(x) for x in ring])", "ring"),
+    ("least light too low", FACE, "LEAST = 8 * (40 + 28)", "LEAST = 8 * (40 + 20)"),
+    ("nearly white", FACE, "    most = max(x) / 2\n", "    most = max(x)\n"),
+    ("black for too long", FACE, "CLOSED = 3", "CLOSED = 6"),
+    ("blinks too soon", FACE, "EARN = 1.0", "EARN = 0.3"),
+    ("blinks in a still", FACE, "seen and Sign.EYES in signs and not white", "seen"),
+    ("blinks after a short still", FACE, "STILL = 1.1", "STILL = 0"),
+    ("blinks before he's seen", FACE, "lit[eye] = seen and", "lit[eye] ="),
+    ("glances the other way", FACE, "math.atan2(left, up)", "math.atan2(-left, up)"),
+    ("lids upside down", FACE, "math.cos(a)) / 2, 9)", "-math.cos(a)) / 2, 9)"),
+    ("both eyes wink", FACE, "closed if eye in self._eyes else 0.0", "closed"),
+    ("looks jump", FACE, "self._drawn, self._mouth\n", "None, None\n"),
+    ("a look shows trouble", FACE, "_not_amber(_colour(x))", "_colour(x)"),
+    ("trouble like the board's", FACE, "if i in (1, 4) else", "if i == 2 else"),
+    ("mouth lit while asleep", FACE, "Sign.EARS not in signs and not", "not"),
+    ("trouble not shown", MAIN, "trouble=self._shown", "trouble=None"),
+    ("trouble shown for ever", MAIN, "now < self._away_until", "self._away_until > 0"),
+    (
+        "silent when called without the Mac",
+        MAIN,
+        "self._away_until = now + AWAY  # it's all",
+        "pass  # it's all",
+    ),
+    # the neck
+    (
+        "goes back after a grab",
+        NECK,
+        "        if s.event:\n            self._target = None\n",
+        "",
+    ),
+    (
+        "obeys while he's held",
+        NECK,
+        "if self._hold and not self._event:",
+        "if self._hold:",
+    ),
+    ("acknowledges at once", NECK, "STILL = 2.0", "STILL = 0.0"),
+    ("doesn't see it move", NECK, "MOVED = 1.0", "MOVED = 1000.0"),
+    ("goes back after a restart", NECK, "if s.uptime_ms < self._uptime:", "if False:"),
+    ("tries a fault at once", NECK, "if now < self._try_at:", "if False:"),
+    ("tries a fault for ever", NECK, "if self._tries >= len(TRIES):", "if False:"),
+    ("never forgives a fault", NECK, "if now - self._ill_at >= WELL:", "if False:"),
+    (
+        "never tries again",
+        NECK,
+        "    def woken(self) -> None:\n",
+        "    def woken(self) -> None:\n        return\n",
+    ),
+    ("never rests", NECK, "now - self._awake_at >= HOLD or", ""),
+    ("no rest without the Mac", NECK, " or now - self._mac_at >= AWAY", ""),
+    (
+        "remembers through a rest",
+        NECK,
+        "        if rest:\n            self._target = None\n",
+        "",
+    ),
+    ("a grab goes untold", MAIN, "trusted, self._neck.moved)", "trusted, False)"),
+    ("a fault goes untold", MAIN, 'troubles["neck"] = self._neck.trouble', "pass"),
+    ("a call isn't another try", MAIN, "self._neck.woken()", "pass"),
     # the messages
-    ("endless numbers", WIRE, "if math.isfinite(x):", "if True:"),
+    ("endless numbers", WIRE, " and math.isfinite(x):", ":"),
     ("wrong version", WIRE, "if version != VERSION and", "if False and"),
     ("huge message", WIRE, "if length > LONGEST:", "if False:"),
-    ("extra fields", WIRE, "values.keys() != names.keys()", "False"),
+    ("extra fields", WIRE, "x.keys() != names.keys()", "False"),
     ("half a picture", MAC, "if c.picture != self._number:", "if False:"),
     ("sound as a message", GATE, "if isinstance(m, Sound | Chunk):", "if False:"),
     # only one way out

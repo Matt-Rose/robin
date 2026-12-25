@@ -1,0 +1,142 @@
+"""Where the head should be, and what to do when someone moves it. No I/O.
+
+Design: body/README.md, "The neck". The board eases every movement, limits it, and
+lets go when someone takes hold (head-controller/README.md, "Starting, stopping and
+trouble").
+After that no joint follows the Pi until it acknowledges.
+
+**He never pushes back towards where he was going before,** because by the time he
+acknowledges there's no target left: with none, the speed is 0, and the head stays
+wherever the board takes hold of it.
+"""
+
+import time
+from collections.abc import Callable
+from dataclasses import dataclass
+
+from robin.body.wire import Three
+from robin.head_link import Cause, Joint, Status
+
+STILL = 2.0  # s without movement, after someone has moved his head
+MOVED = 1.0  # degrees. Less than this isn't movement
+TRIES = (5.0, 30.0, 120.0)  # s: how long to wait before each, after a fault
+WELL = 60.0  # s without a fault, and the tries start again
+HOLD = 600.0  # s to hold the head up after he falls asleep...
+AWAY = 60.0  # ...unless the Mac has been gone for this long
+
+BY_HAND = (
+    Cause.HELD_NOD
+    | Cause.HELD_ROLL
+    | Cause.HELD_TURN
+    | Cause.ASTRAY_NOD
+    | Cause.ASTRAY_ROLL
+    | Cause.ASTRAY_TURN
+)
+NOWHERE: Three = (0, 0, 0)
+
+
+@dataclass(frozen=True)
+class Order:
+    """The neck's part of a command."""
+
+    hold: bool = False
+    rest: bool = False
+    ack: int = 0
+    angle: Three = NOWHERE
+    speed: Three = NOWHERE
+
+
+class Neck:
+    def __init__(self, clock: Callable[[], float] = time.monotonic) -> None:
+        self._clock = clock
+        self._target: tuple[Three, Three] | None = None  # angles and speeds
+        self._awake_at = self._mac_at = clock()
+        self._hold = False
+        self._event = self._ack = 0
+        self._uptime = 0
+        self._still_at: tuple[float, ...] = NOWHERE  # where it last moved to, and when
+        self._still_since = clock()
+        self._tries = 0
+        self._try_at: float | None = None  # when the next is due, while it's unwell
+        self._ill_at = -WELL
+        self.moved = False  # by hand, and he hasn't settled again yet
+        self.trouble = ""  # a fault that he has stopped trying to clear
+
+    def woken(self) -> None:
+        """Someone wants him, so a fault gets its tries again."""
+        self._tries = 0
+        self._try_at = None
+        self.trouble = ""
+
+    def move(self, angle: Three, speed: Three) -> None:
+        """Ignored while someone has hold of the head, and while it's at rest. The Mac
+        may not have known that yet when it asked."""
+        if self._hold and not self._event:
+            self._target = angle, speed
+
+    def tick(self, status: Status | None, awake: bool, mac: bool) -> Order:
+        """`status`: the head's latest, or None if there's been none for a while."""
+        now = self._clock()
+        if awake:
+            self._awake_at = now
+        if mac:
+            self._mac_at = now
+        rest = now - self._awake_at >= HOLD or now - self._mac_at >= AWAY
+        if rest:
+            self._target = None
+        self._hold = awake or self._hold and not rest
+        if status:
+            self._look(status, now)
+        angle, speed = self._target or (NOWHERE, NOWHERE)
+        return Order(self._hold, rest, self._ack, angle, speed)
+
+    def _look(self, s: Status, now: float) -> None:
+        if s.uptime_ms < self._uptime:
+            self._target = (
+                None  # it restarted, and may have been moved while it was limp
+            )
+        self._uptime = s.uptime_ms
+        moves = (abs(a - b) for a, b in zip(s.angle, self._still_at, strict=True))
+        if max(moves) > MOVED:
+            self._still_at, self._still_since = s.angle, now
+        if s.event != self._event:
+            self._event = s.event
+            self._still_since = now
+        by_hand = bool(s.causes & BY_HAND)
+        faulty = bool(s.causes & ~BY_HAND) or Joint.FAULT in s.joints
+        self.moved = bool(s.event) and by_hand
+        if s.event:
+            self._target = None
+        settled = now - self._still_since >= STILL
+        if not faulty:
+            self._well(now)
+        elif not self._due(now):
+            return
+        elif settled or not s.event:
+            self._tried(now)
+        if s.event and settled:
+            self._ack = s.event
+
+    def _well(self, now: float) -> None:
+        self._try_at = None
+        self.trouble = ""
+        if now - self._ill_at >= WELL:
+            self._tries = 0
+
+    def _due(self, now: float) -> bool:
+        """After a fault: is it time to try again? A joint that's silent has nothing to
+        acknowledge until it answers, and its tries pass all the same."""
+        self._ill_at = now
+        if self._try_at is None:
+            self._try_at = now + TRIES[min(self._tries, len(TRIES) - 1)]
+        if now < self._try_at:
+            return False
+        if self._tries >= len(TRIES):
+            self.trouble = "a fault that won't clear"
+            return False
+        return True
+
+    def _tried(self, now: float) -> None:
+        self._tries += 1
+        # After the last, only long enough to see whether it helped.
+        self._try_at = now + (*TRIES, STILL)[self._tries]

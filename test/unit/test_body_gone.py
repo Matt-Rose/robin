@@ -168,6 +168,18 @@ def test_this_program_crashes() -> None:
     works(w)
 
 
+def test_nothing_gets_through_to_the_mac_though_it_can_still_be_heard() -> None:
+    """Its messages go on arriving, so only what's stuck on its way can give it away."""
+    w = World()
+    w.wake()
+    w.net.up = 0
+    w.run(900)
+    assert w.body.gate.connected
+    w.run(300)
+    assert not w.body.gate.connected and asleep(w)
+    assert not w.wrong
+
+
 @pytest.mark.parametrize("how", ["ends", "raises"])
 def test_the_loop_stops_with_something_on_its_way(how: str) -> None:
     w = World()

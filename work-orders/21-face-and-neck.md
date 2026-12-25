@@ -1,6 +1,6 @@
 # 21 — The face and the neck, on the Pi's side
 
-Status: queued
+Status: done
 Component: Pi's side
 Grade: opus
 Size: M
@@ -49,7 +49,16 @@ Turns a look into 24 lights and two eyebrows, 25 times a second, and handles the
 
 ## Outcome
 
-<!-- The executor: a short summary, pointing at where the numbers live. -->
+Built, in simulation. `body/README.md`, "The face" and "The neck", says what he does, and `decisions.md` 20 why.
+
+- **Looks:** every example, and random ones, reach the simulated lights exactly as drawn. The one rule of the board's that changes
+  any is its limit on the light in all. `test/unit/test_body_face.py`.
+- **Grabs:** `test/unit/test_body_neck.py`. **Both in the whole program:** `test_body_shows.py`, and the random runs, which now send
+  random looks and moves as well.
+- **His blinks showed two gaps in the simulated world,** both closed. The listener took a blink for a closed eye. And a stalled network
+  only held up what the Pi sent, so a silent Mac went unnoticed.
+
+**Not covered:** the loudness of his voice, which comes with order 23. Whether the looks please, which needs real lights.
 
 ## Verdict
 

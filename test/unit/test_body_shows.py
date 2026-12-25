@@ -1,0 +1,169 @@
+"""The face and the neck in the whole program: what the Mac asks for, what people see,
+and what the Mac is told."""
+
+from itertools import pairwise
+
+import pytest
+from body_sim import World
+
+from robin.body.face import amber
+from robin.body.neck import TRIES
+from robin.body.wire import Blinks, Eye, EyeLook, Eyes, Look, Move, Pose, Sleep, Trouble
+from robin.head_link import Rgb, Sign
+
+RED: Rgb = (200, 0, 0)
+NEVER = Blinks(every=0)
+FAST = (60.0, 60.0, 60.0)
+
+
+def troubles(w: World) -> int:
+    """How many amber lights there are, with nothing else lit."""
+    lit = [x for x in w.head.lights if any(x)]
+    return len(lit) if all(map(amber, lit)) else 0
+
+
+def test_a_look_from_the_mac_is_seen_when_his_eyes_open() -> None:
+    w = World()
+    w.wake()
+    w.mac.say(Look(EyeLook(RED), EyeLook(RED), blinks=NEVER))
+    w.run(500)
+    assert w.head.right_eye == [(0, 0, 0)] * 8
+    w.mac.say(Eyes(Eye.RIGHT))
+    w.run(500)
+    assert w.head.right_eye == w.head.left_eye == [RED] * 8
+    w.mac.say(Sleep())
+    w.run(500)
+    assert not any(map(any, w.head.lights))
+    assert not w.wrong
+
+
+def test_he_blinks_while_he_watches_and_nothing_is_wrong() -> None:
+    w = World()
+    w.wake()
+    w.mac.say(Look(blinks=Blinks(every=1.2, vary=0)))
+    w.mac.say(Eyes(Eye.RIGHT))
+    w.run(500)
+    dark = 0
+    for _ in range(4000):
+        w.step()
+        dark += not any(map(any, w.head.right_eye))
+    assert dark >= 2 * 110
+    assert not w.wrong
+
+
+def test_the_mac_turns_his_head_and_hears_where_it_is() -> None:
+    w = World()
+    w.wake()
+    w.mac.say(Move((0, 0, 50), FAST))
+    w.run(5000)
+    assert w.head.get("turn_degrees") == pytest.approx(50, abs=1)
+    poses = w.got(Pose)
+    assert poses[0].joints == ("limp",) * 3
+    assert poses[-1].joints == ("holding",) * 3
+    assert poses[-1].angle[2] == pytest.approx(50, abs=1)
+    assert not any(p.trusted or p.moved for p in poses)
+    before = len(poses)
+    w.run(3000)
+    assert len(w.got(Pose)) == before, "nothing new, so no news"
+
+
+def test_the_mac_hears_that_someone_moved_his_head_and_when_he_obeys_again() -> None:
+    w = World()
+    w.wake()
+    w.run(4000)
+    w.head.set("turn_hand", 900)
+    w.run(500)
+    w.head.set("turn_hand", 0)
+    w.run(200)
+    assert w.got(Pose)[-1].moved
+    left = w.head.get("turn_degrees")
+    assert left > 20
+    w.mac.say(Move((0, 0, 0), FAST))
+    w.run(5000)
+    assert not w.got(Pose)[-1].moved
+    assert w.head.get("turn_degrees") == pytest.approx(left, abs=1)
+    changes = [a.moved != b.moved for a, b in pairwise(w.got(Pose))]
+    assert sum(changes) == 2
+
+
+def test_the_mac_hears_of_a_joint_that_wont_come_back() -> None:
+    w = World()
+    w.wake()
+    w.run(4000)
+    w.head.set("roll_deaf", 1)
+    w.run(int(1000 * sum(TRIES)))
+    assert not w.got(Trouble)
+    w.run(5000)
+    assert w.got(Trouble) == [Trouble("neck", "a fault that won't clear")]
+    w.head.set("roll_deaf", 0)
+    w.mac.say(Sleep())
+    w.run(500)
+    w.say_name()
+    w.run(9000)
+    assert w.got(Trouble)[-1] == Trouble("neck", "")
+    assert w.got(Pose)[-1].joints == ("holding",) * 3
+
+
+# ---- what he shows by himself ----
+
+
+def test_losing_the_mac_in_a_conversation_shows_for_a_while() -> None:
+    w = World()
+    w.wake()
+    w.net.stalled = w.net.away = True
+    w.run(2000)
+    assert troubles(w) == 6
+    w.run(7000)
+    assert troubles(w) == 6
+    w.run(3000)
+    assert not any(map(any, w.head.lights))
+    assert not w.wrong
+
+
+def test_it_stops_as_soon_as_the_mac_is_back() -> None:
+    w = World()
+    w.wake()
+    w.net.stalled = w.net.away = True
+    w.run(2000)
+    assert troubles(w) == 6
+    w.net.stalled = w.net.away = False
+    w.run(3000)
+    assert not any(map(any, w.head.lights))
+
+
+def test_losing_the_mac_while_he_sleeps_shows_nothing_until_hes_called() -> None:
+    w = World()
+    w.run(500)
+    w.net.stalled = w.net.away = True
+    w.run(4000)
+    assert not any(map(any, w.head.lights))
+    w.say_name()
+    w.run(600)
+    assert troubles(w) == 6
+    w.run(10_500)
+    assert not any(map(any, w.head.lights))
+
+
+def test_without_microphones_he_shows_two_still_lights() -> None:
+    w = World()
+    w.wake()
+    w.microphones.here = False
+    w.run(500)
+    assert troubles(w) == 2
+    before = w.head.lights
+    w.run(12_000)
+    assert w.head.lights == before
+    w.microphones.here = True
+    w.run(300)
+    assert not any(map(any, w.head.lights))
+
+
+def test_looks_and_moves_never_put_a_light_on_by_themselves() -> None:
+    w = World()
+    w.run(500)
+    w.mac.say(Look(mouth=(RED, RED, RED, RED, RED, RED)))
+    w.mac.say(Move((0, 0, 50), FAST))
+    for _ in range(300):
+        w.run(10)
+        assert w.visible == Sign(0) and not any(map(any, w.head.lights))
+    assert w.head.get("turn_torque") == 0

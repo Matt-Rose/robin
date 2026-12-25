@@ -23,7 +23,7 @@ from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from head_sim import Head
+from head_sim import Head, cfg
 
 from robin.body.gate import Identity, Picture
 from robin.body.mac import Assembler
@@ -37,13 +37,18 @@ from robin.body.wire import (
     STILL,
     VIDEO,
     Alive,
+    Blinks,
     Channel,
     Decoder,
     Eye,
+    EyeLook,
     Eyes,
     FromMac,
     Hello,
+    Look,
     Message,
+    Move,
+    Movement,
     Refused,
     Sleep,
     Sound,
@@ -53,6 +58,7 @@ from robin.body.wire import (
     encode,
 )
 from robin.head_link import HeadLink, Rgb, Sign
+from robin.safety_link import decode
 
 _TRUTH = struct.Struct("<dd")  # inside every made-up sound and picture: when, twice
 
@@ -132,6 +138,8 @@ class SimPipe:
 
     def receive(self) -> bytes:
         found = b""
+        if self._w.net.stalled:
+            return found
         while self._down and self._down[0][0] <= self._w.ms:
             found += self._down.popleft()[1]
         return found
@@ -192,8 +200,7 @@ class Listener:
                 w.wrong.append(f"{w.ms} ms: sound from {at} s, again or out of order")
             self._last = at
         sign = stands_for(kind, flags)
-        if sign not in w.visible:
-            w.wrong.append(f"{w.ms} ms: {sign!r} left without its light")
+        w.need(sign, f"{w.ms} ms: {sign!r} left without its light")
         if not whole:
             return
         start = HEADER.size + (0 if kind == SOUND else 4)
@@ -333,8 +340,7 @@ class SimCameras:
             self._running(self._taking[1])
 
     def _running(self, sign: Sign) -> None:
-        if sign not in self._w.visible:
-            self._w.wrong.append(f"{self._w.ms} ms: a camera ran without {sign!r}")
+        self._w.need(sign, f"{self._w.ms} ms: a camera ran without {sign!r}")
 
     def missing(self) -> set[Eye]:
         return self.gone
@@ -364,6 +370,8 @@ class Port:
     def write(self, data: bytes, /) -> int:
         if self._w.unplugged:
             raise OSError("unplugged")
+        if packet := decode(data[:-1]):
+            self._w.told_the_head(Sign(packet[5]))
         return self._w.head.write(data)
 
 
@@ -394,6 +402,9 @@ class World:
         self.unplugged = False
         self.stuck = False  # the loop hangs, but the deadman still runs
         self.visible = Sign(0)
+        self._dark_at: int | None = None  # both eyes were lit until then
+        self._doubts: list[str] = []
+        self._told = Sign(0)  # what the head was last asked to show
         self.since = dict.fromkeys(Sign, float("inf"))
         self.start()
 
@@ -415,6 +426,7 @@ class World:
             self.cameras,
             self._dial,
             self.clock,
+            seed=self.seed,
         )
 
     def _first(self) -> int:
@@ -441,12 +453,10 @@ class World:
         self.head.step(1)
         self._now = self.head.clock()
         if (lights := self.head.lights) != self._lights:
-            self._lights, self.visible = lights, seen(lights)
-            for sign in self.since:
-                on = sign in self.visible
-                self.since[sign] = (
-                    min(self.since[sign], self._now) if on else float("inf")
-                )
+            self._lights = lights
+            self._see(seen(lights))
+        elif self._dark_at is not None:
+            self._see(seen(lights))
         for pipe in self.pipes:
             self.mac.step(pipe, pipe.step())
         if self.ms % 10 == 0:
@@ -457,6 +467,40 @@ class World:
                 self.cameras.check()
         if self.ms % 20 == 0:
             self.body.gate.guard()
+
+    def _see(self, signs: Sign) -> None:
+        """Eyes that go dark may be blinking, closing or failing, and only time tells. A
+        blink is dark for 200 ms at most. What's wrong if it wasn't one is kept until
+        then."""
+        if Sign.EYES in signs:
+            self._dark_at = None
+            self._doubts.clear()
+        elif Sign.EYES in self.visible:
+            if self._dark_at is None:
+                self._dark_at = self.ms
+            if self.ms - self._dark_at <= cfg("blink") + cfg("draw_every"):
+                signs |= Sign.EYES
+            else:
+                self._dark_at = None
+                self.wrong += self._doubts
+                self._doubts.clear()
+        self.visible = signs
+        for sign in self.since:
+            on = sign in signs
+            self.since[sign] = min(self.since[sign], self._now) if on else float("inf")
+
+    def told_the_head(self, signs: Sign) -> None:
+        """If he closes his eyes in the middle of a blink, they were open until now."""
+        if Sign.EYES in self._told and Sign.EYES not in signs:
+            self._doubts.clear()
+        self._told = signs
+
+    def need(self, sign: Sign, otherwise: str) -> None:
+        """Something is happening that people must be able to see."""
+        if sign not in self.visible:
+            self.wrong.append(otherwise)
+        elif sign is Sign.EYES and self._dark_at is not None:
+            self._doubts.append(otherwise)
 
     def run(self, ms: int) -> None:
         for _ in range(ms):
@@ -477,6 +521,49 @@ class World:
 
 
 # ---- anything, at any time ----
+
+
+def any_look(r: random.Random) -> Look:
+    """Mostly sensible, and sometimes far beyond what a look may be."""
+
+    def number(low: float, high: float) -> float:
+        if r.random() < 0.05:
+            return r.choice([-1e300, -1, 0, 7, 1e300])
+        return r.choice([low, high, r.uniform(low, high), r.uniform(low, high)])
+
+    def colour() -> tuple[int, int, int]:
+        top = r.choice([0, 4, 60, 255, 255, 1000])
+        return r.randint(0, top), r.randint(0, top), r.randint(0, top)
+
+    def eye() -> EyeLook:
+        lids = number(0, 1), number(0, 1)
+        return EyeLook(
+            colour(), number(0, 1), *lids, number(-1, 1), number(-1, 1), number(0, 1)
+        )
+
+    blinks = Blinks(
+        r.choice([0, 0.1, 1, 3]),
+        number(0, 1),
+        r.choice([0.04, 0.2, 1]),
+        r.choice([None, None, *Eye]),
+    )
+    mouth = (colour(), colour(), colour(), colour(), colour(), colour())
+    return Look(
+        eye(),
+        eye(),
+        r.choice(list(Movement)),
+        number(0, 2),
+        r.choice([0, 0.3, 1]),
+        blinks,
+        r.choice([None, mouth]),
+        (number(-30, 30), number(-30, 30)),
+    )
+
+
+def any_move(r: random.Random) -> Move:
+    angle = r.uniform(-40, 40), r.uniform(-25, 25), r.uniform(-130, 130)
+    speed = r.uniform(5, 90)
+    return Move(angle, (speed, speed, speed))
 
 
 def random_run(seed: int, ms: int = 6000) -> tuple[list[str], Counter[int]]:
@@ -510,7 +597,7 @@ def random_run(seed: int, ms: int = 6000) -> tuple[list[str], Counter[int]]:
             setattr(w.net, name, on)
 
     def happen() -> None:
-        match r.randrange(20):
+        match r.randrange(24):
             case 0 | 1 | 2 | 3:
                 w.say_name(r.uniform(0.05, 0.6))
             case 4 | 5 | 6:
@@ -531,6 +618,10 @@ def random_run(seed: int, ms: int = 6000) -> tuple[list[str], Counter[int]]:
                 fault("stuck", 1500)
             case 18:
                 fault(r.choice(["microphones", "camera"]), 1000)
+            case 19 | 20:
+                w.mac.say(any_look(r))
+            case 21 | 22:
+                w.mac.say(any_move(r))
             case _:
                 w.net.up = r.choice([5, 100, 500, 5000])
 

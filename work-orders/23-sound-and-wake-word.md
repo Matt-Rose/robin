@@ -21,6 +21,7 @@ The real microphones, voice and wake word, as far as they can be built without t
   rules were fixed before anything was measured, so don't change them to fit a result.
 - LiveKit WakeWord, unless it fails that rule. The phrase is "Hello Robin" (`decisions.md` 17).
 - All sound out goes through the microphone board, on the left channel.
+- His mouth follows the loudness of what's being played: `Face.draw`'s `voice`, 0 to 1, which `main.py` leaves at 0 for now.
 - Where the microphones and speaker are, and what feeds the board: `HARDWARE.md`, "Sound and cameras".
 
 ## Your call

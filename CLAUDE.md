@@ -113,7 +113,8 @@ Homebrew formula called `arm-none-eabi-gcc`: that has no C library, and the Pico
 | Head controller: decisions | Done in simulation | Link, lights, neck, eyebrows. `head-controller/README.md`, `decisions.md` 12 to 14 and 16 |
 | Head controller: firmware | Runs in an emulator | Never on a real board |
 | Pi's side: gate, connection, waking | Done in simulation | Real TLS, on a Mac only. `body/README.md`, `decisions.md` 17 and 18 |
-| Pi's side: the rest | Designed | Face, sound, cameras, card. Orders 21 to 26 |
+| Pi's side: face and neck | Done in simulation | The colours are guesses, to be chosen by eye. `body/README.md` |
+| Pi's side: the rest | Designed | Sound, cameras, card. Orders 22 to 26 |
 | Everything else | Not started | |
 
 Watch out for: several numbers in both `core/config.hpp` are guesses until the bench tests, above all

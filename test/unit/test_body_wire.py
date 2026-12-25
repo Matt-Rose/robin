@@ -2,6 +2,7 @@
 
 import json
 import random
+from dataclasses import asdict
 
 import pytest
 
@@ -14,14 +15,20 @@ from robin.body.wire import (
     Alive,
     Asleep,
     BadMessage,
+    Blinks,
     Chunk,
     Decoder,
     Eye,
+    EyeLook,
     Eyes,
     Hello,
+    Look,
     Message,
+    Move,
+    Movement,
     NoStill,
     Open,
+    Pose,
     Refused,
     Sleep,
     Sound,
@@ -34,6 +41,8 @@ from robin.body.wire import (
     encode,
 )
 
+SIX = (9, 8, 7), (1, 1, 1)
+MOUTH = (*SIX, *SIX, *SIX)
 EXAMPLES: list[Message] = [
     Hello("robin-1", "talk", "abc", "0.1"),
     Welcome(),
@@ -45,6 +54,11 @@ EXAMPLES: list[Message] = [
     Open(3),
     NoStill("left", "asleep"),
     Trouble("left eye", "gone"),
+    Pose((1.5, 0, -20), ("holding", "limp", "moving"), False, True),
+    Look(),
+    Look(EyeLook((1, 2, 3), 0.5), movement=Movement.SHIMMERING, mouth=MOUTH),
+    Look(blinks=Blinks(2, 0, 1, Eye.LEFT), brows=(-10, 12.5)),
+    Move((10, -5, 90), (30, 30, 60)),
     Stay(30),
     Sleep(),
     Eyes(Eye.RIGHT),
@@ -97,6 +111,13 @@ def test_a_stay_that_never_ends_is_refused(seconds: bytes) -> None:
         (Still.kind, b"[" * 60_000),
         (Open.kind, {"signs": 1.5}),
         (99, {}),
+        (Move.kind, {"angle": [1, 2], "speed": [1, 2, 3]}),
+        (Move.kind, {"angle": 1, "speed": [1, 2, 3]}),
+        (Move.kind, {"angle": [1, 2, None], "speed": [1, 2, 3]}),
+        (Look.kind, {}),
+        (Look.kind, asdict(Look()) | {"movement": "dancing"}),
+        (Look.kind, asdict(Look()) | {"blinks": {"every": 1}}),
+        (Look.kind, asdict(Look()) | {"mouth": [[1, 2, 3]] * 5}),
         (65, b"\0"),  # a picture without its number
     ],
 )

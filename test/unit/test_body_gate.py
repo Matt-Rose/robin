@@ -19,6 +19,7 @@ from robin.body.wire import (
     Eyes,
     NoStill,
     Open,
+    Pose,
     Sleep,
     Sound,
     Stay,
@@ -56,7 +57,7 @@ def test_the_words_straight_after_his_name_arrive_and_nothing_before_it() -> Non
 def test_the_mac_hears_that_he_woke_before_the_first_sound() -> None:
     w = World()
     w.wake()
-    first = w.mac.heard[0]
+    first = next(m for m in w.mac.heard if not isinstance(m, Pose))
     assert first == Woken(20.0, 0.9)
     assert w.got(Open)[0] == Open(Sign.EARS)
 
@@ -281,9 +282,9 @@ def test_sound_cannot_be_passed_off_as_a_message() -> None:
 # Every module that the Pi's program may import, beyond its own. Anything new is a
 # deliberate change here. Only gate.py may have those that can open a connection.
 HARMLESS = set("collections collections.abc dataclasses enum json math".split())
-MORE = set("pathlib struct time typing".split())
+MORE = set("pathlib random struct time types typing".split())
 GATE_ONLY = set("fcntl secrets select socket ssl sys termios threading".split())
-OURS = {"attention", "gate", "wire"}
+OURS = {"attention", "face", "gate", "neck", "wire"}
 FORBIDDEN = {"__import__", "eval", "exec", "compile", "open", "globals", "getattr"}
 
 

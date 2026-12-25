@@ -246,3 +246,20 @@ from their silence. Now the motors' supply is read after the relay's contact.
 - **Accepted: it can't tell why.** Switching off and on clears the count even if nothing was mended, and it then takes three more. Each of
   those runs passes the arming test first, so the contact does open.
 - **Accepted: arming takes 1 to 1.5 s,** where it used to take only as long as the motors need to start.
+
+## 20. His face keeps the board's rules by itself, and a grabbed head has no target
+
+Confirmed by the owner: what he looks like and does, with order 13's design (25 Dec 2026), and that gaps in a light as small as the last one
+here don't worry them (work order 21's start).
+Still proposed: the rest, made in work order 21.
+
+- **The Pi draws only what the board will show.** Leaving it to the board to brighten a dim look would have been simpler. But the
+  board can't tell a dim look from a blink, so dim looks would have used up the time that it allows for being dark, and cut real
+  blinks short. The price is that the board's least light is written down twice. A test fails if they come to differ.
+- **Amber in the mouth is kept for trouble,** whatever a look asks for.
+- **After a grab the Pi asks for no speed, not for the angle it measured.** The design said to take the angle where the head was left as the
+  new target. With no speed there's nothing to be wrong: not a late reading, a sagging joint, nor an angle past the limits.
+- **Accepted:** if someone holds his head quite still for 2 s, he takes hold again while their hand is on it. He doesn't push, and lets go again
+  if they move it.
+- **Accepted:** if his eyes are closed in the middle of a blink, video sent just before goes with the eye already dark, for at most the
+  0.2 s that the board allows a blink.
