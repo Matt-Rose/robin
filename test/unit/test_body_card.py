@@ -14,6 +14,7 @@ from robin.body.start import settings
 ROOT = Path(__file__).resolve().parents[2]
 # The other components' sabotage runs copy only their own folders.
 card = pytest.importorskip("card")
+write_card = pytest.importorskip("write_card")
 
 ANSWERS: dict[str, Any] = {
     "name": "robin-1",
@@ -85,47 +86,86 @@ echo "diskutil $*" >> {log}
 [ "$1" != info ] || cat {info}
 """
 PRETEND_SUDO = """#!/bin/sh
-echo "sudo $*" >> {log}
-{lie}
+echo "sudo" >> {log}
+{instead}
 exec "$@"
 """
 
 
-@pytest.mark.parametrize("lies", [False, True])
-@pytest.mark.parametrize("size", [512, (4 << 20) + 512, 8 << 20])
-def test_a_card_is_written_read_back_and_compared(
-    size: int, lies: bool, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+@pytest.mark.parametrize(
+    "instead, why", [("", ""), ("exit 3", "another card"), ("exit 1", "no use")]
+)
+def test_a_card_is_written_read_back_and_let_go(
+    instead: str, why: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     log, info = tmp_path / "log", tmp_path / "info"
     info.write_bytes(plistlib.dumps(CARD))
     device = tmp_path / "rdisk4"
-    device.write_bytes(b"what was there" * (1 << 20))
-    lie = f"case $2 in if={device}) printf x | dd of={device} conv=notrunc;; esac"
+    device.write_bytes(b"what was there" * 100)
     programs = tmp_path / "bin"
     programs.mkdir()
     for name, text in (("diskutil", PRETEND_DISKUTIL), ("sudo", PRETEND_SUDO)):
-        text = text.format(log=log, info=info, lie=lie if lies else "")
-        (programs / name).write_text(text)
+        (programs / name).write_text(text.format(log=log, info=info, instead=instead))
         (programs / name).chmod(0o755)
     monkeypatch.setenv("PATH", f"{programs}:/usr/bin:/bin")
     monkeypatch.setattr(card, "DEVICES", str(tmp_path))
     monkeypatch.setattr("builtins.input", lambda question: "disk4")  # pyright: ignore
     image = tmp_path / "x.img"
-    image.write_bytes(os.urandom(size))
-    if lies:
-        with pytest.raises(card.Refused, match="another card"):
+    image.write_bytes(os.urandom(512))
+    before = ["info -plist disk4", "list disk4", "info -plist disk4"]
+    before = [f"diskutil {x}" for x in (*before, "unmountDisk disk4")]
+    if why:
+        with pytest.raises(card.Refused, match=why):
             card.write(image, "disk4")
+        assert log.read_text().splitlines() == [*before, "sudo"]
     else:
         card.write(image, "disk4")
-        assert device.read_bytes()[:size] == image.read_bytes()
-    did = log.read_text().splitlines()
-    assert did[:4] == [
-        "diskutil info -plist disk4",
-        "diskutil list disk4",
-        "diskutil info -plist disk4",
-        "diskutil unmountDisk disk4",
-    ]
-    assert ("diskutil eject disk4" in did) != lies
+        assert device.read_bytes()[:512] == image.read_bytes()
+        did = log.read_text().splitlines()
+        assert did == [*before, "sudo", "diskutil eject disk4"]
+
+
+@pytest.mark.parametrize("size", [512, write_card.BLOCK, write_card.BLOCK * 2 + 512])
+def test_every_byte_is_compared(size: int, tmp_path: Path) -> None:
+    image, device = tmp_path / "x.img", tmp_path / "rdisk4"
+    image.write_bytes(os.urandom(size))
+    device.write_bytes(bytes(size + 512))  # a card is bigger than what goes on it
+    assert write_card.main(image, str(device)) == 0
+    with image.open("rb") as f:
+        for where in (0, size // 2, size - 1):
+            wrong = os.open(device, os.O_RDWR)
+            was = os.pread(wrong, 1, where)
+            os.pwrite(wrong, bytes([was[0] ^ 1]), where)
+            assert not write_card.same(f, wrong), where
+            os.pwrite(wrong, was, where)
+            assert write_card.same(f, wrong)
+            os.close(wrong)
+
+
+def test_a_card_that_ends_too_soon_isnt_the_same(tmp_path: Path) -> None:
+    image, device = tmp_path / "x.img", tmp_path / "rdisk4"
+    image.write_bytes(bytes(1024))
+    device.write_bytes(bytes(512))
+    fd = os.open(device, os.O_RDWR)
+    with image.open("rb") as f:
+        assert not write_card.same(f, fd)
+    os.close(fd)
+
+
+def test_what_may_not_be_on_the_card_is_found_in_the_list_of_packages() -> None:
+    fine = "raspi-utils-eeprom\t1\nlibpulse0:arm64\t17\nopenssh-server\t1\n"
+    assert card.unwanted(fine) == []
+    assert card.unwanted(fine + "rpi-eeprom\t28.1\n") == ["rpi-eeprom"]
+    assert card.unwanted("pipewire:arm64\t1\n" + fine) == ["pipewire"]
+
+
+def test_preparing_again_doesnt_ask_for_what_it_wont_use(folder: Path) -> None:
+    with pytest.raises(card.Refused, match="edit .*robin.toml"):
+        card.ask(folder)
+
+
+def test_a_card_with_other_secrets_is_never_the_last_one(tmp_path: Path) -> None:
+    assert card.images(tmp_path / "card") == tmp_path / "images"
 
 
 def test_a_card_that_was_swapped_while_you_were_asked_is_left_alone(
@@ -144,16 +184,18 @@ def test_a_card_that_was_swapped_while_you_were_asked_is_left_alone(
 def test_the_last_one_built_for_a_robot_is_the_one_written_again(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(card, "IMAGES", tmp_path)
+    kept, folder = tmp_path / "images", tmp_path / "card"
+    monkeypatch.setattr(card, "FOLDER", folder)
+    monkeypatch.setattr(card, "CACHE", tmp_path)
     with pytest.raises(card.Refused, match="Nothing has been built"):
-        card.last()
+        card.last(folder)
     days = [f"2026-01-0{d}-000000-abc" for d in (1, 2, 3)]
     for name in [f"robin-{d}" for d in days] + ["emulated-2026-01-09-000000-abc"]:
         for end in ("img", "packages"):
-            (tmp_path / f"{name}.{end}").touch()
-    card.tidy()
-    assert card.last().name == f"robin-{days[2]}.img"
-    assert len(list(tmp_path.glob("robin-*"))) == 4  # two of them, with their lists
+            (kept / f"{name}.{end}").touch()
+    card.tidy(kept)
+    assert card.last(folder).name == f"robin-{days[2]}.img"
+    assert len(list(kept.glob("robin-*"))) == 4  # two of them, with their lists
 
 
 def test_a_misspelt_setting_stops_it_with_a_reason(tmp_path: Path) -> None:

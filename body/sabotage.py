@@ -21,6 +21,7 @@ FACE, NECK, MOUTH = "face.py", "neck.py", "voice.py"
 SOUND, WAKE = "sound.py", "wake.py"
 EYES, V4L2 = "eyes.py", "v4l2.py"
 CARD = "../../../body/system/card.py"
+WRITE = "../../../body/system/write_card.py"
 
 # (what is broken, file from src/robin/body, original text, replacement)
 SABOTAGE: list[tuple[str, str, str, str]] = [
@@ -567,13 +568,16 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
         "if False:",
     ),
     ("a swapped card erased", CARD, "if about(disk) != info:", "if False:"),
-    ("a bad card not noticed", CARD, "if not same(image, raw):", "if False:"),
+    ("a bad card not noticed", WRITE, "if there != data:", "if False:"),
     (
         "secrets in public",
         CARD,
         "if folder.resolve().is_relative_to(ROOT):",
         "if False:",
     ),
+    ("a bad card not told", CARD, "== write_card.DIFFERENT", "== 99"),
+    ("made-up card kept as his", CARD, "else folder.parent", "else CACHE"),
+    ("boot chip's updater", CARD, '{"rpi-eeprom", "flashrom",', '{"flashrom",'),
     ("another wake word", CARD, " or sha256(wake) != p.wake_sha256", ""),
     (
         "the Wi-Fi's file for all",

@@ -414,8 +414,10 @@ New versions of this program go the same way: `pixi run body-deploy` on the Mac,
 2. `diskutil list` shows its name. It's the `external` or `internal` one of the card's size, such as `disk4`.
 3. `pixi run card disk4`. It builds the system, in about 5 minutes. Then it shows what's on that disk, and waits until you type the
    disk's name again. macOS asks for the Mac's password, because writing to a whole disk needs it.
-4. It reads the card back, compares it, and ejects it. If it says that the card is bad, use another one.
+4. It reads the card back before macOS can touch it, compares it, and ejects it. If it says that the card is bad, use another one.
 5. Put it in the Pi and switch it on. He calls the Mac within a minute (*guess*).
+
+The Wi-Fi has changed? Edit `robin.toml` in that folder, and build another card.
 
 `pixi run card --build` only builds. `pixi run card disk4 --last` writes the last one again.
 
@@ -444,6 +446,7 @@ New versions of this program go the same way: `pixi run body-deploy` on the Mac,
 - **Only the Mac's key gets in over SSH.** Nothing else answers from outside, but for finding him by name.
 - **He can't reach the internet.** The same question outside his part of the system gets an answer.
 - **Whatever is written is gone after a restart,** and the card is the same byte for byte after 100 power cuts at random moments.
+- **Only the microphone board may have sound.** Another USB sound device is silenced, and the board isn't.
 - **Nobody can write to it,** not even the system's own administrator, and not straight to the disk either.
 - **Broken on purpose:** unlocked and without the read-only layer, one start is enough to change the card. It's noticed, and he doesn't run.
 - **All of his tests, on Linux,** and the camera calls against the kernel's own test camera.
@@ -457,6 +460,7 @@ watchdog, and every device. For the bench:
 4. `arecord -l` should list the microphone board and nothing else, with both eyes plugged in.
 5. `sudo sh -c 'echo c > /proc/sysrq-trigger'` crashes Linux on purpose. Does the watchdog restart it?
 6. `sudo touch /left-behind`, restart, and it should be gone.
+7. Writing the first card is itself a test: nothing has been written to a real one. macOS shouldn't touch the card before it's been compared.
 
 ## ROS 2 or plain Python
 

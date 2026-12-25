@@ -382,6 +382,9 @@ Still proposed: how, below, made in work order 25.
 - **So the kernel is told to refuse every write to that disk,** before anything uses it. The layer is still there, so that programs can work.
 - **He doesn't run unless both are in place.** Rejected: running anyway and reporting it. "Nothing is stored" is a promise to the family, and a card
   that breaks it looks the same as one that keeps it. The price: if this ever goes wrong, he's dead until there's a new card, and only SSH can say why.
+- **The card is written and read back in one go,** by a small program that holds it open. Let go in between, and macOS mounts the card and may
+  write files of its own to it, so a good card could look bad.
+- **Cards made with other secrets are kept apart,** or writing "the last one" again could put made-up keys into the robot.
 - **Order 26 has to unlock it for an update,** and lock it again.
 - **The builder is `qemu`, not Lima,** because it was installed already and the emulator needs it anyway.
 - **Ordinary 4 KB blocks on the card.** The maker's tool uses 16 KB, which only a Pi 5's kernel can read, so no other computer could rescue it.

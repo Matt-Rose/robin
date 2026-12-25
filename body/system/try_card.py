@@ -66,15 +66,21 @@ class Card:
         make = ["qemu-img", "create", "-q", "-f", "qcow2", "-F", "raw"]
         subprocess.run([*make, "-b", str(self.image), str(self.disk)], check=True)
 
-    def machine(self, more: str = "", key: Path | None = None) -> Machine:
+    def machine(self, more: str = "", *devices: str) -> Machine:
         # The card's own options, but for where the Pi's console is.
         own = self.image.with_suffix(".cmdline").read_text().split()
         own = [o for o in own if not o.startswith("console=")]
         start = " ".join([*own, "console=ttyAMA0", more])
         kernel = ["-kernel", str(self.image.with_suffix(".kernel"))]
-        kernel += ["-initrd", str(self.image.with_suffix(".initrd")), "-append", start]
+        kernel += [
+            "-initrd",
+            str(self.image.with_suffix(".initrd")),
+            "-append",
+            start,
+            *devices,
+        ]
         drives = [f"if=virtio,file={self.disk}"]
-        key = key or MADE_UP / "keeper"
+        key = MADE_UP / "keeper"
         return Machine(drives, kernel, "keeper", key, memory=2048, processors=2)
 
     def unchanged(self) -> bool:
@@ -129,6 +135,25 @@ def his_libraries_find_what_they_need(c: Card) -> None:
         m.wait(STARTS)
         said = m.run(f'sudo -u robin {python} -c "{ask}"')
         need("ALSA" in said, f"no sound system: {said}")
+
+
+def only_the_microphone_board_may_have_sound(c: Card) -> None:
+    """The emulator has a USB sound device, which isn't the board. Then the rule is told
+    that this one is the board, because silencing everything is no use either."""
+    rule = "/etc/udev/rules.d/60-robin.rules"
+    plugged = ("-device", "qemu-xhci", "-audiodev", "none,id=a")
+    with c.machine("", *plugged, "-device", "usb-audio,audiodev=a") as m:
+        m.wait(STARTS)
+        [device] = m.run("grep -l 46f4 /sys/bus/usb/devices/*/idVendor").split()
+        device = device.removesuffix("/idVendor")
+        product = m.run(f"cat {device}/idProduct").strip().lstrip("0")
+        heard = "sleep 2; ls -d /proc/asound/card[0-9]*"
+        need(m.try_(heard).returncode, "another device's sound is on")
+        m.run(f"sudo sed -i 's|2886/1a/|46f4/{product}/|' {rule}")
+        m.run("sudo udevadm control --reload")
+        for on in (0, 1):  # as if unplugged and plugged in again
+            m.run(f"echo {on} | sudo tee {device}/authorized")
+        need(m.try_(heard).returncode == 0, "the board itself would be silenced")
 
 
 def only_the_macs_key_gets_in(c: Card) -> None:
@@ -270,6 +295,7 @@ def main() -> int:
         his_tests_pass_on_linux,
         starts_and_calls_the_mac,
         his_libraries_find_what_they_need,
+        only_the_microphone_board_may_have_sound,
         only_the_macs_key_gets_in,
         he_cannot_reach_beyond_the_home,
         whatever_is_written_is_gone,

@@ -22,11 +22,11 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+import write_card
 from machine import CACHE, Failed, Machine, debian, layer, private, seed
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 FOLDER = Path.home() / ".config/robin/card"
-IMAGES = CACHE / "images"
 PROGRAM = ["src/robin", "pyproject.toml", "pixi.lock"]
 DEVICES = "/dev"
 KEEP = 2  # images. They hold the Wi-Fi password, so only this account may read them
@@ -147,6 +147,11 @@ def toml(value: str | int) -> str:
 
 
 def ask(folder: Path) -> dict[str, Any]:
+    if (folder / "robin.toml").exists():
+        raise Refused(
+            f"It's there already. To change the Wi-Fi or its password, edit {folder}"
+            "/robin.toml. The next card that you build has the change."
+        )
     wake = folder.parent / "hello_robin.onnx"
     if not wake.is_file():
         raise Refused(f"There's no wake word file, {wake}.")
@@ -217,6 +222,12 @@ def source() -> bytes:
 # ---- building ----
 
 
+def images(folder: Path) -> Path:
+    """Those made with other secrets are kept apart, or --last could write one."""
+    kept = CACHE if folder.resolve() == FOLDER.resolve() else folder.parent
+    return private(kept / "images")
+
+
 def builder() -> Path:
     """A Debian with the maker's tool in it. Made once, and never holds a secret."""
     mark = hashlib.sha256((RIG_COMMIT + PIXI + debian().name).encode()).hexdigest()[:12]
@@ -264,7 +275,6 @@ def build(folder: Path, emulated: bool = False) -> Path:
     p, program = read(folder), version()
     made = datetime.now(UTC).strftime("%Y-%m-%d %H%M%S")
     name = f"{'emulated' if emulated else 'robin'}-{made.replace(' ', '-')}-{program}"
-    private(IMAGES)
     disk = builder()
     with tempfile.TemporaryDirectory(dir=private(CACHE)) as s:
         scratch = Path(s)
@@ -312,7 +322,7 @@ def build(folder: Path, emulated: bool = False) -> Path:
                 3600,
             )
             where = m.run("ls -d ~builder/rig/work/image-*").strip()
-            image = IMAGES / f"{name}.img"
+            image = images(folder) / f"{name}.img"
             inspect(m, f"{where}/robin.img", image)
             part = image.with_suffix(".part")
             m.run(f"zstd -q -3 -T0 {where}/robin.img -o /root/robin.img.zst", 600)
@@ -320,8 +330,14 @@ def build(folder: Path, emulated: bool = False) -> Path:
             unpack = ["zstd", "-dqf", "--sparse", "--rm", str(part), "-o", str(image)]
             subprocess.run(unpack, check=True)
             image.chmod(0o600)
-    tidy()
+    tidy(images(folder))
     return image
+
+
+def unwanted(packages: str) -> list[str]:
+    """From `dpkg-query -W`. The boot chip's updater, and what would hold the sound."""
+    names = {line.split()[0].split(":")[0] for line in packages.splitlines() if line}
+    return sorted(names & {"rpi-eeprom", "flashrom", "pipewire", "pulseaudio"})
 
 
 def inspect(m: Machine, there: str, image: Path) -> None:
@@ -330,9 +346,8 @@ def inspect(m: Machine, there: str, image: Path) -> None:
     m.run(f"mkdir /mnt/card && mount $(losetup -Pf --show {there})p2 /mnt/card")
     packages = m.run("chroot /mnt/card dpkg-query -W")
     image.with_suffix(".packages").write_text(packages)
-    for unwanted in ("rpi-eeprom", "flashrom", "pipewire", "pulseaudio"):
-        if re.search(rf"^{unwanted}\\b", packages, re.M):
-            raise Failed(f"{unwanted} is on the card")
+    if bad := unwanted(packages):
+        raise Failed(f"{', '.join(bad)} is on the card")
     boot = m.run(
         "mkdir /mnt/boot && mount $(losetup -nO NAME)p1 /mnt/boot"
         " && cat /mnt/boot/cmdline.txt && umount /mnt/boot"
@@ -361,15 +376,15 @@ def inspect(m: Machine, there: str, image: Path) -> None:
     m.run("umount /mnt/card && losetup -D")
 
 
-def tidy() -> None:
+def tidy(kept: Path) -> None:
     for kind in ("robin", "emulated"):
-        for old in sorted(IMAGES.glob(f"{kind}-*.img"))[:-KEEP]:
-            for f in IMAGES.glob(f"{old.stem}.*"):
+        for old in sorted(kept.glob(f"{kind}-*.img"))[:-KEEP]:
+            for f in kept.glob(f"{old.stem}.*"):
                 f.unlink()
 
 
-def last() -> Path:
-    found = sorted(IMAGES.glob("robin-*.img"))
+def last(folder: Path) -> Path:
+    found = sorted(images(folder).glob("robin-*.img"))
     if not found:
         raise Refused("Nothing has been built yet.")
     return found[-1]
@@ -412,30 +427,15 @@ def write(image: Path, disk: str) -> None:
     if about(disk) != info:
         raise Refused("That disk has changed since you were asked.")
     subprocess.run(["diskutil", "unmountDisk", disk], check=True)
-    print("Writing. macOS asks for your password, and may take 10 minutes.", flush=True)
-    raw = f"{DEVICES}/r{disk}"
-    subprocess.run(["sudo", "dd", f"if={image}", f"of={raw}", "bs=4m"], check=True)
-    print("Reading it back.", flush=True)
-    if not same(image, raw):
+    print("macOS asks for your password. It may take 10 minutes.", flush=True)
+    program = [sys.executable, "-I", str(Path(write_card.__file__))]
+    done = subprocess.run(["sudo", *program, str(image), f"{DEVICES}/r{disk}"])
+    if done.returncode == write_card.DIFFERENT:
         raise Refused("The card doesn't hold what was written. Try another card.")
+    if done.returncode:
+        raise Refused("It couldn't be written. The card is no use as it is.")
     subprocess.run(["diskutil", "eject", disk], check=True)
     print("Done. It holds what was written, and can come out.")
-
-
-def same(image: Path, raw: str) -> bool:
-    size, block = image.stat().st_size, 4 << 20
-    count = -(-size // block)
-    read_ = ["sudo", "dd", f"if={raw}", f"bs={block}", f"count={count}"]
-    with subprocess.Popen(
-        read_, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL
-    ) as p:
-        assert p.stdout
-        with image.open("rb") as f:
-            while mine := f.read(block):
-                if p.stdout.read(block)[: len(mine)] != mine:
-                    p.kill()
-                    return False
-    return True
 
 
 def main() -> int:
@@ -458,7 +458,7 @@ def main() -> int:
             disk = a.disk.removeprefix("/dev/")
             if why := why_not(about(disk)):  # before the long wait, and again after
                 raise Refused(f"Not {disk}: {why}.")
-            write(last() if a.last else build(a.folder), disk)
+            write(last(a.folder) if a.last else build(a.folder), disk)
     except Refused as e:
         print(e)
         return 1
