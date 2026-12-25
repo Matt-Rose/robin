@@ -5,7 +5,6 @@ can hand in pretend ones. Nothing is ever written to disk.
 Design: body/README.md, "Hearing".
 """
 
-import math
 import struct
 import threading
 import time
@@ -292,14 +291,14 @@ class Chip:
 
     EVERY = 0.05  # s
     OLD = 1.0  # s without an answer, and it isn't believed any longer
-    KEPT = 2.0  # s of directions
+    LATE = 0.25  # s, for one piece of sound: it may miss a few answers, and no more
+    KEPT = 2.0  # s of answers
 
     def __init__(self, ask: Ask, clock: Callable[[], float] = time.monotonic) -> None:
         self._ask = ask
         self._clock = clock
-        self._answered = -math.inf
-        self._speech = False
-        self._from: deque[tuple[float, float]] = deque()  # when, and where from
+        # When, is it speech, and where from, if it said so
+        self._answers: deque[tuple[float, bool, float | None]] = deque()
         self._over = threading.Event()
 
     def start(self) -> None:
@@ -319,18 +318,28 @@ class Chip:
         except Exception:  # usb's own errors, and its library's
             return
         now = self._clock()
-        self._answered, self._speech = now, speech
-        if speech and 0 <= angle < 360:
-            self._from.append((now, direction(angle)))
-        while self._from and self._from[0][0] < now - self.KEPT:
-            self._from.popleft()
+        where = direction(angle) if speech and 0 <= angle < 360 else None
+        self._answers.append((now, speech, where))
+        while self._answers[0][0] < now - self.KEPT:
+            self._answers.popleft()
 
     @property
     def speech(self) -> bool | None:
         """None: it doesn't answer."""
-        return self._speech if self._clock() - self._answered < self.OLD else None
+        return self.at(self._clock(), self.OLD)[0]
 
     def direction(self, since: float, until: float) -> float | None:
         """Where speech came from between the two."""
-        found = [d for t, d in list(self._from) if since <= t <= until]
+        found = [
+            d
+            for t, _, d in list(self._answers)
+            if since <= t <= until and d is not None
+        ]
         return median(found) if found else None
+
+    def at(self, when: float, late: float = LATE) -> tuple[bool | None, float | None]:
+        """What it had just said by then: is it speech, and where from?"""
+        for t, speech, where in reversed(list(self._answers)):
+            if t <= when:
+                return (speech, where) if when - t < late else (None, None)
+        return None, None

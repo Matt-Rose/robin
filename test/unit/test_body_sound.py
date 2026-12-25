@@ -204,3 +204,19 @@ def test_where_a_voice_came_from_is_the_middle_of_what_the_chip_said() -> None:
     assert c.direction(5, 6) is None
     now[0] += Chip.OLD
     assert c.speech is None  # an old answer isn't believed
+
+
+def test_a_moment_has_what_the_chip_had_just_said_and_never_what_came_later() -> None:
+    now = [10.0]
+    says: list[tuple[int, bool]] = [(100, True), (90, False), (999, True), (60, True)]
+    c = Chip(lambda: says.pop(0), lambda: now[0])
+    assert c.at(10) == (None, None)
+    for _ in range(4):
+        c.look()
+        now[0] += 0.05
+    assert c.at(9.99) == (None, None)
+    assert c.at(10) == c.at(10.04) == (True, 10)
+    assert c.at(10.06) == (False, None)  # nobody's speaking, so from nowhere
+    assert c.at(10.11) == (True, None)  # an impossible angle
+    assert c.at(10.3) == (True, -30)
+    assert c.at(10.15 + Chip.LATE + 0.01) == (None, None)

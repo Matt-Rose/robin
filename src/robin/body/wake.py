@@ -11,6 +11,7 @@ import threading
 import time
 from collections import deque
 from collections.abc import Callable
+from dataclasses import replace
 from pathlib import Path
 from typing import Any, Protocol as Interface
 
@@ -45,6 +46,7 @@ class Chip(Interface):
     @property
     def speech(self) -> bool | None: ...  # None: it doesn't answer
     def direction(self, since: float, until: float, /) -> float | None: ...
+    def at(self, when: float, /) -> tuple[bool | None, float | None]: ...
 
 
 class LiveKit:
@@ -123,6 +125,9 @@ class Ears:
             end = p.taken + PIECE
             speech = self._talking.hears(p.data)
             named = score >= self._sure
+            if self._chip:
+                said, where = self._chip.at(end)
+                p = replace(p, speech=said, direction=where)
             with self._lock:
                 self._speech |= speech
                 self._kept.append(p)

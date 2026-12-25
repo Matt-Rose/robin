@@ -109,7 +109,10 @@ stalled loop has 200 ms at worst. The random runs found this: the first version 
 - **The right eye's picture is strongly curved.** The Mac straightens it.
 - **A camera is only opened while its eye is open.** A closed eye isn't just unsent: the camera isn't running. A still
   that's given up closes its camera at once. If this program hangs, a camera may run on with the light off, but nothing leaves.
-- **The direction of a voice** comes from the sound chip and is sent with `woken`. It isn't sent while he's awake yet: that's order 44. It's measured from the
+- **Each piece of sound carries what the chip had just said** when it ended: whether somebody is speaking, and where from. Either may be missing,
+  and the sound is sent all the same. An answer more than 0.25 s old isn't used. The chip is asked every 50 ms, so neighbouring pieces share one, and
+  how far it lags behind the sound is for the bench. While he speaks, the voice it hears may be his own.
+- **The direction of a voice** comes from the sound chip. `woken` has the middle of what it said during his name. It's measured from the
   body, which holds the microphones, so the head's angle isn't added. A voice behind him
   can look like one in front, so if he turns and sees nobody, the mirrored angle is the next to try (`HARDWARE.md`).
 

@@ -16,7 +16,7 @@ from enum import StrEnum
 from types import UnionType
 from typing import Any, ClassVar, NoReturn, TypeAliasType, get_args, get_origin
 
-VERSION = 2
+VERSION = 3
 LONGEST = 1 << 16  # bytes in one message. A picture is sent in pieces
 HEADER = struct.Struct("<BBHIQ")  # kind, version, flags, length, us on the Pi's clock
 
@@ -104,6 +104,9 @@ class Sound:
     data: bytes
     taken: float  # when its first sample was heard, in s on the Pi's clock
     while_speaking: bool = False  # it may have his own voice in it
+    # What the sound chip said at the time, his own voice included. None: nothing
+    speech: bool | None = None  # is somebody speaking?
+    direction: float | None = None  # where from: degrees, left is +. As in Woken
 
 
 @dataclass(frozen=True)
@@ -313,7 +316,8 @@ KINDS: dict[int, Any] = {  # those that are JSON
 }
 _PICTURE = struct.Struct("<I")  # its number, ahead of the bytes
 _LAST, _LEFT = 1, 2  # flags of a picture
-_WHILE_SPEAKING = 1  # flag of sound
+_FROM = struct.Struct("<h")  # a voice's direction, in 0.1 degrees, ahead of the sound
+_WHILE_SPEAKING, _ASKED, _SPEECH, _DIRECTED = 1, 2, 4, 8  # flags of sound
 
 
 def encode(m: Message, now: float = 0) -> bytes:
@@ -321,8 +325,14 @@ def encode(m: Message, now: float = 0) -> bytes:
     flags = 0
     match m:
         case Sound():
-            kind, body, now = SOUND, m.data, m.taken
-            flags = _WHILE_SPEAKING * m.while_speaking
+            kind, now = SOUND, m.taken
+            body = _FROM.pack(round((m.direction or 0) * 10)) + m.data
+            flags = (
+                _WHILE_SPEAKING * m.while_speaking
+                | _ASKED * (m.speech is not None)
+                | _SPEECH * bool(m.speech)
+                | _DIRECTED * (m.direction is not None)
+            )
         case Chunk():
             kind, body = STILL if m.still else VIDEO, _PICTURE.pack(m.picture) + m.data
             now, flags = m.taken, _LAST * m.last | _LEFT * (m.eye is Eye.LEFT)
@@ -377,7 +387,14 @@ def _object(c: Any, x: Any) -> Any:
 
 def _parse(kind: int, flags: int, body: bytes, taken: float) -> Message:
     if kind == SOUND:
-        return Sound(body, taken, bool(flags & _WHILE_SPEAKING))
+        [tenths] = _FROM.unpack_from(body)
+        return Sound(
+            body[_FROM.size :],
+            taken,
+            bool(flags & _WHILE_SPEAKING),
+            bool(flags & _SPEECH) if flags & _ASKED else None,
+            tenths / 10 if flags & _DIRECTED else None,
+        )
     if kind in (VIDEO, STILL):
         return Chunk(
             body[_PICTURE.size :],

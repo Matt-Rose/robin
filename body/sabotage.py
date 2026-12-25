@@ -448,16 +448,42 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
     (
         "directions of noise",
         SOUND,
-        "if speech and 0 <= angle < 360:",
-        "if 0 <= angle < 360:",
+        "if speech and 0 <= angle < 360 else",
+        "if 0 <= angle < 360 else",
     ),
-    ("an impossible direction", SOUND, "if speech and 0 <= angle < 360:", "if speech:"),
+    (
+        "an impossible direction",
+        SOUND,
+        "if speech and 0 <= angle < 360 else",
+        "if speech else",
+    ),
     (
         "an old answer believed",
         SOUND,
-        "if self._clock() - self._answered < self.OLD",
-        "if True",
+        "(speech, where) if when - t < late else (None, None)",
+        "(speech, where)",
     ),
+    (
+        "an answer from later",
+        SOUND,
+        "            if t <= when:",
+        "            if True:",
+    ),
+    (
+        "a piece without its direction",
+        WAKE,
+        "p = replace(p, speech=said, direction=where)",
+        "p = replace(p, speech=said)",
+    ),
+    (
+        "a silent chip hides the sound",
+        WAKE,
+        "                self._kept.append(p)\n",
+        "                if p.speech is not None:\n"
+        "                    self._kept.append(p)\n",
+    ),
+    ("no answer sent as silence", WIRE, " if flags & _ASKED else None", ""),
+    ("no direction sent as ahead", WIRE, " if flags & _DIRECTED else None", ""),
     # his eyes
     ("picture looks younger than it is", EYES, "min(f.stamp, now) - LATE", "f.stamp"),
     ("time in the future believed", EYES, "min(f.stamp, now)", "f.stamp"),

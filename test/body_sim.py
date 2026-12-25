@@ -183,6 +183,9 @@ class SimPipe:
         return found
 
 
+BEFORE_SOUND = 2  # bytes of direction, ahead of the sound itself
+
+
 class Listener:
     """Someone listening on the wire, who can also see the lights."""
 
@@ -208,7 +211,7 @@ class Listener:
         w = self._w
         w.left[kind] += whole
         if kind == SOUND and whole:
-            at = _TRUTH.unpack_from(self._buffer, HEADER.size)[0]
+            at = _TRUTH.unpack_from(self._buffer, HEADER.size + BEFORE_SOUND)[0]
             if at <= self._last:
                 w.wrong.append(f"{w.ms} ms: sound from {at} s, again or out of order")
             self._last = at
@@ -216,7 +219,7 @@ class Listener:
         w.need(sign, f"{w.ms} ms: {sign!r} left without its light")
         if not whole:
             return
-        start = HEADER.size + (0 if kind == SOUND else 4)
+        start = HEADER.size + (BEFORE_SOUND if kind == SOUND else 4)
         taken = _TRUTH.unpack_from(self._buffer, start)[0]
         if not any(name <= taken + 1e-9 for name in w.names):
             w.wrong.append(f"{w.ms} ms: {sign!r} from {taken} s, before his name")
@@ -294,7 +297,10 @@ class SimMicrophones:
         self._next = max(self._next, now - 3)  # what the device itself would keep
         while self._next + PIECE <= now:
             size = round(RATE * PIECE) * 2
-            pieces.append(Sound(made(self._next, size), self._next))
+            where = round(self._next * 10) % 90 if self.speech else None
+            data = made(self._next, size)
+            p = Sound(data, self._next, speech=self.speech, direction=where)
+            pieces.append(p)
             self._next += PIECE
         self._w.recent.extend(pieces)
         if self._name is None or now < self._name:

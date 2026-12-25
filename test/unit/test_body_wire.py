@@ -84,6 +84,10 @@ EXAMPLES: list[Message] = [
     Hush(),
     Sound(b"\1\2" * 320, 12.5),
     Sound(b"", 0, while_speaking=True),
+    Sound(b"\1\2", 1, speech=False),
+    Sound(b"\1\2", 1, speech=True),  # it may not know where from
+    Sound(b"\1\2", 1, True, True, -89.5),
+    Sound(b"\1\2", 1, speech=True, direction=0),  # straight ahead isn't unknown
     Chunk(b"jpeg", 3.25, 7, Eye.LEFT, still=True, last=False),
     Chunk(b"", 3.25, 8, Eye.RIGHT, still=False, last=True),
 ]

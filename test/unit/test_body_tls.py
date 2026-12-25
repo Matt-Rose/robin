@@ -92,7 +92,10 @@ def test_a_conversation_over_the_real_thing(keys: dict[str, Identity]) -> None:
 
             pi.attention.name(time.monotonic())
             now = time.monotonic()
-            sound = [Sound(bytes([i] * 640), now + i / 1000) for i in range(100)]
+            sound = [
+                Sound(bytes([i] * 640), now + i / 1000, False, i % 2 > 0, i - 50.0)
+                for i in range(100)
+            ]
             jpeg = bytes(range(256)) * 12_000  # 3 MB
             pi.gate.tell(Woken(1.5, 1))
             for s in sound:
@@ -103,7 +106,9 @@ def test_a_conversation_over_the_real_thing(keys: dict[str, Identity]) -> None:
             assert await pi.go(lambda: any(isinstance(e, Picture) for e in events))
             assert events[0] == Woken(1.5, 1)
             heard = [e for e in events if isinstance(e, Sound)]
-            assert [h.data for h in heard] == [s.data for s in sound]
+            assert [(h.data, h.speech, h.direction) for h in heard] == [
+                (s.data, s.speech, s.direction) for s in sound
+            ]
             [p] = [e for e in events if isinstance(e, Picture)]
             assert p.jpeg == jpeg and p.still and p.eye is Eye.LEFT
             assert abs(p.taken - still.taken) < 1e-5

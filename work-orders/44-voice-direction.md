@@ -1,6 +1,6 @@
 # 44 — Where the voice came from, all the time
 
-Status: queued
+Status: done
 Component: Pi's side
 Grade: opus
 Size: S
@@ -49,7 +49,9 @@ Needed before order 41.
 
 ## Outcome
 
-<!-- The executor: a short summary, pointing at where the numbers live. -->
+Every `Sound` now has `speech` and `direction`, and each may be `None`. The messages are version 3. A piece takes the newest answer from before
+it ended, and none more than 0.25 s old (a guess). The rules are in `body/README.md`, "What crosses". Nobody has tried it on the real chip: whether left
+and right are the right way round, and how far its answers lag, are for the bench.
 
 ## Verdict
 

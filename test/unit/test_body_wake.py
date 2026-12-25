@@ -65,6 +65,9 @@ class Room:
         self.asked = since, until
         return self.where
 
+    def at(self, when: float, /) -> tuple[bool | None, float | None]:
+        return self.told, when if self.told else None  # so that it can be recognised
+
     def pass_(self, seconds: float) -> None:
         for _ in range(round(seconds / PIECE)):
             self.add()
@@ -265,6 +268,21 @@ def test_a_chip_that_doesnt_answer_is_told_and_loudness_has_to_do() -> None:
     room.pass_(0.1)
     heard = room.hear(awake=False)
     assert heard.trouble == {"sound chip": "no answer"} and not heard.speech
+
+
+def test_each_piece_carries_what_the_chip_said_as_it_ended() -> None:
+    room = Room()
+    room.name()
+    room.pass_(0.1)
+    room.told = False
+    room.pass_(0.1)
+    room.told = None
+    room.pass_(0.1)
+    sound = room.hear(awake=True).sound
+    assert {p.speech for p in sound} == {True, False, None}
+    for p in sound:
+        assert p.direction == (pytest.approx(p.taken + PIECE) if p.speech else None)
+    assert len(sound) >= 15  # and those without an answer are given too
 
 
 # ---- his own name, said by himself ----
