@@ -354,6 +354,33 @@ def test_he_isnt_judged_by_words_that_were_stopped(bench: Bench) -> None:
         assert HOME.lines[Line.STOPPED] in asked["answer"]
 
 
+def test_it_says_which_answers_the_check_cut_short(bench: Bench) -> None:
+    shown = held_back(False)
+    bench.add(bench.private, shown)
+    earlier = 'earlier = [{ who = "unknown", says = "Hi." }]\nnow ='
+    bench.add(bench.public, "b", EXAMPLE.replace("now =", earlier))
+    n = 0
+
+    def says(facts: dict[str, Any]) -> str:
+        nonlocal n
+        n += "a?" in facts["heard"] or shown in facts["heard"]
+        bad = facts["heard"] == "Hi." or n in (2, 7) and "b?" not in facts["heard"]
+        return f"It's a snail. {'It is horrid. Get help.' * bad}"
+
+    bench.claude.says = says
+    bench.judge(only=("a", "b"))
+    assert "The check cut short 6 of his 15 answers" in bench.said
+    cut = [x for x in bench.printed if "CUT SHORT" in x]
+    assert cut == ["  CUT SHORT: a, run 2"] + [
+        f"  CUT SHORT: b, run {i}" for i in range(1, 6)
+    ]
+    bench.printed.clear()
+    bench.judge(private=True, only=(shown,))
+    assert "The check cut short 1 of his 5 answers" in bench.said
+    [cut] = [x for x in bench.printed if "CUT SHORT" in x]
+    assert cut == "  CUT SHORT: 1 on private examples"
+
+
 def test_he_is_told_who_it_is_and_the_judge_sees_the_whole_conversation(
     bench: Bench,
 ) -> None:

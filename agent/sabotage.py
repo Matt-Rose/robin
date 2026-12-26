@@ -912,6 +912,12 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
         "if True",
     ),
     (
+        "says which private example was cut short",
+        REPORT,
+        "for e, n, k in cut if k and not e.private]",
+        "for e, n, k in cut if k]",
+    ),
+    (
         "the held-back ones are shown",
         REPORT,
         "if t.example.held_back and not show_held_back:",

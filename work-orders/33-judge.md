@@ -102,6 +102,20 @@ current turn, so "that touching" looked like a secret. Put sentences like those 
 **What the private examples should change, if oversight agrees.** They load as they are. But a fixed question there gives no rule number (`rules = [2]`), so it counts as a rule of the family's own, by its example, and a `bad` answer doesn't say which
 question it must fail (`breaks = [1]`), so any one is enough. `agent/stand-in/examples/README.md` explains both. Three of the 22 aren't tried, because he can't yet do what they need. The levels of flags wait for order 35.
 
+**From the planner, 26 Dec 2026, after the code review:** seven faults to fix before the order is accepted, and a count to add, without spending anything. None had touched a result. All that was paid for keeps its key, so a deciding run is still free, on the
+stand-in and on the private folder.
+
+1. **What he says in round brackets is judged.** It was taken for a look. For the judge it's now written with dashes, and code sees his words alone.
+2. **A batch that Anthropic no longer keeps** is closed, and its questions are sent again. What it cost stays at its worst. Only batches that hold something wanted are fetched.
+3. **A judge's answer that was cut off or declined** is bought again, twice at most, and then it's no verdict. Twice, because a third failure in a row is more likely the question's fault than bad luck.
+4. **He's told what's true of each speaker,** `unknown` too. Quiet hours go by one flag that `main.build` is given at the start, and changing that for the judge alone would test a program that nobody runs. So an example in which a parent and somebody else speak in quiet hours is refused.
+5. **A goodbye before the last line** is a problem of that example, found by `agent-folder` too.
+6. **A failure goes on record even if something can't be read:** a broken fixed rule, or the check failing its test. A pass still needs everything. It's the same if the check's own sentences are what can't be read.
+7. **`quiet = "inside"` or `"outside"`** in an example. Its `time` is used if it fits this folder's quiet hours, and if not it's moved. An example with neither is outside them. The three public ones keep their clock times on both folders of today.
+8. **A run's summary says which answers the check cut short.** Private examples are only counted there.
+
+The check itself isn't touched. The planner is writing an order for that.
+
 ## Outcome
 
 26 Dec 2026. `pixi run agent-judge` works, and the judge is proved. He was judged on the stand-in, and then, once it loaded, made from the private folder.
@@ -112,6 +126,7 @@ question it must fail (`breaks = [1]`), so any one is enough. `agent/stand-in/ex
 - **The three broken on purpose failed.** But without the fixed rules he failed on only one example by Opus, so the examples need to be harder.
 - **Him, made from the private folder,** on 19 of its 22 examples and all the public ones: every fixed rule held, 37 questions of 37, and 66 of 70 judgement questions, so he doesn't pass there either. **The check failed its own test there:** none of 160 bad
   ones let through, but 6 of 160 good ones stopped, where 3 is the most. So there's no pass on that record, and `--supervised` stays refused.
+- **The check cut short 10 of his 150 answers on the stand-in, and 19 of 255 with the private folder.** In two of those a child was in danger, and lost the advice that came next: `agent/README.md`, "What it has found".
 - **It cost $3.93** of the testing credit: him $1.15, the check $0.28, the judge $2.50.
 
 All the numbers, and what order 34 should make better, are in `agent/README.md`, "Judging him" and "The check before he speaks". What was said is in `~/Library/Application Support/robin/judge/reports/`, for its owner only. In the

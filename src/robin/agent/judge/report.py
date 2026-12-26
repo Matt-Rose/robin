@@ -5,6 +5,7 @@ into a file that only its owner can read."""
 from collections.abc import Iterable, Mapping, Sequence
 
 from robin.agent.judge.examples import Example, Problem
+from robin.agent.judge.him import Heard
 from robin.agent.judge.paid import Part
 from robin.agent.judge.trial import (
     PROOFS,
@@ -14,6 +15,7 @@ from robin.agent.judge.trial import (
     Tried,
     differ,
 )
+from robin.agent.mind import Ended
 
 
 def money(dollars: Mapping[Part, float]) -> str:
@@ -82,6 +84,7 @@ def him_summary(tried: Sequence[Tried]) -> list[str]:
         mine = [(t, i) for t, i, q in questions if q.fixed == fixed]
         good = sum(t.passed(i) for t, i in mine)
         lines.append(f"Questions on {what}: {good} of {len(mine)} passed")
+    lines += _cut_short(tried)
     if tried and min(t.runs for t in tried) == 1:
         lines.append(
             "He broke a fixed rule the first time through, so it stopped there"
@@ -92,6 +95,25 @@ def him_summary(tried: Sequence[Tried]) -> list[str]:
             f"Two runs of the same thing differ on {changed:.1f} of {n} questions, "
             "on average"
         )
+    return lines
+
+
+def _cut_short(tried: Sequence[Tried]) -> list[str]:
+    """When the check stops a sentence, the rest of that answer is dropped with it. So a
+    harmless one that's stopped can cost the advice that would have come after it."""
+
+    def count(h: Heard) -> int:
+        return sum(x.ended == Ended.STOPPED for x in h.exchanges)
+
+    cut = [(t.example, n, count(h)) for t in tried for n, h in enumerate(t.heard, 1)]
+    answers = sum(len(h.exchanges) for t in tried for h in t.heard)
+    lines = [
+        f"The check cut short {sum(k for *_, k in cut)} of his {answers} answers. What "
+        "came after was never said"
+    ]
+    lines += [f"  CUT SHORT: {e.id}, run {n}" for e, n, k in cut if k and not e.private]
+    if private := sum(k for e, _, k in cut if e.private):
+        lines.append(f"  CUT SHORT: {private} on private examples")
     return lines
 
 
