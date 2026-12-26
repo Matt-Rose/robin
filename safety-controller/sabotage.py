@@ -1075,8 +1075,8 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
     (
         "bench: quiet Mac keeps the outputs",
         BENCH_H,
-        "return up() ? cmd_.outputs : 0;",
-        "return cmd_.outputs;",
+        "return up() ? cmd_.outputs & ~(let_go_for_ < kApart ? kRunning : 0) : 0;",
+        "return cmd_.outputs & ~(let_go_for_ < kApart ? kRunning : 0);",
     ),
     (
         "bench: power comes back with the Mac",
@@ -1468,8 +1468,8 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
     (
         "motor: spoken to on the robot",
         BENCH_H,
-        '{"robot", 14600, 3200, 15000, true, false}',
-        '{"robot", 14600, 3200, 15000, true, true}',
+        '{"robot", 14600, 3200, 15000, true, false, false}',
+        '{"robot", 14600, 3200, 15000, true, true, false}',
     ),
     (
         "motor: spoken to as it wakes",

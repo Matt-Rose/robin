@@ -82,6 +82,8 @@ Done by one agent on Opus 5.6, 26 Dec 2026, on a pretend board and an emulated b
   is about 0.7 V. So a gate that averages just over 2.8 V fails.
 - **Channel 2 isn't calibrated.** Its divider is taken to be as designed, so its readings may be a few percent out.
 - **No change to the safety controller.**
+- **The code review of this and order 31 found one fault, fixed:** two older deliberate breakages no longer matched the code, so nothing showed that their rules were still
+  tested. `check` now fails when that happens.
 
 
 ## Verdict
