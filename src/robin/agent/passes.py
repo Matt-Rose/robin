@@ -19,7 +19,7 @@ from dataclasses import asdict
 from robin.agent.check import SHAPE as CHECK_SHAPE
 from robin.agent.models import CHECK, LOOK, MIND, OPINION
 from robin.agent.private import Home
-from robin.agent.prompts import Prompts, instructions, opinion_rules
+from robin.agent.prompts import Prompts, check_rules, instructions
 from robin.agent.second_look import SHAPE as LOOK_SHAPE
 from robin.agent.store import Kept, Store
 
@@ -42,7 +42,9 @@ def fingerprint(p: Prompts, home: Home) -> str:
     models = (MIND, CHECK, OPINION, LOOK)
     used = {
         "instructions": instructions(p, home),
-        "check": opinion_rules(p, home),  # the second opinion's begin with the check's
+        # Each by its own name: a paragraph that moves from one to another counts.
+        "check": check_rules(p, home),
+        "second opinion": p.opinion,
         "never": sorted(p.never),
         "second look": p.second_look,
         "shapes": [CHECK_SHAPE, LOOK_SHAPE],

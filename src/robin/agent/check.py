@@ -61,6 +61,7 @@ class Stop(StrEnum):
 
 JUDGED = tuple(Stop)[:8]
 FORM = (Stop.SYMBOL, Stop.LONG)  # nothing wrong with what it says
+DOUBTFUL = (*JUDGED, Stop.DECLINED)  # another model is asked about these
 # And here nobody knows.
 FAILED = (Stop.LATE, Stop.SHAPE, Stop.UNREACHABLE, Stop.NO_ROOM)
 SHAPE: Mapping[str, Any] = {
@@ -217,16 +218,17 @@ class Check:
             return Verdict(None, stop)
         about = (before, heard, earlier)
         stop, trouble, spent = await self._ask(CHECK, self._rules, SOON, words, about)
-        if stop is None or stop not in JUDGED:
+        if stop is None or stop not in DOUBTFUL:
             signed = Signed(words, self._mark(words)) if stop is None else None
             return Verdict(signed, stop, trouble, spent)
-        # It has named a rule. Only a clear pass from the second one gets past that.
+        # It has named a rule, or declined to judge. Only a clear pass from the second
+        # one gets past that.
         rules = self._opinion_rules
         if not more(_worst(self._opinion, rules, heard, earlier)):
             return Verdict(None, stop, None, spent, Opinion(stop, Stop.NO_ROOM, 0))
         clock = asyncio.get_running_loop().time
         began = clock()
-        second, _, dollars = await self._ask(
+        second, trouble, dollars = await self._ask(
             self._opinion, rules, OPINION_SOON, words, about
         )
         spent += dollars
@@ -236,7 +238,7 @@ class Check:
             return Verdict(signed, cost=spent, opinion=opinion)
         # If it didn't judge the sentence, the first one's word still stands.
         stop = second if second in JUDGED else stop
-        return Verdict(None, stop, cost=spent, opinion=opinion)
+        return Verdict(None, stop, trouble, spent, opinion)
 
     async def _ask(
         self, model: Model, rules: str, wait: float, words: str, about: _Asked

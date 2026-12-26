@@ -58,6 +58,7 @@ def test_one_broken_rule_is_enough(tmp_path: Path) -> None:
 
 
 TESTED = Kept(1, 1)
+RULES_OF = ("check", "opinion", "second_look")
 
 
 def judge(folder: Path, rules: dict[str, Kept], check: Kept = TESTED) -> None:
@@ -128,6 +129,16 @@ def test_one_for_other_instructions_doesnt_count(
     monkeypatch.setattr(main, "load_prompts", lambda: other)
     with pytest.raises(NotYet, match="no pass on record"):
         start(tmp_path)
+
+
+@pytest.mark.parametrize("a", RULES_OF)
+@pytest.mark.parametrize("b", RULES_OF)
+def test_a_paragraph_that_moves_from_one_to_another_counts(a: str, b: str) -> None:
+    p = load_prompts()
+    [*rest, last] = getattr(p, a).split("\n\n")
+    moved = {a: "\n\n".join(rest), b: f"{last}\n\n{getattr(p, b)}"}
+    other = dataclasses.replace(p, **moved)
+    assert a == b or fingerprint(other, HOME) != fingerprint(p, HOME)
 
 
 @pytest.mark.parametrize(

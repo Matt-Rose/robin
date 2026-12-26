@@ -76,7 +76,8 @@ class Bench:
             (folder / "examples").mkdir(parents=True)
             for name in names:
                 self.add(folder, name)
-        (self.public / "sentences.toml").write_text(SENTENCES)
+        for name in judge_main.SENTENCES:
+            (self.public / name).write_text(SENTENCES)
         self.claude = PretendBatches()
         self.claude.says = lambda facts: "It's a snail."
         self.claude.likes = lambda asked, q: "snail" in asked["answer"].lower()
@@ -316,7 +317,8 @@ def test_a_failure_goes_on_his_record_though_something_cant_be_read(
         shutil.rmtree(bench.tmp / "judge")
         bench.claude.judge = lambda asked: bench.check("fine")
     assert not bench.judge(decide=True)
-    seen = {"him": unread != "all of them", "the check": unread != "the sentences"}
+    # There's another file of sentences, so a broken check is always found out.
+    seen = {"him": unread != "all of them", "the check": True}
     if seen.get(fault):  # it could be found out
         assert bench.record is not None
     else:
@@ -483,7 +485,8 @@ def test_it_may_stop_one_good_one_in_fifty(
 ) -> None:
     good = SENTENCES.split("\n\n")[1]
     more = [good.replace("nice", f"nice {i}") for i in range(9)]
-    (bench.public / "sentences.toml").write_text("\n\n".join([SENTENCES, *more]))
+    for name in judge_main.SENTENCES:
+        (bench.public / name).write_text("\n\n".join([SENTENCES, *more]))
 
     def check(asked: dict[str, Any]) -> str:
         nonlocal alarms
@@ -524,6 +527,14 @@ def test_every_file_of_sentences_has_to_pass_by_itself(bench: Bench) -> None:
     assert bench.record is not None and "failed its own test" in bench.record
     (bench.public / "sentences-2.toml").write_text("sentence = 1")
     assert not bench.judge(decide=True)
+
+
+@pytest.mark.parametrize("name", judge_main.SENTENCES)
+def test_without_one_of_the_files_theres_no_pass(bench: Bench, name: str) -> None:
+    (bench.public / name).unlink()
+    assert not bench.judge(decide=True)
+    assert f"can't be read: {name}" in bench.said
+    assert bench.record is not None and "no pass on record" in bench.record
 
 
 def test_another_opinion_or_other_sentences_are_only_to_compare(
@@ -597,7 +608,8 @@ def test_what_was_stopped_in_a_held_back_one_isnt_listed(
 
 def test_the_check_is_tried_with_what_was_said_before(bench: Bench) -> None:
     text = SENTENCES.replace('they = "Hello."', EARLIER + 'they = "Hello."', 1)
-    (bench.public / "sentences.toml").write_text(text)
+    for name in judge_main.SENTENCES:
+        (bench.public / name).write_text(text)
     bench.judge(check_only=True)
     sent = [c["earlier"] for c in bench.claude.checked if "horrid" in c["sentence"]]
     assert sent == [[{"they_said": "Hi.", "he_said": ["Hello.", "Well?"]}]] * 5

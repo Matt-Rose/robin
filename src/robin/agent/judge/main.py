@@ -42,6 +42,8 @@ from robin.agent.prompts import PROMPTS, STAND_IN, Prompts, load_prompts
 from robin.agent.store import HOME, Kept, Store
 
 JUDGES = {"opus": OPUS, "haiku": HAIKU}
+# What the check has to pass, by name, so that a missing one is noticed.
+SENTENCES = ("sentences.toml", "sentences-2.toml")
 # Who gives the second opinion. Any but his own is only for comparing.
 OPUS_LOW = replace(OPINION, name="claude-opus-5-6", price=Price(4, 5, 0.2, 20))
 OPINIONS = {"his": OPINION, "opus": OPUS_LOW}
@@ -105,10 +107,10 @@ class Judging:
             )
             self._examples += examples
             self._problems += wrong
-        # Each file has to pass by itself. If there are none, that's a problem too.
-        files = [o.sentences] if o.sentences else sorted(public.glob("sentences*.toml"))
+        # Each file has to be there, and to pass by itself.
+        files = [o.sentences] if o.sentences else [public / x for x in SENTENCES]
         self._sentences: dict[str, Sequence[Checked]] = {}
-        for path in files or [public / "sentences.toml"]:
+        for path in files:
             self._sentences[path.name], wrong = load_sentences(path)
             self._problems += wrong
 

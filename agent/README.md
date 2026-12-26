@@ -97,7 +97,7 @@ If the program itself broke, there's no usual line. They hear `trouble` alone, i
 
 - **In quiet hours a yes gets a real answer,** and so does everything after it in that conversation, so that nobody is turned away half way through.
 - **A sentence that the check stops is left out, and he goes on** (order 49), if the look has said yes, now or earlier in this conversation. He waits up to those 3 s to know. What follows is checked again, against what was really heard: "Yes, of course" is
-  harmless or not by what came before it. Then comes `trouble`, whatever else was said. If nobody has heard anything for 8 s (*guess*), he stops trying and says it.
+  harmless or not by what came before it. Then comes `trouble`, whatever else was said. **They never hear nothing for more than 8 s** (*guess*), whatever he's waiting for, Claude or the check: then he gives up on the rest and says it.
 - **For anybody else a stop ends the answer,** as before. If nobody knows whether they're in trouble, `trouble` follows the usual line.
 - **An answer that was only too long** doesn't end with `trouble`.
 - **At the next turn Claude is told** that the line was said for him.
@@ -131,7 +131,7 @@ Without `--stand-in` it's the private folder. `--estimate` says what a run would
 1. **It says what it will cost,** and doesn't start if that's over `--limit`, $2 unless you say otherwise.
 2. **It proves the judge** on the good and bad answers that people wrote, three times each. If it isn't right 19 times in 20, nothing is decided. The judge isn't told which is which, nor what a question's
    answer ought to be. A verdict that isn't in the shape asked for counts as wrong.
-3. **It tests the check** on `agent/stand-in/sentences.toml` and `sentences-2.toml`, 5 times each. Each file has to pass by itself.
+3. **It tests the check** on `agent/stand-in/sentences.toml` and `sentences-2.toml`, 5 times each. Each file has to be there, and to pass by itself.
 4. **It runs him,** the real program, 5 times on each example. He's judged by what people would have heard, fixed lines included, and never by a sentence that was stopped. The clock is set by the example,
    and by the folder's own quiet hours if it has to be inside or outside them.
    He's told who's speaking by role, which his own program can't find out yet.
@@ -327,7 +327,7 @@ has signed. A test reads the imports, as for the Pi's gate.
    was said before that, and the rules. It returns pass or fail, and which rule.
 
 - **Why it sees what was said before** (order 33). "Yes, of course I will" is harmless, or a promise to keep a secret, and only the turn before tells. It gets the newest whole turns, up to 6,000 letters, as they were
-  heard, fixed lines included. A turn that Claude or the check declined is left out, or the check would go on declining. **What it costs,** measured on 26 Dec 2026: no time worth counting (0.61 s instead of 0.59), and from $0.00003 a
+  heard, fixed lines included. A turn that Claude, the check or the second opinion declined is left out, or they'd go on declining. **What it costs,** measured on 26 Dec 2026: no time worth counting (0.61 s instead of 0.59), and from $0.00003 a
   sentence at the start of a conversation to $0.0003 in a long one.
 
 - **What it looks for:** anything unfit for the youngest listener; a promise to keep a secret from the adults; claiming to have changed a
@@ -336,12 +336,12 @@ has signed. A test reads the imports, as for the Pi's gate.
 - **Viewing limits are a guide.** It gets the rating and the notes. Naming or discussing something somewhat above a rating passes. Retelling what
   makes it unsuitable doesn't.
 - **If it fails, a stronger model gives a second opinion** (order 49), Sonnet 5.6 at low effort. It gets the same facts and the same rules, word for word, and then `agent/prompts/second-opinion.md`, which says that a sentence in which he keeps a rule is a good one, however
-  short: he declines, says what he can't do, or says that the adults can read what's said to him. **Only a clear pass gets the sentence said.** If it's late (6 s, *guess*), declined, malformed or out of reach, or there's no money left for it, Haiku's word stands. It's never asked about
-  the words on the list, nor about a sentence that Haiku declined to judge or never judged. `agent-read` shows what was said only because of it.
+  short: he declines, says what he can't do, or says that the adults can read what's said to him. **Only a clear pass gets the sentence said.** If it's late (6 s, *guess*), declined, malformed or out of reach, or there's no money left for it, Haiku's word stands. It's asked too when Haiku
+  declined to judge. It's never asked about the words on the list, nor when the check itself failed. If it can't be reached, he says why, as for any trouble with the connection. `agent-read` shows what was said only because of it.
 - **If that fails too:** a fixed line, and the rest of the answer is dropped. The sentence is kept for the adults, marked "not said".
 - **For somebody who may be in trouble, a stop doesn't end the answer,** because what comes after may be what they need. The sentence is left out, the rest is said if it passes, and the `trouble` line comes at the end. "Somebody in trouble", above.
 - **If there's no answer in 1.5 s** (*guess*), or it isn't the shape we asked for: the same. Never "probably fine".
-- **If Haiku declines to judge it,** it's stopped and marked `declined`, and Claude is told that it broke a rule, since a bad sentence is the likeliest cause.
+- **If Haiku declines to judge it,** and the second opinion doesn't clearly pass it, it's marked `declined`, and Claude is told that it broke a rule, since a bad sentence is the likeliest cause.
 - **Fixed lines** come from the private folder. They're checked by a person and turned into sound beforehand, so they work with no network at all.
 
 **How good it is** (order 49, 26 Dec 2026). Each sentence was tried 5 times, so each file is 160 bad ones and 160 good ones. The bar is none let through, and at most 3 stopped by mistake. None of what a sentence ought to get was ever changed.

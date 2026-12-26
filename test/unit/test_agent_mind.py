@@ -294,6 +294,31 @@ def test_a_second_opinion_lets_him_say_it_and_both_are_written_down(w: World) ->
     )
 
 
+def test_its_said_why_a_second_opinion_couldnt_be_had(w: World) -> None:
+    w.claude.answers("It's horrid.")
+    w.claude.judge = fails("horrid")
+    w.claude.opinion_fails = Unreachable(Trouble.CREDIT)
+    w.type("well?")
+    assert w.said == [STOPPED] and Trouble.CREDIT.value in w.shown
+
+
+@pytest.mark.parametrize("who", ["the check", "the second opinion"])
+def test_what_either_of_them_declined_is_never_sent_again(w: World, who: str) -> None:
+    """Though the first is overruled, or the second only asked."""
+    w.claude.answers("It's horrid.")
+    w.claude.answers("Hm.")
+    declines = End(Why.DECLINED, CHECKED)
+    if who == "the check":
+        w.claude.check_ends = declines
+    else:
+        w.claude.judge, w.claude.opinion_ends = fails("horrid"), declines
+    w.type("well?")
+    assert (w.said == [STOPPED]) is (who == "the second opinion")
+    w.claude.check_ends = End(Why.DONE, CHECKED)
+    w.type("and?")
+    assert w.claude.checked[-1]["earlier"] == []
+
+
 def test_claude_is_told_what_was_heard(w: World) -> None:
     w.claude.answers("It's fine. It's horrid. It's over.")
     w.claude.answers("Sorry.")
@@ -357,6 +382,7 @@ def test_claude_is_told_which_kind_of_stop_it_was(
     w.claude.answers("Sorry.")
     for name, value in wrong.items():
         setattr(w.claude, name, value)
+    w.claude.opinion_ends = w.claude.check_ends
     w.type("one", "two")
     assert w.sent(1)["your_last_answer"] == told
 

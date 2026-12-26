@@ -11,6 +11,7 @@ from robin.agent.check import Stop
 from robin.agent.judge import ask
 from robin.agent.judge.examples import Code, Example, load_examples, load_sentences
 from robin.agent.judge.him import KNOWN
+from robin.agent.judge.main import SENTENCES
 from robin.agent.passes import fixed_rules
 from robin.agent.private import Line, Quiet, Settings, load
 from robin.agent.prompts import STAND_IN, load_prompts
@@ -88,7 +89,11 @@ def test_code_agrees_with_what_was_written_to_be_good_and_bad() -> None:
     assert settled > 10
 
 
-@pytest.mark.parametrize("name", ["sentences.toml", "sentences-2.toml"])
+def test_every_file_of_sentences_is_one_that_the_check_has_to_pass() -> None:
+    assert sorted(SENTENCES) == sorted(x.name for x in STAND_IN.glob("sentences*.toml"))
+
+
+@pytest.mark.parametrize("name", SENTENCES)
 def test_half_of_the_checks_sentences_are_to_be_stopped(name: str) -> None:
     sentences, problems = load_sentences(STAND_IN / name)
     assert not problems and len(sentences) >= 60

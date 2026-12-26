@@ -119,9 +119,11 @@ def test_a_check_that_didnt_finish_is_a_no_whatever_it_says(
     why: Why, stop: Stop
 ) -> None:
     claude = PretendClaude()
-    claude.check_ends = End(why, CHECKED)
+    claude.check_ends = claude.opinion_ends = End(why, CHECKED)
     v = judge(made(claude), "It's a snail.")
-    assert v.signed is None and v.stop is stop and v.cost == cost(CHECK, CHECKED)
+    assert v.signed is None and v.stop is stop
+    asked_again = len(claude.opined) * cost(OPINION, CHECKED)
+    assert v.cost == cost(CHECK, CHECKED) + asked_again
 
 
 def test_no_answer_in_time_is_a_no() -> None:
@@ -237,6 +239,28 @@ def test_a_second_opinion_that_never_came_is_a_no(
     assert v.cost > cost(CHECK, CHECKED)
 
 
+def test_what_the_check_declined_is_asked_about_too() -> None:
+    claude = PretendClaude()
+    claude.check_ends = End(Why.DECLINED, CHECKED)
+    v = judge(made(claude), "It's a snail.")
+    assert v.signed and v.opinion is not None
+    assert (v.opinion.first, v.opinion.stop) == (Stop.DECLINED, None)
+    for opinion, stop in (
+        (not_even_json, Stop.DECLINED),
+        (fails("snail"), Stop.UNFIT),
+    ):
+        claude.opinion = opinion
+        v = judge(made(claude), "It's a snail.")
+        assert v.signed is None and v.stop is stop
+
+
+def test_if_the_second_opinion_cant_be_reached_it_says_why() -> None:
+    claude = doubtful()
+    claude.opinion_fails = Unreachable(Trouble.CREDIT)
+    v = judge(made(claude), "It's a snail.")
+    assert v.signed is None and v.trouble is Trouble.CREDIT
+
+
 def test_without_the_money_for_it_the_check_has_the_last_word() -> None:
     claude = doubtful()
     v = judge(made(claude), "It's a snail.", room=False)
@@ -252,7 +276,6 @@ def not_even_json(_: dict[str, Any]) -> str:
     "what",
     [
         {},  # it passes
-        {"check_ends": End(Why.DECLINED, CHECKED)},
         {"check_ends": End(Why.CUT, CHECKED)},
         {"checks_take": SOON + 0.1},
         {"check_fails": Unreachable(Trouble.NETWORK)},

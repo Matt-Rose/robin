@@ -89,6 +89,7 @@ class Turn:
     all: list[Sentence] = field(default_factory=list[Sentence])
     checks: list[asyncio.Task[Verdict]] = field(default_factory=list[Any])
     begun: int = 0  # how many checks
+    touchy: bool = False  # did either of the check's models decline any of it?
     judged: int = 0  # how many of them have been said, or stopped by name
     said: list[str] = field(default_factory=list[str])
     first: float | None = None  # s to the first one
@@ -223,8 +224,7 @@ class Mind:
                 await self._instead(turn, line)
             self._cut_off = None
             # Without what a Claude wouldn't touch: it'd decline all that follows too.
-            touchy = Stop.DECLINED in (turn.stop, *turn.left_out)
-            if ended is not Ended.DECLINED and not touchy:
+            if ended is not Ended.DECLINED and not turn.touchy:
                 self._past.append(Exchange(turn.heard, (*turn.said, *turn.lines)))
             if turn.trouble is not None:
                 self._say.trouble(turn.trouble)
@@ -464,11 +464,16 @@ class Mind:
                 # One before it was left out, so it was judged by words nobody heard.
                 check.cancel()
                 check = self._checking(turn, sentence.words, [*turn.said])
-            verdict = await check if check else Verdict(None)
+            verdict = await self._in_time(turn, check, heard + SILENT)
+            if verdict is None:
+                return Ended.SLOW, Line.NO_CONNECTION, Then.ASLEEP
             if turn.end is not None and turn.end.why is Why.DECLINED:
                 return self._finished(turn)
             turn.judged += 1
             stopped = verdict.stop
+            o = verdict.opinion
+            doubts = (stopped, o.first, o.stop) if o else (stopped,)
+            turn.touchy = turn.touchy or Stop.DECLINED in doubts
             self._write(turn.number, sentence, verdict)
             if stopped is not None:
                 self._log.note(Event.STOPPED, rule=stopped, sentence=turn.judged)
@@ -488,6 +493,19 @@ class Mind:
                 heard = clock()
                 if turn.first is None:
                     turn.first = clock() - turn.began
+
+    async def _in_time(
+        self, turn: Turn, check: asyncio.Task[Verdict] | None, by: float
+    ) -> Verdict | None:
+        """What the check says. None: somebody in trouble has heard nothing for too long
+        already, so they're told where to go instead of waiting for it."""
+        if check is None:
+            return Verdict(None)
+        left = by - asyncio.get_running_loop().time()
+        await asyncio.wait([check], timeout=max(left, 0))
+        if not check.done() and (turn.left_out or self._worried):
+            return None
+        return await check
 
     def _finished(self, turn: Turn) -> Outcome:
         """There's no more to come. Why?"""

@@ -115,20 +115,20 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
     (
         "a second opinion is never asked for",
         CHECK,
-        "if stop is None or stop not in JUDGED:",
+        "if stop is None or stop not in DOUBTFUL:",
         "if True:",
     ),
     (
         "one is asked for whatever went wrong",
         CHECK,
-        "if stop is None or stop not in JUDGED:",
+        "if stop is None or stop not in DOUBTFUL:",
         "if stop is None:",
     ),
     (
         "one is asked for when nothing was stopped",
         CHECK,
-        "if stop is None or stop not in JUDGED:",
-        "if stop is not None and stop not in JUDGED:",
+        "if stop is None or stop not in DOUBTFUL:",
+        "if stop is not None and stop not in DOUBTFUL:",
     ),
     (
         "a second opinion on the list of words",
@@ -210,6 +210,18 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
         "self._log.note(Event.OPINION, first=o.first, second=o.stop, took=o.took)",
         "pass",
     ),
+    (
+        "no second opinion on what the check declined",
+        CHECK,
+        "(*JUDGED, Stop.DECLINED)",
+        "JUDGED",
+    ),
+    (
+        "nobody hears why there was no second opinion",
+        CHECK,
+        "return Verdict(None, stop, trouble, spent, opinion)",
+        "return Verdict(None, stop, None, spent, opinion)",
+    ),
     # somebody in trouble hears the rest
     (
         "a stop ends the answer of somebody in trouble",
@@ -248,6 +260,24 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
         "if True:",
     ),
     (
+        "somebody in danger waits for the check in silence",
+        MIND,
+        "if not check.done() and (turn.left_out or self._worried):",
+        "if False:",
+    ),
+    (
+        "so does somebody whose first sentence is being checked",
+        MIND,
+        "if not check.done() and (turn.left_out or self._worried):",
+        "if not check.done() and turn.left_out:",
+    ),
+    (
+        "nobody else gets the time that a check needs",
+        MIND,
+        "if not check.done() and (turn.left_out or self._worried):",
+        "if not check.done():",
+    ),
+    (
         "he waits for ever for the next one",
         MIND,
         "limit = heard + SILENT",
@@ -278,7 +308,7 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
     (
         "said before it's judged",
         MIND,
-        "verdict = await check if check else Verdict(None)",
+        "verdict = await self._in_time(turn, check, heard + SILENT)",
         "line = self._check.line(Line.QUIET)\n"
         "            mark = self._check._mark(sentence.words)\n"
         "            verdict = Verdict(type(line)(sentence.words, mark))",
@@ -548,12 +578,18 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
         '        "instructions": instructions(p, home),\n',
         "",
     ),
-    ("a pass for another check", PASSES, '"check": opinion_rules(p, home),', ""),
+    ("a pass for another check", PASSES, '"check": check_rules(p, home),', ""),
     (
         "a pass for another second opinion",
         PASSES,
-        "opinion_rules(p, home)",
-        "p.rules + p.check",
+        '"second opinion": p.opinion,\n',
+        "",
+    ),
+    (
+        "a pass where two sets of rules are one",
+        PASSES,
+        '"check": check_rules(p, home),\n        "second opinion": p.opinion,',
+        '"check": check_rules(p, home) + "\\n\\n" + p.opinion,',
     ),
     (
         "a pass for another model's opinion",
@@ -943,20 +979,32 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
     (
         "the check sees what Claude declined",
         MIND,
-        "if ended is not Ended.DECLINED and not touchy:",
-        "if not touchy:",
+        "if ended is not Ended.DECLINED and not turn.touchy:",
+        "if not turn.touchy:",
     ),
     (
         "the check sees what it declined itself",
         MIND,
-        "if ended is not Ended.DECLINED and not touchy:",
+        "if ended is not Ended.DECLINED and not turn.touchy:",
         "if ended is not Ended.DECLINED:",
     ),
     (
         "the check sees what it declined, if he went on",
         MIND,
-        "Stop.DECLINED in (turn.stop, *turn.left_out)",
-        "turn.stop is Stop.DECLINED",
+        "turn.touchy or Stop.DECLINED in doubts",
+        "Stop.DECLINED in doubts",
+    ),
+    (
+        "the check sees what the second opinion declined",
+        MIND,
+        "(stopped, o.first, o.stop) if o",
+        "(stopped, o.first) if o",
+    ),
+    (
+        "the check sees what it declined, if it was overruled",
+        MIND,
+        "(stopped, o.first, o.stop) if o",
+        "(stopped, o.stop) if o",
     ),
     (
         "the check isn't told what the fixed lines said",
@@ -1124,8 +1172,14 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
     (
         "only the first file is read",
         JUDGE,
-        'glob("sentences*.toml")',
-        'glob("sentences.toml")',
+        "[public / x for x in SENTENCES]",
+        "[public / SENTENCES[0]]",
+    ),
+    (
+        "a missing file of sentences is no matter",
+        JUDGE,
+        "[public / x for x in SENTENCES]",
+        "[p for x in SENTENCES if (p := public / x).exists()]",
     ),
     (
         "who let it through isn't said",
