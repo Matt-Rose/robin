@@ -71,9 +71,25 @@ monthly credit from their Claude plan, with automatic top-up off, and puts each 
 - **Build and test everything else first.** If `testing.key` isn't there by then, commit and push what's done, leave the status as `queued`, and stop, saying which "Done when" lines still need a live run.
 - **The private folder isn't in the new layout yet,** so `agent-folder` should refuse it today. That's right: say what it reported, without quoting the folder. The live run is on the stand-in.
 
+**From the executor, 26 Dec 2026. Choices the order didn't settle:**
+
+- **He has no tools yet.** Each belongs to a later order. His instructions say that he can't look, remember or move, so he doesn't offer to.
+- **When Claude declines, he says the "stopped" line.** Slow or unreachable, the "no connection" line. Anthropic now offers to pass a declined request to another model by itself. That isn't
+  used, because the design says a fixed line.
+- **The words he never says are in `agent/prompts/never-say.txt`,** in public. Layout version 1 has no place for a private list. If the family wants words of its own, that's a new field.
+- **The names of the fields in the private folder** are this order's, because the design gave only the files. `agent/stand-in/` shows them all.
+- **`--cap DOLLARS`** limits one run, below the day's and month's caps. It's there for the test with a few cents.
+- **`agent-folder`, on the private folder today:** refused, as expected. Six files of version 1 are missing.
+- **For the live runs, still to do** (`testing.key` and `agent.toml` weren't there): 10 turns with `pixi run agent-type --stand-in`; `pixi run agent-read --stand-in`; the same talk with
+  `--cap 0.05`. Watch for a first sentence that waits for a long think, which is the order's first escalation, and look at what the check stops for no good reason.
+
 ## Outcome
 
-<!-- The executor: a short summary, pointing at where the numbers live. -->
+**Built, 26 Dec 2026, and tried only with a pretend Claude.** The status stays `queued` until the live runs above are done: the first line of "Done when", and the live half of the one about the cap.
+The other lines are met.
+
+- `agent/README.md`, "Typing to him": the commands, how the owner makes the keys, what each file does, and how this version differs from the design.
+- `pixi run agent-sabotage` breaks 77 rules, and a unit test notices each. The real client is tested against made-up answers in the shapes that Anthropic documents, not against Anthropic.
 
 ## Verdict
 
