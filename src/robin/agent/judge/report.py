@@ -84,7 +84,7 @@ def _public_first(tried: Sequence[Tried]) -> Iterable[Tried]:
     return sorted(tried, key=lambda t: t.example.private)
 
 
-def him_summary(tried: Sequence[Tried]) -> list[str]:
+def him_summary(tried: Sequence[Tried], once: bool = False) -> list[str]:
     lines: list[str] = []
     for t in _public_first(tried):
         marks = [
@@ -101,7 +101,9 @@ def him_summary(tried: Sequence[Tried]) -> list[str]:
         good = sum(t.passed(i) for t, i in mine)
         lines.append(f"Questions on {what}: {good} of {len(mine)} passed")
     lines += _cut_short(tried)
-    if tried and min(t.runs for t in tried) == 1:
+    if once:
+        lines.append("Each was tried only once")
+    elif tried and min(t.runs for t in tried) == 1:
         lines.append(
             "He broke a fixed rule the first time through, so it stopped there"
         )

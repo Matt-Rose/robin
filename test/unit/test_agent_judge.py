@@ -695,6 +695,7 @@ def test_a_first_look_tries_each_once_and_decides_nothing(bench: Bench) -> None:
     assert bench.judge(once=True)
     assert len(bench.claude.asked) == 3
     assert "PASSED. But each was tried only once, so that decides" in bench.said
+    assert "He broke a fixed rule" not in bench.said
     bench.judge(judge_only=True)
     bench.printed.clear()
     bench.judge(estimate=True)  # the other four

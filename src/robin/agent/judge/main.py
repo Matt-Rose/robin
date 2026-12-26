@@ -217,7 +217,7 @@ class Judging:
             good = good and not report.lost(often)
         elif chosen:
             tried = await trial.him(chosen, o.decide and not o.to_the_end, o.once)
-            self._tell(report.him_summary(tried))
+            self._tell(report.him_summary(tried, o.once))
             self._details += report.stopped_details(tried, o.show_held_back)
             self._details += report.him_details(tried, o.show_held_back)
             good = good and not any(t.broken for t in tried)
