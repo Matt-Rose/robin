@@ -353,7 +353,7 @@ it, and how he feels about it, is the agent's.
 - **What a person does is never a fault:** the stop button, the charger, a bump, an edge, or a hand on his head.
 - **Not being able to ask isn't a sign of health.** If the safety controller goes quiet, its sensors and motors stay as they were last known. The same goes for its sensors while it knows that one is silent and doesn't say which, as after it starts, for the neck behind a silent head, and for a body that isn't connected.
 - **While he's stopped, the safety controller goes on naming a part until somebody acknowledges the stop.** A sensor comes off the list as soon as its readings are back. A motor can't, because it has no power then.
-- **Stop him before using the safety controller's port for anything else:** `sudo systemctl stop robin`. Two programs that read it each get half.
+- **Stop him before using the safety controller's port for anything else:** `sudo systemctl stop robin`. Only one program can have it: another is refused while he runs, and if the other was first, he reports that the safety controller doesn't answer.
 - **Parts that share a wire are one fault when they're all silent at once:** the eight drop sensors, both depth sensors, both motors, the three neck servos.
 
 **Suspected** means one of these. The numbers are guesses until there's a real robot.

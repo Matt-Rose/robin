@@ -763,6 +763,21 @@ def test_missed_readings_add_up_over_restarts_and_not_over_days(memory: Memory) 
     assert memory.hear(missed=half, run="c") == memory.wrong
 
 
+def test_missed_readings_are_forgotten_though_he_says_nothing_more(
+    memory: Memory,
+) -> None:
+    assert memory.hear(missed={Part.MOTOR_LEFT: 2 * MANY})
+    memory.now += DAY + 3600
+    assert memory.wrong == []
+
+
+def test_none_were_missed_while_he_was_switched_off(memory: Memory) -> None:
+    """So they're all from the minute since he started, not from days."""
+    memory.hear()
+    memory.now += 4 * DAY
+    assert memory.hear(missed={Part.MOTOR_LEFT: 2 * MANY}, run="b", up=60)
+
+
 def test_a_part_thats_broken_isnt_suspected_too(memory: Memory) -> None:
     seen = Seen("motor", "left", "silent", True, 1, (0,))
     [x] = memory.hear(seen, missed={Part.MOTOR_LEFT: 5 * MANY})

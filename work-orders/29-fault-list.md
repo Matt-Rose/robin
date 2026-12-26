@@ -70,7 +70,7 @@ Done, 26 Dec 2026, in simulation. `src/robin/body/symptoms.py` on the Pi, and `f
 - **A trap in the count of missed readings:** a sensor that has never worked since power-on misses none, so its count can't show that it's still silent.
 - **The messages are version 5.** `trouble` now carries the whole list, where it used to carry each change.
 - **The review found 10 faults,** all of them real. Most were about restarts and gaps: a fault behind a quiet board looked mended for a moment, days without the Mac looked like one bad day, and only the first of many
-  crashes counted. A relay that always took equally long was never seen to have got slower. Nine are fixed here. The tenth, two programs on one port, is half in `safety_link.py`, and is asked for in the controllers' inbox.
+  crashes counted. A relay that always took equally long was never seen to have got slower. All are fixed: the tenth, two programs on one port, by the controllers in `safety_link.py`.
   A second review, of the fixes, found 5 more, fixed too: the worst would have had him grip and drop his head every 2 minutes with a weak servo.
 - **For the agent:** `Faults.hear`, `wrong` and `mended`.
 - **For the bench:** how many readings a healthy sensor misses, which decides whether 1,000 a day is a sensible limit.
