@@ -31,6 +31,10 @@ The program on the Pi: sound, cameras, its side of the head link, and the card i
 
 His mind, on the Mac: conversation, memory, the check on what he says, and the adults' pages.
 
+- 26 Dec 2026, coding (Pi's side): **he's only updated if you answer.** Messages are now version 4, with two new ones. Send back what `Versions.hear(body, update)` returns for
+  every `Update`, and call `Versions.look()` every minute or so: what it returns is for the owner. Keep its file with the record. An owner's "let it in after all"
+  is `Versions.lift(name)`. It's all in `src/robin/body/versions.py`, and `body/README.md`, "Updates", says why.
+
 ## For hardware
 
 - 25 Dec 2026, coding (Pi's side), for oversight too: **he can stay awake for as long as it takes, if somebody speaks at least once a minute.** Checked in simulation, with his

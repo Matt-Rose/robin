@@ -16,7 +16,7 @@ from enum import StrEnum
 from types import UnionType
 from typing import Any, ClassVar, NoReturn, TypeAliasType, get_args, get_origin
 
-VERSION = 3
+VERSION = 4
 LONGEST = 1 << 16  # bytes in one message. A picture is sent in pieces
 HEADER = struct.Struct("<BBHIQ")  # kind, version, flags, length, us on the Pi's clock
 
@@ -224,6 +224,35 @@ class Speaking:
     delay: float | None  # s from Speak.answers to the first sound
 
 
+class Stage(StrEnum):
+    WAITING = "waiting"  # he hasn't looked yet, or is looking
+    FINE = "fine"  # he has looked, and there's nothing to install
+    READY = "ready"  # fetched, and waiting until nobody needs him
+    STARTING = "starting"  # as soon as the Mac has noted it and the light shows
+    APPLYING = "applying"
+    TROUBLE = "trouble"
+
+
+@dataclass(frozen=True)
+class Package:
+    name: str
+    old: str  # "": it wasn't there
+    new: str
+
+
+@dataclass(frozen=True)
+class Update:
+    """How far he is with updating himself. Sent when that changes, and on calling."""
+
+    kind: ClassVar[int] = 12
+    stage: Stage
+    id: str  # of these packages together
+    packages: tuple[Package, ...]
+    why: str  # the trouble, or what it waits for
+    last: str  # the id of the last one that went in whole
+    card: str  # which card he runs from. A fresh one has another name
+
+
 # ---- from the Mac ----
 
 
@@ -297,11 +326,30 @@ class Hush:
     kind: ClassVar[int] = 40
 
 
+@dataclass(frozen=True)
+class Held:
+    """A version that mustn't be installed. A later one may."""
+
+    name: str
+    version: str
+
+
+@dataclass(frozen=True)
+class Updates:
+    """What the Mac says about updates. He installs none until he has heard this."""
+
+    kind: ClassVar[int] = 41
+    held: tuple[Held, ...]
+    now: bool  # don't wait until he has been asleep for long
+    noted: str  # the id that the Mac has written down, in case he doesn't come back
+
+
 type FromPi = (
-    Hello | Alive | Woken | Asleep | Open | NoStill | Trouble | Pose | Speaking
+    Hello | Alive | Woken | Asleep | Open | NoStill | Trouble | Pose | Speaking | Update
 )
 type Saying = Speak | Voice | SpeakEnd | Hush
-type Wish = Stay | Sleep | Eyes | Still | Look | Move | Saying  # what the Mac may ask
+# What the Mac may ask
+type Wish = Stay | Sleep | Eyes | Still | Look | Move | Saying | Updates
 type FromMac = Welcome | Refused | Alive | Wish
 type Message = FromPi | FromMac | Sound | Chunk
 
@@ -311,7 +359,7 @@ KINDS: dict[int, Any] = {  # those that are JSON
     for c in (
         *(Hello, Welcome, Refused, Alive, Woken, Asleep, Open, NoStill, Trouble),
         *(Pose, Stay, Sleep, Eyes, Still, Look, Move),
-        *(Speaking, Speak, SpeakEnd, Hush),
+        *(Speaking, Speak, SpeakEnd, Hush, Update, Updates),
     )
 }
 _PICTURE = struct.Struct("<I")  # its number, ahead of the bytes
@@ -361,6 +409,8 @@ def _value(wanted: Any, x: Any) -> Any:
         if not isinstance(x, list):
             raise ValueError(x)
         parts: list[Any] = x
+        if get_args(wanted)[1:] == (Ellipsis,):  # any number of the same
+            return tuple(_value(get_args(wanted)[0], v) for v in parts)
         return tuple(_value(t, v) for t, v in zip(get_args(wanted), parts, strict=True))
     if is_dataclass(wanted):
         return _object(wanted, x)

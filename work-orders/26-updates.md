@@ -62,7 +62,17 @@ The daily check, applying what it finds, and sending a new version of this progr
 
 ## Outcome
 
-<!-- The executor: a short summary, pointing at where the numbers live. -->
+Done, 26 Dec 2026, in an emulator. `pixi run try-update` tries it there, with the head's real decisions on the serial port and the Mac's real end of the
+connection. Nothing has run on a Pi. How it works and what was tried: `body/README.md`, "Updates". Why: `decisions.md` 29.
+
+- **Everything under "Done when" passes there.** Of 50 power cuts, 23 cards started normally, 27 finished the update by themselves, and none needed a fresh card.
+- **One restart is enough,** so nothing had to be escalated.
+- **A power cut while the card was unlocked made it unreadable,** until the starting image learned to mend it before locking it.
+- **The installer deleted the program that it was running from,** and accepted a new one that couldn't install the next. Both were found in the emulator, and fixed.
+- **Not as designed:** the Mac writes down what goes in before it begins, not before the restart. A new program doesn't need the Mac's agreement. One that has
+  waited 7 days goes in as soon as he's asleep, not only at a start.
+- **For the agent:** nothing is fetched until the Mac answers each `update` with `Versions.hear` (`src/robin/body/versions.py`).
+- **For the bench:** how long an update takes on a Pi, and a Pi 5 starting from a kernel that was put in this way.
 
 ## Verdict
 

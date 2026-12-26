@@ -20,14 +20,16 @@ import sys
 from collections import Counter, deque
 from collections.abc import Callable, Iterable
 from concurrent.futures import ProcessPoolExecutor
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from head_sim import Head, cfg
 
+from robin.body.face import amber
 from robin.body.gate import Identity, Picture
 from robin.body.mac import Assembler
 from robin.body.main import Body, Heard
+from robin.body.update import Answer, Found
 from robin.body.voice import MOST
 from robin.body.wire import (
     ALIVE,
@@ -52,13 +54,17 @@ from robin.body.wire import (
     Message,
     Move,
     Movement,
+    Package,
     Refused,
     Sleep,
     Sound,
     Speak,
     SpeakEnd,
+    Stage,
     Stay,
     Still,
+    Update,
+    Updates,
     Voice,
     Welcome,
     encode,
@@ -243,6 +249,7 @@ class SimMac:
         self.away = False
         self.staying = True  # say `stay` whenever it's due
         self._stay_at = 0.0
+        self.updates = Updates((), False, "")  # what it answers
         self._pictures = Assembler()
 
     def say(self, m: FromMac) -> None:
@@ -262,6 +269,10 @@ class SimMac:
                 pipe.said = now
             elif isinstance(m, Alive):
                 pass
+            elif isinstance(m, Update):
+                self.heard.append(m)
+                noted = m.id if m.stage is Stage.STARTING else ""
+                pipe.reply(encode(replace(self.updates, noted=noted)))
             elif isinstance(m, Sound) or not hasattr(m, "picture"):
                 self.heard.append(m)
             elif p := self._pictures.add(m):  # pyright: ignore[reportArgumentType]
@@ -269,6 +280,62 @@ class SimMac:
         if pipe.said and now - pipe.said >= ALIVE:
             pipe.said = now
             pipe.reply(encode(Alive()))
+
+
+# ---- the program that installs ----
+
+
+class SimJob:
+    """Has something to install when `offer` is called, and begins 0.1 s after it may,
+    as the real one does. From then on, people must see the updating light."""
+
+    def __init__(self, world: World) -> None:
+        self._w = world
+        self.found: Found | None = Found()
+        self.is_locked = True
+        self.answers: list[Answer] = []
+        self.began: list[int] = []  # ms
+
+    def offer(self, id: str = "a", *names: str) -> None:
+        packages = tuple(Package(n, "1", "2") for n in names or ("libc6",))
+        self.found = Found(Stage.READY, id, packages, card="card-1")
+
+    def read(self) -> Found | None:
+        return self.found
+
+    def write(self, a: Answer, /) -> None:
+        self.answers.append(a)
+
+    def locked(self) -> bool:
+        return self.is_locked
+
+    def step(self) -> None:
+        f = self.found
+        if f is None or not self.answers:
+            return
+        a = self.answers[-1]
+        fresh = self._w.clock() - a.at < 2
+        if f.stage is Stage.READY and a.go == f.id and fresh:
+            self.found = replace(f, stage=Stage.APPLYING)
+            self.is_locked = False
+            self.began.append(self._w.ms)
+            if not sweeping(self._w.head.lights):
+                self._w.wrong.append(f"{self._w.ms} ms: began without the light")
+            self._w.closed.append(self._w.clock())  # he doesn't listen from here on
+
+    def finish(self) -> None:
+        """As after the restart: the card is locked, and it says which went in."""
+        assert self.found
+        self.found = Found(Stage.WAITING, last=self.found.id, card="card-1")
+        self.is_locked = True
+
+
+def sweeping(lights: list[Rgb]) -> bool:
+    """The updating light: one bright amber light on the mouth. The head's own face has
+    one too, half as bright. The head lets a still's white eye finish its second under
+    an update, so the eyes don't count."""
+    lit = [x for x in lights[16:24] if any(x)]
+    return len(lit) == 1 and amber(lit[0]) and lit[0][0] > 90
 
 
 # ---- the devices ----
@@ -418,6 +485,8 @@ class Port:
 
     def __init__(self, world: World) -> None:
         self._w = world
+        while world.head.read(4096):
+            pass  # as pyserial does: what came before it was opened is lost
 
     def read(self, size: int = 1, /) -> bytes:
         if self._w.unplugged:
@@ -456,6 +525,7 @@ class World:
         self.microphones = SimMicrophones(self)
         self.cameras = SimCameras(self)
         self.speaker = SimSpeaker(self.clock)
+        self.job = SimJob(self)
         self.recent: deque[Sound] = deque(maxlen=150)
         self.unplugged = False
         self.stuck = False  # the loop hangs, but the deadman still runs
@@ -485,6 +555,7 @@ class World:
             self.cameras,
             self.speaker,
             self._dial,
+            self.job,
             self.clock,
             seed=self.seed,
         )
@@ -525,6 +596,8 @@ class World:
             if not self.stuck:
                 self.body.tick()
                 self.cameras.check()
+            if self.ms % 100 == 0:
+                self.job.step()
         elif self.ms % 2 == 0 and not self.stuck:
             self.body.between()
         if self.ms % 20 == 0:
@@ -678,7 +751,7 @@ def random_run(seed: int, ms: int = 6000) -> tuple[list[str], Counter[int]]:
             setattr(w.net, name, on)
 
     def happen() -> None:
-        match r.randrange(26):
+        match r.randrange(28):
             case 0 | 1 | 2 | 3:
                 w.say_name(r.uniform(0.05, 0.6))
             case 4 | 5 | 6:
@@ -706,6 +779,12 @@ def random_run(seed: int, ms: int = 6000) -> tuple[list[str], Counter[int]]:
             case 23 | 24:
                 for m in any_voice(r):
                     w.mac.say(m)
+            case 25:
+                w.mac.updates = Updates((), True, "")
+                w.job.offer("b", r.choice(["libc6", "robin"]))
+            case 26:
+                if w.job.began:
+                    w.job.finish()
             case _:
                 w.net.up = r.choice([5, 100, 500, 5000])
 

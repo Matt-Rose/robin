@@ -1,0 +1,16 @@
+# Installs updates, and is the only thing that ever unlocks the card. Not in robin.slice:
+# it has to reach the internet, and Robin's own program must not.
+[Unit]
+Description=Robin's updates
+StartLimitIntervalSec=0
+
+[Service]
+ExecStart=/opt/robin/.pixi/envs/body/bin/python -I /opt/robin/body/system/updater.py
+RuntimeDirectory=robin-update
+RuntimeDirectoryPreserve=yes
+Restart=on-failure
+RestartSec=10
+LimitCORE=0
+
+[Install]
+WantedBy=multi-user.target

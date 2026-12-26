@@ -22,6 +22,10 @@ SOUND, WAKE = "sound.py", "wake.py"
 EYES, V4L2 = "eyes.py", "v4l2.py"
 CARD = "../../../body/system/card.py"
 WRITE = "../../../body/system/write_card.py"
+UPDATE, VERSIONS = "update.py", "versions.py"
+UPDATER, DEPLOY, CHECK = (
+    f"../../../body/system/{x}" for x in ("updater.py", "deploy.py", "check-card")
+)
 
 # (what is broken, file from src/robin/body, original text, replacement)
 SABOTAGE: list[tuple[str, str, str, str]] = [
@@ -577,7 +581,6 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
     ),
     ("a bad card not told", CARD, "== write_card.DIFFERENT", "== 99"),
     ("made-up card kept as his", CARD, "else folder.parent", "else CACHE"),
-    ("boot chip's updater", CARD, '{"rpi-eeprom", "flashrom",', '{"flashrom",'),
     ("another wake word", CARD, " or sha256(wake) != p.wake_sha256", ""),
     (
         "the Wi-Fi's file for all",
@@ -585,6 +588,100 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
         "settings.touch(0o600)",
         "settings.touch(0o644)",
     ),
+    # updates
+    (
+        "installed without its light",
+        UPDATE,
+        "            if lit and now",
+        "            if now",
+    ),
+    (
+        "installed while he's awake",
+        UPDATE,
+        "        if f and may and asleep:",
+        "        if f and may:",
+    ),
+    (
+        "light only once it's begun",
+        UPDATE,
+        "if self.busy or may and asleep:",
+        "if self.busy:",
+    ),
+    (
+        "installed without a note",
+        UPDATE,
+        " and self._mac is not None and self._mac.noted == f.id",
+        "",
+    ),
+    (
+        "installed too soon",
+        UPDATE,
+        "self._mac.now or now - self._asleep >= ASLEEP",
+        "True",
+    ),
+    (
+        "old word from the Mac",
+        UPDATE,
+        "self._mac = self._told = None",
+        "self._told = None",
+    ),
+    ("his name stops it halfway", MAIN, "if self._updating.busy:", "if False:"),
+    ("a moment without the light", UPDATE, "if self._clock() - self._gave <", "if 0 <"),
+    ("deaf for ever", UPDATE, "if lit and now < self._given + IGNORED:", "if lit:"),
+    (
+        "light out before it's locked",
+        UPDATE,
+        "if self._after and self._job.locked():",
+        "if 1:",
+    ),
+    (
+        "light left on for ever",
+        UPDATE,
+        "if silent or f is not None",
+        "if f is not None",
+    ),
+    ("light cut by the restart", MAIN, "now < self._opened + LISTEN", "False"),
+    ("a card half locked", UPDATE, "mounts, re.M):\n", "mounts) and False:\n"),
+    ("a bad one not held", VERSIONS, 'if now - b["at"] >= BACK:', "if False:"),
+    ("a fresh card tells nothing", VERSIONS, 'u.card != b["card"]', "False"),
+    ("a good one held", VERSIONS, 'elif u.last == b["id"]:', "elif False:"),
+    (
+        "one that never began is held",
+        VERSIONS,
+        "del self._begun[body]  # it",
+        "pass  #",
+    ),
+    ("nobody told of no updates", VERSIONS, "if now - at >= LOOKED", "if False"),
+    ("an old answer lets it begin", UPDATER, "0 <= now - float", "0 * float"),
+    ("anything into apt's settings", UPDATER, 'r"[a-z0-9][a-z0-9+.-]*"', 'r"(?s).*"'),
+    ("a version that isn't one", UPDATER, 'r"[A-Za-z0-9.+:~ -]+"', 'r"(?s).*"'),
+    ("later versions held too", UPDATER, "Pin: version {}", "Pin: version *{}"),
+    (
+        "a half-written note",
+        UPDATER,
+        "suppress(OSError, ValueError)",
+        "suppress(OSError)",
+    ),
+    ("a package missed", UPDATER, r"(?:\[(\S+)\] )?", r"\[(\S+)\] "),
+    (
+        "version before the program",
+        DEPLOY,
+        "{tee}program.tar.zst'",
+        "{tee}program.version'",
+    ),
+    ("sent to any Pi", DEPLOY, "StrictHostKeyChecking=yes", "StrictHostKeyChecking=no"),
+    ("no lock for a new kernel", CHECK, "local-premount/robin-lock ", ""),
+    ("no layer for a new kernel", CHECK, "in /overlay.ko ", "in "),
+    ("no repair for a new kernel", CHECK, "sbin/e2fsck;", ";"),
+    ("half-installed is good", CHECK, '$(chroot "$root" dpkg --audit)', ""),
+    (
+        "starts the old kernel",
+        CHECK,
+        'cmp "$root/boot/vmlinuz',
+        'true "$root/boot/vmlinuz',
+    ),
+    ("an old kernel is newest", CHECK, "| sort -V", "| sort"),
+    ("the boot chip's updater", CHECK, "in rpi-eeprom flashrom", "in flashrom"),
 ]
 
 

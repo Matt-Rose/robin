@@ -37,6 +37,7 @@ from robin.body.wire import (
     Sound,
     Speaking,
     Trouble,
+    Update,
     Welcome,
     Wish,
     Woken,
@@ -44,7 +45,16 @@ from robin.body.wire import (
 )
 
 type Event = (
-    Woken | Asleep | Open | NoStill | Trouble | Pose | Speaking | Sound | Picture
+    Woken
+    | Asleep
+    | Open
+    | NoStill
+    | Trouble
+    | Pose
+    | Speaking
+    | Update
+    | Sound
+    | Picture
 )
 
 
@@ -102,7 +112,7 @@ class Connected:
                     self._add(p)
             case Woken() | Asleep() | Open() | NoStill() | Trouble() | Pose():
                 self._add(m)
-            case Sound() | Speaking():
+            case Sound() | Speaking() | Update():
                 self._add(m)
             case Alive():
                 pass

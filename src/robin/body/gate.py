@@ -56,6 +56,7 @@ from robin.body.wire import (
     SpeakEnd,
     Stay,
     Still,
+    Updates,
     Voice,
     Welcome,
     Wish,
@@ -258,7 +259,7 @@ class Gate:
                         pass
                     case Stay() | Sleep() | Eyes() | Still() | Look() | Move():
                         found.append(m)
-                    case Speak() | Voice() | SpeakEnd() | Hush():
+                    case Speak() | Voice() | SpeakEnd() | Hush() | Updates():
                         found.append(m)
                     case _:
                         self.hang_up("the Mac sent something that only the Pi may")

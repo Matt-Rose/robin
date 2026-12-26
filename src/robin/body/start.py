@@ -19,6 +19,7 @@ from robin.body.eyes import Eyes
 from robin.body.gate import Dialler, Identity
 from robin.body.main import Body, run
 from robin.body.sound import BOARD, Chip, SoundCard, chip
+from robin.body.update import Files
 from robin.body.v4l2 import Linux
 from robin.body.wake import Ears, LiveKit
 from robin.head_link import HeadLink
@@ -49,7 +50,14 @@ def main(folder: Path, sounddevice: Any, usb: Any, going: Callable[[], bool]) ->
     eyes = Eyes(Linux())
     dial = Dialler(s.mac, s.port, me, folder / "mac.pem")
     body = Body(
-        s.name, s.program, lambda: HeadLink.open(s.head), ears, eyes, card, dial
+        s.name,
+        s.program,
+        lambda: HeadLink.open(s.head),
+        ears,
+        eyes,
+        card,
+        dial,
+        Files(),
     )
     print(f"{s.name}, program {s.program}, started", flush=True)
     try:

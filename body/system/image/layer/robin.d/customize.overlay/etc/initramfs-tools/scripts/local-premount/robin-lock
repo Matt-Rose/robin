@@ -7,4 +7,9 @@ grep -q overlayroot=disabled /proc/cmdline && exit 0
 . /scripts/functions
 part=$(readlink -f "$(resolve_device "$ROOT")")
 disk=$(basename "$(dirname "$(readlink -f "/sys/class/block/${part##*/}")")")
+# The power went while an update had it unlocked. Mending it means writing to it, so that
+# comes first: a locked card that needs mending can't be used at all.
+if dumpe2fs -h "$part" 2>/dev/null | grep -q -e needs_recovery -e "state:.*not clean"; then
+  e2fsck -y "$part"
+fi
 /sbin/blockdev-robin --setro "/dev/$disk" "$part" || log_failure_msg "the card isn't locked"

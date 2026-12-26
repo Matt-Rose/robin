@@ -24,6 +24,7 @@ from robin.body.wire import (
     Sound,
     Stay,
     Still,
+    Update,
     Woken,
     encode,
 )
@@ -57,7 +58,7 @@ def test_the_words_straight_after_his_name_arrive_and_nothing_before_it() -> Non
 def test_the_mac_hears_that_he_woke_before_the_first_sound() -> None:
     w = World()
     w.wake()
-    first = next(m for m in w.mac.heard if not isinstance(m, Pose))
+    first = next(m for m in w.mac.heard if not isinstance(m, Pose | Update))
     assert first == Woken(20.0, 0.9)
     assert w.got(Open)[0] == Open(Sign.EARS)
 
@@ -284,23 +285,28 @@ def test_sound_cannot_be_passed_off_as_a_message() -> None:
 # sound library and USB's are handed in by whoever starts the program.
 HARMLESS = set("array collections collections.abc dataclasses enum json math".split())
 MORE = set("pathlib random struct time types typing".split())
+MACS = {"mac.py", "versions.py"}  # they never go on the Pi
 GATE_ONLY = set("fcntl secrets select socket ssl sys termios threading".split())
 ONLY = {
     "gate.py": GATE_ONLY,
     "eyes.py": {"threading"},
     # It only hands the two libraries over, to those who use them.
     "start.py": {"signal", "sounddevice", "sys", "tomllib", "usb.core"},
+    # Files, and not a way out: it reads one and writes one, both on the Pi.
+    "update.py": {"re"},
     "v4l2.py": {"contextlib", "errno", "fcntl", "mmap", "os", "select"},
     "sound.py": {"contextlib", "numpy", "numpy.typing", "statistics", "threading"},
     "wake.py": {"livekit.wakeword", "numpy", "threading"},
 }
-OURS = set("attention eyes face gate main neck sound v4l2 voice wake wire".split())
+OURS = set(
+    "attention eyes face gate main neck sound update v4l2 voice wake wire".split()
+)
 FORBIDDEN = {"__import__", "eval", "exec", "compile", "open", "globals", "getattr"}
 
 
 def test_only_the_gate_can_open_a_connection() -> None:
     folder = Path(main.__file__).parent
-    pi = {p for p in folder.glob("**/*.py") if p.name != "mac.py"}  # that's the Mac's
+    pi = {p for p in folder.glob("**/*.py") if p.name not in MACS}
     assert len(pi) >= 5
     for path in pi:
         allowed = (

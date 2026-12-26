@@ -1,0 +1,5 @@
+Explanation: The boot chip isn't on the card, so nothing here may touch it. And nothing
+Explanation: else may hold the sound card.
+Package: rpi-eeprom flashrom pipewire pulseaudio
+Pin: release *
+Pin-Priority: -1

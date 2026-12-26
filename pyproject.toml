@@ -61,7 +61,9 @@ emulate-bench = { cmd = "python bench/emulator/emulate.py", env = { PYTHONPATH =
 fake-body-pretend = "python test/fake_body.py --pretend"
 judge-wake = "python body/judge.py"
 card = "python body/system/card.py"
+body-deploy = "python body/system/deploy.py"
 try-card = "python body/system/try_card.py"  # the card in an emulator. Needs qemu, and about 20 minutes
+try-update = "python body/system/try_update.py"  # his updates, the same way
 train-wake = "body/train_wake.sh"
 # This repository is public. `guard` looks for private words in the files here, and only warns if this clone
 # hasn't been told where the list is. `hooks` makes git check every commit, for secrets too.

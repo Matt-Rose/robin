@@ -15,6 +15,7 @@ from robin.body.attention import Attention, State
 from robin.body.face import Face, Trouble as Shown
 from robin.body.gate import Deadman, Dial, Gate, Picture
 from robin.body.neck import Neck
+from robin.body.update import Job, NoJob, Updating
 from robin.body.voice import Mouth, Speaker
 from robin.body.wire import (
     Asleep,
@@ -33,15 +34,17 @@ from robin.body.wire import (
     Stay,
     Still,
     Trouble,
+    Updates,
     Voice,
     Wish,
     Woken,
 )
-from robin.head_link import Command, HeadLink, Sign, State as Head, Status
+from robin.head_link import Command, HeadLink, Show, Sign, State as Head, Status
 
 TICK = 0.01  # s
 SOON = 0.002  # s, while a picture waits. See between()
 COMMAND = 0.04  # s between commands to the head
+LISTEN = 0.3  # s to hear what the head shows, before it's told anything
 REOPEN = 0.5  # s between tries to find the head again
 HEAD = 1.0  # s without the head hearing and answering, before the Mac is told
 AWAY = 10.0  # s to show that he can't reach the Mac
@@ -82,6 +85,7 @@ class Body:
         cameras: Cameras,
         speaker: Speaker,
         dial: Dial,
+        job: Job | None = None,
         clock: Callable[[], float] = time.monotonic,
         seed: int | None = None,
     ) -> None:
@@ -93,7 +97,7 @@ class Body:
         self._link: HeadLink | None = None
         self._status: Status | None = None
         self._head_at = clock()  # when it last heard and answered
-        self._reopen_at = 0.0
+        self._reopen_at = self._opened = 0.0
         self._command_at = 0.0
         self._asked = Sign(0)
         self.attention = Attention(clock)
@@ -111,6 +115,7 @@ class Body:
         self._neck = Neck(clock)
         self._mouth = Mouth(speaker, clock)
         self._shown: Shown | None = None  # what he shows without being asked
+        self._updating = Updating(job or NoJob(), clock)
         self._away_until = -math.inf
         self._pose: Pose | None = None  # the last that the Mac was told
         self._pose_at = -math.inf
@@ -139,6 +144,12 @@ class Body:
         if self._link is None or now - self._head_at > HEAD:
             troubles["head"] = "no answer"
         self.attention.tick(self.showing(Sign.EARS))
+        self._updating.tick(
+            self.attention.state is State.ASLEEP and not self.gate.holding,
+            self.gate.connected,
+            self._head_shows() == Show.UPDATING,
+            self._link is not None and self._link.updating,
+        )
         self._look(now, troubles)
         self._shown = None
         if "microphones" in troubles:
@@ -152,6 +163,8 @@ class Body:
         if self.gate.connected:
             for said in self._mouth.news():
                 self.gate.tell(said)
+            if update := self._updating.news():
+                self.gate.tell(update)
         self.gate.flush()
         self._command(now)
 
@@ -161,7 +174,7 @@ class Body:
         try:
             if self._link is None and now >= self._reopen_at:
                 self._reopen_at = now + REOPEN
-                self._link = self._open_head()
+                self._link, self._opened = self._open_head(), now
             if self._link:
                 self._link.poll()
                 # A pulled wire is only silence. If it's the other wire, the head
@@ -171,6 +184,10 @@ class Body:
                     self._status, self._head_at = s, now
         except OSError:  # serial's errors are OSErrors
             self._link = None
+
+    def _head_shows(self) -> int | None:
+        s = self._link.status if self._link else None
+        return s.showing if s else None
 
     def _signs(self) -> Sign:
         signs = self.gate.holding
@@ -192,7 +209,10 @@ class Body:
         )
         if self._link is None or now < self._command_at and signs == self._asked:
             return
+        if self._head_shows() is None and now < self._opened + LISTEN:
+            return  # it may still show the updating light from before a restart
         self._command_at, self._asked = now + COMMAND, signs
+        updating = self._updating.light and not signs
         try:
             lights = self._face.draw(
                 now,
@@ -206,6 +226,7 @@ class Body:
                     hold=neck.hold,
                     rest=neck.rest,
                     signs=signs,
+                    show=Show.UPDATING if updating else Show.PICTURE,
                     ack=neck.ack,
                     angle=neck.angle,
                     speed=neck.speed,
@@ -225,6 +246,8 @@ class Body:
             self.attention.sleep("microphones")
             self._mouth.hush()  # the speaker is on the same board
             return {"microphones": "gone"}
+        if self._updating.busy:
+            heard = replace(heard, name=None)  # nothing may stop it halfway
         if heard.name is not None and self._mouth.naming(heard.name):
             heard = replace(heard, name=None)  # he said it himself
         if heard.name is not None:
@@ -268,6 +291,8 @@ class Body:
                 self._mouth.end()
             case Hush():
                 self._mouth.hush()
+            case Updates():
+                self._updating.hear(m)
             case Still():
                 if not awake or self._still:
                     why = "another is being taken" if awake else "asleep"

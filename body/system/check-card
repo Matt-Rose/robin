@@ -1,0 +1,41 @@
+#!/bin/sh
+# Would a Pi start from this card, with the card locked? Whatever is wrong here would
+# only show itself on the robot, or never.
+#
+#     check-card ROOT BOOT      where the card's two parts are
+#
+# card.py asks it of every card that it builds, and updater.py before every restart.
+root=$1 boot=$2 bad=0
+no() { echo "$*"; bad=1; }
+
+packages=$(chroot "$root" dpkg-query -W -f '${Package}\n') || no "no list of packages"
+for unwanted in rpi-eeprom flashrom pipewire pulseaudio; do
+  if echo "$packages" | grep -qx "$unwanted"; then no "$unwanted is on the card"; fi
+done
+[ -z "$(chroot "$root" dpkg --audit)" ] || no "a package is only half installed"
+
+newest=
+for kernel in $(ls "$root/lib/modules" | sort -V); do
+  # Removed ones may leave an empty folder behind.
+  [ -e "$root/boot/vmlinuz-$kernel" ] || continue
+  held=$(lsinitramfs "$root/boot/initrd.img-$kernel") || no "$kernel has no starting image"
+  # Without the first two he'd start, and write to the card. Without the third, the
+  # kernel would let him.
+  for part in /overlay.ko bin/busybox local-premount/robin-lock sbin/blockdev-robin \
+    sbin/dumpe2fs sbin/e2fsck; do
+    echo "$held" | grep -q "$part" || no "$kernel has no $part in its starting image"
+  done
+  # Without it, Linux ignores that he may only reach the home network.
+  grep -qx CONFIG_CGROUP_BPF=y "$root/boot/config-$kernel" || no "$kernel can't keep him in"
+  case $kernel in *2712) newest=$kernel ;; esac
+done
+
+if [ -z "$newest" ]; then
+  no "there's no kernel for a Pi 5"
+else
+  cmp "$root/boot/vmlinuz-$newest" "$boot/kernel_2712.img" || no "it would start an old kernel"
+  cmp "$root/boot/initrd.img-$newest" "$boot/initramfs_2712" || no "an old starting image"
+fi
+grep -q "root=PARTUUID=.*fsck.mode=skip" "$boot/cmdline.txt" || no "cmdline.txt is wrong"
+grep -q "^usb_max_current_enable=1" "$boot/config.txt" || no "config.txt is wrong"
+exit $bad

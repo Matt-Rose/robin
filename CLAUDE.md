@@ -77,7 +77,8 @@ wheels may turn. Only the Pico's part exists so far.
   timer, PWM or interrupt they would keep the motors on after a crash.
 - **No sound or picture leaves the Pi unless `head_link.confirmed()` says so,** asked at the place where it leaves, for
   every piece. People must be able to see when he's listening or watching.
-- **Nothing on the Pi is ever written to its card.** The kernel is told to refuse it, and he won't run on a card that isn't locked.
+- **Nothing is written to the Pi's card, except by an update while the head says that its updating light shows.** At all other times the kernel refuses it,
+  and he won't run on a card that isn't locked. Nothing that he hears or sees is ever written to it.
 - **`emulator/fake_sensors.cpp` never goes on a robot.** It reports a perfect floor, always.
 
 ## Running it
@@ -97,6 +98,8 @@ pixi run judge-wake FOLDER --model FILE  # is the wake word good enough? FOLDER 
 pixi run fake-body  # talk to him, on a Mac. fake-body-pretend needs no microphone or camera
 pixi run card disk4 # builds the Pi's system and writes it to that card. --prepare first, once
 pixi run try-card   # tries the card in an emulator, with 100 power cuts. Needs qemu. 10 minutes
+pixi run try-update # his updates, the same way, with 50 power cuts
+pixi run body-deploy # sends him a new version of his program, without a new card
 pixi run bench list # the hardware tests. `run TEST --pretend` tries one on a pretend bench
 pixi run bench-firmware  # builds the bench Pico's. pixi run emulate-bench tries it on an emulated one, and has --sabotage
 pixi run agent-type --stand-in  # type to his mind, with an invented household. Needs a key: agent/README.md
@@ -110,7 +113,7 @@ Homebrew formula called `arm-none-eabi-gcc`: that has no C library, and the Pico
 
 `check` gates every commit. `sabotage` covers the head controller and the bench too, `body-sabotage` the Pi's side, and `agent-sabotage` his mind. Run `sabotage`, `test-all` and
 `emulate` too when changing the safety controller, `sabotage` and `emulate-head` when changing the head's, and `sabotage` and `emulate-bench` when changing the bench's. Run `try-card` when
-changing `body/system/`, `start.py` or his dependencies.
+changing `body/system/`, `start.py` or his dependencies, and `try-update` too when changing `updater.py`, `update.py` or `versions.py`.
 
 ## Implementation status
 
@@ -128,7 +131,7 @@ changing `body/system/`, `start.py` or his dependencies.
 | Pi's side: sound board, ears, wake word | Works with pretend devices | "Hello Robin" is trained. Never with the board or a real voice. `body/README.md`, "Hearing" |
 | Pi's side: eyes | Work with a pretend Linux | Its camera calls also ran on a real kernel. Never with a real camera. `body/README.md`, "Seeing" |
 | Pi's side: the card, and starting him | Works in an emulator | Never on a Pi, whose own kernel and devices can't be emulated. `body/README.md`, "A fresh card", `decisions.md` 27 |
-| Pi's side: updates | Designed | Order 26 |
+| Pi's side: updates | Work in an emulator | Never on a Pi. The agent must answer them with `versions.py`. `body/README.md`, "Updates", `decisions.md` 29 |
 | Bench: the tool and its tests | Done in simulation | Never with real instruments. `bench/README.md`, `decisions.md` 24 |
 | Bench: its Pico's firmware | Runs in an emulator | Never on a real board. The debug probe's part has never run. `bench/README.md` |
 | Agent: his mind, typed to | Works with a pretend Claude | Never yet with the real one: it needs the testing key (order 32). `agent/README.md`, "Typing to him" |

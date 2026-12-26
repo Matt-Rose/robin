@@ -26,6 +26,10 @@ mmdebstrap:
     # Without it that one gives up, says so only in a log, and leaves the card writable
     - busybox
     - nftables
+    # For updates: to look inside a starting image, and into the card
+    - zstd
+    - util-linux
+    - e2fsprogs
   customize-hooks:
     - |-
       set -eu
@@ -51,4 +55,4 @@ mmdebstrap:
       # By name, and not left to be guessed: that is what broke in others' reports.
       echo overlay >> "$1/etc/initramfs-tools/modules"
       echo 'overlayroot="tmpfs"' > "$1/etc/overlayroot.conf"
-    - $BDEBSTRAP_HOOKS/enable-units "$1" robin nftables
+    - $BDEBSTRAP_HOOKS/enable-units "$1" robin robin-update nftables

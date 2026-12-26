@@ -2,3 +2,5 @@
 [ "$1" = prereqs ] && exit 0
 . /usr/share/initramfs-tools/hook-functions
 copy_exec /usr/sbin/blockdev /sbin/blockdev-robin
+copy_exec /usr/sbin/dumpe2fs /sbin
+copy_exec /usr/sbin/e2fsck /sbin

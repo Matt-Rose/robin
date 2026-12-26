@@ -21,6 +21,8 @@ NoNewPrivileges=yes
 ProtectSystem=strict
 ProtectHome=yes
 PrivateTmp=yes
+# Where it answers robin-update.service
+RuntimeDirectory=robin
 
 [Install]
 WantedBy=multi-user.target

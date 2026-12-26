@@ -15,6 +15,7 @@ ROOT = Path(__file__).resolve().parents[2]
 # The other components' sabotage runs copy only their own folders.
 card = pytest.importorskip("card")
 write_card = pytest.importorskip("write_card")
+deploy = pytest.importorskip("deploy")
 
 ANSWERS: dict[str, Any] = {
     "name": "robin-1",
@@ -152,13 +153,6 @@ def test_a_card_that_ends_too_soon_isnt_the_same(tmp_path: Path) -> None:
     os.close(fd)
 
 
-def test_what_may_not_be_on_the_card_is_found_in_the_list_of_packages() -> None:
-    fine = "raspi-utils-eeprom\t1\nlibpulse0:arm64\t17\nopenssh-server\t1\n"
-    assert card.unwanted(fine) == []
-    assert card.unwanted(fine + "rpi-eeprom\t28.1\n") == ["rpi-eeprom"]
-    assert card.unwanted("pipewire:arm64\t1\n" + fine) == ["pipewire"]
-
-
 def test_preparing_again_doesnt_ask_for_what_it_wont_use(folder: Path) -> None:
     with pytest.raises(card.Refused, match="edit .*robin.toml"):
         card.ask(folder)
@@ -273,3 +267,15 @@ def test_the_pi_starts_with_the_settings_that_the_card_gives_it(
     card.staged(folder, card.read(folder), "2026-01-01 abc", out)
     s = settings(out / "etc")
     assert (s.name, s.mac, s.port) == ("robin-1", "made-up.local", 4747)
+
+
+def test_a_new_program_goes_only_to_the_pi_with_his_identity(
+    folder: Path,
+) -> None:
+    ssh = deploy.keeper(folder, "192.0.2.1", 2222)
+    assert "StrictHostKeyChecking=yes" in ssh and ssh[-1] == "keeper@192.0.2.1"
+    [hosts] = [x.split("=")[1] for x in ssh if x.startswith("UserKnownHostsFile=")]
+    name = card.read(folder).name
+    key = (folder / "ssh_host_ed25519_key.pub").read_text().split()[1]
+    assert Path(hosts).read_text() == f"{name} ssh-ed25519 {key}\n"
+    assert f"HostKeyAlias={name}" in ssh

@@ -16,7 +16,8 @@ Nothing has run on a Pi.
   against a pretend Linux. The second has also run on a real Linux kernel, with the kernel's own test camera.
 - **Built, but never on a Pi:** the card (`body/system/`), and the program that starts it all (`start.py`). The card has only started in an
   emulator, with Debian's kernel. His tests pass on Linux too, not only on a Mac.
-- **Not built:** updates (26). Until then the card's system stays as it was built, so build a fresh one now and then.
+- **Built, but never on a Pi:** updates (`body/system/updater.py`, `update.py`, and `versions.py` for the Mac). They've only run in the same emulator.
+- **Not built:** the Mac's side of it all, which is the agent's.
 
 `pixi run check` includes its tests, `pixi run test-all` adds 3,000 random runs, and `pixi run body-sabotage` breaks each rule to see
 that a test notices. *Guess* marks a number that waits for the bench, and *maker* one from a datasheet or maker's page.
@@ -135,7 +136,8 @@ stalled loop has 200 ms at worst. The random runs found this: the first version 
 | `open`: which signs are confirmed | `eyes`: right, left or none. `still`: which eye |
 | `pose`: the head's angles and joints, whether the angles can be trusted, whether someone has just moved it | `look`: see "The face". `move`: angles and speeds |
 | `speaking`: which sentence, when it started, ended or was stopped, how much was heard, and the delay | `speak`: its number, which moment it answers, and whether his name is in it. The sound, `speak_end`. `hush` |
-| `trouble`: which part, and when it's back. `no still`: why. `health`: heat, Wi-Fi, losses. `log` | `update`: now, or not now |
+| `trouble`: which part, and when it's back. `no still`: why. `health`: heat, Wi-Fi, losses. `log` | |
+| `update`: what the installing program is doing, which versions, why not, which one went in last, and which card it is | `updates`: which versions to leave out, whether it may go in now, and which one it has written down |
 
 ## Delay: from the end of a sentence to his first word
 
@@ -342,7 +344,7 @@ happened last time, because the Mac keeps all of that.
 | There's only one way out | Only `gate.py` may import anything that can open a connection | A test reads every module's imports |
 | Only our Mac | Certificates on both sides | A stranger's certificate, an expired one, none, and another body's name, are each refused |
 | Nothing reaches the internet | Linux blocks this program from every address outside the home network. Only the updater, a separate program, can reach out | On the card, in an emulator: it tries and fails |
-| Nothing is stored | The card is read-only. No swap, no crash dumps, no sound or pictures in logs | The card's contents are the same, byte for byte, after a day of use |
+| Nothing is stored | The card is read-only, except while an update is installed, and then he isn't listening or watching. No swap, no crash dumps, no sound or pictures in logs | The card's contents are the same, byte for byte, after a day of use |
 | Nothing recorded at home gets in here | Tests make their own sounds and pictures. `body/runs/` is ignored by git | |
 
 **Each check is itself tested:** `body/sabotage.py` breaks each rule on purpose, and a unit test must notice.
@@ -354,7 +356,7 @@ board can't know that the Pi is truthful (`decisions.md` 16).
 
 Raspberry Pi OS Lite, 64-bit, Debian 13.
 
-- **Read-only.** The card is mounted read-only with a layer in memory on top (`overlayroot`, which is what Raspberry
+- **Read-only, except during an update.** The card is mounted read-only with a layer in memory on top (`overlayroot`, which is what Raspberry
   Pi's own setting uses). Everything written is gone at the next start.
 - **Locked by the kernel too.** Before anything uses the card, the starting image tells the kernel to refuse every write to it, from any program.
   The layer alone wasn't enough, and once failed without a word (`decisions.md` 27).
@@ -369,36 +371,56 @@ Raspberry Pi OS Lite, 64-bit, Debian 13.
 
 ### Updates
 
-- **It checks 2 minutes after every start, and then every 24 hours.** So a day on which it was off needs no special
+- **It looks 2 minutes after every start, and then every 24 hours.** So a day on which it was off needs no special
   treatment. It can't use Linux's own "catch up on missed runs", which relies on a file that a read-only card
-  loses. The Mac records the last check, and says so if there hasn't been one for 7 days of use.
+  loses. The Mac records the last look, and says so if there hasn't been one for 7 days.
 - **It installs everything that the system normally would:** Debian's and Raspberry Pi's packages, with the kernel and the
   firmware that's on the card. That's the owner's choice (`decisions.md` 17). A bad one may stop him starting, and then the
   spare card goes in.
-- **A fresh card mustn't fetch the same bad update the next day.** Before restarting, the Pi tells the Mac what it
-  installed, old and new versions. If he isn't back within 10 minutes, the Mac says so and holds those versions. The Pi
-  asks for that list before every update, and doesn't install without it. A later version goes in as usual, and the
+- **A fresh card mustn't fetch the same bad update the next day.** Before it begins, the Mac writes down what's going in, old and new
+  versions. If he isn't back within 10 minutes, comes back on another card, or says that it failed, the Mac tells the owner and holds those
+  versions. The Pi asks for that list before every look, and fetches nothing without it. A later version goes in as usual, and the
   owner can lift a hold.
-- **The boot chip is still never touched,** and its updater isn't installed. It isn't on the card, so a fresh card
+- **The boot chip is still never touched,** and its updater can't be installed. It isn't on the card, so a fresh card
   wouldn't repair it.
+
+**Two programs do it,** and they only talk through two small files in memory. `updater.py` may write to the card and reach the internet. Robin's own
+program may do neither. It says which versions to leave out, and when to begin. That word counts for 2 s only, so if his program stops, nothing begins.
 
 How one is applied:
 
-1. Download into memory while everything runs normally. The card isn't touched.
-2. Wait until he has been asleep for 10 minutes, or the Mac says "now". One that has waited 7 days goes in at the next
-   start.
-3. Rest the head, ask for the updating light, and wait for `link.updating`. **No light, no update.**
-4. Unlock the card (`blockdev --setrw`), make it writable, install, check, make it read-only, restart. Usually a few minutes (*guess*), and it's
-   stopped after 20, inside the board's 30. The check includes that a new kernel's starting image holds the module for the
-   read-only layer: that seems to be behind recent reports of kernel updates breaking it. If it's missing, it's rebuilt before
-   restarting.
-5. After the restart, the program keeps the light on until it has seen for itself that the card is read-only again.
+1. **Fetch** into memory while everything runs normally. The card isn't touched.
+2. **Wait** until he has been asleep for 10 minutes, or the Mac says "now". One that has waited 7 days goes in as soon as he's asleep.
+3. **Light.** The Mac writes the versions down, he asks for the updating light, and the head says that it shows. **No light, no update:** the Mac
+   is told, and he tries again after 10 minutes. From here on his name doesn't wake him.
+4. **Install.** Unlock the card, note on it what's being done, and install. What the Pi starts from is changed in a copy.
+5. **Check** that it would start, with the same check as a new card gets (`check-card`): above all, that each kernel's starting image holds what locks
+   the card. If something is missing, it's made again. If it still is, he doesn't restart, and says that he needs a fresh card.
+6. **Finish.** Put what the Pi starts from in place, lock the card, and restart. All of it is stopped after 20 minutes, inside the head's 30.
+7. **After the restart** the light stays until his program has seen for itself that the card is locked.
 
-A power cut during step 4 can still spoil the card. The spare is for that. **Rejected for now:** two copies of the
-system on one card, which would survive it. That needs a layout and an updater of our own, to protect against a
+**If the power goes during step 4 to 6,** the next start mends the disk before locking it, puts the light back on and finishes the job from the packages
+that were kept on the card, without a network. It tries that twice. In the emulator the power was cut at 50
+random moments, 40 of them after the light was asked for: 23 cards then started normally, 27 finished the update by themselves, and none needed a fresh card.
+
+**What can still spoil the card:** the power going in the second or so in which the files that the Pi starts from are swapped, or an update that's bad in itself. The spare is
+for that. **Rejected for now:** two copies of the system on one card, which would survive it. That needs a layout and an updater of our own, to protect against a
 few minutes a week.
 
-New versions of this program go the same way: `pixi run body-deploy` on the Mac, with the same light.
+**New versions of this program go the same way:** `pixi run body-deploy` on the Mac sends what was last committed, with the same light. The Mac needn't agree to
+that, because a new program may be what mends the connection. One that can't start, or couldn't install the one after it, is refused. What's in
+`body/system/image/` doesn't go along: that needs a fresh card.
+
+`pixi run try-update` tries all of this in an emulator, with the head's real decisions on the serial port and the Mac's real end of the connection:
+
+- an old package is replaced, with nothing written before the light, and a new kernel goes in and starts;
+- a new program goes in;
+- without a light, a network or the right time, nothing is written and the Mac is told;
+- an update that stops him is held by the Mac, and a fresh card leaves it out and takes the next version;
+- broken on purpose: an update that loses the read-only layer's module is noticed, and he doesn't restart;
+- the power is cut at 50 random moments.
+
+It uses Debian's kernel. What a Pi 5 itself starts from is compared, not started.
 
 ### A fresh card
 
@@ -529,7 +551,7 @@ packages, a 665 MB download. It hasn't been run.
 | Sound | Pieces, queues, resampling, unplugging | The board, its echo cancelling, every delay |
 | Wake word | The program, on speech that the Mac makes | Real voices, above all children's |
 | Cameras | Choosing and dropping pictures, stalls, unplugging. The calls to Linux, on a real kernel with a pretend camera | The list under "Seeing" |
-| Card and updates | Started in an emulator, with the power cut at random times, idle and in an update | The Pi's own starting, and its devices |
+| Card and updates | Started in an emulator, with the power cut at random times, idle and in an update | The Pi's own starting, its devices, and how long an update takes there |
 
 ## What order 14 must do
 
@@ -538,7 +560,8 @@ packages, a 665 MB download. It hasn't been run.
   only means something if this holds.
 - Mark sentences that contain his name, with `named`. A person can't interrupt one of those by saying it, so keep them short. Say which piece of sound ended each sentence.
 - Keep the Mac awake, and be ready to be called: the Mac listens, the Pi connects.
-- Keep the list of versions that he didn't come back from, and give it to the Pi when it asks ("Updates").
+- Answer every `update` with what `Versions.hear` returns, and tell the owner what `Versions.look` returns: call it every minute or so. It keeps the list of
+  versions that he didn't come back from. Without the answers, he's never updated ("Updates").
 - Expect him to have no expression in his eyes unless he's watching.
 - On `woken`, stop whatever he was going to say next. The Pi has already stopped what it had.
 - Send his voice at about the speed of talking: at most 60 s of it may wait ("His voice").
@@ -556,8 +579,10 @@ packages, a 665 MB download. It hasn't been run.
 | `src/robin/body/voice.py` | When he speaks, and how far he has got. No I/O |
 | `src/robin/body/sound.py`, `wake.py`, `eyes.py` | The devices |
 | `src/robin/body/v4l2.py` | Linux's camera calls, for `eyes.py` |
+| `src/robin/body/update.py` | When he may be updated |
+| `src/robin/body/versions.py` | Which versions the Mac holds back. Only for the Mac |
 | `src/robin/body/main.py` | Joins them |
-| `body/system/` | The card and the updater |
+| `body/system/` | The card, and what installs updates (`updater.py`) |
 | `body/sabotage.py` | Breaks each rule, to test the tests |
 | `test/fake_cameras.py` | A pretend Linux with his two cameras |
 | `test/body_sim.py` | The fake body for tests: a made-up network, Mac and devices, and a listener on the wire |

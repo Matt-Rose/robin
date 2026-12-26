@@ -23,11 +23,11 @@ from pathlib import Path
 from typing import Any
 
 import write_card
-from machine import CACHE, Failed, Machine, debian, layer, private, seed
+from machine import CACHE, Machine, debian, layer, private, seed
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 FOLDER = Path.home() / ".config/robin/card"
-PROGRAM = ["src/robin", "pyproject.toml", "pixi.lock"]
+PROGRAM = ["src/robin", "body/system", "pyproject.toml", "pixi.lock"]
 DEVICES = "/dev"
 KEEP = 2  # images. They hold the Wi-Fi password, so only this account may read them
 SMALLEST, BIGGEST = 7 * 10**9, 140 * 10**9  # bytes, for a card
@@ -269,6 +269,34 @@ def builder() -> Path:
     return disk
 
 
+def install(m: Machine, tar: str) -> None:
+    """His program with everything it needs, as it's laid out in /opt/robin."""
+    print("Installing his program.", flush=True)
+    m.run("mkdir -p /opt/robin && tar -C /opt/robin -xf -", 60, source())
+    how = "--zstd" if tar.endswith(".zst") else ""
+    m.run(
+        "cd /opt/robin && rm src/robin/body/mac.py src/robin/body/versions.py"
+        " && find body/system -mindepth 1 -maxdepth 1 ! -name updater.py"
+        " ! -name check-card -exec rm -r {} +"
+        " && pixi install --frozen -e body 2>&1"
+        " && { .pixi/envs/body/bin/python -m compileall -q"
+        " src .pixi/envs/body/lib"
+        f" || true; }} && tar -C /opt {how} -cf {tar} robin",
+        1200,
+    )
+
+
+def program(to: Path) -> None:
+    """Only that, for body-deploy."""
+    disk = builder()
+    with tempfile.TemporaryDirectory(dir=private(CACHE)) as s:
+        copy = layer(disk, Path(s) / "disk.qcow2")
+        with Machine([f"if=virtio,file={copy}"], memory=6144, processors=6) as m:
+            m.wait()
+            install(m, "/root/program.tar.zst")
+            m.fetch("/root/program.tar.zst", to)
+
+
 def build(folder: Path, emulated: bool = False) -> Path:
     """Returns the image. Beside it are the list of its packages, and, for the
     emulator, the kernel and its starting image."""
@@ -285,16 +313,7 @@ def build(folder: Path, emulated: bool = False) -> Path:
         drives = [f"if=virtio,file={copy}"]
         with Machine(drives, memory=6144, processors=6) as m:
             m.wait()
-            print("Installing his program.", flush=True)
-            m.run("mkdir -p /opt/robin && tar -C /opt/robin -xf -", 60, source())
-            m.run(
-                "cd /opt/robin && rm src/robin/body/mac.py"
-                " && pixi install --frozen -e body 2>&1"
-                " && { .pixi/envs/body/bin/python -m compileall -q"
-                " src .pixi/envs/body/lib"
-                " || true; } && tar -C /opt -cf /home/builder/program.tar robin",
-                1200,
-            )
+            install(m, "/home/builder/program.tar")
             m.give(stage, "/home/builder")
             m.give(ROOT / "body/system/image", "/home/builder")
             m.run("chown -R builder: ~builder")
@@ -334,46 +353,20 @@ def build(folder: Path, emulated: bool = False) -> Path:
     return image
 
 
-def unwanted(packages: str) -> list[str]:
-    """From `dpkg-query -W`. The boot chip's updater, and what would hold the sound."""
-    names = {line.split()[0].split(":")[0] for line in packages.splitlines() if line}
-    return sorted(names & {"rpi-eeprom", "flashrom", "pipewire", "pulseaudio"})
-
-
 def inspect(m: Machine, there: str, image: Path) -> None:
-    """Look at what was built, and keep a few things beside it. Whatever is wrong here
-    would only show itself on the robot, or never."""
-    m.run(f"mkdir /mnt/card && mount $(losetup -Pf --show {there})p2 /mnt/card")
+    """Look at what was built, and keep a few things beside it."""
+    m.run(f"losetup -Pf {there} && mkdir /mnt/card /mnt/boot")
+    m.run("d=$(losetup -nO NAME) && mount ${d}p2 /mnt/card && mount ${d}p1 /mnt/boot")
+    check = "/mnt/card/opt/robin/body/system/check-card"
+    m.run(f"sh {check} /mnt/card /mnt/boot")
     packages = m.run("chroot /mnt/card dpkg-query -W")
     image.with_suffix(".packages").write_text(packages)
-    if bad := unwanted(packages):
-        raise Failed(f"{', '.join(bad)} is on the card")
-    boot = m.run(
-        "mkdir /mnt/boot && mount $(losetup -nO NAME)p1 /mnt/boot"
-        " && cat /mnt/boot/cmdline.txt && umount /mnt/boot"
-    )
-    image.with_suffix(".cmdline").write_text(boot)
-    if "fsck.mode=skip" not in boot:
-        raise Failed("Linux would check the card at each start, and that writes to it")
-    kernels = m.run("ls /mnt/card/lib/modules").split()
-    for kernel in kernels:
-        # Without it he'd start, and write to the card.
-        m.run(f"lsinitramfs /mnt/card/boot/initrd.img-{kernel} | grep -q '/overlay.ko'")
-        # Nor does the layer work without this one, and it only says so in a log.
-        m.run(f"lsinitramfs /mnt/card/boot/initrd.img-{kernel} | grep -q bin/busybox")
-        m.run(
-            f"lsinitramfs /mnt/card/boot/initrd.img-{kernel}"
-            " | grep -c -e premount/robin-lock -e sbin/blockdev-robin | grep -qx 2"
-        )
-        # Without it Linux ignores that he may only reach the home network.
-        m.run(f"grep -qx CONFIG_CGROUP_BPF=y /mnt/card/boot/config-{kernel}")
-    if not any(k.endswith("2712") for k in kernels):
-        raise Failed("there's no kernel for a Pi 5")
-    for kernel in kernels:
+    image.with_suffix(".cmdline").write_text(m.run("cat /mnt/boot/cmdline.txt"))
+    for kernel in m.run("ls /mnt/card/lib/modules").split():
         if kernel.endswith("arm64"):  # Debian's, for the emulator
             m.fetch(f"/mnt/card/boot/vmlinuz-{kernel}", image.with_suffix(".kernel"))
             m.fetch(f"/mnt/card/boot/initrd.img-{kernel}", image.with_suffix(".initrd"))
-    m.run("umount /mnt/card && losetup -D")
+    m.run("umount /mnt/card /mnt/boot && losetup -D")
 
 
 def tidy(kept: Path) -> None:

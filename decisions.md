@@ -406,3 +406,26 @@ Still proposed: all of it, made in work order 32.
   morning, or a day's cap above the month's. **Accepted:** a family that really wants one of those can't have it without changing the code.
 - **Whoever starts him without `--supervised` is taken for an adult,** so quiet hours don't apply. It's only for the typed version, where nobody else is there.
 - **The words he never says are public,** in `agent/prompts/never-say.txt`. A private list waits until somebody wants one.
+
+## 29. Two programs update him, and the one with the power to doesn't decide
+
+Confirmed by the owner: normal updates by themselves over Wi-Fi, a light while they go in, and a spare card if one goes wrong (work order 13).
+Still proposed: how, below, made in work order 26.
+
+- **What installs has power over the whole Pi and may reach the internet. What decides has neither.** Robin's own program holds the light and hears the Mac, and
+  it's the one that handles sound, pictures and messages. So it only says "now" and which versions to leave out, in a small file. The other checks that file as
+  if a stranger had written it, because parts of it end up in the system's own settings.
+- **"Now" has to be repeated.** It counts for 2 seconds. So a program that hangs or crashes can't leave a permission behind.
+- **From the first "now" he counts as busy, and his name doesn't wake him.** For half a second it may have begun without his knowing. Otherwise his name in that
+  moment would switch the light off under an update.
+- **The light is told apart from the head's own amber one by how bright it is.** They look alike in a test. The trials passed for the wrong reason until that was fixed.
+- **The Mac writes the versions down before they go in, not after.** The design had it before the restart. But an update can fail before that too.
+- **A cut-off update is finished, not undone.** Its packages are kept on the card first. Debian can't go back to an old version, but it can always go on.
+- **Found by trying:** a card whose power was cut while it was unlocked could no longer be read, because Linux refuses to mend a disk that's locked. So the starting image
+  mends it first, and then locks it.
+- **The old program stays on the card until the next update,** because it's still running when the new one is put in place.
+- **What a Pi starts from is changed in a copy, and swapped at the end.** The maker's scripts write straight over the old files, so a cut at that moment would
+  always have needed a fresh card.
+- **Rejected:** Debian's own `unattended-upgrades`. It knows nothing of the light, the lock or the held versions, and would have had to be stopped from acting by itself.
+- **Accepted:** a new program is installed without the Mac's agreement, because it may be what mends the connection. It still needs the keeper's key and the light.
+- **Accepted:** he's out of reach while an update goes in, usually for some minutes at most.

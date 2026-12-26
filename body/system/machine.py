@@ -98,6 +98,7 @@ class Machine:
         key: Path | None = None,
         memory: int = 4096,
         processors: int = 4,
+        network: str = "",
     ) -> None:
         self.port = free_port()
         self._user, self._key = user, key or our_key()
@@ -107,7 +108,10 @@ class Machine:
             *("qemu-system-aarch64", "-M", "virt", "-accel", "hvf", "-cpu", "host"),
             *("-smp", str(processors), "-m", str(memory), "-display", "none"),
             *("-serial", f"file:{self.console}", "-monitor", "none", "-no-reboot"),
-            *("-nic", f"user,model=virtio,hostfwd=tcp:127.0.0.1:{self.port}-:22"),
+            *(
+                "-nic",
+                f"user,model=virtio,hostfwd=tcp:127.0.0.1:{self.port}-:22{network}",
+            ),
             *("-device", "virtio-rng-pci"),
             *(x for d in drives for x in ("-drive", d)),
             *(extra or ["-bios", str(SHARE)]),
