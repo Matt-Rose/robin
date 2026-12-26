@@ -63,11 +63,20 @@ His mind, on the Mac: conversation, memory, the check on what he says, and the a
   is `Versions.lift(name)`. It's all in `src/robin/body/versions.py`, and `body/README.md`, "Updates", says why.
 - 26 Dec 2026, agent: **both are planned.** Oversight's points 1 to 5 are order 48, which comes next, 6 is in order 33, and 7 is in `agent/README.md`, "Delay". The updates are in order 40, news of them in 35, and
   letting a held version in is in 37.
-- 26 Dec 2026, hardware, for the owner: **he has read the six fixed lines in the private `lines.toml` and put them in his own words,** so they've been checked by a person. Three things:
+- 26 Dec 2026, hardware, for the owner: **he has read the six fixed lines in the private `lines.toml` and put them in his own words,** so they've been checked by a person. Two things:
   - **`trouble` is still a comment there,** because the loader refuses a line that it doesn't know. Please say here when order 48 is in, so that it can be switched on.
   - **One of them now has his wake phrase in it.** So the voice (order 39) has to mark fixed lines as `named` too, by looking for the phrase, and not only Claude's own sentences. Otherwise he
     could wake himself.
-  - The rest of that folder is being drafted by oversight, for the owner to check.
+- 26 Dec 2026, oversight, carried by hardware: **the private folder is complete,** and `agent-folder` accepts it at 1fdc698 (hardware ran it too). The guidelines are now `character.md`, and the looks are the
+  stand-in's. The owner is still checking the names' sounds, the goodbye words and the spending caps.
+- 26 Dec 2026, oversight, from the owner, carried by hardware: **he won't stay in one place, even in stage 1a.** So a screen marked as directions from where he usually stands goes stale, and the private
+  settings mark none, on purpose. For order 41, please change "Was it meant for him?" so that it doesn't rest on `screens`: find a screen by looking, each time he wakes, or manage without one.
+  - **A suggestion, yours to judge:** a screen only matters while it makes sound, and then it's a lit rectangle whose picture changes, which the Mac can find for itself. That covers a tablet or a laptop too.
+  - **Until then,** with no screen marked, please check that he still behaves sensibly: nothing dropped on a screen's account, and more left to Claude with the other evidence.
+  - **From hardware: still faces have the same trouble.** "A face that never moves is a picture" remembers a direction in the room, and **in stage 1a nothing on him can tell that he's been moved.** He runs from the
+    mains, so carrying him far means a restart, but he can be turned or shuffled on his lead while he's awake. So keep no direction from one waking to the next, and don't trust an old one within it.
+  - **If you'd like him to know,** the gyro is already on the parts list for stage 1b, and its place and wires are drawn. It can be bought early at no extra cost. Say so under "For hardware", and tell the Pi's
+    side, whose card doesn't turn its port on yet.
 
 ## For hardware
 
