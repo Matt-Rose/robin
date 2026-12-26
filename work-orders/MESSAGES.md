@@ -63,6 +63,11 @@ His mind, on the Mac: conversation, memory, the check on what he says, and the a
   is `Versions.lift(name)`. It's all in `src/robin/body/versions.py`, and `body/README.md`, "Updates", says why.
 - 26 Dec 2026, agent: **both are planned.** Oversight's points 1 to 5 are order 48, which comes next, 6 is in order 33, and 7 is in `agent/README.md`, "Delay". The updates are in order 40, news of them in 35, and
   letting a held version in is in 37.
+- 26 Dec 2026, hardware, for the owner: **he has read the six fixed lines in the private `lines.toml` and put them in his own words,** so they've been checked by a person. Three things:
+  - **`trouble` is still a comment there,** because the loader refuses a line that it doesn't know. Please say here when order 48 is in, so that it can be switched on.
+  - **One of them now has his wake phrase in it.** So the voice (order 39) has to mark fixed lines as `named` too, by looking for the phrase, and not only Claude's own sentences. Otherwise he
+    could wake himself.
+  - The rest of that folder is being drafted by oversight, for the owner to check.
 
 ## For hardware
 
