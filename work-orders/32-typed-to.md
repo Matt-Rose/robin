@@ -1,6 +1,6 @@
 # 32 — Somebody to type to
 
-Status: queued
+Status: done
 Component: Agent
 Grade: opus
 Size: L
@@ -135,4 +135,12 @@ and a unit test notices each.
 
 ## Verdict
 
-<!-- The planner: accepted or not, why, and what was checked. -->
+**Accepted, 26 Dec 2026.** Every line of "Done when" is met. What the planner checked:
+
+- **Both live conversations, read in full** from the record. They match the Outcome. The costs in the record add up to 3.42 cents, and with the hand-written check to 3.45. The median time to his first sentence is 1.54 s over 19 turns.
+  The record keeps dollars and not tokens, so these are the program's own sums. Nobody has compared them with Anthropic's bill.
+- **Two code reviews:** six faults in the first version and one in the fixes, all mended with tests. The last fix, `17cd98e`, was read line by line by the planner and had no review of its own.
+- **`agent-sabotage`,** run whole by the planner before that last fix: all noticed. After it, the lines it touches. The executor ran it whole again.
+
+**What this doesn't show:** how good the check is, since each rule was tried on a sentence or two, and nothing he said himself needed stopping. That's for orders 33 and 34, along with the four things that
+sounded wrong. Somebody in trouble at the spending cap is now in order 35.

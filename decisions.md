@@ -402,6 +402,7 @@ Still proposed: all of it, made in work order 32.
 - **Anything unfinished counts at the most it could have cost.** The code review found a dropped connection that counted as almost free. **Accepted:** he may stop a little before his cap.
 - **The check looks for him claiming to be a person,** which the design had left out.
 - **Claude is told why a sentence was stopped:** it broke a rule, it couldn't be spoken, or the check itself failed. Only after the first must he leave the subject alone.
+  If the check's own model declines to judge a sentence, that counts as a broken rule, because a bad sentence is the likeliest cause.
 - **The private folder is refused if it's likely to be a slip that loosens a rule:** an adult marked youngest when there's a child, a youngest whose limit is looser than another child's, quiet hours without 3 in the
   morning, or a day's cap above the month's. **Accepted:** a family that really wants one of those can't have it without changing the code.
 - **Whoever starts him without `--supervised` is taken for an adult,** so quiet hours don't apply. It's only for the typed version, where nobody else is there.

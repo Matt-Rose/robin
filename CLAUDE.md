@@ -134,7 +134,7 @@ changing `body/system/`, `start.py` or his dependencies, and `try-update` too wh
 | Pi's side: updates | Work in an emulator | Never on a Pi. The agent must answer them with `versions.py`. `body/README.md`, "Updates", `decisions.md` 29 |
 | Bench: the tool and its tests | Done in simulation | Never with real instruments. `bench/README.md`, `decisions.md` 24 |
 | Bench: its Pico's firmware | Runs in an emulator | Never on a real board. The debug probe's part has never run. `bench/README.md` |
-| Agent: his mind, typed to | Works with a pretend Claude | Never yet with the real one: it needs the testing key (order 32). `agent/README.md`, "Typing to him" |
+| Agent: his mind, typed to | Works with the real Claude | 19 turns, on the invented household only. Nobody has judged yet how well he behaves: orders 33 and 34. `agent/README.md`, "Typing to him" |
 | Agent: the rest | Designed, and reviewed by the owner | Orders 33 to 43, and 46. `agent/README.md`, `decisions.md` 25 and 28 |
 | Everything else | Not started | |
 
