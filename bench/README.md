@@ -64,8 +64,8 @@ They're in `core/bench.hpp`, and the Mac asks the bench Pico for them.
 | Test | Passes if |
 |---|---|
 | `relay-open`: held in reset and halted, five times each | It holds for 243 to 500 ms after the last pulse |
-| `gate`: the gate of the relay's transistor, with the bench Pico making the pulse | 2.8 to 4.6 V while pulsing, 0.65 V at most with the charger's wire grounded. Then it falls to 0.65 V in 30 to 50 ms if the pulse sticks low, and 170 to 270 if it sticks high. Five times each |
-| `gate-live`: the same, with the safety Pico pulsing | 2.8 to 4.6 V |
+| `gate`: the gate of the relay's transistor, with the bench Pico making the pulse | 2.6 to 4.6 V while pulsing, 0.65 V at most with the charger's wire grounded. Then it falls to 0.65 V in 30 to 50 ms if the pulse sticks low, and 170 to 270 if it sticks high. Five times each |
+| `gate-live`: the same, with the safety Pico pulsing | 2.6 to 4.6 V |
 | `battery`: the safety Pico's reading at four voltages | Each is within 0.1 V |
 | `motors-answer`: from the relay closing to both answering | 1.2 s at most |
 | `brake`: from a brake frame to slowing, at 250 mm/s | It starts within 20 ms. The braking rate is reported, not judged |
@@ -76,7 +76,8 @@ about 20 ms, the rate is the slowest that it can have been. Don't put it in `con
 The motor's own tests are under "A motor alone".
 
 **`gate` needs no sensors, motors or debug probe,** so it can be the first test of a new board. It holds the safety Pico in reset throughout. The times are from the pulse's last
-edge. If a real board misses one, tell hardware before changing a number: the usual cause would be a capacitor.
+edge. If a real board misses one, tell hardware before changing a number: the usual cause would be a capacitor. If its voltage dips too
+low, first measure the level shifter's supply, which should be 4.9 to 5.1 V.
 
 When the relay opens, the motors' supply may take a second to fall. When a wheel brakes, its speed arrives in whole rpm every 10 ms. So both
 are timed by following the slope back to where it began. Waiting for a clear drop instead would have hidden a hold that's too short.

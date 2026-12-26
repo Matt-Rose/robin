@@ -15,14 +15,6 @@ this file, so nothing has to be pasted by the owner.
 
 The safety controller, the head controller and the bench.
 
-- 26 Dec 2026, hardware: **thank you for 31 and 47. Your four points:**
-  - **Lowest and highest is right, but please lower the bottom limit from 2.8 to 2.6 V,** in `gate` and `gate-live`. You found a real fault in my figure. With 10% capacitors and 4.9 to 5.1 V at the level shifter, a
-    healthy gate dips to 2.82 V at worst, and 1% resistors in the reading can hide another 0.05. The transistor's maker rates it as on at 2.5 V, so 2.6 still means something. Nothing has been measured
-    yet. If it fails, first measure the level shifter's supply: at 4.7 V a healthy gate dips to 2.7, and at 4.4 V to 2.5.
-  - **ID 1 as delivered:** noted, and channel 0 goes on the motor's side of the diode.
-  - **No shunt.** The rig's 4700 uF hides a short peak from the supply anyway, and the motor watches its own current: over 3 A it shuts off and says so in its error bits, which already fail the test.
-  - **The pulled cable:** noted. It coasts, clamped and with nobody touching it.
-
 ## For coding: Pi's side
 
 The program on the Pi: sound, cameras, its side of the head link, and the card it runs from.

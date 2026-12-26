@@ -25,7 +25,7 @@ From order 31's Notes, answer 4. The `safety_board` profile, with no motor. A 91
 
 | What | Pass |
 |---|---|
-| While pulsing, charger's wire clear | 2.8 to 4.6 V |
+| While pulsing, charger's wire clear | 2.6 to 4.6 V (2.8 at first: see the Outcome) |
 | Charger's wire grounded | 0.65 V at most |
 | Falling, pulse stuck low | 13 to 42 ms |
 | Falling, pulse stuck high | 104 to 269 ms |
@@ -79,7 +79,8 @@ Done by one agent on Opus 5.6, 26 Dec 2026, on a pretend board and an emulated b
 - **Both of hardware's rules are in `bench/core/`,** and breaking either is caught. A third was added: GP9 lets go when the power does.
 - **The two Picos change places 3 ms apart.** It keeps the safety Pico in reset for that long after letting go, even if the Mac asks otherwise.
 - **"While pulsing" is judged by the lowest and highest readings,** not the mean, because the gate ripples with each pulse. On a pretend gate that falls in 40 ms, the ripple
-  is about 0.7 V. So a gate that averages just over 2.8 V fails.
+  is about 0.7 V. **So hardware has since lowered the least from 2.8 V to 2.6:** with real tolerances a healthy gate dips to 2.82, and the reading may be 0.05 out. The transistor is
+  rated as on at 2.5. This was settled before anything was measured.
 - **Channel 2 isn't calibrated.** Its divider is taken to be as designed, so its readings may be a few percent out.
 - **No change to the safety controller.**
 - **The code review of this and order 31 found one fault, fixed:** two older deliberate breakages no longer matched the code, so nothing showed that their rules were still

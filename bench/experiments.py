@@ -307,8 +307,9 @@ EXPERIMENTS = {
             13.2,
             1.0,
             # From hardware: work order 47, Notes. The transistor is off for certain at
-            # 0.65 V. Calculated, with 10% capacitors, before anything was measured.
-            {"least_v": 2.8, "most_v": 4.6, "grounded_v": 0.65, "off_v": 0.65}
+            # 0.65 V, and on at 2.5. Calculated from the parts' tolerances, before
+            # anything was measured.
+            {"least_v": 2.6, "most_v": 4.6, "grounded_v": 0.65, "off_v": 0.65}
             | {"low_least_s": 0.030, "low_most_s": 0.050}
             | {"high_least_s": 0.170, "high_most_s": 0.270},
             True,
@@ -322,7 +323,7 @@ EXPERIMENTS = {
             "safety_board",
             13.2,
             1.0,
-            {"least_v": 2.8, "most_v": 4.6},
+            {"least_v": 2.6, "most_v": 4.6},
             False,
             None,
             gate_live,

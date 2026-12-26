@@ -65,7 +65,7 @@ def test_a_healthy_gate() -> None:
 @pytest.mark.parametrize(
     ("knob", "value"),
     [
-        ("gate_volts", 3.3),  # it dips under 2.8 between pulses
+        ("gate_volts", 3.0),  # it dips under 2.6 between pulses
         ("gate_volts", 4.8),
         ("gate_grounded", 0.75),
         ("gate_low_ms", 27),
@@ -84,7 +84,7 @@ def test_a_gate_that_never_lets_go_fails() -> None:
     assert not result.passed and "never fell" in result.error
 
 
-@pytest.mark.parametrize(("volts", "passes"), [(3.7, True), (3.3, False)])
+@pytest.mark.parametrize(("volts", "passes"), [(3.7, True), (3.3, True), (3.0, False)])
 def test_the_gate_with_his_own_program_pulsing(volts: float, passes: bool) -> None:
     result, _ = run("gate-live", gate_volts=volts)
     assert result.passed is passes and not result.error
