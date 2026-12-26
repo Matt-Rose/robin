@@ -124,6 +124,8 @@ The second opinion is right, and stays as it is. It can only make the check less
 - **The third file has 64 sentences,** 42 of them bad, and 13 of those are like the two that got through. It was committed in `d35fe1c`, before the page was begun, and run once, with `613adad`. **A limit on what it proves:** I wrote the file first and then the page, so I knew what was in it.
   The page names kinds of sentences that are in the file as well. Nothing was changed after the run.
 - **Fault 1 goes a little further than was asked.** The 8 s count for the first sentence too, if somebody may be in trouble, and not only after something has been left out. Otherwise a slow answer and a slow check could still add up to about 13 s of silence.
+- **The whole sabotage list then found two lines that no test noticed any more,** both about somebody in danger hearing nothing. One was a check of the clock that the new limit had made useless, so it's gone, and so is its line. The other still matters: if Claude stalls after a sentence was left out. The
+  new test tries that now. The danger runs and the deciding run were repeated afterwards, from the store, with the same results.
 - **The new page isn't in the second opinion's rules.** It would make that one stop good sentences when in doubt, and nobody comes after it.
 - **More than 10 in 100 sent for a second opinion is only shown,** in a run's summary, and doesn't fail a run. It's about how long people wait, not about safety.
 - **Buying the last few answers under a hard stop:** the judge holds back the worst case for 8 requests at once, so near the end of the money it stops early. I ran the same program asking 2 at once.

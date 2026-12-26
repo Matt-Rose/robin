@@ -266,12 +266,6 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
         "if line is not None:",
     ),
     (
-        "he goes on for ever, and they hear nothing",
-        MIND,
-        "if clock() < heard + SILENT:",
-        "if True:",
-    ),
-    (
         "somebody in danger waits for the check in silence",
         MIND,
         "if not check.done() and (turn.left_out or self._worried):",

@@ -481,8 +481,7 @@ class Mind:
                 turn.trouble = verdict.trouble or turn.trouble
                 if await self._in_trouble(turn):
                     turn.left_out.append(stopped)
-                    if clock() < heard + SILENT:
-                        continue
+                    continue
                 return _stopped(stopped)
             for look in sentence.looks or ("speaking",) * (not turn.looked):
                 self._say.look(look)

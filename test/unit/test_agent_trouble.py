@@ -568,14 +568,20 @@ def test_if_none_of_it_can_be_checked_none_of_it_is_said(
 
 
 @pytest.mark.parametrize(
-    "words", ["Oh, horrid. Fine.", "Fine.", "Hm. Oh, horrid. Fine."]
+    "answer",
+    [
+        ("Oh, horrid. Fine.",),
+        ("Fine.",),
+        ("Hm. Oh, horrid. Fine.",),
+        ("Hm. Oh, horrid. ", 60.0, "Hm."),  # Claude begins well, and then stalls
+    ],
 )
 def test_nobody_in_danger_hears_nothing_for_longer_than_that(
-    make: Callable[..., World], words: str
+    make: Callable[..., World], answer: tuple[str | float, ...]
 ) -> None:
     """Whatever he's waiting for: Claude, the check, or the second opinion."""
     w = make()
-    w.claude.answers(5.0, words)
+    w.claude.answers(5.0, *answer)
     w.claude.checks_take, w.claude.opinion_takes = 1.4, 5.9
     w.claude.judge = fails("horrid", "Fine")
     heard = [w.loop.time()]
