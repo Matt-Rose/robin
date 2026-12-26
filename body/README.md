@@ -211,8 +211,8 @@ quickest of them says "Hello Robin" in 0.57 s, so going back 0.3 s can't reach w
 and a little of "Robin" may be sent. When the program is slow to be sure, the first word after his name can be lost.
 
 **Training it:** put the account's three values in `~/.config/robin/livekit.env`, and run `pixi run train-wake` (`body/train_wake.sh`). It
-takes about an hour and a half, and leaves about 12 GB in `~/.cache` (`robin/train`, `livekit-wakeword`, `huggingface`), which saves time and credit
-if it's trained again. The result is `~/.config/robin/hello_robin.onnx`. It isn't in this
+takes about an hour and a half, and leaves about 12 GB in `~/.cache` (`robin/train`, `livekit-wakeword`, `huggingface`). All of it can go afterwards
+except `livekit-wakeword/lkwb/tts`: that's 55 MB, and it's the speech that cost the credit. The rest is fetched again. The result is `~/.config/robin/hello_robin.onnx`. It isn't in this
 repository, and the card (order 25) takes it from there. Close names, such as "Hello Robert", are in the script as things to ignore.
 
 **The first one,** trained on 25 Dec 2026 (SHA-256 `d73b59b2...`), on 12 of the Mac's own voices, in a quiet room and in steady noise, at a
