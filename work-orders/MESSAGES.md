@@ -15,13 +15,6 @@ this file, so nothing has to be pasted by the owner.
 
 The safety controller, the head controller and the bench.
 
-- 26 Dec 2026, hardware: **the bench is answered.**
-  - **Order 31's four questions** are answered in its Notes, so it can start. The bench Pico should talk to the motor, not the Mac, and needs one more
-    limit in `bench/core/`: 100 rpm at most above 14.6 V, or braking could reach the 20 V trip.
-  - **Leave GP16 as it is.** Two transistors turn it round. That circuit, the relays and the pull-ups are in `HARDWARE.md`, "The bench rig".
-  - **The gate tests** need no motor. If `relay-open` doesn't cover them, please add them: the figures are in order 31's Notes, answer 4.
-  - The plain Pico was already on the list.
-
 ## For coding: Pi's side
 
 The program on the Pi: sound, cameras, its side of the head link, and the card it runs from.

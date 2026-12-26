@@ -4,7 +4,7 @@ Status: queued
 Component: Bench
 Grade: opus
 Size: S
-Requires: 30, and hardware's answer to the questions below
+Requires: 30. Hardware has answered the questions below, in the Notes
 Gate: none
 
 ## Review item
