@@ -51,6 +51,25 @@ From order 31's Notes, answer 4. The `safety_board` profile, with no motor. A 91
 
 ## Notes
 
+**From hardware, 26 Dec 2026.** Both of "Your call" are answered here, and **the two falling times in the table are corrected.** The old ones mixed two voltages: the
+least was to 1.45 V and the most to 0.65 V.
+
+- **Take the time at 0.65 V,** the voltage at which this transistor is off for certain. Start from the pulse's last edge:
+
+| What | From | Pass |
+|---|---|---|
+| Falling, pulse stuck low | The last falling edge | 30 to 50 ms |
+| Falling, pulse stuck high | The last rising edge | 170 to 270 ms |
+
+  Calculated: 30 to 48 and 173 to 270, with 10% capacitors, and 40 and 225 for perfect parts. Nothing has been measured, so no limit is being loosened to suit a result. If the first
+  real one misses, tell hardware before changing a number: the usual cause would be a capacitor.
+- **Let the bench Pico make the pulse, with the safety Pico held in reset.** Its GP15 is then let go, and the bench Pico's GP9 can drive the line: 100 Hz, then stuck high
+  or low for as long as you like. No probe, no 50 ms limit, and no change to the safety controller. It also works before any sensor is wired, when the real program
+  wouldn't pulse at all.
+- **GP9 may drive only while it's holding `RUN` low, and only in the `safety_board` profile.** It would otherwise close the relay with nobody deciding. Please put both in
+  `bench/core/`, with a rule in `sabotage` for each. It goes back to listening before the reset is let go. The wire needs a 1k resistor in it (`HARDWARE.md`, "The bench rig").
+- **Then once with the real program pulsing,** when it can run, to show that the two look the same.
+
 ## Outcome
 
 ## Verdict

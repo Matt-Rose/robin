@@ -32,12 +32,12 @@ Pins are in `safety-controller/firmware/board.hpp`.
 ### The motor relay
 
 - **Opening:** 0.35 s after the last pulse once trimmed on the bench. With supply, temperature and
-  ageing: 0.26 to 0.46 s. Of that, the pump takes 13 to 42 ms and a capacitor holds the relay for the
+  ageing: 0.26 to 0.46 s. Of that, the pump takes 30 to 48 ms to turn the transistor fully off, and a capacitor holds the relay for the
   rest. (calculated; the relay's own drop-out voltage is a guess)
 - **It must hold for at least 0.243 s,** so that the brake can finish after a crash (order 04). A least of 0.3 s with a most
   under 0.46 can't be had by trimming: the spread is a ratio, about 1 to 1.8, so 0.3 at the bottom means about 0.53 at the top.
 - **When the stop button or the charger cuts in,** the relay still holds, for 0.24 to 0.39 s from the cut.
-  The capacitor feeds the coil directly, so only the pump's 13 to 42 ms is skipped. (calculated)
+  The capacitor feeds the coil directly, so only the pump's 30 to 48 ms is skipped. (calculated)
 - **Hold after arming:** full 0.5 s after the relay closes. A stop sooner than that gets a shorter hold.
   (calculated)
 - **One rising edge on GP15 is enough to close it.** It then lets go by itself, usually within 0.6 s and
@@ -48,7 +48,7 @@ Pins are in `safety-controller/firmware/board.hpp`.
   - Relays of this type close in about 7 ms, and the slowest listed in 20. (makers, for similar relays: ours publishes neither)
   - They need 7.8 V at most at room temperature, and about 9.7 V with a coil at 85 C. Cold makes it easier. Even at the 11.5 V cut-off
     the coil gets about 11 V. (makers; calculated)
-- **If GP15 or the level shifter sticks high,** the pump takes up to 0.27 s to let go, not 42 ms.
+- **If GP15 or the level shifter sticks high,** the pump takes 0.17 to 0.27 s to let go, not 48 ms.
   (calculated)
 - **After the contact opens,** the motors' own capacitors keep GP26 up for a while. Look for it falling
   away from the battery's voltage, not for zero.
@@ -227,6 +227,9 @@ hardware's choice, not yet built)
 - **Forward depth sensors:** staying where they are. Splaying them 20° keeps a chair leg in view for
   longer, but leaves one side blind to low things and the other to high ones, so remembering obstacles
   belongs in software. (calculated)
+- **Gyro (BNO085):** flat, chip upwards, on four screws, on a stiff shelf between the Pi and its power board.
+  Its edges are in line with his. Expect it within about half a degree, as printed; the zero from standing still takes
+  that out. Never on foam tape. (model; the half degree is a judgement)
 
 ## The bench rig
 
@@ -244,5 +247,7 @@ The bench Pico's pins are in `bench/README.md`. This is what they're wired to. (
   - GP16 high turns B on, which turns A off. Otherwise the 10k turns A on, which pulls the wire to ground as a real charger does. If that 5 V is
     missing, A can't pull, but the relay has already lost its pulse.
 - **GP10 to GP14:** 10k from each to the safety Pico's 3.3 V.
+- **GP9, the relay's pulse:** through 1k, not straight to the safety Pico's GP15. It listens just as well, and it can then also drive the pulse
+  itself while the safety Pico is held in reset (order 47). The 1k keeps a mistake harmless: if both drive at once, 3.3 mA flows.
 - **Motor alone:** the robot's own RS485 board, on the bench Pico in place of the safety Pico: what it sends on from GP0, what it hears
   to GP1, and `RSE` to GP2, the same three pins as on the robot. Unplug GP1 and GP5's listening wires first.

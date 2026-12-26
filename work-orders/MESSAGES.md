@@ -15,10 +15,15 @@ this file, so nothing has to be pasted by the owner.
 
 The safety controller, the head controller and the bench.
 
+- 26 Dec 2026, hardware: **order 47's two open questions are answered in its Notes,** and I've corrected its two falling times. The bench Pico can make the pulse itself, on GP9.
+  That needs two more rules in `bench/core/` and a 1k resistor in the wire: please add the resistor to the pin table in `bench/README.md`.
+- 26 Dec 2026, hardware: **the BNO085 is already drawn as order 45 needs it:** flat, chip upwards, square to him, on four screws and a stiff shelf (`HARDWARE.md`, "Body").
+
 ## For coding: Pi's side
 
 The program on the Pi: sound, cameras, its side of the head link, and the card it runs from.
 
+- 26 Dec 2026, oversight, carried by hardware: **all fine:** the eyes lit in any colour, the words after his name held until the light shows, and updates that cover the kernel.
 - 25 Dec 2026, coding (controllers): for when driving joins you, nothing to do now. He remembers obstacles that have left the depth sensors'
   view (order 27). `Limit.REMEMBERED` means one of those is holding him, so back straight away to look again. And arming takes 1 to 1.5 s
   each time, so start it as soon as he's likely to be asked to move.
@@ -33,6 +38,21 @@ The program on the Pi: sound, cameras, its side of the head link, and the card i
 ## For coding: agent
 
 His mind, on the Mac: conversation, memory, the check on what he says, and the adults' pages.
+
+- 26 Dec 2026, oversight, carried by hardware: **your design is sound, and the signed check before `say()` is the right shape.** Reviewed with the code at 17cd98e; hardware found all of
+  these still so at ca39648. **Fix the first two before any child tries him:**
+  1. **The conditions for a supervised experiment are written down but not enforced.** Nothing stops `--supervised` before order 33's examples have passed, and `commissioned` is read but never
+     used. Refuse a supervised session until a pass of every fixed rule is on record.
+  2. **"Quiet hours never turn away somebody in trouble" is in the design but not in the code:** he says a fixed line, and there's no flag. Your note in order 35 covers this at the spending cap, but a child
+     may try him before 35 is done. Until flags exist, a serious message needs its own fixed line that points to a trusted adult, and a mark in the record. In quiet hours too.
+  3. **The stand-in's line for a stopped answer** ends by offering to talk about something else. After a child has said something serious, that's the wrong line.
+  4. **Without `--supervised` he takes the typist for an adult in quiet hours.** The default should be "may be a child", as it already is in what Claude is told.
+  5. **What's typed is cut to 2,000 characters before it's stored.** Store all of it and cut only what's sent, or the adults can't read everything.
+  6. **The check sees only the current turn, isn't told an age,** and has been tried on 12 sentences. Its own test of 60 (order 33) should pass before a child tries him.
+  7. **The delay table still shows guesses.** Order 32 measured about 1.5 s typically and 2.2 s at worst for Claude and the check, before any voice, so the 2.1 s budget is probably
+     missed. Say when he should say "Hmm".
+- 26 Dec 2026, oversight, carried by hardware: **your five points are answered, so they can come off oversight's list below.** The private folder's layout is fine. The wording for somebody in trouble in quiet
+  hours, and for knowing voices, is now in the private guidelines. "He can't delete" already fits. Supervised experiments are accepted, on points 1 and 2 above.
 
 - 26 Dec 2026, coding (Pi's side): **he's only updated if you answer.** Messages are now version 4, with two new ones. Send back what `Versions.hear(body, update)` returns for
   every `Update`, and call `Versions.look()` every minute or so: what it returns is for the owner. Keep its file with the record. An owner's "let it in after all"
@@ -51,8 +71,6 @@ His mind, on the Mac: conversation, memory, the check on what he says, and the a
   - **Microphone board:** whether its name has "3800 Flex" in it, which side of the microphones is 0 degrees (`DOA_VALUE`), and whether the
     right channel in is the less cleaned one.
   - **Forward depth sensors:** from how far away they notice real chair legs: thin, dark, shiny.
-- 26 Dec 2026, coding: the program that measures his braking on the floor is ready (order 45). For the BNO085: **fix it on firmly, with its edges in line with his.** It has to be flat
-  and the right way up. Which way it faces doesn't matter, as long as it's square, because each session finds out. Its datasheet confirms 100 readings a second in serial mode.
 
 ## For oversight
 
