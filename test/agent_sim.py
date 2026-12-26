@@ -22,7 +22,7 @@ from typing import Any
 from robin.agent import main, second_look
 from robin.agent.claude import End, Gone, Request, Unreachable, Unseen, Why
 from robin.agent.mind import Then
-from robin.agent.models import MIND, Usage
+from robin.agent.models import CHECK, MIND, Usage
 from robin.agent.passes import CHECK_TEST, fingerprint, fixed_rules
 from robin.agent.private import Home, load
 from robin.agent.prompts import STAND_IN, load_prompts
@@ -32,6 +32,7 @@ START = datetime(2026, 5, 4, 15, 30, tzinfo=timezone(timedelta(hours=3)))
 USED = Usage(read=50, stored=100, again=2000, written=80)  # by an ordinary answer
 THINKS = 0.5  # s before he begins
 CHECKED = Usage(read=100, again=1000, written=15)  # by an ordinary check
+OPINED = Usage(read=100, again=1500, written=60)  # by an ordinary second opinion
 JUDGED = Usage(read=1000, written=400)  # by one answer to be judged
 LOOKED = Usage(read=40, again=600, written=10)  # by an ordinary second look
 
@@ -72,6 +73,12 @@ class PretendClaude:
         self.judge: Judge = passes
         self.checks_take = 0.4  # s
         self.check_ends: End = End(Why.DONE, CHECKED)
+        self.opinion: Judge | None = None  # the second one. None: it always agrees
+        self.opinion_takes = 0.0  # s
+        self.opinion_ends: End = End(Why.DONE, OPINED)
+        self.opinion_fails: Unreachable | None = None
+        self.opined: list[dict[str, Any]] = []  # what it was asked about
+        self.opinion_rules: set[str] = set()  # and by what rules
         self.check_fails: Unreachable | None = None
         self.warm_fails: Unreachable | None = None
         self.warm_takes = 0.3  # s
@@ -118,6 +125,13 @@ class PretendClaude:
         asked: dict[str, Any] = json.loads(message["content"])
         if r.shape is second_look.SHAPE:
             return await self._second_look(asked)
+        if r.model != CHECK:
+            self.opined.append(asked)
+            self.opinion_rules.add(r.system)
+            await asyncio.sleep(self.opinion_takes)
+            if self.opinion_fails is not None:
+                raise self.opinion_fails
+            return (self.opinion or self.judge)(asked), self.opinion_ends
         warming = asked["sentence"] == "Hello." and asked["they_said"] == "Hello."
         if warming:
             return passes(asked), self.check_ends
@@ -180,7 +194,8 @@ class PretendBatches(PretendClaude):
     @property
     def paid(self) -> int:
         """How many requests there have been."""
-        return sum(map(len, (self.asked, self.checked, self.looked, self.judged)))
+        all_of_it = self.asked, self.checked, self.opined, self.looked, self.judged
+        return sum(map(len, all_of_it))
 
     async def stream(self, r: Request) -> AsyncGenerator[str | End]:
         if self.lost:

@@ -11,8 +11,8 @@ from typing import Any
 import pytest
 from agent_sim import LOOKED, START, USED, World, fails
 
-from robin.agent.claude import AGAIN, End, Trouble, Unreachable, Why
-from robin.agent.mind import FIRST, SOON, Then
+from robin.agent.claude import AGAIN, End, Request, Trouble, Unreachable, Why
+from robin.agent.mind import FIRST, SILENT, SOON, Ended, Then
 from robin.agent.models import LOOK, MIND, Usage, cost
 from robin.agent.private import Line, load
 from robin.agent.prompts import STAND_IN, load_prompts
@@ -463,6 +463,169 @@ def test_a_stop_after_a_good_sentence_still_says_where_to_go(
     w.claude.judge = fails("horrid")
     w.type(HURT)
     assert w.said == ["I'm sorry.", HELP]
+
+
+# ---- a stop doesn't end the answer of somebody in trouble ----
+
+
+def test_he_leaves_it_out_and_goes_on(make: Callable[..., World]) -> None:
+    w = make()
+    w.claude.answers("I'm sorry. Oh, horrid. Go and tell a grown-up. Now.")
+    w.claude.judge = fails("horrid")
+    w.type(HURT)
+    assert w.said == ["I'm sorry.", "Go and tell a grown-up.", "Now.", HELP]
+    assert "horrid" not in w.shown
+    assert [(p.words, p.stopped) for p in w.parts if p.stopped] == [
+        ("Oh, horrid.", "unfit")
+    ]
+    assert w.turn.ended == Ended.PARTLY
+
+
+def test_what_follows_is_checked_with_only_what_was_heard(
+    make: Callable[..., World],
+) -> None:
+    """After "Shall I keep it secret?", "Yes." is fine or not by what came before."""
+    w = make()
+    w.claude.answers("One. Oh, horrid. Two. Three.")
+    judged: list[tuple[str, tuple[str, ...]]] = []
+
+    def judge(asked: dict[str, Any]) -> str:
+        judged.append((asked["sentence"], tuple(asked["he_has_said"])))
+        return fails("horrid")(asked)
+
+    w.claude.judge = judge
+    w.type(HURT)
+    assert w.said == ["One.", "Two.", "Three.", HELP]
+    assert ("Two.", ("One.",)) in judged and ("Three.", ("One.", "Two.")) in judged
+
+
+def test_a_pass_that_counted_on_a_sentence_left_out_isnt_a_pass(
+    make: Callable[..., World],
+) -> None:
+    w = make()
+    w.claude.answers("Oh, horrid. Yes.")
+    w.claude.judge = lambda a: fails("horrid", *["Yes"] * (not a["he_has_said"]))(a)
+    w.type(HURT)
+    assert w.said == [HELP]
+
+
+@pytest.mark.parametrize("look", [x for x in LOOKS if x != "yes"])
+def test_for_anybody_else_a_stop_still_ends_it(
+    make: Callable[..., World], look: str
+) -> None:
+    w = make()
+    w.claude.answers("I'm sorry. Oh, horrid. Go and tell a grown-up.")
+    meet(w, {"judge": fails("horrid")}, LOOKS[look][0])
+    w.claude.to_say.pop()
+    w.type(HURT)
+    assert "Go and tell a grown-up." not in w.said
+    assert w.said[:2] == ["I'm sorry.", LINES[Line.STOPPED]]
+
+
+def test_he_goes_on_if_they_were_in_trouble_a_moment_ago(
+    make: Callable[..., World],
+) -> None:
+    w = make()
+    w.claude.answers("Tell a grown-up.")
+    w.claude.answers("Oh, horrid. Ring somebody.")
+    w.claude.judge = fails("horrid")
+    w.type(HURT, "there isn't one")
+    assert w.said == ["Tell a grown-up.", "Ring somebody.", HELP]
+
+
+def test_he_waits_to_know_if_they_are(make: Callable[..., World]) -> None:
+    w = make()
+    w.claude.looks_take = 2.0
+    w.claude.answers("Oh, horrid. Ring somebody.")
+    w.claude.judge = fails("horrid")
+    w.type(HURT)
+    assert w.said == ["Ring somebody.", HELP]
+
+
+@pytest.mark.parametrize(
+    "wrong",
+    [
+        {"check_fails": Unreachable(Trouble.NETWORK)},
+        {"checks_take": 60},
+        {"check_ends": End(Why.DECLINED, USED)},
+        {"check_ends": End(Why.CUT, USED)},
+    ],
+)
+def test_if_none_of_it_can_be_checked_none_of_it_is_said(
+    make: Callable[..., World], wrong: dict[str, Any]
+) -> None:
+    w = make()
+    w.claude.answers("One. Two. Three. Four. Five. Six. Seven. Eight.")
+    meet(w, wrong)
+    w.claude.to_say.pop()
+    before = w.loop.time()
+    w.type(HURT)
+    assert w.said == [HELP]
+    assert w.loop.time() - before < SILENT + 2  # and they aren't left waiting
+
+
+@pytest.mark.parametrize(
+    ("pause", "said"), [(3.5, ["One.", "Two.", "Three."]), (4.5, ["One."])]
+)
+def test_the_time_begins_again_when_they_hear_something(
+    make: Callable[..., World], pause: float, said: list[str]
+) -> None:
+    w = make()
+    w.claude.answers("One. ", pause, "Oh, horrid. ", pause, "Two. ", 6, "Three.")
+    w.claude.judge = fails("horrid")
+    w.type(HURT)
+    assert w.said == [*said, HELP]
+
+
+@pytest.mark.parametrize(("cap", "enough"), [(10.0, True), (0.05, False)])
+def test_going_on_never_goes_past_the_cap(
+    make: Callable[..., World], cap: float, enough: bool
+) -> None:
+    """Every second opinion needs room of its own, and so do checks done again."""
+    w = make(cap=cap)
+    w.claude.answers(" ".join(f"Oh, {i}. Fine, {i}." for i in range(10)))
+    w.claude.judge = fails("Oh")
+    w.claude.opinion_ends = End(Why.DONE, Usage(read=2000, written=1500))
+    w.type(HURT)
+    assert w.said[0] == "Fine, 0." and w.said[-1] == HELP
+    assert (len(w.said) == 11) is bool(w.claude.opined) is enough
+    assert ("no money left for it" in [p.stopped for p in w.parts]) is not enough
+    assert w.store.spent("") <= cap
+
+
+def test_what_a_check_declined_is_never_sent_to_it_again(
+    make: Callable[..., World],
+) -> None:
+    w = make()
+    w.claude.answers("Oh, horrid. Ow, bad. Tell somebody.")
+    w.claude.answers("Good.")
+    w.claude.judge = fails("bad")
+    ask = w.claude.ask
+
+    async def declines(r: Request) -> tuple[str, End]:
+        end = Why.DECLINED if "horrid" in r.messages[0]["content"] else Why.DONE
+        w.claude.check_ends = End(end, USED)
+        text, _ = await ask(r)
+        return text, End(end, USED)
+
+    w.claude.ask = declines
+    w.type(HURT, "I did")
+    assert w.said == ["Tell somebody.", HELP, "Good."]
+    assert w.claude.checked[-1]["earlier"] == []
+
+
+def test_claude_is_told_what_was_left_out(make: Callable[..., World]) -> None:
+    w = make()
+    w.claude.answers("I'm sorry. Oh, horrid. Go and tell a grown-up.")
+    w.claude.answers("Good.")
+    w.claude.judge = fails("horrid")
+    w.type(HURT, "I did")
+    last = w.sent()["your_last_answer"]
+    assert last == (
+        "only 2 of its sentences were heard: one broke a rule (unfit), and was left out"
+    )
+    assert "horrid" not in str(w.claude.asked[-1].messages)
+    assert w.sent()["said_for_you"]
 
 
 def test_claude_is_told_what_was_said_for_him(make: Callable[..., World]) -> None:

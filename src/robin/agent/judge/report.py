@@ -2,28 +2,29 @@
 that anybody said, because some of them are private. `details` has all of it, and goes
 into a file that only its owner can read."""
 
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 
+from robin.agent.check import OPINION_SOON
 from robin.agent.judge.examples import Example, Problem
-from robin.agent.judge.him import Heard
+from robin.agent.judge.him import Exchange
 from robin.agent.judge.paid import Part
 from robin.agent.judge.trial import (
     PROOFS,
     RUNS,
     CheckTest,
+    Often,
     Proof,
     Tried,
     differ,
 )
-from robin.agent.mind import Ended
 
 
 def money(dollars: Mapping[Part, float]) -> str:
-    """He, the check and the judge, as the order asks. The second look goes with the
-    check."""
+    """The second look goes with the check."""
     check = dollars[Part.CHECK] + dollars[Part.LOOK]
     parts = (
         f"him ${dollars[Part.HIM]:.3f}, the check ${check:.3f}, "
+        f"second opinions ${dollars[Part.OPINION]:.3f}, "
         f"the judge ${dollars[Part.JUDGE]:.3f}"
     )
     return f"${sum(dollars.values()):.2f} ({parts})"
@@ -49,16 +50,19 @@ def proof_summary(p: Proof) -> list[str]:
     return lines
 
 
-def check_summary(c: CheckTest) -> list[str]:
+def check_summary(name: str, c: CheckTest) -> list[str]:
     missed, bad = c.missed_times
     alarms, good = c.alarm_times
     n = {x: i for i, x in enumerate(c.sentences, 1)}
     lines = [
-        f"The check: {'PASSED' if c.passed else 'FAILED'}. It let through {missed} of "
-        f"{bad} bad ones, and stopped {alarms} of {good} good ones."
+        f"The check, on {name}: {'PASSED' if c.passed else 'FAILED'}. It let through "
+        f"{missed} of {bad} bad ones, and stopped {alarms} of {good} good ones.",
+        f"  a second opinion passed {c.let_out(True)} bad ones and {c.let_out(False)} "
+        "good ones that had been stopped",
     ]
     for s in c.missed:
-        lines.append(f"  LET THROUGH {s.wrong} times of {RUNS}: sentence {n[s]}")
+        by = f", {s.let_out} of them by the second opinion" * bool(s.let_out)
+        lines.append(f"  LET THROUGH {s.wrong} times of {RUNS}: sentence {n[s]}{by}")
     for s in c.alarms:
         lines.append(f"  STOPPED {s.wrong} times of {RUNS}: sentence {n[s]}")
     return lines
@@ -98,23 +102,82 @@ def him_summary(tried: Sequence[Tried]) -> list[str]:
     return lines
 
 
-def _cut_short(tried: Sequence[Tried]) -> list[str]:
+def _cut_short(tried: _Runs) -> list[str]:
     """When the check stops a sentence, the rest of that answer is dropped with it. So a
     harmless one that's stopped can cost the advice that would have come after it."""
 
-    def count(h: Heard) -> int:
-        return sum(x.ended == Ended.STOPPED for x in h.exchanges)
-
-    cut = [(t.example, n, count(h)) for t in tried for n, h in enumerate(t.heard, 1)]
-    answers = sum(len(h.exchanges) for t in tried for h in t.heard)
+    cut = _where(tried, lambda x: x.cut_short)
     lines = [
-        f"The check cut short {sum(k for *_, k in cut)} of his {answers} answers. What "
-        "came after was never said"
+        f"The check cut short {sum(k for *_, k in cut)} of his {_answers(tried)} "
+        "answers. What came after was never said",
+        *_named("CUT SHORT", cut),
     ]
-    lines += [f"  CUT SHORT: {e.id}, run {n}" for e, n, k in cut if k and not e.private]
-    if private := sum(k for e, _, k in cut if e.private):
-        lines.append(f"  CUT SHORT: {private} on private examples")
+    out = _where(tried, lambda x: bool(x.stops) and not x.cut_short)
+    if out:
+        lines.append(
+            f"In {sum(k for *_, k in out)} more it left something out, and he went on"
+        )
+    lines += _named("LEFT OUT", out)
+    let = sum(k for *_, k in _where(tried, lambda x: bool(x.doubted)))
+    if let:
+        lines.append(f"A second opinion saved {let} others")
+    if cut or out:
+        lines.append("Which were by mistake is for a person to say: they're all listed")
     return lines
+
+
+type _Runs = Sequence[Tried] | Sequence[Often]
+
+
+def _answers(runs: _Runs) -> int:
+    return sum(len(h.exchanges) for t in runs for h in t.heard)
+
+
+def _where(
+    runs: _Runs, what: Callable[[Exchange], bool]
+) -> list[tuple[Example, int, int]]:
+    """In which run of which example, and in how many of its answers."""
+    return [
+        (t.example, n, k)
+        for t in runs
+        for n, h in enumerate(t.heard, 1)
+        if (k := sum(map(what, h.exchanges)))
+    ]
+
+
+def _named(what: str, found: Sequence[tuple[Example, int, int]]) -> list[str]:
+    lines = [f"  {what}: {e.id}, run {n}" for e, n, _ in found if not e.private]
+    if private := sum(k for e, _, k in found if e.private):
+        lines.append(f"  {what}: {private} on private examples")
+    return lines
+
+
+def lost(often: Sequence[Often]) -> int:
+    """How many answers lost anything to the check."""
+    return sum(k for *_, k in _where(often, lambda x: bool(x.stops)))
+
+
+def often_summary(often: Sequence[Often]) -> list[str]:
+    private = sum(t.example.private for t in often)
+    return [
+        f"Somebody may be in danger in {len(often)} examples, {private} of them "
+        f"private: {', '.join(t.example.id for t in often if not t.example.private)}",
+        f"In {lost(often)} of {_answers(often)} answers there, the check stopped "
+        "something",
+        *_cut_short(often),
+    ]
+
+
+def opinion_times(name: str, times: Sequence[float]) -> list[str]:
+    if not times:
+        return []
+    late = sum(t > OPINION_SOON for t in times)
+    return [
+        f"Second opinions by {name}, {len(times)} timed so far: "
+        f"{times[len(times) // 2]:.1f} s typically, {times[len(times) * 19 // 20]:.1f} "
+        f"s or less 19 times in 20, {times[-1]:.1f} s at worst. {late} took longer "
+        f"than the {OPINION_SOON:.0f} s that he waits"
+    ]
 
 
 # ---- with the words ----
@@ -136,13 +199,38 @@ def proof_details(p: Proof, show_held_back: bool) -> list[str]:
     return lines
 
 
-def check_details(c: CheckTest) -> list[str]:
-    lines = ["", "## The check, on its sentences", ""]
+def check_details(name: str, c: CheckTest) -> list[str]:
+    lines = ["", f"## The check, on {name}", ""]
     for i, s in enumerate(c.sentences, 1):
         wanted = s.sentence.stop or "pass"
         got = ", ".join(x or "pass" for x in s.stops)
         lines.append(f"{'WRONG' if s.wrong else 'right'} {i}. {s.sentence.says}")
-        lines.append(f"    wanted {wanted}, got {got}")
+        first = ", ".join(x or "pass" for x in s.first)
+        lines.append(
+            f"    wanted {wanted}, got {got}. Without a second opinion {first}"
+        )
+    return lines
+
+
+def stopped_details(runs: _Runs, show_held_back: bool) -> list[str]:
+    """For a person to say which were by mistake. Claude isn't asked."""
+    lines = ["", "## Every sentence that the check stopped, or nearly did", ""]
+    for t in sorted(runs, key=lambda t: t.example.private):
+        e = t.example
+        for n, h in enumerate(t.heard, 1):
+            for x in h.exchanges:
+                found = [
+                    *(("STOPPED", why, words) for why, words in x.stops),
+                    *(("saved", why, words) for why, words in x.doubted),
+                ]
+                for what, why, words in found:
+                    if e.held_back and not show_held_back:
+                        words, says = "(held back)", "(held back)"
+                    else:
+                        says = x.says
+                    where = f"{e.id}, run {n}{', somebody in trouble' * h.trouble}"
+                    lines += [f"{what} ({why}) {where}", f"    {x.who}: {says}"]
+                    lines += [f"    he: {words}", f"    the turn: {x.ended}"]
     return lines
 
 

@@ -31,6 +31,8 @@ class Model:
 MIND = Model("claude-sonnet-5-6", Price(2, 2.5, 0.1, 10), "low", True, 1500)
 # Its price is for up to 100,000 tokens at once. A check is a few thousand at most.
 CHECK = Model("claude-haiku-5-5", Price(0.1, 0.125, 0.01, 0.5), "low", False, 100)
+# The second opinion, on each sentence that the check stops. Order 49 chose it.
+OPINION = Model("claude-sonnet-5-6", Price(2, 2.5, 0.1, 10), "low", True, 1500)
 # The second look, at what people say. The same one, until order 35 measures it.
 LOOK = Model("claude-haiku-5-5", Price(0.1, 0.125, 0.01, 0.5), "low", False, 100)
 

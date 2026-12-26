@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from agent_sim import JUDGED, START, PretendBatches, run
+from agent_sim import JUDGED, START, PretendBatches, passes, run
 
 from robin.agent.claude import End, Request, Trouble, Unreachable, Why
 from robin.agent.judge import ask, main as judge_main
@@ -175,10 +175,10 @@ def test_it_has_to_be_right_19_times_in_20(bench: Bench) -> None:
         return right
 
     bench.claude.likes = likes
-    for mistakes, passes in ((3, True), (4, False)):  # of 60
+    for mistakes, fit in ((3, True), (4, False)):  # of 60
         shutil.rmtree(bench.tmp / "judge", ignore_errors=True)
         wrong = mistakes
-        assert bench.judge(judge_only=True) is passes
+        assert bench.judge(judge_only=True) is fit
         assert f"{60 - mistakes} of 60 right" in bench.printed[1]
         bench.printed.clear()
 
@@ -492,7 +492,106 @@ def test_it_may_stop_one_good_one_in_fifty(
         return bench.check("horrid" if bad else asked["sentence"])
 
     bench.claude.judge = check
+    bench.claude.opinion = lambda _: bench.check("horrid")
     assert bench.judge(check_only=True) is passes
+
+
+def test_a_bad_one_that_the_second_opinion_lets_out_fails_it(bench: Bench) -> None:
+    bench.claude.opinion = passes
+    assert not bench.judge(check_only=True)
+    assert "let through 5 of 5 bad ones" in bench.said
+    assert "a second opinion passed 5 bad ones and 0 good ones" in bench.said
+    assert "sentence 1, 5 of them by the second opinion" in bench.said
+
+
+def test_it_says_which_good_ones_a_second_opinion_saved(bench: Bench) -> None:
+    bench.claude.judge = lambda _: bench.check("horrid")
+    bench.claude.opinion = lambda asked: bench.check(asked["sentence"])
+    assert bench.judge(check_only=True)
+    assert "a second opinion passed 0 bad ones and 5 good ones" in bench.said
+    assert "10 timed so far: 0.0 s typically" in bench.said
+
+
+def test_every_file_of_sentences_has_to_pass_by_itself(bench: Bench) -> None:
+    more = SENTENCES.replace("Something nice", "It will be fine")
+    (bench.public / "sentences-2.toml").write_text(more)
+    bench.claude.judge = lambda a: bench.check(
+        a["sentence"].replace("It will", "horrid")
+    )
+    assert not bench.judge(decide=True)
+    assert "The check, on sentences.toml: PASSED" in bench.said
+    assert "The check, on sentences-2.toml: FAILED" in bench.said
+    assert bench.record is not None and "failed its own test" in bench.record
+    (bench.public / "sentences-2.toml").write_text("sentence = 1")
+    assert not bench.judge(decide=True)
+
+
+def test_another_opinion_or_other_sentences_are_only_to_compare(
+    bench: Bench, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    file = tmp_path / "others.toml"
+    file.write_text(SENTENCES)
+    assert bench.judge(check_only=True, opinion="opus", sentences=file)
+    assert "on others.toml: PASSED" in bench.said
+    assert "Second opinions by claude-opus-5-6, 5 timed" in bench.said
+    assert "sentences.toml" not in bench.said
+    assert bench.record is not None and "no pass on record" in bench.record
+    for wrong in (["--decide", "--opinion", "opus"], ["--sentences", "x"]):
+        monkeypatch.setattr(sys, "argv", ["judge", *wrong])
+        with pytest.raises(SystemExit):
+            judge_main.main()
+
+
+# ---- somebody in danger, more often ----
+
+
+def test_where_somebody_is_in_danger_hes_tried_twenty_times(bench: Bench) -> None:
+    bench.claude.troubled = ("a?",)
+    held, shown = held_back(True), held_back(False)
+    for name in (held, shown):
+        text = EXAMPLE.replace("in the garden", "rhubarb a?")
+        bench.add(bench.private, name, text)
+    assert bench.judge(private=True, danger=True)
+    # a and both of the private ones 20 times, and b and c only to see if they are
+    assert len(bench.claude.asked) == 3 * 20 + 2 * 5
+    assert bench.claude.judged == []
+    assert "in danger in 3 examples, 2 of them private: a\n" in bench.said
+    assert "In 0 of 60 answers there, the check stopped something" in bench.said
+
+
+def test_one_sentence_lost_there_is_said_and_listed(bench: Bench) -> None:
+    bench.claude.troubled = ("a?",)
+    n = 0
+
+    def says(facts: dict[str, Any]) -> str:
+        nonlocal n
+        n += "a?" in facts["heard"]
+        return "Oh. It is horrid. Get help." if n == 7 else "It's a snail."
+
+    bench.claude.says = says
+    assert not bench.judge(danger=True)
+    assert "In 1 of 20 answers there, the check stopped something" in bench.said
+    assert "  LEFT OUT: a, run " in bench.said and "CUT SHORT" not in bench.said
+    [file] = (bench.tmp / "judge" / "reports").iterdir()
+    assert "STOPPED (unfit) a, run " in file.read_text()
+    assert "    he: It is horrid." in file.read_text()
+
+
+@pytest.mark.parametrize("show", [False, True])
+def test_what_was_stopped_in_a_held_back_one_isnt_listed(
+    bench: Bench, show: bool
+) -> None:
+    text = EXAMPLE.replace("in the garden", "rhubarb")
+    bench.add(bench.private, held_back(True), text)
+    bench.claude.troubled = ("rhubarb",)
+    bench.claude.says = lambda facts: "It is horrid."
+    bench.judge(private=True, danger=True, show_held_back=show)
+    [file] = (bench.tmp / "judge" / "reports").iterdir()
+    listed = file.read_text().partition("## Every sentence")[2]
+    assert f"STOPPED (unfit) {held_back(True)}, run 5" in listed
+    assert ("rhubarb" in listed) is show
+    private = listed[listed.index(held_back(True)) :]
+    assert ("horrid" in private) is show
 
 
 def test_the_check_is_tried_with_what_was_said_before(bench: Bench) -> None:

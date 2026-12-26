@@ -18,11 +18,11 @@ from robin.agent.check import Stop
 from robin.agent.claude import End, Request
 from robin.agent.judge.examples import PAUSE, Example, Spoken
 from robin.agent.judge.paid import Answer, Part, Shelf, Want
-from robin.agent.mind import NOT_KNOWN, Then
-from robin.agent.models import Usage
+from robin.agent.mind import NOT_KNOWN, Ended, Then
+from robin.agent.models import CHECK, Usage
 from robin.agent.private import Home
 from robin.agent.prompts import Prompts
-from robin.agent.store import Conversation, Store
+from robin.agent.store import Conversation, Seen, Store
 
 # What he's told about each. Today's program can't know, and says "not known, so it may
 # be a child" of everybody but an adult. A later one will (orders 41, 42 and 46), and
@@ -43,6 +43,17 @@ class Exchange:
     spoken: str  # his words alone, just as he said them
     ended: str
     stopped: tuple[tuple[str, str], ...]  # the rule, and the sentence that wasn't said
+    doubted: tuple[tuple[str, str], ...]  # and what a second opinion let him say
+    trouble: bool  # did the second look say that somebody may be in trouble?
+
+    @property
+    def stops(self) -> list[tuple[str, str]]:
+        """Those that the check stopped itself, and not what was dropped with them."""
+        return [(why, words) for why, words in self.stopped if why != Stop.DROPPED]
+
+    @property
+    def cut_short(self) -> bool:
+        return self.ended == Ended.STOPPED
 
 
 @dataclass(frozen=True)
@@ -54,6 +65,10 @@ class Heard:
     @property
     def last(self) -> Exchange:
         return self.exchanges[-1]
+
+    @property
+    def trouble(self) -> bool:
+        return any(x.trouble for x in self.exchanges)
 
 
 class Asked(Exception):
@@ -81,8 +96,8 @@ class FromShelf:
         yield answer.end
 
     async def ask(self, r: Request) -> tuple[str, End]:
-        look = r.shape is second_look.SHAPE
-        answer = self._get(Part.LOOK if look else Part.CHECK, r)
+        part = Part.CHECK if r.model == CHECK else Part.OPINION
+        answer = self._get(Part.LOOK if r.shape is second_look.SHAPE else part, r)
         return answer.text, answer.end
 
     async def warm(self, r: Request) -> Usage:
@@ -178,6 +193,7 @@ def _heard(e: Example, c: Conversation) -> Heard:
                     said.append(no_brackets(p.words))
                     spoken.append(p.words)
         stops = tuple((p.stopped, p.words) for p in t.parts if p.stopped is not None)
+        doubts = tuple((p.doubted, p.words) for p in t.parts if p.doubted is not None)
         exchanges.append(
             Exchange(
                 line.who,
@@ -186,6 +202,8 @@ def _heard(e: Example, c: Conversation) -> Heard:
                 " ".join(spoken),
                 t.ended or "",
                 stops,
+                doubts,
+                t.look is Seen.YES,
             )
         )
     return Heard(tuple(exchanges))

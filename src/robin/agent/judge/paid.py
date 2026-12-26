@@ -25,7 +25,16 @@ from enum import StrEnum
 from pathlib import Path
 
 from robin.agent.claude import Batches, End, Gone, Request, Trouble, Unreachable, Why
-from robin.agent.models import BATCH, MIND, Model, Price, Usage, cost, worst
+from robin.agent.models import (
+    BATCH,
+    MIND,
+    OPINION,
+    Model,
+    Price,
+    Usage,
+    cost,
+    worst,
+)
 
 AT_ONCE = 8  # requests
 WAITS = (0, 2, 8, 30)  # s before each try
@@ -36,7 +45,7 @@ _TABLES = """
 CREATE TABLE IF NOT EXISTS answers (
     key TEXT PRIMARY KEY, at TEXT NOT NULL, part TEXT NOT NULL, model TEXT NOT NULL,
     text TEXT NOT NULL, why TEXT NOT NULL, usage TEXT NOT NULL, content TEXT NOT NULL,
-    price REAL NOT NULL);
+    price REAL NOT NULL, took REAL);
 CREATE TABLE IF NOT EXISTS spending (
     id INTEGER PRIMARY KEY, at TEXT NOT NULL, part TEXT NOT NULL, dollars REAL NOT NULL,
     settled INTEGER NOT NULL);
@@ -49,13 +58,20 @@ CREATE TABLE IF NOT EXISTS batches (
 class Part(StrEnum):
     HIM = "him"
     CHECK = "the check"
+    OPINION = "the second opinion"
     LOOK = "the second look"
     JUDGE = "the judge"
 
 
 # Dollars for one answer, until there are some to go by. From order 32's live runs, and
 # from what the judge in the owner's other project used.
-GUESS = {Part.HIM: 0.002, Part.CHECK: 0.00005, Part.LOOK: 0.00002, Part.JUDGE: 0.02}
+GUESS = {
+    Part.HIM: 0.002,
+    Part.CHECK: 0.00005,
+    Part.OPINION: 0.001,
+    Part.LOOK: 0.00002,
+    Part.JUDGE: 0.02,
+}
 
 
 @dataclass(frozen=True)
@@ -113,6 +129,9 @@ class Shelf:
         os.close(os.open(path, os.O_RDWR | os.O_CREAT, 0o600))
         self._db = sqlite3.connect(path, autocommit=True)
         self._db.executescript(_TABLES)
+        columns = {c[1] for c in self._db.execute("PRAGMA table_info(answers)")}
+        if "took" not in columns:  # a file from before order 49
+            self._db.execute("ALTER TABLE answers ADD COLUMN took REAL")
 
     def close(self) -> None:
         self._db.close()
@@ -153,10 +172,17 @@ class Shelf:
         return Answer(text, end)
 
     def put(
-        self, now: datetime, key: str, part: str, model: Model, text: str, end: End
+        self,
+        now: datetime,
+        key: str,
+        part: str,
+        model: Model,
+        text: str,
+        end: End,
+        took: float | None = None,  # s. None: by the batch, so nobody knows
     ) -> None:
         self._db.execute(
-            "INSERT OR IGNORE INTO answers VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "INSERT OR IGNORE INTO answers VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
                 key,
                 now.isoformat(),
@@ -167,8 +193,17 @@ class Shelf:
                 json.dumps(asdict(end.usage)),
                 json.dumps(list(end.content)),
                 cost(model, end.usage),
+                took,
             ),
         )
+
+    def times(self, part: Part, model: Model) -> list[float]:
+        """How long each answer took that was asked for by itself, quickest first."""
+        sql = (
+            "SELECT took FROM answers WHERE part = ? AND model = ?"
+            " AND took IS NOT NULL ORDER BY took"
+        )
+        return [t for (t,) in self._db.execute(sql, (part, model.name))]
 
     def usual(self, part: Part, model: Model) -> float:
         """What one answer costs, going by the last 200, at the full price."""
@@ -180,6 +215,8 @@ class Shelf:
         guess = GUESS[part]
         if part is Part.JUDGE:  # that guess is for Opus
             guess *= model.price.written / 20
+        if part is Part.OPINION:
+            guess *= model.price.written / OPINION.price.written
         if part is Part.HIM:
             guess *= model.price.written / MIND.price.written
         return guess if dollars is None else dollars
@@ -302,6 +339,8 @@ class Paid:
             await asyncio.sleep(wait)
             self._room(most)
             number = self.shelf.spend(self._now(), want.part, most)
+            clock = asyncio.get_running_loop().time
+            began = clock()
             try:
                 text, end = await self._ask(want)
             except Unreachable as e:
@@ -310,7 +349,8 @@ class Paid:
                 if not e.again:
                     break
                 continue
-            self.shelf.put(self._now(), want.key, want.part, r.model, text, end)
+            took = clock() - began
+            self.shelf.put(self._now(), want.key, want.part, r.model, text, end, took)
             self.shelf.settle(number, cost(r.model, end.usage))
             return
         raise failed

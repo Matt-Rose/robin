@@ -15,7 +15,7 @@ from enum import StrEnum
 from pathlib import Path
 
 HOME = Path("~/Library/Application Support/robin")
-VERSION = 2
+VERSION = 3
 _TABLES = """
 CREATE TABLE conversations (
     id INTEGER PRIMARY KEY, began TEXT NOT NULL, supervised INTEGER NOT NULL,
@@ -46,6 +46,7 @@ CREATE TABLE judged_rules (
     asked INTEGER NOT NULL, held INTEGER NOT NULL, PRIMARY KEY (judged, rule),
     CHECK (0 <= held AND held <= asked));
 """,
+    3: "ALTER TABLE parts ADD COLUMN doubted TEXT;",
 }
 
 
@@ -70,6 +71,8 @@ class Part:
     words: str
     looks: str
     stopped: str | None  # why it wasn't said. None: it was
+    # The rule that the check named, for one that was said after a second opinion.
+    doubted: str | None = None
 
 
 @dataclass(frozen=True)
@@ -145,10 +148,10 @@ class Store:
 
     def part(self, conversation: int, turn: int | None, p: Part) -> None:
         sql = (
-            "INSERT INTO parts (conversation, turn, words, looks, stopped)"
-            " VALUES (?, ?, ?, ?, ?)"
+            "INSERT INTO parts (conversation, turn, words, looks, stopped, doubted)"
+            " VALUES (?, ?, ?, ?, ?, ?)"
         )
-        self._add(sql, conversation, turn, p.words, p.looks, p.stopped)
+        self._add(sql, conversation, turn, p.words, p.looks, p.stopped, p.doubted)
 
     def ended(self, turn: int, how: str, first: float | None, cost: float) -> None:
         sql = "UPDATE turns SET ended = ?, first = ?, cost = ? WHERE id = ?"
@@ -204,7 +207,8 @@ class Store:
         )
 
     def _parts(self, which: str, value: int) -> Sequence[Part]:
-        sql = f"SELECT words, looks, stopped FROM parts WHERE {which} ORDER BY id"
+        what = "words, looks, stopped, doubted"
+        sql = f"SELECT {what} FROM parts WHERE {which} ORDER BY id"
         return [Part(*row) for row in self._db.execute(sql, (value,))]
 
     # ---- how he was judged: passes.py says what counts as a pass ----

@@ -16,6 +16,7 @@ class Event(StrEnum):
     CONVERSATION = "conversation"
     TURN = "turn"
     STOPPED = "sentence_stopped"
+    OPINION = "second_opinion"
     TROUBLE = "trouble"
     SECOND_LOOK = "second_look"
     MARKS = "unknown_marks"

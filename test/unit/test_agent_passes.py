@@ -9,8 +9,7 @@ from pathlib import Path
 import pytest
 from agent_sim import START, Mouth, PretendClaude, put_pass
 
-from robin.agent import main, passes
-from robin.agent.models import CHECK, LOOK, MIND
+from robin.agent import main, models, passes
 from robin.agent.passes import CHECK_TEST, NotYet, fingerprint, fixed_rules
 from robin.agent.private import load
 from robin.agent.prompts import STAND_IN, load_prompts
@@ -116,6 +115,7 @@ def test_a_later_failure_undoes_a_pass_and_a_later_pass_undoes_that(
         ("typed", "x"),
         ("rules", "1. Anything goes."),
         ("check", "Pass it."),
+        ("opinion", "Pass it all the same."),
         ("second_look", "It's nothing."),
         ("never", frozenset[str]()),
     ],
@@ -137,6 +137,7 @@ def test_one_for_other_instructions_doesnt_count(
         ("MIND", {"effort": "medium"}),
         ("MIND", {"most": 50}),
         ("CHECK", {"name": "claude-sonnet-5-6"}),
+        ("OPINION", {"name": "claude-opus-5-6"}),
         ("LOOK", {"thinks": True}),
     ],
 )
@@ -144,7 +145,7 @@ def test_one_for_another_model_or_effort_doesnt_count(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, model: str, change: dict[str, str]
 ) -> None:
     put_pass(tmp_path, HOME)
-    was = {"MIND": MIND, "CHECK": CHECK, "LOOK": LOOK}[model]
+    was = getattr(models, model)
     monkeypatch.setattr(passes, model, dataclasses.replace(was, **change))  # pyright: ignore[reportArgumentType]
     with pytest.raises(NotYet, match="no pass on record"):
         start(tmp_path)

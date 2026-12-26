@@ -19,7 +19,11 @@ def _safe(words: str) -> str:
 
 def _part(p: Part) -> str:
     said = " ".join(x for x in (p.looks and f"[{p.looks}]", _safe(p.words)) if x)
-    return f"  not said ({p.stopped}): {said}" if p.stopped else f"  robin: {said}"
+    doubted = f"  (the check named {p.doubted}, and a second opinion let it pass)"
+    after = doubted if p.doubted else ""
+    return (
+        f"  not said ({p.stopped}): {said}" if p.stopped else f"  robin: {said}{after}"
+    )
 
 
 def _look(t: Turn) -> list[str]:

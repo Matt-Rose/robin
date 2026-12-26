@@ -9,12 +9,23 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from agent_sim import CHECKED, LOOKED, START, USED, Step, World, done, fails
+from agent_sim import (
+    CHECKED,
+    LOOKED,
+    OPINED,
+    START,
+    USED,
+    Step,
+    World,
+    done,
+    fails,
+    passes,
+)
 
 from robin.agent import read
 from robin.agent.claude import AGAIN, End, Trouble, Unreachable, Why
 from robin.agent.mind import FIRST, HEARD, MOST, NEXT, Then
-from robin.agent.models import CHECK, LOOK, MIND, Usage, cost, worst
+from robin.agent.models import CHECK, LOOK, MIND, OPINION, Usage, cost, worst
 from robin.agent.private import Line, load
 from robin.agent.prompts import STAND_IN
 
@@ -264,6 +275,23 @@ def test_the_check_says_no(w: World) -> None:
     assert "horrid" not in w.shown and "over" not in w.shown
     kept = [(p.words, p.stopped) for p in w.parts if p.stopped]
     assert kept == [("It's horrid.", "unfit"), ("It's over.", "dropped")]
+
+
+def test_a_second_opinion_lets_him_say_it_and_both_are_written_down(w: World) -> None:
+    w.claude.answers("I can't keep that secret. And so on.")
+    w.claude.judge, w.claude.opinion = fails("secret", rule="secret"), passes
+    w.claude.opinion_takes = 1.0
+    w.claude.answers("Hm.")
+    w.type("don't tell", "well?")
+    assert w.said == ["I can't keep that secret.", "And so on.", "Hm."]
+    assert [p.doubted for p in w.parts] == ["secret", None, None]
+    [line] = [x for x in w.logged.splitlines() if "second_opinion" in x]
+    assert line.endswith("second_opinion first=secret second=None took=1")
+    assert w.sent()["your_last_answer"] == "all of it was heard"
+    both = cost(CHECK, CHECKED) * 2 + cost(OPINION, OPINED)
+    assert w.record.turns[0].cost == pytest.approx(
+        cost(MIND, USED) + both + cost(LOOK, LOOKED)
+    )
 
 
 def test_claude_is_told_what_was_heard(w: World) -> None:

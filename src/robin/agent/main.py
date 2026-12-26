@@ -33,6 +33,7 @@ from robin.agent.prompts import (
     check_rules,
     instructions,
     load_prompts,
+    opinion_rules,
 )
 from robin.agent.purse import Purse
 from robin.agent.say import Mouth, Say
@@ -90,7 +91,13 @@ def build(
         store.close()
         raise NotYet(why)
     log = Log(folder / "agent.log", clock)
-    check = Check(claude, check_rules(prompts, home), prompts.never, home.lines)
+    check = Check(
+        claude,
+        check_rules(prompts, home),
+        prompts.never,
+        home.lines,
+        opinion_rules(prompts, home),
+    )
     say = Say(check.signed, home.looks, mouth)
     mind = Mind(
         home=home,

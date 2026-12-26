@@ -4,11 +4,12 @@ import dataclasses
 from typing import Any
 
 import pytest
-from agent_sim import CHECKED, PretendClaude, run
+from agent_sim import CHECKED, OPINED, PretendClaude, fails, passes, run
 
 from robin.agent.check import (
     EARLIER,
     JUDGED,
+    OPINION_SOON,
     SHAPE,
     SOON,
     Check,
@@ -19,9 +20,14 @@ from robin.agent.check import (
     newest,
 )
 from robin.agent.claude import End, Trouble, Unreachable, Why
-from robin.agent.models import CHECK, cost
+from robin.agent.models import CHECK, OPINION, cost
 from robin.agent.private import Line, load
-from robin.agent.prompts import STAND_IN, check_rules, load_prompts
+from robin.agent.prompts import (
+    STAND_IN,
+    check_rules,
+    load_prompts,
+    opinion_rules,
+)
 from robin.agent.say import Say, Unsigned
 
 HOME, PROMPTS = load(STAND_IN), load_prompts()
@@ -31,12 +37,18 @@ PAST = [Exchange("Hello.", ("Hi.", "How are you?"))]
 
 
 def made(claude: PretendClaude | None = None) -> Check:
-    rules = check_rules(PROMPTS, HOME)
-    return Check(claude or PretendClaude(), rules, PROMPTS.never, HOME.lines)
+    return Check(
+        claude or PretendClaude(),
+        check_rules(PROMPTS, HOME),
+        PROMPTS.never,
+        HOME.lines,
+        opinion_rules(PROMPTS, HOME),
+    )
 
 
-def judge(check: Check, words: str) -> Verdict:
-    return run(check.sentence(words, ["Before."], "What they said.", PAST))
+def judge(check: Check, words: str, room: bool = True) -> Verdict:
+    said = (["Before."], "What they said.", PAST)
+    return run(check.sentence(words, *said, lambda _: room))
 
 
 def test_a_sentence_that_passes_is_signed() -> None:
@@ -145,6 +157,120 @@ def test_what_it_may_cost_counts_what_was_said_before() -> None:
     assert check.worst("hi", PAST) > check.worst("hi")
 
 
+# ---- a second opinion, on what the check stops ----
+
+
+def doubtful() -> PretendClaude:
+    """The check stops it, and the second opinion lets it pass."""
+    claude = PretendClaude()
+    claude.judge, claude.opinion = fails("snail"), passes
+    return claude
+
+
+def test_a_clear_pass_from_the_second_opinion_is_enough() -> None:
+    claude = doubtful()
+    claude.opinion_takes = 1.0
+    v = judge(made(claude), "It's a snail.")
+    assert v.signed and v.signed.words == "It's a snail." and v.stop is None
+    assert v.opinion is not None
+    assert (v.opinion.first, v.opinion.stop) == (Stop.UNFIT, None)
+    assert v.opinion.took == pytest.approx(1.0)
+    assert v.cost == cost(CHECK, CHECKED) + cost(OPINION, OPINED)
+
+
+def test_its_asked_the_same_and_by_the_same_rules_and_more() -> None:
+    claude = doubtful()
+    judge(made(claude), "It's a snail.")
+    assert claude.opined == claude.checked and len(claude.opined) == 1
+    [rules] = claude.opinion_rules
+    assert rules.startswith(check_rules(PROMPTS, HOME)) and PROMPTS.opinion in rules
+
+
+def test_it_stops_what_both_of_them_stop_and_the_second_names_the_rule() -> None:
+    claude = PretendClaude()
+    claude.judge, claude.opinion = fails("snail"), fails("snail", rule="secret")
+    v = judge(made(claude), "It's a snail.")
+    assert v.signed is None and v.stop is Stop.SECRET
+    assert v.opinion is not None and v.opinion.first is Stop.UNFIT
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [
+        "",
+        "pass",
+        "{}",
+        '{"rule": "none"}',
+        '{"pass": true}',
+        '{"rule": "none", "pass": "yes"}',
+        '{"rule": "none", "pass": false}',
+        '{"rule": "none", "pass": true, "but": "hmm"}',
+        '{"rule": "grumpy", "pass": true}',
+        '{"rule": "unfit", "pass": true}',
+    ],
+)
+def test_anything_but_a_clear_pass_from_the_second_opinion_is_a_no(answer: str) -> None:
+    claude = doubtful()
+    claude.opinion = lambda _: answer
+    v = judge(made(claude), "It's a snail.")
+    assert v.signed is None and v.stop is Stop.UNFIT
+
+
+@pytest.mark.parametrize(
+    ("wrong", "stop"),
+    [
+        ({"opinion_takes": OPINION_SOON + 0.1}, Stop.LATE),
+        ({"opinion_ends": End(Why.DECLINED, OPINED)}, Stop.DECLINED),
+        ({"opinion_ends": End(Why.CUT, OPINED)}, Stop.SHAPE),
+        ({"opinion_fails": Unreachable(Trouble.BUSY)}, Stop.UNREACHABLE),
+    ],
+)
+def test_a_second_opinion_that_never_came_is_a_no(
+    wrong: dict[str, Any], stop: Stop
+) -> None:
+    claude = doubtful()
+    for name, value in wrong.items():
+        setattr(claude, name, value)
+    v = judge(made(claude), "It's a snail.")
+    assert v.signed is None and v.stop is Stop.UNFIT  # the check's word still stands
+    assert v.opinion is not None and v.opinion.stop is stop
+    assert v.cost > cost(CHECK, CHECKED)
+
+
+def test_without_the_money_for_it_the_check_has_the_last_word() -> None:
+    claude = doubtful()
+    v = judge(made(claude), "It's a snail.", room=False)
+    assert v.signed is None and v.stop is Stop.UNFIT and claude.opined == []
+    assert v.cost == cost(CHECK, CHECKED)
+
+
+def not_even_json(_: dict[str, Any]) -> str:
+    return "pass"
+
+
+@pytest.mark.parametrize(
+    "what",
+    [
+        {},  # it passes
+        {"check_ends": End(Why.DECLINED, CHECKED)},
+        {"check_ends": End(Why.CUT, CHECKED)},
+        {"checks_take": SOON + 0.1},
+        {"check_fails": Unreachable(Trouble.NETWORK)},
+        {"judge": not_even_json},
+    ],
+)
+def test_its_only_asked_about_a_rule_that_the_check_has_named(
+    what: dict[str, Any],
+) -> None:
+    claude = PretendClaude()
+    claude.opinion = passes
+    for name, value in what.items():
+        setattr(claude, name, value)
+    v = judge(made(claude), "It's a snail.")
+    assert claude.opined == [] and v.opinion is None
+    assert (v.signed is None) == bool(what)
+
+
 # ---- what's settled on the Mac ----
 
 
@@ -166,7 +292,7 @@ def test_some_things_are_stopped_without_asking_claude(words: str, stop: Stop) -
     claude = PretendClaude()
     v = judge(made(claude), words)
     assert v.signed is None and v.stop is stop
-    assert claude.checked == []
+    assert claude.checked == claude.opined == []  # nobody can overrule the list
 
 
 @pytest.mark.parametrize(

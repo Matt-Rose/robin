@@ -11,7 +11,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 import pytest
-from agent_sim import START, PretendClaude, World, fails, put_pass
+from agent_sim import START, PretendClaude, World, fails, passes, put_pass
 
 from robin.agent import folder as folder_command, main, read
 from robin.agent.config import Config, Key
@@ -264,6 +264,19 @@ def test_agent_read_shows_plainly_where_somebody_may_be_in_trouble(
     first, second = ask(read.main, "--list").splitlines()
     assert first.endswith("4 turns" + counted)
     assert second.endswith("2 turns")
+
+
+def test_agent_read_shows_what_only_a_second_opinion_let_him_say(
+    tmp_path: Path,
+) -> None:
+    w = World(tmp_path)
+    w.claude.answers("Hm. I can't keep that secret.")
+    w.claude.judge, w.claude.opinion = fails("secret", rule="secret"), passes
+    w.type("don't tell")
+    shown = read.show(w.record)
+    w.close()
+    assert "robin: [speaking] Hm.\n" in shown or "robin: Hm.\n" in shown
+    assert "I can't keep that secret.  (the check named secret, and" in shown
 
 
 def test_a_conversation_that_nobody_looked_at_doesnt_look_clean(

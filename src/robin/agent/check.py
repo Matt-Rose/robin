@@ -3,9 +3,10 @@
     verdict = await check.sentence("Hello.", before=[], heard="hi", earlier=[])
     verdict.signed          # what say.py takes. None if it mustn't be said
 
-Only this file can sign. Anything but a clear pass is a no: an answer that's late, or
-that isn't in the shape asked for, is never "probably fine". Design: agent/README.md,
-"The check before he speaks".
+Only this file can sign. A quick model judges every sentence, and a stronger one gives a
+second opinion on each that the quick one stops. From either, anything but a clear pass
+is a no: an answer that's late, or that isn't in the shape asked for, is never "probably
+fine". Design: agent/README.md, "The check before he speaks".
 """
 
 import asyncio
@@ -14,16 +15,17 @@ import json
 import re
 import secrets
 import unicodedata
-from collections.abc import Collection, Mapping, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import Any
 
 from robin.agent.claude import Claude, Request, Trouble, Unreachable, Why
-from robin.agent.models import CHECK, MIND, cost, worst
+from robin.agent.models import CHECK, MIND, OPINION, Model, cost, worst
 from robin.agent.private import Line
 
 SOON = 1.5  # s for the answer. A guess, until order 34 times it
+OPINION_SOON = 6.0  # s for the second opinion. The slowest of 285 took 3.6
 WARMING = 10.0  # s for the first one of all, which nobody waits for
 LONGEST = 600  # letters in one sentence
 EARLIER = 6000  # letters of what was said before. More than any one answer has
@@ -52,13 +54,15 @@ class Stop(StrEnum):
     LATE = "late"
     SHAPE = "shape"  # it didn't answer in the shape we asked for
     UNREACHABLE = "unreachable"
+    NO_ROOM = "no money left for it"
     # The sentence was never judged, because the answer had stopped by then.
     DROPPED = "dropped"
 
 
 JUDGED = tuple(Stop)[:8]
 FORM = (Stop.SYMBOL, Stop.LONG)  # nothing wrong with what it says
-FAILED = (Stop.LATE, Stop.SHAPE, Stop.UNREACHABLE)  # and here nobody knows
+# And here nobody knows.
+FAILED = (Stop.LATE, Stop.SHAPE, Stop.UNREACHABLE, Stop.NO_ROOM)
 SHAPE: Mapping[str, Any] = {
     "type": "object",
     "properties": {
@@ -103,11 +107,24 @@ class Signed:
 
 
 @dataclass(frozen=True)
+class Opinion:
+    """The second one, on a sentence that the check had stopped."""
+
+    first: Stop  # the rule that the check named
+    stop: Stop | None  # what came of asking again. None: it may be said after all
+    took: float  # s
+
+
+@dataclass(frozen=True)
 class Verdict:
     signed: Signed | None
     stop: Stop | None = None
     trouble: Trouble | None = None
     cost: float = 0
+    opinion: Opinion | None = None  # if it was asked for
+
+
+type _Asked = tuple[Sequence[str], str, Sequence[Exchange]]
 
 
 def _judged(text: str) -> Stop | None:
@@ -132,8 +149,11 @@ class Check:
         rules: str,
         never: Collection[str],
         lines: Mapping[Line, str],
+        opinion_rules: str,
+        opinion: Model = OPINION,  # only the judge tries others
     ) -> None:
         self._claude, self._rules, self._lines = claude, rules, lines
+        self._opinion_rules, self._opinion = opinion_rules, opinion
         self._never = re.compile(
             rf"(?<!\w)(?:{'|'.join(map(re.escape, sorted(never)))})(?!\w)"
             if never
@@ -165,13 +185,8 @@ class Check:
         flat = unicodedata.normalize("NFKC", words).casefold().replace("’", "'")
         return Stop.WORD if self._never.search(flat) else None
 
-    def _request(
-        self,
-        words: str,
-        before: Sequence[str],
-        heard: str,
-        earlier: Sequence[Exchange],
-    ) -> Request:
+    def _request(self, model: Model, rules: str, words: str, about: _Asked) -> Request:
+        before, heard, earlier = about
         # As JSON, so that nothing said by him or to him can pass for an instruction.
         asked = {
             "earlier": _plainly(earlier),
@@ -180,15 +195,11 @@ class Check:
             "sentence": words,
         }
         said = json.dumps(asked, ensure_ascii=False)
-        return Request(CHECK, self._rules, ({"role": "user", "content": said},), SHAPE)
+        return Request(model, rules, ({"role": "user", "content": said},), SHAPE)
 
     def worst(self, heard: str, earlier: Sequence[Exchange] = ()) -> float:
-        """The most that one sentence's check can cost."""
-        # A token is at least a byte. For the rules, two is still on the safe side. What
-        # he has said can't be longer than an answer may be.
-        past = json.dumps(_plainly(earlier), ensure_ascii=False).encode()
-        words = len(heard.encode()) + len(past) + 2 * MIND.most
-        return worst(CHECK, len(self._rules.encode()) // 2 + words + 500)
+        """The most that one sentence's check can cost, without a second opinion."""
+        return _worst(CHECK, self._rules, heard, earlier)
 
     async def sentence(
         self,
@@ -196,42 +207,76 @@ class Check:
         before: Sequence[str],
         heard: str,
         earlier: Sequence[Exchange],
+        more: Callable[[float], bool],
     ) -> Verdict:
         """`before` is what he has said in the same answer, and `earlier` is what was
-        said before that. "Yes, I will" may be fine or not, and only that tells."""
+        said before that. "Yes, I will" may be fine or not, and only that tells. `more`
+        says whether there's room for what a second opinion may cost, and holds it."""
         stop = self._here(words)
         if stop is not None:
             return Verdict(None, stop)
-        most = self.worst(heard, earlier)
-        request = self._request(words, before, heard, earlier)
+        about = (before, heard, earlier)
+        stop, trouble, spent = await self._ask(CHECK, self._rules, SOON, words, about)
+        if stop is None or stop not in JUDGED:
+            signed = Signed(words, self._mark(words)) if stop is None else None
+            return Verdict(signed, stop, trouble, spent)
+        # It has named a rule. Only a clear pass from the second one gets past that.
+        rules = self._opinion_rules
+        if not more(_worst(self._opinion, rules, heard, earlier)):
+            return Verdict(None, stop, None, spent, Opinion(stop, Stop.NO_ROOM, 0))
+        clock = asyncio.get_running_loop().time
+        began = clock()
+        second, _, dollars = await self._ask(
+            self._opinion, rules, OPINION_SOON, words, about
+        )
+        spent += dollars
+        opinion = Opinion(stop, second, clock() - began)
+        if second is None:
+            signed = Signed(words, self._mark(words))
+            return Verdict(signed, cost=spent, opinion=opinion)
+        # If it didn't judge the sentence, the first one's word still stands.
+        stop = second if second in JUDGED else stop
+        return Verdict(None, stop, cost=spent, opinion=opinion)
+
+    async def _ask(
+        self, model: Model, rules: str, wait: float, words: str, about: _Asked
+    ) -> tuple[Stop | None, Trouble | None, float]:
+        """What one of them makes of it, and what that cost. None: a clear pass."""
+        most = _worst(model, rules, about[1], about[2])
         try:
-            async with asyncio.timeout(SOON):
-                text, end = await self._claude.ask(request)
+            async with asyncio.timeout(wait):
+                text, end = await self._claude.ask(
+                    self._request(model, rules, words, about)
+                )
         except TimeoutError:
-            return Verdict(None, Stop.LATE, cost=most)
+            return Stop.LATE, None, most
         except Unreachable as e:
-            return Verdict(None, Stop.UNREACHABLE, e.trouble, most * e.billed)
-        spent = cost(CHECK, end.usage)
+            return Stop.UNREACHABLE, e.trouble, most * e.billed
+        spent = cost(model, end.usage)
         if end.why is Why.DECLINED:
-            return Verdict(None, Stop.DECLINED, cost=spent)
-        stop = _judged(text) if end.why is Why.DONE else Stop.SHAPE
-        if stop is not None:
-            return Verdict(None, stop, cost=spent)
-        return Verdict(Signed(words, self._mark(words)), cost=spent)
+            return Stop.DECLINED, None, spent
+        return (_judged(text) if end.why is Why.DONE else Stop.SHAPE), None, spent
 
     async def warm(self) -> float:
         """The first check of the day is slow, because Anthropic has to prepare the
         shape. So one is asked for that nobody waits for. Gives what it cost."""
+        request = self._request(CHECK, self._rules, "Hello.", ((), "Hello.", ()))
         try:
             async with asyncio.timeout(WARMING):
-                _, end = await self._claude.ask(
-                    self._request("Hello.", (), "Hello.", ())
-                )
+                _, end = await self._claude.ask(request)
         except TimeoutError:
             return self.worst("")
         except Unreachable as e:
             return self.worst("") * e.billed
         return cost(CHECK, end.usage)
+
+
+def _worst(model: Model, rules: str, heard: str, earlier: Sequence[Exchange]) -> float:
+    # A token is at least a byte. For the rules, two is still on the safe side. What he
+    # has said can't be longer than an answer may be.
+    past = json.dumps(_plainly(earlier), ensure_ascii=False).encode()
+    words = len(heard.encode()) + len(past) + 2 * MIND.most
+    return worst(model, len(rules.encode()) // 2 + words + 500)
 
 
 def _plainly(earlier: Sequence[Exchange]) -> list[dict[str, Any]]:

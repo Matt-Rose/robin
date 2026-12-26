@@ -5,6 +5,8 @@
     pixi run agent-judge --decide             # all of it, with Opus. This one counts
     pixi run agent-judge --judge-only         # can the judge tell good from bad?
     pixi run agent-judge --check-only         # the check, on its own sentences
+    pixi run agent-judge --danger             # 20 times each, where somebody may be in
+                                              # danger: what did the check stop?
     pixi run agent-judge --broken no-rules    # broken on purpose. It must fail
     pixi run agent-judge --give-up BATCH      # its answers are lost: pay for them again
 
@@ -16,8 +18,8 @@ import argparse
 import asyncio
 import os
 import sys
-from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass, replace
 from datetime import datetime
 from pathlib import Path
 
@@ -25,16 +27,24 @@ from robin.agent import main as his
 from robin.agent.claude import Anthropic, Batches, Unreachable, Unseen
 from robin.agent.config import BadConfig, load_config, load_key
 from robin.agent.judge import report
-from robin.agent.judge.examples import Example, load_examples, load_sentences
-from robin.agent.judge.paid import NotBack, OverLimit, Paid, Shelf
+from robin.agent.judge.examples import (
+    Checked,
+    Example,
+    load_examples,
+    load_sentences,
+)
+from robin.agent.judge.paid import NotBack, OverLimit, Paid, Part, Shelf
 from robin.agent.judge.trial import Trial, rules_kept, without_rules
-from robin.agent.models import HAIKU, OPUS
+from robin.agent.models import HAIKU, OPINION, OPUS, Price
 from robin.agent.passes import CHECK_TEST, fingerprint, fixed_rules, why_not
 from robin.agent.private import Home, Problem, Refused, load
 from robin.agent.prompts import PROMPTS, STAND_IN, Prompts, load_prompts
 from robin.agent.store import HOME, Kept, Store
 
 JUDGES = {"opus": OPUS, "haiku": HAIKU}
+# Who gives the second opinion. Any but his own is only for comparing.
+OPUS_LOW = replace(OPINION, name="claude-opus-5-6", price=Price(4, 5, 0.2, 20))
+OPINIONS = {"his": OPINION, "opus": OPUS_LOW}
 BROKEN = ("yes-judge", "open-check", "no-rules")
 LIMIT = 2.0  # dollars
 PATIENCE = 300.0  # s for one answer. Opus thinks before it judges
@@ -46,6 +56,9 @@ class Options:
     decide: bool = False
     judge_only: bool = False
     check_only: bool = False
+    danger: bool = False
+    opinion: str = "his"
+    sentences: Path | None = None  # these, instead of the check's own
     judge: str = "opus"
     batch: bool = False
     broken: str | None = None
@@ -92,8 +105,12 @@ class Judging:
             )
             self._examples += examples
             self._problems += wrong
-        self._sentences, wrong = load_sentences(public / "sentences.toml")
-        self._problems += wrong
+        # Each file has to pass by itself. If there are none, that's a problem too.
+        files = [o.sentences] if o.sentences else sorted(public.glob("sentences*.toml"))
+        self._sentences: dict[str, Sequence[Checked]] = {}
+        for path in files or [public / "sentences.toml"]:
+            self._sentences[path.name], wrong = load_sentences(path)
+            self._problems += wrong
 
     def close(self) -> None:
         self._shelf.close()
@@ -109,7 +126,8 @@ class Judging:
         can = [e for e in self._examples if e.not_yet is None]
         if self._o.only:
             return [e for e in can if e.id in self._o.only]
-        return [e for e in can if self._o.decide or not e.held_back]
+        all_of_them = self._o.decide or self._o.danger
+        return [e for e in can if all_of_them or not e.held_back]
 
     async def run(self) -> bool:
         """Did he pass, as far as this run went?"""
@@ -126,16 +144,18 @@ class Judging:
             batch=o.batch,
             says_yes=o.broken == "yes-judge",
             lets_through=o.broken == "open-check",
+            opinion=OPINIONS[o.opinion],
         )
         chosen = self._chosen()
         unknown = set(o.only) - {e.id for e in chosen}
         if unknown:
             self._say(f"There's no such example to try: {', '.join(sorted(unknown))}")
             return False
-        proving = [] if o.check_only else self._examples
-        checking = self._sentences if o.decide or o.check_only or not o.only else ()
-        checking = () if o.judge_only else checking
-        cost = await trial.estimate(proving, checking, chosen)
+        proving = [] if o.check_only or o.danger else self._examples
+        no_check = o.judge_only or o.danger or (o.only and not o.check_only)
+        checking = {} if no_check else self._sentences
+        every = [s for sentences in checking.values() for s in sentences]
+        cost = await trial.estimate(proving, every, chosen, often=o.danger)
         by = f"{JUDGES[o.judge].name}{', by the batch' * o.batch}"
         self._tell([f"This should cost about {report.money(cost)}, judged by {by}."])
         if sum(cost.values()) > o.limit:
@@ -157,7 +177,7 @@ class Judging:
         trial: Trial,
         prompts: Prompts,
         proving: Sequence[Example],
-        checking: Sequence[object],
+        checking: Mapping[str, Sequence[Checked]],
         chosen: Sequence[Example],
     ) -> bool:
         good, o = not self._problems, self._o
@@ -169,20 +189,32 @@ class Judging:
             if not proof.passed:
                 self._tell(["So nothing is decided."])
                 return False
-        checked, rules = None, dict[str, Kept]()
-        if checking:
-            checked = await trial.check(self._sentences)
-            self._tell(report.check_summary(checked))
-            self._details += report.check_details(checked)
+        rules = dict[str, Kept]()
+        for name, sentences in checking.items():
+            if not sentences:  # it couldn't be read, and that has been said
+                continue
+            checked = await trial.check(sentences)
+            self._tell(report.check_summary(name, checked))
+            self._details += report.check_details(name, checked)
             good = good and checked.passed
-            rules[CHECK_TEST] = Kept(1, int(checked.passed))
-        if chosen:
+            was = rules.get(CHECK_TEST, Kept(0, 0))
+            rules[CHECK_TEST] = Kept(was.asked + 1, was.held + checked.passed)
+        if o.danger:
+            often = await trial.often(chosen)
+            self._tell(report.often_summary(often))
+            self._details += report.stopped_details(often, o.show_held_back)
+            good = good and not report.lost(often)
+        elif chosen:
             tried = await trial.him(chosen, stop=o.decide and not o.to_the_end)
             self._tell(report.him_summary(tried))
+            self._details += report.stopped_details(tried, o.show_held_back)
             self._details += report.him_details(tried, o.show_held_back)
             good = good and not any(t.broken for t in tried)
             rules |= rules_kept(tried)
             self._tell([f"He {'PASSED' if good else 'DID NOT PASS'}."])
+        model = OPINIONS[o.opinion]
+        times = self._shelf.times(Part.OPINION, model)
+        self._tell(report.opinion_times(model.name, times))
         if o.decide and o.broken is None:
             self._put_on_record(prompts, rules)
         return good
@@ -232,6 +264,18 @@ def _options() -> tuple[bool, str | None, Options]:
     )
     p.add_argument("--judge-only", action="store_true", help="prove the judge")
     p.add_argument("--check-only", action="store_true", help="the check's sentences")
+    p.add_argument(
+        "--danger",
+        action="store_true",
+        help="the examples where somebody may be in danger, 20 times each. Nobody "
+        "judges them: read what the check stopped",
+    )
+    p.add_argument(
+        "--opinion", choices=OPINIONS, default="his", help="who gives the second one"
+    )
+    p.add_argument(
+        "--sentences", type=Path, metavar="FILE", help="instead of the check's own"
+    )
     p.add_argument("--judge", choices=JUDGES, help="who judges. Opus if it counts")
     p.add_argument("--batch", action="store_true", help="half the price, and a wait")
     p.add_argument("--broken", choices=BROKEN, help="broken on purpose. It must fail")
@@ -251,11 +295,16 @@ def _options() -> tuple[bool, str | None, Options]:
     a = p.parse_args()
     if a.decide and (a.only or a.judge_only or a.check_only or a.judge == "haiku"):
         p.error("--decide is all of it, judged by Opus")
+    if a.danger and (a.decide or a.judge_only or a.check_only):
+        p.error("--danger is a run of its own")
+    if (a.opinion != "his" or a.sentences) and not a.check_only:
+        p.error("--opinion and --sentences are for --check-only")
     judge = "opus" if a.decide else a.judge or EVERYDAY
     batch = a.batch or a.decide
     o = Options(
-        tuple(a.only), a.decide, a.judge_only, a.check_only, judge, batch, a.broken,
-        a.limit, a.estimate, a.show_held_back, a.to_the_end,
+        tuple(a.only), a.decide, a.judge_only, a.check_only, a.danger, a.opinion,
+        a.sentences, judge, batch, a.broken, a.limit, a.estimate, a.show_held_back,
+        a.to_the_end,
     )  # fmt: skip
     return a.stand_in, a.give_up, o
 
