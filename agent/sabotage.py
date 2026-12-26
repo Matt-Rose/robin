@@ -1292,7 +1292,10 @@ def attempt(base: Path, item: tuple[str, str, str, str]) -> tuple[str, str, bool
             return name, f"OUT OF DATE: {text.count(old)} times in the code", False
         target.write_text(text.replace(old, new))
         tests = sorted(str(f) for f in (copy / "test/unit").glob("test_agent_*.py"))
-        here = {"PYTHONPATH": str(copy / "src")}
+        # An empty home: whatever is broken, it can't find a key and spend money.
+        home = Path(scratch) / "home"
+        home.mkdir()
+        here = {"PYTHONPATH": str(copy / "src"), "HOME": str(home)}
         result = subprocess.run(
             [sys.executable, "-m", "pytest", "-x", "-p", "no:cacheprovider", *tests],
             cwd=copy,

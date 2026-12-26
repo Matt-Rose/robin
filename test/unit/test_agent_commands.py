@@ -13,8 +13,8 @@ from pathlib import Path
 import pytest
 from agent_sim import START, PretendClaude, World, fails, passes, put_pass
 
-from robin.agent import folder as folder_command, main, read
-from robin.agent.config import Config, Key
+from robin.agent import folder as folder_command, main, read, store
+from robin.agent.config import CONFIG, BadConfig, Config, Key, load_config
 from robin.agent.private import load
 from robin.agent.prompts import STAND_IN
 from robin.agent.store import Store
@@ -230,6 +230,15 @@ def ask(
         return capsys.readouterr().out
 
     return ask
+
+
+def test_no_test_can_find_a_real_key_or_record(nobody_home: Path) -> None:
+    """One did, on 26 Dec 2026: with a refusal broken on purpose, a test started a real
+    run, and it paid."""
+    assert CONFIG.expanduser() == nobody_home / ".config/robin/agent.toml"
+    assert store.HOME.expanduser().is_relative_to(nobody_home)
+    with pytest.raises(BadConfig):
+        load_config()
 
 
 def test_agent_read(tmp_path: Path, ask: Callable[..., str]) -> None:

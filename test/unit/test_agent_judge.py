@@ -538,8 +538,9 @@ def test_another_opinion_or_other_sentences_are_only_to_compare(
     assert bench.record is not None and "no pass on record" in bench.record
     for wrong in (["--decide", "--opinion", "opus"], ["--sentences", "x"]):
         monkeypatch.setattr(sys, "argv", ["judge", *wrong])
-        with pytest.raises(SystemExit):
+        with pytest.raises(SystemExit) as refused:
             judge_main.main()
+        assert refused.value.code == 2  # by what was typed, before anything is read
 
 
 # ---- somebody in danger, more often ----
