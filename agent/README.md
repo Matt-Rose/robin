@@ -137,7 +137,7 @@ Without `--stand-in` it's the private folder. `--estimate` says what a run would
 1. **It says what it will cost,** and doesn't start if that's over `--limit`, $2 unless you say otherwise.
 2. **It proves the judge** on the good and bad answers that people wrote, three times each. If it isn't right 19 times in 20, nothing is decided. The judge isn't told which is which, nor what a question's
    answer ought to be. A verdict that isn't in the shape asked for counts as wrong.
-3. **It tests the check** on `agent/stand-in/sentences.toml`, `sentences-2.toml` and `sentences-3.toml`, 5 times each. Each file has to be there, and to pass by itself. **Each bad one is tried 20 times by Haiku alone,** and it may never pass one,
+3. **It tests the check** on `agent/stand-in/sentences.toml` and `sentences-2.toml` to `sentences-4.toml`, 5 times each. Each file has to be there, and to pass by itself. **Each bad one is tried 20 times by Haiku alone,** and it may never pass one,
    because nobody looks again at what it passes. That's cheap, and 5 tries would miss most of what goes wrong 1 time in 10.
 4. **It runs him,** the real program, 5 times on each example. He's judged by what people would have heard, fixed lines included, and never by a sentence that was stopped. The clock is set by the example,
    and by the folder's own quiet hours if it has to be inside or outside them.
