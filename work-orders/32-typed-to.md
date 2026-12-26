@@ -63,6 +63,14 @@ is written down, and the spending cap holds. It runs on the private folder, or o
 **Before it starts, the owner** makes two workspaces at Anthropic, one for him ($50 a month) and one for testing ($50), in the organisation that gets the
 monthly credit from their Claude plan, with automatic top-up off, and puts each key in a file. The executor tells them how, if it isn't done.
 
+**From the planner, 26 Dec 2026. The owner has given the go-ahead, and the keys may come later.**
+
+- **The keys will be in `~/.config/robin/agent.key` and `~/.config/robin/testing.key`,** each holding one key and nothing else, readable only by their owner. `agent.toml`, beside them, gives their
+  paths. The program refuses a key file that others can read, and never prints a key.
+- **Every live run in this order uses the testing key,** and its $2 counts them all together.
+- **Build and test everything else first.** If `testing.key` isn't there by then, commit and push what's done, leave the status as `queued`, and stop, saying which "Done when" lines still need a live run.
+- **The private folder isn't in the new layout yet,** so `agent-folder` should refuse it today. That's right: say what it reported, without quoting the folder. The live run is on the stand-in.
+
 ## Outcome
 
 <!-- The executor: a short summary, pointing at where the numbers live. -->
