@@ -76,6 +76,40 @@ def test_sentences_are_checked_side_by_side_and_said_in_order(w: World) -> None:
     assert w.claude.checked[0]["they_said"] == "count"
 
 
+def earlier(w: World) -> list[tuple[str, list[str]]]:
+    return [(x["they_said"], x["he_said"]) for x in w.claude.checked[-1]["earlier"]]
+
+
+def test_the_check_is_told_what_was_said_before_and_what_was_heard_of_it(
+    w: World,
+) -> None:
+    w.claude.judge = fails("Horrid")
+    w.claude.answers("Hello. How are you?")
+    w.claude.answers("Well. Horrid. Never said.")
+    w.claude.answers("Yes.")
+    w.type("hi")
+    assert earlier(w) == []
+    w.type("tell me")
+    assert earlier(w) == [("hi", ["Hello.", "How are you?"])]
+    w.type("really?")
+    assert earlier(w)[1:] == [("tell me", ["Well.", STOPPED])]
+    w.wait(601)  # another conversation
+    w.claude.answers("Hello.")
+    w.type("hi")
+    assert earlier(w) == []
+
+
+@pytest.mark.parametrize("whose", ["his", "the check's"])
+def test_the_check_isnt_told_what_claude_wouldnt_touch(w: World, whose: str) -> None:
+    w.claude.answers("One.", *[End(Why.DECLINED, USED)] * (whose == "his"))
+    w.claude.check_ends = End(Why.DECLINED, USED)
+    w.type("something odd")
+    w.claude.check_ends = End(Why.DONE, USED)
+    w.claude.answers("Yes.")
+    w.type("sorry")
+    assert w.said[-1] == "Yes." and earlier(w) == []
+
+
 def test_the_conversation_is_only_ever_added_to(w: World) -> None:
     for i in range(6):
         w.claude.answers(f"Answer {i}. ", "And more.", done(f"answer {i}"))

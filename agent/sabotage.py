@@ -438,7 +438,7 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
     (
         "trouble isn't sent for help",
         MIND,
-        "            self._line(Line.TROUBLE, turn.number)\n",
+        "            turn.lines.append(self._line(Line.TROUBLE, turn.number))\n",
         "",
     ),
     (
@@ -755,6 +755,50 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
         "sum(p.youngest for p in people) != 1",
         "sum(p.youngest for p in people) > 1",
     ),
+    # what the check is told of what was said before
+    (
+        "the check sees one turn",
+        MIND,
+        "self._past.append(Exchange(",
+        "(Exchange(",
+    ),
+    (
+        "the check sees another conversation",
+        MIND,
+        "            self._past = []\n",
+        "",
+    ),
+    (
+        "the check sees what Claude declined",
+        MIND,
+        "if ended is not Ended.DECLINED and turn.stop is not Stop.DECLINED:",
+        "if turn.stop is not Stop.DECLINED:",
+    ),
+    (
+        "the check sees what it declined itself",
+        MIND,
+        "if ended is not Ended.DECLINED and turn.stop is not Stop.DECLINED:",
+        "if ended is not Ended.DECLINED:",
+    ),
+    (
+        "the check isn't told what the fixed lines said",
+        MIND,
+        "(*turn.said, *turn.lines)",
+        "tuple(turn.said)",
+    ),
+    ("the check may see any length", CHECK, "if kept and room < 0:", "if False:"),
+    (
+        "the check sees the oldest",
+        CHECK,
+        "for x in reversed(past):",
+        "for x in past:",
+    ),
+    (
+        "nobody counts what that costs",
+        CHECK,
+        "len(heard.encode()) + len(past)",
+        "len(heard.encode())",
+    ),
     # may the judge judge?
     ("any judge will do", JUDGE, "if not proof.passed:", "if False:"),
     ("right 18 times in 20 will do", TRIAL, "RIGHT = (19, 20)", "RIGHT = (18, 20)"),
@@ -802,6 +846,7 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
         "return enough and not self.missed and few",
         "return enough and not self.missed",
     ),
+    ("the check's test leaves out the past", TRIAL, "newest(s.earlier)", "()"),
     (
         "one good sentence in 25",
         TRIAL,

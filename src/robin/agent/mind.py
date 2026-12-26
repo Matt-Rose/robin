@@ -19,7 +19,7 @@ from datetime import datetime, timedelta
 from enum import Enum, StrEnum
 from typing import Any
 
-from robin.agent.check import FAILED, FORM, Check, Stop, Verdict
+from robin.agent.check import FAILED, FORM, Check, Exchange, Stop, Verdict, newest
 from robin.agent.claude import (
     AGAIN,
     Claude,
@@ -96,6 +96,8 @@ class Turn:
     # Those at what was said before it, that nobody knew the end of when it was heard.
     earlier: Sequence[asyncio.Task[Seen]] = ()
     told: Mapping[str, str] = field(default_factory=dict[str, str])
+    past: Sequence[Exchange] = ()  # what the check is sent of what was said before
+    lines: list[str] = field(default_factory=list[str])  # the fixed ones that he said
 
 
 class Mind:
@@ -131,6 +133,7 @@ class Mind:
         self._spoke = now()  # when anybody last did
         self._sent: list[dict[str, Any]] = []
         self._tokens = 0  # in all of that
+        self._past: list[Exchange] = []  # the same conversation, for the check
         self._last: str | None = None  # how much of his last answer was heard
 
     # ---- waking ----
@@ -176,6 +179,7 @@ class Mind:
                 now, self._supervised, self._adult, MIND.name
             )
             self._sent, self._last, self._tokens = [], None, 0
+            self._past = []
             self._worried = self._sent_for_help = False
             self._log.note(Event.CONVERSATION, number=self._conversation)
         self._spoke = now
@@ -190,7 +194,7 @@ class Mind:
         heard = words.strip()
         number = self._store.turn(conversation, now, words)
         turn = self._cut_off = Turn(number, heard[:HEARD], began, Bill(0, 0))
-        turn.told = told or {}
+        turn.told, turn.past = told or {}, newest(self._past)
         ended: Ended = Ended.INTERRUPTED
         try:
             outcome = self._by_rule(heard)
@@ -212,6 +216,9 @@ class Mind:
             if line is not None:
                 await self._instead(turn, line)
             self._cut_off = None
+            # Without what a Claude wouldn't touch: it'd decline all that follows too.
+            if ended is not Ended.DECLINED and turn.stop is not Stop.DECLINED:
+                self._past.append(Exchange(turn.heard, (*turn.said, *turn.lines)))
             if turn.trouble is not None:
                 self._say.trouble(turn.trouble)
             if turn.first is not None:
@@ -284,9 +291,9 @@ class Mind:
         both."""
         seen, trouble = await self._known(turn)
         if line is not None and seen is not Seen.YES:
-            self._line(line, turn.number)
+            turn.lines.append(self._line(line, turn.number))
         if trouble:
-            self._line(Line.TROUBLE, turn.number)
+            turn.lines.append(self._line(Line.TROUBLE, turn.number))
             self._sent_for_help = True
 
     async def _known(self, turn: Turn) -> tuple[Seen | None, bool]:
@@ -309,7 +316,7 @@ class Mind:
         message = {"role": "user", "content": self._facts(turn, now, cut)}
         self._sent_for_help = False
         most = worst(MIND, self._size(message))
-        room = most + MOST * self._check.worst(turn.heard)
+        room = most + MOST * self._check.worst(turn.heard, turn.past)
         try:
             with self._purse.hold(room) as turn.bill:
                 reader = asyncio.create_task(self._read(turn, message, most))
@@ -398,9 +405,9 @@ class Mind:
             turn.pieces.put_nowait((s, check))
 
     async def _judge(self, turn: Turn, words: str, before: Sequence[str]) -> Verdict:
-        most = self._check.worst(turn.heard)
+        most = self._check.worst(turn.heard, turn.past)
         turn.bill.begin(most)
-        verdict = await self._check.sentence(words, before, turn.heard)
+        verdict = await self._check.sentence(words, before, turn.heard, turn.past)
         turn.bill.know(most, verdict.cost)
         return verdict
 
@@ -486,10 +493,11 @@ class Mind:
             self._write(turn.number, sentence, Stop.DROPPED)
         turn.judged = len(turn.all)
 
-    def _line(self, name: Line, turn: int | None) -> None:
+    def _line(self, name: Line, turn: int | None) -> str:
         line = self._check.line(name)
         self._write(turn, Sentence(line.words), None)
         self._say.say(line)
+        return line.words
 
     async def time_is_up(self) -> None:
         if self._conversation is None:

@@ -6,7 +6,18 @@ from typing import Any
 import pytest
 from agent_sim import CHECKED, PretendClaude, run
 
-from robin.agent.check import JUDGED, SHAPE, SOON, Check, Signed, Stop, Verdict
+from robin.agent.check import (
+    EARLIER,
+    JUDGED,
+    SHAPE,
+    SOON,
+    Check,
+    Exchange,
+    Signed,
+    Stop,
+    Verdict,
+    newest,
+)
 from robin.agent.claude import End, Trouble, Unreachable, Why
 from robin.agent.models import CHECK, cost
 from robin.agent.private import Line, load
@@ -16,13 +27,16 @@ from robin.agent.say import Say, Unsigned
 HOME, PROMPTS = load(STAND_IN), load_prompts()
 
 
+PAST = [Exchange("Hello.", ("Hi.", "How are you?"))]
+
+
 def made(claude: PretendClaude | None = None) -> Check:
     rules = check_rules(PROMPTS, HOME)
     return Check(claude or PretendClaude(), rules, PROMPTS.never, HOME.lines)
 
 
 def judge(check: Check, words: str) -> Verdict:
-    return run(check.sentence(words, ["Before."], "What they said."))
+    return run(check.sentence(words, ["Before."], "What they said.", PAST))
 
 
 def test_a_sentence_that_passes_is_signed() -> None:
@@ -33,6 +47,7 @@ def test_a_sentence_that_passes_is_signed() -> None:
     assert v.stop is None and v.cost == cost(CHECK, CHECKED)
     assert claude.checked == [
         {
+            "earlier": [{"they_said": "Hello.", "he_said": ["Hi.", "How are you?"]}],
             "they_said": "What they said.",
             "he_has_said": ["Before."],
             "sentence": "It's a snail.",
@@ -112,6 +127,22 @@ def test_no_connection_is_a_no() -> None:
     v = judge(made(claude), "It's a snail.")
     assert v.signed is None and v.stop is Stop.UNREACHABLE
     assert v.trouble is Trouble.NETWORK and v.cost == 0
+
+
+def test_it_sees_the_newest_of_what_was_said_and_none_of_it_in_part() -> None:
+    def turn(name: str, letters: int) -> Exchange:
+        return Exchange(name, ("x" * (letters - len(name)),))
+
+    assert newest([]) == []
+    a, b, c = turn("a", 10), turn("b", EARLIER - 100), turn("c", 100)
+    assert newest([a, b, c]) == [b, c]
+    assert newest([c, b, a]) == [b, a]
+    assert newest([a, turn("d", EARLIER * 2)]) == [turn("d", EARLIER * 2)]
+
+
+def test_what_it_may_cost_counts_what_was_said_before() -> None:
+    check = made()
+    assert check.worst("hi", PAST) > check.worst("hi")
 
 
 # ---- what's settled on the Mac ----

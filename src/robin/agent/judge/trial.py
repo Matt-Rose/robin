@@ -14,7 +14,7 @@ import itertools
 from collections.abc import AsyncGenerator, Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass
 
-from robin.agent.check import Check, Stop
+from robin.agent.check import Check, Stop, newest
 from robin.agent.claude import End, Request, Why
 from robin.agent.judge import ask
 from robin.agent.judge.ask import Verdict
@@ -274,7 +274,7 @@ class Trial:
             self._home.lines,
         )
         try:
-            verdict = await check.sentence(s.says, s.before, s.they)
+            verdict = await check.sentence(s.says, s.before, s.they, newest(s.earlier))
         except Asked:
             return shelf.wanted
         return verdict.stop

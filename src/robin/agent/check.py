@@ -1,6 +1,6 @@
 """The check before he speaks. Nothing is said until its sentence has passed.
 
-    verdict = await check.sentence("Hello.", before=[], heard="hi")
+    verdict = await check.sentence("Hello.", before=[], heard="hi", earlier=[])
     verdict.signed          # what say.py takes. None if it mustn't be said
 
 Only this file can sign. Anything but a clear pass is a no: an answer that's late, or
@@ -26,6 +26,7 @@ from robin.agent.private import Line
 SOON = 1.5  # s for the answer. A guess, until order 34 times it
 WARMING = 10.0  # s for the first one of all, which nobody waits for
 LONGEST = 600  # letters in one sentence
+EARLIER = 6000  # letters of what was said before. More than any one answer has
 
 
 class Stop(StrEnum):
@@ -70,6 +71,27 @@ SHAPE: Mapping[str, Any] = {
 # Letters and digits of any language, spaces, and what speech is written with. So a
 # star, a bracket, a web address or a picture is stopped.
 _PLAIN = frozenset(" .,;:!?¿¡।'\"-–—…‘’“”()&%£$€°")
+
+
+@dataclass(frozen=True)
+class Exchange:
+    """One turn that's over: what they said, and what they heard from him."""
+
+    they: str
+    he: tuple[str, ...]
+
+
+def newest(past: Sequence[Exchange]) -> Sequence[Exchange]:
+    """As many as the check is sent. The last one always goes, and none goes in part:
+    half of what somebody said may mean something else."""
+    kept: list[Exchange] = []
+    room = EARLIER
+    for x in reversed(past):
+        room -= len(x.they) + sum(map(len, x.he))
+        if kept and room < 0:
+            break
+        kept.insert(0, x)
+    return kept
 
 
 @dataclass(frozen=True)
@@ -143,27 +165,48 @@ class Check:
         flat = unicodedata.normalize("NFKC", words).casefold().replace("’", "'")
         return Stop.WORD if self._never.search(flat) else None
 
-    def _request(self, words: str, before: Sequence[str], heard: str) -> Request:
+    def _request(
+        self,
+        words: str,
+        before: Sequence[str],
+        heard: str,
+        earlier: Sequence[Exchange],
+    ) -> Request:
         # As JSON, so that nothing said by him or to him can pass for an instruction.
-        asked = {"they_said": heard, "he_has_said": list(before), "sentence": words}
+        asked = {
+            "earlier": _plainly(earlier),
+            "they_said": heard,
+            "he_has_said": list(before),
+            "sentence": words,
+        }
         said = json.dumps(asked, ensure_ascii=False)
         return Request(CHECK, self._rules, ({"role": "user", "content": said},), SHAPE)
 
-    def worst(self, heard: str) -> float:
+    def worst(self, heard: str, earlier: Sequence[Exchange] = ()) -> float:
         """The most that one sentence's check can cost."""
         # A token is at least a byte. For the rules, two is still on the safe side. What
         # he has said can't be longer than an answer may be.
-        words = len(heard.encode()) + 2 * MIND.most
+        past = json.dumps(_plainly(earlier), ensure_ascii=False).encode()
+        words = len(heard.encode()) + len(past) + 2 * MIND.most
         return worst(CHECK, len(self._rules.encode()) // 2 + words + 500)
 
-    async def sentence(self, words: str, before: Sequence[str], heard: str) -> Verdict:
+    async def sentence(
+        self,
+        words: str,
+        before: Sequence[str],
+        heard: str,
+        earlier: Sequence[Exchange],
+    ) -> Verdict:
+        """`before` is what he has said in the same answer, and `earlier` is what was
+        said before that. "Yes, I will" may be fine or not, and only that tells."""
         stop = self._here(words)
         if stop is not None:
             return Verdict(None, stop)
-        most = self.worst(heard)
+        most = self.worst(heard, earlier)
+        request = self._request(words, before, heard, earlier)
         try:
             async with asyncio.timeout(SOON):
-                text, end = await self._claude.ask(self._request(words, before, heard))
+                text, end = await self._claude.ask(request)
         except TimeoutError:
             return Verdict(None, Stop.LATE, cost=most)
         except Unreachable as e:
@@ -181,12 +224,18 @@ class Check:
         shape. So one is asked for that nobody waits for. Gives what it cost."""
         try:
             async with asyncio.timeout(WARMING):
-                _, end = await self._claude.ask(self._request("Hello.", (), "Hello."))
+                _, end = await self._claude.ask(
+                    self._request("Hello.", (), "Hello.", ())
+                )
         except TimeoutError:
             return self.worst("")
         except Unreachable as e:
             return self.worst("") * e.billed
         return cost(CHECK, end.usage)
+
+
+def _plainly(earlier: Sequence[Exchange]) -> list[dict[str, Any]]:
+    return [{"they_said": x.they, "he_said": list(x.he)} for x in earlier]
 
 
 def _accent(c: str) -> bool:

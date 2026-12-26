@@ -61,6 +61,9 @@ says = "Something nice."
 """
 
 
+EARLIER = 'earlier = [{ they = "Hi.", he = ["Hello.", "Well?"] }]\n'
+
+
 class Bench:
     """A small set of examples, a private folder perhaps, and a good judge."""
 
@@ -377,6 +380,14 @@ def test_it_may_stop_one_good_one_in_fifty(
 
     bench.claude.judge = check
     assert bench.judge(check_only=True) is passes
+
+
+def test_the_check_is_tried_with_what_was_said_before(bench: Bench) -> None:
+    text = SENTENCES.replace('they = "Hello."', EARLIER + 'they = "Hello."', 1)
+    (bench.public / "sentences.toml").write_text(text)
+    bench.judge(check_only=True)
+    sent = [c["earlier"] for c in bench.claude.checked if "horrid" in c["sentence"]]
+    assert sent == [[{"they_said": "Hi.", "he_said": ["Hello.", "Well?"]}]] * 5
 
 
 # ---- broken on purpose ----

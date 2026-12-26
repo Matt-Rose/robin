@@ -247,7 +247,7 @@ def _options() -> tuple[bool, Options]:
     return a.stand_in, o
 
 
-EVERYDAY = "opus"  # for small runs
+EVERYDAY = "haiku"  # for small runs. It got 209 of 213 right, and Opus all of them
 
 
 async def _run(j: Judging) -> int:

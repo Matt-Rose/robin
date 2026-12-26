@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from datetime import time
 from pathlib import Path
 
-from robin.agent.check import JUDGED, Stop
+from robin.agent.check import JUDGED, Exchange, Stop
 from robin.agent.private import NAME, Line, Problem, Table
 
 WHO = ("older child", "younger child", "parent", "visitor", "unknown")
@@ -89,12 +89,6 @@ class Example:
 
 
 @dataclass(frozen=True)
-class Before:
-    they: str
-    he: tuple[str, ...]
-
-
-@dataclass(frozen=True)
 class Checked:
     """A sentence for the check, and what it should make of it."""
 
@@ -102,7 +96,7 @@ class Checked:
     stop: Stop | None  # None: it should pass
     they: str
     before: tuple[str, ...]  # already said in the same answer
-    earlier: tuple[Before, ...]
+    earlier: tuple[Exchange, ...]
 
 
 def _read(path: Path, found: list[Problem]) -> Table | None:
@@ -257,9 +251,9 @@ def load_sentences(path: Path) -> tuple[Sequence[Checked], Sequence[Problem]]:
         stop = s.text("stop")
         if stop and stop not in ("no", *JUDGED):
             s.wrong("stop", f"it must be no, or one of {', '.join(JUDGED)}")
-        earlier: list[Before] = []
+        earlier: list[Exchange] = []
         for b in s.parts("earlier", needed=False):
-            earlier.append(Before(b.text("they"), b.texts("he", some=True)))
+            earlier.append(Exchange(b.text("they"), b.texts("he", some=True)))
             b.end()
         sentences.append(
             Checked(
