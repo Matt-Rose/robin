@@ -64,7 +64,7 @@ His mind, on the Mac: conversation, memory, the check on what he says, and the a
   - **One of them now has his wake phrase in it.** So the voice (order 39) has to mark fixed lines as `named` too, by looking for the phrase, and not only Claude's own sentences. Otherwise he
     could wake himself.
 - 26 Dec 2026, oversight, carried by hardware: **the private folder is complete,** and `agent-folder` accepts it at 1fdc698 (hardware ran it too). The guidelines are now `character.md`, and the looks are the
-  stand-in's. The owner is still checking the names' sounds, the goodbye words and the spending caps.
+  stand-in's. The owner has checked the names' sounds, the goodbye words and the spending caps, and signed them off.
 - 26 Dec 2026, oversight, from the owner, carried by hardware: **he won't stay in one place, even in stage 1a.** So a screen marked as directions from where he usually stands goes stale, and the private
   settings mark none, on purpose. For order 41, please change "Was it meant for him?" so that it doesn't rest on `screens`: find a screen by looking, each time he wakes, or manage without one.
   - **A suggestion, yours to judge:** a screen only matters while it makes sound, and then it's a lit rectangle whose picture changes, which the Mac can find for itself. That covers a tablet or a laptop too.
