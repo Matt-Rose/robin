@@ -802,7 +802,7 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
         "if not s.faults & 1 << part:",
         "if True:",
     ),
-    ("the button's release noted", SYMPTOMS, "and not by_hand:", "and True:"),
+    ("the button's release noted", SYMPTOMS, "if not self._by_hand:", "if True:"),
     (
         "at fault until acknowledged",
         SYMPTOMS,
@@ -911,9 +911,22 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
         "        pass\n",
     ),
     ("sure at once", SYMPTOMS, "if now - at < SETTLES", "if now - at < 0.005"),
-    ("starting is health", SYMPTOMS, "if s.uptime_ms < 1000 * SENSORS:", "if False:"),
+    ("starting is health", SYMPTOMS, "found.unsure |= _unnamed(s)", "pass"),
+    ("timed before it let go", SYMPTOMS, " and s.relay_mv < OPEN:", ":"),
+    ("tried for ever after all", NECK, " and not self._once_more", ""),
+    (
+        "a clock that steps back",
+        FAULTS,
+        "min(max(b.heard_at, now - m.up), now)",
+        "max(b.heard_at, now - m.up)",
+    ),
     ("only the first crash", SYMPTOMS, "self._crashed = True", "pass"),
-    ("every release by hand", SYMPTOMS, "self._timed_at = now + LET_GO", "pass"),
+    (
+        "every release by hand",
+        SYMPTOMS,
+        "self._by_hand = True, False",
+        "self._by_hand = True, True",
+    ),
     ("same release, not told", SYMPTOMS, "m.unsure, m.releases", "m.unsure, m.release"),
     ("a release twice", FAULTS, "if m.releases > b.released:", "if m.releases:"),
     (
@@ -922,7 +935,7 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
         "(now - x for x in reversed(ago))",
         "(k.began for x in ago)",
     ),
-    ("all missed just now", FAULTS, "max(b.heard_at, now - m.up)", "now"),
+    ("all missed just now", FAULTS, "min(max(b.heard_at, now - m.up), now)", "now"),
     ("missed before it started", FAULTS, "max(b.heard_at, now - m.up)", "b.heard_at"),
     ("given up on for ever", NECK, "if s.causes & SILENT and", "if False and"),
     (

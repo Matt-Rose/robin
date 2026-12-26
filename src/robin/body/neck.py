@@ -65,12 +65,13 @@ class Neck:
         self._still_since = clock()
         self._tries = 0
         self._try_at: float | None = None  # when the next is due, while it's unwell
+        self._once_more = False  # he has had his extra try
         self._ill_at = -WELL
         self.moved = False  # by hand, and he hasn't settled again yet
 
     def woken(self) -> None:
         """Someone wants him, so a fault gets its tries again. It isn't mended yet."""
-        self._tries = 0
+        self._tries, self._once_more = 0, False
         self._try_at = None
 
     def move(self, angle: Three, speed: Three) -> None:
@@ -109,10 +110,13 @@ class Neck:
         if s.event != self._event:
             self._event = s.event
             self._still_since = now
-            if s.causes & SILENT and self._tries >= len(TRIES):
-                # One that he had given up on may be answering again. So once more, but
-                # after the longest wait: a loose wire could go on like this for ever.
+            given_up = self._tries >= len(TRIES) and not self._once_more
+            if s.causes & SILENT and given_up:
+                # One that he had given up on may be answering again. So he tries once
+                # more, after the longest wait. Only once: a weak servo may go silent
+                # whenever it takes hold, and his head would go on dropping.
                 self._tries, self._try_at = len(TRIES) - 1, None
+                self._once_more = True
         fault = bool(s.causes & ~BY_HAND)
         self.moved = bool(s.event and s.causes & BY_HAND)
         if s.event:
@@ -131,7 +135,7 @@ class Neck:
     def _well(self, now: float) -> None:
         self._try_at = None
         if now - self._ill_at >= WELL:
-            self._tries = 0
+            self._tries, self._once_more = 0, False
 
     def _due(self, now: float) -> bool:
         """After a fault: is it time to try again? A joint that's silent has nothing to

@@ -426,18 +426,23 @@ def test_one_that_goes_on_behind_a_silent_board_is_the_same_one(
     assert all(x == before for x in seen)
 
 
+@pytest.mark.parametrize("restarts", [0, 1, 2])
 def test_a_dead_sensor_is_the_same_one_after_the_controller_restarts(
-    driven: Callable[..., House],
+    restarts: int, driven: Callable[..., House]
 ) -> None:
-    """At first it names none, because they may still be starting."""
-    h = driven(driving=False)
+    """At first it names none, because they may still be starting. With a depth sensor
+    that it keeps restarting, that takes far longer."""
+    h = driven(driving=False, depth_restarts=restarts)
     h.pico.set("dead_floor", 2)
     h.run(3000)
+    h.pico.set("dead_depth", 1 if restarts else -1)
+    h.run(60_000 if restarts == 2 else 5000)
     before = h.wrong
+    assert len(before) == (2 if restarts else 1)
     h.pico.set("power_cycle", 1)
-    for _ in range(160):
+    for _ in range(600):
         h.run(100)
-        assert [x for x in h.wrong if x.part == "drop sensor"] == before
+        assert h.wrong == before
 
 
 def test_each_crash_of_the_safety_controller_counts(
@@ -717,6 +722,16 @@ def test_missing_many_more_readings_than_its_twin(memory: Memory) -> None:
     assert memory.hear(missed={bad: MANY + 1, twin: MANY // 2}) == []
 
 
+def test_the_macs_clock_may_step_back(memory: Memory) -> None:
+    bad = Part.DROP_FL_OUTER
+    memory.now = 3600 * 250_000 + 1
+    memory.hear(missed={bad: 1})
+    memory.now -= 2
+    memory.hear(missed={bad: 2})
+    memory.now -= 30 * DAY
+    assert memory.hear(missed={bad: 2 + MANY})
+
+
 def test_what_happened_over_days_without_the_mac_isnt_all_from_today(
     memory: Memory,
 ) -> None:
@@ -830,6 +845,31 @@ def test_the_relay_lets_go_sooner_by_hand_and_thats_not_noted(
     h.pico.set("button", 1)
     h.run(3000)
     assert h.pico.status.release_ms and not h.w.got(Trouble)[-1].release
+
+
+def test_the_button_counts_though_the_stop_is_soon_acknowledged(
+    driven: Callable[..., House],
+) -> None:
+    h = driven()
+    h.pico.set("button", 1)
+    h.run(100)
+    h.pico.set("button", 0)
+    h.run(500)
+    h.acknowledge()
+    h.run(2000)
+    assert h.pico.state == State.PARKED and not h.w.got(Trouble)[-1].releases
+
+
+def test_a_relay_that_takes_very_long_is_timed_once_it_has_let_go(
+    driven: Callable[..., House],
+) -> None:
+    h = driven(relay_hold=1150)
+    h.pico.set("bump_left", 1)
+    h.run(1000)
+    assert not h.w.got(Trouble)[-1].releases
+    h.run(4000)
+    m = h.w.got(Trouble)[-1]
+    assert m.releases == 1 and m.release > 1000
 
 
 def test_how_long_the_relay_took_is_told(driven: Callable[..., House]) -> None:

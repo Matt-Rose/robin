@@ -22,8 +22,7 @@ SILENT = 1.0  # s without a word from the safety controller
 RISING = 1.0  # s without another missed reading, and a sensor is back
 REOPEN = 0.5  # s between tries to find the safety controller
 SETTLES = LASTS + 0.5  # s that a board has to answer before its parts are sure again
-SENSORS = 12.0  # s after its start before the safety controller names a silent sensor
-LET_GO = 1.0  # s after a run by when the relay has let go, and been timed
+OPEN = 5000  # mV at the motors, far below any battery: the relay has let go
 LAST = 10  # beginnings whose times are told
 COUNTS = 600.0  # s between two messages that have only new counts
 
@@ -108,7 +107,7 @@ class Safety:
         self._rose = dict[Part, float]()  # when each count last went up, since named
         self.missed = dict.fromkeys(Part, 0)  # while it wasn't at fault
         self.releases = self.release = 0  # how often the relay let go. The last, in ms
-        self._timed_at = math.inf
+        self._letting_go = self._by_hand = False
         self._crashed = False
 
     def look(self, found: Found) -> None:
@@ -130,8 +129,7 @@ class Safety:
             if now - self._heard > SILENT:
                 found.there.add((SAFETY, "", "no answer"))
             return
-        if s.uptime_ms < 1000 * SENSORS:
-            found.unsure |= {DROP, DEPTH, BATTERY}
+        found.unsure |= _unnamed(s)
         found.there |= self._symptoms(s, now)
         if self._crashed:
             self._crashed = False
@@ -151,13 +149,24 @@ class Safety:
                 self._rose[part] = now
         if old and s.boot != old.boot and Hazard.WATCHDOG in s.causes:
             self._crashed = True  # the cause may still be there from the last time
-        if old and old.state is State.RUN and s.state is not State.RUN:
-            self._timed_at = now + LET_GO
-        if now >= self._timed_at:
-            self._timed_at = math.inf
-            # By hand it lets go sooner, and that's right.
-            by_hand = (s.hazards | s.causes) & (Hazard.STOP_BUTTON | Hazard.CHARGER)
-            if s.release_ms and not by_hand:
+        if old and s.boot == old.boot:
+            self._time(old, s)
+        else:
+            self._letting_go = False
+
+    def _time(self, old: Status, s: Status) -> None:
+        """Count each time that the relay lets go after a run, once it really has: until
+        then the status has the time before. By hand it's sooner, and that's right."""
+        if s.state is State.RUN:
+            self._letting_go = False
+            return
+        if old.state is State.RUN:
+            self._letting_go, self._by_hand = True, False
+        hand = Hazard.STOP_BUTTON | Hazard.CHARGER
+        self._by_hand |= bool((s.hazards | s.causes) & hand)
+        if self._letting_go and s.relay_mv < OPEN:
+            self._letting_go = False
+            if not self._by_hand:
                 self.releases, self.release = self.releases + 1, s.release_ms
 
     def _symptoms(self, s: Status, now: float) -> set[Symptom]:
@@ -182,6 +191,21 @@ class Safety:
             still = kind in s.hazards
         # One that has never spoken isn't missed, so its count says nothing.
         return still and now - self._rose.get(p, now) < RISING
+
+
+def _unnamed(s: Status) -> set[str]:
+    """Sensors of which one is silent, and it doesn't say which. It names none that may
+    still be starting, or that wait while another is being set up."""
+    kinds = {
+        DROP: (Hazard.FLOOR_SILENT in s.hazards, range(Part.DEPTH_UP)),
+        DEPTH: (Hazard.DEPTH_SILENT in s.hazards, range(Part.DEPTH_UP, Part.BATTERY)),
+        BATTERY: (s.battery is Battery.UNKNOWN, (Part.BATTERY,)),
+    }
+    return {
+        kind
+        for kind, (silent, parts) in kinds.items()
+        if silent and not any(s.faults & 1 << p for p in parts)
+    }
 
 
 @dataclass

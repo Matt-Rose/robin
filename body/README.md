@@ -351,7 +351,7 @@ it, and how he feels about it, is the agent's.
 - **He only listens to the safety controller.** Its port is opened and read, and nothing is ever written to it. When driving comes, that will be another matter.
 - **It's a fault after 1 s, and over after 5 good seconds.** So one bad reading is nothing, and a loose wire is one fault and not a hundred. For the first 15 s after his program starts he says nothing, because the cameras and the rest are still being opened.
 - **What a person does is never a fault:** the stop button, the charger, a bump, an edge, or a hand on his head.
-- **Not being able to ask isn't a sign of health.** If the safety controller goes quiet, its sensors and motors stay as they were last known. The same goes for its sensors in the 12 s after it starts, when it names none, for the neck behind a silent head, and for a body that isn't connected.
+- **Not being able to ask isn't a sign of health.** If the safety controller goes quiet, its sensors and motors stay as they were last known. The same goes for its sensors while it knows that one is silent and doesn't say which, as after it starts, for the neck behind a silent head, and for a body that isn't connected.
 - **While he's stopped, the safety controller goes on naming a part until somebody acknowledges the stop.** A sensor comes off the list as soon as its readings are back. A motor can't, because it has no power then.
 - **Stop him before using the safety controller's port for anything else:** `sudo systemctl stop robin`. Two programs that read it each get half.
 - **Parts that share a wire are one fault when they're all silent at once:** the eight drop sensors, both depth sensors, both motors, the three neck servos.

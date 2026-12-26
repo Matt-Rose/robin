@@ -170,7 +170,7 @@ class Faults:
             if key not in told and key[0] not in m.unsure:
                 k.there = k.carried = False
         hours = range(
-            int(max(b.heard_at, now - m.up) // 3600), int(now // 3600) + 1
+            int(min(max(b.heard_at, now - m.up), now) // 3600), int(now // 3600) + 1
         )  # in which these may have been missed. Many, if the Mac was away
         for x in m.missed:
             where = x.part, x.side

@@ -260,6 +260,18 @@ def test_each_new_fault_waits_longer_and_after_the_third_he_stops() -> None:
     assert len(h.acks) == acks + 1 and h.torque() == [1, 1, 1]
 
 
+def test_a_servo_that_goes_silent_whenever_it_takes_hold_is_given_up_on() -> None:
+    h = up(weight=0)
+    for _ in range(2400):  # 20 minutes
+        h.head.set("roll_deaf", h.torque()[1] and not h.head.get("roll_deaf"))
+        h.run(500)
+    assert len(TRIES) <= len(h.acks) <= len(TRIES) + 1
+    h.neck.woken()
+    before = len(h.acks)
+    h.run(8000)
+    assert len(h.acks) > before
+
+
 def test_a_fault_that_clears_is_forgotten() -> None:
     h = up(weight=0)
     for _ in range(4):
