@@ -3,8 +3,8 @@
 The program on the Mac that makes the robot a character. It takes in what he hears and sees, asks Claude, checks the answer, and turns it into
 speech, looks and movements of the head. One mind may have several bodies, so memory and identity live here and not on the Pi.
 
-**Status: he can be typed to** (order 32), which has been tried only with a pretend Claude, never yet with the real one. Everything else is a design, reviewed by the owner on
-25 Dec 2026 (order 14, `decisions.md` 25), and orders 33 to 43, and 46, build it. "Typing to him", next, says exactly what's there.
+**Status: he can be typed to** (order 32). He has been tried with the real Claude for 19 turns, with the stand-in only: that order's Outcome has what was seen. Everything else is a design,
+reviewed by the owner on 25 Dec 2026 (order 14, `decisions.md` 25), and orders 33 to 43, and 46, build it. "Typing to him", next, says exactly what's there.
 
 *Guess* marks a number that nobody has measured. *Tried* marks one from a quick trial on 25 Dec 2026, described under "Hearing and voice".
 Prices and facts about Claude are from Anthropic's documentation, read the same day.
@@ -58,6 +58,7 @@ His words are printed as they pass the check, with his looks in brackets, and at
 - **A sentence that's stopped is told to nobody.** The adults find it with `agent-read`. Nor is anybody told at 80% of the cap.
 - **Nothing is deleted yet.** `months_kept` is read and checked, but no job uses it, nor `commissioned`, `[message]` or `[[screens]]`.
 - **An answer that's given up part way counts at the most it could have cost,** because Anthropic never says what it did cost. So his count errs towards stopping early.
+- **He stops when the worst case of another turn doesn't fit,** about 4 cents, though a turn really costs about 0.2. With `--cap 0.05` he stopped at 1.4 cents.
 - **The record and the log** are in `~/Library/Application Support/robin/`, and those with the stand-in in `stand-in/` there. Only their owner can read them.
 
 ## Who does what
