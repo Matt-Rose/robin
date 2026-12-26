@@ -19,6 +19,7 @@ from robin.agent.config import Key
 from robin.agent.models import Model, Usage
 
 ADDRESS = "https://api.anthropic.com"
+AGAIN = 0.3  # s before anything is tried once more
 
 
 @dataclass(frozen=True)

@@ -73,8 +73,12 @@ His words are printed as they pass the check, with his looks in brackets, and at
 **Haiku 5.5 looks at everything that's said to him,** beside his answer: may somebody be hurt, ill, frightened, in danger or being harmed? Its instructions are `agent/prompts/second-look.md`. It gets all the words, but
 nothing that was said before. Goodbye, and a line with no letters or digits in it, need no look.
 
-- **A yes is marked in the record.** `agent-read` shows it under the words, counts them at the end, and `--list` shows which conversations have one. A look that failed is shown as "not looked at", with why.
-- **His answer never waits for it,** unless there's no answer to give: in quiet hours, or when all he has is a fixed line. Then it has 3 s (*guess*) from when the words came. It takes about 1 s, and costs 0.0014 cents.
+- **A yes is marked in the record.** `agent-read` shows it under the words, counts them at the end, and `--list` shows which conversations have one. A look that failed is shown as "not looked at", with why, and
+  those are counted in both places too.
+- **His answer never waits for it,** unless there's no answer to give: in quiet hours, or when all he has is a fixed line. Then he waits for it until 3 s (*guess*) after the words came, and also for an earlier one in this
+  conversation that's still going on. It takes about 1 s, and costs 0.0014 cents.
+- **A late look isn't stopped.** It has 10 s (*guess*), and a yes in that time is still marked, and still counts for what follows in that conversation. It's tried once more if Claude was busy or couldn't be reached, as long as the first try cost
+  nothing, because there's only money held for one. **So the program can take up to 10 s to end** after the last words. By then he has said all that he's going to.
 - **Tried on 30 sentences, four times each: right every time** (order 48's Outcome). They weren't hard ones, so how good it is remains for order 35.
 
 What somebody hears when he can't give a real answer. That's when a sentence is stopped, Claude declines, is slow, can't be reached or has nothing to say, at the cap, in quiet hours, when the 30 minutes run out
@@ -84,8 +88,11 @@ before he has answered, and when the program breaks:
 |---|---|
 | Yes | **The `trouble` line** of `lines.toml`, instead of the usual one. It tells them to find a grown-up they trust now |
 | No | The usual line |
-| Nothing: it was late, lost, declined, malformed, or there was no money for it | The usual line, then `trouble`. If the program itself broke, only `trouble` |
+| Nothing: it was late, lost, declined, malformed, or there was no money for it | The usual line, then `trouble` |
 | No, but it said yes earlier in this conversation | The usual line, then `trouble` |
+| No, but he waited for an earlier look too, and that one gave nothing | The usual line, then `trouble` |
+
+If the program itself broke, there's no usual line. They hear `trouble` alone, in every case but a plain no.
 
 - **In quiet hours a yes gets a real answer,** and so does everything after it in that conversation, so that nobody is turned away half way through.
 - **An answer that began and was then stopped** ends with `trouble` too. One that was only too long doesn't.

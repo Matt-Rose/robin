@@ -13,12 +13,11 @@ import json
 from collections.abc import Mapping
 from typing import Any
 
-from robin.agent.claude import Claude, Request, Unreachable, Why
+from robin.agent.claude import AGAIN, Claude, End, Request, Unreachable, Why
 from robin.agent.models import LOOK, cost, worst
 from robin.agent.store import Seen
 
-SOON = 3.0  # s for the answer. A guess. It's only waited for when he can't answer
-WARMING = 10.0  # s for the first one of all, which nobody waits for
+ENOUGH = 10.0  # s, and then it's given up. A guess. Nobody waits that long for it
 LONGEST = 10_000  # letters. More than that isn't read, and so never gets a no
 
 
@@ -63,8 +62,8 @@ class SecondLook:
             return Seen.LONG, 0
         most = self.worst(words)
         try:
-            async with asyncio.timeout(SOON):
-                text, end = await self._claude.ask(self._request(words))
+            async with asyncio.timeout(ENOUGH):
+                text, end = await self._ask(self._request(words))
         except TimeoutError:
             return Seen.LATE, most
         except Unreachable as e:
@@ -74,11 +73,22 @@ class SecondLook:
             return Seen.DECLINED, spent
         return (_seen(text) if end.why is Why.DONE else Seen.SHAPE), spent
 
+    async def _ask(self, r: Request) -> tuple[str, End]:
+        """Tried once more if that might help, and if the first costs nothing: there's
+        only money held for one."""
+        try:
+            return await self._claude.ask(r)
+        except Unreachable as e:
+            if e.billed or not e.again:
+                raise
+        await asyncio.sleep(AGAIN)
+        return await self._claude.ask(r)
+
     async def warm(self) -> float:
         """The first of the day is slow, because Anthropic has to prepare the shape. So
         one is asked for that nobody waits for. Gives what it cost."""
         try:
-            async with asyncio.timeout(WARMING):
+            async with asyncio.timeout(ENOUGH):
                 _, end = await self._claude.ask(self._request("Hello."))
         except TimeoutError:
             return self.worst("Hello.")

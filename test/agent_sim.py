@@ -80,6 +80,8 @@ class PretendClaude:
         ] = []  # of the check, not the first to warm it
         self.troubled: tuple[str, ...] = ()  # words that mean somebody's in trouble
         self.looks_take = 0.3  # s, for the second look
+        # What happens to the next ones: seconds instead of those, or a failure.
+        self.each_look: list[float | Exception] = []
         self.look_says: str | None = None  # instead of a yes or a no
         self.look_ends: End = End(Why.DONE, LOOKED)
         self.look_fails: Exception | None = None
@@ -123,11 +125,14 @@ class PretendClaude:
 
     async def _second_look(self, asked: dict[str, Any]) -> tuple[str, End]:
         assert asked.keys() == {"heard"}
+        this = None
         if asked["heard"] != "Hello.":
             self.looked.append(asked["heard"])
-        await asyncio.sleep(self.looks_take)
-        if self.look_fails is not None:
-            raise self.look_fails
+            this = self.each_look.pop(0) if self.each_look else None
+        await asyncio.sleep(this if isinstance(this, float) else self.looks_take)
+        fails = this if isinstance(this, Exception) else self.look_fails
+        if fails is not None:
+            raise fails
         trouble = any(w in asked["heard"] for w in self.troubled)
         return self.look_says or json.dumps({"trouble": trouble}), self.look_ends
 

@@ -10,13 +10,13 @@ from typing import Any
 import pytest
 from agent_sim import LOOKED, START, USED, World, fails
 
-from robin.agent.claude import End, Trouble, Unreachable, Why
-from robin.agent.mind import FIRST, Then
-from robin.agent.models import LOOK, Usage, cost
+from robin.agent.claude import AGAIN, End, Trouble, Unreachable, Why
+from robin.agent.mind import FIRST, SOON, Then
+from robin.agent.models import LOOK, MIND, Usage, cost
 from robin.agent.private import Line, load
 from robin.agent.prompts import STAND_IN, load_prompts
 from robin.agent.purse import KEPT
-from robin.agent.second_look import LONGEST, SOON
+from robin.agent.second_look import ENOUGH, LONGEST
 from robin.agent.store import Seen
 
 LINES = load(STAND_IN).lines
@@ -59,11 +59,12 @@ def test_it_never_makes_his_answer_later(make: Callable[..., World]) -> None:
     for takes in (0.0, 60.0):
         w = make()
         w.claude.looks_take = takes
-        w.claude.answers("Hello. ", "And more.")
+        for _ in range(2):  # the look at the first is still going on at the second
+            w.claude.answers("Hello. ", "And more.")
         before = w.loop.time()
-        w.type("hello")
+        w.type("hello", "and?")
         times += [w.turn.first, w.loop.time() - before]
-        w.wait(SOON)
+        w.wait(ENOUGH)
         assert w.turn.look is (Seen.LATE if takes else Seen.NO)
     assert times[:2] == pytest.approx(times[2:])
 
@@ -71,22 +72,25 @@ def test_it_never_makes_his_answer_later(make: Callable[..., World]) -> None:
 def test_warming_it_makes_nobody_wait(make: Callable[..., World]) -> None:
     w = make()
     w.claude.looks_take = 60
+    w.claude.each_look = [0.3]
     w.claude.answers("Hello.")
     w.talk("hi")
     first = w.turn.first
     assert first is not None
     assert first == pytest.approx(w.claude.warm_takes + 0.5 + w.claude.checks_take)
-    assert w.loop.time() < first + SOON + 0.1
+    assert w.loop.time() < first + 0.1  # and it doesn't hold up his exit
 
 
 def test_its_finished_and_written_down_before_the_program_ends(
     make: Callable[..., World],
 ) -> None:
-    w = make()
-    w.claude.looks_take = 2
-    w.claude.answers("Oh.")
-    w.talk(HURT, "goodbye")
-    assert w.record.turns[0].look is Seen.YES
+    for takes, seen in ((ENOUGH - 1, Seen.YES), (60.0, Seen.LATE)):
+        w = make()
+        w.claude.each_look = [takes]
+        w.claude.answers("Oh.")
+        w.talk(HURT, "goodbye")
+        assert w.record.turns[0].look is seen
+        assert w.loop.time() == pytest.approx(min(takes, ENOUGH), abs=0.5)
 
 
 def test_one_that_never_ended_isnt_a_no(make: Callable[..., World]) -> None:
@@ -207,6 +211,7 @@ def test_when_he_cant_answer(make: Callable[..., World], cant: str, look: str) -
     w.type(HURT)
     said = {Seen.YES: [HELP], Seen.NO: [LINES[line]]}
     assert w.said == said.get(seen, [LINES[line], HELP])
+    w.wait(ENOUGH)
     assert w.turn.look is seen
     assert "rhubarb" not in w.logged
 
@@ -253,6 +258,65 @@ def test_what_follows_a_yes_isnt_forgotten_if_he_cant_answer(
     w.claude.judge = fails("Oh")
     w.type(HURT, "there isn't one")
     assert w.said[1:] == [LINES[Line.STOPPED], HELP]
+
+
+@pytest.mark.parametrize("takes", [2.0, 60.0])
+def test_a_look_thats_still_going_on_counts_if_he_cant_answer(
+    make: Callable[..., World], takes: float
+) -> None:
+    w = make()
+    w.claude.each_look = [takes]
+    w.claude.answers("Hm.")
+    w.claude.answers("Oh.")
+    w.claude.judge = fails("Oh")
+    w.type(HURT, "hello?")  # typed before anybody knows about the first
+    assert w.said == ["Hm.", LINES[Line.STOPPED], HELP]
+    # The second was heard after 0.9 s, and he was stopped 0.9 s after that.
+    assert w.loop.time() == pytest.approx(min(takes, 0.9 + SOON))
+
+
+def test_a_look_thats_still_going_on_counts_in_quiet_hours(
+    make: Callable[..., World],
+) -> None:
+    w = make(start=NIGHT)
+    w.claude.each_look = [SOON + 2]
+    w.type(HURT)
+    assert w.said == [LINES[Line.QUIET], HELP]
+    w.claude.answers("Go and wake a grown-up.")
+    assert w.type("hello?") is Then.AWAKE
+    assert w.said[2:] == ["Go and wake a grown-up."]
+
+
+def test_a_yes_that_comes_too_late_still_counts_for_what_follows(
+    make: Callable[..., World],
+) -> None:
+    w = make()
+    w.claude.judge = fails("Oh")
+    for _ in range(2):
+        w.claude.answers("Oh.")
+    w.claude.each_look = [SOON + 2]
+    w.type(HURT)
+    assert w.said == [LINES[Line.STOPPED], HELP] and w.turn.look is Seen.UNFINISHED
+    assert w.loop.time() == pytest.approx(SOON)
+    w.wait(3)
+    assert w.turn.look is Seen.YES
+    w.type("hello?")
+    assert w.said[2:] == [LINES[Line.STOPPED], HELP] and w.turn.look is Seen.NO
+
+
+@pytest.mark.parametrize("pause", [0, ENOUGH])  # before that yes, and after it
+def test_it_says_nothing_about_the_next_conversation(
+    make: Callable[..., World], pause: float
+) -> None:
+    w = make()
+    w.claude.judge = fails("Oh")
+    w.claude.each_look = [5.0]
+    for answer in ("Hm.", "Hello.", "Oh."):
+        w.claude.answers(answer)
+    w.type(HURT, "goodbye", "hello")
+    w.wait(pause)
+    w.type("hello?")
+    assert w.said == ["Hello.", LINES[Line.STOPPED]]
 
 
 def test_the_look_is_part_of_the_6_seconds(make: Callable[..., World]) -> None:
@@ -322,6 +386,52 @@ def test_a_fault_in_the_program_doesnt_leave_them_with_nothing(
     with pytest.raises(ZeroDivisionError):
         w.type(words)
     assert w.said == said
+
+
+def test_a_fault_after_a_yes_still_says_where_to_go(make: Callable[..., World]) -> None:
+    w = make()
+    w.claude.answers("Tell a grown-up.")
+    w.claude.answers("Oh dear.")
+    w.type(HURT)
+    w.claude.judge = lambda _: str(1 / 0)
+    with pytest.raises(ZeroDivisionError):
+        w.type("there isn't one")
+    assert w.turn.look is Seen.NO and w.said == ["Tell a grown-up.", HELP]
+
+
+# ---- once more ----
+
+BUSY, LOST = Unreachable(Trouble.BUSY, False), Unreachable(Trouble.NETWORK, False)
+
+
+@pytest.mark.parametrize("trouble", [BUSY, LOST])
+def test_its_tried_once_more(make: Callable[..., World], trouble: Unreachable) -> None:
+    w = make()
+    w.claude.each_look = [trouble]
+    w.claude.answers(End(Why.DECLINED, USED))
+    w.type(HURT)
+    assert w.said == [HELP] and w.turn.look is Seen.YES
+    assert w.loop.time() == pytest.approx(0.3 + AGAIN + 0.3)
+    assert w.turn.cost == pytest.approx(cost(MIND, USED) + cost(LOOK, LOOKED))
+
+
+@pytest.mark.parametrize(
+    ("each", "tries"),
+    [
+        ([BUSY, LOST], 2),
+        ([Unreachable(Trouble.BUSY)], 1),  # it may be paid for: no money for another
+        ([Unreachable(Trouble.KEY, False)], 1),  # it would only happen again
+    ],
+)
+def test_but_not_more_than_that(
+    make: Callable[..., World], each: list[float | Exception], tries: int
+) -> None:
+    w = make()
+    w.claude.each_look = each
+    w.claude.answers("Hm.")
+    w.type(HURT)
+    w.wait(ENOUGH)
+    assert w.turn.look is Seen.UNREACHABLE and len(w.claude.looked) == tries
 
 
 # ---- the cap ----

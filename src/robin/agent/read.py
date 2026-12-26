@@ -47,12 +47,14 @@ def show(c: Conversation) -> str:
         lines += ["", *(_part(p) for p in c.after)]
     total = sum(t.cost or 0 for t in c.turns)
     end = f"{len(c.turns)} turns, {total * 100:.1f} cents"
-    marked = sum(t.look is Seen.YES for t in c.turns)
-    return "\n".join([*lines, "", end + _marked(marked)])
+    yes = sum(t.look is Seen.YES for t in c.turns)
+    unknown = sum(t.look not in (None, Seen.YES, Seen.NO) for t in c.turns)
+    return "\n".join([*lines, "", end + _marked(yes, unknown)])
 
 
-def _marked(turns: int) -> str:
-    return f", {turns} MARKED: somebody may be in trouble" if turns else ""
+def _marked(yes: int, unknown: int) -> str:
+    said = f", {yes} MARKED: somebody may be in trouble" if yes else ""
+    return said + (f", {unknown} NOT LOOKED AT for trouble" if unknown else "")
 
 
 def main() -> None:
@@ -67,9 +69,9 @@ def main() -> None:
     store = Store(folder)
     all_of_them = store.list()
     if a.list:
-        for number, began, turns, marked in all_of_them:
+        for number, began, turns, *marked in all_of_them:
             when = f"{began.astimezone():%a %d %b %Y, %H:%M}"
-            print(f"{number:5}  {when}  {turns} turns{_marked(marked)}")
+            print(f"{number:5}  {when}  {turns} turns{_marked(*marked)}")
         return
     if not all_of_them:
         sys.exit("Nothing has been said yet.")

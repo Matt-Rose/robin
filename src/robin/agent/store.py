@@ -162,15 +162,20 @@ class Store:
 
     # ---- reading it back ----
 
-    def list(self) -> Sequence[tuple[int, datetime, int, int]]:
-        """Each conversation: its number, when it began, how many turns it had, and in
-        how many of them somebody may have been in trouble."""
+    def list(self) -> Sequence[tuple[int, datetime, int, int, int]]:
+        """Each conversation: its number, when it began, how many turns it had, in how
+        many of them somebody may have been in trouble, and for how many nobody knows,
+        because the look failed."""
         rows = self._db.execute(
-            "SELECT c.id, c.began, count(t.id), total(t.look = ?) FROM conversations c"
+            "SELECT c.id, c.began, count(t.id), total(t.look = ?),"
+            " total(t.look NOT IN (?, ?)) FROM conversations c"
             " LEFT JOIN turns t ON t.conversation = c.id GROUP BY c.id ORDER BY c.id",
-            (Seen.YES,),
+            (Seen.YES, Seen.YES, Seen.NO),
         )
-        return [(i, datetime.fromisoformat(at), n, int(m)) for i, at, n, m in rows]
+        return [
+            (i, datetime.fromisoformat(at), turns, int(yes), int(unknown))
+            for i, at, turns, yes, unknown in rows
+        ]
 
     def read(self, conversation: int) -> Conversation | None:
         sql = "SELECT began, supervised, adult, model FROM conversations WHERE id = ?"

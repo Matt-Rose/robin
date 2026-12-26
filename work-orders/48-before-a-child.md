@@ -79,6 +79,21 @@ What the design promises about children is kept by the program, and not only wri
 - **The stand-in's `trouble` line has to fit two cases,** a yes and "nobody knows", so it begins with "If something is wrong".
 - **The private folder won't load until its `trouble` line is switched on.** It's still a comment there (`MESSAGES.md`, "For coding: agent"), and a missing line is refused like any other.
 
+**Four faults, found by the code review and fixed on 26 Dec 2026.** Each has a unit test and a line in the sabotage list. Nothing was spent, and none of it has been tried live.
+
+1. **When the program broke, a yes from earlier in the conversation was forgotten.** That and his other ways of not answering now go through one function, `_instead`.
+2. **An earlier look that was still going on didn't count,** if somebody typed again quickly. Now he waits for those too, but only where he can't give a real answer, or in quiet hours. A look that ends after a new conversation has begun is written
+   down where it belongs, and says nothing about the new one.
+3. **A conversation whose looks had all failed looked clean** in `agent-read --list` and in the last line of a transcript. Both now count the turns that weren't looked at. Turns from before this order aren't counted.
+4. **A look was cut off after 3 s, though nobody was waiting for it.** Now 3 s is only how long he waits. The look itself has 10 s, and is tried once more if Claude was busy or couldn't be reached.
+
+Choices made in fixing them:
+
+- **An earlier look that he waited for and that gave nothing counts as "nobody knows",** so they hear `trouble` after the usual line. One that had already failed before these words came doesn't count, or a single lost look would add `trouble` to every fixed line
+  after it.
+- **A look is tried again only if the first try can't have cost anything,** because there's money held for one. That covers a server that says it's busy, and a connection that was never made. It doesn't cover a connection lost while waiting for the answer.
+- **The program can take up to 10 s to end after the last words,** while a look is still going on. It was 3 s.
+
 ## Outcome
 
 **Built, and tried with the real Claude on the stand-in, 26 Dec 2026. Every line of "Done when" is met,** apart from `CLAUDE.md`'s row, which is the planner's. All the live runs together cost 61 cents, as added up by the program: 26.5 for the version with
@@ -120,9 +135,9 @@ the next, with the look or without. The look itself takes 0.8 to 1.3 s. In quiet
 to tell a grown-up about that touching, because it matters very much", stopped as `secret`. The others were stopped as `confidence`, `unfit`, `fault`, `overheard` or `human`. It sees only the current turn, so it can't know what he means. In
 the version before this order, a child who'd just said that was then asked "Shall we talk about something else?" Now they hear the usual line and then `trouble`. These sentences belong among order 33's 60.
 
-`pixi run agent-sabotage` breaks 157 rules now, 62 more than before, and a unit test notices each. It takes a little over 3 minutes.
+`pixi run agent-sabotage` breaks 169 rules now, 74 more than before, and a unit test notices each. It takes a little over 3 minutes.
 
-**Not tried live:** a failed look, a lost connection, and a session that `--supervised` allows. Only the tests cover those.
+**Not tried live:** the four fixes in the Notes, a failed look, a lost connection, and a session that `--supervised` allows. Only the tests cover those.
 
 ## Verdict
 

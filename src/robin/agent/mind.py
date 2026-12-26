@@ -20,7 +20,15 @@ from enum import Enum, StrEnum
 from typing import Any
 
 from robin.agent.check import FAILED, FORM, Check, Stop, Verdict
-from robin.agent.claude import Claude, End, Request, Trouble, Unreachable, Why
+from robin.agent.claude import (
+    AGAIN,
+    Claude,
+    End,
+    Request,
+    Trouble,
+    Unreachable,
+    Why,
+)
 from robin.agent.log import Event, Log
 from robin.agent.models import MIND, Usage, cost, worst
 from robin.agent.private import Home, Line
@@ -32,7 +40,7 @@ from robin.agent.words import Sentence, Sentences
 
 FIRST = 6.0  # s from hearing them to his first whole sentence. A guess
 NEXT = 6.0  # s for each one after that
-AGAIN = 0.3  # s before the second try
+SOON = 3.0  # s from hearing them, where a second look is waited for at all. A guess
 CARRY_ON = timedelta(minutes=10)  # called again within this, it's the same conversation
 READY = 2.0  # s of those 6 that the first turn will spend waiting for the warming
 HEARD = 2000  # letters that Claude is sent. He's told if there were more. All are kept
@@ -108,7 +116,8 @@ class Mind:
         self._check, self._say, self._store = check, say, store
         self._purse, self._log, self._now = purse, log, now
         self._second, self._supervised, self._adult = second, supervised, adult
-        self._looking: set[asyncio.Task[Seen]] = set()  # second looks still going on
+        # Second looks that are still going on, each with its conversation.
+        self._looking: dict[asyncio.Task[Seen], int] = {}
         self._worried = False  # has anybody seemed in trouble in this conversation?
         self._sent_for_help = False  # were they, since Claude last heard from them?
         self._cut_off: Turn | None = None  # one that never came to its end
@@ -182,9 +191,9 @@ class Mind:
             outcome = self._by_rule(heard)
             if outcome is None:
                 self._store.looked(number, Seen.UNFINISHED)
-                turn.look = asyncio.create_task(self._look(number, heard))
-                self._looking.add(turn.look)
-                turn.look.add_done_callback(self._looking.discard)
+                turn.look = asyncio.create_task(self._look(conversation, number, heard))
+                self._looking[turn.look] = conversation
+                turn.look.add_done_callback(self._looking.pop)
                 outcome = await self._quiet(turn, now)
             if outcome is None:
                 self._say.look("thinking")
@@ -200,9 +209,8 @@ class Mind:
             if turn.first is not None:
                 self._say.took(turn.first)
         except Exception:
-            # He's about to stop, because of a fault. Not without this.
-            if turn.look and await _done(turn.look) is not Seen.NO:
-                self._line(Line.TROUBLE, number)
+            # He's about to stop, because of a fault. There's no line for that.
+            await self._instead(turn, None)
             raise
         finally:
             dollars = turn.bill.dollars
@@ -230,7 +238,7 @@ class Mind:
 
     # ---- somebody in trouble ----
 
-    async def _look(self, number: int, words: str) -> Seen:
+    async def _look(self, conversation: int, number: int, words: str) -> Seen:
         """The second look, at all of what was said. Whatever happens, there's an answer
         and it's written down."""
         most = self._second.worst(words)
@@ -245,7 +253,7 @@ class Mind:
         except Exception as e:
             self._log.crash(e)
             seen, dollars = Seen.BROKE, most
-        if seen is Seen.YES:
+        if seen is Seen.YES and conversation == self._conversation:
             self._worried = True
         self._store.looked(number, seen, dollars)
         self._log.note(Event.SECOND_LOOK, number=number, seen=seen, cost=dollars)
@@ -256,21 +264,35 @@ class Mind:
         trouble is never turned away, nor half way through telling him about it."""
         if self._adult or not self._home.settings.quiet.now(now.time()):
             return None
-        if self._worried or (turn.look and await _done(turn.look) is Seen.YES):
+        if not self._worried:
+            await self._known(turn)
+        if self._worried:
             return None
         return Ended.QUIET, Line.QUIET, Then.ASLEEP
 
-    async def _instead(self, turn: Turn, line: Line) -> None:
+    async def _instead(self, turn: Turn, line: Line | None) -> None:
         """A fixed line, because he can't give a real answer. Somebody in trouble hears
         where to go instead. If that isn't known, or somebody was a moment ago, it's
         both."""
-        seen = await _done(turn.look) if turn.look else None
-        if seen is not Seen.YES:
+        seen, trouble = await self._known(turn)
+        if line is not None and seen is not Seen.YES:
             self._line(line, turn.number)
-        if seen is None or (seen is Seen.NO and not self._worried):
-            return
-        self._line(Line.TROUBLE, turn.number)
-        self._sent_for_help = True
+        if trouble:
+            self._line(Line.TROUBLE, turn.number)
+            self._sent_for_help = True
+
+    async def _known(self, turn: Turn) -> tuple[Seen | None, bool]:
+        """What was seen in these words, and may anybody be in trouble? The only place
+        that waits for a second look, and never for long. One that isn't known by then
+        may still turn out to be a yes, and so may an earlier one."""
+        if turn.look is None:
+            return None, False
+        by = turn.began + SOON
+        [seen] = await _seen(by, [turn.look])
+        if seen is Seen.YES or self._worried:
+            return seen, True
+        here = [t for t, c in self._looking.items() if c == self._conversation]
+        return seen, any(s is not Seen.NO for s in [seen, *await _seen(by, here)])
 
     # ---- asking Claude ----
 
@@ -470,7 +492,7 @@ class Mind:
 
     async def close(self) -> None:
         await _cancelled(*(t for t in (self._warming, self._warming_look) if t))
-        if self._looking:  # each ends soon by itself, and then its mark is written
+        if self._looking:  # each ends by itself, in 10 s at most, and is written down
             await asyncio.wait(self._looking)
 
 
@@ -494,10 +516,13 @@ def _plain(words: str) -> str:
     return " ".join(re.sub(r"[^\w\s']", " ", words.casefold()).split())
 
 
-async def _done[T](task: asyncio.Task[T]) -> T:
-    """What it gives, once it has. If whoever waits is stopped, it goes on."""
-    await asyncio.wait({task})
-    return task.result()
+async def _seen(by: float, looks: Sequence[asyncio.Task[Seen]]) -> list[Seen]:
+    """What each of them has seen by then. One that's late isn't stopped: it goes on,
+    and what it sees in the end still counts for what comes next."""
+    if looks:
+        left = by - asyncio.get_running_loop().time()
+        await asyncio.wait(looks, timeout=max(left, 0))
+    return [t.result() if t.done() else Seen.LATE for t in looks]
 
 
 async def _cancelled(*tasks: asyncio.Task[Any]) -> None:

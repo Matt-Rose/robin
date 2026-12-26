@@ -12,8 +12,8 @@ import pytest
 from agent_sim import CHECKED, LOOKED, START, USED, Step, World, done, fails
 
 from robin.agent import read
-from robin.agent.claude import End, Trouble, Unreachable, Why
-from robin.agent.mind import AGAIN, FIRST, HEARD, MOST, NEXT, Then
+from robin.agent.claude import AGAIN, End, Trouble, Unreachable, Why
+from robin.agent.mind import FIRST, HEARD, MOST, NEXT, Then
 from robin.agent.models import CHECK, LOOK, MIND, Usage, cost, worst
 from robin.agent.private import Line, load
 from robin.agent.prompts import STAND_IN

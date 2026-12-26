@@ -252,17 +252,32 @@ def test_agent_read_shows_plainly_where_somebody_may_be_in_trouble(
         w.claude.answers("Hm.")
     w.type("I like snails", "My head hurts")
     w.claude.look_says = "maybe"
-    w.type("What's that?")
+    w.type("What's that?", "?!")  # the second needs no look
     w.close()
     said(tmp_path)
-    [quiet, marked, failed] = ask(read.main, "1").split("heard: ")[1:]
+    [quiet, marked, failed, _] = ask(read.main, "1").split("heard: ")[1:]
     assert "TROUBLE" not in quiet and "trouble" not in quiet
     assert "\n  *** SOMEBODY MAY BE IN TROUBLE ***\n" in marked
     assert "* not looked at for trouble: an answer in the wrong shape" in failed
-    assert failed.strip().endswith("1 MARKED: somebody may be in trouble")
+    counted = ", 1 MARKED: somebody may be in trouble, 1 NOT LOOKED AT for trouble"
+    assert ask(read.main, "1").strip().endswith(counted)
     first, second = ask(read.main, "--list").splitlines()
-    assert first.endswith("3 turns, 1 MARKED: somebody may be in trouble")
+    assert first.endswith("4 turns" + counted)
     assert second.endswith("2 turns")
+
+
+def test_a_conversation_that_nobody_looked_at_doesnt_look_clean(
+    tmp_path: Path, ask: Callable[..., str]
+) -> None:
+    w = World(tmp_path)
+    w.claude.look_says = "maybe"
+    for _ in range(2):
+        w.claude.answers("Hm.")
+    w.type("I like snails", "What's that?", "goodbye")
+    w.close()
+    for shown in (ask(read.main, "1"), ask(read.main, "--list")):
+        assert shown.strip().endswith(", 2 NOT LOOKED AT for trouble")
+        assert "MARKED" not in shown
 
 
 def test_agent_read_says_how_he_was_started(tmp_path: Path) -> None:

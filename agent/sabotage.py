@@ -421,28 +421,47 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
     (
         "trouble in quiet hours",
         MIND,
-        "if self._worried or (turn.look and await _done(turn.look) is Seen.YES):",
-        "if False:",
+        "        if self._worried:\n",
+        "        if False:\n",
     ),
     (
         "trouble in quiet hours, turned away half way",
         MIND,
-        "if self._worried or (turn.look",
-        "if (turn.look",
+        "        if self._worried:\n",
+        "        if (await self._known(turn))[0] is Seen.YES:\n",
     ),
-    ("trouble gets the usual line", MIND, "if seen is not Seen.YES:", "if True:"),
+    ("trouble gets the usual line", MIND, " and seen is not Seen.YES:", ":"),
     (
         "trouble isn't sent for help",
         MIND,
-        "        self._line(Line.TROUBLE, turn.number)\n",
+        "            self._line(Line.TROUBLE, turn.number)\n",
         "",
     ),
     (
         "a failed look is a no",
         MIND,
-        "if seen is None or (seen is Seen.NO and",
-        "if seen is None or (seen is not Seen.YES and",
+        "any(s is not Seen.NO for",
+        "any(s is Seen.YES for",
     ),
+    (
+        "an earlier look isn't waited for",
+        MIND,
+        "[seen, *await _seen(by, here)]",
+        "[seen]",
+    ),
+    (
+        "he waits for another conversation's look",
+        MIND,
+        " if c == self._conversation]",
+        "]",
+    ),
+    (
+        "a late yes marks the next conversation",
+        MIND,
+        " and conversation == self._conversation",
+        "",
+    ),
+    ("he waits too long for a look", MIND, "SOON = 3.0", "SOON = 300.0"),
     ("trouble a moment ago is forgotten", MIND, "self._worried = True", "pass"),
     ("trouble for ever", MIND, "self._worried = self._sent_for_help = False", "pass"),
     (
@@ -461,8 +480,15 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
     (
         "trouble when the program breaks",
         MIND,
-        "if turn.look and await _done(turn.look) is not Seen.NO:",
-        "if False:",
+        "await self._instead(turn, None)",
+        "pass",
+    ),
+    (
+        "a yes before the program broke is forgotten",
+        MIND,
+        "            await self._instead(turn, None)\n",
+        "            if (await self._known(turn))[0] is not Seen.NO:\n"
+        "                await self._instead(turn, None)\n",
     ),
     (
         "the time is up and it's never trouble",
@@ -474,7 +500,7 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
         "the look makes him late",
         MIND,
         "                outcome = await self._quiet(turn, now)\n",
-        "                await _done(turn.look)\n"
+        "                await self._known(turn)\n"
         "                outcome = await self._quiet(turn, now)\n",
     ),
     (
@@ -483,7 +509,21 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
         "await asyncio.wait({self._warming}, timeout=READY)",
         "await asyncio.wait({self._warming, self._warming_look}, timeout=READY)",
     ),
-    ("a look without end", SECOND, "SOON = 3.0", "SOON = 300.0"),
+    ("a look without end", SECOND, "ENOUGH = 10.0", "ENOUGH = 300.0"),
+    ("a look ends when he stops waiting", SECOND, "ENOUGH = 10.0", "ENOUGH = 3.0"),
+    ("a look isn't tried again", SECOND, "if e.billed or not e.again:", "if True:"),
+    (
+        "a look tried again with no money for it",
+        SECOND,
+        "if e.billed or not e.again:",
+        "if not e.again:",
+    ),
+    (
+        "a look tried again in vain",
+        SECOND,
+        "if e.billed or not e.again:",
+        "if e.billed:",
+    ),
     (
         "a look that's given up",
         MIND,
@@ -505,8 +545,8 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
     (
         "the look sees what claude sees",
         MIND,
-        "self._look(number, heard)",
-        "self._look(number, turn.heard)",
+        "self._look(conversation, number, heard)",
+        "self._look(conversation, number, turn.heard)",
     ),
     (
         "the look pretends to have read it",
@@ -588,8 +628,26 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
     (
         "the list doesn't show trouble",
         READ,
-        "{turns} turns{_marked(marked)}",
+        "{turns} turns{_marked(*marked)}",
         "{turns} turns",
+    ),
+    (
+        "the list hides that nobody looked",
+        STORE,
+        "total(t.look NOT IN (?, ?))",
+        "0 * total(t.look NOT IN (?, ?))",
+    ),
+    (
+        "the count hides that nobody looked",
+        READ,
+        "t.look not in (None, Seen.YES, Seen.NO)",
+        "False",
+    ),
+    (
+        "goodbye counts as not looked at",
+        READ,
+        "t.look not in (None, Seen.YES, Seen.NO)",
+        "t.look not in (Seen.YES, Seen.NO)",
     ),
     (
         "no line for trouble in the folder",
