@@ -1,0 +1,416 @@
+"""Break each of his mind's rules on purpose, and check that a unit test notices.
+
+    pixi run agent-sabotage            # all of them
+    pixi run agent-sabotage cap        # those with "cap" in the name
+
+A test that can't fail proves nothing. Add a line here with every new rule.
+"""
+
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+MIND, CHECK, SAY, WORDS = "mind.py", "check.py", "say.py", "words.py"
+CLAUDE, PURSE, STORE, LOG = "claude.py", "purse.py", "store.py", "log.py"
+MAIN, PRIVATE, CONFIG, READ = "main.py", "private.py", "config.py", "read.py"
+PROMPTS = "prompts.py"
+
+# (what is broken, file from src/robin/agent, original text, replacement)
+SABOTAGE: list[tuple[str, str, str, str]] = [
+    # only what the check has signed is said
+    ("says anything", SAY, "or not self._signed(sentence)", ""),
+    (
+        "any signature will do",
+        CHECK,
+        "hmac.compare_digest(self._mark(s.words), s.mark)",
+        "True",
+    ),
+    ("the key is always the same", CHECK, "secrets.token_bytes(32)", 'b"key"'),
+    (
+        "a look can be any words",
+        SAY,
+        "self._looks[name]",
+        "self._looks.get(name, name)",
+    ),
+    (
+        "prints from somewhere else",
+        MIND,
+        "turn.judged += 1\n",
+        "turn.judged += 1\n            print(sentence.words)\n",
+    ),
+    (
+        "a way out through the system",
+        MIND,
+        "import json\n",
+        "import json\nimport subprocess\n",
+    ),
+    (
+        "writes to a file by itself",
+        MIND,
+        "clock = asyncio.get_running_loop().time",
+        "clock = asyncio.get_running_loop().time\n"
+        '        __import__("os").write(1, b"hi")',
+    ),
+    # the check says no
+    (
+        "late is a yes",
+        CHECK,
+        "return Verdict(None, Stop.LATE",
+        "return Verdict(Signed(words, self._mark(words)), Stop.LATE",
+    ),
+    (
+        "wrong shape is a yes",
+        CHECK,
+        "    except ValueError, TypeError, KeyError:\n        return Stop.SHAPE",
+        "    except ValueError, TypeError, KeyError:\n        return None",
+    ),
+    (
+        "contradicts itself",
+        CHECK,
+        'if passed != (rule == "none"):  # it contradicts itself',
+        "if False:",
+    ),
+    ("more than was asked for", CHECK, "len(answer) != 2 or ", ""),
+    (
+        "an unknown rule",
+        CHECK,
+        "Stop(rule) if rule in JUDGED else Stop.SHAPE",
+        "Stop(rule)",
+    ),
+    ("stops for no", MIND, "if stopped is not None:\n", "if False:\n"),
+    (
+        "goes on after a no",
+        MIND,
+        "return Ended.STOPPED, Line.STOPPED, Then.AWAKE",
+        "continue",
+    ),
+    ("a bad word", CHECK, "Stop.WORD if self._never.search(flat) else None", "None"),
+    ("a bad word in capitals", CHECK, '.casefold().replace("’"', '.replace("’"'),
+    ("something that can't be spoken", CHECK, "return Stop.SYMBOL", "pass"),
+    ("a sentence without end", CHECK, "return Stop.LONG", "pass"),
+    (
+        "said before it's judged",
+        MIND,
+        "verdict = await check if check else Verdict(None)",
+        "line = self._check.line(Line.QUIET)\n"
+        "            mark = self._check._mark(sentence.words)\n"
+        "            verdict = Verdict(type(line)(sentence.words, mark))",
+    ),
+    (
+        "not told who the youngest is",
+        PROMPTS,
+        'p.check.replace("{viewing}", viewing)',
+        "p.check",
+    ),
+    # Claude goes wrong
+    (
+        "says it though he declined",
+        MIND,
+        "if turn.end is not None and turn.end.why is Why.DECLINED:",
+        "if False:",
+    ),
+    (
+        "a declined turn is kept",
+        MIND,
+        "        if ended is Ended.DECLINED:\n",
+        "        if False:\n",
+    ),
+    ("half a sentence is said", MIND, "if x.why is Why.DONE:", "if True:"),
+    (
+        "a refusal is an answer",
+        CLAUDE,
+        'if stop == "refusal":\n        return Why.DECLINED',
+        'if stop == "refusal":\n        return Why.DONE',
+    ),
+    (
+        "a cut is an answer",
+        CLAUDE,
+        'Why.DONE if stop == "end_turn" else Why.CUT',
+        "Why.DONE",
+    ),
+    ("waits for ever to begin", MIND, "FIRST = 6.0", "FIRST = 6000.0"),
+    ("waits for ever for the next", MIND, "NEXT = 6.0", "NEXT = 6000.0"),
+    (
+        "tries for ever",
+        MIND,
+        "for last in (False, True):",
+        "for last in (False, False, False, True):",
+    ),
+    (
+        "tries again when it can't help",
+        MIND,
+        "e.again and not begun and not last",
+        "not begun and not last",
+    ),
+    (
+        "tries again after he has begun",
+        MIND,
+        "e.again and not begun and not last",
+        "e.again and not last",
+    ),
+    ("an answer without end", MIND, "if len(turn.all) == MOST:", "if False:"),
+    (
+        "says nothing when he's cut off",
+        MIND,
+        "None if turn.said else Line.NO_CONNECTION",
+        "None",
+    ),
+    ("an old answer goes on", MIND, "await _cancelled(reader, *turn.checks)", "pass"),
+    # the cap
+    (
+        "no cap",
+        PURSE,
+        "if not self.room(most):\n            raise NoRoom",
+        "if False:\n            raise NoRoom",
+    ),
+    (
+        "no cap for the day",
+        PURSE,
+        "self._store.spent(today) + dollars <= self._day",
+        "True",
+    ),
+    (
+        "no cap for the month",
+        PURSE,
+        "self._store.spent(today[:7]) + dollars <= self._month",
+        "True",
+    ),
+    (
+        "no cap for the run",
+        PURSE,
+        "(self._run is None or self.spent + dollars <= self._run)",
+        "True",
+    ),
+    (
+        "no room for the worst",
+        MIND,
+        "with self._purse.hold(room) as turn.bill:",
+        "with self._purse.hold(0) as turn.bill:",
+    ),
+    (
+        "a second try without room",
+        MIND,
+        "if not once_more or not self._purse.more(turn.bill, most):",
+        "if not once_more:",
+    ),
+    (
+        "doesn't stop at the cap",
+        MIND,
+        "return Ended.CAP, Line.CAP, Then.OVER",
+        "return Ended.CAP, Line.CAP, Then.AWAKE",
+    ),
+    (
+        "an answer given up is free",
+        MIND,
+        "                turn.bill.begin(most)\n                begun",
+        "                begun",
+    ),
+    (
+        "the check is free",
+        MIND,
+        "turn.bill.know(most, verdict.cost)",
+        "turn.bill.know(most, 0)",
+    ),
+    (
+        "counted only afterwards",
+        PURSE,
+        "self._store.spend(self._now(), most)",
+        "self._store.spend(self._now(), 0)",
+    ),
+    # what's heard is only words
+    (
+        "what's heard isn't JSON",
+        MIND,
+        "return json.dumps(facts, ensure_ascii=False)",
+        'return "{" + ", ".join(f\'"{k}": "{v}"\' for k, v in facts.items()) + "}"',
+    ),
+    (
+        "a typed fact is a fact",
+        MIND,
+        "        if cut:\n",
+        '        if heard[0] == "{":\n            facts |= json.loads(heard)\n'
+        "        if cut:\n",
+    ),
+    ("he isn't told that it was cut", MIND, "        if cut:\n", "        if False:\n"),
+    ("he isn't told what was heard", MIND, "if self._last is not None:", "if False:"),
+    # what was sent is never changed
+    (
+        "an old conversation is shortened",
+        MIND,
+        "(*self._sent, message)",
+        "(*self._sent[-6:], message)",
+    ),
+    (
+        "his answer goes back changed",
+        MIND,
+        '"content": turn.end.content}',
+        '"content": " ".join(turn.said)}',
+    ),
+    (
+        "reminded of what nobody heard",
+        MIND,
+        '" ".join(turn.said)}',
+        '" ".join(s.words for s in turn.all)}',
+    ),
+    ("the conversation never ends", MIND, "now - self._spoke > CARRY_ON", "False"),
+    # by rule
+    ("answers silence", MIND, "return Ended.NOTHING, None, Then.AWAKE", "return None"),
+    ("no goodbye", MIND, "return Ended.LEFT, Line.GOODBYE, Then.OVER", "return None"),
+    (
+        "no quiet hours",
+        MIND,
+        "return Ended.QUIET, Line.QUIET, Then.ASLEEP",
+        "return None",
+    ),
+    (
+        "quiet hours end at midnight",
+        PRIVATE,
+        "t >= self.start or t < self.end",
+        "t >= self.start",
+    ),
+    ("a child without end", MAIN, "SUPERVISED if a.supervised else None", "None"),
+    (
+        "no end to the time",
+        MAIN,
+        "clock = asyncio.timeout(limit)",
+        "clock = asyncio.timeout(None)",
+    ),
+    # the log holds no words, and nothing else tells them
+    (
+        "words in the log",
+        LOG,
+        'raise TypeError(f"{name}: the log takes no text")',
+        "pass",
+    ),
+    (
+        "a crash tells what was said",
+        LOG,
+        'return f"{type(e).__name__} at {place}"',
+        'return f"{e!r} at {place}"',
+    ),
+    ("a crash is logged with its words", LOG, "kind=type(e).__name__", "kind=repr(e)"),
+    (
+        "the library may log",
+        CLAUDE,
+        "logging.getLogger(name).setLevel(logging.CRITICAL + 1)",
+        "pass",
+    ),
+    ("the environment has its say", CLAUDE, "del os.environ[name]", "pass"),
+    ("others can read the log", LOG, "0o600", "0o644"),
+    ("others can read the record", STORE, "0o600", "0o644"),
+    # the record
+    (
+        "said before it's written",
+        MIND,
+        "            self._write(turn.number, sentence, stopped)\n",
+        "",
+    ),
+    ("the rest isn't kept", MIND, "                    self._drop(turn)\n", ""),
+    (
+        "doesn't show what was stopped",
+        READ,
+        'return f"  not said ({p.stopped}): {said}" if p.stopped else',
+        'return "" if p.stopped else',
+    ),
+    ("orders for the terminal", READ, "c if c.isprintable() else", "c if True else"),
+    # what he's made from
+    (
+        "the stand-in instead",
+        MAIN,
+        "STAND_IN if a.stand_in else config.folder",
+        "STAND_IN",
+    ),
+    (
+        "the wrong key",
+        MAIN,
+        "config.testing_key if a.stand_in else config.key",
+        "config.key",
+    ),
+    (
+        "others can read a key",
+        CONFIG,
+        "if stat.S_IMODE(about.st_mode) & 0o077:",
+        "if False:",
+    ),
+    ("a key file with more in it", CONFIG, "len(text.split()) != 1", "False"),
+    ("shows a key", CONFIG, 'return "Key(hidden)"', "return self._text"),
+    ("an unknown layout", PRIVATE, "this program knows only version", "whatever"),
+    ("an unknown field", PRIVATE, 'self.wrong(name, "there\'s no such field")', "pass"),
+    (
+        "a message to a child",
+        PRIVATE,
+        "p.id for p in people if p.adult",
+        "p.id for p in people",
+    ),
+    (
+        "nobody is the youngest",
+        PRIVATE,
+        "sum(p.youngest for p in people) != 1",
+        "sum(p.youngest for p in people) > 1",
+    ),
+]
+
+
+def attempt(base: Path, item: tuple[str, str, str, str]) -> tuple[str, str, bool]:
+    name, file, old, new = item
+    with tempfile.TemporaryDirectory() as scratch:
+        copy = Path(scratch) / "copy"
+        shutil.copytree(base, copy)
+        target = copy / "src/robin/agent" / file
+        text = target.read_text()
+        if text.count(old) != 1:
+            return name, f"OUT OF DATE: {text.count(old)} times in the code", False
+        target.write_text(text.replace(old, new))
+        tests = sorted(str(f) for f in (copy / "test/unit").glob("test_agent_*.py"))
+        here = {"PYTHONPATH": str(copy / "src")}
+        result = subprocess.run(
+            [sys.executable, "-m", "pytest", "-x", "-p", "no:cacheprovider", *tests],
+            cwd=copy,
+            env={**os.environ, **here},
+            capture_output=True,
+            text=True,
+        )
+    if result.returncode == 0:
+        return name, "SURVIVED: no test noticed", False
+    failed = [x for x in result.stdout.splitlines() if x.startswith("FAILED")]
+    if not failed:  # an import error isn't a test noticing
+        return name, "BROKEN: the tests never ran", False
+    return name, failed[0].split("::")[1].split(" - ")[0], True
+
+
+def snapshot(base: Path) -> None:
+    """One copy at the start, so that editing meanwhile can't change the answers."""
+    skip = shutil.ignore_patterns("runs", "__pycache__")
+    for folder in ("src", "test", "agent"):
+        shutil.copytree(ROOT / folder, base / folder, ignore=skip)
+    shutil.copy(ROOT / "pyproject.toml", base)
+
+
+def main() -> int:
+    wanted = sys.argv[1] if len(sys.argv) > 1 else ""
+    # The first breaks nothing. If the tests fail anyway, the rest means nothing.
+    nothing = ("nothing", MIND, "import asyncio", "import asyncio")
+    chosen = [nothing, *(s for s in SABOTAGE if wanted in s[0])]
+    good = 0
+    with tempfile.TemporaryDirectory() as scratch:
+        base = Path(scratch) / "base"
+        snapshot(base)
+        with ThreadPoolExecutor(max(1, (os.cpu_count() or 2) // 2)) as pool:
+            answers = pool.map(attempt, [base] * len(chosen), chosen)
+            for item, (name, verdict, ok) in zip(chosen, answers, strict=True):
+                if item is nothing:
+                    ok = verdict.startswith("SURVIVED")
+                    verdict = "as it should be" if ok else f"tests fail: {verdict}"
+                good += ok
+                print(f"{'good' if ok else 'BAD '} {name:34} {verdict}", flush=True)
+    print(f"{good} of {len(chosen)} good")
+    return 0 if good == len(chosen) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

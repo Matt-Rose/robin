@@ -1,0 +1,22 @@
+commissioned = false  # until this is true he never starts by himself
+months_kept = 6
+goodbye = ["goodbye", "goodbye robin", "bye", "bye robin", "bye bye", "go to sleep"]
+
+[quiet]  # nobody but an adult gets an answer between these
+start = 20:00:00
+end = 06:30:00
+
+[message]  # what people say is given a level from 0 to 3. From this one up, these adults hear of it at once
+level = 2
+to = ["marigold", "bertram"]
+
+[caps]  # dollars
+day = 1.00
+month = 5.00
+
+[[screens]]  # directions from where he usually stands, in degrees. Left and up are +
+name = "television"
+left = 40
+right = 15
+top = 20
+bottom = -10

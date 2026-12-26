@@ -1,0 +1,403 @@
+"""The conversation. One turn at a time: what somebody says goes in, and what he says
+comes out through say.py, a sentence at a time, each one checked first.
+
+    await mind.wake()
+    then = await mind.hear("What's the capital of France?")
+
+What has been sent to Claude is only ever added to, never changed: current models refuse
+a request whose earlier turns were edited. Design: agent/README.md, "One turn" and "When
+something goes wrong".
+"""
+
+import asyncio
+import json
+import re
+from collections.abc import Callable, Sequence
+from contextlib import aclosing
+from dataclasses import dataclass, field
+from datetime import datetime, timedelta
+from enum import Enum, StrEnum
+from typing import Any
+
+from robin.agent.check import Check, Stop, Verdict
+from robin.agent.claude import Claude, End, Request, Trouble, Unreachable, Why
+from robin.agent.log import Event, Log
+from robin.agent.models import MIND, Usage, cost, worst
+from robin.agent.private import Home, Line
+from robin.agent.purse import Bill, NoRoom, Purse
+from robin.agent.say import Say
+from robin.agent.store import Part, Store
+from robin.agent.words import Sentence, Sentences
+
+FIRST = 6.0  # s for Claude's first whole sentence, a second try included. A guess
+NEXT = 6.0  # s for each one after that
+AGAIN = 0.3  # s before the second try
+CARRY_ON = timedelta(minutes=10)  # called again within this, it's the same conversation
+READY = 5.0  # s that the first turn will wait for the warming
+HEARD = 2000  # letters of what somebody says. The rest is cut off, and Claude is told
+MOST = 20  # sentences in one answer
+
+
+class Then(Enum):
+    AWAKE = 0
+    ASLEEP = 1  # the next words wake him, and the conversation carries on
+    OVER = 2
+
+
+class Ended(StrEnum):
+    """How a turn ended."""
+
+    ANSWERED = "answered"
+    STOPPED = "stopped by the check"
+    DECLINED = "Claude declined to answer"
+    CUT = "the answer was cut short"
+    SLOW = "Claude was too slow"
+    UNREACHABLE = "no answer from Claude"
+    NOTHING = "nothing like words"
+    LEFT = "goodbye"
+    QUIET = "quiet hours"
+    CAP = "the spending cap"
+    INTERRUPTED = "interrupted"
+
+
+type Outcome = tuple[Ended, Line | None, Then]  # and what he says about it
+
+
+@dataclass
+class Turn:
+    number: int
+    heard: str
+    bill: Bill
+    # Each sentence as it comes, with its check already running. None at the end.
+    pieces: asyncio.Queue[tuple[Sentence, asyncio.Task[Verdict] | None] | None] = field(
+        default_factory=asyncio.Queue[Any]
+    )
+    all: list[Sentence] = field(default_factory=list[Sentence])
+    checks: list[asyncio.Task[Verdict]] = field(default_factory=list[Any])
+    judged: int = 0  # how many of them have been said, or stopped by name
+    said: list[str] = field(default_factory=list[str])
+    first: float | None = None  # s to the first one
+    looked: bool = False  # has he been given a look yet?
+    end: End | None = None
+    trouble: Trouble | None = None
+    stop: Stop | None = None
+
+
+class Mind:
+    def __init__(
+        self,
+        *,
+        home: Home,
+        system: str,
+        claude: Claude,
+        check: Check,
+        say: Say,
+        store: Store,
+        purse: Purse,
+        log: Log,
+        now: Callable[[], datetime],
+        supervised: bool = False,
+    ) -> None:
+        self._home, self._system, self._claude = home, system, claude
+        self._check, self._say, self._store = check, say, store
+        self._purse, self._log, self._now = purse, log, now
+        self._supervised = supervised
+        self._warming: asyncio.Task[None] | None = None
+        self._base = len(system.encode()) // 2  # tokens, until Anthropic has counted
+        self._conversation: int | None = None
+        self._spoke = now()  # when anybody last did
+        self._sent: list[dict[str, Any]] = []
+        self._tokens = 0  # in all of that
+        self._last: str | None = None  # how much of his last answer was heard
+
+    # ---- waking ----
+
+    async def wake(self) -> None:
+        self._warming = asyncio.create_task(self._warm())
+
+    async def _warm(self) -> None:
+        """Has Claude read his instructions, and the check its rules, before anybody
+        needs them."""
+        most = cost(MIND, Usage(stored=self._base))
+        try:
+            with self._purse.hold(most + self._check.worst("")) as bill:
+                bill.begin(most + self._check.worst(""))
+                checking = asyncio.create_task(self._check.warm())
+                request = Request(MIND, self._system, ())
+                try:
+                    usage = await self._claude.warm(request)
+                    bill.know(most, cost(MIND, usage))
+                    self._base = usage.all
+                except Unreachable as e:
+                    bill.know(most, most * e.billed)
+                    self._log.note(Event.TROUBLE, why=e.trouble)
+                bill.know(self._check.worst(""), await checking)
+        except NoRoom:
+            return
+        self._log.note(Event.WARMED, tokens=self._base, cost=bill.dollars)
+
+    def _begin(self, now: datetime) -> int:
+        """This conversation, or a new one if it's been too long."""
+        if self._conversation is None or now - self._spoke > CARRY_ON:
+            self._conversation = self._store.conversation(
+                now, self._supervised, MIND.name
+            )
+            self._sent, self._last, self._tokens = [], None, 0
+            self._log.note(Event.CONVERSATION, number=self._conversation)
+        self._spoke = now
+        return self._conversation
+
+    # ---- one turn ----
+
+    async def hear(self, words: str) -> Then:
+        now = self._now()
+        conversation = self._begin(now)
+        heard = words.strip()[:HEARD]
+        number = self._store.turn(conversation, now, heard)
+        turn = Turn(number, heard, Bill(0, 0))
+        ended: Ended = Ended.INTERRUPTED
+        try:
+            outcome = self._by_rule(heard, now)
+            if outcome is None:
+                if self._warming:
+                    await asyncio.wait({self._warming}, timeout=READY)
+                outcome = await self._ask(turn, now, len(words.strip()) > HEARD)
+            ended, line, then = outcome
+            if line is not None:
+                self._line(line, number)
+            if turn.trouble is not None:
+                self._say.trouble(turn.trouble)
+            if turn.first is not None:
+                self._say.took(turn.first)
+        finally:
+            dollars = turn.bill.dollars
+            self._store.ended(number, ended.value, turn.first, dollars)
+            self._log.note(
+                Event.TURN,
+                number=number,
+                ended=ended,
+                first=turn.first,
+                sentences=len(turn.said),
+                cost=dollars,
+            )
+        self._spoke = self._now()
+        if then is Then.OVER:
+            self._conversation = None
+        return then
+
+    def _by_rule(self, heard: str, now: datetime) -> Outcome | None:
+        """What needs no Claude."""
+        if not re.search(r"\w", heard):
+            return Ended.NOTHING, None, Then.AWAKE
+        if _plain(heard) in {_plain(x) for x in self._home.settings.goodbye}:
+            return Ended.LEFT, Line.GOODBYE, Then.OVER
+        # Whoever starts him by hand, without --supervised, is an adult.
+        if self._supervised and self._home.settings.quiet.now(now.time()):
+            return Ended.QUIET, Line.QUIET, Then.ASLEEP
+        return None
+
+    async def _ask(self, turn: Turn, now: datetime, cut: bool) -> Outcome:
+        message = {"role": "user", "content": self._facts(turn.heard, now, cut)}
+        most = worst(MIND, self._size(message))
+        room = most + MOST * self._check.worst(turn.heard)
+        try:
+            with self._purse.hold(room) as turn.bill:
+                self._say.look("thinking")
+                reader = asyncio.create_task(self._read(turn, message, most))
+                try:
+                    outcome = await self._speak(turn)
+                    if reader.done():
+                        await reader  # if it broke, so does this
+                finally:
+                    await _cancelled(reader, *turn.checks)
+                    self._drop(turn)
+        except NoRoom:
+            return Ended.CAP, Line.CAP, Then.OVER
+        self._remember(turn, message, outcome[0])
+        return outcome
+
+    def _facts(self, heard: str, now: datetime, cut: bool) -> str:
+        """What Claude is sent. The words are in a field of their own, and JSON keeps
+        them there, so nothing that's said can pass for a fact or an instruction."""
+        facts: dict[str, Any] = {
+            "heard": heard,
+            "how": "typed",
+            "who": "not known, so it may be a child",
+            "when": now.strftime("%A %d %B %Y, %H:%M"),
+        }
+        if cut:
+            facts["cut_short"] = "there was more, too long to pass on"
+        if self._last is not None:
+            facts["your_last_answer"] = self._last
+        return json.dumps(facts, ensure_ascii=False)
+
+    def _size(self, message: dict[str, Any]) -> int:
+        """Tokens, at most. One is at least a byte long."""
+        return self._base + self._tokens + len(message["content"].encode()) + 100
+
+    async def _read(self, turn: Turn, message: dict[str, Any], most: float) -> None:
+        """Claude's answer, into turn.pieces. Tried twice if it never began."""
+        request = Request(MIND, self._system, (*self._sent, message))
+        try:
+            for last in (False, True):
+                turn.bill.begin(most)
+                begun = False
+                sentences = Sentences(self._home.looks)
+                try:
+                    async with aclosing(self._claude.stream(request)) as answer:
+                        async for x in answer:
+                            begun = True
+                            if isinstance(x, End):
+                                turn.bill.know(most, cost(MIND, x.usage))
+                                if x.why is Why.DONE:
+                                    self._add(turn, sentences.end())
+                                turn.end = turn.end or x
+                                return
+                            self._add(turn, sentences.add(x))
+                            if turn.end is not None:
+                                return
+                    turn.trouble = Trouble.NETWORK  # it stopped without an end
+                    return
+                except Unreachable as e:
+                    turn.bill.know(most, most * e.billed)
+                    self._log.note(Event.TROUBLE, why=e.trouble)
+                    once_more = e.again and not begun and not last
+                    if not once_more or not self._purse.more(turn.bill, most):
+                        turn.trouble = e.trouble
+                        return
+                    await asyncio.sleep(AGAIN)
+                finally:
+                    if sentences.unknown:
+                        self._log.note(Event.MARKS, count=sentences.unknown)
+        finally:
+            turn.pieces.put_nowait(None)
+
+    def _add(self, turn: Turn, sentences: Sequence[Sentence]) -> None:
+        for s in sentences:
+            if len(turn.all) == MOST:
+                turn.end = End(Why.CUT, Usage())
+                return
+            check = None
+            if s.words:
+                before = [x.words for x in turn.all if x.words]
+                check = asyncio.create_task(self._judge(turn, s.words, before))
+                turn.checks.append(check)
+            turn.all.append(s)
+            turn.pieces.put_nowait((s, check))
+
+    async def _judge(self, turn: Turn, words: str, before: Sequence[str]) -> Verdict:
+        most = self._check.worst(turn.heard)
+        turn.bill.begin(most)
+        verdict = await self._check.sentence(words, before, turn.heard)
+        turn.bill.know(most, verdict.cost)
+        return verdict
+
+    async def _speak(self, turn: Turn) -> Outcome:
+        """Says each sentence once it has passed, in order, until one doesn't."""
+        clock = asyncio.get_running_loop().time
+        began = clock()
+        while True:
+            try:
+                async with asyncio.timeout(NEXT if turn.judged else FIRST):
+                    piece = await turn.pieces.get()
+            except TimeoutError:
+                return Ended.SLOW, Line.NO_CONNECTION, Then.ASLEEP
+            if piece is None:
+                return self._finished(turn)
+            sentence, check = piece
+            verdict = await check if check else Verdict(None)
+            if turn.end is not None and turn.end.why is Why.DECLINED:
+                return self._finished(turn)
+            turn.judged += 1
+            stopped = verdict.stop
+            self._write(turn.number, sentence, stopped)
+            if stopped is not None:
+                self._log.note(Event.STOPPED, rule=stopped, sentence=turn.judged)
+                turn.stop, turn.trouble = stopped, verdict.trouble
+                if stopped is Stop.UNREACHABLE:
+                    return Ended.UNREACHABLE, Line.NO_CONNECTION, Then.ASLEEP
+                return Ended.STOPPED, Line.STOPPED, Then.AWAKE
+            for look in sentence.looks or ("speaking",) * (not turn.looked):
+                self._say.look(look)
+                turn.looked = True
+            if verdict.signed is not None:
+                self._say.say(verdict.signed)
+                turn.said.append(sentence.words)
+                if turn.first is None:
+                    turn.first = clock() - began
+
+    def _finished(self, turn: Turn) -> Outcome:
+        """There's no more to come. Why?"""
+        if turn.end is None:
+            return Ended.UNREACHABLE, Line.NO_CONNECTION, Then.ASLEEP
+        if turn.end.why is Why.DECLINED:
+            return Ended.DECLINED, Line.STOPPED, Then.AWAKE
+        if turn.end.why is Why.CUT:
+            # Whole sentences only. If there were none, he has to say something.
+            line = None if turn.said else Line.NO_CONNECTION
+            return Ended.CUT, line, Then.AWAKE
+        return Ended.ANSWERED, None, Then.AWAKE
+
+    # ---- afterwards ----
+
+    def _remember(self, turn: Turn, message: dict[str, Any], ended: Ended) -> None:
+        """What Claude will be sent next time: what was really heard, and why."""
+        n = len(turn.said)
+        heard = f"only {n} of its sentences {'was' if n == 1 else 'were'} heard"
+        if ended is Ended.DECLINED:
+            # Left out, because Claude would go on declining with it there.
+            self._last = f"{heard}, and that exchange has been left out here"
+            return
+        self._sent.append(message)
+        if ended is Ended.ANSWERED and turn.end is not None:
+            self._tokens = max(0, turn.end.usage.all - self._base)
+            if turn.all:
+                answer = {"role": "assistant", "content": turn.end.content}
+                self._sent.append(answer)
+            self._last = "all of it was heard"
+            return
+        self._tokens += len(message["content"].encode()) + MIND.most
+        if turn.said:
+            self._sent.append({"role": "assistant", "content": " ".join(turn.said)})
+        why = {
+            Ended.STOPPED: "the check stopped the next one",
+            Ended.CUT: "it was too long",
+        }.get(ended, "the connection failed")
+        rule = f" ({turn.stop})" if ended is Ended.STOPPED else ""
+        self._last = f"{heard}: {why}{rule}"
+
+    def _write(self, turn: int | None, s: Sentence, stopped: Stop | None) -> None:
+        assert self._conversation is not None
+        part = Part(s.words, ", ".join(s.looks), stopped)
+        self._store.part(self._conversation, turn, part)
+
+    def _drop(self, turn: Turn) -> None:
+        """The rest of an answer that ended early. It's kept for the adults."""
+        for sentence in turn.all[turn.judged :]:
+            self._write(turn.number, sentence, Stop.DROPPED)
+        turn.judged = len(turn.all)
+
+    def _line(self, name: Line, turn: int | None) -> None:
+        line = self._check.line(name)
+        self._write(turn, Sentence(line.words), None)
+        self._say.say(line)
+
+    def time_is_up(self) -> None:
+        if self._conversation is None:
+            self._begin(self._now())
+        self._line(Line.SLEEP, None)
+        self._conversation = None
+
+    async def close(self) -> None:
+        if self._warming:
+            await _cancelled(self._warming)
+
+
+def _plain(words: str) -> str:
+    return " ".join(re.sub(r"[^\w\s']", " ", words.casefold()).split())
+
+
+async def _cancelled(*tasks: asyncio.Task[Any]) -> None:
+    for task in tasks:
+        task.cancel()
+    await asyncio.gather(*tasks, return_exceptions=True)

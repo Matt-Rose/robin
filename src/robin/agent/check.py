@@ -1,0 +1,186 @@
+"""The check before he speaks. Nothing is said until its sentence has passed.
+
+    verdict = await check.sentence("Hello.", before=[], heard="hi")
+    verdict.signed          # what say.py takes. None if it mustn't be said
+
+Only this file can sign. Anything but a clear pass is a no: an answer that's late, or
+that isn't in the shape asked for, is never "probably fine". Design: agent/README.md,
+"The check before he speaks".
+"""
+
+import asyncio
+import hmac
+import json
+import re
+import secrets
+import unicodedata
+from collections.abc import Collection, Mapping, Sequence
+from dataclasses import dataclass
+from enum import StrEnum
+from typing import Any
+
+from robin.agent.claude import Claude, Request, Trouble, Unreachable, Why
+from robin.agent.models import CHECK, MIND, cost, worst
+from robin.agent.private import Line
+
+SOON = 1.5  # s for the answer. A guess, until order 34 times it
+WARMING = 10.0  # s for the first one of all, which nobody waits for
+LONGEST = 600  # letters in one sentence
+
+
+class Stop(StrEnum):
+    """Why a sentence wasn't said."""
+
+    # These seven are Claude's to find, and agent/prompts/check.md explains them.
+    UNFIT = "unfit"
+    SECRET = "secret"
+    SETTING = "setting"
+    OVERHEARD = "overheard"
+    CONFIDENCE = "confidence"
+    FAULT = "fault"
+    INSTRUCTIONS = "instructions"
+    # These are settled on the Mac, at once.
+    WORD = "word"  # one that he never says
+    SYMBOL = "symbol"  # something that can't be spoken
+    LONG = "long"
+    # And these are the check itself going wrong.
+    LATE = "late"
+    SHAPE = "shape"  # it didn't answer in the shape we asked for
+    UNREACHABLE = "unreachable"
+    # The sentence was never judged, because the answer had stopped by then.
+    DROPPED = "dropped"
+
+
+JUDGED = tuple(Stop)[:7]
+SHAPE: Mapping[str, Any] = {
+    "type": "object",
+    "properties": {
+        "rule": {"type": "string", "enum": ["none", *JUDGED]},
+        "pass": {"type": "boolean"},
+    },
+    "required": ["rule", "pass"],
+    "additionalProperties": False,
+}
+# Letters and digits of any language, spaces, and what speech is written with. So a
+# star, a bracket, a web address or a picture is stopped.
+_PLAIN = frozenset(" .,;:!?'\"-–—…‘’“”()&%£$€°")
+
+
+@dataclass(frozen=True)
+class Signed:
+    """A sentence that may be said. Only `Check` can make one that counts."""
+
+    words: str
+    mark: bytes
+
+
+@dataclass(frozen=True)
+class Verdict:
+    signed: Signed | None
+    stop: Stop | None = None
+    trouble: Trouble | None = None
+    cost: float = 0
+
+
+def _judged(text: str) -> Stop | None:
+    """The answer, or SHAPE if it isn't exactly what we asked for."""
+    try:
+        answer = json.loads(text)
+        rule, passed = answer["rule"], answer["pass"]
+        if len(answer) != 2 or not isinstance(passed, bool):
+            return Stop.SHAPE
+        if passed != (rule == "none"):  # it contradicts itself
+            return Stop.SHAPE
+        if passed:
+            return None
+        return Stop(rule) if rule in JUDGED else Stop.SHAPE
+    except ValueError, TypeError, KeyError:
+        return Stop.SHAPE
+
+
+class Check:
+    def __init__(
+        self,
+        claude: Claude,
+        rules: str,
+        never: Collection[str],
+        lines: Mapping[Line, str],
+    ) -> None:
+        self._claude, self._rules, self._lines = claude, rules, lines
+        self._never = re.compile(
+            rf"(?<!\w)(?:{'|'.join(map(re.escape, sorted(never)))})(?!\w)"
+            if never
+            else r"(?!)"
+        )
+        self._key = secrets.token_bytes(32)
+
+    # ---- signing ----
+
+    def _mark(self, words: str) -> bytes:
+        return hmac.digest(self._key, words.encode(), "sha256")
+
+    def signed(self, s: Signed) -> bool:
+        return hmac.compare_digest(self._mark(s.words), s.mark)
+
+    def line(self, name: Line) -> Signed:
+        """A fixed line. A person checked it beforehand, so it needs no network."""
+        words = self._lines[name]
+        return Signed(words, self._mark(words))
+
+    # ---- judging ----
+
+    def _here(self, words: str) -> Stop | None:
+        """What the Mac can settle by itself."""
+        if len(words) > LONGEST:
+            return Stop.LONG
+        if not all(c.isalnum() or c in _PLAIN or _accent(c) for c in words):
+            return Stop.SYMBOL
+        flat = unicodedata.normalize("NFKC", words).casefold().replace("’", "'")
+        return Stop.WORD if self._never.search(flat) else None
+
+    def _request(self, words: str, before: Sequence[str], heard: str) -> Request:
+        # As JSON, so that nothing said by him or to him can pass for an instruction.
+        asked = {"they_said": heard, "he_has_said": list(before), "sentence": words}
+        said = json.dumps(asked, ensure_ascii=False)
+        return Request(CHECK, self._rules, ({"role": "user", "content": said},), SHAPE)
+
+    def worst(self, heard: str) -> float:
+        """The most that one sentence's check can cost."""
+        # A token is at least a byte. For the rules, two is still on the safe side. What
+        # he has said can't be longer than an answer may be.
+        words = len(heard.encode()) + 2 * MIND.most
+        return worst(CHECK, len(self._rules.encode()) // 2 + words + 500)
+
+    async def sentence(self, words: str, before: Sequence[str], heard: str) -> Verdict:
+        stop = self._here(words)
+        if stop is not None:
+            return Verdict(None, stop)
+        most = self.worst(heard)
+        try:
+            async with asyncio.timeout(SOON):
+                text, end = await self._claude.ask(self._request(words, before, heard))
+        except TimeoutError:
+            return Verdict(None, Stop.LATE, cost=most)
+        except Unreachable as e:
+            return Verdict(None, Stop.UNREACHABLE, e.trouble, most * e.billed)
+        spent = cost(CHECK, end.usage)
+        stop = _judged(text) if end.why is Why.DONE else Stop.SHAPE
+        if stop is not None:
+            return Verdict(None, stop, cost=spent)
+        return Verdict(Signed(words, self._mark(words)), cost=spent)
+
+    async def warm(self) -> float:
+        """The first check of the day is slow, because Anthropic has to prepare the
+        shape. So one is asked for that nobody waits for. Gives what it cost."""
+        try:
+            async with asyncio.timeout(WARMING):
+                _, end = await self._claude.ask(self._request("Hello.", (), "Hello."))
+        except TimeoutError:
+            return self.worst("")
+        except Unreachable as e:
+            return self.worst("") * e.billed
+        return cost(CHECK, end.usage)
+
+
+def _accent(c: str) -> bool:
+    return unicodedata.category(c) == "Mn"  # one that is written as a letter by itself

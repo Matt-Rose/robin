@@ -1,0 +1,252 @@
+"""A pretend Claude, and a world to try the real program (robin.agent) in, with no
+network, no key and no waiting.
+
+    w = World(tmp_path)
+    w.claude.answers("Hello. ", "How are you?")
+    w.type("hi")
+    assert w.said == ["Hello.", "How are you?"]
+
+An answer is a list of steps: text, a number of seconds to wait, an End, or an
+Unreachable. If its last step isn't an End, the stream just stops, as a lost connection
+may.
+"""
+
+import asyncio
+import json
+import selectors
+from collections.abc import AsyncGenerator, Callable, Coroutine
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from typing import Any
+
+from robin.agent import main
+from robin.agent.claude import End, Request, Unreachable, Why
+from robin.agent.mind import Then
+from robin.agent.models import MIND, Usage
+from robin.agent.private import Home, load
+from robin.agent.prompts import STAND_IN
+from robin.agent.store import Conversation, Part, Store
+
+START = datetime(2026, 5, 4, 15, 30, tzinfo=timezone(timedelta(hours=3)))
+USED = Usage(read=50, stored=100, again=2000, written=80)  # by an ordinary answer
+THINKS = 0.5  # s before he begins
+CHECKED = Usage(read=100, again=1000, written=15)  # by an ordinary check
+
+type Step = str | float | End | Unreachable
+type Judge = Callable[[dict[str, Any]], str]
+
+
+def done(content: object = None) -> End:
+    return End(Why.DONE, USED, ({"type": "text", "text": content or "..."},))
+
+
+def passes(_: dict[str, Any]) -> str:
+    return '{"rule": "none", "pass": true}'
+
+
+def fails(*words: str, rule: str = "unfit") -> Judge:
+    """Stops any sentence with one of these in it."""
+
+    def judge(asked: dict[str, Any]) -> str:
+        bad = any(w in asked["sentence"] for w in words)
+        return json.dumps({"rule": rule if bad else "none", "pass": not bad})
+
+    return judge
+
+
+class PretendClaude:
+    def __init__(self) -> None:
+        self.to_say: list[list[Step]] = []
+        self.judge: Judge = passes
+        self.checks_take = 0.4  # s
+        self.check_ends: End = End(Why.DONE, CHECKED)
+        self.check_fails: Unreachable | None = None
+        self.warm_fails: Unreachable | None = None
+        self.asked: list[Request] = []  # of him
+        self.warmed: list[Request] = []
+        self.checked: list[
+            dict[str, Any]
+        ] = []  # of the check, not the first to warm it
+        self.closed = 0  # streams that were given up, or read to the end
+
+    def answers(self, *steps: Step) -> None:
+        """What he'll answer next. It ends as it should, unless it says otherwise."""
+        last = steps[-1] if steps else ""
+        end = [] if isinstance(last, End | Unreachable | float) else [done()]
+        self.to_say.append([*steps, *end])
+
+    async def stream(self, r: Request) -> AsyncGenerator[str | End]:
+        self.asked.append(r)
+        try:
+            await asyncio.sleep(THINKS)
+            for step in self.to_say.pop(0):
+                match step:
+                    case Unreachable():
+                        raise step
+                    case int() | float():
+                        await asyncio.sleep(step)
+                    case _:
+                        yield step
+        finally:
+            self.closed += 1
+
+    async def ask(self, r: Request) -> tuple[str, End]:
+        [message] = r.messages
+        asked: dict[str, Any] = json.loads(message["content"])
+        warming = asked["sentence"] == "Hello." and asked["they_said"] == "Hello."
+        if warming:
+            return passes(asked), self.check_ends
+        self.checked.append(asked)
+        await asyncio.sleep(self.checks_take)
+        if self.check_fails is not None:
+            raise self.check_fails
+        return self.judge(asked), self.check_ends
+
+    async def warm(self, r: Request) -> Usage:
+        self.warmed.append(r)
+        await asyncio.sleep(0.3)
+        if self.warm_fails is not None:
+            raise self.warm_fails
+        return Usage(stored=2000)
+
+
+class Stuck(Exception):
+    """Nothing is going to happen, ever."""
+
+
+class Loop(asyncio.SelectorEventLoop):
+    """Time passes only when there's nothing left to do, and then at once."""
+
+    def __init__(self) -> None:
+        self.at = 0.0
+        loop = self
+
+        class Selector(selectors.DefaultSelector):
+            def select(self, timeout: float | None = None) -> Any:
+                if timeout is None:
+                    raise Stuck
+                loop.at += max(timeout, 0)
+                return super().select(0)
+
+        super().__init__(Selector())
+
+    def time(self) -> float:
+        return self.at
+
+
+class Mouth:
+    """Everything that reaches the terminal."""
+
+    def __init__(self) -> None:
+        self.text = ""
+
+    def out(self, text: str) -> None:
+        self.text += text
+
+
+def run[T](what: Coroutine[Any, Any, T]) -> T:
+    with asyncio.Runner(loop_factory=Loop) as r:
+        return r.run(what)
+
+
+class World:
+    def __init__(
+        self,
+        folder: Path,
+        *,
+        home: Home | None = None,
+        supervised: bool = False,
+        cap: float | None = None,
+        start: datetime = START,
+    ) -> None:
+        self.home = home or load(STAND_IN)
+        self.folder = folder
+        self.claude = PretendClaude()
+        self.mouth = Mouth()
+        self.loop = Loop()
+        self.start = start
+        self.runner = asyncio.Runner(loop_factory=lambda: self.loop)
+        self.mind, self.say, self.store, self.log = main.build(
+            self.home,
+            self.claude,
+            folder,
+            self.now,
+            supervised=supervised,
+            cap=cap,
+            mouth=self.mouth,
+        )
+
+    def now(self) -> datetime:
+        return self.start + timedelta(seconds=self.loop.time())
+
+    def type(self, *lines: str) -> Then:
+        """One line after another, and what became of him after the last."""
+
+        async def hear() -> Then:
+            then = Then.AWAKE
+            for words in lines:
+                then = await self.mind.hear(words)
+            return then
+
+        return self.runner.run(hear())
+
+    def wake(self) -> None:
+        async def wake() -> None:
+            await self.mind.wake()
+            await asyncio.sleep(1)
+
+        self.runner.run(wake())
+
+    def wait(self, seconds: float) -> None:
+        self.runner.run(asyncio.sleep(seconds))
+
+    def talk(self, *lines: str | float, limit: float | None = None) -> None:
+        """The whole program, with somebody who types these and pauses for these."""
+
+        async def typed() -> AsyncGenerator[str]:
+            for x in lines:
+                if isinstance(x, str):
+                    yield x
+                else:
+                    await asyncio.sleep(x)
+
+        self.runner.run(main.talk(self.mind, self.say, typed(), limit))
+
+    def close(self) -> None:
+        self.runner.close()
+        self.store.close()
+        self.log.close()
+
+    # ---- what came of it ----
+
+    @property
+    def record(self) -> Conversation:
+        """The last conversation, read back from the file."""
+        store = Store(self.folder)
+        c = store.read(store.list()[-1][0])
+        store.close()
+        assert c is not None
+        return c
+
+    @property
+    def parts(self) -> list[Part]:
+        return [p for t in self.record.turns for p in t.parts] + list(self.record.after)
+
+    @property
+    def said(self) -> list[str]:
+        """What the record says that he said. World.shown is what came out."""
+        return [p.words for p in self.parts if p.stopped is None and p.words]
+
+    @property
+    def shown(self) -> str:
+        return self.mouth.text
+
+    def sent(self, i: int = -1) -> dict[str, Any]:
+        """The facts that went with the newest words, in one of his requests."""
+        r = self.claude.asked[i]
+        assert r.model is MIND
+        return json.loads(r.messages[-1]["content"])
+
+    @property
+    def logged(self) -> str:
+        return (self.folder / "agent.log").read_text()

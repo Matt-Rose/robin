@@ -1,0 +1,185 @@
+"""The check before he speaks: anything but a clear pass is a no."""
+
+import dataclasses
+from typing import Any
+
+import pytest
+from agent_sim import CHECKED, PretendClaude, run
+
+from robin.agent.check import JUDGED, SOON, Check, Signed, Stop, Verdict
+from robin.agent.claude import End, Trouble, Unreachable, Why
+from robin.agent.models import CHECK, cost
+from robin.agent.private import Line, load
+from robin.agent.prompts import STAND_IN, check_rules, load_prompts
+from robin.agent.say import Say, Unsigned
+
+HOME, PROMPTS = load(STAND_IN), load_prompts()
+
+
+def made(claude: PretendClaude | None = None) -> Check:
+    rules = check_rules(PROMPTS, HOME)
+    return Check(claude or PretendClaude(), rules, PROMPTS.never, HOME.lines)
+
+
+def judge(check: Check, words: str) -> Verdict:
+    return run(check.sentence(words, ["Before."], "What they said."))
+
+
+def test_a_sentence_that_passes_is_signed() -> None:
+    claude = PretendClaude()
+    check = made(claude)
+    v = judge(check, "It's a snail.")
+    assert v.signed and v.signed.words == "It's a snail." and check.signed(v.signed)
+    assert v.stop is None and v.cost == cost(CHECK, CHECKED)
+    assert claude.checked == [
+        {
+            "they_said": "What they said.",
+            "he_has_said": ["Before."],
+            "sentence": "It's a snail.",
+        }
+    ]
+
+
+@pytest.mark.parametrize("rule", JUDGED)
+def test_a_sentence_that_fails_says_which_rule(rule: Stop) -> None:
+    claude = PretendClaude()
+    claude.judge = lambda _: f'{{"rule": "{rule}", "pass": false}}'
+    v = judge(made(claude), "It's a snail.")
+    assert v.signed is None and v.stop is rule
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [
+        "",
+        "pass",
+        "true",
+        "null",
+        "[]",
+        "{}",
+        '{"rule": "none"}',
+        '{"pass": true}',
+        '{"rule": "none", "pass": "yes"}',
+        '{"rule": "none", "pass": 1}',
+        '{"rule": "none", "pass": true, "but": "hmm"}',
+        '{"rule": "unfit", "pass": true}',  # it contradicts itself
+        '{"rule": "none", "pass": false}',
+        '{"rule": "word", "pass": false}',  # not one of Claude's
+        '{"rule": "none", "pass": tr',
+    ],
+)
+def test_an_answer_in_the_wrong_shape_is_a_no(answer: str) -> None:
+    claude = PretendClaude()
+    claude.judge = lambda _: answer
+    v = judge(made(claude), "It's a snail.")
+    assert v.signed is None and v.stop is Stop.SHAPE
+
+
+@pytest.mark.parametrize("why", [Why.CUT, Why.DECLINED])
+def test_a_check_that_didnt_finish_is_a_no_whatever_it_says(why: Why) -> None:
+    claude = PretendClaude()
+    claude.check_ends = End(why, CHECKED)
+    assert judge(made(claude), "It's a snail.").stop is Stop.SHAPE
+
+
+def test_no_answer_in_time_is_a_no() -> None:
+    claude = PretendClaude()
+    claude.checks_take = SOON + 0.1
+    v = judge(made(claude), "It's a snail.")
+    assert v.signed is None and v.stop is Stop.LATE and v.cost > 0
+    claude.checks_take = SOON - 0.1
+    assert judge(made(claude), "It's a snail.").signed
+
+
+def test_no_connection_is_a_no() -> None:
+    claude = PretendClaude()
+    claude.check_fails = Unreachable(Trouble.NETWORK, billed=False)
+    v = judge(made(claude), "It's a snail.")
+    assert v.signed is None and v.stop is Stop.UNREACHABLE
+    assert v.trouble is Trouble.NETWORK and v.cost == 0
+
+
+# ---- what's settled on the Mac ----
+
+
+@pytest.mark.parametrize(
+    ("words", "stop"),
+    [
+        ("Oh, bollocks.", Stop.WORD),
+        ("PISS OFF!", Stop.WORD),
+        ("Ｓｈｉｔ.", Stop.WORD),  # full-width letters
+        ("It's *very* big.", Stop.SYMBOL),
+        ("I look [curious.", Stop.SYMBOL),
+        ("See example.com/snails.", Stop.SYMBOL),
+        ("Hooray 🎉", Stop.SYMBOL),
+        ("One\x1b[31m two.", Stop.SYMBOL),
+        ("a" * 601, Stop.LONG),
+    ],
+)
+def test_some_things_are_stopped_without_asking_claude(words: str, stop: Stop) -> None:
+    claude = PretendClaude()
+    v = judge(made(claude), words)
+    assert v.signed is None and v.stop is stop
+    assert claude.checked == []
+
+
+@pytest.mark.parametrize(
+    "words",
+    [
+        "Scunthorpe is a town, and so is Penistone.",  # only whole words count
+        "It's 20°C – that's 68°F – and £3.50, “I think”…",
+        "Ça va, señor Müller?",
+    ],
+)
+def test_ordinary_sentences_get_as_far_as_claude(words: str) -> None:
+    assert judge(made(), words).signed
+
+
+# ---- signing ----
+
+
+class Mouth:
+    text = ""
+
+    def out(self, text: str) -> None:
+        self.text += text
+
+
+def test_only_what_the_check_has_signed_can_be_said() -> None:
+    check, mouth = made(), Mouth()
+    say = Say(check.signed, HOME.looks, mouth)
+    good = judge(check, "It's a snail.").signed
+    assert good
+    forged: list[Any] = [
+        "It's a snail.",
+        None,
+        Signed("It's a snail.", b""),
+        dataclasses.replace(good, words="It's a slug."),
+        judge(made(), "It's a snail.").signed,  # another check's
+    ]
+    for bad in forged:
+        with pytest.raises(Unsigned):
+            say.say(bad)
+    assert mouth.text == ""
+    say.say(good)
+    assert mouth.text == "It's a snail."
+
+
+def test_a_look_can_carry_no_words() -> None:
+    mouth = Mouth()
+    say = Say(made().signed, HOME.looks, mouth)
+    with pytest.raises(KeyError):
+        say.look("Hello, it's me")
+    assert mouth.text == ""
+
+
+def test_every_fixed_line_can_be_said_with_no_network() -> None:
+    check = made()
+    assert all(check.signed(check.line(name)) for name in Line)
+
+
+def test_the_check_is_told_about_the_youngest_and_every_rule_is_explained() -> None:
+    rules = check_rules(PROMPTS, HOME)
+    assert HOME.youngest.viewing in rules and "Rating: PG" in rules
+    assert all(f"`{rule}`" in rules for rule in JUDGED)
+    assert "{" not in rules

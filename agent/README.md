@@ -3,10 +3,62 @@
 The program on the Mac that makes the robot a character. It takes in what he hears and sees, asks Claude, checks the answer, and turns it into
 speech, looks and movements of the head. One mind may have several bodies, so memory and identity live here and not on the Pi.
 
-**Status: a design, reviewed by the owner on 25 Dec 2026** (work order 14, `decisions.md` 25). Nothing is built. Orders 32 to 43, and 46, build it.
+**Status: he can be typed to** (order 32), which has been tried only with a pretend Claude, never yet with the real one. Everything else is a design, reviewed by the owner on
+25 Dec 2026 (order 14, `decisions.md` 25), and orders 33 to 43, and 46, build it. "Typing to him", next, says exactly what's there.
 
 *Guess* marks a number that nobody has measured. *Tried* marks one from a quick trial on 25 Dec 2026, described under "Hearing and voice".
 Prices and facts about Claude are from Anthropic's documentation, read the same day.
+
+## Typing to him
+
+```bash
+pixi run agent-type --stand-in    # a bland robot with an invented household. Uses the testing key
+pixi run agent-type               # as he is, from the private folder
+pixi run agent-type --supervised  # for a child, with an adult there throughout. He stops after 30 minutes
+pixi run agent-type --cap 0.05    # spend no more than this many dollars, this run
+pixi run agent-read               # the last conversation, with what was stopped. --list, a number, --stand-in
+pixi run agent-folder PATH        # can this be used as the private folder? If not, which file and field
+pixi run agent-sabotage           # breaks each of his mind's rules; a unit test must notice
+```
+
+His words are printed as they pass the check, with his looks in brackets, and at the end the seconds until his first sentence. To stop, say goodbye or press Ctrl-C.
+**There are no commands to type,** because everything typed is something that he hears.
+
+**Before the first time,** the owner does this once:
+
+1. At [platform.claude.com](https://platform.claude.com), choose the organisation that gets the monthly credit from the Claude plan. Under Billing, turn automatic top-up off.
+2. Make two workspaces, one for him and one for testing, and give each a spending limit of $50 a month.
+3. Make an API key in each. Put each in a file that holds the key and nothing else: `~/.config/robin/agent.key` for him, and `~/.config/robin/testing.key`. Copy a key, then
+   `(umask 077; pbpaste > ~/.config/robin/testing.key)` saves it so that only you can read it. He refuses a key that others can read.
+4. Write `~/.config/robin/agent.toml`:
+
+   ```toml
+   folder = "~/path/to/the/private/folder"
+   key = "~/.config/robin/agent.key"
+   testing_key = "~/.config/robin/testing.key"
+   ```
+
+| In `src/robin/agent/` | |
+|---|---|
+| `main.py`, `read.py`, `folder.py` | The three commands |
+| `mind.py` | The conversation: one turn, what goes wrong, what Claude is sent |
+| `check.py` | Judges each sentence and signs it. Nothing else can sign |
+| `say.py` | The only way out for his words. Takes only what's signed |
+| `claude.py`, `models.py` | The connection to Anthropic, and the models with their prices |
+| `prompts.py`, `words.py` | His instructions, put together. His answer, cut into sentences and looks |
+| `private.py`, `config.py` | The private folder, `agent.toml` and the keys: what's refused, and why |
+| `store.py`, `purse.py`, `log.py` | The record, the cap, and the log without words |
+
+**What differs from the design below, for now:**
+
+- **No sound, sight, tools, notes, flags or second look.** His instructions say so, so that he doesn't offer what he can't do.
+- **Quiet hours count only with `--supervised`.** Somebody who starts him by hand without it is taken for an adult. **A child in trouble during quiet hours gets only the fixed line,** until
+  order 35 gives him the second look. An adult is there throughout.
+- **Claude is told each time that it isn't known who's typing,** so it may be a child.
+- **A sentence that's stopped is told to nobody.** The adults find it with `agent-read`. Nor is anybody told at 80% of the cap.
+- **Nothing is deleted yet.** `months_kept` is read and checked, but no job uses it, nor `commissioned`, `[message]` or `[[screens]]`.
+- **An answer that's given up part way counts at the most it could have cost,** because Anthropic never says what it did cost. So his count errs towards stopping early.
+- **The record and the log** are in `~/Library/Application Support/robin/`, and those with the stand-in in `stand-in/` there. Only their owner can read them.
 
 ## Who does what
 
@@ -273,6 +325,9 @@ What he's like, and whom he lives with, come from a folder outside this reposito
 | `lines.toml` | The fixed lines: stopped by the check, no connection, quiet time, cap reached, goodbye, going to sleep | The voice |
 | `examples/*.toml` | One example each: "How we'll know it's good", below | The judge |
 
+**`agent/stand-in/` shows every field,** and is the place to look when writing the real one. `src/robin/agent/private.py` is what decides.
+`pixi run agent-folder PATH` checks a folder, and never shows what's in a file. It doesn't look at `examples/` until order 33.
+
 - **It refuses** an unknown version, a missing file, a field it doesn't know, a name with no sounds, or nobody marked youngest, and says which. A typing mistake must never quietly turn a rule off.
 - **If the private folder won't load, he doesn't start.** He never falls back to the stand-in by himself, because then the family's own rules would be missing.
 - **The stand-in, `agent/stand-in/`,** has the same layout, a bland character and an invented household. Tests, strangers and `--stand-in` use it.
@@ -296,6 +351,7 @@ From `body/README.md`, "What order 14 must do", and where each is met:
 | Keep the Mac awake and listening | `caffeinate` around the program, started at login |
 | Keep the list of versions he didn't come back from | In the store. The adults' pages show it |
 
+## When something goes wrong
 
 | What | What he does |
 |---|---|

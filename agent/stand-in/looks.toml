@@ -1,0 +1,24 @@
+# Each look's fields are those of Look in src/robin/body/wire.py. Any that's left out is as it is there.
+
+[listening]
+pace = 0.2
+
+[thinking]
+movement = "shimmering"
+right = { up = 0.4 }
+left = { up = 0.4 }
+
+[speaking]
+movement = "breathing"
+
+[pleased]
+right = { lower = 0.3 }
+left = { lower = 0.3 }
+
+[curious]
+brows = [10, 0]
+
+[sorry]
+right = { upper = 0.35 }
+left = { upper = 0.35 }
+brows = [-8, -8]

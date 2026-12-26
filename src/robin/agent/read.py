@@ -1,0 +1,65 @@
+"""For the adults: what was said, sentences that were stopped included.
+
+pixi run agent-read             # the last conversation
+pixi run agent-read --list      # all of them
+pixi run agent-read 12          # number 12
+pixi run agent-read --stand-in  # the same, of those with the stand-in
+"""
+
+import argparse
+import sys
+
+from robin.agent.store import HOME, Conversation, Part, Store
+
+
+def _safe(words: str) -> str:
+    """Letters that would give the terminal orders, made harmless."""
+    return "".join(c if c.isprintable() else " " for c in words)
+
+
+def _part(p: Part) -> str:
+    said = " ".join(x for x in (p.looks and f"[{p.looks}]", _safe(p.words)) if x)
+    return f"  not said ({p.stopped}): {said}" if p.stopped else f"  robin: {said}"
+
+
+def show(c: Conversation) -> str:
+    began = c.began.astimezone().strftime("%A %d %B %Y, %H:%M")
+    child = ", supervised" if c.supervised else ""
+    lines = [f"Conversation {c.id}, {began}{child}, {c.model}"]
+    for t in c.turns:
+        lines += ["", f"{t.at.astimezone():%H:%M:%S} heard: {_safe(t.heard)}"]
+        lines += [_part(p) for p in t.parts]
+        first = "" if t.first is None else f", {t.first:.1f} s to his first sentence"
+        paid = f", {(t.cost or 0) * 100:.2f} cents"
+        lines.append(f"  ({t.ended or 'the program stopped here'}{first}{paid})")
+    if c.after:
+        lines += ["", *(_part(p) for p in c.after)]
+    total = sum(t.cost or 0 for t in c.turns)
+    return "\n".join([*lines, "", f"{len(c.turns)} turns, {total * 100:.1f} cents"])
+
+
+def main() -> None:
+    p = argparse.ArgumentParser(description="Reads back what was said.")
+    p.add_argument("number", type=int, nargs="?")
+    p.add_argument("--list", action="store_true", help="every conversation")
+    p.add_argument("--stand-in", action="store_true", help="those with the stand-in")
+    a = p.parse_args()
+    folder = HOME.expanduser() / ("stand-in" if a.stand_in else "")
+    if not (folder / "robin.db").exists():
+        sys.exit("Nothing has been said yet.")
+    store = Store(folder)
+    all_of_them = store.list()
+    if a.list:
+        for number, began, turns in all_of_them:
+            print(f"{number:5}  {began.astimezone():%a %d %b %Y, %H:%M}  {turns} turns")
+        return
+    if not all_of_them:
+        sys.exit("Nothing has been said yet.")
+    c = store.read(all_of_them[-1][0] if a.number is None else a.number)
+    if c is None:
+        sys.exit("There's no conversation with that number. Try --list.")
+    print(show(c))
+
+
+if __name__ == "__main__":
+    main()

@@ -70,6 +70,17 @@ guard-secrets = "pre-commit run --hook-stage manual gitleaks-history --all-files
 hooks = "pre-commit install"
 check = { cmd = "echo PASS", depends-on = ["lint", "typecheck", "lint-cpp", "test", "guard"] }
 
+# His mind, on the Mac. Apart, so that the card for the Pi doesn't get Anthropic's library.
+[tool.pixi.feature.agent.pypi-dependencies]
+anthropic = ">=2.25,<3"
+httpx2 = ">=2.18,<3"  # what anthropic is built on
+
+[tool.pixi.feature.agent.tasks]
+agent-type = "python -m robin.agent.main"
+agent-read = "python -m robin.agent.read"
+agent-folder = "python -m robin.agent.folder"
+agent-sabotage = "python agent/sabotage.py"
+
 # The body to talk to (work order 22). This library is big, and nothing else needs it.
 [tool.pixi.feature.fake]
 platforms = ["osx-arm64"]
@@ -81,7 +92,7 @@ py-opencv = { version = "*", build = "headless*" }
 fake-body = "python test/fake_body.py"
 
 [tool.pixi.environments]
-default = { features = ["dev"], solve-group = "default" }
+default = { features = ["dev", "agent"], solve-group = "default" }
 body = { features = [], solve-group = "default" }  # what goes on the card
 fake = ["dev", "fake"]
 
@@ -103,7 +114,7 @@ typeCheckingMode = "strict"
 reportMissingTypeStubs = false
 reportUnknownMemberType = false
 reportUnknownVariableType = false
-include = ["src", "test", "scripts", "safety-controller", "body", "hygiene", "bench"]
+include = ["src", "test", "scripts", "safety-controller", "body", "hygiene", "bench", "agent"]
 exclude = ["**/build", ".pixi", "**/node_modules"]
 extraPaths = ["test", "hygiene", "body/system"]
 

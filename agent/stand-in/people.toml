@@ -1,0 +1,23 @@
+[[people]]
+id = "marigold"
+name = "Marigold"
+sounds = "ˈmærɪɡəʊld"
+near_misses = ["Mary Gold", "Harry Gold"]
+kind = "adult"
+
+[[people]]
+id = "bertram"
+name = "Bertram"
+sounds = "ˈbɜːtrəm"
+near_misses = ["Bert Ram", "Burton"]
+kind = "adult"
+
+[[people]]
+id = "tuppence"
+name = "Tuppence"
+sounds = "ˈtʌpəns"
+near_misses = ["tuppennies", "two pence"]
+kind = "child"
+youngest = true
+rating = "PG"
+viewing = "Thunder and floods worry her. Animals in danger are all right if it ends well"

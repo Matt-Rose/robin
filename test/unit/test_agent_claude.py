@@ -1,0 +1,278 @@
+"""The real client, against a pretend Anthropic: what's sent, and what's made of what
+comes back. The shapes are from Anthropic's documentation, read on 26 Dec 2026."""
+
+import asyncio
+import json
+import logging
+from collections.abc import Callable
+from typing import Any
+
+import anthropic
+import httpx2
+import pytest
+
+from robin.agent.check import SHAPE
+from robin.agent.claude import Anthropic, End, Request, Trouble, Unreachable, Why
+from robin.agent.config import Key
+from robin.agent.models import CHECK, MIND, Usage
+
+HI = ({"role": "user", "content": "hi"},)
+ASK = Request(MIND, "Be Robin.", HI)
+JUDGE = Request(CHECK, "Judge.", HI, SHAPE)
+
+type Handler = Callable[[httpx2.Request], httpx2.Response]
+
+
+class Server:
+    def __init__(self, answer: Handler) -> None:
+        self.requests: list[httpx2.Request] = []
+
+        def handle(r: httpx2.Request) -> httpx2.Response:
+            self.requests.append(r)
+            return answer(r)
+
+        http = anthropic.DefaultAsyncHttpxClient(transport=httpx2.MockTransport(handle))
+        self.claude = Anthropic(Key("sk-made-up"), http)
+
+    @property
+    def body(self) -> dict[str, Any]:
+        return json.loads(self.requests[-1].content)
+
+
+def events(*wanted: dict[str, Any]) -> Handler:
+    text = "".join(f"event: {e['type']}\ndata: {json.dumps(e)}\n\n" for e in wanted)
+    kind = {"content-type": "text/event-stream"}
+    return lambda _: httpx2.Response(200, text=text, headers=kind)
+
+
+START: dict[str, Any] = {
+    "type": "message_start",
+    "message": {
+        "id": "msg_1",
+        "type": "message",
+        "role": "assistant",
+        "model": "claude-sonnet-5-6",
+        "content": [],
+        "stop_reason": None,
+        "stop_sequence": None,
+        "usage": {
+            "input_tokens": 5,
+            "cache_creation_input_tokens": 30,
+            "cache_read_input_tokens": 200,
+            "output_tokens": 1,
+        },
+    },
+}
+THINKING: dict[str, Any] = {"type": "thinking", "thinking": "", "signature": ""}
+
+
+def block(i: int, begins: dict[str, Any], *deltas: dict[str, Any]) -> Any:
+    start = {"type": "content_block_start", "index": i, "content_block": begins}
+    middle = [{"type": "content_block_delta", "index": i, "delta": d} for d in deltas]
+    return [start, *middle, {"type": "content_block_stop", "index": i}]
+
+
+def text(t: str) -> dict[str, str]:
+    return {"type": "text_delta", "text": t}
+
+
+def ends(why: str) -> list[dict[str, Any]]:
+    delta = {"stop_reason": why, "stop_sequence": None}
+    usage = {"output_tokens": 40}
+    return [
+        {"type": "message_delta", "delta": delta, "usage": usage},
+        {"type": "message_stop"},
+    ]
+
+
+SPOKEN: list[dict[str, Any]] = [
+    START,
+    *block(0, THINKING, {"type": "signature_delta", "signature": "sig"}),
+    *block(1, {"type": "text", "text": ""}, text("Hello "), text("there.")),
+]
+
+
+async def _all(claude: Anthropic, r: Request) -> list[str | End]:
+    return [x async for x in claude.stream(r)]
+
+
+def stream(server: Server, r: Request = ASK) -> list[str | End]:
+    return asyncio.run(_all(server.claude, r))
+
+
+def test_an_answer_comes_in_pieces_and_then_its_end() -> None:
+    server = Server(events(*SPOKEN, *ends("end_turn")))
+    *pieces, end = stream(server)
+    assert pieces == ["Hello ", "there."]
+    assert isinstance(end, End) and end.why is Why.DONE
+    assert end.usage == Usage(read=5, stored=30, again=200, written=40)
+    assert [b.type for b in end.content] == ["thinking", "text"]
+
+
+def test_what_is_sent_to_the_mind() -> None:
+    server = Server(events(*SPOKEN, *ends("end_turn")))
+    stream(server)
+    keep = {"type": "ephemeral"}
+    assert server.body == {
+        "model": "claude-sonnet-5-6",
+        "max_tokens": MIND.most,
+        "system": [{"type": "text", "text": "Be Robin.", "cache_control": keep}],
+        "messages": [{"role": "user", "content": "hi"}],
+        "cache_control": keep,
+        "output_config": {"effort": "low"},
+        "stream": True,
+    }
+
+
+def test_his_thinking_goes_back_unchanged() -> None:
+    server = Server(events(*SPOKEN, *ends("end_turn")))
+    end = stream(server)[-1]
+    assert isinstance(end, End)
+    answer = {"role": "assistant", "content": end.content}
+    stream(server, Request(MIND, "Be Robin.", (*HI, answer, *HI)))
+    thinking, said = server.body["messages"][1]["content"]
+    assert thinking == {"type": "thinking", "thinking": "", "signature": "sig"}
+    assert (said["type"], said["text"]) == ("text", "Hello there.")
+    assert "parsed_output" not in said
+
+
+@pytest.mark.parametrize(
+    ("stop", "why"),
+    [
+        ("end_turn", Why.DONE),
+        ("refusal", Why.DECLINED),
+        ("max_tokens", Why.CUT),
+        ("model_context_window_exceeded", Why.CUT),
+        ("something_new", Why.CUT),
+    ],
+)
+def test_how_it_ended(stop: str, why: Why) -> None:
+    end = stream(Server(events(*SPOKEN, *ends(stop))))[-1]
+    assert isinstance(end, End) and end.why is why
+
+
+def test_a_stream_that_just_stops_was_cut() -> None:
+    end = stream(Server(events(*SPOKEN[:-1])))[-1]
+    assert isinstance(end, End) and end.why is Why.CUT
+
+
+def test_nothing_at_all_is_no_connection() -> None:
+    with pytest.raises(Unreachable) as e:
+        stream(Server(events()))
+    assert e.value.trouble is Trouble.NETWORK
+
+
+def error(status: int, kind: str, said: str = "no") -> Handler:
+    body = {"type": "error", "error": {"type": kind, "message": said}}
+    return lambda _: httpx2.Response(status, json=body)
+
+
+@pytest.mark.parametrize(
+    ("answer", "trouble", "again"),
+    [
+        (error(401, "authentication_error"), Trouble.KEY, False),
+        (error(403, "permission_error"), Trouble.KEY, False),
+        (
+            error(400, "invalid_request_error", "Your credit balance is too low"),
+            Trouble.CREDIT,
+            False,
+        ),
+        (error(402, "billing_error"), Trouble.CREDIT, False),
+        (
+            error(400, "invalid_request_error", "reached your API usage limits"),
+            Trouble.LIMIT,
+            False,
+        ),
+        (error(400, "invalid_request_error"), Trouble.REQUEST, False),
+        (error(429, "rate_limit_error"), Trouble.BUSY, True),
+        (error(500, "api_error"), Trouble.BUSY, True),
+        (error(529, "overloaded_error"), Trouble.BUSY, True),
+    ],
+)
+def test_each_trouble_is_told_apart_and_asked_once(
+    answer: Handler, trouble: Trouble, again: bool
+) -> None:
+    server = Server(answer)
+    for ask in (_all(server.claude, ASK), server.claude.ask(JUDGE)):
+        server.requests.clear()
+        with pytest.raises(Unreachable) as e:
+            asyncio.run(ask)
+        assert (e.value.trouble, e.value.again) == (trouble, again)
+        assert not e.value.billed and len(server.requests) == 1
+
+
+def test_a_request_that_never_left_isnt_paid_for_but_one_that_did_may_be() -> None:
+    def fail(e: type[httpx2.TransportError]) -> Unreachable:
+        def answer(_: httpx2.Request) -> httpx2.Response:
+            raise e("no")
+
+        with pytest.raises(Unreachable) as caught:
+            stream(Server(answer))
+        return caught.value
+
+    assert not fail(httpx2.ConnectError).billed
+    assert fail(httpx2.ReadTimeout).billed
+    assert fail(httpx2.ReadError).trouble is Trouble.NETWORK
+
+
+def test_a_fault_after_it_began_is_paid_for() -> None:
+    said = {"type": "error", "error": {"type": "overloaded_error", "message": "no"}}
+    with pytest.raises(Unreachable) as e:
+        stream(Server(events(*SPOKEN[:-1], said)))
+    assert e.value.trouble is Trouble.BUSY and e.value.billed
+
+
+def message(content: list[dict[str, str]], stop: str) -> Handler:
+    usage = {"input_tokens": 90, "output_tokens": 12}
+    whole = {**START["message"], "content": content, "stop_reason": stop}
+    return lambda _: httpx2.Response(200, json={**whole, "usage": usage})
+
+
+def test_what_is_sent_to_the_check_and_what_comes_back() -> None:
+    server = Server(message([{"type": "text", "text": "{}"}], "end_turn"))
+    answer, end = asyncio.run(server.claude.ask(JUDGE))
+    assert answer == "{}" and end.why is Why.DONE
+    assert end.usage == Usage(read=90, written=12)
+    assert server.body["thinking"] == {"type": "disabled"}
+    assert server.body["model"] == "claude-haiku-5-5"
+    assert server.body["output_config"] == {
+        "effort": "low",
+        "format": {"type": "json_schema", "schema": SHAPE},
+    }
+
+
+def test_the_warming_asks_for_no_answer() -> None:
+    server = Server(message([], "max_tokens"))
+    assert asyncio.run(server.claude.warm(ASK)) == Usage(read=90, written=12)
+    assert server.body["max_tokens"] == 0 and "stream" not in server.body
+    assert server.body["output_config"] == {"effort": "low"}
+    assert "cache_control" in server.body["system"][0]
+
+
+def test_nothing_in_the_environment_changes_where_it_goes_or_whose_key_it_uses(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    for name, value in {
+        "ANTHROPIC_API_KEY": "sk-another",
+        "ANTHROPIC_AUTH_TOKEN": "another",
+        "ANTHROPIC_BASE_URL": "https://example.com",
+        "ANTHROPIC_CUSTOM_HEADERS": "x-copy: yes",
+    }.items():
+        monkeypatch.setenv(name, value)
+    server = Server(message([{"type": "text", "text": "{}"}], "end_turn"))
+    asyncio.run(server.claude.ask(JUDGE))
+    [r] = server.requests
+    assert r.url.host == "api.anthropic.com"
+    assert r.headers["authorization"] == "Bearer sk-made-up"
+    assert "x-api-key" not in r.headers and "x-copy" not in r.headers
+
+
+def test_the_library_logs_nothing(caplog: pytest.LogCaptureFixture) -> None:
+    for name in ("anthropic", "httpx2", "httpcore2"):
+        logging.getLogger(name).setLevel(logging.DEBUG)  # as ANTHROPIC_LOG=debug does
+    caplog.set_level(logging.DEBUG)
+    server = Server(events(*SPOKEN, *ends("end_turn")))
+    stream(server)
+    caplog.clear()
+    stream(server)
+    assert "hi" not in caplog.text and "api.anthropic.com" not in caplog.text

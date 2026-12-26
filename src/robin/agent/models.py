@@ -1,0 +1,63 @@
+"""Which Claude does what, and what it costs. Order 34 chooses the first for good.
+
+Checked against Anthropic's own pages on 26 Dec 2026: models, prices, effort, thinking.
+"""
+
+from dataclasses import dataclass
+from typing import Literal
+
+type Effort = Literal["low", "medium", "high", "xhigh", "max"]
+
+
+@dataclass(frozen=True)
+class Price:
+    """Dollars for a million tokens."""
+
+    read: float
+    stored: float  # read, and kept for 5 minutes to be read again
+    again: float  # read from what was kept
+    written: float
+
+
+@dataclass(frozen=True)
+class Model:
+    name: str
+    price: Price
+    effort: Effort
+    thinks: bool  # Sonnet 5.6 can't be told not to. Low effort is the least it does
+    most: int  # tokens that it may write, thinking included
+
+
+MIND = Model("claude-sonnet-5-6", Price(2, 2.5, 0.1, 10), "low", True, 1500)
+# Its price is for up to 100,000 tokens at once. A check is a few thousand at most.
+CHECK = Model("claude-haiku-5-5", Price(0.1, 0.125, 0.01, 0.5), "low", False, 100)
+
+
+@dataclass(frozen=True)
+class Usage:
+    """Tokens, as Anthropic counted them."""
+
+    read: int = 0
+    stored: int = 0
+    again: int = 0
+    written: int = 0
+
+    @property
+    def all(self) -> int:
+        return self.read + self.stored + self.again + self.written
+
+
+def cost(model: Model, u: Usage) -> float:
+    p = model.price
+    dollars = (
+        u.read * p.read
+        + u.stored * p.stored
+        + u.again * p.again
+        + u.written * p.written
+    )
+    return dollars / 1e6
+
+
+def worst(model: Model, tokens: int) -> float:
+    """The most that a request can cost, if it's no longer than `tokens`."""
+    return cost(model, Usage(stored=tokens, written=model.most))

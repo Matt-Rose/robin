@@ -99,13 +99,16 @@ pixi run card disk4 # builds the Pi's system and writes it to that card. --prepa
 pixi run try-card   # tries the card in an emulator, with 100 power cuts. Needs qemu. 10 minutes
 pixi run bench list # the hardware tests. `run TEST --pretend` tries one on a pretend bench
 pixi run bench-firmware  # builds the bench Pico's. pixi run emulate-bench tries it on an emulated one, and has --sabotage
+pixi run agent-type --stand-in  # type to his mind, with an invented household. Needs a key: agent/README.md
+pixi run agent-read     # what was said, stopped sentences included. agent-folder PATH checks a private folder
+pixi run agent-sabotage # breaks each rule of his mind; a unit test must notice
 pixi run emulate    # runs the real main loop on an emulated Pico. Also needs Node 22.18+
 ```
 
 `arm-none-eabi-gcc` on a Mac: `brew install --cask gcc-arm-embedded`, which is Arm's own build. Not the
 Homebrew formula called `arm-none-eabi-gcc`: that has no C library, and the Pico SDK needs one.
 
-`check` gates every commit. `sabotage` covers the head controller and the bench too, and `body-sabotage` the Pi's side. Run `sabotage`, `test-all` and
+`check` gates every commit. `sabotage` covers the head controller and the bench too, `body-sabotage` the Pi's side, and `agent-sabotage` his mind. Run `sabotage`, `test-all` and
 `emulate` too when changing the safety controller, `sabotage` and `emulate-head` when changing the head's, and `sabotage` and `emulate-bench` when changing the bench's. Run `try-card` when
 changing `body/system/`, `start.py` or his dependencies.
 
