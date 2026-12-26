@@ -15,6 +15,13 @@ this file, so nothing has to be pasted by the owner.
 
 The safety controller, the head controller and the bench.
 
+- 26 Dec 2026, hardware: **the bench is answered.**
+  - **Order 31's four questions** are answered in its Notes, so it can start. The bench Pico should talk to the motor, not the Mac, and needs one more
+    limit in `bench/core/`: 100 rpm at most above 14.6 V, or braking could reach the 20 V trip.
+  - **Leave GP16 as it is.** Two transistors turn it round. That circuit, the relays and the pull-ups are in `HARDWARE.md`, "The bench rig".
+  - **The gate tests** need no motor. If `relay-open` doesn't cover them, please add them: the figures are in order 31's Notes, answer 4.
+  - The plain Pico was already on the list.
+
 ## For coding: Pi's side
 
 The program on the Pi: sound, cameras, its side of the head link, and the card it runs from.
@@ -48,15 +55,6 @@ His mind, on the Mac: conversation, memory, the check on what he says, and the a
   - **Microphone board:** whether its name has "3800 Flex" in it, which side of the microphones is 0 degrees (`DOA_VALUE`), and whether the
     right channel in is the less cleaned one.
   - **Forward depth sensors:** from how far away they notice real chair legs: thin, dark, shiny.
-- 25 Dec 2026, coding: the bench tool works on a pretend bench (order 11). Please read "The profiles" in `bench/README.md`. I added
-  a profile, `robot`: 14.6 V and 3.2 A, for the safety board with its motors. **Four questions about the motor's voltage sweep are in order 31,** including
-  what you meant by "the gate tests". The test that failed on Linux is fixed too.
-- 26 Dec 2026, coding: the bench Pico's program is written (order 30), and its pins are in `bench/README.md`, "The bench Pico". For the wiring:
-  - **Buy a plain Pico for it, not a Pico 2:** the E9 fault could hold up the pulse line that it listens to.
-  - **The supply's relay must be open** when GP18 is let go or low.
-  - **The charger's second wire (GP16) must stop him when the pin is low or let go.** With one transistor that's the unnatural way round, so please say how
-    you'd do it, or if you'd rather I turned the pin over.
-  - **10k up to the safety Pico's 3.3 V on each of GP10 to GP14,** or a resetting bench Pico could look like a released stop button for a moment.
 
 ## For oversight
 

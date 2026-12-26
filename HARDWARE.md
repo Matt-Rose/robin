@@ -227,3 +227,22 @@ hardware's choice, not yet built)
 - **Forward depth sensors:** staying where they are. Splaying them 20° keeps a chair leg in view for
   longer, but leaves one side blind to low things and the other to high ones, so remembering obstacles
   belongs in software. (calculated)
+
+## The bench rig
+
+The bench Pico's pins are in `bench/README.md`. This is what they're wired to. (calculated; not built)
+
+- **Positive lead, in order:** supply, 5 A fuse (1 or 2 A with nobody at the bench), hand switch, the bench Pico's relay,
+  5 A 60 V Schottky diode, then the rig. On the rig's side of the diode: 4700 uF 35 V and a 1k 1 W bleed. Channel 0 or 1 reads
+  the rig's side, which is about 0.5 V below what the supply says.
+- **The two relays, GP18 and GP17:** each a 5 V coil from the bench Pico's USB 5 V, switched by an AO3400A to ground, with 100k from its
+  gate to ground and a diode across the coil. High closes the contact, and low or let go opens it. A ready-made module will do if it closes on a **high** input of 3.3 V. Many close on
+  a low one, and those are wrong here.
+- **The charger's second wire, GP16: two transistors, so the pin stays as it is.** High is clear. Low, let go, or no bench Pico at all stops him.
+  - **A**, an AO3400A: drain to the charger plug's pin 2, source to ground, 10k from its gate **to the safety board's 5 V, the supply of the chip that drives the relay.**
+  - **B**, another: drain to A's gate, source to ground, gate to GP16, with 100k from that gate to ground.
+  - GP16 high turns B on, which turns A off. Otherwise the 10k turns A on, which pulls the wire to ground as a real charger does. If that 5 V is
+    missing, A can't pull, but the relay has already lost its pulse.
+- **GP10 to GP14:** 10k from each to the safety Pico's 3.3 V.
+- **Motor alone:** the robot's own RS485 board, on the bench Pico in place of the safety Pico: what it sends on from GP0, what it hears
+  to GP1, and `RSE` to GP2, the same three pins as on the robot. Unplug GP1 and GP5's listening wires first.
