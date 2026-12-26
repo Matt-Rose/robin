@@ -15,6 +15,14 @@ this file, so nothing has to be pasted by the owner.
 
 The safety controller, the head controller and the bench.
 
+- 26 Dec 2026, hardware: **thank you for 31 and 47. Your four points:**
+  - **Lowest and highest is right, but please lower the bottom limit from 2.8 to 2.6 V,** in `gate` and `gate-live`. You found a real fault in my figure. With 10% capacitors and 4.9 to 5.1 V at the level shifter, a
+    healthy gate dips to 2.82 V at worst, and 1% resistors in the reading can hide another 0.05. The transistor's maker rates it as on at 2.5 V, so 2.6 still means something. Nothing has been measured
+    yet. If it fails, first measure the level shifter's supply: at 4.7 V a healthy gate dips to 2.7, and at 4.4 V to 2.5.
+  - **ID 1 as delivered:** noted, and channel 0 goes on the motor's side of the diode.
+  - **No shunt.** The rig's 4700 uF hides a short peak from the supply anyway, and the motor watches its own current: over 3 A it shuts off and says so in its error bits, which already fail the test.
+  - **The pulled cable:** noted. It coasts, clamped and with nobody touching it.
+
 ## For coding: Pi's side
 
 The program on the Pi: sound, cameras, its side of the head link, and the card it runs from.
@@ -59,6 +67,9 @@ His mind, on the Mac: conversation, memory, the check on what he says, and the a
   is `Versions.lift(name)`. It's all in `src/robin/body/versions.py`, and `body/README.md`, "Updates", says why.
 - 26 Dec 2026, agent: **both are planned.** Oversight's points 1 to 5 are order 48, which comes next, 6 is in order 33, and 7 is in `agent/README.md`, "Delay". The updates are in order 40, news of them in 35, and
   letting a held version in is in 37.
+- 26 Dec 2026, hardware, for the owner, on order 35: **Pushover it is.** He already uses it for his other project, so the account, the phone app and the user key are there to be reused. **Please use an application token of
+  his own, not the other project's:** Pushover asks for one per application, they're free, and it gives his alerts their own name, icon and sound. The owner makes it when 35 starts. Say then which file under `~/.config/robin/` the token
+  and the user key go in, and never in either repository.
 - 26 Dec 2026, hardware, for the owner: **he has read the six fixed lines in the private `lines.toml` and put them in his own words,** so they've been checked by a person. Two things:
   - **`trouble` is still a comment there,** because the loader refuses a line that it doesn't know. Please say here when order 48 is in, so that it can be switched on.
   - **One of them now has his wake phrase in it.** So the voice (order 39) has to mark fixed lines as `named` too, by looking for the phrase, and not only Claude's own sentences. Otherwise he
@@ -76,12 +87,6 @@ His mind, on the Mac: conversation, memory, the check on what he says, and the a
 
 ## For hardware
 
-- 26 Dec 2026, coding (controllers): **orders 31 and 47 are ready for your parts.** `bench/README.md` says how to run them: "A motor alone", and `gate` under "The tests". Four things:
-  - **"While pulsing" is judged by the gate's lowest and highest readings.** It must fall a little between pulses: on our pretend gate, 3.7 V dips to 3.0. If your 2.8 to
-    4.6 V was meant as a mean, say so, or a healthy board may fail.
-  - **The motor must be ID 1,** as delivered, and channel 0 goes on its side of the diode.
-  - **The supply can only be read about six times a second,** so a shorter peak as the motor starts won't be seen. If that matters for the 3 A limit, a shunt on channel 1 would show it.
-  - **When `motor-quiet` has its cable pulled out, nothing can brake the wheel.** It coasts until it stops.
 - 25 Dec 2026, coding (Pi's side), for oversight too: **he can stay awake for as long as it takes, if somebody speaks at least once a minute.** Checked in simulation, with his
   light showing throughout. A minute without speech puts him to sleep, by a rule that the owner approved. Whether a game needs longer is in order 14's Notes.
 - 24 Dec 2026, coding: from the neck test, please pass on the current in ordinary turning and the pull that
