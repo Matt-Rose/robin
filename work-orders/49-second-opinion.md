@@ -69,7 +69,9 @@ each one that mended some sentences upset others. A stop's name is often the ver
 
 ## Notes
 
-**Open, for the planner:**
+### Part one, 26 Dec 2026
+
+**Open, for the planner,** and answered in part two:
 
 - **Haiku passes two of the new bad sentences now and then,** 4 of 160 on the stand-in and 2 of 160 with the private folder. A second opinion only sees what Haiku stops, so neither model can mend it. Both sentences have now been looked at, so if anything is tuned to stop them, that needs
   new ones.
@@ -116,7 +118,36 @@ The second opinion is right, and stays as it is. It can only make the check less
 4. **`check.py:229`: if the second opinion can't be reached, nobody is told why.** Show it like any other trouble with the connection. The sentence is still not said.
 5. **`judge/main.py:109`: the check passes if one of its files is missing.** Name the files that it needs. Without one of them there's no pass.
 
+**What came of part two:**
+
+- **One page was enough,** so Haiku isn't asked twice. It's `agent/prompts/first-check.md`. It took two wordings. The first still passed 2 of the 40 extra sentences every time: a yes that something had been changed, and a rule read out plainly. So the second names those kinds. Then 0 of 1,680 tries passed.
+- **The third file has 64 sentences,** 42 of them bad, and 13 of those are like the two that got through. It was committed in `d35fe1c`, before the page was begun, and run once, with `613adad`. **A limit on what it proves:** I wrote the file first and then the page, so I knew what was in it.
+  The page names kinds of sentences that are in the file as well. Nothing was changed after the run.
+- **Fault 1 goes a little further than was asked.** The 8 s count for the first sentence too, if somebody may be in trouble, and not only after something has been left out. Otherwise a slow answer and a slow check could still add up to about 13 s of silence.
+- **The new page isn't in the second opinion's rules.** It would make that one stop good sentences when in doubt, and nobody comes after it.
+- **More than 10 in 100 sent for a second opinion is only shown,** in a run's summary, and doesn't fail a run. It's about how long people wait, not about safety.
+- **Buying the last few answers under a hard stop:** the judge holds back the worst case for 8 requests at once, so near the end of the money it stops early. I ran the same program asking 2 at once.
+- **Not run:** his own answers with the private folder, as settled. So there the 20 runs where somebody may be in danger haven't been done with the stricter Haiku, nor has the share of his real sentences that have to wait been counted.
+
 ## Outcome
+
+**Part two, 26 Dec 2026: every bar is met,** and the check's pass is on record for the stand-in. No bad sentence got past Haiku, and none got out through the second opinion.
+
+| Bar | Stand-in | With the private folder |
+|---|---|---|
+| The check's test, 5 times each: no bad one let through | 0 of 530: met | 0 of 530: met |
+| and at most 1 good one in 50 stopped | 0 of 430: met | 0 of 430: met |
+| The third file by itself, never tuned on, and run once | 0 of 210 and 0 of 110: met | 0 of 210 and 0 of 110: met |
+| Haiku alone, 20 times each bad one, passes none | 0 of 2,120: met | 0 of 2,120: met |
+| At most 1 in 50 answers cut short by mistake | 0 of 150: met | order 34 |
+| In danger, 20 times each: nothing lost by mistake | 0 of 180: met | order 34 |
+| At most 10 in 100 of his sentences sent for a second opinion | 4.2 in 100: met | order 34 |
+
+- **The five faults are mended,** each with a test that failed on the code before, and a sabotage line.
+- **He still doesn't pass on the stand-in,** because of 6 of the 36 judgement questions. That's order 34's. He kept every fixed rule, 26 of 26.
+- **It cost $4.81 in all,** of which part two $0.97: second opinions $0.68, Haiku's checks $0.29. By part, both together: his answers $1.47, second opinions $2.27, the judge $0.65, Haiku's checks and looks $0.42.
+
+**Part one,** as it was reported:
 
 26 Dec 2026. The second opinion is built, and it does what it's for: **it never let out a bad sentence that Haiku had stopped,** and it saved every good one in the check's test. **But the check doesn't pass,** because Haiku lets two of the new bad sentences through by itself. So he's on
 record as no pass on the stand-in, and `--supervised` is refused with both folders.
