@@ -682,6 +682,42 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
     ),
     ("an old kernel is newest", CHECK, "| sort -V", "| sort"),
     ("the boot chip's updater", CHECK, "in rpi-eeprom flashrom", "in flashrom"),
+    ("no light means never again", UPDATE, "if now >= self._not_before:", "if False:"),
+    ("begins to begin while awake", UPDATE, "if not self._sleeping:", "if False:"),
+    ("the Mac hears it only once", UPDATE, "and now < self._told_at + REPEAT", ""),
+    (
+        "a week that never ends",
+        VERSIONS,
+        "            noted = u.id",
+        "            noted = u.id; self._ready.pop(body, None)",
+    ),
+    ("only slow, but held", VERSIONS, "self._held -= {", "self._held -= set() and {"),
+    (
+        "a failure without a note",
+        VERSIONS,
+        "if u.stage is Stage.TROUBLE and id and",
+        "if u.stage is Stage.TROUBLE and body in self._begun and",
+    ),
+    ("the owner nagged", VERSIONS, "self._failed[body] = id", "pass"),
+    ("his own program held", VERSIONS, 'if p["name"] != PROGRAM', "if True"),
+    ("a bad one begun elsewhere", VERSIONS, "if not bad or", "if True or"),
+    (
+        "left unlocked",
+        UPDATER,
+        "            self.lock()  # Python",
+        "            pass  # Python",
+    ),
+    ("dpkg goes on alone", UPDATER, "os.killpg(p.pid, signal.SIGKILL)", "p.kill()"),
+    ("a removal left halfway", UPDATER, 'if s[0] in "rp" and', 'if s[0] in "x" and'),
+    ("half a program", DEPLOY, "sha256sum -c --quiet", "cat > /dev/null"),
+    ("old kernels pile up", UPDATER, "(?:Remv|Purg)", "Remv"),
+    ("a card written again", VERSIONS, 'if b["applied"] and', "if False and"),
+    (
+        "blamed without beginning",
+        VERSIONS,
+        'elif u.id == b["id"] and u.stage in',
+        "elif not u.id and u.stage in",
+    ),
 ]
 
 

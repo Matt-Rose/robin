@@ -44,6 +44,7 @@ from robin.body.versions import Versions  # noqa: E402
 from robin.body.wire import Stage, Update  # noqa: E402
 
 AT_ONCE = 4
+OLD_KERNEL = "linux-image-0.0.1-trial"
 UNLOCK = """
 for d in /dev/vda /dev/vda1 /dev/vda2; do blockdev --setrw $d; done
 mount -o remount,rw /media/root-ro
@@ -59,8 +60,15 @@ sync; mount -o remount,ro $R || true; sync  # see Card.__exit__ in updater.py
 # ---- made-up packages ----
 
 
-def deb(name: str, version: str, files: dict[str, bytes], after: str = "") -> bytes:
-    """A Debian package. `after` is run once it's unpacked."""
+def deb(
+    name: str,
+    version: str,
+    files: dict[str, bytes],
+    after: str = "",
+    more: str = "",
+    removal: str = "",
+) -> bytes:
+    """A Debian package. `after` is run once it's unpacked, `removal` as it goes."""
 
     def tar(what: dict[str, bytes]) -> bytes:
         out = io.BytesIO()
@@ -77,10 +85,13 @@ def deb(name: str, version: str, files: dict[str, bytes], after: str = "") -> by
         return out.getvalue()
 
     about = f"Package: {name}\nVersion: {version}\nArchitecture: all\n"
-    about += "Maintainer: nobody <nobody@example.invalid>\nDescription: made up\n"
+    about += f"{more}Maintainer: nobody <nobody@example.invalid>\n"
+    about += "Description: made up\n"
     control = {"control": about.encode()}
     if after:
         control["postinst"] = f"#!/bin/sh\nset -e\n{after}\n".encode()
+    if removal:
+        control["prerm"] = control["postrm"] = f"#!/bin/sh\n{removal}\n".encode()
     whole = b"!<arch>\n"
     for part, data in (
         ("debian-binary", b"2.0\n"),
@@ -188,8 +199,8 @@ class RealMac:
     """The Mac's end, and what it remembers. A minute of its clock takes a second, so
     that ten minutes without him go by in ten seconds."""
 
-    def __init__(self, folder: Path) -> None:
-        self.port = free_port()
+    def __init__(self, folder: Path, port: int = 0) -> None:
+        self.port = port or free_port()
         self.heard: list[Update] = []
         self.programs: list[str] = []
         self.told: list[str] = []
@@ -335,12 +346,17 @@ def prepared(
     image: Path, shop: Shop, folder: Path, more: str = "", mend: bool = True
 ) -> Path:
     """The card with the head's port and the Mac's address as they are in here, and an
-    old version of a made-up package. Only the made-up packages are on sale."""
+    old version of a made-up package. That one needs an old kernel, also made up, and
+    the newer versions don't. Only the made-up packages are on sale."""
     c = Card(image, folder, f"prepared-{hashlib.sha256(more.encode()).hexdigest()[:6]}")
-    old = deb("robin-trial", "1", {"usr/share/robin-trial/a": b"1"})
+    needs = f"Depends: {OLD_KERNEL}\n"
+    old = deb("robin-trial", "1", {"usr/share/robin-trial/a": b"1"}, more=needs)
+    files = {f"usr/share/robin-kernel/{i}": b"x" * 5000 for i in range(1000)}
+    kernel = deb(OLD_KERNEL, "1", files, removal="sleep 1")
     with c.machine() as m:
         m.wait(STARTS)
         m.run("cat > /tmp/old.deb", 60, old)
+        m.run("cat > /tmp/kernel.deb", 60, kernel)
         m.run(
             "sudo sh -es",
             900,
@@ -353,7 +369,8 @@ printf '[Service]\\nEnvironment=ROBIN_UPDATE_FIRST=1 ROBIN_UPDATE_EVERY=8\\n' \
 rm $R/etc/apt/sources.list.d/*
 echo 'deb [trusted=yes] http://10.0.2.2:{shop.port} ./' \\
   > $R/etc/apt/sources.list.d/trial.list
-cp /tmp/old.deb $R/tmp/; chroot $R dpkg -i /tmp/old.deb; rm $R/tmp/old.deb
+cp /tmp/*.deb $R/tmp/; chroot $R dpkg -i /tmp/kernel.deb /tmp/old.deb; rm $R/tmp/*.deb
+chroot $R apt-mark auto {OLD_KERNEL}
 cp /etc/resolv.conf /tmp/resolv.conf
 {more}
 {LOCK}""".encode(),
@@ -422,9 +439,14 @@ def an_old_package_is_replaced(image: Path, shop: Shop, folder: Path) -> None:
         with r.machine() as m:
             r.back(m, r.mac.heard[-1].id)
             need(version(m) == "2", "the old one is still there")
+            need(not has_old_kernel(m), "the old kernel is still there")
             need(len(r.head.swept) == lit, "the light went out in between")
             need(not r.mac.versions.held, f"it's held: {r.mac.told}")
             r.until("fine", lambda: r.mac.last and r.mac.last.stage is Stage.FINE, m)
+
+
+def has_old_kernel(m: Machine) -> bool:
+    return m.try_(f"dpkg-query -W {OLD_KERNEL}").returncode == 0
 
 
 def version(m: Machine) -> str:
@@ -500,7 +522,7 @@ def one_that_stops_him_is_held(image: Path, shop: Shop, folder: Path) -> None:
             r.until("restarting", lambda: not m.is_on(), None, 200)
         with r.machine() as m:
             m.wait(STARTS)
-            r.until("held", lambda: r.mac.versions.held, m, 40)
+            r.until("held", lambda: r.mac.versions.held, m, 60)
         print("    the Mac says:", *r.mac.told)
         r.fresh()
         heard = len(r.mac.heard)
@@ -552,6 +574,47 @@ def a_new_program_goes_in(image: Path, shop: Shop, folder: Path) -> None:
         with r.machine() as m:
             r.back(m, r.mac.heard[-1].id)
             need(r.mac.programs[-1] == "2026-01-01 made-up", f"{r.mac.programs}")
+
+
+def one_that_cant_start_is_refused(image: Path, shop: Shop, folder: Path) -> None:
+    """A program that wants a setting which isn't on this card. Then the Mac isn't
+    there to hear of it at first."""
+    ready = prepared(image, shop, folder)
+    shop.sell()
+    tar, start = folder / "p.tar.zst", "/src/robin/body/start.py"
+    card.program(folder / "good.tar.zst")
+    with (
+        tarfile.open(folder / "good.tar.zst") as good,
+        tarfile.open(tar, "w:zst") as bad,
+    ):
+        for x in good:
+            data = good.extractfile(x) if x.isreg() else None
+            if x.name.endswith(start) and data:
+                a = b"    port: int\n"
+                text = data.read()
+                need(text.count(a) == 1, "start.py has changed")
+                data = io.BytesIO(text.replace(a, a + b"    another: str\n"))
+                x.size = len(data.getvalue())
+            bad.addfile(x, data)
+    with Robot(ready, folder) as r:
+        with r.machine() as m:
+            r.until("here", lambda: r.mac.programs, m)
+            m.wait(STARTS)
+            before = r.mac.programs[-1]
+            ssh = deploy.keeper(MADE_UP, "127.0.0.1", m.port)
+            deploy.send(ssh, tar, "2026-01-01 broken")
+            r.until("light", lambda: r.head.updating, m)
+            r.until("restarting", lambda: not m.is_on(), None, 200)
+        r.mac.stop()
+        with r.machine() as m:
+            m.wait(STARTS)
+            time.sleep(15)
+            r.mac = RealMac(folder, r.mac.port)
+            r.until("told", lambda: r.mac.said(Stage.TROUBLE), m)
+            r.until("fine", lambda: r.mac.said(Stage.FINE), m)
+            need(r.mac.programs[-1] == before, "the broken one went in")
+            need(any("another" in t for t in r.mac.told), f"it said {r.mac.told}")
+            need(locked(m), "it isn't locked")
 
 
 def power_cuts(image: Path, shop: Shop, folder: Path, cuts: int) -> None:
@@ -609,6 +672,10 @@ def power_cuts(image: Path, shop: Shop, folder: Path, cuts: int) -> None:
                     if r.mac.last and r.mac.last.stage is Stage.TROUBLE:
                         raise Failed(r.mac.last.why)
                     need(version(m) == "2", "it stopped without the update")
+                    need(
+                        not m.run("sudo chroot /media/root-ro dpkg --audit").strip(),
+                        "something is half installed",
+                    )
                     r.until("dark", lambda: not r.head.updating, m, 20)
                     need(locked(m), "it isn't locked")
                     need(m.run("systemctl is-active robin").strip() == "active", "dead")
@@ -648,6 +715,7 @@ def main() -> int:
             one_that_stops_him_is_held,
             nothing_goes_in_without_a_network_or_a_clock,
             a_new_program_goes_in,
+            one_that_cant_start_is_refused,
             cuts,
         )
     )

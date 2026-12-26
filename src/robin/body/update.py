@@ -22,6 +22,7 @@ FRESH = 2.0  # s for which it believes `go`. As in updater.py
 IGNORED = 10.0  # s from `go` to giving up, if it doesn't begin
 DARK = 5.0  # s to wait for the light
 AGAIN = 600.0  # s until the next try, when the light didn't come
+REPEAT = 3600.0  # s until the Mac is told the same again. Its answer may be another
 SILENT = 60.0  # s for the other program to say anything, after a start
 PROGRAM = "robin"  # his own program, among the packages
 REPAIR = "repair-"  # what the id of finishing an interrupted one starts with
@@ -112,6 +113,7 @@ class Updating:
         self._look_at = -math.inf
         self._found: Found | None = None
         self._mac: Updates | None = None  # what it last said, on this connection
+        self._sleeping = True
         self._asleep = clock()  # since when
         self._wanted = math.inf  # since when the light has been
         self._not_before = -math.inf
@@ -121,6 +123,7 @@ class Updating:
         self._gave = -math.inf  # when it was last told so
         self._after: bool | None = None  # is the light still on from before a restart?
         self._told: Update | None = None
+        self._told_at = -math.inf
 
     @property
     def light(self) -> bool:
@@ -143,8 +146,13 @@ class Updating:
         now = self._clock()
         if not connected:
             self._mac = self._told = None
+        self._sleeping = asleep
         if not asleep:
             self._asleep = now
+        if now >= self._not_before:
+            self._why = (
+                ""  # it's tried again, so the Mac hears that it's about to begin
+            )
         looked = now >= self._look_at
         if looked:
             self._look_at = now + (EVERY if self._given == math.inf else EVERY / 10)
@@ -191,6 +199,8 @@ class Updating:
     def _due(self, f: Found, now: float) -> bool:
         if f.stage is not Stage.READY or self._mac is None or now < self._not_before:
             return False
+        if not self._sleeping:
+            return False
         return self._mac.now or now - self._asleep >= ASLEEP
 
     def news(self) -> Update | None:
@@ -201,7 +211,8 @@ class Updating:
             u = replace(u, why=self._why)
         elif self._due(f, self._clock()) or self._go:
             u = replace(u, stage=Stage.STARTING)
-        if u == self._told:
+        now = self._clock()
+        if u == self._told and now < self._told_at + REPEAT:
             return None
-        self._told = u
+        self._told, self._told_at = u, now
         return u

@@ -8,6 +8,8 @@ in body/system/image doesn't go along: a change there needs a fresh card.
 """
 
 import argparse
+import hashlib
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -32,11 +34,20 @@ def keeper(folder: Path, where: str, port: int = 22) -> list[str]:
 
 
 def send(ssh: list[str], tar: Path, version: str) -> None:
-    """The version goes last: he looks for that."""
-    tee = f"sudo sh -c 'cat > {THERE}/part && mv {THERE}/part {THERE}/"
+    """All of it, or nothing, even if the connection breaks: the version goes last, and
+    he looks for that. One that he hasn't installed yet stays whole until then."""
     with tar.open("rb") as f:
-        subprocess.run([*ssh, f"{tee}program.tar.zst'"], check=True, stdin=f)
-    subprocess.run([*ssh, f"{tee}program.version'"], check=True, input=version.encode())
+        sha = hashlib.file_digest(f, "sha256").hexdigest()
+    there = f"""set -e
+cd {THERE}
+cat > part
+echo {shlex.quote(sha + "  part")} | sha256sum -c --quiet
+mv part program.{sha}
+echo {shlex.quote(sha + " " + version)} > version.part
+mv version.part program.version"""
+    with tar.open("rb") as f:
+        run = [*ssh, f"sudo sh -c {shlex.quote(there)}"]
+        subprocess.run(run, check=True, stdin=f)
 
 
 def main() -> int:

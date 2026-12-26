@@ -422,6 +422,13 @@ Still proposed: how, below, made in work order 26.
 - **The light is told apart from the head's own amber one by how bright it is.** They look alike in a test. The trials passed for the wrong reason until that was fixed.
 - **The Mac writes the versions down before they go in, not after.** The design had it before the restart. But an update can fail before that too.
 - **A cut-off update is finished, not undone.** Its packages are kept on the card first. Debian can't go back to an old version, but it can always go on.
+- **The trials passed while his half and the Mac's didn't fit together.** To save time, the Mac in them always said "now". So nobody noticed that one missing light would have
+  stopped updates for good, or that an update could never get past a restless week. The review did. A test now runs the real rules of both sides together over simulated weeks.
+- **Being late isn't failing.** The Mac holds a version back after 30 minutes without him, and lets it in again if he comes back with it. The design's 10 minutes were
+  shorter than an update may take.
+- **A card that was written again from the same image looks like the old one.** It has the same number. So the card notes what it's about to do before it does anything, and
+  if the Mac heard him begin, and the card knows nothing of it, that counts as a fresh card. The price: a power cut in the fraction of a second before that note is
+  written holds back a version that did nothing wrong. The owner is told, and can let it in.
 - **Found by trying:** a card whose power was cut while it was unlocked could no longer be read, because Linux refuses to mend a disk that's locked. So the starting image
   mends it first, and then locks it.
 - **The old program stays on the card until the next update,** because it's still running when the new one is put in place.

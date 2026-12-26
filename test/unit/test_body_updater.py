@@ -4,6 +4,7 @@ emulator, by `pixi run try-update`."""
 import json
 import os
 import subprocess
+import time
 from pathlib import Path
 
 import pytest
@@ -202,13 +203,142 @@ def test_a_removed_kernels_empty_folder_doesnt_count(pi: Path) -> None:
 # ---- sending a new program ----
 
 
-def test_the_version_arrives_after_the_program(tmp_path: Path) -> None:
-    """The installer looks for the version. By then the rest must be there."""
-    log, fake, tar = (tmp_path / x for x in ("log", "ssh", "p.tar.zst"))
-    fake.write_text(f'#!/bin/sh\necho "$1" >> {log}\ncat >> {log}\necho >> {log}\n')
-    fake.chmod(0o755)
+def shell(folder: Path) -> list[str]:
+    """Runs what's sent to `ssh` right here, in `folder` instead of the Pi's."""
+    fake = folder.parent / "ssh"
+    here = f"s|{deploy.THERE}|{folder}|; s|^sudo ||"
+    fake.write_text(f"""#!/bin/sh
+command=$(echo "$1" | sed '{here}')
+PATH={folder.parent}:$PATH eval "$command"
+""")
+    tool = folder.parent / "sha256sum"
+    tool.write_text(
+        "#!/bin/sh\nshift; read sum name\n"
+        "[ \"$(shasum -a 256 $name | cut -d' ' -f1)\" = $sum ]\n"
+    )
+    for x in (fake, tool):
+        x.chmod(0o755)
+    return [str(fake)]
+
+
+def test_a_new_program_arrives_whole_with_its_version(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    run, tar = tmp_path / "run", tmp_path / "p.tar.zst"
+    run.mkdir()
+    monkeypatch.setattr(updater, "RUN", run)
+    monkeypatch.setattr(updater, "VERSION", run / "program.version")
     tar.write_text("the program")
-    deploy.send([str(fake)], tar, "v2")
-    first, second = log.read_text().split("the program")
-    assert first.count("program.tar.zst") == 1 and "program.version" not in first
-    assert "program.version" in second and second.strip().endswith("v2")
+    deploy.send(shell(run), tar, "2026-01-01 it's v2")
+    file, version = updater.sent()
+    assert (file.read_text(), version) == ("the program", "2026-01-01 it's v2")
+
+
+def test_one_that_breaks_off_leaves_the_one_before_it_alone(tmp_path: Path) -> None:
+    run, tar = tmp_path / "run", tmp_path / "p.tar.zst"
+    run.mkdir()
+    ssh = shell(run)
+    tar.write_text("the first")
+    deploy.send(ssh, tar, "v1")
+    before = {f.name: f.read_text() for f in run.iterdir()}
+    fake = Path(ssh[0])
+    fake.write_text(fake.read_text().replace("eval", "head -c 4 | eval"))
+    tar.write_text("the second")
+    with pytest.raises(subprocess.CalledProcessError):
+        deploy.send(ssh, tar, "v2")
+    assert before.items() <= {f.name: f.read_text() for f in run.iterdir()}.items()
+
+
+# ---- running things ----
+
+
+def test_what_takes_too_long_is_stopped_with_all_that_it_started(
+    tmp_path: Path,
+) -> None:
+    script = f"(sleep 1; echo > {tmp_path}/late) & sleep 5"
+    with pytest.raises(subprocess.TimeoutExpired):
+        updater.run("sh", "-c", script, seconds=0.2)
+    time.sleep(1.2)
+    assert not (tmp_path / "late").exists()
+
+
+def test_the_reason_is_the_last_thing_that_was_said() -> None:
+    with pytest.raises(subprocess.CalledProcessError) as e:
+        updater.run("sh", "-c", "echo first; echo no space left >&2; exit 3")
+    assert updater.why(e.value) == "CalledProcessError: no space left"
+
+
+@pytest.mark.parametrize("word", ["Remv", "Purg"])
+def test_only_old_kernels_are_ever_cleared_away(word: str) -> None:
+    said = (
+        f"{word} libftdi1-2 [1.5-10]\n{word} linux-image-6.12.70+rpt-rpi-2712 [1:6]\n"
+    )
+    said += f"{word} linux-image-rpi-2712 [1:6]\n"  # the one that brings new ones
+    assert updater.old_kernels(said) == ["linux-image-6.12.70+rpt-rpi-2712"]
+
+
+def test_only_what_was_being_removed_is_removed() -> None:
+    said = "ii \tlibc6\npH \tlinux-image-1\nrc \told\niU \tnew\n"
+    said += "pi \tlinux-image-2\nun \tx\n"
+    assert updater.half_removed(said) == ["linux-image-1", "linux-image-2"]
+
+
+@pytest.mark.parametrize("fails", ["--setrw", "remount,rw", "--bind", ""])
+def test_the_card_is_locked_again_however_far_the_unlocking_got(
+    fails: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    done: list[str] = []
+
+    def run(*command: object, seconds: float = 0) -> str:
+        line = " ".join(map(str, command))
+        done.append(line)
+        if fails and fails in line:
+            raise subprocess.CalledProcessError(1, "x", "no")
+        return {"findmnt": "/dev/vda2\n", "lsblk": "vda\n"}.get(str(command[0]), "")
+
+    boot = tmp_path / "firmware"
+    boot.mkdir()
+    monkeypatch.setattr(updater, "run", run)
+    monkeypatch.setattr(updater, "BOOT", boot)
+    monkeypatch.setattr(updater, "RUN", tmp_path)
+    if fails:
+        with pytest.raises(subprocess.CalledProcessError), updater.Card():
+            pytest.fail("it was never unlocked")
+    else:
+        with updater.Card():
+            assert not any("--setro" in d for d in done)
+    assert "--setro" in done[-1]
+
+
+@pytest.mark.parametrize("when", ["prepare", "__enter__"])
+def test_a_card_that_cant_be_unlocked_is_no_versions_fault(
+    when: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    said: list[tuple[object, ...]] = []
+
+    def run(*_: object, **__: object) -> str:
+        return "vda"
+
+    def fails(*_: object) -> None:
+        raise OSError("no space left")
+
+    def nothing(*_: object) -> None:
+        pass
+
+    def rest(_: float) -> None:
+        raise SystemExit
+
+    def say(*x: object) -> None:
+        said.append(x)
+
+    monkeypatch.setattr(updater, "run", run)
+    monkeypatch.setattr(updater.Card, "prepare", nothing)
+    monkeypatch.setattr(updater.Card, when, fails)
+    monkeypatch.setattr(updater.time, "sleep", rest)
+    u, packages = updater.Updater(), [("libc6", "1", "2")]
+    monkeypatch.setattr(u, "say", say)
+    with pytest.raises(SystemExit):
+        with u._trying("a", packages, u._prepared("a", packages)):
+            pytest.fail("it was never unlocked")
+    why = "couldn't unlock the card. OSError: no space left"
+    assert said == [("waiting", packages, why, "a")]

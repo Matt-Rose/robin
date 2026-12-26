@@ -369,8 +369,9 @@ def test_one_that_he_comes_back_from_isnt_held(mac: Versions, now: list[float]) 
 
 def test_one_that_went_in_isnt_blamed_for_what_goes_wrong_later(mac: Versions) -> None:
     begin(mac)
-    mac.hear("r", said(Stage.TROUBLE, "b", last="a"))
-    assert mac.held == []
+    other = (Package("bash", "1", "2"),)
+    mac.hear("r", Update(Stage.TROUBLE, "b", other, "", "a", "one"))
+    assert mac.held == [Held("bash", "2")]
 
 
 def test_one_that_he_doesnt_come_back_from_is_held_for_good(
@@ -395,6 +396,21 @@ def test_a_fresh_card_says_that_the_old_one_failed(mac: Versions) -> None:
     assert "fresh card" in mac.look()[0]
 
 
+@pytest.mark.parametrize("minutes", [2, 45])
+def test_a_card_written_again_from_the_same_image_failed_too(
+    minutes: int, mac: Versions, now: list[float]
+) -> None:
+    """It has the same number, but it doesn't remember having begun."""
+    begin(mac)
+    now[0] += minutes * 60
+    before = mac.look()
+    mac.hear("r", said(Stage.WAITING, card=""))  # before he knows anything himself
+    assert mac.hear("r", said(Stage.WAITING)).held == (Held("libc6", "2"),)
+    assert len(before + mac.look()) == 1
+    mac.hear("r", said(Stage.FINE))
+    assert mac.held and not mac.look()
+
+
 def test_one_that_couldnt_be_installed_is_held(mac: Versions) -> None:
     begin(mac)
     assert mac.hear("r", said(Stage.TROUBLE, "a")).held
@@ -406,8 +422,60 @@ def test_one_that_never_began_isnt_held(
 ) -> None:
     mac.hear("r", said(Stage.STARTING, "a"))
     mac.hear("r", said(stage, "a" if stage is Stage.READY else ""))
+    mac.hear("r", said(Stage.APPLYING, "a"))
+    mac.hear("r", said(Stage.WAITING, "a"))  # he says that it was cut off too soon
     now[0] += BACK
     assert mac.look() == [] and mac.held == []
+
+
+def test_one_that_was_only_slow_is_let_in_again(
+    mac: Versions, now: list[float], tmp_path: Path
+) -> None:
+    begin(mac)
+    now[0] += BACK
+    assert mac.look() and mac.held
+    after = Versions(tmp_path / "versions.json", lambda: now[0])
+    after.hear("r", said(Stage.READY, REPAIR + "a"))
+    after.hear("r", said(Stage.APPLYING, REPAIR + "a"))
+    assert after.held and not after.look()
+    assert after.hear("r", said(Stage.WAITING, last="a")).held == ()
+    assert "back after all. Let in again: libc6 2" in after.look()[0]
+
+
+def test_being_late_lifts_only_what_it_held_itself(
+    mac: Versions, now: list[float]
+) -> None:
+    mac.hear("other", said(Stage.TROUBLE, "a"))
+    mac.hear("r", said(Stage.APPLYING, "a"))
+    now[0] += BACK
+    mac.look()
+    mac.hear("r", said(Stage.WAITING, last="a"))
+    assert mac.held == [Held("libc6", "2")]
+
+
+def test_the_owner_hears_once_of_a_failure_that_the_mac_had_no_note_of(
+    mac: Versions,
+) -> None:
+    mac.hear("r", said(Stage.TROUBLE, "a"))
+    assert "couldn't be updated" in mac.look()[0] and mac.held
+    mac.lift("libc6")
+    mac.hear("r", said(Stage.TROUBLE, "a"))  # it says so again after every start
+    assert mac.look() == [] and mac.held == []
+    begin(mac)
+    mac.hear("r", said(Stage.TROUBLE, "a"))
+    assert mac.look() and mac.held
+
+
+def test_a_new_program_that_fails_is_reported_and_not_held(mac: Versions) -> None:
+    his = (Package("robin", "v1", "v2"),)
+    mac.hear("r", Update(Stage.TROUBLE, "a", his, "it can't start", "", "one"))
+    assert "robin v2" in mac.look()[0] and mac.held == []
+
+
+def test_what_failed_on_one_body_isnt_begun_on_another(mac: Versions) -> None:
+    mac.hear("r", said(Stage.READY, "a"))
+    mac.hear("other", said(Stage.TROUBLE, "a"))
+    assert mac.hear("r", said(Stage.STARTING, "a")).noted == ""
 
 
 def test_one_that_is_being_repaired_still_counts(
@@ -426,8 +494,9 @@ def test_one_that_has_waited_a_week_goes_in_as_soon_as_hes_asleep(
     assert not mac.hear("r", said(Stage.READY, "a")).now
     now[0] += WAITED
     assert mac.hear("r", said(Stage.WAITING)).now  # after a start, say
-    mac.hear("r", said(Stage.FINE))
-    assert not mac.hear("r", said(Stage.WAITING)).now
+    assert mac.hear("r", said(Stage.STARTING, "a")) == Updates((), True, "a")
+    mac.hear("r", said(Stage.WAITING, last="a"))
+    assert not mac.hear("r", said(Stage.WAITING, last="a")).now
 
 
 def test_the_owner_hears_once_if_he_hasnt_looked_for_a_week(
@@ -439,3 +508,113 @@ def test_the_owner_hears_once_if_he_hasnt_looked_for_a_week(
     mac.hear("r", said(Stage.FINE))
     now[0] += LOOKED
     assert len(mac.look()) == 1
+
+
+# ---- both halves together, for weeks ----
+
+
+class Weeks:
+    """His real rules and the Mac's, a second at a time or more. The installer looks
+    once a day, and begins as soon as it may."""
+
+    def __init__(self, tmp_path: Path) -> None:
+        self.now = [1e6]
+        self.world = World(seed=1)
+        self.job = self.world.job
+        self.mac = Versions(tmp_path / "v.json", lambda: self.now[0])
+        self.u = Updating(self.job, lambda: self.now[0])
+        self.light = True
+        self.asleep = True
+        self.began = 0
+        self.told: list[str] = []
+
+    def second(self, step: float = 1) -> None:
+        for _ in range(3):
+            self.now[0] += step / 3
+            lit = self.light and self.u.light
+            self.u.tick(self.asleep, True, lit, lit)
+            if news := self.u.news():
+                self.u.hear(self.mac.hear("r", news))
+        self.told += self.mac.look()
+        f = self.job.found
+        if f and f.stage is Stage.READY and self.job.answers[-1].go == f.id:
+            self.began += 1
+            self.job.found = Found(Stage.APPLYING, f.id, f.packages, card="card-1")
+
+    def look(self, finds: str = "") -> None:
+        self.job.found = Found(card="card-1")
+        self.second()
+        if finds:
+            self.job.offer(finds)
+        else:
+            self.job.found = Found(Stage.FINE, card="card-1")
+        self.second()
+
+
+@pytest.fixture
+def weeks(tmp_path: Path) -> Weeks:
+    return Weeks(tmp_path)
+
+
+def test_without_the_light_it_really_is_tried_again(weeks: Weeks) -> None:
+    weeks.light = False
+    weeks.look("a")
+    for _ in range(700):
+        weeks.second()
+    assert not weeks.began
+    weeks.light = True
+    for _ in range(700):
+        weeks.second()
+    assert weeks.began == 1
+
+
+def test_one_that_never_finds_ten_quiet_minutes_goes_in_after_a_week(
+    weeks: Weeks,
+) -> None:
+    """He dozes off for a minute now and then, all week."""
+    weeks.asleep = False
+    for _ in range(7):
+        weeks.look("a")
+        for _ in range(24):
+            for asleep in (True, False):
+                weeks.asleep = asleep
+                for _ in range(30):
+                    weeks.second(0.5)
+            weeks.second(3570)
+        assert not weeks.began
+    weeks.look("a")
+    weeks.second(3600)
+    weeks.asleep = True
+    for _ in range(30):
+        weeks.second()
+    assert weeks.began == 1 and weeks.told == []
+
+
+def test_a_month_in_which_he_looks_and_finds_nothing_isnt_news(weeks: Weeks) -> None:
+    for _ in range(30):
+        weeks.look()
+        for _ in range(24):
+            weeks.second(3600)
+    assert weeks.told == []
+
+
+def test_one_that_the_owner_lets_in_is_heard_of_without_reconnecting(
+    weeks: Weeks,
+) -> None:
+    weeks.mac.hear("other", said(Stage.TROUBLE, "a"))
+    weeks.look()
+    assert weeks.job.answers[-1].held == (Held("libc6", "2"),)
+    weeks.mac.lift("libc6")
+    for _ in range(3):
+        weeks.second(1800)
+    assert weeks.job.answers[-1].held == ()
+
+
+def test_one_that_may_begin_isnt_blamed_while_hes_awake(weeks: Weeks) -> None:
+    """It has waited for more than a week, so only his being awake holds it up."""
+    weeks.asleep = False
+    weeks.look("a")
+    for _ in range(9 * 24):
+        weeks.second(3600)
+        weeks.mac.hear("r", said(Stage.READY, "a"))  # as if it had looked again
+    assert weeks.mac.held == [] and weeks.told == [] and not weeks.began

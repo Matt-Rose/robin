@@ -8,8 +8,9 @@
     for said in versions.look():                # something that the owner should know
         ...
 
-An update is written down before it begins. If that body isn't back in time, or comes
-back on a fresh card, those versions are never installed again: a later one is.
+An update is written down before it begins. If that body isn't back in time, comes back
+on a fresh card, or says that it failed, those versions aren't installed again: a later
+one is. If it was only slow, they're let in again.
 """
 
 import json
@@ -19,10 +20,10 @@ from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
-from robin.body.update import REPAIR
+from robin.body.update import PROGRAM, REPAIR
 from robin.body.wire import Held, Stage, Update, Updates
 
-BACK = 600.0  # s to come back in
+BACK = 1800.0  # s to come back in. Installing may take 20 minutes, and saving it 8
 WAITED = 7 * 86400.0  # s. One that has waited so long goes in as soon as he's asleep
 LOOKED = 7 * 86400.0  # s without having looked for any
 
@@ -31,9 +32,10 @@ class Versions:
     def __init__(self, file: Path, clock: Callable[[], float] = time.time) -> None:
         self._file, self._clock = file, clock
         self._held: set[tuple[str, str]] = set()
-        # By body. begun: what it was about to install. ready: since when one waits.
-        # looked: when it last looked for any.
+        # By body. begun: what it was about to install. failed: which failure was dealt
+        # with. ready: since when one waits. looked: when it last looked for any.
         self._begun: dict[str, dict[str, Any]] = {}
+        self._failed: dict[str, str] = {}
         self._ready: dict[str, float] = {}
         self._looked: dict[str, float] = {}
         self._warned: set[str] = set()
@@ -42,7 +44,7 @@ class Versions:
             x = json.loads(file.read_text())
             self._held = {(name, version) for name, version in x["held"]}
             self._begun, self._ready = x["begun"], x["ready"]
-            self._looked = x["looked"]
+            self._failed, self._looked = x["failed"], x["looked"]
 
     @property
     def held(self) -> list[Held]:
@@ -57,16 +59,30 @@ class Versions:
         """The answer to send, always."""
         now = self._clock()
         self._looked.setdefault(body, now)
+        id = u.id.removeprefix(REPAIR)
         if b := self._begun.get(body):
             if u.card and u.card != b["card"]:
-                self._hold(body, "came back on a fresh card")
-            elif u.last == b["id"]:
                 del self._begun[body]
-            elif u.stage is Stage.TROUBLE:
-                self._hold(body, f"couldn't be updated ({u.why})")
-            elif u.stage in (Stage.WAITING, Stage.FINE, Stage.READY):
-                if u.card and u.id != REPAIR + b["id"]:
-                    del self._begun[body]  # it never got as far as the card
+                self._hold(body, b["packages"], "came back on a fresh card")
+            elif u.last == b["id"]:
+                self._ready.pop(body, None)
+                self._forgive(body)
+            elif u.id == b["id"] and u.stage in (Stage.READY, Stage.WAITING):
+                self._forgive(body)  # he says that it didn't begin
+            elif id != b["id"] and u.card:
+                if b["applied"] and u.stage is not Stage.TROUBLE:
+                    # A card remembers what it began. One that was written again from
+                    # the same image has the same number, but remembers nothing.
+                    del self._begun[body]
+                    if b["late"] is None:
+                        self._hold(body, b["packages"], "came back without the update")
+                else:
+                    self._forgive(body)
+        if u.stage is Stage.TROUBLE and id and self._failed.get(body) != id:
+            self._failed[body] = id
+            self._begun.pop(body, None)
+            packages = [asdict(p) for p in u.packages]
+            self._hold(body, packages, f"couldn't be updated ({u.why})")
         if u.stage in (Stage.FINE, Stage.READY):
             self._looked[body] = now
             self._warned.discard(body)
@@ -75,21 +91,22 @@ class Versions:
         elif u.stage is Stage.READY:
             self._ready.setdefault(body, now)
         noted = ""
-        if u.stage in (Stage.STARTING, Stage.APPLYING) and u.id:
-            whole: dict[str, Any] = {"id": u.id, "card": u.card, "at": now}
-            whole["packages"] = [asdict(p) for p in u.packages]
-            self._begun[body] = whole
-            self._ready.pop(body, None)
-            noted = u.id
+        if u.stage in (Stage.STARTING, Stage.APPLYING) and id:
+            # He may have fetched it before it failed on another body.
+            bad = any((p.name, p.new) in self._held for p in u.packages)
+            if not bad or u.stage is Stage.APPLYING:
+                self._begin(body, id, u, now)
+                noted = u.id
         self._save()  # before the answer: he begins as soon as he has it
         waited = now - self._ready.get(body, now) >= WAITED
         return Updates(tuple(self.held), waited, noted)
 
     def look(self) -> list[str]:
         now = self._clock()
-        for body, b in list(self._begun.items()):
-            if now - b["at"] >= BACK:
-                self._hold(body, "hasn't come back after an update")
+        for body, b in self._begun.items():
+            if now - b["at"] >= BACK and b["late"] is None:
+                why = "hasn't come back after an update"
+                b["late"] = self._hold(body, b["packages"], why)
         for body, at in self._looked.items():
             if now - at >= LOOKED and body not in self._warned:
                 self._warned.add(body)
@@ -99,16 +116,43 @@ class Versions:
             self._save()
         return news
 
-    def _hold(self, body: str, why: str) -> None:
-        packages = self._begun.pop(body)["packages"]
-        self._held |= {(p["name"], p["new"]) for p in packages}
+    def _begin(self, body: str, id: str, u: Update, now: float) -> None:
+        if body not in self._begun or self._begun[body]["id"] != id:
+            packages = [asdict(p) for p in u.packages]
+            b = {"id": id, "card": u.card, "packages": packages}
+            self._begun[body] = {**b, "applied": False, "late": None}
+        self._begun[body]["at"] = now
+        if u.stage is Stage.APPLYING:
+            self._begun[body]["applied"] = True
+        if self._failed.get(body) == id:
+            del self._failed[body]  # another try, which may fail again
+
+    def _hold(
+        self, body: str, packages: list[dict[str, str]], why: str
+    ) -> list[list[str]]:
+        """Which ones weren't held already. His own program never is: it only comes when
+        somebody sends it."""
+        self._ready.pop(body, None)
+        them = {(p["name"], p["new"]) for p in packages if p["name"] != PROGRAM}
+        new = sorted(them - self._held)
+        self._held |= them
         names = ", ".join(f"{p['name']} {p['new']}" for p in packages)
-        self._news.append(f"{body} {why}. Held back: {names}")
+        held = ". That's held back" if them else ""
+        self._news.append(f"{body} {why}: {names}{held}")
+        return [[*x] for x in new]
+
+    def _forgive(self, body: str) -> None:
+        """What it began isn't to blame, or not any more."""
+        if (late := self._begun.pop(body)["late"]) is not None:
+            self._held -= {(name, version) for name, version in late}
+            names = ", ".join(f"{name} {version}" for name, version in late)
+            self._news.append(f"{body} is back after all. Let in again: {names}")
 
     def _save(self) -> None:
         x = {
             "held": sorted(self._held),
             "begun": self._begun,
+            "failed": self._failed,
             "ready": self._ready,
             "looked": self._looked,
         }

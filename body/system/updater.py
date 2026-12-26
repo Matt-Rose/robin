@@ -17,6 +17,7 @@ import json
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import time
@@ -31,6 +32,7 @@ EVERY = float(
 RETRY = min(60.0, EVERY)  # s until the next, when it couldn't look
 FRESH = 2.0  # s for which "begin" counts
 LONGEST = 1200.0  # s for all of it. The head's light lasts for 30 minutes
+RESCUE = 480.0  # s more, to save the card if that wasn't enough
 TRIES = 3  # at finishing one
 
 RUN = Path("/run/robin-update")
@@ -45,7 +47,8 @@ OLD = (
     CARD / "opt/robin.new"
 )  # after the swap, the old program. It runs until the restart,
 # so the next update removes it
-PROGRAM = RUN / "program.tar.zst"  # body-deploy puts it there, after its version
+# From body-deploy: the checksum of program.<checksum>, a space, and the version. It
+# comes last, in one piece.
 VERSION = RUN / "program.version"
 # Read now, because this program may itself be replaced while it runs.
 CHECK = Path(__file__).with_name("check-card").read_text()
@@ -101,6 +104,17 @@ def pins(held: list[tuple[str, str]]) -> str:
     return "\n".join(one.format(n, v) for n, v in held)
 
 
+def old_kernels(said: str) -> list[str]:
+    """From `apt-get -s autoremove`. Raspberry Pi's settings make it say `Purg`."""
+    return re.findall(r"^(?:Remv|Purg) (linux-image-\d\S*)", said, re.M)
+
+
+def half_removed(said: str) -> list[str]:
+    """From dpkg's list: what was being removed when it was cut off."""
+    lines = [x.split("\t") for x in said.splitlines()]
+    return [name for s, name in lines if s[0] in "rp" and s[1] not in "nc"]
+
+
 def name_of(packages: Packages) -> str:
     return hashlib.sha256(json.dumps(sorted(packages)).encode()).hexdigest()[:12]
 
@@ -110,18 +124,25 @@ def name_of(packages: Packages) -> str:
 
 def run(*command: str | Path, seconds: float = 300) -> str:
     env = {**os.environ, "DEBIAN_FRONTEND": "noninteractive", "LC_ALL": "C.UTF-8"}
-    done = subprocess.run(
+    with subprocess.Popen(
         [str(c) for c in command],
         stdin=subprocess.DEVNULL,
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
         env=env,
-        timeout=seconds,
-    )
-    out = done.stdout.decode(errors="replace")
-    if done.returncode:
+        start_new_session=True,
+    ) as p:
+        try:
+            said, _ = p.communicate(timeout=seconds)
+        except BaseException:
+            # With all that it started, or dpkg would go on without apt.
+            with contextlib.suppress(ProcessLookupError):
+                os.killpg(p.pid, signal.SIGKILL)
+            raise
+    out = said.decode(errors="replace")
+    if p.returncode:
         print(out, flush=True)
-        raise subprocess.CalledProcessError(done.returncode, command[0], out)
+        raise subprocess.CalledProcessError(p.returncode, command[0], out)
     return out
 
 
@@ -166,13 +187,30 @@ class Card:
     def left(self) -> float:
         return max(1.0, self._end - time.monotonic())
 
+    def more(self, seconds: float) -> None:
+        self._end = time.monotonic() + seconds
+
     def __enter__(self) -> Card:
-        self._end = time.monotonic() + LONGEST
+        try:
+            self._unlock()
+        except BaseException:
+            self.lock()  # Python only calls __exit__ if this ends well
+            raise
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        self.lock()
+
+    def prepare(self) -> None:
+        """All that can be done before it's unlocked."""
+        shutil.rmtree(self.boot, ignore_errors=True)
+        shutil.copytree(BOOT, self.boot)
+
+    def _unlock(self) -> None:
+        self.more(LONGEST)
         for d in self._devices:
             run("blockdev", "--setrw", d)
         run("mount", "-o", "remount,rw", CARD)
-        shutil.rmtree(self.boot, ignore_errors=True)
-        shutil.copytree(BOOT, self.boot)
         for kind in ("proc", "sys"):
             self._mount(CARD / kind, "-t", {"sys": "sysfs"}.get(kind, kind), kind)
         self._mount(CARD / "dev", "--rbind", "/dev")
@@ -180,13 +218,12 @@ class Card:
         self._mount(CARD / "boot/firmware", "--bind", self.boot)
         for shared in ("/etc/apt/preferences.d", "/var/lib/apt/lists", str(DEBS)):
             self._mount(CARD / shared[1:], "--bind", shared)
-        return self
 
     def _mount(self, where: Path, *what: str | Path) -> None:
         run("mount", *what, where)
         self._mounted.append(where)
 
-    def __exit__(self, *_: object) -> None:
+    def lock(self) -> None:
         for where in reversed(self._mounted):
             with contextlib.suppress(subprocess.CalledProcessError):
                 run("umount", "-R", where)
@@ -261,22 +298,33 @@ class Updater:
         return answered(text, self._clock())
 
     def forever(self) -> None:
+        Card().lock()  # in case this program was stopped while it was unlocked
         begun = load(KEPT / "begun.json")
-        if begun:
+        if begun and not begun["installing"]:
+            # Cut off before anything was. The Mac has to hear that, or it would think
+            # that this is another card.
+            packages = [(str(n), str(a), str(b)) for n, a, b in begun["packages"]]
+            self.say("waiting", packages, "it was cut off", begun["id"])
+            self._sleep_until_heard()
+        elif begun:
             packages = [(str(n), str(a), str(b)) for n, a, b in begun["packages"]]
             if begun["tries"] >= TRIES:
                 self.say("trouble", packages, "needs a fresh card", begun["id"])
                 return
             id = self.say("ready", packages, id="repair-" + begun["id"])
-            while self.answer()[1] != id:
+            card = None
+            while card is None or self.answer()[1] != id:
+                if self.answer()[1] == id:
+                    card = self._prepared(id, packages)
                 time.sleep(0.2)
-            self.finish(begun, packages)
+            self.finish(begun, packages, card)
         if failed := load(KEPT / "failed.json"):
             packages = [(str(n), str(a), str(b)) for n, a, b in failed["packages"]]
             self.say("trouble", packages, str(failed["why"]), str(failed["id"]))
+            self._sleep_until_heard()
         else:
             self.say("waiting", [])
-        self._sleep(FIRST)
+            self._sleep(FIRST)
         while True:
             self._sleep(self.once())
 
@@ -285,18 +333,25 @@ class Updater:
         while self._clock() < end and not VERSION.exists():
             time.sleep(0.5)
 
+    def _sleep_until_heard(self) -> None:
+        self._sleep(FIRST)
+        while self.answer()[0] is None and not VERSION.exists():
+            time.sleep(0.5)
+
     def once(self) -> float:
         """Look, and install what's found when that's allowed. How long to the next."""
         packages: Packages = []
         held: list[tuple[str, str]] | None = None
         reason = ""
-        try:
-            held = self.answer()[0]
-            packages = self.look(held)
-        except NotYet as e:
-            reason = str(e)
         if new := self._program():
-            packages = [*packages, new]
+            packages = [new]  # by itself, so that nothing else is blamed for it
+        else:
+            self.say("waiting", [])  # nothing may begin meanwhile
+            try:
+                held = self.answer()[0]
+                packages = self.look(held)
+            except NotYet as e:
+                reason = str(e)
         if not packages:
             self.say("waiting" if reason else "fine", [], reason)
             return RETRY if reason else EVERY
@@ -304,19 +359,26 @@ class Updater:
         end = self._clock() + EVERY
         while self._clock() < end:
             now_held, go = self.answer()
-            if go == id:
-                self.install(id, packages)
             if now_held is not None and held is not None and now_held != held:
                 break  # it may be one of these
+            if go == id:
+                card = self._prepared(id, packages)
+                if self.answer()[1] == id:  # still
+                    self.install(id, packages, card)
             if VERSION.exists() and (new := self._program()) and new not in packages:
                 break
             time.sleep(0.2)
         return 0
 
     def _program(self) -> tuple[str, str, str] | None:
+        """Its version. What an earlier one left behind is removed."""
         if not VERSION.exists():
             return None
-        return "robin", program_in(Path("/etc/robin")), VERSION.read_text().strip()
+        file, version = sent()
+        for old in RUN.glob("program.*"):
+            if old not in (file, VERSION) and old.stat().st_mtime < _made(VERSION):
+                old.unlink()
+        return "robin", program_in(Path("/etc/robin")), version
 
     def look(self, held: list[tuple[str, str]] | None) -> Packages:
         """What the system would install by itself, fetched and ready."""
@@ -337,47 +399,42 @@ class Updater:
 
     # ---- from here on, the card is written to ----
 
-    def install(self, id: str, packages: Packages) -> None:
+    def install(self, id: str, packages: Packages, card: Card) -> None:
         self.say("applying", packages, id=id)
-        begun = {"id": id, "packages": packages, "tries": 0}
-        with self._trying(id, packages) as card:
-            shutil.rmtree(KEPT, ignore_errors=True)
+        begun = {"id": id, "packages": packages, "tries": 0, "installing": False}
+        system = [p for p in packages if p[0] != "robin"]
+        file, version = (Path(), "") if system else sent()
+        with self._trying(id, packages, card):
+            if system:
+                shutil.rmtree(KEPT, ignore_errors=True)
             shutil.rmtree(OLD, ignore_errors=True)
-            KEPT.mkdir(parents=True)
-            system = [p for p in packages if p[0] != "robin"]
+            KEPT.mkdir(parents=True, exist_ok=True)
+            save(KEPT / "begun.json", json.dumps(begun))
             if system:
                 # So that it can be finished without a network, if it's cut off.
                 shutil.copytree(
                     DEBS, KEPT / "debs", ignore=shutil.ignore_patterns("partial")
                 )
             os.sync()
-            save(KEPT / "begun.json", json.dumps(begun))
+            save(KEPT / "begun.json", json.dumps(begun | {"installing": True}))
             if system:
                 same = planned(card.chroot("apt-get", "-s", *UPGRADE))
                 if sorted(same) != sorted(system):
                     raise Failed("the card would get something else than was agreed")
                 card.chroot("apt-get", "--no-download", *UPGRADE)
                 self._old_kernels(card)
-            if len(system) < len(packages):
-                self._new_program(card)
+            else:
+                self._new_program(card, file, version)
             self._done(card, id)
 
-    def finish(self, begun: dict[str, Any], packages: Packages) -> None:
+    def finish(self, begun: dict[str, Any], packages: Packages, card: Card) -> None:
         """One that was cut off."""
         id = begun["id"]
         self.say("applying", packages, id=f"repair-{id}")
-        with self._trying(id, packages) as card:
+        with self._trying(id, packages, card):
             begun["tries"] += 1
             save(KEPT / "begun.json", json.dumps(begun))
-            debs = [f"/{p.relative_to(CARD)}" for p in (KEPT / "debs").glob("*.deb")]
-            # It may fail over what isn't unpacked yet. What counts is the check.
-            for command in (
-                ["dpkg", "--force-confold", "--configure", "-a"],
-                ["dpkg", "--force-confold", "-i", *debs] if debs else ["true"],
-                ["dpkg", "--force-confold", "--configure", "-a"],
-            ):
-                with contextlib.suppress(subprocess.CalledProcessError):
-                    card.chroot(*command)
+            self._complete(card)
             self._boot_again(card)
             wrong = [n for n, _, new in packages if self._version(card, n) != new]
             if wrong:
@@ -385,28 +442,67 @@ class Updater:
                 raise Failed(f"it was cut off before {', '.join(wrong)}")
             self._done(card, id)
 
+    def _complete(self, card: Card) -> None:
+        """Whatever was cut off. It may fail over what isn't unpacked yet. What counts
+        is the check."""
+        debs = [f"/{p.relative_to(CARD)}" for p in (KEPT / "debs").glob("*.deb")]
+        for command in (
+            ["dpkg", "--force-confold", "--configure", "-a"],
+            ["dpkg", "--force-confold", "-i", *debs] if debs else ["true"],
+            ["dpkg", "--force-confold", "--configure", "-a"],
+        ):
+            with contextlib.suppress(subprocess.CalledProcessError):
+                card.chroot(*command)
+        show = "${db:Status-Abbrev}\t${Package}\n"
+        if going := half_removed(card.chroot("dpkg-query", "-W", "-f", show)):
+            with contextlib.suppress(subprocess.CalledProcessError):
+                card.chroot("dpkg", "--purge", "--force-remove-reinstreq", *going)
+
     @contextlib.contextmanager
-    def _trying(self, id: str, packages: Packages):  # noqa: ANN202
+    def _trying(self, id: str, packages: Packages, card: Card):  # noqa: ANN202
         """Whatever goes wrong, the card is locked again, and the Mac is told."""
+        opened = False
         try:
-            with Card() as card:
+            with card:
+                opened = True
                 try:
-                    yield card
+                    yield
                 except (Failed, subprocess.SubprocessError, OSError) as e:
                     self._save_what_we_can(card, id, packages, e)
         except Failed as e:
             self.say("trouble", packages, str(e), id)
             while True:  # don't restart: that may be the last thing it ever does
                 time.sleep(3600)
+        except (subprocess.SubprocessError, OSError) as e:
+            if opened:
+                raise
+            self._didnt_begin(id, packages, e)
         self.restart()
+
+    def _prepared(self, id: str, packages: Packages) -> Card:
+        try:
+            card = Card()
+            card.prepare()
+            return card
+        except (subprocess.SubprocessError, OSError) as e:
+            self._didnt_begin(id, packages, e)
+            raise
+
+    def _didnt_begin(self, id: str, packages: Packages, e: Exception) -> None:
+        """Nothing was changed, and the card is locked. So no version is to blame. The
+        next start is another try."""
+        self.say("waiting", packages, f"couldn't unlock the card. {why(e)}", id)
+        while True:
+            time.sleep(3600)
 
     def _save_what_we_can(
         self, card: Card, id: str, packages: Packages, e: Exception
     ) -> None:
         print(f"it failed: {why(e)}", flush=True)
-        with contextlib.suppress(subprocess.SubprocessError):
-            card.chroot("dpkg", "--force-confold", "--configure", "-a")
+        card.more(RESCUE)
         try:
+            if card.chroot("dpkg", "--audit").strip():
+                self._complete(card)
             card.check()
             card.swap_boot()
         except (subprocess.SubprocessError, OSError) as worse:
@@ -451,22 +547,20 @@ class Updater:
         """Only those. Left to itself, the system would also remove things that the
         maker's tool put there."""
         said = card.chroot("apt-get", "-s", "autoremove")
-        if old := re.findall(r"^Remv (linux-image-\d\S*)", said, re.M):
+        if old := old_kernels(said):
             card.chroot("apt-get", "-y", "purge", *old)
 
-    def _new_program(self, card: Card) -> None:
+    def _new_program(self, card: Card, file: Path, version: str) -> None:
         new, now = OLD, CARD / "opt/robin"
         new.mkdir()
-        run("tar", "-C", new, "--strip-components=1", "-xf", PROGRAM, seconds=card.left)
+        run("tar", "-C", new, "--strip-components=1", "-xf", file, seconds=card.left)
         python = "/opt/robin.new/.pixi/envs/body/bin/python"
         card.chroot("env", "PYTHONPATH=/opt/robin.new/src", python, "-c", TRY)
         os.sync()
         run("mv", "--exchange", "-T", new, now)
         settings = CARD / "etc/robin/robin.toml"
-        version = json.dumps(VERSION.read_text().strip())
-        text = re.sub(
-            r"(?m)^program = .*$", f"program = {version}", settings.read_text()
-        )
+        line = f"program = {json.dumps(version)}"
+        text = re.sub(r"(?m)^program = .*$", lambda _: line, settings.read_text())
         owner = settings.stat()
         save(settings, text)
         os.chown(settings, owner.st_uid, owner.st_gid)
@@ -481,9 +575,20 @@ class Updater:
 
 # A new program must be able to start, and to install the one after it.
 TRY = """
-import runpy, robin.body.start, sounddevice, usb.core
+import pathlib, runpy, robin.body.start, sounddevice, usb.core
+robin.body.start.settings(pathlib.Path("/etc/robin"))
 runpy.run_path("/opt/robin.new/body/system/updater.py", run_name="tried")
 """
+
+
+def sent() -> tuple[Path, str]:
+    """The new program that body-deploy left, and its version."""
+    sha, _, version = VERSION.read_text().strip().partition(" ")
+    return RUN / f"program.{sha}", version
+
+
+def _made(path: Path) -> float:
+    return path.stat().st_mtime
 
 
 def program_in(folder: Path) -> str:

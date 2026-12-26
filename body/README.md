@@ -378,8 +378,8 @@ Raspberry Pi OS Lite, 64-bit, Debian 13.
   firmware that's on the card. That's the owner's choice (`decisions.md` 17). A bad one may stop him starting, and then the
   spare card goes in.
 - **A fresh card mustn't fetch the same bad update the next day.** Before it begins, the Mac writes down what's going in, old and new
-  versions. If he isn't back within 10 minutes, comes back on another card, or says that it failed, the Mac tells the owner and holds those
-  versions. The Pi asks for that list before every look, and fetches nothing without it. A later version goes in as usual, and the
+  versions. If he isn't back within 30 minutes, comes back on a fresh card, or says that it failed, the Mac tells the owner and holds those
+  versions. If he was only slow, it lets them in again. The Pi asks for that list before every look, and fetches nothing without it. A later version goes in as usual, and the
   owner can lift a hold.
 - **The boot chip is still never touched,** and its updater can't be installed. It isn't on the card, so a fresh card
   wouldn't repair it.
@@ -393,28 +393,29 @@ How one is applied:
 2. **Wait** until he has been asleep for 10 minutes, or the Mac says "now". One that has waited 7 days goes in as soon as he's asleep.
 3. **Light.** The Mac writes the versions down, he asks for the updating light, and the head says that it shows. **No light, no update:** the Mac
    is told, and he tries again after 10 minutes. From here on his name doesn't wake him.
-4. **Install.** Unlock the card, note on it what's being done, and install. What the Pi starts from is changed in a copy.
+4. **Install.** Unlock the card, note on it what's about to be done, keep the packages there, and install. What the Pi starts from is changed in a copy.
 5. **Check** that it would start, with the same check as a new card gets (`check-card`): above all, that each kernel's starting image holds what locks
    the card. If something is missing, it's made again. If it still is, he doesn't restart, and says that he needs a fresh card.
-6. **Finish.** Put what the Pi starts from in place, lock the card, and restart. All of it is stopped after 20 minutes, inside the head's 30.
+6. **Finish.** Put what the Pi starts from in place, lock the card, and restart. All of it is stopped after 20 minutes. Then it has 8 more to save the card, inside the head's 30.
 7. **After the restart** the light stays until his program has seen for itself that the card is locked.
 
 **If the power goes during step 4 to 6,** the next start mends the disk before locking it, puts the light back on and finishes the job from the packages
-that were kept on the card, without a network. It tries that twice. In the emulator the power was cut at 50
-random moments, 40 of them after the light was asked for: 23 cards then started normally, 27 finished the update by themselves, and none needed a fresh card.
+that were kept on the card, without a network. It tries that three times. In the emulator the power was cut at 50
+random moments, 40 of them after the light was asked for: 17 cards then started normally, 33 finished the update by themselves, and none needed a fresh card.
 
 **What can still spoil the card:** the power going in the second or so in which the files that the Pi starts from are swapped, or an update that's bad in itself. The spare is
 for that. **Rejected for now:** two copies of the system on one card, which would survive it. That needs a layout and an updater of our own, to protect against a
 few minutes a week.
 
 **New versions of this program go the same way:** `pixi run body-deploy` on the Mac sends what was last committed, with the same light. The Mac needn't agree to
-that, because a new program may be what mends the connection. One that can't start, or couldn't install the one after it, is refused. What's in
+that, because a new program may be what mends the connection. One that can't start with this card's settings, or couldn't install the one after it, is refused. It goes in by itself, so that nothing else is
+blamed for it, and never as half a file. What's in
 `body/system/image/` doesn't go along: that needs a fresh card.
 
 `pixi run try-update` tries all of this in an emulator, with the head's real decisions on the serial port and the Mac's real end of the connection:
 
-- an old package is replaced, with nothing written before the light, and a new kernel goes in and starts;
-- a new program goes in;
+- an old package is replaced and an old kernel cleared away, with nothing written before the light. A new kernel goes in and starts;
+- a new program goes in, and one that can't start is refused, with the Mac away when he says so;
 - without a light, a network or the right time, nothing is written and the Mac is told;
 - an update that stops him is held by the Mac, and a fresh card leaves it out and takes the next version;
 - broken on purpose: an update that loses the read-only layer's module is noticed, and he doesn't restart;
@@ -560,7 +561,7 @@ packages, a 665 MB download. It hasn't been run.
   only means something if this holds.
 - Mark sentences that contain his name, with `named`. A person can't interrupt one of those by saying it, so keep them short. Say which piece of sound ended each sentence.
 - Keep the Mac awake, and be ready to be called: the Mac listens, the Pi connects.
-- Answer every `update` with what `Versions.hear` returns, and tell the owner what `Versions.look` returns: call it every minute or so. It keeps the list of
+- Answer every `update` with what `Versions.hear` returns, and tell the owner what `Versions.look` returns: call it every minute or so. What the owner lets in again reaches him within the hour. It keeps the list of
   versions that he didn't come back from. Without the answers, he's never updated ("Updates").
 - Expect him to have no expression in his eyes unless he's watching.
 - On `woken`, stop whatever he was going to say next. The Pi has already stopped what it had.
