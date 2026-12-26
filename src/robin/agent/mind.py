@@ -39,7 +39,7 @@ from robin.agent.claude import (
     Why,
 )
 from robin.agent.log import Event, Log
-from robin.agent.models import MIND, Usage, cost, worst
+from robin.agent.models import MIND, Model, Usage, cost, worst
 from robin.agent.private import Home, Line
 from robin.agent.purse import Bill, NoRoom, Purse
 from robin.agent.say import Say
@@ -102,7 +102,8 @@ class Turn:
     touchy: bool = False  # did either of the check's models decline any of it?
     judged: int = 0  # how many of them have been said, or stopped by name
     said: list[str] = field(default_factory=list[str])
-    first: float | None = None  # s to the first one
+    whole: float | None = None  # s to having his first sentence, not checked yet
+    first: float | None = None  # s to the first one said
     looked: bool = False  # has he been given a look yet?
     end: End | None = None
     trouble: Trouble | None = None
@@ -134,12 +135,13 @@ class Mind:
         supervised: bool = False,
         adult: bool = False,  # only if whoever started him said so
         new: bool = False,  # has whoever it is never talked with him?
+        model: Model = MIND,  # another, only to compare them
     ) -> None:
         self._home, self._system, self._claude = home, system, claude
         self._check, self._say, self._store = check, say, store
         self._purse, self._log, self._now = purse, log, now
         self._second, self._supervised, self._adult = second, supervised, adult
-        self._new = new
+        self._new, self._model = new, model
         # Second looks that are still going on, each with its conversation.
         self._looking: dict[asyncio.Task[Seen], int] = {}
         self._worried = False  # has anybody seemed in trouble in this conversation?
@@ -165,15 +167,15 @@ class Mind:
     async def _warm(self) -> None:
         """Has Claude read his instructions, and the check its rules, before anybody
         needs them."""
-        most = cost(MIND, Usage(stored=self._base))
+        most = cost(self._model, Usage(stored=self._base))
         try:
             with self._purse.hold(most + self._check.worst("")) as bill:
                 bill.begin(most + self._check.worst(""))
                 checking = asyncio.create_task(self._check.warm())
-                request = Request(MIND, self._system, ())
+                request = Request(self._model, self._system, ())
                 try:
                     usage = await self._claude.warm(request)
-                    bill.know(most, cost(MIND, usage))
+                    bill.know(most, cost(self._model, usage))
                     self._base = usage.all
                 except Unreachable as e:
                     bill.know(most, most * e.billed)
@@ -196,7 +198,7 @@ class Mind:
         """This conversation, or a new one if it's been too long."""
         if self._conversation is None or now - self._spoke > CARRY_ON:
             self._conversation = self._store.conversation(
-                now, self._supervised, self._adult, MIND.name
+                now, self._supervised, self._adult, self._model.name
             )
             self._sent, self._last, self._tokens = [], None, 0
             self._past = []
@@ -255,6 +257,7 @@ class Mind:
                 Event.TURN,
                 number=number,
                 ended=ended,
+                whole=turn.whole,
                 first=turn.first,
                 sentences=len(turn.said),
                 cost=dollars,
@@ -340,7 +343,7 @@ class Mind:
     async def _ask(self, turn: Turn, now: datetime, cut: bool) -> Outcome:
         message = {"role": "user", "content": self._facts(turn, now, cut)}
         self._sent_for_help = False
-        most = worst(MIND, self._size(message))
+        most = worst(self._model, self._size(message))
         room = most + MOST * self._check.worst(turn.heard, turn.past)
         try:
             with self._purse.hold(room) as turn.bill:
@@ -388,7 +391,7 @@ class Mind:
 
     async def _read(self, turn: Turn, message: dict[str, Any], most: float) -> None:
         """Claude's answer, into turn.pieces. Tried twice if it never began."""
-        request = Request(MIND, self._system, (*self._sent, message))
+        request = Request(self._model, self._system, (*self._sent, message))
         try:
             for last in (False, True):
                 turn.bill.begin(most)
@@ -399,7 +402,7 @@ class Mind:
                         async for x in answer:
                             begun = True
                             if isinstance(x, End):
-                                turn.bill.know(most, cost(MIND, x.usage))
+                                turn.bill.know(most, cost(self._model, x.usage))
                                 if x.why is Why.DONE:
                                     self._add(turn, sentences.end())
                                 turn.end = turn.end or x
@@ -429,6 +432,8 @@ class Mind:
                 turn.end = End(Why.CUT, Usage())
                 return
             # What he has said, and what he'll have said by then if it all passes.
+            if s.words and turn.whole is None:
+                turn.whole = asyncio.get_running_loop().time() - turn.began
             coming = [x.words for x in turn.all[turn.judged :] if x.words]
             before = [*turn.said, *coming]
             check = self._checking(turn, s.words, before) if s.words else None
@@ -572,7 +577,7 @@ class Mind:
             self._sent.append({"role": "assistant", "content": turn.end.content})
             self._last = "all of it was heard"
             return
-        self._tokens += len(message["content"].encode()) + MIND.most
+        self._tokens += len(message["content"].encode()) + self._model.most
         if turn.said:
             self._sent.append({"role": "assistant", "content": " ".join(turn.said)})
         self._last = f"{heard}: {_why(ended, turn)}"

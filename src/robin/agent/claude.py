@@ -187,7 +187,7 @@ class Anthropic:
             "output_config": how,
         }
         if not r.model.thinks:
-            common["thinking"] = {"type": "disabled"}
+            common["thinking"] = {"type": r.model.off}
         return common
 
     async def stream(self, r: Request) -> AsyncGenerator[str | End]:

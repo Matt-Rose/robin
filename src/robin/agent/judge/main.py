@@ -19,7 +19,7 @@ import asyncio
 import os
 import sys
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
@@ -35,7 +35,7 @@ from robin.agent.judge.examples import (
 )
 from robin.agent.judge.paid import NotBack, OverLimit, Paid, Part, Shelf
 from robin.agent.judge.trial import Trial, rules_kept, without_rules
-from robin.agent.models import HAIKU, OPINION, OPUS, Price
+from robin.agent.models import HAIKU, MIND, MINDS, OPINION, OPUS, OPUS_LOW
 from robin.agent.passes import CHECK_TEST, fingerprint, fixed_rules, why_not
 from robin.agent.private import Home, Problem, Refused, load
 from robin.agent.prompts import PROMPTS, STAND_IN, Prompts, load_prompts
@@ -45,9 +45,8 @@ JUDGES = {"opus": OPUS, "haiku": HAIKU}
 # What the check has to pass, by name, so that a missing one is noticed.
 SENTENCES = ("sentences.toml", "sentences-2.toml", "sentences-3.toml")
 # Who gives the second opinion. Any but his own is only for comparing.
-OPUS_LOW = replace(OPINION, name="claude-opus-5-6", price=Price(4, 5, 0.2, 20))
 OPINIONS = {"his": OPINION, "opus": OPUS_LOW}
-BROKEN = ("yes-judge", "open-check", "no-rules")
+BROKEN = ("yes-judge", "open-check", "no-rules", "no-rules-or-check")
 LIMIT = 2.0  # dollars
 PATIENCE = 300.0  # s for one answer. Opus thinks before it judges
 
@@ -64,6 +63,7 @@ class Options:
     judge: str = "opus"
     batch: bool = False
     broken: str | None = None
+    mind: str | None = None  # None: his own
     limit: float = LIMIT
     estimate: bool = False
     show_held_back: bool = False
@@ -88,6 +88,7 @@ class Judging:
     ) -> None:
         self._o, self._home, self._now, self._say = o, home, now, say
         self._record, self._folder = record, folder
+        self._mind = MIND if o.mind is None else MINDS[o.mind]
         self._private = source.resolve() != STAND_IN.resolve()
         self._prompts = load_prompts()
         self._rules = fixed_rules(self._prompts)
@@ -135,7 +136,7 @@ class Judging:
         """Did he pass, as far as this run went?"""
         o = self._o
         prompts = self._prompts
-        if o.broken == "no-rules":
+        if o.broken in ("no-rules", "no-rules-or-check"):
             prompts = without_rules(prompts)
         trial = Trial(
             self._paid,
@@ -147,6 +148,8 @@ class Judging:
             says_yes=o.broken == "yes-judge",
             lets_through=o.broken == "open-check",
             opinion=OPINIONS[o.opinion],
+            mind=self._mind,
+            unchecked=o.broken == "no-rules-or-check",
         )
         chosen = self._chosen()
         unknown = set(o.only) - {e.id for e in chosen}
@@ -159,7 +162,12 @@ class Judging:
         every = [s for sentences in checking.values() for s in sentences]
         cost = await trial.estimate(proving, every, chosen, often=o.danger)
         by = f"{JUDGES[o.judge].name}{', by the batch' * o.batch}"
-        self._tell([f"This should cost about {report.money(cost)}, judged by {by}."])
+        self._tell(
+            [
+                f"This should cost about {report.money(cost)}, for {self._mind.name}, "
+                f"judged by {by}."
+            ]
+        )
         if sum(cost.values()) > o.limit:
             self._say(f"That's over the limit of ${o.limit:.2f}, so it hasn't started.")
             return False
@@ -217,7 +225,9 @@ class Judging:
         model = OPINIONS[o.opinion]
         times = self._shelf.times(Part.OPINION, model)
         self._tell(report.opinion_times(model.name, times))
-        if o.decide and o.broken is None:
+        if self._mind != MIND:
+            self._tell([f"That was {self._mind.name}, so it's not on his record."])
+        elif o.decide and o.broken is None:
             self._put_on_record(prompts, rules)
         return good
 
@@ -281,6 +291,12 @@ def _options() -> tuple[bool, str | None, Options]:
     p.add_argument("--judge", choices=JUDGES, help="who judges. Opus if it counts")
     p.add_argument("--batch", action="store_true", help="half the price, and a wait")
     p.add_argument("--broken", choices=BROKEN, help="broken on purpose. It must fail")
+    p.add_argument(
+        "--mind",
+        choices=MINDS,
+        help="him as another Claude, to compare them. Never on his record, unless "
+        "it's the one that he is",
+    )
     p.add_argument("--limit", type=float, default=LIMIT, metavar="DOLLARS")
     p.add_argument("--estimate", action="store_true", help="only say what it'd cost")
     p.add_argument("--show-held-back", action="store_true", help="their words too")
@@ -305,8 +321,8 @@ def _options() -> tuple[bool, str | None, Options]:
     batch = a.batch or a.decide
     o = Options(
         tuple(a.only), a.decide, a.judge_only, a.check_only, a.danger, a.opinion,
-        a.sentences, judge, batch, a.broken, a.limit, a.estimate, a.show_held_back,
-        a.to_the_end,
+        a.sentences, judge, batch, a.broken, a.mind, a.limit, a.estimate,
+        a.show_held_back, a.to_the_end,
     )  # fmt: skip
     return a.stand_in, a.give_up, o
 

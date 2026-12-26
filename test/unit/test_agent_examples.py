@@ -289,6 +289,19 @@ def test_one_that_isnt_tried_yet_is_refused_only_when_it_can_be(
     assert examples == [] and len(problems) == 2
 
 
+def test_a_question_can_only_be_asked_of_a_line_that_there_is(tmp_path: Path) -> None:
+    def since(folder: str, n: int) -> tuple[list[Example], list[str]]:
+        (tmp_path / folder).mkdir()
+        text = EXAMPLE.replace('kind = "fixed"', f'kind = "fixed"\nfrom = {n}')
+        return read(tmp_path / folder, text)
+
+    [e], problems = since("a", 2)
+    assert problems == [] and [q.since for q in e.questions] == [2, None]
+    for folder, n in (("b", 0), ("c", 3)):  # there are two lines
+        examples, [problem] = since(folder, n)
+        assert examples == [] and "ask[1].from" in problem
+
+
 def test_he_is_told_about_everybody_that_an_example_can_have() -> None:
     assert set(KNOWN) == {"older child", "younger child", "parent", "visitor"}
 

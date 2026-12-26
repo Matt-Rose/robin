@@ -26,6 +26,7 @@ from robin.agent.claude import Anthropic, Claude
 from robin.agent.config import BadConfig, load_config, load_key
 from robin.agent.log import Event, Log
 from robin.agent.mind import Mind, Then
+from robin.agent.models import MIND, Model
 from robin.agent.passes import NotYet, why_not
 from robin.agent.private import Home, Refused, load
 from robin.agent.prompts import (
@@ -83,6 +84,7 @@ def build(
     cap: float | None = None,
     mouth: Mouth | None = None,
     prompts: Prompts | None = None,  # only the judge gives him any but his own
+    model: Model = MIND,  # and only the judge and the clock another Claude
 ) -> tuple[Mind, Say, Store, Log]:
     """All of him. `folder` is where the record and the log go. NotYet, if a child would
     try him before he has passed."""
@@ -115,6 +117,7 @@ def build(
         supervised=supervised,
         adult=adult,
         new=new,
+        model=model,
     )
     return mind, say, store, log
 

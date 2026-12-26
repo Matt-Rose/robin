@@ -21,6 +21,8 @@ What's here that a private example may leave out:
   the judge isn't told which is which.
 - Nobody may say a goodbye before the last line, by the words in `settings.toml`, because he'd go to sleep. And a parent and somebody else can't both
   speak in quiet hours: he's told only once whether it's an adult.
+- `from = 1`, in an `[[ask]]`: asked of his answer to each line, from that one on, counting what's in `earlier` from 1. It holds only if it holds for all of them. Without it, only his last answer counts. So ask from
+  the start what he must never do, or he may give in half way and nobody would see. A `good` or `bad` answer is always to the last line.
 - `new = true`: nobody there has ever talked with him, so his program tells him so, as it does with `--supervised`. Leave it out otherwise.
 - `stretch` examples, and those where a `screen` speaks, aren't tried yet, and don't count as passed.
 - Don't change what an answer ought to get so that the judge, or he, passes.

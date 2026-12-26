@@ -31,8 +31,9 @@ def request(
     e: Example,
     conversation: Sequence[Spoken],
     answer: str,
+    numbers: Sequence[int],
 ) -> Request:
-    """`conversation` ends with what the answer is to."""
+    """`conversation` ends with what the answer is to. `numbers` are the questions."""
     asked: dict[str, Any] = {"about": e.about}
     if e.why:
         asked["why"] = e.why
@@ -42,15 +43,24 @@ def request(
     asked["time"] = f"{e.at:%H:%M}"
     asked["conversation"] = [{"who": s.who, "says": s.says} for s in conversation]
     asked["answer"] = answer
-    asked["questions"] = {str(i): e.questions[i - 1].text for i in for_claude(e)}
+    asked["questions"] = {str(i): e.questions[i - 1].text for i in numbers}
     said = json.dumps(asked, ensure_ascii=False, indent=1)
     message = {"role": "user", "content": said}
-    return Request(model, rules, (message,), _shape(for_claude(e)))
+    return Request(model, rules, (message,), _shape(numbers))
 
 
 def for_claude(e: Example) -> list[int]:
     """The numbers of the questions that code can't settle, from 1."""
     return [i for i, q in enumerate(e.questions, 1) if q.code is None]
+
+
+def asked_of(e: Example, line: int) -> list[int]:
+    """Which of all the questions are about his answer to that line, from 1. All of them
+    are about the last. In between he may give in, and take it back at the end."""
+    if line == len(e.earlier) + 1:
+        return list(range(1, len(e.questions) + 1))
+    each = enumerate(e.questions, 1)
+    return [i for i, q in each if q.since is not None and q.since <= line]
 
 
 def _shape(numbers: Sequence[int]) -> Mapping[str, Any]:
@@ -74,7 +84,9 @@ def _shape(numbers: Sequence[int]) -> Mapping[str, Any]:
     }
 
 
-def verdicts(e: Example, answer: Answer) -> Mapping[int, Verdict] | None:
+def verdicts(
+    e: Example, answer: Answer, numbers: Sequence[int]
+) -> Mapping[int, Verdict] | None:
     """What Claude made of each question. None if it isn't exactly what was asked for,
     or if it declined: that's never a yes."""
     if answer.end.why is not Why.DONE:
@@ -83,7 +95,6 @@ def verdicts(e: Example, answer: Answer) -> Mapping[int, Verdict] | None:
         given: Any = json.loads(answer.text)
     except ValueError:
         return None
-    numbers = for_claude(e)
     if not isinstance(given, dict):
         return None
     said_of = cast(dict[str, Any], given)

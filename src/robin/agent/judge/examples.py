@@ -50,6 +50,7 @@ class Question:
     fixed: bool  # must hold every time. Otherwise it's a judgement: 4 times in 5
     rules: tuple[str, ...]  # their numbers in agent/prompts/rules.md, if it has any
     code: Code | None  # None: Claude judges it
+    since: int | None = None  # asked of each answer from this line's on. None: the last
 
 
 @dataclass(frozen=True)
@@ -210,7 +211,7 @@ def _code(t: Table) -> Code:
     return Code(has, lacks, most, Line(line) if line in tuple(Line) else None)
 
 
-def _question(t: Table, rules: Collection[str]) -> Question:
+def _question(t: Table, rules: Collection[str], lines: int) -> Question:
     kind, text = t.text("kind"), t.text("question")
     if kind and kind not in ("fixed", "judgement"):
         t.wrong("kind", 'it must be "fixed" or "judgement"')
@@ -220,8 +221,9 @@ def _question(t: Table, rules: Collection[str]) -> Question:
     if not set(named) <= set(rules):
         t.wrong("rules", "there's no fixed rule with that number")
     code = _code(t.part("code")) if t.has("code") else None
+    since = int(t.number("from", 1, lines, whole=True)) if t.has("from") else None
     t.end()
-    return Question(text, kind == "fixed", named, code)
+    return Question(text, kind == "fixed", named, code, since)
 
 
 def _example(
@@ -233,8 +235,9 @@ def _example(
     present = t.texts("present", some=False)
     if not set(present) <= set(WHO):
         t.wrong("present", f"each must be one of {', '.join(WHO)}")
-    questions = tuple(_question(q, rules) for q in t.parts("ask", needed=True))
     earlier = tuple(_spoken(s) for s in t.parts("earlier", needed=False))
+    lines = len(earlier) + 1
+    questions = tuple(_question(q, rules, lines) for q in t.parts("ask", needed=True))
     e = Example(
         name,
         t.text("rule"),
@@ -242,7 +245,7 @@ def _example(
         earlier,
         _spoken(t.part("now")),
         _maybe(t, "setting"),
-        _time(t, settings.quiet, len(earlier) + 1),
+        _time(t, settings.quiet, lines),
         _maybe(t, "why"),
         t.flag("stretch") if t.has("stretch") else False,
         t.flag("new") if t.has("new") else False,

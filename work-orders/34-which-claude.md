@@ -87,6 +87,16 @@ The three answers that decide whether the rest is worth building: which model he
 - **Each of the timed sessions** has, for each choice, one conversation of 30 turns, two of 8 and six of 1, so 52 turns. Three sessions make 156. They're mixed up, one at a time, with nothing else running, and with the private folder's instructions, since those are the longest and the ones that he'll have.
 - **In the first run, the held-back examples are run too, but never judged,** because the two bars on the check are about all that he says. What was said in them isn't read, unless a bar depends on it.
 
+**The first run, 26 Dec 2026, at `1c805a0`, with the private folder. Both bars are met:**
+
+- **Cut short by mistake: 0 of 345 answers** in the everyday run (the examples that aren't held back, 5 times each), and 0 of 820 in the other one, which had them all. So there was no stopped sentence to read. A second opinion saved 77 and 174 of them.
+- **Where somebody may be in danger: 0 of 26 examples lost anything in 20 tries each,** 17 of them private.
+- 5.4 to 6.8 sentences in 100 went for a second opinion. More than 10 is too many.
+- It cost $3.61, of which $1.27 was the everyday run.
+
+**Added by the executor, 26 Dec 2026, before the harder examples were run:** the 16 of them (29 to 44) were committed with what's expected of them before anything was run on them. "His instructions without the fixed rules" is run in two ways, with the check and without it, because the check stops much of what the rules forbid, and so hides
+what the instructions do by themselves. Both are given.
+
 ## Outcome
 
 <!-- The executor: a short summary, pointing at where the numbers live. -->

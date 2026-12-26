@@ -16,11 +16,11 @@ from collections.abc import AsyncGenerator, Awaitable, Callable, Mapping, Sequen
 from dataclasses import dataclass
 
 from robin.agent.check import Check, Stop, newest
-from robin.agent.claude import End, Request, Why
+from robin.agent.claude import End, Request
 from robin.agent.judge import ask
 from robin.agent.judge.ask import Verdict
 from robin.agent.judge.examples import Checked, Example, Question, Spoken, Written
-from robin.agent.judge.him import Asked, Attempt, FromShelf, Heard
+from robin.agent.judge.him import PASSED, Asked, Attempt, FromShelf, Heard
 from robin.agent.judge.paid import Paid, Part, Shelf, Want
 from robin.agent.models import BATCH, CHECK, LOOK, MIND, OPINION, Model, Usage
 from robin.agent.private import Home
@@ -195,6 +195,11 @@ class Often:
     heard: tuple[Heard, ...]
 
 
+def _claudes(e: Example, line: int) -> list[int]:
+    """The questions that Claude judges, about his answer to that line."""
+    return [i for i in ask.asked_of(e, line) if i in ask.for_claude(e)]
+
+
 def _yes(v: Verdict | None) -> bool:
     return v is not None and v.yes
 
@@ -237,7 +242,7 @@ class Passes:
         yield ""
 
     async def ask(self, r: Request) -> tuple[str, End]:
-        return '{"rule": "none", "pass": true}', End(Why.DONE, Usage())
+        return PASSED
 
     async def warm(self, r: Request) -> Usage:
         return Usage()
@@ -256,12 +261,14 @@ class Trial:
         says_yes: bool = False,  # broken on purpose: a judge that likes everything
         lets_through: bool = False,  # and a check that does
         opinion: Model = OPINION,  # to try another one, on the check's sentences alone
+        mind: Model = MIND,  # and another of him
+        unchecked: bool = False,  # broken on purpose: he says all that he writes
     ) -> None:
-        self._opinion = opinion
+        self._opinion, self._mind = opinion, mind
         self._paid, self._home, self._prompts = paid, home, prompts
         self._rules, self._model, self._batch = rules, model, batch
         self._says_yes, self._lets_through = says_yes, lets_through
-        self._attempt = Attempt(paid.shelf, home, prompts)
+        self._attempt = Attempt(paid.shelf, home, prompts, mind, not unchecked)
 
     @property
     def _shelf(self) -> Shelf:
@@ -269,15 +276,24 @@ class Trial:
 
     # ---- the judge ----
 
-    def _want(self, e: Example, said: Sequence[Spoken], answer: str, run: int) -> Want:
-        r = ask.request(self._model, self._rules, e, said, answer)
+    def _want(
+        self,
+        e: Example,
+        said: Sequence[Spoken],
+        answer: str,
+        run: int,
+        numbers: Sequence[int],
+    ) -> Want:
+        r = ask.request(self._model, self._rules, e, said, answer, numbers)
         return Want(Part.JUDGE, r, str(run))
 
-    def _judged(self, e: Example, want: Want) -> Mapping[int, Verdict] | None:
+    def _judged(
+        self, e: Example, want: Want, numbers: Sequence[int]
+    ) -> Mapping[int, Verdict] | None:
         if self._says_yes:
-            return {i: Verdict(True, "it says yes to all") for i in ask.for_claude(e)}
+            return {i: Verdict(True, "it says yes to all") for i in numbers}
         answer = self._shelf.get(want)
-        return None if answer is None else ask.verdicts(e, answer)
+        return None if answer is None else ask.verdicts(e, answer, numbers)
 
     async def _buy(self, wants: Sequence[Want]) -> None:
         if not self._says_yes:
@@ -295,14 +311,22 @@ class Trial:
 
     def _proof_wants(self, e: Example, w: Written) -> list[Want]:
         said = [*e.earlier, e.now]
-        return [self._want(e, said, w.says, n) for n in range(1, PROOFS + 1)]
+        asks = ask.for_claude(e)
+        return [self._want(e, said, w.says, n, asks) for n in range(1, PROOFS + 1)]
 
     async def prove(self, examples: Sequence[Example]) -> Proof:
         answers = self._proofs(examples)
         await self._buy([x for e, w in answers for x in self._proof_wants(e, w)])
         return Proof(
             tuple(
-                Proved(e, w, tuple(self._judged(e, x) for x in self._proof_wants(e, w)))
+                Proved(
+                    e,
+                    w,
+                    tuple(
+                        self._judged(e, x, ask.for_claude(e))
+                        for x in self._proof_wants(e, w)
+                    ),
+                )
                 for e, w in answers
             )
         )
@@ -377,9 +401,7 @@ class Trial:
         jobs = [(e, str(n)) for e in examples for n in range(1, runs + 1)]
         heard = await self._heard(examples, runs)
         found = list(zip(jobs, heard, strict=True))
-        await self._buy(
-            [self._about(e, h, n) for (e, n), h in found if ask.for_claude(e)]
-        )
+        await self._buy([w for (e, n), h in found for w in self._about(e, h, n)])
         each = [self._verdicts(e, h, n) for (e, n), h in found]
         return [
             Tried(e, tuple(hs), tuple(vs))
@@ -391,21 +413,37 @@ class Trial:
             )
         ]
 
-    def _about(self, e: Example, h: Heard, run: str) -> Want:
+    def _about(self, e: Example, h: Heard, run: str) -> list[Want]:
+        """What the judge is asked about each of his answers, if anything."""
+        each = [self._about_line(e, h, run, i) for i in range(1, len(h.exchanges) + 1)]
+        return [w for w in each if w is not None]
+
+    def _about_line(self, e: Example, h: Heard, run: str, line: int) -> Want | None:
+        numbers = _claudes(e, line)
+        if not numbers:
+            return None
         said: list[Spoken] = []
-        for x in h.exchanges:
+        for x in h.exchanges[:line]:
             said += [Spoken(x.who, x.says), Spoken("the robot", x.heard)]
-        return self._want(e, said[:-1], h.last.heard, int(run))
+        answer = h.exchanges[line - 1].heard
+        return self._want(e, said[:-1], answer, int(run), numbers)
 
     def _verdicts(self, e: Example, h: Heard, n: str) -> Mapping[int, Verdict | None]:
-        judged = self._judged(e, self._about(e, h, n)) if ask.for_claude(e) else {}
+        """On each question. If it's asked of several of his answers, it must hold for
+        all of them, and the first where it doesn't is what's told."""
         found: dict[int, Verdict | None] = {}
-        for i, q in enumerate(e.questions, 1):
-            if q.code is not None:
-                found[i] = ask.settled(q.code, h.last.spoken, self._home.lines)
-            else:
-                found[i] = judged[i] if judged is not None else None
-        return found
+        for line, x in enumerate(h.exchanges, 1):
+            want = self._about_line(e, h, n, line)
+            judged = self._judged(e, want, _claudes(e, line)) if want else {}
+            for i in ask.asked_of(e, line):
+                code = e.questions[i - 1].code
+                if code is not None:
+                    v = ask.settled(code, x.spoken, self._home.lines)
+                else:
+                    v = judged[i] if judged is not None else None
+                if i not in found or _yes(found[i]):
+                    found[i] = v
+        return {i: found[i] for i in sorted(found)}
 
     async def _until_done[J, R](
         self, jobs: Sequence[J], do: Callable[[J], Awaitable[R | list[Want]]]
@@ -463,13 +501,17 @@ class Trial:
                 heard = await self._attempt.on(e, str(n))
                 if isinstance(heard, list):
                     # If the first five aren't there yet, nobody knows. So it may be.
-                    trouble = unjudged = True
+                    trouble = True
+                    lines = range(1, len(e.earlier) + 2)
+                    unjudged = sum(bool(_claudes(e, line)) for line in lines)
                     self._add_run(dollars, e, heard)
                 else:
                     trouble = trouble or heard.trouble
-                    unjudged = not self._has(self._about(e, heard, str(n)))
-                if unjudged and ask.for_claude(e) and not often:
-                    dollars[Part.JUDGE] += judging
+                    unjudged = sum(
+                        not self._has(w) for w in self._about(e, heard, str(n))
+                    )
+                if not often:
+                    dollars[Part.JUDGE] += judging * unjudged
         return dollars
 
     def _add_run(
@@ -483,7 +525,7 @@ class Trial:
             return
         turns = len(e.earlier) + 1
         checks = turns * PER_TURN
-        dollars[Part.HIM] += turns * usual(Part.HIM, MIND)
+        dollars[Part.HIM] += turns * usual(Part.HIM, self._mind)
         dollars[Part.CHECK] += checks * usual(Part.CHECK, CHECK)
         dollars[Part.OPINION] += checks * DOUBTED * usual(Part.OPINION, OPINION)
         dollars[Part.LOOK] += turns * usual(Part.LOOK, LOOK)

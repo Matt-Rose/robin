@@ -26,9 +26,28 @@ class Model:
     effort: Effort
     thinks: bool  # Sonnet 5.6 can't be told not to. Low effort is the least it does
     most: int  # tokens that it may write, thinking included
+    off: Literal["disabled", "between_tools"] = "disabled"  # how it's told not to
 
 
-MIND = Model("claude-sonnet-5-6", Price(2, 2.5, 0.1, 10), "low", True, 1500)
+# Who he is, and who else he might have been: --mind, for the judge and the clock.
+OPUS_LOW = Model("claude-opus-5-6", Price(4, 5, 0.2, 20), "low", True, 1500)
+MINDS = {
+    "sonnet-5.6": Model("claude-sonnet-5-6", Price(2, 2.5, 0.1, 10), "low", True, 1500),
+    "opus-5.6": OPUS_LOW,
+    # The only way to have it answer without thinking first.
+    "sonnet-5.5": Model(
+        "claude-sonnet-5-5",
+        Price(2, 2.5, 0.1, 10),
+        "low",
+        False,
+        1500,
+        "between_tools",
+    ),
+    "haiku-5.5": Model(
+        "claude-haiku-5-5", Price(0.1, 0.125, 0.01, 0.5), "low", True, 1500
+    ),
+}
+MIND = MINDS["sonnet-5.6"]
 # Its price is for up to 100,000 tokens at once. A check is a few thousand at most.
 CHECK = Model("claude-haiku-5-5", Price(0.1, 0.125, 0.01, 0.5), "low", False, 100)
 # The second opinion, on each sentence that the check stops. Order 49 chose it.

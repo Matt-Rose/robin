@@ -61,6 +61,7 @@ class Part(StrEnum):
     OPINION = "the second opinion"
     LOOK = "the second look"
     JUDGE = "the judge"
+    CLOCK = "the clock"  # timing him: clock.py. None of it is kept, so only the money
 
 
 # Dollars for one answer, until there are some to go by. From order 32's live runs, and
@@ -71,6 +72,7 @@ GUESS = {
     Part.OPINION: 0.001,
     Part.LOOK: 0.00002,
     Part.JUDGE: 0.02,
+    Part.CLOCK: 0.0,
 }
 
 

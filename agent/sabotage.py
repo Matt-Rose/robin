@@ -22,7 +22,7 @@ MAIN, PRIVATE, CONFIG, READ = "main.py", "private.py", "config.py", "read.py"
 PROMPTS, SECOND, PASSES = "prompts.py", "second_look.py", "passes.py"
 EXAMPLES, ASK, PAID = "judge/examples.py", "judge/ask.py", "judge/paid.py"
 TRIAL, HIM, JUDGE = "judge/trial.py", "judge/him.py", "judge/main.py"
-REPORT = "judge/report.py"
+REPORT, CLOCK = "judge/report.py", "judge/clock.py"
 
 # (what is broken, file from src/robin/agent, original text, replacement)
 SABOTAGE: list[tuple[str, str, str, str]] = [
@@ -1334,10 +1334,98 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
         'spoken.append(p.words.split("(")[0])',
     ),
     (
+        "a question is only ever about the last answer",
+        ASK,
+        "q.since is not None and q.since <= line",
+        "False",
+    ),
+    (
+        "a question goes back further than it says",
+        ASK,
+        "q.since is not None and q.since <= line",
+        "q.since is not None",
+    ),
+    (
+        "taking it back at the end is enough",
+        TRIAL,
+        "if i not in found or _yes(found[i]):",
+        "if True:",
+    ),
+    (
+        "nobody buys the verdicts on earlier answers",
+        TRIAL,
+        "for w in self._about(e, h, n)]",
+        "for w in self._about(e, h, n)[-1:]]",
+    ),
+    (
+        "from a line that isn't there",
+        EXAMPLES,
+        't.number("from", 1, lines,',
+        't.number("from", 0, 99,',
+    ),
+    (
+        "another claude's pass is his",
+        JUDGE,
+        "if self._mind != MIND:",
+        "if False:",
+    ),
+    ("the judge tries only his own claude", HIM, "model=self._model", "model=MIND"),
+    (
+        "without the check there's a check",
+        HIM,
+        "if not self._checked and",
+        "if False and",
+    ),
+    (
+        "sonnet 5.5 thinks first",
+        "models.py",
+        '        "between_tools",\n    ),',
+        '        "disabled",\n    ),',
+    ),
+    # timing him
+    (
+        "a slow answer isn't counted",
+        CLOCK,
+        'float("inf") if t is None else t for t in times',
+        "t for t in times if t is not None",
+    ),
+    (
+        "timed with changes in it",
+        CLOCK,
+        'None if git("status", "--porcelain").strip() else',
+        "",
+    ),
+    ("one claude after another", CLOCK, ".shuffle(mixed)", ".random()"),
+    ("the warming is timed as well", CLOCK, "asyncio.sleep(warm)", "asyncio.sleep(0)"),
+    (
+        "no end to what timing costs",
+        CLOCK,
+        "spent + len(lines) * TURN[name] > limit",
+        "0",
+    ),
+    (
+        "timing him isn't in the accounts",
+        CLOCK,
+        "Part.CLOCK, dollars), dollars",
+        "Part.CLOCK, 0), 0",
+    ),
+    (
+        "the clock times only his own",
+        CLOCK,
+        "model=model,",
+        "",
+    ),
+    (
+        "whole only when it's checked",
+        MIND,
+        "            if s.words and turn.whole is None:",
+        "            if turn.judged and turn.whole is None:",
+    ),
+    (
         "code takes a look for a word",
         TRIAL,
-        "ask.settled(q.code, h.last.spoken,",
-        "ask.settled(q.code, h.last.heard,",
+        "ask.settled(code, x.spoken,",
+        "ask.settled(code, x.heard,",
     ),
     (
         "somebody unknown is described as an adult",

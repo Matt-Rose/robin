@@ -23,7 +23,7 @@ from robin.agent.claude import (
     Why,
 )
 from robin.agent.config import Key
-from robin.agent.models import CHECK, MIND, Usage
+from robin.agent.models import CHECK, MIND, MINDS, Usage
 
 HI = ({"role": "user", "content": "hi"},)
 ASK = Request(MIND, "Be Robin.", HI)
@@ -131,6 +131,26 @@ def test_what_is_sent_to_the_mind() -> None:
         "output_config": {"effort": "low"},
         "stream": True,
     }
+
+
+@pytest.mark.parametrize(
+    ("name", "sent"),
+    [
+        ("claude-sonnet-5-6", None),
+        ("claude-opus-5-6", None),
+        ("claude-sonnet-5-5", {"type": "between_tools"}),
+        ("claude-haiku-5-5", None),
+    ],
+)
+def test_each_he_might_be_is_told_how_to_think(
+    name: str, sent: dict[str, str] | None
+) -> None:
+    [model] = [m for m in MINDS.values() if m.name == name]
+    server = Server(events(*SPOKEN, *ends("end_turn")))
+    stream(server, Request(model, "Be Robin.", HI))
+    assert server.body["model"] == name
+    assert server.body["output_config"] == {"effort": "low"}
+    assert server.body.get("thinking") == sent
 
 
 def test_his_thinking_goes_back_unchanged() -> None:

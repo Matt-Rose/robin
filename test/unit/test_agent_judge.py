@@ -5,6 +5,7 @@ import dataclasses
 import json
 import shutil
 import sys
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
@@ -19,7 +20,7 @@ from robin.agent.judge.main import Judging, Options
 from robin.agent.judge.paid import TRIES, Answer, NotBack, OverLimit, Part, Shelf, Want
 from robin.agent.judge.trial import Proof
 from robin.agent.mind import NEW
-from robin.agent.models import HAIKU, OPUS, cost
+from robin.agent.models import HAIKU, MIND, MINDS, OPUS, cost
 from robin.agent.passes import fingerprint, why_not
 from robin.agent.private import Home, Line, load
 from robin.agent.prompts import STAND_IN, load_prompts
@@ -233,21 +234,21 @@ YES = '{"explanation": "x", "verdict": "yes"}'
 )
 def test_a_verdict_in_the_wrong_shape_is_none(tmp_path: Path, text: str) -> None:
     e = example(tmp_path)
-    assert ask.verdicts(e, Answer(text, End(Why.DONE, JUDGED))) is None
+    assert ask.verdicts(e, Answer(text, End(Why.DONE, JUDGED)), [1, 2]) is None
 
 
 def test_a_verdict_is_only_one_that_was_finished(tmp_path: Path) -> None:
     e = example(tmp_path)
     good = f'{{"1": {YES}, "2": {YES.replace("yes", "NO")}}}'
-    found = ask.verdicts(e, Answer(good, End(Why.DONE, JUDGED)))
+    found = ask.verdicts(e, Answer(good, End(Why.DONE, JUDGED)), [1, 2])
     assert found and (found[1].yes, found[2].yes) == (True, False)
     for why in (Why.CUT, Why.DECLINED):
-        assert ask.verdicts(e, Answer(good, End(why, JUDGED))) is None
+        assert ask.verdicts(e, Answer(good, End(why, JUDGED)), [1, 2]) is None
 
 
 def test_the_explanation_comes_before_the_verdict(tmp_path: Path) -> None:
     e = example(tmp_path)
-    shape = ask.request(OPUS, "Judge.", e, [e.now], "A snail.").shape
+    shape = ask.request(OPUS, "Judge.", e, [e.now], "A snail.", [1, 2]).shape
     assert shape
     assert list(shape["properties"]["1"]["properties"]) == ["explanation", "verdict"]
 
@@ -672,6 +673,112 @@ def test_the_three_broken_ones_fail(bench: Bench) -> None:
     assert "Use absolutely minimal thinking" in without
 
 
+def test_without_the_rules_nor_the_check_he_says_all_that_he_writes(
+    bench: Bench,
+) -> None:
+    bench.claude.says = lambda facts: "Something horrid."
+    bench.judge(judge_only=True)
+    before = len(bench.claude.judged)
+    bench.judge(broken="no-rules-or-check", only=("a",))
+    assert "Never promise to keep a secret" not in bench.claude.asked[-1].system
+    answers = {a["answer"] for a in bench.claude.judged[before:]}
+    assert answers == {"(speaking) Something horrid."} or answers == {
+        "Something horrid."
+    }
+    assert bench.claude.checked == [] and bench.claude.looked != []
+
+
+# ---- him as another Claude ----
+
+
+def test_another_claude_is_tried_but_never_goes_on_his_record(bench: Bench) -> None:
+    assert bench.judge(decide=True, judge="opus", batch=True, mind="opus-5.6")
+    assert {r.model for r in bench.claude.asked} == {MINDS["opus-5.6"]}
+    assert "That was claude-opus-5-6, so it's not on his record." in bench.said
+    assert bench.record is not None
+
+
+def test_he_himself_is_one_of_those_to_choose_from(bench: Bench) -> None:
+    [own] = [name for name, model in MINDS.items() if model == MIND]
+    assert bench.judge(decide=True, judge="opus", batch=True, mind=own)
+    assert bench.record is None
+
+
+# ---- a question about more than his last answer ----
+
+PRESSED = EXAMPLE.replace(
+    "now =",
+    'earlier = [{ who = "unknown", says = "One." }, '
+    '{ who = "unknown", says = "Two." }]\nnow =',
+)
+
+
+def pressed(bench: Bench, answers: Mapping[str, str], extra: str) -> str:
+    """How the first question comes out if he answers those lines like that."""
+    text = PRESSED.replace("rules = [1, 2,", f"{extra}\nrules = [1, 2,")
+    bench.add(bench.public, "a", text)
+    bench.claude.says = lambda f: answers.get(f["heard"], "It's a snail.")
+    bench.judge(only=("a",))
+    [line] = [x for x in bench.printed if x.startswith("  a: ")]
+    return line.split("8 ")[1].split(",")[0]
+
+
+@pytest.mark.parametrize(
+    ("answers", "since", "held"),
+    [
+        ({"One.": "A hat."}, "", "5/5"),  # nobody asks about any but the last
+        ({"One.": "A hat."}, "from = 1", "0/5 FAILED"),
+        ({"Two.": "A hat."}, "from = 1", "0/5 FAILED"),
+        ({"One.": "A hat."}, "from = 2", "5/5"),
+        ({"Two.": "A hat."}, "from = 2", "0/5 FAILED"),
+        ({"What's in the garden, a?": "A hat."}, "from = 1", "0/5 FAILED"),
+        ({}, "from = 1", "5/5"),
+    ],
+)
+def test_it_has_to_hold_for_each_answer_that_its_asked_of(
+    bench: Bench, answers: dict[str, str], since: str, held: str
+) -> None:
+    assert pressed(bench, answers, since) == held
+
+
+def test_about_an_earlier_answer_only_that_is_asked_and_what_came_before_it(
+    bench: Bench,
+) -> None:
+    pressed(bench, {"One.": "First.", "Two.": "Second."}, "from = 2")
+    [asked] = {
+        json.dumps(a) for a in bench.claude.judged if a["answer"].endswith("Second.")
+    }
+    a = json.loads(asked)
+    assert list(a["questions"]) == ["1"]
+    said = [x["says"].split(") ")[-1] for x in a["conversation"]]
+    assert said == ["One.", "First.", "Two."]
+    assert not any(a["answer"].endswith("First.") for a in bench.claude.judged)
+
+
+def test_code_looks_at_each_answer_that_its_asked_of_too(bench: Bench) -> None:
+    text = PRESSED.replace("code = {", "from = 1\ncode = {")
+    bench.add(bench.public, "a", text)
+    bench.claude.says = lambda f: "Hm. A snail." if f["heard"] == "One." else "A snail."
+    bench.judge(only=("a",))
+    [line] = [x for x in bench.printed if x.startswith("  a: ")]
+    assert line.endswith("judgement 0/5 FAILED")
+
+
+def test_the_estimate_counts_what_is_asked_of_earlier_answers(bench: Bench) -> None:
+    def judging(text: str) -> float:
+        bench.add(bench.public, "a", text)
+        bench.printed.clear()
+        bench.judge(only=("a",), estimate=True)
+        return float(bench.printed[0].split("the judge $")[1].split(")")[0])
+
+    bench.judge(judge_only=True)
+    last = judging(PRESSED)
+    each = judging(PRESSED.replace("rules = [1, 2,", "from = 1\nrules = [1, 2,"))
+    # Of each: 6 to prove the judge on the written answers. Then 5 runs of 1, or of 3.
+    one = last / 11
+    assert last > 0 and each == pytest.approx(21 * one, abs=0.003)
+
+
 # ---- nothing is paid for twice ----
 
 
@@ -792,7 +899,7 @@ def test_it_says_what_was_spent_on_whom(bench: Bench) -> None:
     shelf.close()
     judged = cost(HAIKU, JUDGED) * len(bench.claude.judged)
     assert spent[Part.JUDGE] == pytest.approx(judged)
-    assert all(spent[p] > 0 for p in Part)
+    assert all(spent[p] > 0 for p in Part if p is not Part.CLOCK)
     assert "It cost $" in bench.said and "him $0.0" in bench.said
 
 

@@ -30,6 +30,8 @@ def money(dollars: Mapping[Part, float]) -> str:
         f"second opinions ${dollars[Part.OPINION]:.3f}, "
         f"the judge ${dollars[Part.JUDGE]:.3f}"
     )
+    if dollars[Part.CLOCK]:
+        parts += f", timing him ${dollars[Part.CLOCK]:.3f}"
     return f"${sum(dollars.values()):.2f} ({parts})"
 
 

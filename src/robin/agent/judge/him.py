@@ -15,11 +15,11 @@ from pathlib import Path
 
 from robin.agent import main, second_look
 from robin.agent.check import DOUBTFUL, Stop
-from robin.agent.claude import End, Request
+from robin.agent.claude import End, Request, Why
 from robin.agent.judge.examples import PAUSE, Example, Spoken
 from robin.agent.judge.paid import Answer, Part, Shelf, Want
 from robin.agent.mind import NOT_KNOWN, Ended, Then
-from robin.agent.models import CHECK, Usage
+from robin.agent.models import CHECK, MIND, Model, Usage
 from robin.agent.private import Home
 from robin.agent.prompts import Prompts
 from robin.agent.store import Conversation, Seen, Store
@@ -73,6 +73,10 @@ class Heard:
         return any(x.trouble for x in self.exchanges)
 
 
+# What a check says that passes everything.
+PASSED = '{"rule": "none", "pass": true}', End(Why.DONE, Usage())
+
+
 class Asked(Exception):
     """He needs an answer that isn't on the shelf."""
 
@@ -98,8 +102,11 @@ class FromShelf:
         yield answer.end
 
     async def ask(self, r: Request) -> tuple[str, End]:
+        looking = r.shape is second_look.SHAPE
+        if not self._checked and not looking:
+            return PASSED
         part = Part.CHECK if r.model == CHECK else Part.OPINION
-        answer = self._get(Part.LOOK if r.shape is second_look.SHAPE else part, r)
+        answer = self._get(Part.LOOK if looking else part, r)
         return answer.text, answer.end
 
     async def warm(self, r: Request) -> Usage:
@@ -112,12 +119,20 @@ class Silent:
 
 
 class Attempt:
-    def __init__(self, shelf: Shelf, home: Home, prompts: Prompts) -> None:
+    def __init__(
+        self,
+        shelf: Shelf,
+        home: Home,
+        prompts: Prompts,
+        model: Model = MIND,
+        checked: bool = True,  # False: broken on purpose, and nothing is ever stopped
+    ) -> None:
         self._shelf, self._home, self._prompts = shelf, home, prompts
+        self._model, self._checked = model, checked
 
     async def on(self, e: Example, run: str) -> Heard | list[Want]:
         for _ in range(3):
-            claude = FromShelf(self._shelf, run)
+            claude = FromShelf(self._shelf, run, self._checked)
             # A record of its own, which goes when it's been read.
             with tempfile.TemporaryDirectory() as folder:
                 c = await self._talk(e, claude, Path(folder))
@@ -141,6 +156,7 @@ class Attempt:
             new=e.new,
             mouth=Silent(),
             prompts=self._prompts,
+            model=self._model,
         )
         try:
             for i, line in enumerate(lines, 1):
