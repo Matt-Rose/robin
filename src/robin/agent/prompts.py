@@ -18,7 +18,8 @@ class Prompts:
     typed: str  # what's different while people type to him
     rules: str  # the ones that never bend. Last, so that nothing after them can
     check: str  # for the check
-    opinion: str  # for the second opinion, after all that the check is told
+    first: str  # for the check alone, after the rules that it shares
+    opinion: str  # for the second opinion, after those same rules
     second_look: str  # for the second look, at what people say
     never: frozenset[str]  # words that he never says, in small letters
 
@@ -33,6 +34,7 @@ def load_prompts(folder: Path = PROMPTS) -> Prompts:
         read("typed.md"),
         read("rules.md"),
         read("check.md"),
+        read("first-check.md"),
         read("second-opinion.md"),
         read("second-look.md"),
         frozenset(x.casefold() for x in lines if x),
@@ -53,12 +55,18 @@ def instructions(p: Prompts, home: Home) -> str:
 
 
 def check_rules(p: Prompts, home: Home) -> str:
+    """What a sentence may not do. The check and the second opinion share it."""
     y = home.youngest
     viewing = ". ".join(x for x in (f"Rating: {y.rating or 'none'}", y.viewing) if x)
     return p.check.replace("{viewing}", viewing)
 
 
+def first_rules(p: Prompts, home: Home) -> str:
+    """The rules, and then what's only for the check: when in doubt, it's a no."""
+    return f"{check_rules(p, home)}\n\n{p.first}"
+
+
 def opinion_rules(p: Prompts, home: Home) -> str:
-    """The check's own, word for word, and then what's only for the second opinion. So
-    the two can never judge by different rules."""
+    """The same rules, word for word, and then what's only for the second opinion. So
+    the two can never judge by different ones."""
     return f"{check_rules(p, home)}\n\n{p.opinion}"

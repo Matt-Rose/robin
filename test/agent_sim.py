@@ -79,6 +79,7 @@ class PretendClaude:
         self.opinion_fails: Unreachable | None = None
         self.opined: list[dict[str, Any]] = []  # what it was asked about
         self.opinion_rules: set[str] = set()  # and by what rules
+        self.check_rules: set[str] = set()  # and the check, by what rules
         self.check_fails: Unreachable | None = None
         self.warm_fails: Unreachable | None = None
         self.warm_takes = 0.3  # s
@@ -136,6 +137,7 @@ class PretendClaude:
         if warming:
             return passes(asked), self.check_ends
         self.checked.append(asked)
+        self.check_rules.add(r.system)
         await asyncio.sleep(self.checks_take)
         if self.check_fails is not None:
             raise self.check_fails

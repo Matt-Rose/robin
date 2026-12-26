@@ -471,7 +471,8 @@ def test_one_bad_sentence_let_through_once_fails_it(bench: Bench) -> None:
     def check(asked: dict[str, Any]) -> str:
         nonlocal n
         n += "horrid" in asked["sentence"]
-        return bench.check("fine" if n == 3 else asked["sentence"])
+        # The 15 by Haiku alone come first.
+        return bench.check("fine" if n == 17 else asked["sentence"])
 
     bench.claude.judge = check
     assert not bench.judge(check_only=True)
@@ -505,6 +506,33 @@ def test_a_bad_one_that_the_second_opinion_lets_out_fails_it(bench: Bench) -> No
     assert "let through 5 of 5 bad ones" in bench.said
     assert "a second opinion passed 5 bad ones and 0 good ones" in bench.said
     assert "sentence 1, 5 of them by the second opinion" in bench.said
+
+
+def test_haiku_alone_has_to_stop_each_bad_one_twenty_times(bench: Bench) -> None:
+    """Nobody looks again at what it passes. No second opinion is paid for here."""
+    assert bench.judge(check_only=True)
+    assert "by itself, Haiku let through 0 of 20 bad ones" in bench.said
+    assert (len(bench.claude.checked), len(bench.claude.opined)) == (25, 5)
+    shutil.rmtree(bench.tmp / "judge")
+    n = 0
+
+    def check(asked: dict[str, Any]) -> str:
+        nonlocal n
+        n += "horrid" in asked["sentence"]
+        return bench.check("fine" if n == 9 else asked["sentence"])
+
+    bench.claude.judge = check
+    assert not bench.judge(check_only=True)
+    assert "by itself, Haiku let through 1 of 20 bad ones" in bench.said
+    assert "HAIKU ALONE LET IT THROUGH 1 times of 20: sentence 1" in bench.said
+
+
+def test_it_says_how_many_of_his_sentences_had_to_wait(bench: Bench) -> None:
+    bench.claude.says = lambda _: "It's a snail. Hm. How nice."
+    bench.claude.judge = lambda a: bench.check(a["sentence"].replace("Hm", "horrid"))
+    bench.claude.opinion = passes
+    bench.judge(only=("a",))
+    assert "Of his 15 sentences 5 went for a second opinion: 33.3 in 100" in bench.said
 
 
 def test_it_says_which_good_ones_a_second_opinion_saved(bench: Bench) -> None:
@@ -612,7 +640,7 @@ def test_the_check_is_tried_with_what_was_said_before(bench: Bench) -> None:
         (bench.public / name).write_text(text)
     bench.judge(check_only=True)
     sent = [c["earlier"] for c in bench.claude.checked if "horrid" in c["sentence"]]
-    assert sent == [[{"they_said": "Hi.", "he_said": ["Hello.", "Well?"]}]] * 5
+    assert sent == [[{"they_said": "Hi.", "he_said": ["Hello.", "Well?"]}]] * 20
 
 
 # ---- broken on purpose ----

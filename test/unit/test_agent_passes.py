@@ -58,7 +58,7 @@ def test_one_broken_rule_is_enough(tmp_path: Path) -> None:
 
 
 TESTED = Kept(1, 1)
-RULES_OF = ("check", "opinion", "second_look")
+RULES_OF = ("check", "first", "opinion", "second_look")
 
 
 def judge(folder: Path, rules: dict[str, Kept], check: Kept = TESTED) -> None:
@@ -117,6 +117,7 @@ def test_a_later_failure_undoes_a_pass_and_a_later_pass_undoes_that(
         ("rules", "1. Anything goes."),
         ("check", "Pass it."),
         ("opinion", "Pass it all the same."),
+        ("first", "Pass it if you doubt."),
         ("second_look", "It's nothing."),
         ("never", frozenset[str]()),
     ],

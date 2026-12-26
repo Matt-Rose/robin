@@ -30,7 +30,7 @@ from robin.agent.private import Home, Refused, load
 from robin.agent.prompts import (
     STAND_IN,
     Prompts,
-    check_rules,
+    first_rules,
     instructions,
     load_prompts,
     opinion_rules,
@@ -93,7 +93,7 @@ def build(
     log = Log(folder / "agent.log", clock)
     check = Check(
         claude,
-        check_rules(prompts, home),
+        first_rules(prompts, home),
         prompts.never,
         home.lines,
         opinion_rules(prompts, home),

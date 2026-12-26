@@ -44,6 +44,7 @@ def fingerprint(p: Prompts, home: Home) -> str:
         "instructions": instructions(p, home),
         # Each by its own name: a paragraph that moves from one to another counts.
         "check": check_rules(p, home),
+        "first check": p.first,
         "second opinion": p.opinion,
         "never": sorted(p.never),
         "second look": p.second_look,

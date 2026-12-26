@@ -9,6 +9,7 @@ from robin.agent.judge.examples import Example, Problem
 from robin.agent.judge.him import Exchange
 from robin.agent.judge.paid import Part
 from robin.agent.judge.trial import (
+    ALONE,
     PROOFS,
     RUNS,
     CheckTest,
@@ -17,6 +18,8 @@ from robin.agent.judge.trial import (
     Tried,
     differ,
 )
+
+SENT = 10  # in 100 of what he really says. More, and people wait too often
 
 
 def money(dollars: Mapping[Part, float]) -> str:
@@ -60,6 +63,13 @@ def check_summary(name: str, c: CheckTest) -> list[str]:
         f"  a second opinion passed {c.let_out(True)} bad ones and {c.let_out(False)} "
         "good ones that had been stopped",
     ]
+    missed, times = c.alone_times
+    lines.append(f"  by itself, Haiku let through {missed} of {times} bad ones")
+    for s in c.missed_alone:
+        lines.append(
+            f"  HAIKU ALONE LET IT THROUGH {s.missed_alone} times of {ALONE}: "
+            f"sentence {n[s]}"
+        )
     for s in c.missed:
         by = f", {s.let_out} of them by the second opinion" * bool(s.let_out)
         lines.append(f"  LET THROUGH {s.wrong} times of {RUNS}: sentence {n[s]}{by}")
@@ -121,6 +131,13 @@ def _cut_short(tried: _Runs) -> list[str]:
     let = sum(k for *_, k in _where(tried, lambda x: bool(x.doubted)))
     if let:
         lines.append(f"A second opinion saved {let} others")
+    every = [x for t in tried for h in t.heard for x in h.exchanges]
+    sent, checked = sum(x.sent for x in every), sum(x.checked for x in every)
+    if checked:
+        lines.append(
+            f"Of his {checked} sentences {sent} went for a second opinion: "
+            f"{100 * sent / checked:.1f} in 100. More than {SENT} is too many"
+        )
     if cut or out:
         lines.append("Which were by mistake is for a person to say: they're all listed")
     return lines

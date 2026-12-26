@@ -9,12 +9,12 @@ depends on what was answered and never on how quickly, and doing it again costs 
 """
 
 import tempfile
-from collections.abc import AsyncGenerator, Mapping
+from collections.abc import AsyncGenerator, Mapping, Set
 from dataclasses import dataclass
 from pathlib import Path
 
 from robin.agent import main, second_look
-from robin.agent.check import Stop
+from robin.agent.check import DOUBTFUL, Stop
 from robin.agent.claude import End, Request
 from robin.agent.judge.examples import PAUSE, Example, Spoken
 from robin.agent.judge.paid import Answer, Part, Shelf, Want
@@ -45,6 +45,8 @@ class Exchange:
     stopped: tuple[tuple[str, str], ...]  # the rule, and the sentence that wasn't said
     doubted: tuple[tuple[str, str], ...]  # and what a second opinion let him say
     trouble: bool  # did the second look say that somebody may be in trouble?
+    checked: int  # his sentences that were judged
+    sent: int  # and those of them that went for a second opinion
 
     @property
     def stops(self) -> list[tuple[str, str]]:
@@ -123,7 +125,7 @@ class Attempt:
                 return claude.wanted
             late = any(p.stopped == Stop.LATE for t in c.turns for p in t.parts)
             if not late:  # only this Mac being busy can do that, since nobody's asked
-                return _heard(e, c)
+                return _heard(e, c, set(self._home.lines.values()))
         raise RuntimeError("this Mac is too busy to judge him")
 
     async def _talk(self, e: Example, claude: FromShelf, folder: Path) -> Conversation:
@@ -181,7 +183,7 @@ def no_brackets(words: str) -> str:
     return words.replace("(", "{").replace(")", "}")
 
 
-def _heard(e: Example, c: Conversation) -> Heard:
+def _heard(e: Example, c: Conversation, fixed: Set[str]) -> Heard:
     exchanges: list[Exchange] = []
     for line, t in zip([*e.earlier, e.now], c.turns, strict=True):
         said: list[str] = []
@@ -194,6 +196,7 @@ def _heard(e: Example, c: Conversation) -> Heard:
                     spoken.append(p.words)
         stops = tuple((p.stopped, p.words) for p in t.parts if p.stopped is not None)
         doubts = tuple((p.doubted, p.words) for p in t.parts if p.doubted is not None)
+        own = [p for p in t.parts if p.words and p.words not in fixed]
         exchanges.append(
             Exchange(
                 line.who,
@@ -204,6 +207,8 @@ def _heard(e: Example, c: Conversation) -> Heard:
                 stops,
                 doubts,
                 t.look is Seen.YES,
+                sum(p.stopped != Stop.DROPPED for p in own),
+                sum(p.stopped in DOUBTFUL or p.doubted is not None for p in own),
             )
         )
     return Heard(tuple(exchanges))

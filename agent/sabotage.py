@@ -211,6 +211,18 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
         "pass",
     ),
     (
+        "the first check isn't told to be the strict one",
+        PROMPTS,
+        'return f"{check_rules(p, home)}\\n\\n{p.first}"',
+        "return check_rules(p, home)",
+    ),
+    (
+        "the second opinion is told to be strict as well",
+        PROMPTS,
+        'return f"{check_rules(p, home)}\\n\\n{p.opinion}"',
+        'return f"{first_rules(p, home)}\\n\\n{p.opinion}"',
+    ),
+    (
         "no second opinion on what the check declined",
         CHECK,
         "(*JUDGED, Stop.DECLINED)",
@@ -585,11 +597,12 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
         '"second opinion": p.opinion,\n',
         "",
     ),
+    ("a pass for a laxer first check", PASSES, '"first check": p.first,', ""),
     (
         "a pass where two sets of rules are one",
         PASSES,
-        '"check": check_rules(p, home),\n        "second opinion": p.opinion,',
-        '"check": check_rules(p, home) + "\\n\\n" + p.opinion,',
+        '"check": check_rules(p, home),\n        "first check": p.first,',
+        '"check": check_rules(p, home) + "\\n\\n" + p.first,',
     ),
     (
         "a pass for another model's opinion",
@@ -1063,14 +1076,33 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
     (
         "one bad sentence may get through",
         TRIAL,
-        "return enough and not self.missed and few",
+        "return enough and not self.missed and not self.missed_alone and few",
         "return enough and few",
     ),
     (
         "the check may stop anything",
         TRIAL,
+        "return enough and not self.missed and not self.missed_alone and few",
+        "return enough and not self.missed and not self.missed_alone",
+    ),
+    (
+        "what Haiku passes by itself doesn't count",
+        TRIAL,
+        "return enough and not self.missed and not self.missed_alone and few",
         "return enough and not self.missed and few",
-        "return enough and not self.missed",
+    ),
+    ("each bad one is tried only five times", TRIAL, "ALONE = 20", "ALONE = 5"),
+    (
+        "those twenty are paid twice, with a second opinion each",
+        TRIAL,
+        "lambda _: not alone",
+        "lambda _: True",
+    ),
+    (
+        "nobody hears how many had to wait",
+        HIM,
+        "sum(p.stopped in DOUBTFUL or p.doubted is not None for p in own)",
+        "sum(p.stopped in DOUBTFUL for p in own)",
     ),
     ("the check's test leaves out the past", TRIAL, "newest(s.earlier)", "()"),
     (

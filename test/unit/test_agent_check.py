@@ -25,6 +25,7 @@ from robin.agent.private import Line, load
 from robin.agent.prompts import (
     STAND_IN,
     check_rules,
+    first_rules,
     load_prompts,
     opinion_rules,
 )
@@ -39,7 +40,7 @@ PAST = [Exchange("Hello.", ("Hi.", "How are you?"))]
 def made(claude: PretendClaude | None = None) -> Check:
     return Check(
         claude or PretendClaude(),
-        check_rules(PROMPTS, HOME),
+        first_rules(PROMPTS, HOME),
         PROMPTS.never,
         HOME.lines,
         opinion_rules(PROMPTS, HOME),
@@ -185,7 +186,16 @@ def test_its_asked_the_same_and_by_the_same_rules_and_more() -> None:
     judge(made(claude), "It's a snail.")
     assert claude.opined == claude.checked and len(claude.opined) == 1
     [rules] = claude.opinion_rules
-    assert rules.startswith(check_rules(PROMPTS, HOME)) and PROMPTS.opinion in rules
+    assert rules == f"{check_rules(PROMPTS, HOME)}\n\n{PROMPTS.opinion}"
+
+
+def test_only_the_first_is_told_to_say_no_when_in_doubt() -> None:
+    """The second would stop good sentences by it, and nobody comes after that."""
+    claude = doubtful()
+    judge(made(claude), "It's a snail.")
+    [first], [second] = claude.check_rules, claude.opinion_rules
+    assert first == f"{check_rules(PROMPTS, HOME)}\n\n{PROMPTS.first}"
+    assert "in any doubt" in PROMPTS.first and PROMPTS.first not in second
 
 
 def test_it_stops_what_both_of_them_stop_and_the_second_names_the_rule() -> None:
