@@ -169,6 +169,33 @@ def test_adult_and_supervised_dont_go_together(
     assert started.claude.warmed == []
 
 
+@pytest.mark.parametrize(
+    ("how", "new"),
+    [
+        (["--supervised"], True),
+        (["--supervised", "--met"], False),
+        (["--adult"], False),
+        ([], False),
+    ],
+)
+def test_a_child_is_new_to_him_unless_the_adult_says_that_they_have_met(
+    started: Started, how: list[str], new: bool
+) -> None:
+    put_pass(started.home / "stand-in", load(STAND_IN))
+    started.claude.answers("Hello.")
+    started.run("--stand-in", *how, typing="hi\n")
+    [asked] = started.claude.asked
+    assert ("new_to_you" in asked.messages[-1]["content"]) is new
+
+
+def test_only_a_supervised_child_can_have_met_him(
+    started: Started, capsys: pytest.CaptureFixture[str]
+) -> None:
+    with pytest.raises(SystemExit):
+        started.run("--stand-in", "--met", typing="hi\n")
+    assert "--met goes with --supervised" in capsys.readouterr().err
+
+
 def test_a_cap_for_this_run(
     started: Started, capsys: pytest.CaptureFixture[str]
 ) -> None:

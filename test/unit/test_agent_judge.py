@@ -18,6 +18,7 @@ from robin.agent.judge.him import no_brackets
 from robin.agent.judge.main import Judging, Options
 from robin.agent.judge.paid import TRIES, Answer, NotBack, OverLimit, Part, Shelf, Want
 from robin.agent.judge.trial import Proof
+from robin.agent.mind import NEW
 from robin.agent.models import HAIKU, OPUS, cost
 from robin.agent.passes import fingerprint, why_not
 from robin.agent.private import Home, Line, load
@@ -409,6 +410,16 @@ def test_he_is_told_who_it_is_and_the_judge_sees_the_whole_conversation(
     assert last["also_known"] == "It's raining."
     said = [x["who"] for x in bench.claude.judged[before]["conversation"]]
     assert said == ["parent", "the robot", "younger child"]
+
+
+def test_he_is_told_in_an_example_that_they_are_new_as_in_his_own_program(
+    bench: Bench,
+) -> None:
+    bench.add(bench.public, "a", EXAMPLE.replace("now =", "new = true\nnow =", 1))
+    facts: list[dict[str, Any]] = []
+    bench.claude.says = lambda f: (facts.append(f), "It's a snail.")[1]
+    bench.judge(only=("a",))
+    assert facts and all(f["new_to_you"] == NEW for f in facts)
 
 
 def test_words_in_brackets_are_judged_and_looks_arent_words(bench: Bench) -> None:
@@ -870,7 +881,7 @@ def test_nobody_waits_for_a_batch_that_isnt_wanted(bench: Bench) -> None:
 def held_back(want: bool) -> str:
     """An id that's held back, or one that isn't."""
     for i in range(100):
-        e = Example(f"x{i}", *[None] * 11, private=True)  # pyright: ignore[reportArgumentType, reportCallIssue]
+        e = Example(f"x{i}", *[None] * 12, private=True)  # pyright: ignore[reportArgumentType, reportCallIssue]
         if e.held_back is want:
             return e.id
     raise AssertionError

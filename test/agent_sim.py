@@ -288,6 +288,7 @@ class World:
         claude: PretendClaude | None = None,
         supervised: bool = False,  # and he has passed
         adult: bool = False,
+        new: bool = False,
         cap: float | None = None,
         start: datetime = START,
     ) -> None:
@@ -307,6 +308,7 @@ class World:
             self.now,
             supervised=supervised,
             adult=adult,
+            new=new,
             cap=cap,
             mouth=self.mouth,
         )

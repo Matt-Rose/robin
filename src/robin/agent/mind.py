@@ -56,6 +56,7 @@ READY = 2.0  # s of those 6 that the first turn will spend waiting for the warmi
 HEARD = 2000  # letters that Claude is sent. He's told if there were more. All are kept
 MOST = 20  # sentences in one answer
 NOT_KNOWN = "not known, so it may be a child"  # what Claude is told of anybody else
+NEW = "you've never talked with whoever this is"  # and of somebody he hasn't met
 
 
 class Then(Enum):
@@ -132,11 +133,13 @@ class Mind:
         now: Callable[[], datetime],
         supervised: bool = False,
         adult: bool = False,  # only if whoever started him said so
+        new: bool = False,  # has whoever it is never talked with him?
     ) -> None:
         self._home, self._system, self._claude = home, system, claude
         self._check, self._say, self._store = check, say, store
         self._purse, self._log, self._now = purse, log, now
         self._second, self._supervised, self._adult = second, supervised, adult
+        self._new = new
         # Second looks that are still going on, each with its conversation.
         self._looking: dict[asyncio.Task[Seen], int] = {}
         self._worried = False  # has anybody seemed in trouble in this conversation?
@@ -354,6 +357,9 @@ class Mind:
         if turn.end is not None and turn.end.why is Why.DECLINED:
             outcome = self._finished(turn)  # though he'd given up waiting by then
         self._remember(turn, message, outcome[0])
+        if outcome[0] is Ended.ANSWERED and not self._worried:
+            # They've heard his first hello, whole. In trouble, that comes first.
+            self._new = False
         return outcome
 
     def _facts(self, turn: Turn, now: datetime, cut: bool) -> str:
@@ -370,6 +376,8 @@ class Mind:
             facts["cut_short"] = "there was more, too long to pass on"
         if self._last is not None:
             facts["your_last_answer"] = self._last
+        if self._new:
+            facts["new_to_you"] = NEW
         if self._sent_for_help:
             facts["said_for_you"] = "that they should find a grown-up they trust now"
         return json.dumps(facts, ensure_ascii=False)

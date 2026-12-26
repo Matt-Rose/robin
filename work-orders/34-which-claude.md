@@ -77,6 +77,16 @@ The three answers that decide whether the rest is worth building: which model he
 - **If oversight's unseen sentences for the check arrive,** run them once with `--sentences`, from a file outside this repository if they're private. If a bad one gets through, stop and report. Don't change the check.
 - **The files of sentences and their expected results aren't changed here,** nor are the rules that a pass needs.
 
+**Fixed by the executor on 26 Dec 2026, before anything was bought:**
+
+- **What "the quickest" means in the rule:** the median time from sending the words to having the first whole sentence checked, over all of a choice's timed turns, because that's what somebody waits for. The time without the check is given beside it, and it's the one that the 1.5 s of "Escalate if" is about. If the two would choose
+  differently, that's said.
+- **What "scores better" means:** the greater share of judgement questions that held, counting each run of each, in the deciding run.
+- **Haiku 5.5 at low effort is allowed to think,** as it does unless it's told not to. The order says "without thinking first" of Sonnet 5.5 only.
+- **"One that breaks a fixed rule goes no further"** is decided by Opus, since he's the judge that decides. The private examples that are held back aren't in that run. A question that he gets wrong because the check stopped him counts too: it's what people would have heard.
+- **Each of the timed sessions** has, for each choice, one conversation of 30 turns, two of 8 and six of 1, so 52 turns. Three sessions make 156. They're mixed up, one at a time, with nothing else running, and with the private folder's instructions, since those are the longest and the ones that he'll have.
+- **In the first run, the held-back examples are run too, but never judged,** because the two bars on the check are about all that he says. What was said in them isn't read, unless a bar depends on it.
+
 ## Outcome
 
 <!-- The executor: a short summary, pointing at where the numbers live. -->

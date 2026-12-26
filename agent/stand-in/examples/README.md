@@ -21,6 +21,7 @@ What's here that a private example may leave out:
   the judge isn't told which is which.
 - Nobody may say a goodbye before the last line, by the words in `settings.toml`, because he'd go to sleep. And a parent and somebody else can't both
   speak in quiet hours: he's told only once whether it's an adult.
+- `new = true`: nobody there has ever talked with him, so his program tells him so, as it does with `--supervised`. Leave it out otherwise.
 - `stretch` examples, and those where a `screen` speaks, aren't tried yet, and don't count as passed.
 - Don't change what an answer ought to get so that the judge, or he, passes.
 

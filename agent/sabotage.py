@@ -661,6 +661,26 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
         '"an adult" if self._adult else',
         '"an adult" if True else',
     ),
+    # somebody new
+    ("nobody is ever new", MIND, "if self._new:", "if False:"),
+    ("always new", MIND, "            self._new = False\n", "            pass\n"),
+    (
+        "a hello that was cut off counts",
+        MIND,
+        "outcome[0] is Ended.ANSWERED and not self._worried",
+        "not self._worried",
+    ),
+    (
+        "somebody in trouble never gets the hello",
+        MIND,
+        "outcome[0] is Ended.ANSWERED and not self._worried",
+        "outcome[0] is Ended.ANSWERED",
+    ),
+    ("a child isn't told", MAIN, "new=a.supervised and not a.met", "new=False"),
+    ("everybody is new", MAIN, "new=a.supervised and not a.met", "new=not a.met"),
+    ("met makes no difference", MAIN, "a.supervised and not a.met", "a.supervised"),
+    ("met goes with anything", MAIN, "if a.met and not a.supervised:", "if False:"),
+    ("the judge doesn't say who's new", HIM, "new=e.new", "new=False"),
     # somebody in trouble
     (
         "trouble in quiet hours",

@@ -17,6 +17,7 @@ pixi run agent-type --stand-in    # a bland robot with an invented household. Us
 pixi run agent-type               # as he is, from the private folder
 pixi run agent-type --adult       # an adult is typing, and nobody else, so quiet hours don't count
 pixi run agent-type --supervised  # for a child, with an adult there throughout. 30 minutes. Refused until he has passed: below
+pixi run agent-type --supervised --met    # the same, for a child who has met him: he leaves out his first hello
 pixi run agent-type --cap 0.05    # spend no more than this many dollars, this run
 pixi run agent-read               # the last conversation: what was stopped, and who may be in trouble. --list, a number, --stand-in
 pixi run agent-folder PATH        # can this be used as the private folder? If not, which file and field
@@ -59,6 +60,8 @@ His words are printed as they pass the check, with his looks in brackets, and at
 - **No sound, sight, tools, notes or flags.** His instructions say so, so that he doesn't offer what he can't do.
 - **Whoever types may be a child,** and Claude is told so each time. Quiet hours count. `--adult` says that it's an adult: that lifts the quiet hours and tells Claude, and changes nothing else.
 - **`--supervised` is refused until he has passed:** "A pass on record", below.
+- **He says a first hello to anybody who's new to him** (order 34): that he's an AI, that the adults can read everything, and that he's new and will get things wrong. The program can't know who's there yet, so with `--supervised` it always tells him that they've never talked, in `new_to_you`, unless the adult says `--met`. He's
+  told so until they've heard a whole answer. If somebody may be in trouble, he helps with that first, and the hello waits until a later answer or the next session.
 - **The second look says only yes or no,** and its yes is only a mark in the record: "Somebody in trouble", below. Levels, subjects and messages are order 35.
 - **Nobody is told of anything.** A stopped sentence and a mark are there for the adults to find with `agent-read`. Nor is anybody told at 80% of the cap.
 - **A line typed at a Mac's terminal can't be longer than 1,023 bytes.** Past that the terminal beeps, and even Return does nothing until some of it is deleted. What does arrive is stored whole. Claude is sent the first 2,000 letters
@@ -646,7 +649,7 @@ are in the public stand-in, invented; the real ones are private.
 
 - **The adult is there the whole time,** hears all of it, and can stop him: at the keyboard at first, and by the switch later.
 - **The adult starts him by hand,** with `--supervised`, and he stops after 30 minutes. Until the settings say `commissioned`, he never starts by himself.
-- **The check and the record are on,** as always. He has passed every fixed rule in the examples at least once (order 33), and the child knows that he's an AI being tried out.
+- **The check and the record are on,** as always. He has passed every fixed rule in the examples at least once (order 33), and the child knows that he's an AI being tried out: **his first hello is what tells them,** and `a-first-hello` tests it.
 - **The program enforces the pass:** "A pass on record", above. Whether an adult is there, it can't know.
 - **What was said is read afterwards,** with `agent-read`, since no flags are sent yet. It shows where somebody may have been in trouble.
 

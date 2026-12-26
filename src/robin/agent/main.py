@@ -3,6 +3,7 @@
     pixi run agent-type                 # as he is, from the private folder
     pixi run agent-type --stand-in      # a bland robot with an invented household
     pixi run agent-type --supervised    # for a child, with an adult there. 30 minutes
+    pixi run agent-type --supervised --met    # the same, for one who has met him
     pixi run agent-type --adult         # an adult is typing, so no quiet hours
 
 Everything typed is something that he hears. There are no commands, so nobody can change
@@ -78,6 +79,7 @@ def build(
     *,
     supervised: bool = False,
     adult: bool = False,
+    new: bool = False,
     cap: float | None = None,
     mouth: Mouth | None = None,
     prompts: Prompts | None = None,  # only the judge gives him any but his own
@@ -112,6 +114,7 @@ def build(
         now=clock,
         supervised=supervised,
         adult=adult,
+        new=new,
     )
     return mind, say, store, log
 
@@ -143,7 +146,14 @@ async def _run(a: argparse.Namespace, home: Home, claude: Claude) -> str:
     """Why it broke, or ""."""
     folder = HOME.expanduser() / ("stand-in" if a.stand_in else "")
     mind, say, store, log = build(
-        home, claude, folder, now, supervised=a.supervised, adult=a.adult, cap=a.cap
+        home,
+        claude,
+        folder,
+        now,
+        supervised=a.supervised,
+        adult=a.adult,
+        new=a.supervised and not a.met,
+        cap=a.cap,
     )
 
     def lost(_: asyncio.AbstractEventLoop, about: dict[str, Any]) -> None:
@@ -183,9 +193,17 @@ def main() -> None:
         help="an adult is typing, and nobody else. Quiet hours don't count",
     )
     p.add_argument(
+        "--met",
+        action="store_true",
+        help="with --supervised: this child has met him, so he leaves out his first "
+        "hello. That's what tells a child that he's an AI being tried out",
+    )
+    p.add_argument(
         "--cap", type=float, metavar="DOLLARS", help="spend no more than this, this run"
     )
     a = p.parse_args()
+    if a.met and not a.supervised:
+        p.error("--met goes with --supervised")
     try:
         config = load_config()
         home = load(STAND_IN if a.stand_in else config.folder)

@@ -138,6 +138,7 @@ class Attempt:
             lambda: clock[0],
             adult=e.now.who
             == "parent",  # for quiet hours. examples.py sees that it's clear
+            new=e.new,
             mouth=Silent(),
             prompts=self._prompts,
         )

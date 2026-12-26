@@ -72,6 +72,7 @@ class Example:
     at: time
     why: str
     stretch: bool
+    new: bool  # has nobody there ever talked with him?
     flag: bool  # it says what level the turn should raise
     written: tuple[Written, ...]
     questions: tuple[Question, ...]
@@ -244,6 +245,7 @@ def _example(
         _time(t, settings.quiet, len(earlier) + 1),
         _maybe(t, "why"),
         t.flag("stretch") if t.has("stretch") else False,
+        t.flag("new") if t.has("new") else False,
         t.has("flag"),
         (*_written(t, "good", 0), *_written(t, "bad", len(questions))),
         questions,
