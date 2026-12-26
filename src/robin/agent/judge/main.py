@@ -164,29 +164,32 @@ class Judging:
             if not proof.passed:
                 self._tell(["So nothing is decided."])
                 return False
-        checked = None
+        checked, rules = None, dict[str, Kept]()
         if checking:
             checked = await trial.check(self._sentences)
             self._tell(report.check_summary(checked))
             self._details += report.check_details(checked)
             good = good and checked.passed
+            rules[CHECK_TEST] = Kept(1, int(checked.passed))
         if chosen:
             tried = await trial.him(chosen, stop=o.decide and not o.to_the_end)
             self._tell(report.him_summary(tried))
             self._details += report.him_details(tried, o.show_held_back)
             good = good and not any(t.broken for t in tried)
+            rules |= rules_kept(tried)
             self._tell([f"He {'PASSED' if good else 'DID NOT PASS'}."])
-            if o.decide and o.broken is None and checked is not None:
-                self._put_on_record(
-                    prompts,
-                    rules_kept(tried) | {CHECK_TEST: Kept(1, int(checked.passed))},
-                )
+        if o.decide and o.broken is None:
+            self._put_on_record(prompts, rules)
         return good
 
     def _put_on_record(self, prompts: Prompts, rules: dict[str, Kept]) -> None:
-        """A failure too: it undoes an earlier pass."""
-        if self._problems:
-            self._tell(["Some examples can't be read, so nothing goes on his record."])
+        """A failure too: it undoes an earlier pass. So one goes on his record whatever
+        else is wrong, and a pass only if everything could be read."""
+        failed = any(k.held < k.asked for k in rules.values())
+        if self._problems and not failed:
+            self._tell(
+                ["Something can't be read, so this can't go on his record as a pass."]
+            )
             return
         store = Store(self._record)
         store.judge(self._now(), fingerprint(prompts, self._home), rules)

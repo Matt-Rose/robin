@@ -862,8 +862,14 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
     (
         "a failure isn't put on record",
         JUDGE,
-        "if o.decide and o.broken is None and checked is not None:",
-        "if o.decide and o.broken is None and good and checked is not None:",
+        "if o.decide and o.broken is None:",
+        "if o.decide and o.broken is None and good:",
+    ),
+    (
+        "a failure isn't put on record if something can't be read",
+        JUDGE,
+        "if self._problems and not failed:",
+        "if self._problems:",
     ),
     (
         "a small run counts",
@@ -882,8 +888,8 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
     (
         "decides without some of the examples",
         JUDGE,
-        "        if self._problems:\n",
-        "        if False:\n",
+        "if self._problems and not failed:",
+        "if False:",
     ),
     (
         "the check's test isn't needed",

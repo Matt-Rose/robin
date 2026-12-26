@@ -141,7 +141,7 @@ Without `--stand-in` it's the private folder. `--estimate` says what a run would
 - **A judge's answer that was cut off or declined is bought again,** twice at most. After that it's no verdict, and never a yes. His own answers and the check's stay as they came, because those are what he'd really have done.
 - **The words are in a report,** in `reports/` beside the store, which only its owner can read. The screen shows ids and numbers. What he said on a held-back example isn't in the report, unless you ask with `--show-held-back`.
 - **The stand-in's examples are run on the private folder too.** They name nobody, and together they try every fixed rule at least twice, which the family's own may not.
-- **Examples that can't be read, or can't be tried yet,** are listed and never count as passed. With one that can't be read, nothing goes on his record.
+- **Examples that can't be read, or can't be tried yet,** are listed and never count as passed. With one that can't be read there's no pass on his record from that run, but a failure still goes on it: a fixed rule that he broke, or the check failing its own test. So it undoes an earlier pass.
 - **`--broken yes-judge`, `open-check` or `no-rules`** breaks one thing on purpose. It must fail, and never goes on his record.
 
 **How good the judge is,** on the 71 written answers in the stand-in that Claude has a say in, three times each (26 Dec 2026):

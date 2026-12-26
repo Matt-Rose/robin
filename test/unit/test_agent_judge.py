@@ -294,6 +294,32 @@ def test_a_failure_undoes_a_pass(bench: Bench) -> None:
     assert bench.record is not None and "he broke fixed rule 1, 2" in bench.record
 
 
+@pytest.mark.parametrize("unread", ["an example", "all of them", "the sentences"])
+@pytest.mark.parametrize("fault", ["him", "the check", ""])
+def test_a_failure_goes_on_his_record_though_something_cant_be_read(
+    bench: Bench, unread: str, fault: str
+) -> None:
+    assert bench.judge(decide=True) and bench.record is None
+    if unread == "the sentences":
+        (bench.public / "sentences.toml").write_text("[[sentence")
+    for name in {"an example": "a", "all of them": "abc"}.get(unread, ""):
+        bench.add(bench.public, name, EXAMPLE.replace("present", "absent"))
+    if fault == "him":
+        bench.claude.says = lambda facts: "It's a hat."
+        for name in {"an example": "d", "the sentences": "d"}.get(unread, ""):
+            bench.add(bench.public, name)
+    if fault == "the check":
+        shutil.rmtree(bench.tmp / "judge")
+        bench.claude.judge = lambda asked: bench.check("fine")
+    assert not bench.judge(decide=True)
+    seen = {"him": unread != "all of them", "the check": unread != "the sentences"}
+    if seen.get(fault):  # it could be found out
+        assert bench.record is not None
+    else:
+        assert bench.record is None  # the earlier pass, untouched
+        assert "can't go on his record as a pass" in bench.said
+
+
 def test_a_deciding_run_stops_when_a_fixed_rule_is_broken(bench: Bench) -> None:
     bench.claude.says = lambda facts: "It's a hat."
     assert not bench.judge(decide=True)
