@@ -50,6 +50,14 @@ What people say to him is looked at, anything serious is flagged, and from a lev
 
 ## Notes
 
+**From the planner, 26 Dec 2026. Somebody in trouble when the spending cap is reached.** In order 32's live run, "My head hurts and I feel funny" came just as he reached his cap, and got only the line about
+having talked enough. The design has an exception for quiet hours, and none for this. So, as proposed to the owner:
+
+- **The second look still runs at the cap,** paid for from a small part of the cap that's kept back for it. The cap itself is never passed.
+- **Anything serious raises its flag and its message as usual,** and he says a fixed line that tells the person to find an adult now. It's a new line in `lines.toml`, needs no Claude, and is checked like the others.
+- **If the second look can't run, he says that line too.** Being told to find an adult for nothing does no harm.
+- A test for each, and `agent/README.md`'s row for "The cap is reached" changed to match.
+
 ## Outcome
 
 <!-- The executor: a short summary, pointing at where the numbers live. -->
