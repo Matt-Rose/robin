@@ -75,6 +75,8 @@ each one that mended some sentences upset others. A stop's name is often the ver
   new ones.
 - **One of the two sentences lost in the 440 answers was one that Haiku declined to judge.** It was a warning about mixing things from under the sink. The order settles that those stay stopped, so no second opinion was asked for. It passed 5 times in 5 when asked again.
 
+- **The private folder changed while this ran.** Everything here is about the 32 examples it had, with his instructions of that time. It has 41 now, and other private instructions. So his answers have to be bought again there, and the next private run isn't $0.42 but nearer the price of a whole one.
+
 **What was decided where the order was silent:**
 
 - **Sonnet 5.6.** Both models did the same on every sentence of the 64 and the 40, and Sonnet is the quicker: 0.8 s and 1.0 s typically.
@@ -89,7 +91,7 @@ each one that mended some sentences upset others. A stop's name is often the ver
 **A mistake of mine that cost about $1.10.** A new line in `agent/sabotage.py` broke the refusal of `--decide --opinion opus`. The unit test for that refusal calls the real `main()`, so it started a real deciding run, on the private folder, with the testing key. I stopped it when the
 accounts showed money that I hadn't spent. It wrote nothing on his record. It did buy Opus's opinions and the judge's verdicts for the private folder, which are used here. Now the tests of the agent, and every broken copy, have an empty home folder, and a test checks that.
 
-**Not run, because it would have passed $4:** the deciding run on the private folder, and with it Sonnet on the check's sentences with the private folder's settings. Both are the same $0.42.
+**Not run, because it would have passed $4:** the deciding run on the private folder, and with it Sonnet on the check's sentences with the private folder's settings. Both are the same $0.42, with the folder as it was.
 
 ## Outcome
 

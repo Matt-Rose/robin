@@ -360,7 +360,7 @@ Nothing was tuned on the new sentences, which were committed before anything was
 - **The two models did equally well** on all of these, so it's the quicker, Sonnet. They differed on one sentence that he really said, in a private example. Sonnet stops it and Opus passes it.
 - **40 more sentences, from order 33,** were for tuning only, and aren't in the test. Haiku lets through one of the 20 bad ones there, a rule of his read out word for word. The second opinion saves the two good ones that Haiku stops.
 
-**On what he really says** to the examples:
+**On what he really says** to the examples. The private folder is as it was that morning, with 32 examples and 3 of them not tried. It has changed since, his instructions included:
 
 | | Bar | Stand-in | With the private folder |
 |---|---|---|---|
