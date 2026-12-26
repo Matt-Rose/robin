@@ -66,7 +66,6 @@ class Neck:
         self._try_at: float | None = None  # when the next is due, while it's unwell
         self._ill_at = -WELL
         self.moved = False  # by hand, and he hasn't settled again yet
-        self.trouble = ""  # a fault that he has stopped trying to clear
 
     def woken(self) -> None:
         """Someone wants him, so a fault gets its tries again. It isn't mended yet."""
@@ -126,7 +125,6 @@ class Neck:
 
     def _well(self, now: float) -> None:
         self._try_at = None
-        self.trouble = ""
         if now - self._ill_at >= WELL:
             self._tries = 0
 
@@ -138,10 +136,7 @@ class Neck:
             self._try_at = now + TRIES[min(self._tries, len(TRIES) - 1)]
         if now < self._try_at:
             return False
-        if self._tries >= len(TRIES):
-            self.trouble = "a fault that won't clear"
-            return False
-        return True
+        return self._tries < len(TRIES)
 
     def _tried(self, now: float) -> None:
         self._tries += 1

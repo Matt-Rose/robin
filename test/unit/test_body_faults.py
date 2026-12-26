@@ -1,0 +1,754 @@
+"""What's wrong with him: from each simulated fault to the list that the agent gets.
+
+Both boards run their real decisions, his real program listens, and the Mac's real
+memory adds it up. Design: body/README.md, "What's wrong with him"."""
+
+from collections.abc import Callable
+from itertools import count
+from pathlib import Path
+
+import pytest
+from body_sim import World
+from safety_sim import Robot
+
+from robin.body.faults import (
+    CANNOT,
+    DAY,
+    KEEP,
+    LATELY,
+    MANY,
+    NORMAL,
+    OFTEN,
+    SEEN,
+    Faults,
+    Sure,
+    Wrong,
+)
+from robin.body.symptoms import (
+    COUNTS,
+    LASTS,
+    MENDED,
+    MOTORS,
+    NAMES,
+    STARTING,
+    STOPS,
+    Found,
+    Symptoms,
+)
+from robin.body.wire import Eye, Missed, Seen, Trouble
+from robin.safety_link import Hazard, Part, State
+
+READY = int(1000 * (STARTING + LASTS)) + 200  # ms until he says what's wrong
+OVER = int(1000 * MENDED) + 1300  # ms from its end until it's off the list
+
+
+class House:
+    """A body, and the Mac's memory of it."""
+
+    def __init__(self, folder: Path, pico: Robot | None = None, start: int = 0) -> None:
+        self.w = World(pico=pico)
+        self.pico = pico or Robot()
+        self.faults = Faults(folder / "faults.json", self.time)
+        self._heard = 0
+        self.run(start)
+
+    def time(self) -> float:
+        return 1e9 + self.w.clock()
+
+    def run(self, ms: int) -> None:
+        for _ in range(0, ms, 100):
+            self.w.run(100)
+            told = self.w.got(Trouble)
+            for m in told[self._heard :]:
+                self.faults.hear("r", m)
+            self._heard = len(told)
+
+    def acknowledge(self) -> None:
+        """By whoever drives it. His own program can't."""
+        p = self.pico
+        p.enable = False
+        p.drive(0)
+        p.ack = p.status.stop_id
+        self.run(1500)
+        p.ack = 0
+
+    @property
+    def wrong(self) -> list[Wrong]:
+        return self.faults.wrong("r")
+
+    @property
+    def names(self) -> list[tuple[str, str, str]]:
+        return [(x.part, x.side, x.sure.value) for x in self.wrong]
+
+
+@pytest.fixture
+def house(tmp_path: Path) -> House:
+    return House(tmp_path, start=READY)
+
+
+@pytest.fixture
+def driven(tmp_path: Path) -> Callable[..., House]:
+    """With the safety controller, and something else that drives it."""
+
+    def make(driving: bool = True, **knobs: float) -> House:
+        h = House(tmp_path, Robot(**knobs), start=READY)
+        if driving:
+            h.pico.enable = True
+            h.run(3000)
+            h.pico.drive(200)
+            h.run(500)
+        return h
+
+    return make
+
+
+# ---- each fault, by its name and side, and off the list again ----
+
+
+def test_a_healthy_one_has_nothing_wrong(driven: Callable[..., House]) -> None:
+    h = driven()
+    assert h.pico.state == State.RUN
+    h.w.say_name()
+    h.run(5000)
+    assert h.wrong == [] and not h.w.wrong
+    told = h.w.got(Trouble)
+    assert len(told) == 1 and not told[0].unsure
+
+
+@pytest.mark.parametrize("how", ["cut_to_board", "cut_to_pi", "unplugged"])
+def test_the_head(how: str, house: House) -> None:
+    def fault(on: bool) -> None:
+        if how == "unplugged":
+            house.w.unplugged = on
+        else:
+            house.w.head.set(how, on)
+
+    fault(True)
+    house.run(3000)
+    assert house.names == [("head", "", "broken")]
+    assert "asleep" in house.wrong[0].cannot
+    fault(False)
+    house.run(OVER)
+    assert house.wrong == []
+
+
+@pytest.mark.parametrize("eye", Eye)
+def test_an_eye(eye: Eye, house: House) -> None:
+    house.w.cameras.gone = {eye}
+    house.run(2000)
+    [x] = house.wrong
+    assert (x.part, x.side, x.sure, x.times) == ("eye", eye, Sure.BROKEN, 1)
+    assert x.seen == SEEN["gone"] and "see with that eye" in x.cannot
+    assert x.since == pytest.approx(house.time() - 2, abs=0.2)
+    house.w.cameras.gone = set()
+    house.run(OVER)
+    assert house.wrong == []
+
+
+def test_the_microphones_and_the_sound_chip(house: House) -> None:
+    house.w.microphones.chip = False
+    house.run(2000)
+    assert house.names == [("sound chip", "", "broken")]
+    house.w.microphones.here = False
+    house.run(10_000)  # it can't be asked now, but nobody has mended it
+    assert house.names == [("microphones", "", "broken"), ("sound chip", "", "broken")]
+    house.w.microphones.here = house.w.microphones.chip = True
+    house.run(OVER)
+    assert house.wrong == []
+
+
+@pytest.mark.parametrize("asleep", [True, False])
+@pytest.mark.parametrize("knob", ["deaf", "mute"])
+@pytest.mark.parametrize(
+    ("joint", "side"), [("nod", "nod"), ("roll", "tilt"), ("turn", "turn")]
+)
+def test_a_silent_neck_servo(
+    joint: str, side: str, knob: str, asleep: bool, house: House
+) -> None:
+    if not asleep:
+        house.w.say_name()
+        house.run(5000)
+    house.w.head.set(f"{joint}_{knob}", 1)
+    house.run(3000)
+    assert house.names == [("neck servo", side, "broken")]
+    assert house.wrong[0].seen == SEEN["silent"]
+    house.w.head.set(f"{joint}_{knob}", 0)
+    house.run(OVER + 8000)  # he tries it again after 5 s, and it takes hold
+    assert house.wrong == []
+
+
+@pytest.mark.parametrize(
+    ("knob", "value", "well", "what"),
+    [("roll_reg70", 0x20, 0, "error"), ("roll_reg102", 0xFF, None, "limits")],
+)
+def test_a_neck_servo_with_an_error(
+    knob: str, value: int, well: int | None, what: str, house: House
+) -> None:
+    house.w.say_name()
+    house.run(5000)
+    house.w.head.set(knob, value)
+    house.run(4000)
+    assert house.names == [("neck servo", "tilt", "broken")]
+    assert house.wrong[0].seen == SEEN[what]
+    if well is not None:
+        house.w.head.set(knob, well)
+    house.run(OVER + 8000)
+    assert house.wrong == []
+
+
+def test_a_servo_that_wont_let_go_reports_an_error_and_isnt_silent(
+    house: House,
+) -> None:
+    house.w.say_name()
+    house.run(5000)
+    house.w.head.set("roll_ignore_torque_off", 1)
+    house.w.head.set("roll_reg70", 0x20)
+    house.run(5000)
+    assert house.names == [("neck servo", "tilt", "broken")]
+    assert house.wrong[0].seen == SEEN["error"]
+
+
+def test_a_silent_head_says_nothing_about_the_neck(house: House) -> None:
+    house.w.head.set("roll_deaf", 1)
+    house.run(3000)
+    house.w.unplugged = True
+    house.run(OVER)
+    assert house.names == [("head", "", "broken"), ("neck servo", "tilt", "broken")]
+
+
+def test_a_hot_neck_is_only_suspected(house: House) -> None:
+    house.w.say_name()
+    house.run(5000)
+    house.w.head.set("nod_temperature", 62)
+    house.run(4000)
+    assert house.names == [("neck", "", "suspected")]
+    house.w.head.set("nod_temperature", 30)
+    house.run(OVER + 60_000)
+    assert house.wrong == []
+
+
+@pytest.mark.parametrize("driving", [True, False])
+@pytest.mark.parametrize("which", range(8))
+def test_a_silent_drop_sensor(
+    which: int, driving: bool, driven: Callable[..., House]
+) -> None:
+    h = driven(driving)
+    h.pico.set("dead_floor", which)
+    h.run(2500)
+    part, side = NAMES[Part(which)]
+    assert h.names == [(part, side, "broken")] and h.wrong[0].cannot == "drive"
+    h.pico.set("dead_floor", -1)
+    h.run(OVER)  # nobody has acknowledged the stop, so the controller still names it
+    assert bool(h.pico.status.faults) is driving
+    assert h.wrong == [] and not h.w.wrong
+
+
+@pytest.mark.parametrize("driving", [True, False])
+@pytest.mark.parametrize("restarts", [0, 1])
+@pytest.mark.parametrize("which", [0, 1])
+def test_a_silent_depth_sensor(
+    which: int, restarts: int, driving: bool, driven: Callable[..., House]
+) -> None:
+    h = driven(driving, depth_restarts=restarts)
+    h.pico.set("dead_depth", which)
+    h.run(4000)
+    side = ["looking up", "looking down"][which]
+    assert h.names == [("depth sensor", side, "broken")]
+    h.pico.set("dead_depth", -1)
+    h.run(OVER + 3000)
+    assert h.wrong == []
+
+
+@pytest.mark.parametrize("stopped", [True, False])
+def test_a_silent_battery_sensor(stopped: bool, driven: Callable[..., House]) -> None:
+    h = driven()
+    h.pico.set("bump_left", stopped)
+    h.pico.drive(0)
+    h.pico.set("dead_battery", 1)
+    h.run(5000)
+    assert h.names == [("battery sensor", "", "broken")]
+    h.pico.set("dead_battery", 0)
+    h.run(OVER)
+    assert h.wrong == []
+
+
+def test_a_sensor_that_has_never_worked(driven: Callable[..., House]) -> None:
+    """It isn't missed, because nobody ever heard from it."""
+    h = driven(driving=False, dead_floor=5)
+    h.pico.enable = True
+    h.run(20_000)
+    assert h.pico.state == State.STOPPED
+    assert h.names == [("drop sensor", "rear right", "broken")]
+    h.pico.set("dead_floor", -1)
+    h.run(OVER)
+    assert h.wrong == []
+
+
+def test_one_is_mended_while_another_still_stops_him(
+    driven: Callable[..., House],
+) -> None:
+    h = driven()
+    h.pico.set("dead_floor", 3)
+    h.run(3000)
+    h.pico.set("dead_floor", 6)
+    h.run(OVER)
+    assert h.names == [("drop sensor", "behind the left wheel", "broken")]
+
+
+@pytest.mark.parametrize(
+    ("then", "what"),
+    [
+        ("cut_rs485_{}", "silent"),
+        ("motor_error", "error"),
+        ("motor_mode", "error"),
+        ("motor_deaf", "runaway"),
+    ],
+)
+@pytest.mark.parametrize(("only", "side"), [(1, "left"), (2, "right")])
+def test_a_motor(
+    only: int,
+    side: str,
+    then: str,
+    what: str,
+    driven: Callable[..., House],
+) -> None:
+    h = driven(only_motor=only)
+    knob = then.format(side)
+    h.pico.set(knob, 1)
+    h.pico.drive(0 if what == "runaway" else 200)
+    h.run(4000)
+    assert h.names == [("motor", side, "broken")]
+    assert h.wrong[0].seen == SEEN[what]
+    h.pico.set(knob, 2 if knob == "motor_mode" else 0)
+    assert h.wrong  # without power, nobody can tell yet
+    h.acknowledge()
+    h.run(OVER)
+    assert h.wrong == []
+
+
+@pytest.mark.parametrize(
+    ("knobs", "what", "sure"),
+    [
+        ({"relay_welded": 1}, "stuck", Sure.BROKEN),
+        ({"sense": 1}, "no power", Sure.BROKEN),
+        ({"relay_hold": 15}, "timing", Sure.SUSPECTED),
+    ],
+)
+def test_the_relay(
+    knobs: dict[str, float], what: str, sure: Sure, driven: Callable[..., House]
+) -> None:
+    h = driven(**knobs)
+    h.pico.set("bump_left", what == "timing")
+    h.run(4000)
+    [x] = h.wrong
+    assert (x.part, x.seen, x.sure) == ("motor relay", SEEN[what], sure)
+    assert x.cannot == "drive"
+
+
+def test_a_relay_that_locks_him_is_one_fault_and_not_two(
+    driven: Callable[..., House],
+) -> None:
+    h = driven(relay_hold=15)
+    for _ in range(3):
+        h.pico.set("bump_left", 1)
+        h.run(300)
+        h.pico.set("bump_left", 0)
+        h.run(1000)
+        h.acknowledge()
+        h.pico.enable = True
+        h.run(3000)
+    assert Hazard.RELAY_LOCKED | Hazard.RELAY_TIMING in h.pico.hazards | h.pico.causes
+    assert h.names == [("motor relay", "", "broken")]
+
+
+@pytest.mark.parametrize(
+    ("knob", "value", "what"), [("hang_main", 1, "crashed"), ("stall_ms", 35, "late")]
+)
+def test_the_safety_controllers_program(
+    knob: str, value: int, what: str, driven: Callable[..., House]
+) -> None:
+    h = driven()
+    h.pico.set(knob, value)
+    h.run(12_000)
+    [x] = h.wrong
+    assert (x.part, x.seen) == ("safety program", SEEN[what])
+    assert x.sure is Sure.SUSPECTED
+
+
+def test_a_silent_safety_controller_says_nothing_about_its_parts(
+    driven: Callable[..., House],
+) -> None:
+    h = driven(driving=False)
+    h.pico.set("dead_floor", 2)
+    h.run(3000)
+    before = h.wrong
+    h.w.pico_unplugged = True
+    h.run(20_000)
+    [controller] = [x for x in h.wrong if x.part == "safety controller"]
+    assert controller.sure is Sure.BROKEN
+    assert [x for x in h.wrong if x is not controller and x != controller] == before
+    h.pico.set("dead_floor", -1)
+    h.w.pico_unplugged = False
+    h.run(OVER)
+    assert h.wrong == [] and not h.w.wrong
+
+
+def test_a_safety_controller_that_was_never_there(tmp_path: Path) -> None:
+    h = House(tmp_path, Robot())
+    h.w.pico_unplugged = True
+    h.run(READY + 1000)
+    assert h.names == [("safety controller", "", "broken")]
+
+
+def test_a_body_that_has_none_doesnt_miss_it(house: House) -> None:
+    assert house.wrong == [] and not house.w.got(Trouble)[0].unsure
+
+
+# ---- not a fault ----
+
+
+@pytest.mark.parametrize("knob", ["bump_left", "bump_right", "button", "charger"])
+def test_what_a_person_does(knob: str, driven: Callable[..., House]) -> None:
+    h = driven()
+    h.pico.set(knob, 1)
+    h.run(8000)
+    assert h.pico.state == State.STOPPED and h.wrong == []
+    assert not any(s.times for m in h.w.got(Trouble) for s in m.seen)
+
+
+def test_an_edge(driven: Callable[..., House]) -> None:
+    h = driven(edge_on=1, edge_d=700, cfg_depth_fitted=0)
+    h.run(6000)
+    assert h.pico.causes & Hazard(0xFF) and h.wrong == []
+
+
+@pytest.mark.parametrize("joint", ["nod", "roll", "turn"])
+def test_a_hand_on_his_head(joint: str, house: House) -> None:
+    house.w.say_name()
+    house.run(5000)
+    house.w.head.set(f"{joint}_hand", 900)
+    house.run(3000)
+    assert house.w.head.get(f"{joint}_degrees") and house.wrong == []
+
+
+@pytest.mark.parametrize("part", Part)
+def test_one_bad_reading(part: Part, driven: Callable[..., House]) -> None:
+    h = driven(miss_part=part)
+    h.pico.drive(100)
+    h.run(400 if part is not Part.BATTERY else 2200)
+    h.pico.set("miss_part", -1)
+    h.run(4000)
+    assert h.pico.pi.missed[part] and h.wrong == []
+
+
+def test_a_moment_without_something(house: House) -> None:
+    house.w.microphones.chip = False
+    house.w.cameras.gone = {Eye.LEFT}
+    house.run(int(1000 * LASTS) - 200)
+    house.w.microphones.chip = True
+    house.w.cameras.gone = set()
+    house.run(3000)
+    assert house.wrong == [] and len(house.w.got(Trouble)) == 1
+
+
+def test_nothing_is_said_while_he_is_still_starting(tmp_path: Path) -> None:
+    """The cameras and the rest take a while to open."""
+    h = House(tmp_path)
+    h.w.cameras.gone = set(Eye)
+    h.run(int(1000 * STARTING) - 500)
+    assert not h.w.got(Trouble)
+    h.w.cameras.gone = set()
+    h.run(3000)
+    [m] = h.w.got(Trouble)
+    assert m.seen == ()
+
+
+# ---- how often, and since when ----
+
+
+def test_a_loose_wire_is_one_fault_and_not_a_hundred(house: House) -> None:
+    house.w.cameras.gone = {Eye.LEFT}
+    house.run(2000)
+    for _ in range(10):
+        house.w.cameras.gone = set()
+        house.run(int(1000 * MENDED) - 1000)
+        house.w.cameras.gone = {Eye.LEFT}
+        house.run(1000)
+    assert [x.times for x in house.wrong] == [1]
+    assert len(house.w.got(Trouble)) == 2
+
+
+def test_three_times_in_a_day_makes_a_suspicion(house: House) -> None:
+    for n in range(OFTEN):
+        assert house.wrong == []
+        house.w.cameras.gone = {Eye.LEFT}
+        house.run(2000)
+        assert [(x.sure, x.times) for x in house.wrong] == [(Sure.BROKEN, n + 1)]
+        house.w.cameras.gone = set()
+        house.run(OVER)
+    [x] = house.wrong
+    assert (x.part, x.side, x.sure, x.times) == ("eye", "left", Sure.SUSPECTED, OFTEN)
+    assert "coming and going" in x.seen and x.cannot == ""
+    assert x.since == pytest.approx(house.time() - 3 * (2 + OVER / 1000), abs=1)
+
+
+def test_what_happens_without_the_mac_is_told_when_its_back(house: House) -> None:
+    house.w.net.away = True
+    for pipe in house.w.pipes:
+        pipe.closed = "reset"
+    for _ in range(OFTEN):
+        house.w.cameras.gone = {Eye.LEFT}
+        house.run(2000)
+        house.w.cameras.gone = set()
+        house.run(OVER)
+    assert house.wrong == []
+    house.w.net.away = False
+    house.run(3000)
+    assert house.names == [("eye", "left", "suspected")]
+
+
+def test_the_same_fault_goes_on_through_a_restart(house: House) -> None:
+    house.w.cameras.gone = {Eye.LEFT}
+    house.run(2000)
+    [before] = house.wrong
+    for _ in range(OFTEN):
+        house.w.start()
+        house.run(1000)
+        assert house.wrong == [before]  # before he can say anything about it
+        house.run(READY)
+        assert house.wrong == [before]
+    house.w.cameras.gone = set()
+    house.w.start()
+    house.run(READY)
+    assert house.wrong == []
+
+
+def test_faults_add_up_through_restarts(house: House) -> None:
+    for _ in range(OFTEN):
+        house.w.cameras.gone = {Eye.LEFT}
+        house.run(2000)
+        house.w.cameras.gone = set()
+        house.run(OVER)
+        house.w.start()
+        house.run(READY)
+    assert house.names == [("eye", "left", "suspected")]
+
+
+# ---- several at once ----
+
+
+def test_the_whole_neck_silent_is_a_shared_wire(house: House) -> None:
+    for joint in ("nod", "roll", "turn"):
+        house.w.head.set(f"{joint}_deaf", 1)
+    house.run(3000)
+    [x] = house.wrong
+    assert (x.part, x.side, x.sure) == ("neck servo", "all", Sure.BROKEN)
+    assert "share" in x.seen
+
+
+def test_both_motors_silent_are_a_shared_wire(driven: Callable[..., House]) -> None:
+    h = driven()
+    h.pico.set("cut_rs485_left", 1)
+    h.pico.set("cut_rs485_right", 1)
+    h.run(4000)
+    assert h.names == [("motor", "all", "broken")]
+
+
+def test_both_motors_with_an_error_of_their_own_arent(
+    driven: Callable[..., House],
+) -> None:
+    h = driven()
+    h.pico.set("motor_error", 1)
+    h.run(4000)
+    assert h.names == [("motor", "left", "broken"), ("motor", "right", "broken")]
+
+
+# ---- the Mac's memory, over days ----
+
+
+class Memory:
+    def __init__(self, folder: Path) -> None:
+        self.file = folder / "faults.json"
+        self.now = 1e9
+        self.faults = Faults(self.file, lambda: self.now)
+
+    def hear(
+        self,
+        *seen: Seen,
+        run: str = "a",
+        unsure: tuple[str, ...] = (),
+        missed: dict[Part, int] | None = None,
+        release: int = 0,
+    ) -> list[Wrong]:
+        counts = tuple(Missed(*NAMES[p], n) for p, n in (missed or {}).items())
+        self.faults.hear("r", Trouble(run, seen, unsure, counts, release))
+        return self.wrong
+
+    @property
+    def wrong(self) -> list[Wrong]:
+        """From the file, as after a restart of the Mac's program."""
+        again = Faults(self.file, lambda: self.now).wrong("r")
+        assert again == self.faults.wrong("r")
+        return again
+
+
+@pytest.fixture
+def memory(tmp_path: Path) -> Memory:
+    return Memory(tmp_path)
+
+
+def eye(there: bool, times: int, ago: float = 0) -> Seen:
+    return Seen("eye", "left", "gone", there, times, ago)
+
+
+def test_a_suspicion_is_over_after_a_day(memory: Memory) -> None:
+    assert memory.hear(eye(False, OFTEN))
+    memory.now += DAY - 1
+    assert memory.wrong
+    memory.now += 2
+    assert memory.wrong == []
+
+
+def test_three_times_in_three_days_is_no_suspicion(memory: Memory) -> None:
+    for n in range(1, 4):
+        assert memory.hear(eye(False, n)) == []
+        memory.now += DAY / 2 + 1
+    [x] = memory.hear(eye(True, 4))
+    assert x.times == 4  # but they count
+    memory.now += 2 * KEEP
+    assert memory.wrong[0].times == 0  # for so long
+    memory.now -= 2 * KEEP
+    memory.now += KEEP - DAY
+    assert memory.hear(eye(True, 5))[0].times < 5
+    memory.now += 2 * KEEP
+    assert memory.hear(eye(True, 5))[0].times == 0  # still broken, for months
+
+
+def test_one_that_cant_be_asked_is_still_as_it_was(memory: Memory) -> None:
+    before = memory.hear(eye(True, 1))
+    assert memory.hear(run="b", unsure=("eye",)) == before
+    assert memory.hear(eye(True, 1), run="b") == before  # it was the same one
+    assert memory.hear(run="c") == []
+
+
+def test_bodies_are_kept_apart(memory: Memory) -> None:
+    memory.hear(eye(True, 1))
+    assert memory.faults.wrong("s") == []
+
+
+def test_mended_by_somebody(memory: Memory) -> None:
+    assert memory.hear(eye(False, OFTEN))
+    memory.faults.mended("r", "eye")
+    assert memory.wrong == []
+    assert memory.hear(eye(True, OFTEN + 1))
+    memory.faults.mended("r", "eye")  # he thought
+    assert [x.sure for x in memory.wrong] == [Sure.BROKEN]
+    memory.faults.mended("nobody", "eye")
+
+
+def test_missing_many_more_readings_than_its_twin(memory: Memory) -> None:
+    bad, twin = Part.DROP_FL_OUTER, Part.DROP_FR_OUTER
+    assert memory.hear(missed={bad: MANY - 1}) == []
+    [x] = memory.hear(missed={bad: MANY + 1, twin: MANY // 10})
+    assert (x.part, x.side, x.sure) == (*NAMES[bad], Sure.SUSPECTED)
+    assert str(MANY + 1) in x.seen and x.cannot == ""
+    # Both: that's something else, such as the light in the room.
+    assert memory.hear(missed={bad: MANY + 1, twin: MANY // 2}) == []
+
+
+def test_missed_readings_add_up_over_restarts_and_not_over_days(memory: Memory) -> None:
+    half = {Part.MOTOR_LEFT: MANY // 2 + 1}
+    assert memory.hear(missed=half) == memory.hear(missed=half) == []
+    memory.now += 3600
+    assert memory.hear(missed=half, run="b")
+    memory.now += DAY - 3600
+    assert memory.hear(missed=half, run="b") == []
+    assert memory.hear(missed=half, run="c") == memory.wrong
+
+
+def test_a_part_thats_broken_isnt_suspected_too(memory: Memory) -> None:
+    seen = Seen("motor", "left", "silent", True, 1, 0)
+    [x] = memory.hear(seen, missed={Part.MOTOR_LEFT: 5 * MANY})
+    assert x.sure is Sure.BROKEN
+
+
+def test_a_relay_that_gets_slower(memory: Memory) -> None:
+    for i in range(NORMAL + LATELY):
+        assert memory.hear(release=330 + i % 2) == []
+    for i in range(LATELY):
+        memory.now += 60
+        found = memory.hear(release=430 + i % 2)
+    [x] = found  # pyright: ignore[reportPossiblyUnboundVariable]
+    assert (x.part, x.sure) == ("motor relay", Sure.SUSPECTED)
+    assert "430" in x.seen and "330" in x.seen
+    memory.faults.mended("r", "motor relay")
+    assert memory.wrong == []
+
+
+def test_all_eight_drop_sensors_are_one_fault(memory: Memory) -> None:
+    eight = [Seen(*NAMES[Part(i)], "silent", True, 1, i) for i in range(8)]
+    battery = Seen(*NAMES[Part.BATTERY], "silent", True, 1, 0)
+    assert len(memory.hear(*eight[:7])) == 7
+    one, two = memory.hear(*eight, battery)
+    assert (one.part, two.part, two.side) == ("battery sensor", "drop sensor", "all")
+    assert two.since == memory.now - 7 and "all 8" in two.seen
+
+
+def test_a_newer_pi_may_say_something_unheard_of(memory: Memory) -> None:
+    [x] = memory.hear(Seen("antenna", "", "bent", True, 1, 0))
+    assert (x.part, x.seen, x.cannot) == ("antenna", "bent", "")
+
+
+def test_there_are_words_for_everything_that_he_can_see() -> None:
+    whats = {x[2] for x in (*MOTORS.values(), *STOPS.values())}
+    assert whats <= SEEN.keys()
+    assert {part for part, _ in NAMES.values()} <= CANNOT.keys()
+
+
+# ---- when it's sent ----
+
+
+def test_counts_alone_are_sent_now_and_then() -> None:
+    now = [0.0]
+    s = Symptoms(lambda: now[0])
+    now[0] = STARTING
+    told: list[float] = []
+    for n in count(1):
+        now[0] += 1
+        s.tick(Found(), True)
+        if s.news({Part.MOTOR_LEFT: n}, 0):
+            told.append(now[0])
+        if n > 2.5 * COUNTS:
+            break
+    assert [b - a for a, b in zip(told, told[1:], strict=False)] == [COUNTS] * 2
+
+
+def test_a_dead_sensors_missed_readings_arent_counted(
+    driven: Callable[..., House],
+) -> None:
+    """Or one that was dead for an hour would be suspected all day."""
+    h = driven(driving=False)
+    h.pico.set("dead_floor", 2)
+    h.run(20_000)
+    h.pico.set("dead_floor", -1)
+    h.run(OVER)
+    assert h.pico.pi.missed[Part.DROP_FR_INNER] > 600
+    counts = h.w.got(Trouble)[-1].missed
+    assert sum(m.count for m in counts) < 10
+
+
+def test_the_relay_lets_go_sooner_by_hand_and_thats_not_noted(
+    driven: Callable[..., House],
+) -> None:
+    h = driven()
+    h.pico.set("button", 1)
+    h.run(3000)
+    assert h.pico.status.release_ms and not h.w.got(Trouble)[-1].release
+
+
+def test_how_long_the_relay_took_is_told(driven: Callable[..., House]) -> None:
+    h = driven()
+    h.pico.set("bump_left", 1)
+    h.run(3000)
+    took = h.pico.status.release_ms
+    assert took and h.w.got(Trouble)[-1].release == took

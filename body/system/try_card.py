@@ -107,9 +107,10 @@ def starts_and_calls_the_mac(c: Card) -> None:
             body = await mac.next()
             gone: set[str] = set()
             async for event in body:
-                if isinstance(event, Trouble) and event.why:
-                    gone.add(event.part)
-                if {"head", "microphones", "right eye", "left eye"} <= gone:
+                if isinstance(event, Trouble):
+                    gone = {f"{s.side} {s.part}".strip() for s in event.seen if s.there}
+                parts = {"head", "microphones", "right eye", "left eye"}
+                if {*parts, "safety controller"} <= gone:
                     break
             return body.name, gone
 

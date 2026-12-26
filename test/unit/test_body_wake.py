@@ -16,7 +16,6 @@ from robin.body.wire import (
     Speak,
     SpeakEnd,
     Speaking,
-    Trouble,
     Voice,
     Woken,
 )
@@ -190,17 +189,6 @@ def test_he_never_goes_back_to_before_his_name() -> None:
     assert BACK + early < quickest
 
 
-def test_the_mac_is_told_that_the_sound_chip_is_silent() -> None:
-    w = World()
-    w.run(500)
-    w.microphones.trouble = {"sound chip": "no answer"}
-    w.run(100)
-    w.microphones.trouble = {}
-    w.run(100)
-    told = [t for t in w.got(Trouble) if t.part == "sound chip"]
-    assert told == [Trouble("sound chip", "no answer"), Trouble("sound chip", "")]
-
-
 def test_after_his_name_the_program_starts_afresh() -> None:
     room = Room()
     room.name()
@@ -267,7 +255,7 @@ def test_a_chip_that_doesnt_answer_is_told_and_loudness_has_to_do() -> None:
     room.told = room.where = None
     room.pass_(0.1)
     heard = room.hear(awake=False)
-    assert heard.trouble == {"sound chip": "no answer"} and not heard.speech
+    assert not heard.chip and not heard.speech
 
 
 def test_each_piece_carries_what_the_chip_said_as_it_ended() -> None:

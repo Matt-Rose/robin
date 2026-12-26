@@ -445,3 +445,17 @@ Still proposed: how, below, made in work order 26.
 - **Rejected:** Debian's own `unattended-upgrades`. It knows nothing of the light, the lock or the held versions, and would have had to be stopped from acting by itself.
 - **Accepted:** a new program is installed without the Mac's agreement, because it may be what mends the connection. It still needs the keeper's key and the light.
 - **Accepted:** he's out of reach while an update goes in, usually for some minutes at most.
+
+## 30. The Pi says what it sees, and the Mac says what's broken
+
+Confirmed by the owner: he should be able to say what's wrong with him (25 Dec 2026).
+Still proposed: how, below, made in work order 29.
+
+- **The history is on the Mac.** The card can't be written to. A small place that could be was rejected: "nothing is stored" is easier to keep, and to believe, without exceptions.
+- **The whole list crosses each time, not only what changed.** The first version told of each change. After a lost connection the Mac couldn't tell "mended meanwhile" from "not told yet".
+- **"Can't be asked" is said in so many words.** Otherwise a safety controller that goes quiet would look like one whose sensors had all just been mended.
+- **He never writes to the safety controller, not even "I'm here".** So the light on his back for the Pi stays red in stage 1a. It could be made green by asking the controller to stay parked, but then his program would hold
+  a link that can also arm him, before anything needs it.
+- **Names cross as plain text.** With a fixed set, one new name on the Pi would make an older Mac hang up on him.
+- **Rejected:** comparing the relay with the limits in `config.hpp`. They'd be needed on the Mac too, and those numbers have one home. It's compared with its own first 20 releases.
+- **Accepted:** two stopped sensors at once, where one has never spoken since power-on and is then mended, both stay on the list until the other is mended or the stop is acknowledged.

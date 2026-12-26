@@ -136,7 +136,7 @@ stalled loop has 200 ms at worst. The random runs found this: the first version 
 | `open`: which signs are confirmed | `eyes`: right, left or none. `still`: which eye |
 | `pose`: the head's angles and joints, whether the angles can be trusted, whether someone has just moved it | `look`: see "The face". `move`: angles and speeds |
 | `speaking`: which sentence, when it started, ended or was stopped, how much was heard, and the delay | `speak`: its number, which moment it answers, and whether his name is in it. The sound, `speak_end`. `hush` |
-| `trouble`: which part, and when it's back. `no still`: why. `health`: heat, Wi-Fi, losses. `log` | |
+| `trouble`: all that's wrong with him, now and since he started ("What's wrong with him"). `no still`: why | |
 | `update`: what the installing program is doing, which versions, why not, which one went in last, and which card it is | `updates`: which versions to leave out, whether it may go in now, and which one it has written down |
 
 ## Delay: from the end of a sentence to his first word
@@ -312,8 +312,8 @@ character stays out of this repository:
   where he was going, and asks for no speed at all, so his head stays wherever it was left. The Mac is told at once, and again
   when he'll follow. A `move` that arrives in between is ignored, because the Mac may not have known.
 - **After the head restarts, or isn't heard for 1 s,** he stays put in the same way, because it may have been limp.
-- **After a fault,** the Pi acknowledges after 5 s, 30 s and 2 minutes. If it's still there, it stops trying and
-  tells the Mac. He tries again when he's next called. A minute without a fault starts the count again. If the
+- **After a fault,** the Pi acknowledges after 5 s, 30 s and 2 minutes. If it's still there, it stops trying.
+  He tries again when he's next called. The Mac has known since the first second ("What's wrong with him"). A minute without a fault starts the count again. If the
   joint is only silent, the others go on following the Mac meanwhile, and can still be moved by hand.
 - **He holds his head up** while awake, and for 10 minutes after, or until the Mac has been gone for 60 s. Then it goes to rest.
   Taking hold again needs about 2 s, so his lights answer first and his head follows.
@@ -323,7 +323,7 @@ character stays out of this repository:
 | What | What happens | When it's back |
 |---|---|---|
 | **The Mac, or Wi-Fi** (no message for 1.5 s; both sides send one every 0.5 s) | Ears and eyes close. His voice finishes what has already arrived. "Can't reach the Mac". The head holds, and rests after 60 s | Connects by itself, and stays asleep until he's called |
-| **The head** (no fresh answer, it says it can't hear, or its port gives an error) | No light can be confirmed, so nothing leaves. The Mac is told after 1 s. He can still speak | Asleep until he's called |
+| **The head** (no fresh answer, it says it can't hear, or its port gives an error) | No light can be confirmed, so nothing leaves. The Mac is told after 2 s. He can still speak | Asleep until he's called |
 | **A camera** | Its eye closes and the Mac is told. The rest carries on | Found again within 2 s, and opened if asked |
 | **The microphones** | He goes to sleep and can't wake. No voice either: it's the same board. Two still lights | Found again within 2 s |
 | **This program crashes** | Its connections close with it. The board shows its own face within 0.5 s | Restarted within 2 s, asleep |
@@ -334,6 +334,42 @@ character stays out of this repository:
 **Starting:** the lights show the board's own face at once, and go dark, which is asleep, once the program has the
 head. Then the microphones and wake word, then the Mac. Expected: 20 to 30 s from the switch (*guess*). Nothing depends on what
 happened last time, because the Mac keeps all of that.
+
+## What's wrong with him
+
+So that he can say what's wrong with him, and be right about it. **The Pi says what it sees. The Mac keeps the history, and decides what's broken and what's only suspected.** What he says about
+it, and how he feels about it, is the agent's.
+
+**Each entry has** the part and its side, what was seen, *broken* or *suspected*, when it began, how often it has happened in 30 days, and what he can't do because of it.
+
+| The Pi hears it from | Parts |
+|---|---|
+| The head | Itself. Each neck servo (nod, tilt, turn): silent, an error of its own, or a lost limit. The neck too hot |
+| The safety controller | Itself, and whether its program crashed or ran late. Each drop sensor, each depth sensor and the battery sensor: silent. Each motor: silent, an error, or running away. The motors' relay |
+| Its own devices | The microphones (with the speaker), the sound chip, each eye |
+
+- **He only listens to the safety controller.** Its port is opened and read, and nothing is ever written to it. When driving comes, that will be another matter.
+- **It's a fault after 1 s, and over after 5 good seconds.** So one bad reading is nothing, and a loose wire is one fault and not a hundred. For the first 15 s after his program starts he says nothing, because the cameras and the rest are still being opened.
+- **What a person does is never a fault:** the stop button, the charger, a bump, an edge, or a hand on his head.
+- **Not being able to ask isn't a sign of health.** If the safety controller goes quiet, its sensors and motors stay as they were last known. The same goes for the neck behind a silent head, and for a body that isn't connected.
+- **While he's stopped, the safety controller goes on naming a part until somebody acknowledges the stop.** A sensor comes off the list as soon as its readings are back. A motor can't, because it has no power then.
+- **Parts that share a wire are one fault when they're all silent at once:** the eight drop sensors, both depth sensors, both motors, the three neck servos.
+
+**Suspected** means one of these. The numbers are guesses until there's a real robot.
+
+| | |
+|---|---|
+| It came and went | Three times in a day |
+| It missed far more readings than its twin on the other side | 1,000 in a day, and 10 times as many as the twin |
+| The relay takes longer or less long to let go than it used to | Its last 5 releases are 25% off its first 20 |
+| Something that may happen once to a healthy part | The neck too hot, one badly timed release of the relay, a crash or a late round of the safety controller's program |
+
+A suspicion ends by itself after a day without news. After a repair, `Faults.mended` ends it at once, and the relay is measured afresh.
+
+**A restart of the Pi doesn't lose or repeat anything.** The Pi counts from its own start, with a number for each start, and the Mac adds the counts together. One that was there before the restart and
+still is, is the same one. What happens while the Mac is away is told when it's back. Only what happens while it's away *and* before a restart is lost.
+
+**Not on the list:** a low battery, which is no fault, the Pi's own heat, updates that failed (`Versions.look` tells the owner), and a neck rod that has popped off, which nothing can feel.
 
 ## Privacy: each rule, what enforces it, and its test
 
@@ -478,7 +514,7 @@ The Wi-Fi has changed? Edit `robin.toml` in that folder, and build another card.
 watchdog, and every device. For the bench:
 
 1. Does it start, and how long until he calls the Mac?
-2. Is the head on `/dev/ttyAMA4`? If not, set `head` in the private folder's `robin.toml`.
+2. Is the head on `/dev/ttyAMA4`, and the safety controller on `/dev/ttyACM0`? If not, set `head` or `safety` in the private folder's `robin.toml`.
 3. `vcgencmd get_config usb_max_current_enable` should say 1.
 4. `arecord -l` should list the microphone board and nothing else, with both eyes plugged in.
 5. `sudo sh -c 'echo c > /proc/sysrq-trigger'` crashes Linux on purpose. Does the watchdog restart it?
@@ -563,6 +599,7 @@ packages, a 665 MB download. It hasn't been run.
 - Keep the Mac awake, and be ready to be called: the Mac listens, the Pi connects.
 - Answer every `update` with what `Versions.hear` returns, and tell the owner what `Versions.look` returns: call it every minute or so. What the owner lets in again reaches him within the hour. It keeps the list of
   versions that he didn't come back from. Without the answers, he's never updated ("Updates").
+- Give every `trouble` to `Faults.hear`, and ask `Faults.wrong` for the list whenever he may speak of it. When somebody has repaired a part, `Faults.mended` forgets its past.
 - Expect him to have no expression in his eyes unless he's watching.
 - On `woken`, stop whatever he was going to say next. The Pi has already stopped what it had.
 - Send his voice at about the speed of talking: at most 60 s of it may wait ("His voice").
@@ -582,6 +619,8 @@ packages, a 665 MB download. It hasn't been run.
 | `src/robin/body/v4l2.py` | Linux's camera calls, for `eyes.py` |
 | `src/robin/body/update.py` | When he may be updated |
 | `src/robin/body/versions.py` | Which versions the Mac holds back. Only for the Mac |
+| `src/robin/body/symptoms.py` | What the Pi can see is wrong, and what it hears from the safety controller |
+| `src/robin/body/faults.py` | The list of what's wrong with him. Only for the Mac |
 | `src/robin/body/main.py` | Joins them |
 | `body/system/` | The card, and what installs updates (`updater.py`) |
 | `body/sabotage.py` | Breaks each rule, to test the tests |

@@ -60,6 +60,7 @@ class Private:
     password: str
     wake_sha256: str
     head: str = "/dev/ttyAMA4"  # UART4. A guess, until there's a Pi
+    safety: str = "/dev/ttyACM0"  # the safety controller, on USB. Likewise
 
 
 def outside(folder: Path) -> Path:
@@ -182,6 +183,7 @@ def staged(folder: Path, p: Private, program: str, out: Path) -> None:
         "mac": p.mac,
         "port": p.port,
         "head": p.head,
+        "safety": p.safety,
     }
     text = "".join(f"{k} = {toml(v)}\n" for k, v in settings.items())
     (out / "etc/robin.toml").write_text(text)

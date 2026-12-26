@@ -175,15 +175,15 @@ class Ears:
             if self._open:
                 sound = list(self._kept)
                 self._kept.clear()
-        trouble: dict[str, str] = {}
+        chip = True
         if self._chip:
             told = self._chip.speech
             if told is None:  # so loudness has to do
-                trouble["sound chip"] = "no answer"
+                chip = False
             else:
                 speech = told
         if name is None:
-            return Heard(sound, speech, trouble=trouble)
+            return Heard(sound, speech, chip=chip)
         ended, score = name
         where = self._chip.direction(ended - 1, ended + BACK) if self._chip else None
-        return Heard(sound, speech, ended, where, score, trouble)
+        return Heard(sound, speech, ended, where, score, chip)

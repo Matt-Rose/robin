@@ -246,7 +246,10 @@ class Parrot:
             case NoStill():
                 self._note(f"the Mac: no still: {e.why}")
             case Trouble():
-                self._note(f"the Mac: {e.part}: {e.why or 'back'}")
+                now = [
+                    f"{s.side} {s.part}: {s.what}".strip() for s in e.seen if s.there
+                ]
+                self._note(f"the Mac: wrong with him: {', '.join(now) or 'nothing'}")
             case Speaking():
                 self._spoken(e)
             case _:
@@ -402,7 +405,9 @@ class Fake:
         self._on_name = on_name
         self.over = False
         dial = Dialler("127.0.0.1", mac.port, me, theirs)
-        self.body = Body(NAME, "fake", self._open, self.ears, camera, sound, dial)
+        self.body = Body(
+            *(NAME, "fake", self._open, self.ears, camera, sound, dial), starting=1
+        )
         self.seen: tuple[list[Rgb], tuple[float, float], float] = (
             self.head.lights,
             self.head.brows,

@@ -111,10 +111,8 @@ def test_the_head(how: str) -> None:
     w.run(1500)
     assert w.left == before
     assert asleep(w)
-    assert w.got(Trouble) == [Trouble("head", "no answer")]
     fault(False)
     w.run(1000)
-    assert w.got(Trouble)[1:] == [Trouble("head", "")]
     works(w)
 
 
@@ -126,7 +124,6 @@ def test_a_camera_and_the_rest_carries_on() -> None:
     w.cameras.gone = {Eye.RIGHT}
     w.run(300)
     assert Sign.EYES not in w.visible
-    assert w.got(Trouble) == [Trouble("right eye", "gone")]
     pictures, sound = w.left[VIDEO], len(w.got(Sound))
     w.mac.say(Still(Eye.RIGHT))
     w.run(500)
@@ -135,7 +132,6 @@ def test_a_camera_and_the_rest_carries_on() -> None:
     assert len(w.got(Sound)) > sound + 20
     w.cameras.gone = set()
     w.run(100)
-    assert w.got(Trouble)[-1] == Trouble("right eye", "")
     w.mac.say(Eyes(Eye.RIGHT))
     w.run(500)
     assert w.left[VIDEO] > pictures
@@ -149,7 +145,6 @@ def test_the_microphones() -> None:
     w.run(300)
     assert asleep(w) and w.visible == Sign(0)
     assert w.got(Asleep) == [Asleep("microphones")]
-    assert w.got(Trouble) == [Trouble("microphones", "gone")]
     w.say_name()
     w.run(1000)
     assert asleep(w)
@@ -224,12 +219,14 @@ def test_this_program_hangs_with_something_on_its_way() -> None:
 def test_what_the_mac_has_missed_is_told_when_it_is_back() -> None:
     w = World()
     w.cameras.gone = {Eye.LEFT}
-    w.run(500)
-    assert w.got(Trouble) == [Trouble("left eye", "gone")]
+    w.run(17_000)
+    [first] = w.got(Trouble)
+    assert [(s.part, s.side) for s in first.seen] == [("eye", "left")]
     for pipe in w.pipes:
         pipe.closed = "reset"
     w.run(1000)
-    assert w.got(Trouble) == [Trouble("left eye", "gone")] * 2
+    [_, again] = w.got(Trouble)
+    assert again.seen[0].there and again.run == first.run
 
 
 def test_a_still_that_never_comes_is_given_up() -> None:

@@ -7,6 +7,8 @@ decisions, and a made-up network, Mac, microphones and cameras, on a made-up clo
     w.mac.say(Eyes(Eye.RIGHT)); w.run(1000)
     w.wrong                     # what left when it shouldn't have. Must be empty
 
+`World(pico=Robot())` adds the safety controller's real decisions, on a made-up floor.
+
 `Listener` sits on the wire. It judges each byte as it leaves by what the simulated
 lights show at that moment, and by the time written inside the sound or picture when it
 was made. It never asks the program what it believes.
@@ -24,6 +26,7 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from head_sim import Head, cfg
+from safety_sim import Robot
 
 from robin.body.face import amber
 from robin.body.gate import Identity, Picture
@@ -70,7 +73,7 @@ from robin.body.wire import (
     encode,
 )
 from robin.head_link import HeadLink, Rgb, Sign
-from robin.safety_link import decode
+from robin.safety_link import Link, decode
 
 _TRUTH = struct.Struct("<dd")  # inside every made-up sound and picture: when, twice
 
@@ -346,7 +349,7 @@ class SimMicrophones:
         self._w = world
         self.here = True
         self.speech = True
-        self.trouble: dict[str, str] = {}
+        self.chip = True
         self._name: float | None = None
         self._next = 0.0
 
@@ -371,12 +374,12 @@ class SimMicrophones:
             self._next += PIECE
         self._w.recent.extend(pieces)
         if self._name is None or now < self._name:
-            return Heard(pieces, self.speech, trouble=self.trouble)
+            return Heard(pieces, self.speech, chip=self.chip)
         name, self._name = self._w.names[-1], None
         # The real one keeps the last few seconds, and gives what came after his name.
         # This one gives some of what came before it too, to see that it's refused.
         kept = [p for p in self._w.recent if p.taken > name - 0.5]
-        return Heard(kept, self.speech, name, 20.0, 0.9)
+        return Heard(kept, self.speech, name, 20.0, 0.9, self.chip)
 
 
 class SimCameras:
@@ -501,6 +504,24 @@ class Port:
         return self._w.head.write(data)
 
 
+class PicoPort:
+    """The safety controller's. He may listen, and never says anything to it."""
+
+    def __init__(self, world: World) -> None:
+        self._w = world
+        world.from_pico.clear()
+
+    def read(self, size: int = 1, /) -> bytes:
+        if self._w.pico_unplugged:
+            raise OSError("unplugged")
+        found = bytes(self._w.from_pico[:size])
+        del self._w.from_pico[:size]
+        return found
+
+    def write(self, data: bytes, /) -> None:
+        self._w.wrong.append(f"{self._w.ms} ms: told the safety controller something")
+
+
 # ---- all of it ----
 
 
@@ -512,6 +533,7 @@ class World:
     left: Counter[int] = field(default_factory=Counter[int])  # whole messages, by kind
     names: list[float] = field(default_factory=list[float])  # when each really ended
     closed: list[float] = field(default_factory=list[float])  # nothing newer may leave
+    pico: Robot | None = None  # what drives it, if anything does, isn't his program
 
     def __post_init__(self) -> None:
         self.random = random.Random(self.seed)
@@ -527,7 +549,8 @@ class World:
         self.speaker = SimSpeaker(self.clock)
         self.job = SimJob(self)
         self.recent: deque[Sound] = deque(maxlen=150)
-        self.unplugged = False
+        self.unplugged = self.pico_unplugged = False
+        self.from_pico = bytearray()
         self.stuck = False  # the loop hangs, but the deadman still runs
         self.visible = Sign(0)
         self._dark_at: int | None = None  # both eyes were lit until then
@@ -556,6 +579,7 @@ class World:
             self.speaker,
             self._dial,
             self.job,
+            (lambda: Link(PicoPort(self), self.clock)) if self.pico else None,
             self.clock,
             seed=self.seed,
         )
@@ -591,6 +615,8 @@ class World:
         for pipe in self.pipes:
             self.mac.step(pipe, pipe.step())
         if self.ms % 10 == 0:
+            if self.pico:
+                self._step_pico(self.pico)
             if self.mac.staying and self.ms % 1000 == 0:
                 self.mac.say(Stay(20))
             if not self.stuck:
@@ -602,6 +628,15 @@ class World:
             self.body.between()
         if self.ms % 20 == 0:
             self.body.gate.guard()
+
+    def _step_pico(self, r: Robot) -> None:
+        if r.enable or r.ack:
+            r.feed(r.pi.command(int(r.left), int(r.right), r.enable, r.ack))
+        r.step(10)
+        data = r.read()
+        r.pi.feed(data)
+        self.from_pico += data
+        del self.from_pico[:-4096]  # as Linux does, when nobody reads it
 
     def _see(self, signs: Sign) -> None:
         """Eyes that go dark may be blinking, closing or failing, and only time tells. A

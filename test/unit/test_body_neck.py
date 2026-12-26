@@ -213,33 +213,26 @@ def test_a_dead_joint_doesnt_stop_him_from_being_moved_or_from_following() -> No
     h = up()
     h.head.set("roll_deaf", 1)
     h.run(int(1000 * (sum(TRIES) + 5)))
-    assert h.neck.trouble
+    tried = len(h.acks)
     h.head.set("turn_hand", 900)
     h.run(400)
     h.head.set("turn_hand", 0)
     h.run(4000)
-    assert not h.neck.moved and h.neck.trouble
+    assert not h.neck.moved and len(h.acks) == tried + 1
     h.go(14, 0, -30)
     h.run(4000)
     assert h.at("turn") == pytest.approx(-30, abs=1)
 
 
-def test_a_fault_is_tried_three_times_and_then_told() -> None:
+def test_a_fault_is_first_tried_after_five_seconds() -> None:
     h = up()
     h.head.set("roll_deaf", 1)  # for good
     h.run(500)
     start = h.ms()
     assert Cause.SILENT_ROLL in (h.link.status or pytest.fail()).causes
-    seen: list[int] = []
-
-    def note() -> None:
-        if h.neck.trouble and not seen:
-            seen.append(h.ms() - start)
-
-    h.run(4000, note)
+    h.run(4000)
     assert not h.acks
-    h.run(int(1000 * (sum(TRIES) + 5)), note)
-    assert seen[0] == pytest.approx(1000 * (sum(TRIES) + STILL), abs=600)
+    h.run(2000)
     assert h.acks[0][0] - start == pytest.approx(1000 * TRIES[0], abs=600)
 
 
@@ -252,19 +245,19 @@ def test_each_new_fault_waits_longer_and_after_the_third_he_stops() -> None:
         faults.append(h.ms())
         for _ in range(200):
             h.run(1000)
-            if len(h.acks) > before or h.neck.trouble:
+            if len(h.acks) > before:
                 break
         h.head.set("roll_reg70", 0)
         h.run(3000)
     waits = [(at - f) / 1000 for (at, _), f in zip(h.acks, faults, strict=False)]
     assert waits == pytest.approx(TRIES, abs=1.5)
-    assert h.neck.trouble
     acks = len(h.acks)
+    assert acks == len(TRIES)
     h.wait(200)
     assert len(h.acks) == acks
     h.neck.woken()  # somebody wants him, so it's worth another try
     h.run(9000)
-    assert not h.neck.trouble and h.torque() == [1, 1, 1]
+    assert len(h.acks) == acks + 1 and h.torque() == [1, 1, 1]
 
 
 def test_a_fault_that_clears_is_forgotten() -> None:
@@ -276,7 +269,7 @@ def test_a_fault_that_clears_is_forgotten() -> None:
         h.run(10_000)
         assert h.torque() == [1, 1, 1]
         h.wait(61)
-    assert not h.neck.trouble and len(h.acks) >= 4
+    assert len(h.acks) >= 4
 
 
 # ---- holding it up ----

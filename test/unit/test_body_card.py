@@ -251,6 +251,7 @@ def test_only_what_the_pi_needs_goes_on_the_card(folder: Path, tmp_path: Path) -
         "wifi/=71756f2274655c20c3a9.psk",
     ]
     told = tomllib.loads((out / "etc/robin.toml").read_text())
+    assert settings(out / "etc").safety  # and he can start with it
     assert told["program"] == "2026-01-01 abc" and "password" not in told
     # The Mac's own key, and the key that lets the Mac in, stay on the Mac.
     kept = [(folder / k).read_bytes() for k in ("mac.key", "keeper")]

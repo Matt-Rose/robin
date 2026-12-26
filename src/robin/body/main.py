@@ -15,6 +15,18 @@ from robin.body.attention import Attention, State
 from robin.body.face import Face, Trouble as Shown
 from robin.body.gate import Deadman, Dial, Gate, Picture
 from robin.body.neck import Neck
+from robin.body.symptoms import (
+    BEHIND_HEAD,
+    CHIP,
+    EYE,
+    HEAD as HEAD_PART,
+    MICROPHONES,
+    STARTING,
+    Found,
+    Safety,
+    Symptoms,
+    look_at_neck,
+)
 from robin.body.update import Job, NoJob, Updating
 from robin.body.voice import Mouth, Speaker
 from robin.body.wire import (
@@ -33,13 +45,13 @@ from robin.body.wire import (
     SpeakEnd,
     Stay,
     Still,
-    Trouble,
     Updates,
     Voice,
     Wish,
     Woken,
 )
 from robin.head_link import Command, HeadLink, Show, Sign, State as Head, Status
+from robin.safety_link import Link
 
 TICK = 0.01  # s
 SOON = 0.002  # s, while a picture waits. See between()
@@ -60,7 +72,7 @@ class Heard:
     name: float | None = None  # when somebody finished saying his name
     direction: float | None = None  # where that came from
     score: float = 0
-    trouble: dict[str, str] = field(default_factory=dict[str, str])  # part: why
+    chip: bool = True  # does the sound chip answer?
 
 
 class Microphones(Interface):
@@ -86,10 +98,13 @@ class Body:
         speaker: Speaker,
         dial: Dial,
         job: Job | None = None,
+        open_safety: Callable[[], Link] | None = None,
         clock: Callable[[], float] = time.monotonic,
         seed: int | None = None,
+        starting: float = STARTING,
     ) -> None:
-        """`seed` is for blinks and the like, for a test that has to repeat."""
+        """`seed` is for blinks and the like, for a test that has to repeat. `starting`:
+        for how long nothing is said to be wrong, while the devices are being opened."""
         self._clock = clock
         self._open_head = open_head
         self._microphones = microphones
@@ -109,7 +124,9 @@ class Body:
         self._offered = 0.0  # when the last sound given to the gate was taken
         self._slept = 0
         self._heard = Heard()  # the last time that somebody said his name
-        self._told = (State.ASLEEP, 0, Sign(0), dict[str, str]())
+        self._told = State.ASLEEP, 0, Sign(0)
+        self._safety = Safety(open_safety, clock)
+        self._symptoms = Symptoms(clock, starting)
         self._was_connected = False
         self._face = Face(random.Random(seed))
         self._neck = Neck(clock)
@@ -132,7 +149,8 @@ class Body:
         if not self.gate.calling:
             self._mouth.alone()
         self._mouth.tick()
-        troubles = self._listen(now)
+        found = Found()
+        self._listen(now, found)
         if self.gate.connected:
             self._away_until = -math.inf
         else:
@@ -142,7 +160,11 @@ class Body:
         if self._link is None:
             self.attention.sleep("head")
         if self._link is None or now - self._head_at > HEAD:
-            troubles["head"] = "no answer"
+            found.there.add((HEAD_PART, "", "no answer"))
+            found.unsure |= BEHIND_HEAD
+        elif self._status:
+            look_at_neck(self._status, found)
+        self._safety.look(found)
         self.attention.tick(self.showing(Sign.EARS))
         self._updating.tick(
             self.attention.state is State.ASLEEP and not self.gate.holding,
@@ -150,21 +172,23 @@ class Body:
             self._head_shows() == Show.UPDATING,
             self._link is not None and self._link.updating,
         )
-        self._look(now, troubles)
+        self._look(now, found)
         self._shown = None
-        if "microphones" in troubles:
+        if (MICROPHONES, "", "gone") in found.there:
             self._shown = Shown.DEAF
         elif now < self._away_until:
             self._shown = Shown.AWAY
-        if self._neck.trouble:
-            troubles["neck"] = self._neck.trouble
-        self._tell(troubles)
+        self._symptoms.tick(found, self.gate.connected)
+        self._tell()
         self._tell_pose(now)
         if self.gate.connected:
             for said in self._mouth.news():
                 self.gate.tell(said)
             if update := self._updating.news():
                 self.gate.tell(update)
+            s = self._safety
+            if trouble := self._symptoms.news(s.missed, s.release):
+                self.gate.tell(trouble)
         self.gate.flush()
         self._command(now)
 
@@ -240,12 +264,16 @@ class Body:
 
     # ---- ears and eyes ----
 
-    def _listen(self, now: float) -> dict[str, str]:
+    def _listen(self, now: float, found: Found) -> None:
         heard = self._microphones.read(self.attention.state is not State.ASLEEP)
         if heard is None:
             self.attention.sleep("microphones")
             self._mouth.hush()  # the speaker is on the same board
-            return {"microphones": "gone"}
+            found.there.add((MICROPHONES, "", "gone"))
+            found.unsure.add(CHIP)
+            return
+        if not heard.chip:
+            found.there.add((CHIP, "", "no answer"))
         if self._updating.busy:
             heard = replace(heard, name=None)  # nothing may stop it halfway
         if heard.name is not None and self._mouth.naming(heard.name):
@@ -268,7 +296,6 @@ class Body:
                     self._offered = piece.taken
                     his = self._mouth.during(piece.taken)
                     self.gate.offer(replace(piece, while_speaking=his))
-        return dict(heard.trouble)
 
     def _obey(self, m: Wish, now: float) -> None:
         awake = self.attention.state is State.AWAKE
@@ -307,9 +334,9 @@ class Body:
         if self.gate.waiting:
             self.gate.flush()
 
-    def _look(self, now: float, troubles: dict[str, str]) -> None:
+    def _look(self, now: float, found: Found) -> None:
         missing = self._cameras.missing()
-        troubles.update({f"{eye} eye": "gone" for eye in missing})
+        found.there |= {(EYE, str(eye), "gone") for eye in missing}
         awake = self.attention.state is State.AWAKE
         if self._slept != self.attention.slept:
             self._slept = self.attention.slept
@@ -358,11 +385,11 @@ class Body:
 
     # ---- what the Mac is told ----
 
-    def _tell(self, troubles: dict[str, str]) -> None:
-        state, slept, signs, told = self._told
+    def _tell(self) -> None:
+        state, slept, signs = self._told
         connected = self.gate.connected
         if connected and not self._was_connected:
-            state, signs, told, self._pose = State.ASLEEP, Sign(0), {}, None
+            state, signs, self._pose = State.ASLEEP, Sign(0), None
             slept = self.attention.slept
         self._was_connected = connected
         if not connected:
@@ -380,10 +407,7 @@ class Body:
                 showing |= s
         if showing != signs:
             self.gate.tell(Open(int(showing)))
-        for part in troubles.keys() | told.keys():
-            if (why := troubles.get(part, "")) != told.get(part, ""):
-                self.gate.tell(Trouble(part, why))
-        self._told = now, self.attention.slept, showing, troubles
+        self._told = now, self.attention.slept, showing
 
     def _tell_pose(self, now: float) -> None:
         s = self._status

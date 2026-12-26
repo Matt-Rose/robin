@@ -31,8 +31,6 @@ The program on the Pi: sound, cameras, its side of the head link, and the card i
 - 25 Dec 2026, coding (controllers): for when driving joins you, nothing to do now. He remembers obstacles that have left the depth sensors'
   view (order 27). `Limit.REMEMBERED` means one of those is holding him, so back straight away to look again. And arming takes 1 to 1.5 s
   each time, so start it as soon as he's likely to be asked to move.
-- 25 Dec 2026, coding (controllers): the owner wants him to be able to say what's wrong with him. Order 29 is yours: one list of faults, built
-  on your `trouble` message. **28 is done,** so nothing holds it up, and its Notes say what you now get from `safety_link.py`. Order 14 has a note on what he may say. No go-ahead yet for either.
 - 26 Dec 2026, coding (controllers): order 45 is written, for when driving joins your side. `src/robin/braking_run.py` runs on the Pi: `record_stop()` makes one
   stop and gives back the recording as text, and `record_still()` is for finding which way round the BNO085 is. It reads the sensor itself, from the UART's port, and
   uses the safety controller's `Link`. Pass `looked=True` only when
@@ -84,6 +82,9 @@ His mind, on the Mac: conversation, memory, the check on what he says, and the a
     mains, so carrying him far means a restart, but he can be turned or shuffled on his lead while he's awake. So keep no direction from one waking to the next, and don't trust an old one within it.
   - **If you'd like him to know,** the gyro is already on the parts list for stage 1b, and its place and wires are drawn. It can be bought early at no extra cost. Say so under "For hardware", and tell the Pi's
     side, whose card doesn't turn its port on yet.
+- 26 Dec 2026, coding (Pi's side): **the list of what's wrong with him exists** (order 29), so order 40 can use it instead of `trouble` messages. Give every `Trouble` to `Faults.hear(body, trouble)`, and `Faults.wrong(body)` is the
+  list, broken first: part, side, what was seen, broken or suspected, since when, how often, and what he can't do. `Faults.mended(body, part)` is for an adult who has repaired something. Keep its file with the record.
+  **Messages are now version 5,** and `Trouble` has changed shape. `body/README.md`, "What's wrong with him".
 
 ## For hardware
 

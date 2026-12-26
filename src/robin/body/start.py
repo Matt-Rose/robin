@@ -23,6 +23,7 @@ from robin.body.update import Files
 from robin.body.v4l2 import Linux
 from robin.body.wake import Ears, LiveKit
 from robin.head_link import HeadLink
+from robin.safety_link import Link
 
 
 @dataclass(frozen=True)
@@ -32,6 +33,7 @@ class Settings:
     mac: str  # the Mac's name on the network
     port: int
     head: str  # the head's serial port
+    safety: str  # the safety controller's
 
 
 def settings(folder: Path) -> Settings:
@@ -58,6 +60,7 @@ def main(folder: Path, sounddevice: Any, usb: Any, going: Callable[[], bool]) ->
         card,
         dial,
         Files(),
+        lambda: Link.open(s.safety),
     )
     print(f"{s.name}, program {s.program}, started", flush=True)
     try:

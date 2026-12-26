@@ -134,6 +134,7 @@ changing `body/system/`, `start.py` or his dependencies, and `try-update` too wh
 | Pi's side: eyes | Work with a pretend Linux | Its camera calls also ran on a real kernel. Never with a real camera. `body/README.md`, "Seeing" |
 | Pi's side: the card, and starting him | Works in an emulator | Never on a Pi, whose own kernel and devices can't be emulated. `body/README.md`, "A fresh card", `decisions.md` 27 |
 | Pi's side: updates | Work in an emulator | Never on a Pi. The agent must answer them with `versions.py`. `body/README.md`, "Updates", `decisions.md` 29 |
+| Pi's side: what's wrong with him | Done in simulation | Every fault that the two boards' simulators can make. What counts as suspected is a guess. `body/README.md`, "What's wrong with him", `decisions.md` 30 |
 | Bench: the tool and its tests | Done in simulation | Never with real instruments. `bench/README.md`, `decisions.md` 24 |
 | Bench: its Pico's firmware | Runs in an emulator | Never on a real board. The debug probe's part has never run. `bench/README.md` |
 | Bench: a motor alone | Done in simulation | It settles the battery's voltage. Never with a real motor. `bench/README.md`, "A motor alone" |

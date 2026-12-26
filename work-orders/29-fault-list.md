@@ -1,6 +1,6 @@
 # 29 — One list of what's wrong with him
 
-Status: queued
+Status: done
 Component: Pi's side
 Grade: opus
 Size: M
@@ -60,5 +60,16 @@ Order 14 gives him the words.
 - **It counts from when the Pi's program starts,** so whatever keeps the history has to add the runs together.
 
 ## Outcome
+
+Done, 26 Dec 2026, in simulation. `src/robin/body/symptoms.py` on the Pi, and `faults.py` on the Mac. How it works and what counts as suspected: `body/README.md`, "What's wrong with him". Why: `decisions.md` 30.
+
+- **Every fault that the head's and the safety controller's simulators can make** gets onto the list under its own name and side, and off it again. Both run the boards' real decisions, and his real program listens.
+- **All three recommended suspicions are in.** The relay's is compared with its own first releases, not with the controller's limits.
+- **The history is on the Mac,** as recommended.
+- **Nothing had to be escalated.** He never writes to the safety controller at all.
+- **A trap in the count of missed readings:** a sensor that has never worked since power-on misses none, so its count can't show that it's still silent.
+- **The messages are version 5.** `trouble` now carries the whole list, where it used to carry each change.
+- **For the agent:** `Faults.hear`, `wrong` and `mended`.
+- **For the bench:** how many readings a healthy sensor misses, which decides whether 1,000 a day is a sensible limit.
 
 ## Verdict

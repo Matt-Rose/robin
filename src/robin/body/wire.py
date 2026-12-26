@@ -16,7 +16,7 @@ from enum import StrEnum
 from types import UnionType
 from typing import Any, ClassVar, NoReturn, TypeAliasType, get_args, get_origin
 
-VERSION = 4
+VERSION = 5
 LONGEST = 1 << 16  # bytes in one message. A picture is sent in pieces
 HEADER = struct.Struct("<BBHIQ")  # kind, version, flags, length, us on the Pi's clock
 
@@ -183,12 +183,38 @@ class NoStill:
 
 
 @dataclass(frozen=True)
+class Seen:
+    """Something wrong with a part, now or earlier. The words are in symptoms.py. Here
+    they're only text, so a newer Pi may say something that an older Mac never heard."""
+
+    part: str
+    side: str  # his own left and right. "": there's only one
+    what: str
+    there: bool  # now
+    times: int  # how often it has begun since the program's start
+    ago: float  # s since it last began
+
+
+@dataclass(frozen=True)
+class Missed:
+    """Readings that never came, since the program's start."""
+
+    part: str
+    side: str
+    count: int
+
+
+@dataclass(frozen=True)
 class Trouble:
-    """A part has gone, or is back. `why` is empty when it's back."""
+    """All that's wrong with him, as far as the Pi can see. Sent whole when any of it
+    changes, and on calling. For faults.py."""
 
     kind: ClassVar[int] = 9
-    part: str
-    why: str
+    run: str  # another after each start of the program, when the counts begin again
+    seen: tuple[Seen, ...]
+    unsure: tuple[str, ...]  # parts that can't be asked now. They may not be well
+    missed: tuple[Missed, ...]
+    release: int  # ms that the motors' relay last took to let go. 0: not seen yet
 
 
 type Three = tuple[float, float, float]  # nod, roll, turn. Up, left and left are +

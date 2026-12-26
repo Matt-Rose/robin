@@ -1,0 +1,315 @@
+"""The list of what's wrong with him, for the agent. On the Mac, never on the Pi.
+
+    faults = Faults(Path("faults.json"))
+    async for event in body:
+        if isinstance(event, Trouble):
+            faults.hear(body.name, event)
+    faults.wrong(body.name)             # whenever he's asked, or starts to talk
+
+The Pi says what it sees now. This adds that up over days, through restarts of either,
+and says what's broken and what's only suspected. If a body isn't connected, or one of
+its boards has gone quiet, what was last known of it still stands.
+"""
+
+import json
+import time
+from collections.abc import Callable
+from dataclasses import asdict, dataclass, field, replace
+from enum import StrEnum
+from pathlib import Path
+from statistics import median
+from typing import Any
+
+from robin.body.symptoms import (
+    BATTERY,
+    CHIP,
+    DEPTH,
+    DROP,
+    EYE,
+    HEAD,
+    MICROPHONES,
+    MOTOR,
+    NAMES,
+    NECK,
+    PROGRAM,
+    RELAY,
+    SAFETY,
+    SERVO,
+)
+from robin.body.wire import Trouble
+from robin.safety_link import Part
+
+DAY = 86400.0
+KEEP = 30 * DAY  # how long a fault that's over still counts in `times`
+MOST = 1000  # times that are kept of any one
+OFTEN = 3  # times in a day, and a part is suspected even while it works
+MANY = 1000  # readings missed in a day, before a sensor is compared with its twin...
+MORE = 10  # ...and how many times as many as the twin's it takes
+NORMAL, LATELY = 20, 5  # releases of the relay: its first ones, and its last
+DRIFT = 0.25  # of what's normal for it
+
+TWINS = [
+    (Part.DROP_FL_OUTER, Part.DROP_FR_OUTER),
+    (Part.DROP_FL_INNER, Part.DROP_FR_INNER),
+    (Part.DROP_REAR_LEFT, Part.DROP_REAR_RIGHT),
+    (Part.DROP_WHEEL_LEFT, Part.DROP_WHEEL_RIGHT),
+    (Part.DEPTH_UP, Part.DEPTH_DOWN),
+    (Part.MOTOR_LEFT, Part.MOTOR_RIGHT),
+]
+SEEN = {
+    "gone": "the Pi can't find it",
+    "no answer": "it doesn't answer",
+    "silent": "it doesn't answer",
+    "error": "it reports an error of its own",
+    "limits": "it lost one of its limits, or wouldn't take it",
+    "hot": "a servo got too hot",
+    "runaway": "it turned faster than it was told",
+    "stuck": "its contact stayed closed when it should have opened",
+    "timing": "it let go too soon or too late",
+    "no power": "it was switched on, and the motors got no power",
+    "locked": "it let go badly three times running, so only switching him off and on"
+    " unlocks it",
+    "crashed": "it stopped, and was restarted by its watchdog",
+    "late": "one round of its loop took too long",
+}
+# These may happen once to a healthy part, so even while they're there it's suspected.
+DOUBTFUL = {"hot", "timing", "crashed", "late"}
+CANNOT = {
+    HEAD: "listen, look or move his head: without his lights he stays asleep",
+    SERVO: "move his head as he's asked to",
+    NECK: "move his head, until it has cooled",
+    MICROPHONES: "hear, or speak: the speaker is on the same board",
+    CHIP: "tell where a voice comes from",
+    EYE: "see with that eye",
+    SAFETY: "drive, or know how his wheels and floor sensors are",
+    DROP: "drive",
+    DEPTH: "drive",
+    BATTERY: "tell how full his battery is",
+    MOTOR: "drive",
+    RELAY: "drive",
+    PROGRAM: "drive, until somebody has looked and let him go on",
+}
+# Parts that share a wire. All of them silent is one fault, and not one each.
+SHARED = {DROP: 8, DEPTH: 2, MOTOR: 2, SERVO: 3}
+
+
+class Sure(StrEnum):
+    BROKEN = "broken"  # it's wrong now
+    SUSPECTED = "suspected"
+
+
+@dataclass(frozen=True)
+class Wrong:
+    part: str
+    side: str  # his own left and right. "": there's only one. "all": every one
+    seen: str
+    sure: Sure
+    since: float  # when it began, as time.time()
+    times: int  # how often in the last 30 days
+    cannot: str  # "he can't ...". "": it doesn't stop him from doing anything
+
+
+type _Key = tuple[str, str, str]
+
+
+@dataclass
+class _Kept:
+    there: bool = False
+    began: float = 0
+    heard: int = 0  # how often it has begun, by the Pi's count since its start
+    carried: bool = False  # it was there before the Pi restarted, and may still be
+    times: list[float] = field(default_factory=list[float])
+
+
+@dataclass
+class _Body:
+    run: str = ""
+    kept: dict[_Key, _Kept] = field(default_factory=dict[_Key, _Kept])
+    missed: dict[tuple[str, str], int] = field(
+        default_factory=dict[tuple[str, str], int]
+    )  # by the Pi's count since its start
+    misses: list[tuple[int, str, str, int]] = field(
+        default_factory=list[tuple[int, str, str, int]]
+    )  # which hour, part, side, how many
+    release: int = 0
+    releases: list[tuple[float, int]] = field(
+        default_factory=list[tuple[float, int]]
+    )  # when, and how many ms it took
+
+
+class Faults:
+    def __init__(self, file: Path, clock: Callable[[], float] = time.time) -> None:
+        self._file, self._clock = file, clock
+        self._bodies: dict[str, _Body] = {}
+        if file.exists():
+            x = json.loads(file.read_text())
+            self._bodies = {name: _read(b) for name, b in x.items()}
+
+    def hear(self, body: str, m: Trouble) -> None:
+        b, now = self._bodies.setdefault(body, _Body()), self._clock()
+        if b.run != m.run:
+            b.run, b.missed, b.release = m.run, {}, 0
+            for k in b.kept.values():
+                k.heard, k.carried = 0, k.there
+        told: set[_Key] = set()
+        for s in m.seen:
+            key = s.part, s.side, s.what
+            told.add(key)
+            k = b.kept.setdefault(key, _Kept())
+            more = s.times - k.heard
+            if more > 0 and k.carried:  # the same one, still going on
+                more, k.carried = more - 1, False
+            if more > 0:
+                k.began = now - s.ago
+                k.times = [*k.times, *[k.began] * more][-MOST:]
+            k.heard, k.there = s.times, s.there
+        for key, k in b.kept.items():
+            if key not in told and key[0] not in m.unsure:
+                k.there = k.carried = False
+        for x in m.missed:
+            where = x.part, x.side
+            more = x.count - b.missed.get(where, 0)
+            b.missed[where] = x.count
+            if more > 0:
+                b.misses.append((int(now // 3600), *where, more))
+        if m.release and m.release != b.release:
+            b.release = m.release
+            b.releases.append((now, m.release))
+            if len(b.releases) > NORMAL + LATELY:
+                del b.releases[NORMAL]
+        self._prune(b, now)
+        self._save()
+
+    def mended(self, body: str, part: str) -> None:
+        """Somebody has repaired it. Its past says nothing about it any more. If it's
+        still wrong now, it stays on the list."""
+        b = self._bodies.get(body)
+        if b is None:
+            return
+        for key, k in b.kept.items():
+            if key[0] == part:
+                k.times = [k.began] if k.there else []
+        b.misses = [x for x in b.misses if x[1] != part]
+        if part == RELAY:
+            b.releases = []
+        self._save()
+
+    def wrong(self, body: str) -> list[Wrong]:
+        """Everything, what's broken first."""
+        b, now = self._bodies.get(body, _Body()), self._clock()
+        found: list[Wrong] = []
+        for (part, side, what), k in b.kept.items():
+            lately = [t for t in k.times if t > now - DAY]
+            if not k.there and len(lately) < OFTEN:
+                continue
+            sure = k.there and what not in DOUBTFUL
+            text = SEEN.get(what, what)
+            found.append(
+                Wrong(
+                    part,
+                    side,
+                    text if k.there else f"it keeps coming and going: {text}",
+                    Sure.BROKEN if sure else Sure.SUSPECTED,
+                    k.began if k.there else min(lately),
+                    sum(t > now - KEEP for t in k.times),
+                    CANNOT.get(part, "") if k.there else "",
+                )
+            )
+        named = {(w.part, w.side) for w in found}
+        found += [w for w in _worse_than_twin(b, now) if (w.part, w.side) not in named]
+        if RELAY not in {w.part for w in found}:
+            found += _drifting(b)
+        found = _together(found)
+        return sorted(found, key=lambda w: (w.sure, w.part, w.side))
+
+    def _prune(self, b: _Body, now: float) -> None:
+        for k in b.kept.values():
+            k.times = [t for t in k.times if t > now - KEEP]
+        b.kept = {x: k for x, k in b.kept.items() if k.there or k.times or k.heard}
+        hours: dict[tuple[int, str, str], int] = {}
+        for hour, part, side, n in b.misses:
+            if hour * 3600 > now - DAY:
+                hours[hour, part, side] = hours.get((hour, part, side), 0) + n
+        b.misses = [(*x, n) for x, n in hours.items()]
+
+    def _save(self) -> None:
+        x = {name: _written(b) for name, b in self._bodies.items()}
+        part = self._file.with_suffix(".part")
+        part.write_text(json.dumps(x, indent=1))
+        part.replace(self._file)
+
+
+def _worse_than_twin(b: _Body, now: float) -> list[Wrong]:
+    """A bad joint shows as missed readings before it fails."""
+    missed: dict[tuple[str, str], int] = {}
+    first: dict[tuple[str, str], float] = {}
+    for hour, part, side, n in b.misses:
+        if hour * 3600 > now - DAY:
+            missed[part, side] = missed.get((part, side), 0) + n
+            first.setdefault((part, side), hour * 3600)
+    found: list[Wrong] = []
+    for pair in TWINS:
+        for one, other in (pair, pair[::-1]):
+            n, twin = missed.get(NAMES[one], 0), missed.get(NAMES[other], 0)
+            if n >= MANY and n >= MORE * twin:
+                text = f"it missed {n} readings in a day, and its twin {twin}"
+                who = NAMES[one]
+                found.append(Wrong(*who, text, Sure.SUSPECTED, first[who], 1, ""))
+    return found
+
+
+def _drifting(b: _Body) -> list[Wrong]:
+    if len(b.releases) < NORMAL + LATELY:
+        return []
+    took = [ms for _, ms in b.releases]
+    normal, lately = median(took[:NORMAL]), median(took[-LATELY:])
+    if abs(lately - normal) <= DRIFT * normal:
+        return []
+    text = f"it now takes {lately:.0f} ms to let go, and used to take {normal:.0f}"
+    return [Wrong(RELAY, "", text, Sure.SUSPECTED, b.releases[-LATELY][0], 1, "")]
+
+
+def _together(found: list[Wrong]) -> list[Wrong]:
+    """Parts that share a wire, and are all silent, are one entry."""
+    for part, how_many in SHARED.items():
+        for sure in Sure:
+            same = [
+                w
+                for w in found
+                if w.part == part and w.sure is sure and SEEN["silent"] in w.seen
+            ]
+            if len(same) < how_many:
+                continue
+            text = f"all {how_many} at once, so it's likelier to be the wire or the"
+            text += f" supply that they share: {same[0].seen}"
+            one = replace(
+                same[0],
+                side="all",
+                seen=text,
+                since=min(w.since for w in same),
+                times=min(w.times for w in same),
+            )
+            found = [w for w in found if w not in same] + [one]
+    return found
+
+
+def _written(b: _Body) -> dict[str, Any]:
+    return {
+        "run": b.run,
+        "kept": [[*x, asdict(k)] for x, k in b.kept.items()],
+        "missed": [[*x, n] for x, n in b.missed.items()],
+        "misses": b.misses,
+        "release": b.release,
+        "releases": b.releases,
+    }
+
+
+def _read(x: dict[str, Any]) -> _Body:
+    return _Body(
+        x["run"],
+        {(p, side, what): _Kept(**k) for p, side, what, k in x["kept"]},
+        {(p, side): n for p, side, n in x["missed"]},
+        [(hour, p, side, n) for hour, p, side, n in x["misses"]],
+        x["release"],
+        [(at, ms) for at, ms in x["releases"]],
+    )

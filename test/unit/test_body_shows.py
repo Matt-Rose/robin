@@ -103,17 +103,16 @@ def test_the_mac_hears_of_a_joint_that_wont_come_back() -> None:
     w.wake()
     w.run(4000)
     w.head.set("roll_deaf", 1)
-    w.run(int(1000 * sum(TRIES)))
-    assert not w.got(Trouble)
-    w.run(5000)
+    w.run(int(1000 * (sum(TRIES) + 5)))
     w.mac.say(Sleep())
     w.run(500)
     w.say_name()
     w.run(3000)  # another try is coming, but nothing is mended yet
-    assert w.got(Trouble) == [Trouble("neck", "a fault that won't clear")]
+    [joint] = w.got(Trouble)[-1].seen
+    assert (joint.side, joint.there, joint.times) == ("tilt", True, 1)
     w.head.set("roll_deaf", 0)
-    w.run(6000)
-    assert w.got(Trouble)[-1] == Trouble("neck", "")
+    w.run(12_000)
+    assert not w.got(Trouble)[-1].seen[0].there
     assert w.got(Pose)[-1].joints == ("holding",) * 3
 
 

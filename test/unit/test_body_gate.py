@@ -285,22 +285,26 @@ def test_sound_cannot_be_passed_off_as_a_message() -> None:
 # sound library and USB's are handed in by whoever starts the program.
 HARMLESS = set("array collections collections.abc dataclasses enum json math".split())
 MORE = set("pathlib random struct time types typing".split())
-MACS = {"mac.py", "versions.py"}  # they never go on the Pi
+MACS = {"mac.py", "versions.py", "faults.py"}  # they never go on the Pi
 GATE_ONLY = set("fcntl secrets select socket ssl sys termios threading".split())
+SAFETY = "robin.safety_link"  # another serial port, which only leads to the Pico
 ONLY = {
     "gate.py": GATE_ONLY,
     "eyes.py": {"threading"},
     # It only hands the two libraries over, to those who use them.
-    "start.py": {"signal", "sounddevice", "sys", "tomllib", "usb.core"},
+    "start.py": {"signal", "sounddevice", "sys", "tomllib", "usb.core", SAFETY},
+    "main.py": {SAFETY},
+    "symptoms.py": {SAFETY},
     # Files, and not a way out: it reads one and writes one, both on the Pi.
     "update.py": {"re"},
     "v4l2.py": {"contextlib", "errno", "fcntl", "mmap", "os", "select"},
     "sound.py": {"contextlib", "numpy", "numpy.typing", "statistics", "threading"},
     "wake.py": {"livekit.wakeword", "numpy", "threading"},
 }
-OURS = set(
-    "attention eyes face gate main neck sound update v4l2 voice wake wire".split()
-)
+OURS = {
+    *"attention eyes face gate main neck sound symptoms".split(),
+    *"update v4l2 voice wake wire".split(),
+}
 FORBIDDEN = {"__import__", "eval", "exec", "compile", "open", "globals", "getattr"}
 
 

@@ -23,6 +23,7 @@ EYES, V4L2 = "eyes.py", "v4l2.py"
 CARD = "../../../body/system/card.py"
 WRITE = "../../../body/system/write_card.py"
 UPDATE, VERSIONS = "update.py", "versions.py"
+SYMPTOMS, FAULTS = "symptoms.py", "faults.py"
 UPDATER, DEPLOY, CHECK = (
     f"../../../body/system/{x}" for x in ("updater.py", "deploy.py", "check-card")
 )
@@ -185,12 +186,6 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
         "self._target = None  # anything",
         "pass  # anything",
     ),
-    (
-        "mended by a call",
-        NECK,
-        "        self._tries = 0\n        self._try_at = None\n",
-        "        self._tries = 0\n        self._try_at, self.trouble = None, ''\n",
-    ),
     ("the Mac refuses a message", MAC, " | Pose():", ":"),
     (
         "goes back after a grab",
@@ -208,7 +203,7 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
     ("doesn't see it move", NECK, "MOVED = 1.0", "MOVED = 1000.0"),
     ("goes back after a restart", NECK, "if s.uptime_ms < self._uptime:", "if False:"),
     ("tries a fault at once", NECK, "if now < self._try_at:", "if False:"),
-    ("tries a fault for ever", NECK, "if self._tries >= len(TRIES):", "if False:"),
+    ("tries a fault for ever", NECK, "return self._tries < len(TRIES)", "return True"),
     ("never forgives a fault", NECK, "if now - self._ill_at >= WELL:", "if False:"),
     (
         "never tries again",
@@ -225,7 +220,6 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
         "",
     ),
     ("a grab goes untold", MAIN, "trusted, self._neck.moved)", "trusted, False)"),
-    ("a fault goes untold", MAIN, 'troubles["neck"] = self._neck.trouble', "pass"),
     ("a call isn't another try", MAIN, "self._neck.woken()", "pass"),
     # the messages
     ("endless numbers", WIRE, " and math.isfinite(x):", ":"),
@@ -383,14 +377,14 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
         "except Exception as e:",
         "except KeyError as e:",
     ),
-    ("a silent chip not told", WAKE, 'trouble["sound chip"] = "no answer"', "pass"),
+    ("a silent chip not told", WAKE, "chip = False", "chip = True"),
     (
         "the chip not believed",
         WAKE,
         "                speech = told\n",
         "                pass\n",
     ),
-    ("chip's trouble not passed on", MAIN, "return dict(heard.trouble)", "return {}"),
+    ("chip's trouble not passed on", MAIN, "if not heard.chip:", "if False:"),
     ("he wakes himself", MAIN, "self._mouth.naming(heard.name)", "False"),
     ("he hears nobody's name but once", MOUTH, "at <= until + ECHO", "at"),
     (
@@ -749,6 +743,173 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
         "st_mtime_ns < made",
         "st_mtime_ns < VERSION.stat().st_mtime_ns",
     ),
+    # what's wrong with him
+    (
+        "a silent head not told",
+        MAIN,
+        'found.there.add((HEAD_PART, "", "no answer"))',
+        "pass",
+    ),
+    ("the neck not looked at", MAIN, "look_at_neck(self._status, found)", "pass"),
+    (
+        "the neck well when the head's silent",
+        MAIN,
+        "found.unsure |= BEHIND_HEAD",
+        "pass",
+    ),
+    ("the chip well when the board's gone", MAIN, "found.unsure.add(CHIP)", "pass"),
+    ("no controller listened to", MAIN, "self._safety.look(found)", "pass"),
+    (
+        "a limp servo's silence missed",
+        SYMPTOMS,
+        "is Joint.FAULT and not known",
+        "is Joint.FAULT and False",
+    ),
+    (
+        "an error taken for silence",
+        SYMPTOMS,
+        "is Joint.FAULT and not known",
+        "is Joint.FAULT",
+    ),
+    ("wrong joint", SYMPTOMS, 'JOINTS = ("nod", "tilt"', 'JOINTS = ("tilt", "nod"'),
+    (
+        "wrong side",
+        SYMPTOMS,
+        'Part.MOTOR_LEFT: (MOTOR, "left")',
+        'Part.MOTOR_LEFT: (MOTOR, "right")',
+    ),
+    (
+        "its parts well when it's silent",
+        SYMPTOMS,
+        "found.unsure |= BEHIND_SAFETY",
+        "pass",
+    ),
+    (
+        "a silent controller not told",
+        SYMPTOMS,
+        'found.there.add((SAFETY, "", "no answer"))',
+        "pass",
+    ),
+    (
+        "a gone controller stops him",
+        SYMPTOMS,
+        "except OSError, ValueError:",
+        "except KeyError:",
+    ),
+    (
+        "a dead sensor's misses counted",
+        SYMPTOMS,
+        "if not s.faults & 1 << part:",
+        "if True:",
+    ),
+    ("the button's release noted", SYMPTOMS, "and not by_hand:", "and True:"),
+    (
+        "at fault until acknowledged",
+        SYMPTOMS,
+        "if s.state is not State.STOPPED or",
+        "if True or",
+    ),
+    ("a motor well once it's off", SYMPTOMS, " or p >= Part.MOTOR_LEFT:", ":"),
+    (
+        "mended only with the last one",
+        SYMPTOMS,
+        "return still and now - self._rose.get(p, now) < RISING",
+        "return still",
+    ),
+    (
+        "never worked, so well",
+        SYMPTOMS,
+        "self._rose.get(p, now)",
+        "self._rose.get(p, 0)",
+    ),
+    ("locked is two faults", SYMPTOMS, "why &= ~Hazard.RELAY_TIMING", "pass"),
+    ("one bad reading", SYMPTOMS, "now - k.since >= LASTS and", ""),
+    (
+        "said while he's starting",
+        SYMPTOMS,
+        "if now < self._ready:",
+        "if False:",
+    ),
+    ("a loose wire, a hundred times", SYMPTOMS, "now - k.fine >= MENDED", "True"),
+    ("never mended", SYMPTOMS, "k.there, k.since = False, None", "pass"),
+    ("the unknown well", SYMPTOMS, "if x[0] in found.unsure:", "if False:"),
+    (
+        "not told again on calling",
+        SYMPTOMS,
+        "            self._told = None\n",
+        "            pass\n",
+    ),
+    ("counts sent all the time", SYMPTOMS, "now < self._told_at + COUNTS", "False"),
+    ("counts never sent", SYMPTOMS, "now < self._told_at + COUNTS", "True"),
+    ("a restart is another fault", FAULTS, "if more > 0 and k.carried:", "if False:"),
+    (
+        "lost in a restart",
+        FAULTS,
+        "k.heard, k.carried = 0, k.there",
+        "k.carried = k.there",
+    ),
+    ("the unknown mended", FAULTS, " and key[0] not in m.unsure:", ":"),
+    ("mended, and still there", FAULTS, "k.there = k.carried = False", "pass"),
+    (
+        "a suspicion is certain",
+        FAULTS,
+        "sure = k.there and what not in DOUBTFUL",
+        "sure = True",
+    ),
+    ("suspected at once", FAULTS, "OFTEN = 3", "OFTEN = 1"),
+    (
+        "suspected for ever",
+        FAULTS,
+        "for t in k.times if t > now - DAY]",
+        "for t in k.times]",
+    ),
+    (
+        "times from long ago",
+        FAULTS,
+        "sum(t > now - KEEP for t in k.times)",
+        "len(k.times)",
+    ),
+    (
+        "can't, though it works",
+        FAULTS,
+        'CANNOT.get(part, "") if k.there else ""',
+        'CANNOT.get(part, "")',
+    ),
+    ("no repair helps", FAULTS, "k.times = [k.began] if k.there else []", "pass"),
+    (
+        "the old relay's times",
+        FAULTS,
+        "            b.releases = []\n",
+        "            pass\n",
+    ),
+    ("both twins suspected", FAULTS, "n >= MANY and n >= MORE * twin", "n >= MANY"),
+    (
+        "one miss, and suspected",
+        FAULTS,
+        "n >= MANY and n >= MORE * twin",
+        "n >= MORE * twin and n",
+    ),
+    (
+        "misses from days ago",
+        FAULTS,
+        "if hour * 3600 > now - DAY:\n            missed",
+        "if True:\n            missed",
+    ),
+    ("broken and suspected", FAULTS, "if (w.part, w.side) not in named]", "]"),
+    ("a slow relay is fine", FAULTS, "DRIFT = 0.25", "DRIFT = 25"),
+    ("eight faults for one wire", FAULTS, "if len(same) < how_many:", "if True:"),
+    (
+        "one wire for seven",
+        FAULTS,
+        "if len(same) < how_many:",
+        "if len(same) < how_many - 1:",
+    ),
+    (
+        "nothing kept on the Mac",
+        FAULTS,
+        "        part.replace(self._file)\n",
+        "        pass\n",
+    ),
 ]
 
 
@@ -785,7 +946,7 @@ def snapshot(base: Path) -> None:
     """One copy at the start, so that editing meanwhile can't change the answers.
     `build` goes too, dates and all, so that nothing is compiled again."""
     skip = shutil.ignore_patterns("firmware", "emulator", "runs", "__pycache__")
-    for folder in ("src", "test", "head-controller", "body"):
+    for folder in ("src", "test", "head-controller", "safety-controller", "body"):
         shutil.copytree(ROOT / folder, base / folder, ignore=skip)
     shutil.copy(ROOT / "pyproject.toml", base)
 
