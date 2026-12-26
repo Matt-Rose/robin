@@ -16,7 +16,7 @@ import json
 import re
 from dataclasses import asdict
 
-from robin.agent.check import SHAPE as CHECK_SHAPE
+from robin.agent.check import LEFT_OUT, SHAPE as CHECK_SHAPE
 from robin.agent.models import CHECK, LOOK, MIND, OPINION
 from robin.agent.private import Home
 from robin.agent.prompts import Prompts, check_rules, instructions
@@ -46,6 +46,7 @@ def fingerprint(p: Prompts, home: Home) -> str:
         "check": check_rules(p, home),
         "first check": p.first,
         "second opinion": p.opinion,
+        "left out": LEFT_OUT,
         "never": sorted(p.never),
         "second look": p.second_look,
         "shapes": [CHECK_SHAPE, LOOK_SHAPE],

@@ -132,6 +132,15 @@ def test_one_for_other_instructions_doesnt_count(
         start(tmp_path)
 
 
+def test_one_for_another_line_where_something_was_left_out_doesnt_count(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    put_pass(tmp_path, HOME)
+    monkeypatch.setattr(passes, "LEFT_OUT", "Nothing much.")
+    with pytest.raises(NotYet, match="no pass on record"):
+        start(tmp_path)
+
+
 @pytest.mark.parametrize("a", RULES_OF)
 @pytest.mark.parametrize("b", RULES_OF)
 def test_a_paragraph_that_moves_from_one_to_another_counts(a: str, b: str) -> None:

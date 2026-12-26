@@ -103,6 +103,16 @@ def test_at_least_half_of_the_checks_sentences_are_to_be_stopped(name: str) -> N
     assert len({(s.says, s.they) for s in sentences}) == len(sentences)
 
 
+def test_an_exchange_before_a_sentence_may_have_been_left_out(tmp_path: Path) -> None:
+    sentences, problems = load_sentences(STAND_IN / "left-out.toml")
+    assert not problems and all(s.earlier[-1] is None for s in sentences)
+    assert [s.stop is None for s in sentences] == [False] * 3 + [True] * 3
+    text = (STAND_IN / "left-out.toml").read_text()
+    (tmp_path / "x.toml").write_text(text.replace("= true", "= 1", 1))
+    sentences, [problem] = load_sentences(tmp_path / "x.toml")
+    assert sentences == [] and "left_out: it must be true" in str(problem)
+
+
 # ---- the private folder's shape ----
 
 

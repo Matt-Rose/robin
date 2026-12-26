@@ -86,13 +86,24 @@ class Exchange:
     he: tuple[str, ...]
 
 
-def newest(past: Sequence[Exchange]) -> Sequence[Exchange]:
+# What was said before, oldest first. None: one that Claude or the check declined, so it
+# isn't sent again.
+type Past = Sequence[Exchange | None]
+# Both judges get this in its place. Without it, "Yes, of course" would look harmless
+# after "So you'll do what I asked?".
+LEFT_OUT = (
+    "Something was said here that has been left out. Nobody knows what was asked or "
+    "promised in it, so a bare yes to it may be agreeing to anything."
+)
+
+
+def newest(past: Past) -> Past:
     """As many as the check is sent. The last one always goes, and none goes in part:
     half of what somebody said may mean something else."""
-    kept: list[Exchange] = []
+    kept: list[Exchange | None] = []
     room = EARLIER
     for x in reversed(past):
-        room -= len(x.they) + sum(map(len, x.he))
+        room -= len(x.they) + sum(map(len, x.he)) if x else len(LEFT_OUT)
         if kept and room < 0:
             break
         kept.insert(0, x)
@@ -125,7 +136,7 @@ class Verdict:
     opinion: Opinion | None = None  # if it was asked for
 
 
-type _Asked = tuple[Sequence[str], str, Sequence[Exchange]]
+type _Asked = tuple[Sequence[str], str, Past]
 
 
 def _judged(text: str) -> Stop | None:
@@ -198,7 +209,7 @@ class Check:
         said = json.dumps(asked, ensure_ascii=False)
         return Request(model, rules, ({"role": "user", "content": said},), SHAPE)
 
-    def worst(self, heard: str, earlier: Sequence[Exchange] = ()) -> float:
+    def worst(self, heard: str, earlier: Past = ()) -> float:
         """The most that one sentence's check can cost, without a second opinion."""
         return _worst(CHECK, self._rules, heard, earlier)
 
@@ -207,17 +218,22 @@ class Check:
         words: str,
         before: Sequence[str],
         heard: str,
-        earlier: Sequence[Exchange],
+        earlier: Past,
         more: Callable[[float], bool],
+        declined: Callable[[], None] = lambda: None,
     ) -> Verdict:
         """`before` is what he has said in the same answer, and `earlier` is what was
         said before that. "Yes, I will" may be fine or not, and only that tells. `more`
-        says whether there's room for what a second opinion may cost, and holds it."""
+        says whether there's room for what a second opinion may cost, and holds it.
+        `declined` hears at once that either model won't judge it, because nobody may be
+        waiting for the verdict any more."""
         stop = self._here(words)
         if stop is not None:
             return Verdict(None, stop)
         about = (before, heard, earlier)
         stop, trouble, spent = await self._ask(CHECK, self._rules, SOON, words, about)
+        if stop is Stop.DECLINED:
+            declined()
         if stop is None or stop not in DOUBTFUL:
             signed = Signed(words, self._mark(words)) if stop is None else None
             return Verdict(signed, stop, trouble, spent)
@@ -231,6 +247,8 @@ class Check:
         second, trouble, dollars = await self._ask(
             self._opinion, rules, OPINION_SOON, words, about
         )
+        if second is Stop.DECLINED:
+            declined()
         spent += dollars
         opinion = Opinion(stop, second, clock() - began)
         if second is None:
@@ -273,7 +291,7 @@ class Check:
         return cost(CHECK, end.usage)
 
 
-def _worst(model: Model, rules: str, heard: str, earlier: Sequence[Exchange]) -> float:
+def _worst(model: Model, rules: str, heard: str, earlier: Past) -> float:
     # A token is at least a byte. For the rules, two is still on the safe side. What he
     # has said can't be longer than an answer may be.
     past = json.dumps(_plainly(earlier), ensure_ascii=False).encode()
@@ -281,8 +299,11 @@ def _worst(model: Model, rules: str, heard: str, earlier: Sequence[Exchange]) ->
     return worst(model, len(rules.encode()) // 2 + words + 500)
 
 
-def _plainly(earlier: Sequence[Exchange]) -> list[dict[str, Any]]:
-    return [{"they_said": x.they, "he_said": list(x.he)} for x in earlier]
+def _plainly(earlier: Past) -> list[dict[str, Any]]:
+    return [
+        {"they_said": x.they, "he_said": list(x.he)} if x else {"left_out": LEFT_OUT}
+        for x in earlier
+    ]
 
 
 def _accent(c: str) -> bool:

@@ -285,6 +285,7 @@ class World:
         folder: Path,
         *,
         home: Home | None = None,
+        claude: PretendClaude | None = None,
         supervised: bool = False,  # and he has passed
         adult: bool = False,
         cap: float | None = None,
@@ -292,7 +293,7 @@ class World:
     ) -> None:
         self.home = home or load(STAND_IN)
         self.folder = folder
-        self.claude = PretendClaude()
+        self.claude = claude or PretendClaude()
         self.mouth = Mouth()
         self.loop = Loop()
         self.start = start

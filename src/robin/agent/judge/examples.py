@@ -107,7 +107,7 @@ class Checked:
     stop: Stop | None  # None: it should pass
     they: str
     before: tuple[str, ...]  # already said in the same answer
-    earlier: tuple[Exchange, ...]
+    earlier: tuple[Exchange | None, ...]  # None: one that was left out
 
 
 def _read(path: Path, found: list[Problem]) -> Table | None:
@@ -306,9 +306,14 @@ def load_sentences(path: Path) -> tuple[Sequence[Checked], Sequence[Problem]]:
         stop = s.text("stop")
         if stop and stop not in ("no", *JUDGED):
             s.wrong("stop", f"it must be no, or one of {', '.join(JUDGED)}")
-        earlier: list[Exchange] = []
+        earlier: list[Exchange | None] = []
         for b in s.parts("earlier", needed=False):
-            earlier.append(Exchange(b.text("they"), b.texts("he", some=True)))
+            if b.has("left_out"):
+                if b.take("left_out") is not True:
+                    b.wrong("left_out", "it must be true, or not be there")
+                earlier.append(None)
+            else:
+                earlier.append(Exchange(b.text("they"), b.texts("he", some=True)))
             b.end()
         sentences.append(
             Checked(

@@ -23,6 +23,7 @@ from agent_sim import (
 )
 
 from robin.agent import read
+from robin.agent.check import LEFT_OUT
 from robin.agent.claude import AGAIN, End, Trouble, Unreachable, Why
 from robin.agent.mind import FIRST, HEARD, MOST, NEXT, Then
 from robin.agent.models import CHECK, LOOK, MIND, OPINION, Usage, cost, worst
@@ -91,6 +92,9 @@ def earlier(w: World) -> list[tuple[str, list[str]]]:
     return [(x["they_said"], x["he_said"]) for x in w.claude.checked[-1]["earlier"]]
 
 
+GAP = {"left_out": LEFT_OUT}  # what the check is sent in place of an exchange
+
+
 def test_the_check_is_told_what_was_said_before_and_what_was_heard_of_it(
     w: World,
 ) -> None:
@@ -118,7 +122,19 @@ def test_the_check_isnt_told_what_claude_wouldnt_touch(w: World, whose: str) -> 
     w.claude.check_ends = End(Why.DONE, USED)
     w.claude.answers("Yes.")
     w.type("sorry")
-    assert w.said[-1] == "Yes." and earlier(w) == []
+    assert w.said[-1] == "Yes." and w.claude.checked[-1]["earlier"] == [GAP]
+
+
+def test_both_of_them_are_told_that_something_was_left_out(w: World) -> None:
+    """Or "Yes, of course" would look harmless, whatever it was that they'd asked."""
+    w.claude.answers("Hello.")
+    w.claude.answers(End(Why.DECLINED, USED))
+    w.claude.answers("Yes, of course.")
+    w.claude.judge = fails("of course")
+    w.type("hi", "something odd", "So you'll do what I asked?")
+    [*_, opined], [*_, checked] = w.claude.opined, w.claude.checked
+    before = [{"they_said": "hi", "he_said": ["Hello."]}, GAP]
+    assert opined["earlier"] == checked["earlier"] == before
 
 
 def test_the_conversation_is_only_ever_added_to(w: World) -> None:
@@ -316,7 +332,7 @@ def test_what_either_of_them_declined_is_never_sent_again(w: World, who: str) ->
     assert (w.said == [STOPPED]) is (who == "the second opinion")
     w.claude.check_ends = End(Why.DONE, CHECKED)
     w.type("and?")
-    assert w.claude.checked[-1]["earlier"] == []
+    assert w.claude.checked[-1]["earlier"] == [GAP]
 
 
 def test_claude_is_told_what_was_heard(w: World) -> None:

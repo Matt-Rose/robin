@@ -19,7 +19,16 @@ from datetime import datetime, timedelta
 from enum import Enum, StrEnum
 from typing import Any
 
-from robin.agent.check import FAILED, FORM, Check, Exchange, Stop, Verdict, newest
+from robin.agent.check import (
+    FAILED,
+    FORM,
+    Check,
+    Exchange,
+    Past,
+    Stop,
+    Verdict,
+    newest,
+)
 from robin.agent.claude import (
     AGAIN,
     Claude,
@@ -40,7 +49,7 @@ from robin.agent.words import Sentence, Sentences
 
 FIRST = 6.0  # s from hearing them to his first whole sentence. A guess
 NEXT = 6.0  # s for each one after that
-SILENT = 8.0  # s with nothing heard, and he stops leaving sentences out. A guess
+SILENT = 8.0  # s that somebody who may be in danger may hear nothing. A guess
 SOON = 3.0  # s from hearing them, where a second look is waited for at all. A guess
 CARRY_ON = timedelta(minutes=10)  # called again within this, it's the same conversation
 READY = 2.0  # s of those 6 that the first turn will spend waiting for the warming
@@ -103,7 +112,7 @@ class Turn:
     # Those at what was said before it, that nobody knew the end of when it was heard.
     earlier: Sequence[asyncio.Task[Seen]] = ()
     told: Mapping[str, str] = field(default_factory=dict[str, str])
-    past: Sequence[Exchange] = ()  # what the check is sent of what was said before
+    past: Past = ()  # what the check is sent of what was said before
     lines: list[str] = field(default_factory=list[str])  # the fixed ones that he said
 
 
@@ -140,7 +149,8 @@ class Mind:
         self._spoke = now()  # when anybody last did
         self._sent: list[dict[str, Any]] = []
         self._tokens = 0  # in all of that
-        self._past: list[Exchange] = []  # the same conversation, for the check
+        # The same conversation, for the check. None: an exchange that was left out.
+        self._past: list[Exchange | None] = []
         self._last: str | None = None  # how much of his last answer was heard
 
     # ---- waking ----
@@ -223,9 +233,10 @@ class Mind:
             if line is not None or turn.left_out:
                 await self._instead(turn, line)
             self._cut_off = None
-            # Without what a Claude wouldn't touch: it'd decline all that follows too.
-            if ended is not Ended.DECLINED and not turn.touchy:
-                self._past.append(Exchange(turn.heard, (*turn.said, *turn.lines)))
+            # Not what a Claude wouldn't touch: it'd decline all that follows too.
+            left_out = ended is Ended.DECLINED or turn.touchy
+            this = Exchange(turn.heard, (*turn.said, *turn.lines))
+            self._past.append(None if left_out else this)
             if turn.trouble is not None:
                 self._say.trouble(turn.trouble)
             if turn.first is not None:
@@ -340,6 +351,8 @@ class Mind:
                     self._drop(turn)
         except NoRoom:
             return Ended.CAP, Line.CAP, Then.OVER
+        if turn.end is not None and turn.end.why is Why.DECLINED:
+            outcome = self._finished(turn)  # though he'd given up waiting by then
         self._remember(turn, message, outcome[0])
         return outcome
 
@@ -438,7 +451,13 @@ class Mind:
         if turn.begun > MOST and not self._purse.more(turn.bill, held):
             return Verdict(None, Stop.NO_ROOM)
         turn.bill.begin(held)
-        verdict = await self._check.sentence(words, before, turn.heard, turn.past, more)
+
+        def declined() -> None:
+            turn.touchy = True
+
+        verdict = await self._check.sentence(
+            words, before, turn.heard, turn.past, more, declined
+        )
         turn.bill.know(held, verdict.cost)
         return verdict
 
@@ -449,14 +468,12 @@ class Mind:
         clock = asyncio.get_running_loop().time
         heard = turn.began  # when anybody last heard anything
         while True:
-            limit = clock() + NEXT if turn.said else turn.began + FIRST
-            if turn.left_out:
-                limit = heard + SILENT
-            try:
-                async with asyncio.timeout_at(limit):
-                    piece = await turn.pieces.get()
-            except TimeoutError:
+            going_on = turn.said or turn.left_out
+            limit = clock() + NEXT if going_on else turn.began + FIRST
+            coming = asyncio.create_task(turn.pieces.get())
+            if not await self._in_time(turn, coming, heard, limit):
                 return Ended.SLOW, Line.NO_CONNECTION, Then.ASLEEP
+            piece = coming.result()
             if piece is None:
                 return self._finished(turn)
             sentence, before, check = piece
@@ -464,16 +481,13 @@ class Mind:
                 # One before it was left out, so it was judged by words nobody heard.
                 check.cancel()
                 check = self._checking(turn, sentence.words, [*turn.said])
-            verdict = await self._in_time(turn, check, heard + SILENT)
-            if verdict is None:
+            if check and not await self._in_time(turn, check, heard):
                 return Ended.SLOW, Line.NO_CONNECTION, Then.ASLEEP
+            verdict = check.result() if check else Verdict(None)
             if turn.end is not None and turn.end.why is Why.DECLINED:
                 return self._finished(turn)
             turn.judged += 1
             stopped = verdict.stop
-            o = verdict.opinion
-            doubts = (stopped, o.first, o.stop) if o else (stopped,)
-            turn.touchy = turn.touchy or Stop.DECLINED in doubts
             self._write(turn.number, sentence, verdict)
             if stopped is not None:
                 self._log.note(Event.STOPPED, rule=stopped, sentence=turn.judged)
@@ -494,17 +508,30 @@ class Mind:
                     turn.first = clock() - turn.began
 
     async def _in_time(
-        self, turn: Turn, check: asyncio.Task[Verdict] | None, by: float
-    ) -> Verdict | None:
-        """What the check says. None: somebody in trouble has heard nothing for too long
-        already, so they're told where to go instead of waiting for it."""
-        if check is None:
-            return Verdict(None)
-        left = by - asyncio.get_running_loop().time()
-        await asyncio.wait([check], timeout=max(left, 0))
-        if not check.done() and (turn.left_out or self._worried):
-            return None
-        return await check
+        self,
+        turn: Turn,
+        coming: asyncio.Task[Any],
+        heard: float,
+        limit: float | None = None,
+    ) -> bool:
+        """The only place where anybody waits for a sentence, or for its check. Did it
+        come by the limit? Whatever it is that's slow, somebody who may be in danger
+        never hears nothing for longer than SILENT: then they're told where to go. If
+        nobody knows yet whether they are, whichever comes first settles it, this or the
+        look. Only a no from every look lets him go on waiting."""
+        clock = asyncio.get_running_loop().time
+        looks = [turn.look, *turn.earlier] if turn.look else [*turn.earlier]
+        try:
+            by = heard + SILENT
+            await _until(by if limit is None else min(by, limit), coming)
+            while not coming.done() and (limit is None or clock() < limit):
+                if self._worried or any(_unsure(x) for x in looks):
+                    return False
+                going = [x for x in looks if not x.done()]
+                await _until(limit, coming, *going)
+            return coming.done()
+        finally:
+            coming.cancel()
 
     def _finished(self, turn: Turn) -> Outcome:
         """There's no more to come. Why?"""
@@ -632,6 +659,18 @@ async def _seen(by: float, looks: Sequence[asyncio.Task[Seen]]) -> list[Seen]:
         left = by - asyncio.get_running_loop().time()
         await asyncio.wait(looks, timeout=max(left, 0))
     return [t.result() if t.done() else Seen.LATE for t in looks]
+
+
+def _unsure(look: asyncio.Task[Seen]) -> bool:
+    """It has come to its end, and it isn't a no."""
+    return look.done() and look.result() is not Seen.NO
+
+
+async def _until(by: float | None, *tasks: asyncio.Task[Any]) -> None:
+    """Until one of them is done, or that time, if there's one."""
+    now = asyncio.get_running_loop().time()
+    left = None if by is None else max(by - now, 0)
+    await asyncio.wait(tasks, timeout=left, return_when=asyncio.FIRST_COMPLETED)
 
 
 async def _cancelled(*tasks: asyncio.Task[Any]) -> None:

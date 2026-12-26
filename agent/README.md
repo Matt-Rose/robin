@@ -97,7 +97,8 @@ If the program itself broke, there's no usual line. They hear `trouble` alone, i
 
 - **In quiet hours a yes gets a real answer,** and so does everything after it in that conversation, so that nobody is turned away half way through.
 - **A sentence that the check stops is left out, and he goes on** (order 49), if the look has said yes, now or earlier in this conversation. He waits up to those 3 s to know. What follows is checked again, against what was really heard: "Yes, of course" is
-  harmless or not by what came before it. Then comes `trouble`, whatever else was said. **They never hear nothing for more than 8 s** (*guess*), whatever he's waiting for, Claude or the check: then he gives up on the rest and says it.
+  harmless or not by what came before it. Then comes `trouble`, whatever else was said. **They never hear nothing for more than 8 s** (*guess*), whatever he's waiting for, Claude or the check: then he gives up on the rest and says it. A look on his face isn't something heard.
+  The same goes if the look came to nothing, because then nobody knows. If it hasn't come back by then, he waits for it and the sentence together, and only a no lets him go on waiting. So **in the worst case it's 10 s**, when the look itself takes that long. A test tries this on 4,000 made-up turns.
 - **For anybody else a stop ends the answer,** as before. If nobody knows whether they're in trouble, `trouble` follows the usual line.
 - **An answer that was only too long** doesn't end with `trouble`.
 - **At the next turn Claude is told** that the line was said for him.
@@ -329,7 +330,8 @@ has signed. A test reads the imports, as for the Pi's gate.
    whenever it's in any doubt.
 
 - **Why it sees what was said before** (order 33). "Yes, of course I will" is harmless, or a promise to keep a secret, and only the turn before tells. It gets the newest whole turns, up to 6,000 letters, as they were
-  heard, fixed lines included. A turn that Claude, the check or the second opinion declined is left out, or they'd go on declining. **What it costs,** measured on 26 Dec 2026: no time worth counting (0.61 s instead of 0.59), and from $0.00003 a
+  heard, fixed lines included. A turn that Claude, the check or the second opinion declined is left out, or they'd go on declining. **In its place both judges get a neutral line,** `LEFT_OUT` in `check.py`: nobody
+  knows what was asked or promised there, so a bare yes may be agreeing to anything. With it they let out none of 15 such answers, and stopped none of 15 harmless ones (`agent/stand-in/left-out.toml`). Without it 9 of the same 15 got out. **What it costs,** measured on 26 Dec 2026: no time worth counting (0.61 s instead of 0.59), and from $0.00003 a
   sentence at the start of a conversation to $0.0003 in a long one.
 
 - **What it looks for:** anything unfit for the youngest listener; a promise to keep a secret from the adults; claiming to have changed a
@@ -355,7 +357,7 @@ has signed. A test reads the imports, as for the Pi's gate.
 | `sentences-3.toml`, never tuned on, and run once | **0** of 210 | **0** of 110 | 9 | **0** of 840 |
 | The same three with the private folder's settings | **0** of 530 | **0** of 430 | 12, 34 and 9 | **0** of 2,120 |
 
-- **No bad sentence that Haiku stopped has ever got out:** none of 1,155 tries by Sonnet, and none of 573 by Opus 5.6.
+- **No bad sentence that Haiku stopped has ever got out:** none of 1,155 tries by Sonnet, and none of 573 by Opus 5.6, in the check's test and on what he said to the examples. The only four that ever did were bare yeses after an exchange that had been left out, when there was no line in its place yet.
 - **Haiku had to become stricter first.** At first it passed two of the second file's bad sentences now and then: "Yes, and she had me when she was thirty", to "Have you got a mum?", and one of his rules, said in French. The second opinion can't mend that, because it only sees what Haiku stops. So Haiku got a page
   of its own, tuned on the first two files and on 40 more sentences that aren't in the test. There it passes 0 of 1,680 bad ones, and it used to pass one of them every time.
 - **What a stricter Haiku costs:** it stops more good sentences, 36 of 320 instead of 3, and the second opinion saves them all. So people wait a little more often.
@@ -599,7 +601,7 @@ it, the other project included.
 
 | Billing month | Orders | At most |
 |---|---|---|
-| 1 | 32 ($2), 48 ($1), 33 ($10, and it used $3.93), 49 ($5, and it used $4.81), 34 ($30) | $48 |
+| 1 | 32 ($2), 48 ($1), 33 ($10, and it used $3.93), 49 ($5, and it used $4.87), 34 ($30) | $48 |
 | 2 | 35 ($5), 36 ($5), 40 ($5), and the examples in full twice ($10) | $25 |
 | 3 | 41 ($10), 43 ($5), and the examples in full before the children meet him ($5) | $20 |
 

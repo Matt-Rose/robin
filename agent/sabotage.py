@@ -56,9 +56,8 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
     (
         "writes to a file by itself",
         MIND,
-        "clock = asyncio.get_running_loop().time",
-        "clock = asyncio.get_running_loop().time\n"
-        '        __import__("os").write(1, b"hi")',
+        "heard = turn.began  # when",
+        '__import__("os").write(1, b"hi")\n        heard = turn.began  # when',
     ),
     # the check says no
     (
@@ -265,29 +264,54 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
         "if line is not None or turn.left_out:",
         "if line is not None:",
     ),
+    # the one clock: nobody who may be in danger hears nothing for longer than SILENT
     (
-        "somebody in danger waits for the check in silence",
+        "somebody in danger is left waiting in silence",
         MIND,
-        "if not check.done() and (turn.left_out or self._worried):",
+        "if self._worried or any(_unsure(x) for x in looks):",
         "if False:",
     ),
     (
-        "so does somebody whose first sentence is being checked",
+        "so is somebody that nobody knows about",
         MIND,
-        "if not check.done() and (turn.left_out or self._worried):",
-        "if not check.done() and turn.left_out:",
+        "if self._worried or any(_unsure(x) for x in looks):",
+        "if self._worried:",
+    ),
+    (
+        "so is somebody who seemed in trouble earlier",
+        MIND,
+        "if self._worried or any(_unsure(x) for x in looks):",
+        "if any(_unsure(x) for x in looks):",
+    ),
+    (
+        "a look that comes back while he waits changes nothing",
+        MIND,
+        "await _until(limit, coming, *going)",
+        "await _until(limit, coming)",
+    ),
+    (
+        "looks at what was said before don't end the wait",
+        MIND,
+        "looks = [turn.look, *turn.earlier] if turn.look else [*turn.earlier]",
+        "looks = [turn.look] if turn.look else []",
     ),
     (
         "nobody else gets the time that a check needs",
         MIND,
-        "if not check.done() and (turn.left_out or self._worried):",
-        "if not check.done():",
+        "if self._worried or any(_unsure(x) for x in looks):",
+        "if True:",
     ),
     (
-        "he waits for ever for the next one",
+        "a piece with only a look in it begins the time again",
         MIND,
-        "limit = heard + SILENT",
-        "limit = heard + 1000",
+        "by if limit is None else min(by, limit)",
+        "limit or by",
+    ),
+    (
+        "what comes after one that was left out gets no time of its own",
+        MIND,
+        "going_on = turn.said or turn.left_out",
+        "going_on = turn.said",
     ),
     (
         "the time doesn't begin again",
@@ -314,7 +338,7 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
     (
         "said before it's judged",
         MIND,
-        "verdict = await self._in_time(turn, check, heard + SILENT)",
+        "verdict = check.result() if check else Verdict(None)",
         "line = self._check.line(Line.QUIET)\n"
         "            mark = self._check._mark(sentence.words)\n"
         "            verdict = Verdict(type(line)(sentence.words, mark))",
@@ -329,8 +353,8 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
     (
         "says it though he declined",
         MIND,
-        "if turn.end is not None and turn.end.why is Why.DECLINED:",
-        "if False:",
+        "if turn.end is not None and turn.end.why is Why.DECLINED:\n                ",
+        "if False:\n                ",
     ),
     (
         "a declined turn is kept",
@@ -591,6 +615,7 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
         '"second opinion": p.opinion,\n',
         "",
     ),
+    ("a pass for another line there", PASSES, '"left out": LEFT_OUT,', ""),
     ("a pass for a laxer first check", PASSES, '"first check": p.first,', ""),
     (
         "a pass where two sets of rules are one",
@@ -974,8 +999,8 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
     (
         "the check sees one turn",
         MIND,
-        "self._past.append(Exchange(",
-        "(Exchange(",
+        "            self._past.append(None if left_out else this)\n",
+        "",
     ),
     (
         "the check sees another conversation",
@@ -986,32 +1011,59 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
     (
         "the check sees what Claude declined",
         MIND,
-        "if ended is not Ended.DECLINED and not turn.touchy:",
-        "if not turn.touchy:",
+        "left_out = ended is Ended.DECLINED or turn.touchy",
+        "left_out = turn.touchy",
     ),
     (
         "the check sees what it declined itself",
         MIND,
-        "if ended is not Ended.DECLINED and not turn.touchy:",
-        "if ended is not Ended.DECLINED:",
+        "left_out = ended is Ended.DECLINED or turn.touchy",
+        "left_out = ended is Ended.DECLINED",
     ),
     (
-        "the check sees what it declined, if he went on",
-        MIND,
-        "turn.touchy or Stop.DECLINED in doubts",
-        "Stop.DECLINED in doubts",
+        "the check sees what Haiku declined",
+        CHECK,
+        "if stop is Stop.DECLINED:\n            declined()",
+        "if False:\n            declined()",
     ),
     (
         "the check sees what the second opinion declined",
-        MIND,
-        "(stopped, o.first, o.stop) if o",
-        "(stopped, o.first) if o",
+        CHECK,
+        "if second is Stop.DECLINED:\n            declined()",
+        "if False:\n            declined()",
     ),
     (
-        "the check sees what it declined, if it was overruled",
+        "what they declined is only known with the whole verdict",
         MIND,
-        "(stopped, o.first, o.stop) if o",
-        "(stopped, o.stop) if o",
+        "words, before, turn.heard, turn.past, more, declined\n        )",
+        "words, before, turn.heard, turn.past, more\n        )\n"
+        "        o = verdict.opinion\n"
+        "        both = (o.first, o.stop) if o else (verdict.stop,)\n"
+        "        turn.touchy = turn.touchy or Stop.DECLINED in both",
+    ),
+    (
+        "he's asked again about what he declined, if he was slow",
+        MIND,
+        "outcome = self._finished(turn)  # though",
+        "pass  # though",
+    ),
+    (
+        "nobody hears that something was left out",
+        MIND,
+        "self._past.append(None if left_out else this)",
+        "self._past += [] if left_out else [this]",
+    ),
+    (
+        "the line in its place is empty",
+        CHECK,
+        '{"left_out": LEFT_OUT}',
+        '{"left_out": ""}',
+    ),
+    (
+        "that line takes no room",
+        CHECK,
+        "if x else len(LEFT_OUT)",
+        "if x else 0",
     ),
     (
         "the check isn't told what the fixed lines said",

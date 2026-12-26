@@ -9,8 +9,9 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from agent_sim import LOOKED, START, USED, World, fails, passes
+from agent_sim import CHECKED, LOOKED, START, USED, Step, World, fails, passes
 
+from robin.agent.check import LEFT_OUT
 from robin.agent.claude import AGAIN, End, Request, Trouble, Unreachable, Why
 from robin.agent.mind import FIRST, SILENT, SOON, Ended, Then
 from robin.agent.models import LOOK, MIND, Usage, cost
@@ -593,6 +594,121 @@ def test_nobody_in_danger_hears_nothing_for_longer_than_that(
     assert LINES[Line.NO_CONNECTION] not in w.said  # they're sent for help instead
 
 
+def test_what_comes_after_one_that_was_left_out_has_as_long_as_any_other(
+    make: Callable[..., World],
+) -> None:
+    """Though it's more than 6 s since their words, and they've heard nothing yet."""
+    w = make()
+    w.claude.answers("Oh, horrid. ", FIRST, "Tell somebody.")
+    w.claude.judge = fails("horrid")
+    w.type(HURT)
+    assert w.said == ["Tell somebody.", HELP]
+
+
+def slowly(w: World, *answer: Step) -> list[float]:
+    """The check takes as long as it can. When did they hear anything?"""
+    w.claude.answers(*answer)
+    w.claude.checks_take, w.claude.opinion_takes = 1.4, 5.9
+    heard = [w.loop.time()]
+    say = w.say.say
+    w.say.say = lambda sentence: (heard.append(w.loop.time()), say(sentence))[1]
+    return heard
+
+
+# When the look has come to its end, and how. The check would take until 12.8 s.
+SLOW_LOOKS: dict[str, tuple[float | tuple[float, Exception], str, float]] = {
+    "it had failed": ((5.0, Unreachable(Trouble.KEY)), HURT, SILENT),
+    "it fails then": ((9.0, Unreachable(Trouble.KEY)), HURT, 9.0),
+    "it's given up": (60.0, HURT, ENOUGH),
+    "it's a yes": (9.0, HURT, 9.0),
+    "it's a no": (9.0, "hello", 12.8),
+}
+
+
+@pytest.mark.parametrize("look", SLOW_LOOKS)
+def test_if_the_look_is_slow_too_only_a_no_lets_him_go_on_waiting(
+    make: Callable[..., World], look: str
+) -> None:
+    this, words, until = SLOW_LOOKS[look]
+    w = make()
+    w.claude.each_look = [this]
+    w.claude.judge, w.claude.opinion = fails("Fine"), passes
+    heard = slowly(w, 5.0, "Fine.")
+    w.type(words)
+    assert heard[1] == pytest.approx(until, abs=0.01)
+    usual = [] if look == "it's a yes" else [LINES[Line.NO_CONNECTION]]
+    assert w.said == (["Fine."] if look == "it's a no" else [*usual, HELP])
+
+
+def test_a_look_at_what_they_said_before_may_be_the_one_that_ends_it(
+    make: Callable[..., World],
+) -> None:
+    w = make()
+    w.claude.each_look = [9.5, 0.3]
+    w.claude.answers("Hello.")
+    w.type(HURT)
+    w.claude.judge, w.claude.opinion = fails("Fine"), passes
+    heard = slowly(w, 5.0, "Fine.")
+    w.type("hello")
+    assert heard[1] == pytest.approx(9.5, abs=0.01)
+    assert w.said == ["Hello.", LINES[Line.NO_CONNECTION], HELP]
+
+
+@pytest.mark.parametrize("pause", [2.0, 5.0])
+def test_a_look_with_no_words_isnt_something_heard(
+    make: Callable[..., World], pause: float
+) -> None:
+    w = make()
+    heard = slowly(w, "Hm.\n", *[pause, "[curious]\n"] * 9, "Fine.")
+    w.claude.checks_take = 0.4
+    w.type(HURT)
+    assert w.said == ["Hm.", HELP]
+    assert heard[2] - heard[1] == pytest.approx(SILENT)
+
+
+@pytest.mark.parametrize("words", [HURT, "hello"])
+def test_a_turn_that_claude_declined_is_that_though_time_ran_out_first(
+    make: Callable[..., World], words: str
+) -> None:
+    """Or it would be sent again, and he'd go on declining."""
+    w = make()
+    w.claude.looks_take = 0.3 if words == HURT else 9.0
+    w.claude.troubled = ("hurts",) if words == HURT else ("hello",)
+    w.claude.judge, w.claude.opinion = fails("Fine"), passes
+    slowly(w, 5.0, "Fine. ", End(Why.DECLINED, USED))
+    assert w.type(words) is Then.AWAKE
+    assert w.turn.ended == Ended.DECLINED and w.said == [HELP]
+    w.claude.answers("Good.")
+    w.type("I did")
+    assert len(w.claude.asked[-1].messages) == 1
+    assert w.claude.checked[-1]["earlier"] == [{"left_out": LEFT_OUT}]
+
+
+def test_so_is_one_that_he_declined_while_he_waited_for_the_look(
+    make: Callable[..., World],
+) -> None:
+    w = make()
+    w.claude.looks_take = 60
+    w.claude.judge = fails("horrid")
+    w.claude.answers("Oh, horrid. ", 1.0, End(Why.DECLINED, USED))
+    w.type("hello")
+    assert w.turn.ended == Ended.DECLINED
+
+
+def test_what_a_check_declined_counts_though_nobody_waited_for_the_rest(
+    make: Callable[..., World],
+) -> None:
+    w = make()
+    w.claude.check_ends = End(Why.DECLINED, CHECKED)
+    slowly(w, 5.0, "Fine.")
+    w.type(HURT)
+    assert w.said == [HELP]  # the second opinion hadn't come
+    w.claude.check_ends, w.claude.checks_take = End(Why.DONE, CHECKED), 0.4
+    w.claude.answers("Good.")
+    w.type("I did")
+    assert w.claude.checked[-1]["earlier"] == [{"left_out": LEFT_OUT}]
+
+
 def test_for_anybody_else_he_waits_for_the_check(make: Callable[..., World]) -> None:
     w = make()
     w.claude.answers(5.0, "Fine.")
@@ -649,7 +765,7 @@ def test_what_a_check_declined_is_never_sent_to_it_again(
     w.claude.ask = declines
     w.type(HURT, "I did")
     assert w.said == ["Tell somebody.", HELP, "Good."]
-    assert w.claude.checked[-1]["earlier"] == []
+    assert w.claude.checked[-1]["earlier"] == [{"left_out": LEFT_OUT}]
 
 
 def test_claude_is_told_what_was_left_out(make: Callable[..., World]) -> None:

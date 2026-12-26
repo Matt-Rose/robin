@@ -153,6 +153,8 @@ def test_it_sees_the_newest_of_what_was_said_and_none_of_it_in_part() -> None:
     assert newest([a, b, c]) == [b, c]
     assert newest([c, b, a]) == [b, a]
     assert newest([a, turn("d", EARLIER * 2)]) == [turn("d", EARLIER * 2)]
+    assert newest([a, None, c]) == [a, None, c]
+    assert newest([None, b, c]) == [b, c]  # the line in its place takes room as well
 
 
 def test_what_it_may_cost_counts_what_was_said_before() -> None:

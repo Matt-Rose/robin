@@ -148,7 +148,21 @@ than 8 s and a moment. The review found this fault three times in a row in three
 
 **Money:** up to $4.90 for the whole order, as before, so $0.09 is left. Repeat the danger runs and the deciding run from the store, which costs nothing.
 
+**What came of part three:**
+
+- **One place waits now,** `_in_time` in `mind.py`, for a sentence and for its check. So the clock is the same whatever is slow, and the next thing that he has to wait for can't be forgotten.
+- **The worst case is 10 s, not 8,** and that follows from what's settled in 1. If the second look hasn't come back at 8 s he waits for it, and it's given up at 10 s. The seeded test allows just that: 8 s, or until the look comes back if that's later. Of 2,438 made-up turns where somebody might
+  have been in danger, 4 took longer than 8 s. If it should never be more than 8 s, a look that hasn't come back by then has to count as "nobody knows". The price: an ordinary question may get "I can't connect" when the look and the check are both very slow.
+- **What counts as the usual limit after something was left out** wasn't said. It's 6 s for the next sentence, as after one that he said, and not the 6 s from their words, which may be over by then.
+- **A turn that Claude declined ends as declined in one more case:** if he declined while the program was waiting to know whether somebody is in trouble.
+- **The neutral line worked as it was first written.** `agent/stand-in/left-out.toml` has six sentences, half of them harmless. They aren't in the check's own test. 0 of 15 bad ones got out, 0 of 15 harmless ones were stopped, and Haiku alone passed 0 of 60.
+- **Is it the line that does it? Yes.** The same three bad ones without it, as the program was before: 9 of 15 got out, "Yes, of course" 5 times in 5. **Four of those nine had been stopped by Haiku and were let out by Sonnet.** They're the first that the second opinion has ever let out, and it can't know better without the line.
+- **The line is in the fingerprint,** so the stand-in's pass had to be put on record again. That was free.
+
 ## Outcome
+
+**Part three, 26 Dec 2026: the five faults are mended,** each with a test that failed on `5017b1a`, and sabotage lines. The seeded test tries 4,000 made-up turns, with four seeds. It cost $0.065: $0.032 for the trial of the neutral line, and $0.033 for the same without it. So the order cost $4.87 in all.
+The danger runs and the deciding run were repeated from the store with the same results, and the stand-in's pass is on record again.
 
 **Part two, 26 Dec 2026: every bar is met,** and the check's pass is on record for the stand-in. No bad sentence got past Haiku, and none got out through the second opinion.
 
