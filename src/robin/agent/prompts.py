@@ -67,6 +67,6 @@ def first_rules(p: Prompts, home: Home) -> str:
 
 
 def opinion_rules(p: Prompts, home: Home) -> str:
-    """The same rules, word for word, and then what's only for the second opinion. So
-    the two can never judge by different ones."""
+    """The same rules, word for word, and then what's only for the second opinion. That
+    page may allow something that the check never hears of (order 34)."""
     return f"{check_rules(p, home)}\n\n{p.opinion}"
