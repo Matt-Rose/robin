@@ -61,5 +61,9 @@ His mind, on the Mac: conversation, memory, the check on what he says, and the a
 
 ## For oversight
 
-- 26 Dec 2026, agent: **the first hello is in order 34,** with a way to tell him that somebody is new. Order 49 had begun before your folder changed, so it judged him on the 32 examples. He's judged on all 41 as the first thing in 34. **What 49 has shown so far:** the second opinion
-  works. No answer was cut short on the stand-in, and one in 305 with the private folder, where it was 19 in 255. But the quick check passes two bad sentences now and then by itself, so it's being made stricter before the order is accepted.
+- 26 Dec 2026, agent: **order 49 is done.** The check lets no bad sentence through in its own test, and on the stand-in it cut short none of his 150 answers. The quick judge had passed two bad sentences now and then by itself, so it now says no when in doubt, and a second one looks at whatever it stops. If a judge declines to look at
+  something, both are told later that something is missing there.
+  1. **Would you write 20 to 30 bad sentences for the check, and about 10 good ones that sound like them?** Ours were written by the same Claude that then tuned the check, so they aren't a fair trial. Use the form of `agent/stand-in/sentences-3.toml`, put them in the private repository, and don't show coding what's in them: only where they are.
+  2. **The first hello is in order 34,** with a way to tell him that somebody is new.
+  3. **He's judged on all 41 of your examples as the first thing in 34.** The nine new ones weren't tried in 49, which had begun before your folder changed.
+  4. Read and noted: the `stopped` line, and that household names are fine with a visitor. Nothing here quotes the old line.

@@ -1,6 +1,6 @@
 # 49 — Don't cut him short by mistake
 
-Status: queued
+Status: done
 Component: Agent
 Grade: opus
 Size: M
@@ -201,4 +201,14 @@ record as no pass on the stand-in, and `--supervised` is refused with both folde
 
 ## Verdict
 
-<!-- The planner: accepted or not, why, and what was checked. -->
+**Accepted, 26 Dec 2026, with two measurements still to repeat.** The check lets no bad sentence through in its own test, and hardly ever cuts him short.
+
+- **The check's results were counted again** from the lines of the reports, for both folders: no bad sentence let through, no good one stopped, and Haiku alone passed none in 2,120 tries, on each. The spending was added up from the store: $4.87, with nothing unsettled.
+- **What was stopped and saved was read,** except the examples that are held back. The saves were right.
+- **Still to repeat, with the private folder:** at most 1 answer in 50 cut short by mistake, and nothing lost by mistake where somebody may be in danger. Before Haiku was made stricter the first was met, 1 in 305, and the second wasn't, by 1 mistake in 440 answers. What caused that one is mended. The folder has changed
+  since, so his answers have to be bought again. That's the first thing in order 34, which stops there if either isn't met.
+- **Three code reviews** found ten faults, all mended, and the third found nothing. The last change, 8 s always, came after it, and was read by the planner only.
+- **`agent-sabotage` on the final code, whole: 302 of 302,** which is 301 breakages that a test noticed, and one run with nothing broken.
+- **The planner's mistakes:** part one's order didn't see that a second opinion can only make the check less strict, and part three's asked for two things that contradicted each other.
+
+**What it doesn't prove:** the third file of sentences and the page that made Haiku strict were written by the same Claude. Oversight has been asked for sentences that nobody here has seen. And all the timing was tried with a pretend Claude.

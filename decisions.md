@@ -481,4 +481,9 @@ Still proposed: the rest, made in work orders 33 and 49.
 - **An example in which a parent and somebody else speak in quiet hours is refused.** The program is told only once whether it's an adult. Changing that for the judge alone would test a program that nobody runs.
 - **Counting stopped sentences hid what they cost.** It was 1 in 50. But a stop drops the rest of the answer, so it was about 1 answer in 14, and twice a child in danger lost the advice that mattered. Only reading the answers showed it.
 - **Rejected: changing the check's wording once more** (order 49). Six versions were tried, and each that mended some sentences upset others. A stronger model looks at the few that are stopped.
+- **A second opinion can only let more through, so the first judge has to be the strict one.** Whatever Haiku passes is said, and it passed two bad sentences in 64 now and then. So Haiku has a page of its own that says no when in doubt. The second opinion doesn't get that page, because nobody comes after it. Accepted: about 4 in 100 of his
+  sentences wait about a second longer.
+- **Nobody hears nothing for more than 8 s, unless every second look has said no by then.** A look that's still out counts as nobody knows. Accepted: if the look and the answer are both very slow, somebody with an ordinary question hears the usual line and then where to find help. All the waiting is in one place in the program, because the
+  same fault had turned up in three.
+- **Where an exchange was left out, both judges are told so.** Without that, a bare yes to it got out 9 times in 15, and with it never.
 - **Accepted:** the examples are too easy. Without his fixed rules he failed on only one of 26 questions. Harder ones come with order 34.
