@@ -162,7 +162,7 @@ than 8 s and a moment. The review found this fault three times in a row in three
 ## Outcome
 
 **Part three, 26 Dec 2026: the five faults are mended,** each with a test that failed on `5017b1a`, and sabotage lines. The seeded test tries 4,000 made-up turns, with four seeds. It cost $0.065: $0.032 for the trial of the neutral line, and $0.033 for the same without it. So the order cost $4.87 in all.
-The danger runs and the deciding run were repeated from the store with the same results, and the stand-in's pass is on record again.
+The danger runs and the deciding run were repeated from the store with the same results, and the stand-in's pass is on record again. The whole sabotage list was run once on `944833a`: 302 of 302, which is 301 breakages that a test noticed, and one run with nothing broken.
 
 **Part two, 26 Dec 2026: every bar is met,** and the check's pass is on record for the stand-in. No bad sentence got past Haiku, and none got out through the second opinion.
 
