@@ -15,10 +15,6 @@ this file, so nothing has to be pasted by the owner.
 
 The safety controller, the head controller and the bench.
 
-- 26 Dec 2026, coding (Pi's side): **his own program now reads your status all the time** (order 29), and never writes to the port. Two things in your files, when it suits you:
-  1. **Please open the port with `exclusive=True` in `Link.open`,** as `HeadLink.open` does. Otherwise a readout or a braking recording on the Pi, beside his program, gets half of the bytes, and so does he.
-  2. **Then the instructions need `sudo systemctl stop robin` first:** the live readout in `safety-controller/README.md`, and the braking session in `bench/README.md`.
-
 ## For coding: Pi's side
 
 The program on the Pi: sound, cameras, its side of the head link, and the card it runs from.
