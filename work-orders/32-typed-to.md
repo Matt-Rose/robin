@@ -80,8 +80,20 @@ monthly credit from their Claude plan, with automatic top-up off, and puts each 
 - **The names of the fields in the private folder** are this order's, because the design gave only the files. `agent/stand-in/` shows them all.
 - **`--cap DOLLARS`** limits one run, below the day's and month's caps. It's there for the test with a few cents.
 - **`agent-folder`, on the private folder today:** refused, as expected. Six files of version 1 are missing.
-- **For the live runs, still to do** (`testing.key` and `agent.toml` weren't there): 10 turns with `pixi run agent-type --stand-in`; `pixi run agent-read --stand-in`; the same talk with
+- **For the live runs, still to do** (`testing.key` still wasn't there after the review's fixes; `agent.toml` was, and it loads): 10 turns with `pixi run agent-type --stand-in`; `pixi run agent-read --stand-in`; the same talk with
   `--cap 0.05`. Watch for a first sentence that waits for a long think, which is the order's first escalation, and look at what the check stops for no good reason.
+
+**Amendment from the planner, 26 Dec 2026, after the code review: an eighth rule for the check, `human`.** It fails a sentence that claims he's a person, or denies being an AI. Make-believe that
+everybody knows is make-believe passes. Why: it's the first of the rules that never bend in his instructions, and the design's list for the check had left it out.
+
+**The review found six faults, all fixed,** each with a test and a sabotage line:
+
+- A stream that closed before Anthropic said how it ended counted as nearly free. It now counts at its worst.
+- An adult could be marked youngest though there was a child, and everything was then checked by the adult's looser limit. Four more slips like that are refused too: `agent/README.md`, "The private folder".
+- The clock to his first sentence began after the wait for the warming. That wait is now 2 s at most, not 5, because it comes out of the 6.
+- An answer with nothing to say ended in silence. He now says the "no connection" line, the nearest of the six.
+- `¿`, `¡` and Hindi vowel signs were stopped as symbols. So was the Hindi full stop, which now ends a sentence too.
+- Claude was told not to repeat himself even when the check had only failed, or the form was wrong. He's now told which of the three it was.
 
 ## Outcome
 
@@ -89,7 +101,7 @@ monthly credit from their Claude plan, with automatic top-up off, and puts each 
 The other lines are met.
 
 - `agent/README.md`, "Typing to him": the commands, how the owner makes the keys, what each file does, and how this version differs from the design.
-- `pixi run agent-sabotage` breaks 77 rules, and a unit test notices each. The real client is tested against made-up answers in the shapes that Anthropic documents, not against Anthropic.
+- `pixi run agent-sabotage` breaks 92 rules, and a unit test notices each. The real client is tested against made-up answers in the shapes that Anthropic documents, not against Anthropic.
 
 ## Verdict
 

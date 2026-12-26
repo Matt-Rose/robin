@@ -62,6 +62,7 @@ class PretendClaude:
         self.check_ends: End = End(Why.DONE, CHECKED)
         self.check_fails: Unreachable | None = None
         self.warm_fails: Unreachable | None = None
+        self.warm_takes = 0.3  # s
         self.asked: list[Request] = []  # of him
         self.warmed: list[Request] = []
         self.checked: list[
@@ -104,7 +105,7 @@ class PretendClaude:
 
     async def warm(self, r: Request) -> Usage:
         self.warmed.append(r)
-        await asyncio.sleep(0.3)
+        await asyncio.sleep(self.warm_takes)
         if self.warm_fails is not None:
             raise self.warm_fails
         return Usage(stored=2000)

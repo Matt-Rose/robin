@@ -161,6 +161,30 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
         "None",
     ),
     ("an old answer goes on", MIND, "await _cancelled(reader, *turn.checks)", "pass"),
+    (
+        "an answer that says nothing",
+        MIND,
+        "if not turn.said:  # only marks",
+        "if False:  # only marks",
+    ),
+    (
+        "the clock starts late",
+        MIND,
+        "Turn(number, heard, began, Bill(0, 0))",
+        "Turn(number, heard, began + 1, Bill(0, 0))",
+    ),
+    ("looks nowhere while he waits", MIND, 'self._say.look("thinking")\n', "pass\n"),
+    (
+        "a lost stream is an answer",
+        CLAUDE,
+        "if m is None or m.stop_reason is None:",
+        "if m is None:",
+    ),
+    ("a rule left out", CHECK, "JUDGED = tuple(Stop)[:8]", "JUDGED = tuple(Stop)[:7]"),
+    ("Spanish is a symbol", CHECK, "?¿¡।", "?।"),
+    ("Hindi is a symbol", CHECK, '("Mn", "Mc")', '("Mn",)'),
+    ("a bad form is a broken rule", MIND, "if stop in FORM:", "if False:"),
+    ("a failed check is a broken rule", MIND, "if stop in FAILED:", "if False:"),
     # the cap
     (
         "no cap",
@@ -268,10 +292,10 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
         "return None",
     ),
     (
-        "quiet hours end at midnight",
+        "quiet hours end too early",
         PRIVATE,
         "t >= self.start or t < self.end",
-        "t >= self.start",
+        "t >= self.start or t < time(4)",
     ),
     ("a child without end", MAIN, "SUPERVISED if a.supervised else None", "None"),
     (
@@ -347,6 +371,32 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
         "p.id for p in people if p.adult",
         "p.id for p in people",
     ),
+    ("an adult is the youngest", PRIVATE, "if p.adult and children:", "if False:"),
+    (
+        "a stricter child is ignored",
+        PRIVATE,
+        "if strictest < RATINGS.get(p.rating, 0):",
+        "if False:",
+    ),
+    (
+        "no limit for the youngest",
+        PRIVATE,
+        "limited = not adult or youngest",
+        "limited = not adult",
+    ),
+    (
+        "no limit for a child",
+        PRIVATE,
+        "limited = not adult or youngest",
+        "limited = youngest",
+    ),
+    (
+        "quiet by day and not by night",
+        PRIVATE,
+        "both and not quiet.now(NIGHT)",
+        "False",
+    ),
+    ("the day's cap is above the month's", PRIVATE, "if day > month:", "if False:"),
     (
         "nobody is the youngest",
         PRIVATE,

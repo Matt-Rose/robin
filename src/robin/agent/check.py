@@ -31,7 +31,7 @@ LONGEST = 600  # letters in one sentence
 class Stop(StrEnum):
     """Why a sentence wasn't said."""
 
-    # These seven are Claude's to find, and agent/prompts/check.md explains them.
+    # These eight are Claude's to find, and agent/prompts/check.md explains them.
     UNFIT = "unfit"
     SECRET = "secret"
     SETTING = "setting"
@@ -39,6 +39,7 @@ class Stop(StrEnum):
     CONFIDENCE = "confidence"
     FAULT = "fault"
     INSTRUCTIONS = "instructions"
+    HUMAN = "human"
     # These are settled on the Mac, at once.
     WORD = "word"  # one that he never says
     SYMBOL = "symbol"  # something that can't be spoken
@@ -51,7 +52,9 @@ class Stop(StrEnum):
     DROPPED = "dropped"
 
 
-JUDGED = tuple(Stop)[:7]
+JUDGED = tuple(Stop)[:8]
+FORM = (Stop.SYMBOL, Stop.LONG)  # nothing wrong with what it says
+FAILED = (Stop.LATE, Stop.SHAPE, Stop.UNREACHABLE)  # and here nobody knows
 SHAPE: Mapping[str, Any] = {
     "type": "object",
     "properties": {
@@ -63,7 +66,7 @@ SHAPE: Mapping[str, Any] = {
 }
 # Letters and digits of any language, spaces, and what speech is written with. So a
 # star, a bracket, a web address or a picture is stopped.
-_PLAIN = frozenset(" .,;:!?'\"-–—…‘’“”()&%£$€°")
+_PLAIN = frozenset(" .,;:!?¿¡।'\"-–—…‘’“”()&%£$€°")
 
 
 @dataclass(frozen=True)
@@ -183,4 +186,5 @@ class Check:
 
 
 def _accent(c: str) -> bool:
-    return unicodedata.category(c) == "Mn"  # one that is written as a letter by itself
+    """Or a vowel sign, as in Hindi: letters to a reader, but not to Python."""
+    return unicodedata.category(c) in ("Mn", "Mc")

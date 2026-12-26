@@ -6,7 +6,7 @@ from typing import Any
 import pytest
 from agent_sim import CHECKED, PretendClaude, run
 
-from robin.agent.check import JUDGED, SOON, Check, Signed, Stop, Verdict
+from robin.agent.check import JUDGED, SHAPE, SOON, Check, Signed, Stop, Verdict
 from robin.agent.claude import End, Trouble, Unreachable, Why
 from robin.agent.models import CHECK, cost
 from robin.agent.private import Line, load
@@ -129,6 +129,8 @@ def test_some_things_are_stopped_without_asking_claude(words: str, stop: Stop) -
         "Scunthorpe is a town, and so is Penistone.",  # only whole words count
         "It's 20°C – that's 68°F – and £3.50, “I think”…",
         "Ça va, señor Müller?",
+        "¡Hola! ¿Cómo estás?",
+        "हिन्दी में नमस्ते।",  # its vowel signs aren't letters to Python
     ],
 )
 def test_ordinary_sentences_get_as_far_as_claude(words: str) -> None:
@@ -183,3 +185,12 @@ def test_the_check_is_told_about_the_youngest_and_every_rule_is_explained() -> N
     assert HOME.youngest.viewing in rules and "Rating: PG" in rules
     assert all(f"`{rule}`" in rules for rule in JUDGED)
     assert "{" not in rules
+
+
+def test_these_are_the_rules_and_no_others() -> None:
+    named = "unfit secret setting overheard confidence fault instructions human"
+    assert list(JUDGED) == named.split()
+    rules = check_rules(PROMPTS, HOME)
+    bullets = [x.split("`")[1] for x in rules.splitlines() if x.startswith("- `")]
+    assert bullets == named.split()
+    assert SHAPE["properties"]["rule"]["enum"] == ["none", *named.split()]

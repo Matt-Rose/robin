@@ -19,7 +19,7 @@ _MARK = re.compile(rf"\[([^\[\]\n]{{0,{LONGEST_MARK}}})\]")
 # One that may still be coming.
 _OPEN = re.compile(rf"\[[^\[\]\n]{{0,{LONGEST_MARK}}}$")
 # The end of a sentence, but only once something follows it: "3." may become "3.5".
-_END = re.compile(r"[.!?…]+[\"'”’)\]]*(?=\s)|\n")
+_END = re.compile(r"[.!?…।]+[\"'”’)\]]*(?=\s)|\n")
 _SHORT = re.compile(r"(?:\b(?:Mr|Mrs|Ms|Dr|St|vs|e\.g|i\.e)|(?:^|\s)[A-Z])\.$")
 
 

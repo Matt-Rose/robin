@@ -25,6 +25,8 @@ def words(text: str) -> list[str]:
         ("Dr. Snail is in. Good.", ["Dr. Snail is in.", "Good."]),
         ('He said "Stop!" Then he ran.', ['He said "Stop!"', "Then he ran."]),
         ("Well... I think so.", ["Well...", "I think so."]),
+        ("¡Hola! ¿Qué tal? Bien.", ["¡Hola!", "¿Qué tal?", "Bien."]),
+        ("नमस्ते। कैसे हो?", ["नमस्ते।", "कैसे हो?"]),
         ("A line\nAnother", ["A line", "Another"]),
         ("  Spaces   and\ttabs. ", ["Spaces and tabs."]),
         ("", []),

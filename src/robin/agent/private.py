@@ -20,7 +20,8 @@ from typing import Any, cast
 from robin.body.wire import HEADER, VERSION, BadMessage, Decoder, Look
 
 LAYOUT = 1
-RATINGS = ("U", "PG", "12", "12A", "15", "18")
+RATINGS = {"U": 0, "PG": 1, "12": 2, "12A": 2, "15": 3, "18": 4}  # strictest first
+NIGHT = time(3)  # quiet, whatever the family's hours are
 ALWAYS = ("listening", "thinking", "speaking")  # looks that the program itself uses
 NAME = re.compile(r"[a-z][a-z0-9_-]*")
 LEVELS = (1, 3)  # of what people say: agent/README.md, "The check before he speaks"
@@ -252,8 +253,9 @@ def _people(t: Table) -> tuple[Person, ...]:
         if kind and kind not in ("adult", "child"):
             p.wrong("kind", 'it must be "adult" or "child"')
         adult = kind == "adult"
-        given = not adult or p.has("rating")
-        rating = p.text("rating") if given else ""
+        youngest = p.flag("youngest") if p.has("youngest") else False
+        limited = not adult or youngest  # so both of these are needed
+        rating = p.text("rating") if limited or p.has("rating") else ""
         if rating and rating not in RATINGS:
             p.wrong("rating", f"it must be one of {', '.join(RATINGS)}")
         person = Person(
@@ -262,18 +264,35 @@ def _people(t: Table) -> tuple[Person, ...]:
             p.text("sounds"),
             p.texts("near_misses", some=False),
             adult,
-            p.flag("youngest") if p.has("youngest") else False,
+            youngest,
             rating,
-            p.text("viewing") if not adult or p.has("viewing") else "",
+            p.text("viewing") if limited or p.has("viewing") else "",
         )
         p.end()
         people.append(person)
     if people and sum(p.youngest for p in people) != 1:
         t.wrong("people", "exactly one of them must have youngest = true")
+    else:
+        _youngest(t, people)
     if people and not any(p.adult for p in people):
         t.wrong("people", "nobody is an adult")
     t.end()
     return tuple(people)
+
+
+def _youngest(t: Table, people: list[Person]) -> None:
+    """All that he says is checked for the youngest, by that one's rating. So a line in
+    the wrong place there would loosen the check for everybody."""
+    children = [p for p in people if not p.adult]
+    for i, p in enumerate(people, 1):
+        if not p.youngest:
+            continue
+        if p.adult and children:
+            t.wrong(f"people[{i}].youngest", "an adult has it, and there's a child")
+        strictest = min((RATINGS.get(c.rating, 9) for c in children), default=9)
+        if strictest < RATINGS.get(p.rating, 0):
+            why = "another child's is stricter, and only the youngest's is used"
+            t.wrong(f"people[{i}].rating", why)
 
 
 def _screen(s: Table) -> Screen:
@@ -299,6 +318,8 @@ def _settings(t: Table, people: tuple[Person, ...]) -> Settings:
     quiet = Quiet(q.clock("start"), q.clock("end"))
     if both and quiet.start == quiet.end:
         q.wrong("end", "it's the same as the start")
+    elif both and not quiet.now(NIGHT):
+        q.wrong("", "3 in the morning isn't in it. Are they the wrong way round?")
     q.end()
     m = t.part("message")
     level = int(m.number("level", *LEVELS, whole=True))
@@ -308,6 +329,8 @@ def _settings(t: Table, people: tuple[Person, ...]) -> Settings:
     m.end()
     c = t.part("caps")
     day, month = c.number("day", 0, 1000), c.number("month", 0, 10000)
+    if day > month:
+        c.wrong("day", "it's more than the month's")
     c.end()
     screens = tuple(_screen(s) for s in t.parts("screens", needed=False))
     t.end()

@@ -81,6 +81,8 @@ WRONG = [
     # one that's missing
     ("people.toml", 'sounds = "ˈtʌpəns"', "", "people[3].sounds", "it's missing"),
     ("people.toml", 'rating = "PG"', "", "people[3].rating", "it's missing"),
+    ("people.toml", "viewing =", "#", "people[3].viewing", "it's missing"),
+    ("people.toml", 'kind = "child"', "", "people[3].kind", "it's missing"),
     ("settings.toml", "day = 1.00", "", "caps.day", "it's missing"),
     ("settings.toml", "start = 20:00:00", "", "quiet.start", "it's missing"),
     ("settings.toml", "commissioned = false", "", "commissioned", "it's missing"),
@@ -101,7 +103,9 @@ WRONG = [
     ("settings.toml", '["marigold", "bertram"]', "[]", "message.to", "empty"),
     ("settings.toml", "20:00:00", '"20:00"', "quiet.start", "without quotes"),
     ("settings.toml", "20:00:00", "06:30:00", "quiet.end", "same as the start"),
+    ("settings.toml", "20:00:00", "06:00:00", "quiet", "the wrong way round"),
     ("settings.toml", "1.00", "-1", "caps.day", "a number from 0"),
+    ("settings.toml", "1.00", "100", "caps.day", "more than the month's"),
     ("settings.toml", "1.00", "nan", "caps.day", "a number from 0"),
     ("settings.toml", "left = 40", "left = 10", "screens[1]", "more than"),
     ("settings.toml", "[[screens]]", "[screens]", "screens", "[[screens]]"),
@@ -129,7 +133,62 @@ def test_somebody_must_be_the_youngest_and_only_one(folder: Path) -> None:
     assert "exactly one of them must have youngest = true" in problem
     spoil(folder, "people.toml", "youngest = false", "youngest = true")
     spoil(folder, "people.toml", 'kind = "adult"', 'kind = "adult"\nyoungest = true')
-    assert "exactly one" in refused(folder)[0]
+    assert any("exactly one" in p for p in refused(folder))
+
+
+OLDER = """
+[[people]]
+id = "clement"
+name = "Clement"
+sounds = "ˈklɛmənt"
+near_misses = []
+kind = "child"
+rating = "{}"
+viewing = "Nothing in particular"
+"""
+
+
+def test_an_adult_cant_be_the_youngest_when_theres_a_child(folder: Path) -> None:
+    spoil(folder, "people.toml", "youngest = true\n", "")
+    limits = 'youngest = true\nrating = "18"\nviewing = "Anything"'
+    spoil(folder, "people.toml", 'kind = "adult"', f'kind = "adult"\n{limits}')
+    problems = refused(folder)
+    why = "an adult has it, and there's a child"
+    assert f"people.toml: people[1].youngest: {why}" in problems
+
+
+def test_the_youngest_has_a_viewing_limit_even_among_adults(folder: Path) -> None:
+    text = (folder / "people.toml").read_text().split("[[people]]")
+    (folder / "people.toml").write_text("[[people]]".join(text[:3]))
+    spoil(folder, "people.toml", 'kind = "adult"', 'kind = "adult"\nyoungest = true')
+    assert refused(folder) == [
+        "people.toml: people[1].rating: it's missing",
+        "people.toml: people[1].viewing: it's missing",
+    ]
+
+
+@pytest.mark.parametrize(
+    ("older", "youngest", "good"),
+    [("U", "PG", False), ("PG", "PG", True), ("15", "PG", True), ("12", "12A", True)],
+)
+def test_the_youngest_cant_have_the_looser_limit(
+    folder: Path, older: str, youngest: str, good: bool
+) -> None:
+    spoil(folder, "people.toml", '"PG"', f'"{youngest}"')
+    with (folder / "people.toml").open("a") as f:
+        f.write(OLDER.format(older))
+    if good:
+        assert load(folder).youngest.rating == youngest
+    else:
+        [problem] = refused(folder)
+        assert "people[3].rating: another child's is stricter" in problem
+
+
+@pytest.mark.parametrize("line", ["rating", "viewing"])
+def test_every_child_has_a_viewing_limit(folder: Path, line: str) -> None:
+    with (folder / "people.toml").open("a") as f:
+        f.write(OLDER.format("15").replace(line, f"# {line}"))
+    assert refused(folder) == [f"people.toml: people[4].{line}: it's missing"]
 
 
 def test_every_problem_is_told_at_once_and_none_of_it_shows_what_a_file_says(

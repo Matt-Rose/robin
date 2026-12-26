@@ -19,7 +19,7 @@ from datetime import datetime, timedelta
 from enum import Enum, StrEnum
 from typing import Any
 
-from robin.agent.check import Check, Stop, Verdict
+from robin.agent.check import FAILED, FORM, Check, Stop, Verdict
 from robin.agent.claude import Claude, End, Request, Trouble, Unreachable, Why
 from robin.agent.log import Event, Log
 from robin.agent.models import MIND, Usage, cost, worst
@@ -29,11 +29,11 @@ from robin.agent.say import Say
 from robin.agent.store import Part, Store
 from robin.agent.words import Sentence, Sentences
 
-FIRST = 6.0  # s for Claude's first whole sentence, a second try included. A guess
+FIRST = 6.0  # s from hearing them to his first whole sentence. A guess
 NEXT = 6.0  # s for each one after that
 AGAIN = 0.3  # s before the second try
 CARRY_ON = timedelta(minutes=10)  # called again within this, it's the same conversation
-READY = 5.0  # s that the first turn will wait for the warming
+READY = 2.0  # s of those 6 that the first turn will spend waiting for the warming
 HEARD = 2000  # letters of what somebody says. The rest is cut off, and Claude is told
 MOST = 20  # sentences in one answer
 
@@ -51,6 +51,7 @@ class Ended(StrEnum):
     STOPPED = "stopped by the check"
     DECLINED = "Claude declined to answer"
     CUT = "the answer was cut short"
+    EMPTY = "nothing to say in the answer"
     SLOW = "Claude was too slow"
     UNREACHABLE = "no answer from Claude"
     NOTHING = "nothing like words"
@@ -67,6 +68,7 @@ type Outcome = tuple[Ended, Line | None, Then]  # and what he says about it
 class Turn:
     number: int
     heard: str
+    began: float  # when the words arrived, by the loop's clock
     bill: Bill
     # Each sentence as it comes, with its check already running. None at the end.
     pieces: asyncio.Queue[tuple[Sentence, asyncio.Task[Verdict] | None] | None] = field(
@@ -150,15 +152,16 @@ class Mind:
     # ---- one turn ----
 
     async def hear(self, words: str) -> Then:
-        now = self._now()
+        now, began = self._now(), asyncio.get_running_loop().time()
         conversation = self._begin(now)
         heard = words.strip()[:HEARD]
         number = self._store.turn(conversation, now, heard)
-        turn = Turn(number, heard, Bill(0, 0))
+        turn = Turn(number, heard, began, Bill(0, 0))
         ended: Ended = Ended.INTERRUPTED
         try:
             outcome = self._by_rule(heard, now)
             if outcome is None:
+                self._say.look("thinking")
                 if self._warming:
                     await asyncio.wait({self._warming}, timeout=READY)
                 outcome = await self._ask(turn, now, len(words.strip()) > HEARD)
@@ -202,7 +205,6 @@ class Mind:
         room = most + MOST * self._check.worst(turn.heard)
         try:
             with self._purse.hold(room) as turn.bill:
-                self._say.look("thinking")
                 reader = asyncio.create_task(self._read(turn, message, most))
                 try:
                     outcome = await self._speak(turn)
@@ -295,10 +297,10 @@ class Mind:
     async def _speak(self, turn: Turn) -> Outcome:
         """Says each sentence once it has passed, in order, until one doesn't."""
         clock = asyncio.get_running_loop().time
-        began = clock()
         while True:
+            limit = clock() + NEXT if turn.said else turn.began + FIRST
             try:
-                async with asyncio.timeout(NEXT if turn.judged else FIRST):
+                async with asyncio.timeout_at(limit):
                     piece = await turn.pieces.get()
             except TimeoutError:
                 return Ended.SLOW, Line.NO_CONNECTION, Then.ASLEEP
@@ -324,7 +326,7 @@ class Mind:
                 self._say.say(verdict.signed)
                 turn.said.append(sentence.words)
                 if turn.first is None:
-                    turn.first = clock() - began
+                    turn.first = clock() - turn.began
 
     def _finished(self, turn: Turn) -> Outcome:
         """There's no more to come. Why?"""
@@ -336,6 +338,8 @@ class Mind:
             # Whole sentences only. If there were none, he has to say something.
             line = None if turn.said else Line.NO_CONNECTION
             return Ended.CUT, line, Then.AWAKE
+        if not turn.said:  # only marks, or not even that
+            return Ended.EMPTY, Line.NO_CONNECTION, Then.AWAKE
         return Ended.ANSWERED, None, Then.AWAKE
 
     # ---- afterwards ----
@@ -344,6 +348,8 @@ class Mind:
         """What Claude will be sent next time: what was really heard, and why."""
         n = len(turn.said)
         heard = f"only {n} of its sentences {'was' if n == 1 else 'were'} heard"
+        if not n:
+            heard = "none of it was heard"
         if ended is Ended.DECLINED:
             # Left out, because Claude would go on declining with it there.
             self._last = f"{heard}, and that exchange has been left out here"
@@ -351,20 +357,13 @@ class Mind:
         self._sent.append(message)
         if ended is Ended.ANSWERED and turn.end is not None:
             self._tokens = max(0, turn.end.usage.all - self._base)
-            if turn.all:
-                answer = {"role": "assistant", "content": turn.end.content}
-                self._sent.append(answer)
+            self._sent.append({"role": "assistant", "content": turn.end.content})
             self._last = "all of it was heard"
             return
         self._tokens += len(message["content"].encode()) + MIND.most
         if turn.said:
             self._sent.append({"role": "assistant", "content": " ".join(turn.said)})
-        why = {
-            Ended.STOPPED: "the check stopped the next one",
-            Ended.CUT: "it was too long",
-        }.get(ended, "the connection failed")
-        rule = f" ({turn.stop})" if ended is Ended.STOPPED else ""
-        self._last = f"{heard}: {why}{rule}"
+        self._last = f"{heard}: {_why(ended, turn.stop)}"
 
     def _write(self, turn: int | None, s: Sentence, stopped: Stop | None) -> None:
         assert self._conversation is not None
@@ -391,6 +390,22 @@ class Mind:
     async def close(self) -> None:
         if self._warming:
             await _cancelled(self._warming)
+
+
+def _why(ended: Ended, stop: Stop | None) -> str:
+    """Why the rest wasn't heard. body.md says what Claude should make of it: only a
+    broken rule means that he shouldn't try to say it another way."""
+    if stop in FORM:
+        return f"the next one was in a form that can't be spoken ({stop})"
+    if stop in FAILED:
+        return "the check itself failed, and never judged the next one"
+    if stop is not None:
+        return f"the next one broke a rule ({stop})"
+    if ended is Ended.CUT:
+        return "it was too long"
+    if ended is Ended.EMPTY:
+        return "there was nothing in it to say"
+    return "the connection failed"
 
 
 def _plain(words: str) -> str:

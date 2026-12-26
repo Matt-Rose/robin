@@ -151,9 +151,21 @@ def test_how_it_ended(stop: str, why: Why) -> None:
     assert isinstance(end, End) and end.why is why
 
 
-def test_a_stream_that_just_stops_was_cut() -> None:
-    end = stream(Server(events(*SPOKEN[:-1])))[-1]
-    assert isinstance(end, End) and end.why is Why.CUT
+@pytest.mark.parametrize("sent", [SPOKEN[:1], SPOKEN[:-1], SPOKEN])
+def test_a_stream_that_closes_before_saying_how_it_ended_was_lost(
+    sent: list[dict[str, Any]],
+) -> None:
+    # What it cost isn't known either: the count so far is only a first guess.
+    got: list[str | End] = []
+
+    async def read() -> None:
+        async for x in Server(events(*sent)).claude.stream(ASK):
+            got.append(x)
+
+    with pytest.raises(Unreachable) as e:
+        asyncio.run(read())
+    assert e.value.trouble is Trouble.NETWORK and e.value.billed
+    assert not any(isinstance(x, End) for x in got)
 
 
 def test_nothing_at_all_is_no_connection() -> None:

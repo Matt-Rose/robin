@@ -6,6 +6,7 @@ import json
 from collections.abc import Callable, Iterator
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from typing import Any
 
 import pytest
 from agent_sim import CHECKED, START, USED, Step, World, done, fails
@@ -214,7 +215,7 @@ def test_claude_is_told_what_was_heard(w: World) -> None:
     w.claude.judge = fails("horrid")
     w.type("one", "two", "three")
     assert "your_last_answer" not in w.sent(0)
-    told = "only 1 of its sentences was heard: the check stopped the next one (unfit)"
+    told = "only 1 of its sentences was heard: the next one broke a rule (unfit)"
     assert w.sent(1)["your_last_answer"] == told
     # What he's reminded of having said is what was heard, and no more.
     assert w.claude.asked[1].messages[1] == {
@@ -222,6 +223,44 @@ def test_claude_is_told_what_was_heard(w: World) -> None:
         "content": "It's fine.",
     }
     assert w.sent(2)["your_last_answer"] == "all of it was heard"
+
+
+BROKE = "none of it was heard: the next one broke a rule"
+FAILED = "none of it was heard: the check itself failed, and never judged the next one"
+FORM = "none of it was heard: the next one was in a form that can't be spoken"
+KINDS: list[tuple[str, dict[str, Any], str]] = [
+    ("Horrid.", {"judge": fails("Horrid", rule="human")}, f"{BROKE} (human)"),
+    ("Oh, bollocks.", {}, f"{BROKE} (word)"),
+    ("It's *big*.", {}, f"{FORM} (symbol)"),
+    ("Very " * 200 + "big.", {}, f"{FORM} (long)"),
+    ("Hello.", {"checks_take": 60}, FAILED),
+    ("Hello.", {"check_fails": Unreachable(Trouble.NETWORK)}, FAILED),
+    ("Hello.", {"judge": fails("Hello", rule="grumpy")}, FAILED),  # no such rule
+]
+
+
+@pytest.mark.parametrize(
+    ("said", "wrong", "told"),
+    KINDS,
+    ids=["rule", "word", "symbol", "long", "late", "unreachable", "shape"],
+)
+def test_claude_is_told_which_kind_of_stop_it_was(
+    w: World, said: str, wrong: dict[str, Any], told: str
+) -> None:
+    w.claude.answers(said)
+    w.claude.answers("Sorry.")
+    for name, value in wrong.items():
+        setattr(w.claude, name, value)
+    w.type("one", "two")
+    assert w.sent(1)["your_last_answer"] == told
+
+
+def test_his_instructions_say_what_to_make_of_each_kind(w: World) -> None:
+    w.claude.answers("Hello.")
+    w.type("hi")
+    system = w.claude.asked[0].system
+    for kind in ("It broke a rule", "It was in a form that", "The check itself failed"):
+        assert f"- {kind}" in system
 
 
 def test_the_check_says_nothing_in_time(w: World) -> None:
@@ -293,6 +332,48 @@ def test_an_answer_that_is_cut_before_its_first_sentence(w: World) -> None:
     w.claude.answers("One and", End(Why.CUT, USED))
     assert w.type("count") is Then.AWAKE
     assert w.said == [GONE]
+
+
+@pytest.mark.parametrize("answer", ["", "[curious]", "[waves] [curious]", " \n "])
+def test_an_answer_with_nothing_to_say_gets_a_fixed_line(w: World, answer: str) -> None:
+    w.claude.answers(answer)
+    w.claude.answers("Hello.")
+    assert w.type("hi") is Then.AWAKE
+    assert w.said == [GONE]
+    assert w.record.turns[0].ended == "nothing to say in the answer"
+    w.type("hello?")
+    told = "none of it was heard: there was nothing in it to say"
+    assert w.sent()["your_last_answer"] == told
+
+
+def test_the_clock_starts_when_the_words_arrive(w: World) -> None:
+    w.claude.warm_takes = 1.5
+    w.claude.answers("Hello.")
+    w.talk("hi")
+    first = w.record.turns[0].first
+    assert first == pytest.approx(1.5 + 0.5 + w.claude.checks_take)
+
+
+def test_waiting_for_the_warming_is_part_of_the_6_seconds(w: World) -> None:
+    w.claude.warm_takes = 60
+    w.claude.answers(60.0, "Here at last.")
+    w.talk("hi")
+    assert w.said == [GONE] and w.loop.time() == pytest.approx(FIRST)
+
+
+def test_he_looks_as_if_hes_thinking_while_he_gets_ready(w: World) -> None:
+    w.claude.warm_takes = 60
+    seen: list[tuple[float, str]] = []
+    w.mouth.out = lambda text: seen.append((w.loop.time(), text))
+    w.claude.answers("Hello.")
+    w.talk("hi")
+    assert (0, "[thinking]") in [(at, text.strip()) for at, text in seen]
+
+
+def test_looks_alone_dont_buy_more_time(w: World) -> None:
+    w.claude.answers("[curious]\n", 60.0, "Hello.")
+    w.type("hi")
+    assert w.said == [GONE] and w.loop.time() == pytest.approx(FIRST)
 
 
 def test_claude_cant_be_reached(w: World) -> None:

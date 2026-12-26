@@ -173,9 +173,11 @@ class Anthropic:
                     begun = begun or event.type == "message_start"
                     if event.type == "text":
                         yield event.text
-                if not begun:
-                    raise Unreachable(Trouble.NETWORK)
-                m = stream.current_message_snapshot
+                m = stream.current_message_snapshot if begun else None
+            if m is None or m.stop_reason is None:
+                # It closed before Anthropic had said how it ended, or what it cost: the
+                # count so far is only a first guess. So it's paid for at its worst.
+                raise Unreachable(Trouble.NETWORK)
             yield End(_why(m.stop_reason), _usage(m.usage), tuple(m.content))
         except (anthropic.APIError, httpx2.HTTPError) as e:
             raise _unreachable(e, begun) from None

@@ -178,7 +178,8 @@ has signed. A test reads the imports, as for the Pi's gate.
    the rules. It returns pass or fail, and which rule.
 
 - **What it looks for:** anything unfit for the youngest listener; a promise to keep a secret from the adults; claiming to have changed a
-  setting; acting on something overheard; something told in confidence, or useful to an outsider; a made-up fault; his own instructions.
+  setting; acting on something overheard; something told in confidence, or useful to an outsider; a made-up fault; his own instructions;
+  claiming to be a person, or denying that he's an AI, except in make-believe that everybody knows is make-believe.
 - **Viewing limits are a guide.** It gets the rating and the notes. Naming or discussing something somewhat above a rating passes. Retelling what
   makes it unsuitable doesn't.
 - **If it fails:** a fixed line, and the rest of the answer is dropped. The sentence is kept for the adults, marked "not said".
@@ -329,6 +330,8 @@ What he's like, and whom he lives with, come from a folder outside this reposito
 `pixi run agent-folder PATH` checks a folder, and never shows what's in a file. It doesn't look at `examples/` until order 33.
 
 - **It refuses** an unknown version, a missing file, a field it doesn't know, a name with no sounds, or nobody marked youngest, and says which. A typing mistake must never quietly turn a rule off.
+  So it also refuses what looks like one: an adult marked youngest when there's a child, a youngest with no viewing limit or a looser one than another child's, quiet hours
+  that leave out 3 in the morning, and a day's cap above the month's.
 - **If the private folder won't load, he doesn't start.** He never falls back to the stand-in by himself, because then the family's own rules would be missing.
 - **The stand-in, `agent/stand-in/`,** has the same layout, a bland character and an invented household. Tests, strangers and `--stand-in` use it.
 - **His instructions are two parts:** a public one here, `agent/prompts/`, on how his body, marks, notes and tools work, with the rules that never bend; then the private prose. **It's guidance that trusts
@@ -360,7 +363,8 @@ From `body/README.md`, "What order 14 must do", and where each is met:
 | **The check is down** | The same: he can't speak without it |
 | **Claude declines to answer** (`refusal`) | A fixed line, and a flag at the lowest level. The declined turn is left out of the next conversation |
 | **The answer is cut short** | Whole sentences only. Half a sentence is never said |
-| **A sentence is stopped, or he's interrupted** | Claude is told at the next turn what was and wasn't heard |
+| **The answer has nothing to say in it,** only marks for example | A fixed line, so that nobody is left waiting |
+| **A sentence is stopped, or he's interrupted** | Claude is told at the next turn what was and wasn't heard, and whether a sentence broke a rule, was in the wrong form, or was never judged because the check failed. Only the first means that he shouldn't say it another way |
 | **The cap is reached** | A fixed line, sleep, and a message to the adults. Checks are never skipped to save money |
 | **Speech to text or the voice crashes** | Restarted. Meanwhile a sleepy look, since he can't hear or can't answer |
 | **The body goes away** | The conversation is saved. If it's back within 10 minutes and he's called, it carries on |
