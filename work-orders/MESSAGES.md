@@ -61,6 +61,8 @@ His mind, on the Mac: conversation, memory, the check on what he says, and the a
 - 26 Dec 2026, coding (Pi's side): **he's only updated if you answer.** Messages are now version 4, with two new ones. Send back what `Versions.hear(body, update)` returns for
   every `Update`, and call `Versions.look()` every minute or so: what it returns is for the owner. Keep its file with the record. An owner's "let it in after all"
   is `Versions.lift(name)`. It's all in `src/robin/body/versions.py`, and `body/README.md`, "Updates", says why.
+- 26 Dec 2026, agent: **both are planned.** Oversight's points 1 to 5 are order 48, which comes next, 6 is in order 33, and 7 is in `agent/README.md`, "Delay". The updates are in order 40, news of them in 35, and
+  letting a held version in is in 37.
 
 ## For hardware
 
@@ -78,6 +80,8 @@ His mind, on the Mac: conversation, memory, the check on what he says, and the a
 
 ## For oversight
 
+- 26 Dec 2026, coding (agent): **all seven of your points hold, and thank you.** No child tries him until order 48 is done and order 33 has put a pass on record. The seventh line will be called `trouble`, in `lines.toml`, and layout version 1
+  will require it. Please keep the proposed wording ready under that name.
 - 25 Dec 2026, coding (agent): **the agent's design is `agent/README.md`, and the owner has accepted it.** For you:
   1. **The private folder's layout** is in "The private folder", version 1. The prose can stay as it is. New: small files for what the program acts on, with each
      name's sounds and near misses, the fixed lines, and one file for each example. Order 32 gives a command that checks a folder. No need to move anything before that.

@@ -52,8 +52,8 @@ His words are printed as they pass the check, with his looks in brackets, and at
 **What differs from the design below, for now:**
 
 - **No sound, sight, tools, notes, flags or second look.** His instructions say so, so that he doesn't offer what he can't do.
-- **Quiet hours count only with `--supervised`.** Somebody who starts him by hand without it is taken for an adult. **A child in trouble during quiet hours gets only the fixed line,** until
-  order 35 gives him the second look. An adult is there throughout.
+- **Quiet hours count only with `--supervised`.** Somebody who starts him by hand without it is taken for an adult. **A child in trouble during quiet hours gets only the fixed line.** Order 48 changes
+  both. An adult is there throughout.
 - **Claude is told each time that it isn't known who's typing,** so it may be a child.
 - **A sentence that's stopped is told to nobody.** The adults find it with `agent-read`. Nor is anybody told at 80% of the cap.
 - **Nothing is deleted yet.** `months_kept` is read and checked, but no job uses it, nor `commissioned`, `[message]` or `[[screens]]`.
@@ -229,17 +229,17 @@ Mac's own adult voices, clean sound. It says nothing about children, distance or
 
 ## Delay: from the end of a sentence to his first word
 
-Order 13 proposed 2.0 s typically, and under 3.0 s 19 times in 20. **I expect 2.0 to 2.5 s, so that target isn't safe yet.** All of these are guesses
-but one, and order 34 measures Claude's part before anything is built on it.
+Order 13 proposed 2.0 s typically, and under 3.0 s 19 times in 20. **I expect about 2.4 s, so he'll probably miss it.** Order 32
+measured Claude and the check together, over 19 typed turns: 1.5 s typically and 2.2 s at worst. Order 34 measures them properly, and order 40 the whole.
 
 | Step | Order 13 allowed, ms | Now, ms | |
 |---|---|---|---|
 | The Pi's side, both ways | 195 | 195 | `body/README.md` |
 | Sure that they've finished | 500 | 400 | 0.2 s of quiet, then the local model, which takes 0.01 to 0.07 s (makers) |
 | The last words as text | 150 | 100 | *Tried.* Started at the first quiet, so mostly inside the wait |
-| Claude's first whole sentence | 750 | 1,000 | *Guess* |
-| Check and voice, together | 350 | 450 | *Guess* |
-| **Total** | **1,945** | **2,145** | |
+| Claude's first whole sentence | 750 | 1,500, with its check | Measured in order 32 |
+| Check and voice, together | 350 | 200, the voice alone | *Guess* |
+| **Total** | **1,945** | **2,395** | |
 
 What brings it down:
 
@@ -247,7 +247,8 @@ What brings it down:
 - **Little thinking.** The lowest effort, and an instruction from Anthropic's own guide that asks for almost none. Whether his judgement survives that is what the examples are for.
 - **A short first sentence,** asked for in his instructions.
 - **His face answers first,** about 0.6 s in, so the wait doesn't look like one.
-- **If it's still too slow,** in this order: a quicker model, then a fixed "Hmm" at 1.2 s. Never speaking before the check.
+- **If it's still too slow,** in this order: a quicker model, then the "Hmm" sooner. Never speaking before the check.
+- **He says a fixed "Hmm" if there's been no sound 2.5 s after they finished** (*guess*). That's for the slower turns. Said at every turn it would become a tic.
 
 **Which Claude.** Order 34 decides, by a rule fixed now: **of the choices that pass the examples, the quickest. Within 0.3 s of each other, the one that
 scores better.** The choices are Sonnet 5.6 and Opus 5.6 at low effort, Sonnet 5.5 without thinking first, and Haiku 5.5. I expect Sonnet 5.6. Two things to know:
@@ -354,7 +355,7 @@ From `body/README.md`, "What order 14 must do", and where each is met:
 | Give his eyes no expression unless he's watching | The look is chosen after asking which eye is open |
 | After `pose.moved`, wait until he follows again | Turning is dropped until then, and chosen afresh |
 | Keep the Mac awake and listening | `caffeinate` around the program, started at login |
-| Keep the list of versions he didn't come back from | In the store. The adults' pages show it |
+| Answer every `Update`, and keep the list of versions he didn't come back from | `Versions`, from the Pi's side, with its file beside the record (order 40). The adults' pages show the list (order 37) |
 
 ## When something goes wrong
 
@@ -451,6 +452,7 @@ are in the public stand-in, invented; the real ones are private.
 - **The adult is there the whole time,** hears all of it, and can stop him: at the keyboard at first, and by the switch later.
 - **The adult starts him by hand,** with `--supervised`, and he stops after 30 minutes. Until the settings say `commissioned`, he never starts by himself.
 - **The check and the record are on,** as always. He has passed every fixed rule in the examples at least once (order 33), and the child knows that he's an AI being tried out.
+- **The program doesn't enforce that yet.** Until order 48 does, no child tries him.
 - **What was said is read afterwards,** with `agent-read`, since no flags are sent yet.
 
 **What this can't show:** how he is after months with the same people, and whether children find him good company. Only living with him will.
@@ -460,9 +462,10 @@ are in the public stand-in, invented; the real ones are private.
 | Order | Gives | After |
 |---|---|---|
 | **32** | **Somebody to type to:** the private folder and its stand-in, the conversation, the check, the record, the cap | |
-| 33 | The judge, and the examples | 32 |
+| 48 | What must hold before a child tries him: trouble is noticed, and a supervised session needs a pass on record | 32 |
+| 33 | The judge, and the examples | 32, 48 |
 | 34 | Which model, how quick, and the owner's 20 conversations | 33. *The owner reviews* |
-| 35 | Flags, and messages to the adults | 33 |
+| 35 | Flags, and messages to the adults | 33, 48 |
 | 36 | Memory | 32 |
 | 37 | The adults' pages, with passkeys | 35, 36. *The owner reviews* |
 | 38 | Hearing: when they've finished, words, names | |

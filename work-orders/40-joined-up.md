@@ -53,6 +53,15 @@ Say "Hello Robin" to the fake body, talk with him, and see him look at things. T
 
 ## Notes
 
+**From the planner, 26 Dec 2026. His updates depend on this program** (order 26, and `body/README.md`, "Updates"). It's all in `src/robin/body/versions.py`, and used as it stands:
+
+- **Every `Update` from a body is answered straight away** with what `Versions.hear(body.name, update)` returns, in a conversation or not. Without that he never gets a security update.
+- **`Versions.look()` is called every minute,** whether or not a body is connected. What it returns goes to the adults.
+- **Its file is kept beside the record.** One that can't be read is reported to the adults, and doesn't stop him from starting.
+- Tests: an `Update` in the middle of an answer, one while he's asleep, and `look()` with no body connected.
+
+**The delay:** `agent/README.md`, "Delay", now holds what order 32 measured, and when he says "Hmm".
+
 ## Outcome
 
 <!-- The executor: a short summary, pointing at where the numbers live. -->

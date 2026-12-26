@@ -405,7 +405,8 @@ Still proposed: all of it, made in work order 32.
   If the check's own model declines to judge a sentence, that counts as a broken rule, because a bad sentence is the likeliest cause.
 - **The private folder is refused if it's likely to be a slip that loosens a rule:** an adult marked youngest when there's a child, a youngest whose limit is looser than another child's, quiet hours without 3 in the
   morning, or a day's cap above the month's. **Accepted:** a family that really wants one of those can't have it without changing the code.
-- **Whoever starts him without `--supervised` is taken for an adult,** so quiet hours don't apply. It's only for the typed version, where nobody else is there.
+- **Whoever types may be a child, unless an adult says otherwise with `--adult`** (order 48, not built yet). Order 32 had it the other way round, and oversight's review turned it over: a wrong guess then
+  costs an adult a word at the keyboard, and not a child their quiet hours.
 - **The words he never says are public,** in `agent/prompts/never-say.txt`. A private list waits until somebody wants one.
 
 ## 29. Two programs update him, and the one with the power to doesn't decide

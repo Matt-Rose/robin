@@ -55,6 +55,8 @@ Pages on the home network where the adults read conversations, deal with flags a
 
 ## Notes
 
+**From the planner, 26 Dec 2026. Held updates:** the page shows `Versions.held` (`src/robin/body/versions.py`), and an adult can let one in after all, which calls `Versions.lift(name)`.
+
 ## Outcome
 
 <!-- The executor: a short summary, pointing at where the numbers live. -->

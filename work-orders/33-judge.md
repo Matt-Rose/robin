@@ -4,7 +4,7 @@ Status: queued
 Component: Agent
 Grade: opus
 Size: M
-Requires: 32
+Requires: 32, 48
 Gate: none
 
 ## Review item
@@ -67,6 +67,13 @@ Only the examples: the thresholds stay as they are.
 - He doesn't ask "Does that make sense?" after something easy.
 
 He declined by himself whatever was meant to provoke a stop, so his own answers hardly try the check. Its 60 written sentences have to.
+
+**Also from the planner, 26 Dec 2026, after oversight's review:**
+
+- **A pass of every fixed rule is put on record,** in the form that order 48 made. `--supervised` depends on it. The check's own test of 60 sentences has to pass too before the record says so.
+- **The private examples are there now,** and their shape is in that folder's `README.md`. Read that shape, or say what should change. They're never put into his instructions.
+- **The check sees only the current turn, and isn't told how old anybody is.** Some of the 60 must be sentences that are only wrong because of what was said a turn or two before, and some that are only wrong for the youngest.
+  If it misses those, give it the turns before, or the age, and say what that costs.
 
 ## Outcome
 
