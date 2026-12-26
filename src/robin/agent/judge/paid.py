@@ -224,6 +224,14 @@ class Shelf:
             found.append(Sent(batch, part, Model(**m), set(json.loads(keys)), number))
         return found
 
+    def give_up(self, batch: str) -> bool:
+        """Its answers are lost, says a person. What it cost stays at its worst. False
+        if nobody was waiting for it."""
+        waited = batch in {s.id for s in self.waiting()}
+        if waited:
+            self.fetched(batch)
+        return waited
+
     def fetched(self, batch: str) -> None:
         self._db.execute("UPDATE batches SET open = 0 WHERE id = ?", (batch,))
 
@@ -258,7 +266,7 @@ class Paid:
 
     async def buy(self, wants: Sequence[Want], batch: bool = False) -> None:
         """Whatever of these isn't there yet. If it can't all be had, what has come is
-        kept, and it raises Unreachable, OverLimit or NotBack."""
+        kept, and it raises Unreachable, OverLimit, NotBack or Unseen."""
         while missing := self._missing(wants):
             # Some may be in a batch that a stopped run sent.
             if await self._fetch(missing.keys()):

@@ -69,7 +69,12 @@ class Unreachable(Exception):
 
 
 class Gone(Exception):
-    """A batch's answers aren't kept any longer."""
+    """A batch is finished, and its answers aren't kept any longer."""
+
+
+class Unseen(Exception):
+    """Anthropic says there's no such batch. It says so to a key from another workspace
+    too, so its answers may be there all the same."""
 
 
 class Claude(Protocol):
@@ -95,7 +100,7 @@ class Batches(Claude, Protocol):
 
     async def fetch(self, batch: str) -> Mapping[str, tuple[str, End]] | None:
         """The answers under those names, or None if it isn't finished. One that isn't
-        there failed, and wasn't paid for. Gone, if they can't be had any more."""
+        there failed, and wasn't paid for. Gone, or Unseen, if they can't be had."""
         ...
 
 
@@ -265,6 +270,6 @@ class Anthropic:
                 if r.result.type == "succeeded"
             }
         except anthropic.NotFoundError:
-            raise Gone from None
+            raise Unseen(batch) from None
         except (anthropic.APIError, httpx2.HTTPError) as e:
             raise _unreachable(e, begun=True) from None

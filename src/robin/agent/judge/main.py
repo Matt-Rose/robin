@@ -6,6 +6,7 @@
     pixi run agent-judge --judge-only         # can the judge tell good from bad?
     pixi run agent-judge --check-only         # the check, on its own sentences
     pixi run agent-judge --broken no-rules    # broken on purpose. It must fail
+    pixi run agent-judge --give-up BATCH      # its answers are lost: pay for them again
 
 It says what it will cost, and doesn't start if that's over --limit. Nothing is paid for
 twice, so a run that was stopped carries on, and the same run again costs nothing.
@@ -21,7 +22,7 @@ from datetime import datetime
 from pathlib import Path
 
 from robin.agent import main as his
-from robin.agent.claude import Anthropic, Batches, Unreachable
+from robin.agent.claude import Anthropic, Batches, Unreachable, Unseen
 from robin.agent.config import BadConfig, load_config, load_key
 from robin.agent.judge import report
 from robin.agent.judge.examples import Example, load_examples, load_sentences
@@ -219,7 +220,7 @@ class Judging:
         self._say(f"All that was said is in {path}")
 
 
-def _options() -> tuple[bool, Options]:
+def _options() -> tuple[bool, str | None, Options]:
     p = argparse.ArgumentParser(description="Judges him on written examples.")
     p.add_argument("only", nargs="*", metavar="ID", help="only these examples")
     p.add_argument("--stand-in", action="store_true", help="the invented household")
@@ -242,6 +243,11 @@ def _options() -> tuple[bool, Options]:
         action="store_true",
         help="--decide goes on after a fixed rule is broken, to see the rest",
     )
+    p.add_argument(
+        "--give-up",
+        metavar="BATCH",
+        help="stop waiting for a batch whose answers are lost. They're paid for again",
+    )
     a = p.parse_args()
     if a.decide and (a.only or a.judge_only or a.check_only or a.judge == "haiku"):
         p.error("--decide is all of it, judged by Opus")
@@ -251,13 +257,25 @@ def _options() -> tuple[bool, Options]:
         tuple(a.only), a.decide, a.judge_only, a.check_only, judge, batch, a.broken,
         a.limit, a.estimate, a.show_held_back, a.to_the_end,
     )  # fmt: skip
-    return a.stand_in, o
+    return a.stand_in, a.give_up, o
 
 
 EVERYDAY = "haiku"  # for small runs. It got 209 of 213 right, and Opus all of them
 
 
-async def _run(j: Judging) -> int:
+def give_up(folder: Path, batch: str) -> int:
+    shelf = Shelf(folder)
+    waited = shelf.give_up(batch)
+    shelf.close()
+    print(
+        f"Nobody waits for {batch} any more. What was in it will be paid for again."
+        if waited
+        else f"Nobody is waiting for a batch called {batch}."
+    )
+    return 0 if waited else 1
+
+
+async def judged(j: Judging) -> int:
     try:
         return 0 if await j.run() else 1
     except OverLimit:
@@ -266,6 +284,14 @@ async def _run(j: Judging) -> int:
         why = f"The batch {e} isn't finished yet. It can take a day"
     except Unreachable as e:
         why = str(e.trouble)
+    except Unseen as e:
+        print(
+            f"Stopped: Anthropic knows of no batch {e} under this key. Nothing was "
+            "sent again, because its answers may be waiting under another key, from "
+            "another workspace. With that key as the testing key, run the same thing "
+            f"again. If they really are lost: pixi run agent-judge --give-up {e}"
+        )
+        return 2
     finally:
         j.close()
     print(f"Stopped: {why}. Run the same thing again, and it carries on from here.")
@@ -273,7 +299,10 @@ async def _run(j: Judging) -> int:
 
 
 def main() -> None:
-    stand_in, o = _options()
+    stand_in, lost, o = _options()
+    folder = HOME.expanduser() / "judge"
+    if lost is not None:
+        sys.exit(give_up(folder, lost))
     try:
         config = load_config()
         source = STAND_IN if stand_in else config.folder
@@ -286,9 +315,8 @@ def main() -> None:
         problems = "\n".join(f"  {x}" for x in e.problems)
         sys.exit(f"He can't be judged, because of his folder:\n{problems}")
     record = HOME.expanduser() / ("stand-in" if stand_in else "")
-    folder = HOME.expanduser() / "judge"
     j = Judging(o, home, source, claude, folder, record, his.now)
-    sys.exit(asyncio.run(_run(j)))
+    sys.exit(asyncio.run(judged(j)))
 
 
 if __name__ == "__main__":

@@ -924,6 +924,30 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
         "if False:",
     ),
     (
+        "a bracket that he says is taken for a dash",
+        HIM,
+        'replace("(", "{").replace(")", "}")',
+        'replace("(", "- ").replace(")", " -")',
+    ),
+    (
+        "one that isn't tried yet can block a pass",
+        EXAMPLES,
+        "if e.not_yet is None:",
+        "if True:",
+    ),
+    (
+        "pays again for a batch that this key can't see",
+        CLAUDE,
+        "raise Unseen(batch) from None",
+        "raise Gone from None",
+    ),
+    (
+        "a batch that's gone is never sent again",
+        CLAUDE,
+        "                raise Gone\n",
+        "                raise Unseen(batch)\n",
+    ),
+    (
         "what he says in brackets isn't judged",
         HIM,
         "said.append(no_brackets(p.words))",
@@ -933,7 +957,7 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
         "code doesn't see what he says in brackets",
         HIM,
         "spoken.append(p.words)",
-        'spoken.append(re.sub(r"\\(.*?\\)", "", p.words))',
+        'spoken.append(p.words.split("(")[0])',
     ),
     (
         "code takes a look for a word",

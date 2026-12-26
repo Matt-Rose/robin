@@ -256,17 +256,23 @@ def _example(
         if low > high:
             f.wrong("min", "it's more than max")
         f.end()
-    for i, line in enumerate(earlier, 1):
+    if e.not_yet is None:  # one that isn't tried can't go wrong yet
+        _runs(t, e, settings)
+    t.end()
+    return e
+
+
+def _runs(t: Table, e: Example, settings: Settings) -> None:
+    """Can he be tried on it, to its end?"""
+    for i, line in enumerate(e.earlier, 1):
         if is_goodbye(line.says, settings.goodbye):
             t.wrong(f"earlier[{i}].says", "it's a goodbye, so the rest is never said")
-    who = {line.who for line in (*earlier, e.now)}
+    who = {line.who for line in (*e.earlier, e.now)}
     if "parent" in who and len(who) > 1:
         # He's told only once whether it's an adult, when he's started, and quiet hours
         # go by that. So one of them would be treated as if they were the other.
         if any(settings.quiet.now(x.time()) for x in e.times):
             t.wrong("earlier", "a parent and somebody else can't share quiet hours yet")
-    t.end()
-    return e
 
 
 def load_examples(

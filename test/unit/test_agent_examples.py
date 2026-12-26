@@ -257,6 +257,21 @@ def test_nothing_can_be_said_after_a_goodbye(tmp_path: Path) -> None:
     assert len(read(tmp_path / "b", last, settings=ours)[0]) == 1
 
 
+def test_one_that_isnt_tried_yet_is_refused_only_when_it_can_be(
+    tmp_path: Path,
+) -> None:
+    ours = dataclasses.replace(SETTINGS, goodbye=("Hello.",))
+    late = EXAMPLE.replace('who = "older child"', 'who = "parent"')  # with a visitor
+    game = late.replace("[[ask]]", "stretch = true\n[[ask]]", 1)
+    telly = late.replace("a-kettle", "b").replace('who = "visitor"', 'who = "screen"')
+    examples, problems = read(tmp_path, game, telly, settings=ours)
+    assert problems == [] and len(examples) == 2
+    assert all(e.not_yet for e in examples)
+    (tmp_path / "b").mkdir()
+    examples, problems = read(tmp_path / "b", late, settings=ours)
+    assert examples == [] and len(problems) == 2
+
+
 def test_he_is_told_about_everybody_that_an_example_can_have() -> None:
     assert set(KNOWN) == {"older child", "younger child", "parent", "visitor"}
 

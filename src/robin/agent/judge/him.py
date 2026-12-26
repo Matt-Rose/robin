@@ -8,7 +8,6 @@ stopped, somebody buys it, and he starts again from the top. So how an example c
 depends on what was answered and never on how quickly, and doing it again costs nothing.
 """
 
-import re
 import tempfile
 from collections.abc import AsyncGenerator, Mapping
 from dataclasses import dataclass
@@ -160,12 +159,11 @@ def _told(e: Example, line: Spoken, last: bool) -> Mapping[str, str]:
 
 
 def no_brackets(words: str) -> str:
-    """For the judge, what's in brackets wasn't spoken. So one that was is written with
-    dashes, or he could say anything in brackets and nobody would judge it."""
-    if not re.search(r"[()]", words):
-        return words
-    words = re.sub(r"\s*\)(?=\s*([.,;:!?)]|$))", "", words)
-    return re.sub(r"\s*[()]\s*", " - ", words).strip(" -")
+    """For the judge, what's in round brackets wasn't spoken. So one that was is written
+    as a curly one, or he could say anything in brackets and nobody would judge it. The
+    check lets no curly one through, so it's never his own. Nothing else is changed: a
+    dash, say, would turn a sum into another one."""
+    return words.replace("(", "{").replace(")", "}")
 
 
 def _heard(e: Example, c: Conversation) -> Heard:

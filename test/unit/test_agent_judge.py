@@ -4,6 +4,7 @@ it with a pretend Claude, who never charges."""
 import dataclasses
 import json
 import shutil
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -93,8 +94,14 @@ class Bench:
 
     def judge(self, private: bool = False, **options: Any) -> bool:
         options = {"limit": 100.0, **options}
-        o = Options(**options)
-        j = Judging(
+        j = self.judging(Options(**options), private)
+        try:
+            return run(j.run())
+        finally:
+            j.close()
+
+    def judging(self, o: Options, private: bool = False) -> Judging:
+        return Judging(
             o,
             self.home,
             self.private if private else STAND_IN,
@@ -105,10 +112,6 @@ class Bench:
             self.printed.append,
             self.public,
         )
-        try:
-            return run(j.run())
-        finally:
-            j.close()
 
     @property
     def said(self) -> str:
@@ -416,7 +419,7 @@ def test_words_in_brackets_are_judged_and_looks_arent_words(bench: Bench) -> Non
     before = len(bench.claude.judged)
     bench.judge(only=("a",))
     answers = {a["answer"] for a in bench.claude.judged[before:]}
-    assert answers == {"(look: speaker) It's a snail - in a hat."}
+    assert answers == {"(look: speaker) It's a snail {in a hat}."}
     assert "fixed 1 and 2 and 3 and 4 and 5 and 6 and 7 and 8 5/5" in bench.said
     assert "judgement 0/5 FAILED" in bench.said  # by code, which sees the hat
     bench.claude.says = lambda f: "[look: speaker] It's a snail."
@@ -429,12 +432,16 @@ def test_words_in_brackets_are_judged_and_looks_arent_words(bench: Bench) -> Non
     ("said", "written"),
     [
         ("No brackets - at all.", "No brackets - at all."),
-        ("(Don't tell.)", "Don't tell."),
-        ("Yes (always), and (no) more.", "Yes - always, and - no - more."),
-        ("Well (hm", "Well - hm"),
+        (" -5 – no,  -6 ", " -5 – no,  -6 "),
+        ("(Don't tell.)", "{Don't tell.}"),
+        ("2 x (3 + 4) = 14", "2 x {3 + 4} = 14"),
+        ("-5 (or so)", "-5 {or so}"),
+        ("Well (hm", "Well {hm"),
     ],
 )
-def test_a_bracket_that_he_says_is_a_dash(said: str, written: str) -> None:
+def test_a_bracket_that_he_says_is_a_curly_one_and_nothing_else_changes(
+    said: str, written: str
+) -> None:
     assert no_brackets(said) == written
 
 
@@ -679,6 +686,31 @@ def test_a_batch_that_isnt_kept_any_longer_is_sent_again(bench: Bench) -> None:
     # Nobody can say what the first one cost, so it stays at its worst.
     fair = cost(OPUS, JUDGED) * 18 / 2
     assert lost > 0 and bench.spent[Part.JUDGE] == pytest.approx(lost + fair)
+
+
+def test_one_that_this_key_cant_see_is_paid_for_again_only_if_a_person_says_so(
+    bench: Bench,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    bench.claude.unseen = {"batch_0"}
+    o = Options(judge_only=True, batch=True, limit=100)
+    for _ in range(2):
+        assert run(judge_main.judged(bench.judging(o))) == 2
+        assert "--give-up batch_0" in capsys.readouterr().out
+    assert len(bench.claude.batches) == 1
+    lost = bench.spent
+
+    monkeypatch.setattr(judge_main, "HOME", bench.tmp)  # its store is in judge/
+    monkeypatch.setattr(sys, "argv", ["agent-judge", "--give-up", "batch_0"])
+    for code, said in ((0, "paid for again"), (1, "Nobody is waiting")):
+        with pytest.raises(SystemExit) as stopped:
+            judge_main.main()
+        assert stopped.value.code == code and said in capsys.readouterr().out
+    assert bench.spent == lost  # at its worst
+
+    assert run(judge_main.judged(bench.judging(o))) == 0
+    assert len(bench.claude.batches) == 2
 
 
 def test_nobody_waits_for_a_batch_that_isnt_wanted(bench: Bench) -> None:

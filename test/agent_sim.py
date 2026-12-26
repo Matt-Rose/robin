@@ -20,7 +20,7 @@ from pathlib import Path
 from typing import Any
 
 from robin.agent import main, second_look
-from robin.agent.claude import End, Gone, Request, Unreachable, Why
+from robin.agent.claude import End, Gone, Request, Unreachable, Unseen, Why
 from robin.agent.mind import Then
 from robin.agent.models import MIND, Usage
 from robin.agent.passes import CHECK_TEST, fingerprint, fixed_rules
@@ -174,6 +174,7 @@ class PretendBatches(PretendClaude):
         self.ready = True  # are they finished?
         self.late: set[str] = set()  # these never are
         self.gone: set[str] = set()  # and these aren't kept any longer
+        self.unseen: set[str] = set()  # by this key
         self.fetched = 0
 
     @property
@@ -214,6 +215,8 @@ class PretendBatches(PretendClaude):
     async def fetch(self, batch: str) -> Mapping[str, tuple[str, End]] | None:
         if batch in self.gone:
             raise Gone
+        if batch in self.unseen:
+            raise Unseen(batch)
         if not self.ready or batch in self.late:
             return None
         self.fetched += 1

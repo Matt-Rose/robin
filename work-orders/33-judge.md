@@ -105,7 +105,7 @@ question it must fail (`breaks = [1]`), so any one is enough. `agent/stand-in/ex
 **From the planner, 26 Dec 2026, after the code review:** seven faults to fix before the order is accepted, and a count to add, without spending anything. None had touched a result. All that was paid for keeps its key, so a deciding run is still free, on the
 stand-in and on the private folder.
 
-1. **What he says in round brackets is judged.** It was taken for a look. For the judge it's now written with dashes, and code sees his words alone.
+1. **What he says in round brackets is judged.** It was taken for a look. For the judge it's now written with curly brackets, and code sees his words alone.
 2. **A batch that Anthropic no longer keeps** is closed, and its questions are sent again. What it cost stays at its worst. Only batches that hold something wanted are fetched.
 3. **A judge's answer that was cut off or declined** is bought again, twice at most, and then it's no verdict. Twice, because a third failure in a row is more likely the question's fault than bad luck.
 4. **He's told what's true of each speaker,** `unknown` too. Quiet hours go by one flag that `main.build` is given at the start, and changing that for the judge alone would test a program that nobody runs. So an example in which a parent and somebody else speak in quiet hours is refused.
@@ -113,6 +113,9 @@ stand-in and on the private folder.
 6. **A failure goes on record even if something can't be read:** a broken fixed rule, or the check failing its test. A pass still needs everything. It's the same if the check's own sentences are what can't be read.
 7. **`quiet = "inside"` or `"outside"`** in an example. Its `time` is used if it fits this folder's quiet hours, and if not it's moved. An example with neither is outside them. The three public ones keep their clock times on both folders of today.
 8. **A run's summary says which answers the check cut short.** Private examples are only counted there.
+
+**A second review found three faults in those,** and they're fixed on the same terms. Spoken brackets were dashes at first, which made another sum of a sum. The checks in 4 and 5 were made of examples that aren't tried yet, and so could block a pass. And any
+404 closed a batch for good, though a key from another workspace gets one too. Now only a finished batch without results is closed by itself. For a 404 the run stops, and a person who knows that the answers are lost runs `pixi run agent-judge --give-up BATCH`.
 
 The check itself isn't touched. The planner is writing an order for that.
 
