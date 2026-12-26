@@ -112,7 +112,7 @@ changing `body/system/`, `start.py` or his dependencies.
 
 | Component | Status | Notes |
 |-----------|--------|-------|
-| Safety controller: decisions | Done in simulation | Every rule tested, and shown to fail when broken |
+| Safety controller: decisions | Done in simulation | Every rule tested, and shown to fail when broken. It names the part at fault |
 | Safety controller: firmware | Main loop runs in an emulator | Sensor and battery code has only been compiled |
 | Safety controller: hardware | None bought | The bench list is in `safety-controller/README.md` |
 | Head controller: neck test | Done in simulation | Firmware only compiled. `head-controller/README.md` |

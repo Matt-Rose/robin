@@ -13,6 +13,7 @@
 #include "lights.pio.h"
 #include "pico/stdio.h"
 #include "pico/stdio_usb.h"
+#include "pico/rand.h"
 #include "pico/time.h"
 #include "sensors.hpp"
 #include "tusb.h"
@@ -115,7 +116,7 @@ int main() {
   // at their last speed. Talk to them before anything slower.
   motor_bus_init();
   static const sc::Config config;
-  static sc::Controller controller(config, crashed, crashed ? kept_bad_releases() : 0);
+  static sc::Controller controller(config, crashed, crashed ? kept_bad_releases() : 0, static_cast<uint8_t>(get_rand_32()));
   uint8_t brake[sc::kMotorFrame];
   for (int round = 0; round < 2; round++) {
     for (uint8_t id = 1; id <= 2; id++) {
@@ -147,6 +148,7 @@ int main() {
     in.charger = !gpio_get(board::kCharger);
     in.relay_mv = relay_mv();
     sensors::latest(in.floor, in.depth, in.battery);
+    in.setting_up = sensors::setting_up();
 
     in.pi_rx = pi_rx;
     in.pi_rx_n = 0;

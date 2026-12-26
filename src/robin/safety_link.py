@@ -20,7 +20,7 @@ from typing import Protocol as Interface
 
 import serial
 
-VERSION = 3
+VERSION = 4
 
 
 class State(IntEnum):
@@ -59,6 +59,47 @@ class Hazard(IntFlag):
 
 
 DIRECTIONAL = Hazard(0x3FF)  # drops and bumps: can be acknowledged while still there
+
+
+class Part(IntEnum):
+    """Whatever he expects to hear from. Left and right are his own."""
+
+    DROP_FL_OUTER = 0
+    DROP_FL_INNER = 1
+    DROP_FR_INNER = 2
+    DROP_FR_OUTER = 3
+    DROP_REAR_LEFT = 4
+    DROP_REAR_RIGHT = 5
+    DROP_WHEEL_LEFT = 6
+    DROP_WHEEL_RIGHT = 7
+    DEPTH_UP = 8  # the two in front, side by side: one looks up, the other down
+    DEPTH_DOWN = 9
+    BATTERY = 10  # its sensor
+    MOTOR_LEFT = 11
+    MOTOR_RIGHT = 12
+
+
+class Fault(IntFlag):
+    """Which part is at fault. Not what a person did: a bump or the stop button is only
+    ever a hazard."""
+
+    DROP_FL_OUTER_SILENT = 1 << Part.DROP_FL_OUTER
+    DROP_FL_INNER_SILENT = 1 << Part.DROP_FL_INNER
+    DROP_FR_INNER_SILENT = 1 << Part.DROP_FR_INNER
+    DROP_FR_OUTER_SILENT = 1 << Part.DROP_FR_OUTER
+    DROP_REAR_LEFT_SILENT = 1 << Part.DROP_REAR_LEFT
+    DROP_REAR_RIGHT_SILENT = 1 << Part.DROP_REAR_RIGHT
+    DROP_WHEEL_LEFT_SILENT = 1 << Part.DROP_WHEEL_LEFT
+    DROP_WHEEL_RIGHT_SILENT = 1 << Part.DROP_WHEEL_RIGHT
+    DEPTH_UP_SILENT = 1 << Part.DEPTH_UP
+    DEPTH_DOWN_SILENT = 1 << Part.DEPTH_DOWN
+    BATTERY_SILENT = 1 << Part.BATTERY
+    MOTOR_LEFT_SILENT = 1 << Part.MOTOR_LEFT
+    MOTOR_RIGHT_SILENT = 1 << Part.MOTOR_RIGHT
+    MOTOR_LEFT_ERROR = 1 << 13  # motor_error says which, or it's in the wrong mode
+    MOTOR_RIGHT_ERROR = 1 << 14
+    MOTOR_LEFT_RUNAWAY = 1 << 15  # faster than it was told
+    MOTOR_RIGHT_RUNAWAY = 1 << 16
 
 
 class Battery(IntEnum):
@@ -118,7 +159,7 @@ def decode(packet: bytes) -> bytes | None:
     return payload
 
 
-_STATUS = struct.Struct("<BBHIBBIIIBHHhhhhiiBBh8HBHhHHB")
+_STATUS = struct.Struct("<BBHIBBIIIBHHhhhhiiBBh8HBHhHHBI13BB")
 
 
 @dataclass(frozen=True)
@@ -145,6 +186,9 @@ class Status:
     relay_mv: int  # the motors' supply, after the relay's contact
     release_ms: int  # how long the relay last took to let go, 0 = not timed yet
     bad_releases: int  # badly timed, in a row
+    faults: Fault  # now, or at any time since this stop began
+    misses: tuple[int, ...]  # by Part, wrapping at 256. Protocol.missed adds them up
+    boot: int  # another number after each restart, when the counts begin again
 
     @classmethod
     def parse(cls, p: bytes) -> Status | None:
@@ -170,7 +214,13 @@ class Status:
             f[21:29],
             Battery(f[29]),
             f[30],
-            *f[31:35],
+            f[31],
+            f[32],
+            f[33],
+            f[34],
+            Fault(f[35]),
+            f[36:49],
+            f[49],
         )
 
     @property
@@ -193,6 +243,8 @@ class Protocol:
 
     def __init__(self, clock: Callable[[], float] = time.monotonic) -> None:
         self.status: Status | None = None
+        # Readings that never came, since this started listening. Motors: only in RUN.
+        self.missed = dict.fromkeys(Part, 0)
         self._clock = clock
         self._reports: dict[str, tuple[Report, float]] = {}
         self._seq = 0
@@ -243,9 +295,19 @@ class Protocol:
             for p in packets
             if p and (d := decode(bytes(p))) and (s := Status.parse(d))
         ]
-        if found:
-            self.status = found[-1]
+        for s in found:
+            self._add_misses(s)
+            self.status = s
         return found
+
+    def _add_misses(self, s: Status) -> None:
+        last = self.status
+        if last is None:
+            return
+        restarted = s.boot != last.boot
+        for part in Part:
+            before = 0 if restarted else last.misses[part]
+            self.missed[part] += (s.misses[part] - before) & 0xFF
 
 
 class Port(Interface):
@@ -321,7 +383,7 @@ def main() -> None:
                 f"{s.state.name:8} {s.battery_mv / 1000:.2f}V floor={s.floor_mm} "
                 f"ahead={s.clearance_mm} wheels={s.measured} "
                 f"relay={s.relay_mv / 1000:.1f}V let_go={s.release_ms}ms "
-                f"now={s.hazards!s} because={s.causes!s}"
+                f"now={s.hazards!s} because={s.causes!s} at_fault={s.faults!s}"
             )
             print(f"\x1b[2K\r{line}", end="", flush=True)
         time.sleep(0.1)

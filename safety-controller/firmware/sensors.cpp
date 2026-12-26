@@ -35,6 +35,7 @@ VL53L5CX_ResultsData frame;
 bool floor_up[sc::kFloor], depth_up[sc::kDepth];
 absolute_time_t retry_at[sc::kFloor], floor_heard[sc::kFloor];
 absolute_time_t depth_retry[sc::kDepth], depth_heard[sc::kDepth];
+volatile int busy_with = -1;  // the part being set up, so the others can't be read
 volatile uint32_t rounds;  // proof that core 1 is still going round
 
 // A sensor that lost power mid-byte can hold SDA low for ever. Nine clocks let it finish.
@@ -77,7 +78,9 @@ void floor_poll(int i) {
   if (!cfg.floor[i].fitted) return;
   if (!floor_up[i]) {
     if (!time_reached(retry_at[i])) return;
+    busy_with = sc::kFloorPart + i;
     floor_up[i] = floor_begin(i);
+    busy_with = -1;
     floor_heard[i] = get_absolute_time();
     retry_at[i] = make_timeout_time_ms(1000);
     return;
@@ -184,6 +187,7 @@ void battery_poll() {
 // ---------------------------------------------------------------- core 1
 
 void run() {
+  busy_with = -1;  // it may have been stopped part way through
   gpio_init(board::kMuxReset);
   gpio_set_dir(board::kMuxReset, GPIO_OUT);  // latch is 0: hold it in reset
   for (uint pin : board::kDepthEnable) {
@@ -206,8 +210,11 @@ void run() {
       if (depth_up[i] && absolute_time_diff_us(depth_heard[i], get_absolute_time()) > 2'000'000)
         depth_up[i] = false;
       if (!depth_up[i] && time_reached(depth_retry[i])) {
+        busy_with = sc::kDepthPart + i;
         depth_up[i] = depth_begin(i);
+        busy_with = -1;
         depth_heard[i] = get_absolute_time();
+        for (auto& heard : floor_heard) heard = depth_heard[i];  // they were kept waiting, not silent: don't restart them
         depth_retry[i] = make_timeout_time_ms(1000);
       }
     }
@@ -224,6 +231,8 @@ void sensors::start() {
   critical_section_init(&lock);
   multicore_launch_core1(run);
 }
+
+int sensors::setting_up() { return busy_with; }
 
 void sensors::restart_if_stuck(uint32_t now_ms) {
   static uint32_t seen = 0, since = 0;

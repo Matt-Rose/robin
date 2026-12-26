@@ -23,7 +23,7 @@ bool parse_motor(const uint8_t in[kMotorFrame], MotorReply& out);
 
 // ---------- Pi link ----------
 // Little-endian payload + CRC-16/CCITT-FALSE, COBS-encoded, ended by a zero byte.
-constexpr uint8_t kLinkVersion = 3;
+constexpr uint8_t kLinkVersion = 4;
 constexpr uint8_t kMsgCommand = 1, kMsgStatus = 2;
 constexpr size_t kMaxPayload = 96;
 constexpr size_t kMaxPacket = kMaxPayload + 5;

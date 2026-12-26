@@ -1,5 +1,6 @@
 #include "controller.hpp"
 
+#include <algorithm>
 #include <cmath>
 
 namespace sc {
@@ -12,10 +13,11 @@ float clampf(float v, float lo, float hi) { return v < lo ? lo : v > hi ? hi : v
 float toward(float v, float to, float step) { return to > v ? fminf(v + step, to) : fmaxf(v - step, to); }
 }  // namespace
 
-Controller::Controller(const Config& cfg, bool watchdog_reset, uint8_t bad_releases)
-    : cfg_(cfg), memory_(cfg_), relay_(cfg_), bad_releases_(bad_releases) {
+Controller::Controller(const Config& cfg, bool watchdog_reset, uint8_t bad_releases, uint8_t boot)
+    : cfg_(cfg), memory_(cfg_), relay_(cfg_), bad_releases_(bad_releases), boot_(boot) {
   for (auto& a : floor_age_) a = UINT32_MAX;
   for (auto& a : depth_age_) a = UINT32_MAX;
+  for (auto& g : gap_) g = UINT32_MAX;
   for (auto& c : clearance_) c = kFar;
   if (watchdog_reset) stop(kWatchdog);
 }
@@ -84,7 +86,9 @@ void Controller::read_sensors(const Inputs& in, uint32_t dt) {
   for (int i = 0; i < kFloor; i++) {
     const FloorIn& f = in.floor[i];
     floor_age_[i] = older(floor_age_[i], dt);
-    if (floor_seen_[i] ? f.count == floor_count_[i] : f.count == 0) continue;
+    const bool is_new = floor_seen_[i] ? f.count != floor_count_[i] : f.count != 0;
+    note_reading(kFloorPart + i, is_new, cfg_.floor_every, dt, in.setting_up);
+    if (!is_new) continue;
     floor_seen_[i] = true;
     floor_count_[i] = f.count;
     floor_age_[i] = 0;
@@ -104,13 +108,30 @@ void Controller::read_sensors(const Inputs& in, uint32_t dt) {
   for (int i = 0; i < kDepth; i++) {
     const DepthIn& d = in.depth[i];
     depth_age_[i] = older(depth_age_[i], dt);
-    if (depth_seen_[i] ? d.count == depth_count_[i] : d.count == 0) continue;
+    const bool is_new = depth_seen_[i] ? d.count != depth_count_[i] : d.count != 0;
+    note_reading(kDepthPart + i, is_new, cfg_.depth_every, dt, in.setting_up);
+    if (!is_new) continue;
     depth_seen_[i] = true;
     depth_count_[i] = d.count;
     depth_age_[i] = 0;
     fresh[i] = any = true;
   }
   if (any) look_ahead(in, fresh);
+}
+
+// Counts a reading as missed when it's half as long again overdue, and another for each one after that.
+void Controller::note_reading(int part, bool fresh, uint32_t every, uint32_t dt, int setting_up) {
+  uint32_t& gap = gap_[part];
+  if (fresh) gap = 0;
+  if (fresh || (setting_up >= 0 && setting_up != part)) return;  // another's being set up: it's only waiting its turn
+  if (gap == UINT32_MAX) {  // never heard from
+    waited_[part] = older(waited_[part], dt);
+    return;
+  }
+  const auto missed = [&] { return gap < every / 2 ? 0 : (gap - every / 2) / every; };
+  const uint32_t before = missed();
+  gap = older(gap, dt);
+  misses_[part] = static_cast<uint8_t>(misses_[part] + missed() - before);
 }
 
 void Controller::carry_memory() {
@@ -176,6 +197,7 @@ void Controller::read_motors(const Inputs& in, uint32_t dt) {
     rx_[rx_n_++] = in.motor_rx[i];
   }
   if (asked_ < 0) return;
+  bool answered = false;
   for (size_t at = 0; at + kMotorFrame <= rx_n_; at++) {
     MotorReply r;
     if (!parse_motor(rx_ + at, r) || r.id != asked_ + 1) continue;
@@ -191,12 +213,15 @@ void Controller::read_motors(const Inputs& in, uint32_t dt) {
     m.last = r;
     m.speed = sign * r.rpm * 2 * kPi * cfg_.wheel_radius / 60;
     m.age = 0;
+    answered = true;
     break;
   }
+  if (!answered && state_ == State::Run) misses_[kMotorPart + asked_]++;
 }
 
 void Controller::read_battery(const Inputs& in, uint32_t dt) {
   battery_age_ = older(battery_age_, dt);
+  note_reading(kBatteryPart, in.battery.count != battery_count_, cfg_.battery_every, dt, in.setting_up);
   if (in.battery.count != battery_count_) {
     battery_count_ = in.battery.count;
     const bool first = battery_age_ > cfg_.battery_timeout;
@@ -237,6 +262,12 @@ LightState Controller::lights() const {
 
 // ---------------------------------------------------------------- decisions
 
+bool Controller::motor_faulty(const Motor& m, bool just_stopped) const {
+  const bool spoke = m.age <= cfg_.motor_timeout;
+  const bool powered = just_stopped || state_ == State::Run || (state_ == State::Arming && arm_ == Arm::Close);
+  return powered && spoke && ((m.last.error & 0x1F) || m.last.mode != kSpeedLoop);  // brake only works in speed loop
+}
+
 uint32_t Controller::find_hazards(const Inputs& in, uint32_t dt) {
   uint32_t h = 0;
   if (dt > cfg_.loop_late) h |= kLoopLate;
@@ -256,15 +287,11 @@ uint32_t Controller::find_hazards(const Inputs& in, uint32_t dt) {
   // Motors can only be judged while they have power and have spoken.
   for (const auto& m : motor_) {
     if (state_ == State::Run && m.age > cfg_.motor_timeout) h |= kMotorSilent;
-    const bool spoke = m.age <= cfg_.motor_timeout;
-    const bool powered = state_ == State::Run || (state_ == State::Arming && arm_ == Arm::Close);
-    if (powered && spoke &&
-        ((m.last.error & 0x1F) || m.last.mode != kSpeedLoop))  // brake only works in speed loop
-      h |= kMotorFault;
+    if (motor_faulty(m)) h |= kMotorFault;
   }
-  const bool fast = fabsf(motor_[0].speed) > fabsf(left_) + cfg_.runaway_margin ||
-                    fabsf(motor_[1].speed) > fabsf(right_) + cfg_.runaway_margin;
-  runaway_for_ = state_ == State::Run && fast ? runaway_for_ + dt : 0;
+  const bool fast[2] = {fabsf(motor_[0].speed) > fabsf(left_) + cfg_.runaway_margin,
+                        fabsf(motor_[1].speed) > fabsf(right_) + cfg_.runaway_margin};
+  runaway_for_ = state_ == State::Run && (fast[0] || fast[1]) ? runaway_for_ + dt : 0;
   if (runaway_for_ > cfg_.runaway_time) h |= kRunaway;
 
   // Long after the pulse ended, the contact is still closed, or a motor still answers. It has probably welded.
@@ -272,7 +299,30 @@ uint32_t Controller::find_hazards(const Inputs& in, uint32_t dt) {
       (relay_.closed() || motor_[0].age <= cfg_.motor_timeout || motor_[1].age <= cfg_.motor_timeout))
     h |= kRelayStuck;
   if (cfg_.check_relay && bad_releases_ >= cfg_.relay_strikes) h |= kRelayLocked;
+  find_faults(fast);
   return h;
+}
+
+// The same rules as the hazards, part by part, except that a sensor isn't blamed for starting up or for waiting its turn.
+void Controller::find_faults(const bool* fast) {
+  faults_ = 0;
+  const auto quiet = [&](int part, uint32_t timeout) {
+    if (gap_[part] == UINT32_MAX ? waited_[part] > cfg_.starting : gap_[part] > timeout) faults_ |= silent(part);
+  };
+  for (int i = 0; i < kFloor; i++)
+    if (cfg_.floor[i].fitted) quiet(kFloorPart + i, cfg_.floor_timeout);
+  for (int i = 0; i < kDepth; i++)
+    if (cfg_.depth[i].fitted) quiet(kDepthPart + i, cfg_.depth_timeout);
+  quiet(kBatteryPart, cfg_.battery_timeout);
+  // The first motor to fail stops him, and they're asked in turn. So the other is looked at a little sooner, or a little after.
+  const uint32_t longest = std::max(motor_[0].age, motor_[1].age);
+  const bool just_stopped = state_ == State::Stopped && in_state_ <= kMotorsStillOn;
+  for (int i = 0; i < 2; i++) {
+    const Motor& m = motor_[i];
+    if (state_ == State::Run && longest > cfg_.motor_timeout && m.age > cfg_.motor_timeout / 2) faults_ |= silent(kMotorPart + i);
+    if (motor_faulty(m, just_stopped)) faults_ |= kMotorError << i;
+    if (runaway_for_ > cfg_.runaway_time && fast[i]) faults_ |= kMotorRunaway << i;
+  }
 }
 
 void Controller::update_tolerated(uint32_t dt) {
@@ -290,8 +340,10 @@ void Controller::stop(uint32_t why) {
     in_state_ = 0;
     causes_ = 0;
     tolerated_ = 0;
+    blamed_ = 0;
   }
   causes_ |= why;
+  blamed_ |= faults_;
   if (++stop_id_ == 0) stop_id_ = 1;  // a new reason needs a new acknowledgement
   left_ = right_ = 0;
 }
@@ -331,6 +383,8 @@ void Controller::step_state(uint32_t dt) {
       } else if (motor_[0].age <= cfg_.motor_timeout && motor_[1].age <= cfg_.motor_timeout) {
         if (cmd_.still()) enter(State::Run);  // never start on a speed left over from before
       } else if (in_state_ > cfg_.arm_timeout) {
+        for (int i = 0; i < 2; i++)
+          if (motor_[i].age > cfg_.motor_timeout) faults_ |= silent(kMotorPart + i);
         return stop(kMotorSilent);
       }
       break;
@@ -346,6 +400,7 @@ void Controller::step_state(uint32_t dt) {
 
     case State::Stopped:
       stop(hazards_);  // records anything new
+      blamed_ |= faults_;
       if (fresh_ack_ && cmd_.ack == stop_id_ && in_state_ >= cfg_.stop_dwell &&
           !(cfg_.check_relay && relay_.closed()) && !(hazards_ & ~kDirectional)) {
         tolerated_ = hazards_;
@@ -457,6 +512,10 @@ size_t Controller::write_status(uint32_t now, uint8_t* out) {
   u16(relay_.mv());
   u16(relay_.took());
   u8(bad_releases_);
+  u32(faults_ | (state_ == State::Stopped ? blamed_ : 0));
+  for (uint8_t m : misses_) u8(m);
+  u8(boot_);
+  static_assert(91 <= kMaxPayload, "the status fits");
   return encode_packet(p, n, out);
 }
 

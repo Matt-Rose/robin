@@ -16,7 +16,7 @@ FetchContent_MakeAvailable(rp2040js)
 add_executable(emulated ../firmware/main.cpp fake_sensors.cpp
   ../core/controller.cpp ../core/protocol.cpp ../core/lights.cpp ../core/memory.cpp ../core/relay.cpp)
 target_include_directories(emulated PRIVATE ../firmware)
-target_link_libraries(emulated pico_stdlib pico_multicore hardware_adc hardware_uart hardware_watchdog hardware_pio)
+target_link_libraries(emulated pico_stdlib pico_multicore pico_rand hardware_adc hardware_uart hardware_watchdog hardware_pio)
 pico_generate_pio_header(emulated ${CMAKE_CURRENT_LIST_DIR}/../firmware/lights.pio)
 robin_usb_settings(emulated)
 pico_add_bin_output(emulated)

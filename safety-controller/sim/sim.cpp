@@ -49,6 +49,9 @@ uint8_t crc_table_free(const uint8_t* p, int n) {  // written apart from the cor
 // dark_from: floor beyond this x returns nothing to any sensor. noise: mm, drop sensors.
 // relay_close: ms from the first pulse to the contact closing. hold_builds: ms after closing until
 // relay_hold is reached, evenly from nothing. hang_main: 1 frozen, 2 pin stuck high, 3 pin stuck low.
+// only_motor: 1 left, 2 right: motor_error, motor_mode and motor_deaf are that one's alone. miss_part: one reading in
+// ten from this part never comes (Part in controller.hpp). depth_restarts: a dead depth sensor is restarted, as the
+// firmware does it, 2 s in every 3, and nothing else can be read meanwhile. 2: that hangs, for 20 s at a time.
 // The knobs tests can turn, with their normal values.
 #define KNOBS(X) \
   X(edge_on, 0) X(edge_nx, 1) X(edge_ny, 0) X(edge_d, 1e9) \
@@ -64,7 +67,7 @@ uint8_t crc_table_free(const uint8_t* p, int n) {  // written apart from the cor
   X(slip_left, 0) X(slip_right, 0) X(depth_noise, 0) X(dead_floor, -1) X(blind_floor, -1) X(dead_depth, -1) X(hang_main, 0) \
   X(hang_sensors, 0) X(watchdog, 1) X(stall_ms, 0) \
   X(pump_shorted, 0) X(rail_falls, 100) X(sag, 300) X(regen, 300) X(sense, 0) \
-  X(battery_mv, 13200) X(dead_battery, 0)
+  X(battery_mv, 13200) X(dead_battery, 0) X(only_motor, 0) X(miss_part, -1) X(depth_restarts, 0)
 struct Knobs {
 #define X(name, value) double name = value;
   KNOBS(X)
@@ -105,6 +108,9 @@ struct Sim {
   double hit = 0;            // deepest the bumper went into an obstacle
   double travel = 0, moving_since_mark = 0;
   int resets = 0;
+  int turn[kParts] = {};     // for miss_part
+  uint8_t boots = 0;
+  double dead_since = -1;    // the depth sensor
 
   double rnd() { rng = rng * 1664525u + 1013904223u; return (rng >> 8) / 16777216.0; }
 
@@ -204,16 +210,28 @@ struct Sim {
     return f;
   }
 
+  bool misses(int part) { return part == p.miss_part && ++turn[part] % 10 == 0; }
+  bool is_faulty(const Motor& w) { return p.only_motor == 0 || p.only_motor == w.id; }
+  int setting_up() {
+    const bool ever = p.depth_restarts != 0 && p.dead_depth >= 0;
+    if (!ever) { dead_since = -1; return -1; }
+    if (dead_since < 0) dead_since = t;
+    const double since = t - dead_since;
+    const bool now = p.depth_restarts == 2 ? fmod(since, 20000) >= 5 : since >= 2000 && fmod(since - 2000, 3000) < 2000;
+    return now ? kDepthPart + static_cast<int>(p.dead_depth) : -1;
+  }
+
   void sense() {
-    if (p.hang_sensors || t < sensors_ready) return;
+    if (p.hang_sensors || t < sensors_ready || setting_up() >= 0) return;
     if (t >= battery_next && !p.dead_battery) {
       battery_next = t + 200;
-      battery = {static_cast<uint8_t>(battery.count + 1), static_cast<uint16_t>(p.battery_mv), 700};
+      if (!misses(kBatteryPart))
+        battery = {static_cast<uint8_t>(battery.count + 1), static_cast<uint16_t>(p.battery_mv), 700};
     }
     for (int i = 0; i < kFloor; i++) {
       if (t >= floor_next[i]) {
         floor_next[i] = t + p.floor_period;
-        if (cfg.floor[i].fitted && p.dead_floor != i) floor_pipe[i].push_back({t + p.floor_lag, read_floor(i)});
+        if (cfg.floor[i].fitted && p.dead_floor != i && !misses(kFloorPart + i)) floor_pipe[i].push_back({t + p.floor_lag, read_floor(i)});
       }
       while (!floor_pipe[i].empty() && floor_pipe[i].front().first <= t) {
         const uint8_t n = floor[i].count + 1;
@@ -225,7 +243,7 @@ struct Sim {
     for (int i = 0; i < kDepth; i++) {
       if (t >= depth_next[i]) {
         depth_next[i] = t + p.depth_period;
-        if (cfg.depth[i].fitted && p.dead_depth != i) depth_pipe[i].push_back({t + p.depth_lag, read_depth(i)});
+        if (cfg.depth[i].fitted && p.dead_depth != i && !misses(kDepthPart + i)) depth_pipe[i].push_back({t + p.depth_lag, read_depth(i)});
       }
       while (!depth_pipe[i].empty() && depth_pipe[i].front().first <= t) {
         const uint8_t n = depth[i].count + 1;
@@ -270,18 +288,20 @@ struct Sim {
     asked_at = t;
     for (auto& w : m) {
       if (!w.awake || cut(w) || f[0] != w.id || crc_table_free(f, 9) != f[9]) continue;
-      if (f[1] == 0x64 && !p.motor_deaf) {
+      const int mode = is_faulty(w) ? static_cast<int>(p.motor_mode) : 2;
+      if (f[1] == 0x64 && !(p.motor_deaf && is_faulty(w))) {
         w.target = static_cast<int16_t>((f[2] << 8) | f[3]);
-        w.braking = f[7] == 0xFF && p.motor_mode == 2;
+        w.braking = f[7] == 0xFF && mode == 2;
       }
       const int16_t rpm = static_cast<int16_t>(lround(w.side * w.v * 60 / (2 * M_PI * cfg.wheel_radius)));
       double turn = fmod(w.side * w.turns, 1.0);
       if (turn < 0) turn += 1;
       const uint16_t at = static_cast<uint16_t>(turn * 32767);
-      std::vector<uint8_t> r = {f[0], static_cast<uint8_t>(p.motor_mode), 0, 0,
+      if (misses(kMotorPart + w.id - 1)) continue;
+      std::vector<uint8_t> r = {f[0], static_cast<uint8_t>(mode), 0, 0,
                                 static_cast<uint8_t>(rpm >> 8), static_cast<uint8_t>(rpm),
                                 static_cast<uint8_t>(at >> 8), static_cast<uint8_t>(at),
-                                static_cast<uint8_t>(p.motor_error), 0};
+                                static_cast<uint8_t>(is_faulty(w) ? p.motor_error : 0), 0};
       r[9] = crc_table_free(r.data(), 9);
       for (auto& b : r) if (rnd() < p.rs485_noise) b ^= static_cast<uint8_t>(1 + rnd() * 255);
       bus.push_back({t + 2, r});
@@ -319,7 +339,7 @@ struct Sim {
   // ---- the microcontroller ----
   void boot(bool watchdog) {
     if (!watchdog) bad_releases = 0;
-    ctl = std::make_unique<Controller>(cfg, watchdog, bad_releases);
+    ctl = std::make_unique<Controller>(cfg, watchdog, bad_releases, ++boots);
     pin = false;
     motor_rx.clear();
     pi_in.clear();
@@ -339,6 +359,12 @@ struct Sim {
         resets++;
         reset_at = t + 10;
         sensors_ready = t + 6000;
+        clock0 = 0u - static_cast<uint32_t>(reset_at);  // its clock and its readings start again from nothing
+        for (auto& f : floor) f = {};
+        for (auto& d : depth) d = {};
+        for (auto& q : floor_pipe) q.clear();
+        for (auto& q : depth_pipe) q.clear();
+        battery = {};
         if (p.hang_main != 0) p.hang_main = 0;
         p.stall_ms = 0;
         hung_for = 0;
@@ -358,6 +384,7 @@ struct Sim {
     memcpy(in.depth, depth, sizeof depth);
     in.battery = battery;
     in.relay_mv = read_rail();
+    in.setting_up = setting_up();
     in.pi_rx = pi_in.data(); in.pi_rx_n = pi_in.size();
     in.motor_rx = motor_rx.data(); in.motor_rx_n = motor_rx.size();
     Outputs out{};

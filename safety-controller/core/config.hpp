@@ -74,6 +74,10 @@ struct Config {
   uint32_t arm_timeout = 2000;   // relay closing, then both motors answering. UNKNOWN: measure.
   uint32_t loop_late = 25;       // main loop runs every 5 ms
 
+  // --- Which part is at fault. Only reported: none of this stops him ---
+  uint32_t floor_every = 29, depth_every = 67, battery_every = 200;  // half as long again is a missed reading. MEASURE.
+  uint32_t starting = 10000;  // a sensor that hasn't spoken yet may still be setting up. After this, it's at fault
+
   // --- Stopping and clearing, ms. README, "What depends on the relay" ---
   uint32_t stop_dwell = 500;  // at least this long, and until the relay's contact is seen to open
   // Must outlast the hold (260 to 460 as designed) and the motors' own capacitors. After that, a contact seen closed or a

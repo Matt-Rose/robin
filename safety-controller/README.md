@@ -155,6 +155,20 @@ Eight NeoPixels, battery end first. The first one that isn't green is where the 
 - The battery light goes by voltage, and LiFePO4 voltage barely falls until it's nearly flat, so amber
   comes late. The Pi gets voltage and current in every status message, so it can count charge.
 
+## Which part is at fault
+
+The hazards say why he stopped. Two more things in every status message say whose fault it was, so that he can tell people. Neither
+ever stops him or lets him go.
+
+- **`status.faults`** names the part and its side: a silent drop, depth or battery sensor, or a motor that's silent, reports an error or
+  runs away. A name stays until the stop is acknowledged, because a motor can't be asked anything once its power has gone.
+- **`link.missed`** counts the readings that never came from each part, so a bad joint shows before it fails. A motor's count goes up
+  only while he can drive.
+- **Nothing a person does is in either:** a bump, the button, the charger or an edge.
+- **A sensor isn't blamed for starting up,** for its first 10 s, or for waiting while the Pico sets up another. A failed depth sensor keeps all the
+  drop sensors waiting for 2 s in every 3, by estimate, or for 20 s at a time if it hangs.
+- **Several parts at once usually have one cause:** all the drop sensors share a wire, and so do both motors.
+
 ## Known gaps
 
 1. **Held at 250 mm/s until braking is measured** (`decisions.md` 3). It needs 52 mm to stop and the
@@ -202,7 +216,8 @@ Pins are in `firmware/board.hpp` (proposed, nothing is wired).
 - [ ] Each drop sensor's reading on flat floor (`baseline_mm`: 40 front, 119 tail, 66 behind the wheels), then on the kinds
       of floor it will meet: thick, thin, shiny and very dark
 - [ ] The caster's trail, before the tail is printed (`caster_trail`, 30.5), and the tail sensors' final place
-- [ ] How often each drop sensor really reports (assumed every 29 ms with eight on the bus)
+- [ ] How often each drop sensor really reports (assumed every 29 ms with eight on the bus). Then set `floor_every`, or healthy sensors seem to miss
+      readings
 - [ ] Battery voltage in the status against a meter
 - [ ] Which way up each depth sensor's grid is (`transpose`, `flip_rows`, `flip_cols`)
 - [ ] From how far away the depth sensors see real chair legs: thin, dark and shiny ones. The memory can't hold what they miss

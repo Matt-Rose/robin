@@ -1,6 +1,6 @@
 # 28 — Say which part is at fault
 
-Status: queued
+Status: done
 Component: Safety controller
 Grade: opus
 Size: S
@@ -48,5 +48,16 @@ sensor" is silent, but not which. It reports only. Nothing about when he stops c
 ## Notes
 
 ## Outcome
+
+Done by one agent on Opus 5.6, 26 Dec 2026, in simulation only. How it works is in `safety-controller/README.md`, "Which part is at fault".
+
+- **Every sensor and motor is named by itself,** in the tests that make each one fail. The name stays until the stop is acknowledged.
+- **The counts wrap at 256, instead of stopping at the most they can hold** as recommended. The Pi adds up the changes, so it can still compare a sensor with its twin
+  after days.
+- **The message is version 4,** 91 of the 96 bytes that fit. One is a random number for each start, so the Pi knows when the counts have begun again. Another field of any size needs a longer packet.
+- **One trap:** the Pico can't read the other sensors while it restarts one, so a dead depth sensor would have had all eight drop sensors blamed. They no
+  longer are. That part of the firmware has only been compiled.
+- **The code review found four faults, all fixed.** The worst: if both motors went silent together, only the first was named, which would have hidden a shared wire.
+- **The simulated Pico now restarts as a real one does,** with its clock and readings at nothing.
 
 ## Verdict

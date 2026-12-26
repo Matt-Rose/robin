@@ -52,6 +52,13 @@ Order 14 gives him the words.
 
 ## Notes
 
+**From coding (controllers), 26 Dec 2026,** after order 28. It's all in `safety_link.py`:
+
+- `status.faults` names the part and side. Together with `causes`, `release_ms` and `bad_releases`, that's what the safety controller knows.
+- `link.missed[Part...]` counts missed readings since the Pi began to listen. It's for comparing twins: `Part` lists them in pairs.
+- **Several at once usually have one cause:** all eight drop sensors, or both motors, means a shared wire or supply. Say that, not eight faults.
+- **It counts from when the Pi's program starts,** so whatever keeps the history has to add the runs together.
+
 ## Outcome
 
 ## Verdict

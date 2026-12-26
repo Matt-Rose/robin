@@ -33,7 +33,7 @@ set_source_files_properties(main.cpp sensors.cpp PROPERTIES COMPILE_OPTIONS "-Wa
 set_source_files_properties(../core/controller.cpp ../core/protocol.cpp ../core/lights.cpp ../core/memory.cpp ../core/relay.cpp
   PROPERTIES COMPILE_OPTIONS "-Wall;-Wextra;-Wconversion;-Wno-sign-conversion;-Werror")
 
-target_link_libraries(safety_controller pico_stdlib pico_multicore hardware_adc hardware_i2c hardware_uart hardware_watchdog hardware_pio)
+target_link_libraries(safety_controller pico_stdlib pico_multicore pico_rand hardware_adc hardware_i2c hardware_uart hardware_watchdog hardware_pio)
 pico_generate_pio_header(safety_controller ${CMAKE_CURRENT_LIST_DIR}/lights.pio)
 robin_usb_settings(safety_controller)
 

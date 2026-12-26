@@ -40,6 +40,12 @@ enum Hazard : uint32_t {
 // These have a safe way out, so they can be acknowledged while still present.
 constexpr uint32_t kDirectional = kDropAll | kBumpLeft | kBumpRight;
 
+// Which part is at fault. Only for the Pi to report: the hazards above are what stop him.
+enum Part : int { kFloorPart = 0, kDepthPart = kFloor, kBatteryPart = kDepthPart + kDepth, kMotorPart, kParts = kMotorPart + 2 };
+constexpr uint32_t silent(int part) { return 1u << part; }
+constexpr uint32_t kMotorError = 1u << kParts;           // the left one's. The right one's is the next bit up
+constexpr uint32_t kMotorRunaway = 1u << (kParts + 2);   // the same
+
 enum Limit : uint8_t {  // why the wheels are slower than asked
   kLimSpeed = 1, kLimObstacle = 2, kLimEdge = 4, kLimRecover = 8, kLimOverruled = 16,
   kLimRemembered = 32,  // an obstacle that has left the view. If it's gone, only backing away will show that
@@ -56,6 +62,7 @@ struct Inputs {
   FloorIn floor[kFloor];
   DepthIn depth[kDepth];
   BatteryIn battery;
+  int setting_up = -1;  // the Part that's being set up, if one is. The others can't be read meanwhile
   uint16_t relay_mv;  // the motors' supply, after the relay's contact
   const uint8_t* pi_rx; size_t pi_rx_n;
   const uint8_t* motor_rx; size_t motor_rx_n;
@@ -70,7 +77,8 @@ struct Outputs {
 class Controller {
  public:
   // bad_releases: from before a crash, so that a restart can't wipe them. 0 when the power comes on.
-  explicit Controller(const Config& cfg, bool watchdog_reset = false, uint8_t bad_releases = 0);
+  // boot: different after every restart, so that the Pi knows that the counts have begun again.
+  explicit Controller(const Config& cfg, bool watchdog_reset = false, uint8_t bad_releases = 0, uint8_t boot = 0);
   void tick(const Inputs& in, Outputs& out);
 
   State state() const { return state_; }
@@ -95,6 +103,9 @@ class Controller {
   void read_battery(const Inputs&, uint32_t dt);
   void read_relay(const Inputs&, uint32_t dt);
   void read_motors(const Inputs&, uint32_t dt);
+  void note_reading(int part, bool fresh, uint32_t every, uint32_t dt, int setting_up);
+  bool motor_faulty(const Motor&, bool just_stopped = false) const;
+  void find_faults(const bool* fast);
   void look_ahead(const Inputs&, const bool* fresh);
   void carry_memory();
   uint32_t find_hazards(const Inputs&, uint32_t dt);
@@ -136,6 +147,14 @@ class Controller {
   Memory memory_;
   int32_t carried_[2] = {};  // the odometers, when the memory was last moved
 
+  // Like the ages above, but for saying whose fault it is: they wait while another is set up.
+  uint32_t gap_[kMotorPart];
+  static constexpr uint32_t kMotorsStillOn = 50;  // ms after a stop. The relay holds for 240 at least
+  uint32_t waited_[kMotorPart] = {};  // for its first reading
+  uint32_t faults_ = 0;  // now
+  uint32_t blamed_ = 0;  // at any time since this stop began. A silent motor can't be seen to be, once it has no power
+  uint8_t misses_[kParts] = {};  // readings that never came. They wrap, and the Pi adds up the changes
+
   Battery battery_ = Battery::Unknown;
   uint8_t battery_count_ = 0;
   uint32_t battery_age_ = UINT32_MAX;
@@ -153,6 +172,7 @@ class Controller {
   enum class Arm : uint8_t { Test, Close } arm_ = Arm::Test;
   bool clicked_ = false;  // the test has seen it close
   uint8_t bad_releases_;  // in a row
+  const uint8_t boot_;
 
   float left_ = 0, right_ = 0;  // mm/s now being asked of the wheels
   uint8_t limits_ = 0;
