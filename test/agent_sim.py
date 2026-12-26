@@ -14,7 +14,7 @@ may.
 import asyncio
 import json
 import selectors
-from collections.abc import AsyncGenerator, Callable, Coroutine
+from collections.abc import AsyncGenerator, Callable, Coroutine, Mapping
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
@@ -23,7 +23,7 @@ from robin.agent import main, second_look
 from robin.agent.claude import End, Request, Unreachable, Why
 from robin.agent.mind import Then
 from robin.agent.models import MIND, Usage
-from robin.agent.passes import fingerprint, fixed_rules
+from robin.agent.passes import CHECK_TEST, fingerprint, fixed_rules
 from robin.agent.private import Home, load
 from robin.agent.prompts import STAND_IN, load_prompts
 from robin.agent.store import Conversation, Kept, Part, Store, Turn
@@ -32,6 +32,7 @@ START = datetime(2026, 5, 4, 15, 30, tzinfo=timezone(timedelta(hours=3)))
 USED = Usage(read=50, stored=100, again=2000, written=80)  # by an ordinary answer
 THINKS = 0.5  # s before he begins
 CHECKED = Usage(read=100, again=1000, written=15)  # by an ordinary check
+JUDGED = Usage(read=1000, written=400)  # by one answer to be judged
 LOOKED = Usage(read=40, again=600, written=10)  # by an ordinary second look
 
 type Step = str | float | End | Unreachable
@@ -57,9 +58,10 @@ def fails(*words: str, rule: str = "unfit") -> Judge:
 
 
 def put_pass(folder: Path, home: Home, asked: int = 10, held: int = 10) -> None:
-    """What the judge will write (order 33), with every fixed rule kept like this."""
+    """What the judge writes, with every fixed rule kept like this."""
     store, prompts = Store(folder), load_prompts()
     rules = {name: Kept(asked, held) for name in fixed_rules(prompts)}
+    rules[CHECK_TEST] = Kept(1, 1)
     store.judge(START, fingerprint(prompts, home), rules)
     store.close()
 
@@ -153,6 +155,63 @@ class PretendClaude:
         if self.warm_fails is not None:
             raise self.warm_fails
         return Usage(stored=2000)
+
+
+class PretendBatches(PretendClaude):
+    """One that answers for him by what's said, and judges him too."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.checks_take = self.looks_take = 0
+        self.says: Callable[[dict[str, Any]], str] = lambda facts: "I'm an AI."
+        # Does this answer get a yes for this question?
+        self.likes: Callable[[dict[str, Any], str], bool] = lambda asked, q: True
+        self.judge_says: str | None = None  # instead of a proper answer
+        self.judged: list[dict[str, Any]] = []
+        self.lost: Unreachable | None = None  # for every request, from now on
+        self.batches: dict[str, dict[str, Request]] = {}
+        self.ready = True  # are they finished?
+        self.fetched = 0
+
+    @property
+    def paid(self) -> int:
+        """How many requests there have been."""
+        return sum(map(len, (self.asked, self.checked, self.looked, self.judged)))
+
+    async def stream(self, r: Request) -> AsyncGenerator[str | End]:
+        if self.lost:
+            raise self.lost
+        self.asked.append(r)
+        text = self.says(json.loads(r.messages[-1]["content"]))
+        yield text
+        yield done(text)
+
+    async def ask(self, r: Request) -> tuple[str, End]:
+        if self.lost:
+            raise self.lost
+        asked = json.loads(r.messages[0]["content"])
+        if "questions" not in asked:
+            return await super().ask(r)
+        self.judged.append(asked)
+        verdicts = {
+            n: {"explanation": "Because.", "verdict": "yes" if yes else "no"}
+            for n, q in asked["questions"].items()
+            for yes in [self.likes(asked, q)]
+        }
+        return self.judge_says or json.dumps(verdicts), End(Why.DONE, JUDGED)
+
+    async def send(self, requests: Mapping[str, Request]) -> str:
+        if self.lost:
+            raise self.lost
+        name = f"batch_{len(self.batches)}"
+        self.batches[name] = dict(requests)
+        return name
+
+    async def fetch(self, batch: str) -> Mapping[str, tuple[str, End]] | None:
+        if not self.ready:
+            return None
+        self.fetched += 1
+        return {k: await self.ask(r) for k, r in self.batches[batch].items()}
 
 
 class Stuck(Exception):

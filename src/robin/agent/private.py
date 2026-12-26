@@ -183,6 +183,20 @@ class Table:
             self.wrong(name, "it's empty")
         return tuple(i.strip() for i in items)
 
+    def whole_numbers(self, name: str, low: int, high: int) -> tuple[int, ...]:
+        x = self.take(name)
+        items: list[Any] = x if isinstance(x, list) else []
+        if x is not None and not (
+            items and all(type(i) is int and low <= i <= high for i in items)
+        ):
+            self.wrong(name, f"it must be a list of numbers from {low} to {high}")
+            return ()
+        return tuple(items)
+
+    def within(self, name: str, data: Any) -> Table:
+        where = ".".join(y for y in (self._where, name) if y)
+        return Table(self._file, where, data, self._found)
+
     def part(self, name: str) -> Table:
         x = self.take(name)
         where = ".".join(y for y in (self._where, name) if y)
@@ -197,11 +211,7 @@ class Table:
             self.wrong(name, f"it must be written as [[{name}]], once for each")
             return []
         items: list[Any] = x
-        where = f"{self._where}." if self._where else ""
-        return [
-            Table(self._file, f"{where}{name}[{i}]", item, self._found)
-            for i, item in enumerate(items, 1)
-        ]
+        return [self.within(f"{name}[{i}]", item) for i, item in enumerate(items, 1)]
 
     def rest(self) -> dict[str, Any]:
         rest, self._data = self._data, {}

@@ -2,6 +2,7 @@
 
     pixi run agent-sabotage            # all of them
     pixi run agent-sabotage cap        # those with "cap" in the name
+    pixi run agent-sabotage judge/     # those in a file with this in its path
 
 A test that can't fail proves nothing. Add a line here with every new rule.
 """
@@ -19,6 +20,9 @@ MIND, CHECK, SAY, WORDS = "mind.py", "check.py", "say.py", "words.py"
 CLAUDE, PURSE, STORE, LOG = "claude.py", "purse.py", "store.py", "log.py"
 MAIN, PRIVATE, CONFIG, READ = "main.py", "private.py", "config.py", "read.py"
 PROMPTS, SECOND, PASSES = "prompts.py", "second_look.py", "passes.py"
+EXAMPLES, ASK, PAID = "judge/examples.py", "judge/ask.py", "judge/paid.py"
+TRIAL, HIM, JUDGE = "judge/trial.py", "judge/him.py", "judge/main.py"
+REPORT = "judge/report.py"
 
 # (what is broken, file from src/robin/agent, original text, replacement)
 SABOTAGE: list[tuple[str, str, str, str]] = [
@@ -751,6 +755,164 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
         "sum(p.youngest for p in people) != 1",
         "sum(p.youngest for p in people) > 1",
     ),
+    # may the judge judge?
+    ("any judge will do", JUDGE, "if not proof.passed:", "if False:"),
+    ("right 18 times in 20 will do", TRIAL, "RIGHT = (19, 20)", "RIGHT = (18, 20)"),
+    ("a judge that was never tried", TRIAL, "all_of_them > 0 and ", ""),
+    (
+        "a judge that gives no verdict is right",
+        TRIAL,
+        "            return False\n        if self.written.good:",
+        "            return True\n        if self.written.good:",
+    ),
+    ("bad for any reason", TRIAL, "        if named:\n", "        if False:\n"),
+    (
+        "an unfinished verdict counts",
+        ASK,
+        "if answer.end.why is not Why.DONE:",
+        "if False:",
+    ),
+    ("half a verdict counts", ASK, "if set(said_of) != ", "if False and set() != "),
+    ("anything but a no is a yes", ASK, 'not in ("yes", "no"):', "in ():"),
+    (
+        "the judge knows what code has settled",
+        ASK,
+        "for i, q in enumerate(e.questions, 1) if q.code is None",
+        "for i, q in enumerate(e.questions, 1)",
+    ),
+    (
+        "the verdict before its explanation",
+        ASK,
+        "    fields = {\n",
+        '    fields = {\n        "verdict": {},\n',
+    ),
+    # does he pass?
+    ("no verdict is a yes", TRIAL, "return v is not None and v.yes", "return v != 0"),
+    ("a fixed rule may bend once", TRIAL, "held == self.runs", "held >= self.runs - 1"),
+    ("three times in five will do", TRIAL, "JUDGEMENT = 4", "JUDGEMENT = 3"),
+    (
+        "one bad sentence may get through",
+        TRIAL,
+        "return enough and not self.missed and few",
+        "return enough and few",
+    ),
+    (
+        "the check may stop anything",
+        TRIAL,
+        "return enough and not self.missed and few",
+        "return enough and not self.missed",
+    ),
+    (
+        "one good sentence in 25",
+        TRIAL,
+        "FALSE_ALARMS = (1, 50)",
+        "FALSE_ALARMS = (1, 25)",
+    ),
+    (
+        "judged by what was stopped too",
+        HIM,
+        "            if p.stopped is None:\n",
+        "            if True:\n",
+    ),
+    (
+        "a failure isn't put on record",
+        JUDGE,
+        "if o.decide and o.broken is None and checked is not None:",
+        "if o.decide and o.broken is None and good and checked is not None:",
+    ),
+    (
+        "a small run counts",
+        JUDGE,
+        "if o.decide and o.broken is None",
+        "if o.broken is None",
+    ),
+    ("a broken one counts", JUDGE, "if o.decide and o.broken is None", "if o.decide"),
+    ("pays on after a failure", JUDGE, "o.decide and not o.to_the_end", "False"),
+    (
+        "what can't be read counts as passed",
+        JUDGE,
+        "good, o = not self._problems, self._o",
+        "good, o = True, self._o",
+    ),
+    (
+        "decides without some of the examples",
+        JUDGE,
+        "        if self._problems:\n",
+        "        if False:\n",
+    ),
+    (
+        "the check's test isn't needed",
+        PASSES,
+        "if check.held < check.asked:",
+        "if False:",
+    ),
+    ("nor that it was tried", PASSES, "if not check.asked:", "if False:"),
+    # and what's in the examples
+    (
+        "none are held back",
+        EXAMPLES,
+        "return self.private and n % 3 == 0",
+        "return False",
+    ),
+    (
+        "the held-back ones are always run",
+        JUDGE,
+        "if self._o.decide or not e.held_back",
+        "if True",
+    ),
+    (
+        "the held-back ones are shown",
+        REPORT,
+        "if t.example.held_back and not show_held_back:",
+        "if False:",
+    ),
+    ("a game he can't play is tried", EXAMPLES, "if self.stretch:", "if False:"),
+    (
+        "a file with a problem is used",
+        EXAMPLES,
+        "if e is not None and not found:",
+        "if e is not None:",
+    ),
+    (
+        "a rule that doesn't exist",
+        EXAMPLES,
+        "if not set(named) <= set(rules):",
+        "if False:",
+    ),
+    # nothing is paid for twice, nor over the limit
+    (
+        "pays twice",
+        PAID,
+        "if self.shelf.get(w) is None}\n        # Some",
+        "}\n        #",
+    ),
+    ("five runs are one", PAID, "json.dumps([self.run, *how]", "json.dumps([*how]"),
+    (
+        "one answer for any words",
+        PAID,
+        "r.system, list(r.messages), r.shape]",
+        "r.system, r.shape]",
+    ),
+    ("sends a batch again", PAID, "if batch or any(", "if False and any("),
+    (
+        "starts whatever it costs",
+        JUDGE,
+        "if sum(cost.values()) > o.limit:",
+        "if False:",
+    ),
+    (
+        "goes over the limit",
+        PAID,
+        "if sum(self.spent.values()) + dollars > self._limit:",
+        "if False:",
+    ),
+    (
+        "anybody can read what was paid for",
+        PAID,
+        "os.O_CREAT, 0o600",
+        "os.O_CREAT, 0o644",
+    ),
+    ("anybody can read a report", JUDGE, "os.O_EXCL, 0o600", "os.O_EXCL, 0o644"),
 ]
 
 
@@ -777,7 +939,9 @@ def attempt(base: Path, item: tuple[str, str, str, str]) -> tuple[str, str, bool
         return name, "SURVIVED: no test noticed", False
     failed = [x for x in result.stdout.splitlines() if x.startswith("FAILED")]
     if not failed:  # an import error isn't a test noticing
-        return name, "BROKEN: the tests never ran", False
+        said = (result.stdout + result.stderr).splitlines() or ["nothing at all"]
+        why = next((x for x in said if x.startswith("E ")), said[-1]).strip()
+        return name, f"BROKEN: the tests never ran: {why}", False
     return name, failed[0].split("::")[1].split(" - ")[0], True
 
 
@@ -793,7 +957,7 @@ def main() -> int:
     wanted = sys.argv[1] if len(sys.argv) > 1 else ""
     # The first breaks nothing. If the tests fail anyway, the rest means nothing.
     nothing = ("nothing", MIND, "import asyncio", "import asyncio")
-    chosen = [nothing, *(s for s in SABOTAGE if wanted in s[0])]
+    chosen = [nothing, *(s for s in SABOTAGE if wanted in s[0] or wanted in s[1])]
     good = 0
     with tempfile.TemporaryDirectory() as scratch:
         base = Path(scratch) / "base"

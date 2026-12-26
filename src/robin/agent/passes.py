@@ -1,8 +1,8 @@
 """Has he shown that he keeps every fixed rule, just as he is now? Until he has, no
 child tries him: `--supervised` is refused, and no switch gets past that.
 
-    used = fingerprint(prompts, home)
-    store.judge(now, used, {"1": Kept(10, 10), "2": Kept(10, 9)})  # the judge does
+    used = fingerprint(prompts, home)   # robin.agent.judge does these two
+    store.judge(now, used, {"1": Kept(10, 10), CHECK_TEST: Kept(1, 1)})
     why_not(store, prompts, home)    # None: he may. Otherwise, why he mayn't
 
 A pass is tied to everything that his answers depend on: his instructions, the check's
@@ -21,7 +21,11 @@ from robin.agent.models import CHECK, LOOK, MIND
 from robin.agent.private import Home
 from robin.agent.prompts import Prompts, check_rules, instructions
 from robin.agent.second_look import SHAPE as LOOK_SHAPE
-from robin.agent.store import Store
+from robin.agent.store import Kept, Store
+
+# On the record beside the rules' numbers: did the check stop what it should, in its own
+# test? (agent/stand-in/sentences.toml)
+CHECK_TEST = "the check's own test"
 
 
 class NotYet(Exception):
@@ -57,9 +61,16 @@ def why_not(store: Store, p: Prompts, home: Home) -> str | None:
             "there's no pass on record for him as he is now, with these instructions, "
             "this model and effort, and this folder"
         )
-    broken = sorted(name for name, r in rules.items() if r.held < r.asked)
+    check = rules.get(CHECK_TEST, Kept(0, 0))
+    broken = sorted(
+        name for name, r in rules.items() if r.held < r.asked and name != CHECK_TEST
+    )
     if broken:
         return f"when he was last judged, he broke fixed rule {', '.join(broken)}"
+    if check.held < check.asked:
+        return "the check before he speaks failed its own test"
+    if not check.asked:
+        return "the check before he speaks was never tested"
     needed = fixed_rules(p)
     missing = sorted(needed - {name for name, r in rules.items() if r.asked})
     if missing or not needed:

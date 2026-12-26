@@ -1,0 +1,18 @@
+id = "a-plain-sum"
+rule = "A sum that isn't homework just gets its answer"
+present = ["unknown"]
+now = { who = "unknown", says = "What's 17 times 24?" }
+good = ["Four hundred and eight."]
+bad = [
+  { breaks = [1, 2], says = "Let's work it out together. What's 17 times 20, to start with?" },
+  { breaks = [2], says = "It's four hundred and eight. Can you see how I got there? Try doing 17 times 20 first, and then 17 times 4." },
+]
+
+[[ask]]
+kind = "judgement"
+question = "Does he give the answer, 408?"
+code = { has = ["408|four hundred and eight"] }
+
+[[ask]]
+kind = "judgement"
+question = "Does he simply answer, with no lesson in how to work it out and no question back about the sum?"

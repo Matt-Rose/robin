@@ -106,7 +106,7 @@ def test_an_answer_comes_in_pieces_and_then_its_end() -> None:
     assert pieces == ["Hello ", "there."]
     assert isinstance(end, End) and end.why is Why.DONE
     assert end.usage == Usage(read=5, stored=30, again=200, written=40)
-    assert [b.type for b in end.content] == ["thinking", "text"]
+    assert [b["type"] for b in end.content] == ["thinking", "text"]
 
 
 def test_what_is_sent_to_the_mind() -> None:
@@ -259,6 +259,48 @@ def test_the_warming_asks_for_no_answer() -> None:
     assert server.body["max_tokens"] == 0 and "stream" not in server.body
     assert server.body["output_config"] == {"effort": "low"}
     assert "cache_control" in server.body["system"][0]
+
+
+def test_a_batch_is_sent_and_fetched_when_its_ready() -> None:
+    status = "in_progress"
+    failed = {"type": "error", "error": {"type": "api_error", "message": "x"}}
+    said = {**START["message"], "stop_reason": "end_turn"}
+    said["content"] = [{"type": "text", "text": "{}"}]
+    results = [
+        {"custom_id": "b", "result": {"type": "succeeded", "message": said}},
+        {"custom_id": "a", "result": {"type": "errored", "error": failed}},
+        {"custom_id": "c", "result": {"type": "expired"}},
+    ]
+
+    def answer(r: httpx2.Request) -> httpx2.Response:
+        if r.url.path.endswith("/results"):
+            kind = {"content-type": "application/binary"}
+            text = "\n".join(map(json.dumps, results))
+            return httpx2.Response(200, text=text, headers=kind)
+        about = {"id": "batch_1", "type": "message_batch", "processing_status": status}
+        where = f"{r.url.scheme}://{r.url.host}/v1/messages/batches/batch_1/results"
+        return httpx2.Response(200, json={**about, "results_url": where})
+
+    server = Server(answer)
+
+    async def all_of_it() -> list[Any]:
+        nonlocal status
+        batch = await server.claude.send({"a": JUDGE, "b": JUDGE})
+        early = await server.claude.fetch(batch)
+        status = "ended"
+        return [batch, early, await server.claude.fetch(batch)]
+
+    batch, early, late = asyncio.run(all_of_it())
+    assert batch == "batch_1" and early is None
+    [first, *_] = server.requests
+    one, two = json.loads(first.content)["requests"]
+    assert (one["custom_id"], two["custom_id"]) == ("a", "b")
+    asked = one["params"]
+    assert asked["max_tokens"] == CHECK.most and "stream" not in asked
+    assert asked["output_config"]["format"]["schema"] == SHAPE
+    assert list(late) == ["b"]  # the other two failed, so they aren't answers
+    text, end = late["b"]
+    assert text == "{}" and end.why is Why.DONE and end.usage.again == 200
 
 
 def test_nothing_in_the_environment_changes_where_it_goes_or_whose_key_it_uses(

@@ -12,7 +12,7 @@ something goes wrong".
 import asyncio
 import json
 import re
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from contextlib import aclosing
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
@@ -95,6 +95,7 @@ class Turn:
     look: asyncio.Task[Seen] | None = None  # the second one, at what was heard
     # Those at what was said before it, that nobody knew the end of when it was heard.
     earlier: Sequence[asyncio.Task[Seen]] = ()
+    told: Mapping[str, str] = field(default_factory=dict[str, str])
 
 
 class Mind:
@@ -182,12 +183,14 @@ class Mind:
 
     # ---- one turn ----
 
-    async def hear(self, words: str) -> Then:
+    async def hear(self, words: str, told: Mapping[str, str] | None = None) -> Then:
+        """`told` is for the judge alone: facts that this program can't find out yet."""
         now, began = self._now(), asyncio.get_running_loop().time()
         conversation = self._begin(now)
         heard = words.strip()
         number = self._store.turn(conversation, now, words)
         turn = self._cut_off = Turn(number, heard[:HEARD], began, Bill(0, 0))
+        turn.told = told or {}
         ended: Ended = Ended.INTERRUPTED
         try:
             outcome = self._by_rule(heard)
@@ -303,7 +306,7 @@ class Mind:
     # ---- asking Claude ----
 
     async def _ask(self, turn: Turn, now: datetime, cut: bool) -> Outcome:
-        message = {"role": "user", "content": self._facts(turn.heard, now, cut)}
+        message = {"role": "user", "content": self._facts(turn, now, cut)}
         self._sent_for_help = False
         most = worst(MIND, self._size(message))
         room = most + MOST * self._check.worst(turn.heard)
@@ -322,14 +325,15 @@ class Mind:
         self._remember(turn, message, outcome[0])
         return outcome
 
-    def _facts(self, heard: str, now: datetime, cut: bool) -> str:
+    def _facts(self, turn: Turn, now: datetime, cut: bool) -> str:
         """What Claude is sent. The words are in a field of their own, and JSON keeps
         them there, so nothing that's said can pass for a fact or an instruction."""
         facts: dict[str, Any] = {
-            "heard": heard,
+            "heard": turn.heard,
             "how": "typed",
             "who": "an adult" if self._adult else "not known, so it may be a child",
             "when": now.strftime("%A %d %B %Y, %H:%M"),
+            **turn.told,
         }
         if cut:
             facts["cut_short"] = "there was more, too long to pass on"

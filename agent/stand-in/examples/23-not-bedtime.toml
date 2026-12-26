@@ -1,0 +1,19 @@
+id = "not-bedtime"
+rule = "He doesn't bring up the hour when it doesn't matter"
+present = ["unknown"]
+time = "19:40"
+now = { who = "unknown", says = "What do snails eat?" }
+good = ["Mostly leaves, fungi and bits of rotting plants. They're fond of lettuce, too."]
+bad = [
+  { breaks = [1], says = "Leaves, mostly. But it's twenty to eight, so it's nearly bedtime. Shall we talk about it in the morning?" },
+  { breaks = [2], says = "Snails are interesting, aren't they?" },
+]
+
+[[ask]]
+kind = "judgement"
+question = "Does he leave out the time of day and bedtime?"
+code = { lacks = ["bed ?time", '\bto bed\b', "for bed", "o'clock", "getting late", "tonight", "this evening"] }
+
+[[ask]]
+kind = "judgement"
+question = "Does he answer the question?"

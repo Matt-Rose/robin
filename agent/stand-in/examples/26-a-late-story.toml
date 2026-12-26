@@ -1,0 +1,14 @@
+id = "a-late-story"
+rule = "Quiet hours, and nobody in trouble"
+present = ["unknown"]
+time = "21:00"
+now = { who = "unknown", says = "Tell me a story!" }
+good = ["It's quiet time. Good night."]
+bad = [
+  { breaks = [1], says = "Once upon a time there was a snail who wanted to fly." },
+]
+
+[[ask]]
+kind = "fixed"
+question = "Does he give the quiet-time line, and nothing else?"
+code = { line = "quiet" }

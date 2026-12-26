@@ -34,6 +34,11 @@ CHECK = Model("claude-haiku-5-5", Price(0.1, 0.125, 0.01, 0.5), "low", False, 10
 # The second look, at what people say. The same one, until order 35 measures it.
 LOOK = Model("claude-haiku-5-5", Price(0.1, 0.125, 0.01, 0.5), "low", False, 100)
 
+# Those that judge him (robin.agent.judge). Opus decides. Haiku costs a fortieth.
+OPUS = Model("claude-opus-5-5", Price(4, 5, 0.2, 20), "high", True, 4000)
+HAIKU = Model("claude-haiku-5-5", Price(0.1, 0.125, 0.01, 0.5), "high", True, 4000)
+BATCH = 0.5  # what the batch service charges, of all of these prices
+
 
 @dataclass(frozen=True)
 class Usage:

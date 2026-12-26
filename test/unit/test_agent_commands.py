@@ -350,9 +350,21 @@ def test_a_record_from_a_newer_program_is_left_alone(tmp_path: Path) -> None:
 
 def test_agent_folder(tmp_path: Path, ask: Callable[..., str]) -> None:
     good = ask(folder_command.main, str(STAND_IN))
-    assert good == "It can be used. Its layout is version 1.\n"
+    assert good.startswith("It can be used. Its layout is version 1.\n")
+    assert good.endswith(" examples can be read.\n")
     bad = ask(folder_command.main, str(tmp_path))
     assert "lines.toml: it's missing\nIt can't be used: 7 problems." in bad
+
+
+def test_agent_folder_says_which_example_cant_be_read(
+    tmp_path: Path, ask: Callable[..., str]
+) -> None:
+    folder = Path(shutil.copytree(STAND_IN, tmp_path / "private"))
+    [first, *_] = sorted((folder / "examples").glob("*.toml"))
+    first.write_text(first.read_text().replace("present =", "absent ="))
+    said = ask(folder_command.main, str(folder))
+    assert f"{first.name}: present: it's missing" in said
+    assert "He can't be judged by the rest of them." in said
 
 
 def test_the_record_is_for_its_owner_only(tmp_path: Path) -> None:

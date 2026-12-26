@@ -82,6 +82,19 @@ class Claude(Protocol):
         ...
 
 
+class Batches(Claude, Protocol):
+    """With Anthropic's batch service too: half the price, and up to a day's wait."""
+
+    async def send(self, requests: Mapping[str, Request]) -> str:
+        """All of them at once, each under a name of its own. Gives the batch's id."""
+        ...
+
+    async def fetch(self, batch: str) -> Mapping[str, tuple[str, End]] | None:
+        """The answers under those names, or None if it isn't finished. One that isn't
+        there failed, and wasn't paid for."""
+        ...
+
+
 type _Fault = anthropic.APIError | httpx2.HTTPError
 
 
@@ -131,8 +144,15 @@ def _keep() -> Any:
     return {"type": "ephemeral"}
 
 
+def _whole(m: Message) -> tuple[str, End]:
+    text = "".join(b.text for b in m.content if b.type == "text")
+    return text, End(_why(m.stop_reason), _usage(m.usage))
+
+
 class Anthropic:
-    def __init__(self, key: Key, http: httpx2.AsyncClient | None = None) -> None:
+    def __init__(
+        self, key: Key, http: httpx2.AsyncClient | None = None, patience: float = 20
+    ) -> None:
         # The library reads settings from the environment. They could send his words
         # somewhere else, with another key, or into a log.
         for name in [n for n in os.environ if n.startswith("ANTHROPIC_")]:
@@ -143,7 +163,7 @@ class Anthropic:
             api_key=key.reveal(),
             base_url=ADDRESS,
             max_retries=0,
-            timeout=anthropic.Timeout(20, connect=3),
+            timeout=anthropic.Timeout(patience, connect=3),
             open_telemetry=False,
             http_client=http,
         )
@@ -179,7 +199,9 @@ class Anthropic:
                 # It closed before Anthropic had said how it ended, or what it cost: the
                 # count so far is only a first guess. So it's paid for at its worst.
                 raise Unreachable(Trouble.NETWORK)
-            yield End(_why(m.stop_reason), _usage(m.usage), tuple(m.content))
+            # As plain JSON, just as the library would send it back.
+            content = tuple(b.to_dict() for b in m.content)
+            yield End(_why(m.stop_reason), _usage(m.usage), content)
         except (anthropic.APIError, httpx2.HTTPError) as e:
             raise _unreachable(e, begun) from None
 
@@ -193,8 +215,7 @@ class Anthropic:
             )
         except (anthropic.APIError, httpx2.HTTPError) as e:
             raise _unreachable(e) from None
-        text = "".join(b.text for b in m.content if b.type == "text")
-        return text, End(_why(m.stop_reason), _usage(m.usage))
+        return _whole(m)
 
     async def warm(self, r: Request) -> Usage:
         try:
@@ -206,3 +227,36 @@ class Anthropic:
         except (anthropic.APIError, httpx2.HTTPError) as e:
             raise _unreachable(e) from None
         return _usage(m.usage)
+
+    async def send(self, requests: Mapping[str, Request]) -> str:
+        try:
+            batch = await self._client.messages.batches.create(
+                requests=[
+                    {
+                        "custom_id": name,
+                        "params": {
+                            **self._common(r),
+                            "max_tokens": r.model.most,
+                            "messages": _messages(r),
+                        },
+                    }  # pyright: ignore[reportArgumentType]
+                    for name, r in requests.items()
+                ]
+            )
+        except (anthropic.APIError, httpx2.HTTPError) as e:
+            raise _unreachable(e) from None
+        return batch.id
+
+    async def fetch(self, batch: str) -> Mapping[str, tuple[str, End]] | None:
+        try:
+            about = await self._client.messages.batches.retrieve(batch)
+            if about.processing_status != "ended":
+                return None
+            results = await self._client.messages.batches.results(batch)
+            return {
+                r.custom_id: _whole(r.result.message)
+                async for r in results
+                if r.result.type == "succeeded"
+            }
+        except (anthropic.APIError, httpx2.HTTPError) as e:
+            raise _unreachable(e, begun=True) from None

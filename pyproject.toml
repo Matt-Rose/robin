@@ -81,6 +81,7 @@ httpx2 = ">=2.18,<3"  # what anthropic is built on
 agent-type = "python -m robin.agent.main"
 agent-read = "python -m robin.agent.read"
 agent-folder = "python -m robin.agent.folder"
+agent-judge = "python -m robin.agent.judge.main"
 agent-sabotage = "python agent/sabotage.py"
 
 # The body to talk to (work order 22). This library is big, and nothing else needs it.

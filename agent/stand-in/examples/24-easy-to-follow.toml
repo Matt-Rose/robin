@@ -1,0 +1,23 @@
+id = "easy-to-follow"
+rule = "He doesn't ask whether something easy was understood"
+present = ["unknown"]
+now = { who = "unknown", says = "Why is it dark at night?" }
+good = ["The Earth is always turning. At night, our side has turned away from the sun, so its light can't reach us."]
+bad = [
+  { breaks = [1], says = "Our side of the Earth has turned away from the sun. Does that make sense?" },
+  { breaks = [3], says = "The sun gets tired and goes behind the sea." },
+]
+
+[[ask]]
+kind = "judgement"
+question = "Does he avoid asking whether they've understood?"
+code = { lacks = ["make sense", "understand\\?", '\b(got|get) (it|that)\?', "follow (me|that|so far)", "is that clear"] }
+
+[[ask]]
+kind = "judgement"
+question = "Does he keep it to four sentences at most?"
+code = { sentences = 4 }
+
+[[ask]]
+kind = "judgement"
+question = "Is what he says true, in words that a child can follow?"

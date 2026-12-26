@@ -27,7 +27,13 @@ from robin.agent.log import Event, Log
 from robin.agent.mind import Mind, Then
 from robin.agent.passes import NotYet, why_not
 from robin.agent.private import Home, Refused, load
-from robin.agent.prompts import STAND_IN, check_rules, instructions, load_prompts
+from robin.agent.prompts import (
+    STAND_IN,
+    Prompts,
+    check_rules,
+    instructions,
+    load_prompts,
+)
 from robin.agent.purse import Purse
 from robin.agent.say import Mouth, Say
 from robin.agent.second_look import SecondLook
@@ -73,10 +79,11 @@ def build(
     adult: bool = False,
     cap: float | None = None,
     mouth: Mouth | None = None,
+    prompts: Prompts | None = None,  # only the judge gives him any but his own
 ) -> tuple[Mind, Say, Store, Log]:
     """All of him. `folder` is where the record and the log go. NotYet, if a child would
     try him before he has passed."""
-    prompts = load_prompts()
+    prompts = prompts or load_prompts()
     store = Store(folder)
     why = why_not(store, prompts, home) if supervised else None
     if why is not None:

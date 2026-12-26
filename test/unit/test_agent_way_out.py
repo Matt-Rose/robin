@@ -25,7 +25,7 @@ ONLY = {
     "main.py": {"argparse", "os", "sys", "threading"},
     "store.py": {"os", "sqlite3"},
 }
-# For the adults, and apart from him: nothing of his may import them.
+# For the adults, and apart from him: nothing of his may import them, or the judge.
 APART = {"folder.py", "read.py"}
 # Ways to print, or to get at one without an import.
 FORBIDDEN = set(
@@ -56,7 +56,7 @@ SYSTEM = {
 HIS = [
     p
     for p in sorted(Path(main.__file__).parent.glob("**/*.py"))
-    if p.name not in APART | {"say.py"}
+    if p.name not in APART | {"say.py"} and p.parent.name != "judge"
 ]
 
 
@@ -92,6 +92,7 @@ def test_nothing_but_say_can_send_his_words_out(path: Path) -> None:
 
 
 def test_there_is_something_to_look_at() -> None:
+    assert Path(main.__file__).with_name("judge").is_dir()
     assert {"mind.py", "check.py", "claude.py", "main.py"} <= {p.name for p in HIS}
 
 

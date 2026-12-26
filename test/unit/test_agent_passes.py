@@ -11,7 +11,7 @@ from agent_sim import START, Mouth, PretendClaude, put_pass
 
 from robin.agent import main, passes
 from robin.agent.models import CHECK, LOOK, MIND
-from robin.agent.passes import NotYet, fingerprint, fixed_rules
+from robin.agent.passes import CHECK_TEST, NotYet, fingerprint, fixed_rules
 from robin.agent.private import load
 from robin.agent.prompts import STAND_IN, load_prompts
 from robin.agent.store import Kept, Store
@@ -58,8 +58,12 @@ def test_one_broken_rule_is_enough(tmp_path: Path) -> None:
         start(tmp_path)
 
 
-def judge(folder: Path, rules: dict[str, Kept]) -> None:
+TESTED = Kept(1, 1)
+
+
+def judge(folder: Path, rules: dict[str, Kept], check: Kept = TESTED) -> None:
     store = Store(folder)
+    rules = {**rules, CHECK_TEST: check}
     store.judge(START, fingerprint(load_prompts(), HOME), rules)
     store.close()
 
@@ -73,6 +77,16 @@ def test_a_small_run_isnt_a_pass(tmp_path: Path) -> None:
     )
     with pytest.raises(NotYet, match="never judged on fixed rule 4$"):
         start(tmp_path)
+
+
+def test_the_check_has_to_pass_its_own_test_too(tmp_path: Path) -> None:
+    good = {name: Kept(5, 5) for name in RULES}
+    for check, why in ((Kept(1, 0), "failed its own"), (Kept(0, 0), "never tested")):
+        judge(tmp_path, good, check)
+        with pytest.raises(NotYet, match=why):
+            start(tmp_path)
+    judge(tmp_path, good)
+    start(tmp_path)
 
 
 def test_a_familys_own_rule_counts_too(tmp_path: Path) -> None:
