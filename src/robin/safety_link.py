@@ -7,7 +7,8 @@
 The Pico stops the robot if this goes quiet for 200 ms. That covers a crashed Pi, NOT
 lost Wi-Fi: whatever calls drive() must itself stop calling it when the Mac goes quiet.
 
-    python -m robin.safety_link /dev/ttyACM0     # live readout, sends nothing
+    python -m robin.safety_link /dev/ttyACM0     # live readout, sends nothing. On a
+                                                 # Pi, stop his own program first
 """
 
 import struct
@@ -328,7 +329,11 @@ class Link(Protocol):
 
     @classmethod
     def open(cls, path: str) -> Link:
-        return cls(serial.Serial(path, 115200, timeout=0, write_timeout=0.05))
+        """Fails if another program has opened it this way. Two would each get only some
+        of what the Pico says, and could both give orders to his wheels."""
+        return cls(
+            serial.Serial(path, 115200, timeout=0, write_timeout=0.05, exclusive=True)
+        )
 
     def poll(self) -> list[Status]:
         return self.feed(self._port.read(4096))

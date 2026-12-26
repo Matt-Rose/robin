@@ -124,7 +124,9 @@ Pi crashed. `src/robin/braking_run.py` does that and records it on the Pi, one s
 1. Weigh him, and correct `mass_kg` in `config.hpp`.
 2. Choose a flat stretch of floor with a metre clear ahead of him, or behind for reverse, and no stairs or steps near. Nobody in his way.
 3. Make a new folder in `raw/` for the session. Call each floor by a letter. Keep what the letters mean out of this repository, because it's public.
-4. Record him standing level, and again with both front wheels on a book, 3 cm or more thick. The maker doesn't say which way round the
+4. On the Pi, `sudo systemctl stop robin`. His own program listens to the safety controller all the time, and only one program can use that port. When the session is over and
+   the recordings are on the Mac, `sudo systemctl start robin`.
+5. Record him standing level, and again with both front wheels on a book, 3 cm or more thick. The maker doesn't say which way round the
    BNO085's axes are, and this finds out. Do it every session. It has to be flat and the right way up.
 
 **Each stop**

@@ -16,6 +16,8 @@ Tested in simulation only. No hardware exists yet.
 The commands are in `CLAUDE.md`. To put it on a Pico: `pixi run firmware`, hold BOOTSEL while plugging
 the Pico in, then copy `firmware/build/safety_controller.uf2` onto the drive that appears. For a live
 readout that sends nothing: `pixi run python -m robin.safety_link /dev/ttyACM0`.
+On a Pi, his own program is already using that port, and only one can. So `sudo systemctl stop robin`
+first, and `sudo systemctl start robin` when you've finished.
 
 ## Behaviour
 

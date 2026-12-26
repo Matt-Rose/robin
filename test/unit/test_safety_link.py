@@ -1,5 +1,9 @@
 """The Pi's own Link, unchanged, on the simulated Pico."""
 
+import os
+
+import pytest
+import serial
 from safety_sim import Robot
 
 from robin.safety_link import Hazard, Link, State
@@ -67,3 +71,16 @@ def test_overruling_a_bump_doesnt_overrule_a_drop_that_comes_after() -> None:
     assert not pi.link.clear(overrule=True)
     s = pi.link.status
     assert s and s.state == State.STOPPED and s.causes & ~Hazard.BUMP_LEFT
+
+
+def test_a_second_program_cant_open_the_port() -> None:
+    ours, theirs = os.openpty()
+    try:
+        first = Link.open(os.ttyname(theirs))
+        with pytest.raises(serial.SerialException, match="exclusively"):
+            Link.open(os.ttyname(theirs))
+        first.drive(0, 0)  # and the first is none the worse
+        assert os.read(ours, 200)
+    finally:
+        os.close(ours)
+        os.close(theirs)
