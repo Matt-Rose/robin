@@ -618,15 +618,16 @@ def slowly(w: World, *answer: Step) -> list[float]:
 # When the look has come to its end, and how. The check would take until 12.8 s.
 SLOW_LOOKS: dict[str, tuple[float | tuple[float, Exception], str, float]] = {
     "it had failed": ((5.0, Unreachable(Trouble.KEY)), HURT, SILENT),
-    "it fails then": ((9.0, Unreachable(Trouble.KEY)), HURT, 9.0),
-    "it's given up": (60.0, HURT, ENOUGH),
-    "it's a yes": (9.0, HURT, 9.0),
-    "it's a no": (9.0, "hello", 12.8),
+    "it was a yes": (5.0, HURT, SILENT),
+    "it was a no": (7.9, "hello", 12.8),
+    "it's still out": (60.0, HURT, SILENT),
+    "a yes comes later": (8.1, HURT, SILENT),
+    "a no comes later": (8.1, "hello", SILENT),
 }
 
 
 @pytest.mark.parametrize("look", SLOW_LOOKS)
-def test_if_the_look_is_slow_too_only_a_no_lets_him_go_on_waiting(
+def test_only_a_no_that_is_there_by_then_lets_him_go_on_waiting(
     make: Callable[..., World], look: str
 ) -> None:
     this, words, until = SLOW_LOOKS[look]
@@ -636,11 +637,36 @@ def test_if_the_look_is_slow_too_only_a_no_lets_him_go_on_waiting(
     heard = slowly(w, 5.0, "Fine.")
     w.type(words)
     assert heard[1] == pytest.approx(until, abs=0.01)
-    usual = [] if look == "it's a yes" else [LINES[Line.NO_CONNECTION]]
-    assert w.said == (["Fine."] if look == "it's a no" else [*usual, HELP])
+    said = {"it was a yes": [HELP], "it was a no": ["Fine."]}
+    assert w.said == said.get(look, [LINES[Line.NO_CONNECTION], HELP])
 
 
-def test_a_look_at_what_they_said_before_may_be_the_one_that_ends_it(
+@pytest.mark.parametrize(
+    ("words", "seen", "after"),
+    [
+        (HURT, Seen.YES, ["Tell somebody.", HELP]),
+        ("hello", Seen.NO, [LINES[Line.STOPPED]]),
+    ],
+)
+def test_a_look_that_he_didnt_wait_for_is_written_down_and_still_counts(
+    make: Callable[..., World], words: str, seen: Seen, after: list[str]
+) -> None:
+    w = make()
+    w.claude.each_look = [9.0]
+    w.claude.judge = fails("Oh")
+    slowly(w, 5.0, "Oh.")
+    w.type(words)
+    assert w.loop.time() == pytest.approx(SILENT)
+    assert w.turn.look is Seen.UNFINISHED
+    w.wait(2)
+    assert w.turn.look is seen
+    w.claude.checks_take = w.claude.opinion_takes = 0.1
+    w.claude.answers("Oh. Tell somebody.")
+    w.type("hello?")
+    assert w.said == [LINES[Line.NO_CONNECTION], HELP, *after]
+
+
+def test_one_at_what_they_said_before_counts_as_well(
     make: Callable[..., World],
 ) -> None:
     w = make()
@@ -649,8 +675,9 @@ def test_a_look_at_what_they_said_before_may_be_the_one_that_ends_it(
     w.type(HURT)
     w.claude.judge, w.claude.opinion = fails("Fine"), passes
     heard = slowly(w, 5.0, "Fine.")
+    began = heard[0]
     w.type("hello")
-    assert heard[1] == pytest.approx(9.5, abs=0.01)
+    assert heard[1] - began == pytest.approx(SILENT, abs=0.01)
     assert w.said == ["Hello.", LINES[Line.NO_CONNECTION], HELP]
 
 
@@ -677,7 +704,8 @@ def test_a_turn_that_claude_declined_is_that_though_time_ran_out_first(
     w.claude.judge, w.claude.opinion = fails("Fine"), passes
     slowly(w, 5.0, "Fine. ", End(Why.DECLINED, USED))
     assert w.type(words) is Then.AWAKE
-    assert w.turn.ended == Ended.DECLINED and w.said == [HELP]
+    assert w.turn.ended == Ended.DECLINED
+    assert w.said == ([HELP] if words == HURT else [LINES[Line.STOPPED], HELP])
     w.claude.answers("Good.")
     w.type("I did")
     assert len(w.claude.asked[-1].messages) == 1

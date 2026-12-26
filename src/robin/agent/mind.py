@@ -515,20 +515,15 @@ class Mind:
         limit: float | None = None,
     ) -> bool:
         """The only place where anybody waits for a sentence, or for its check. Did it
-        come by the limit? Whatever it is that's slow, somebody who may be in danger
-        never hears nothing for longer than SILENT: then they're told where to go. If
-        nobody knows yet whether they are, whichever comes first settles it, this or the
-        look. Only a no from every look lets him go on waiting."""
-        clock = asyncio.get_running_loop().time
+        come by the limit? Whatever it is that's slow, nobody hears nothing for longer
+        than SILENT, unless every look has said no by then. One that's still out may yet
+        be a yes, so it lets nobody wait."""
         looks = [turn.look, *turn.earlier] if turn.look else [*turn.earlier]
+        by = heard + SILENT
         try:
-            by = heard + SILENT
             await _until(by if limit is None else min(by, limit), coming)
-            while not coming.done() and (limit is None or clock() < limit):
-                if self._worried or any(_unsure(x) for x in looks):
-                    return False
-                going = [x for x in looks if not x.done()]
-                await _until(limit, coming, *going)
+            if not self._worried and all(map(_is_no, looks)):
+                await _until(limit, coming)
             return coming.done()
         finally:
             coming.cancel()
@@ -661,16 +656,14 @@ async def _seen(by: float, looks: Sequence[asyncio.Task[Seen]]) -> list[Seen]:
     return [t.result() if t.done() else Seen.LATE for t in looks]
 
 
-def _unsure(look: asyncio.Task[Seen]) -> bool:
-    """It has come to its end, and it isn't a no."""
-    return look.done() and look.result() is not Seen.NO
+def _is_no(look: asyncio.Task[Seen]) -> bool:
+    return look.done() and look.result() is Seen.NO
 
 
-async def _until(by: float | None, *tasks: asyncio.Task[Any]) -> None:
-    """Until one of them is done, or that time, if there's one."""
+async def _until(by: float | None, coming: asyncio.Task[Any]) -> None:
+    """Until it's done, or until that time, if there's one."""
     now = asyncio.get_running_loop().time()
-    left = None if by is None else max(by - now, 0)
-    await asyncio.wait(tasks, timeout=left, return_when=asyncio.FIRST_COMPLETED)
+    await asyncio.wait([coming], timeout=None if by is None else max(by - now, 0))
 
 
 async def _cancelled(*tasks: asyncio.Task[Any]) -> None:

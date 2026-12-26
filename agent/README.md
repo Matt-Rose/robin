@@ -98,7 +98,7 @@ If the program itself broke, there's no usual line. They hear `trouble` alone, i
 - **In quiet hours a yes gets a real answer,** and so does everything after it in that conversation, so that nobody is turned away half way through.
 - **A sentence that the check stops is left out, and he goes on** (order 49), if the look has said yes, now or earlier in this conversation. He waits up to those 3 s to know. What follows is checked again, against what was really heard: "Yes, of course" is
   harmless or not by what came before it. Then comes `trouble`, whatever else was said. **They never hear nothing for more than 8 s** (*guess*), whatever he's waiting for, Claude or the check: then he gives up on the rest and says it. A look on his face isn't something heard.
-  The same goes if the look came to nothing, because then nobody knows. If it hasn't come back by then, he waits for it and the sentence together, and only a no lets him go on waiting. So **in the worst case it's 10 s**, when the look itself takes that long. A test tries this on 4,000 made-up turns.
+  Only a no that's there by then, from every look, lets him go on waiting. If the look came to nothing, or is still out, nobody knows, and they hear the usual line and then `trouble`. So if the look and the answer are both very slow, somebody with an ordinary question hears that too. A test tries this on 4,000 made-up turns.
 - **For anybody else a stop ends the answer,** as before. If nobody knows whether they're in trouble, `trouble` follows the usual line.
 - **An answer that was only too long** doesn't end with `trouble`.
 - **At the next turn Claude is told** that the line was said for him.

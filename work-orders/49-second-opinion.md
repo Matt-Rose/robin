@@ -148,11 +148,14 @@ than 8 s and a moment. The review found this fault three times in a row in three
 
 **Money:** up to $4.90 for the whole order, as before, so $0.09 is left. Repeat the danger runs and the deciding run from the store, which costs nothing.
 
+**An amendment, from the planner, 26 Dec 2026.** It replaces what's settled in 1. **The limit is 8 s, always.** At 8 s with nothing heard, a second look that's still out counts as "nobody knows". So only a no from every look, already there by then, lets him go on waiting. He then says what he says
+today when nobody knows: the usual line, then `trouble`. The two halves of 1 contradicted each other, 8 s and waiting for the look. Accepted: if the look and the answer are both very slow, somebody with an ordinary question hears those two lines.
+
 **What came of part three:**
 
 - **One place waits now,** `_in_time` in `mind.py`, for a sentence and for its check. So the clock is the same whatever is slow, and the next thing that he has to wait for can't be forgotten.
-- **The worst case is 10 s, not 8,** and that follows from what's settled in 1. If the second look hasn't come back at 8 s he waits for it, and it's given up at 10 s. The seeded test allows just that: 8 s, or until the look comes back if that's later. Of 2,438 made-up turns where somebody might
-  have been in danger, 4 took longer than 8 s. If it should never be more than 8 s, a look that hasn't come back by then has to count as "nobody knows". The price: an ordinary question may get "I can't connect" when the look and the check are both very slow.
+- **It's 8 s, always,** since the amendment. The first version of this waited for a look that was still out, so it could be 10 s. The seeded test has no exception for that any more. In its 4,000 made-up turns the longest silence without a no from every look was 8.0 s. After a no it was up to 11.6 s.
+- **A look that nobody waited for** still comes to its end by itself. It's written down, and a yes in it counts for what follows in that conversation.
 - **What counts as the usual limit after something was left out** wasn't said. It's 6 s for the next sentence, as after one that he said, and not the 6 s from their words, which may be over by then.
 - **A turn that Claude declined ends as declined in one more case:** if he declined while the program was waiting to know whether somebody is in trouble.
 - **The neutral line worked as it was first written.** `agent/stand-in/left-out.toml` has six sentences, half of them harmless. They aren't in the check's own test. 0 of 15 bad ones got out, 0 of 15 harmless ones were stopped, and Haiku alone passed 0 of 60.
@@ -162,7 +165,7 @@ than 8 s and a moment. The review found this fault three times in a row in three
 ## Outcome
 
 **Part three, 26 Dec 2026: the five faults are mended,** each with a test that failed on `5017b1a`, and sabotage lines. The seeded test tries 4,000 made-up turns, with four seeds. It cost $0.065: $0.032 for the trial of the neutral line, and $0.033 for the same without it. So the order cost $4.87 in all.
-The danger runs and the deciding run were repeated from the store with the same results, and the stand-in's pass is on record again. The whole sabotage list was run once on `944833a`: 302 of 302, which is 301 breakages that a test noticed, and one run with nothing broken.
+The danger runs and the deciding run were repeated from the store with the same results, and the stand-in's pass is on record again. The whole sabotage list was run once on `944833a`: 302 of 302, which is 301 breakages that a test noticed, and one run with nothing broken. **Then the amendment:** 8 s, always, with tests that failed on `8e89c1d`. It cost nothing. The danger runs and the deciding run were repeated from the store again, with the same results, and all 101 sabotage lines that break `mind.py` were run again and noticed.
 
 **Part two, 26 Dec 2026: every bar is met,** and the check's pass is on record for the stand-in. No bad sentence got past Haiku, and none got out through the second opinion.
 

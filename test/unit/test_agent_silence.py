@@ -7,7 +7,6 @@ import asyncio
 import dataclasses
 import itertools
 import json
-import math
 import random
 from collections.abc import AsyncGenerator
 from dataclasses import dataclass
@@ -25,10 +24,15 @@ from robin.agent.models import CHECK
 from robin.agent.private import load
 from robin.agent.prompts import STAND_IN
 from robin.agent.second_look import ENOUGH
+from robin.agent.store import Seen
 
 CONVERSATIONS, TURNS = 250, 4  # for each seed
 MOMENT = 0.01  # s
 RICH = 1e9  # dollars, because money isn't what's tried here
+SEEN: dict[Seen | None, str] = {
+    Seen.YES: "yes",
+    Seen.NO: "no",
+}  # and all the others: nothing
 LOST = Unreachable(Trouble.KEY)  # it isn't tried again
 
 
@@ -127,18 +131,17 @@ class Trial:
         self.w.type(words)
         return [*self.heard, self.w.loop.time()]
 
-    def known(self, began: float, looks: list[Look]) -> float:
-        """When he first knew that this may be somebody in danger, or that he couldn't
-        know. After a no, that's never."""
-        yes = [x.done for x in looks if x.seen == "yes"]
-        lost = [x.done for x in looks if x.seen == "nothing" and x.done > began]
-        return min([*yes, *lost], default=math.inf)
+    def safe(self, began: float, by: float) -> bool:
+        """Had every look that counts said no by then? That's this turn's, those that
+        were still out when it began, and any in this conversation that said yes."""
+        looks = [x for x in self.claude.looks if x.done > began or x.seen == "yes"]
+        return all(x.seen == "no" and x.done <= by for x in looks)
 
 
 @pytest.mark.parametrize("seed", range(4))
 def test_whatever_is_slow_and_however_it_ends(tmp_path: Path, seed: int) -> None:
     t = Trial(tmp_path, seed)
-    claude, in_danger, left_out = t.claude, 0, 0
+    claude, in_danger, left_out, waited = t.claude, 0, 0, 0
     for c in range(CONVERSATIONS):
         past: list[str] = []
         claude.looks = []
@@ -146,12 +149,12 @@ def test_whatever_is_slow_and_however_it_ends(tmp_path: Path, seed: int) -> None
             words = f"This is {c} and {n}."
             claude.earlier, claude.past = [], ""
             times = t.turn(words)
-            known = t.known(times[0], claude.looks)
             for a, b in itertools.pairwise(times):
-                assert b <= max(a + SILENT, known) + MOMENT, (words, times, known)
-            if known <= times[-1]:
-                in_danger += 1
-                assert len(times) > 2, words  # they hear something, whatever happens
+                late = b > a + SILENT + MOMENT
+                assert not late or t.safe(times[0], a + SILENT), (words, times)
+                waited += late
+            assert len(times) > 2, words  # they hear something, whatever happens
+            in_danger += not t.safe(times[0], times[-1])
             # What was declined isn't sent again, but there's a line where it was.
             gone = claude.declined | claude.by_him
             left_out += words in gone
@@ -162,6 +165,10 @@ def test_whatever_is_slow_and_however_it_ends(tmp_path: Path, seed: int) -> None
             past.append(words)
             t.w.wait(claude.random.uniform(0, 5))
         t.w.wait(CARRY_ON.total_seconds() + 1)
+        # Each look is written down in the end, though nobody waited for it.
+        kept = [x.look for x in t.w.record.turns]
+        assert [SEEN.get(x, "nothing") for x in kept] == [x.seen for x in claude.looks]
     t.w.close()
     every = CONVERSATIONS * TURNS
     assert in_danger > every / 3 and left_out > every / 5  # so it was worth trying
+    assert waited  # after a no, he still has as long as he needs
