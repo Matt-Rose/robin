@@ -391,3 +391,18 @@ Still proposed: how, below, made in work order 25.
 - **Ordinary 4 KB blocks on the card.** The maker's tool uses 16 KB, which only a Pi 5's kernel can read, so no other computer could rescue it.
 - **Accepted:** the maker's tool, Pixi and Debian's image are pinned by checksum. The Debian and Raspberry Pi packages are whatever is current
   on the day, because old ones disappear from their servers and an old card is an unpatched one. The list of them is kept beside each image.
+
+## 28. What he does when an answer goes wrong, and what the private folder may not say
+
+Confirmed by the owner: nothing yet.
+Still proposed: all of it, made in work order 32.
+
+- **When Claude declines to answer, he says a fixed line.** Anthropic can pass a declined request to another model by itself. **Rejected:** a second model willing to say what the first
+  wouldn't is the wrong thing to have in a house with children.
+- **Anything unfinished counts at the most it could have cost.** The code review found a dropped connection that counted as almost free. **Accepted:** he may stop a little before his cap.
+- **The check looks for him claiming to be a person,** which the design had left out.
+- **Claude is told why a sentence was stopped:** it broke a rule, it couldn't be spoken, or the check itself failed. Only after the first must he leave the subject alone.
+- **The private folder is refused if it's likely to be a slip that loosens a rule:** an adult marked youngest when there's a child, a youngest whose limit is looser than another child's, quiet hours without 3 in the
+  morning, or a day's cap above the month's. **Accepted:** a family that really wants one of those can't have it without changing the code.
+- **Whoever starts him without `--supervised` is taken for an adult,** so quiet hours don't apply. It's only for the typed version, where nobody else is there.
+- **The words he never says are public,** in `agent/prompts/never-say.txt`. A private list waits until somebody wants one.

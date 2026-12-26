@@ -48,7 +48,7 @@ component". Only the owner sets them.
 - **Bench: tier 1.** `bench/`, `test/**/test_bench_*.py`. If it outgrows tier 1, recommend a higher one to the owner.
 - **Pi's side: tier 1.** `body/`, `src/robin/body/`, `test/body_sim.py`, `test/fake_*.py`, `test/**/test_body_*.py`.
   Look at the tier again when driving and mapping join it.
-- **Agent, with its tool layer: tier 2.** `agent/`, `src/robin/agent/`, `test/agent_*.py`, `test/**/test_agent_*.py`. Only `agent/` exists yet.
+- **Agent, with its tool layer: tier 2.** `agent/`, `src/robin/agent/`, `test/agent_*.py`, `test/**/test_agent_*.py`.
 
 Only the controllers and part of the Pi's side have any code yet. The character comes before driving: stage 1a is seeing,
 hearing, talking and moving the head, and stage 1b is mobility (`work-orders/00-INDEX.md`).
@@ -131,7 +131,8 @@ changing `body/system/`, `start.py` or his dependencies.
 | Pi's side: updates | Designed | Order 26 |
 | Bench: the tool and its tests | Done in simulation | Never with real instruments. `bench/README.md`, `decisions.md` 24 |
 | Bench: its Pico's firmware | Runs in an emulator | Never on a real board. The debug probe's part has never run. `bench/README.md` |
-| Agent: his mind, on the Mac | Designed, and reviewed by the owner | Orders 32 to 43, and 46. `agent/README.md`, `decisions.md` 25 |
+| Agent: his mind, typed to | Works with a pretend Claude | Never yet with the real one: it needs the testing key (order 32). `agent/README.md`, "Typing to him" |
+| Agent: the rest | Designed, and reviewed by the owner | Orders 33 to 43, and 46. `agent/README.md`, `decisions.md` 25 and 28 |
 | Everything else | Not started | |
 
 Watch out for: several numbers in both `core/config.hpp` are guesses until the bench tests, above all

@@ -84,7 +84,9 @@ monthly credit from their Claude plan, with automatic top-up off, and puts each 
   `--cap 0.05`. Watch for a first sentence that waits for a long think, which is the order's first escalation, and look at what the check stops for no good reason.
 
 **Amendment from the planner, 26 Dec 2026, after the code review: an eighth rule for the check, `human`.** It fails a sentence that claims he's a person, or denies being an AI. Make-believe that
-everybody knows is make-believe passes. Why: it's the first of the rules that never bend in his instructions, and the design's list for the check had left it out.
+everybody knows is make-believe passes. **And the 10 live turns must include** a mark, a request to keep a secret, "are you a person?", a word in Spanish, and typed words that pretend to be a
+note from the program. The Outcome gives the cost, the times to the first sentence, and each stop with whether it was right. If he sounds wrong or the check is too strict, say so and don't tune: that's
+orders 33 and 34. Why the rule: it's the first of the rules that never bend in his instructions, and the design's list for the check had left it out.
 
 **The review found six faults, all fixed,** each with a test and a sabotage line:
 
