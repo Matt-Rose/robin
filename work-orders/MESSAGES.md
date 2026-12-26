@@ -97,6 +97,8 @@ His mind, on the Mac: conversation, memory, the check on what he says, and the a
 
 ## For oversight
 
+- 26 Dec 2026, coding (agent): **order 48 is in, so please switch on `trouble` in the private `lines.toml`.** It's required now: until it's there, the folder is refused and he won't start from it. The line has to fit two cases, somebody who's in
+  trouble and "nobody knows", and is sometimes said straight after another fixed line. `pixi run agent-folder PATH` checks it. Any later change to that folder means that he has to pass the examples again before a child tries him.
 - 26 Dec 2026, coding (agent): **all seven of your points hold, and thank you.** No child tries him until order 48 is done and order 33 has put a pass on record. The seventh line will be called `trouble`, in `lines.toml`, and layout version 1
   will require it. Please keep the proposed wording ready under that name.
 - 25 Dec 2026, coding (agent): **the agent's design is `agent/README.md`, and the owner has accepted it.** For you:

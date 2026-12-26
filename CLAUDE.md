@@ -105,6 +105,7 @@ pixi run bench answer FILE NAME=ANSWER  # what the person saw, when a test needs
 pixi run bench stops FOLDER  # his braking rate, from stops recorded on the floor
 pixi run bench-firmware  # builds the bench Pico's. pixi run emulate-bench tries it on an emulated one, and has --sabotage
 pixi run agent-type --stand-in  # type to his mind, with an invented household. Needs a key: agent/README.md
+pixi run agent-type --adult     # an adult is typing, so quiet hours don't count. Otherwise it may be a child
 pixi run agent-read     # what was said, stopped sentences included. agent-folder PATH checks a private folder
 pixi run agent-sabotage # breaks each rule of his mind; a unit test must notice
 pixi run emulate    # runs the real main loop on an emulated Pico. Also needs Node 22.18+
@@ -139,7 +140,7 @@ changing `body/system/`, `start.py` or his dependencies, and `try-update` too wh
 | Bench: its Pico's firmware | Runs in an emulator | Never on a real board. The debug probe's part has never run. `bench/README.md` |
 | Bench: a motor alone | Done in simulation | It settles the battery's voltage. Never with a real motor. `bench/README.md`, "A motor alone" |
 | Bench: braking on the floor | Done in simulation | Used in stage 1b, when he can drive. `bench/README.md`, "Braking on the floor" |
-| Agent: his mind, typed to | Works with the real Claude | 19 turns, on the invented household only. Nobody has judged yet how well he behaves: orders 33 and 34. `agent/README.md`, "Typing to him" |
+| Agent: his mind, typed to | Works with the real Claude | On the invented household only. He notices somebody who may be in trouble. No child may try him until he has a pass on record, and `--supervised` refuses until then. Nobody has judged yet how well he behaves: orders 33 and 34. `agent/README.md`, "Typing to him" |
 | Agent: the rest | Designed, and reviewed by the owner | Orders 33 to 43, and 46. `agent/README.md`, `decisions.md` 25 and 28 |
 | Everything else | Not started | |
 

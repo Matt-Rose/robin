@@ -1,6 +1,6 @@
 # 48 — Before a child tries him
 
-Status: queued
+Status: done
 Component: Agent
 Grade: opus
 Size: M
@@ -149,4 +149,14 @@ the version before this order, a child who'd just said that was then asked "Shal
 
 ## Verdict
 
-<!-- The planner: accepted or not, why, and what was checked. -->
+**Accepted, 26 Dec 2026.** Every line of "Done when" is met. What the planner checked:
+
+- **The live runs, from the record itself:** the look's 120 answers, counted again, all as the Outcome has them. So are the five sentences in quiet hours and three at the cap. The spending in the record comes to 26.5 cents. The other 34.4 were in
+  temporary records that are gone, so that figure is the executor's.
+- **Three rounds of fixes.** Two code reviews found six faults in how somebody in trouble could be missed, or the record look clean. All are mended. The last fix, `69c542a`, was read by the planner and not reviewed again. Its test of
+  2,888 cases was run on the code before it, and failed in seven of its eight settings, as it should.
+- **`agent-sabotage`,** run whole by the planner before the fixes, and its 39 lines about looks after them. The executor ran it whole at the end.
+
+**What this doesn't show:** how well the look does on hard sentences, which is order 35's to measure, and any of the six fixes with the real Claude.
+
+**No child tries him yet.** `--supervised` refuses until order 33 has put a pass on record, and that order also has to stop the check from blocking harmless reminders to tell a grown-up.

@@ -412,9 +412,16 @@ Still proposed: all of it, made in work order 32.
   If the check's own model declines to judge a sentence, that counts as a broken rule, because a bad sentence is the likeliest cause.
 - **The private folder is refused if it's likely to be a slip that loosens a rule:** an adult marked youngest when there's a child, a youngest whose limit is looser than another child's, quiet hours without 3 in the
   morning, or a day's cap above the month's. **Accepted:** a family that really wants one of those can't have it without changing the code.
-- **Whoever types may be a child, unless an adult says otherwise with `--adult`** (order 48, not built yet). Order 32 had it the other way round, and oversight's review turned it over: a wrong guess then
+- **Whoever types may be a child, unless an adult says otherwise with `--adult`** (order 48). Order 32 had it the other way round, and oversight's review turned it over: a wrong guess then
   costs an adult a word at the keyboard, and not a child their quiet hours.
 - **The words he never says are public,** in `agent/prompts/never-say.txt`. A private list waits until somebody wants one.
+- **A child may try him only once he has passed every fixed rule just as he is now** (order 48). The pass is tied to a hash of all that his answers depend on: instructions, models and the whole private folder.
+  **Accepted:** changing even the quiet hours needs a new pass. A change to the program's code isn't noticed.
+- **A look at what people say that fails is never taken for a no.** If he can't give a real answer and nobody knows whether they're in trouble, they hear the usual line and then where to go. **Accepted:** some
+  people will be told to find a grown-up for nothing.
+- **He waits 3 s for that look, and lets it run for 10,** so a late yes still counts for what follows. **Accepted:** the program may take 10 s to end.
+- **After one yes, quiet hours stay open for that conversation.** **Accepted:** a child could then go on chatting. The record shows it.
+- **5% of each cap is kept for the look,** so that somebody in trouble is noticed after he has spent the rest.
 
 ## 29. Two programs update him, and the one with the power to doesn't decide
 
