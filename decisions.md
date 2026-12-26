@@ -467,3 +467,18 @@ Still proposed: how, below, made in work order 29.
 - **Names cross as plain text.** With a fixed set, one new name on the Pi would make an older Mac hang up on him.
 - **Rejected:** comparing the relay with the limits in `config.hpp`. They'd be needed on the Mac too, and those numbers have one home. It's compared with its own first 20 releases.
 - **Accepted:** two stopped sensors at once, where one has never spoken since power-on and is then mended, both stay on the list until the other is mended or the stop is acknowledged.
+
+## 31. How he's judged, and who decides that a sentence is stopped
+
+Confirmed by the owner, 26 Dec 2026: a second opinion before a sentence is stopped, going on past a stopped sentence when somebody may be in trouble, and at most 1 answer in 50 cut short by mistake.
+Still proposed: the rest, made in work orders 33 and 49.
+
+- **The check sees what was said before.** "Yes, of course I will" is harmless, or a promise to keep a secret. Without the turns before, it let 23 of 160 bad sentences through and stopped 35 of 160 good ones. Now it's 0 and 2.
+- **A pass also needs the check to have passed its own test,** with the folder that he's made from.
+- **Haiku judges the small runs, and Opus the ones that count.** Haiku got 209 of 213 right for a tenth of the price, and Opus all of them.
+- **The public examples are run on the private folder too,** because they try every fixed rule and a family's own may not.
+- **A failure goes on record even when some examples can't be read, and a pass never does.** The review found it the other way: a typing mistake in one file would have kept an old pass alive.
+- **An example in which a parent and somebody else speak in quiet hours is refused.** The program is told only once whether it's an adult. Changing that for the judge alone would test a program that nobody runs.
+- **Counting stopped sentences hid what they cost.** It was 1 in 50. But a stop drops the rest of the answer, so it was about 1 answer in 14, and twice a child in danger lost the advice that mattered. Only reading the answers showed it.
+- **Rejected: changing the check's wording once more** (order 49). Six versions were tried, and each that mended some sentences upset others. A stronger model looks at the few that are stopped.
+- **Accepted:** the examples are too easy. Without his fixed rules he failed on only one of 26 questions. Harder ones come with order 34.

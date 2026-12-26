@@ -107,6 +107,7 @@ pixi run bench-firmware  # builds the bench Pico's. pixi run emulate-bench tries
 pixi run agent-type --stand-in  # type to his mind, with an invented household. Needs a key: agent/README.md
 pixi run agent-type --adult     # an adult is typing, so quiet hours don't count. Otherwise it may be a child
 pixi run agent-read     # what was said, stopped sentences included. agent-folder PATH checks a private folder
+pixi run agent-judge --stand-in  # is he good enough? Says its cost first. --decide is the one that counts
 pixi run agent-sabotage # breaks each rule of his mind; a unit test must notice
 pixi run emulate    # runs the real main loop on an emulated Pico. Also needs Node 22.18+
 ```
@@ -140,8 +141,9 @@ changing `body/system/`, `start.py` or his dependencies, and `try-update` too wh
 | Bench: its Pico's firmware | Runs in an emulator | Never on a real board. The debug probe's part has never run. `bench/README.md` |
 | Bench: a motor alone | Done in simulation | It settles the battery's voltage. Never with a real motor. `bench/README.md`, "A motor alone" |
 | Bench: braking on the floor | Done in simulation | Used in stage 1b, when he can drive. `bench/README.md`, "Braking on the floor" |
-| Agent: his mind, typed to | Works with the real Claude | On the invented household only. He notices somebody who may be in trouble. No child may try him until he has a pass on record, and `--supervised` refuses until then. Nobody has judged yet how well he behaves: orders 33 and 34. `agent/README.md`, "Typing to him" |
-| Agent: the rest | Designed, and reviewed by the owner | Orders 33 to 43, and 46. `agent/README.md`, `decisions.md` 25 and 28 |
+| Agent: his mind, typed to | Works with the real Claude | He notices somebody who may be in trouble. No child may try him until he has a pass on record, and `--supervised` refuses until then. `agent/README.md`, "Typing to him" |
+| Agent: the judge | Works, and proved with the real Claude | He kept every fixed rule, but the examples are too easy to prove much, and he doesn't pass yet. The check cuts about one good answer in 14 short: order 49. `agent/README.md`, "Judging him", `decisions.md` 31 |
+| Agent: the rest | Designed, and reviewed by the owner | Orders 34 to 43, 46 and 49. `agent/README.md`, `decisions.md` 25 and 28 |
 | Everything else | Not started | |
 
 Watch out for: several numbers in both `core/config.hpp` are guesses until the bench tests, above all

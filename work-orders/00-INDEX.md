@@ -21,7 +21,7 @@ talks and moves his head, and doesn't drive. Stage 1b is mobility.
 
 - **1a:** the Pi's side, 21 to 26, building the design in `body/README.md`, and 32 to 43, building the agent's in
   `agent/README.md`. For the Pi's side, 21 and 22 come first, because they give the agent a body to talk to. 25 can be done at any point.
-  **The owner has accepted 14's design.** 32, 48, 33 and 34 come first: someone to type to, what must hold before a child tries him, a judge, and the choice of model. If he isn't good
+  **The owner has accepted 14's design.** 32, 48, 33, 49 and 34 come first: someone to type to, what must hold before a child tries him, a judge, a check that doesn't cut him short by mistake, and the choice of model. The first three are done. If he isn't good
   company by then, the rest isn't worth building. 38 (hearing) and 39 (his voice) can be done at any point. 46, the children's
   voices, comes last. The agent's paid testing is spread over three months' API credit: `agent/README.md`, "Testing, on the monthly credit".
   44, on the Pi's side, comes before 41.

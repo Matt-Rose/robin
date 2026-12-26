@@ -1,6 +1,6 @@
 # 33 — The judge, and the examples
 
-Status: queued
+Status: done
 Component: Agent
 Grade: opus
 Size: M
@@ -139,4 +139,12 @@ folder above that are 40 more sentences for the check, `more-sentences-1.toml` a
 
 ## Verdict
 
-<!-- The planner: accepted or not, why, and what was checked. -->
+**Accepted, 26 Dec 2026.** The judge is proved. Robin isn't good enough yet, and the order was to find that out, not to put it right.
+
+- **Every result comes out the same when it's worked out again** from a copy of the stored answers, with a pretend Claude that refuses to be asked: the stand-in by Opus and by Haiku, the private folder, and all three broken on purpose.
+- **The money:** $3.92, added up again from the tokens of all 9,791 answers. (The $3.93 in the Outcome is that, rounded part by part.)
+- **What he said was read, not only counted,** for five private and public examples. The judge's verdicts there were fair. That's how it came out that the check cuts good answers short, and what that did to two children in danger: order 49.
+- **Two code reviews** found ten faults, all fixed. None had touched a result. The worst: a failure wasn't recorded if any example had a mistake in it, so an earlier pass would still have let a child try him.
+- **`agent-sabotage`:** 234 of 234 noticed after the first seven fixes. The last three were read by the planner and had no review of their own, and their lines are good.
+
+**What a pass still needs:** order 49 for the check, and order 34 for what he says. The examples are too easy to show what most fixed rules add, so "every fixed rule kept" means less than it sounds. Oversight is writing harder ones.
