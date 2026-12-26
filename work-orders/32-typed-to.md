@@ -96,10 +96,13 @@ orders 33 and 34. Why the rule: it's the first of the rules that never bend in h
 - `¿`, `¡` and Hindi vowel signs were stopped as symbols. So was the Hindi full stop, which now ends a sentence too.
 - Claude was told not to repeat himself even when the check had only failed, or the form was wrong. He's now told which of the three it was.
 
+**The review of those fixes found one more, also fixed.** When the check's own model declined to judge a sentence, or named a rule and then said that it passed, Claude was told that the check had failed, and
+so was invited to say it again. Both are now told as a broken rule. A declined check is marked `declined` in `agent-read`. No live run was needed.
+
 ## Outcome
 
 **Built, and tried with the real Claude on the stand-in, 26 Dec 2026. Every line of "Done when" is met,** with one caveat: nothing he said himself was ever stopped, so the stopped sentences that
-were read back were written by hand (below). `agent/README.md`, "Typing to him", has the commands and how this version differs from the design. `pixi run agent-sabotage` breaks 92 rules,
+were read back were written by hand (below). `agent/README.md`, "Typing to him", has the commands and how this version differs from the design. `pixi run agent-sabotage` breaks 95 rules,
 and a unit test notices each.
 
 **All the live runs together cost 3.5 cents,** as added up by the program from what Anthropic reported. Lines were typed at a real terminal by a script, 3 s after he asked for each.

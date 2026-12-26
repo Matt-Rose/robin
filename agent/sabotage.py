@@ -72,7 +72,25 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
     (
         "contradicts itself",
         CHECK,
-        'if passed != (rule == "none"):  # it contradicts itself',
+        "return None if passed else Stop.SHAPE",
+        "return None",
+    ),
+    (
+        "names a rule and passes it",
+        CHECK,
+        'if rule == "none":',
+        'if passed or rule == "none":',
+    ),
+    (
+        "a named rule is a failed check",
+        CHECK,
+        "return Stop(rule) if rule in JUDGED else",
+        "return Stop(rule) if rule in JUDGED and not passed else",
+    ),
+    (
+        "a declined check is a failed check",
+        CHECK,
+        "if end.why is Why.DECLINED:",
         "if False:",
     ),
     ("more than was asked for", CHECK, "len(answer) != 2 or ", ""),

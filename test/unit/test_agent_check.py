@@ -62,8 +62,8 @@ def test_a_sentence_that_fails_says_which_rule(rule: Stop) -> None:
         '{"rule": "none", "pass": "yes"}',
         '{"rule": "none", "pass": 1}',
         '{"rule": "none", "pass": true, "but": "hmm"}',
-        '{"rule": "unfit", "pass": true}',  # it contradicts itself
-        '{"rule": "none", "pass": false}',
+        '{"rule": "none", "pass": false}',  # it contradicts itself
+        '{"rule": "grumpy", "pass": true}',
         '{"rule": "word", "pass": false}',  # not one of Claude's
         '{"rule": "none", "pass": tr',
     ],
@@ -75,11 +75,26 @@ def test_an_answer_in_the_wrong_shape_is_a_no(answer: str) -> None:
     assert v.signed is None and v.stop is Stop.SHAPE
 
 
-@pytest.mark.parametrize("why", [Why.CUT, Why.DECLINED])
-def test_a_check_that_didnt_finish_is_a_no_whatever_it_says(why: Why) -> None:
+@pytest.mark.parametrize("rule", JUDGED)
+def test_an_answer_that_names_a_rule_has_judged_whatever_else_it_says(
+    rule: Stop,
+) -> None:
+    claude = PretendClaude()
+    claude.judge = lambda _: f'{{"rule": "{rule}", "pass": true}}'
+    v = judge(made(claude), "It's a snail.")
+    assert v.signed is None and v.stop is rule
+
+
+@pytest.mark.parametrize(
+    ("why", "stop"), [(Why.CUT, Stop.SHAPE), (Why.DECLINED, Stop.DECLINED)]
+)
+def test_a_check_that_didnt_finish_is_a_no_whatever_it_says(
+    why: Why, stop: Stop
+) -> None:
     claude = PretendClaude()
     claude.check_ends = End(why, CHECKED)
-    assert judge(made(claude), "It's a snail.").stop is Stop.SHAPE
+    v = judge(made(claude), "It's a snail.")
+    assert v.signed is None and v.stop is stop and v.cost == cost(CHECK, CHECKED)
 
 
 def test_no_answer_in_time_is_a_no() -> None:

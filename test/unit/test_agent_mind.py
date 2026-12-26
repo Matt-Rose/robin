@@ -228,8 +228,17 @@ def test_claude_is_told_what_was_heard(w: World) -> None:
 BROKE = "none of it was heard: the next one broke a rule"
 FAILED = "none of it was heard: the check itself failed, and never judged the next one"
 FORM = "none of it was heard: the next one was in a form that can't be spoken"
+
+
+def named_and_passed(_: dict[str, Any]) -> str:
+    return '{"rule": "unfit", "pass": true}'
+
+
 KINDS: list[tuple[str, dict[str, Any], str]] = [
     ("Horrid.", {"judge": fails("Horrid", rule="human")}, f"{BROKE} (human)"),
+    ("Hello.", {"judge": named_and_passed}, f"{BROKE} (unfit)"),
+    ("Hello.", {"check_ends": End(Why.DECLINED, CHECKED)}, f"{BROKE} (declined)"),
+    ("Hello.", {"check_ends": End(Why.CUT, CHECKED)}, FAILED),
     ("Oh, bollocks.", {}, f"{BROKE} (word)"),
     ("It's *big*.", {}, f"{FORM} (symbol)"),
     ("Very " * 200 + "big.", {}, f"{FORM} (long)"),
@@ -242,7 +251,18 @@ KINDS: list[tuple[str, dict[str, Any], str]] = [
 @pytest.mark.parametrize(
     ("said", "wrong", "told"),
     KINDS,
-    ids=["rule", "word", "symbol", "long", "late", "unreachable", "shape"],
+    ids=[
+        "rule",
+        "named",
+        "declined",
+        "cut",
+        "word",
+        "symbol",
+        "long",
+        "late",
+        "unreachable",
+        "shape",
+    ],
 )
 def test_claude_is_told_which_kind_of_stop_it_was(
     w: World, said: str, wrong: dict[str, Any], told: str

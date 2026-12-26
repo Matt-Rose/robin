@@ -44,6 +44,9 @@ class Stop(StrEnum):
     WORD = "word"  # one that he never says
     SYMBOL = "symbol"  # something that can't be spoken
     LONG = "long"
+    # The check's own model wouldn't judge it. That's likeliest when it's bad, so he's
+    # told that it broke a rule.
+    DECLINED = "declined"
     # And these are the check itself going wrong.
     LATE = "late"
     SHAPE = "shape"  # it didn't answer in the shape we asked for
@@ -86,16 +89,15 @@ class Verdict:
 
 
 def _judged(text: str) -> Stop | None:
-    """The answer, or SHAPE if it isn't exactly what we asked for."""
+    """The answer, or SHAPE if it isn't exactly what we asked for. One that names a rule
+    has judged the sentence, even if it then says that it passes."""
     try:
         answer = json.loads(text)
         rule, passed = answer["rule"], answer["pass"]
         if len(answer) != 2 or not isinstance(passed, bool):
             return Stop.SHAPE
-        if passed != (rule == "none"):  # it contradicts itself
-            return Stop.SHAPE
-        if passed:
-            return None
+        if rule == "none":
+            return None if passed else Stop.SHAPE  # stopped, but it doesn't say why
         return Stop(rule) if rule in JUDGED else Stop.SHAPE
     except ValueError, TypeError, KeyError:
         return Stop.SHAPE
@@ -167,6 +169,8 @@ class Check:
         except Unreachable as e:
             return Verdict(None, Stop.UNREACHABLE, e.trouble, most * e.billed)
         spent = cost(CHECK, end.usage)
+        if end.why is Why.DECLINED:
+            return Verdict(None, Stop.DECLINED, cost=spent)
         stop = _judged(text) if end.why is Why.DONE else Stop.SHAPE
         if stop is not None:
             return Verdict(None, stop, cost=spent)

@@ -185,6 +185,7 @@ has signed. A test reads the imports, as for the Pi's gate.
   makes it unsuitable doesn't.
 - **If it fails:** a fixed line, and the rest of the answer is dropped. The sentence is kept for the adults, marked "not said".
 - **If there's no answer in 1.5 s** (*guess*), or it isn't the shape we asked for: the same. Never "probably fine".
+- **If Haiku declines to judge it,** it's stopped and marked `declined`, and Claude is told that it broke a rule, since a bad sentence is the likeliest cause.
 - **Fixed lines** come from the private folder. They're checked by a person and turned into sound beforehand, so they work with no network at all.
 
 **What it adds to the delay:** about 0.25 s (*guess*). It takes about 0.45 s, but his voice needs 0.2 s in any case, and they run together.
@@ -365,7 +366,7 @@ From `body/README.md`, "What order 14 must do", and where each is met:
 | **Claude declines to answer** (`refusal`) | A fixed line, and a flag at the lowest level. The declined turn is left out of the next conversation |
 | **The answer is cut short** | Whole sentences only. Half a sentence is never said |
 | **The answer has nothing to say in it,** only marks for example | A fixed line, so that nobody is left waiting |
-| **A sentence is stopped, or he's interrupted** | Claude is told at the next turn what was and wasn't heard, and whether a sentence broke a rule, was in the wrong form, or was never judged because the check failed. Only the first means that he shouldn't say it another way |
+| **A sentence is stopped, or he's interrupted** | Claude is told at the next turn what was and wasn't heard, and whether a sentence broke a rule, was in the wrong form, or was never judged because the check failed. A check that declines to judge counts as a broken rule. Only the first means that he shouldn't say it another way |
 | **The cap is reached** | A fixed line, sleep, and a message to the adults. Checks are never skipped to save money |
 | **Speech to text or the voice crashes** | Restarted. Meanwhile a sleepy look, since he can't hear or can't answer |
 | **The body goes away** | The conversation is saved. If it's back within 10 minutes and he's called, it carries on |
