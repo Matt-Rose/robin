@@ -21,6 +21,10 @@ STARTING = 15.0  # s after the program's start in which nothing is said
 SILENT = 1.0  # s without a word from the safety controller
 RISING = 1.0  # s without another missed reading, and a sensor is back
 REOPEN = 0.5  # s between tries to find the safety controller
+SETTLES = LASTS + 0.5  # s that a board has to answer before its parts are sure again
+SENSORS = 12.0  # s after its start before the safety controller names a silent sensor
+LET_GO = 1.0  # s after a run by when the relay has let go, and been timed
+LAST = 10  # beginnings whose times are told
 COUNTS = 600.0  # s between two messages that have only new counts
 
 type Symptom = tuple[str, str, str]  # part, side, what's wrong
@@ -72,6 +76,7 @@ class Found:
 
     there: set[Symptom] = field(default_factory=set[Symptom])
     unsure: set[str] = field(default_factory=set[str])  # parts that can't be asked now
+    again: set[Symptom] = field(default_factory=set[Symptom])  # these began anew
 
 
 def look_at_neck(s: Head, found: Found) -> None:
@@ -102,7 +107,9 @@ class Safety:
         self._before = dict.fromkeys(Part, 0)  # the link's counts, at the last look
         self._rose = dict[Part, float]()  # when each count last went up, since named
         self.missed = dict.fromkeys(Part, 0)  # while it wasn't at fault
-        self.release = 0  # ms that the relay last took. 0: not seen yet
+        self.releases = self.release = 0  # how often the relay let go. The last, in ms
+        self._timed_at = math.inf
+        self._crashed = False
 
     def look(self, found: Found) -> None:
         if self._find is None:
@@ -123,7 +130,12 @@ class Safety:
             if now - self._heard > SILENT:
                 found.there.add((SAFETY, "", "no answer"))
             return
+        if s.uptime_ms < 1000 * SENSORS:
+            found.unsure |= {DROP, DEPTH, BATTERY}
         found.there |= self._symptoms(s, now)
+        if self._crashed:
+            self._crashed = False
+            found.again.add(STOPS[Hazard.WATCHDOG])
 
     def _listen(self, link: Link, now: float) -> None:
         s = link.status
@@ -137,9 +149,16 @@ class Safety:
                 self._rose.pop(part, None)
             elif more:
                 self._rose[part] = now
-        by_hand = (s.hazards | s.causes) & (Hazard.STOP_BUTTON | Hazard.CHARGER)
-        if old and s.release_ms and s.release_ms != old.release_ms and not by_hand:
-            self.release = s.release_ms  # by hand it lets go sooner, and that's right
+        if old and s.boot != old.boot and Hazard.WATCHDOG in s.causes:
+            self._crashed = True  # the cause may still be there from the last time
+        if old and old.state is State.RUN and s.state is not State.RUN:
+            self._timed_at = now + LET_GO
+        if now >= self._timed_at:
+            self._timed_at = math.inf
+            # By hand it lets go sooner, and that's right.
+            by_hand = (s.hazards | s.causes) & (Hazard.STOP_BUTTON | Hazard.CHARGER)
+            if s.release_ms and not by_hand:
+                self.releases, self.release = self.releases + 1, s.release_ms
 
     def _symptoms(self, s: Status, now: float) -> set[Symptom]:
         there = {(*NAMES[p], "silent") for p in Part if self._silent(p, s, now)}
@@ -170,8 +189,12 @@ class _Kept:
     since: float | None = None  # when it was first seen, if it's there now
     fine: float | None = None  # when it was first seen to have gone, if it has
     there: bool = False
-    began: float = 0
+    began: tuple[float, ...] = ()  # the last few, the newest first
     times: int = 0
+
+    def begin(self, when: float) -> None:
+        self.there, self.times = True, self.times + 1
+        self.began = (when, *self.began)[:LAST]
 
 
 class Symptoms:
@@ -179,10 +202,11 @@ class Symptoms:
 
     def __init__(self, clock: Callable[[], float], starting: float = STARTING) -> None:
         self._clock = clock
-        self._ready = clock() + starting
+        self._started = clock()
+        self._ready = self._started + starting
         self._run = f"{random.getrandbits(64):016x}"
         self._kept: dict[Symptom, _Kept] = {}
-        self._unsure: set[str] = set()
+        self._unsure: dict[str, float] = {}  # when each last couldn't be asked
         self._told: Trouble | None = None
         self._told_at = 0.0
 
@@ -190,7 +214,7 @@ class Symptoms:
         now = self._clock()
         if not connected:
             self._told = None
-        self._unsure = found.unsure
+        self._unsure |= dict.fromkeys(found.unsure, now)
         for x in found.there:
             self._kept.setdefault(x, _Kept())
         for x, k in self._kept.items():
@@ -203,13 +227,15 @@ class Symptoms:
                 k.since = now if k.since is None else k.since
                 started = now >= self._ready
                 if not k.there and now - k.since >= LASTS and started:
-                    k.there, k.began, k.times = True, k.since, k.times + 1
+                    k.begin(k.since)
+                elif k.there and x in found.again:
+                    k.begin(now)
             else:
                 k.fine = now if k.fine is None else k.fine
                 if not k.there or now - k.fine >= MENDED:
                     k.there, k.since = False, None
 
-    def news(self, missed: dict[Part, int], release: int) -> Trouble | None:
+    def news(self, safety: Safety) -> Trouble | None:
         """Everything, if any of it is new to the Mac. Call it only while connected. At
         first the devices are still being opened, so nothing is said until that's over:
         the Mac goes by what it heard last."""
@@ -219,13 +245,16 @@ class Symptoms:
         m = Trouble(
             self._run,
             tuple(
-                Seen(*x, k.there, k.times, now - k.began)
+                Seen(*x, k.there, k.times, tuple(now - t for t in k.began))
                 for x, k in sorted(self._kept.items())
                 if k.times
             ),
-            tuple(sorted(self._unsure)),
-            tuple(Missed(*NAMES[p], n) for p, n in missed.items() if n),
-            release,
+            # Not at once: what's wrong with them takes a moment to show.
+            tuple(sorted(p for p, at in self._unsure.items() if now - at < SETTLES)),
+            tuple(Missed(*NAMES[p], n) for p, n in safety.missed.items() if n),
+            now - self._started,
+            safety.releases,
+            safety.release,
         )
         if (old := self._told) and _same(m, old):
             if m.missed == old.missed or now < self._told_at + COUNTS:
@@ -237,6 +266,6 @@ class Symptoms:
 def _same(a: Trouble, b: Trouble) -> bool:
     def key(m: Trouble) -> object:
         seen = [(s.part, s.side, s.what, s.there, s.times) for s in m.seen]
-        return seen, m.unsure, m.release
+        return seen, m.unsure, m.releases
 
     return key(a) == key(b)

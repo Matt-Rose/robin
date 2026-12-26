@@ -292,7 +292,9 @@ ONLY = {
     "gate.py": GATE_ONLY,
     "eyes.py": {"threading"},
     # It only hands the two libraries over, to those who use them.
-    "start.py": {"signal", "sounddevice", "sys", "tomllib", "usb.core", SAFETY},
+    "start.py": {
+        *("signal", "sounddevice", "sys", "termios", "tomllib", "usb.core", SAFETY)
+    },
     "main.py": {SAFETY},
     "symptoms.py": {SAFETY},
     # Files, and not a way out: it reads one and writes one, both on the Pi.

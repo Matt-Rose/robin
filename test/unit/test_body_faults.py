@@ -24,8 +24,10 @@ from robin.body.faults import (
     Sure,
     Wrong,
 )
+from robin.body.neck import TRIES
 from robin.body.symptoms import (
     COUNTS,
+    LAST,
     LASTS,
     MENDED,
     MOTORS,
@@ -33,6 +35,7 @@ from robin.body.symptoms import (
     STARTING,
     STOPS,
     Found,
+    Safety,
     Symptoms,
 )
 from robin.body.wire import Eye, Missed, Seen, Trouble
@@ -193,6 +196,17 @@ def test_a_neck_servo_with_an_error(
     if well is not None:
         house.w.head.set(knob, well)
     house.run(OVER + 8000)
+    assert house.wrong == []
+
+
+def test_a_servo_thats_plugged_in_again_after_he_gave_up_on_it(house: House) -> None:
+    house.w.say_name()
+    house.run(5000)
+    house.w.head.set("roll_deaf", 1)
+    house.run(int(1000 * sum(TRIES)) + 10_000)
+    assert house.names == [("neck servo", "tilt", "broken")]
+    house.w.head.set("roll_deaf", 0)
+    house.run(int(1000 * TRIES[-1]) + 10_000)
     assert house.wrong == []
 
 
@@ -393,6 +407,50 @@ def test_a_silent_safety_controller_says_nothing_about_its_parts(
     assert h.wrong == [] and not h.w.wrong
 
 
+def test_one_that_goes_on_behind_a_silent_board_is_the_same_one(
+    driven: Callable[..., House],
+) -> None:
+    """Through a restart of his program as well, so it's told of afresh."""
+    h = driven(driving=False)
+    h.pico.set("dead_floor", 2)
+    h.run(3000)
+    before = h.wrong
+    h.w.pico_unplugged = True
+    h.w.start()
+    h.run(READY + 3000)
+    h.w.pico_unplugged = False
+    seen: list[list[Wrong]] = []
+    for _ in range(80):
+        h.run(100)
+        seen.append([x for x in h.wrong if x.part == "drop sensor"])
+    assert all(x == before for x in seen)
+
+
+def test_a_dead_sensor_is_the_same_one_after_the_controller_restarts(
+    driven: Callable[..., House],
+) -> None:
+    """At first it names none, because they may still be starting."""
+    h = driven(driving=False)
+    h.pico.set("dead_floor", 2)
+    h.run(3000)
+    before = h.wrong
+    h.pico.set("power_cycle", 1)
+    for _ in range(160):
+        h.run(100)
+        assert [x for x in h.wrong if x.part == "drop sensor"] == before
+
+
+def test_each_crash_of_the_safety_controller_counts(
+    driven: Callable[..., House],
+) -> None:
+    """Nobody acknowledges them, so the first is still there at the second."""
+    h = driven()
+    for n in range(1, 4):
+        h.pico.set("hang_main", 1)
+        h.run(9000)
+        assert [(x.part, x.times) for x in h.wrong] == [("safety program", n)]
+
+
 def test_a_safety_controller_that_was_never_there(tmp_path: Path) -> None:
     h = House(tmp_path, Robot())
     h.w.pico_unplugged = True
@@ -578,10 +636,13 @@ class Memory:
         run: str = "a",
         unsure: tuple[str, ...] = (),
         missed: dict[Part, int] | None = None,
+        up: float = 60,
+        releases: int = 0,
         release: int = 0,
     ) -> list[Wrong]:
         counts = tuple(Missed(*NAMES[p], n) for p, n in (missed or {}).items())
-        self.faults.hear("r", Trouble(run, seen, unsure, counts, release))
+        m = Trouble(run, seen, unsure, counts, up, releases, release)
+        self.faults.hear("r", m)
         return self.wrong
 
     @property
@@ -597,8 +658,8 @@ def memory(tmp_path: Path) -> Memory:
     return Memory(tmp_path)
 
 
-def eye(there: bool, times: int, ago: float = 0) -> Seen:
-    return Seen("eye", "left", "gone", there, times, ago)
+def eye(there: bool, times: int, *ago: float) -> Seen:
+    return Seen("eye", "left", "gone", there, times, ago or (0,))
 
 
 def test_a_suspicion_is_over_after_a_day(memory: Memory) -> None:
@@ -656,6 +717,27 @@ def test_missing_many_more_readings_than_its_twin(memory: Memory) -> None:
     assert memory.hear(missed={bad: MANY + 1, twin: MANY // 2}) == []
 
 
+def test_what_happened_over_days_without_the_mac_isnt_all_from_today(
+    memory: Memory,
+) -> None:
+    bad, up = Part.DROP_FL_OUTER, 5 * DAY
+    memory.hear(up=DAY)
+    memory.now += 4 * DAY
+    each = 0.5 * DAY, 1.5 * DAY, 2.5 * DAY
+    assert memory.hear(eye(False, 3, *each), missed={bad: 3 * MANY}, up=up) == []
+    memory.now += DAY / 4
+    [x] = memory.hear(eye(True, 4, 0, *each), missed={bad: 3 * MANY}, up=up)
+    assert x.times == 4
+    # The same number in one day is something else, though nobody was there either.
+    [_, y] = memory.hear(eye(True, 4, 0, *each), missed={bad: 3 * MANY}, run="b")
+    assert y.part == "drop sensor"
+
+
+def test_more_beginnings_than_the_message_has_room_for(memory: Memory) -> None:
+    [x] = memory.hear(eye(True, 50, *range(LAST)), up=100)
+    assert x.times == 50 and x.since == memory.now
+
+
 def test_missed_readings_add_up_over_restarts_and_not_over_days(memory: Memory) -> None:
     half = {Part.MOTOR_LEFT: MANY // 2 + 1}
     assert memory.hear(missed=half) == memory.hear(missed=half) == []
@@ -667,18 +749,21 @@ def test_missed_readings_add_up_over_restarts_and_not_over_days(memory: Memory) 
 
 
 def test_a_part_thats_broken_isnt_suspected_too(memory: Memory) -> None:
-    seen = Seen("motor", "left", "silent", True, 1, 0)
+    seen = Seen("motor", "left", "silent", True, 1, (0,))
     [x] = memory.hear(seen, missed={Part.MOTOR_LEFT: 5 * MANY})
     assert x.sure is Sure.BROKEN
 
 
 def test_a_relay_that_gets_slower(memory: Memory) -> None:
-    for i in range(NORMAL + LATELY):
-        assert memory.hear(release=330 + i % 2) == []
+    healthy = NORMAL + LATELY
+    for i in range(healthy):
+        assert memory.hear(releases=i + 1, release=330) == []
     for i in range(LATELY):
         memory.now += 60
-        found = memory.hear(release=430 + i % 2)
-    [x] = found  # pyright: ignore[reportPossiblyUnboundVariable]
+        memory.hear(releases=healthy + i + 1, release=430)
+        memory.hear(releases=healthy + i + 1, release=430)  # the same one again
+        assert bool(memory.wrong) is (i >= LATELY // 2)
+    [x] = memory.wrong
     assert (x.part, x.sure) == ("motor relay", Sure.SUSPECTED)
     assert "430" in x.seen and "330" in x.seen
     memory.faults.mended("r", "motor relay")
@@ -686,8 +771,8 @@ def test_a_relay_that_gets_slower(memory: Memory) -> None:
 
 
 def test_all_eight_drop_sensors_are_one_fault(memory: Memory) -> None:
-    eight = [Seen(*NAMES[Part(i)], "silent", True, 1, i) for i in range(8)]
-    battery = Seen(*NAMES[Part.BATTERY], "silent", True, 1, 0)
+    eight = [Seen(*NAMES[Part(i)], "silent", True, 1, (i,)) for i in range(8)]
+    battery = Seen(*NAMES[Part.BATTERY], "silent", True, 1, (0,))
     assert len(memory.hear(*eight[:7])) == 7
     one, two = memory.hear(*eight, battery)
     assert (one.part, two.part, two.side) == ("battery sensor", "drop sensor", "all")
@@ -695,7 +780,7 @@ def test_all_eight_drop_sensors_are_one_fault(memory: Memory) -> None:
 
 
 def test_a_newer_pi_may_say_something_unheard_of(memory: Memory) -> None:
-    [x] = memory.hear(Seen("antenna", "", "bent", True, 1, 0))
+    [x] = memory.hear(Seen("antenna", "", "bent", True, 1, (0,)))
     assert (x.part, x.seen, x.cannot) == ("antenna", "bent", "")
 
 
@@ -710,13 +795,14 @@ def test_there_are_words_for_everything_that_he_can_see() -> None:
 
 def test_counts_alone_are_sent_now_and_then() -> None:
     now = [0.0]
-    s = Symptoms(lambda: now[0])
+    s, safety = Symptoms(lambda: now[0]), Safety(None, lambda: now[0])
     now[0] = STARTING
     told: list[float] = []
     for n in count(1):
         now[0] += 1
         s.tick(Found(), True)
-        if s.news({Part.MOTOR_LEFT: n}, 0):
+        safety.missed[Part.MOTOR_LEFT] = n
+        if s.news(safety):
             told.append(now[0])
         if n > 2.5 * COUNTS:
             break
@@ -751,4 +837,14 @@ def test_how_long_the_relay_took_is_told(driven: Callable[..., House]) -> None:
     h.pico.set("bump_left", 1)
     h.run(3000)
     took = h.pico.status.release_ms
-    assert took and h.w.got(Trouble)[-1].release == took
+    m = h.w.got(Trouble)[-1]
+    assert took and (m.releases, m.release) == (1, took)
+    h.pico.set("bump_left", 0)
+    h.run(500)
+    h.acknowledge()
+    h.pico.enable = True
+    h.run(3000)
+    h.pico.enable = False  # parked, and it takes just as long
+    h.pico.ack = 1
+    h.run(2000)
+    assert h.w.got(Trouble)[-1].releases == 2

@@ -32,6 +32,7 @@ BY_HAND = (
     | Cause.ASTRAY_ROLL
     | Cause.ASTRAY_TURN
 )
+SILENT = Cause.SILENT_NOD | Cause.SILENT_ROLL | Cause.SILENT_TURN
 NOWHERE: Three = (0, 0, 0)
 
 
@@ -108,6 +109,10 @@ class Neck:
         if s.event != self._event:
             self._event = s.event
             self._still_since = now
+            if s.causes & SILENT and self._tries >= len(TRIES):
+                # One that he had given up on may be answering again. So once more, but
+                # after the longest wait: a loose wire could go on like this for ever.
+                self._tries, self._try_at = len(TRIES) - 1, None
         fault = bool(s.causes & ~BY_HAND)
         self.moved = bool(s.event and s.causes & BY_HAND)
         if s.event:

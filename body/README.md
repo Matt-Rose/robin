@@ -313,7 +313,7 @@ character stays out of this repository:
   when he'll follow. A `move` that arrives in between is ignored, because the Mac may not have known.
 - **After the head restarts, or isn't heard for 1 s,** he stays put in the same way, because it may have been limp.
 - **After a fault,** the Pi acknowledges after 5 s, 30 s and 2 minutes. If it's still there, it stops trying.
-  He tries again when he's next called. The Mac has known since the first second ("What's wrong with him"). A minute without a fault starts the count again. If the
+  He tries again when he's next called, and once more, 2 minutes after a silent joint starts to answer again. The Mac has known since the first second ("What's wrong with him"). A minute without a fault starts the count again. If the
   joint is only silent, the others go on following the Mac meanwhile, and can still be moved by hand.
 - **He holds his head up** while awake, and for 10 minutes after, or until the Mac has been gone for 60 s. Then it goes to rest.
   Taking hold again needs about 2 s, so his lights answer first and his head follows.
@@ -351,8 +351,9 @@ it, and how he feels about it, is the agent's.
 - **He only listens to the safety controller.** Its port is opened and read, and nothing is ever written to it. When driving comes, that will be another matter.
 - **It's a fault after 1 s, and over after 5 good seconds.** So one bad reading is nothing, and a loose wire is one fault and not a hundred. For the first 15 s after his program starts he says nothing, because the cameras and the rest are still being opened.
 - **What a person does is never a fault:** the stop button, the charger, a bump, an edge, or a hand on his head.
-- **Not being able to ask isn't a sign of health.** If the safety controller goes quiet, its sensors and motors stay as they were last known. The same goes for the neck behind a silent head, and for a body that isn't connected.
+- **Not being able to ask isn't a sign of health.** If the safety controller goes quiet, its sensors and motors stay as they were last known. The same goes for its sensors in the 12 s after it starts, when it names none, for the neck behind a silent head, and for a body that isn't connected.
 - **While he's stopped, the safety controller goes on naming a part until somebody acknowledges the stop.** A sensor comes off the list as soon as its readings are back. A motor can't, because it has no power then.
+- **Stop him before using the safety controller's port for anything else:** `sudo systemctl stop robin`. Two programs that read it each get half.
 - **Parts that share a wire are one fault when they're all silent at once:** the eight drop sensors, both depth sensors, both motors, the three neck servos.
 
 **Suspected** means one of these. The numbers are guesses until there's a real robot.
@@ -367,7 +368,7 @@ it, and how he feels about it, is the agent's.
 A suspicion ends by itself after a day without news. After a repair, `Faults.mended` ends it at once, and the relay is measured afresh.
 
 **A restart of the Pi doesn't lose or repeat anything.** The Pi counts from its own start, with a number for each start, and the Mac adds the counts together. One that was there before the restart and
-still is, is the same one. What happens while the Mac is away is told when it's back. Only what happens while it's away *and* before a restart is lost.
+still is, is the same one. What happens while the Mac is away is told when it's back, with the times of the last 10, and missed readings are spread over that time. Only what happens while it's away *and* before a restart is lost.
 
 **Not on the list:** a low battery, which is no fault, the Pi's own heat, updates that failed (`Versions.look` tells the owner), and a neck rod that has popped off, which nothing can feel.
 

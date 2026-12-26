@@ -86,9 +86,11 @@ EXAMPLES: list[Message] = [
     NoStill("left", "asleep"),
     Trouble(
         "a run",
-        (Seen("eye", "left", "gone", True, 2, 0.5),),
+        (Seen("eye", "left", "gone", True, 2, (0.5, 60)),),
         ("motor",),
         (Missed("motor", "left", 7),),
+        1000.5,
+        3,
         300,
     ),
     Pose((1.5, 0, -20), ("holding", "limp", "moving"), False, True),

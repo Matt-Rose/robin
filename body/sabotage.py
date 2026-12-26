@@ -910,6 +910,33 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
         "        part.replace(self._file)\n",
         "        pass\n",
     ),
+    ("sure at once", SYMPTOMS, "if now - at < SETTLES", "if now - at < 0.005"),
+    ("starting is health", SYMPTOMS, "if s.uptime_ms < 1000 * SENSORS:", "if False:"),
+    ("only the first crash", SYMPTOMS, "self._crashed = True", "pass"),
+    ("every release by hand", SYMPTOMS, "self._timed_at = now + LET_GO", "pass"),
+    ("same release, not told", SYMPTOMS, "m.unsure, m.releases", "m.unsure, m.release"),
+    ("a release twice", FAULTS, "if m.releases > b.released:", "if m.releases:"),
+    (
+        "all of it just now",
+        FAULTS,
+        "(now - x for x in reversed(ago))",
+        "(k.began for x in ago)",
+    ),
+    ("all missed just now", FAULTS, "max(b.heard_at, now - m.up)", "now"),
+    ("missed before it started", FAULTS, "max(b.heard_at, now - m.up)", "b.heard_at"),
+    ("given up on for ever", NECK, "if s.causes & SILENT and", "if False and"),
+    (
+        "a pulled plug stops him",
+        "start.py",
+        "except termios.error as e:",
+        "except KeyError as e:",
+    ),
+    (
+        "an old card refuses him",
+        "start.py",
+        'safety: str = "/dev/ttyACM0"',
+        "safety: str",
+    ),
 ]
 
 
@@ -923,9 +950,16 @@ def attempt(base: Path, item: tuple[str, str, str, str]) -> tuple[str, str, bool
         if text.count(old) != 1:
             return name, f"OUT OF DATE: {text.count(old)} times in the code", False
         target.write_text(text.replace(old, new))
-        # The random runs come last, because they're slow.
+        # The random runs come last, because they're slow, and the faults before them,
+        # unless it's their own rules that are broken.
+        late = (
+            "random",
+            "fake",
+            "tls",
+            *(["faults"] * (file not in (SYMPTOMS, FAULTS))),
+        )
         tests = [str(f) for f in (copy / "test/unit").glob("test_body_*.py")]
-        tests.sort(key=lambda f: ("random" in f, "fake" in f, "tls" in f, f))
+        tests.sort(key=lambda f: ([x in f for x in late], "faults" not in f, f))
         here = {"PYTHONPATH": str(copy / "src"), "ROBIN_WORKERS": "2"}
         result = subprocess.run(
             [sys.executable, "-m", "pytest", "-x", "-p", "no:cacheprovider", *tests],

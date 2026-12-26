@@ -9,6 +9,7 @@ missing, never a reason not to start: he shows it, and looks for it again.
 
 import signal
 import sys
+import termios
 import tomllib
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -33,12 +34,21 @@ class Settings:
     mac: str  # the Mac's name on the network
     port: int
     head: str  # the head's serial port
-    safety: str  # the safety controller's
+    # The safety controller's. Cards from before order 29 don't name it
+    safety: str = "/dev/ttyACM0"
 
 
 def settings(folder: Path) -> Settings:
     """Stops with a plain reason if one is missing or misspelt."""
     return Settings(**tomllib.loads((folder / "robin.toml").read_text()))
+
+
+def plugged[T](open_it: Callable[[str], T], path: str) -> T:
+    """Pulled out just as it's opened, a port gives an error that isn't an OSError."""
+    try:
+        return open_it(path)
+    except termios.error as e:
+        raise OSError(*e.args) from e
 
 
 def main(folder: Path, sounddevice: Any, usb: Any, going: Callable[[], bool]) -> None:
@@ -60,7 +70,7 @@ def main(folder: Path, sounddevice: Any, usb: Any, going: Callable[[], bool]) ->
         card,
         dial,
         Files(),
-        lambda: Link.open(s.safety),
+        lambda: plugged(Link.open, s.safety),
     )
     print(f"{s.name}, program {s.program}, started", flush=True)
     try:

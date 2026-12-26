@@ -3,13 +3,14 @@ takes minutes, so that's in body/system/try_card.py."""
 
 import os
 import plistlib
+import termios
 import tomllib
 from pathlib import Path
 from typing import Any
 
 import pytest
 
-from robin.body.start import settings
+from robin.body.start import plugged, settings
 
 ROOT = Path(__file__).resolve().parents[2]
 # The other components' sabotage runs copy only their own folders.
@@ -251,7 +252,6 @@ def test_only_what_the_pi_needs_goes_on_the_card(folder: Path, tmp_path: Path) -
         "wifi/=71756f2274655c20c3a9.psk",
     ]
     told = tomllib.loads((out / "etc/robin.toml").read_text())
-    assert settings(out / "etc").safety  # and he can start with it
     assert told["program"] == "2026-01-01 abc" and "password" not in told
     # The Mac's own key, and the key that lets the Mac in, stay on the Mac.
     kept = [(folder / k).read_bytes() for k in ("mac.key", "keeper")]
@@ -261,6 +261,15 @@ def test_only_what_the_pi_needs_goes_on_the_card(folder: Path, tmp_path: Path) -
     assert wifi.read_text() == "[Security]\nPassphrase=\\smade up \n"
 
 
+def test_a_board_thats_pulled_out_while_its_opened_is_only_missing() -> None:
+    def pulled(path: str) -> None:
+        raise termios.error(5, "Input/output error")
+
+    with pytest.raises(OSError, match="Input/output"):
+        plugged(pulled, "/dev/ttyACM0")
+    assert plugged(str.upper, "a") == "A"
+
+
 def test_the_pi_starts_with_the_settings_that_the_card_gives_it(
     folder: Path, tmp_path: Path
 ) -> None:
@@ -268,6 +277,11 @@ def test_the_pi_starts_with_the_settings_that_the_card_gives_it(
     card.staged(folder, card.read(folder), "2026-01-01 abc", out)
     s = settings(out / "etc")
     assert (s.name, s.mac, s.port) == ("robin-1", "made-up.local", 4747)
+    toml = out / "etc/robin.toml"  # as on a card from before `safety` was there
+    old = [x for x in toml.read_text().splitlines() if not x.startswith("safety")]
+    assert len(old) == 5
+    toml.write_text("\n".join(old))
+    assert settings(out / "etc") == s
 
 
 def test_a_new_program_goes_only_to_the_pi_with_his_identity(

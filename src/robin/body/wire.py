@@ -192,7 +192,7 @@ class Seen:
     what: str
     there: bool  # now
     times: int  # how often it has begun since the program's start
-    ago: float  # s since it last began
+    ago: tuple[float, ...]  # s since each of the last few began, the newest first
 
 
 @dataclass(frozen=True)
@@ -214,7 +214,9 @@ class Trouble:
     seen: tuple[Seen, ...]
     unsure: tuple[str, ...]  # parts that can't be asked now. They may not be well
     missed: tuple[Missed, ...]
-    release: int  # ms that the motors' relay last took to let go. 0: not seen yet
+    up: float  # s since the program's start
+    releases: int  # how often the motors' relay has let go in that time
+    release: int  # ms that it took, the last time
 
 
 type Three = tuple[float, float, float]  # nod, roll, turn. Up, left and left are +

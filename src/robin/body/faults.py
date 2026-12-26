@@ -131,7 +131,8 @@ class _Body:
     misses: list[tuple[int, str, str, int]] = field(
         default_factory=list[tuple[int, str, str, int]]
     )  # which hour, part, side, how many
-    release: int = 0
+    heard_at: float = 0  # when the Pi last said anything about this
+    released: int = 0  # how often the relay has, by the Pi's count since its start
     releases: list[tuple[float, int]] = field(
         default_factory=list[tuple[float, int]]
     )  # when, and how many ms it took
@@ -148,7 +149,7 @@ class Faults:
     def hear(self, body: str, m: Trouble) -> None:
         b, now = self._bodies.setdefault(body, _Body()), self._clock()
         if b.run != m.run:
-            b.run, b.missed, b.release = m.run, {}, 0
+            b.run, b.missed, b.released = m.run, {}, 0
             for k in b.kept.values():
                 k.heard, k.carried = 0, k.there
         told: set[_Key] = set()
@@ -160,20 +161,28 @@ class Faults:
             if more > 0 and k.carried:  # the same one, still going on
                 more, k.carried = more - 1, False
             if more > 0:
-                k.began = now - s.ago
-                k.times = [*k.times, *[k.began] * more][-MOST:]
+                # Those that are too long ago to be told count as the oldest that is.
+                ago = [*s.ago, *[s.ago[-1]] * more][:more]
+                k.began = now - s.ago[0]
+                k.times = [*k.times, *(now - x for x in reversed(ago))][-MOST:]
             k.heard, k.there = s.times, s.there
         for key, k in b.kept.items():
             if key not in told and key[0] not in m.unsure:
                 k.there = k.carried = False
+        hours = range(
+            int(max(b.heard_at, now - m.up) // 3600), int(now // 3600) + 1
+        )  # in which these may have been missed. Many, if the Mac was away
         for x in m.missed:
             where = x.part, x.side
             more = x.count - b.missed.get(where, 0)
             b.missed[where] = x.count
             if more > 0:
-                b.misses.append((int(now // 3600), *where, more))
-        if m.release and m.release != b.release:
-            b.release = m.release
+                each, rest = divmod(more, len(hours))
+                b.misses += [(h, *where, each) for h in hours[:-1] if each]
+                b.misses.append((hours[-1], *where, each + rest))
+        b.heard_at = now
+        if m.releases > b.released:
+            b.released = m.releases
             b.releases.append((now, m.release))
             if len(b.releases) > NORMAL + LATELY:
                 del b.releases[NORMAL]
@@ -299,7 +308,8 @@ def _written(b: _Body) -> dict[str, Any]:
         "kept": [[*x, asdict(k)] for x, k in b.kept.items()],
         "missed": [[*x, n] for x, n in b.missed.items()],
         "misses": b.misses,
-        "release": b.release,
+        "heard_at": b.heard_at,
+        "released": b.released,
         "releases": b.releases,
     }
 
@@ -310,6 +320,7 @@ def _read(x: dict[str, Any]) -> _Body:
         {(p, side, what): _Kept(**k) for p, side, what, k in x["kept"]},
         {(p, side): n for p, side, n in x["missed"]},
         [(hour, p, side, n) for hour, p, side, n in x["misses"]],
-        x["release"],
+        x["heard_at"],
+        x["released"],
         [(at, ms) for at, ms in x["releases"]],
     )

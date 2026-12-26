@@ -186,8 +186,7 @@ class Body:
                 self.gate.tell(said)
             if update := self._updating.news():
                 self.gate.tell(update)
-            s = self._safety
-            if trouble := self._symptoms.news(s.missed, s.release):
+            if trouble := self._symptoms.news(self._safety):
                 self.gate.tell(trouble)
         self.gate.flush()
         self._command(now)
