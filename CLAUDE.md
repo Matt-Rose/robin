@@ -98,6 +98,7 @@ pixi run fake-body  # talk to him, on a Mac. fake-body-pretend needs no micropho
 pixi run card disk4 # builds the Pi's system and writes it to that card. --prepare first, once
 pixi run try-card   # tries the card in an emulator, with 100 power cuts. Needs qemu. 10 minutes
 pixi run bench list # the hardware tests. `run TEST --pretend` tries one on a pretend bench
+pixi run bench-firmware  # builds the bench Pico's. pixi run emulate-bench tries it on an emulated one, and has --sabotage
 pixi run emulate    # runs the real main loop on an emulated Pico. Also needs Node 22.18+
 ```
 
@@ -105,7 +106,7 @@ pixi run emulate    # runs the real main loop on an emulated Pico. Also needs No
 Homebrew formula called `arm-none-eabi-gcc`: that has no C library, and the Pico SDK needs one.
 
 `check` gates every commit. `sabotage` covers the head controller and the bench too, and `body-sabotage` the Pi's side. Run `sabotage`, `test-all` and
-`emulate` too when changing the safety controller, and `sabotage` and `emulate-head` when changing the head's. Run `try-card` when
+`emulate` too when changing the safety controller, `sabotage` and `emulate-head` when changing the head's, and `sabotage` and `emulate-bench` when changing the bench's. Run `try-card` when
 changing `body/system/`, `start.py` or his dependencies.
 
 ## Implementation status
@@ -126,7 +127,7 @@ changing `body/system/`, `start.py` or his dependencies.
 | Pi's side: the card, and starting him | Works in an emulator | Never on a Pi, whose own kernel and devices can't be emulated. `body/README.md`, "A fresh card", `decisions.md` 27 |
 | Pi's side: updates | Designed | Order 26 |
 | Bench: the tool and its tests | Done in simulation | Never with real instruments. `bench/README.md`, `decisions.md` 24 |
-| Bench: its Pico's firmware | Not started | Orders 30 and 31 |
+| Bench: its Pico's firmware | Runs in an emulator | Never on a real board. The debug probe's part has never run. `bench/README.md` |
 | Agent: his mind, on the Mac | Designed, and reviewed by the owner | Orders 32 to 43, and 46. `agent/README.md`, `decisions.md` 25 |
 | Everything else | Not started | |
 

@@ -1,6 +1,6 @@
 # 30 — The bench Pico's firmware
 
-Status: queued
+Status: done
 Component: Bench
 Grade: opus
 Size: M
@@ -47,5 +47,17 @@ The bench Pico runs `bench/core/` on a real board, so that the bench tool works 
 ## Notes
 
 ## Outcome
+
+Done by one agent on Opus 5.6, 26 Dec 2026, in an emulator only. The wiring is in `bench/README.md`, "The bench Pico".
+
+- **The relay's pin** is off until asked for, off 1.0 s after the Mac goes quiet, and let go when a hung program is restarted.
+- **Readings and times:** 10,000 a second on each channel with none lost, and every pulse and byte stamped to within 10 microseconds of when it happened. If the Mac or
+  the program can't keep up, it says exactly how many it lost.
+- **A plain Pico, not a Pico 2,** because of the E9 fault. For hardware to buy.
+- **Serial ports and an interrupt, not PIO,** as recommended, for the edges and the motors' bytes. Two lines and two serial ports, and it's simpler.
+- **No escalation:** a halted safety Pico is restarted after 50 ms, which is long enough for the relay test. To load it, the probe turns its watchdog off first.
+- **The probe's part has never run.** It's tested with a program that pretends to be OpenOCD, so its commands may need correcting on the first day.
+- **The code review found one fault, fixed:** the bench Pico holds the safety Pico in reset while nobody talks to it, so the probe could never have reached it.
+- **Run the emulators one at a time.** Each reinstalls the same Node packages as it starts.
 
 ## Verdict

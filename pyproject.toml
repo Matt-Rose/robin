@@ -56,6 +56,8 @@ firmware = "cmake -B safety-controller/firmware/build -S safety-controller/firmw
 neck-firmware = "cmake -B head-controller/firmware/build -S head-controller/firmware -G Ninja && cmake --build head-controller/firmware/build --target neck_test"
 head-firmware = "cmake -B head-controller/firmware/build -S head-controller/firmware -G Ninja && cmake --build head-controller/firmware/build --target head"
 emulate-head = "python head-controller/emulator/emulate.py"
+bench-firmware = "cmake -B bench/firmware/build -S bench/firmware -G Ninja && cmake --build bench/firmware/build"
+emulate-bench = { cmd = "python bench/emulator/emulate.py", env = { PYTHONPATH = "." } }
 fake-body-pretend = "python test/fake_body.py --pretend"
 judge-wake = "python body/judge.py"
 card = "python body/system/card.py"

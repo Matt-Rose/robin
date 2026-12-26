@@ -35,6 +35,10 @@ class Watcher(Protocol):
     def done(self) -> None: ...
 
 
+class Work(Protocol):
+    def finished(self) -> bool: ...
+
+
 def say(words: str) -> Callable[[], bool]:
     """Starts saying it, and returns a way to ask whether it has finished."""
     process = subprocess.Popen(["say", words])
@@ -57,14 +61,14 @@ class Rig:
         sleep: Callable[[float], None],
         guardian: Callable[[], Watcher],
         speak: Callable[[str], Callable[[], bool]] = say,
-        halt: Callable[[], None] | None = None,
+        halt: Callable[[], Work] | None = None,
     ) -> None:
         self.clock, self._sleep = clock, sleep
         self.supply = Supply(supply, self.wait)
         self.pico = BenchPico(pico, clock)
         self.robot = Link(robot, clock, self.wait)
         self.speeds: tuple[int, int] | None = None  # None: parked
-        self.halt = halt  # stops the safety Pico through the debug probe
+        self.halt = halt  # the safety Pico, by the probe. Probe.halt
         self._guardian, self._speak = guardian, speak
         self._watching = False  # the power should be on
         self._closing = False  # switching off comes before anything else that's wrong
@@ -212,6 +216,19 @@ class Rig:
         raise BenchError(
             f"the supply didn't settle at {volts} V: something draws too much"
         )
+
+    @contextmanager
+    def awake(self) -> Generator[None]:
+        """The safety Pico is out of reset inside this, with the power off, so that the
+        debug probe can reach it."""
+        self.wait_for("the bench Pico", lambda: self.pico.ready, 3)
+        self.pico.power, self.pico.outputs = False, Output.RUNNING
+        try:
+            self.wait(0.5)
+            yield
+        finally:
+            self.pico.outputs = Output(0)
+            self.wait(0.2)
 
     def _off(self, watcher: Watcher) -> None:
         self._watching, self._closing = False, True

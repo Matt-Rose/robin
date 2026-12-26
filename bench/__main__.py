@@ -6,7 +6,9 @@ python -m bench run relay-open --trip 15 --fuse 2 --pretend
 
 import argparse
 import json
+import shutil
 import signal
+import subprocess
 import sys
 import time
 from collections.abc import Callable
@@ -20,6 +22,7 @@ from bench import BenchError
 from bench.experiments import EXPERIMENTS, TIMING, Experiment, perform
 from bench.guardian import Guardian
 from bench.ports import ComesAndGoes, Nothing
+from bench.probe import Probe
 from bench.results import HERE, Calibration, commit, save
 from bench.rig import Answers, Rig, say
 from bench.simulated import PretendBench
@@ -27,6 +30,7 @@ from bench.simulated import PretendBench
 DIVIDER = 115e3  # ohms: what channel 0 itself puts across the capacitor
 TIMING_LASTS = 24 * 3600.0  # s
 LOW, HIGH = 12.0, 14.4  # V, to calibrate at
+FIRMWARE = HERE.parent / "safety-controller" / "firmware"
 
 
 class Memory:
@@ -62,6 +66,16 @@ class Memory:
     @counts.setter
     def counts(self, counts: list[list[float]]) -> None:
         self._d["counts"] = counts
+        self._write()
+
+    @property
+    def loaded(self) -> str | None:
+        """The commit that this last loaded onto the safety Pico."""
+        return self._d.get("loaded")
+
+    @loaded.setter
+    def loaded(self, code: str) -> None:
+        self._d["loaded"] = code
         self._write()
 
     def timing_checked(self, passed: bool, now: float) -> None:
@@ -102,6 +116,12 @@ def arguments(argv: list[str]) -> argparse.Namespace:
 
     run = command("run", "one test")
     run.add_argument("test", choices=EXPERIMENTS)
+    load = commands.add_parser("load", help="builds the safety Pico's, and loads it")
+    load.add_argument("--pico", metavar="PORT", required=True)
+    for c in (run, load):
+        c.add_argument(
+            "--probe", nargs="?", const="", metavar="SERIAL", help="the debug probe"
+        )
     calibrate = command("calibrate", "reads channels 0 and 1 at two voltages")
     timing = command("timing", "checks the bench Pico against a known capacitor")
     timing.add_argument("--ohms", type=float, required=True)
@@ -118,7 +138,7 @@ def arguments(argv: list[str]) -> argparse.Namespace:
 
 
 def make_rig(a: argparse.Namespace) -> Rig:
-    if a.pretend:
+    if getattr(a, "pretend", False):
         experiment = EXPERIMENTS.get(getattr(a, "test", ""))
         bench = PretendBench(motors=experiment is None or experiment.needs_motors)
         if a.command == "timing":
@@ -126,23 +146,24 @@ def make_rig(a: argparse.Namespace) -> Rig:
         if a.command == "calibrate":
             bench.set("probe_supply", 1)
         return bench.rig()
-    timing = a.command == "timing"  # that needs only the bench Pico
-    if not (a.pico and (timing or (a.supply and a.robot))):
+    alone = a.command in ("timing", "load")  # they need only the bench Pico
+    if not (a.pico and (alone or (a.supply and a.robot))):
         sys.exit("say which ports: --supply, --pico and --robot, or --pretend")
 
     def port(path: str, baud: int) -> serial.Serial:
         return serial.Serial(path, baud, timeout=0, write_timeout=0.5)
 
     return Rig(
-        Nothing() if timing else port(a.supply, 9600),
+        Nothing() if alone else port(a.supply, 9600),
         port(a.pico, 115200),
         Nothing()
-        if timing
+        if alone
         else ComesAndGoes(lambda: port(a.robot, 115200), time.monotonic),
         time.monotonic,
         time.sleep,
         lambda: Guardian(a.supply),
         say,
+        None if getattr(a, "probe", None) is None else Probe(a.probe).halt,
     )
 
 
@@ -168,6 +189,40 @@ def calibrate(
     return counts
 
 
+def load(
+    rig: Rig, probe: Probe, memory: Memory, folder: Path, build: Callable[[], None]
+) -> str:
+    """Keeps a copy, so that later runs can check that it's still what is loaded."""
+    code = commit("safety-controller")
+    build()
+    copy = folder / "raw" / "loaded.elf"
+    copy.parent.mkdir(parents=True, exist_ok=True)
+    memory.loaded = "unknown: the last load failed"
+    shutil.copyfile(FIRMWARE / "build" / "safety_controller.elf", copy)
+    with rig.awake():
+        rig.wait_for("the debug probe", probe.load(copy).finished, 60)
+    memory.loaded = code
+    return code
+
+
+def loaded(rig: Rig, probe: Probe, memory: Memory, folder: Path) -> str:
+    """The commit that's on the safety Pico now, for the result."""
+    if (code := memory.loaded) is None:
+        return "unknown: not loaded by this tool"
+    with rig.awake():
+        job = probe.compare(folder / "raw" / "loaded.elf")
+        rig.wait_for("the debug probe", job.finished, 60)
+    return "unknown: it isn't what this tool loaded last" if job.differs else code
+
+
+def build_firmware() -> None:
+    done = subprocess.run(
+        ["pixi", "run", "firmware"], cwd=HERE.parent, capture_output=True, text=True
+    )
+    if done.returncode:
+        raise BenchError(f"it didn't build:\n{done.stdout[-2000:]}{done.stderr[-500:]}")
+
+
 def _stop(*_: object) -> None:
     sys.exit(1)  # so that everything switches off on the way out
 
@@ -181,7 +236,11 @@ def main(argv: list[str], folder: Path = HERE) -> int:
             print(f"  Limits: {e.limits}\n")
         return 0
     signal.signal(signal.SIGTERM, _stop)
-    memory = Memory(folder / "raw" / ("pretend.json" if a.pretend else "bench.json"))
+    memory = Memory(
+        folder
+        / "raw"
+        / ("pretend.json" if getattr(a, "pretend", False) else "bench.json")
+    )
     try:
         return act(a, memory, folder)
     except (BenchError, OSError, ValueError) as e:
@@ -199,6 +258,10 @@ def act(a: argparse.Namespace, memory: Memory, folder: Path) -> int:
             channel, (low[channel], a.low), (high[channel], a.high)
         )
         return 0
+    if a.command == "load":
+        probe = Probe(a.probe or "")
+        print(f"loaded {load(make_rig(a), probe, memory, folder, build_firmware)}")
+        return 0
     if a.command == "calibrate":
         answers = Answers(a.trip, a.fuse, a.attended)
         memory.counts = calibrate(make_rig(a), answers, print if a.pretend else say)
@@ -213,8 +276,19 @@ def act(a: argparse.Namespace, memory: Memory, folder: Path) -> int:
         settings = {}
         if why := memory.why_not(experiment, time.time()):
             raise BenchError(why)
+    rig, firmware = make_rig(a), "unknown: no debug probe"
+    if a.pretend:
+        firmware = "pretend"
+    elif getattr(a, "probe", None) is not None:
+        firmware = loaded(rig, Probe(a.probe), memory, folder)
     result, recordings = perform(
-        experiment, make_rig(a), answers, memory.calibration, a.pretend, **settings
+        experiment,
+        rig,
+        answers,
+        memory.calibration,
+        a.pretend,
+        firmware,
+        **settings,
     )
     if a.command == "timing":
         memory.timing_checked(result.passed, time.time())

@@ -44,6 +44,7 @@ BENCH_PORTS = "bench/ports.py"
 BENCH_GUARD = "bench/guardian.py"
 BENCH_CLI = "bench/__main__.py"
 BENCH_RESULTS = "bench/results.py"
+BENCH_PROBE = "bench/probe.py"
 
 # (what is broken, file, original text, replacement)
 SABOTAGE: list[tuple[str, str, str, str]] = [
@@ -1426,6 +1427,60 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
         "restarted = False",
     ),
     ("faults: every start looks the same", CORE, "  u8(boot_);", "  u8(0);"),
+    (
+        "bench: halts without waiting for the watchdog",
+        BENCH_PROBE,
+        '"halt", "sleep 100"',
+        '"halt"',
+    ),
+    (
+        "bench: loads with the watchdog on",
+        BENCH_PROBE,
+        'self._run(f"mww {WATCHDOG} 0", f"program',
+        'self._run(f"program',
+    ),
+    (
+        "bench: probe's failure ignored",
+        BENCH_PROBE,
+        "if self._process.returncode or DONE not in self.said:",
+        "if False:",
+    ),
+    (
+        "bench: probe that said nothing believed",
+        BENCH_PROBE,
+        "if self._process.returncode or DONE not in self.said:",
+        "if self._process.returncode:",
+    ),
+    (
+        "bench: anything loaded is the right one",
+        BENCH_PROBE,
+        "return DIFFERS in self.said",
+        "return False",
+    ),
+    (
+        "bench: loaded for ever after a failed load",
+        BENCH_CLI,
+        '    memory.loaded = "unknown: the last load failed"\n',
+        "",
+    ),
+    (
+        "bench: loaded firmware not checked",
+        BENCH_CLI,
+        "if job.differs else code",
+        "if False else code",
+    ),
+    (
+        "bench: probe used with it held in reset",
+        BENCH_RIG,
+        "self.pico.power, self.pico.outputs = False, Output.RUNNING",
+        "pass",
+    ),
+    (
+        "bench: halting test starts without a probe",
+        BENCH_TESTS,
+        "if experiment.halts and rig.halt is None:",
+        "if False:",
+    ),
 ]
 
 

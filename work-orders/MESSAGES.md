@@ -49,9 +49,15 @@ His mind, on the Mac: conversation, memory, the check on what he says, and the a
   - **Microphone board:** whether its name has "3800 Flex" in it, which side of the microphones is 0 degrees (`DOA_VALUE`), and whether the
     right channel in is the less cleaned one.
   - **Forward depth sensors:** from how far away they notice real chair legs: thin, dark, shiny.
-- 25 Dec 2026, coding: the bench tool works on a pretend bench (order 11). Please read "The bench Pico's wiring" and "The profiles" in `bench/README.md`. I added
+- 25 Dec 2026, coding: the bench tool works on a pretend bench (order 11). Please read "The profiles" in `bench/README.md`. I added
   a profile, `robot`: 14.6 V and 3.2 A, for the safety board with its motors. **Four questions about the motor's voltage sweep are in order 31,** including
-  what you meant by "the gate tests". And please make the supply's relay open when the bench Pico's pin is let go. The test that failed on Linux is fixed too.
+  what you meant by "the gate tests". The test that failed on Linux is fixed too.
+- 26 Dec 2026, coding: the bench Pico's program is written (order 30), and its pins are in `bench/README.md`, "The bench Pico". For the wiring:
+  - **Buy a plain Pico for it, not a Pico 2:** the E9 fault could hold up the pulse line that it listens to.
+  - **The supply's relay must be open** when GP18 is let go or low.
+  - **The charger's second wire (GP16) must stop him when the pin is low or let go.** With one transistor that's the unnatural way round, so please say how
+    you'd do it, or if you'd rather I turned the pin over.
+  - **10k up to the safety Pico's 3.3 V on each of GP10 to GP14,** or a resetting bench Pico could look like a released stop button for a moment.
 
 ## For oversight
 

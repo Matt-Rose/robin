@@ -326,6 +326,7 @@ Still proposed: the rest, made in work order 11 from hardware's Notes.
   time events late: they waited for a clear drop instead of tracing it back to its start.
 - **Rejected: an existing library for the supply.** `tenma-serial` is GPL-3. `koradctl` would do, but the checking, which is most of the work, would still be ours.
 - **Summaries are public and recordings aren't.** A recording is too much to keep in git for ever, and its checksum is in the summary. **Accepted:** if that Mac is lost, so are they.
+- **The bench Pico is a plain Pico** (order 30). A Pico 2's E9 fault could hold up the pulse line that it's there to measure.
 - **A `robot` profile, which hardware didn't ask for:** the board with its motors draws too much for `safety_board`, and mustn't have the voltage of `motor`.
 
 ## 25. His mind is our own loop, and nothing is said that the check hasn't signed

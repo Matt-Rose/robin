@@ -27,8 +27,9 @@ talks and moves his head, and doesn't drive. Stage 1b is mobility.
   44, on the Pi's side, comes before 41.
 - **1b:** the safety controller, from oversight review 1 and the hardware side. Those are done, and so is 27, the
   memory of obstacles that came out of 03.
-- **Either:** 11, the bench tool, is done in simulation. 30 is its Pico's firmware, and 31 the motor's voltage sweep, which waits for hardware.
-  45 measures his braking on the floor. It's written in simulation, after 28 and 30, and used in stage 1b.
+- **Either:** 11, the bench tool, and 30, its Pico's firmware, are done, and have never met real hardware. 31 is the motor's voltage sweep,
+  which waits for hardware.
+  45 measures his braking on the floor. It can be written in simulation now, and is used in stage 1b.
 - **Either:** 28 is done. Then 29: a list of what's wrong with him, so that he can say so. The owner's idea. 40 gives him the words.
 
 The agent is at tier 2, so its orders go through `/run-orders`. Every other component is at tier 1,

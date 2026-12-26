@@ -61,18 +61,21 @@ class Result:
     measures: dict[str, Any] = field(default_factory=dict[str, Any])
     passed: bool = False
     error: str = ""
+    firmware: str = "unknown"  # the commit that the safety Pico was loaded from
 
 
-def commit() -> str:
-    """Which code was running, and whether it had been changed since."""
+def commit(within: str = ".") -> str:
+    """Which code this is, and whether anything in that folder has changed since."""
 
     def git(*words: str) -> str:
         return subprocess.run(
-            ["git", *words], cwd=HERE, capture_output=True, text=True
+            ["git", *words], cwd=HERE.parent, capture_output=True, text=True
         ).stdout.strip()
 
     code = git("rev-parse", "--short=12", "HEAD") or "unknown"
-    return code + (" with changes" if git("status", "--porcelain") else "")
+    return code + (
+        " with changes" if git("status", "--porcelain", "--", within) else ""
+    )
 
 
 def save(
@@ -98,6 +101,7 @@ def save(
         "simulated": result.simulated,
         "utc": f"{now:%Y-%m-%d %H:%M:%S}",
         "commit": code,
+        "firmware": result.firmware,
         "passed": result.passed,
         "error": result.error,
         "limits": result.limits,

@@ -173,6 +173,20 @@ class PretendGuardian:
         self.told = True
 
 
+class PretendHalt:
+    """OpenOCD takes a while to get to it, and stays a while after."""
+
+    def __init__(self, bench: PretendBench) -> None:
+        self._bench, self._began, self._halted = bench, bench.now, False
+
+    def finished(self) -> bool:
+        waited = self._bench.now - self._began
+        if waited >= 0.3 and not self._halted:
+            self._halted = True
+            self._bench.set("hang_main", 1)
+        return waited >= 0.4
+
+
 class PretendBench:
     """Everything on it, and a person who presses the button when they're asked to."""
 
@@ -235,8 +249,8 @@ class PretendBench:
             self._press_at = self.now + self.presses_after
         return lambda: self.now > finished
 
-    def halt(self) -> None:
-        self.set("hang_main", 1)
+    def halt(self) -> PretendHalt:
+        return PretendHalt(self)
 
     def guardian(self) -> PretendGuardian:
         self.guardians.append(PretendGuardian(self.guardian_alive))

@@ -65,6 +65,7 @@ class Experiment:
     timed: bool  # it means nothing unless the bench Pico's timing has been checked
     measures: int | None  # the channel that it needs calibrated
     run: Callable[[Run], tuple[bool, Measures]]
+    halts: bool = False  # so it needs the debug probe
 
 
 # ---- the relay lets go by itself ----
@@ -101,9 +102,8 @@ def _let_go(run: Run, way: str) -> tuple[float, float]:
 
         rig.wait_for("the relay to be held closed", full, 4)
         if way == "halted":
-            if rig.halt is None:
-                raise BenchError("halting it needs the debug probe")
-            rig.halt()
+            assert rig.halt is not None, "refused before it began"
+            rig.wait_for("the debug probe", rig.halt().finished, 10)
         else:
             rig.pico.outputs &= ~Output.RUNNING
         rig.speeds = None
@@ -248,6 +248,7 @@ EXPERIMENTS = {
             True,
             None,
             relay_open,
+            halts=True,
         ),
         Experiment(
             "battery",
@@ -314,6 +315,7 @@ def perform(
     answers: Answers,
     calibration: Calibration,
     simulated: bool,
+    firmware: str = "unknown",
     **settings: Any,
 ) -> tuple[Result, list[Recording]]:
     """Runs it, and always comes back with a result: a test that broke has failed."""
@@ -324,7 +326,10 @@ def perform(
         "said_to_be": vars(answers),
         "calibration": vars(calibration),
     }
+    if experiment.halts and rig.halt is None:
+        raise Refused(f"{experiment.name} needs the debug probe: --probe")
     result = Result(experiment.name, settings, dict(experiment.limits), simulated)
+    result.firmware = firmware
     recordings: list[Recording] = []
     try:
         result.passed, result.measures = experiment.run(
