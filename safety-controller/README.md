@@ -206,7 +206,7 @@ Pins are in `firmware/board.hpp` (proposed, nothing is wired).
 
 `bench/` runs four of these: the relay opening, the battery reading, the motors answering and the brake.
 
-- [ ] Braking rate (assumed 1,500 mm/s²), on the floor with his weight on the wheels: order 45. Time from brake frame to braking (10 ms): on the bench
+- [ ] Braking rate (assumed 1,500 mm/s²), on the floor with his weight on the wheels: `bench/README.md`, "Braking on the floor". Time from brake frame to braking (10 ms): on the bench
 - [ ] The relay's hold and closing times, and the reboot after a crash: "What depends on the relay", above
 - [ ] Time from relay closing to both motors answering (`arm_timeout`, 2 s)
 - [ ] How fast GP26 falls after the contact opens, with the motors idle: over 7 V/s, or the timing misjudges a healthy relay.

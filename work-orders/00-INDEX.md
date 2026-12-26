@@ -29,7 +29,7 @@ talks and moves his head, and doesn't drive. Stage 1b is mobility.
   memory of obstacles that came out of 03.
 - **Either:** 11, the bench tool, and 30, its Pico's firmware, are done, and have never met real hardware. 31 is the motor's voltage sweep,
   which waits for hardware.
-  45 measures his braking on the floor. It can be written in simulation now, and is used in stage 1b.
+  45 measures his braking on the floor. It's written, and is used in stage 1b.
 - **Either:** 28 is done. Then 29: a list of what's wrong with him, so that he can say so. The owner's idea. 40 gives him the words.
 
 The agent is at tier 2, so its orders go through `/run-orders`. Every other component is at tier 1,

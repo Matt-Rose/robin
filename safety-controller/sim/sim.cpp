@@ -20,6 +20,7 @@ struct V { double x, y; };
 struct Motor {
   int id; double side;        // side: +1 left, -1 right (y sign and mounting mirror)
   double v = 0;               // rim speed, + forwards, mm/s
+  double over = 0;            // the floor's speed under it. The same, unless it slides
   double target = 0;          // rpm as the motor sees it
   bool braking = false, awake = false;
   double boot = 0, turns = 0;
@@ -46,6 +47,7 @@ uint8_t crc_table_free(const uint8_t* p, int n) {  // written apart from the cor
 // width, which is a guess. Only the bumper's bar can touch it: the rest of the body isn't modelled. post_from: its
 // foot is this high up, so a bar or a shelf. post_fades: nearer than this, its echo can't be trusted.
 // slip: how much further a wheel turns than it carries him, as a fraction. depth_noise: mm, each way, on every zone.
+// grip_left, grip_right: mm/s^2, the most that the floor can change his speed by at that wheel. Past it, the wheel slides.
 // dark_from: floor beyond this x returns nothing to any sensor. noise: mm, drop sensors.
 // relay_close: ms from the first pulse to the contact closing. hold_builds: ms after closing until
 // relay_hold is reached, evenly from nothing. hang_main: 1 frozen, 2 pin stuck high, 3 pin stuck low.
@@ -64,7 +66,7 @@ uint8_t crc_table_free(const uint8_t* p, int n) {  // written apart from the cor
   X(pump_hold, 40) X(pump_high, 200) X(relay_close, 0) X(hold_builds, 500) X(relay_welded, 0) X(button, 0) X(charger, 0) \
   X(bump_left, 0) X(bump_right, 0) X(cut_rs485_left, 0) X(cut_rs485_right, 0) \
   X(rs485_noise, 0) X(motor_error, 0) X(motor_mode, 2) X(motor_deaf, 0) \
-  X(slip_left, 0) X(slip_right, 0) X(depth_noise, 0) X(dead_floor, -1) X(blind_floor, -1) X(dead_depth, -1) X(hang_main, 0) \
+  X(slip_left, 0) X(slip_right, 0) X(grip_left, 1e9) X(grip_right, 1e9) X(depth_noise, 0) X(dead_floor, -1) X(blind_floor, -1) X(dead_depth, -1) X(hang_main, 0) \
   X(hang_sensors, 0) X(watchdog, 1) X(stall_ms, 0) \
   X(pump_shorted, 0) X(rail_falls, 100) X(sag, 300) X(regen, 300) X(sense, 0) \
   X(battery_mv, 13200) X(dead_battery, 0) X(only_motor, 0) X(miss_part, -1) X(depth_restarts, 0)
@@ -313,9 +315,11 @@ struct Sim {
       if (!w.awake) w.v -= std::copysign(std::min(fabs(w.v), p.coast / 1000), w.v);
       else if (w.braking) w.v -= std::copysign(std::min(fabs(w.v), p.brake / 1000), w.v);
       else w.v += (w.side * w.target * 2 * M_PI * cfg.wheel_radius / 60 - w.v) / p.track_tau;
+      const double behind = w.v - w.over, grip = (w.id == 1 ? p.grip_left : p.grip_right) / 1000;
+      w.over = fabs(behind) <= grip ? w.v : w.over + std::copysign(grip, behind);
       w.turns += w.v * (1 + (w.id == 1 ? p.slip_left : p.slip_right)) / 1000 / (2 * M_PI * cfg.wheel_radius);
     }
-    const double v = (m[0].v + m[1].v) / 2, om = (m[1].v - m[0].v) / cfg.track;  // mm/s, rad/s
+    const double v = (m[0].over + m[1].over) / 2, om = (m[1].over - m[0].over) / cfg.track;  // mm/s, rad/s
     pos.x += v * cos(th) / 1000;
     pos.y += v * sin(th) / 1000;
     th += om / 1000;
@@ -417,6 +421,7 @@ struct Sim {
     if (n == "heading") return th;
     if (n == "left") return m[0].v;
     if (n == "right") return m[1].v;
+    if (n == "carried") return (m[0].over + m[1].over) / 2;
     if (n == "speed") return std::max(fabs(m[0].v), fabs(m[1].v));
     if (n == "contact") return contact;
     if (n == "rail") return rail;

@@ -45,7 +45,7 @@ component". Only the owner sets them.
   `test/safety_sim.py`, `test/**/test_safety_*.py`
 - **Head controller: tier 1.** `head-controller/`, `src/robin/neck_*.py`, `src/robin/head_link.py`,
   `test/neck_sim.py`, `test/head_sim.py`, `test/**/test_neck_*.py`, `test/**/test_head_*.py`.
-- **Bench: tier 1.** `bench/`, `test/**/test_bench_*.py`. If it outgrows tier 1, recommend a higher one to the owner.
+- **Bench: tier 1.** `bench/`, `src/robin/braking_run.py`, `test/floor_sim.py`, `test/**/test_bench_*.py`. If it outgrows tier 1, recommend a higher one to the owner.
 - **Pi's side: tier 1.** `body/`, `src/robin/body/`, `test/body_sim.py`, `test/fake_*.py`, `test/**/test_body_*.py`.
   Look at the tier again when driving and mapping join it.
 - **Agent, with its tool layer: tier 2.** `agent/`, `src/robin/agent/`, `test/agent_*.py`, `test/**/test_agent_*.py`.
@@ -101,6 +101,7 @@ pixi run try-card   # tries the card in an emulator, with 100 power cuts. Needs 
 pixi run try-update # his updates, the same way, with 50 power cuts
 pixi run body-deploy # sends him a new version of his program, without a new card
 pixi run bench list # the hardware tests. `run TEST --pretend` tries one on a pretend bench
+pixi run bench stops FOLDER  # his braking rate, from stops recorded on the floor
 pixi run bench-firmware  # builds the bench Pico's. pixi run emulate-bench tries it on an emulated one, and has --sabotage
 pixi run agent-type --stand-in  # type to his mind, with an invented household. Needs a key: agent/README.md
 pixi run agent-read     # what was said, stopped sentences included. agent-folder PATH checks a private folder
@@ -134,6 +135,7 @@ changing `body/system/`, `start.py` or his dependencies, and `try-update` too wh
 | Pi's side: updates | Work in an emulator | Never on a Pi. The agent must answer them with `versions.py`. `body/README.md`, "Updates", `decisions.md` 29 |
 | Bench: the tool and its tests | Done in simulation | Never with real instruments. `bench/README.md`, `decisions.md` 24 |
 | Bench: its Pico's firmware | Runs in an emulator | Never on a real board. The debug probe's part has never run. `bench/README.md` |
+| Bench: braking on the floor | Done in simulation | Used in stage 1b, when he can drive. `bench/README.md`, "Braking on the floor" |
 | Agent: his mind, typed to | Works with the real Claude | 19 turns, on the invented household only. Nobody has judged yet how well he behaves: orders 33 and 34. `agent/README.md`, "Typing to him" |
 | Agent: the rest | Designed, and reviewed by the owner | Orders 33 to 43, and 46. `agent/README.md`, `decisions.md` 25 and 28 |
 | Everything else | Not started | |

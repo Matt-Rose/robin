@@ -1,6 +1,6 @@
 # 45 — Measure his braking on the floor
 
-Status: queued
+Status: done
 Component: Bench
 Grade: opus
 Size: M
@@ -74,5 +74,19 @@ are off the ground.
 - The card doesn't turn on UART3 for this sensor yet. That comes when driving joins the Pi's side.
 
 ## Outcome
+
+Done by one agent on Opus 5.6, 26 Dec 2026, in simulation only. The steps for a person are in `bench/README.md`, "Braking on the floor". `decel` hasn't changed.
+
+- **It finds the true rate to within 4% for each stop,** forwards and in reverse, and says when the wheels slid. With sliding wheels, they alone give over twice the
+  true rate. The simulator can now make either wheel slide (`grip_left`, `grip_right`).
+- **Weaker with uneven grip:** up to 6% too kind forwards and 10% in reverse, which the margin of a tenth covers. The rate given is the worse wheel's.
+- **From the maker's datasheet (CEVA 1000-3927, 1.2.5.2):** 100 readings a second, in thousandths of g with gravity included. It doesn't say which way is positive. In its
+  own example the forward axis goes with the angle called roll. So each session begins by raising his nose, to learn which is which.
+- **Your call, decided:** the slowest stop on any floor, less a tenth. Serial mode. The recorder is `src/robin/braking_run.py`, for the Pi's side to call.
+- **Fewer kinds of stop than every mixture:** 40 on each floor, and 20 more with a low battery on one of them.
+- **The film counts only forwards at full speed,** averaged over three. The others are over within a few millimetres.
+- **The code review found six faults, all fixed.** Two would have given too high a rate: a floor where every stop was rejected was left out without a word, and a wheel
+  that slid on long after the other was cut short, by up to 28%.
+- **Left for stage 1b:** a way for a person to start each stop, and to fetch the recordings.
 
 ## Verdict

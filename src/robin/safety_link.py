@@ -383,7 +383,7 @@ def main() -> None:
                 f"{s.state.name:8} {s.battery_mv / 1000:.2f}V floor={s.floor_mm} "
                 f"ahead={s.clearance_mm} wheels={s.measured} "
                 f"relay={s.relay_mv / 1000:.1f}V let_go={s.release_ms}ms "
-                f"now={s.hazards!s} because={s.causes!s} at_fault={s.faults!s}"
+                f"now={s.hazards.name} because={s.causes.name} at_fault={s.faults.name}"
             )
             print(f"\x1b[2K\r{line}", end="", flush=True)
         time.sleep(0.1)

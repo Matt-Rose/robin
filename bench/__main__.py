@@ -12,6 +12,7 @@ import subprocess
 import sys
 import time
 from collections.abc import Callable
+from datetime import UTC, datetime
 from pathlib import Path
 from statistics import mean
 from typing import Any
@@ -20,6 +21,7 @@ import serial
 
 from bench import BenchError
 from bench.experiments import EXPERIMENTS, TIMING, Experiment, perform
+from bench.floor import Film, Session, answer, save_answer
 from bench.guardian import Guardian
 from bench.ports import ComesAndGoes, Nothing
 from bench.probe import Probe
@@ -130,11 +132,44 @@ def arguments(argv: list[str]) -> argparse.Namespace:
     meter.add_argument("channel", type=int, choices=(0, 1))
     meter.add_argument("low", type=float)
     meter.add_argument("high", type=float)
+    stops = commands.add_parser("stops", help="his braking, from stops on the floor")
+    stops.add_argument("folders", nargs="+", type=Path, help="one for each session")
+    film = commands.add_parser("film", help="what somebody read off a film of one stop")
+    film.add_argument("recording", type=Path)
+    film.add_argument("--fps", type=float, required=True, help="as it was filmed")
+    film.add_argument("frames", nargs="+", type=frame, metavar="FRAME:MM")
     for c in (run, calibrate, timing):
         ports(c)
     for c in (run, calibrate):
         answers(c)
     return parser.parse_args(argv)
+
+
+def frame(text: str) -> tuple[int, float]:
+    number, mm = text.split(":")
+    return int(number), float(mm)
+
+
+def stops(folders: list[Path], folder: Path) -> int:
+    sessions = [Session.read(f, n) for n, f in enumerate(folders, 1)]
+    for session in sessions:
+        for stop, path in zip(session.stops, session.files, strict=True):
+            line = f"{stop.name:>5}  {path.name:30} {stop.plan['speed']:5} mm/s  "
+            if stop.why_not:
+                print(f"{line}DOESN'T COUNT: {stop.why_not}")
+                continue
+            film = "" if stop.film is None else f"  by film {stop.film:.0f}"
+            slid = "  HIS WHEELS SLID" if stop.slid else ""
+            print(
+                f"{line}{stop.rate:5.0f} mm/s^2  by wheels {stop.wheels:.0f}{film}"
+                f"  began {stop.delay_ms:.0f} ms late  turned {stop.turned_deg:.1f} deg"
+                f"{slid}"
+            )
+    found = answer(sessions)
+    print(found.says)
+    saved = save_answer(sessions, found, commit(), folder, datetime.now(UTC))
+    print(f"saved: {saved}")
+    return 0 if found.decel is not None else 1
 
 
 def make_rig(a: argparse.Namespace) -> Rig:
@@ -249,6 +284,11 @@ def main(argv: list[str], folder: Path = HERE) -> int:
 
 
 def act(a: argparse.Namespace, memory: Memory, folder: Path) -> int:
+    if a.command == "stops":
+        return stops(a.folders, folder)
+    if a.command == "film":
+        print(f"saved: {Film(a.fps, dict(a.frames)).save(a.recording)}")
+        return 0
     if a.command == "meter":
         if memory.counts is None:
             raise BenchError("calibrate first: python -m bench calibrate")

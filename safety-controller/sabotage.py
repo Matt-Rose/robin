@@ -45,6 +45,8 @@ BENCH_GUARD = "bench/guardian.py"
 BENCH_CLI = "bench/__main__.py"
 BENCH_RESULTS = "bench/results.py"
 BENCH_PROBE = "bench/probe.py"
+FLOOR = "bench/floor.py"
+RUN = "src/robin/braking_run.py"
 
 # (what is broken, file, original text, replacement)
 SABOTAGE: list[tuple[str, str, str, str]] = [
@@ -1481,12 +1483,226 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
         "if experiment.halts and rig.halt is None:",
         "if False:",
     ),
+    (
+        "floor: sums believe the wheels",
+        FLOOR,
+        "stop.rate = speed**2 / (2 * far)",
+        "stop.rate = stop.wheels",
+    ),
+    (
+        "floor: his tilt left in",
+        FLOOR,
+        "level = G * (ahead - tilt)",
+        "level = G * ahead",
+    ),
+    (
+        "floor: mounting's direction ignored",
+        FLOOR,
+        "            1 if gravity > 0 else -1,",
+        "            1,",
+    ),
+    (
+        "floor: tilt's direction ignored",
+        FLOOR,
+        "            1 if change(tilt) > 0 else -1,",
+        "            1,",
+    ),
+    ("floor: flat book accepted", FLOOR, "if angle < 2:", "if False:"),
+    (
+        "floor: angle needn't match the acceleration",
+        FLOOR,
+        "- 1) > 0.15:",
+        "- 1) > 15:",
+    ),
+    (
+        "floor: sensor that disagrees believed",
+        FLOOR,
+        "if abs(speed - lost) > max(",
+        "if 0 > max(",
+    ),
+    (
+        "floor: missing readings ignored",
+        FLOOR,
+        "if np.diff(seen).max() > 0.025:",
+        "if False:",
+    ),
+    (
+        "floor: any stop counts",
+        FLOOR,
+        'if (causes := Hazard(stopped[0]["causes"])) != Hazard.LINK_LOST:',
+        'if not (causes := Hazard(stopped[0]["causes"])):',
+    ),
+    ("floor: obstacle ahead ignored", FLOOR, 'if any(s["limits"] for', "if any(0 for"),
+    (
+        "floor: sliding never noticed",
+        FLOOR,
+        "return self.wheels > SLID * self.rate",
+        "return False",
+    ),
+    (
+        "floor: average instead of the slowest",
+        FLOOR,
+        "min(every, key=lambda s: s.rate, default=None)",
+        "max(every, key=lambda s: s.rate, default=None)",
+    ),
+    ("floor: no margin", FLOOR, "self.worst.rate * (1 - MARGIN)", "self.worst.rate"),
+    (
+        "floor: answers with stops missing",
+        FLOOR,
+        "if self.worst is None or self.missing:",
+        "if self.worst is None:",
+    ),
+    (
+        "floor: slow stops counted",
+        FLOOR,
+        "            if stop.full_speed:",
+        "            if True:",
+    ),
+    (
+        "floor: stops that don't count counted",
+        FLOOR,
+        "return [s for s in self.stops if not s.why_not]",
+        "return self.stops",
+    ),
+    (
+        "floor: film's disagreement ignored",
+        FLOOR,
+        "elif abs(off := mean(ratios) - 1) > AGREE:",
+        "elif abs(off := mean(ratios) - 1) > 9:",
+    ),
+    ("floor: film not needed", FLOOR, "if len(ratios) < FILMED:", "if False:"),
+    (
+        "floor: low battery not needed",
+        FLOOR,
+        "        if most < STOPS:",
+        "        if False:",
+    ),
+    ("floor: worse braking not said", FLOOR, "if self.decel < now:", "if False:"),
+    (
+        "floor: film of a short stop accepted",
+        FLOOR,
+        'if plan["speed"] != config("v_forward"):',
+        "if False:",
+    ),
+    ("floor: half a film accepted", FLOOR, "if moving < 3 or still < 3 or", "if"),
+    (
+        "floor: simulated stops published",
+        FLOOR,
+        '"raw" if simulated else "results"',
+        '"results"',
+    ),
+    (
+        "floor: file's name published",
+        FLOOR,
+        'measure(f"{number}.{n}", r',
+        "measure(p.name, r",
+    ),
+    (
+        "floor: any name for a floor",
+        RUN,
+        'if len(self.floor) != 1 or not "A" <= self.floor <= "Z":',
+        "if False:",
+    ),
+    ("floor: damaged reading accepted", RUN, "or sum(p[2:18]) & 0xFF != p[18]:", ":"),
+    ("floor: clears any stop", RUN, "if s.causes & ~mine:", "if False:"),
+    (
+        "floor: never talks before clearing",
+        RUN,
+        "            link.park()  # it has to hear from the Pi again first\n",
+        "",
+    ),
+    (
+        "floor: drives on after another stop",
+        RUN,
+        "so go quiet at once\n                break\n",
+        "so go quiet at once\n",
+    ),
+    (
+        "floor: sets off after a stop",
+        RUN,
+        "        if stopped and speed is not None:\n            continue\n",
+        "",
+    ),
+    (
+        "floor: worse wheel ignored",
+        FLOOR,
+        "far += math.radians(stop.turned_deg)",
+        "far += 0 * math.radians(stop.turned_deg)",
+    ),
+    (
+        "floor: only ever one stage",
+        FLOOR,
+        "if alone - best < 25 *",
+        "if alone - best < 1e9 *",
+    ),
+    (
+        "floor: noise taken for a second stage",
+        FLOOR,
+        "if alone - best < 25 *",
+        "if alone - best < 0 *",
+    ),
+    (
+        "floor: turn from the motors' own timing counted",
+        FLOOR,
+        'speed * TURNS / config("track")',
+        '0 * TURNS / config("track")',
+    ),
+    (
+        "floor: old readings kept",
+        RUN,
+        "    while source.read(4096):\n        pass\n",
+        "    source.read(4096)\n",
+    ),
+    (
+        "floor: person needn't have looked",
+        RUN,
+        "    if looked:\n",
+        "    if True:\n",
+    ),
+    (
+        "floor: drives off with a bump still there",
+        RUN,
+        "if s.hazards & DIRECTIONAL:",
+        "if False:",
+    ),
+    (
+        "floor: faults cleared too",
+        RUN,
+        "if s.causes & ~mine:",
+        "if not looked and s.causes & ~mine:",
+    ),
+    (
+        "floor: bump while stopping ignored",
+        FLOOR,
+        'if moving and s["state"] == "STOPPED"',
+        'if False and s["state"] == "STOPPED"',
+    ),
+    (
+        "floor: floor with nothing good forgotten",
+        FLOOR,
+        'floors |= {stop.plan["floor"] for stop in session.stops}',
+        'floors |= {stop.plan["floor"] for stop in session.good}',
+    ),
+    (
+        "floor: long slide cut short",
+        FLOOR,
+        "np.geomspace(0.01, 0.8, 30)",
+        "np.geomspace(0.01, one.lasts * 1.2, 30)",
+    ),
+    (
+        "floor: upside down accepted",
+        FLOOR,
+        "if max(leans) > 3000:",
+        "if max(leans) > 90000:",
+    ),
 ]
 
 
 def tests(root: Path, file: str) -> list[str]:
     """A component's own tests, the likeliest first, to be quicker. Not the Pi's: a
     rule here has to be noticed here, and they need files that aren't copied."""
+    if file in (FLOOR, RUN):
+        return [str(root / "test/unit/test_bench_floor.py")]
     if file.startswith("bench/"):
         names = ["test_bench_*.py"]
         return [str(f) for n in names for f in sorted((root / "test/unit").glob(n))]

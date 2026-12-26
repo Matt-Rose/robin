@@ -74,6 +74,50 @@ about 20 ms, the rate is the slowest that it can have been. Don't put it in `con
 When the relay opens, the motors' supply may take a second to fall. When a wheel brakes, its speed arrives in whole rpm every 10 ms. So both
 are timed by following the slope back to where it began. Waiting for a clear drop instead would have hidden a hold that's too short.
 
+## Braking on the floor
+
+This one is with him on the floor, his full weight on his wheels, once he can drive (stage 1b). It gives `decel` in `config.hpp`, which every stopping
+distance rests on. The bench's `brake` test can't.
+
+**For each stop** he stands still, drives straight, and the Pi stops sending. The safety controller brakes by itself 200 ms later, as it would if the
+Pi crashed. `src/robin/braking_run.py` does that and records it on the Pi, one stop for each call. The sums are here, in `floor.py`.
+
+| Measured by | Good for | Weakness |
+|---|---|---|
+| His wheels | His speed before he brakes | If they slide, they say he stopped when he hadn't |
+| The BNO085 | How he really slowed, and whether he turned | It has to be fixed on firmly |
+| A film of a ruler | Checking the BNO085 | Slow to read, and no use for the short stops in reverse |
+
+**Before a session**
+
+1. Weigh him, and correct `mass_kg` in `config.hpp`.
+2. Choose a flat stretch of floor with a metre clear ahead of him, or behind for reverse, and no stairs or steps near. Nobody in his way.
+3. Make a new folder in `raw/` for the session. Call each floor by a letter. Keep what the letters mean out of this repository, because it's public.
+4. Record him standing level, and again with both front wheels on a book, 3 cm or more thick. The maker doesn't say which way round the
+   BNO085's axes are, and this finds out. Do it every session. It has to be flat and the right way up.
+
+**Each stop**
+
+1. Somebody has a hand on the stop button, and that person starts it. Start with a few at 100 mm/s.
+2. Then ten of each at full speed, which is 250 forwards and 100 in reverse:
+   - on every kind of floor he'll drive on, with clean wheels and again with dusty ones, battery nearly full
+   - on one floor, with clean wheels and the battery nearly empty
+   If he's lifted, bumped or stopped with the button in between, he won't set off again until that person says that they've looked.
+3. **Film the first three forwards at full speed on each floor,** in slow motion, with a ruler on the floor beside him and the camera still and square to it. Then
+   read where he is in every second frame, from well before he slows until he's still, to half a millimetre. `bench film RECORDING --fps 240 FRAME:MM FRAME:MM ...`
+4. Copy the recordings to the Mac before he's switched off. The Pi only holds them in memory.
+
+**The answer:** `pixi run bench stops FOLDER FOLDER ...`, one folder for each session. It lists every stop, says which don't count and why, and what's still
+missing. When nothing is, it gives the rate: **the slowest stop of all, less a tenth.**
+
+- **If one wheel grips less,** he turns, and that wheel goes further than his middle does. The rate is that wheel's.
+- **If the film and the BNO085 differ by more than a tenth,** there's no answer until somebody finds out why.
+- **If the answer is below what `config.hpp` has,** his top speed has to come down before he goes near an edge. That's for the owner to decide.
+- **"Began late"** is how long after the 200 ms he began to slow. The stopping distances assume 10 ms. The BNO085's own delay is in it too.
+
+**How good it is, in simulation only:** within 4% for each stop. When one wheel grips less, it's been up to 6% too kind forwards, and 10% in reverse, where the whole stop is
+only 3 to 5 mm. Real vibration may be worse than the simulated sensor's, and the film is there to show it.
+
 ## How it's made
 
 | File | What it does |
@@ -87,6 +131,7 @@ are timed by following the slope back to where it began. Waiting for a clear dro
 | `ports.py` | The robot's port, which comes and goes |
 | `guardian.py` | Switches the supply off if the tool is killed |
 | `experiments.py`, `analysis.py` | The tests, and how times are found in a recording |
+| `floor.py` | His braking on the floor, from recordings made on the Pi |
 | `sim/`, `simulated.py` | The pretend bench: the real `core/`, wired to the safety controller's own simulator |
 
 **What the supply can't tell us:** the level of its over-voltage trip, and which of its two trips is on. So the tool switches both

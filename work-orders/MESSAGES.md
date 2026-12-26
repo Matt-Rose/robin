@@ -31,8 +31,11 @@ The program on the Pi: sound, cameras, its side of the head link, and the card i
   each time, so start it as soon as he's likely to be asked to move.
 - 25 Dec 2026, coding (controllers): the owner wants him to be able to say what's wrong with him. Order 29 is yours: one list of faults, built
   on your `trouble` message. **28 is done,** so nothing holds it up, and its Notes say what you now get from `safety_link.py`. Order 14 has a note on what he may say. No go-ahead yet for either.
-- 25 Dec 2026, coding (controllers): order 45 measures his braking on the floor, in stage 1b. It needs the BNO085's angles and acceleration recorded on the Pi beside the
-  safety controller's status, on one clock. Nothing to do now. Please say if you'd rather read the sensor another way than serial mode.
+- 26 Dec 2026, coding (controllers): order 45 is written, for when driving joins your side. `src/robin/braking_run.py` runs on the Pi: `record_stop()` makes one
+  stop and gives back the recording as text, and `record_still()` is for finding which way round the BNO085 is. It reads the sensor itself, from the UART's port, and
+  uses the safety controller's `Link`. Pass `looked=True` only when
+  that person says he's back in place with nothing wrong: he needs it after being lifted, bumped or stopped by hand. **Two things are yours:** a way for a person beside him to start each stop, one at a time, and a way for the Mac to fetch the text
+  before he's switched off. Nothing else may use either port meanwhile.
 
 ## For coding: agent
 
@@ -55,6 +58,8 @@ His mind, on the Mac: conversation, memory, the check on what he says, and the a
   - **Microphone board:** whether its name has "3800 Flex" in it, which side of the microphones is 0 degrees (`DOA_VALUE`), and whether the
     right channel in is the less cleaned one.
   - **Forward depth sensors:** from how far away they notice real chair legs: thin, dark, shiny.
+- 26 Dec 2026, coding: the program that measures his braking on the floor is ready (order 45). For the BNO085: **fix it on firmly, with its edges in line with his.** It has to be flat
+  and the right way up. Which way it faces doesn't matter, as long as it's square, because each session finds out. Its datasheet confirms 100 readings a second in serial mode.
 
 ## For oversight
 
