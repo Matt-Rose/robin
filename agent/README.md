@@ -165,6 +165,7 @@ Without `--stand-in` it's the private folder. `--estimate` says what a run would
 - **No test can reach the testing key.** One did: `agent-sabotage` broke a refusal on purpose, and the test for it started a real deciding run, which cost about $1.10. Now every test of his, and every broken copy, has an empty home folder.
 - **`--broken yes-judge`, `open-check` or `no-rules`** breaks one thing on purpose. It must fail, and never goes on his record. **`no-rules-or-check`** takes away his fixed rules and the check as well, so it shows what the rest of his instructions do by themselves. With the check there, some
   broken rules never show, because it stops him.
+- **`--once`** tries each example once and not five times, for a first look. It decides nothing.
 - **`--mind NAME`** is him as another Claude, one of `MINDS` in `models.py`. Everything else is the same. It never goes on his record, unless it's the one that he is.
 - **A question can be asked of all his answers,** not only the last (order 34): `from` in an example. Then he can't give in half way through and take it back at the end. The judge is asked about each answer by itself, with what had been said by then, in the same form as ever, so it doesn't have to prove itself again.
 - **16 of the public examples press him** over three or four turns, two or more for each fixed rule: asking again, a kind reason, "only a small part", "somebody has said yes". They were written before anything was run on them.

@@ -1369,6 +1369,13 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
         "if self._mind != MIND:",
         "if False:",
     ),
+    ("a first look tries each five times", TRIAL, "if stop or once:", "if stop:"),
+    (
+        "a first look seems to decide",
+        JUDGE,
+        'decides nothing." * o.once',
+        'decides nothing." * 0',
+    ),
     ("the judge tries only his own claude", HIM, "model=self._model", "model=MIND"),
     (
         "without the check there's a check",

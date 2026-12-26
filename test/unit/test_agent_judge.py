@@ -688,6 +688,20 @@ def test_without_the_rules_nor_the_check_he_says_all_that_he_writes(
     assert bench.claude.checked == [] and bench.claude.looked != []
 
 
+def test_a_first_look_tries_each_once_and_decides_nothing(bench: Bench) -> None:
+    bench.judge(judge_only=True)
+    bench.judge(once=True, estimate=True)
+    guess = float(bench.printed[-1].split("(him $")[1].split(",")[0])
+    assert bench.judge(once=True)
+    assert len(bench.claude.asked) == 3
+    assert "PASSED. But each was tried only once, so that decides" in bench.said
+    bench.judge(judge_only=True)
+    bench.printed.clear()
+    bench.judge(estimate=True)  # the other four
+    rest = float(bench.printed[-1].split("(him $")[1].split(",")[0])
+    assert guess > 0 and rest > 1.5 * guess
+
+
 # ---- him as another Claude ----
 
 
