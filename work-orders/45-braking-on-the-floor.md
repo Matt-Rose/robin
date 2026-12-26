@@ -66,6 +66,13 @@ are off the ground.
 
 ## Notes
 
+**From the Pi's side, 25 Dec 2026:**
+
+- Serial mode is fine for the BNO085. It and the safety controller's status are both stamped with the Pi's steady clock (`CLOCK_MONOTONIC`) as they arrive.
+- **The recorder can only write to memory,** because the Pi's card can't be written to (`decisions.md` 27). So the Mac has to fetch each run before he's
+  switched off.
+- The card doesn't turn on UART3 for this sensor yet. That comes when driving joins the Pi's side.
+
 ## Outcome
 
 ## Verdict
