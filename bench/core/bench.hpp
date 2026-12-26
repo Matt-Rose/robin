@@ -14,15 +14,16 @@ struct Profile {
   uint16_t trip_mv;   // what a person sets the supply's over-voltage level to, on its panel
   bool needs_press;   // it moves something or draws over 1 A, so somebody must be there
   bool motor_alone;   // this Pico talks to the motor itself, with no safety board there to do it
+  bool drives_pulse;  // this Pico may make the relay's pulse, once it's holding the safety Pico in reset
 };
 
 // Hard caps, whatever a profile says. The supply could give 30 V.
 constexpr uint16_t kCapMv = 20000, kCapMa = 5000;
 constexpr Profile kProfiles[] = {
-    {"safety_board", 14600, 1000, 15000, false, false},
-    {"robot", 14600, 3200, 15000, true, false},  // the safety board with its motors. Its clamps conduct at about 17 V
-    {"motor", 19500, 3200, 20000, true, true},  // a motor alone: never with the safety board connected
-    {"head", 13500, 4000, 14000, true, false},
+    {"safety_board", 14600, 1000, 15000, false, false, true},
+    {"robot", 14600, 3200, 15000, true, false, false},  // the safety board with its motors. Its clamps conduct at about 17 V
+    {"motor", 19500, 3200, 20000, true, true, false},  // a motor alone: never with the safety board connected
+    {"head", 13500, 4000, 14000, true, false, false},
 };
 constexpr int kProfileCount = sizeof kProfiles / sizeof kProfiles[0];
 constexpr bool within_caps() {
@@ -49,6 +50,12 @@ constexpr uint32_t kMotorQuiet = 300;     // ms without the Mac, and it's braked
 constexpr int kSlowRpm = 100;
 constexpr uint32_t kFastFrom = 9000, kFastTo = 14600;  // mV
 
+// ---- the relay's pulse, on GP9, for testing the gate of the relay's transistor. Nobody decides whether the relay may
+// close while this makes it, so it does so only with the safety Pico held in reset, and only in `safety_board`: no motors.
+enum class Pulse : uint8_t { kListen, kPulsing, kLow, kHigh };
+constexpr uint32_t kPulseHalf = 5;  // ms: 100 Hz, as the safety Pico makes it
+constexpr uint32_t kApart = 3;      // ms between one of them letting go of the line and the other taking it
+
 // The robot's inputs. A 1 is healthy. 0, the default, is whatever would stop the robot.
 enum Output : uint8_t {
   kStopReleased = 1, kLeftReleased = 2, kRightReleased = 4, kChargerPinClear = 8, kChargerWireClear = 16,
@@ -56,9 +63,9 @@ enum Output : uint8_t {
   kTimingCheck = 128,  // charges the known capacitor
 };
 
-constexpr uint8_t kVersion = 2;
+constexpr uint8_t kVersion = 3;
 enum Message : uint8_t { kCommand = 0x11, kState = 0x12, kSamples = 0x13, kEvents = 0x14, kProfile = 0x15 };
-enum Flag : uint8_t { kLinkUp = 1, kPower = 2, kPermitted = 4, kButton = 8, kNeedsOff = 16, kOver = 32, kHeld = 64 };
+enum Flag : uint8_t { kLinkUp = 1, kPower = 2, kPermitted = 4, kButton = 8, kNeedsOff = 16, kOver = 32, kHeld = 64, kPulses = 128 };
 enum Kind : uint8_t { kPulse, kToMotors, kFromMotors };  // GP15's level, and bytes on the motors' line
 
 constexpr uint32_t kSampleUs = 100;  // three channels together, 10,000 times a second
@@ -70,6 +77,7 @@ struct Command {
   bool power = false, record = false;
   Turn turn = Turn::kNothing;
   int16_t rpm = 0;
+  Pulse pulse = Pulse::kListen;
 };
 
 class Bench {
@@ -83,7 +91,9 @@ class Bench {
   bool motor_alone() const { return cmd_.profile < kProfileCount && kProfiles[cmd_.profile].motor_alone; }
 
   bool power() const { return power_; }  // the relay in the supply's positive lead
-  uint8_t outputs() const { return up() ? cmd_.outputs : 0; }
+  uint8_t outputs() const { return up() ? cmd_.outputs & ~(let_go_for_ < kApart ? kRunning : 0) : 0; }
+  bool drives_pulse() const { return pulses_; }  // or it only listens
+  bool pulse() const { return level_; }
   bool record() const { return up() && cmd_.record; }
   size_t state(uint32_t now_us, uint16_t dropped, uint8_t out[sc::kMaxPacket]) const;
   static size_t profile(int i, uint8_t out[sc::kMaxPacket]);
@@ -93,6 +103,7 @@ class Bench {
   bool push(uint8_t byte);
   void decide_power(uint32_t dt, bool button, uint32_t volts_mv);
   void mind_motor(uint32_t volts_mv);
+  void mind_pulse(uint32_t now_ms, uint32_t dt);
 
   Command cmd_;
   bool met_ = false, power_ = false;
@@ -108,6 +119,9 @@ class Bench {
   bool permitted_ = false;
   uint8_t batch_ = 0;        // that the permission, or the wait for it, belongs to
   uint32_t used_ = 0;
+
+  bool pulses_ = false, level_ = false, was_in_reset_ = false;
+  uint32_t reset_for_ = 0, let_go_for_ = kApart;  // ms since reset was asked for, and since this let go of the pulse
 
   bool driven_ = false;      // it has been asked to turn, in this batch
   bool held_ = false;        // something went wrong: brake it, until the Mac asks for that too

@@ -27,8 +27,8 @@ talks and moves his head, and doesn't drive. Stage 1b is mobility.
   44, on the Pi's side, comes before 41.
 - **1b:** the safety controller, from oversight review 1 and the hardware side. Those are done, and so is 27, the
   memory of obstacles that came out of 03.
-- **Either:** 11, the bench tool, and 30, its Pico's firmware, are done, and have never met real hardware. So is 31, the motor's voltage
-  sweep, which settles the battery. 47 tests the relay transistor's gate.
+- **Either:** 11, the bench tool, and 30, its Pico's firmware, are done, and have never met real hardware. So are 31, the motor's voltage
+  sweep, which settles the battery, and 47, which tests the relay transistor's gate.
   45 measures his braking on the floor. It's written, and is used in stage 1b.
 - **Either:** 28 is done. Then 29: a list of what's wrong with him, so that he can say so. The owner's idea. 40 gives him the words.
 

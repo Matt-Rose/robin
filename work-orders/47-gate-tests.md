@@ -1,6 +1,6 @@
 # 47 — Test the relay transistor's gate
 
-Status: queued
+Status: done
 Component: Bench
 Grade: opus
 Size: S
@@ -71,5 +71,17 @@ least was to 1.45 V and the most to 0.65 V.
 - **Then once with the real program pulsing,** when it can run, to show that the two look the same.
 
 ## Outcome
+
+Done by one agent on Opus 5.6, 26 Dec 2026, on a pretend board and an emulated bench Pico only. How to run it is in `bench/README.md`, "The tests".
+
+- **`gate`** has the bench Pico make the pulse, and judges the voltage and both falling times against the corrected figures, five times each. It needs no sensors, motors or probe.
+- **`gate-live`** reads the gate's voltage once with the safety Pico's own program pulsing. The two should look the same.
+- **Both of hardware's rules are in `bench/core/`,** and breaking either is caught. A third was added: GP9 lets go when the power does.
+- **The two Picos change places 3 ms apart.** It keeps the safety Pico in reset for that long after letting go, even if the Mac asks otherwise.
+- **"While pulsing" is judged by the lowest and highest readings,** not the mean, because the gate ripples with each pulse. On a pretend gate that falls in 40 ms, the ripple
+  is about 0.7 V. So a gate that averages just over 2.8 V fails.
+- **Channel 2 isn't calibrated.** Its divider is taken to be as designed, so its readings may be a few percent out.
+- **No change to the safety controller.**
+
 
 ## Verdict

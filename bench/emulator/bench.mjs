@@ -80,6 +80,7 @@ async function start() {
     say();
   }
   for (const [pin, level] of Object.entries(levels)) mcu.gpio[pin].setInputValue(level);
+  mcu.gpio[PULSE].addListener((now) => mcu.gpio[PULSE].setInputValue(now < 2 ? now === 1 : levels[PULSE]));  // it hears itself
   const usb = new USBCDC(mcu.usbCtrl);
   usb.onSerialData = (b) => { report.usb.push({ ms: ns() / 1e6, hex: Buffer.from(b).toString('hex') }); };
   mcu.peripherals[0x40058].onWatchdogTrigger = () => { throw RESTART; };

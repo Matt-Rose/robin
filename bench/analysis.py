@@ -68,6 +68,14 @@ def levels(recording: Recording, channel: int) -> list[tuple[float, int]]:
     return [(t, three[channel]) for t, three in recording.samples]
 
 
+def falls_below(
+    recording: Recording, channel: int, counts: float, after: float
+) -> float | None:
+    """How long after that moment. None if it never does."""
+    line = levels(recording, channel)
+    return next((t - after for t, v in line if t > after and v < counts), None)
+
+
 @dataclass(frozen=True)
 class Opening:
     at: float

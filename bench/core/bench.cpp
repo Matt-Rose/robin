@@ -1,5 +1,6 @@
 #include "bench.hpp"
 
+#include <algorithm>
 #include <cstring>
 
 namespace bench {
@@ -27,6 +28,7 @@ void Bench::tick(uint32_t now, bool button, uint32_t volts_mv, const uint8_t* rx
     if (push(rx[i])) { met_ = true; quiet_ = 0; }
   decide_power(dt, button, volts_mv);
   mind_motor(volts_mv);
+  mind_pulse(now, dt);
 }
 
 void Bench::decide_power(uint32_t dt, bool button, uint32_t volts_mv) {
@@ -67,6 +69,17 @@ void Bench::decide_power(uint32_t dt, bool button, uint32_t volts_mv) {
   if (cmd_.power && !allowed) needs_off_ = true;  // nothing comes on by itself, later, because of a press
   power_ = cmd_.power && allowed && !needs_off_;
   if (power_) over_ = false;
+}
+
+void Bench::mind_pulse(uint32_t now, uint32_t dt) {
+  const bool in_reset = up() && !(cmd_.outputs & kRunning);
+  reset_for_ = in_reset && was_in_reset_ ? std::min(reset_for_ + dt, kApart) : 0;
+  was_in_reset_ = in_reset;
+  const bool may = power_ && kProfiles[cmd_.profile].drives_pulse && reset_for_ >= kApart;
+  let_go_for_ = pulses_ ? 0 : std::min(let_go_for_ + dt, kApart);
+  pulses_ = may && cmd_.pulse != Pulse::kListen;
+  if (pulses_) let_go_for_ = 0;
+  level_ = pulses_ && (cmd_.pulse == Pulse::kHigh || (cmd_.pulse == Pulse::kPulsing && now / kPulseHalf % 2));
 }
 
 void Bench::mind_motor(uint32_t volts_mv) {
@@ -138,7 +151,7 @@ bool Bench::push(uint8_t byte) {
     for (i++; i < end; i++) d[out++] = buf_[i];
     if (end < n) d[out++] = 0;
   }
-  if (out != 13 || sc::crc16(d, 11) != (d[11] | d[12] << 8)) return false;
+  if (out != 14 || sc::crc16(d, 12) != (d[12] | d[13] << 8)) return false;
   if (d[0] != kCommand || d[1] != kVersion) return false;
   Command c;
   c.seq = static_cast<uint16_t>(d[2] | d[3] << 8);
@@ -150,6 +163,7 @@ bool Bench::push(uint8_t byte) {
   c.outputs = d[7];
   c.turn = d[8] > 3 ? Turn::kBrake : static_cast<Turn>(d[8]);
   c.rpm = static_cast<int16_t>(d[9] | d[10] << 8);
+  c.pulse = d[11] > 3 ? Pulse::kListen : static_cast<Pulse>(d[11]);
   // Changing what's on the bench needs the power off, and seen to be off, first.
   if (c.profile != cmd_.profile && power_) needs_off_ = true;
   cmd_ = c;
@@ -162,7 +176,7 @@ size_t Bench::state(uint32_t now_us, uint16_t dropped, uint8_t* out) const {
   w.u8(kVersion);
   w.u16(cmd_.seq);
   w.u8((up() ? kLinkUp : 0) | (power_ ? kPower : 0) | (permitted_ ? kPermitted : 0) | (pressed_ ? kButton : 0) |
-       (needs_off_ ? kNeedsOff : 0) | (over_ ? kOver : 0) | (held_ ? kHeld : 0));
+       (needs_off_ ? kNeedsOff : 0) | (over_ ? kOver : 0) | (held_ ? kHeld : 0) | (pulses_ ? kPulses : 0));
   w.u8(cmd_.profile);
   w.u8(batch_);
   w.u8(outputs());

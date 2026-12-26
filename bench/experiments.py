@@ -11,12 +11,14 @@ from bench.analysis import (
     braking,
     contact_closes,
     contact_opens,
+    falls_below,
     frames,
+    levels,
     pulses,
     time_constant,
 )
 from bench.motor_alone import MOTOR_ALONE
-from bench.pico import Output, Recording
+from bench.pico import HEALTHY, Output, Pulse, Recording
 from bench.results import Calibration, Result
 from bench.rig import Answers, Rig
 from bench.run import Experiment, Measures, Run, config
@@ -40,21 +42,24 @@ def relay_open(run: Run) -> tuple[bool, Measures]:
     return ok, measures | {"supply_falls_v_s": round(min(falls), 1)}
 
 
+def _pulsed_long_enough(recording: Recording) -> bool:
+    """For longer than the relay's hold takes to build up."""
+    edges = pulses(recording)
+    train = 0.0
+    for a, b in zip(edges, edges[1:], strict=False):
+        train = train + b - a if b - a < 0.02 else 0.0
+    return train > 0.7
+
+
 def _let_go(run: Run, way: str) -> tuple[float, float]:
     rig = run.rig
     rig.acknowledge()
     with run.record() as recording:
         rig.speeds = (0, 0)
 
-        def full() -> bool:
-            """It has pulsed for longer than the relay's hold takes to build up."""
-            edges = pulses(recording)
-            train = 0.0
-            for a, b in zip(edges, edges[1:], strict=False):
-                train = train + b - a if b - a < 0.02 else 0.0
-            return train > 0.7
-
-        rig.wait_for("the relay to be held closed", full, 4)
+        rig.wait_for(
+            "the relay to be held closed", lambda: _pulsed_long_enough(recording), 4
+        )
         if way == "halted":
             assert rig.halt is not None, "refused before it began"
             rig.wait_for("the debug probe", rig.halt().finished, 10)
@@ -67,6 +72,94 @@ def _let_go(run: Run, way: str) -> tuple[float, float]:
     rig.robot.status = None  # what it said before that doesn't count
     opening = contact_opens(recording, last)
     return opening.at - last, opening.falls * 13.2
+
+
+# ---- the gate of the relay's transistor ----
+
+
+def gate(run: Run) -> tuple[bool, Measures]:
+    """The bench Pico makes the pulse, so that it can stick. The safety Pico is held in
+    reset throughout."""
+    rig, limits, reset = run.rig, run.limits, HEALTHY & ~Output.RUNNING
+    falls: dict[str, list[float]] = {"low": [], "high": []}
+    with rig.powered("safety_board", 13.2, 1.0, run.answers, reset):
+        pulsing = _pulsing(run)
+        rig.pico.outputs = reset & ~Output.CHARGER_WIRE_CLEAR
+        _, grounded = _pulsing(run)
+        rig.pico.outputs = reset
+        for _ in range(5):
+            falls["low"].append(_falls(run, Pulse.LOW, 0.2))
+            falls["high"].append(_falls(run, Pulse.HIGH, 0.8))
+    ok = _healthy(pulsing, limits) and grounded <= limits["grounded_v"]
+    for way, took in falls.items():
+        ok &= limits[f"{way}_least_s"] <= min(took)
+        ok &= max(took) <= limits[f"{way}_most_s"]
+    return ok, {
+        "pulsing_v": pulsing,
+        "grounded_v": grounded,
+        "falls_s, stuck low": falls["low"],
+        "falls_s, stuck high": falls["high"],
+    }
+
+
+def gate_live(run: Run) -> tuple[bool, Measures]:
+    """The same, with the safety Pico's own program pulsing."""
+    rig = run.rig
+    with rig.powered("safety_board", 13.2, 1.0, run.answers):
+        rig.acknowledge()
+        with run.record() as recording:
+            rig.speeds = (0, 0)
+            rig.wait_for(
+                "it to pulse steadily", lambda: _pulsed_long_enough(recording), 4
+            )
+        rig.speeds = None
+    last = pulses(recording)[-1]
+    volts = _gate_volts(run, recording, last - 0.2, last)
+    return _healthy(volts, run.limits), {"pulsing_v": volts}
+
+
+def _healthy(volts: tuple[float, float], limits: dict[str, float]) -> bool:
+    return limits["least_v"] <= volts[0] and volts[1] <= limits["most_v"]
+
+
+def _gate_volts(
+    run: Run, recording: Recording, start: float, end: float
+) -> tuple[float, float]:
+    """The least and the most. It ripples a little with each pulse."""
+    seen = [v for t, v in levels(recording, 2) if start <= t <= end]
+    low, high = (run.calibration.volts(2, v) for v in (min(seen), max(seen)))
+    return round(low, 2), round(high, 2)
+
+
+def _pulsing(run: Run) -> tuple[float, float]:
+    rig = run.rig
+    rig.pico.pulse = Pulse.PULSING
+    rig.wait(0.7)
+    with run.record() as recording:
+        rig.wait(0.2)
+    if len(pulses(recording)) < 30:
+        raise BenchError("the bench Pico isn't pulsing")
+    return _gate_volts(run, recording, 0, math.inf)
+
+
+def _falls(run: Run, stuck: Pulse, wait: float) -> float:
+    """From the pulse's last edge until the transistor is off for certain."""
+    rig = run.rig
+    rig.pico.pulse = Pulse.PULSING
+    rig.wait(0.7)
+    with run.record() as recording:
+        rig.wait(0.1)
+        rig.pico.pulse = stuck
+        rig.pico.send()
+        rig.wait(wait)
+    last = [(t, v) for t, k, v in recording.events if k == Kind.PULSE][-1]
+    if last[1] != (stuck is Pulse.HIGH):
+        raise BenchError("the pulse didn't stick as it was asked to")
+    off = run.limits["off_v"] / run.calibration.volts_per_count[2]
+    took = falls_below(recording, 2, off + run.calibration.zero[2], last[0])
+    if took is None:
+        raise BenchError(f"the gate never fell to {run.limits['off_v']} V")
+    return round(took, 4)
 
 
 # ---- its battery reading ----
@@ -202,6 +295,37 @@ EXPERIMENTS = {
             None,
             relay_open,
             halts=True,
+        ),
+        Experiment(
+            "gate",
+            "The gate of the relay's transistor: its voltage while pulsing and with the"
+            " charger's wire grounded, and how soon it falls if the pulse sticks.",
+            "Safety board. No sensors needed. Motors unplugged. Channel 2 on the gate,"
+            " through its follower. GP9 to the pulse through 1k. The relay's coil, or"
+            " 91 ohm 5 W in its place.",
+            "safety_board",
+            13.2,
+            1.0,
+            # From hardware: work order 47, Notes. The transistor is off for certain at
+            # 0.65 V. Calculated, with 10% capacitors, before anything was measured.
+            {"least_v": 2.8, "most_v": 4.6, "grounded_v": 0.65, "off_v": 0.65}
+            | {"low_least_s": 0.030, "low_most_s": 0.050}
+            | {"high_least_s": 0.170, "high_most_s": 0.270},
+            True,
+            None,
+            gate,
+        ),
+        Experiment(
+            "gate-live",
+            "The gate's voltage with the safety Pico's own program pulsing.",
+            "As gate, with its sensors.",
+            "safety_board",
+            13.2,
+            1.0,
+            {"least_v": 2.8, "most_v": 4.6},
+            False,
+            None,
+            gate_live,
         ),
         Experiment(
             "battery",

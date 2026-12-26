@@ -7,7 +7,17 @@ from dataclasses import dataclass
 from typing import Protocol
 
 from bench import BenchError, Refused
-from bench.pico import HEALTHY, BenchPico, Flag, Motor, Output, Profile, Recording, Turn
+from bench.pico import (
+    HEALTHY,
+    BenchPico,
+    Flag,
+    Motor,
+    Output,
+    Profile,
+    Pulse,
+    Recording,
+    Turn,
+)
 from bench.supply import CONSTANT_VOLTAGE, GAP, Port, Supply
 from robin.safety_link import Link, Status
 
@@ -197,6 +207,7 @@ class Rig:
         profile, pico = self.pico.profiles[name], self.pico
         pico.power, pico.profile, pico.outputs = False, profile.index, outputs
         pico.turn, pico.rpm, pico.driven = Turn.NOTHING, 0, False
+        pico.pulse = Pulse.LISTEN
 
         def flag(f: Flag) -> bool:
             s = pico.state
@@ -259,7 +270,7 @@ class Rig:
             self._cut(watcher)
 
     def _cut(self, watcher: Watcher) -> None:
-        self.pico.power = False
+        self.pico.power, self.pico.pulse = False, Pulse.LISTEN
         self._sent = -1e9
         try:
             self.wait(0)

@@ -10,7 +10,7 @@ from bench import BenchError
 from bench.supply import Port
 from robin.safety_link import decode, encode
 
-VERSION = 2
+VERSION = 3
 COMMAND, STATE, SAMPLES, EVENTS, PROFILE = 0x11, 0x12, 0x13, 0x14, 0x15
 SAMPLE_US = 100
 
@@ -39,6 +39,17 @@ class Flag(IntFlag):
     NEEDS_OFF = 16
     OVER = 32  # it cut the power because the voltage was over the profile's trip level
     HELD = 64  # it's braking the motor by its own decision
+    PULSES = 128  # it's making the relay's pulse, and not the safety Pico
+
+
+class Pulse(IntEnum):
+    """What the bench Pico does with the relay's pulse. It drives that line only while
+    it holds the safety Pico in reset."""
+
+    LISTEN = 0
+    PULSING = 1
+    LOW = 2
+    HIGH = 3
 
 
 class Turn(IntEnum):
@@ -109,6 +120,7 @@ class BenchPico:
         self.outputs = Output(0)
         self.turn, self.rpm = Turn.NOTHING, 0
         self.driven = False  # a motor alone has been asked to turn
+        self.pulse = Pulse.LISTEN
         self._expected = 0  # profiles, once it has said how many
         self._seq = 0
         self._buffer = bytearray()
@@ -129,7 +141,7 @@ class BenchPico:
         self._port.write(
             encode(
                 struct.pack(
-                    "<BBHBBBBBh",
+                    "<BBHBBBBBhB",
                     COMMAND,
                     VERSION,
                     self._seq,
@@ -139,6 +151,7 @@ class BenchPico:
                     self.outputs,
                     self.turn,
                     self.rpm,
+                    self.pulse,
                 )
             )
         )

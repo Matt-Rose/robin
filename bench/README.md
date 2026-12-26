@@ -64,6 +64,8 @@ They're in `core/bench.hpp`, and the Mac asks the bench Pico for them.
 | Test | Passes if |
 |---|---|
 | `relay-open`: held in reset and halted, five times each | It holds for 243 to 500 ms after the last pulse |
+| `gate`: the gate of the relay's transistor, with the bench Pico making the pulse | 2.8 to 4.6 V while pulsing, 0.65 V at most with the charger's wire grounded. Then it falls to 0.65 V in 30 to 50 ms if the pulse sticks low, and 170 to 270 if it sticks high. Five times each |
+| `gate-live`: the same, with the safety Pico pulsing | 2.8 to 4.6 V |
 | `battery`: the safety Pico's reading at four voltages | Each is within 0.1 V |
 | `motors-answer`: from the relay closing to both answering | 1.2 s at most |
 | `brake`: from a brake frame to slowing, at 250 mm/s | It starts within 20 ms. The braking rate is reported, not judged |
@@ -72,6 +74,9 @@ They're in `core/bench.hpp`, and the Mac asks the bench Pico for them.
 about 20 ms, the rate is the slowest that it can have been. Don't put it in `config.hpp`.
 
 The motor's own tests are under "A motor alone".
+
+**`gate` needs no sensors, motors or debug probe,** so it can be the first test of a new board. It holds the safety Pico in reset throughout. The times are from the pulse's last
+edge. If a real board misses one, tell hardware before changing a number: the usual cause would be a capacitor.
 
 When the relay opens, the motors' supply may take a second to fall. When a wheel brakes, its speed arrives in whole rpm every 10 ms. So both
 are timed by following the slope back to where it began. Waiting for a clear drop instead would have hidden a hold that's too short.
@@ -181,7 +186,7 @@ chip that the emulator runs, so the very program that gets loaded has been tried
 | GP14 | Its RUN | Held low: in reset |
 | GP16 | The charger's second wire, through a transistor | High: clear. Low has to stop him |
 | GP17 | The relay that fakes the stop button's coil contact | High: closed, as when it's released |
-| GP9 | Its GP15, the relay's pulse | Listens. Not GP15 here: the first Picos borrow that one while USB starts |
+| GP9 | Its GP15, the relay's pulse, **through 1k** | Listens. It drives the line only for `gate`. Not GP15 here: the first Picos borrow that one while USB starts |
 | GP1, GP5 | Its GP0 and GP1, the motors' line | Listens, to the motors and from them |
 | GP0, GP1, GP2 | **A motor alone, instead:** the RS485 board's data in, data out and `RSE` | GP0 and GP2 are let go in every other profile |
 | GP26, GP27 | Channels 0 and 1, through 100k over 15k | 10 nF across each lower resistor |
@@ -190,6 +195,8 @@ chip that the emulator runs, so the very program that gets loaded has been tried
 | GP20 | Charges the timing capacitor to 3.3 V, then lets go | |
 
 - **Tie the two grounds together.**
+- **GP9 makes the pulse only while it holds the safety Pico in reset,** with the power on, and only in `safety_board`, which has no motors. They change places 3 ms apart. The 1k keeps a
+  mistake harmless.
 - **GP10 to GP14 need 10k up to the safety Pico's 3.3 V each.** A Pico that's being reset pulls its own pins gently down, and against the safety Pico's
   equally gentle pull-ups that could look like a released button. The supply's relay is open by then in any case.
 - **Each reading is the mean of four of each channel,** spread over its 100 microseconds, and stamped with the middle.

@@ -93,6 +93,10 @@ struct World {
   double volts = 0, hand_switch = 1, button = 0, pico_alive = 1, rc_ms = 0, clock_error = 0, gain = 1, lose = 0;
   double probe_supply = 0;  // channel 0 on the supply, to calibrate it, and not after the robot's relay
   double probe_loose = 0;   // with a motor alone: channel 0 on nothing
+  // The gate of the relay's transistor: its voltage while pulsing, with the charger's wire grounded too, and how long
+  // it takes to fall to 0.65 V after the last edge, with the pulse stuck low or high.
+  double gate_volts = 3.7, gate_grounded = 0.2, gate_low_ms = 40, gate_high_ms = 225;
+  double since_edge = 1e9, fights = 0;  // fights: ms in which both Picos could drive the pulse
   double cap = 0, gate = 0, lead = 0;
   bool was_running = false, was_pin = false;
   std::vector<uint8_t> rx, tx;
@@ -128,7 +132,7 @@ struct World {
     if (running && !was_running) robot.reset_at = robot.t;
     if (!running) {
       robot.ctl.reset();
-      robot.pin = false;
+      robot.pin = pico_alive && pico.drives_pulse() && pico.pulse();
       robot.reset_at = kNever;
       robot.resets = 0;
     }
@@ -151,6 +155,8 @@ struct World {
         motor.bus.pop_front();
       }
     }
+    if (running && pico_alive && pico.drives_pulse()) fights += 1;
+    since_edge = robot.pin != was_pin ? 0 : since_edge + 1;
     if (robot.pin != was_pin) note(record, now, bench::kPulse, robot.pin);
     was_pin = robot.pin;
     if (robot.asked_at != asked) bytes(record, now, bench::kToMotors, robot.asked);
@@ -158,13 +164,15 @@ struct World {
       if (r.due == robot.t + 1) bytes(record, r.due, bench::kFromMotors, r.bytes.data());
 
     if (rc_ms > 0) cap = set & bench::kTimingCheck ? 3.3 : cap * exp(-1 / rc_ms);
-    gate = robot.pump > 0 ? 4.5 : gate * 0.8;
+    const bool grounded = !(set & bench::kChargerWireClear);
+    const double falls_in = (robot.pin ? gate_high_ms : gate_low_ms) / log(gate_volts / 0.65);
+    gate = grounded ? gate_grounded : gate_volts * exp(-since_edge / falls_in);
     if (record) {
       if (pending.empty()) pending_from = us(now);
       for (int i = 0; i < 10; i++) {
         const double fall = rc_ms > 0 ? cap * exp(-i / 10.0 / rc_ms) : probe_supply != 0 ? lead : robot.rail / 1000;
         if (motor.alone != 0) pending.push_back({counts(probe_supply != 0 ? lead : motor.volts, 15.0 / 115), 0, 0});
-        else pending.push_back({counts(fall, 15.0 / 115), counts(lead, 15.0 / 115), counts(gate, 0.5)});
+        else pending.push_back({counts(fall, 15.0 / 115), counts(lead, 15.0 / 115), counts(grounded ? gate : gate * exp(-i / 10.0 / falls_in), 0.5)});
         if (static_cast<int>(pending.size()) < bench::kMostSamples) continue;
         if (lose > 0) { lose -= 1; dropped++; }
         else send(out, bench::samples(pending_from, reinterpret_cast<const uint16_t(*)[bench::kChannels]>(pending.data()), bench::kMostSamples, out));
@@ -202,6 +210,10 @@ struct World {
     if (n == "lose") return &lose;
     if (n == "probe_supply") return &probe_supply;
     if (n == "probe_loose") return &probe_loose;
+    if (n == "gate_volts") return &gate_volts;
+    if (n == "gate_grounded") return &gate_grounded;
+    if (n == "gate_low_ms") return &gate_low_ms;
+    if (n == "gate_high_ms") return &gate_high_ms;
     return motor.knob(n);
   }
 };
@@ -229,6 +241,8 @@ double bench_get(World* w, const char* n) {
   if (s == "lead") return w->lead;
   if (s == "power") return w->pico.power();
   if (s == "outputs") return w->pico.outputs();
+  if (s == "fights") return w->fights;
+  if (s == "pulses") return w->pico.drives_pulse();
   if (const double* k = w->motor.knob(s)) return *k;
   return w->robot.get(s);
 }

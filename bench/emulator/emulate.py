@@ -19,7 +19,7 @@ from typing import Any
 
 from bench import BenchError
 from bench.analysis import crc8
-from bench.pico import HEALTHY, BenchPico, Flag, Kind, Output, Recording, Turn
+from bench.pico import HEALTHY, BenchPico, Flag, Kind, Output, Pulse, Recording, Turn
 
 HERE = Path(__file__).resolve().parent
 BUILD = HERE / "build"
@@ -51,8 +51,9 @@ OVER_1, AGAIN, OVER_0 = 1250, 1400, 1500
 MOVES, PRESS, PRESSED = 1650, 1850, 1950
 SILENCE, MOTOR, WOKEN, ASKED = 2100, 3300, 3450, 3550
 TURNS, TOO_FAST, BRAKED, AGAIN_48 = 3650, 3800, 3900, 4000
-LAST_WORD, BACK, HANG = 4100, 4600, 4800
-ONCE_MORE, STALL, END = 5050, 5200, 5400  # the converter stops
+LAST_WORD, BACK = 4100, 4600
+PULSES, STICKS, RUNS, HANG = 4750, 4850, 4950, 5050
+ONCE_MORE, STALL, END = 5300, 5450, 5650  # the converter stops
 Seen = dict[str, Any]
 
 
@@ -120,6 +121,7 @@ def script() -> Seen:
     def ask(ms: float, power: bool, profile: int, outputs: Output) -> None:
         pico.power, pico.profile, pico.outputs = power, profile, outputs
         wanted = RECORD <= ms < RECORDED or TURNS - 50 <= ms < TOO_FAST
+        wanted = wanted or BACK <= ms < HANG
         pico.recording = Recording() if wanted else None
         at(ms, "mac", hex=mac.say())
 
@@ -153,7 +155,11 @@ def script() -> Seen:
     at(MOTOR + 115, "level", pin=BUTTON, **{"is": True})
     for start, end in ((BACK, HANG), (ONCE_MORE, END)):
         for ms in range(start, end, 50):
-            ask(ms, ms > start, SAFETY_BOARD, HEALTHY)
+            pico.pulse = Pulse.LISTEN
+            if PULSES <= ms < HANG:  # it goes on asking after it has let him run
+                pico.pulse = Pulse.PULSING if ms < STICKS else Pulse.HIGH
+            in_reset = PULSES <= ms < RUNS
+            ask(ms, ms > start, SAFETY_BOARD, HEALTHY & ~(in_reset * Output.RUNNING))
     at(STALL, "stall")
 
     at(STEP, "counts", channel=0, **{"is": volts(0, 4)})
@@ -171,7 +177,7 @@ def script() -> Seen:
     return {
         "inputs": inputs,
         "outputs": outputs,
-        "held": HELD,
+        "held": [*HELD, PULSE],
         "answer": ANSWER.hex(),
         "hang": HANG,
         "end": END,
@@ -383,6 +389,29 @@ def check_motor(seen: Seen) -> None:
         assert worst < 0.01, f"{kind.name} is {worst * 1000:.0f} us out"
 
 
+def check_pulse(seen: Seen) -> None:
+    """It makes the relay's pulse itself, but never while the safety Pico could."""
+    line = [c for c in seen["pins"][str(PULSE)] if c["ms"] > 1]
+    began, let_go = line[0]["ms"], line[-1]["ms"]
+    held = PULSES + turned(seen, RUN, "low", PULSES)
+    assert 2.5 < began - held < 5, "only once it's in reset"
+    assert line[-1]["is"] == "free" and RUNS < let_go < RUNS + 3
+    assert level(seen, RUN, began) == level(seen, RUN, let_go) == "low"
+    assert 2.5 < turned(seen, RUN, "free", let_go) < 5, "and before it's let out"
+    assert level(seen, PULSE, RUNS - 5) == level(seen, PULSE, STICKS + 15) == "high"
+    edges = [c for c in line if c["ms"] < STICKS]
+    gaps = [b["ms"] - a["ms"] for a, b in zip(edges[1:], edges[2:], strict=False)]
+    assert len(gaps) > 15 and all(3.8 < g < 6.2 for g in gaps), gaps
+
+    recording = heard(seen, BACK, HANG, recording=True).recording
+    assert recording is not None
+    got = [(t * 1000, v) for t, k, v in recording.events if k == Kind.PULSE]
+    ups = [c["ms"] for c in line if c["is"] == "high"]
+    assert len(ups) == len([v for _, v in got if v]), "it hears its own"
+    for ms, (at, _) in zip(ups, [g for g in got if g[1]], strict=True):
+        assert abs(ms - at) < 0.02, (ms, at)
+
+
 CHECKS: dict[str, Callable[[Seen], None]] = {
     "the supply's relay: only when asked, and off after silence": check_power,
     "too high a voltage on either channel cuts the power": check_voltage,
@@ -391,6 +420,7 @@ CHECKS: dict[str, Callable[[Seen], None]] = {
     "three channels, 10,000 times a second, and none lost": check_recording,
     "every pulse and byte timed to 10 microseconds": check_times,
     "a motor alone: what it's told, when, and what it answers": check_motor,
+    "the relay's pulse, made here only with him in reset": check_pulse,
     "a hung program is restarted, with everything let go": check_hang,
     "if its readings stop, so does the power": check_stall,
 }
@@ -434,6 +464,10 @@ SABOTAGE = [
     ("motor_answers_mislabelled", "      kind = bench::kFromMotors;\n", ""),
     ("motor_timed_at_the_end", "note(us + i * 10 * 1'000'000 / kBaud,",
      "note(time_us_32(),"),
+    ("pulse_always_driven", "gpio_set_dir(kPulse, drive);",
+     "gpio_set_dir(kPulse, true);"),
+    ("pulse_never_driven", "gpio_set_dir(kPulse, drive);", ""),
+    ("pulse_upside_down", "gpio_put(kPulse, level);", "gpio_put(kPulse, !level);"),
     ("motor_drive_pin", "kMotorDrive = 2", "kMotorDrive = 3"),
 ]  # fmt: skip
 

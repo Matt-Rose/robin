@@ -2,7 +2,7 @@
 
 import pytest
 
-from bench.pico import HEALTHY, BenchPico, Flag, Output
+from bench.pico import HEALTHY, BenchPico, Flag, Output, Pulse
 from bench.simulated import PretendBench
 
 
@@ -177,6 +177,69 @@ def test_an_output_is_what_the_mac_asked_for(bench: Bench) -> None:
     bench.pico.outputs = Output.STOP_RELEASED | Output.RUNNING
     bench.talk(0.1)
     assert bench.world.get("outputs") == Output.STOP_RELEASED | Output.RUNNING
+
+
+RESET = HEALTHY & ~Output.RUNNING
+
+
+def pulses(bench: Bench) -> bool:
+    return bench.world.get("pulses") == 1
+
+
+def on_in_reset(bench: Bench, profile: str = "safety_board") -> None:
+    bench.pico.outputs = RESET
+    bench.choose(profile)
+    bench.press()
+    assert bench.ask() and not pulses(bench)
+
+
+@pytest.mark.parametrize("pulse", [Pulse.PULSING, Pulse.LOW, Pulse.HIGH])
+def test_it_makes_the_relays_pulse_with_him_in_reset(
+    bench: Bench, pulse: Pulse
+) -> None:
+    on_in_reset(bench)
+    bench.pico.pulse = pulse
+    bench.talk(0.1)
+    assert pulses(bench) and bench.flag(Flag.PULSES)
+    bench.pico.pulse = Pulse.LISTEN
+    bench.talk(0.1)
+    assert not pulses(bench) and not bench.flag(Flag.PULSES)
+
+
+def test_the_two_picos_never_drive_the_pulse_at_once(bench: Bench) -> None:
+    """Even if the Mac lets him run without stopping the pulse first."""
+    on_in_reset(bench)
+    bench.pico.pulse = Pulse.HIGH
+    bench.talk(0.1)
+    for outputs in (HEALTHY, RESET, HEALTHY):
+        bench.pico.outputs = outputs
+        bench.pico.send()
+        for _ in range(20):
+            before = pulses(bench)
+            bench.world.sleep(0.001)
+            in_reset = not int(bench.world.get("outputs")) & Output.RUNNING
+            assert in_reset or not (pulses(bench) or before)
+        assert pulses(bench) == (outputs == RESET)
+        assert (bench.world.get("outputs") == HEALTHY) == (outputs == HEALTHY)
+    assert bench.world.get("fights") == 0
+
+
+@pytest.mark.parametrize("profile", ["robot", "head"])
+def test_it_never_makes_the_pulse_with_motors_there(bench: Bench, profile: str) -> None:
+    on_in_reset(bench, profile)
+    bench.pico.pulse = Pulse.PULSING
+    bench.talk(0.2)
+    assert not pulses(bench)
+
+
+def test_it_stops_making_the_pulse_when_the_power_goes(bench: Bench) -> None:
+    on_in_reset(bench)
+    bench.pico.pulse = Pulse.PULSING
+    bench.talk(0.1)
+    assert pulses(bench)
+    bench.pico.power = False
+    bench.talk(0.1)
+    assert not pulses(bench)
 
 
 def test_damaged_messages_do_not_count_as_talking(bench: Bench) -> None:

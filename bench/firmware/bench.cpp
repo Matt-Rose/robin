@@ -24,7 +24,7 @@ namespace {
 constexpr uint kToMotors = 1, kFromMotors = 5;  // UART0 and UART1, listening only
 constexpr uint kMotorTx = 0, kMotorDrive = 2;     // to a motor alone, on UART0 with what it says on GP1. Otherwise let go
 constexpr uint kLeft = 10, kRight = 11, kStop = 12, kCharger = 13, kRun = 14;  // held low or let go, never driven high
-constexpr uint kPulse = 9;  // not 15: the first Picos borrow that one while USB starts
+constexpr uint kPulse = 9;  // not 15: the first Picos borrow that one while USB starts. Driven only to test the gate
 constexpr uint kChargerWire = 16, kCoilContact = 17, kPower = 18;  // high: clear, closed, closed
 constexpr uint kButton = 19;                                       // to ground when pressed
 constexpr uint kTiming = 20;
@@ -232,6 +232,12 @@ void outputs_init() {
   gpio_pull_up(kButton);
 }
 
+// Its edges are heard and timed just the same when this Pico makes them.
+void pulse_set(bool drive, bool level) {
+  gpio_put(kPulse, level);
+  gpio_set_dir(kPulse, drive);
+}
+
 void outputs_set(bool power, uint8_t on) {
   gpio_put(kPower, power);
   gpio_put(kLed, power);
@@ -309,6 +315,7 @@ int main() {
     }
     bench.tick(now, !gpio_get(kButton), volts_mv, rx, rx_n);
     outputs_set(bench.power(), bench.outputs());
+    pulse_set(bench.drives_pulse(), bench.pulse());
     motor_wire(bench.motor_alone());
     events.wanted = bench.record();
     if (uint8_t frame[sc::kMotorFrame]; bench.to_motor(now, frame)) motor_send(frame);

@@ -49,6 +49,48 @@ def test_a_relay_that_is_stuck_fails() -> None:
     assert not result.passed and result.error
 
 
+def test_a_healthy_gate() -> None:
+    result, world = run("gate")
+    assert result.passed, (result.error, result.measures)
+    assert result.measures["falls_s, stuck low"] == pytest.approx([0.040] * 5, abs=1e-3)
+    assert result.measures["falls_s, stuck high"] == pytest.approx(
+        [0.225] * 5, abs=2e-3
+    )
+    low, high = result.measures["pulsing_v"]
+    assert low == pytest.approx(3.0, abs=0.1) and high == pytest.approx(3.7, abs=0.05)
+    assert result.measures["grounded_v"] == pytest.approx(0.2, abs=0.02)
+    assert world.get("fights") == 0
+
+
+@pytest.mark.parametrize(
+    ("knob", "value"),
+    [
+        ("gate_volts", 3.3),  # it dips under 2.8 between pulses
+        ("gate_volts", 4.8),
+        ("gate_grounded", 0.75),
+        ("gate_low_ms", 27),
+        ("gate_low_ms", 54),
+        ("gate_high_ms", 160),
+        ("gate_high_ms", 280),
+    ],
+)
+def test_what_fails_a_gate(knob: str, value: float) -> None:
+    result, _ = run("gate", None, **{knob: value})
+    assert not result.passed and not result.error
+
+
+def test_a_gate_that_never_lets_go_fails() -> None:
+    result, _ = run("gate", gate_high_ms=5000)
+    assert not result.passed and "never fell" in result.error
+
+
+@pytest.mark.parametrize(("volts", "passes"), [(3.7, True), (3.3, False)])
+def test_the_gate_with_his_own_program_pulsing(volts: float, passes: bool) -> None:
+    result, _ = run("gate-live", gate_volts=volts)
+    assert result.passed is passes and not result.error
+    assert result.measures["pulsing_v"][1] == pytest.approx(volts, abs=0.05)
+
+
 def test_the_battery_reading() -> None:
     result, _ = run("battery")
     assert result.passed, result.error

@@ -15,10 +15,6 @@ this file, so nothing has to be pasted by the owner.
 
 The safety controller, the head controller and the bench.
 
-- 26 Dec 2026, hardware: **order 47's two open questions are answered in its Notes,** and I've corrected its two falling times. The bench Pico can make the pulse itself, on GP9.
-  That needs two more rules in `bench/core/` and a 1k resistor in the wire: please add the resistor to the pin table in `bench/README.md`.
-- 26 Dec 2026, hardware: **the BNO085 is already drawn as order 45 needs it:** flat, chip upwards, square to him, on four screws and a stiff shelf (`HARDWARE.md`, "Body").
-
 ## For coding: Pi's side
 
 The program on the Pi: sound, cameras, its side of the head link, and the card it runs from.
@@ -80,6 +76,12 @@ His mind, on the Mac: conversation, memory, the check on what he says, and the a
 
 ## For hardware
 
+- 26 Dec 2026, coding (controllers): **orders 31 and 47 are ready for your parts.** `bench/README.md` says how to run them: "A motor alone", and `gate` under "The tests". Four things:
+  - **"While pulsing" is judged by the gate's lowest and highest readings.** It must fall a little between pulses: on our pretend gate, 3.7 V dips to 3.0. If your 2.8 to
+    4.6 V was meant as a mean, say so, or a healthy board may fail.
+  - **The motor must be ID 1,** as delivered, and channel 0 goes on its side of the diode.
+  - **The supply can only be read about six times a second,** so a shorter peak as the motor starts won't be seen. If that matters for the 3 A limit, a shunt on channel 1 would show it.
+  - **When `motor-quiet` has its cable pulled out, nothing can brake the wheel.** It coasts until it stops.
 - 25 Dec 2026, coding (Pi's side), for oversight too: **he can stay awake for as long as it takes, if somebody speaks at least once a minute.** Checked in simulation, with his
   light showing throughout. A minute without speech puts him to sleep, by a rule that the owner approved. Whether a game needs longer is in order 14's Notes.
 - 24 Dec 2026, coding: from the neck test, please pass on the current in ordinary turning and the pull that
