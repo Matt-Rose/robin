@@ -18,6 +18,7 @@ class Prompts:
     typed: str  # what's different while people type to him
     rules: str  # the ones that never bend. Last, so that nothing after them can
     check: str  # for the check
+    second_look: str  # for the second look, at what people say
     never: frozenset[str]  # words that he never says, in small letters
 
 
@@ -31,6 +32,7 @@ def load_prompts(folder: Path = PROMPTS) -> Prompts:
         read("typed.md"),
         read("rules.md"),
         read("check.md"),
+        read("second-look.md"),
         frozenset(x.casefold() for x in lines if x),
     )
 

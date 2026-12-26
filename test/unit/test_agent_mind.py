@@ -9,16 +9,19 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from agent_sim import CHECKED, START, USED, Step, World, done, fails
+from agent_sim import CHECKED, LOOKED, START, USED, Step, World, done, fails
 
+from robin.agent import read
 from robin.agent.claude import End, Trouble, Unreachable, Why
 from robin.agent.mind import AGAIN, FIRST, HEARD, MOST, NEXT, Then
-from robin.agent.models import CHECK, MIND, Usage, cost, worst
+from robin.agent.models import CHECK, LOOK, MIND, Usage, cost, worst
 from robin.agent.private import Line, load
 from robin.agent.prompts import STAND_IN
 
 LINES = load(STAND_IN).lines
 STOPPED, GONE = LINES[Line.STOPPED], LINES[Line.NO_CONNECTION]
+HELP = LINES[Line.TROUBLE]
+LOOK_COST = cost(LOOK, LOOKED)
 
 
 @pytest.fixture
@@ -147,6 +150,24 @@ def test_too_many_words_are_cut_and_claude_is_told(w: World) -> None:
     assert w.sent()["heard"] == "x" * HEARD and "cut_short" in w.sent()
 
 
+def test_all_of_it_is_kept_however_long_it_is(w: World) -> None:
+    w.claude.answers("That's a lot.")
+    words = "  Once upon a time. " + "And then another thing happened. " * 200 + "End. "
+    assert len(words) > 3 * HEARD
+    w.type(words)
+    assert w.record.turns[0].heard == words
+    assert "End." in read.show(w.record) and "End." not in w.sent()["heard"]
+
+
+def test_claude_is_told_that_its_an_adult_only_if_whoever_started_him_said_so(
+    make: Callable[..., World],
+) -> None:
+    w = make(adult=True)
+    w.claude.answers("Hello.")
+    w.type("I'm three")
+    assert w.sent()["who"] == "an adult"
+
+
 # ---- what needs no Claude ----
 
 
@@ -171,16 +192,19 @@ def test_a_sentence_with_goodbye_in_it_isnt_goodbye(w: World) -> None:
 NIGHT = datetime(2026, 5, 4, 23, 0, tzinfo=timezone(timedelta(hours=3)))
 
 
-def test_in_quiet_hours_a_child_gets_a_fixed_line(make: Callable[..., World]) -> None:
-    w = make(supervised=True, start=NIGHT)
+@pytest.mark.parametrize("supervised", [False, True])
+def test_in_quiet_hours_whoever_it_is_gets_a_fixed_line(
+    make: Callable[..., World], supervised: bool
+) -> None:
+    w = make(supervised=supervised, start=NIGHT)
     assert w.type("hello") is Then.ASLEEP
     assert w.said == [LINES[Line.QUIET]] and w.claude.asked == []
 
 
-def test_an_adult_who_started_him_by_hand_gets_an_answer(
+def test_quiet_hours_dont_count_for_an_adult_who_says_so(
     make: Callable[..., World],
 ) -> None:
-    w = make(start=NIGHT)
+    w = make(start=NIGHT, adult=True)
     w.claude.answers("Hello.")
     w.type("hello")
     assert w.said == ["Hello."]
@@ -399,8 +423,9 @@ def test_looks_alone_dont_buy_more_time(w: World) -> None:
 def test_claude_cant_be_reached(w: World) -> None:
     for _ in range(2):
         w.claude.answers(Unreachable(Trouble.NETWORK, billed=False))
+    w.claude.look_fails = Unreachable(Trouble.NETWORK, billed=False)
     assert w.type("hello") is Then.ASLEEP
-    assert w.said == [GONE] and Trouble.NETWORK.value in w.shown
+    assert w.said == [GONE, HELP] and Trouble.NETWORK.value in w.shown
     assert len(w.claude.asked) == 2  # one quick retry, and no more
     assert w.store.spent("2026") == 0
 
@@ -469,16 +494,16 @@ def spent(w: World) -> float:
 
 def test_everything_is_paid_for_at_what_it_cost(w: World) -> None:
     w.wake()
-    warming = cost(MIND, Usage(stored=2000)) + cost(CHECK, CHECKED)
+    warming = cost(MIND, Usage(stored=2000)) + cost(CHECK, CHECKED) + LOOK_COST
     assert spent(w) == pytest.approx(warming)
     w.claude.answers("One. Two.")
     w.type("hello")
-    turn = cost(MIND, USED) + 2 * cost(CHECK, CHECKED)
+    turn = cost(MIND, USED) + 2 * cost(CHECK, CHECKED) + LOOK_COST
     assert w.record.turns[0].cost == pytest.approx(turn)
     assert spent(w) == pytest.approx(warming + turn)
 
 
-@pytest.mark.parametrize("cap", [0.04, 0.06, 0.1])
+@pytest.mark.parametrize("cap", [0.05, 0.06, 0.1])
 def test_he_stops_at_the_cap_and_never_goes_over(
     make: Callable[..., World], cap: float
 ) -> None:
@@ -523,7 +548,7 @@ def test_there_must_be_room_for_the_worst_that_a_turn_can_cost(
     w = make(cap=worst(MIND, 0))  # room for what an answer writes, but not reads
     w.claude.answers("Hello.")
     assert w.type("hello") is Then.OVER
-    assert w.claude.asked == [] and spent(w) == 0
+    assert w.claude.asked == [] and spent(w) == pytest.approx(LOOK_COST)
 
 
 def test_a_turn_counts_at_its_worst_until_its_known(w: World) -> None:

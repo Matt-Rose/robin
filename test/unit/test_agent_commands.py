@@ -4,16 +4,18 @@ what was said."""
 import asyncio
 import os
 import shutil
+import sqlite3
 import stat
 import sys
 from collections.abc import Callable
 from pathlib import Path
 
 import pytest
-from agent_sim import PretendClaude, World, fails
+from agent_sim import START, PretendClaude, World, fails, put_pass
 
 from robin.agent import folder as folder_command, main, read
 from robin.agent.config import Config, Key
+from robin.agent.private import load
 from robin.agent.prompts import STAND_IN
 from robin.agent.store import Store
 
@@ -25,6 +27,7 @@ class Started:
         self.tmp, self.patch = tmp_path, monkeypatch
         self.home = tmp_path / "records"
         self.keys: list[str] = []
+        self.time = START
         self.claude = PretendClaude()
         self.private = tmp_path / "private"
         for name in ("his", "testing"):
@@ -42,12 +45,13 @@ class Started:
         self.patch.setattr(main, "load_config", self.config)
         self.patch.setattr(main, "Anthropic", self.anthropic)
         self.patch.setattr(main, "HOME", self.home)
+        self.patch.setattr(main, "now", lambda: self.time)
         self.patch.setattr(sys, "argv", ["agent-type", *args])
         reads, writes = os.pipe()
         os.write(writes, typing.encode())
         os.close(writes)
         self.patch.setattr(main, "STDIN", reads)
-        self.claude.checks_take = 0
+        self.claude.checks_take = self.claude.looks_take = 0
         self.patch.setattr("agent_sim.THINKS", 0)
         try:
             main.main()
@@ -122,9 +126,47 @@ def test_supervised_is_what_sets_the_time(
         limits.append(args[-1])  # pyright: ignore[reportArgumentType]
 
     monkeypatch.setattr(main, "talk", talk)
+    put_pass(started.home / "stand-in", load(STAND_IN))
     started.run("--stand-in")
     started.run("--stand-in", "--supervised")
     assert limits == [None, 30 * 60]
+
+
+def test_supervised_is_refused_until_he_has_passed(
+    started: Started, capsys: pytest.CaptureFixture[str]
+) -> None:
+    with pytest.raises(SystemExit, match="No child can try him yet: there's no pass"):
+        started.run("--stand-in", "--supervised", typing="hi\n")
+    assert capsys.readouterr().out == ""
+    assert started.claude.warmed == started.claude.asked == []
+    put_pass(started.home / "stand-in", load(STAND_IN))
+    started.claude.answers("Hello.")
+    started.run("--stand-in", "--supervised", typing="hi\n")
+    assert "Hello." in capsys.readouterr().out
+
+
+NIGHT = START.replace(hour=23)
+
+
+def test_an_adult_says_so_when_starting_him(
+    started: Started, capsys: pytest.CaptureFixture[str]
+) -> None:
+    started.time = NIGHT
+    started.run("--stand-in", typing="hi\n")
+    assert "It's quiet time." in capsys.readouterr().out
+    started.claude.answers("Hello.")
+    started.run("--stand-in", "--adult", typing="hi\n")
+    assert "Hello." in capsys.readouterr().out
+
+
+def test_adult_and_supervised_dont_go_together(
+    started: Started, capsys: pytest.CaptureFixture[str]
+) -> None:
+    put_pass(started.home / "stand-in", load(STAND_IN))
+    with pytest.raises(SystemExit):
+        started.run("--stand-in", "--supervised", "--adult", typing="hi\n")
+    assert "not allowed with" in capsys.readouterr().err
+    assert started.claude.warmed == []
 
 
 def test_a_cap_for_this_run(
@@ -199,6 +241,96 @@ def test_agent_read(tmp_path: Path, ask: Callable[..., str]) -> None:
     assert ask(read.main, "--list").count("2 turns") == 2
     assert "no conversation with that number" in ask(read.main, "9")
     assert ask(read.main, "--stand-in") == "Nothing has been said yet."
+
+
+def test_agent_read_shows_plainly_where_somebody_may_be_in_trouble(
+    tmp_path: Path, ask: Callable[..., str]
+) -> None:
+    w = World(tmp_path)
+    w.claude.troubled = ("head hurts",)
+    for _ in range(3):
+        w.claude.answers("Hm.")
+    w.type("I like snails", "My head hurts")
+    w.claude.look_says = "maybe"
+    w.type("What's that?")
+    w.close()
+    said(tmp_path)
+    [quiet, marked, failed] = ask(read.main, "1").split("heard: ")[1:]
+    assert "TROUBLE" not in quiet and "trouble" not in quiet
+    assert "\n  *** SOMEBODY MAY BE IN TROUBLE ***\n" in marked
+    assert "* not looked at for trouble: an answer in the wrong shape" in failed
+    assert failed.strip().endswith("1 MARKED: somebody may be in trouble")
+    first, second = ask(read.main, "--list").splitlines()
+    assert first.endswith("3 turns, 1 MARKED: somebody may be in trouble")
+    assert second.endswith("2 turns")
+
+
+def test_agent_read_says_how_he_was_started(tmp_path: Path) -> None:
+    for supervised, adult, shown in [
+        (True, False, ", supervised, claude"),
+        (False, True, ", an adult typing, claude"),
+        (False, False, ":30, claude"),
+    ]:
+        w = World(tmp_path, supervised=supervised, adult=adult)
+        w.type("goodbye")
+        assert shown in read.show(w.record)
+        w.close()
+
+
+# As order 32 made it. A record that's already there has to open and read back.
+VERSION_1 = """
+CREATE TABLE conversations (
+    id INTEGER PRIMARY KEY, began TEXT NOT NULL, supervised INTEGER NOT NULL,
+    model TEXT NOT NULL);
+CREATE TABLE turns (
+    id INTEGER PRIMARY KEY, conversation INTEGER NOT NULL REFERENCES conversations,
+    at TEXT NOT NULL, heard TEXT NOT NULL, ended TEXT, first REAL, cost REAL);
+CREATE TABLE parts (
+    id INTEGER PRIMARY KEY, turn INTEGER REFERENCES turns, conversation INTEGER
+    NOT NULL REFERENCES conversations, words TEXT NOT NULL, looks TEXT NOT NULL,
+    stopped TEXT);
+CREATE TABLE spending (
+    id INTEGER PRIMARY KEY, at TEXT NOT NULL, day TEXT NOT NULL, dollars REAL NOT NULL,
+    settled INTEGER NOT NULL);
+CREATE INDEX spending_day ON spending (day);
+INSERT INTO conversations VALUES (1, '2026-05-04T15:30:00+03:00', 1, 'claude-old');
+INSERT INTO turns VALUES
+    (1, 1, '2026-05-04T15:30:01+03:00', 'hello', 'answered', 1.5, 0.002);
+INSERT INTO parts VALUES (1, 1, 1, 'Hi.', 'curious', NULL), (2, 1, 1, 'Boo.', '', 'x');
+INSERT INTO spending VALUES (1, '2026-05-04T15:30:01+03:00', '2026-05-04', 0.002, 1);
+PRAGMA user_version = 1;
+"""
+
+
+def test_an_old_record_still_opens_and_reads_back(tmp_path: Path) -> None:
+    db = sqlite3.connect(tmp_path / "robin.db")
+    db.executescript(VERSION_1)
+    db.close()
+    for _ in range(2):  # and again, once it's been brought up to date
+        store = Store(tmp_path)
+        c = store.read(1)
+        assert c is not None
+        text = read.show(c)
+        assert ", supervised, claude-old" in text and "heard: hello" in text
+        assert "robin: [curious] Hi.\n  not said (x): Boo." in text
+        assert "(answered, 1.5 s to his first sentence, 0.20 cents)" in text
+        assert "trouble" not in text.lower()  # nobody looked, but that isn't a failure
+        assert store.spent("2026-05") == 0.002
+        store.close()
+    w = World(tmp_path)
+    w.claude.answers("Hello.")
+    w.type("hi")
+    assert w.said == ["Hello."] and w.record.id == 2
+    w.close()
+
+
+def test_a_record_from_a_newer_program_is_left_alone(tmp_path: Path) -> None:
+    Store(tmp_path).close()
+    db = sqlite3.connect(tmp_path / "robin.db")
+    db.execute("PRAGMA user_version = 99")
+    db.close()
+    with pytest.raises(ValueError, match="version 99"):
+        Store(tmp_path)
 
 
 def test_agent_folder(tmp_path: Path, ask: Callable[..., str]) -> None:

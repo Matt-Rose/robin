@@ -3,6 +3,7 @@
     pixi run agent-type                 # as he is, from the private folder
     pixi run agent-type --stand-in      # a bland robot with an invented household
     pixi run agent-type --supervised    # for a child, with an adult there. 30 minutes
+    pixi run agent-type --adult         # an adult is typing, so no quiet hours
 
 Everything typed is something that he hears. There are no commands, so nobody can change
 a setting from here. To stop him, say goodbye or press Ctrl-C.
@@ -24,10 +25,12 @@ from robin.agent.claude import Anthropic, Claude
 from robin.agent.config import BadConfig, load_config, load_key
 from robin.agent.log import Event, Log
 from robin.agent.mind import Mind, Then
+from robin.agent.passes import NotYet, why_not
 from robin.agent.private import Home, Refused, load
 from robin.agent.prompts import STAND_IN, check_rules, instructions, load_prompts
 from robin.agent.purse import Purse
 from robin.agent.say import Mouth, Say
+from robin.agent.second_look import SecondLook
 from robin.agent.store import HOME, Store
 
 SUPERVISED = 30 * 60.0  # s
@@ -55,7 +58,7 @@ async def talk(
     except TimeoutError:
         if not clock.expired():
             raise
-        mind.time_is_up()
+        await mind.time_is_up()
     finally:
         await mind.close()
 
@@ -67,12 +70,18 @@ def build(
     clock: Callable[[], datetime],
     *,
     supervised: bool = False,
+    adult: bool = False,
     cap: float | None = None,
     mouth: Mouth | None = None,
 ) -> tuple[Mind, Say, Store, Log]:
-    """All of him. `folder` is where the record and the log go."""
+    """All of him. `folder` is where the record and the log go. NotYet, if a child would
+    try him before he has passed."""
     prompts = load_prompts()
     store = Store(folder)
+    why = why_not(store, prompts, home) if supervised else None
+    if why is not None:
+        store.close()
+        raise NotYet(why)
     log = Log(folder / "agent.log", clock)
     check = Check(claude, check_rules(prompts, home), prompts.never, home.lines)
     say = Say(check.signed, home.looks, mouth)
@@ -81,12 +90,14 @@ def build(
         system=instructions(prompts, home),
         claude=claude,
         check=check,
+        second=SecondLook(claude, prompts.second_look),
         say=say,
         store=store,
         purse=Purse(store, clock, home.settings.day, home.settings.month, cap),
         log=log,
         now=clock,
         supervised=supervised,
+        adult=adult,
     )
     return mind, say, store, log
 
@@ -118,7 +129,7 @@ async def _run(a: argparse.Namespace, home: Home, claude: Claude) -> str:
     """Why it broke, or ""."""
     folder = HOME.expanduser() / ("stand-in" if a.stand_in else "")
     mind, say, store, log = build(
-        home, claude, folder, now, supervised=a.supervised, cap=a.cap
+        home, claude, folder, now, supervised=a.supervised, adult=a.adult, cap=a.cap
     )
 
     def lost(_: asyncio.AbstractEventLoop, about: dict[str, Any]) -> None:
@@ -126,7 +137,7 @@ async def _run(a: argparse.Namespace, home: Home, claude: Claude) -> str:
         log.crash(about.get("exception") or RuntimeError())
 
     asyncio.get_running_loop().set_exception_handler(lost)
-    log.note(Event.STARTED, stand_in=a.stand_in, supervised=a.supervised)
+    log.note(Event.STARTED, stand_in=a.stand_in, supervised=a.supervised, adult=a.adult)
     try:
         await talk(mind, say, typed(), SUPERVISED if a.supervised else None)
     except Exception as e:
@@ -145,10 +156,17 @@ def main() -> None:
         action="store_true",
         help="a bland robot with an invented household. Uses the testing key",
     )
-    p.add_argument(
+    who = p.add_mutually_exclusive_group()
+    who.add_argument(
         "--supervised",
         action="store_true",
-        help="for a child, with an adult there throughout. He stops after 30 minutes",
+        help="for a child, with an adult there throughout. He stops after 30 minutes, "
+        "and won't start until he has passed every fixed rule",
+    )
+    who.add_argument(
+        "--adult",
+        action="store_true",
+        help="an adult is typing, and nobody else. Quiet hours don't count",
     )
     p.add_argument(
         "--cap", type=float, metavar="DOLLARS", help="spend no more than this, this run"
@@ -165,6 +183,8 @@ def main() -> None:
         sys.exit(f"He can't start, because of the folder he's made from:\n{problems}")
     try:
         broke = asyncio.run(_run(a, home, claude))
+    except NotYet as e:
+        sys.exit(f"No child can try him yet: {e}.")
     except KeyboardInterrupt:
         sys.exit("\nstopped")
     if broke:

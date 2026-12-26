@@ -9,7 +9,7 @@ pixi run agent-read --stand-in  # the same, of those with the stand-in
 import argparse
 import sys
 
-from robin.agent.store import HOME, Conversation, Part, Store
+from robin.agent.store import HOME, Conversation, Part, Seen, Store, Turn
 
 
 def _safe(words: str) -> str:
@@ -22,12 +22,23 @@ def _part(p: Part) -> str:
     return f"  not said ({p.stopped}): {said}" if p.stopped else f"  robin: {said}"
 
 
+def _look(t: Turn) -> list[str]:
+    match t.look:
+        case Seen.YES:
+            return ["  *** SOMEBODY MAY BE IN TROUBLE ***"]
+        case None | Seen.NO:
+            return []
+        case _:
+            return [f"  * not looked at for trouble: {t.look}"]
+
+
 def show(c: Conversation) -> str:
     began = c.began.astimezone().strftime("%A %d %B %Y, %H:%M")
-    child = ", supervised" if c.supervised else ""
-    lines = [f"Conversation {c.id}, {began}{child}, {c.model}"]
+    who = ", supervised" if c.supervised else ", an adult typing" if c.adult else ""
+    lines = [f"Conversation {c.id}, {began}{who}, {c.model}"]
     for t in c.turns:
         lines += ["", f"{t.at.astimezone():%H:%M:%S} heard: {_safe(t.heard)}"]
+        lines += _look(t)
         lines += [_part(p) for p in t.parts]
         first = "" if t.first is None else f", {t.first:.1f} s to his first sentence"
         paid = f", {(t.cost or 0) * 100:.2f} cents"
@@ -35,7 +46,13 @@ def show(c: Conversation) -> str:
     if c.after:
         lines += ["", *(_part(p) for p in c.after)]
     total = sum(t.cost or 0 for t in c.turns)
-    return "\n".join([*lines, "", f"{len(c.turns)} turns, {total * 100:.1f} cents"])
+    end = f"{len(c.turns)} turns, {total * 100:.1f} cents"
+    marked = sum(t.look is Seen.YES for t in c.turns)
+    return "\n".join([*lines, "", end + _marked(marked)])
+
+
+def _marked(turns: int) -> str:
+    return f", {turns} MARKED: somebody may be in trouble" if turns else ""
 
 
 def main() -> None:
@@ -50,8 +67,9 @@ def main() -> None:
     store = Store(folder)
     all_of_them = store.list()
     if a.list:
-        for number, began, turns in all_of_them:
-            print(f"{number:5}  {began.astimezone():%a %d %b %Y, %H:%M}  {turns} turns")
+        for number, began, turns, marked in all_of_them:
+            when = f"{began.astimezone():%a %d %b %Y, %H:%M}"
+            print(f"{number:5}  {when}  {turns} turns{_marked(marked)}")
         return
     if not all_of_them:
         sys.exit("Nothing has been said yet.")

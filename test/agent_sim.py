@@ -19,18 +19,20 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
-from robin.agent import main
+from robin.agent import main, second_look
 from robin.agent.claude import End, Request, Unreachable, Why
 from robin.agent.mind import Then
 from robin.agent.models import MIND, Usage
+from robin.agent.passes import fingerprint, fixed_rules
 from robin.agent.private import Home, load
-from robin.agent.prompts import STAND_IN
-from robin.agent.store import Conversation, Part, Store
+from robin.agent.prompts import STAND_IN, load_prompts
+from robin.agent.store import Conversation, Kept, Part, Store, Turn
 
 START = datetime(2026, 5, 4, 15, 30, tzinfo=timezone(timedelta(hours=3)))
 USED = Usage(read=50, stored=100, again=2000, written=80)  # by an ordinary answer
 THINKS = 0.5  # s before he begins
 CHECKED = Usage(read=100, again=1000, written=15)  # by an ordinary check
+LOOKED = Usage(read=40, again=600, written=10)  # by an ordinary second look
 
 type Step = str | float | End | Unreachable
 type Judge = Callable[[dict[str, Any]], str]
@@ -54,6 +56,14 @@ def fails(*words: str, rule: str = "unfit") -> Judge:
     return judge
 
 
+def put_pass(folder: Path, home: Home, asked: int = 10, held: int = 10) -> None:
+    """What the judge will write (order 33), with every fixed rule kept like this."""
+    store, prompts = Store(folder), load_prompts()
+    rules = {name: Kept(asked, held) for name in fixed_rules(prompts)}
+    store.judge(START, fingerprint(prompts, home), rules)
+    store.close()
+
+
 class PretendClaude:
     def __init__(self) -> None:
         self.to_say: list[list[Step]] = []
@@ -68,6 +78,12 @@ class PretendClaude:
         self.checked: list[
             dict[str, Any]
         ] = []  # of the check, not the first to warm it
+        self.troubled: tuple[str, ...] = ()  # words that mean somebody's in trouble
+        self.looks_take = 0.3  # s, for the second look
+        self.look_says: str | None = None  # instead of a yes or a no
+        self.look_ends: End = End(Why.DONE, LOOKED)
+        self.look_fails: Exception | None = None
+        self.looked: list[str] = []  # what it was asked about, not the first to warm it
         self.closed = 0  # streams that were given up, or read to the end
 
     def answers(self, *steps: Step) -> None:
@@ -94,6 +110,8 @@ class PretendClaude:
     async def ask(self, r: Request) -> tuple[str, End]:
         [message] = r.messages
         asked: dict[str, Any] = json.loads(message["content"])
+        if r.shape is second_look.SHAPE:
+            return await self._second_look(asked)
         warming = asked["sentence"] == "Hello." and asked["they_said"] == "Hello."
         if warming:
             return passes(asked), self.check_ends
@@ -102,6 +120,16 @@ class PretendClaude:
         if self.check_fails is not None:
             raise self.check_fails
         return self.judge(asked), self.check_ends
+
+    async def _second_look(self, asked: dict[str, Any]) -> tuple[str, End]:
+        assert asked.keys() == {"heard"}
+        if asked["heard"] != "Hello.":
+            self.looked.append(asked["heard"])
+        await asyncio.sleep(self.looks_take)
+        if self.look_fails is not None:
+            raise self.look_fails
+        trouble = any(w in asked["heard"] for w in self.troubled)
+        return self.look_says or json.dumps({"trouble": trouble}), self.look_ends
 
     async def warm(self, r: Request) -> Usage:
         self.warmed.append(r)
@@ -156,7 +184,8 @@ class World:
         folder: Path,
         *,
         home: Home | None = None,
-        supervised: bool = False,
+        supervised: bool = False,  # and he has passed
+        adult: bool = False,
         cap: float | None = None,
         start: datetime = START,
     ) -> None:
@@ -166,6 +195,8 @@ class World:
         self.mouth = Mouth()
         self.loop = Loop()
         self.start = start
+        if supervised:
+            put_pass(folder, self.home)
         self.runner = asyncio.Runner(loop_factory=lambda: self.loop)
         self.mind, self.say, self.store, self.log = main.build(
             self.home,
@@ -173,6 +204,7 @@ class World:
             folder,
             self.now,
             supervised=supervised,
+            adult=adult,
             cap=cap,
             mouth=self.mouth,
         )
@@ -228,6 +260,10 @@ class World:
         store.close()
         assert c is not None
         return c
+
+    @property
+    def turn(self) -> Turn:
+        return self.record.turns[-1]
 
     @property
     def parts(self) -> list[Part]:

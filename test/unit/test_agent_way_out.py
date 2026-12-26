@@ -15,8 +15,8 @@ from robin.agent.prompts import STAND_IN
 # Every module that his program may import, beyond its own. Anything new is a deliberate
 # change here. Those that could carry his words out, or show them, are for one file.
 HARMLESS = set(
-    "asyncio collections collections.abc contextlib dataclasses datetime enum hmac "
-    "json pathlib re secrets tomllib typing unicodedata robin.body.wire".split()
+    "asyncio collections collections.abc contextlib dataclasses datetime enum hashlib "
+    "hmac json pathlib re secrets tomllib typing unicodedata robin.body.wire".split()
 )
 ONLY = {
     "claude.py": {"anthropic", "anthropic.types", "httpx2", "logging", "os"},

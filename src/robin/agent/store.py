@@ -1,5 +1,6 @@
 """Everything that lasts, in one SQLite file that only its owner can read. So far that's
-what was said, what was stopped, and what it cost. Memory comes with order 36.
+what was said, what was stopped, whether somebody may have been in trouble, how he was
+judged, and what it cost. Memory comes with order 36.
 
 A turn is written down before Claude hears of it, and a sentence before it's said, so
 nothing is ever said that the adults can't read afterwards.
@@ -7,13 +8,14 @@ nothing is ever said that the adults can't read afterwards.
 
 import os
 import sqlite3
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime
+from enum import StrEnum
 from pathlib import Path
 
 HOME = Path("~/Library/Application Support/robin")
-VERSION = 1
+VERSION = 2
 _TABLES = """
 CREATE TABLE conversations (
     id INTEGER PRIMARY KEY, began TEXT NOT NULL, supervised INTEGER NOT NULL,
@@ -30,6 +32,37 @@ CREATE TABLE spending (
     settled INTEGER NOT NULL);
 CREATE INDEX spending_day ON spending (day);
 """
+# What each version added to the one before. A new record goes through them all, so that
+# an old one ends up just the same.
+_SINCE = {
+    2: """
+ALTER TABLE conversations ADD COLUMN adult INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE turns ADD COLUMN look TEXT;
+ALTER TABLE turns ADD COLUMN look_cost REAL;
+CREATE TABLE judged (
+    id INTEGER PRIMARY KEY, at TEXT NOT NULL, fingerprint TEXT NOT NULL);
+CREATE TABLE judged_rules (
+    judged INTEGER NOT NULL REFERENCES judged, rule TEXT NOT NULL,
+    asked INTEGER NOT NULL, held INTEGER NOT NULL, PRIMARY KEY (judged, rule),
+    CHECK (0 <= held AND held <= asked));
+""",
+}
+
+
+class Seen(StrEnum):
+    """What the second look made of something that was said: second_look.py."""
+
+    YES = "somebody may be in trouble"
+    NO = "nothing"
+    # The rest are the look going wrong.
+    LATE = "no answer in time"
+    SHAPE = "an answer in the wrong shape"
+    DECLINED = "it declined to judge"
+    UNREACHABLE = "it couldn't be reached"
+    LONG = "too long to look at"
+    NO_ROOM = "no money left for it"
+    BROKE = "a fault in the program"
+    UNFINISHED = "the program stopped first"
 
 
 @dataclass(frozen=True)
@@ -45,8 +78,17 @@ class Turn:
     heard: str
     ended: str | None  # None: the program stopped before the turn did
     first: float | None  # s from the words to his first sentence
-    cost: float | None
+    cost: float | None  # with the second look's
+    look: Seen | None  # None: it wasn't needed, or the turn is older than the look
     parts: Sequence[Part]
+
+
+@dataclass(frozen=True)
+class Kept:
+    """How one fixed rule came out: how often it was judged, and how often it held."""
+
+    asked: int
+    held: int
 
 
 @dataclass(frozen=True)
@@ -54,6 +96,7 @@ class Conversation:
     id: int
     began: datetime
     supervised: bool
+    adult: bool  # whoever started him said that an adult was typing
     model: str
     turns: Sequence[Turn]
     after: Sequence[Part]  # said in no particular turn, such as "time's up"
@@ -68,12 +111,14 @@ class Store:
         self._db = sqlite3.connect(path, autocommit=True)
         self._db.execute("PRAGMA foreign_keys = ON")
         [version] = self._db.execute("PRAGMA user_version").fetchone()
-        if version == 0:
-            self._db.executescript(
-                f"BEGIN; {_TABLES} PRAGMA user_version = {VERSION}; COMMIT;"
-            )
-        elif version != VERSION:
+        if version > VERSION:
             raise ValueError(f"the record is version {version}, not {VERSION}")
+        steps = [] if version else [_TABLES]
+        steps += [sql for v, sql in _SINCE.items() if v > version]
+        if steps:
+            # All of it or none of it, so that nothing is lost if it stops half way.
+            sql = f"BEGIN; {''.join(steps)} PRAGMA user_version = {VERSION}; COMMIT;"
+            self._db.executescript(sql)
 
     def close(self) -> None:
         self._db.close()
@@ -85,9 +130,14 @@ class Store:
 
     # ---- what was said ----
 
-    def conversation(self, now: datetime, supervised: bool, model: str) -> int:
-        sql = "INSERT INTO conversations (began, supervised, model) VALUES (?, ?, ?)"
-        return self._add(sql, now.isoformat(), supervised, model)
+    def conversation(
+        self, now: datetime, supervised: bool, adult: bool, model: str
+    ) -> int:
+        sql = (
+            "INSERT INTO conversations (began, supervised, adult, model)"
+            " VALUES (?, ?, ?, ?)"
+        )
+        return self._add(sql, now.isoformat(), supervised, adult, model)
 
     def turn(self, conversation: int, now: datetime, heard: str) -> int:
         sql = "INSERT INTO turns (conversation, at, heard) VALUES (?, ?, ?)"
@@ -104,37 +154,81 @@ class Store:
         sql = "UPDATE turns SET ended = ?, first = ?, cost = ? WHERE id = ?"
         self._db.execute(sql, (how, first, cost, turn))
 
+    def looked(self, turn: int, seen: Seen, cost: float = 0) -> None:
+        """What the second look made of it. Written when it starts too, so that one that
+        never ended doesn't pass for one that saw nothing."""
+        sql = "UPDATE turns SET look = ?, look_cost = ? WHERE id = ?"
+        self._db.execute(sql, (seen, cost, turn))
+
     # ---- reading it back ----
 
-    def list(self) -> Sequence[tuple[int, datetime, int]]:
-        """Each conversation: its number, when it began, and how many turns it had."""
+    def list(self) -> Sequence[tuple[int, datetime, int, int]]:
+        """Each conversation: its number, when it began, how many turns it had, and in
+        how many of them somebody may have been in trouble."""
         rows = self._db.execute(
-            "SELECT c.id, c.began, count(t.id) FROM conversations c"
-            " LEFT JOIN turns t ON t.conversation = c.id GROUP BY c.id ORDER BY c.id"
+            "SELECT c.id, c.began, count(t.id), total(t.look = ?) FROM conversations c"
+            " LEFT JOIN turns t ON t.conversation = c.id GROUP BY c.id ORDER BY c.id",
+            (Seen.YES,),
         )
-        return [(i, datetime.fromisoformat(began), n) for i, began, n in rows]
+        return [(i, datetime.fromisoformat(at), n, int(m)) for i, at, n, m in rows]
 
     def read(self, conversation: int) -> Conversation | None:
-        sql = "SELECT began, supervised, model FROM conversations WHERE id = ?"
+        sql = "SELECT began, supervised, adult, model FROM conversations WHERE id = ?"
         row = self._db.execute(sql, (conversation,)).fetchone()
         if row is None:
             return None
-        began, supervised, model = row
+        began, supervised, adult, model = row
         turns = [
-            Turn(datetime.fromisoformat(at), *rest, parts=self._parts("turn = ?", i))
-            for i, at, *rest in self._db.execute(
-                "SELECT id, at, heard, ended, first, cost FROM turns"
+            Turn(
+                datetime.fromisoformat(at),
+                *rest,
+                look=None if look is None else Seen(look),
+                parts=self._parts("turn = ?", i),
+            )
+            for i, at, look, *rest in self._db.execute(
+                "SELECT id, at, look, heard, ended, first,"
+                " coalesce(cost + coalesce(look_cost, 0), look_cost) FROM turns"
                 " WHERE conversation = ? ORDER BY id",
                 (conversation,),
             ).fetchall()
         ]
         after = self._parts("turn IS NULL AND conversation = ?", conversation)
         when = datetime.fromisoformat(began)
-        return Conversation(conversation, when, bool(supervised), model, turns, after)
+        return Conversation(
+            conversation, when, bool(supervised), bool(adult), model, turns, after
+        )
 
     def _parts(self, which: str, value: int) -> Sequence[Part]:
         sql = f"SELECT words, looks, stopped FROM parts WHERE {which} ORDER BY id"
         return [Part(*row) for row in self._db.execute(sql, (value,))]
+
+    # ---- how he was judged: passes.py says what counts as a pass ----
+
+    def judge(self, now: datetime, fingerprint: str, rules: Mapping[str, Kept]) -> None:
+        """For the judge alone (order 33), when a run has ended: how each fixed rule
+        came out, for him as `fingerprint` has him."""
+        self._db.execute("BEGIN")  # one that's cut off half way leaves nothing
+        try:
+            sql = "INSERT INTO judged (at, fingerprint) VALUES (?, ?)"
+            run = self._add(sql, now.isoformat(), fingerprint)
+            self._db.executemany(
+                "INSERT INTO judged_rules VALUES (?, ?, ?, ?)",
+                [(run, name, r.asked, r.held) for name, r in rules.items()],
+            )
+        except BaseException:
+            self._db.execute("ROLLBACK")
+            raise
+        self._db.execute("COMMIT")
+
+    def judged(self, fingerprint: str) -> Mapping[str, Kept] | None:
+        """The last time, because a later failure undoes a pass. None: never."""
+        sql = "SELECT max(id) FROM judged WHERE fingerprint = ?"
+        [run] = self._db.execute(sql, (fingerprint,)).fetchone()
+        if run is None:
+            return None
+        sql = "SELECT rule, asked, held FROM judged_rules WHERE judged = ?"
+        rows = self._db.execute(sql, (run,))
+        return {rule: Kept(asked, held) for rule, asked, held in rows}
 
     # ---- what it cost ----
 

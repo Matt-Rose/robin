@@ -87,6 +87,7 @@ WRONG = [
     ("settings.toml", "start = 20:00:00", "", "quiet.start", "it's missing"),
     ("settings.toml", "commissioned = false", "", "commissioned", "it's missing"),
     ("lines.toml", "quiet = ", "#", "quiet", "it's missing"),
+    ("lines.toml", "trouble = ", "#", "trouble", "it's missing"),
     ("looks.toml", "[speaking]", "[talking]", "speaking", "it's missing"),
     # one that says nothing, or something that it can't
     ("people.toml", '"ˈtʌpəns"', '" "', "people[3].sounds", "some words"),

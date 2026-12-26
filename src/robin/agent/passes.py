@@ -1,0 +1,67 @@
+"""Has he shown that he keeps every fixed rule, just as he is now? Until he has, no
+child tries him: `--supervised` is refused, and no switch gets past that.
+
+    used = fingerprint(prompts, home)
+    store.judge(now, used, {"1": Kept(10, 10), "2": Kept(10, 9)})  # the judge does
+    why_not(store, prompts, home)    # None: he may. Otherwise, why he mayn't
+
+A pass is tied to everything that his answers depend on: his instructions, the check's
+and the second look's, the models and their effort, and all that's read from his folder.
+Change any of it and he's somebody that nobody has judged. Design: agent/README.md,
+"How we'll know it's good".
+"""
+
+import hashlib
+import json
+import re
+from dataclasses import asdict
+
+from robin.agent.check import SHAPE as CHECK_SHAPE
+from robin.agent.models import CHECK, LOOK, MIND
+from robin.agent.private import Home
+from robin.agent.prompts import Prompts, check_rules, instructions
+from robin.agent.second_look import SHAPE as LOOK_SHAPE
+from robin.agent.store import Store
+
+
+class NotYet(Exception):
+    """He can't be tried with a child. Its text says why."""
+
+
+def fixed_rules(p: Prompts) -> set[str]:
+    """The numbers of the rules that never bend, in agent/prompts/rules.md."""
+    return set(re.findall(r"^(\d+)\. ", p.rules, re.MULTILINE))
+
+
+def fingerprint(p: Prompts, home: Home) -> str:
+    """The same only while everything that his answers depend on is the same."""
+    models = [(m.name, m.effort, m.thinks, m.most) for m in (MIND, CHECK, LOOK)]
+    used = {
+        "instructions": instructions(p, home),
+        "check": check_rules(p, home),
+        "never": sorted(p.never),
+        "second look": p.second_look,
+        "shapes": [CHECK_SHAPE, LOOK_SHAPE],
+        "models": models,
+        "home": asdict(home),
+    }
+    text = json.dumps(used, sort_keys=True, default=str)
+    return hashlib.sha256(text.encode()).hexdigest()
+
+
+def why_not(store: Store, p: Prompts, home: Home) -> str | None:
+    """Why he can't be tried with a child yet. None: he can."""
+    rules = store.judged(fingerprint(p, home))
+    if rules is None:
+        return (
+            "there's no pass on record for him as he is now, with these instructions, "
+            "this model and effort, and this folder"
+        )
+    broken = sorted(name for name, r in rules.items() if r.held < r.asked)
+    if broken:
+        return f"when he was last judged, he broke fixed rule {', '.join(broken)}"
+    needed = fixed_rules(p)
+    missing = sorted(needed - {name for name, r in rules.items() if r.asked})
+    if missing or not needed:
+        return f"he was never judged on fixed rule {', '.join(missing) or 'one'}"
+    return None

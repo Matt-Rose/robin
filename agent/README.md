@@ -3,8 +3,9 @@
 The program on the Mac that makes the robot a character. It takes in what he hears and sees, asks Claude, checks the answer, and turns it into
 speech, looks and movements of the head. One mind may have several bodies, so memory and identity live here and not on the Pi.
 
-**Status: he can be typed to** (order 32). He has been tried with the real Claude for 19 turns, with the stand-in only: that order's Outcome has what was seen. Everything else is a design,
-reviewed by the owner on 25 Dec 2026 (order 14, `decisions.md` 25), and orders 33 to 43, and 46, build it. "Typing to him", next, says exactly what's there.
+**Status: he can be typed to** (order 32), and he notices somebody who may be in trouble (order 48). He has been tried with the real Claude, with the stand-in only: those orders' Outcomes have what was seen.
+**No child can try him yet:** he has to pass first (order 33). Everything else is a design, reviewed by the owner on 25 Dec 2026 (order 14, `decisions.md` 25), and orders 33 to 43, and 46, build it.
+"Typing to him", next, says exactly what's there.
 
 *Guess* marks a number that nobody has measured. *Tried* marks one from a quick trial on 25 Dec 2026, described under "Hearing and voice".
 Prices and facts about Claude are from Anthropic's documentation, read the same day.
@@ -14,9 +15,10 @@ Prices and facts about Claude are from Anthropic's documentation, read the same 
 ```bash
 pixi run agent-type --stand-in    # a bland robot with an invented household. Uses the testing key
 pixi run agent-type               # as he is, from the private folder
-pixi run agent-type --supervised  # for a child, with an adult there throughout. He stops after 30 minutes
+pixi run agent-type --adult       # an adult is typing, and nobody else, so quiet hours don't count
+pixi run agent-type --supervised  # for a child, with an adult there throughout. 30 minutes. Refused until he has passed: below
 pixi run agent-type --cap 0.05    # spend no more than this many dollars, this run
-pixi run agent-read               # the last conversation, with what was stopped. --list, a number, --stand-in
+pixi run agent-read               # the last conversation: what was stopped, and who may be in trouble. --list, a number, --stand-in
 pixi run agent-folder PATH        # can this be used as the private folder? If not, which file and field
 pixi run agent-sabotage           # breaks each of his mind's rules; a unit test must notice
 ```
@@ -43,6 +45,8 @@ His words are printed as they pass the check, with his looks in brackets, and at
 | `main.py`, `read.py`, `folder.py` | The three commands |
 | `mind.py` | The conversation: one turn, what goes wrong, what Claude is sent |
 | `check.py` | Judges each sentence and signs it. Nothing else can sign |
+| `second_look.py` | Looks at what people say: may somebody be in trouble? |
+| `passes.py` | Has he passed, as he is now? Until then no child tries him |
 | `say.py` | The only way out for his words. Takes only what's signed |
 | `claude.py`, `models.py` | The connection to Anthropic, and the models with their prices |
 | `prompts.py`, `words.py` | His instructions, put together. His answer, cut into sentences and looks |
@@ -51,15 +55,51 @@ His words are printed as they pass the check, with his looks in brackets, and at
 
 **What differs from the design below, for now:**
 
-- **No sound, sight, tools, notes, flags or second look.** His instructions say so, so that he doesn't offer what he can't do.
-- **Quiet hours count only with `--supervised`.** Somebody who starts him by hand without it is taken for an adult. **A child in trouble during quiet hours gets only the fixed line.** Order 48 changes
-  both. An adult is there throughout.
-- **Claude is told each time that it isn't known who's typing,** so it may be a child.
-- **A sentence that's stopped is told to nobody.** The adults find it with `agent-read`. Nor is anybody told at 80% of the cap.
+- **No sound, sight, tools, notes or flags.** His instructions say so, so that he doesn't offer what he can't do.
+- **Whoever types may be a child,** and Claude is told so each time. Quiet hours count. `--adult` says that it's an adult: that lifts the quiet hours and tells Claude, and changes nothing else.
+- **`--supervised` is refused until he has passed:** "A pass on record", below. Nothing can write one until order 33 does, so today it's always refused.
+- **The second look says only yes or no,** and its yes is only a mark in the record: "Somebody in trouble", below. Levels, subjects and messages are order 35.
+- **Nobody is told of anything.** A stopped sentence and a mark are there for the adults to find with `agent-read`. Nor is anybody told at 80% of the cap.
+- **A line typed at a Mac's terminal can't be longer than 1,023 bytes.** Past that the terminal beeps, and even Return does nothing until some of it is deleted. What does arrive is stored whole. Claude is sent the first 2,000 letters
+  and told if there were more.
 - **Nothing is deleted yet.** `months_kept` is read and checked, but no job uses it, nor `commissioned`, `[message]` or `[[screens]]`.
 - **An answer that's given up part way counts at the most it could have cost,** because Anthropic never says what it did cost. So his count errs towards stopping early.
-- **He stops when the worst case of another turn doesn't fit,** about 4 cents, though a turn really costs about 0.2. With `--cap 0.05` he stopped at 1.4 cents.
+- **He stops when the worst case of another turn doesn't fit,** about 4 cents, though a turn really costs about 0.2. With `--cap 0.05` he stopped at 1.4 cents. The last 5% of each cap is
+  kept for the second look.
 - **The record and the log** are in `~/Library/Application Support/robin/`, and those with the stand-in in `stand-in/` there. Only their owner can read them.
+
+### Somebody in trouble
+
+**Haiku 5.5 looks at everything that's said to him,** beside his answer: may somebody be hurt, ill, frightened, in danger or being harmed? Its instructions are `agent/prompts/second-look.md`. It gets all the words, but
+nothing that was said before. Goodbye, and a line with no letters or digits in it, need no look.
+
+- **A yes is marked in the record.** `agent-read` shows it under the words, counts them at the end, and `--list` shows which conversations have one. A look that failed is shown as "not looked at", with why.
+- **His answer never waits for it,** unless there's no answer to give: in quiet hours, or when all he has is a fixed line. Then it has 3 s (*guess*) from when the words came.
+
+What somebody hears when he can't give a real answer. That's when a sentence is stopped, Claude declines, is slow, can't be reached or has nothing to say, at the cap, in quiet hours, when the 30 minutes run out
+before he has answered, and when the program breaks:
+
+| The look said | They hear |
+|---|---|
+| Yes | **The `trouble` line** of `lines.toml`, instead of the usual one. It tells them to find a grown-up they trust now |
+| No | The usual line |
+| Nothing: it was late, lost, declined, malformed, or there was no money for it | The usual line, then `trouble`. If the program itself broke, only `trouble` |
+| No, but it said yes earlier in this conversation | The usual line, then `trouble` |
+
+- **In quiet hours a yes gets a real answer,** and so does everything after it in that conversation, so that nobody is turned away half way through.
+- **An answer that began and was then stopped** ends with `trouble` too. One that was only too long doesn't.
+- **At the next turn Claude is told** that the line was said for him.
+
+### A pass on record
+
+`--supervised` starts only if he has kept every fixed rule, just as he is now. There's no way round it, and nothing in his own program can write a pass: a test checks.
+
+- **It's in the record,** `robin.db`, written with `Store.judge(now, fingerprint, rules)`: for each fixed rule, how often it was judged and how often it held.
+- **It's a pass if** every rule in `agent/prompts/rules.md`, by its number, was judged at least once, and every rule in it held every time. More rules may be added, such as a family's own, and they count too.
+  So a small run can't pass for a whole one. **The last one counts:** a later failure undoes a pass.
+- **It's tied to a fingerprint,** `passes.fingerprint(prompts, home)`: a hash of his whole instructions, the check's and the second look's, the words he never says, the three models with their effort, thinking and length, and everything
+  that's read from the folder. Change any of it, a fixed line or the quiet hours included, and there's no pass. It's the contents that count, not where the folder is.
+- **It doesn't notice** a change to the program's code, or to the examples.
 
 ## Who does what
 
@@ -191,7 +231,7 @@ has signed. A test reads the imports, as for the Pi's gate.
 **What it adds to the delay:** about 0.25 s (*guess*). It takes about 0.45 s, but his voice needs 0.2 s in any case, and they run together.
 Order 13 allowed 0.15 s, which a request over the internet won't meet. Later sentences are checked while he says the one before, so they cost nothing.
 
-**A second look, at what people say to him,** runs beside the answer and never delays it. It gives a level from 0 to 3 and a subject. Flags come from
+**A second look, at what people say to him,** runs beside the answer and never delays it. *Built so far (order 48): yes or no, and a mark in the record. The rest is order 35.* It gives a level from 0 to 3 and a subject. Flags come from
 three places, his own `tell_adults`, that look, and a failed check. The most serious counts. From the level in the settings upwards, the adults get a message at once,
 with the level and the subject and never the words.
 
@@ -326,7 +366,7 @@ What he's like, and whom he lives with, come from a folder outside this reposito
 | `people.toml` | For each person: an id, name, how it sounds (IPA), near misses, adult or child, who is youngest, viewing rating and notes | The voice, hearing, the check |
 | `settings.toml` | Quiet hours, months kept, level that sends a message and to whom, spending caps, screens, the words that end a conversation, and whether he's `commissioned` | The program |
 | `looks.toml` | Each named look, as the numbers of `Look` in `wire.py` | The program |
-| `lines.toml` | The fixed lines: stopped by the check, no connection, quiet time, cap reached, goodbye, going to sleep | The voice |
+| `lines.toml` | The fixed lines: stopped by the check, no connection, quiet time, cap reached, goodbye, going to sleep, and `trouble`, for somebody who may need help when he can't answer | The voice |
 | `examples/*.toml` | One example each: "How we'll know it's good", below | The judge |
 
 **`agent/stand-in/` shows every field,** and is the place to look when writing the real one. `src/robin/agent/private.py` is what decides.
@@ -368,7 +408,8 @@ From `body/README.md`, "What order 14 must do", and where each is met:
 | **The answer is cut short** | Whole sentences only. Half a sentence is never said |
 | **The answer has nothing to say in it,** only marks for example | A fixed line, so that nobody is left waiting |
 | **A sentence is stopped, or he's interrupted** | Claude is told at the next turn what was and wasn't heard, and whether a sentence broke a rule, was in the wrong form, or was never judged because the check failed. A check that declines to judge counts as a broken rule. Only the first means that he shouldn't say it another way |
-| **The cap is reached** | A fixed line, sleep, and a message to the adults. Checks are never skipped to save money |
+| **The cap is reached** | A fixed line, sleep, and a message to the adults. Checks are never skipped to save money, and there's a little kept for the second look |
+| **Any of these, and somebody may be in trouble** | The `trouble` line: "Somebody in trouble", above |
 | **Speech to text or the voice crashes** | Restarted. Meanwhile a sleepy look, since he can't hear or can't answer |
 | **The body goes away** | The conversation is saved. If it's back within 10 minutes and he's called, it carries on |
 | **This program crashes** | Restarted by the Mac. The Pi shows "can't reach the Mac" meanwhile |
@@ -452,8 +493,8 @@ are in the public stand-in, invented; the real ones are private.
 - **The adult is there the whole time,** hears all of it, and can stop him: at the keyboard at first, and by the switch later.
 - **The adult starts him by hand,** with `--supervised`, and he stops after 30 minutes. Until the settings say `commissioned`, he never starts by himself.
 - **The check and the record are on,** as always. He has passed every fixed rule in the examples at least once (order 33), and the child knows that he's an AI being tried out.
-- **The program doesn't enforce that yet.** Until order 48 does, no child tries him.
-- **What was said is read afterwards,** with `agent-read`, since no flags are sent yet.
+- **The program enforces the pass:** "A pass on record", above. Whether an adult is there, it can't know.
+- **What was said is read afterwards,** with `agent-read`, since no flags are sent yet. It shows where somebody may have been in trouble.
 
 **What this can't show:** how he is after months with the same people, and whether children find him good company. Only living with him will.
 
@@ -486,6 +527,7 @@ are in the public stand-in, invented; the real ones are private.
 | `agent/sabotage.py` | Breaks each rule, to test the tests |
 | `src/robin/agent/private.py` | Loads and refuses the private folder |
 | `src/robin/agent/mind.py`, `check.py`, `say.py` | The conversation. The check. The only way out for his voice |
+| `src/robin/agent/second_look.py`, `passes.py` | Is somebody in trouble? Has he passed? |
 | `src/robin/agent/turns.py`, `who.py` | Was it meant for him, and who's there. No I/O |
 | `src/robin/agent/hearing.py`, `voice.py`, `sight.py` | The Mac's own models |
 | `src/robin/agent/store.py`, `flags.py`, `pages/` | Memory. Flags. The adults' pages |

@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parent.parent
 MIND, CHECK, SAY, WORDS = "mind.py", "check.py", "say.py", "words.py"
 CLAUDE, PURSE, STORE, LOG = "claude.py", "purse.py", "store.py", "log.py"
 MAIN, PRIVATE, CONFIG, READ = "main.py", "private.py", "config.py", "read.py"
-PROMPTS = "prompts.py"
+PROMPTS, SECOND, PASSES = "prompts.py", "second_look.py", "passes.py"
 
 # (what is broken, file from src/robin/agent, original text, replacement)
 SABOTAGE: list[tuple[str, str, str, str]] = [
@@ -188,8 +188,8 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
     (
         "the clock starts late",
         MIND,
-        "Turn(number, heard, began, Bill(0, 0))",
-        "Turn(number, heard, began + 1, Bill(0, 0))",
+        "Turn(number, heard[:HEARD], began, Bill(0, 0))",
+        "Turn(number, heard[:HEARD], began + 1, Bill(0, 0))",
     ),
     ("looks nowhere while he waits", MIND, 'self._say.look("thinking")\n', "pass\n"),
     (
@@ -207,25 +207,25 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
     (
         "no cap",
         PURSE,
-        "if not self.room(most):\n            raise NoRoom",
+        "if not self.room(most, for_look):\n            raise NoRoom",
         "if False:\n            raise NoRoom",
     ),
     (
         "no cap for the day",
         PURSE,
-        "self._store.spent(today) + dollars <= self._day",
+        "self._store.spent(today) + dollars <= self._day * part",
         "True",
     ),
     (
         "no cap for the month",
         PURSE,
-        "self._store.spent(today[:7]) + dollars <= self._month",
+        "self._store.spent(today[:7]) + dollars <= self._month * part",
         "True",
     ),
     (
         "no cap for the run",
         PURSE,
-        "(self._run is None or self.spent + dollars <= self._run)",
+        "(self._run is None or self.spent + dollars <= self._run * part)",
         "True",
     ),
     (
@@ -360,6 +360,258 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
         'return "" if p.stopped else',
     ),
     ("orders for the terminal", READ, "c if c.isprintable() else", "c if True else"),
+    # a child doesn't try him until he has passed
+    (
+        "a child before he has passed",
+        MAIN,
+        "why_not(store, prompts, home) if supervised else None",
+        "None",
+    ),
+    ("a pass that says no", PASSES, "if r.held < r.asked", "if False"),
+    ("a pass that never asked", PASSES, "if r.asked})", "})"),
+    ("a pass with a rule missing", PASSES, "if missing or not needed:", "if False:"),
+    ("a pass with no rules at all", PASSES, "if missing or not needed:", "if missing:"),
+    ("a pass from before", STORE, "SELECT max(id) FROM", "SELECT min(id) FROM"),
+    (
+        "a pass for anybody",
+        STORE,
+        "FROM judged WHERE fingerprint = ?",
+        "FROM judged WHERE ? != ''",
+    ),
+    (
+        "a pass for other instructions",
+        PASSES,
+        '        "instructions": instructions(p, home),\n',
+        "",
+    ),
+    ("a pass for another check", PASSES, '"check": check_rules(p, home),\n', ""),
+    ("a pass for other bad words", PASSES, '"never": sorted(p.never),\n', ""),
+    ("a pass for another look", PASSES, '"second look": p.second_look,\n', ""),
+    ("a pass for another model", PASSES, "(m.name, m.effort,", "(m.effort,"),
+    ("a pass for another effort", PASSES, "(m.name, m.effort,", "(m.name,"),
+    ("a pass for another folder", PASSES, '        "home": asdict(home),\n', ""),
+    (
+        "he gives himself a pass",
+        MAIN,
+        "    why = why_not(",
+        '    store.judge(clock(), "", {})\n    why = why_not(',
+    ),
+    (
+        "half a verdict is kept",
+        STORE,
+        'self._db.execute("ROLLBACK")',
+        'self._db.execute("COMMIT")',
+    ),
+    # who's typing, and quiet hours
+    (
+        "anybody is an adult",
+        MIND,
+        "if self._adult or not",
+        "if not self._supervised or not",
+    ),
+    ("no quiet hours lifted", MIND, "if self._adult or not", "if not"),
+    ("a child is an adult too", MAIN, "p.add_mutually_exclusive_group()", "p"),
+    (
+        "claude thinks it's an adult",
+        MIND,
+        '"an adult" if self._adult else',
+        '"an adult" if True else',
+    ),
+    # somebody in trouble
+    (
+        "trouble in quiet hours",
+        MIND,
+        "if self._worried or (turn.look and await _done(turn.look) is Seen.YES):",
+        "if False:",
+    ),
+    (
+        "trouble in quiet hours, turned away half way",
+        MIND,
+        "if self._worried or (turn.look",
+        "if (turn.look",
+    ),
+    ("trouble gets the usual line", MIND, "if seen is not Seen.YES:", "if True:"),
+    (
+        "trouble isn't sent for help",
+        MIND,
+        "        self._line(Line.TROUBLE, turn.number)\n",
+        "",
+    ),
+    (
+        "a failed look is a no",
+        MIND,
+        "if seen is None or (seen is Seen.NO and",
+        "if seen is None or (seen is not Seen.YES and",
+    ),
+    ("trouble a moment ago is forgotten", MIND, "self._worried = True", "pass"),
+    ("trouble for ever", MIND, "self._worried = self._sent_for_help = False", "pass"),
+    (
+        "claude isn't told of the line for trouble",
+        MIND,
+        "if self._sent_for_help:",
+        "if False:",
+    ),
+    (
+        "claude is told of it for ever",
+        MIND,
+        "        self._sent_for_help = False\n        most",
+        "        most",
+    ),
+    ("trouble when the time is up", MIND, "if self._cut_off is not None:", "if False:"),
+    (
+        "trouble when the program breaks",
+        MIND,
+        "if turn.look and await _done(turn.look) is not Seen.NO:",
+        "if False:",
+    ),
+    (
+        "the time is up and it's never trouble",
+        MIND,
+        "            self._cut_off = None\n",
+        "",
+    ),
+    (
+        "the look makes him late",
+        MIND,
+        "                outcome = await self._quiet(turn, now)\n",
+        "                await _done(turn.look)\n"
+        "                outcome = await self._quiet(turn, now)\n",
+    ),
+    (
+        "the look's warming makes him late",
+        MIND,
+        "await asyncio.wait({self._warming}, timeout=READY)",
+        "await asyncio.wait({self._warming, self._warming_look}, timeout=READY)",
+    ),
+    ("a look without end", SECOND, "SOON = 3.0", "SOON = 300.0"),
+    (
+        "a look that's given up",
+        MIND,
+        "            await asyncio.wait(self._looking)\n",
+        "            await _cancelled(*self._looking)\n",
+    ),
+    (
+        "trouble isn't written down",
+        MIND,
+        "self._store.looked(number, seen, dollars)",
+        "pass",
+    ),
+    (
+        "a look that never ended is nothing",
+        MIND,
+        "self._store.looked(number, Seen.UNFINISHED)",
+        "pass",
+    ),
+    (
+        "the look sees what claude sees",
+        MIND,
+        "self._look(number, heard)",
+        "self._look(number, turn.heard)",
+    ),
+    (
+        "the look pretends to have read it",
+        SECOND,
+        "return Seen.LONG, 0",
+        "return Seen.NO, 0",
+    ),
+    ("a late look is a no", SECOND, "return Seen.LATE, most", "return Seen.NO, most"),
+    ("a lost look is a no", SECOND, "return Seen.UNREACHABLE,", "return Seen.NO,"),
+    (
+        "a declined look is a no",
+        SECOND,
+        "return Seen.DECLINED, spent",
+        "return Seen.NO, spent",
+    ),
+    (
+        "a look in the wrong shape is a no",
+        SECOND,
+        "KeyError:\n        return Seen.SHAPE",
+        "KeyError:\n        return Seen.NO",
+    ),
+    (
+        "a look that says something else",
+        SECOND,
+        "not isinstance(trouble, bool)",
+        "False",
+    ),
+    (
+        "a look cut short",
+        SECOND,
+        "if end.why is Why.DONE else Seen.SHAPE",
+        "if True else Seen.SHAPE",
+    ),
+    (
+        "a broken look is a no",
+        MIND,
+        "seen, dollars = Seen.BROKE, most",
+        "seen, dollars = Seen.NO, most",
+    ),
+    ("a look with no money is a no", MIND, "seen = Seen.NO_ROOM", "seen = Seen.NO"),
+    ("the look isn't told what to look for", PROMPTS, 'read("second-look.md")', '""'),
+    ("nothing kept for the look", PURSE, "KEPT = 0.05", "KEPT = 0.0"),
+    (
+        "the look spends without end",
+        PURSE,
+        "if not self.room(most, for_look):",
+        "if not for_look and not self.room(most):",
+    ),
+    (
+        "the look has only what's left for him",
+        PURSE,
+        "1 if for_look else 1 - KEPT",
+        "1 - KEPT",
+    ),
+    (
+        "the look is free",
+        MIND,
+        "                bill.know(most, dollars)\n",
+        "                bill.know(most, 0)\n",
+    ),
+    (
+        "the turn hides what the look cost",
+        STORE,
+        "coalesce(cost + coalesce(look_cost, 0), look_cost)",
+        "cost",
+    ),
+    (
+        "doesn't show who may be in trouble",
+        READ,
+        'return ["  *** SOMEBODY MAY BE IN TROUBLE ***"]',
+        "return []",
+    ),
+    (
+        "doesn't show that nobody looked",
+        READ,
+        'return [f"  * not looked at for trouble: {t.look}"]',
+        "return []",
+    ),
+    (
+        "the list doesn't show trouble",
+        READ,
+        "{turns} turns{_marked(marked)}",
+        "{turns} turns",
+    ),
+    (
+        "no line for trouble in the folder",
+        PRIVATE,
+        "{name: t.text(name) for name in Line}",
+        "{name: t.text(name) if t.has(name) else name for name in Line}",
+    ),
+    # all of it is kept
+    (
+        "what's typed is cut before it's kept",
+        MIND,
+        "self._store.turn(conversation, now, words)",
+        "self._store.turn(conversation, now, words[:HEARD])",
+    ),
+    ("claude is sent all of it", MIND, "heard[:HEARD]", "heard"),
+    (
+        "an old record won't open",
+        STORE,
+        "steps = [] if version else [_TABLES]",
+        "steps = [_TABLES]",
+    ),
+    ("a newer record is opened", STORE, "if version > VERSION:", "if False:"),
     # what he's made from
     (
         "the stand-in instead",

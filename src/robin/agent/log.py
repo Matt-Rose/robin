@@ -17,6 +17,7 @@ class Event(StrEnum):
     TURN = "turn"
     STOPPED = "sentence_stopped"
     TROUBLE = "trouble"
+    SECOND_LOOK = "second_look"
     MARKS = "unknown_marks"
     ENDED = "ended"
 

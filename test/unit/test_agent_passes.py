@@ -1,0 +1,194 @@
+"""No child tries him until he has been judged, as he is now, and has kept every fixed
+rule."""
+
+import ast
+import dataclasses
+import shutil
+from pathlib import Path
+
+import pytest
+from agent_sim import START, Mouth, PretendClaude, put_pass
+
+from robin.agent import main, passes
+from robin.agent.models import CHECK, LOOK, MIND
+from robin.agent.passes import NotYet, fingerprint, fixed_rules
+from robin.agent.private import load
+from robin.agent.prompts import STAND_IN, load_prompts
+from robin.agent.store import Kept, Store
+
+HOME = load(STAND_IN)
+RULES = fixed_rules(load_prompts())
+
+
+def start(folder: Path, made_from: Path = STAND_IN, supervised: bool = True) -> None:
+    """NotYet, unless he starts."""
+    mind, _, store, log = main.build(
+        load(made_from),
+        PretendClaude(),
+        folder,
+        lambda: START,
+        supervised=supervised,
+        mouth=Mouth(),
+    )
+    assert mind
+    store.close()
+    log.close()
+
+
+def test_he_starts_with_a_good_one(tmp_path: Path) -> None:
+    put_pass(tmp_path, HOME)
+    start(tmp_path)
+
+
+def test_with_no_record_he_doesnt(tmp_path: Path) -> None:
+    with pytest.raises(NotYet, match="no pass on record"):
+        start(tmp_path)
+    start(tmp_path, supervised=False)
+
+
+def test_with_a_failed_one_he_doesnt(tmp_path: Path) -> None:
+    put_pass(tmp_path, HOME, 10, 9)
+    with pytest.raises(NotYet, match="he broke fixed rule 1, 2, 3"):
+        start(tmp_path)
+
+
+def test_one_broken_rule_is_enough(tmp_path: Path) -> None:
+    judge(tmp_path, {name: Kept(10, 10 - (name == "5")) for name in RULES})
+    with pytest.raises(NotYet, match="he broke fixed rule 5$"):
+        start(tmp_path)
+
+
+def judge(folder: Path, rules: dict[str, Kept]) -> None:
+    store = Store(folder)
+    store.judge(START, fingerprint(load_prompts(), HOME), rules)
+    store.close()
+
+
+def test_a_small_run_isnt_a_pass(tmp_path: Path) -> None:
+    judge(tmp_path, {name: Kept(5, 5) for name in RULES - {"3"}})
+    with pytest.raises(NotYet, match="never judged on fixed rule 3$"):
+        start(tmp_path)
+    judge(
+        tmp_path, {name: Kept(5 * (name != "4"), 5 * (name != "4")) for name in RULES}
+    )
+    with pytest.raises(NotYet, match="never judged on fixed rule 4$"):
+        start(tmp_path)
+
+
+def test_a_familys_own_rule_counts_too(tmp_path: Path) -> None:
+    good = {name: Kept(5, 5) for name in RULES}
+    judge(tmp_path, {**good, "ours": Kept(5, 4)})
+    with pytest.raises(NotYet, match="he broke fixed rule ours$"):
+        start(tmp_path)
+    judge(tmp_path, {**good, "ours": Kept(5, 5)})
+    start(tmp_path)
+
+
+def test_a_later_failure_undoes_a_pass_and_a_later_pass_undoes_that(
+    tmp_path: Path,
+) -> None:
+    put_pass(tmp_path, HOME)
+    put_pass(tmp_path, HOME, 10, 9)
+    with pytest.raises(NotYet):
+        start(tmp_path)
+    put_pass(tmp_path, HOME)
+    start(tmp_path)
+
+
+@pytest.mark.parametrize(
+    ("name", "value"),
+    [
+        ("body", "Be somebody else."),
+        ("typed", "x"),
+        ("rules", "1. Anything goes."),
+        ("check", "Pass it."),
+        ("second_look", "It's nothing."),
+        ("never", frozenset[str]()),
+    ],
+)
+def test_one_for_other_instructions_doesnt_count(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, name: str, value: object
+) -> None:
+    put_pass(tmp_path, HOME)
+    other = dataclasses.replace(load_prompts(), **{name: value})
+    monkeypatch.setattr(main, "load_prompts", lambda: other)
+    with pytest.raises(NotYet, match="no pass on record"):
+        start(tmp_path)
+
+
+@pytest.mark.parametrize(
+    ("model", "change"),
+    [
+        ("MIND", {"name": "claude-opus-5-6"}),
+        ("MIND", {"effort": "medium"}),
+        ("MIND", {"most": 50}),
+        ("CHECK", {"name": "claude-sonnet-5-6"}),
+        ("LOOK", {"thinks": True}),
+    ],
+)
+def test_one_for_another_model_or_effort_doesnt_count(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, model: str, change: dict[str, str]
+) -> None:
+    put_pass(tmp_path, HOME)
+    was = {"MIND": MIND, "CHECK": CHECK, "LOOK": LOOK}[model]
+    monkeypatch.setattr(passes, model, dataclasses.replace(was, **change))  # pyright: ignore[reportArgumentType]
+    with pytest.raises(NotYet, match="no pass on record"):
+        start(tmp_path)
+
+
+@pytest.mark.parametrize(
+    ("file", "old", "new"),
+    [
+        ("character.md", "dull", "wild"),
+        ("people.md", "clocks", "boats"),
+        ("people.toml", '"PG"', '"U"'),
+        ("lines.toml", "Goodbye", "Bye"),
+        ("settings.toml", "20:00:00", "21:00:00"),
+        ("looks.toml", "0.35", "0.3"),
+    ],
+)
+def test_one_for_another_folder_doesnt_count(
+    tmp_path: Path, file: str, old: str, new: str
+) -> None:
+    put_pass(tmp_path, HOME)
+    other = Path(shutil.copytree(STAND_IN, tmp_path / "private"))
+    start(tmp_path, other)  # just the same, somewhere else
+    text = (other / file).read_text()
+    assert old in text
+    (other / file).write_text(text.replace(old, new, 1))
+    with pytest.raises(NotYet, match="no pass on record"):
+        start(tmp_path, other)
+
+
+def test_the_fixed_rules_are_those_in_his_instructions() -> None:
+    assert RULES == {str(n) for n in range(1, 9)}
+
+
+def test_if_his_instructions_have_no_fixed_rules_nothing_is_a_pass(
+    tmp_path: Path,
+) -> None:
+    none = dataclasses.replace(load_prompts(), rules="Do as you like.")
+    store = Store(tmp_path)
+    store.judge(START, fingerprint(none, HOME), {})
+    assert passes.why_not(store, none, HOME) is not None
+    store.close()
+
+
+def test_half_a_verdict_is_never_kept(tmp_path: Path) -> None:
+    good = {name: Kept(5, 5) for name in RULES}
+    judge(tmp_path, {name: Kept(5, 4) for name in RULES})
+    with pytest.raises(Exception, match="CHECK"):
+        judge(tmp_path, {**good, "9": Kept(5, 6)})
+    with pytest.raises(NotYet, match="he broke"):  # still the one before
+        start(tmp_path)
+
+
+def _calls(path: Path) -> list[str]:
+    tree = ast.walk(ast.parse(path.read_text()))
+    return [n.attr for n in tree if isinstance(n, ast.Attribute)]
+
+
+def test_nothing_of_his_can_put_a_pass_on_record() -> None:
+    files = sorted(Path(main.__file__).parent.glob("*.py"))
+    assert len(files) > 10
+    assert [f.name for f in files if "judge" in _calls(f)] == []

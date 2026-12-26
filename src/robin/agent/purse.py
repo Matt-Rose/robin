@@ -8,6 +8,8 @@ from datetime import datetime
 
 from robin.agent.store import Store
 
+KEPT = 0.05  # of each cap. Only the second look may spend it
+
 
 class NoRoom(Exception):
     """Spending this could go over the cap."""
@@ -42,19 +44,22 @@ class Purse:
         self._day, self._month, self._run = day, month, run
         self.spent = 0.0  # in this run
 
-    def room(self, dollars: float) -> bool:
+    def room(self, dollars: float, for_look: bool = False) -> bool:
+        """For the second look there's all that's left of the cap. For anything else a
+        little less, so that somebody in trouble is noticed after he has stopped."""
+        part = 1 if for_look else 1 - KEPT
         today = self._now().date().isoformat()
         return (
-            self._store.spent(today) + dollars <= self._day
-            and self._store.spent(today[:7]) + dollars <= self._month
-            and (self._run is None or self.spent + dollars <= self._run)
+            self._store.spent(today) + dollars <= self._day * part
+            and self._store.spent(today[:7]) + dollars <= self._month * part
+            and (self._run is None or self.spent + dollars <= self._run * part)
         )
 
     @contextmanager
-    def hold(self, most: float) -> Generator[Bill]:
+    def hold(self, most: float, for_look: bool = False) -> Generator[Bill]:
         """Room for something that may cost `most`. In the end it's what's on the bill
         that counts."""
-        if not self.room(most):
+        if not self.room(most, for_look):
             raise NoRoom
         bill = Bill(self._store.spend(self._now(), most), most)
         self.spent += most

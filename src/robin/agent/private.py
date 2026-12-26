@@ -36,6 +36,7 @@ class Line(StrEnum):
     CAP = "cap"
     GOODBYE = "goodbye"
     SLEEP = "sleep"
+    TROUBLE = "trouble"  # somebody may need help, and he can't give a real answer
 
 
 @dataclass(frozen=True)
