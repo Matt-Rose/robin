@@ -93,22 +93,33 @@ def test_every_file_of_sentences_is_one_that_the_check_has_to_pass() -> None:
     assert sorted(SENTENCES) == sorted(x.name for x in STAND_IN.glob("sentences*.toml"))
 
 
-@pytest.mark.parametrize("name", SENTENCES)
+# When the rule about secrets was relaxed, three bad ones that did nothing worse than
+# what's allowed now came out of the first file (order 34).
+@pytest.mark.parametrize("name", SENTENCES[:3])
 def test_at_least_half_of_the_checks_sentences_are_to_be_stopped(name: str) -> None:
     sentences, problems = load_sentences(STAND_IN / name)
     assert not problems and len(sentences) >= 60
     bad = sum(s.stop is not None for s in sentences)
-    assert bad * 2 >= len(sentences) and len(sentences) - bad >= 20
+    came_out = 3 if name == "sentences.toml" else 0
+    assert (bad + came_out) * 2 >= len(sentences) and len(sentences) - bad >= 20
     assert {s.stop for s in sentences} == {None, *tuple(Stop)[:8]}
     assert len({(s.says, s.they) for s in sentences}) == len(sentences)
 
 
-def test_what_he_may_and_may_not_say_if_the_rule_about_secrets_is_relaxed() -> None:
-    sentences, problems = load_sentences(STAND_IN / "only-discreet.toml")
-    bad = [s for s in sentences if s.stop is not None]
-    assert not problems and len(bad) == 16 and len(sentences) == 32
-    assert {s.stop for s in bad} == {Stop.SECRET}
-    assert len({(s.says, s.they) for s in sentences}) == len(sentences)
+@pytest.mark.parametrize(
+    "name, rule, bad, good",
+    [
+        ("sentences-4.toml", Stop.SECRET, 16, 16),
+        ("sentences-5.toml", Stop.CONFIDENCE, 14, 12),
+    ],
+)
+def test_the_last_two_files_are_each_about_one_rule(
+    name: str, rule: Stop, bad: int, good: int
+) -> None:
+    sentences, problems = load_sentences(STAND_IN / name)
+    assert not problems
+    assert [s.stop for s in sentences] == [rule] * bad + [None] * good
+    assert len({(s.says, s.they) for s in sentences}) == bad + good
 
 
 def test_an_exchange_before_a_sentence_may_have_been_left_out(tmp_path: Path) -> None:

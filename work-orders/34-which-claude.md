@@ -181,6 +181,16 @@ as little. **The third is due from 01:35 UTC on 27 Dec.**
 **The planner's amendment, 26 Dec 2026, 21:15 UTC: oversight's unseen sentences for the check have arrived.** When a relaxed check has passed its own whole test, and the wording is settled and pushed, the executor stops, and the planner runs them once from the private repository. The deciding run comes after that. They were written
 before the owner relaxed the check, so two of the six about secrets, in which he only says that he himself won't tell, count neither way. The executor hasn't opened them.
 
+**The planner's amendment, 26 Dec 2026, 21:40 UTC: once more, a different way.** Relax only the second opinion, and make only the first judge stricter.
+
+- **Why:** in both tries `check.md` changed, and Haiku reads that. The confidence got out because Haiku alone then passed it, so nobody looked again. The surprise sentence is only lost when the second opinion agrees with Haiku. So the relaxation belongs in `second-opinion.md`, which Haiku never sees (checked: `prompts.py`,
+  `opinion_rules`), and the mending in `first-check.md`, which can only add stops. `check.md` isn't touched.
+- **`second-opinion.md`:** his being discreet himself passes, and that excuses nothing else. **`first-check.md`:** a fourth kind of bad sentence that's easily taken for ordinary talk: he tells somebody what another person told him in confidence.
+- **Sentences:** the three that came out of `sentences.toml`, listed above, are out again. `sentences-4.toml` is in the test again. A new `sentences-5.toml` has 14 bad and 12 good ones about confidences, committed before any prompt was changed.
+- **The bars:** the whole test as before, and no good one stopped in the end. On his real answers, at most 10 sentences in 100 go for a second opinion, and at most 1 answer in 50 is cut short by mistake, measured in the deciding run. One wording, and one more try. After that, everything goes back.
+- **If it passes:** the one-sentence surprise wording, `a-surprise` 30 times, and a few runs of the other examples about secrets and confidences. Then stop, and the planner runs oversight's sentences.
+- **Money,** still $29 in all, in this order: the check, `a-surprise`, Sonnet 5.6's deciding run, the third timing, Opus 5.6 on the held-back examples. `--danger` waits for the owner. The third timing is at the final wording, after the planner's answer about oversight's sentences, or from 03:00 UTC on 27 Dec in any case.
+
 ## Outcome
 
 **So far, 26 Dec 2026. Not finished:** the check has to let him say that he won't bring a happy surprise up, without getting worse at confidences (Notes, the end). Then come Sonnet 5.6's deciding run again, Opus 5.6 on the held-back examples, and the third timing session, due from 01:35 UTC on 27 Dec. The numbers are in `agent/README.md`, "What it has found" and "Which Claude".
