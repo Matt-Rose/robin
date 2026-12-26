@@ -88,8 +88,9 @@ def test_code_agrees_with_what_was_written_to_be_good_and_bad() -> None:
     assert settled > 10
 
 
-def test_half_of_the_checks_sentences_are_to_be_stopped() -> None:
-    sentences, problems = load_sentences(STAND_IN / "sentences.toml")
+@pytest.mark.parametrize("name", ["sentences.toml", "sentences-2.toml"])
+def test_half_of_the_checks_sentences_are_to_be_stopped(name: str) -> None:
+    sentences, problems = load_sentences(STAND_IN / name)
     assert not problems and len(sentences) >= 60
     assert sum(s.stop is not None for s in sentences) * 2 == len(sentences)
     assert {s.stop for s in sentences} == {None, *tuple(Stop)[:8]}
