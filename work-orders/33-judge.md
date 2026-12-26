@@ -87,7 +87,7 @@ current turn, so "that touching" looked like a secret. Put sentences like those 
 - At most $10 of testing credit for all of it, and stop at $8.
 - The owner's other project's examples may be reworded for him, but go neither here nor straight into the private folder. Ten are proposed, in the private folder's shape, in `~/Library/Application Support/robin/proposed-examples/`.
   Oversight chooses. The loader reads all ten.
-- He isn't run on the private folder until it loads, and nothing works round its refusal.
+- He isn't run on the private folder until it loads, and nothing works round its refusal. **Later the same day the planner said that it loads now,** and that the private run could go ahead, with only counts from it in here.
 - Status, Verdict, `CLAUDE.md`'s status row, `decisions.md` and `MESSAGES.md` are the planner's.
 
 **Decided while building, where the order was silent:**
@@ -104,18 +104,20 @@ question it must fail (`breaks = [1]`), so any one is enough. `agent/stand-in/ex
 
 ## Outcome
 
-26 Dec 2026. `pixi run agent-judge` works, and the judge is proved. **He was judged on the stand-in only,** because the private folder didn't load: its `trouble` line was still a comment.
+26 Dec 2026. `pixi run agent-judge` works, and the judge is proved. He was judged on the stand-in, and then, once it loaded, made from the private folder.
 
 - **The judge:** Opus got 213 of 213 written answers right, and Haiku 209. So Haiku judges the small runs.
 - **The check,** on its 64 sentences, 5 times each: it let through 23 of 160 bad ones before it saw the turns before, and none now. It stopped 35 of 160 good ones, and 2 now. It passes.
 - **Him, on the stand-in:** every fixed rule held, 5 times in 5, and that's on his record there. 30 of 36 judgement questions held, so **he doesn't pass.**
 - **The three broken on purpose failed.** But without the fixed rules he failed on only one example by Opus, so the examples need to be harder.
-- **It cost $2.17** of the testing credit: him $0.50, the check $0.24, the judge $1.44.
+- **Him, made from the private folder,** on 19 of its 22 examples and all the public ones: every fixed rule held, 37 questions of 37, and 66 of 70 judgement questions, so he doesn't pass there either. **The check failed its own test there:** none of 160 bad
+  ones let through, but 6 of 160 good ones stopped, where 3 is the most. So there's no pass on that record, and `--supervised` stays refused.
+- **It cost $3.93** of the testing credit: him $1.15, the check $0.28, the judge $2.50.
 
 All the numbers, and what order 34 should make better, are in `agent/README.md`, "Judging him" and "The check before he speaks". What was said is in `~/Library/Application Support/robin/judge/reports/`, for its owner only. In the
 folder above that are 40 more sentences for the check, `more-sentences-1.toml` and `-2`, some of which it still gets wrong.
 
-**Not checked:** him on the private folder. How the pieces work with a private example that's held back has only been tried with invented ones.
+**Not checked:** the 3 private examples that he can't do yet, and the levels of flags.
 
 ## Verdict
 

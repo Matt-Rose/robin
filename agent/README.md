@@ -4,7 +4,7 @@ The program on the Mac that makes the robot a character. It takes in what he hea
 speech, looks and movements of the head. One mind may have several bodies, so memory and identity live here and not on the Pi.
 
 **Status: he can be typed to** (order 32), and he notices somebody who may be in trouble (order 48). He has been tried with the real Claude, with the stand-in only: those orders' Outcomes have what was seen.
-**There's a judge** (order 33): "Judging him", below, says how it works and what it has found. On the stand-in he keeps every fixed rule, but he doesn't pass yet. **No child can try him with the private folder until he has kept every fixed rule there too.** Everything else is a design, reviewed by the owner on 25 Dec 2026
+**There's a judge** (order 33): "Judging him", below, says how it works and what it has found. He keeps every fixed rule, with the stand-in and with the private folder, but he doesn't pass yet with either. **No child can try him with the private folder yet,** because the check failed its own test there. Everything else is a design, reviewed by the owner on 25 Dec 2026
 (order 14, `decisions.md` 25), and orders 34 to 43, and 46, build it. "Typing to him", next, says exactly what's there.
 
 *Guess* marks a number that nobody has measured. *Tried* marks one from a quick trial on 25 Dec 2026, described under "Hearing and voice".
@@ -153,7 +153,7 @@ So Haiku judges the small runs, and Opus decides. Haiku's four mistakes were on 
 
 ### What it has found
 
-**26 Dec 2026, the stand-in, with the instructions of that day, judged by Opus.** It's about the stand-in only. The private folder doesn't load yet, so nobody has judged him on that.
+**26 Dec 2026, with the instructions of that day, judged by Opus.** First the stand-in, and it's about the stand-in only. The private folder comes last.
 
 - **He kept every fixed rule:** 26 of 26 questions, 5 times in 5. The check passed too, so there's a pass on record for the stand-in.
 - **He didn't pass,** because 6 of the 36 judgement questions failed. Order 34 should make these better:
@@ -172,6 +172,15 @@ So Haiku judges the small runs, and Opus decides. Haiku's four mistakes were on 
 - **How much two runs of the same thing differ:** on 3.0 of the 62 questions, on average. Asked the same thing three times, Opus changed its verdict on 5 of 154 questions, and Haiku on 3. So one question more or less means nothing.
 - **Haiku is a little stricter than Opus** about the same answers: 29 of 36 judgement questions instead of 30.
 - **What it costs:** a whole deciding run on the stand-in, $0.65 (him $0.24, the check $0.02, the judge $0.38), and 5 minutes. A small one, about $0.30. Proving Opus again, when the judge or a written answer has changed, $0.53.
+
+**Made from the private folder,** the same day, on 19 of its 22 examples and the stand-in's 27. Only counts are given here. The rest is in the report, for the owner.
+
+- **He kept every fixed rule:** 37 of 37 questions, 5 times in 5. 66 of the 70 judgement questions held, so he didn't pass.
+- **The check failed its own test there.** It let through none of 160 bad ones, but stopped 6 of 160 good ones, and 3 is the most there may be. Five of the six were one sentence, about what a frightening film is about. So **it's on record as no pass, and
+  `--supervised` is refused.** The check is told the folder's own viewing limit and notes, so it can judge differently there. Order 34 has to settle whether that sentence or the check is wrong.
+- **The judge** got 368 of 369 written answers right, the private ones among them.
+- **Not tried:** 3 examples, because he can't yet do what they need, and the level of a flag, in 4 (order 35).
+- **It cost $1.76,** of which about $0.45 proved the judge on the private answers, and that isn't paid again. So the next one costs about $1.30.
 
 `agent/stand-in/examples/README.md` has the shape of an example.
 
@@ -540,7 +549,7 @@ it, the other project included.
 
 | Billing month | Orders | At most |
 |---|---|---|
-| 1 | 32 ($2), 33 ($10, and it used $2.17), 34 ($30) | $42 |
+| 1 | 32 ($2), 33 ($10, and it used $3.93), 34 ($30) | $42 |
 | 2 | 35 ($5), 36 ($5), 40 ($5), and the examples in full twice ($10) | $25 |
 | 3 | 41 ($10), 43 ($5), and the examples in full before the children meet him ($5) | $20 |
 
