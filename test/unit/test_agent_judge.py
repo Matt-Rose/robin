@@ -10,11 +10,11 @@ from typing import Any
 import pytest
 from agent_sim import JUDGED, START, PretendBatches, run
 
-from robin.agent.claude import End, Trouble, Unreachable, Why
+from robin.agent.claude import End, Request, Trouble, Unreachable, Why
 from robin.agent.judge import ask, main as judge_main
 from robin.agent.judge.examples import Example, load_examples
 from robin.agent.judge.main import Judging, Options
-from robin.agent.judge.paid import Answer, NotBack, OverLimit, Part, Shelf
+from robin.agent.judge.paid import TRIES, Answer, NotBack, OverLimit, Part, Shelf, Want
 from robin.agent.judge.trial import Proof
 from robin.agent.models import HAIKU, OPUS, cost
 from robin.agent.passes import fingerprint, why_not
@@ -112,6 +112,13 @@ class Bench:
     @property
     def said(self) -> str:
         return "\n".join(self.printed)
+
+    @property
+    def spent(self) -> dict[Part, float]:
+        shelf = Shelf(self.tmp / "judge")
+        spent = shelf.spent()
+        shelf.close()
+        return spent
 
     @property
     def record(self) -> str | None:
@@ -469,6 +476,35 @@ def test_one_word_of_his_instructions_pays_only_for_him(
     assert (len(c.checked), len(c.judged)) == (checked, judged)
 
 
+@pytest.mark.parametrize("batch", [True, False])
+def test_a_judgement_that_was_cut_off_or_declined_is_bought_again(
+    bench: Bench, batch: bool
+) -> None:
+    bench.claude.judge_ends = [Why.CUT, Why.DECLINED]
+    assert bench.judge(judge_only=True, batch=batch)
+    assert len(bench.claude.judged) == 18 + 2
+    assert bench.judge(judge_only=True) and len(bench.claude.judged) == 18 + 2
+
+
+def test_a_judgement_is_tried_three_times_and_then_its_never_a_yes(
+    bench: Bench,
+) -> None:
+    bench.claude.judge_ends = [Why.CUT] * 18 * TRIES
+    assert not bench.judge(judge_only=True)
+    assert "0 of 18 right" in bench.said and TRIES == 3
+    bench.claude.judge_ends = []
+    assert not bench.judge(judge_only=True)
+    assert len(bench.claude.judged) == 18 * TRIES
+
+
+def test_only_the_judge_is_asked_again() -> None:
+    """What he and the check came out with is what they'd really have done."""
+    for part in Part:
+        want = Want(part, Request(OPUS, "", ()), "1")
+        assert len(want.tries) == (TRIES if part is Part.JUDGE else 1)
+        assert want.tries[0] == want
+
+
 # ---- money ----
 
 
@@ -531,6 +567,30 @@ def test_a_batch_that_isnt_back_is_fetched_next_time_and_never_sent_again(
     assert bench.judge(judge_only=True, batch=batch)
     assert len(bench.claude.batches) == 1 and bench.claude.fetched == 1
     assert len(bench.claude.judged) == 18
+
+
+def test_a_batch_that_isnt_kept_any_longer_is_sent_again(bench: Bench) -> None:
+    bench.claude.ready = False
+    with pytest.raises(NotBack, match="batch_0"):
+        bench.judge(judge_only=True, batch=True)
+    bench.claude.ready, bench.claude.gone = True, {"batch_0"}
+    lost = bench.spent[Part.JUDGE]
+    assert bench.judge(judge_only=True, batch=True)
+    assert len(bench.claude.batches) == 2 and len(bench.claude.judged) == 18
+    # Nobody can say what the first one cost, so it stays at its worst.
+    fair = cost(OPUS, JUDGED) * 18 / 2
+    assert lost > 0 and bench.spent[Part.JUDGE] == pytest.approx(lost + fair)
+
+
+def test_nobody_waits_for_a_batch_that_isnt_wanted(bench: Bench) -> None:
+    bench.claude.late = {"batch_0"}
+    with pytest.raises(NotBack, match="batch_0"):
+        bench.judge(judge_only=True, batch=True)
+    for name in "abc":
+        (bench.public / "examples" / f"{name}.toml").unlink()
+    bench.add(bench.public, "d", EXAMPLE.replace("garden", "shed"))
+    assert bench.judge(judge_only=True, batch=True)
+    assert len(bench.claude.batches) == 2
 
 
 # ---- the private folder's ----

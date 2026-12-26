@@ -383,7 +383,7 @@ class Trial:
         return dollars
 
     def _has(self, want: Want) -> bool:
-        return self._shelf.get(want) is not None
+        return self._shelf.lacking(want) is None
 
 
 def without_rules(p: Prompts) -> Prompts:

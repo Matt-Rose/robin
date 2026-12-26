@@ -12,7 +12,7 @@ import httpx2
 import pytest
 
 from robin.agent.check import SHAPE
-from robin.agent.claude import Anthropic, End, Request, Trouble, Unreachable, Why
+from robin.agent.claude import Anthropic, End, Gone, Request, Trouble, Unreachable, Why
 from robin.agent.config import Key
 from robin.agent.models import CHECK, MIND, Usage
 
@@ -301,6 +301,21 @@ def test_a_batch_is_sent_and_fetched_when_its_ready() -> None:
     assert list(late) == ["b"]  # the other two failed, so they aren't answers
     text, end = late["b"]
     assert text == "{}" and end.why is Why.DONE and end.usage.again == 200
+
+
+@pytest.mark.parametrize("results", [None, "gone"])
+def test_a_batch_that_isnt_kept_any_longer_is_gone(results: str | None) -> None:
+    def answer(r: httpx2.Request) -> httpx2.Response:
+        if r.url.path.endswith("/results"):
+            fault = {"type": "not_found_error", "message": "x"}
+            return httpx2.Response(404, json={"type": "error", "error": fault})
+        about = {"id": "batch_1", "processing_status": "ended"}
+        where = f"{r.url.scheme}://{r.url.host}/v1/messages/batches/batch_1/results"
+        url = where if results else None
+        return httpx2.Response(200, json={**about, "results_url": url})
+
+    with pytest.raises(Gone):
+        asyncio.run(Server(answer).claude.fetch("batch_1"))
 
 
 def test_nothing_in_the_environment_changes_where_it_goes_or_whose_key_it_uses(

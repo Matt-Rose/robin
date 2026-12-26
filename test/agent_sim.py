@@ -20,7 +20,7 @@ from pathlib import Path
 from typing import Any
 
 from robin.agent import main, second_look
-from robin.agent.claude import End, Request, Unreachable, Why
+from robin.agent.claude import End, Gone, Request, Unreachable, Why
 from robin.agent.mind import Then
 from robin.agent.models import MIND, Usage
 from robin.agent.passes import CHECK_TEST, fingerprint, fixed_rules
@@ -167,10 +167,13 @@ class PretendBatches(PretendClaude):
         # Does this answer get a yes for this question?
         self.likes: Callable[[dict[str, Any], str], bool] = lambda asked, q: True
         self.judge_says: str | None = None  # instead of a proper answer
+        self.judge_ends: list[Why] = []  # how its next answers end, if not well
         self.judged: list[dict[str, Any]] = []
         self.lost: Unreachable | None = None  # for every request, from now on
         self.batches: dict[str, dict[str, Request]] = {}
         self.ready = True  # are they finished?
+        self.late: set[str] = set()  # these never are
+        self.gone: set[str] = set()  # and these aren't kept any longer
         self.fetched = 0
 
     @property
@@ -198,7 +201,8 @@ class PretendBatches(PretendClaude):
             for n, q in asked["questions"].items()
             for yes in [self.likes(asked, q)]
         }
-        return self.judge_says or json.dumps(verdicts), End(Why.DONE, JUDGED)
+        why = self.judge_ends.pop(0) if self.judge_ends else Why.DONE
+        return self.judge_says or json.dumps(verdicts), End(why, JUDGED)
 
     async def send(self, requests: Mapping[str, Request]) -> str:
         if self.lost:
@@ -208,7 +212,9 @@ class PretendBatches(PretendClaude):
         return name
 
     async def fetch(self, batch: str) -> Mapping[str, tuple[str, End]] | None:
-        if not self.ready:
+        if batch in self.gone:
+            raise Gone
+        if not self.ready or batch in self.late:
             return None
         self.fetched += 1
         return {k: await self.ask(r) for k, r in self.batches[batch].items()}

@@ -68,6 +68,10 @@ class Unreachable(Exception):
         return self.trouble in (Trouble.NETWORK, Trouble.BUSY)
 
 
+class Gone(Exception):
+    """A batch's answers aren't kept any longer."""
+
+
 class Claude(Protocol):
     def stream(self, r: Request) -> AsyncGenerator[str | End]:
         """Pieces of his answer, and then one End. Or Unreachable, at any point."""
@@ -91,7 +95,7 @@ class Batches(Claude, Protocol):
 
     async def fetch(self, batch: str) -> Mapping[str, tuple[str, End]] | None:
         """The answers under those names, or None if it isn't finished. One that isn't
-        there failed, and wasn't paid for."""
+        there failed, and wasn't paid for. Gone, if they can't be had any more."""
         ...
 
 
@@ -252,11 +256,15 @@ class Anthropic:
             about = await self._client.messages.batches.retrieve(batch)
             if about.processing_status != "ended":
                 return None
+            if about.results_url is None:
+                raise Gone
             results = await self._client.messages.batches.results(batch)
             return {
                 r.custom_id: _whole(r.result.message)
                 async for r in results
                 if r.result.type == "succeeded"
             }
+        except anthropic.NotFoundError:
+            raise Gone from None
         except (anthropic.APIError, httpx2.HTTPError) as e:
             raise _unreachable(e, begun=True) from None

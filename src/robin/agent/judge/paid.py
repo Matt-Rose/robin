@@ -18,18 +18,19 @@ import hashlib
 import json
 import os
 import sqlite3
-from collections.abc import Callable, Sequence
-from dataclasses import asdict, dataclass
+from collections.abc import Callable, Sequence, Set
+from dataclasses import asdict, dataclass, replace
 from datetime import datetime
 from enum import StrEnum
 from pathlib import Path
 
-from robin.agent.claude import Batches, End, Request, Trouble, Unreachable, Why
+from robin.agent.claude import Batches, End, Gone, Request, Trouble, Unreachable, Why
 from robin.agent.models import BATCH, MIND, Model, Price, Usage, cost, worst
 
 AT_ONCE = 8  # requests
 WAITS = (0, 2, 8, 30)  # s before each try
 LOOK = 20.0  # s between looks at a batch
+TRIES = 3  # at one judgement, if the answer is cut off or declined
 PATIENCE = 30 * 60.0  # s for a batch, and then it's left to be fetched next time
 _TABLES = """
 CREATE TABLE IF NOT EXISTS answers (
@@ -69,6 +70,13 @@ class Want:
         how = [m.name, m.effort, m.thinks, m.most, r.system, list(r.messages), r.shape]
         text = json.dumps([self.run, *how], sort_keys=True)
         return hashlib.sha256(text.encode()).hexdigest()  # a batch takes 64 letters
+
+    @property
+    def tries(self) -> list[Want]:
+        """This, and what's bought instead if its answer is no use. Only the judge gets
+        another go. What he and the check came out with is what they'd really do."""
+        again = range(2, TRIES + 1) if self.part is Part.JUDGE else ()
+        return [self, *(replace(self, run=f"{self.run}, try {n}") for n in again)]
 
 
 @dataclass(frozen=True)
@@ -110,6 +118,32 @@ class Shelf:
         self._db.close()
 
     def get(self, want: Want) -> Answer | None:
+        """The first try that was finished. If none was, the last one."""
+        answer = None
+        for one in want.tries:
+            found = self._read(one)
+            if found is None:
+                break
+            answer = found
+            if answer.end.why is Why.DONE:
+                break
+        return answer
+
+    def has(self, want: Want) -> bool:
+        """This very one, whatever came of it."""
+        return self._read(want) is not None
+
+    def lacking(self, want: Want) -> Want | None:
+        """What there is still to buy for it."""
+        for one in want.tries:
+            found = self._read(one)
+            if found is None:
+                return one
+            if found.end.why is Why.DONE:
+                break
+        return None
+
+    def _read(self, want: Want) -> Answer | None:
         sql = "SELECT text, why, usage, content FROM answers WHERE key = ?"
         row = self._db.execute(sql, (want.key,)).fetchone()
         if row is None:
@@ -225,16 +259,17 @@ class Paid:
     async def buy(self, wants: Sequence[Want], batch: bool = False) -> None:
         """Whatever of these isn't there yet. If it can't all be had, what has come is
         kept, and it raises Unreachable, OverLimit or NotBack."""
-        missing = {w.key: w for w in wants if self.shelf.get(w) is None}
-        # Some may be in a batch that a stopped run sent.
-        if batch or any(missing.keys() & s.keys for s in self.shelf.waiting()):
-            await self._fetch_all()
-            missing = {k: w for k, w in missing.items() if self.shelf.get(w) is None}
-        if not missing:
-            return
-        if batch:
-            await self._batch(missing)
-            return
+        while missing := self._missing(wants):
+            # Some may be in a batch that a stopped run sent.
+            if await self._fetch(missing.keys()):
+                continue
+            await (self._batch if batch else self._each)(missing)
+
+    def _missing(self, wants: Sequence[Want]) -> dict[str, Want]:
+        lacking = [self.shelf.lacking(w) for w in wants]
+        return {w.key: w for w in lacking if w is not None}
+
+    async def _each(self, wants: dict[str, Want]) -> None:
         room, broken = asyncio.Semaphore(AT_ONCE), list[Exception]()
 
         async def one(want: Want) -> None:
@@ -247,7 +282,7 @@ class Paid:
                     broken.append(e)
 
         async with asyncio.TaskGroup() as group:
-            for want in missing.values():
+            for want in wants.values():
                 group.create_task(one(want))
         if broken:
             raise broken[0]
@@ -300,21 +335,27 @@ class Paid:
             raise
         self.shelf.sent(batch, part, model, list(wants), number)
         self._tell(f"{len(wants)} questions sent to the batch service, as {batch}")
-        await self._fetch_all()
-        if any(self.shelf.get(w) is None for w in wants.values()):
+        await self._fetch(wants.keys())
+        if not all(map(self.shelf.has, wants.values())):
             raise Unreachable(Trouble.BUSY, billed=False)
 
-    async def _fetch_all(self) -> None:
-        """What was sent and hasn't been fetched, by a run that was stopped perhaps."""
+    async def _fetch(self, wanted: Set[str]) -> bool:
+        """The batches with any of these in them. Were there any?"""
         until = asyncio.get_running_loop().time() + PATIENCE
-        for sent in self.shelf.waiting():
-            while (answers := await self._claude.fetch(sent.id)) is None:
-                if asyncio.get_running_loop().time() >= until:
-                    raise NotBack(sent.id)
-                await asyncio.sleep(LOOK)
+        waiting = [s for s in self.shelf.waiting() if s.keys & wanted]
+        for sent in waiting:
+            try:
+                while (answers := await self._claude.fetch(sent.id)) is None:
+                    if asyncio.get_running_loop().time() >= until:
+                        raise NotBack(sent.id)
+                    await asyncio.sleep(LOOK)
+            except Gone:  # nobody knows what it cost, so that stays at its worst
+                self.shelf.fetched(sent.id)
+                continue
             dollars = 0.0
             for key, (text, end) in answers.items():
                 self.shelf.put(self._now(), key, sent.part, sent.model, text, end)
                 dollars += cost(sent.model, end.usage) * BATCH
             self.shelf.settle(sent.spending, dollars)
             self.shelf.fetched(sent.id)
+        return bool(waiting)

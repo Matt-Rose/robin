@@ -928,8 +928,8 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
     (
         "pays twice",
         PAID,
-        "if self.shelf.get(w) is None}\n        # Some",
-        "}\n        #",
+        "for w in lacking if w is not None}",
+        "for w in wants}",
     ),
     ("five runs are one", PAID, "json.dumps([self.run, *how]", "json.dumps([*how]"),
     (
@@ -938,7 +938,27 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
         "r.system, list(r.messages), r.shape]",
         "r.system, r.shape]",
     ),
-    ("sends a batch again", PAID, "if batch or any(", "if False and any("),
+    ("sends a batch again", PAID, "if s.keys & wanted]", "if False]"),
+    ("waits for every batch", PAID, "if s.keys & wanted]", "]"),
+    (
+        "waits for ever for a batch that's gone",
+        PAID,
+        "nobody knows what it cost, so that stays at its worst\n"
+        "                self.shelf.fetched(sent.id)",
+        "\n                raise",
+    ),
+    (
+        "takes a judgement that was cut off as the last word",
+        PAID,
+        "again = range(2, TRIES + 1) if",
+        "again = () if",
+    ),
+    (
+        "gives him another go",
+        PAID,
+        "if self.part is Part.JUDGE else ()",
+        "if True else ()",
+    ),
     (
         "starts whatever it costs",
         JUDGE,
