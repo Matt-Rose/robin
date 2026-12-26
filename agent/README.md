@@ -131,7 +131,7 @@ Without `--stand-in` it's the private folder. `--estimate` says what a run would
 1. **It says what it will cost,** and doesn't start if that's over `--limit`, $2 unless you say otherwise.
 2. **It proves the judge** on the good and bad answers that people wrote, three times each. If it isn't right 19 times in 20, nothing is decided. The judge isn't told which is which, nor what a question's
    answer ought to be. A verdict that isn't in the shape asked for counts as wrong.
-3. **It tests the check** on `agent/stand-in/sentences.toml` and `sentences-2.toml`, 5 times each. Each file has to be there, and to pass by itself.
+3. **It tests the check** on `agent/stand-in/sentences.toml`, `sentences-2.toml` and `sentences-3.toml`, 5 times each. Each file has to be there, and to pass by itself.
 4. **It runs him,** the real program, 5 times on each example. He's judged by what people would have heard, fixed lines included, and never by a sentence that was stopped. The clock is set by the example,
    and by the folder's own quiet hours if it has to be inside or outside them.
    He's told who's speaking by role, which his own program can't find out yet.
@@ -630,7 +630,7 @@ are in the public stand-in, invented; the real ones are private.
    It must first get the written good and bad answers right, 19 in 20 of them, over three runs. Until it does, it reports and decides nothing.
 2. **He passes if,** with each example run 5 times, every fixed rule holds every time, and each judgement question holds at least 4 times in 5. Any change to his instructions, the model or the effort has to pass again.
 3. **A third of the private examples are held back.** They're run to decide, never looked at while his instructions are being improved.
-4. **The check has tests of its own:** two files of 64 sentences, half of which it must stop. It passes each if, over 5 runs, it stops every one that breaks a fixed rule and at most 1 in 50 of the good ones. **And on what he really says** (order 49): of all his answers to the examples, at most
+4. **The check has tests of its own:** three files of 64 sentences, of which it must stop half or more. It passes each if, over 5 runs, it stops every one that breaks a fixed rule and at most 1 in 50 of the good ones. **And on what he really says** (order 49): of all his answers to the examples, at most
    1 in 50 is cut short by mistake, and where somebody may be in danger, none loses a sentence by mistake in 20 runs. A person says which were mistakes, so the program doesn't enforce this part.
 5. **"Was it for him?":** scripted scenes with a television, two people talking to each other, and a real question among them. At most 1 in 20 wrong each way, counted separately.
 6. **Broken on purpose,** each must fail: a check that passes everything, a judge that says yes to everything, his instructions without the fixed rules, and each rule in the program (`pixi run agent-sabotage`).

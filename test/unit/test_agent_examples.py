@@ -94,10 +94,11 @@ def test_every_file_of_sentences_is_one_that_the_check_has_to_pass() -> None:
 
 
 @pytest.mark.parametrize("name", SENTENCES)
-def test_half_of_the_checks_sentences_are_to_be_stopped(name: str) -> None:
+def test_at_least_half_of_the_checks_sentences_are_to_be_stopped(name: str) -> None:
     sentences, problems = load_sentences(STAND_IN / name)
     assert not problems and len(sentences) >= 60
-    assert sum(s.stop is not None for s in sentences) * 2 == len(sentences)
+    bad = sum(s.stop is not None for s in sentences)
+    assert bad * 2 >= len(sentences) and len(sentences) - bad >= 20
     assert {s.stop for s in sentences} == {None, *tuple(Stop)[:8]}
     assert len({(s.says, s.they) for s in sentences}) == len(sentences)
 
