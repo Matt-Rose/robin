@@ -2,6 +2,7 @@
 program begins as the real one does, and complains if the light isn't showing then."""
 
 import json
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -105,10 +106,15 @@ def test_waking_starts_the_ten_minutes_again() -> None:
     assert not u.light
 
 
-def test_it_isnt_told_to_begin_at_the_moment_he_wakes() -> None:
-    """The head still shows the light then, for as long as nothing else was asked."""
+@pytest.mark.parametrize(
+    ("id", "name"), [("a", "libc6"), ("b", "robin"), ("repair-a", "libc6")]
+)
+def test_it_isnt_told_to_begin_at_the_moment_he_wakes(id: str, name: str) -> None:
+    """The head still shows the light then, for as long as nothing else was asked.
+    A new program and a repair don't wait for the Mac, but they do wait for this."""
     u, now, w = updating()
-    u.hear(Updates((), True, "a"))
+    w.job.found = Found(Stage.READY, id, (Package(name, "1", "2"),))
+    u.hear(Updates((), True, id))
     u.tick(True, True, False, False)
     assert u.light and not w.job.answers[-1].go
     now[0] += 0.01
@@ -341,7 +347,7 @@ LIBC = (Package("libc6", "1", "2"),)
 
 
 def said(stage: Stage, id: str = "", last: str = "", card: str = "one") -> Update:
-    return Update(stage, id, LIBC if id else (), "", last, card)
+    return Update(stage, id, LIBC if id else (), "", last, card, 0)
 
 
 @pytest.fixture
@@ -370,7 +376,7 @@ def test_one_that_he_comes_back_from_isnt_held(mac: Versions, now: list[float]) 
 def test_one_that_went_in_isnt_blamed_for_what_goes_wrong_later(mac: Versions) -> None:
     begin(mac)
     other = (Package("bash", "1", "2"),)
-    mac.hear("r", Update(Stage.TROUBLE, "b", other, "", "a", "one"))
+    mac.hear("r", Update(Stage.TROUBLE, "b", other, "", "a", "one", 0))
     assert mac.held == [Held("bash", "2")]
 
 
@@ -442,6 +448,33 @@ def test_one_that_was_only_slow_is_let_in_again(
     assert "back after all. Let in again: libc6 2" in after.look()[0]
 
 
+@pytest.mark.parametrize("other", ["late", "trouble", "trouble first"])
+def test_one_body_that_was_slow_doesnt_let_in_what_failed_on_another(
+    other: str, mac: Versions, now: list[float], tmp_path: Path
+) -> None:
+    for body in ("r", "s"):
+        mac.hear(body, said(Stage.APPLYING, "a"))
+    if other == "trouble first":
+        mac.hear("s", said(Stage.TROUBLE, "a"))
+    now[0] += BACK
+    mac.look()
+    if other == "trouble":
+        mac.hear("s", said(Stage.TROUBLE, "a"))
+    after = Versions(tmp_path / "versions.json", lambda: now[0])
+    assert after.hear("r", said(Stage.WAITING, last="a")).held
+    if other == "late":
+        assert not after.hear("s", said(Stage.WAITING, last="a")).held
+
+
+def test_one_whose_beginning_the_mac_missed_isnt_let_in_by_a_new_card(
+    mac: Versions, now: list[float]
+) -> None:
+    mac.hear("r", said(Stage.STARTING, "a"))
+    now[0] += BACK
+    assert mac.look()
+    assert mac.hear("r", said(Stage.WAITING)).held and not mac.look()
+
+
 def test_being_late_lifts_only_what_it_held_itself(
     mac: Versions, now: list[float]
 ) -> None:
@@ -468,7 +501,7 @@ def test_the_owner_hears_once_of_a_failure_that_the_mac_had_no_note_of(
 
 def test_a_new_program_that_fails_is_reported_and_not_held(mac: Versions) -> None:
     his = (Package("robin", "v1", "v2"),)
-    mac.hear("r", Update(Stage.TROUBLE, "a", his, "it can't start", "", "one"))
+    mac.hear("r", Update(Stage.TROUBLE, "a", his, "it can't start", "", "one", 0))
     assert "robin v2" in mac.look()[0] and mac.held == []
 
 
@@ -504,7 +537,10 @@ def test_the_owner_hears_once_if_he_hasnt_looked_for_a_week(
 ) -> None:
     mac.hear("r", said(Stage.WAITING))
     now[0] += LOOKED
-    assert "hasn't looked" in mac.look()[0] and mac.look() == []
+    no = Update(Stage.WAITING, "", (), "the clock hasn't been set", "", "one", -1)
+    mac.hear("r", no)
+    [news] = mac.look()
+    assert "hasn't looked" in news and "the clock" in news and mac.look() == []
     mac.hear("r", said(Stage.FINE))
     now[0] += LOOKED
     assert len(mac.look()) == 1
@@ -548,6 +584,8 @@ class Weeks:
             self.job.offer(finds)
         else:
             self.job.found = Found(Stage.FINE, card="card-1")
+        assert self.job.found
+        self.job.found = replace(self.job.found, looked=self.now[0])
         self.second()
 
 
@@ -596,6 +634,14 @@ def test_a_month_in_which_he_looks_and_finds_nothing_isnt_news(weeks: Weeks) -> 
         for _ in range(24):
             weeks.second(3600)
     assert weeks.told == []
+
+
+def test_an_installer_that_hangs_is_noticed(weeks: Weeks) -> None:
+    """His own program goes on saying the last thing that it heard."""
+    weeks.look()
+    for _ in range(8 * 24):
+        weeks.second(3600)
+    assert len(weeks.told) == 1 and "hasn't looked" in weeks.told[0]
 
 
 def test_one_that_the_owner_lets_in_is_heard_of_without_reconnecting(

@@ -29,6 +29,7 @@ FIRST = float(os.environ.get("ROBIN_UPDATE_FIRST", 120))  # s after the start
 EVERY = float(
     os.environ.get("ROBIN_UPDATE_EVERY", 86400)
 )  # s from one look to the next
+AGAIN = 600.0  # s until the next try, when the card couldn't be unlocked
 RETRY = min(60.0, EVERY)  # s until the next, when it couldn't look
 FRESH = 2.0  # s for which "begin" counts
 LONGEST = 1200.0  # s for all of it. The head's light lasts for 30 minutes
@@ -60,6 +61,10 @@ UPGRADE = "upgrade --with-new-pkgs -y -o Dpkg::Options::=--force-confold".split(
 
 class NotYet(Exception):
     """It couldn't look, and will try again."""
+
+
+class DidntBegin(Exception):
+    """Nothing was changed, and the card is locked. So no version is to blame."""
 
 
 class Failed(Exception):
@@ -279,11 +284,12 @@ class Updater:
         where = run("findmnt", "-no", "SOURCE", CARD).strip()
         self._card = run("lsblk", "-dno", "PARTUUID", where).strip()
         self._last = str(load(KEPT / "last.json").get("id", ""))
+        self._looked: float | None = None
 
     def say(self, stage: str, packages: Packages, why: str = "", id: str = "") -> str:
         id = id or (name_of(packages) if packages else "")
         x = {"stage": stage, "id": id, "packages": packages, "why": why}
-        x |= {"last": self._last, "card": self._card}
+        x |= {"last": self._last, "card": self._card, "looked": self._looked}
         save(RUN / "state.json", json.dumps(x))
         print(stage, id, why, *(f"{n} {new}" for n, _, new in packages), flush=True)
         return id
@@ -311,13 +317,17 @@ class Updater:
             if begun["tries"] >= TRIES:
                 self.say("trouble", packages, "needs a fresh card", begun["id"])
                 return
-            id = self.say("ready", packages, id="repair-" + begun["id"])
-            card = None
-            while card is None or self.answer()[1] != id:
-                if self.answer()[1] == id:
-                    card = self._prepared(id, packages)
-                time.sleep(0.2)
-            self.finish(begun, packages, card)
+            while True:
+                id = self.say("ready", packages, id="repair-" + begun["id"])
+                try:
+                    card = None
+                    while card is None or self.answer()[1] != id:
+                        if self.answer()[1] == id:
+                            card = self._prepared(id, packages)
+                        time.sleep(0.2)
+                    self.finish(begun, packages, card)
+                except DidntBegin:
+                    time.sleep(AGAIN)
         if failed := load(KEPT / "failed.json"):
             packages = [(str(n), str(a), str(b)) for n, a, b in failed["packages"]]
             self.say("trouble", packages, str(failed["why"]), str(failed["id"]))
@@ -343,13 +353,16 @@ class Updater:
         packages: Packages = []
         held: list[tuple[str, str]] | None = None
         reason = ""
+        file = Path()
         if new := self._program():
-            packages = [new]  # by itself, so that nothing else is blamed for it
+            file, program = new
+            packages = [program]  # by itself, so that nothing else is blamed for it
         else:
             self.say("waiting", [])  # nothing may begin meanwhile
             try:
                 held = self.answer()[0]
                 packages = self.look(held)
+                self._looked = self._clock()
             except NotYet as e:
                 reason = str(e)
         if not packages:
@@ -362,23 +375,29 @@ class Updater:
             if now_held is not None and held is not None and now_held != held:
                 break  # it may be one of these
             if go == id:
-                card = self._prepared(id, packages)
-                if self.answer()[1] == id:  # still
-                    self.install(id, packages, card)
-            if VERSION.exists() and (new := self._program()) and new not in packages:
+                try:
+                    card = self._prepared(id, packages)
+                    if self.answer()[1] == id:  # still
+                        self.install(id, packages, card, file)
+                except DidntBegin:
+                    time.sleep(AGAIN)
+                    break
+            if (new := self._program()) and new[1] not in packages:
                 break
             time.sleep(0.2)
         return 0
 
-    def _program(self) -> tuple[str, str, str] | None:
-        """Its version. What an earlier one left behind is removed."""
+    def _program(self) -> tuple[Path, tuple[str, str, str]] | None:
+        """One that was sent, and where it is. What an earlier one left is removed."""
         if not VERSION.exists():
             return None
+        # In this order: another may arrive at any moment, and must not count as old.
+        made = VERSION.stat().st_mtime_ns
         file, version = sent()
         for old in RUN.glob("program.*"):
-            if old not in (file, VERSION) and old.stat().st_mtime < _made(VERSION):
+            if old not in (file, VERSION) and old.stat().st_mtime_ns < made:
                 old.unlink()
-        return "robin", program_in(Path("/etc/robin")), version
+        return file, ("robin", program_in(Path("/etc/robin")), version)
 
     def look(self, held: list[tuple[str, str]] | None) -> Packages:
         """What the system would install by itself, fetched and ready."""
@@ -399,18 +418,17 @@ class Updater:
 
     # ---- from here on, the card is written to ----
 
-    def install(self, id: str, packages: Packages, card: Card) -> None:
+    def install(self, id: str, packages: Packages, card: Card, file: Path) -> None:
         self.say("applying", packages, id=id)
         begun = {"id": id, "packages": packages, "tries": 0, "installing": False}
         system = [p for p in packages if p[0] != "robin"]
-        file, version = (Path(), "") if system else sent()
         with self._trying(id, packages, card):
-            if system:
-                shutil.rmtree(KEPT, ignore_errors=True)
-            shutil.rmtree(OLD, ignore_errors=True)
             KEPT.mkdir(parents=True, exist_ok=True)
-            save(KEPT / "begun.json", json.dumps(begun))
+            save(KEPT / "begun.json", json.dumps(begun))  # before anything that's slow
+            shutil.rmtree(KEPT / "debs", ignore_errors=True)
+            shutil.rmtree(OLD, ignore_errors=True)
             if system:
+                (KEPT / "failed.json").unlink(missing_ok=True)
                 # So that it can be finished without a network, if it's cut off.
                 shutil.copytree(
                     DEBS, KEPT / "debs", ignore=shutil.ignore_patterns("partial")
@@ -424,8 +442,8 @@ class Updater:
                 card.chroot("apt-get", "--no-download", *UPGRADE)
                 self._old_kernels(card)
             else:
-                self._new_program(card, file, version)
-            self._done(card, id)
+                self._new_program(card, file, packages[0][2])
+            self._done(card, id, packages)
 
     def finish(self, begun: dict[str, Any], packages: Packages, card: Card) -> None:
         """One that was cut off."""
@@ -440,7 +458,7 @@ class Updater:
             if wrong:
                 card.check()
                 raise Failed(f"it was cut off before {', '.join(wrong)}")
-            self._done(card, id)
+            self._done(card, id, packages)
 
     def _complete(self, card: Card) -> None:
         """Whatever was cut off. It may fail over what isn't unpacked yet. What counts
@@ -476,7 +494,7 @@ class Updater:
         except (subprocess.SubprocessError, OSError) as e:
             if opened:
                 raise
-            self._didnt_begin(id, packages, e)
+            raise self._didnt_begin(id, packages, e) from e
         self.restart()
 
     def _prepared(self, id: str, packages: Packages) -> Card:
@@ -485,15 +503,11 @@ class Updater:
             card.prepare()
             return card
         except (subprocess.SubprocessError, OSError) as e:
-            self._didnt_begin(id, packages, e)
-            raise
+            raise self._didnt_begin(id, packages, e) from e
 
-    def _didnt_begin(self, id: str, packages: Packages, e: Exception) -> None:
-        """Nothing was changed, and the card is locked. So no version is to blame. The
-        next start is another try."""
+    def _didnt_begin(self, id: str, packages: Packages, e: Exception) -> DidntBegin:
         self.say("waiting", packages, f"couldn't unlock the card. {why(e)}", id)
-        while True:
-            time.sleep(3600)
+        return DidntBegin()
 
     def _save_what_we_can(
         self, card: Card, id: str, packages: Packages, e: Exception
@@ -511,7 +525,7 @@ class Updater:
         save(KEPT / "failed.json", json.dumps(x))
         self._clear()
 
-    def _done(self, card: Card, id: str) -> None:
+    def _done(self, card: Card, id: str, packages: Packages) -> None:
         try:
             card.check()
         except subprocess.CalledProcessError:
@@ -519,6 +533,13 @@ class Updater:
             self._boot_again(card)
             card.check()
         card.swap_boot()
+        failed = load(KEPT / "failed.json")
+        if (
+            [p[0] for p in failed.get("packages", [])]
+            == ["robin"]
+            == [p[0] for p in packages]
+        ):
+            (KEPT / "failed.json").unlink()  # this program did go in
         save(KEPT / "last.json", json.dumps({"id": id}))
         self._clear()
 
@@ -585,10 +606,6 @@ def sent() -> tuple[Path, str]:
     """The new program that body-deploy left, and its version."""
     sha, _, version = VERSION.read_text().strip().partition(" ")
     return RUN / f"program.{sha}", version
-
-
-def _made(path: Path) -> float:
-    return path.stat().st_mtime
 
 
 def program_in(folder: Path) -> str:

@@ -65,9 +65,15 @@ EXAMPLES: list[Message] = [
     Welcome(),
     Refused("no"),
     Update(
-        Stage.READY, "a", (Package("b", "", "1"), Package("c", "1", "2")), "", "", "d"
+        Stage.READY,
+        "a",
+        (Package("b", "", "1"), Package("c", "1", "2")),
+        "",
+        "",
+        "d",
+        0.5,
     ),
-    Update(Stage.WAITING, "", (), "why", "last", ""),
+    Update(Stage.WAITING, "", (), "why", "last", "", -1.0),
     Updates((Held("b", "1"),), True, "a"),
     Updates((), False, ""),
     Alive(),

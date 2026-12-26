@@ -38,6 +38,7 @@ class Found:
     why: str = ""
     last: str = ""
     card: str = ""
+    looked: float | None = None  # when, on the clock that every program shares
 
 
 @dataclass(frozen=True)
@@ -206,13 +207,15 @@ class Updating:
     def news(self) -> Update | None:
         """Something that the Mac hasn't heard. Call it only while connected."""
         f = self._found or Found()
-        u = Update(f.stage, f.id, f.packages, f.why, f.last, f.card)
+        now = self._clock()
+        ago = -1.0 if f.looked is None else now - f.looked
+        u = Update(f.stage, f.id, f.packages, f.why, f.last, f.card, ago)
         if self._why and f.stage is Stage.READY:
             u = replace(u, why=self._why)
         elif self._due(f, self._clock()) or self._go:
             u = replace(u, stage=Stage.STARTING)
-        now = self._clock()
-        if u == self._told and now < self._told_at + REPEAT:
+        same = self._told and replace(self._told, looked=ago)
+        if u == same and now < self._told_at + REPEAT:
             return None
         self._told, self._told_at = u, now
         return u

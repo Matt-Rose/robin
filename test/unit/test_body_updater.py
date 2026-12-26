@@ -325,20 +325,120 @@ def test_a_card_that_cant_be_unlocked_is_no_versions_fault(
     def nothing(*_: object) -> None:
         pass
 
-    def rest(_: float) -> None:
-        raise SystemExit
-
     def say(*x: object) -> None:
         said.append(x)
 
     monkeypatch.setattr(updater, "run", run)
     monkeypatch.setattr(updater.Card, "prepare", nothing)
     monkeypatch.setattr(updater.Card, when, fails)
-    monkeypatch.setattr(updater.time, "sleep", rest)
     u, packages = updater.Updater(), [("libc6", "1", "2")]
     monkeypatch.setattr(u, "say", say)
-    with pytest.raises(SystemExit):
+    with pytest.raises(updater.DidntBegin):
         with u._trying("a", packages, u._prepared("a", packages)):
             pytest.fail("it was never unlocked")
     why = "couldn't unlock the card. OSError: no space left"
     assert said == [("waiting", packages, why, "a")]
+
+
+@pytest.fixture
+def card(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """Where the installer finds the card and its files, without a card."""
+
+    def run(*_: object, **__: object) -> str:
+        return "vda"
+
+    root, memory = tmp_path / "card", tmp_path / "run"
+    kept = root / "kept"
+    for folder in (kept / "debs", root / "old", memory):
+        folder.mkdir(parents=True)
+    for name, value in (
+        ("run", run),
+        ("CARD", root),
+        ("KEPT", kept),
+        ("OLD", root / "old"),
+        ("RUN", memory),
+        ("VERSION", memory / "program.version"),
+    ):
+        monkeypatch.setattr(updater, name, value)
+    return root
+
+
+HIS, LIBC = ("robin", "v1", "v2"), ("libc6", "1", "2")
+
+
+class Good:
+    """A card on which nothing goes wrong."""
+
+    def __enter__(self) -> None: ...
+    def __exit__(self, *_: object) -> None: ...
+    def check(self) -> None: ...
+    def swap_boot(self) -> None: ...
+
+
+def test_the_note_comes_before_anything_slow_and_old_packages_go(
+    card: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """If the power went during that, the Mac would think that this is another card."""
+    (card / "kept/debs/left.deb").write_text("from one that was cut off")
+    noted: list[bool] = []
+
+    def rmtree(path: Path, **_: object) -> None:
+        noted.append((card / "kept/begun.json").exists())
+        for x in path.iterdir():
+            x.unlink()
+
+    def new_program(*_: object) -> None:
+        assert not list((card / "kept/debs").iterdir())
+        raise KeyboardInterrupt  # far enough
+
+    monkeypatch.setattr(updater.shutil, "rmtree", rmtree)
+    u = updater.Updater()
+    monkeypatch.setattr(u, "_new_program", new_program)
+    with pytest.raises(KeyboardInterrupt):
+        u.install("a", [HIS], Good(), Path())
+    assert noted == [True, True]
+    assert load(card / "kept/begun.json")["installing"]
+
+
+@pytest.mark.parametrize(
+    ("went_in", "failed", "left"),
+    [(HIS, HIS, False), (HIS, LIBC, True), (LIBC, LIBC, True)],
+)
+def test_a_program_that_went_in_after_all_isnt_reported_as_failed(
+    went_in: tuple[str, ...], failed: tuple[str, ...], left: bool, card: Path
+) -> None:
+    """The system's own are cleared when the next ones begin. Until then, the Mac may
+    not have heard."""
+    note = card / "kept/failed.json"
+    save(note, json.dumps({"id": "a", "packages": [failed], "why": ""}))
+    updater.Updater()._done(Good(), "a", [went_in])
+    assert note.exists() == left
+
+
+def test_a_program_that_arrives_meanwhile_isnt_taken_for_an_old_one(
+    card: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    memory, sent = tmp_path / "run", updater.sent
+
+    def arrives(sha: str, ns: int) -> None:
+        for name, text in ((f"program.{sha}", sha), ("program.version", f"{sha} v")):
+            (memory / name).write_text(text)
+            os.utime(memory / name, ns=(ns, ns))
+            ns += 5
+
+    def sent_and_replaced() -> object:
+        x = sent()
+        arrives("3", 300)
+        return x
+
+    def program_in(_: Path) -> str:
+        return "v0"
+
+    arrives("1", 100)
+    arrives("2", 200)
+    monkeypatch.setattr(updater, "program_in", program_in)
+    monkeypatch.setattr(updater, "sent", sent_and_replaced)
+    file, _ = updater.Updater()._program()
+    assert file == memory / "program.2"
+    left = {p.name for p in memory.iterdir()}
+    assert left == {"program.2", "program.3", "program.version"}

@@ -250,7 +250,8 @@ class Update:
     packages: tuple[Package, ...]
     why: str  # the trouble, or what it waits for
     last: str  # the id of the last one that went in whole
-    card: str  # which card he runs from. A fresh one has another name
+    card: str  # which card he runs from
+    looked: float  # s ago that he last looked for any. Below 0: not since the start
 
 
 # ---- from the Mac ----

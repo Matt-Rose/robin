@@ -373,13 +373,13 @@ Raspberry Pi OS Lite, 64-bit, Debian 13.
 
 - **It looks 2 minutes after every start, and then every 24 hours.** So a day on which it was off needs no special
   treatment. It can't use Linux's own "catch up on missed runs", which relies on a file that a read-only card
-  loses. The Mac records the last look, and says so if there hasn't been one for 7 days.
+  loses. The Mac records the last look, and says so if there hasn't been one for 7 days, with the reason if he gave one.
 - **It installs everything that the system normally would:** Debian's and Raspberry Pi's packages, with the kernel and the
   firmware that's on the card. That's the owner's choice (`decisions.md` 17). A bad one may stop him starting, and then the
   spare card goes in.
 - **A fresh card mustn't fetch the same bad update the next day.** Before it begins, the Mac writes down what's going in, old and new
   versions. If he isn't back within 30 minutes, comes back on a fresh card, or says that it failed, the Mac tells the owner and holds those
-  versions. If he was only slow, it lets them in again. The Pi asks for that list before every look, and fetches nothing without it. A later version goes in as usual, and the
+  versions. If he was only slow, it lets them in again, unless they failed on another body too. The Pi asks for that list before every look, and fetches nothing without it. A later version goes in as usual, and the
   owner can lift a hold.
 - **The boot chip is still never touched,** and its updater can't be installed. It isn't on the card, so a fresh card
   wouldn't repair it.
@@ -401,7 +401,7 @@ How one is applied:
 
 **If the power goes during step 4 to 6,** the next start mends the disk before locking it, puts the light back on and finishes the job from the packages
 that were kept on the card, without a network. It tries that three times. In the emulator the power was cut at 50
-random moments, 40 of them after the light was asked for: 17 cards then started normally, 33 finished the update by themselves, and none needed a fresh card.
+random moments, 40 of them after the light was asked for: 16 cards then started normally, 34 finished the update by themselves, and none needed a fresh card.
 
 **What can still spoil the card:** the power going in the second or so in which the files that the Pi starts from are swapped, or an update that's bad in itself. The spare is
 for that. **Rejected for now:** two copies of the system on one card, which would survive it. That needs a layout and an updater of our own, to protect against a
