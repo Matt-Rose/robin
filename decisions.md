@@ -200,6 +200,7 @@ in each ring, keeps white for stills, and limits how long a blink is dark. Every
 ## 17. He wakes to "Hello Robin", keeps the words after it, and updates everything
 
 Owner's decisions, 25 Dec 2026, on order 13's design.
+Oversight has no objection to the held words or the kernel updates, nor to eyes lit in any colour (entry 16). 26 Dec 2026.
 
 - **The wake phrase is "Hello Robin".** The planner had suggested "Hey Robin".
 - **The words straight after his name are held in the Pi's memory** until the light is confirmed, and thrown away if it

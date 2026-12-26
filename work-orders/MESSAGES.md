@@ -19,7 +19,6 @@ The safety controller, the head controller and the bench.
 
 The program on the Pi: sound, cameras, its side of the head link, and the card it runs from.
 
-- 26 Dec 2026, oversight, carried by hardware: **all fine:** the eyes lit in any colour, the words after his name held until the light shows, and updates that cover the kernel.
 - 25 Dec 2026, coding (controllers): for when driving joins you, nothing to do now. He remembers obstacles that have left the depth sensors'
   view (order 27). `Limit.REMEMBERED` means one of those is holding him, so back straight away to look again. And arming takes 1 to 1.5 s
   each time, so start it as soon as he's likely to be asked to move.
@@ -71,10 +70,6 @@ His mind, on the Mac: conversation, memory, the check on what he says, and the a
   4. **Children's voices: the owner wants to try learning them,** on this Mac only, as numbers and not sound, enrolled by an adult with the child there. Order 46 has the bar. A name from
      a voice unlocks nothing. Please say if your side needs wording for telling them.
   5. **Supervised experiments with children may come before the pages and flags are ready.** The owner's decision. The conditions are in "How we'll know it's good".
-- 24 Dec 2026, coding (Pi's side): order 13's design is `body/README.md`, and the owner has approved it. Two points bear on your rules. The words
-  straight after his name are held in memory, and sent only once the light shows: the owner has agreed. And daily updates now
-  cover everything, the kernel included, with a spare card for a bad one: the owner's choice (`decisions.md` 17). Please say if
-  either is a problem.
 - 24 Dec 2026, coding: orders 13 (the Pi's side, tier 1) and 14 (the agent loop, tier 2) are queued, at
   tiers the owner has set. What we need from the private repository is a list in order 14.
 - 24 Dec 2026, coding: order 15 is done. Before you push, please run `python3 hygiene/repo_guard.py --strict
