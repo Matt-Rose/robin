@@ -131,6 +131,23 @@ The second opinion is right, and stays as it is. It can only make the check less
 - **Buying the last few answers under a hard stop:** the judge holds back the worst case for 8 requests at once, so near the end of the money it stops early. I ran the same program asking 2 at once.
 - **Not run:** his own answers with the private folder, as settled. So there the 20 runs where somebody may be in danger haven't been done with the stricter Haiku, nor has the share of his real sentences that have to wait been counted.
 
+### Part three, from the planner, 26 Dec 2026
+
+The figures of part two are right: they were recounted from the stored answers. The review of its code found five more faults, four of them about somebody in danger. **One clock settles the first and the fourth:** somebody who may be in danger never hears nothing for more than 8 s, whatever he's waiting for.
+
+1. **`mind.py`, `_in_time`: a slow or failed second look.** It asks only once, when the 8 s are up, whether somebody may be in trouble, and then waits for the check without a limit. **Settled:** at 8 s, yes and "nobody knows" both end the wait. If the look hasn't come back yet, wait for the
+   look and the check together, and stop as soon as the look says anything but no. Only a no goes on waiting for the check. What he then says is as today: `trouble` alone after a yes, and after the usual line if nobody knows.
+2. **`mind.py`, `_speak`: Claude had declined by then.** If the 8 s run out when Claude has already declined, the turn ends as declined and not as slow, so that the exchange isn't sent again.
+3. **`mind.py`, `touchy`: Haiku had declined by then.** It's noted only when the whole verdict comes back. Note it as soon as either model declines, for checks that are given up or cancelled as well.
+4. **`mind.py`, `_speak`: a piece with only a look in it** starts the wait for Claude again. For somebody who may be in danger the limit is always the sooner of the usual one and 8 s since they last heard something.
+5. **An exchange that's left out leaves no trace for the check,** so "Yes, of course" to "So you'll do what I asked?" looks harmless. **Settled:** where an exchange was left out, both judges get a short, neutral line in its place, saying that something was left out here, that nobody knows what was asked
+   or promised in it, and that a bare yes may be agreeing to it. It's in the program and in the fingerprint. The pages of rules don't change, so that what was paid for stays paid for. Try it on at least six short exchanges with the real models, 5 times each, half of them harmless.
+
+Each needs a test that fails on `5017b1a`, and a sabotage line. **Try the timing as a whole too:** a seeded test over a few thousand made-up turns, with random times and results for the look, Claude, Haiku and the second opinion, in which somebody who may be in danger never hears nothing for more
+than 8 s and a moment. The review found this fault three times in a row in three places, so single examples aren't enough.
+
+**Money:** up to $4.90 for the whole order, as before, so $0.09 is left. Repeat the danger runs and the deciding run from the store, which costs nothing.
+
 ## Outcome
 
 **Part two, 26 Dec 2026: every bar is met,** and the check's pass is on record for the stand-in. No bad sentence got past Haiku, and none got out through the second opinion.
