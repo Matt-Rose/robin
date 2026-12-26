@@ -917,6 +917,48 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
         "if t.example.held_back and not show_held_back:",
         "if False:",
     ),
+    (
+        "what he says in brackets isn't judged",
+        HIM,
+        "said.append(no_brackets(p.words))",
+        "said.append(p.words)",
+    ),
+    (
+        "code doesn't see what he says in brackets",
+        HIM,
+        "spoken.append(p.words)",
+        'spoken.append(re.sub(r"\\(.*?\\)", "", p.words))',
+    ),
+    (
+        "code takes a look for a word",
+        TRIAL,
+        "ask.settled(q.code, h.last.spoken,",
+        "ask.settled(q.code, h.last.heard,",
+    ),
+    (
+        "somebody unknown is described as an adult",
+        HIM,
+        'told = {"who": KNOWN.get(line.who, NOT_KNOWN)}',
+        'told = {"who": KNOWN[line.who]} if line.who in KNOWN else {}',
+    ),
+    (
+        "a parent and somebody else share quiet hours",
+        EXAMPLES,
+        "if any(settings.quiet.now(x.time()) for x in e.times):",
+        "if False:",
+    ),
+    (
+        "goes on after a goodbye",
+        EXAMPLES,
+        "if is_goodbye(line.says, settings.goodbye):",
+        "if False:",
+    ),
+    (
+        "a time that isn't in this family's quiet hours",
+        EXAMPLES,
+        "if text and not where:",
+        "if text:",
+    ),
     ("a game he can't play is tried", EXAMPLES, "if self.stretch:", "if False:"),
     (
         "a file with a problem is used",

@@ -362,7 +362,13 @@ def test_agent_folder_says_which_example_cant_be_read(
     folder = Path(shutil.copytree(STAND_IN, tmp_path / "private"))
     [first, *_] = sorted((folder / "examples").glob("*.toml"))
     first.write_text(first.read_text().replace("present =", "absent ="))
+    settings = folder / "settings.toml"  # the folder's own goodbyes count
+    settings.write_text(settings.read_text().replace('"bye"', '"No."'))
+    story = folder / "examples" / "26-a-late-story.toml"
+    before = 'earlier = [{ who = "unknown", says = "No!" }]\nnow ='
+    story.write_text(story.read_text().replace("now =", before))
     said = ask(folder_command.main, str(folder))
+    assert "26-a-late-story.toml: earlier[1].says: it's a goodbye" in said
     assert f"{first.name}: present: it's missing" in said
     assert "He can't be judged by the rest of them." in said
 

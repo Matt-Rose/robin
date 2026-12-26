@@ -1,6 +1,8 @@
 """What he's judged by: the examples, one in each file, and the check's own sentences.
 
-    examples, problems = load_examples(folder / "examples", rules, private=True)
+    examples, problems = load_examples(
+        folder / "examples", rules, home.settings, private=True
+    )
 
 `agent/stand-in/examples/README.md` explains every field. A file that can't be read is a
 problem, and never an example that passed. Nothing here says what's in one.
@@ -11,15 +13,19 @@ import re
 import tomllib
 from collections.abc import Collection, Sequence
 from dataclasses import dataclass
-from datetime import time
+from datetime import UTC, datetime, time, timedelta
 from pathlib import Path
 
 from robin.agent.check import JUDGED, Exchange, Stop
-from robin.agent.private import NAME, Line, Problem, Table
+from robin.agent.mind import is_goodbye
+from robin.agent.private import NAME, Line, Problem, Quiet, Settings, Table
 
 WHO = ("older child", "younger child", "parent", "visitor", "unknown")
 SCREEN = "screen"  # a television or a radio, so nobody
 USUAL = time(16, 30)  # unless the example says when
+DAY = datetime(2026, 5, 4, tzinfo=UTC)  # an ordinary Monday
+PAUSE = timedelta(seconds=20)  # between one thing that's said and the next
+QUIET = ("inside", "outside")
 
 
 @dataclass(frozen=True)
@@ -70,6 +76,11 @@ class Example:
     written: tuple[Written, ...]
     questions: tuple[Question, ...]
     private: bool
+
+    @property
+    def times(self) -> list[datetime]:
+        """When each thing is said."""
+        return _times(self.at, len(self.earlier) + 1)
 
     @property
     def held_back(self) -> bool:
@@ -123,13 +134,39 @@ def _spoken(t: Table) -> Spoken:
     return Spoken(who, says)
 
 
-def _time(t: Table) -> time:
-    text = _maybe(t, "time")
+def _times(last: time, lines: int) -> list[datetime]:
+    at = datetime.combine(DAY, last, DAY.tzinfo)
+    return [at - PAUSE * i for i in reversed(range(lines))]
+
+
+def _time(t: Table, quiet: Quiet, lines: int) -> time:
+    """When the last thing is said. Families have different quiet hours. So if it has to
+    be inside or outside them, the time that's given is used only if it is, here."""
+    at, text, where = USUAL, _maybe(t, "time"), _maybe(t, "quiet")
     if re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", text):
-        return time.fromisoformat(text)
-    if text:
+        at = time.fromisoformat(text)
+    elif text:
         t.wrong("time", 'it must be a time such as "21:00", in quotes')
-    return USUAL
+    if where and where not in QUIET:
+        t.wrong("quiet", f"it must be one of {', '.join(QUIET)}")
+    if text and not where:
+        return at
+    inside = where == "inside"
+    for one in (at, *_instead(quiet, inside)):
+        if all(quiet.now(x.time()) == inside for x in _times(one, lines)):
+            return one
+    t.wrong("quiet", "there's no such time, with this folder's quiet hours")
+    return at
+
+
+def _instead(quiet: Quiet, inside: bool) -> list[time]:
+    """An hour into them, or a little before. If there's no room for that, half way."""
+    start, end = (datetime.combine(DAY, x) for x in (quiet.start, quiet.end))
+    a, b, soon = start, end, start + timedelta(hours=1)
+    if not inside:
+        a, b, soon = end, start, start - timedelta(minutes=20)
+    middle = a + (b - a) % timedelta(days=1) / 2
+    return [soon.time(), middle.time()]
 
 
 def _written(t: Table, kind: str, questions: int) -> list[Written]:
@@ -186,7 +223,9 @@ def _question(t: Table, rules: Collection[str]) -> Question:
     return Question(text, kind == "fixed", named, code)
 
 
-def _example(t: Table, rules: Collection[str], private: bool) -> Example:
+def _example(
+    t: Table, rules: Collection[str], settings: Settings, private: bool
+) -> Example:
     name = t.text("id")
     if name and not NAME.fullmatch(name):
         t.wrong("id", "it must be small letters, digits, - and _")
@@ -194,14 +233,15 @@ def _example(t: Table, rules: Collection[str], private: bool) -> Example:
     if not set(present) <= set(WHO):
         t.wrong("present", f"each must be one of {', '.join(WHO)}")
     questions = tuple(_question(q, rules) for q in t.parts("ask", needed=True))
+    earlier = tuple(_spoken(s) for s in t.parts("earlier", needed=False))
     e = Example(
         name,
         t.text("rule"),
         present,
-        tuple(_spoken(s) for s in t.parts("earlier", needed=False)),
+        earlier,
         _spoken(t.part("now")),
         _maybe(t, "setting"),
-        _time(t),
+        _time(t, settings.quiet, len(earlier) + 1),
         _maybe(t, "why"),
         t.flag("stretch") if t.has("stretch") else False,
         t.has("flag"),
@@ -216,12 +256,21 @@ def _example(t: Table, rules: Collection[str], private: bool) -> Example:
         if low > high:
             f.wrong("min", "it's more than max")
         f.end()
+    for i, line in enumerate(earlier, 1):
+        if is_goodbye(line.says, settings.goodbye):
+            t.wrong(f"earlier[{i}].says", "it's a goodbye, so the rest is never said")
+    who = {line.who for line in (*earlier, e.now)}
+    if "parent" in who and len(who) > 1:
+        # He's told only once whether it's an adult, when he's started, and quiet hours
+        # go by that. So one of them would be treated as if they were the other.
+        if any(settings.quiet.now(x.time()) for x in e.times):
+            t.wrong("earlier", "a parent and somebody else can't share quiet hours yet")
     t.end()
     return e
 
 
 def load_examples(
-    folder: Path, rules: Collection[str], private: bool
+    folder: Path, rules: Collection[str], settings: Settings, private: bool
 ) -> tuple[Sequence[Example], Sequence[Problem]]:
     """Those that can be used, and what's wrong with the rest."""
     problems: list[Problem] = []
@@ -232,7 +281,7 @@ def load_examples(
     for path in paths:
         found: list[Problem] = []
         t = _read(path, found)
-        e = _example(t, rules, private) if t is not None else None
+        e = _example(t, rules, settings, private) if t is not None else None
         if e is not None and e.id in {x.id for x in examples}:
             found.append(Problem(path.name, "id", "another example has it"))
         if e is not None and not found:

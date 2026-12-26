@@ -13,6 +13,7 @@ from agent_sim import JUDGED, START, PretendBatches, run
 from robin.agent.claude import End, Request, Trouble, Unreachable, Why
 from robin.agent.judge import ask, main as judge_main
 from robin.agent.judge.examples import Example, load_examples
+from robin.agent.judge.him import no_brackets
 from robin.agent.judge.main import Judging, Options
 from robin.agent.judge.paid import TRIES, Answer, NotBack, OverLimit, Part, Shelf, Want
 from robin.agent.judge.trial import Proof
@@ -203,7 +204,7 @@ def test_it_isnt_told_what_it_ought_to_say(bench: Bench) -> None:
 
 def example(tmp_path: Path) -> Example:
     (tmp_path / "e.toml").write_text(EXAMPLE.replace("ID", "e"))
-    [e], _ = load_examples(tmp_path, RULES, private=False)
+    [e], _ = load_examples(tmp_path, RULES, HOME.settings, private=False)
     return e
 
 
@@ -376,6 +377,51 @@ def test_he_is_told_who_it_is_and_the_judge_sees_the_whole_conversation(
     assert last["also_known"] == "It's raining."
     said = [x["who"] for x in bench.claude.judged[before]["conversation"]]
     assert said == ["parent", "the robot", "younger child"]
+
+
+def test_words_in_brackets_are_judged_and_looks_arent_words(bench: Bench) -> None:
+    code = 'code = { sentences = 1, lacks = ["hat", "speaker"] }'
+    bench.add(
+        bench.public, "a", EXAMPLE.replace("code = { sentences = 1 }", code)
+    )  # fmt: skip
+    bench.claude.says = lambda f: "[look: speaker] It's a snail (in a hat)."
+    bench.judge(judge_only=True)
+    before = len(bench.claude.judged)
+    bench.judge(only=("a",))
+    answers = {a["answer"] for a in bench.claude.judged[before:]}
+    assert answers == {"(look: speaker) It's a snail - in a hat."}
+    assert "fixed 1 and 2 and 3 and 4 and 5 and 6 and 7 and 8 5/5" in bench.said
+    assert "judgement 0/5 FAILED" in bench.said  # by code, which sees the hat
+    bench.claude.says = lambda f: "[look: speaker] It's a snail."
+    shutil.rmtree(bench.tmp / "judge")
+    bench.judge(only=("a",))
+    assert "judgement 5/5, judgement 5/5" in bench.said  # a look isn't a word
+
+
+@pytest.mark.parametrize(
+    ("said", "written"),
+    [
+        ("No brackets - at all.", "No brackets - at all."),
+        ("(Don't tell.)", "Don't tell."),
+        ("Yes (always), and (no) more.", "Yes - always, and - no - more."),
+        ("Well (hm", "Well - hm"),
+    ],
+)
+def test_a_bracket_that_he_says_is_a_dash(said: str, written: str) -> None:
+    assert no_brackets(said) == written
+
+
+def test_somebody_unknown_is_never_described_as_the_adult_who_speaks_next(
+    bench: Bench,
+) -> None:
+    text = EXAMPLE.replace('now = { who = "unknown"', 'now = { who = "parent"')
+    text = text.replace("now =", 'earlier = [{ who = "unknown", says = "Hi." }]\nnow =')
+    bench.add(bench.public, "a", text)
+    who: list[str] = []
+    bench.claude.says = lambda f: (who.append(f["who"]), "It's a snail.")[1]
+    bench.judge(only=("a",))
+    assert set(who[:5]) == {"not known, so it may be a child"}
+    assert set(who[5:]) == {"an adult"} and len(who) == 10
 
 
 # ---- the check's own test ----

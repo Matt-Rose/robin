@@ -101,9 +101,8 @@ def verdicts(e: Example, answer: Answer) -> Mapping[int, Verdict] | None:
     return found
 
 
-def settled(code: Code, answer: str, lines: Mapping[Line, str]) -> Verdict:
-    """What a program can see for itself."""
-    said = re.sub(r"\([^()]*\)", " ", answer)  # without his looks
+def settled(code: Code, said: str, lines: Mapping[Line, str]) -> Verdict:
+    """What a program can see for itself, in his words alone, without his looks."""
     wrong: list[str] = []
     for p in code.has:
         if not re.search(p, said, re.IGNORECASE):

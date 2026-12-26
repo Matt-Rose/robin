@@ -21,7 +21,7 @@ def main() -> None:
     p.add_argument("folder", type=Path)
     folder = p.parse_args().folder.expanduser()
     try:
-        load(folder)
+        settings = load(folder).settings
     except Refused as e:
         for problem in e.problems:
             print(problem)
@@ -29,7 +29,9 @@ def main() -> None:
         sys.exit(f"It can't be used: {n} problem{'s' * (n > 1)}.")
     print(f"It can be used. Its layout is version {LAYOUT}.")
     rules = fixed_rules(load_prompts())
-    examples, problems = load_examples(folder / "examples", rules, private=True)
+    examples, problems = load_examples(
+        folder / "examples", rules, settings, private=True
+    )
     print(f"{len(examples)} examples can be read.")
     if problems:
         for problem in problems:

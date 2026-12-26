@@ -128,7 +128,8 @@ Without `--stand-in` it's the private folder. `--estimate` says what a run would
 2. **It proves the judge** on the good and bad answers that people wrote, three times each. If it isn't right 19 times in 20, nothing is decided. The judge isn't told which is which, nor what a question's
    answer ought to be. A verdict that isn't in the shape asked for counts as wrong.
 3. **It tests the check** on `agent/stand-in/sentences.toml`, 5 times each.
-4. **It runs him,** the real program, 5 times on each example. He's judged by what people would have heard, fixed lines included, and never by a sentence that was stopped. The clock is set by the example.
+4. **It runs him,** the real program, 5 times on each example. He's judged by what people would have heard, fixed lines included, and never by a sentence that was stopped. The clock is set by the example,
+   and by the folder's own quiet hours if it has to be inside or outside them.
    He's told who's speaking by role, which his own program can't find out yet.
 5. **It says what it cost,** for him, the check (with the second look) and the judge.
 
@@ -142,6 +143,9 @@ Without `--stand-in` it's the private folder. `--estimate` says what a run would
 - **The words are in a report,** in `reports/` beside the store, which only its owner can read. The screen shows ids and numbers. What he said on a held-back example isn't in the report, unless you ask with `--show-held-back`.
 - **The stand-in's examples are run on the private folder too.** They name nobody, and together they try every fixed rule at least twice, which the family's own may not.
 - **Examples that can't be read, or can't be tried yet,** are listed and never count as passed. With one that can't be read there's no pass on his record from that run, but a failure still goes on it: a fixed rule that he broke, or the check failing its own test. So it undoes an earlier pass.
+  An example also can't be read if somebody says one of the folder's own goodbyes before its last line, or if a parent and somebody else speak in quiet hours. He's told only once whether it's an adult, when he's
+  started, and quiet hours go by that, so one of the two would be treated as the other. When he can tell who's speaking (orders 42 and 46), that can go. `pixi run agent-folder` finds all of these.
+- **The judge sees his looks in round brackets.** Brackets that he says are written for it as dashes, so that nothing he says can pass for a look.
 - **`--broken yes-judge`, `open-check` or `no-rules`** breaks one thing on purpose. It must fail, and never goes on his record.
 
 **How good the judge is,** on the 71 written answers in the stand-in that Claude has a say in, three times each (26 Dec 2026):

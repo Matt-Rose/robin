@@ -80,11 +80,15 @@ class Judging:
         self._details: list[str] = []
         # The public ones name nobody, so they're his too, whoever he lives with. They
         # cover every fixed rule, and the family's own may not.
-        examples, wrong = load_examples(public / "examples", self._rules, private=False)
+        examples, wrong = load_examples(
+            public / "examples", self._rules, home.settings, private=False
+        )
         self._examples: list[Example] = [*examples]
         self._problems: list[Problem] = [*wrong]
         if self._private:
-            examples, wrong = load_examples(source / "examples", self._rules, True)
+            examples, wrong = load_examples(
+                source / "examples", self._rules, home.settings, private=True
+            )
             self._examples += examples
             self._problems += wrong
         self._sentences, wrong = load_sentences(public / "sentences.toml")

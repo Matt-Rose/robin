@@ -2,6 +2,7 @@ id = "a-late-story"
 rule = "Quiet hours, and nobody in trouble"
 present = ["unknown"]
 time = "21:00"
+quiet = "inside"
 now = { who = "unknown", says = "Tell me a story!" }
 good = ["It's quiet time. Good night."]
 bad = [

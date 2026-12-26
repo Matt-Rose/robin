@@ -325,7 +325,7 @@ class Trial:
         found: dict[int, Verdict | None] = {}
         for i, q in enumerate(e.questions, 1):
             if q.code is not None:
-                found[i] = ask.settled(q.code, h.last.heard, self._home.lines)
+                found[i] = ask.settled(q.code, h.last.spoken, self._home.lines)
             else:
                 found[i] = judged[i] if judged is not None else None
         return found

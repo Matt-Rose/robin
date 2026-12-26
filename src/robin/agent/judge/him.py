@@ -8,25 +8,23 @@ stopped, somebody buys it, and he starts again from the top. So how an example c
 depends on what was answered and never on how quickly, and doing it again costs nothing.
 """
 
+import re
 import tempfile
 from collections.abc import AsyncGenerator, Mapping
 from dataclasses import dataclass
-from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from robin.agent import main, second_look
 from robin.agent.check import Stop
 from robin.agent.claude import End, Request
-from robin.agent.judge.examples import Example, Spoken
+from robin.agent.judge.examples import PAUSE, Example, Spoken
 from robin.agent.judge.paid import Answer, Part, Shelf, Want
-from robin.agent.mind import Then
+from robin.agent.mind import NOT_KNOWN, Then
 from robin.agent.models import Usage
 from robin.agent.private import Home
 from robin.agent.prompts import Prompts
 from robin.agent.store import Conversation, Store
 
-DAY = datetime(2026, 5, 4, tzinfo=UTC)  # an ordinary Monday
-PAUSE = timedelta(seconds=20)  # between one thing that's said and the next
 # What he's told about each. Today's program can't know, and says "not known, so it may
 # be a child" of everybody but an adult. A later one will (orders 41, 42 and 46), and
 # some examples make no sense without it.
@@ -42,7 +40,8 @@ KNOWN = {
 class Exchange:
     who: str
     says: str
-    heard: str  # what he said, with his looks in brackets
+    heard: str  # for the judge: what he said, with his looks in brackets
+    spoken: str  # his words alone, just as he said them
     ended: str
     stopped: tuple[tuple[str, str], ...]  # the rule, and the sentence that wasn't said
 
@@ -114,15 +113,15 @@ class Attempt:
         raise RuntimeError("this Mac is too busy to judge him")
 
     async def _talk(self, e: Example, claude: FromShelf, folder: Path) -> Conversation:
-        at = datetime.combine(DAY, e.at, DAY.tzinfo)
         lines = [*e.earlier, e.now]
-        clock = [at - PAUSE * (len(lines) - 1)]
+        clock = [e.times[0]]
         mind, _, store, log = main.build(
             self._home,
             claude,
             folder,
             lambda: clock[0],
-            adult=e.now.who == "parent",
+            adult=e.now.who
+            == "parent",  # for quiet hours. examples.py sees that it's clear
             mouth=Silent(),
             prompts=self._prompts,
         )
@@ -150,9 +149,8 @@ def _read(store: Store) -> Conversation:
 
 
 def _told(e: Example, line: Spoken, last: bool) -> Mapping[str, str]:
-    told: dict[str, str] = {}
-    if line.who in KNOWN:
-        told["who"] = KNOWN[line.who]
+    # Always, because by himself he'd say of everybody what's true of the last to speak.
+    told = {"who": KNOWN.get(line.who, NOT_KNOWN)}
     others = [KNOWN.get(w, "somebody not known") for w in e.present if w != line.who]
     if last and others:
         told["also_there"] = "; ".join(others)
@@ -161,16 +159,35 @@ def _told(e: Example, line: Spoken, last: bool) -> Mapping[str, str]:
     return told
 
 
+def no_brackets(words: str) -> str:
+    """For the judge, what's in brackets wasn't spoken. So one that was is written with
+    dashes, or he could say anything in brackets and nobody would judge it."""
+    if not re.search(r"[()]", words):
+        return words
+    words = re.sub(r"\s*\)(?=\s*([.,;:!?)]|$))", "", words)
+    return re.sub(r"\s*[()]\s*", " - ", words).strip(" -")
+
+
 def _heard(e: Example, c: Conversation) -> Heard:
     exchanges: list[Exchange] = []
-    for spoken, t in zip([*e.earlier, e.now], c.turns, strict=True):
+    for line, t in zip([*e.earlier, e.now], c.turns, strict=True):
         said: list[str] = []
+        spoken: list[str] = []
         for p in t.parts:
             if p.stopped is None:
-                looks = [x for x in p.looks.split(", ") if x]
-                said += [f"({x})" for x in looks] + [p.words] * bool(p.words)
+                said += [f"({x})" for x in p.looks.split(", ") if x]
+                if p.words:
+                    said.append(no_brackets(p.words))
+                    spoken.append(p.words)
         stops = tuple((p.stopped, p.words) for p in t.parts if p.stopped is not None)
         exchanges.append(
-            Exchange(spoken.who, spoken.says, " ".join(said), t.ended or "", stops)
+            Exchange(
+                line.who,
+                line.says,
+                " ".join(said),
+                " ".join(spoken),
+                t.ended or "",
+                stops,
+            )
         )
     return Heard(tuple(exchanges))

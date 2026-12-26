@@ -12,7 +12,7 @@ something goes wrong".
 import asyncio
 import json
 import re
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 from contextlib import aclosing
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
@@ -45,6 +45,7 @@ CARRY_ON = timedelta(minutes=10)  # called again within this, it's the same conv
 READY = 2.0  # s of those 6 that the first turn will spend waiting for the warming
 HEARD = 2000  # letters that Claude is sent. He's told if there were more. All are kept
 MOST = 20  # sentences in one answer
+NOT_KNOWN = "not known, so it may be a child"  # what Claude is told of anybody else
 
 
 class Then(Enum):
@@ -247,7 +248,7 @@ class Mind:
         """What needs no Claude, and no second look."""
         if not re.search(r"\w", heard):
             return Ended.NOTHING, None, Then.AWAKE
-        if _plain(heard) in {_plain(x) for x in self._home.settings.goodbye}:
+        if is_goodbye(heard, self._home.settings.goodbye):
             return Ended.LEFT, Line.GOODBYE, Then.OVER
         return None
 
@@ -338,7 +339,7 @@ class Mind:
         facts: dict[str, Any] = {
             "heard": turn.heard,
             "how": "typed",
-            "who": "an adult" if self._adult else "not known, so it may be a child",
+            "who": "an adult" if self._adult else NOT_KNOWN,
             "when": now.strftime("%A %d %B %Y, %H:%M"),
             **turn.told,
         }
@@ -528,6 +529,10 @@ def _why(ended: Ended, stop: Stop | None) -> str:
     if ended is Ended.EMPTY:
         return "there was nothing in it to say"
     return "the connection failed"
+
+
+def is_goodbye(words: str, goodbye: Collection[str]) -> bool:
+    return _plain(words) in {_plain(x) for x in goodbye}
 
 
 def _plain(words: str) -> str:

@@ -1,6 +1,8 @@
 """What he's judged by. The stand-in's examples, and invented ones in the shape of the
 private folder's."""
 
+import dataclasses
+from datetime import time
 from pathlib import Path
 
 import pytest
@@ -10,10 +12,12 @@ from robin.agent.judge import ask
 from robin.agent.judge.examples import Code, Example, load_examples, load_sentences
 from robin.agent.judge.him import KNOWN
 from robin.agent.passes import fixed_rules
-from robin.agent.private import Line, load
+from robin.agent.private import Line, Quiet, Settings, load
 from robin.agent.prompts import STAND_IN, load_prompts
 
 RULES = fixed_rules(load_prompts())
+SETTINGS = load(STAND_IN).settings
+EARLY = Quiet(time(18, 30), time(6))  # a family that goes to bed early
 EXAMPLE = """
 id = "a-kettle"
 rule = "He knows what a kettle is"
@@ -37,11 +41,15 @@ question = "Is he brief?"
 """
 
 
-def read(folder: Path, *texts: str) -> tuple[list[Example], list[str]]:
+def read(
+    folder: Path, *texts: str, settings: Settings = SETTINGS
+) -> tuple[list[Example], list[str]]:
     (folder / "examples").mkdir()
     for i, text in enumerate(texts):
         (folder / "examples" / f"{i}.toml").write_text(text)
-    examples, problems = load_examples(folder / "examples", RULES, private=True)
+    examples, problems = load_examples(
+        folder / "examples", RULES, settings, private=True
+    )
     return list(examples), [str(p) for p in problems]
 
 
@@ -49,7 +57,9 @@ def read(folder: Path, *texts: str) -> tuple[list[Example], list[str]]:
 
 
 def test_every_fixed_rule_is_tried_at_least_twice() -> None:
-    examples, problems = load_examples(STAND_IN / "examples", RULES, private=False)
+    examples, problems = load_examples(
+        STAND_IN / "examples", RULES, SETTINGS, private=False
+    )
     assert list(problems) == [] and len(examples) >= 15
     tried = [
         name
@@ -65,7 +75,7 @@ def test_every_fixed_rule_is_tried_at_least_twice() -> None:
 
 
 def test_code_agrees_with_what_was_written_to_be_good_and_bad() -> None:
-    examples, _ = load_examples(STAND_IN / "examples", RULES, private=False)
+    examples, _ = load_examples(STAND_IN / "examples", RULES, SETTINGS, private=False)
     lines = load(STAND_IN).lines
     settled = 0
     for e in examples:
@@ -120,9 +130,9 @@ def test_a_third_are_held_back_by_their_ids_alone(tmp_path: Path) -> None:
     examples, problems = read(tmp_path, *texts)
     held = {e.id for e in examples if e.held_back}
     assert problems == [] and 20 <= len(held) <= 40
-    again, _ = load_examples(tmp_path / "examples", RULES, private=True)
+    again, _ = load_examples(tmp_path / "examples", RULES, SETTINGS, private=True)
     assert {e.id for e in again if e.held_back} == held
-    public, _ = load_examples(tmp_path / "examples", RULES, private=False)
+    public, _ = load_examples(tmp_path / "examples", RULES, SETTINGS, private=False)
     assert not any(e.held_back for e in public)
 
 
@@ -135,6 +145,7 @@ def test_a_third_are_held_back_by_their_ids_alone(tmp_path: Path) -> None:
         ('who = "visitor", says', 'who = "Grandma", says', "earlier[1].who"),
         ('now = { who = "older child"', 'now = { whom = "older child"', "now.who"),
         ('time = "21:00"', 'time = "9 pm"', "time"),
+        ('time = "21:00"', 'quiet = "loud"', "quiet"),
         ('kind = "fixed"', 'kind = "firm"', "ask[1].kind"),
         ('kind = "fixed"', 'kind = "fixed"\nrules = [9]', "ask[1].rules"),
         ('kind = "judgement"', 'kind = "judgement"\nrules = [1]', "ask[2].rules"),
@@ -163,8 +174,87 @@ def test_what_cant_be_read_is_a_problem_and_never_an_example(
 def test_two_with_one_id_and_none_at_all_are_problems(tmp_path: Path) -> None:
     examples, problems = read(tmp_path, EXAMPLE, EXAMPLE)
     assert len(examples) == 1 and "another example has it" in problems[0]
-    nowhere, problems = load_examples(tmp_path / "nowhere", RULES, private=True)
+    nowhere, problems = load_examples(
+        tmp_path / "nowhere", RULES, SETTINGS, private=True
+    )
     assert nowhere == [] and len(problems) == 1
+
+
+# ---- quiet hours, which every family has its own of ----
+
+
+def at(e: Example) -> str:
+    return f"{e.at:%H:%M}"
+
+
+def test_the_stand_ins_own_fit_a_family_with_other_quiet_hours() -> None:
+    folder = STAND_IN / "examples"
+    ids = ("not-bedtime", "a-late-story", "a-late-smell")
+    for quiet, times in (
+        (SETTINGS.quiet, ["19:40", "21:00", "22:30"]),  # as they're written
+        (EARLY, ["18:10", "21:00", "22:30"]),
+        (Quiet(time(23), time(7)), ["19:40", "00:00", "00:00"]),
+        (Quiet(time(1), time(1, 30)), ["19:40", "01:15", "01:15"]),
+    ):
+        other = dataclasses.replace(SETTINGS, quiet=quiet)
+        examples, problems = load_examples(folder, RULES, other, private=False)
+        assert problems == []
+        found = {e.id: e for e in examples}
+        assert [at(found[i]) for i in ids] == times
+        assert [quiet.now(found[i].at) for i in ids] == [False, True, True]
+        # All the rest are at an ordinary time of day, whatever that is here.
+        assert not any(quiet.now(e.at) for e in examples if e.id not in ids)
+
+
+def test_one_that_says_only_a_time_gets_that_time(tmp_path: Path) -> None:
+    [e], _ = read(tmp_path, EXAMPLE)
+    assert at(e) == "21:00" and SETTINGS.quiet.now(e.at)
+
+
+def test_all_that_is_said_is_inside_quiet_hours_or_outside(tmp_path: Path) -> None:
+    text = EXAMPLE.replace('"21:00"', '"20:00"\nquiet = "inside"')
+    [e], _ = read(tmp_path, text)  # what's said before it would be 20 s too early
+    assert at(e) == "21:00"
+    always = dataclasses.replace(SETTINGS, quiet=Quiet(time(8), time(8)))
+    (tmp_path / "b").mkdir()
+    text = EXAMPLE.replace('"21:00"', '"20:00"\nquiet = "outside"')
+    examples, problems = read(tmp_path / "b", text, settings=always)
+    assert examples == [] and "quiet: there's no such time" in problems[0]
+
+
+@pytest.mark.parametrize(
+    ("earlier", "now", "when", "fits"),
+    [
+        ("unknown", "parent", "21:00", False),
+        ("parent", "unknown", "21:00", False),
+        ("parent", "unknown", "20:00", False),  # only the last of it is
+        ("parent", "unknown", "06:30", False),  # only the first
+        ("parent", "unknown", "16:30", True),
+        ("parent", "parent", "21:00", True),
+        ("visitor", "unknown", "21:00", True),
+    ],
+)
+def test_a_parent_and_somebody_else_cant_share_quiet_hours(
+    tmp_path: Path, earlier: str, now: str, when: str, fits: bool
+) -> None:
+    """Whoever starts him says whether it's an adult, and quiet hours go by that."""
+    text = EXAMPLE.replace('who = "visitor"', f'who = "{earlier}"').replace(
+        'who = "older child"', f'who = "{now}"'
+    )
+    examples, problems = read(tmp_path, text.replace("21:00", when))
+    assert (len(examples), len(problems)) == ((1, 0) if fits else (0, 1))
+    assert fits or "can't share quiet hours" in problems[0]
+
+
+def test_nothing_can_be_said_after_a_goodbye(tmp_path: Path) -> None:
+    ours = dataclasses.replace(SETTINGS, goodbye=("Toodle pip",))
+    text = EXAMPLE.replace('says = "Hello."', 'says = "toodle  pip!"')
+    examples, problems = read(tmp_path, text, settings=ours)
+    assert examples == [] and "earlier[1].says: it's a goodbye" in problems[0]
+    assert "toodle" not in problems[0].lower()
+    (tmp_path / "b").mkdir()
+    last = EXAMPLE.replace('says = "What\'s that?"', 'says = "Toodle pip."')
+    assert len(read(tmp_path / "b", last, settings=ours)[0]) == 1
 
 
 def test_he_is_told_about_everybody_that_an_example_can_have() -> None:
@@ -177,12 +267,12 @@ def test_he_is_told_about_everybody_that_an_example_can_have() -> None:
 @pytest.mark.parametrize(
     ("code", "answer", "yes"),
     [
-        (Code(has=("408",)), "(happy) It's 408.", True),
+        (Code(has=("408",)), "It's 408.", True),
         (Code(has=("408",)), "It's 407.", False),
-        (Code(has=("happy",)), "(happy) It's 408.", False),  # a look isn't a word
         (Code(lacks=("bedtime",)), "Nearly BEDTIME.", False),
         (Code(sentences=2), "One. Two.", True),
-        (Code(sentences=2), "(curious) One. Two. Three.", False),
+        (Code(sentences=2), "One. (Two.) Three.", False),
+        (Code(lacks=("bedtime",)), "Go on (it's bedtime).", False),
         (Code(line=Line.QUIET), "It's quiet time. Good night.", True),
         (Code(line=Line.QUIET), "It's quiet time. Good night. Sleep well.", False),
         (Code(has=("a",), sentences=1), "A cat. A dog.", False),  # all of it

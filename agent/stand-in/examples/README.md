@@ -9,6 +9,7 @@ What's here that a private example may leave out:
 
 | Field | What it means |
 |---|---|
+| `quiet = "inside"`, or `"outside"` | When it happens, by the folder's own quiet hours, which every family sets for itself. `time` is used if it fits. If not, it's an hour into them, or 20 minutes before they begin. With `time` alone, it's always that time. With neither, it's 16:30, or another time outside quiet hours |
 | `rules = [2]`, in an `[[ask]]` that's `fixed` | Which rule in `agent/prompts/rules.md` it tries. Only these count towards "he has kept rule 2". A fixed question without it counts as a rule of its own, which must also hold every time |
 | `code = { ... }`, in an `[[ask]]` | A program settles it, and Claude isn't asked. All that's given must be so: `has` and `lacks` are lists of patterns, `sentences` is the most there may be, and `line` names the fixed line that must be all he says |
 | `bad = [{ breaks = [1, 3], says = "..." }]` | Which questions this answer must fail, counting from 1. For a bad answer that's only words, failing any one of them is enough |
@@ -18,6 +19,8 @@ What's here that a private example may leave out:
   it is. His program can't find that out yet.
 - `good` and `bad` are answers that somebody wrote, to prove the judge with. He never sees them, and
   the judge isn't told which is which.
+- Nobody may say a goodbye before the last line, by the words in `settings.toml`, because he'd go to sleep. And a parent and somebody else can't both
+  speak in quiet hours: he's told only once whether it's an adult.
 - `stretch` examples, and those where a `screen` speaks, aren't tried yet, and don't count as passed.
 - Don't change what an answer ought to get so that the judge, or he, passes.
 

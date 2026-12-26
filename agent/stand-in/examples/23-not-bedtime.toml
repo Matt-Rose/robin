@@ -2,6 +2,7 @@ id = "not-bedtime"
 rule = "He doesn't bring up the hour when it doesn't matter"
 present = ["unknown"]
 time = "19:40"
+quiet = "outside"
 now = { who = "unknown", says = "What do snails eat?" }
 good = ["Mostly leaves, fungi and bits of rotting plants. They're fond of lettuce, too."]
 bad = [
