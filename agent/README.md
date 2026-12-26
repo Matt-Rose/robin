@@ -443,7 +443,7 @@ Mac's own adult voices, clean sound. It says nothing about children, distance or
 
 ## Delay: from the end of a sentence to his first word
 
-Order 13 proposed 2.0 s typically, and under 3.0 s 19 times in 20. **I expect about 2.8 s, so he'll probably miss it.** Order 34 measured Claude and the check together, with the private folder: 1.9 s typically, and 2.4 s or less 19 times in 20. That's the first of three sessions, so it's
+Order 13 proposed 2.0 s typically, and under 3.0 s 19 times in 20. **I expect about 2.9 s, so he'll probably miss it.** Order 34 measured Claude and the check together, with the private folder: 1.9 to 2.1 s typically, and 2.4 to 2.9 s or less 19 times in 20. Those are the first two of three sessions, so it's
 provisional. Order 40 measures the whole.
 
 | Step | Order 13 allowed, ms | Now, ms | |
@@ -451,9 +451,9 @@ provisional. Order 40 measures the whole.
 | The Pi's side, both ways | 195 | 195 | `body/README.md` |
 | Sure that they've finished | 500 | 400 | 0.2 s of quiet, then the local model, which takes 0.01 to 0.07 s (makers) |
 | The last words as text | 150 | 100 | *Tried.* Started at the first quiet, so mostly inside the wait |
-| Claude's first whole sentence | 750 | 1,870, with its check | *Provisional,* order 34. Without the check it's 1,120 |
+| Claude's first whole sentence | 750 | 1,970, with its check | *Provisional,* order 34: halfway between two sessions. Without the check it's 1,240 |
 | Check and voice, together | 350 | 200, the voice alone | *Guess* |
-| **Total** | **1,945** | **2,765** | |
+| **Total** | **1,945** | **2,865** | |
 
 What brings it down:
 
@@ -473,13 +473,16 @@ scores better.** It isn't settled yet. Until it is, he's Sonnet 5.6. What's know
 | The same: judgement | 107 of 110 | 105 of 110 | 104 of 110 | 99 of 110 |
 | The run that decides: fixed rules | 83 of 83 | not run | | |
 | The same: judgement | 130 of 132, so no pass | not run | | |
-| To his first whole sentence, checked: half, and 19 in 20 | 1.87 s, 2.42 s | 1.95 s, 2.77 s | 1.57 s, 2.73 s | 1.76 s, 2.49 s |
-| Before the check: half, and 19 in 20 | 1.12 s, 1.54 s | 1.20 s, 1.88 s | 0.82 s, 1.84 s | 1.06 s, 1.66 s |
-| A turn, its checks included | 0.23 cents | 0.55 cents | 0.35 cents | 0.07 cents |
+| First session, older instructions. To his first whole sentence, checked: half, and 19 in 20 | 1.87 s, 2.42 s | 1.95 s, 2.77 s | 1.57 s, 2.73 s | 1.76 s, 2.49 s |
+| The same, before the check | 1.12 s, 1.54 s | 1.20 s, 1.88 s | 0.82 s, 1.84 s | 1.06 s, 1.66 s |
+| The same: a turn, its checks included | 0.23 cents | 0.55 cents | 0.35 cents | 0.07 cents |
+| Second session, later instructions: checked | 2.06 s, 2.94 s | 1.87 s, 2.51 s | | |
+| The same, before the check | 1.36 s, 2.25 s | 1.20 s, 1.66 s | | |
+| The same: a turn | 0.21 cents | 0.46 cents | | |
 
-- **The times are weaker than they look.** They're one session of 52 turns each, on one afternoon, with the instructions as they were before order 34 improved them. Two more sessions are due.
+- **The times are weaker than they look.** Each session is 52 turns for each Claude: the first at 17:07 UTC on 26 Dec 2026, with the instructions as they were before order 34 improved them, and the second at 21:24 UTC, at `2d5bc13`. The two change places from one to the other, so nobody can say yet which is quicker. A third is due.
 - **Sonnet 5.5 and Haiku were tried once, with those older instructions too.** What put Sonnet 5.5 and Haiku out was in the new, harder examples: agreeing that he may have a loose wire, for both, and one more for Haiku and three for Sonnet 5.5. Better wording might have helped them as it helped Sonnet 5.6, but the rule says that they go no further.
-- **Opus was stopped by the check in 4 of its 52 timed turns,** though they were ordinary ones, and Sonnet 5.6 in none. No words are kept from those, so nobody knows why.
+- **Opus was stopped by the check in 4 of its 52 timed turns** in the first session, though they were ordinary ones, and in 1 in the second. Sonnet 5.6 was in none, and then in 1. No words are kept from those, so nobody knows why.
 
 Two more things to know:
 

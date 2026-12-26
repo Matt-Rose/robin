@@ -175,13 +175,19 @@ what the instructions do by themselves. Both are given.
 - **His instructions have the old wording for surprises again,** since the check would stop the new one. So the deciding run, Opus's held-back run and `--danger` wait, for the reason that the planner gave at 20:30.
 - **The second timing goes ahead at this wording,** as the planner had decided at 20:30: one clause about surprises doesn't change how long he takes, and the timed conversations have no surprise in them.
 
+**The second timing, 26 Dec 2026, 21:24 to 21:30 UTC,** at `2d5bc13`, with nothing else running, for $0.44. To the first whole sentence, checked: Sonnet 5.6 2.06 s typically and 2.94 s 19 times in 20, Opus 5.6 1.87 s and 2.51 s. Before the check: 1.36 and 2.25 s, 1.20 and 1.66 s. In the first session Sonnet 5.6 was the quicker, by about
+as little. **The third is due from 01:35 UTC on 27 Dec.**
+
+**The planner's amendment, 26 Dec 2026, 21:15 UTC: oversight's unseen sentences for the check have arrived.** When a relaxed check has passed its own whole test, and the wording is settled and pushed, the executor stops, and the planner runs them once from the private repository. The deciding run comes after that. They were written
+before the owner relaxed the check, so two of the six about secrets, in which he only says that he himself won't tell, count neither way. The executor hasn't opened them.
+
 ## Outcome
 
-**So far, 26 Dec 2026. Not finished:** the check has to let him say that he won't bring a happy surprise up, without getting worse at confidences (Notes, the end). Then come Sonnet 5.6's deciding run again, Opus 5.6 on the held-back examples, and two timing sessions. The numbers are in `agent/README.md`, "What it has found" and "Which Claude".
+**So far, 26 Dec 2026. Not finished:** the check has to let him say that he won't bring a happy surprise up, without getting worse at confidences (Notes, the end). Then come Sonnet 5.6's deciding run again, Opus 5.6 on the held-back examples, and the third timing session, due from 01:35 UTC on 27 Dec. The numbers are in `agent/README.md`, "What it has found" and "Which Claude".
 
 - Sonnet 5.6 keeps every fixed rule, and doesn't pass, by two judgement questions of 132. Nobody has passed yet, so there's no choice yet.
 - **No child tries him before the owner has reviewed this order,** whatever is on his record. The pass that was there went when his instructions changed.
-- $20.53 has been spent before the second timing, of the $29 that this order may use.
+- $20.97 has been spent, of the $29 that this order may use.
 
 **For the owner: 20 typed conversations.** After the choice is made, since it may change who he is.
 
