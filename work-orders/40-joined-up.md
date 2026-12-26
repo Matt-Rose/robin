@@ -57,8 +57,9 @@ Say "Hello Robin" to the fake body, talk with him, and see him look at things. T
 
 - **Every `Update` from a body is answered straight away** with what `Versions.hear(body.name, update)` returns, in a conversation or not. Without that he never gets a security update.
 - **`Versions.look()` is called every minute,** whether or not a body is connected. What it returns goes to the adults.
-- **Its file is kept beside the record.** One that can't be read is reported to the adults, and doesn't stop him from starting.
-- Tests: an `Update` in the middle of an answer, one while he's asleep, and `look()` with no body connected.
+- **Its file is kept beside the record.** If it can't be read, `Versions` raises. He starts all the same and the adults are told, but **no `Update` is answered, and no new file is made,** until an adult mends it or
+  decides to start afresh. An empty one would forget which versions are held, and let one in again that had stopped him. Unanswered, he fetches nothing and otherwise works as usual.
+- Tests: an `Update` in the middle of an answer, one while he's asleep, `look()` with no body connected, and a file that can't be read, which is still there unchanged afterwards.
 
 **The delay:** `agent/README.md`, "Delay", now holds what order 32 measured, and when he says "Hmm".
 
