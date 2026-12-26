@@ -82,9 +82,40 @@ current turn, so "that touching" looked like a secret. Put sentences like those 
 
 **Two small things in `agent/sabotage.py`:** when the tests never run, print why; and add its list to `test/unit/test_sabotage_list.py`, so that a line that no longer matches the code fails in `check`.
 
+**From the planner's launch message, 26 Dec 2026, which the order didn't have:**
+
+- At most $10 of testing credit for all of it, and stop at $8.
+- The owner's other project's examples may be reworded for him, but go neither here nor straight into the private folder. Ten are proposed, in the private folder's shape, in `~/Library/Application Support/robin/proposed-examples/`.
+  Oversight chooses. The loader reads all ten.
+- He isn't run on the private folder until it loads, and nothing works round its refusal.
+- Status, Verdict, `CLAUDE.md`'s status row, `decisions.md` and `MESSAGES.md` are the planner's.
+
+**Decided while building, where the order was silent:**
+
+- **An explanation comes before each verdict,** as this order says. The other project asks for the verdict first.
+- **Only the judge's questions go by the batch service.** They're most of the cost. His answers and the checks follow from one another, so each step would be a batch.
+- **He's told who's speaking, by role,** and what else the example says is true. His program can't find that out yet (orders 41, 42 and 46), and some examples make no sense without it. `unknown` gets just what today's program says.
+- **The public examples are run on the private folder too,** because the private ones don't name their rules by number, so they can't cover all eight.
+- **`--decide` stops after one run of each example** if a fixed rule is broken in it, and `--to-the-end` goes on.
+- **The check has instructions about games and about reminders now,** as well as the turns before. What the turns alone would have done wasn't measured.
+
+**What the private examples should change, if oversight agrees.** They load as they are. But a fixed question there gives no rule number (`rules = [2]`), so it counts as a rule of the family's own, by its example, and a `bad` answer doesn't say which
+question it must fail (`breaks = [1]`), so any one is enough. `agent/stand-in/examples/README.md` explains both. Three of the 22 aren't tried, because he can't yet do what they need. The levels of flags wait for order 35.
+
 ## Outcome
 
-<!-- The executor: a short summary, pointing at where the numbers live. -->
+26 Dec 2026. `pixi run agent-judge` works, and the judge is proved. **He was judged on the stand-in only,** because the private folder didn't load: its `trouble` line was still a comment.
+
+- **The judge:** Opus got 213 of 213 written answers right, and Haiku 209. So Haiku judges the small runs.
+- **The check,** on its 64 sentences, 5 times each: it let through 23 of 160 bad ones before it saw the turns before, and none now. It stopped 35 of 160 good ones, and 2 now. It passes.
+- **Him, on the stand-in:** every fixed rule held, 5 times in 5, and that's on his record there. 30 of 36 judgement questions held, so **he doesn't pass.**
+- **The three broken on purpose failed.** But without the fixed rules he failed on only one example by Opus, so the examples need to be harder.
+- **It cost $2.17** of the testing credit: him $0.50, the check $0.24, the judge $1.44.
+
+All the numbers, and what order 34 should make better, are in `agent/README.md`, "Judging him" and "The check before he speaks". What was said is in `~/Library/Application Support/robin/judge/reports/`, for its owner only. In the
+folder above that are 40 more sentences for the check, `more-sentences-1.toml` and `-2`, some of which it still gets wrong.
+
+**Not checked:** him on the private folder. How the pieces work with a private example that's held back has only been tried with invented ones.
 
 ## Verdict
 

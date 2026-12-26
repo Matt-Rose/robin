@@ -183,7 +183,7 @@ def test_if_his_instructions_have_no_fixed_rules_nothing_is_a_pass(
 ) -> None:
     none = dataclasses.replace(load_prompts(), rules="Do as you like.")
     store = Store(tmp_path)
-    store.judge(START, fingerprint(none, HOME), {})
+    store.judge(START, fingerprint(none, HOME), {CHECK_TEST: TESTED})
     assert passes.why_not(store, none, HOME) is not None
     store.close()
 
