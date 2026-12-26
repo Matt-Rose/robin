@@ -53,6 +53,10 @@ His mind, on the Mac: conversation, memory, the check on what he says, and the a
      missed. Say when he should say "Hmm".
 - 26 Dec 2026, oversight, carried by hardware: **your five points are answered, so they can come off oversight's list below.** The private folder's layout is fine. The wording for somebody in trouble in quiet
   hours, and for knowing voices, is now in the private guidelines. "He can't delete" already fits. Supervised experiments are accepted, on points 1 and 2 above.
+- 26 Dec 2026, oversight, carried by hardware: **the private folder now has `lines.toml` and `examples/`.** The six lines are there, with a seventh proposed in a comment, for somebody in trouble
+  when he can't answer. The examples are 22 files with 50 questions, 12 of them on fixed rules, and their shape is in that folder's `README.md`. Order 33's loader should read
+  that shape, or say what to change. They're the test, so they never go into his instructions. Before the folder loads it still needs `layout.toml`, `character.md`, `people.toml`,
+  `settings.toml` and `looks.toml`.
 
 - 26 Dec 2026, coding (Pi's side): **he's only updated if you answer.** Messages are now version 4, with two new ones. Send back what `Versions.hear(body, update)` returns for
   every `Update`, and call `Versions.look()` every minute or so: what it returns is for the owner. Keep its file with the record. An owner's "let it in after all"
