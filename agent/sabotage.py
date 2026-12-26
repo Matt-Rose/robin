@@ -446,14 +446,34 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
     (
         "an earlier look isn't waited for",
         MIND,
-        "[seen, *await _seen(by, here)]",
+        "[seen, *earlier]",
         "[seen]",
+    ),
+    (
+        "an earlier look that fails while he answers is forgotten",
+        MIND,
+        "                outcome = await self._ask(turn, now, len(heard) > HEARD)\n",
+        "                outcome = await self._ask(turn, now, len(heard) > HEARD)\n"
+        "                turn.earlier = [t for t in turn.earlier if not t.done()]\n",
+    ),
+    (
+        "an earlier look that fails while he turns them away is forgotten",
+        MIND,
+        "            await self._known(turn)\n",
+        "            await self._known(turn)\n"
+        "            turn.earlier = [t for t in turn.earlier if not t.done()]\n",
+    ),
+    (
+        "a look that had already failed counts for ever",
+        MIND,
+        "                turn.look.add_done_callback(self._looking.pop)\n",
+        "",
     ),
     (
         "he waits for another conversation's look",
         MIND,
-        " if c == self._conversation]",
-        "]",
+        " if c == conversation",
+        "",
     ),
     (
         "a late yes marks the next conversation",

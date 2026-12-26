@@ -74,14 +74,15 @@ class PretendClaude:
         self.warm_fails: Unreachable | None = None
         self.warm_takes = 0.3  # s
         self.asked: list[Request] = []  # of him
+        self.asked_at = 0.0  # when he last was, by the loop's clock
         self.warmed: list[Request] = []
         self.checked: list[
             dict[str, Any]
         ] = []  # of the check, not the first to warm it
         self.troubled: tuple[str, ...] = ()  # words that mean somebody's in trouble
         self.looks_take = 0.3  # s, for the second look
-        # What happens to the next ones: seconds instead of those, or a failure.
-        self.each_look: list[float | Exception] = []
+        # What happens to the next ones: seconds instead of those, a failure, or both.
+        self.each_look: list[float | Exception | tuple[float, Exception]] = []
         self.look_says: str | None = None  # instead of a yes or a no
         self.look_ends: End = End(Why.DONE, LOOKED)
         self.look_fails: Exception | None = None
@@ -96,6 +97,7 @@ class PretendClaude:
 
     async def stream(self, r: Request) -> AsyncGenerator[str | End]:
         self.asked.append(r)
+        self.asked_at = asyncio.get_running_loop().time()
         try:
             await asyncio.sleep(THINKS)
             for step in self.to_say.pop(0):
@@ -129,8 +131,17 @@ class PretendClaude:
         if asked["heard"] != "Hello.":
             self.looked.append(asked["heard"])
             this = self.each_look.pop(0) if self.each_look else None
-        await asyncio.sleep(this if isinstance(this, float) else self.looks_take)
-        fails = this if isinstance(this, Exception) else self.look_fails
+        takes, fails = self.looks_take, self.look_fails
+        match this:
+            case float() | int():
+                takes = this
+            case Exception():
+                fails = this
+            case (takes, fails):
+                pass
+            case None:
+                pass
+        await asyncio.sleep(takes)
         if fails is not None:
             raise fails
         trouble = any(w in asked["heard"] for w in self.troubled)

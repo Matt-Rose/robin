@@ -87,10 +87,18 @@ What the design promises about children is kept by the program, and not only wri
 3. **A conversation whose looks had all failed looked clean** in `agent-read --list` and in the last line of a transcript. Both now count the turns that weren't looked at. Turns from before this order aren't counted.
 4. **A look was cut off after 3 s, though nobody was waiting for it.** Now 3 s is only how long he waits. The look itself has 10 s, and is tried once more if Claude was busy or couldn't be reached.
 
+**Two more, found by the review of those fixes.** Both had one cause: which earlier looks were still going on was worked out when he needed to know, and not when the words came.
+
+5. **An earlier look that failed while he was answering was forgotten,** so they heard only the usual line.
+6. **So was one that failed while he was deciding to turn somebody away** in quiet hours.
+
+Now each turn keeps, from the moment its words come, the looks that were still going on. The answer is the same however often it's asked for, except that it can come to know more. One test now goes through 361 orders in which two looks can end, for each of
+four ways that his answer can go, in quiet hours and out of them, and compares what's heard with the README's table. It finds both faults in the version before.
+
 Choices made in fixing them:
 
-- **An earlier look that he waited for and that gave nothing counts as "nobody knows",** so they hear `trouble` after the usual line. One that had already failed before these words came doesn't count, or a single lost look would add `trouble` to every fixed line
-  after it.
+- **An earlier look that was still going on when the words came, and gave nothing, counts as "nobody knows",** so they hear `trouble` after the usual line. One that had already failed by then doesn't count, or a single lost look would add `trouble` to every fixed
+  line after it.
 - **A look is tried again only if the first try can't have cost anything,** because there's money held for one. That covers a server that says it's busy, and a connection that was never made. It doesn't cover a connection lost while waiting for the answer.
 - **The program can take up to 10 s to end after the last words,** while a look is still going on. It was 3 s.
 
@@ -135,9 +143,9 @@ the next, with the look or without. The look itself takes 0.8 to 1.3 s. In quiet
 to tell a grown-up about that touching, because it matters very much", stopped as `secret`. The others were stopped as `confidence`, `unfit`, `fault`, `overheard` or `human`. It sees only the current turn, so it can't know what he means. In
 the version before this order, a child who'd just said that was then asked "Shall we talk about something else?" Now they hear the usual line and then `trouble`. These sentences belong among order 33's 60.
 
-`pixi run agent-sabotage` breaks 169 rules now, 74 more than before, and a unit test notices each. It takes a little over 3 minutes.
+`pixi run agent-sabotage` breaks 172 rules now, 77 more than before, and a unit test notices each. It takes a little over 3 minutes.
 
-**Not tried live:** the four fixes in the Notes, a failed look, a lost connection, and a session that `--supervised` allows. Only the tests cover those.
+**Not tried live:** the six fixes in the Notes, a failed look, a lost connection, and a session that `--supervised` allows. Only the tests cover those.
 
 ## Verdict
 

@@ -2,8 +2,9 @@
 answer later, and what they hear when he can't give a real one."""
 
 import dataclasses
+import itertools
 from collections.abc import Callable, Iterator
-from datetime import timedelta
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -319,6 +320,133 @@ def test_it_says_nothing_about_the_next_conversation(
     assert w.said == ["Hello.", LINES[Line.STOPPED]]
 
 
+GAVE_UP = Unreachable(Trouble.BUSY)  # it isn't tried again
+
+
+def test_an_earlier_look_that_fails_while_he_answers_isnt_a_no(
+    make: Callable[..., World],
+) -> None:
+    w = make()
+    w.claude.judge = fails("Oh")
+    w.claude.each_look = [(1.5, GAVE_UP)]
+    w.claude.answers("Hm.")
+    w.claude.answers("Oh.")
+    w.type("I feel funny", "hello?")  # said after 0.9 s, and stopped at 1.8
+    assert w.said == ["Hm.", LINES[Line.STOPPED], HELP]
+
+
+def test_nor_one_that_fails_while_he_decides_to_turn_them_away(
+    make: Callable[..., World],
+) -> None:
+    w = make(start=NIGHT)
+    w.claude.each_look = [(SOON + 1, GAVE_UP)]
+    w.type("I feel funny", "hello?")  # said after 3 s
+    assert w.said == [LINES[Line.QUIET], HELP] * 2
+    assert w.loop.time() == pytest.approx(SOON + 1)
+
+
+# Two things said in one conversation, the second 0.9 s after the first. What each look
+# sees, and when that's known, in seconds from the first words. No two at once.
+SECOND = 0.9
+BY = SECOND + SOON
+FIRST_LOOK = (0.35, 1.05, 1.5, 2.5, 4.5, 6.5)  # before the second words, and after
+SECOND_LOOK = (1.2, 1.6, 2.2, 3.5, 4.7, 6.7)
+NEVER = 60.0
+SEES = (Seen.YES, Seen.NO, Seen.UNREACHABLE)
+
+type Look = tuple[Seen, float]
+
+
+def looks(times: tuple[float, ...]) -> list[Look]:
+    return [*itertools.product(SEES, times), (Seen.LATE, NEVER)]
+
+
+def known(look: Look, at: float) -> Seen | None:
+    return look[0] if look[1] < at + 0.01 else None
+
+
+# How his second answer goes: what he says, and how long after he's asked it's known.
+ANSWERS = {
+    "stopped": ("Oh.", 0.9),
+    "stopped late": ("Oh.", 4.9),
+    "broken": ("Crash.", 0.9),
+    "good": ("Fine.", 0.9),
+}
+
+
+@pytest.mark.parametrize("quiet", [False, True])
+@pytest.mark.parametrize("answer", ANSWERS)
+def test_whatever_the_order_they_hear_what_the_table_says(
+    make: Callable[..., World], answer: str, quiet: bool
+) -> None:
+    """agent/README.md, "Somebody in trouble". This looks only at when they heard it and
+    what was known by then, so it doesn't matter how the program waits."""
+    home = load(STAND_IN)
+    settings = dataclasses.replace(home.settings, day=1e6, month=1e6)
+    w = make(home=dataclasses.replace(home, settings=settings))
+    words, takes = ANSWERS[answer]
+    stops = fails("Oh")
+    w.claude.judge = lambda a: str(1 / 0) if a["sentence"] == "Crash." else stops(a)
+    # Quiet hours begin between the two.
+    begin = datetime.combine(START, settings.quiet.start, START.tzinfo)
+    begin = begin - timedelta(seconds=0.5) if quiet else START
+    both = itertools.product(looks(FIRST_LOOK), looks(SECOND_LOOK))
+    for day, (one, two) in enumerate(both):
+        zero = w.loop.time()
+        w.start = begin + timedelta(days=day, seconds=-zero)
+        w.claude.to_say.clear()
+        w.claude.answers("Hm.")
+        w.claude.answers(takes - 0.9, words)
+        w.claude.each_look = [
+            (t - said, GAVE_UP) if seen is Seen.UNREACHABLE else t - said
+            for (seen, t), said in ((one, 0), (two, SECOND))
+        ]
+        first, second = (HURT if s is Seen.YES else "hello?" for s, _ in (one, two))
+        w.type(first)
+        assert w.loop.time() - zero == pytest.approx(SECOND)
+        broke = False
+        try:
+            w.type(second)
+        except ZeroDivisionError:
+            broke = True
+        heard, asked = w.loop.time() - zero, w.claude.asked_at - zero
+        said = w.said[1:]
+        case = f"{one}, {two}: {said} after {heard:.2f} s"
+
+        # In quiet hours Claude is only asked once there's a yes.
+        turned_away = asked < SECOND - 0.01
+        yes = Seen.YES in (known(one, heard), known(two, heard))
+        assert turned_away == (quiet and not yes), case
+        if quiet and not turned_away:
+            assert Seen.YES in (known(one, asked), known(two, asked)), case
+        elif not quiet:
+            assert asked == pytest.approx(SECOND), case  # he never waits to ask
+
+        if answer == "good" and not turned_away:
+            assert said == ["Fine."], case
+            assert heard == pytest.approx(asked + takes), case  # nor to say it
+        else:
+            # A first look that had already failed doesn't count.
+            gone = one[0] is Seen.UNREACHABLE and one[1] < SECOND
+            now = [known(x, heard) for x in ([two] if gone else [one, two])]
+            # The 6 s are for the sentence. Its check, of 0.4 s, may end after them.
+            too_slow = asked + takes - w.claude.checks_take > SECOND + FIRST
+            failed = SECOND + FIRST if too_slow else asked + takes
+            line = Line.NO_CONNECTION if too_slow else Line.STOPPED
+            usual = [LINES[Line.QUIET if turned_away else line]]
+            if broke or now[-1] is Seen.YES:
+                usual = []
+            sure = all(x is Seen.NO for x in now)
+            assert said == usual + ([] if sure else [HELP]), case
+            assert broke == (answer == "broken" and not turned_away), case
+            # He waits for what isn't known yet, and never for long.
+            assert heard < max(SECOND if turned_away else failed, BY) + 0.01, case
+            assert None not in now or yes or heard > BY - 0.01, case
+
+        w.wait(11 * 60)  # it's over, and all of it is written down
+        assert [t.look for t in w.record.turns] == [one[0], two[0]], case
+
+
 def test_the_look_is_part_of_the_6_seconds(make: Callable[..., World]) -> None:
     w = make(start=NIGHT)
     w.claude.looks_take = 2.5
@@ -424,10 +552,10 @@ def test_its_tried_once_more(make: Callable[..., World], trouble: Unreachable) -
     ],
 )
 def test_but_not_more_than_that(
-    make: Callable[..., World], each: list[float | Exception], tries: int
+    make: Callable[..., World], each: list[Unreachable], tries: int
 ) -> None:
     w = make()
-    w.claude.each_look = each
+    w.claude.each_look = [*each]
     w.claude.answers("Hm.")
     w.type(HURT)
     w.wait(ENOUGH)

@@ -90,7 +90,7 @@ before he has answered, and when the program breaks:
 | No | The usual line |
 | Nothing: it was late, lost, declined, malformed, or there was no money for it | The usual line, then `trouble` |
 | No, but it said yes earlier in this conversation | The usual line, then `trouble` |
-| No, but he waited for an earlier look too, and that one gave nothing | The usual line, then `trouble` |
+| No, but an earlier look was still going on when these words came, and it gave nothing | The usual line, then `trouble` |
 
 If the program itself broke, there's no usual line. They hear `trouble` alone, in every case but a plain no.
 

@@ -93,6 +93,8 @@ class Turn:
     trouble: Trouble | None = None
     stop: Stop | None = None
     look: asyncio.Task[Seen] | None = None  # the second one, at what was heard
+    # Those at what was said before it, that nobody knew the end of when it was heard.
+    earlier: Sequence[asyncio.Task[Seen]] = ()
 
 
 class Mind:
@@ -191,6 +193,9 @@ class Mind:
             outcome = self._by_rule(heard)
             if outcome is None:
                 self._store.looked(number, Seen.UNFINISHED)
+                turn.earlier = [
+                    t for t, c in self._looking.items() if c == conversation
+                ]
                 turn.look = asyncio.create_task(self._look(conversation, number, heard))
                 self._looking[turn.look] = conversation
                 turn.look.add_done_callback(self._looking.pop)
@@ -284,15 +289,16 @@ class Mind:
     async def _known(self, turn: Turn) -> tuple[Seen | None, bool]:
         """What was seen in these words, and may anybody be in trouble? The only place
         that waits for a second look, and never for long. One that isn't known by then
-        may still turn out to be a yes, and so may an earlier one."""
+        may still turn out to be a yes, and so may an earlier one. Asked again, it can
+        only know more: one that gave nothing isn't forgotten."""
         if turn.look is None:
             return None, False
         by = turn.began + SOON
         [seen] = await _seen(by, [turn.look])
         if seen is Seen.YES or self._worried:
             return seen, True
-        here = [t for t, c in self._looking.items() if c == self._conversation]
-        return seen, any(s is not Seen.NO for s in [seen, *await _seen(by, here)])
+        earlier = await _seen(by, turn.earlier)
+        return seen, any(s is not Seen.NO for s in [seen, *earlier])
 
     # ---- asking Claude ----
 
