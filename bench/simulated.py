@@ -61,6 +61,7 @@ class PretendSupply:
         self.trips = {"OVP": False, "OCP": False}
         self.trip_level = 15.0  # on the panel. It can't be read from here
         self.idle = 0.15  # A
+        self.motor = 0.0  # A more, for a motor alone
         self.rush = 1.4  # A more, for a moment, to charge what's on the bench
         self._rush_until = 0.0
         self.trip_bit = 0x80  # another version uses 0x20
@@ -122,7 +123,7 @@ class PretendSupply:
     @property
     def load(self) -> float:
         rushing = self.output and self._now < self._rush_until
-        return self.idle + self.rush * rushing
+        return self.idle + self.motor + self.rush * rushing
 
     def tick(self, now: float) -> None:
         self._now = now
@@ -192,7 +193,8 @@ class PretendBench:
 
     LIB: C.CDLL | None = None
 
-    def __init__(self, motors: bool = True) -> None:
+    def __init__(self, wired: str = "robot") -> None:
+        """wired: the profile that it's wired up for."""
         lib = PretendBench.LIB = PretendBench.LIB or _build()
         self._lib, self._world = lib, C.c_void_p(lib.bench_new())
         w = self._world
@@ -210,9 +212,14 @@ class PretendBench:
         self.said: list[str] = []
         self.somebody, self.presses_after = True, 2.5
         self._press_at, self._press_for = 1e9, 0.3
+        self.unplug_at = 1e9
         self.guardians: list[PretendGuardian] = []
         self.guardian_alive = True
-        if not motors:
+        self.alone = wired == "motor"
+        if self.alone:
+            self.set("alone", 1)
+            self.supply.idle, self.supply.trip_level = 0.02, 20.0
+        if wired != "robot":
             self.set("cut_rs485_left", 1)
             self.set("cut_rs485_right", 1)
 
@@ -237,6 +244,10 @@ class PretendBench:
         self.now += max(seconds, 1e-4)
         while self._ms < self.now * 1000:
             self._ms += 1
+            if self.alone:
+                self.supply.motor = self.get("amps")
+                if self._ms / 1000 > self.unplug_at:
+                    self.set("cable_out", 1)
             self.supply.tick(self._ms / 1000)
             self.set("volts", self.supply.volts)
             self.set("press", 0 < self._ms / 1000 - self._press_at < self._press_for)
@@ -245,7 +256,9 @@ class PretendBench:
     def speak(self, words: str) -> Callable[[], bool]:
         self.said.append(words)
         finished = self.now + 1
-        if self.somebody:
+        if "cable" in words:
+            self.unplug_at = self.now + 3
+        elif self.somebody:
             self._press_at = self.now + self.presses_after
         return lambda: self.now > finished
 

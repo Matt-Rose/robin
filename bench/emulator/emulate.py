@@ -18,7 +18,8 @@ from pathlib import Path
 from typing import Any
 
 from bench import BenchError
-from bench.pico import HEALTHY, BenchPico, Flag, Kind, Output, Recording
+from bench.analysis import crc8
+from bench.pico import HEALTHY, BenchPico, Flag, Kind, Output, Recording, Turn
 
 HERE = Path(__file__).resolve().parent
 BUILD = HERE / "build"
@@ -29,6 +30,7 @@ POWER, LED, TIMING = 18, 25, 20
 LEFT, RIGHT, STOP, CHARGER, RUN, PULSE = 10, 11, 12, 13, 14, 9
 WIRE, COIL, BUTTON = 16, 17, 19
 TO_MOTORS, FROM_MOTORS = 1, 5
+DRIVE = 2  # high while this Pico talks to a motor that's alone
 HELD = (LEFT, RIGHT, STOP, CHARGER, RUN)  # held low or let go
 # What each bit of the outputs does to its pin: when it's set, and when it's clear.
 PINS = {
@@ -41,14 +43,16 @@ PINS = {
     Output.RUNNING: (RUN, "free", "low"),
     Output.TIMING_CHECK: (TIMING, "high", "free"),
 }
-SAFETY_BOARD, ROBOT, NONE = 0, 1, 0xFF
+SAFETY_BOARD, ROBOT, ALONE = 0, 1, 2
 
 # ms. Each part of the script starts at one of these.
 WALK, ON, RECORD, STEP, RECORDED = 500, 900, 950, 1050, 1200
 OVER_1, AGAIN, OVER_0 = 1250, 1400, 1500
 MOVES, PRESS, PRESSED = 1650, 1850, 1950
-SILENCE, BACK, HANG = 2100, 3300, 3500
-ONCE_MORE, STALL, END = 3750, 3900, 4100  # the converter stops
+SILENCE, MOTOR, WOKEN, ASKED = 2100, 3300, 3450, 3550
+TURNS, TOO_FAST, BRAKED, AGAIN_48 = 3650, 3800, 3900, 4000
+LAST_WORD, BACK, HANG = 4100, 4600, 4800
+ONCE_MORE, STALL, END = 5050, 5200, 5400  # the converter stops
 Seen = dict[str, Any]
 
 
@@ -85,6 +89,16 @@ def edges() -> list[tuple[float, bool]]:
     return [(RECORD + 20.0137 + 5 * i, i % 2 == 0) for i in range(40)]
 
 
+def message(*start: int) -> bytes:
+    body = bytes([*start, *[0] * 9][:9])
+    return body + bytes([crc8(body)])
+
+
+ASK, AT_48 = message(1, 0x74), message(1, 0x64, 0, 48)
+BRAKE = message(1, 0x64, 0, 0, 0, 0, 0, 0xFF)
+ANSWER = message(1, 2, 0, 0, 0, 48, 25, 7)
+
+
 def line_bytes() -> list[tuple[float, int, int]]:
     """A frame to the motors and one back, every 5 ms: when, on which pin, and what."""
     found: list[tuple[float, int, int]] = []
@@ -105,7 +119,8 @@ def script() -> Seen:
 
     def ask(ms: float, power: bool, profile: int, outputs: Output) -> None:
         pico.power, pico.profile, pico.outputs = power, profile, outputs
-        pico.recording = Recording() if RECORD <= ms < RECORDED else None
+        wanted = RECORD <= ms < RECORDED or TURNS - 50 <= ms < TOO_FAST
+        pico.recording = Recording() if wanted else None
         at(ms, "mac", hex=mac.say())
 
     for channel, v in enumerate((10.0, 14.6, 2.0)):
@@ -120,6 +135,22 @@ def script() -> Seen:
     for ms in range(MOVES, SILENCE, 50):
         pico.batch = 1
         ask(ms, ms >= MOVES + 50 and ms != PRESS + 50, ROBOT, HEALTHY)
+    for ms in range(MOTOR, LAST_WORD + 1, 50):
+        pico.batch = 2
+        for start, turn, rpm in (
+            (MOTOR, Turn.NOTHING, 0),
+            (ASKED, Turn.ASK, 0),
+            (TURNS, Turn.SPEED, 48),
+            (TOO_FAST, Turn.SPEED, 120),  # channel 1 is at 14.6 V, or a little over
+            (BRAKED, Turn.BRAKE, 0),
+            (AGAIN_48, Turn.SPEED, 48),
+        ):
+            if ms >= start:
+                pico.turn, pico.rpm = turn, rpm
+        ask(ms, ms >= WOKEN, ALONE, Output(0))
+    pico.turn, pico.rpm = Turn.NOTHING, 0
+    at(MOTOR + 55, "level", pin=BUTTON, **{"is": False})
+    at(MOTOR + 115, "level", pin=BUTTON, **{"is": True})
     for start, end in ((BACK, HANG), (ONCE_MORE, END)):
         for ms in range(start, end, 50):
             ask(ms, ms > start, SAFETY_BOARD, HEALTHY)
@@ -136,11 +167,12 @@ def script() -> Seen:
         at(ms, "level", pin=PULSE, **{"is": level})
     for ms, pin, value in line_bytes():
         at(ms, "byte", pin=pin, **{"is": value})
-    outputs = [POWER, LED, WIRE, COIL, TIMING]
+    outputs = [POWER, LED, WIRE, COIL, TIMING, DRIVE]
     return {
         "inputs": inputs,
         "outputs": outputs,
         "held": HELD,
+        "answer": ANSWER.hex(),
         "hang": HANG,
         "end": END,
     }
@@ -305,6 +337,52 @@ def check_stall(seen: Seen) -> None:
     assert level(seen, POWER, seen["watchdog"][1] + 0.01) == "free"
 
 
+def check_motor(seen: Seen) -> None:
+    """One that's alone on the bench, with this Pico the only one that talks to it."""
+    frames = seen["frames"]
+    assert frames[0]["ms"] > ASKED, "nothing is said to it as it wakes"
+    assert level(seen, POWER, ASKED) == "high"
+    for start, end, what in (
+        (ASKED, TURNS, ASK),
+        (TURNS, TOO_FAST, AT_48),
+        (TOO_FAST, AGAIN_48, BRAKE),  # by its own decision, and then when it's told
+        (AGAIN_48, LAST_WORD + 300, AT_48),
+        (LAST_WORD + 303, BACK, BRAKE),  # the Mac has gone quiet
+    ):
+        said = [f for f in frames if start + 3 < f["ms"] < end]
+        assert {f["hex"] for f in said} == {what.hex()}, (start, said[:3])
+        gaps = [b["ms"] - a["ms"] for a, b in zip(said, said[1:], strict=False)]
+        assert all(9 < g < 11.5 for g in gaps), (start, max(gaps))
+    assert Flag.HELD in flags(seen, BRAKED) and Flag.HELD not in flags(seen, AGAIN_48)
+    assert all(f["ms"] < BACK + 3 for f in frames), "and to nothing else"
+    assert level(seen, DRIVE, MOTOR) == level(seen, DRIVE, BACK + 10) == "free"
+    for f in frames:
+        assert 0 <= turned(seen, DRIVE, "low", f["ended"] - 0.001) < 0.03, "let go"
+    assert len(seen["answers"]) == len(frames), "none is talked over"
+
+    state = heard(seen, MOTOR, TOO_FAST).state
+    assert state is not None
+    assert (state.motor.rpm, state.motor.mode, state.motor.errors) == (48, 2, 0)
+    assert state.motor.age < 15
+    recording = heard(seen, TURNS - 50, BRAKED, recording=True).recording
+    assert recording is not None
+    for kind, starts, what in (
+        (Kind.TO_MOTORS, [f["ms"] for f in frames], AT_48),
+        (Kind.FROM_MOTORS, seen["answers"], ANSWER),
+    ):
+        want = [
+            (ms + i * 10 / 115.2, b)
+            for ms in starts
+            if TURNS + 5 < ms < TOO_FAST - 5
+            for i, b in enumerate(what)
+        ]
+        got = [(t * 1000, v) for t, k, v in recording.events if k == kind]
+        got = [(ms, v) for ms, v in got if TURNS + 5 < ms < TOO_FAST - 4]
+        assert [v for _, v in got] == [v for _, v in want], f"{kind.name}: every one"
+        worst = max(abs(a - b) for (a, _), (b, _) in zip(got, want, strict=True))
+        assert worst < 0.01, f"{kind.name} is {worst * 1000:.0f} us out"
+
+
 CHECKS: dict[str, Callable[[Seen], None]] = {
     "the supply's relay: only when asked, and off after silence": check_power,
     "too high a voltage on either channel cuts the power": check_voltage,
@@ -312,6 +390,7 @@ CHECKS: dict[str, Callable[[Seen], None]] = {
     "each output on its own pin, let go or held low": check_outputs,
     "three channels, 10,000 times a second, and none lost": check_recording,
     "every pulse and byte timed to 10 microseconds": check_times,
+    "a motor alone: what it's told, when, and what it answers": check_motor,
     "a hung program is restarted, with everything let go": check_hang,
     "if its readings stop, so does the power": check_stall,
 }
@@ -346,6 +425,16 @@ SABOTAGE = [
      "irq_enabled(kPulse, GPIO_IRQ_EDGE_RISE"),
     ("no_watchdog", "  watchdog_enable(kWatchdogMs, false);", "  //"),
     ("no_light", "gpio_put(kLed, power);", ""),
+    ("motor_never_let_go",
+     "  uart_tx_wait_blocking(uart0);\n  gpio_put(kMotorDrive, false);",
+     "  uart_tx_wait_blocking(uart0);"),
+    ("motor_cut_short", "  uart_tx_wait_blocking(uart0);", ""),
+    ("motor_wire_always", "motor_wire(bench.motor_alone());", "motor_wire(true);"),
+    ("motor_unheard", "bench.from_motor(now, &b, 1);", "(void)b;"),
+    ("motor_answers_mislabelled", "      kind = bench::kFromMotors;\n", ""),
+    ("motor_timed_at_the_end", "note(us + i * 10 * 1'000'000 / kBaud,",
+     "note(time_us_32(),"),
+    ("motor_drive_pin", "kMotorDrive = 2", "kMotorDrive = 3"),
 ]  # fmt: skip
 
 

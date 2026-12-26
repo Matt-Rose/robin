@@ -6,12 +6,14 @@ stays on this Mac: it's large, and the summary holds its checksum."""
 import gzip
 import hashlib
 import json
+import math
 import subprocess
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from bench import BenchError
 from bench.pico import Recording
 
 HERE = Path(__file__).resolve().parent
@@ -52,6 +54,17 @@ class Calibration:
         return Calibration((a, b, c), (x, y, z), (p, q, r))
 
 
+@dataclass(frozen=True)
+class Ask:
+    """Something that only the person at the bench can say. Either a number, or one of
+    these words."""
+
+    question: str
+    least: float | None = None  # a number below this fails
+    words: tuple[str, ...] = ()
+    wanted: str = ""  # any other of the words fails
+
+
 @dataclass
 class Result:
     test: str
@@ -62,6 +75,12 @@ class Result:
     passed: bool = False
     error: str = ""
     firmware: str = "unknown"  # the commit that the safety Pico was loaded from
+    asks: dict[str, Ask] = field(default_factory=dict[str, Ask])
+
+    @property
+    def verdict(self) -> bool | None:
+        """None until the person has answered. They can't rescue one that failed."""
+        return None if self.passed and self.asks else self.passed
 
 
 def commit(within: str = ".") -> str:
@@ -102,13 +121,44 @@ def save(
         "utc": f"{now:%Y-%m-%d %H:%M:%S}",
         "commit": code,
         "firmware": result.firmware,
-        "passed": result.passed,
+        "passed": result.verdict,
         "error": result.error,
         "limits": result.limits,
         "measures": result.measures,
+        "asks": {name: vars(a) for name, a in result.asks.items()},
         "settings": result.settings,
         "raw": raw.name,
         "raw_sha256": hashlib.sha256(raw.read_bytes()).hexdigest(),
     }
     path.write_text(json.dumps(summary, indent=2) + "\n")
     return path
+
+
+def answer(path: Path, said: dict[str, str]) -> bool:
+    """Adds what the person said to a summary, once, and judges it by what the summary
+    itself says was wanted."""
+    summary = json.loads(path.read_text())
+    asks = {name: Ask(**a) for name, a in summary.get("asks", {}).items()}
+    if "said" in summary:
+        raise BenchError("that one has been answered already")
+    if not asks or said.keys() != asks.keys():
+        raise BenchError(f"it wants an answer to each of: {', '.join(asks) or 'none'}")
+    right = [_right(name, ask, said[name]) for name, ask in asks.items()]
+    summary["said"] = said
+    summary["passed"] = summary["passed"] is not False and all(right)
+    path.write_text(json.dumps(summary, indent=2) + "\n")
+    return summary["passed"]
+
+
+def _right(name: str, ask: Ask, said: str) -> bool:
+    if ask.words:
+        if said not in ask.words:
+            raise BenchError(f"{name} is one of: {', '.join(ask.words)}")
+        return ask.wanted in ("", said)
+    try:
+        number = float(said)
+    except ValueError:
+        number = math.nan
+    if not 0 <= number < 1000:
+        raise BenchError(f"{name} is a number")
+    return ask.least is None or number >= ask.least

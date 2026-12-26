@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from typing import Protocol
 
 from bench import BenchError, Refused
-from bench.pico import HEALTHY, BenchPico, Flag, Output, Profile, Recording
+from bench.pico import HEALTHY, BenchPico, Flag, Motor, Output, Profile, Recording, Turn
 from bench.supply import CONSTANT_VOLTAGE, GAP, Port, Supply
 from robin.safety_link import Link, Status
 
@@ -116,11 +116,26 @@ class Rig:
             )
         if Flag.POWER not in state.flags:
             raise BenchError("the bench Pico has cut the power")
+        if Flag.HELD in state.flags:
+            raise BenchError(
+                "the bench Pico has braked the motor: too fast for that voltage, or"
+                " this Mac went quiet"
+            )
 
     def status(self) -> Status:
         if self.robot.status is None:
             raise BenchError("nothing heard from the safety Pico")
         return self.robot.status
+
+    def motor(self) -> Motor:
+        """One that's alone on the bench."""
+        if self.pico.state is None:
+            raise BenchError("the bench Pico has said nothing")
+        return self.pico.state.motor
+
+    def announce(self, words: str) -> None:
+        """To the person, without waiting for it to finish."""
+        self._speak(words)
 
     # ---- power ----
 
@@ -181,6 +196,7 @@ class Rig:
         """Closes the relay in the supply's lead, while there's nothing on it yet."""
         profile, pico = self.pico.profiles[name], self.pico
         pico.power, pico.profile, pico.outputs = False, profile.index, outputs
+        pico.turn, pico.rpm, pico.driven = Turn.NOTHING, 0, False
 
         def flag(f: Flag) -> bool:
             s = pico.state
@@ -233,16 +249,25 @@ class Rig:
     def _off(self, watcher: Watcher) -> None:
         self._watching, self._closing = False, True
         self.speeds = None
-        self.pico.power = False
         self.pico.recording = None
         self._sent = -1e9  # so the wait tells it at once: it's quicker than the supply
+        try:
+            if self.pico.driven:  # without power, its wheel would only coast
+                self.pico.turn = Turn.BRAKE
+                self.wait(0.5)
+        finally:
+            self._cut(watcher)
+
+    def _cut(self, watcher: Watcher) -> None:
+        self.pico.power = False
+        self._sent = -1e9
         try:
             self.wait(0)
             self.wait(GAP)  # the supply may be busy with a command that was cut short
             self.supply.off()
             watcher.done()  # not reached if that failed, so the guardian goes on trying
         finally:
-            self.pico.outputs = Output(0)
+            self.pico.outputs, self.pico.turn = Output(0), Turn.NOTHING
             self.wait(0.1)
             self._closing = False
 

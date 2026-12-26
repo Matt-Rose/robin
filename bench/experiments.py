@@ -1,11 +1,7 @@
-"""The tests. Each has its limits written down here, before it's ever run."""
+"""The tests. Each has its limits written down here, before it's ever run. The motor's,
+alone on the bench, are in motor_alone.py."""
 
 import math
-import re
-from collections.abc import Callable, Generator
-from contextlib import contextmanager
-from dataclasses import dataclass
-from pathlib import Path
 from statistics import mean
 from typing import Any
 
@@ -19,54 +15,12 @@ from bench.analysis import (
     pulses,
     time_constant,
 )
+from bench.motor_alone import MOTOR_ALONE
 from bench.pico import Output, Recording
 from bench.results import Calibration, Result
 from bench.rig import Answers, Rig
+from bench.run import Experiment, Measures, Run, config
 from robin.safety_link import State
-
-CONFIG = Path(__file__).parent.parent / "safety-controller" / "core" / "config.hpp"
-Measures = dict[str, Any]
-
-
-def config(name: str) -> float:
-    """A number that the safety controller uses. Its one home is there."""
-    found = re.search(rf"\b{name} = ([\d.]+)", CONFIG.read_text())
-    if not found:
-        raise BenchError(f"{name} isn't in config.hpp")
-    return float(found[1])
-
-
-@dataclass
-class Run:
-    rig: Rig
-    answers: Answers
-    limits: dict[str, float]
-    calibration: Calibration
-    recordings: list[Recording]
-    settings: dict[str, Any]
-
-    @contextmanager
-    def record(self) -> Generator[Recording]:
-        with self.rig.record() as recording:
-            self.recordings.append(recording)  # now, or a test that fails would lose it
-            yield recording
-
-
-@dataclass(frozen=True)
-class Experiment:
-    name: str
-    what: str
-    wiring: str
-    profile: str
-    volts: float
-    amps: float
-    limits: dict[str, float]
-    needs_motors: bool
-    timed: bool  # it means nothing unless the bench Pico's timing has been checked
-    measures: int | None  # the channel that it needs calibrated
-    run: Callable[[Run], tuple[bool, Measures]]
-    halts: bool = False  # so it needs the debug probe
-
 
 # ---- the relay lets go by itself ----
 
@@ -244,7 +198,6 @@ EXPERIMENTS = {
             # Least: the brake has to finish after a crash. Most: what the safety Pico
             # accepts as a healthy release. safety-controller/README.md, the relay.
             {"least_s": 0.243, "most_s": config("relay_latest") / 1000},
-            False,
             True,
             None,
             relay_open,
@@ -258,7 +211,6 @@ EXPERIMENTS = {
             14.4,
             1.0,
             {"error_v": 0.1},  # its lights change colour 0.5 V apart
-            False,
             False,
             1,
             battery,
@@ -274,7 +226,6 @@ EXPERIMENTS = {
             # Arming gives up after 2 s, and its relay test may take 0.75 of them.
             {"most_s": 1.2},
             True,
-            True,
             None,
             motors_answer,
         ),
@@ -288,10 +239,10 @@ EXPERIMENTS = {
             # Stopping distances assume 10 ms, and each motor replies every 10.
             {"delay_s": 0.02},
             True,
-            True,
             None,
             brake,
         ),
+        *MOTOR_ALONE,
     )
 }
 TIMING = Experiment(
@@ -302,7 +253,6 @@ TIMING = Experiment(
     0,
     0,
     {"error": 0.06},  # a 5% capacitor and a 1% resistor
-    False,
     False,
     None,
     timing,
@@ -326,14 +276,25 @@ def perform(
         "said_to_be": vars(answers),
         "calibration": vars(calibration),
     }
+    if experiment.at:
+        settings["at_volts"] = experiment.at
     if experiment.halts and rig.halt is None:
         raise Refused(f"{experiment.name} needs the debug probe: --probe")
     result = Result(experiment.name, settings, dict(experiment.limits), simulated)
     result.firmware = firmware
+    result.asks = dict(experiment.asks)
     recordings: list[Recording] = []
     try:
         result.passed, result.measures = experiment.run(
-            Run(rig, answers, result.limits, calibration, recordings, settings)
+            Run(
+                rig,
+                answers,
+                result.limits,
+                calibration,
+                recordings,
+                settings,
+                experiment.at,
+            )
         )
     except Refused:
         raise  # nothing was run

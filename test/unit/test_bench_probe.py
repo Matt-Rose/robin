@@ -107,7 +107,7 @@ def test_a_result_names_what_is_really_loaded(
 
 
 def test_a_test_that_halts_it_is_refused_without_a_probe() -> None:
-    bench = PretendBench(motors=False)
+    bench = PretendBench("safety_board")
     rig = bench.rig()
     rig.halt = None
     with pytest.raises(Refused, match="probe"):

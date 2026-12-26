@@ -25,7 +25,7 @@ from bench.floor import Film, Session, answer, save_answer
 from bench.guardian import Guardian
 from bench.ports import ComesAndGoes, Nothing
 from bench.probe import Probe
-from bench.results import HERE, Calibration, commit, save
+from bench.results import HERE, Calibration, answer as add_answer, commit, save
 from bench.rig import Answers, Rig, say
 from bench.simulated import PretendBench
 
@@ -132,6 +132,9 @@ def arguments(argv: list[str]) -> argparse.Namespace:
     meter.add_argument("channel", type=int, choices=(0, 1))
     meter.add_argument("low", type=float)
     meter.add_argument("high", type=float)
+    said = commands.add_parser("answer", help="what the person saw, for one result")
+    said.add_argument("result", type=Path)
+    said.add_argument("said", nargs="+", type=named, metavar="NAME=ANSWER")
     stops = commands.add_parser("stops", help="his braking, from stops on the floor")
     stops.add_argument("folders", nargs="+", type=Path, help="one for each session")
     film = commands.add_parser("film", help="what somebody read off a film of one stop")
@@ -143,6 +146,11 @@ def arguments(argv: list[str]) -> argparse.Namespace:
     for c in (run, calibrate):
         answers(c)
     return parser.parse_args(argv)
+
+
+def named(text: str) -> tuple[str, str]:
+    name, said = text.split("=")
+    return name, said
 
 
 def frame(text: str) -> tuple[int, float]:
@@ -175,15 +183,22 @@ def stops(folders: list[Path], folder: Path) -> int:
 def make_rig(a: argparse.Namespace) -> Rig:
     if getattr(a, "pretend", False):
         experiment = EXPERIMENTS.get(getattr(a, "test", ""))
-        bench = PretendBench(motors=experiment is None or experiment.needs_motors)
+        bench = PretendBench(experiment.profile if experiment else "robot")
         if a.command == "timing":
             bench.set("rc_ms", time_constant(a) * 1000)
         if a.command == "calibrate":
             bench.set("probe_supply", 1)
+        if experiment and experiment.name.startswith("motor-pulls"):
+            bench.set("cord", 1)
         return bench.rig()
     alone = a.command in ("timing", "load")  # they need only the bench Pico
-    if not (a.pico and (alone or (a.supply and a.robot))):
-        sys.exit("say which ports: --supply, --pico and --robot, or --pretend")
+    experiment = EXPERIMENTS.get(getattr(a, "test", ""))
+    robot = not alone and (experiment is None or experiment.profile != "motor")
+    if not (a.pico and (alone or a.supply) and (a.robot or not robot)):
+        sys.exit(
+            "say which ports: --supply, --pico and --robot, or --pretend. A motor"
+            " alone has no --robot"
+        )
 
     def port(path: str, baud: int) -> serial.Serial:
         return serial.Serial(path, baud, timeout=0, write_timeout=0.5)
@@ -191,9 +206,9 @@ def make_rig(a: argparse.Namespace) -> Rig:
     return Rig(
         Nothing() if alone else port(a.supply, 9600),
         port(a.pico, 115200),
-        Nothing()
-        if alone
-        else ComesAndGoes(lambda: port(a.robot, 115200), time.monotonic),
+        ComesAndGoes(lambda: port(a.robot, 115200), time.monotonic)
+        if robot
+        else Nothing(),
         time.monotonic,
         time.sleep,
         lambda: Guardian(a.supply),
@@ -267,6 +282,8 @@ def main(argv: list[str], folder: Path = HERE) -> int:
     if a.command == "list":
         for e in EXPERIMENTS.values():
             print(f"{e.name}\n  {e.what}\n  Wiring: {e.wiring}")
+            if e.at:
+                print(f"  At the motor: {', '.join(map(str, e.at))} V.")
             print(f"  {e.volts} V, {e.amps} A at most, as {e.profile}.")
             print(f"  Limits: {e.limits}\n")
         return 0
@@ -289,6 +306,10 @@ def act(a: argparse.Namespace, memory: Memory, folder: Path) -> int:
     if a.command == "film":
         print(f"saved: {Film(a.fps, dict(a.frames)).save(a.recording)}")
         return 0
+    if a.command == "answer":
+        passed = add_answer(a.result, dict(a.said))
+        print("PASS" if passed else "FAIL")
+        return 0 if passed else 1
     if a.command == "meter":
         if memory.counts is None:
             raise BenchError("calibrate first: python -m bench calibrate")
@@ -333,13 +354,18 @@ def act(a: argparse.Namespace, memory: Memory, folder: Path) -> int:
     if a.command == "timing":
         memory.timing_checked(result.passed, time.time())
     path = save(result, recordings, commit(), folder)
-    verdict = "PASS" if result.passed else "FAIL"
+    verdict = {True: "PASS", False: "FAIL", None: "NOT YET"}[result.verdict]
     print(
         f"{'PRETEND ' if a.pretend else ''}{verdict} {experiment.name} {result.error}"
     )
     print(json.dumps(result.measures, indent=2))
     print(f"limits: {result.limits}\nsaved: {path}")
-    return 0 if result.passed else 1
+    if result.verdict is None:
+        print("ask the person at the bench, then: python -m bench answer FILE")
+        for name, ask in result.asks.items():
+            print(f"  {name}=  {ask.question} {'/'.join(ask.words)}")
+        return 2
+    return 0 if result.verdict else 1
 
 
 if __name__ == "__main__":

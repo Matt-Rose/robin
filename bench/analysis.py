@@ -128,19 +128,25 @@ class Braking:
     rate: float  # rpm a second
 
 
+def _told_to_brake(recording: Recording, motor: int) -> float:
+    for f in frames(recording, Kind.TO_MOTORS):
+        late_enough = f.start > recording.samples[0][0] + 0.1
+        if f.motor == motor and f.is_brake and late_enough:
+            return f.end
+    raise BenchError("no brake frame was sent")
+
+
+def time_to_stop(recording: Recording, motor: int) -> float:
+    """From the end of the first brake frame. It answers every 10 ms."""
+    told = _told_to_brake(recording, motor)
+    for f in frames(recording, Kind.FROM_MOTORS):
+        if f.motor == motor and f.start >= told and f.rpm == 0:
+            return f.start - told
+    raise BenchError(f"motor {motor} didn't stop")
+
+
 def braking(recording: Recording, motor: int) -> Braking:
-    told = next(
-        (
-            f.end
-            for f in frames(recording, Kind.TO_MOTORS)
-            if f.motor == motor
-            and f.is_brake
-            and f.start > recording.samples[0][0] + 0.1
-        ),
-        None,
-    )
-    if told is None:
-        raise BenchError("no brake frame was sent")
+    told = _told_to_brake(recording, motor)
     replies = [f for f in frames(recording, Kind.FROM_MOTORS) if f.motor == motor]
     before = [abs(f.rpm) for f in replies if told - 0.3 < f.start < told]
     if not before or (steady := median(before)) < 20:

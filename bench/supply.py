@@ -29,6 +29,7 @@ class Supply:
     def __init__(self, port: Port, wait: Callable[[float], None]) -> None:
         self._port = port
         self._wait = wait  # it goes on talking to the bench Pico meanwhile
+        self.volts = 0.0  # what it was last set to
 
     def _tell(self, command: str) -> None:
         self._port.write(command.encode())
@@ -61,6 +62,7 @@ class Supply:
             self._tell(f"{name}:{text}")
             if (got := self._number(f"{name}?")) != float(text):
                 raise BenchError(f"the supply was told {name} {text} and says {got}")
+        self.volts = volts
 
     def arm_over_voltage(self) -> None:
         """Both trips off, then this one on. A bit that comes on with it proves it."""

@@ -1,6 +1,6 @@
 # 31 — The motor's voltage sweep
 
-Status: queued
+Status: done
 Component: Bench
 Grade: opus
 Size: S
@@ -83,5 +83,18 @@ pulsing, with the charger's wire clear and grounded, and how long it takes to fa
 **The profiles are right.** In `robot`, the 15 V trip holds only while the wheels stay at 250 mm/s or less, which is his limit anyway.
 
 ## Outcome
+
+Done by one agent on Opus 5.6, 26 Dec 2026, on a pretend motor and an emulated bench Pico only. How to run it is in `bench/README.md`, "A motor alone".
+
+- **Every step in the Notes is there,** as three tests: `motor-runs`, `motor-pulls` and `motor-quiet`. The first two have a version for 19.0 V.
+- **All three ways of stopping it work,** and so does the 100 rpm limit, which is in `bench/core/`. Two additions: once braked by the bench Pico, it stays so until the
+  Mac asks for that too, and with no reading on channel 0 the limit is 100 rpm as well.
+- **When a test breaks off, the wheel is braked for half a second before the power goes.** Without power it would only coast.
+- **"Told nothing" is still watched over.** The bench Pico stays silent only while the Mac goes on asking it to.
+- **The person's part comes after the run,** with `bench answer`. The scale is read in kg: 1.84 is 18 N.
+- **"Runs" is judged by the worst whole second** after the first two, not by the mean of all ten, so a speed that sags now and then fails.
+- **The motor's "how are you" message** (`0x74`) was checked against the maker's page and two drivers. It lets the tool see how it wakes without telling it to do anything.
+- **It's for a motor with ID 1.** One that doesn't answer is reported.
+
 
 ## Verdict

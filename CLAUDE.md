@@ -101,6 +101,7 @@ pixi run try-card   # tries the card in an emulator, with 100 power cuts. Needs 
 pixi run try-update # his updates, the same way, with 50 power cuts
 pixi run body-deploy # sends him a new version of his program, without a new card
 pixi run bench list # the hardware tests. `run TEST --pretend` tries one on a pretend bench
+pixi run bench answer FILE NAME=ANSWER  # what the person saw, when a test needs it
 pixi run bench stops FOLDER  # his braking rate, from stops recorded on the floor
 pixi run bench-firmware  # builds the bench Pico's. pixi run emulate-bench tries it on an emulated one, and has --sabotage
 pixi run agent-type --stand-in  # type to his mind, with an invented household. Needs a key: agent/README.md
@@ -135,6 +136,7 @@ changing `body/system/`, `start.py` or his dependencies, and `try-update` too wh
 | Pi's side: updates | Work in an emulator | Never on a Pi. The agent must answer them with `versions.py`. `body/README.md`, "Updates", `decisions.md` 29 |
 | Bench: the tool and its tests | Done in simulation | Never with real instruments. `bench/README.md`, `decisions.md` 24 |
 | Bench: its Pico's firmware | Runs in an emulator | Never on a real board. The debug probe's part has never run. `bench/README.md` |
+| Bench: a motor alone | Done in simulation | It settles the battery's voltage. Never with a real motor. `bench/README.md`, "A motor alone" |
 | Bench: braking on the floor | Done in simulation | Used in stage 1b, when he can drive. `bench/README.md`, "Braking on the floor" |
 | Agent: his mind, typed to | Works with the real Claude | 19 turns, on the invented household only. Nobody has judged yet how well he behaves: orders 33 and 34. `agent/README.md`, "Typing to him" |
 | Agent: the rest | Designed, and reviewed by the owner | Orders 33 to 43, and 46. `agent/README.md`, `decisions.md` 25 and 28 |

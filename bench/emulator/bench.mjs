@@ -11,12 +11,44 @@ const WATCHED = [...script.outputs, ...script.held];
 const PULSE = 9, BUTTON = 19, UART = 2, BIT = 1e9 / 115200; // ns
 const NAMES = ['low', 'high', 'free', 'free', 'free', 'free'];
 
-const report = { pins: Object.fromEntries(WATCHED.map((p) => [p, []])), usb: [], watchdog: [], conversions: 0, overflowed: false };
+const report = { pins: Object.fromEntries(WATCHED.map((p) => [p, []])), usb: [], frames: [], answers: [], watchdog: [], conversions: 0, overflowed: false };
 const RESTART = new Error('restart'); // thrown, because the emulated watchdog would otherwise go on for ever
 const levels = { [PULSE]: false, [BUTTON]: true };
 const counts = [0, 0, 0];
 let board, began = 0, stalled = false;
 const ns = () => began + board.sim.clock.nanos;
+
+// The emulator's serial port sends at once. The chip takes 87 us a byte, holds one more, and says when it's still busy.
+// On UART0's other end is a motor: it answers 0.2 ms after a whole message, if the line has been let go by then.
+function motorLine(mcu, clock) {
+  const uart = mcu.uart[0], plain = Object.getPrototypeOf(uart);
+  let free = 0, frame = [], answer = null;
+  const quiet = Object.getOwnPropertyDescriptor(plain, 'flags').get;
+  Object.defineProperty(uart, 'flags', { get() {
+    const left = free - clock.nanos;
+    return left <= 0 ? quiet.call(this) : (quiet.call(this) & ~0x80) | 0x08 | (left > 10 * BIT ? 0x20 : 0);
+  } });
+  const mine = () => NAMES[mcu.gpio[2].value] === 'high' && mcu.gpio[0].functionSelect === UART;
+  uart.onByte = (b) => {
+    if (!mine()) return;
+    if (!frame.length) report.frames.push({ ms: ns() / 1e6, hex: '', ended: 0, let_go: 0 });
+    free = Math.max(free, clock.nanos) + 10 * BIT;
+    frame.push(b);
+    if (frame.length < 10) return;
+    Object.assign(report.frames.at(-1), { hex: Buffer.from(frame).toString('hex'), ended: (began + free) / 1e6 });
+    frame = [];
+    answer = { at: free + 0.2e6, bytes: Buffer.from(script.answer, 'hex') };
+  };
+  return () => {
+    if (!answer || clock.nanos < answer.at) return;
+    if (mine()) return void (answer = null);  // talked over
+    const { at, bytes } = answer;
+    report.answers.push((began + at) / 1e6);
+    bytes.forEach((b, i) => inputs.push({ at: began + at + (i * 10 + 9.5) * BIT, what: 'byte', pin: 1, is: b }));
+    inputs.sort((x, y) => x.at - y.at);
+    answer = null;
+  };
+}
 
 // The emulator's converter drifts and always reads channel 0, so it's clocked here, as the chip's is.
 function clockConverter(mcu, clock) {
@@ -51,7 +83,7 @@ async function start() {
   const usb = new USBCDC(mcu.usbCtrl);
   usb.onSerialData = (b) => { report.usb.push({ ms: ns() / 1e6, hex: Buffer.from(b).toString('hex') }); };
   mcu.peripherals[0x40058].onWatchdogTrigger = () => { throw RESTART; };
-  board = { sim, mcu, usb, convert: clockConverter(mcu, sim.clock) };
+  board = { sim, mcu, usb, motor: motorLine(mcu, sim.clock), convert: clockConverter(mcu, sim.clock) };
 }
 
 // A serial port that saves bytes up says so late: after the fourth, or once the line has been quiet for 32 bits.
@@ -81,6 +113,7 @@ while (ns() < script.end * 1e6) {
     continue;
   }
   board.convert();
+  board.motor();
   while (inputs.length && inputs[0].at <= ns()) {
     const i = inputs.shift();
     if (i.what === 'mac') for (const b of Buffer.from(i.hex, 'hex')) board.usb.sendSerialByte(b);

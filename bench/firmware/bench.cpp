@@ -22,6 +22,7 @@
 namespace {
 // The robot's pins have the same numbers here as on the safety Pico, where they can.
 constexpr uint kToMotors = 1, kFromMotors = 5;  // UART0 and UART1, listening only
+constexpr uint kMotorTx = 0, kMotorDrive = 2;     // to a motor alone, on UART0 with what it says on GP1. Otherwise let go
 constexpr uint kLeft = 10, kRight = 11, kStop = 12, kCharger = 13, kRun = 14;  // held low or let go, never driven high
 constexpr uint kPulse = 9;  // not 15: the first Picos borrow that one while USB starts
 constexpr uint kChargerWire = 16, kCoilContact = 17, kPower = 18;  // high: clear, closed, closed
@@ -49,12 +50,23 @@ __force_inline void note(uint32_t us, uint8_t kind, uint8_t value) {
   events.in = events.in + 1;
 }
 
+// What a motor alone says, for the decisions as well as for the recording.
+volatile bool motor_alone = false;
+volatile uint8_t said[64];
+volatile uint32_t said_in = 0;
+uint32_t said_out = 0;
+
 __force_inline void hear(uart_inst_t* uart, uint8_t kind) {
   constexpr uint32_t kSinceItsStart = 95 * 100'000 / kBaud;  // it's whole in the middle of its stop bit
   const uint32_t us = time_us_32() - kSinceItsStart;
   while (uart_is_readable(uart)) {
     const uint32_t d = uart_get_hw(uart)->dr;
     if (d & UART_UARTDR_OE_BITS) events.lost = events.lost + 1;
+    if (motor_alone && uart == uart0) {
+      kind = bench::kFromMotors;
+      said[said_in % sizeof said] = static_cast<uint8_t>(d);
+      said_in = said_in + 1;
+    }
     note(us, kind, static_cast<uint8_t>(d));
   }
 }
@@ -79,6 +91,30 @@ void listen(uart_inst_t* uart, uint pin, irq_handler_t handler) {
   irq_set_priority(UART_IRQ_NUM(uart), PICO_HIGHEST_IRQ_PRIORITY);
   uart_set_irqs_enabled(uart, true, false);
   irq_set_enabled(UART_IRQ_NUM(uart), true);
+}
+
+// Its two pins are only ever driven while a motor is on the bench alone.
+void motor_wire(bool alone) {
+  if (alone == motor_alone) return;
+  motor_alone = alone;
+  said_out = said_in;
+  gpio_put(kMotorDrive, false);
+  gpio_set_dir(kMotorDrive, alone);
+  gpio_set_function(kMotorTx, alone ? GPIO_FUNC_UART : GPIO_FUNC_SIO);
+}
+
+// 0.9 ms, and then it lets go of the line at once, because the motor answers quickly.
+void motor_send(const uint8_t* frame) {
+  gpio_put(kMotorDrive, true);
+  const uint32_t us = time_us_32();
+  uart_write_blocking(uart0, frame, sc::kMotorFrame);
+  uart_tx_wait_blocking(uart0);
+  gpio_put(kMotorDrive, false);
+  for (uint32_t i = 0; i < sc::kMotorFrame; i++) {
+    const uint32_t interrupts = save_and_disable_interrupts();  // they write to the same list
+    note(us + i * 10 * 1'000'000 / kBaud, bench::kToMotors, frame[i]);
+    restore_interrupts(interrupts);
+  }
 }
 
 void edges_init() {
@@ -185,7 +221,7 @@ void outputs_init() {
     gpio_init(pin);  // low
     gpio_set_dir(pin, GPIO_OUT);
   }
-  for (const uint pin : {kLeft, kRight, kStop, kCharger, kRun}) {
+  for (const uint pin : {kLeft, kRight, kStop, kCharger, kRun, kMotorTx, kMotorDrive}) {
     gpio_init(pin);  // let go, and low when it's held
     gpio_disable_pulls(pin);
   }
@@ -267,9 +303,15 @@ int main() {
     size_t rx_n = 0;
     for (int c; rx_n < sizeof rx && (c = stdio_getchar_timeout_us(0)) >= 0;) rx[rx_n++] = static_cast<uint8_t>(c);
     const uint32_t now = to_ms_since_boot(get_absolute_time());
+    for (; said_out != said_in; said_out++) {
+      const uint8_t b = said[said_out % sizeof said];
+      bench.from_motor(now, &b, 1);
+    }
     bench.tick(now, !gpio_get(kButton), volts_mv, rx, rx_n);
     outputs_set(bench.power(), bench.outputs());
+    motor_wire(bench.motor_alone());
     events.wanted = bench.record();
+    if (uint8_t frame[sc::kMotorFrame]; bench.to_motor(now, frame)) motor_send(frame);
 
     if (now - told >= 50) {
       told = now;

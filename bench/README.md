@@ -71,8 +71,33 @@ They're in `core/bench.hpp`, and the Mac asks the bench Pico for them.
 **The braking rate is with the wheels off the ground,** so it's better than he'll manage with his weight on them. If a wheel stops within
 about 20 ms, the rate is the slowest that it can have been. Don't put it in `config.hpp`.
 
+The motor's own tests are under "A motor alone".
+
 When the relay opens, the motors' supply may take a second to fall. When a wheel brakes, its speed arrives in whole rpm every 10 ms. So both
 are timed by following the slope back to where it began. Waiting for a clear drop instead would have hidden a hold that's too short.
+
+## A motor alone
+
+Is a 12.8 V battery enough for him, or does he need 19.2 V? One motor is clamped to the bench with its wheel clear, and **no safety board.** The bench
+Pico talks to it. The limits are hardware's, from work order 31. Set the supply's trip to 20 V and calibrate channel 0 first.
+
+| Test | Passes if, from 12.0 V up |
+|---|---|
+| `motor-runs` | 48 and 95 rpm are held within 5%, with no error, under 3 A, and braking never lifts it to 20 V. The person says if it's quiet enough |
+| `motor-pulls`: a cord round the tyre to a luggage scale | It pulls 1.84 kg (18 N), under 3 A. The person reads the scale |
+| `motor-quiet`: told nothing, then with its cable pulled out | Always, once the person has said what the wheel did |
+| `motor-runs-19v`, `motor-pulls-19v` | The same, at 19.0 V |
+
+- **If `motor-runs` and `motor-pulls` pass at 12.0 and 12.8 V, stop there:** the battery stays at 12.8 V. The two at 19 V are for if they don't. 11.0 V is
+  measured but not judged.
+- **Some of it only a person can say.** Such a run ends in `NOT YET` and prints its questions. Ask them, then `bench answer FILE kg_12.0=2.3 ...`, with
+  an answer to every one. An answer is given once, and can't rescue a run that failed.
+- **The voltages are the motor's.** The tool sets the supply 0.5 V higher, for the diode, and checks channel 0 against what it should be.
+- **The bench Pico brakes it** if the Mac goes quiet for 0.3 s, if the power goes, or if it's asked for more than 100 rpm above 14.6 V. Then it stays braked until the
+  Mac asks for that too. With channel 0 loose it can't tell the voltage, so 100 rpm is the most then as well.
+- **It can't brake a motor whose cable is out.** At the end of `motor-quiet` the wheel only coasts. Nobody touches it until it has stopped.
+- **The supply says its current six times a second,** so a shorter peak, as it starts, is missed.
+- **Its braking has no weight on the wheel,** so it stays out of `config.hpp`.
 
 ## Braking on the floor
 
@@ -131,6 +156,8 @@ only 3 to 5 mm. Real vibration may be worse than the simulated sensor's, and the
 | `ports.py` | The robot's port, which comes and goes |
 | `guardian.py` | Switches the supply off if the tool is killed |
 | `experiments.py`, `analysis.py` | The tests, and how times are found in a recording |
+| `motor_alone.py` | The tests of one motor by itself |
+| `run.py`, `results.py` | What a test is given, and the file that it leaves |
 | `floor.py` | His braking on the floor, from recordings made on the Pi |
 | `sim/`, `simulated.py` | The pretend bench: the real `core/`, wired to the safety controller's own simulator |
 
@@ -156,6 +183,7 @@ chip that the emulator runs, so the very program that gets loaded has been tried
 | GP17 | The relay that fakes the stop button's coil contact | High: closed, as when it's released |
 | GP9 | Its GP15, the relay's pulse | Listens. Not GP15 here: the first Picos borrow that one while USB starts |
 | GP1, GP5 | Its GP0 and GP1, the motors' line | Listens, to the motors and from them |
+| GP0, GP1, GP2 | **A motor alone, instead:** the RS485 board's data in, data out and `RSE` | GP0 and GP2 are let go in every other profile |
 | GP26, GP27 | Channels 0 and 1, through 100k over 15k | 10 nF across each lower resistor |
 | GP28 | Channel 2, the relay transistor's gate | Through an op-amp follower, then 10k over 10k and 10 nF |
 | GP19 | The button, to ground | |

@@ -327,6 +327,10 @@ Still proposed: the rest, made in work order 11 from hardware's Notes.
 - **Rejected: an existing library for the supply.** `tenma-serial` is GPL-3. `koradctl` would do, but the checking, which is most of the work, would still be ours.
 - **Summaries are public and recordings aren't.** A recording is too much to keep in git for ever, and its checksum is in the summary. **Accepted:** if that Mac is lost, so are they.
 - **The bench Pico is a plain Pico** (order 30). A Pico 2's E9 fault could hold up the pulse line that it's there to measure.
+- **The bench Pico talks to a motor that's alone, not the Mac** (order 31, hardware's choice). The Mac may be what has gone quiet. It brakes after 0.3 s, and
+  stays braked until it's told to, so that nothing starts by itself when the Mac comes back.
+- **With no believable voltage it allows only 100 rpm,** as it does above 14.6 V. A loose wire on channel 0 would otherwise have lifted that limit.
+- **What only a person can say is asked for after the run,** and a run isn't passed until it's answered. Their words can't turn a fail into a pass.
 - **A `robot` profile, which hardware didn't ask for:** the board with its motors draws too much for `safety_board`, and mustn't have the voltage of `motor`.
 
 ## 25. His mind is our own loop, and nothing is said that the check hasn't signed

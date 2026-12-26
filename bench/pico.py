@@ -10,7 +10,7 @@ from bench import BenchError
 from bench.supply import Port
 from robin.safety_link import decode, encode
 
-VERSION = 1
+VERSION = 2
 COMMAND, STATE, SAMPLES, EVENTS, PROFILE = 0x11, 0x12, 0x13, 0x14, 0x15
 SAMPLE_US = 100
 
@@ -38,6 +38,16 @@ class Flag(IntFlag):
     BUTTON = 8
     NEEDS_OFF = 16
     OVER = 32  # it cut the power because the voltage was over the profile's trip level
+    HELD = 64  # it's braking the motor by its own decision
+
+
+class Turn(IntEnum):
+    """What the bench Pico tells a motor that's alone on the bench."""
+
+    NOTHING = 0
+    ASK = 1  # how it is. It answers, and nothing about it changes
+    SPEED = 2
+    BRAKE = 3
 
 
 class Kind(IntEnum):
@@ -56,11 +66,23 @@ class Profile:
 
 
 @dataclass(frozen=True)
+class Motor:
+    """What a motor alone on the bench last said."""
+
+    rpm: int
+    mode: int  # 0: nothing yet, since this batch began. 2: its speed loop
+    errors: int  # every error bit that it has shown, in this batch
+    at: int  # where in its turn it is, 0 to 255
+    age: int  # ms since it spoke. 255: that or more
+
+
+@dataclass(frozen=True)
 class State:
     seq: int
     flags: Flag
     batch: int
     dropped: int
+    motor: Motor
 
 
 @dataclass
@@ -85,6 +107,8 @@ class BenchPico:
         self.profile, self.batch = 0xFF, 0
         self.power = False
         self.outputs = Output(0)
+        self.turn, self.rpm = Turn.NOTHING, 0
+        self.driven = False  # a motor alone has been asked to turn
         self._expected = 0  # profiles, once it has said how many
         self._seq = 0
         self._buffer = bytearray()
@@ -94,13 +118,18 @@ class BenchPico:
     def ready(self) -> bool:
         return 0 < self._expected == len(self.profiles) and self.state is not None
 
+    def motor(self, turn: Turn, rpm: int = 0) -> None:
+        self.turn, self.rpm = turn, rpm
+        self.driven = self.driven or turn is Turn.SPEED
+        self.send()
+
     def send(self) -> None:
         self._seq = (self._seq + 1) & 0xFFFF
         flags = self.power | (self.recording is not None) << 1
         self._port.write(
             encode(
                 struct.pack(
-                    "<BBHBBBB",
+                    "<BBHBBBBBh",
                     COMMAND,
                     VERSION,
                     self._seq,
@@ -108,6 +137,8 @@ class BenchPico:
                     flags,
                     self.batch,
                     self.outputs,
+                    self.turn,
+                    self.rpm,
                 )
             )
         )
@@ -134,9 +165,11 @@ class BenchPico:
         if p[0] in (STATE, PROFILE) and p[1] != VERSION:
             raise BenchError(f"the bench Pico speaks version {p[1]}, not {VERSION}")
         if p[0] == STATE:
-            _, _, seq, flags, _, batch, _, dropped, _ = struct.unpack("<BBHBBBBHI", p)
+            _, _, seq, flags, _, batch, _, dropped, _, *motor = struct.unpack(
+                "<BBHBBBBHIhBBBB", p
+            )
             self.state, self.heard = (
-                State(seq, Flag(flags), batch, dropped),
+                State(seq, Flag(flags), batch, dropped, Motor(*motor)),
                 self._clock(),
             )
         elif p[0] == PROFILE:

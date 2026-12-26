@@ -24,8 +24,12 @@ void Bench::tick(uint32_t now, bool button, uint32_t volts_mv, const uint8_t* rx
 
   if (quiet_ <= kQuiet) quiet_ += dt;
   for (size_t i = 0; i < n; i++)
-    if (push(rx[i])) { heard_ = true; quiet_ = 0; }
+    if (push(rx[i])) { met_ = true; quiet_ = 0; }
+  decide_power(dt, button, volts_mv);
+  mind_motor(volts_mv);
+}
 
+void Bench::decide_power(uint32_t dt, bool button, uint32_t volts_mv) {
   // Only a new press counts: a button that's stuck, or held from before, gives nothing.
   steady_ = button == raw_ ? steady_ + dt : 0;
   raw_ = button;
@@ -65,6 +69,56 @@ void Bench::tick(uint32_t now, bool button, uint32_t volts_mv, const uint8_t* rx
   if (power_) over_ = false;
 }
 
+void Bench::mind_motor(uint32_t volts_mv) {
+  if (!motor_alone() || cmd_.batch != motor_batch_) {
+    motor_batch_ = cmd_.batch;
+    driven_ = held_ = false;
+    mode_ = errors_ = 0;
+    rpm_ = 0;
+  }
+  if (!motor_alone()) return;
+  if (cmd_.turn == Turn::kBrake) held_ = false;
+  const bool fast = cmd_.rpm > kSlowRpm || cmd_.rpm < -kSlowRpm;
+  const bool too_fast = fast && (volts_mv < kFastFrom || volts_mv > kFastTo);
+  if (cmd_.turn == Turn::kSpeed && (too_fast || !power_)) held_ = true;
+  if (cmd_.turn == Turn::kSpeed && !held_) driven_ = true;
+  // Silence is only silence while the Mac goes on asking for it.
+  if (driven_ && cmd_.turn != Turn::kBrake && (quiet_ > kMotorQuiet || !power_)) held_ = true;
+}
+
+bool Bench::to_motor(uint32_t now, uint8_t* out) {
+  if (!motor_alone() || now - sent_ < kMotorEvery) return false;
+  const Turn turn = held_ ? Turn::kBrake : cmd_.turn;
+  if (turn == Turn::kNothing) return false;
+  sent_ = now;
+  last_sent_ = turn;
+  if (turn == Turn::kSpeed) sc::motor_speed(out, kMotorId, cmd_.rpm);
+  else sc::motor_brake(out, kMotorId);
+  if (turn == Turn::kAsk) {  // it answers, and nothing about it changes
+    memset(out, 0, sc::kMotorFrame);
+    out[0] = kMotorId;
+    out[1] = 0x74;
+    out[9] = sc::crc8_maxim(out, 9);
+  }
+  return true;
+}
+
+void Bench::from_motor(uint32_t now, const uint8_t* b, size_t n) {
+  for (size_t i = 0; i < n; i++) {
+    memmove(heard_, heard_ + 1, sizeof heard_ - 1);
+    heard_[sizeof heard_ - 1] = b[i];
+    sc::MotorReply r;
+    if (!sc::parse_motor(heard_, r) || r.id != kMotorId || r.mode < 1 || r.mode > 3) continue;
+    rpm_ = r.rpm;
+    mode_ = r.mode;
+    errors_ |= r.error;
+    // Asked with 0x74, it gives its temperature and then a shorter position.
+    at_ = static_cast<uint8_t>(last_sent_ == Turn::kAsk ? r.position : r.position >> 7);
+    answered_ = now;
+    memset(heard_, 0, sizeof heard_);
+  }
+}
+
 bool Bench::push(uint8_t byte) {
   if (byte != 0) {
     if (n_ < sizeof buf_) buf_[n_++] = byte;
@@ -84,16 +138,18 @@ bool Bench::push(uint8_t byte) {
     for (i++; i < end; i++) d[out++] = buf_[i];
     if (end < n) d[out++] = 0;
   }
-  if (out != 10 || sc::crc16(d, 8) != (d[8] | d[9] << 8)) return false;
+  if (out != 13 || sc::crc16(d, 11) != (d[11] | d[12] << 8)) return false;
   if (d[0] != kCommand || d[1] != kVersion) return false;
   Command c;
   c.seq = static_cast<uint16_t>(d[2] | d[3] << 8);
-  if (heard_ && c.seq == cmd_.seq) return false;  // a repeat is not news
+  if (met_ && c.seq == cmd_.seq) return false;  // a repeat is not news
   c.profile = d[4];
   c.power = d[5] & 1;
   c.record = d[5] & 2;
   c.batch = d[6];
   c.outputs = d[7];
+  c.turn = d[8] > 3 ? Turn::kBrake : static_cast<Turn>(d[8]);
+  c.rpm = static_cast<int16_t>(d[9] | d[10] << 8);
   // Changing what's on the bench needs the power off, and seen to be off, first.
   if (c.profile != cmd_.profile && power_) needs_off_ = true;
   cmd_ = c;
@@ -106,12 +162,18 @@ size_t Bench::state(uint32_t now_us, uint16_t dropped, uint8_t* out) const {
   w.u8(kVersion);
   w.u16(cmd_.seq);
   w.u8((up() ? kLinkUp : 0) | (power_ ? kPower : 0) | (permitted_ ? kPermitted : 0) | (pressed_ ? kButton : 0) |
-       (needs_off_ ? kNeedsOff : 0) | (over_ ? kOver : 0));
+       (needs_off_ ? kNeedsOff : 0) | (over_ ? kOver : 0) | (held_ ? kHeld : 0));
   w.u8(cmd_.profile);
   w.u8(batch_);
   w.u8(outputs());
   w.u16(dropped);
   w.u32(now_us);
+  w.u16(static_cast<uint16_t>(rpm_));
+  w.u8(mode_);
+  w.u8(errors_);
+  w.u8(at_);
+  const uint32_t age = last_ - answered_;
+  w.u8(mode_ == 0 || age > 255 ? 255 : age);  // ms since it last answered
   return w.send(out);
 }
 

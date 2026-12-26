@@ -16,10 +16,10 @@ def run(
     name: str, calibration: Calibration | None = None, **robot: float
 ) -> tuple[Result, PretendBench]:
     experiment = EXPERIMENTS[name]
-    world = PretendBench(motors=experiment.needs_motors)
+    world = PretendBench(experiment.profile)
     for knob, value in robot.items():
         world.set(knob, value)
-    answers = Answers(15.0, 5.0 if experiment.needs_motors else 2.0, True)
+    answers = Answers(15.0, 2.0 if experiment.profile == "safety_board" else 5.0, True)
     result, _ = perform(
         experiment, world.rig(), answers, calibration or Calibration(), True
     )
@@ -104,7 +104,7 @@ def test_motors_that_stop_almost_at_once_have_braked() -> None:
 
 
 def test_a_test_that_fails_keeps_its_recording() -> None:
-    experiment, world = EXPERIMENTS["motors-answer"], PretendBench(motors=False)
+    experiment, world = EXPERIMENTS["motors-answer"], PretendBench("safety_board")
     result, recordings = perform(
         experiment, world.rig(), Answers(15.0, 5.0, True), Calibration(), True
     )

@@ -46,6 +46,8 @@ BENCH_CLI = "bench/__main__.py"
 BENCH_RESULTS = "bench/results.py"
 BENCH_PROBE = "bench/probe.py"
 FLOOR = "bench/floor.py"
+MOTOR = "bench/motor_alone.py"
+BENCH_RUN = "bench/run.py"
 RUN = "src/robin/braking_run.py"
 
 # (what is broken, file, original text, replacement)
@@ -1123,7 +1125,7 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
     (
         "bench: damaged messages count",
         BENCH,
-        " || sc::crc16(d, 8) != (d[8] | d[9] << 8)",
+        " || sc::crc16(d, 11) != (d[11] | d[12] << 8)",
         "",
     ),
     ("bench: supply not read back", BENCH_SUPPLY, "!= float(text)", "== -1"),
@@ -1297,7 +1299,7 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
     ),
     (
         "bench: a failed test loses its recording",
-        BENCH_TESTS,
+        BENCH_RUN,
         "            self.recordings.append(recording)",
         "            pass",
     ),
@@ -1429,6 +1431,133 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
         "restarted = False",
     ),
     ("faults: every start looks the same", CORE, "  u8(boot_);", "  u8(0);"),
+    (
+        "motor: quiet Mac leaves it turning",
+        BENCH,
+        "(quiet_ > kMotorQuiet || !power_)) held_ = true;",
+        "!power_) held_ = true;",
+    ),
+    (
+        "motor: starts again when the Mac comes back",
+        BENCH,
+        "  if (cmd_.turn == Turn::kBrake) held_ = false;",
+        "  if (cmd_.turn == Turn::kBrake || quiet_ == 0) held_ = false;",
+    ),
+    (
+        "motor: silence outlasts the Mac",
+        BENCH,
+        "driven_ && cmd_.turn != Turn::kBrake &&",
+        "driven_ && cmd_.turn == Turn::kSpeed &&",
+    ),
+    ("motor: any speed at any voltage", BENCH, "(too_fast || !power_)", "!power_"),
+    ("motor: too fast only forwards", BENCH, " || cmd_.rpm < -kSlowRpm", ""),
+    ("motor: fast with no reading", BENCH, "volts_mv < kFastFrom || ", ""),
+    (
+        "motor: 100 rpm is too fast",
+        BENCH,
+        "cmd_.rpm > kSlowRpm",
+        "cmd_.rpm >= kSlowRpm",
+    ),
+    ("motor: fast allowed at 19 V", BENCH_H, "kFastTo = 14600;", "kFastTo = 19600;"),
+    (
+        "motor: braked by itself, and nobody told",
+        BENCH,
+        " | (held_ ? kHeld : 0)",
+        "",
+    ),
+    (
+        "motor: spoken to on the robot",
+        BENCH_H,
+        '{"robot", 14600, 3200, 15000, true, false}',
+        '{"robot", 14600, 3200, 15000, true, true}',
+    ),
+    (
+        "motor: spoken to as it wakes",
+        BENCH,
+        "  if (turn == Turn::kNothing) return false;\n",
+        "",
+    ),
+    ("motor: position misread", BENCH, "last_sent_ == Turn::kAsk ?", "false ?"),
+    ("motor: errors forgotten", BENCH, "errors_ |= r.error;", "errors_ = 0;"),
+    (
+        "motor: power goes before the brake",
+        BENCH_RIG,
+        "if self.pico.driven:",
+        "if False:",
+    ),
+    (
+        "motor: brakes only if it's being driven now",
+        BENCH_RIG,
+        "if self.pico.driven:",
+        "if self.pico.turn is Turn.SPEED:",
+    ),
+    (
+        "motor: held and not noticed",
+        BENCH_RIG,
+        "if Flag.HELD in state.flags:",
+        "if False:",
+    ),
+    (
+        "motor: slow is good enough",
+        MOTOR,
+        '> limits["speed_error"]',
+        '> 10 * limits["speed_error"]',
+    ),
+    ("motor: errors don't matter", MOTOR, 'if one["errors"]:', "if False:"),
+    ("motor: voltage doesn't matter", MOTOR, 'if one["volts_most"] >=', "if 0 >="),
+    (
+        "motor: stall current doesn't matter",
+        MOTOR,
+        'most >= run.limits["below_a"]',
+        "False",
+    ),
+    ("motor: pull that wasn't held", MOTOR, "if still_turning > 3:", "if False:"),
+    ("motor: 11 V judged", MOTOR, 'if volts < limits["judged_from_v"]:', "if False:"),
+    (
+        "motor: any wake-up mode will do",
+        MOTOR,
+        "if later.mode != SPEED_LOOP:",
+        "if False:",
+    ),
+    (
+        "motor: channel 0 not checked",
+        MOTOR,
+        "if abs(found - volts) > 0.4:",
+        "if False:",
+    ),
+    (
+        "motor: tripped supply not noticed",
+        MOTOR,
+        "if volts < rig.supply.volts - 0.3:",
+        "if False:",
+    ),
+    ("motor: silent motor not noticed", MOTOR, "if motor.age > 100:", "if False:"),
+    (
+        "motor: brake timed from too late",
+        BENCH_ANALYSIS,
+        "        if f.motor == motor and f.start >= told and f.rpm == 0:",
+        "        if f.motor == motor and f.start >= told + 0.05 and f.rpm == 0:",
+    ),
+    (
+        "motor: passes before anyone has answered",
+        BENCH_RESULTS,
+        "return None if self.passed and self.asks else self.passed",
+        "return self.passed",
+    ),
+    (
+        "motor: an answer rescues a failure",
+        BENCH_RESULTS,
+        'summary["passed"] is not False and all(right)',
+        "all(right)",
+    ),
+    ("motor: answered twice", BENCH_RESULTS, 'if "said" in summary:', "if False:"),
+    ("motor: any number will do", BENCH_RESULTS, "number >= ask.least", "True"),
+    (
+        "motor: any word will do",
+        BENCH_RESULTS,
+        'in ("", said)',
+        "in (ask.wanted, said)",
+    ),
     (
         "bench: halts without waiting for the watchdog",
         BENCH_PROBE,
@@ -1703,6 +1832,8 @@ def tests(root: Path, file: str) -> list[str]:
     rule here has to be noticed here, and they need files that aren't copied."""
     if file in (FLOOR, RUN):
         return [str(root / "test/unit/test_bench_floor.py")]
+    if file == MOTOR:
+        return [str(root / "test/unit/test_bench_motor.py")]
     if file.startswith("bench/"):
         names = ["test_bench_*.py"]
         return [str(f) for n in names for f in sorted((root / "test/unit").glob(n))]
