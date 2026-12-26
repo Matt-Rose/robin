@@ -20,7 +20,7 @@ Say "Hello Robin" to the fake body, talk with him, and see him look at things. T
 - `agent/README.md`: "One turn", "Looks and movement are marks", `take_picture`, "What the Pi needs from this program", "When something goes wrong", and "Delay".
 - He joins through `Mac` in `src/robin/body/mac.py`. Nothing under `src/robin/body/` changes: ask the Pi's side, through `MESSAGES.md`.
 - **Until order 41,** every sentence while he's awake is taken as meant for him unless Claude lets it pass.
-- **What's wrong with him:** "What he says is wrong with him", from the Pi's `trouble` messages until order 29's list exists. The check fails a sentence that makes a fault up.
+- **What's wrong with him:** "What he says is wrong with him", from `Faults` in `src/robin/body/faults.py`, which order 29 built. The check fails a sentence that makes a fault up.
 - Pictures are made smaller before they're sent, and dropped at the end of the conversation.
 - **The delay is measured, not added up:** from the end of a sentence to his first sound, as `body/README.md` says.
 - **Nothing from the private folder comes into this repository,** in code, tests, output that's committed, or a commit message. Tests use the stand-in.
@@ -60,6 +60,10 @@ Say "Hello Robin" to the fake body, talk with him, and see him look at things. T
 - **Its file is kept beside the record.** If it can't be read, `Versions` raises. He starts all the same and the adults are told, but **no `Update` is answered, and no new file is made,** until an adult mends it or
   decides to start afresh. An empty one would forget which versions are held, and let one in again that had stopped him. Unanswered, he fetches nothing and otherwise works as usual.
 - Tests: an `Update` in the middle of an answer, one while he's asleep, `look()` with no body connected, and a file that can't be read, which is still there unchanged afterwards.
+
+**The list of what's wrong with him** (order 29): every `Trouble` goes to `Faults.hear(body.name, trouble)`, and `Faults.wrong(body.name)` is the list, which also answers when no body is connected. "Suspected" rests on limits that are guesses,
+so he speaks of those less surely than of what's broken. Its file is kept beside the record. **If it can't be read,** it's put aside, a new one is started, and the adults are told: only the history of suspicions is lost. That's unlike
+the list of updates, above.
 
 **The delay:** `agent/README.md`, "Delay", now holds what order 32 measured, and when he says "Hmm".
 

@@ -57,6 +57,8 @@ Pages on the home network where the adults read conversations, deal with flags a
 
 **From the planner, 26 Dec 2026. Held updates:** the page shows `Versions.held` (`src/robin/body/versions.py`), and an adult can let one in after all, which calls `Versions.lift(name)`.
 
+**What's wrong with him:** the page shows `Faults.wrong(body)` (`src/robin/body/faults.py`), and an adult who has repaired something can say so, which calls `Faults.mended(body, part)`.
+
 ## Outcome
 
 <!-- The executor: a short summary, pointing at where the numbers live. -->

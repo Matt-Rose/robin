@@ -56,6 +56,9 @@ What people say to him is looked at, anything serious is flagged, and from a lev
   the messages. What 48 made him do for somebody in trouble must still hold, at the cap too: the flag and its message go out as usual.
 - **The adults also get what `Versions.look()` returns,** from order 40 on: news of his updates, which isn't about anybody. Leave room for a message like that.
 
+- **The push service is Pushover,** the owner's choice. He has an account already. **Robin gets an application token of his own.** When this order starts, ask the owner to make it, and to put the token in
+  `~/.config/robin/pushover.token` and the user key in `~/.config/robin/pushover.user`, each holding one value, readable only by its owner, and treated like the API keys.
+
 ## Outcome
 
 <!-- The executor: a short summary, pointing at where the numbers live. -->

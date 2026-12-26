@@ -50,6 +50,13 @@ With a television on, or people talking to each other, he keeps quiet, and he st
 
 ## Notes
 
+**From the planner, 26 Dec 2026. He'll be moved about, even in stage 1a** (the owner, by way of oversight). `agent/README.md`, "Was it meant for him?", has changed to match:
+
+- **Nothing rests on `[[screens]]`.** Take the field out of the folder's layout and the stand-in, after asking oversight whether any real folder has one. Today it's read, and nothing uses it.
+- **Screens are found by looking, each time he wakes.** If that can't be made to work, manage without, and say what it costs in the scenes.
+- **No direction is kept from one waking to the next,** and all are dropped when he has been moved during one.
+- **More scenes:** he's turned round while a television is on; somebody talks to him from beside the television; a tablet on a table; and every scene once with no screen found.
+
 ## Outcome
 
 <!-- The executor: a short summary, pointing at where the numbers live. -->

@@ -177,19 +177,21 @@ The first words after his name always are. After that, the Mac collects evidence
 
 | Evidence | Points to him | Points away |
 |---|---|---|
-| **Direction** (from the sound chip, asked for on every piece of sound) | The same as whoever he's talking to, within 20 degrees (*guess*) | A marked screen |
+| **Direction** (from the sound chip, asked for on every piece of sound) | The same as whoever he's talking to, within 20 degrees (*guess*) | A screen that's showing something |
 | **A person there** (his eye, looked at on the Mac) | A body or face that has moved | Nothing, or a face that never moves |
 | **Voice** | One that's in this conversation, or known | Several at once, or a new one |
 | **Time** | Within 8 s of his last word (*guess*) | Long after |
 | **Words** | A question, "you", his name | A reply to somebody else |
 
-- **The Mac drops only the plain cases:** a voice from a marked screen where nobody stands, or one that came while he was talking and matches what he said.
+- **The Mac drops only the plain case:** a voice that came while he was talking and matches what he said.
 - **Everything else goes to Claude, with the evidence,** and he may call `let_it_pass`. He's better than a rule at telling "pass the salt" from a question.
   In doubt he looks puzzled and says nothing.
 - **A face that never moves is a picture.** The Mac turns each face it finds into a direction in the room, using the head's angles. One that stays put
   to within a degree for 10 s (*guess*), while the head is still, is a picture until it moves.
-- **The settings can mark out a screen,** as a rectangle of directions seen from where he usually stands. In 1a he doesn't move, so that's
-  enough. In 1b it has to go on the map.
+- **He won't stay in one place, even in 1a** (the owner). So no direction is kept from one waking to the next. If the whole view shifts while the head is still, he has been moved, and everything
+  remembered in this one is dropped too. The Mac can see that for itself, so he doesn't need the gyro for it.
+- **The Mac looks for screens afresh each time he wakes:** a lit rectangle whose picture changes, which covers a tablet or a laptop too. A voice from there is evidence for Claude, and never dropped by the Mac, because
+  somebody may be standing beside it. *Not tried yet.* **Rejected: screens marked out in the settings.** They go wrong as soon as he's moved. Order 41 takes that field out.
 - **Front and back sound the same** to the microphones. If nobody is where the voice seemed to come from, he tries the mirrored angle once.
 - **Direction is the weakest evidence.** Nobody has tried it on the real chip, it may be missing, and while he speaks it may be his own speaker. So it's
   never enough alone to drop a sentence, and he must still work without it.
@@ -320,7 +322,7 @@ Both lights show throughout, because both the ears and an eye are open.
 
 ## What he says is wrong with him
 
-The Pi's list of faults (order 29) goes into the notes that Claude gets. Until then, `trouble` messages do.
+`Faults.wrong()`, the Mac's list of what the Pi has seen (order 29, `body/README.md`, "What's wrong with him"), goes into the notes that Claude gets.
 
 - **He may only speak of what's on the list,** and says whether it's broken or only suspected. The check gets the list too, and fails a sentence that adds to it.
 - **The program remembers what he's mentioned:** a new one is offered to him once, when somebody next talks to him, and again only if it gets worse. Asked how he is, he gets the whole list.

@@ -46,6 +46,9 @@ Text goes in, and his voice comes out as 48 kHz sound for `Voice` in `src/robin/
 
 ## Notes
 
+**From the planner, 26 Dec 2026:** a fixed line may have his wake phrase in it, and a private one does. So **fixed lines are marked `named` too,** by looking for the phrase in the words, as for Claude's own sentences. Otherwise
+he could wake himself. A test for each.
+
 **From order 14:** through `sherpa-onnx` on the processor of a very busy Mac, Kokoro took 0.9 s for a 1.1 s sentence. A line in its dictionary fixed a name.
 
 ## Outcome

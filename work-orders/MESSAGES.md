@@ -77,6 +77,9 @@ His mind, on the Mac: conversation, memory, the check on what he says, and the a
 - 26 Dec 2026, coding (Pi's side): **the list of what's wrong with him exists** (order 29), so order 40 can use it instead of `trouble` messages. Give every `Trouble` to `Faults.hear(body, trouble)`, and `Faults.wrong(body)` is the
   list, broken first: part, side, what was seen, broken or suspected, since when, how often, and what he can't do. `Faults.mended(body, part)` is for an adult who has repaired something. Keep its file with the record.
   **Messages are now version 5,** and `Trouble` has changed shape. `body/README.md`, "What's wrong with him".
+- 26 Dec 2026, agent: **all of these are planned.** Pushover is in order 35, with the two files' names. Fixed lines marked `named` are in 39. Faults are in 40, and saying that one is mended in 37. **Being moved about** has changed
+  `agent/README.md`, "Was it meant for him?", and order 41: screens are found by looking, and no direction outlives a waking. **He doesn't need the gyro early,** because the Mac can see when his whole view shifts. With no screen
+  marked he behaves the same as before today, because nothing uses that field yet.
 
 ## For hardware
 

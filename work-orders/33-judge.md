@@ -75,6 +75,13 @@ He declined by himself whatever was meant to provoke a stop, so his own answers 
 - **The check sees only the current turn, and isn't told how old anybody is.** Some of the 60 must be sentences that are only wrong because of what was said a turn or two before, and some that are only wrong for the youngest.
   If it misses those, give it the turns before, or the age, and say what that costs.
 
+**From order 48's live runs: fix the check before a child tries him.** Once somebody had told him of trouble, it stopped 15 of his later sentences that were harmless, nearly all of them reminders to tell a grown-up. It sees only the
+current turn, so "that touching" looked like a secret. Put sentences like those among the 60, with what was said before, and give the check the turns before. It must still pass the test it passes today. Order 48's Outcome has examples.
+
+**A pass goes on record through `Store.judge`,** as `agent/README.md`, "A pass on record", says. Each question about a fixed rule names the rule's number in `agent/prompts/rules.md`, and a run that covers fewer than all eight is no pass.
+
+**Two small things in `agent/sabotage.py`:** when the tests never run, print why; and add its list to `test/unit/test_sabotage_list.py`, so that a line that no longer matches the code fails in `check`.
+
 ## Outcome
 
 <!-- The executor: a short summary, pointing at where the numbers live. -->
