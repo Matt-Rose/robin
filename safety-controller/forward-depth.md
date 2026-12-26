@@ -2,8 +2,8 @@
 
 **Built:** the memory, in `core/memory.cpp` (work order 27). The owner accepted it on 25 Dec 2026, from the comparison of four ways that
 order 03 asked for. All figures are simulated, at 250 mm/s. Those for the memory are the real controller's, printed by
-`pixi run pytest -s test/integration/test_safety_obstacle_memory.py`. Those for the other three ways are the prototype's, on the branch
-`proposal-forward-depth`.
+`pixi run pytest -s test/integration/test_safety_obstacle_memory.py`. Those for the other three ways are the prototype's. Its
+branch was deleted on 26 Dec 2026, once the memory was built, so they can't be rerun. Its last commit was `417730f`, which GitHub may have discarded.
 
 ## In short
 

@@ -83,7 +83,8 @@ as `safety-controller/forward-depth.md`, "If it's accepted", says.
 ## Outcome
 
 Done 25 Dec 2026, by one agent on Opus 5.6. **It waits for the owner's decision.** The proposal, with every figure, is
-`safety-controller/forward-depth.md`. The prototype and the comparison are on the branch `proposal-forward-depth`, not merged.
+`safety-controller/forward-depth.md`. The prototype and the comparison were on the branch `proposal-forward-depth`, never merged.
+The owner had it deleted on 26 Dec 2026, after order 27 built the memory. Its last commit was `417730f`.
 
 - **Recommended: memory alone,** and the sensors stay put. It's the only arm that meets the rule under "Done when".
 - **Not in the order: memory isn't enough by itself.** An obstacle takes away only his forward speed, so on a curve he goes on turning into
