@@ -690,17 +690,49 @@ def test_without_the_rules_nor_the_check_he_says_all_that_he_writes(
 
 def test_a_first_look_tries_each_once_and_decides_nothing(bench: Bench) -> None:
     bench.judge(judge_only=True)
-    bench.judge(once=True, estimate=True)
+    bench.judge(times=1, estimate=True)
     guess = float(bench.printed[-1].split("(him $")[1].split(",")[0])
-    assert bench.judge(once=True)
+    assert bench.judge(times=1)
     assert len(bench.claude.asked) == 3
-    assert "PASSED. But each was tried only once, so that decides" in bench.said
+    assert "PASSED. But this isn't the run that decides" in bench.said
     assert "He broke a fixed rule" not in bench.said
     bench.judge(judge_only=True)
     bench.printed.clear()
     bench.judge(estimate=True)  # the other four
     rest = float(bench.printed[-1].split("(him $")[1].split(",")[0])
     assert guess > 0 and rest > 1.5 * guess
+
+
+def test_a_doubtful_one_is_tried_more_often(bench: Bench) -> None:
+    n = 0
+
+    def says(facts: dict[str, Any]) -> str:
+        nonlocal n
+        n += 1
+        return "A hat." if n == 7 else "It's a snail."
+
+    bench.claude.says = says
+    assert not bench.judge(times=20, only=("a",))
+    assert len(bench.claude.asked) == 20
+    [line] = [x for x in bench.printed if x.startswith("  a: ")]
+    assert "8 19/20 FAILED" in line and "judgement 19/20," in line
+
+
+def test_the_held_back_alone_by_another_claude_and_never_on_his_record(
+    bench: Bench,
+) -> None:
+    held, shown = held_back(True), held_back(False)
+    for name in (held, shown):
+        bench.add(bench.private, name)
+    for mind in ("opus-5.6", None):
+        before = len(bench.claude.asked)
+        assert bench.judge(
+            private=True, held_back=True, judge="opus", batch=True, mind=mind
+        )
+        heard = {r.messages[-1]["content"] for r in bench.claude.asked[before:]}
+        assert heard and all(f"garden, {held}?" in str(x) for x in heard)
+        assert bench.record is not None  # nothing was put there
+    assert "But this isn't the run that decides" in bench.said
 
 
 # ---- him as another Claude ----
@@ -717,6 +749,17 @@ def test_he_himself_is_one_of_those_to_choose_from(bench: Bench) -> None:
     [own] = [name for name, model in MINDS.items() if model == MIND]
     assert bench.judge(decide=True, judge="opus", batch=True, mind=own)
     assert bench.record is None
+
+
+def test_somebody_new_is_new_only_until_he_has_said_hello(bench: Bench) -> None:
+    text = EXAMPLE.replace(
+        "now =", 'new = true\nearlier = [{ who = "unknown", says = "One." }]\nnow ='
+    )
+    bench.add(bench.public, "a", text)
+    bench.judge(only=("a",))
+    facts = [json.loads(r.messages[-1]["content"]) for r in bench.claude.asked]
+    told = {(f["heard"], f.get("new_to_you")) for f in facts}
+    assert told == {("One.", NEW), ("What's in the garden, a?", None)}
 
 
 # ---- a question about more than his last answer ----

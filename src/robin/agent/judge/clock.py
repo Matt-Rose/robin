@@ -32,10 +32,11 @@ from robin.agent.claude import Anthropic, Claude
 from robin.agent.config import BadConfig, load_config, load_key
 from robin.agent.judge.him import Silent
 from robin.agent.judge.paid import Part, Shelf
+from robin.agent.mind import Ended, Then
 from robin.agent.models import MINDS, Model
 from robin.agent.private import Home, Refused, load
 from robin.agent.prompts import ROOT, STAND_IN
-from robin.agent.store import HOME, Store
+from robin.agent.store import HOME
 
 LIMIT = 1.0  # dollars, for a session
 WARM = 3.0  # s between waking him and the first words, as people take
@@ -135,6 +136,7 @@ def commit(root: Path = ROOT) -> str | None:
     return None if git("status", "--porcelain").strip() else git("rev-parse", "HEAD")
 
 
+NO_MONEY = Ended.CAP.name.lower()  # as the log writes it
 _TURN = re.compile(
     r" turn number=\d+ ended=(\w+) whole=(\S+) first=(\S+) sentences=\d+ cost=(\S+)$"
 )
@@ -150,11 +152,12 @@ async def converse(
     model: Model,
     lines: Sequence[str],
     cap: float,
+    paid: Callable[[float], None],
     warm: float = WARM,
     pause: float = PAUSE,
-) -> tuple[list[tuple[str, float | None, float | None, float]], float]:
-    """One conversation: how each turn ended, its two times and its cost. Then what all
-    of it cost, the warming and the second looks too."""
+) -> list[tuple[str, float | None, float | None, float]]:
+    """One conversation: how each turn ended, its two times and its cost. `paid` is told
+    what all of it cost, the warming and the second looks too, even if it breaks."""
     clock = asyncio.get_running_loop().time
     began = clock()
     with tempfile.TemporaryDirectory() as folder:
@@ -171,22 +174,23 @@ async def converse(
             await mind.wake()
             await asyncio.sleep(warm)
             for words in lines:
-                await mind.hear(words)
+                if await mind.hear(words) is Then.OVER:
+                    break
                 await asyncio.sleep(pause)
         finally:
-            await mind.close()
-            log.close()
-            store.close()
-        again = Store(Path(folder))
-        dollars = again.spent("")
-        again.close()
+            try:
+                await mind.close()
+            finally:
+                paid(store.spent(""))
+                log.close()
+                store.close()
         noted = (Path(folder) / "agent.log").read_text().splitlines()
     found = [m for x in noted if (m := _TURN.search(x))]
     turns = [
         (m[1], _seconds(m[2]), _seconds(m[3]), float(m[4]))  # as Log writes them
         for m in found
     ]
-    return turns, dollars
+    return turns
 
 
 async def session(
@@ -207,15 +211,26 @@ async def session(
     mixed = [(name, lines) for name in minds for lines in CONVERSATIONS]
     random.Random(began.isoformat()).shuffle(mixed)
     spent = 0.0
+
+    def paid(dollars: float) -> None:
+        nonlocal spent
+        spent += dollars
+        shelf.settle(booked, dollars)
+
     for name, lines in mixed:
         if spent + len(lines) * TURN[name] > limit:
             say(f"Stopped: the next conversation could go over ${limit:.2f}.")
             return False
-        turns, dollars = await converse(
-            home, claude, MINDS[name], lines, limit - spent, warm, pause
+        room = limit - spent
+        # Booked at the most it can be, in case this program is killed.
+        booked = shelf.spend(now(), Part.CLOCK, room)
+        turns = await converse(
+            home, claude, MINDS[name], lines, room, paid, warm, pause
         )
-        spent += dollars
-        shelf.settle(shelf.spend(now(), Part.CLOCK, dollars), dollars)
+        # His purse holds the worst case of a turn, so near the limit he can refuse one.
+        # That's about the money, and says nothing about how quick this Claude is.
+        whole_of_it = all(t[0] != NO_MONEY for t in turns)
+        turns = [t for t in turns if t[0] != NO_MONEY]
         when = began.isoformat(timespec="seconds")
         with os.fdopen(
             os.open(keep, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600), "a"
@@ -226,6 +241,9 @@ async def session(
                     whole, first, cost,
                 )  # fmt: skip
                 f.write(json.dumps(asdict(one)) + "\n")
+        if not whole_of_it:
+            say(f"Stopped: another turn could go over ${limit:.2f}.")
+            return False
     say(f"It cost ${spent:.2f}.")
     return True
 

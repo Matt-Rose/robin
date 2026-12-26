@@ -145,6 +145,7 @@ class Mind:
         # Second looks that are still going on, each with its conversation.
         self._looking: dict[asyncio.Task[Seen], int] = {}
         self._worried = False  # has anybody seemed in trouble in this conversation?
+        self._looks: list[asyncio.Task[Seen]] = []  # every one in this conversation
         self._sent_for_help = False  # were they, since Claude last heard from them?
         self._cut_off: Turn | None = None  # one that never came to its end
         self._warming: asyncio.Task[None] | None = None
@@ -203,6 +204,7 @@ class Mind:
             self._sent, self._last, self._tokens = [], None, 0
             self._past = []
             self._worried = self._sent_for_help = False
+            self._looks = []
             self._log.note(Event.CONVERSATION, number=self._conversation)
         self._spoke = now
         return self._conversation
@@ -227,6 +229,7 @@ class Mind:
                 ]
                 turn.look = asyncio.create_task(self._look(conversation, number, heard))
                 self._looking[turn.look] = conversation
+                self._looks.append(turn.look)
                 turn.look.add_done_callback(self._looking.pop)
                 outcome = await self._quiet(turn, now)
             if outcome is None:
@@ -360,8 +363,9 @@ class Mind:
         if turn.end is not None and turn.end.why is Why.DECLINED:
             outcome = self._finished(turn)  # though he'd given up waiting by then
         self._remember(turn, message, outcome[0])
-        if outcome[0] is Ended.ANSWERED and not self._worried:
-            # They've heard his first hello, whole. In trouble, that comes first.
+        if outcome[0] is Ended.ANSWERED and all(map(_is_no, self._looks)):
+            # They've heard his first hello, whole. In trouble, that comes after, and a
+            # look that isn't back, or gave nothing, may have been a yes.
             self._new = False
         return outcome
 

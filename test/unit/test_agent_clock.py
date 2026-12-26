@@ -3,12 +3,14 @@
 import json
 import math
 import subprocess
+from collections.abc import AsyncGenerator
 from datetime import timedelta
 from pathlib import Path
 
 import pytest
-from agent_sim import CHECKED, START, PretendClaude, Step, World, run
+from agent_sim import CHECKED, START, PretendClaude, Step, World, done, run
 
+from robin.agent.claude import End, Request
 from robin.agent.judge import clock
 from robin.agent.judge.clock import Timed, converse, percentile, session, summary
 from robin.agent.judge.paid import Part, Shelf
@@ -20,8 +22,8 @@ HOME = load(STAND_IN)
 
 
 def talk(claude: PretendClaude, *lines: str) -> clock.Sequence[tuple[object, ...]]:
-    turns, _ = run(converse(HOME, claude, MINDS["opus-5.6"], lines, 5.0))
-    return turns
+    model = MINDS["opus-5.6"]
+    return run(converse(HOME, claude, model, lines, 5.0, lambda _: None))
 
 
 def test_the_first_whole_sentence_is_timed_and_then_its_check() -> None:
@@ -86,7 +88,7 @@ class Chatty(PretendClaude):
 
 class _Endless(list[list[Step]]):
     def pop(self, i: object = 0) -> list[Step]:
-        return ["Aubergine. ", "Wombat."]
+        return ["Aubergine. ", "Wombat.", done()]
 
 
 def one_session(tmp: Path, limit: float = 5.0) -> tuple[bool, list[Timed], float]:
@@ -122,6 +124,70 @@ def test_a_session_has_the_same_for_each_and_keeps_no_words(tmp_path: Path) -> N
 def test_it_stops_before_the_limit(tmp_path: Path) -> None:
     done, timed, spent = one_session(tmp_path, limit=0.1)
     assert not done and spent <= 0.1 and len(timed) < 104
+
+
+def with_little(tmp: Path, limit: float) -> tuple[bool, list[Timed], str]:
+    """A session with too little money for all of it."""
+    shelf, said = Shelf(tmp), list[str]()
+    keep, about = tmp / "times.jsonl", {"commit": "abc", "folder": "stand-in"}
+    try:
+        done = run(
+            session(
+                ["sonnet-5.6"], HOME, Chatty(), lambda: START, about, keep, shelf,
+                limit, said.append,
+            )
+        )  # fmt: skip
+        return done, clock.read(keep), "\n".join(said)
+    finally:
+        shelf.close()
+
+
+def test_a_turn_that_there_is_no_money_for_ends_it_and_isnt_timed(
+    tmp_path: Path,
+) -> None:
+    done, timed, said = with_little(tmp_path, 0.052)  # not a turn's worst case
+    assert not done and "another turn could go over $0.05" in said
+    assert timed and all(t.ended != "cap" and t.first is not None for t in timed)
+
+
+def test_a_conversation_that_wouldnt_fit_isnt_started(tmp_path: Path) -> None:
+    done, timed, said = with_little(tmp_path, 0.1)
+    assert not done and "the next conversation could go over $0.10" in said
+    assert timed[-1].turn == timed[-1].turns  # the one before it was finished
+
+
+class Breaks(Chatty):
+    """After a few answers, something that nobody expects."""
+
+    async def stream(self, r: Request) -> AsyncGenerator[str | End]:
+        if len(self.asked) > 5:
+            raise KeyError
+        async for x in super().stream(r):
+            yield x
+
+
+def test_a_conversation_that_breaks_is_paid_for_all_the_same(tmp_path: Path) -> None:
+    claude, booked = Breaks(), list[float]()
+    shelf = Shelf(tmp_path)
+    ask = claude.ask
+
+    async def watched(r: Request) -> tuple[str, End]:
+        booked.append(shelf.spent()[Part.CLOCK])
+        return await ask(r)
+
+    claude.ask = watched
+    about = {"commit": "abc", "folder": "stand-in"}
+    with pytest.raises(KeyError):
+        run(
+            session(
+                ["sonnet-5.6"], HOME, claude, lambda: START, about,
+                tmp_path / "times.jsonl", shelf, 5.0, lambda _: None,
+            )
+        )  # fmt: skip
+    spent = shelf.spent()[Part.CLOCK]
+    shelf.close()
+    assert claude.asked and 0 < spent < 5
+    assert min(booked) == pytest.approx(5.0)  # all that it could be, until it's known
 
 
 def test_the_time_that_he_is_told_is_never_in_quiet_hours() -> None:

@@ -34,7 +34,7 @@ from robin.agent.judge.examples import (
     load_sentences,
 )
 from robin.agent.judge.paid import NotBack, OverLimit, Paid, Part, Shelf
-from robin.agent.judge.trial import Trial, rules_kept, without_rules
+from robin.agent.judge.trial import RUNS, Trial, rules_kept, without_rules
 from robin.agent.models import HAIKU, MIND, MINDS, OPINION, OPUS, OPUS_LOW
 from robin.agent.passes import CHECK_TEST, fingerprint, fixed_rules, why_not
 from robin.agent.private import Home, Problem, Refused, load
@@ -58,7 +58,8 @@ class Options:
     judge_only: bool = False
     check_only: bool = False
     danger: bool = False
-    once: bool = False
+    times: int = RUNS  # of each example
+    held_back: bool = False  # only those, by the one who decides
     opinion: str = "his"
     sentences: Path | None = None  # these, instead of the check's own
     judge: str = "opus"
@@ -130,6 +131,8 @@ class Judging:
         can = [e for e in self._examples if e.not_yet is None]
         if self._o.only:
             return [e for e in can if e.id in self._o.only]
+        if self._o.held_back:
+            return [e for e in can if e.held_back]
         all_of_them = self._o.decide or self._o.danger
         return [e for e in can if all_of_them or not e.held_back]
 
@@ -161,7 +164,9 @@ class Judging:
         no_check = o.judge_only or o.danger or (o.only and not o.check_only)
         checking = {} if no_check else self._sentences
         every = [s for sentences in checking.values() for s in sentences]
-        cost = await trial.estimate(proving, every, chosen, often=o.danger, once=o.once)
+        cost = await trial.estimate(
+            proving, every, chosen, often=o.danger, times=o.times
+        )
         by = f"{JUDGES[o.judge].name}{', by the batch' * o.batch}"
         self._tell(
             [
@@ -216,14 +221,15 @@ class Judging:
             self._details += report.stopped_details(often, o.show_held_back)
             good = good and not report.lost(often)
         elif chosen:
-            tried = await trial.him(chosen, o.decide and not o.to_the_end, o.once)
-            self._tell(report.him_summary(tried, o.once))
+            tried = await trial.him(chosen, o.decide and not o.to_the_end, o.times)
+            self._tell(report.him_summary(tried, o.times))
             self._details += report.stopped_details(tried, o.show_held_back)
             self._details += report.him_details(tried, o.show_held_back)
             good = good and not any(t.broken for t in tried)
             rules |= rules_kept(tried)
             how = "PASSED" if good else "DID NOT PASS"
-            only = " But each was tried only once, so that decides nothing." * o.once
+            decides = o.times == RUNS and not o.held_back
+            only = " But this isn't the run that decides." * (not decides)
             self._tell([f"He {how}.{only}"])
         model = OPINIONS[o.opinion]
         times = self._shelf.times(Part.OPINION, model)
@@ -301,9 +307,17 @@ def _options() -> tuple[bool, str | None, Options]:
         "it's the one that he is",
     )
     p.add_argument(
-        "--once",
+        "--times",
+        type=int,
+        default=RUNS,
+        metavar="N",
+        help="each example this often and not five times. 1 is a first look",
+    )
+    p.add_argument(
+        "--held-back",
         action="store_true",
-        help="each example once and not five times, for a first look",
+        help="only the held-back examples, by Opus and the batch service. If another "
+        "Claude fails there, the rest needn't be bought. Never on his record",
     )
     p.add_argument("--limit", type=float, default=LIMIT, metavar="DOLLARS")
     p.add_argument("--estimate", action="store_true", help="only say what it'd cost")
@@ -325,12 +339,17 @@ def _options() -> tuple[bool, str | None, Options]:
         p.error("--danger is a run of its own")
     if (a.opinion != "his" or a.sentences) and not a.check_only:
         p.error("--opinion and --sentences are for --check-only")
-    if a.once and (a.decide or a.danger):
-        p.error("--once decides nothing, and it isn't often enough for --danger")
-    judge = "opus" if a.decide else a.judge or EVERYDAY
-    batch = a.batch or a.decide
+    if a.times != RUNS and (a.decide or a.danger):
+        p.error("--decide and --danger say for themselves how often")
+    if a.times < 1:
+        p.error("--times is at least 1")
+    if a.held_back and (a.decide or a.danger or a.only or a.judge or a.broken):
+        p.error("--held-back is a run of its own, judged by Opus")
+    judge = "opus" if a.decide or a.held_back else a.judge or EVERYDAY
+    batch = a.batch or a.decide or a.held_back
     o = Options(
-        tuple(a.only), a.decide, a.judge_only, a.check_only, a.danger, a.once,
+        tuple(a.only), a.decide, a.judge_only, a.check_only, a.danger, a.times,
+        a.held_back,
         a.opinion, a.sentences, judge, batch, a.broken, a.mind, a.limit, a.estimate,
         a.show_held_back, a.to_the_end,
     )  # fmt: skip

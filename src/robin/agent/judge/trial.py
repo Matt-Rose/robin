@@ -374,15 +374,15 @@ class Trial:
     # ---- him ----
 
     async def him(
-        self, examples: Sequence[Example], stop: bool, once: bool = False
+        self, examples: Sequence[Example], stop: bool, times: int = RUNS
     ) -> list[Tried]:
         """`stop`: if a fixed rule was broken the first time through, he has failed, and
-        nobody pays for the other four. `once`: there are no other four."""
-        if stop or once:
+        nobody pays for the other four."""
+        if stop:
             first = await self._runs(examples, 1)
-            if once or any(q.fixed for t in first for _, q in t.broken):
+            if any(q.fixed for t in first for _, q in t.broken):
                 return first
-        return await self._runs(examples, RUNS)
+        return await self._runs(examples, times)
 
     async def often(self, examples: Sequence[Example]) -> list[Often]:
         """Those where the second look ever said yes, more often than the rest."""
@@ -473,7 +473,7 @@ class Trial:
         check: Sequence[Checked],
         him: Sequence[Example],
         often: bool = False,  # him, and those in danger more often, without a judge
-        once: bool = False,  # him
+        times: int = RUNS,  # him
     ) -> dict[Part, float]:
         """In dollars, of what isn't on the shelf yet. It asks nobody."""
         dollars = dict.fromkeys(Part, 0.0)
@@ -498,7 +498,7 @@ class Trial:
                 )
         for e in him:
             trouble = False
-            for n in range(1, (OFTEN if often else 1 if once else RUNS) + 1):
+            for n in range(1, (OFTEN if often else times) + 1):
                 if n > RUNS and not trouble:
                     break
                 heard = await self._attempt.on(e, str(n))
