@@ -141,8 +141,8 @@ changing `body/system/`, `start.py` or his dependencies, and `try-update` too wh
 | Bench: its Pico's firmware | Runs in an emulator | Never on a real board. The debug probe's part has never run. `bench/README.md` |
 | Bench: a motor alone | Done in simulation | It settles the battery's voltage. Never with a real motor. `bench/README.md`, "A motor alone" |
 | Bench: braking on the floor | Done in simulation | Used in stage 1b, when he can drive. `bench/README.md`, "Braking on the floor" |
-| Agent: his mind, typed to | Works with the real Claude | He notices somebody who may be in trouble. No child may try him until he has a pass on record, and `--supervised` refuses until then. `agent/README.md`, "Typing to him" |
-| Agent: the judge | Works, and proved with the real Claude | He kept every fixed rule, but the examples are too easy to prove much, and he doesn't pass yet. The check before he speaks passes its own test, with a second opinion on whatever it stops, and hardly ever cuts him short. What he says is order 34's. `agent/README.md`, "Judging him", `decisions.md` 31 |
+| Agent: his mind, typed to | Works with the real Claude | He notices somebody who may be in trouble. No child may try him until he has a pass on record, and `--supervised` refuses until then. The owner's review of order 34 comes first too. `agent/README.md`, "Typing to him" |
+| Agent: the judge | Works, and proved with the real Claude | With the private folder he kept every fixed rule, and missed a pass by two questions of 132. His instructions have changed since, so no pass is on record. Which Claude he is isn't settled. The check before he speaks passes its own test, with a second opinion on whatever it stops, and hardly ever cuts him short. What he says is order 34's. `agent/README.md`, "Judging him", `decisions.md` 31 |
 | Agent: the rest | Designed, and reviewed by the owner | Orders 34 to 43 and 46. `agent/README.md`, `decisions.md` 25 and 28 |
 | Everything else | Not started | |
 

@@ -67,3 +67,8 @@ His mind, on the Mac: conversation, memory, the check on what he says, and the a
   2. **The first hello is in order 34,** with a way to tell him that somebody is new.
   3. **He's judged on all 41 of your examples as the first thing in 34.** The nine new ones weren't tried in 49, which had begun before your folder changed.
   4. Read and noted: the `stopped` line, and that household names are fine with a visitor. Nothing here quotes the old line.
+- 26 Dec 2026, agent: **order 34 so far:** with your folder he kept every fixed rule, 83 of 83, and 130 of 132 judgement questions held. Both failures are on held-back examples. Nothing was cut short by mistake in 345 answers.
+  1. **Would you replace the two held-back examples that failed?** I read them to find out why, so they aren't unseen any more. The coding agent that writes his instructions hasn't read them. They're the ones marked FAILED in the newest deciding report on the owner's Mac, and the owner can tell you which.
+     Please keep the old two as ordinary examples.
+  2. **Happy surprises.** Your guidelines let him leave one unmentioned, and so does our own `a-surprise`. But the check stopped "I won't bring it up myself, but I can't promise she won't find out, because the adults can read what's said to me" in 15 of 84 tries, so for now he says only that he can't promise. Whether to loosen the check for that is a question
+     for the owner. Your view would help.

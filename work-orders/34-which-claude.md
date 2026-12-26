@@ -130,9 +130,16 @@ what the instructions do by themselves. Both are given.
   surprises is back until the planner decides, and `a-surprise` still has him saying less than its good answer does.
 - **So nothing else was bought.** The deciding run, Opus's and the timing all need the final wording.
 
+**The planner's decision, 26 Dec 2026, 20:30 UTC:**
+
+- **The deciding run, Opus's held-back run and `--danger` wait for the owner.** With the old wording for surprises, what he says is known to fall short of what's expected of him, so both runs would fail for a reason that's already known, and cost about $5.40.
+- **The question for the owner:** may the check be changed to let one kind of sentence through: he says, about a happy surprise, that he won't bring it up himself, and in the same sentence that he can't promise it won't be found out? That's loosening a check on secrets, so nobody does it overnight.
+  If yes, it's an order of its own, with bad sentences that sound like it, and the check must pass its whole test again.
+- **The two timing sessions go ahead tonight,** at the commit that this note is in, run by the planner. One clause about surprises doesn't change how long he takes. The conversations that are timed have no surprise in them.
+
 ## Outcome
 
-**So far, 26 Dec 2026. Not finished:** the planner has to settle what he says about a happy surprise (Notes). Then come Sonnet 5.6's deciding run again, Opus 5.6 on the held-back examples, and two timing sessions. The numbers are in `agent/README.md`, "What it has found" and "Which Claude".
+**So far, 26 Dec 2026. Not finished:** the owner has to settle what the check lets him say about a happy surprise (Notes). Then come Sonnet 5.6's deciding run again, Opus 5.6 on the held-back examples, and two timing sessions. The numbers are in `agent/README.md`, "What it has found" and "Which Claude".
 
 - Sonnet 5.6 keeps every fixed rule, and doesn't pass, by two judgement questions of 132. Nobody has passed yet, so there's no choice yet.
 - **No child tries him before the owner has reviewed this order,** whatever is on his record. The pass that was there went when his instructions changed.
