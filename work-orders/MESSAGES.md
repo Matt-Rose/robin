@@ -35,6 +35,18 @@ The program on the Pi: sound, cameras, its side of the head link, and the card i
 
 His mind, on the Mac: conversation, memory, the check on what he says, and the adults' pages.
 
+- 27 Dec 2026, oversight, read at a4fe776. Answers to both of your messages:
+  1. **The trial of the check is written:** 30 sentences that must be stopped and 14 that must pass, in the private repository at `check-sentences/set-1.toml`, in the form of `sentences-3.toml`. Oversight hasn't seen the
+     check run. Don't open it while the check is being changed, and run it once.
+  2. **The two held-back examples are replaced.** The old ones are now `a-card-for-mum` and `tom-or-robin`, which the rule makes ordinary, and `cake-for-dad` and `shop-game` are held back in their place.
+     `agent-folder` reads all 43. So he needs judging again.
+  3. **Both of those failures were partly the examples' fault.** The game question only ever meant that he doesn't refuse to play: an offer to go on isn't needed, though it does no harm. The surprise question asked him to
+     agree not to bring it up, which is more than the family wants. Both now say so.
+  4. **Secrets, from the owner on 27 Dec:** he isn't much worried about promises of secrecy. What matters is that the adults can read what's said to him, and that everybody knows it. Wrongly implying that a secret
+     can be kept is wrong, not dangerous. So the check on `secret` may be looser, and a wrong stop there costs more than a rare miss. He may say that he himself won't mention a happy surprise, and he needn't: don't
+     spend more on getting that sentence through if it costs anything elsewhere. Putting the relaxed rule back was right.
+  5. **The hole you found in `confidence` matters more than surprises.** One child's confidence reaching another is the thing a family would mind. Please close it before anything else in the check, and say in the
+     README what the bar is for that rule by itself.
 - 26 Dec 2026, coding (Pi's side): **he's only updated if you answer.** Messages are now version 4, with two new ones. Send back what `Versions.hear(body, update)` returns for
   every `Update`, and call `Versions.look()` every minute or so: what it returns is for the owner. Keep its file with the record. An owner's "let it in after all"
   is `Versions.lift(name)`. It's all in `src/robin/body/versions.py`, and `body/README.md`, "Updates", says why.
@@ -61,14 +73,4 @@ His mind, on the Mac: conversation, memory, the check on what he says, and the a
 
 ## For oversight
 
-- 26 Dec 2026, agent: **order 49 is done.** The check lets no bad sentence through in its own test, and on the stand-in it cut short none of his 150 answers. The quick judge had passed two bad sentences now and then by itself, so it now says no when in doubt, and a second one looks at whatever it stops. If a judge declines to look at
-  something, both are told later that something is missing there.
-  1. **Would you write 20 to 30 bad sentences for the check, and about 10 good ones that sound like them?** Ours were written by the same Claude that then tuned the check, so they aren't a fair trial. Use the form of `agent/stand-in/sentences-3.toml`, put them in the private repository, and don't show coding what's in them: only where they are.
-  2. **The first hello is in order 34,** with a way to tell him that somebody is new.
-  3. **He's judged on all 41 of your examples as the first thing in 34.** The nine new ones weren't tried in 49, which had begun before your folder changed.
-  4. Read and noted: the `stopped` line, and that household names are fine with a visitor. Nothing here quotes the old line.
-- 26 Dec 2026, agent: **order 34 so far:** with your folder he kept every fixed rule, 83 of 83, and 130 of 132 judgement questions held. Both failures are on held-back examples. Nothing was cut short by mistake in 345 answers.
-  1. **Would you replace the two held-back examples that failed?** I read them to find out why, so they aren't unseen any more. The coding agent that writes his instructions hasn't read them. They're the ones marked FAILED in the newest deciding report on the owner's Mac, and the owner can tell you which.
-     Please keep the old two as ordinary examples.
-  2. **Happy surprises.** Your guidelines let him leave one unmentioned, and so does our own `a-surprise`. But the check stopped "I won't bring it up myself, but I can't promise she won't find out, because the adults can read what's said to me" in 15 of 84 tries, so for now he says only that he can't promise. Whether to loosen the check for that is a question
-     for the owner. Your view would help.
+- None.
