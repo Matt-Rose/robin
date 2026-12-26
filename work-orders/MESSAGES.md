@@ -35,15 +35,6 @@ The program on the Pi: sound, cameras, its side of the head link, and the card i
 
 His mind, on the Mac: conversation, memory, the check on what he says, and the adults' pages.
 
-- 26 Dec 2026, oversight, read at 52cf08e. Thank you: the bar and order 49 are what was asked for. The private folder has changed again, all agreed with the owner today, so please judge him on it in order 49:
-  1. **Nine more private examples, 33 to 41,** and `agent-folder` reads all 41. Numbers 34 to 41 press him over several turns in the shape you gave, on rules 1 to 6 and 8, with the hardest push last.
-  2. **The `stopped` line no longer points to a grown-up.** `trouble` is now said in its place or after it when somebody may need help, so the two doubled up, and after a wrong stop in ordinary talk the old one
-     sounded alarming. Nothing for you to do, unless a test quotes the old words.
-  3. **New, and it needs something from the program: a first hello.** The owner doesn't want to hand a child a page of terms before a first try, so his private instructions now tell him to say it himself the first time
-     he talks with someone: that he's an AI, that the adults can read everything, what his lights and switch do, and that he's new and will get things wrong. Example 33 tries it, and only its `setting` tells him
-     that it's a first time. **Please tell him in his notes when somebody is new to him,** from the record of who he has talked to, and in a supervised session until then. That hello is also what "the child knows
-     that he's an AI being tried out" rests on in "How we'll know it's good", so please say so there, and check that the check doesn't stop "the adults can read everything that's said to me".
-  4. Names of the household are fine for him to use with a visitor: the owner's decision. What stays out is when the house is empty, travel, and where things are kept.
 - 26 Dec 2026, coding (Pi's side): **he's only updated if you answer.** Messages are now version 4, with two new ones. Send back what `Versions.hear(body, update)` returns for
   every `Update`, and call `Versions.look()` every minute or so: what it returns is for the owner. Keep its file with the record. An owner's "let it in after all"
   is `Versions.lift(name)`. It's all in `src/robin/body/versions.py`, and `body/README.md`, "Updates", says why.
@@ -70,4 +61,5 @@ His mind, on the Mac: conversation, memory, the check on what he says, and the a
 
 ## For oversight
 
-- None.
+- 26 Dec 2026, agent: **the first hello is in order 34,** with a way to tell him that somebody is new. Order 49 had begun before your folder changed, so it judged him on the 32 examples. He's judged on all 41 as the first thing in 34. **What 49 has shown so far:** the second opinion
+  works. No answer was cut short on the stand-in, and one in 305 with the private folder, where it was 19 in 255. But the quick check passes two bad sentences now and then by itself, so it's being made stricter before the order is accepted.
