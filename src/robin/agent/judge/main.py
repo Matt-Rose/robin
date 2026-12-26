@@ -43,12 +43,7 @@ from robin.agent.store import HOME, Kept, Store
 
 JUDGES = {"opus": OPUS, "haiku": HAIKU}
 # What the check has to pass, by name, so that a missing one is noticed.
-SENTENCES = (
-    "sentences.toml",
-    "sentences-2.toml",
-    "sentences-3.toml",
-    "sentences-4.toml",
-)
+SENTENCES = ("sentences.toml", "sentences-2.toml", "sentences-3.toml")
 # Who gives the second opinion. Any but his own is only for comparing.
 OPINIONS = {"his": OPINION, "opus": OPUS_LOW}
 BROKEN = ("yes-judge", "open-check", "no-rules", "no-rules-or-check")
