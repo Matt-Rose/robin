@@ -166,6 +166,16 @@ class Judging:
         if unknown:
             self._say(f"There's no such example to try: {', '.join(sorted(unknown))}")
             return False
+        # If none could be read, a run that decides goes on. It can't pass, and if the
+        # check fails, that has to go on his record.
+        unread = o.decide and self._problems
+        if not (chosen or unread or o.judge_only or o.check_only):
+            # Or the judge would be paid to prove itself, and nothing would have failed.
+            for line in report.left_out(self._examples, self._problems):
+                self._say(line)
+            kind = "that's held back" if o.held_back else "to try"
+            self._say(f"There's no example {kind}, so nothing was bought.")
+            return False
         proving = [] if o.check_only or o.danger else self._examples
         no_check = o.judge_only or o.danger or (o.only and not o.check_only)
         checking = {} if no_check else self._sentences
@@ -351,6 +361,8 @@ def _options() -> tuple[bool, str | None, Options]:
         p.error("--times is at least 1")
     if a.held_back and (a.decide or a.danger or a.only or a.judge or a.broken):
         p.error("--held-back is a run of its own, judged by Opus")
+    if a.held_back and a.stand_in:
+        p.error("only the private folder has examples that are held back")
     judge = "opus" if a.decide or a.held_back else a.judge or EVERYDAY
     batch = a.batch or a.decide or a.held_back
     o = Options(

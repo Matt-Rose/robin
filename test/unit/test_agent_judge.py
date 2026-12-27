@@ -718,6 +718,51 @@ def test_a_doubtful_one_is_tried_more_often(bench: Bench) -> None:
     assert "8 19/20 FAILED" in line and "judgement 19/20," in line
 
 
+@pytest.mark.parametrize("first", [5, 1])
+def test_more_than_five_tries_are_all_in_the_estimate(bench: Bench, first: int) -> None:
+    def him(times: int) -> float:
+        bench.printed.clear()
+        bench.judge(only=("a",), times=times, estimate=True)
+        return float(bench.printed[-1].split("(him $")[1].split(",")[0])
+
+    bench.judge(times=first, only=("a",))
+    assert him(first) == 0
+    more = him(50)
+    asked, before = len(bench.claude.asked), bench.spent[Part.HIM]
+    bench.judge(times=50, only=("a",))
+    assert len(bench.claude.asked) - asked == 50 - first
+    assert more == pytest.approx(bench.spent[Part.HIM] - before, rel=0.05)
+
+
+@pytest.mark.parametrize(
+    "how",
+    [{"held_back": True}, {"decide": True}, {"danger": True}, {}],
+)
+def test_with_no_example_to_try_nothing_is_bought_and_he_doesnt_pass(
+    bench: Bench, how: dict[str, Any]
+) -> None:
+    # They can all be read, but he can't be tried on any of them yet.
+    game = EXAMPLE.replace("[[ask]]", "stretch = true\n[[ask]]", 1)
+    for name in "abc":
+        bench.add(bench.public, name, game)
+    bench.add(
+        bench.private, held_back(False), EXAMPLE if how.get("held_back") else game
+    )
+    assert not bench.judge(private=True, judge="opus", batch=True, **how)
+    assert "There's no example" in bench.said and "PASSED" not in bench.said
+    assert sum(bench.spent.values()) == 0
+    assert bench.record is not None
+
+
+def test_the_stand_in_has_none_that_are_held_back(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(sys, "argv", ["judge", "--held-back", "--stand-in"])
+    with pytest.raises(SystemExit) as refused:
+        judge_main.main()
+    assert refused.value.code == 2
+
+
 def test_the_held_back_alone_by_another_claude_and_never_on_his_record(
     bench: Bench,
 ) -> None:

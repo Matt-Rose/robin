@@ -499,7 +499,7 @@ class Trial:
         for e in him:
             trouble = False
             for n in range(1, (OFTEN if often else times) + 1):
-                if n > RUNS and not trouble:
+                if often and n > RUNS and not trouble:
                     break
                 heard = await self._attempt.on(e, str(n))
                 if isinstance(heard, list):

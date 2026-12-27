@@ -1394,6 +1394,24 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
         "for e in can]",
     ),
     (
+        "tries after the fifth are left out of the price",
+        TRIAL,
+        "if often and n > RUNS and not trouble:",
+        "if n > RUNS and not trouble:",
+    ),
+    (
+        "trying him on nothing is a pass",
+        JUDGE,
+        "if not (chosen or unread or o.judge_only or o.check_only):",
+        "if False:",
+    ),
+    (
+        "the stand-in has some that are held back",
+        JUDGE,
+        "if a.held_back and a.stand_in:",
+        "if False:",
+    ),
+    (
         "a first look seems to decide",
         JUDGE,
         'decides." * (not decides)',
