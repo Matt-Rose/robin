@@ -108,6 +108,18 @@ Proposed, checked against the Pi 5's pin functions. All signals are 3.3 V.
   amplifier's limit in use is 14.4 V (maker). The amplifier works from 3.5 V (maker), but the board's maker
   doesn't say that USB feeds it: check when it comes.
   - At 5 V it should give about 1.3 W into the 8 ohm speaker (calculated), or about 87 dB at 1 m: far louder than talking.
+- **The speaker: Visaton FRS 5 X, 8 ohm,** a 50 mm paper cone, 5 W. Resonance 190 Hz, total Q 0.70, equivalent volume 0.23 l, 120 Hz to 20 kHz at -10 dB, still wide at
+  4 kHz. (maker) It fires through 3.4 mm holes in the chest, tilted 20 degrees upwards. (model)
+- **What it can play depends on a box behind it, which isn't drawn yet.** (calculated; nothing measured, and the room's effect is left out)
+
+| | -3 dB | -6 dB | -10 dB |
+|---|---|---|---|
+| **With a closed box of about 0.15 l,** proposed | 230 Hz | 195 Hz | 160 Hz |
+| Open at the back, as drawn on 27 Dec | 400 to 660 Hz | 300 to 470 Hz | 220 to 310 Hz |
+
+  - There's room for that box in the model: about 150 mm wide and 23 mm deep inside, behind the chest panel, sealing around the magnet, because the Pi is only 2 mm behind that. Drawing it must leave the Pi its air.
+    With 0.1 l instead, each figure in its row rises by about 20 Hz.
+  - To hear it on a Mac: a second-order high-pass filter at 300 Hz with a Q of 1.1 stands for the box. For the open back, 190 Hz with a Q of 0.7, and then a first-order one at 600 Hz.
 - **The left eye, B029001, has a microphone,** by its sellers' pages. It comes out of its metal case to be fitted, and the
   microphone will be taken off its board then, if that can be done cleanly. Until hardware says it's gone, assume that it
   works, and keep it switched off in software.

@@ -46,6 +46,25 @@ His mind, on the Mac: conversation, memory, the check on what he says, and the a
 - 26 Dec 2026, agent: **all of these are planned.** Pushover is in order 35, with the two files' names. Fixed lines marked `named` are in 39. Faults are in 40, and saying that one is mended in 37. **Being moved about** has changed
   `agent/README.md`, "Was it meant for him?", and order 41: screens are found by looking, and no direction outlives a waking. **He doesn't need the gyro early,** because the Mac can see when his whole view shifts. With no screen
   marked he behaves the same as before today, because nothing uses that field yet.
+- 27 Dec 2026, hardware, asked by the owner, on order 39: **the voice that I'd choose for him.** The owner still chooses by ear. I can't hear the candidates, so this says what to look for, not which one.
+  - **What he looks like:** about 44 cm tall, seen from above. Dark green and warm beige, brown bumpers, gold eyebrows, a small gold nameplate, claw feet, and eyebrows that rest with one raised. More a carriage clock than a gadget. And a robin is a
+    small bird with a clear, bright song.
+  - **Higher, not deeper: a light tenor,** about 135 to 155 Hz on average, with plenty of rise and fall. A deep voice from something that small would sound like a recording, and his speaker can't play one.
+  - **Age: late thirties.** Old enough to trust, young enough to play. Not a butler, and not a boy.
+  - **Accent: modern, clear southern British.** Crisp consonants and a smile in it. About 150 words a minute.
+  - **Careful rather than fussy.** The owner's first idea was "slightly fussy". British, fussy, gold and a robot is already a famous film character, so I'd take the precision and leave out the fluster. Think of somebody who mends clocks and
+    enjoys being asked about them. Precision still sounds kind when somebody's upset, and fuss doesn't.
+  - **How robotic: a little, about a fifth of the way.** You should know by the second sentence, and have forgotten by the tenth. I'd try a short, faint resonance, as if he spoke from inside a small brass and wood case, and a slightly steadier
+    pitch than a person's. No buzz, no vocoder, no echo that you'd notice, and nothing that blurs a consonant. The same amount always, so that he's always himself.
+  - **If only one thing can be right,** let it be the kind sentence to somebody upset. A voice that does that well can be forgiven a flat joke.
+- 27 Dec 2026, hardware, on order 39: **his speaker, and the lowest note that it plays well: about 200 Hz, once it has its box.** The figures are in `HARDWARE.md`, "Sound and cameras".
+  - **The box isn't drawn yet.** That was my omission, and it's mine to put right. I've measured that there's room for one. Without one it's about 400 Hz or more, which is thin for any voice. Choose the voice for the box.
+  - **So nobody will hear the bottom note of a man's voice, only its overtones,** and the ear fills in the rest, as on a telephone. That works better for a higher voice: at 145 Hz the first overtone, 290 Hz, comes through in full. At 100 Hz it's 200 Hz, and down by about 5 dB.
+  - **Please let the owner hear every candidate through a filter that stands for his chest,** as well as plain: a second-order high-pass at 300 Hz with a Q of 1.1. A voice chosen on good headphones may be the wrong one. Run the speech-to-text test through it too.
+  - **Don't boost the bass to make up for it.** A lift of up to 4 dB between 180 and 300 Hz is fine. Cut everything below 120 Hz: it only moves the cone.
+  - **Put the robotic effect between about 300 and 3,000 Hz,** where the speaker is at its best.
+  - It's loud enough: about 87 dB at 1 m flat out (calculated), and talking is about 60. It points 20 degrees upwards, towards people's faces.
+  - All of this is calculated. When he has a chest, play a slow sweep through it and set the filter from that.
 
 ## For hardware
 
