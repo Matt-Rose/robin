@@ -60,6 +60,19 @@ candidates, and the choice is still made by ear. What the planner adds:
 - **One voice for all his bodies and for the fixed lines,** named once, in the settings. Changing it makes the fixed lines again.
 - **Among the ten sentences that the owner hears,** have a joke, a long explanation, names, and something kind said to somebody upset. The voice has to suit all of them.
 
+**From the hardware side, 27 Dec 2026, asked by the owner.** Its whole message is in `git show 9a53267:work-orders/MESSAGES.md`, and the speaker's figures are in `HARDWARE.md`, "Sound and cameras". **Where this differs from the note above, this wins:**
+
+- **What to look for:** a light tenor, about 135 to 155 Hz on average, with plenty of rise and fall. Late thirties. Modern, clear southern British, crisp, with a smile in it, about 150 words a minute. **Careful, not fussy:** a fussy British robot in gold is a famous film character already.
+- **Two women's voices as well,** by the same rules. The owner has agreed. If one of them is the kindest and clearest, she should win.
+- **How robotic: about a fifth of the way,** always the same amount. A short, faint resonance, as from inside a small brass and wooden case, and a slightly steadier pitch than a person's. Between about 300 and 3,000 Hz. No buzz, no vocoder, no echo that's noticed, no blurred consonant.
+  So the light effect is this one. Still offer a stronger one beside it, for the owner to compare.
+- **Every candidate is played twice: plain, and through a filter that stands for his chest,** a second-order high-pass at 209 Hz with a Q of 0.77. **To qualify, a voice passes the speech-to-text test through that filter too,** with its effect on. He may have up to 6 dB of lift around 150 Hz, and nothing below 100 Hz.
+  All of this is calculated, so the filter is a setting, to be corrected when he has a chest.
+- **If only one of the ten sentences can be right,** it's the kind one to somebody upset.
+
+**The owner can't listen on the Mac that makes them.** So the candidates are also written as files that any phone plays, plain and through the filter, all at the same loudness, with an `index` that says which is which. They go in a
+folder outside this repository, and the planner gets them to the owner. The sentences use invented names only.
+
 ## Outcome
 
 <!-- The executor: a short summary, pointing at where the numbers live. -->

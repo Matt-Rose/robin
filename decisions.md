@@ -500,3 +500,13 @@ Still proposed: the rest, made in work order 34.
 - **Rejected: relaxing the page that both judges read.** Two wordings were tried, and each let a confidence out 5 times in 5, because Haiku reads that page too. So Haiku's own page only ever gets stricter, and only the second opinion is told what he may be discreet about.
 - **Questions about being cut short are asked of all his answers, not of examples written for it.** Order 49's sentences passed while real answers were still being lost.
 - **Accepted:** he starts to answer after about 2 s, typed to, where 1.5 s was hoped for. The owner's review may change that.
+
+## 33. How he hears
+
+Proposed, made in work order 38. All of it was tried on made-up speech only.
+
+- **Words are given out early, and taken back if somebody goes on.** "It started to rain" may be half of something, and no rule on the words can tell. Waiting 1.2 s every time would make him slow, and not waiting cut in on a quarter of the sentences with a pause. So he starts thinking early and says nothing. The cost is an answer thrown away now and then.
+- **A small language model judges whether the words could end there. Rejected: Smart Turn v3,** which listens to how it sounds. On made-up voices it called 38% of pauses the end. Worth another try with real recordings.
+- **Names are only hinted at weakly.** With a stronger hint he heard names that nobody had said. Claude has the list, and can put the rest right.
+- **A near miss that's also somebody else's name is refused.** Otherwise one of them would be taken for the other.
+- **Whether it's speech or music is judged over a short stretch, and not over the whole.** Judged on the whole, a sentence said over music could be lost, and a radio made him think that somebody was still talking. Accepted: the very faintest speech is missed.

@@ -75,4 +75,10 @@ He hears, on made-up speech. `src/robin/agent/hearing.py` gives out what was sai
 
 ## Verdict
 
-<!-- The planner: accepted or not, why, and what was checked. -->
+**Accepted, 27 Dec 2026, on made-up speech only.** Whether it's good enough for the household can't be known before there are real voices and microphones. If it fails then, the escalation above applies.
+
+- **Checked by the planner:** the 758 sentences and the 17 minutes of nothing, run again: 711 kept their meaning, none was cut in on, 0.36 s for half and 0.40 s 19 times in 20, and no words in the 17 minutes. All 65 rulings on meaning, read. Both commits, read.
+  600,000 pieces of random sound with gaps, a clock that jumps, and pretend models: nothing broke, nothing was kept for longer than 17 s, and `talking` never stuck.
+- **The code review found six faults,** all mended (see Notes).
+- **Taken from the executor's report:** the 500 minutes of music, speech over music, very quiet speech, and the 50 lines of sabotage. The whole of `agent-sabotage` hasn't been run on this code.
+- **`may_go_on` and `talking` are rules for order 40,** and are in its Notes.

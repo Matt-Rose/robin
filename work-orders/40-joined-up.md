@@ -65,6 +65,14 @@ Say "Hello Robin" to the fake body, talk with him, and see him look at things. T
 so he speaks of those less surely than of what's broken. Its file is kept beside the record. **If it can't be read,** it's put aside, a new one is started, and the adults are told: only the history of suspicions is lost. That's unlike
 the list of updates, above.
 
+**What he hears can come again** (order 38; the rule is at the top of `hearing.py`). A sentence is given out as soon as it could be whole. If they go on, it comes again with the rest, marked `again`. So:
+
+- **Say nothing while `hearing.talking`.**
+- **When one with `again` comes, drop whatever the first one started:** the answer, and its place in the conversation.
+- **Do nothing that can't be undone while `hearing.may_go_on`:** a fixed line, a message to an adult, a setting, something remembered. It lasts 1.2 to 2.2 s after `ended`.
+- **Call `forget()` when he falls asleep.**
+- Tests: somebody who goes on after a pause, with an answer already begun, with a tool already asked for, and with a fixed line due.
+
 **The delay:** `agent/README.md`, "Delay", now holds what order 32 measured, and when he says "Hmm".
 
 ## Outcome
