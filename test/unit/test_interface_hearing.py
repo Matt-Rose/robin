@@ -4,9 +4,12 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from agent_ears import FAINT, WORD, Ears, Listening, quiet
+from interface_ears import FAINT, WORD, Ears, Listening, quiet
 
-from robin.agent.hearing import (
+from robin.agent.private import load
+from robin.agent.prompts import STAND_IN
+from robin.body.wire import RATE
+from robin.interface.hearing import (
     BEFORE,
     LONG,
     LONGEST,
@@ -17,10 +20,7 @@ from robin.agent.hearing import (
     UNFINISHED,
     Names,
 )
-from robin.agent.hearing_models import Tokens
-from robin.agent.private import load
-from robin.agent.prompts import STAND_IN
-from robin.body.wire import RATE
+from robin.interface.hearing_models import Tokens
 
 NEAR = 0.07  # s: two steps, and a piece
 LOUDEST = np.full(round(WORD * RATE), 0.9, np.float32)  # Speech isn't sure about it

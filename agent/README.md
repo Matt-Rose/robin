@@ -520,11 +520,11 @@ Order 13 allowed 0.15 s, which a request over the internet won't meet. Later sen
 `hearing.py` takes the Pi's pieces of sound and gives out what was said, once somebody has finished saying it. It's built (order 38), and tried only on made-up speech.
 
 ```bash
-pixi run agent-fetch                       # once: the models, 800 MB, into ~/.cache/robin/hearing. After that he needs no network to hear
-pixi run agent-hear FOLDER                 # is his hearing good enough? FOLDER is private, never in here
-pixi run agent-hear FOLDER --ask           # it shows you each sentence that came out differently, and you say whether it means the same
-pixi run agent-hear FOLDER --some 70 --live    # 70 of them, no faster than they were said
-pixi run agent-made-up FOLDER              # makes a folder of speech, music and noise with the Mac's own voices
+pixi run interface-fetch                       # once: the models, 800 MB, into ~/.cache/robin/hearing. After that he needs no network to hear
+pixi run interface-hear FOLDER                 # is his hearing good enough? FOLDER is private, never in here
+pixi run interface-hear FOLDER --ask           # it shows you each sentence that came out differently, and you say whether it means the same
+pixi run interface-hear FOLDER --some 70 --live    # 70 of them, no faster than they were said
+pixi run interface-made-up FOLDER              # makes a folder of speech, music and noise with the Mac's own voices
 ```
 
 | Model, all on the processor | What it does | Licence | Size |
@@ -548,7 +548,7 @@ Together they take 2.5 GB of memory at most.
 - **Somebody who talks for 20 s without a pause of 1.2 s** is taken at the next short quiet, and at 30 s whatever happens, because the model gets worse and slower with long sounds.
 
 **Names,** in this order: the names in the people file, as hints; then its `near_misses`; then Claude, who has the list. What was heard before the near misses were put right is kept as `heard`, because "two pence" isn't always Tuppence. **To find near misses,** run
-`agent-hear FOLDER --show` and add what it shows to the people file. One that's also another person's name, or part of it, or their near miss, is refused when the file is read: one of them would be taken for the other. The hints are kept weak on purpose: at 5 instead of 2, he heard 242 names in 451 sentences where nobody had said one.
+`interface-hear FOLDER --show` and add what it shows to the people file. One that's also another person's name, or part of it, or their near miss, is refused when the file is read: one of them would be taken for the other. The hints are kept weak on purpose: at 5 instead of 2, he heard 242 names in 451 sentences where nobody had said one.
 
 **The bar, fixed on 25 Dec 2026:** with the household's real voices, through the real microphones, at least 9 sentences in 10 keep their meaning, counted separately for adults and children. Nobody publishes figures for children on any of these. **It hasn't been tried.** Recordings stay in the
 private folder, as for the wake word. **If it fails, that's the order's escalation:** the next step on the Mac is Whisper, and never a service.
@@ -590,12 +590,12 @@ sound without speech, at least 10 minutes of it. `src/robin/agent/judge/hear.py`
 Better open voices are to be looked for later. The effects and the other voices are still there.
 
 ```bash
-pixi run agent-fetch                    # once: his voice too, 330 MB, into ~/.cache/robin/voice. After that he needs no network to speak
-pixi run agent-voices                   # plays the ten sentences in each voice on offer, 5 to 6 minutes
-pixi run agent-voices kind --voice george --effect light --chest    # one sentence of one voice, as through his own speaker
-pixi run agent-voices --files           # all of them as files for a phone, with index.json, into ~/Library/Application Support/robin/voices
-pixi run agent-fetch --trial            # 1.3 GB more: a listener that only --try needs
-pixi run agent-voices --try --control   # which voices qualify? About 10 minutes, and it plays nothing
+pixi run interface-fetch                    # once: his voice too, 330 MB, into ~/.cache/robin/voice. After that he needs no network to speak
+pixi run interface-voices                   # plays the ten sentences in each voice on offer, 5 to 6 minutes
+pixi run interface-voices kind --voice george --effect light --chest    # one sentence of one voice, as through his own speaker
+pixi run interface-voices --files           # all of them as files for a phone, with index.json, into ~/Library/Application Support/robin/voices
+pixi run interface-fetch --trial            # 1.3 GB more: a listener that only --try needs
+pixi run interface-voices --try --control   # which voices qualify? About 10 minutes, and it plays nothing
 ```
 
 | What | Licence | Size |

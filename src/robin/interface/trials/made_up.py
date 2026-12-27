@@ -1,10 +1,10 @@
-"""Made-up recordings for `agent-hear`, until there are real ones. Only on a Mac.
+"""Made-up recordings for `interface-hear`, until there are real ones. Only on a Mac.
 
-    pixi run agent-made-up FOLDER        # three or four minutes, and 90 MB
+    pixi run interface-made-up FOLDER        # three or four minutes, and 90 MB
 
-The Mac's own voices say what's in agent/made-up-speech.toml, some of it with a pause in
-the middle. Then come silence, noises, and music from the loops that the Mac has for
-GarageBand. Nothing is played, and the microphone is never used.
+The Mac's own voices say what's in interface/made-up-speech.toml, some of it with a
+pause in the middle. Then come silence, noises, and music from the loops that the Mac
+has for GarageBand. Nothing is played, and the microphone is never used.
 
 **It can show that his hearing works, never that it's good enough:** these are eight
 artificial voices, all adult, close up, and in a silent room.
@@ -23,12 +23,19 @@ from pathlib import Path
 
 import numpy as np
 
-from robin.agent.hearing import Samples
-from robin.agent.judge.hear import Bad, Recording, outside, read, voiced, write_list
 from robin.body.wire import RATE
+from robin.interface.hearing import Samples
+from robin.interface.trials.hear import (
+    Bad,
+    Recording,
+    outside,
+    read,
+    voiced,
+    write_list,
+)
 from robin.shared.places import ROOT
 
-SENTENCES = ROOT / "agent/made-up-speech.toml"
+SENTENCES = ROOT / "interface/made-up-speech.toml"
 LOOPS = Path("/Library/Audio/Apple Loops/Apple")
 # `say` uses the ordinary voice, without a word, if it doesn't know a name. These differ
 # from each other on a Mac of 2026, and it's checked below.
@@ -155,7 +162,7 @@ def check_voices() -> None:
 
 
 def main() -> None:
-    p = argparse.ArgumentParser(description="Makes up recordings, for agent-hear.")
+    p = argparse.ArgumentParser(description="Makes up recordings, for interface-hear.")
     p.add_argument("folder", type=Path)
     folder = p.parse_args().folder.expanduser()
     try:
@@ -170,7 +177,7 @@ def main() -> None:
     except Bad as e:
         sys.exit(f"Not done: {e}.")
     print(f"{len(made)} sentences, {sum(r.pause is not None for r in made)} of them")
-    print("with a pause in the middle. Now: pixi run agent-hear FOLDER --stand-in")
+    print("with a pause in the middle. Now: pixi run interface-hear FOLDER --stand-in")
 
 
 if __name__ == "__main__":

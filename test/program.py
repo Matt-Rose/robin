@@ -17,12 +17,12 @@ HARMLESS = set(
 )
 ONLY = {
     "agent/claude.py": {"anthropic", "anthropic.types", "httpx2", "logging", "os"},
-    "agent/hearing_models.py": {"onnxruntime", "sherpa_onnx"},
-    "agent/kokoro.py": {"io", "math", "mlx.core", "pickle", "zipfile"},
-    "agent/pushover.py": {"httpx2", "logging"},
+    "interface/hearing_models.py": {"onnxruntime", "sherpa_onnx"},
+    "interface/kokoro.py": {"io", "math", "mlx.core", "pickle", "zipfile"},
+    "interface/pushover.py": {"httpx2", "logging"},
     "agent/store.py": {"os", "sqlite3"},
-    "agent/terminal.py": {"os", "threading"},
-    "agent/voice_models.py": {"ctypes", "espeakng_loader", "threading"},
+    "interface/terminal.py": {"os", "threading"},
+    "interface/voice_models.py": {"ctypes", "espeakng_loader", "threading"},
     "joined.py": {"argparse", "sys", "tempfile"},
     "shared/config.py": {"os", "stat"},
     "shared/log.py": {"os", "traceback"},
@@ -30,14 +30,14 @@ ONLY = {
 # For the adults, and apart from him: nothing of his may import them. Nor the judge or
 # the trials. But these two of them need both layers, so they start in joined.py.
 APART = {
-    "agent/fetch.py",
+    "interface/fetch.py",
     "agent/folder.py",
     "agent/forget.py",
     "agent/read.py",
-    "agent/tell.py",
+    "interface/tell.py",
 }
-STARTED = {"joined.py": {"robin.agent.tell", "robin.agent.judge.hear"}}
-MOUTH = "agent/say.py"
+STARTED = {"joined.py": {"robin.interface.tell", "robin.interface.trials.hear"}}
+MOUTH = "interface/say.py"  # the one way out
 # Ways to print, or to get at one without an import.
 FORBIDDEN = set(
     "print input open eval exec compile __import__ getattr globals vars breakpoint "
@@ -50,8 +50,8 @@ WAYS_OUT = set(
     "write_wave".split()
 )
 MAY = {  # which files may use one of those
-    "agent/hearing_models.py": {"open"},  # to read a model's words
-    "agent/lines.py": {"write_bytes"},  # the fixed lines, for their owner only
+    "interface/hearing_models.py": {"open"},  # to read a model's words
+    "interface/lines.py": {"write_bytes"},  # the fixed lines, for their owner only
     "agent/store.py": {"open"},  # to make the file for its owner only
     "shared/config.py": {"open"},  # to read a key
     "shared/log.py": {"open", "write"},
@@ -61,7 +61,7 @@ MAY = {  # which files may use one of those
 SYSTEM = {
     ("agent/claude.py", "os"): {"environ"},
     ("agent/store.py", "os"): {"open", "close", "O_RDWR", "O_CREAT"},
-    ("agent/terminal.py", "os"): {"read"},
+    ("interface/terminal.py", "os"): {"read"},
     ("joined.py", "sys"): {"argv", "exit"},
     ("shared/config.py", "os"): {"fstat", "getuid"},
     ("shared/log.py", "os"): {"open", "fdopen", "O_WRONLY", "O_CREAT", "O_APPEND"},
@@ -121,9 +121,9 @@ def _imports(tree: ast.AST, path: Path) -> Iterator[tuple[int, str]]:
 
 def no_way_out(path: Path, ours: Collection[Path]) -> None:
     """It imports nothing that could carry his words out, and uses nothing that could
-    print them. `ours` are the files of his that it may import, besides his mouth."""
+    print them. `ours` are the files of his that it may import."""
     name = named(path)
-    allowed = HARMLESS | {_module(p) for p in ours} | {_module(ROBIN / MOUTH)}
+    allowed = HARMLESS | {_module(p) for p in ours}
     allowed |= ONLY.get(name, set()) | STARTED.get(name, set())
     may = MAY.get(name, set())
     tree = ast.parse(path.read_text())

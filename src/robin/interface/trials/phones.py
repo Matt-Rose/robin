@@ -15,8 +15,8 @@ import mlx.core as mx
 import mlx.nn as nn
 import numpy as np
 
-from robin.agent.hearing import Samples
-from robin.agent.kokoro import read
+from robin.interface.hearing import Samples
+from robin.interface.kokoro import read
 
 FILES = "phones.bin", "phones.json"  # in the folder. The second has the alphabet
 STEPS = (5, 2, 2, 2, 2, 2, 2)

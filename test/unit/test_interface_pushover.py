@@ -15,7 +15,9 @@ import pytest
 from agent_sim import START, Loop, PretendPhones, run
 
 from robin.agent.flags import Flag, Source, Subject
-from robin.agent.pushover import (
+from robin.agent.store import Store
+from robin.between import INSISTS, Message
+from robin.interface.pushover import (
     LEASE,
     LONGEST,
     REFUSED,
@@ -25,8 +27,6 @@ from robin.agent.pushover import (
     send_due,
     sending,
 )
-from robin.agent.store import Store
-from robin.between import INSISTS, Message
 from robin.shared.config import BadConfig, Key
 from robin.shared.log import Log
 

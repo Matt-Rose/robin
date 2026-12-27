@@ -4,8 +4,8 @@ from collections.abc import Iterator
 
 import numpy as np
 
-from robin.agent.sounds import Sounds
-from robin.agent.voice import Samples
+from robin.interface.sounds import Sounds
+from robin.interface.voice import Samples
 
 RATE = 24000
 _ALL = "good night hello robin it's time to sleep is quiet and said he so"

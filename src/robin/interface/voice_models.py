@@ -1,7 +1,7 @@
 """The models that he speaks with. All of them run here, with no network.
 
     sounds = load_sounds({"Xanthe": "ˈzænθi"})
-    voice = load_voice(HIS, sounds)       # their files come from `pixi run agent-fetch`
+    voice = load_voice(HIS, sounds)     # from the files of `pixi run interface-fetch`
 
 `voice.py` decides what happens to the sound, and never imports this file, so its tests
 need no models. What each is, and its licence: agent/README.md, "His voice".
@@ -19,9 +19,9 @@ import espeakng_loader
 import numpy as np
 from numpy.typing import NDArray
 
-from robin.agent.kokoro import FRAME, MOST, RATE, How, Kokoro, Speech, blend, voice
-from robin.agent.sounds import PAUSES, Entry, Sounds
-from robin.agent.voice import CHEST, VOICE, Choice, Recipe, Samples, Voice
+from robin.interface.kokoro import FRAME, MOST, RATE, How, Kokoro, Speech, blend, voice
+from robin.interface.sounds import PAUSES, Entry, Sounds
+from robin.interface.voice import CHEST, VOICE, Choice, Recipe, Samples, Voice
 
 # A sentence comes in pieces, so that people don't wait for all of it.
 CUT = 0.9, 2.1  # s: the first piece ends at the quietest moment between these

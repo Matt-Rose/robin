@@ -19,14 +19,14 @@ from typing import Protocol
 import numpy as np
 from numpy.typing import NDArray
 
-from robin.agent.sounds import CONSONANTS, VOWELS, Sounds, Unsayable
 from robin.body.wire import VOICE_RATE
+from robin.interface.sounds import CONSONANTS, VOWELS, Sounds, Unsayable
 
 type Samples = NDArray[np.float32]  # from -1 to 1
 
 VOICE = Path(
     "~/.cache/robin/voice"
-)  # its models. `pixi run agent-fetch` puts them there
+)  # its models. `pixi run interface-fetch` puts them there
 LOUDEST = 0.89  # of all that a sample can hold. Anything over is rounded off, softly
 SOFT = 0.7  # from here on
 

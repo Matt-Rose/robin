@@ -111,9 +111,9 @@ pixi run agent-forget   # what he's been asked to forget. A number deletes that 
 pixi run interface-tell --test  # a test message to the adults' phones. By itself, it sends what's still waiting
 pixi run agent-judge --stand-in  # is he good enough? Says its cost first. --decide is the one that counts
 pixi run agent-clock --stand-in  # how soon does he start to answer? Costs a few cents
-pixi run agent-fetch    # once: the models that he hears and speaks with, 1.2 GB
-pixi run agent-voices   # plays the voices he could have. --files makes them for a phone, --try says which are clear enough
-pixi run agent-hear FOLDER --stand-in  # is his hearing good enough? agent-made-up FOLDER makes speech to try it on
+pixi run interface-fetch    # once: the models that he hears and speaks with, 1.2 GB
+pixi run interface-voices   # plays the voices he could have. --files makes them for a phone, --try says which are clear enough
+pixi run interface-hear FOLDER --stand-in  # is his hearing good enough? interface-made-up FOLDER makes speech to try it on
 pixi run agent-sabotage # breaks each rule of his mind; a unit test must notice
 pixi run emulate    # runs the real main loop on an emulated Pico. Also needs Node 22.18+
 ```

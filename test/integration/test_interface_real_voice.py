@@ -1,5 +1,5 @@
 """His voice with its real model, heard by his real ears. Skipped wherever their files
-aren't. `pixi run agent-voices --try` is the proper trial: this only finds a break."""
+aren't. `pixi run interface-voices --try` is the proper trial. This finds a break."""
 
 import json
 from pathlib import Path
@@ -7,21 +7,21 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from robin.agent.hearing import MODELS
-from robin.agent.judge.hear import read, same
-from robin.agent.judge.voices import loudness, sentences, timed, write
-from robin.agent.kokoro import FRAME, RATE, Kokoro, voice
-from robin.agent.sounds import PAUSES, SOUNDS
-from robin.agent.voice import HIS, VOICE, VOICES, Voice
-from robin.agent.voice_models import KokoroVoice, load_sounds, load_voice
 from robin.body.wire import VOICE_RATE
+from robin.interface.hearing import MODELS
+from robin.interface.kokoro import FRAME, RATE, Kokoro, voice
+from robin.interface.sounds import PAUSES, SOUNDS
+from robin.interface.trials.hear import read, same
+from robin.interface.trials.voices import loudness, sentences, timed, write
+from robin.interface.voice import HIS, VOICE, VOICES, Voice
+from robin.interface.voice_models import KokoroVoice, load_sounds, load_voice
 
 HERE = VOICE.expanduser()
 pytestmark = pytest.mark.skipif(
     not all((x.expanduser() / y).exists() for x, y in (
         (VOICE, "kokoro-v1_0.pth"), (MODELS, "encoder.int8.onnx")
     )),
-    reason="needs pixi run agent-fetch",
+    reason="needs pixi run interface-fetch",
 )  # fmt: skip
 
 
@@ -36,7 +36,7 @@ def he(model: Kokoro) -> Voice:
 
 
 def test_he_is_heard_to_say_it(he: Voice, tmp_path: Path) -> None:
-    from robin.agent.hearing_models import Text
+    from robin.interface.hearing_models import Text
 
     listen = Text(MODELS.expanduser(), list(sentences().names))
     path = tmp_path / "one.wav"
@@ -80,7 +80,7 @@ def test_every_voice_is_as_loud_as_the_next(model: Kokoro) -> None:
     sounds = load_sounds(sentences().names)
     said = " ".join(list(sentences().hear.values())[:3])
     for name in VOICES:
-        from robin.agent.voice import PLAIN, Choice
+        from robin.interface.voice import PLAIN, Choice
 
         one = load_voice(Choice(name, PLAIN), sounds, model=model)
         assert loudness(timed(one, said)[1]) == pytest.approx(-20, abs=1.5), name

@@ -26,10 +26,10 @@ from robin.agent.models import CHECK, MIND, Usage
 from robin.agent.passes import CHECK_TEST, fingerprint, fixed_rules
 from robin.agent.private import Home, load
 from robin.agent.prompts import STAND_IN, load_prompts
-from robin.agent.pushover import Sent
-from robin.agent.say import Say
 from robin.agent.store import Conversation, Kept, Part, Store, Turn
 from robin.between import ADULT, CERTAIN, PERSON, Message, Said, Speaker, Then
+from robin.interface.pushover import Sent
+from robin.interface.say import Say
 
 START = datetime(2026, 5, 4, 15, 30, tzinfo=timezone(timedelta(hours=3)))
 USED = Usage(read=50, stored=100, again=2000, written=80)  # by an ordinary answer

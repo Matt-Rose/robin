@@ -1,4 +1,4 @@
-"""There's only one way out for his words, and the log never holds one."""
+"""There's no way out for his words from his mind, and the log never holds one."""
 
 import logging
 from pathlib import Path
@@ -15,7 +15,7 @@ HIS = his("agent", "shared", "between.py")
 
 
 @pytest.mark.parametrize("path", HIS, ids=named)
-def test_nothing_but_say_can_send_his_words_out(path: Path) -> None:
+def test_nothing_of_his_can_send_his_words_out(path: Path) -> None:
     no_way_out(path, HIS)
 
 

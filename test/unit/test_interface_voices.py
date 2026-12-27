@@ -13,14 +13,14 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from robin.agent import kokoro
-from robin.agent.fetch import FILES, LISTENING, SPEAKING
-from robin.agent.judge import voices as v
-from robin.agent.judge.phones import missed
-from robin.agent.sounds import Sounds
-from robin.agent.voice import LIGHT, PLAIN, VOICES, Choice, Samples
-from robin.agent.voice_models import CUT, cuts, split
 from robin.body.wire import VOICE_RATE
+from robin.interface import kokoro
+from robin.interface.fetch import FILES, LISTENING, SPEAKING
+from robin.interface.sounds import Sounds
+from robin.interface.trials import voices as v
+from robin.interface.trials.phones import missed
+from robin.interface.voice import LIGHT, PLAIN, VOICES, Choice, Samples
+from robin.interface.voice_models import CUT, cuts, split
 from robin.shared.places import ROOT
 
 FRAMES = kokoro.RATE // kokoro.FRAME  # in a second

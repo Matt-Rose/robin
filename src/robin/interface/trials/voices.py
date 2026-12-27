@@ -1,17 +1,16 @@
 """Which voice? agent/README.md, "His voice".
 
-    pixi run agent-voices                       # plays the ten sentences in each voice
-    pixi run agent-voices kind --voice george --effect light --chest   # one
-    pixi run agent-voices --files               # makes files of them, for a phone
-    pixi run agent-voices --try                 # which qualify? Minutes. Plays nothing
-    pixi run agent-voices kind --voice george --effect light --chest  # one
+    pixi run interface-voices           # plays the ten sentences in each voice
+    pixi run interface-voices --files   # makes files of them, for a phone
+    pixi run interface-voices --try     # which qualify? Minutes. Plays nothing
+    pixi run interface-voices kind --voice george --effect light --chest  # one
 
-It says what's in agent/voice-sentences.toml, which is all invented. `--chest` puts it
-through a filter that stands for his own small speaker.
+It says what's in interface/voice-sentences.toml, which is all invented. `--chest` puts
+it through a filter that stands for his own small speaker.
 
 To qualify, a voice starts within 0.3 s, 19 times in 20, and every word of 50 sentences
 is heard back, both plain and through that filter with its effect on. `--try` needs the
-models that listen: `pixi run agent-fetch --trial`.
+models that listen: `pixi run interface-fetch --trial`.
 """
 
 import argparse
@@ -31,12 +30,13 @@ from pathlib import Path
 
 import numpy as np
 
-from robin.agent.fetch import TRIAL
-from robin.agent.figures import in_words
-from robin.agent.hearing import MODELS, Samples
-from robin.agent.judge.hear import plain, read
-from robin.agent.sounds import PAUSES, Sounds, Unsayable
-from robin.agent.voice import (
+from robin.body.wire import RATE, VOICE_RATE
+from robin.interface.fetch import TRIAL
+from robin.interface.figures import in_words
+from robin.interface.hearing import MODELS, Samples
+from robin.interface.sounds import PAUSES, Sounds, Unsayable
+from robin.interface.trials.hear import plain, read
+from robin.interface.voice import (
     CHEST,
     EFFECTS,
     LIGHT,
@@ -48,11 +48,10 @@ from robin.agent.voice import (
     Voice,
     ringing,
 )
-from robin.body.wire import RATE, VOICE_RATE
 from robin.shared.places import ROOT
 from robin.shared.times import percentile
 
-SENTENCES = ROOT / "agent/voice-sentences.toml"
+SENTENCES = ROOT / "interface/voice-sentences.toml"
 FILES = Path("~/Library/Application Support/robin/voices")  # for the owner's phone
 INDEX = "index.json"
 
@@ -172,7 +171,7 @@ class Ears:
     known: Sounds
 
     def hear(self, said: str, sound: Samples) -> Heard:
-        from robin.agent.judge.phones import missed
+        from robin.interface.trials.phones import missed
 
         sound = np.pad(sound, (RATE // 4, RATE // 2))
         # "Can't" and "papier-mache" are each two words to the first, and one to say.
@@ -314,8 +313,8 @@ def evenly(
 
 
 def _voices(names: Mapping[str, str]) -> tuple[Sounds, Callable[[Choice, bool], Voice]]:
-    from robin.agent import voice_models as models
-    from robin.agent.kokoro import Kokoro
+    from robin.interface import voice_models as models
+    from robin.interface.kokoro import Kokoro
 
     sounds = models.load_sounds(names)
     model = Kokoro(VOICE.expanduser())
@@ -337,8 +336,8 @@ def _down(sound: Samples) -> Samples:
 
 
 def _ears(known: Sounds, names: Sequence[str]) -> Ears:
-    from robin.agent.hearing_models import Text
-    from robin.agent.judge.phones import Phones
+    from robin.interface.hearing_models import Text
+    from robin.interface.trials.phones import Phones
 
     return Ears(Text(MODELS.expanduser(), names), Phones(TRIAL.expanduser()), known)
 
@@ -422,4 +421,4 @@ if __name__ == "__main__":
     try:
         main()
     except FileNotFoundError as e:
-        sys.exit(f"{e.filename} isn't there. Has `pixi run agent-fetch` been run?")
+        sys.exit(f"{e.filename} isn't there. Has `pixi run interface-fetch` been run?")

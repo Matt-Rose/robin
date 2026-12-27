@@ -3,10 +3,10 @@
 import re
 
 import pytest
-from agent_written import REFUSED, SAID
+from interface_written import REFUSED, SAID
 
-from robin.agent.figures import Unsayable, in_words, number
-from robin.agent.sounds import Sounds
+from robin.interface.figures import Unsayable, in_words, number
+from robin.interface.sounds import Sounds
 
 
 def flat(words: str) -> str:
@@ -34,7 +34,7 @@ def test_anything_else_is_refused(written: str) -> None:
 def test_it_has_the_same_sounds_as_the_words(written: str, said: str) -> None:
     """So nothing is lost or changed after they're words. "A" has a sound of its own,
     and every other word has one that shows how it's spelt. The letter A is in
-    test_agent_sounds.py."""
+    test_interface_sounds.py."""
     sounds = Sounds(_LETTERS, _spelt)
 
     def bare(text: str) -> str:

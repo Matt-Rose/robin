@@ -7,7 +7,7 @@ forms: `_said` has them all, and anything else that has a figure in it is Unsaya
 it costs little: he's told, and says it again in words (order 40). So add a form only
 if he really writes it and there's one way to read it. What's read is everything between
 two spaces, but for the punctuation round it.
-"A" is the letter, and "a" the word. What's said and refused: test/agent_written.py.
+"A" is the letter, and "a" the word. What's said and refused: test/interface_written.py.
 """
 
 import re

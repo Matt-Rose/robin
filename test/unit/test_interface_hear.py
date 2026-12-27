@@ -9,12 +9,14 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from agent_ears import WORD, Ears, quiet
+from interface_ears import WORD, Ears, quiet
 
-from robin.agent.fetch import FILES, File, Wrong, fetch
-from robin.agent.hearing import LOOK, UNFINISHED, Hearing, Models, Samples
-from robin.agent.judge import hear, made_up
-from robin.agent.judge.hear import (
+from robin.between import Called
+from robin.body.wire import RATE
+from robin.interface.fetch import FILES, File, Wrong, fetch
+from robin.interface.hearing import LOOK, UNFINISHED, Hearing, Models, Samples
+from robin.interface.trials import hear, made_up
+from robin.interface.trials.hear import (
     Bad,
     Heard,
     Recording,
@@ -28,8 +30,6 @@ from robin.agent.judge.hear import (
     same,
     write_list,
 )
-from robin.between import Called
-from robin.body.wire import RATE
 from robin.shared.places import ROOT
 
 NAMES = ["Marigold", "Tuppence"]

@@ -9,16 +9,16 @@ from pathlib import Path
 
 import pytest
 from agent_sim import START, PretendClaude, PretendPhones, damage, fact, put_pass
-from program import ROBIN, his, no_way_out
+from program import MOUTH, ROBIN, his, no_way_out
 
 from robin import joined
-from robin.agent import tell, terminal
-from robin.agent.judge.hear import Bad
 from robin.agent.private import load
 from robin.agent.prompts import STAND_IN
-from robin.agent.pushover import Sent
 from robin.agent.store import Store
 from robin.between import ALOUD, INSISTS, Called
+from robin.interface import tell, terminal
+from robin.interface.pushover import Sent
+from robin.interface.trials.hear import Bad
 from robin.shared.config import Config, Key
 
 WORDS = "Robin has spent a lot."
@@ -361,7 +361,7 @@ def test_his_hearing_is_judged_with_the_names_in_the_folder_that_was_asked_for(
         got.append(people("--stand-in" in argv))
         return 0
 
-    monkeypatch.setattr("robin.agent.judge.hear.main", judge)
+    monkeypatch.setattr("robin.interface.trials.hear.main", judge)
 
     def run(*args: str) -> None:
         monkeypatch.setattr(sys, "argv", ["joined", "hear", *args])
@@ -382,7 +382,7 @@ def test_his_hearing_is_judged_with_the_names_in_the_folder_that_was_asked_for(
 
 def test_nothing_here_can_send_his_words_out_either() -> None:
     of_his = his("agent", "interface", "shared", "between.py")
-    no_way_out(ROBIN / "joined.py", of_his)
+    no_way_out(ROBIN / "joined.py", [*of_his, ROBIN / MOUTH])
 
 
 def test_there_are_no_other_commands(monkeypatch: pytest.MonkeyPatch) -> None:

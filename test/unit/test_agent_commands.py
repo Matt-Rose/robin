@@ -19,12 +19,7 @@ from agent_sim import (
     uses,
 )
 
-from robin.agent import (
-    folder as folder_command,
-    forget as forget_command,
-    read,
-    store,
-)
+from robin.agent import folder as folder_command, forget as forget_command, read, store
 from robin.agent.prompts import STAND_IN
 from robin.agent.store import OVER, Store
 from robin.shared.config import CONFIG, BadConfig, load_config

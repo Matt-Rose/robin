@@ -1,5 +1,5 @@
 """His hearing with its real models, on a voice that this Mac makes. Skipped wherever
-there's neither. `pixi run agent-hear` is the proper test: this only finds a break."""
+there's neither. `pixi run interface-hear` is the proper test. This finds a break."""
 
 import random
 import shutil
@@ -9,23 +9,23 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from robin.agent.hearing import MODELS, Hearing, Samples
-from robin.agent.judge.hear import listen, read, same
-from robin.agent.judge.made_up import LOOPS, music
 from robin.agent.private import load
 from robin.agent.prompts import STAND_IN
 from robin.body.wire import RATE
+from robin.interface.hearing import MODELS, Hearing, Samples
+from robin.interface.trials.hear import listen, read, same
+from robin.interface.trials.made_up import LOOPS, music
 
 pytestmark = pytest.mark.skipif(
     not (MODELS.expanduser() / "encoder.int8.onnx").exists()
     or shutil.which("say") is None,
-    reason="needs pixi run agent-fetch, and a Mac",
+    reason="needs pixi run interface-fetch, and a Mac",
 )
 
 
 @pytest.fixture(scope="module")
 def hearing() -> Hearing:
-    from robin.agent.hearing_models import load as load_models
+    from robin.interface.hearing_models import load as load_models
 
     people = load(STAND_IN).names
     return Hearing(load_models([p.name for p in people]), people)

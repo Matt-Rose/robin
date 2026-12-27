@@ -4,7 +4,7 @@
     Text        what did they say?                          Parakeet, by sherpa-onnx
     Whole       could a sentence end after these words?     SmolLM2
 
-    models = load(names)        # their files come from `pixi run agent-fetch`
+    models = load(names)        # their files come from `pixi run interface-fetch`
 
 `hearing.py` decides what to do with what they say, and never imports this file, so its
 tests need no models. What each is, and its licence: agent/README.md, "Hearing".
@@ -20,8 +20,8 @@ import numpy as np
 import onnxruntime
 import sherpa_onnx
 
-from robin.agent.hearing import MODELS, Models, Samples
 from robin.body.wire import RATE
+from robin.interface.hearing import MODELS, Models, Samples
 
 LOUD = 0.5  # what the loudest sample is brought up to, before it's turned into text
 MOST_GAIN = 30.0  # but by no more than this, or a quiet room's hiss becomes speech

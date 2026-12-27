@@ -7,9 +7,9 @@ from collections.abc import Sequence
 
 import numpy as np
 
-from robin.agent.hearing import STEP, Hearing, Models, Samples, Utterance
 from robin.between import Called
 from robin.body.wire import PIECE, RATE, Sound
+from robin.interface.hearing import STEP, Hearing, Models, Samples, Utterance
 
 WORD = 0.32  # s: ten steps
 FAINT = 0.01  # louder than nothing, and not a voice

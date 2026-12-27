@@ -22,18 +22,18 @@ from functools import partial
 from pathlib import Path
 from typing import Any
 
-from robin.agent import tell
 from robin.agent.claude import Anthropic, Claude
 from robin.agent.nightly import nightly
 from robin.agent.passes import NotYet
 from robin.agent.private import Home, Refused, load
 from robin.agent.prompts import STAND_IN
-from robin.agent.pushover import Pushover, load_phones, sending
-from robin.agent.say import Say
 from robin.agent.store import HOME, Damaged, Store
-from robin.agent.terminal import typed, typist
 from robin.agent.whole import SUPERVISED, build, now, talk
 from robin.between import Called, Post
+from robin.interface import tell
+from robin.interface.pushover import Pushover, load_phones, sending
+from robin.interface.say import Say
+from robin.interface.terminal import typed, typist
 from robin.shared.config import BadConfig, load_config, load_key
 from robin.shared.log import Event, Log
 
@@ -174,7 +174,7 @@ def send(argv: Sequence[str]) -> None:
 
 
 def hear(argv: Sequence[str]) -> None:
-    from robin.agent.judge import hear  # it takes a while
+    from robin.interface.trials import hear  # it takes a while
 
     def names(stand_in: bool) -> Sequence[Called]:
         try:

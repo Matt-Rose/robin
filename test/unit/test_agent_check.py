@@ -31,8 +31,8 @@ from robin.agent.prompts import (
     load_prompts,
     opinion_rules,
 )
-from robin.agent.say import Say
 from robin.between import Line, Signed, Trouble, Unsigned
+from robin.interface.say import Say
 
 HOME, PROMPTS = load(STAND_IN), load_prompts()
 

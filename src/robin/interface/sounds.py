@@ -20,7 +20,7 @@ import unicodedata
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 
-from robin.agent.figures import Unsayable, in_words
+from robin.interface.figures import Unsayable, in_words
 
 type Entry = str | Mapping[str, str | None]  # more than one, if it depends on its use
 

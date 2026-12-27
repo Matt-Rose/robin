@@ -2,10 +2,11 @@
 
 import numpy as np
 import pytest
-from agent_voice import RATE, Hum, sounds
+from interface_voice import RATE, Hum, sounds
 
-from robin.agent.sounds import Sounds, Unsayable
-from robin.agent.voice import (
+from robin.body.wire import VOICE_RATE
+from robin.interface.sounds import Sounds, Unsayable
+from robin.interface.voice import (
     CHEST,
     EFFECTS,
     HIS,
@@ -20,7 +21,6 @@ from robin.agent.voice import (
     high_pass,
     named,
 )
-from robin.body.wire import VOICE_RATE
 
 
 def db(click: Samples, hz: float) -> float:

@@ -1,8 +1,8 @@
 """Fetches the files of the models that he hears and speaks with, once. After that he
 needs no network for them. About 1.2 GB, into ~/.cache/robin.
 
-    pixi run agent-fetch
-    pixi run agent-fetch --trial    # 1.3 GB more, to try voices with: judge/voices.py
+    pixi run interface-fetch
+    pixi run interface-fetch --trial  # 1.3 GB more, for trying voices: trials/voices.py
 
 Each is one version from its usual home, and is refused unless its SHA-256 is the one
 written here. What each is, and its licence: agent/README.md, "Hearing" and "His voice".
@@ -18,8 +18,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import IO, Any
 
-from robin.agent.hearing import MODELS
-from robin.agent.voice import VOICE
+from robin.interface.hearing import MODELS
+from robin.interface.voice import VOICE
 
 HUGGING = "https://huggingface.co"
 PARAKEET = (
@@ -156,7 +156,7 @@ SPEAKING = (
     ),
 )
 
-# ---- to try voices with: judge/phones.py ----
+# ---- to try voices with: trials/phones.py ----
 
 TRIAL = Path("~/.cache/robin/trial")
 PHONES = (

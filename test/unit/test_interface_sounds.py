@@ -4,7 +4,7 @@ import re
 
 import pytest
 
-from robin.agent.sounds import (
+from robin.interface.sounds import (
     SOUNDS,
     STRESS,
     Entry,
@@ -62,7 +62,7 @@ def test_what_has_no_sound_is_refused(words: str) -> None:
 def test_no_word_is_lost_from_any_sentence() -> None:
     """As many words come out as go in, for every sentence that his voice is tried on,
     with a dictionary that knows hardly any of them."""
-    text = (ROOT / "agent/voice-sentences.toml").read_text(encoding="utf-8")
+    text = (ROOT / "interface/voice-sentences.toml").read_text(encoding="utf-8")
     sentences = re.findall(r'^    "(.+)",$', text, re.M)
     assert len(sentences) == 50
     for words in sentences:
@@ -113,7 +113,7 @@ def test_the_stress_goes_just_before_the_vowel() -> None:
 
 
 def test_figures_are_words() -> None:
-    """test_agent_figures.py has all the ways of writing them."""
+    """test_interface_figures.py has all the ways of writing them."""
     assert said("27 cats") == said("twenty seven cats")
 
 

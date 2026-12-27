@@ -34,7 +34,7 @@ from robin.body.wire import RATE, Sound
 
 type Samples = NDArray[np.float32]  # at RATE, from -1 to 1
 
-MODELS = Path("~/.cache/robin/hearing")  # where `pixi run agent-fetch` puts them
+MODELS = Path("~/.cache/robin/hearing")  # where `pixi run interface-fetch` puts them
 
 STEP = 512  # samples, 32 ms: what Speech takes at a time
 VOICE, STILL = 0.5, 0.35  # how sure Speech must be to begin, and to carry on

@@ -6,12 +6,12 @@ from pathlib import Path
 from types import MappingProxyType
 
 import pytest
-from agent_voice import Hum, sounds
+from interface_voice import Hum, sounds
 
-from robin.agent import lines as lines_module, voice as v
-from robin.agent.lines import PROGRAMS, maker, ready
-from robin.agent.sounds import Sounds, Unsayable
 from robin.between import Line
+from robin.interface import lines as lines_module, voice as v
+from robin.interface.lines import PROGRAMS, maker, ready
+from robin.interface.sounds import Sounds, Unsayable
 
 LINES = {Line.GOODBYE: "Good night.", Line.QUIET: "Hello Robin, it's time to sleep."}
 ONE = v.Choice("one", v.LIGHT)

@@ -97,10 +97,10 @@ agent-forget = "python -m robin.agent.forget"
 agent-folder = "python -m robin.agent.folder"
 agent-judge = "python -m robin.agent.judge.main"
 agent-clock = "python -m robin.agent.judge.clock"
-agent-fetch = "python -m robin.agent.fetch"
-agent-hear = "python -m robin.joined hear"
-agent-made-up = "python -m robin.agent.judge.made_up"
-agent-voices = "python -m robin.agent.judge.voices"  # Mac only
+interface-fetch = "python -m robin.interface.fetch"
+interface-hear = "python -m robin.joined hear"
+interface-made-up = "python -m robin.interface.trials.made_up"
+interface-voices = "python -m robin.interface.trials.voices"  # Mac only
 agent-sabotage = "python agent/sabotage.py"
 interface-tell = "python -m robin.joined tell"
 

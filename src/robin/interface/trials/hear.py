@@ -1,9 +1,9 @@
 """Is his hearing good enough? agent/README.md, "Hearing".
 
-    pixi run agent-hear FOLDER                 # with the names in the private folder
-    pixi run agent-hear FOLDER --stand-in      # with the invented ones
-    pixi run agent-hear FOLDER --ask           # you say which of the rest mean the same
-    pixi run agent-hear FOLDER --some 40 --live   # as slowly as they were said
+    pixi run interface-hear FOLDER              # with the names in the private folder
+    pixi run interface-hear FOLDER --stand-in   # with the invented ones
+    pixi run interface-hear FOLDER --ask        # you say which others mean the same
+    pixi run interface-hear FOLDER --some 40 --live  # as slowly as they were said
 
 FOLDER is never in this repository. In it, as WAV files of 16 bits at 16 or 48 kHz:
 
@@ -33,9 +33,9 @@ from typing import Any
 
 import numpy as np
 
-from robin.agent.hearing import MODELS, Hearing, Models, Samples, Utterance
 from robin.between import Called
 from robin.body.wire import PIECE, RATE, Sound
+from robin.interface.hearing import MODELS, Hearing, Models, Samples, Utterance
 from robin.shared.places import ROOT
 from robin.shared.times import percentile
 
@@ -358,10 +358,10 @@ def report(
 
 
 def _models(names: Sequence[str]) -> Models:
-    from robin.agent.hearing_models import load as load_models  # it takes a while
+    from robin.interface.hearing_models import load as load_models  # it takes a while
 
     if not (MODELS.expanduser() / "encoder.int8.onnx").exists():
-        raise Bad("the models aren't here yet: pixi run agent-fetch")
+        raise Bad("the models aren't here yet: pixi run interface-fetch")
     return load_models(names)
 
 

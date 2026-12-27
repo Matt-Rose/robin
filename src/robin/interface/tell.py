@@ -15,8 +15,8 @@ from collections.abc import Callable, Sequence
 from contextlib import AbstractContextManager
 from datetime import datetime
 
-from robin.agent.pushover import AGAIN, GIVES_UP, Phones, load_phones, send_due
 from robin.between import INSISTS, Post
+from robin.interface.pushover import AGAIN, GIVES_UP, Phones, load_phones, send_due
 from robin.shared.config import BadConfig
 from robin.shared.log import Log
 

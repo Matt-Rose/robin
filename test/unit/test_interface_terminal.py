@@ -5,8 +5,8 @@ import os
 
 import pytest
 
-from robin.agent import terminal
 from robin.between import ADULT, CERTAIN, CHILD, PERSON, Speaker
+from robin.interface import terminal
 
 
 def test_lines_come_as_they_are_typed(monkeypatch: pytest.MonkeyPatch) -> None:
