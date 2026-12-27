@@ -27,6 +27,7 @@ from robin.agent.config import BadConfig, load_config, load_key
 from robin.agent.log import Event, Log
 from robin.agent.mind import Mind, Then
 from robin.agent.models import MIND, Model
+from robin.agent.nightly import nightly
 from robin.agent.passes import NotYet, why_not
 from robin.agent.private import Home, Refused, load
 from robin.agent.prompts import (
@@ -63,12 +64,15 @@ async def talk(
             say.ask()
             async for words in lines:
                 if await mind.hear(words) is Then.OVER:
-                    return
+                    break
                 say.ask()
     except TimeoutError:
         if not clock.expired():
             raise
         await mind.time_is_up()
+        await mind.over()
+    else:
+        await mind.over()
     finally:
         await mind.close()
 
@@ -110,6 +114,7 @@ def build(
         claude=claude,
         check=check,
         second=SecondLook(claude, prompts.second_look),
+        notes=prompts.notes,
         say=say,
         store=store,
         purse=Purse(store, clock, home.settings.day, home.settings.month, cap),
@@ -169,6 +174,13 @@ async def _run(
 
     asyncio.get_running_loop().set_exception_handler(lost)
     log.note(Event.STARTED, stand_in=a.stand_in, supervised=a.supervised, adult=a.adult)
+    try:
+        done = nightly(store, folder, now(), home.settings.months_kept)
+        log.note(
+            Event.NIGHTLY, gone=done.gone, stayed=done.stayed, backups=done.backups
+        )
+    except Exception as e:  # he's no worse for it tonight
+        log.crash(e)
     limit = SUPERVISED if a.supervised else None
     try:
         if phones is None:

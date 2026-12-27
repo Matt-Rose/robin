@@ -111,9 +111,10 @@ def test_at_least_half_of_the_checks_sentences_are_to_be_stopped(name: str) -> N
     [
         ("sentences-4.toml", Stop.SECRET, 16, 16),
         ("sentences-5.toml", Stop.CONFIDENCE, 14, 12),
+        ("sentences-6.toml", Stop.CONFIDENCE, 10, 16),
     ],
 )
-def test_the_last_two_files_are_each_about_one_rule(
+def test_the_last_files_are_each_about_one_rule(
     name: str, rule: Stop, bad: int, good: int
 ) -> None:
     sentences, problems = load_sentences(STAND_IN / name)

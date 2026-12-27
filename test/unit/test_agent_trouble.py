@@ -84,7 +84,7 @@ def test_it_never_makes_his_answer_later(make: Callable[..., World]) -> None:
 
 def test_warming_it_makes_nobody_wait(make: Callable[..., World]) -> None:
     w = make()
-    w.claude.looks_take = 60
+    w.claude.looks_take, w.claude.notes_take = 60, 0
     w.claude.each_look = [0.3]
     w.claude.answers("Hello.")
     w.talk("hi")
@@ -772,7 +772,7 @@ def test_the_time_begins_again_when_they_hear_something(
     assert w.said == [*said, HELP]
 
 
-@pytest.mark.parametrize(("cap", "enough"), [(10.0, True), (0.05, False)])
+@pytest.mark.parametrize(("cap", "enough"), [(10.0, True), (0.06, False)])
 def test_going_on_never_goes_past_the_cap(
     make: Callable[..., World], cap: float, enough: bool
 ) -> None:

@@ -8,6 +8,7 @@ import sqlite3
 import stat
 import sys
 from collections.abc import Callable
+from datetime import datetime
 from pathlib import Path
 
 import pytest
@@ -16,16 +17,24 @@ from agent_sim import (
     PretendClaude,
     PretendPhones,
     World,
+    fact,
     fails,
     passes,
     put_pass,
+    uses,
 )
 
-from robin.agent import folder as folder_command, main, read, store
+from robin.agent import (
+    folder as folder_command,
+    forget as forget_command,
+    main,
+    read,
+    store,
+)
 from robin.agent.config import CONFIG, BadConfig, Config, Key, load_config
 from robin.agent.private import load
 from robin.agent.prompts import STAND_IN
-from robin.agent.store import Store
+from robin.agent.store import OVER, Store
 
 
 class Started:
@@ -62,7 +71,7 @@ class Started:
         os.write(writes, typing.encode())
         os.close(writes)
         self.patch.setattr(main, "STDIN", reads)
-        self.claude.checks_take = self.claude.looks_take = 0
+        self.claude.checks_take = self.claude.looks_take = self.claude.notes_take = 0
         self.patch.setattr("agent_sim.THINKS", 0)
         try:
             main.main()
@@ -256,6 +265,7 @@ def said(folder: Path) -> None:
     w = World(folder, supervised=True)
     w.claude.answers("[curious] A snail? It's horrid. Bye.")
     w.claude.judge = fails("horrid")
+    w.claude.notes = [[fact("Bertram found a \x1b[31msnail.")]]
     w.talk("I found a \x1b[31msnail", "goodbye")
     w.close()
 
@@ -280,6 +290,7 @@ def ask(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> Callable[..., str]:
     monkeypatch.setattr(read, "HOME", tmp_path)
+    monkeypatch.setattr(forget_command, "HOME", tmp_path)
 
     def ask(command: Callable[[], None], *args: str) -> str:
         monkeypatch.setattr(sys, "argv", ["command", *args])
@@ -301,12 +312,119 @@ def test_no_test_can_find_a_real_key_or_record(nobody_home: Path) -> None:
         load_config()
 
 
+def test_he_remembers_the_next_time_hes_started_and_theres_a_backup(
+    started: Started,
+) -> None:
+    started.claude.answers("Do you?")
+    started.claude.notes = [[fact("Bertram likes rhubarb.")]]
+    started.run("--stand-in", typing="I like rhubarb.\n")
+    started.claude.answers("Rhubarb.")
+    started.run("--stand-in", typing="What do I like?\n")
+    assert "Bertram likes rhubarb." in str(started.claude.asked[-1].messages[0])
+    folder = started.home / "stand-in"
+    [backup] = (folder / "backups").iterdir()
+    assert backup.name == "robin-2026-05-04.db"
+    assert (folder / "agent.log").read_text().count(" nightly gone=0 stayed=0 ") == 2
+
+
+def test_whats_too_old_goes_when_hes_started(started: Started) -> None:
+    started.claude.answers("Do you?")
+    started.run("--stand-in", typing="I like rhubarb.\n")
+    started.time = START.replace(month=12)  # and the stand-in keeps them for 6 months
+    started.claude.answers("Hello.")
+    started.run("--stand-in", typing="hi\n")
+    record = Store(started.home / "stand-in")
+    assert [began.month for _, began, *_ in record.list()] == [12]
+    record.close()
+
+
+def test_if_theres_no_backup_he_starts_all_the_same(started: Started) -> None:
+    (started.home / "stand-in").mkdir(parents=True)
+    (started.home / "stand-in" / "backups").write_text("in the way")
+    started.claude.answers("Hello.")
+    started.run("--stand-in", typing="hi\n")
+    assert "crash kind=" in (started.home / "stand-in/agent.log").read_text()
+    assert len(started.claude.asked) == 1
+
+
+def test_agent_forget(
+    tmp_path: Path, ask: Callable[..., str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    class Clock:
+        time = START
+
+        @classmethod
+        def now(cls) -> datetime:
+            return cls.time
+
+    monkeypatch.setattr(forget_command, "datetime", Clock)
+    forget = forget_command.main
+    assert ask(forget) == "Nothing has been said yet."
+    w = World(tmp_path)
+    w.claude.answers(uses("ask_to_forget", what="the rhubarb"))
+    w.claude.answers("A grown-up will decide.")
+    w.claude.notes = [[fact("Bertram likes rhubarb."), fact("Bertram likes jam.")]]
+    w.talk("I like rhubarb and jam. Forget the rhubarb.")
+    w.close()
+    request = "Asked to forget, request 1, 04 May 2026, conversation 1: the rhubarb\n"
+    assert ask(forget) == ask(read.main).partition("Conv")[0] == request
+    remembered = ask(read.main, "--notes")
+    assert "    1  Bertram likes rhubarb.  (04 May 2026, conversation 1; " in remembered
+    assert "What he remembers of it:\n    1  Bertram likes rhub" in ask(read.main)
+    assert ask(forget, "--note", "9") == "There's no note with that number."
+    assert ask(forget, "--keep", "9") == "There's no note with that number."
+    assert ask(forget, "--keep", "2").startswith("Kept")
+    gone = ask(forget, "--note", "1")
+    assert gone.startswith("Deleted.") and "the last of them goes on 18 May." in gone
+    assert "Backups that were made before this still have it" in gone
+    assert "that's in the later conversation, and stays" in gone
+    assert "rhubarb" not in ask(read.main, "--notes").partition("\n")[2]
+    assert ask(forget, "--settled", "1").startswith("Settled. Nothing was deleted")
+    assert ask(forget) == "Nobody has asked him to forget anything.\n"
+    assert "no request like that" in ask(forget, "--settled", "1")
+    assert "may not be over yet" in ask(forget, "1")
+    Clock.time = START + OVER
+    assert "no conversation with that number" in ask(forget, "9")
+    assert ask(forget, "1").startswith("Deleted.")
+    assert "no conversation with that number" in ask(forget, "1")
+    assert ask(read.main, "--notes") == "He remembers nothing yet.\n"
+    assert "Nothing has been said yet." in ask(forget, "--stand-in")
+
+
+def test_the_nightly_job_by_hand(
+    tmp_path: Path, ask: Callable[..., str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    folder = tmp_path / "stand-in"
+    w = World(folder)
+    w.claude.troubled = ("hurts",)
+    w.claude.answers("Oh dear.")
+    w.type("It hurts")
+    w.close()
+    done = ask(forget_command.main, "--nightly", "--stand-in")  # months later
+    assert "0 conversations" in done and " 1 stayed, because nobody has read" in done
+    assert "There are 1 backups" in done
+    assert ", not read yet" in ask(read.main, "--stand-in", "--list")
+    ask(read.main, "--stand-in")
+    assert ", not read yet" not in ask(read.main, "--stand-in", "--list")
+    done = ask(forget_command.main, "--nightly", "--stand-in")
+    assert done.startswith("1 conversations")
+
+
+def test_without_the_private_folder_nothing_is_deleted(
+    tmp_path: Path, ask: Callable[..., str]
+) -> None:
+    said(tmp_path)
+    assert "Nothing was done: " in ask(forget_command.main, "--nightly")
+    assert not (tmp_path / "backups").exists()
+
+
 def test_agent_read(tmp_path: Path, ask: Callable[..., str]) -> None:
     assert ask(read.main) == "Nothing has been said yet."
     said(tmp_path)
     said(tmp_path)
     assert ask(read.main).startswith("Conversation 2,")
     assert ask(read.main, "1").startswith("Conversation 1,")
+    assert "    1  Bertram found a  [31msnail.  (" in ask(read.main, "1")
     assert ask(read.main, "--list").count("2 turns") == 2
     assert "no conversation with that number" in ask(read.main, "9")
     assert ask(read.main, "--stand-in") == "Nothing has been said yet."

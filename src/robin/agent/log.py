@@ -21,6 +21,9 @@ class Event(StrEnum):
     SECOND_LOOK = "second_look"
     FLAG = "flag"
     MESSAGE = "message"
+    TOOL = "tool"
+    NOTES = "notes"
+    NIGHTLY = "nightly"
     MARKS = "unknown_marks"
     ENDED = "ended"
 

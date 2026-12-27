@@ -14,6 +14,7 @@ import pytest
 from robin.agent.check import SHAPE
 from robin.agent.claude import (
     Anthropic,
+    Call,
     End,
     Gone,
     Request,
@@ -21,6 +22,7 @@ from robin.agent.claude import (
     Unreachable,
     Unseen,
     Why,
+    kept,
 )
 from robin.agent.config import Key
 from robin.agent.models import CHECK, MIND, MINDS, Usage
@@ -288,6 +290,42 @@ def test_the_warming_asks_for_no_answer() -> None:
     assert server.body["max_tokens"] == 0 and "stream" not in server.body
     assert server.body["output_config"] == {"effort": "low"}
     assert "cache_control" in server.body["system"][0]
+
+
+def test_the_warming_reads_what_every_request_begins_with() -> None:
+    server = Server(message([], "max_tokens"))
+    asyncio.run(server.claude.warm(Request(MIND, "Be Robin.", (kept("Notes."),))))
+    notes, last = server.body["messages"]
+    [block] = notes["content"]
+    assert block["text"] == "Notes." and block["cache_control"]["type"] == "ephemeral"
+    assert last["content"] == "warm up"
+
+
+TOOL: dict[str, Any] = {"name": "recall", "input_schema": {"type": "object"}}
+USED: dict[str, Any] = {"type": "tool_use", "id": "t1", "name": "recall", "input": {}}
+
+
+def _part(json_text: str) -> dict[str, str]:
+    return {"type": "input_json_delta", "partial_json": json_text}
+
+
+def test_a_tool_is_offered_and_its_use_comes_back_whole() -> None:
+    use = block(2, USED, _part('{"words": '), _part('"the cat"}'))
+    server = Server(events(*SPOKEN, *use, *ends("tool_use")))
+    *pieces, end = stream(server, Request(MIND, "Be Robin.", HI, tools=(TOOL,)))
+    assert server.body["tools"] == [TOOL] and "tool_choice" not in server.body
+    assert pieces == ["Hello ", "there."]
+    assert isinstance(end, End) and end.why is Why.TOOLS
+    assert end.calls == [Call("t1", "recall", {"words": "the cat"})]
+    assert [b["type"] for b in end.content] == ["thinking", "text", "tool_use"]
+
+
+@pytest.mark.parametrize("stop", ["max_tokens", "refusal", "end_turn"])
+def test_a_tool_that_he_didnt_finish_asking_for_isnt_used(stop: str) -> None:
+    use = block(2, USED, _part('{"words": "the c"}'))
+    server = Server(events(*SPOKEN, *use, *ends(stop)))
+    end = stream(server)[-1]
+    assert isinstance(end, End) and end.calls == ()
 
 
 def test_a_batch_is_sent_and_fetched_when_its_ready() -> None:

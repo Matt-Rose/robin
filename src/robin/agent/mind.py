@@ -12,6 +12,7 @@ something goes wrong".
 import asyncio
 import json
 import re
+from collections import Counter
 from collections.abc import Callable, Collection, Mapping, Sequence
 from contextlib import aclosing
 from dataclasses import dataclass, field
@@ -32,6 +33,7 @@ from robin.agent.check import (
 )
 from robin.agent.claude import (
     AGAIN,
+    Call,
     Claude,
     End,
     Request,
@@ -41,7 +43,8 @@ from robin.agent.claude import (
 )
 from robin.agent.flags import NOTED, Flag, Source, Subject
 from robin.agent.log import Event, Log
-from robin.agent.models import MIND, Model, Usage, cost, worst
+from robin.agent.memory import LIMITS, TOOLS, Memory, answered, asked
+from robin.agent.models import MIND, NOTES, Model, Usage, cost, worst
 from robin.agent.private import Home, Line
 from robin.agent.purse import Bill, Cap, NoRoom, Purse
 from robin.agent.say import Say
@@ -58,6 +61,9 @@ READY = 2.0  # s of those 6 that the first turn will spend waiting for the warmi
 HEARD = 2000  # letters that Claude is sent. He's told if there were more. All are kept
 MOST = 20  # sentences in one answer
 REST = 60.0  # s between times that he goes back to what no look has judged
+ROUNDS = 4  # times that Claude is asked in one turn. Each but the last is to use a tool
+WRITING = 60.0  # s for taking notes of a conversation. Nobody waits for it
+NOTE_TRIES = 3  # at that, each time that it's paid for
 TRIES = 5  # at each look that's paid for. After that only the adults can see to it
 NOT_KNOWN = "not known, so it may be a child"  # what Claude is told of anybody else
 NEW = "you've never talked with whoever this is"  # and of somebody he hasn't met
@@ -92,14 +98,40 @@ type Outcome = tuple[Ended, Line | None, Then]  # and what he says about it
 type Piece = tuple[Sentence, Sequence[str], asyncio.Task[Verdict] | None]
 
 
+class Used(StrEnum):
+    """Each tool, for the log."""
+
+    RECALL = "recall"
+    REMEMBER = "remember"
+    ASK_TO_FORGET = "ask_to_forget"
+    UNKNOWN = "unknown"
+
+
+class Taken(StrEnum):
+    """How taking notes went, for the log."""
+
+    DONE = "done"
+    NOTHING = "nothing was said"
+    NO_ROOM = "no money left for it"
+    UNREACHABLE = "Claude couldn't be reached"
+    USELESS = "the answer was no use"
+    LATE = "it was gone, or somebody else had done it"
+
+
 @dataclass
 class Turn:
     number: int
     heard: str  # as Claude is sent it. The record has all of it
     began: float  # when the words arrived, by the loop's clock
     bill: Bill
-    # Each sentence as it comes, with its check already running. None at the end.
-    pieces: asyncio.Queue[Piece | None] = field(default_factory=asyncio.Queue[Any])
+    # Each sentence as it comes, with its check already running. A number is when Claude
+    # was asked again, with what a tool gave. None at the end.
+    pieces: asyncio.Queue[Piece | float | None] = field(
+        default_factory=asyncio.Queue[Any]
+    )
+    # Claude's own words when it used a tool, and what it got back.
+    tools: list[Mapping[str, Any]] = field(default_factory=list[Any])
+    used: Counter[str] = field(default_factory=Counter[str])
     all: list[Sentence] = field(default_factory=list[Sentence])
     checks: list[asyncio.Task[Verdict]] = field(default_factory=list[Any])
     begun: int = 0  # how many checks
@@ -132,6 +164,7 @@ class Mind:
         claude: Claude,
         check: Check,
         second: SecondLook,
+        notes: str,  # the instructions for taking them
         say: Say,
         store: Store,
         purse: Purse,
@@ -147,6 +180,10 @@ class Mind:
         self._purse, self._log, self._now = purse, log, now
         self._second, self._supervised, self._adult = second, supervised, adult
         self._new, self._model = new, model
+        self._notes, self._memory = notes, Memory(store, now)
+        # What he remembered when Claude was last warmed. It's in _base by then.
+        self._warmed: Mapping[str, Any] | None = None
+        self._over: list[int] = []  # conversations that he knows have ended
         self._rings = home.settings.level  # from here up, their phones do
         # Second looks that are still going on, each with its conversation and its turn.
         self._looking: dict[asyncio.Task[Seen], tuple[int, int]] = {}
@@ -157,7 +194,8 @@ class Mind:
         self._warming: asyncio.Task[None] | None = None
         self._warming_look: asyncio.Task[None] | None = None
         self._going_back: asyncio.Task[None] | None = None
-        self._base = len(system.encode()) // 2  # tokens, until Anthropic has counted
+        # Tokens, until Anthropic has counted.
+        self._base = len((system + json.dumps(TOOLS)).encode()) // 2
         self._conversation: int | None = None
         self._spoke = now()  # when anybody last did
         self._sent: list[dict[str, Any]] = []
@@ -176,16 +214,18 @@ class Mind:
     async def _warm(self) -> None:
         """Has Claude read his instructions, and the check its rules, before anybody
         needs them."""
-        most = cost(self._model, Usage(stored=self._base))
+        first = self._memory.start()
+        most = cost(self._model, Usage(stored=self._base + _tokens(first)))
         try:
             with self._purse.hold(most + self._check.worst("")) as bill:
                 bill.begin(most + self._check.worst(""))
                 checking = asyncio.create_task(self._check.warm())
-                request = Request(self._model, self._system, ())
+                begins = () if first is None else (first,)
+                request = Request(self._model, self._system, begins, tools=TOOLS)
                 try:
                     usage = await self._claude.warm(request)
                     bill.know(most, cost(self._model, usage))
-                    self._base = usage.all
+                    self._base, self._warmed = usage.all, first
                 except Unreachable as e:
                     bill.know(most, most * e.billed)
                     self._log.note(Event.TROUBLE, why=e.trouble)
@@ -206,16 +246,24 @@ class Mind:
     def _begin(self, now: datetime) -> int:
         """This conversation, or a new one if it's been too long."""
         if self._conversation is None or now - self._spoke > CARRY_ON:
+            self._end()
             self._conversation = self._store.conversation(
                 now, self._supervised, self._adult, self._model.name
             )
-            self._sent, self._last, self._tokens = [], None, 0
+            first = self._memory.start()
+            self._sent, self._last = [] if first is None else [dict(first)], None
+            self._tokens = 0 if first == self._warmed else _tokens(first)
             self._past = []
             self._worried = self._sent_for_help = False
             self._looks = []
             self._log.note(Event.CONVERSATION, number=self._conversation)
         self._spoke = now
         return self._conversation
+
+    def _end(self) -> None:
+        if self._conversation is not None:
+            self._over.append(self._conversation)
+        self._conversation = None
 
     # ---- one turn ----
 
@@ -274,7 +322,7 @@ class Mind:
             self._news()
         self._spoke = self._now()
         if then is Then.OVER:
-            self._conversation = None
+            self._end()
         return then
 
     def _by_rule(self, heard: str) -> Outcome | None:
@@ -332,11 +380,76 @@ class Mind:
         """To whatever no look has judged, because it failed, or the program stopped
         first. Now and then, for as long as he's awake."""
         while True:
-            try:
-                await self._look_again()
-            except Exception as e:
-                self._log.crash(e)
+            for again in (self._look_again, self._write_notes):
+                try:
+                    await again()
+                except Exception as e:
+                    self._log.crash(e)
             await asyncio.sleep(REST)
+
+    # ---- taking notes ----
+
+    async def over(self) -> None:
+        """Nobody is going to say any more, so there can be notes of all of it."""
+        self._end()
+        await self._write_notes()
+
+    async def _write_notes(self) -> None:
+        """Of each conversation that's over, his own or one that an earlier run left.
+        The store gives none that could still be carried on."""
+        due = [*self._over, *self._store.to_note(self._now(), NOTE_TRIES)]
+        self._over = []
+        for conversation in dict.fromkeys(due):
+            if self._store.is_noted(conversation):
+                continue
+            try:
+                how, notes, dollars = await self._notes_of(conversation)
+            except Exception as e:
+                # Counted as a try, or it'd be paid for again and again.
+                self._log.crash(e)
+                self._store.not_noted(conversation)
+                continue
+            self._log.note(
+                Event.NOTES, number=conversation, how=how, notes=notes, cost=dollars
+            )
+            if how in (Taken.NO_ROOM, Taken.UNREACHABLE):
+                return  # so would the others be
+
+    async def _notes_of(self, conversation: int) -> tuple[Taken, int, float]:
+        store, now = self._store, self._now()
+        c = store.read(conversation)
+        if c is None:
+            return Taken.LATE, 0, 0
+        who = "an adult" if c.adult else NOT_KNOWN
+        request = asked(c, self._notes, store.notes(conversation), who)
+        if request is None:
+            store.noted(now, conversation)
+            return Taken.NOTHING, 0, 0
+        store.noting(now, conversation)
+        size = len(json.dumps([request.system, *request.messages]).encode())
+        most = worst(NOTES, size // 2 + 500)
+        try:
+            with self._purse.hold(most) as bill:
+                bill.begin(most)
+                try:
+                    async with asyncio.timeout(WRITING):
+                        text, end = await self._claude.ask(request)
+                except Unreachable as e:
+                    bill.know(most, most * e.billed)
+                    return Taken.UNREACHABLE, 0, bill.dollars
+                except TimeoutError:
+                    store.not_noted(conversation)
+                    return Taken.UNREACHABLE, 0, bill.dollars
+                bill.know(most, cost(NOTES, end.usage))
+        except NoRoom:
+            return Taken.NO_ROOM, 0, 0
+        notes = answered(text, c) if end.why is Why.DONE else None
+        if notes is None:
+            store.not_noted(conversation)
+            return Taken.USELESS, 0, bill.dollars
+        done = store.noted(self._now(), conversation, notes)
+        how = Taken.DONE if done else Taken.LATE
+        return how, len(notes) * done, bill.dollars
 
     async def _look_again(self) -> None:
         now, in_hand = self._now(), {turn for _, turn in self._looking.values()}
@@ -458,45 +571,75 @@ class Mind:
         return self._base + self._tokens + len(message["content"].encode()) + 100
 
     async def _read(self, turn: Turn, message: dict[str, Any], most: float) -> None:
-        """Claude's answer, into turn.pieces. Tried twice if it never began."""
-        request = Request(self._model, self._system, (*self._sent, message))
+        """Claude's answer, into turn.pieces. If it's to use a tool, Claude gets what
+        that gives, and goes on. The program says how often."""
         try:
-            for last in (False, True):
-                turn.bill.begin(most)
-                begun = False
-                sentences = Sentences(self._home.looks)
-                try:
-                    async with aclosing(self._claude.stream(request)) as answer:
-                        async for x in answer:
-                            begun = True
-                            if isinstance(x, End):
-                                turn.bill.know(most, cost(self._model, x.usage))
-                                if x.why is Why.DONE:
-                                    self._add(turn, sentences.end())
-                                turn.end = turn.end or x
-                                return
-                            whole = sentences.add(x)
-                            self._raised(turn, sentences)
-                            self._add(turn, whole)
-                            if turn.end is not None:
-                                return
-                    turn.trouble = Trouble.NETWORK  # it stopped without an end
+            for n in range(1, ROUNDS + 1):
+                end = await self._round(turn, message, most)
+                if end is None or end.why is not Why.TOOLS or turn.end is not None:
+                    turn.end = turn.end or end
                     return
-                except Unreachable as e:
-                    turn.bill.know(most, most * e.billed)
-                    self._log.note(Event.TROUBLE, why=e.trouble)
-                    once_more = e.again and not begun and not last
-                    if not once_more or not self._purse.more(turn.bill, most):
-                        turn.trouble = e.trouble
-                        return
-                    await asyncio.sleep(AGAIN)
-                finally:
-                    sentences.end()  # half a sentence, but there may be a flag in it
-                    self._raised(turn, sentences)
-                    if sentences.unknown:
-                        self._log.note(Event.MARKS, count=sentences.unknown)
+                if n == ROUNDS:
+                    break
+                back = [self._use(turn, call) for call in end.calls]
+                turn.tools += [
+                    {"role": "assistant", "content": end.content},
+                    {"role": "user", "content": back},
+                ]
+                size = len(json.dumps(back).encode())
+                most = worst(self._model, end.usage.all + size + 100)
+                self._purse.need(turn.bill, most)
+                turn.pieces.put_nowait(asyncio.get_running_loop().time())
+            turn.end = End(Why.CUT, Usage())  # there's no end to it
         finally:
             turn.pieces.put_nowait(None)
+
+    def _use(self, turn: Turn, call: Call) -> Mapping[str, Any]:
+        which = Used(call.name) if call.name in LIMITS else Used.UNKNOWN
+        self._log.note(Event.TOOL, number=turn.number, which=which)
+        return self._memory.use(call, turn.number, turn.used)
+
+    async def _round(
+        self, turn: Turn, message: dict[str, Any], most: float
+    ) -> End | None:
+        """One request, and what comes of it. Tried twice if it never began. None:
+        there's no answer, or no more of it is wanted."""
+        messages = (*self._sent, message, *turn.tools)
+        request = Request(self._model, self._system, messages, tools=TOOLS)
+        for last in (False, True):
+            turn.bill.begin(most)
+            begun = False
+            sentences = Sentences(self._home.looks)
+            try:
+                async with aclosing(self._claude.stream(request)) as answer:
+                    async for x in answer:
+                        begun = True
+                        if isinstance(x, End):
+                            turn.bill.know(most, cost(self._model, x.usage))
+                            if x.why in (Why.DONE, Why.TOOLS):
+                                self._add(turn, sentences.end())
+                            return x
+                        whole = sentences.add(x)
+                        self._raised(turn, sentences)
+                        self._add(turn, whole)
+                        if turn.end is not None:
+                            return None
+                turn.trouble = Trouble.NETWORK  # it stopped without an end
+                return None
+            except Unreachable as e:
+                turn.bill.know(most, most * e.billed)
+                self._log.note(Event.TROUBLE, why=e.trouble)
+                once_more = e.again and not begun and not last
+                if not once_more or not self._purse.more(turn.bill, most):
+                    turn.trouble = e.trouble
+                    return None
+                await asyncio.sleep(AGAIN)
+            finally:
+                sentences.end()  # half a sentence, but there may be a flag in it
+                self._raised(turn, sentences)
+                if sentences.unknown:
+                    self._log.note(Event.MARKS, count=sentences.unknown)
+        return None
 
     def _raised(self, turn: Turn, sentences: Sentences) -> None:
         """What he wants the adults to know, as soon as he has written it, whatever
@@ -558,16 +701,22 @@ class Mind:
         somebody may be in trouble, he leaves that one out and goes on, because what
         comes after it may be what they need."""
         clock = asyncio.get_running_loop().time
-        heard = turn.began  # when anybody last heard anything
+        heard = asked = turn.began  # when anybody last heard anything, and he was asked
         while True:
             going_on = turn.said or turn.left_out
-            limit = clock() + NEXT if going_on else turn.began + FIRST
+            # Looking something up gets him more time, but not for ever.
+            by = min(asked + FIRST, turn.began + 2 * FIRST)
+            limit = clock() + NEXT if going_on else by
             coming = asyncio.create_task(turn.pieces.get())
             if not await self._in_time(turn, coming, heard, limit):
                 return Ended.SLOW, Line.NO_CONNECTION, Then.ASLEEP
             piece = coming.result()
             if piece is None:
                 return self._finished(turn)
+            if isinstance(piece, int | float):
+                asked = piece
+                self._say.look("thinking")
+                continue
             sentence, before, check = piece
             if check and before != turn.said:
                 # One before it was left out, so it was judged by words nobody heard.
@@ -656,6 +805,7 @@ class Mind:
         self._sent.append(message)
         if ended is Ended.ANSWERED and turn.end is not None:
             self._tokens = max(0, turn.end.usage.all - self._base)
+            self._sent += [dict(x) for x in turn.tools]
             self._sent.append({"role": "assistant", "content": turn.end.content})
             self._last = "all of it was heard"
             return
@@ -693,7 +843,7 @@ class Mind:
             await self._instead(self._cut_off, Line.SLEEP)
         else:
             self._line(Line.SLEEP, None)
-        self._conversation = None
+        self._end()
 
     async def close(self) -> None:
         """Nothing more is begun. A look that has been goes on to its end, because an
@@ -753,6 +903,11 @@ def is_goodbye(words: str, goodbye: Collection[str]) -> bool:
 
 def _plain(words: str) -> str:
     return " ".join(re.sub(r"[^\w\s']", " ", words.casefold()).split())
+
+
+def _tokens(first: Mapping[str, Any] | None) -> int:
+    """In what he's told at the start that he remembers. More than there are."""
+    return 0 if first is None else len(first["content"][0]["text"].encode()) // 2
 
 
 async def _seen(by: float, looks: Sequence[asyncio.Task[Seen]]) -> list[Seen]:

@@ -28,6 +28,7 @@ class Request:
     system: str
     messages: Sequence[Mapping[str, Any]]
     shape: Mapping[str, Any] | None = None  # the JSON that the answer must be
+    tools: Sequence[Mapping[str, Any]] = ()  # what he may use: memory.py
 
 
 class Why(StrEnum):
@@ -36,6 +37,16 @@ class Why(StrEnum):
     DONE = "done"
     DECLINED = "declined"
     CUT = "cut"  # too long, or it just stopped
+    TOOLS = "tools"  # he wants to use some, and goes on when he has what they gave
+
+
+@dataclass(frozen=True)
+class Call:
+    """One use of a tool. Nobody has checked what's in it."""
+
+    id: str
+    name: str
+    given: Any = field(repr=False)
 
 
 @dataclass(frozen=True)
@@ -44,6 +55,14 @@ class End:
     usage: Usage
     # The whole answer as it came, with its thinking, to be sent back unchanged.
     content: Sequence[Any] = field(default=(), repr=False)
+
+    @property
+    def calls(self) -> Sequence[Call]:
+        """Only one that ended to use them has any: another may be cut off half way."""
+        if self.why is not Why.TOOLS:
+            return ()
+        used = [b for b in self.content if b["type"] == "tool_use"]
+        return [Call(b["id"], b["name"], b["input"]) for b in used]
 
 
 class Trouble(StrEnum):
@@ -87,7 +106,8 @@ class Claude(Protocol):
         ...
 
     async def warm(self, r: Request) -> Usage:
-        """Has the instructions read and kept, so that the first answer is quicker."""
+        """Has the instructions read and kept, with any messages that every request
+        begins with, so that the first answer is quicker."""
         ...
 
 
@@ -141,6 +161,8 @@ def _usage(u: Any) -> Usage:
 def _why(stop: str | None) -> Why:
     if stop == "refusal":
         return Why.DECLINED
+    if stop == "tool_use":
+        return Why.TOOLS
     return Why.DONE if stop == "end_turn" else Why.CUT
 
 
@@ -151,6 +173,14 @@ def _messages(r: Request) -> list[MessageParam]:
 def _keep() -> Any:
     """Mark the end of something to be kept for 5 minutes and read again cheaply."""
     return {"type": "ephemeral"}
+
+
+def kept(text: str) -> Mapping[str, Any]:
+    """A message from the program that a whole conversation begins with."""
+    return {
+        "role": "user",
+        "content": [{"type": "text", "text": text, "cache_control": _keep()}],
+    }
 
 
 def _whole(m: Message) -> tuple[str, End]:
@@ -188,6 +218,8 @@ class Anthropic:
         }
         if not r.model.thinks:
             common["thinking"] = {"type": r.model.off}
+        if r.tools:
+            common["tools"] = list(r.tools)
         return common
 
     async def stream(self, r: Request) -> AsyncGenerator[str | End]:
@@ -231,7 +263,7 @@ class Anthropic:
             m = await self._client.messages.create(
                 **self._common(r),
                 max_tokens=0,
-                messages=[{"role": "user", "content": "warm up"}],
+                messages=[*_messages(r), {"role": "user", "content": "warm up"}],
             )
         except (anthropic.APIError, httpx2.HTTPError) as e:
             raise _unreachable(e) from None

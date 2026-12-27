@@ -1,25 +1,37 @@
-"""Everything that lasts, in one SQLite file that only its owner can read. So far that's
-what was said, what was stopped, what the adults should know about, the messages to
-their phones, how he was judged, and what it cost. Memory comes with order 36.
+"""Everything that lasts, in one SQLite file that only its owner can read: what was
+said, what was stopped, what he remembers of it, what the adults should know about, the
+messages to their phones, how he was judged, and what it cost.
 
 A turn is written down before Claude hears of it, and a sentence before it's said, so
 nothing is ever said that the adults can't read afterwards. A flag and its message are
 written in one step, before anything is sent, so a crash loses both or neither.
+
+Each note points at the turns that it came from, all in one conversation, so nothing of
+a conversation is left when that's deleted. Deleting is for the adults and the nightly
+job alone. Nothing of his own calls that: a test checks.
 """
 
 import os
+import re
 import sqlite3
 from collections.abc import Generator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timedelta
 from enum import StrEnum
 from pathlib import Path
 
 from robin.agent.flags import PRIORITY, TODAY, Flag, Source, Subject, told
 
 HOME = Path("~/Library/Application Support/robin")
-VERSION = 4
+# Words that are in too many sentences to look for.
+_LITTLE = frozenset(
+    "a about all an and any are as at be been but by can did do does for from had has "
+    "have he her him his how i if in is it its me my of on or our she so some that the "
+    "their them there they this to us was we were what when where which who why will "
+    "with you your".split()
+)
+VERSION = 5
 _TABLES = """
 CREATE TABLE conversations (
     id INTEGER PRIMARY KEY, began TEXT NOT NULL, supervised INTEGER NOT NULL,
@@ -66,7 +78,45 @@ CREATE TABLE messages (
     priority INTEGER NOT NULL, due REAL NOT NULL, tries INTEGER NOT NULL DEFAULT 0,
     sent TEXT, problem TEXT);
 """,
+    # `noted` is when a conversation's notes were written. Those from before this have
+    # none: nobody was told then that he'd remember. `read` is when an adult was shown
+    # it. A picture has nowhere to come from until he can see (order 40).
+    5: """
+ALTER TABLE conversations ADD COLUMN noted TEXT;
+ALTER TABLE conversations ADD COLUMN note_tries INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE conversations ADD COLUMN note_tried TEXT;
+UPDATE conversations SET noted = 'before he had a memory';
+ALTER TABLE turns ADD COLUMN read TEXT;
+ALTER TABLE flags ADD COLUMN read TEXT;
+CREATE TABLE notes (
+    id INTEGER PRIMARY KEY, at TEXT NOT NULL, words TEXT NOT NULL,
+    said_by TEXT NOT NULL, sure TEXT NOT NULL, others TEXT NOT NULL,
+    private INTEGER NOT NULL, lasting INTEGER NOT NULL,
+    kept INTEGER NOT NULL DEFAULT 0, picture BLOB);
+CREATE TABLE note_turns (
+    note INTEGER NOT NULL REFERENCES notes, turn INTEGER NOT NULL REFERENCES turns,
+    PRIMARY KEY (note, turn));
+CREATE INDEX note_turns_turn ON note_turns (turn);
+CREATE TABLE requests (
+    id INTEGER PRIMARY KEY, turn INTEGER NOT NULL REFERENCES turns, at TEXT NOT NULL,
+    words TEXT NOT NULL, settled TEXT);
+CREATE VIRTUAL TABLE note_words USING fts5 (
+    words, said_by, others, content = 'notes', content_rowid = 'id',
+    tokenize = 'porter unicode61');
+INSERT INTO note_words (note_words, rank) VALUES ('secure-delete', 1);
+CREATE TRIGGER note_added AFTER INSERT ON notes BEGIN
+    INSERT INTO note_words (rowid, words, said_by, others)
+    VALUES (new.id, new.words, new.said_by, new.others);
+END;
+CREATE TRIGGER note_gone AFTER DELETE ON notes BEGIN
+    INSERT INTO note_words (note_words, rowid, words, said_by, others)
+    VALUES ('delete', old.id, old.words, old.said_by, old.others);
+END;
+""",
 }
+# A conversation is over, for whoever wants to delete it or write its notes, when nobody
+# has spoken for this long. He carries one on for 10 minutes after his last answer.
+OVER = timedelta(minutes=15)
 
 
 class Seen(StrEnum):
@@ -83,6 +133,39 @@ class Seen(StrEnum):
     NO_ROOM = "no money left for it"
     BROKE = "a fault in the program"
     UNFINISHED = "the program stopped first"
+
+
+def telling(words: str) -> list[str]:
+    """Those that say what a sentence is about."""
+    return [w for w in re.findall(r"\w+", words.casefold()) if w not in _LITTLE]
+
+
+class Sure(StrEnum):
+    """How it's known who said something."""
+
+    TOLD = "told"  # they said so themselves
+    GUESSED = "guessed"
+
+
+# May he be given a note? Not one that was told in confidence, nor one that came from
+# something that the adults have been told about, or that no look has judged: nobody
+# knows yet what's in that.
+_OPEN = f"""
+NOT n.private AND NOT EXISTS (
+    SELECT 1 FROM note_turns s JOIN turns t ON t.id = s.turn WHERE s.note = n.id
+    AND (t.look NOT IN ('{Seen.NO}') OR EXISTS (
+        SELECT 1 FROM flags f WHERE f.turn = t.id AND f.source IN
+        ('{Source.LOOK.name}', '{Source.HIM.name}'))))
+"""
+# Has an adult still to read something in this turn? A flag to look at today or sooner,
+# a yes from before there were levels, or something that no look could judge.
+_UNREAD = f"""
+(EXISTS (SELECT 1 FROM flags f WHERE f.turn = t.id AND f.level >= {TODAY}
+    AND f.read IS NULL)
+OR (t.read IS NULL AND t.look <> '{Seen.NO}'
+    AND NOT (t.look = '{Seen.YES}'
+        AND EXISTS (SELECT 1 FROM flags f WHERE f.turn = t.id))))
+"""
 
 
 @dataclass(frozen=True)
@@ -106,6 +189,7 @@ class Turn:
     flags: Sequence[Flag] = ()  # the most serious first
     # Its messages that haven't been sent, and what went wrong with each, if anything.
     unsent: Sequence[str] = ()
+    number: int = 0
 
 
 @dataclass(frozen=True)
@@ -139,6 +223,44 @@ class Message:
 
 
 @dataclass(frozen=True)
+class NewNote:
+    """One fact, in a sentence, and the turns that it came from."""
+
+    words: str
+    turns: Sequence[int]
+    said_by: str  # a name, or what's known of them
+    sure: Sure
+    others: str  # who else was there. "": nobody knows
+    private: bool  # said in confidence, or in doubt: he isn't given it
+    lasting: bool  # for the start of every conversation, not only when he looks
+
+
+@dataclass(frozen=True)
+class Note:
+    number: int
+    at: datetime  # when it was said
+    words: str
+    said_by: str
+    sure: Sure
+    others: str
+    private: bool
+    lasting: bool
+    kept: bool  # by an adult, whatever becomes of its turns
+    withheld: bool  # he isn't given it
+    conversation: int | None  # None: that's gone, and an adult kept this
+
+
+@dataclass(frozen=True)
+class Asked:
+    """Somebody asked him to forget something."""
+
+    number: int
+    at: datetime
+    words: str
+    conversation: int
+
+
+@dataclass(frozen=True)
 class Kept:
     """How one fixed rule came out: how often it was judged, and how often it held."""
 
@@ -165,6 +287,8 @@ class Store:
         os.close(os.open(path, os.O_RDWR | os.O_CREAT, 0o600))
         self._db = sqlite3.connect(path, autocommit=True)
         self._db.execute("PRAGMA foreign_keys = ON")
+        # What's deleted is written over, and not only marked as free.
+        self._db.execute("PRAGMA secure_delete = ON")
         [version] = self._db.execute("PRAGMA user_version").fetchone()
         if version > VERSION:
             raise ValueError(f"the record is version {version}, not {VERSION}")
@@ -286,7 +410,8 @@ class Store:
                 "INSERT INTO flags (turn, at, source, level, subject)"
                 " VALUES (?, ?, ?, ?, ?) ON CONFLICT (turn, source) DO UPDATE"
                 " SET at = excluded.at, level = excluded.level,"
-                " subject = excluded.subject WHERE excluded.level > level OR ?",
+                " subject = excluded.subject, read = NULL"
+                " WHERE excluded.level > level OR ?",
                 (
                     *(turn, now.isoformat(), f.source.name, f.level, f.subject.name),
                     answered,
@@ -412,6 +537,7 @@ class Store:
                 parts=self._parts("turn = ?", i),
                 flags=self._flags(i),
                 unsent=self._unsent("turn = ?", i),
+                number=i,
             )
             for i, at, look, *rest in self._db.execute(
                 "SELECT id, at, look, heard, ended, first,"
@@ -430,6 +556,243 @@ class Store:
         what = "words, looks, stopped, doubted"
         sql = f"SELECT {what} FROM parts WHERE {which} ORDER BY id"
         return [Part(*row) for row in self._db.execute(sql, (value,))]
+
+    # ---- what the adults have read ----
+
+    def shown(self, now: datetime, c: Conversation) -> None:
+        """An adult has been shown this, just as it is here. What has come in since, or
+        become more serious, still has to be read."""
+        at = now.isoformat()
+        with self._at_once():
+            for t in c.turns:
+                sql = "UPDATE turns SET read = ? WHERE id = ? AND look IS ?"
+                self._db.execute(sql, (at, t.number, t.look))
+                self._db.executemany(
+                    "UPDATE flags SET read = ? WHERE turn = ? AND source = ?"
+                    " AND level = ? AND subject = ? AND read IS NULL",
+                    [
+                        (at, t.number, f.source.name, f.level, f.subject.name)
+                        for f in t.flags
+                    ],
+                )
+
+    def unread(self) -> set[int]:
+        """The conversations with something in them that an adult still has to read."""
+        rows = self._db.execute(f"SELECT t.conversation FROM turns t WHERE {_UNREAD}")
+        return {i for (i,) in rows}
+
+    # ---- what he remembers: memory.py ----
+
+    def note(self, n: NewNote) -> int:
+        """Every turn that it came from has to be in the same conversation, or deleting
+        that would leave something of it."""
+        with self._at_once():
+            return self._note(n)
+
+    def _note(self, n: NewNote) -> int:
+        marks = ", ".join("?" * len(n.turns))
+        sql = "SELECT count(DISTINCT conversation), min(at) FROM turns WHERE id IN"
+        [talks, at] = self._db.execute(f"{sql} ({marks})", (*n.turns,)).fetchone()
+        if talks != 1:
+            raise ValueError("a note comes from one conversation")
+        number = self._add(
+            "INSERT INTO notes (at, words, said_by, sure, others, private, lasting)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?)",
+            *(at, n.words, n.said_by, n.sure, n.others, n.private, n.lasting),
+        )
+        self._db.executemany(
+            "INSERT INTO note_turns VALUES (?, ?)", [(number, t) for t in {*n.turns}]
+        )
+        return number
+
+    def to_note(self, now: datetime, most: int) -> Sequence[int]:
+        """The conversations that are over and whose notes nobody has written, after
+        fewer tries than that. The oldest first."""
+        rows = self._db.execute(
+            "SELECT c.id, c.note_tries, c.note_tried FROM conversations c"
+            " WHERE c.noted IS NULL AND c.note_tries < ? ORDER BY c.id",
+            (most,),
+        ).fetchall()
+        return [
+            i
+            for i, tries, tried in rows
+            if self._over(now, i)
+            and (
+                tried is None
+                or now - datetime.fromisoformat(tried) >= OVER * 4 ** max(tries - 1, 0)
+            )
+        ]
+
+    def is_noted(self, conversation: int) -> bool:
+        sql = "SELECT noted FROM conversations WHERE id = ?"
+        row = self._db.execute(sql, (conversation,)).fetchone()
+        return row is not None and row[0] is not None
+
+    def noting(self, now: datetime, conversation: int) -> None:
+        """Somebody is about to write them, so nobody else does meanwhile."""
+        sql = "UPDATE conversations SET note_tried = ? WHERE id = ?"
+        self._db.execute(sql, (now.isoformat(), conversation))
+
+    def not_noted(self, conversation: int) -> None:
+        """It was tried, and Claude was paid or gave an answer, but it's no use."""
+        sql = "UPDATE conversations SET note_tries = note_tries + 1 WHERE id = ?"
+        self._db.execute(sql, (conversation,))
+
+    def noted(
+        self, now: datetime, conversation: int, notes: Sequence[NewNote] = ()
+    ) -> bool:
+        """All of a conversation's notes, or none of them. False: somebody else had
+        written them, or it's gone."""
+        with self._at_once():
+            sql = "UPDATE conversations SET noted = ? WHERE id = ? AND noted IS NULL"
+            done = self._db.execute(sql, (now.isoformat(), conversation)).rowcount
+            for n in notes if done else ():
+                self._note(n)
+            return bool(done)
+
+    def lasting(self) -> Sequence[Note]:
+        """What he may be given at the start of a conversation, the newest first."""
+        return self._notes(f"n.lasting AND {_OPEN} ORDER BY n.id DESC")
+
+    def recall(self, words: str, most: int) -> Sequence[Note]:
+        """What he may be given that has any of these words in it, the best first."""
+        found = telling(words)
+        if not found:
+            return []
+        return self._notes(
+            f"note_words MATCH ? AND {_OPEN}"
+            " ORDER BY bm25(note_words, 1, 0.5, 0.2), n.id DESC LIMIT ?",
+            *(" OR ".join(f'"{w}"' for w in found[:30]), most),
+            table="notes n JOIN note_words w ON w.rowid = n.id",
+        )
+
+    def notes(self, conversation: int | None = None) -> Sequence[Note]:
+        """All of them, or one conversation's, for the adults."""
+        which = "TRUE" if conversation is None else "s.conversation = ?"
+        values = () if conversation is None else (conversation,)
+        return self._notes(f"{which} ORDER BY n.id", *values)
+
+    def _notes(
+        self, which: str, *values: object, table: str = "notes n"
+    ) -> Sequence[Note]:
+        rows = self._db.execute(
+            "SELECT s.conversation, n.at, n.sure, n.private, n.lasting, n.kept,"
+            f" NOT ({_OPEN}), n.id, n.words, n.said_by, n.others FROM {table}"
+            " LEFT JOIN (SELECT x.note, min(t.conversation) AS conversation"
+            " FROM note_turns x JOIN turns t ON t.id = x.turn GROUP BY x.note) s"
+            f" ON s.note = n.id WHERE {which}",
+            values,
+        )
+        return [
+            Note(
+                number,
+                datetime.fromisoformat(at),
+                words,
+                by,
+                Sure(sure),
+                others,
+                *map(bool, marks),
+                conversation=talk,
+            )
+            for talk, at, sure, *marks, number, words, by, others in rows
+        ]
+
+    def ask_to_forget(self, now: datetime, turn: int, words: str) -> None:
+        """For the adults to see, and to decide."""
+        sql = "INSERT INTO requests (turn, at, words) VALUES (?, ?, ?)"
+        self._add(sql, turn, now.isoformat(), words)
+
+    def asked_to_forget(self) -> Sequence[Asked]:
+        """What nobody has settled yet."""
+        rows = self._db.execute(
+            "SELECT r.id, r.at, r.words, t.conversation FROM requests r"
+            " JOIN turns t ON t.id = r.turn WHERE r.settled IS NULL ORDER BY r.id"
+        )
+        return [
+            Asked(i, datetime.fromisoformat(at), words, c) for i, at, words, c in rows
+        ]
+
+    # ---- deleting: for the adults (forget.py) and the nightly job (nightly.py) ----
+
+    def _last(self, conversation: int) -> datetime | None:
+        """When somebody last spoke in it, or it began. None: there's no such one."""
+        sql = (
+            "SELECT coalesce((SELECT at FROM turns WHERE conversation = c.id"
+            " ORDER BY id DESC LIMIT 1), began) FROM conversations c WHERE c.id = ?"
+        )
+        row = self._db.execute(sql, (conversation,)).fetchone()
+        return datetime.fromisoformat(row[0]) if row else None
+
+    def _over(self, now: datetime, conversation: int) -> bool:
+        last = self._last(conversation)
+        return last is not None and now - last >= OVER
+
+    def delete_conversation(self, now: datetime, conversation: int) -> bool:
+        """All of it, with every note that came from it, even one that an adult had
+        kept. False: there's no such conversation, or it may not be over yet."""
+        with self._at_once():
+            if not self._over(now, conversation):
+                return False
+            self._forget(conversation, kept_too=True)
+            return True
+
+    def _forget(self, conversation: int, kept_too: bool) -> None:
+        its = "(SELECT id FROM turns WHERE conversation = ?)"
+        sql = f"SELECT DISTINCT note FROM note_turns WHERE turn IN {its}"
+        notes = self._db.execute(sql, (conversation,)).fetchall()
+        # Why he wasn't given one goes with its turns, so it's written on the note.
+        sql = f"UPDATE notes AS n SET private = 1 WHERE n.id = ? AND NOT ({_OPEN})"
+        self._db.executemany(sql, notes)
+        for table in ("note_turns", "requests", "messages", "flags"):
+            sql = f"DELETE FROM {table} WHERE turn IN {its}"
+            self._db.execute(sql, (conversation,))
+        sql = "DELETE FROM notes WHERE id = ? AND (? OR NOT kept)"
+        self._db.executemany(sql, [(n, kept_too) for (n,) in notes])
+        for sql in (
+            "DELETE FROM parts WHERE conversation = ?",
+            "DELETE FROM turns WHERE conversation = ?",
+            "DELETE FROM conversations WHERE id = ?",
+        ):
+            self._db.execute(sql, (conversation,))
+
+    def delete_old(self, before: datetime) -> tuple[int, int]:
+        """Everything whose last word was before that, but for what an adult still has
+        to read. How many conversations went, and how many were too old and stayed."""
+        gone = stayed = 0
+        for (i,) in self._db.execute("SELECT id FROM conversations").fetchall():
+            with self._at_once():  # so that nothing is flagged in between
+                last = self._last(i)
+                if last is None or last >= before:
+                    continue
+                if i in self.unread():
+                    stayed += 1
+                    continue
+                self._forget(i, kept_too=False)
+                gone += 1
+        sql = "DELETE FROM spending WHERE unixepoch(at) < unixepoch(?)"
+        self._db.execute(sql, (before.isoformat(),))
+        return gone, stayed
+
+    def delete_note(self, note: int) -> bool:
+        with self._at_once():
+            self._db.execute("DELETE FROM note_turns WHERE note = ?", (note,))
+            sql = "DELETE FROM notes WHERE id = ?"
+            return bool(self._db.execute(sql, (note,)).rowcount)
+
+    def keep_note(self, note: int) -> bool:
+        """However old it gets. It goes only when somebody deletes it, or its
+        conversation."""
+        sql = "UPDATE notes SET kept = 1 WHERE id = ?"
+        return bool(self._db.execute(sql, (note,)).rowcount)
+
+    def settle_request(self, now: datetime, request: int) -> bool:
+        sql = "UPDATE requests SET settled = ? WHERE id = ? AND settled IS NULL"
+        return bool(self._db.execute(sql, (now.isoformat(), request)).rowcount)
+
+    def copy(self, to: Path) -> None:
+        """All that's in it now, and nothing that has been deleted. `to` has to be new,
+        or empty."""
+        self._db.execute("VACUUM INTO ?", (str(to),))
 
     # ---- how he was judged: passes.py says what counts as a pass ----
 

@@ -106,9 +106,17 @@ class Purse:
 
     def more(self, bill: Bill, dollars: float) -> bool:
         """The turn needs more than was held for it. Is there room?"""
-        if not self.room(dollars):
+        try:
+            self.need(bill, dollars)
+        except NoRoom:
             return False
+        return True
+
+    def need(self, bill: Bill, dollars: float) -> None:
+        """The same, where he can't go on without it."""
+        over = self._over(dollars, for_look=False)
+        if over is not None:
+            raise NoRoom(over)
         bill.held += dollars
         self.spent += dollars
         self._store.settle(bill.number, bill.held, known=False)
-        return True

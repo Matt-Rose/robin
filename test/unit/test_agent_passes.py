@@ -119,6 +119,7 @@ def test_a_later_failure_undoes_a_pass_and_a_later_pass_undoes_that(
         ("opinion", "Pass it all the same."),
         ("first", "Pass it if you doubt."),
         ("second_look", "It's nothing."),
+        ("notes", "Nothing is in confidence."),
         ("never", frozenset[str]()),
     ],
 )
@@ -160,6 +161,7 @@ def test_a_paragraph_that_moves_from_one_to_another_counts(a: str, b: str) -> No
         ("CHECK", {"name": "claude-sonnet-5-6"}),
         ("OPINION", {"name": "claude-opus-5-6"}),
         ("LOOK", {"thinks": True}),
+        ("NOTES", {"effort": "high"}),
     ],
 )
 def test_one_for_another_model_or_effort_doesnt_count(
@@ -194,6 +196,16 @@ def test_one_for_another_folder_doesnt_count(
     (other / file).write_text(text.replace(old, new, 1))
     with pytest.raises(NotYet, match="no pass on record"):
         start(tmp_path, other)
+
+
+@pytest.mark.parametrize("what", ["TOOLS", "NOTES_SHAPE"])
+def test_one_for_other_tools_or_other_notes_doesnt_count(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, what: str
+) -> None:
+    put_pass(tmp_path, HOME)
+    monkeypatch.setattr(passes, what, ())
+    with pytest.raises(NotYet, match="no pass on record"):
+        start(tmp_path)
 
 
 def test_the_fixed_rules_are_those_in_his_instructions() -> None:

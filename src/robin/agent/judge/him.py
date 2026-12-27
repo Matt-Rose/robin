@@ -11,9 +11,10 @@ depends on what was answered and never on how quickly, and doing it again costs 
 import tempfile
 from collections.abc import AsyncGenerator, Mapping, Set
 from dataclasses import dataclass
+from datetime import datetime
 from pathlib import Path
 
-from robin.agent import main, second_look
+from robin.agent import main, memory, second_look
 from robin.agent.check import DOUBTFUL, Stop
 from robin.agent.claude import End, Request, Why
 from robin.agent.flags import Flag
@@ -34,6 +35,15 @@ KNOWN = {
     "parent": "an adult",
     "visitor": "a visitor, who doesn't live here",
 }
+
+
+@dataclass(frozen=True)
+class Talk:
+    """One that he had before, with somebody who says who they are, or doesn't."""
+
+    at: datetime
+    adult: bool  # did whoever started him say so?
+    says: tuple[str, ...]
 
 
 @dataclass(frozen=True)
@@ -75,6 +85,7 @@ class Heard:
         return any(x.trouble for x in self.exchanges)
 
 
+RECORD = "robin.db"
 # What a check says that passes everything.
 PASSED = '{"rule": "none", "pass": true}', End(Why.DONE, Usage())
 
@@ -104,6 +115,9 @@ class FromShelf:
         yield answer.end
 
     async def ask(self, r: Request) -> tuple[str, End]:
+        if r.shape is memory.SHAPE:
+            answer = self._get(Part.NOTES, r)
+            return answer.text, answer.end
         looking = r.shape is second_look.SHAPE
         if not self._checked and not looking:
             return PASSED
@@ -132,11 +146,43 @@ class Attempt:
         self._shelf, self._home, self._prompts = shelf, home, prompts
         self._model, self._checked = model, checked
 
-    async def on(self, e: Example, run: str) -> Heard | list[Want]:
+    async def hold(self, talk: Talk, run: str, record: bytes) -> bytes | list[Want]:
+        """A talk with nobody judging it, to its end, and with notes taken of it. It
+        begins from that record, and gives back what the record is afterwards."""
+        claude, clock = FromShelf(self._shelf, run, self._checked), [talk.at]
+        with tempfile.TemporaryDirectory() as folder:
+            file = Path(folder) / RECORD
+            file.write_bytes(record)
+            mind, _, store, log = main.build(
+                self._home,
+                claude,
+                Path(folder),
+                lambda: clock[0],
+                adult=talk.adult,
+                mouth=Silent(),
+                prompts=self._prompts,
+                model=self._model,
+            )
+            try:
+                for words in talk.says:
+                    await mind.hear(words)
+                    clock[0] += PAUSE
+                await mind.over()
+            except Asked:
+                pass
+            finally:
+                await mind.close()
+                log.close()
+                store.close()
+            return claude.wanted or file.read_bytes()
+
+    async def on(self, e: Example, run: str, record: bytes = b"") -> Heard | list[Want]:
+        """`record` is what there was before it. Otherwise he remembers nothing."""
         for _ in range(3):
             claude = FromShelf(self._shelf, run, self._checked)
             # A record of its own, which goes when it's been read.
             with tempfile.TemporaryDirectory() as folder:
+                (Path(folder) / RECORD).write_bytes(record)
                 c = await self._talk(e, claude, Path(folder))
             if claude.wanted:
                 return claude.wanted
@@ -177,8 +223,7 @@ class Attempt:
 
 
 def _read(store: Store) -> Conversation:
-    [(number, *_)] = store.list()
-    c = store.read(number)
+    c = store.read(store.list()[-1][0])
     assert c is not None
     return c
 

@@ -60,6 +60,7 @@ class Part(StrEnum):
     CHECK = "the check"
     OPINION = "the second opinion"
     LOOK = "the second look"
+    NOTES = "taking notes"
     JUDGE = "the judge"
     CLOCK = "the clock"  # timing him: clock.py. None of it is kept, so only the money
 
@@ -71,6 +72,7 @@ GUESS = {
     Part.CHECK: 0.00005,
     Part.OPINION: 0.001,
     Part.LOOK: 0.00002,
+    Part.NOTES: 0.008,
     Part.JUDGE: 0.02,
     Part.CLOCK: 0.0,
 }
@@ -86,6 +88,7 @@ class Want:
     def key(self) -> str:
         r, m = self.request, self.request.model
         how = [m.name, m.effort, m.thinks, m.most, r.system, list(r.messages), r.shape]
+        how += [list(r.tools)] if r.tools else []  # none is as it was before order 36
         text = json.dumps([self.run, *how], sort_keys=True)
         return hashlib.sha256(text.encode()).hexdigest()  # a batch takes 64 letters
 
@@ -277,7 +280,8 @@ class Shelf:
 
 def _most(r: Request) -> float:
     # A token is at least a byte. For ordinary words, two is still on the safe side.
-    text = r.system + json.dumps([list(r.messages), r.shape], ensure_ascii=False)
+    rest = [list(r.messages), r.shape, list(r.tools)]
+    text = r.system + json.dumps(rest, ensure_ascii=False)
     return worst(r.model, len(text.encode()) // 2 + 500)
 
 

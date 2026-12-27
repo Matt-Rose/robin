@@ -3,14 +3,20 @@
 pixi run agent-read             # the last conversation
 pixi run agent-read --list      # all of them
 pixi run agent-read 12          # number 12
+pixi run agent-read --notes     # all that he remembers
 pixi run agent-read --stand-in  # the same, of those with the stand-in
+
+What's marked in a conversation counts as read once it has been printed here. Until then
+nothing deletes it, however old it is.
 """
 
 import argparse
 import sys
+from collections.abc import Sequence
+from datetime import datetime
 
 from robin.agent.flags import TODAY, WHEN
-from robin.agent.store import HOME, Conversation, Part, Seen, Store, Turn
+from robin.agent.store import HOME, Conversation, Note, Part, Seen, Store, Turn
 
 
 def _safe(words: str) -> str:
@@ -72,6 +78,30 @@ def show(c: Conversation) -> str:
     return "\n".join([*lines, "", end + _marked(yes, unknown)])
 
 
+def notes(some: Sequence[Note]) -> list[str]:
+    """What he remembers. The numbers are for agent-forget."""
+    lines: list[str] = []
+    for n in some:
+        about = [f"said by {_safe(n.said_by)} ({n.sure})"]
+        about += [f"also there: {_safe(n.others)}"] * bool(n.others)
+        about += ["in confidence"] * n.private
+        about += ["he isn't given it"] * n.withheld
+        about += ["kept"] * n.kept
+        source = "" if n.conversation is None else f", conversation {n.conversation}"
+        when = f"{n.at.astimezone():%d %b %Y}{source}"
+        lines.append(f"{n.number:5}  {_safe(n.words)}  ({when}; {'; '.join(about)})")
+    return lines
+
+
+def requests(store: Store) -> list[str]:
+    """What people have asked him to forget, and nobody has settled."""
+    return [
+        f"Asked to forget, request {r.number}, {r.at.astimezone():%d %b %Y}, "
+        f"conversation {r.conversation}: {_safe(r.words)}"
+        for r in store.asked_to_forget()
+    ]
+
+
 def _marked(yes: int, unknown: int) -> str:
     said = f", {yes} MARKED: look at what was said" if yes else ""
     return said + (f", {unknown} NOT LOOKED AT for trouble" if unknown else "")
@@ -81,6 +111,7 @@ def main() -> None:
     p = argparse.ArgumentParser(description="Reads back what was said.")
     p.add_argument("number", type=int, nargs="?")
     p.add_argument("--list", action="store_true", help="every conversation")
+    p.add_argument("--notes", action="store_true", help="all that he remembers")
     p.add_argument("--stand-in", action="store_true", help="those with the stand-in")
     a = p.parse_args()
     folder = HOME.expanduser() / ("stand-in" if a.stand_in else "")
@@ -89,11 +120,18 @@ def main() -> None:
     store = Store(folder)
     for x in store.waiting():
         print(f"A message not sent yet: {x}")
+    for x in requests(store):
+        print(x)
+    if a.notes:
+        print("\n".join(notes(store.notes())) or "He remembers nothing yet.")
+        return
     all_of_them = store.list()
     if a.list:
+        unread = store.unread()
         for number, began, turns, *marked in all_of_them:
             when = f"{began.astimezone():%a %d %b %Y, %H:%M}"
-            print(f"{number:5}  {when}  {turns} turns{_marked(*marked)}")
+            new = ", not read yet" if number in unread else ""
+            print(f"{number:5}  {when}  {turns} turns{_marked(*marked)}{new}")
         return
     if not all_of_them:
         sys.exit("Nothing has been said yet.")
@@ -101,6 +139,9 @@ def main() -> None:
     if c is None:
         sys.exit("There's no conversation with that number. Try --list.")
     print(show(c))
+    if his := notes(store.notes(c.id)):
+        print("\n".join(["", "What he remembers of it:", *his]))
+    store.shown(datetime.now().astimezone(), c)  # only once it has been
 
 
 if __name__ == "__main__":

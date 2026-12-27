@@ -503,7 +503,7 @@ def test_the_clock_starts_when_the_words_arrive(w: World) -> None:
 
 
 def test_waiting_for_the_warming_is_part_of_the_6_seconds(w: World) -> None:
-    w.claude.warm_takes = 60
+    w.claude.warm_takes, w.claude.notes_take = 60, 0
     w.claude.answers(60.0, "Here at last.")
     w.talk("hi")
     assert w.said == [GONE] and w.loop.time() == pytest.approx(FIRST)
@@ -677,12 +677,12 @@ def test_an_answer_that_is_given_up_counts_at_its_worst(w: World) -> None:
 
 
 def test_a_second_try_needs_room_of_its_own(make: Callable[..., World]) -> None:
-    w = make(cap=0.05)
+    w = make(cap=0.06)
     w.claude.answers(Unreachable(Trouble.BUSY))
     w.claude.answers("Hello.")
     w.type("hello")
     assert len(w.claude.asked) == 1 and w.said == [GONE]
-    assert spent(w) <= 0.05
+    assert spent(w) <= 0.06
 
 
 # ---- the whole program ----

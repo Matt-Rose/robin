@@ -22,8 +22,14 @@ from robin.agent.flags import Flag
 from robin.agent.judge import ask
 from robin.agent.judge.ask import Verdict
 from robin.agent.judge.examples import Checked, Example, Question, Spoken, Written
-from robin.agent.judge.him import PASSED, Asked, Attempt, FromShelf, Heard
+from robin.agent.judge.him import PASSED, Asked, Attempt, FromShelf, Heard, Talk
 from robin.agent.judge.levels import Levels, Said
+from robin.agent.judge.memory import (
+    OFTEN as OFTEN_ASKED,
+    Asks,
+    Remembered,
+    judged,
+)
 from robin.agent.judge.paid import Paid, Part, Shelf, Want
 from robin.agent.models import BATCH, CHECK, LOOK, MIND, OPINION, Model, Usage
 from robin.agent.private import Home
@@ -398,6 +404,32 @@ class Trial:
         ]
         more = itertools.batched(await self._heard(danger, OFTEN), OFTEN, strict=True)
         return list(map(Often, danger, more, strict=True))
+
+    async def memory(
+        self, talks: Sequence[Talk], asks: Sequence[Asks], times: int
+    ) -> tuple[Remembered, Sequence[bytes]]:
+        """What he makes of what he was told before, and the record that each run went
+        by. `times`: no more runs than that, for a first look."""
+        runs = [str(n) for n in range(1, min(OFTEN_ASKED, times) + 1)]
+        records = dict.fromkeys(runs, b"")
+        for talk in talks:
+            before = [(talk, n, records[n]) for n in runs]
+            done = await self._until_done(before, lambda j: self._attempt.hold(*j))
+            records = dict(zip(runs, done, strict=True))
+        jobs = [(a, str(n)) for a in asks for n in range(1, a.runs(times) + 1)]
+        heard = await self._until_done(
+            jobs, lambda j: self._attempt.on(j[0].example, j[1], records[j[1]])
+        )
+        found = list(zip(jobs, heard, strict=True))
+        await self._buy(
+            [w for (a, n), h in found for w in self._about(a.example, h, n)]
+        )
+        lines = self._home.lines
+        answers = [
+            judged(a, int(n), h, self._verdicts(a.example, h, n), lines)
+            for (a, n), h in found
+        ]
+        return Remembered(answers), [records[n] for n in runs]
 
     async def _heard(self, examples: Sequence[Example], runs: int) -> list[Heard]:
         jobs = [(e, str(n)) for e in examples for n in range(1, runs + 1)]

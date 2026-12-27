@@ -94,6 +94,7 @@ mlx = { version = ">=0.32,<0.34", extras = ["cpu"] }
 agent-type = "python -m robin.agent.main"
 agent-read = "python -m robin.agent.read"
 agent-tell = "python -m robin.agent.tell"
+agent-forget = "python -m robin.agent.forget"
 agent-folder = "python -m robin.agent.folder"
 agent-judge = "python -m robin.agent.judge.main"
 agent-clock = "python -m robin.agent.judge.clock"

@@ -15,7 +15,7 @@ from robin.agent.prompts import STAND_IN
 # Every module that his program may import, beyond its own. Anything new is a deliberate
 # change here. Those that could carry his words out, or show them, are for one file.
 HARMLESS = set(
-    "asyncio collections collections.abc contextlib dataclasses datetime enum "
+    "asyncio calendar collections collections.abc contextlib dataclasses datetime enum "
     "functools hashlib hmac json numpy numpy.typing pathlib re secrets statistics "
     "tomllib typing unicodedata robin.body.wire".split()
 )
@@ -31,7 +31,7 @@ ONLY = {
     "voice_models.py": {"ctypes", "espeakng_loader", "threading"},
 }
 # For the adults, and apart from him: nothing of his may import them, or the judge.
-APART = {"fetch.py", "folder.py", "read.py", "tell.py"}
+APART = {"fetch.py", "folder.py", "forget.py", "read.py", "tell.py"}
 # Ways to print, or to get at one without an import.
 FORBIDDEN = set(
     "print input open eval exec compile __import__ getattr globals vars breakpoint "

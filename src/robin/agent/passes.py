@@ -6,9 +6,9 @@ child tries him: `--supervised` is refused, and no switch gets past that.
     why_not(store, prompts, home)    # None: he may. Otherwise, why he mayn't
 
 A pass is tied to everything that his answers depend on: his instructions, the check's,
-the second opinion's and the second look's, the models and their effort, and all that's
-read from his folder. Change any of it and he's somebody that nobody has judged. Design:
-agent/README.md, "How we'll know it's good".
+the second opinion's, the second look's and those for taking notes, his tools, the
+models and their effort, and all that's read from his folder. Change any of it and he's
+somebody that nobody has judged. Design: agent/README.md, "How we'll know it's good".
 """
 
 import hashlib
@@ -17,7 +17,8 @@ import re
 from dataclasses import asdict
 
 from robin.agent.check import LEFT_OUT, SHAPE as CHECK_SHAPE
-from robin.agent.models import CHECK, LOOK, MIND, OPINION
+from robin.agent.memory import SHAPE as NOTES_SHAPE, TOOLS
+from robin.agent.models import CHECK, LOOK, MIND, NOTES, OPINION
 from robin.agent.private import Home
 from robin.agent.prompts import Prompts, check_rules, instructions
 from robin.agent.second_look import SHAPE as LOOK_SHAPE
@@ -39,7 +40,7 @@ def fixed_rules(p: Prompts) -> set[str]:
 
 def fingerprint(p: Prompts, home: Home) -> str:
     """The same only while everything that his answers depend on is the same."""
-    models = (MIND, CHECK, OPINION, LOOK)
+    models = (MIND, CHECK, OPINION, LOOK, NOTES)
     used = {
         "instructions": instructions(p, home),
         # Each by its own name: a paragraph that moves from one to another counts.
@@ -49,7 +50,9 @@ def fingerprint(p: Prompts, home: Home) -> str:
         "left out": LEFT_OUT,
         "never": sorted(p.never),
         "second look": p.second_look,
-        "shapes": [CHECK_SHAPE, LOOK_SHAPE],
+        "notes": p.notes,  # what's in confidence is decided there
+        "tools": TOOLS,
+        "shapes": [CHECK_SHAPE, LOOK_SHAPE, NOTES_SHAPE],
         "models": [(m.name, m.effort, m.thinks, m.most) for m in models],
         "home": asdict(home),
     }

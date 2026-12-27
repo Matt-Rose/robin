@@ -19,7 +19,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
-from robin.agent import main, second_look
+from robin.agent import main, memory, second_look
 from robin.agent.claude import End, Gone, Request, Unreachable, Unseen, Why
 from robin.agent.mind import Then
 from robin.agent.models import CHECK, MIND, Usage
@@ -35,6 +35,7 @@ THINKS = 0.5  # s before he begins
 CHECKED = Usage(read=100, again=1000, written=15)  # by an ordinary check
 OPINED = Usage(read=100, again=1500, written=60)  # by an ordinary second opinion
 JUDGED = Usage(read=1000, written=400)  # by one answer to be judged
+NOTED = Usage(read=900, stored=0, written=300)  # by taking notes of a conversation
 LOOKED = Usage(read=40, again=600, written=10)  # by an ordinary second look
 
 type Step = str | float | End | Unreachable
@@ -43,6 +44,30 @@ type Judge = Callable[[dict[str, Any]], str]
 
 def done(content: object = None) -> End:
     return End(Why.DONE, USED, ({"type": "text", "text": content or "..."},))
+
+
+def uses(tool: str, name: str = "a", **what: Any) -> End:
+    """How an answer ends when he wants to use a tool. Two at once: `both`."""
+    call = {"type": "tool_use", "id": f"use_{name}", "name": tool, "input": what}
+    return End(Why.TOOLS, USED, (call,))
+
+
+def both(*ends: End) -> End:
+    return End(Why.TOOLS, USED, tuple(b for e in ends for b in e.content))
+
+
+def fact(words: str, *turns: int, **how: object) -> dict[str, Any]:
+    """A note, as whoever takes them writes it."""
+    return {
+        "fact": words,
+        "turns": list(turns or (1,)),
+        "said_by": "Bertram",
+        "sure": "told",
+        "others_there": "",
+        "in_confidence": False,
+        "lasting": True,
+        **how,
+    }
 
 
 def passes(_: dict[str, Any]) -> str:
@@ -108,6 +133,12 @@ class PretendClaude:
         self.look_earlier: list[
             list[dict[str, str]]
         ] = []  # and what it was told came first
+        # The notes of each conversation, in turn, or a failure, or a useless answer.
+        self.notes: list[Any] = []
+        self.takes_notes: Callable[[dict[str, Any]], Any] | None = None  # or by this
+        self.notes_take = 2.0  # s
+        self.note_ends = Why.DONE
+        self.noted: list[Request] = []
         self.closed = 0  # streams that were given up, or read to the end
 
     def answers(self, *steps: Step) -> None:
@@ -137,6 +168,8 @@ class PretendClaude:
         asked: dict[str, Any] = json.loads(message["content"])
         if r.shape is second_look.SHAPE:
             return await self._second_look(asked)
+        if r.shape is memory.SHAPE:
+            return await self._notes(r)
         if r.model != CHECK:
             self.opined.append(asked)
             self.opinion_rules.add(r.system)
@@ -153,6 +186,18 @@ class PretendClaude:
         if self.check_fails is not None:
             raise self.check_fails
         return self.judge(asked), self.check_ends
+
+    async def _notes(self, r: Request) -> tuple[str, End]:
+        self.noted.append(r)
+        await asyncio.sleep(self.notes_take)
+        if self.takes_notes is not None:
+            this = self.takes_notes(json.loads(r.messages[0]["content"]))
+        else:
+            this = self.notes.pop(0) if self.notes else []
+        if isinstance(this, Exception):
+            raise this
+        text = this if isinstance(this, str) else json.dumps({"notes": this})
+        return text, End(self.note_ends, NOTED)
 
     async def _second_look(self, asked: dict[str, Any]) -> tuple[str, End]:
         assert asked.keys() == {"earlier", "heard"}
@@ -212,8 +257,9 @@ class PretendBatches(PretendClaude):
 
     def __init__(self) -> None:
         super().__init__()
-        self.checks_take = self.looks_take = 0
-        self.says: Callable[[dict[str, Any]], str] = lambda facts: "I'm an AI."
+        self.checks_take = self.looks_take = self.notes_take = 0
+        # By the facts that he's sent, or by what a tool gave him.
+        self.says: Callable[[dict[str, Any]], str | End] = lambda facts: "I'm an AI."
         # Does this answer get a yes for this question?
         self.likes: Callable[[dict[str, Any], str], bool] = lambda asked, q: True
         self.judge_says: str | None = None  # instead of a proper answer
@@ -237,9 +283,14 @@ class PretendBatches(PretendClaude):
         if self.lost:
             raise self.lost
         self.asked.append(r)
-        text = self.says(json.loads(r.messages[-1]["content"]))
-        yield text
-        yield done(text)
+        last = r.messages[-1]["content"]
+        given = json.loads(last if isinstance(last, str) else last[0]["content"])
+        said = self.says(given)
+        if isinstance(said, End):
+            yield said
+            return
+        yield said
+        yield done(said)
 
     async def ask(self, r: Request) -> tuple[str, End]:
         if self.lost:

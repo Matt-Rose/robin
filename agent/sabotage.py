@@ -28,6 +28,8 @@ HEARING, EARS, FETCH = "hearing.py", "hearing_models.py", "fetch.py"
 HEAR, MADE_UP = "judge/hear.py", "judge/made_up.py"
 SOUNDS, VOICE, LINES = "sounds.py", "voice.py", "lines.py"
 FIGURES = "figures.py"
+MEMORY, NIGHTLY, FORGET = "memory.py", "nightly.py", "forget.py"
+REMEMBERS = "judge/memory.py"
 KOKORO, SPEAKS = "kokoro.py", "voice_models.py"
 VOICES, PHONES = "judge/voices.py", "judge/phones.py"
 
@@ -63,8 +65,8 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
     (
         "writes to a file by itself",
         MIND,
-        "heard = turn.began  # when",
-        '__import__("os").write(1, b"hi")\n        heard = turn.began  # when',
+        "heard = asked = turn.began",
+        '__import__("os").write(1, b"hi")\n        heard = asked = turn.began',
     ),
     # the check says no
     (
@@ -397,7 +399,7 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
         "        if ended is Ended.DECLINED:\n",
         "        if False:\n",
     ),
-    ("half a sentence is said", MIND, "if x.why is Why.DONE:", "if True:"),
+    ("half a sentence is said", MIND, "if x.why in (Why.DONE, Why.TOOLS):", "if True:"),
     (
         "a refusal is an answer",
         CLAUDE,
@@ -469,7 +471,12 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
         "Turn(number, heard[:HEARD], began, Bill(0, 0))",
         "Turn(number, heard[:HEARD], began + 1, Bill(0, 0))",
     ),
-    ("looks nowhere while he waits", MIND, 'self._say.look("thinking")\n', "pass\n"),
+    (
+        "looks nowhere while he waits",
+        MIND,
+        'self._say.look("thinking")\n                if self',
+        "if self",
+    ),
     (
         "a lost stream is an answer",
         CLAUDE,
@@ -485,8 +492,8 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
     (
         "no cap",
         PURSE,
-        "if over is not None:\n            raise NoRoom(over)",
-        "if False:\n            raise NoRoom(over)",
+        "(most, for_look)\n        if over is not None:",
+        "(most, for_look)\n        if False:",
     ),
     ("no cap for the day", PURSE, "today, self._day)", "today, 1e9)"),
     ("no cap for the month", PURSE, "today[:7], self._month)", "today[:7], 1e9)"),
@@ -517,8 +524,8 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
     (
         "an answer given up is free",
         MIND,
-        "                turn.bill.begin(most)\n                begun",
-        "                begun",
+        "            turn.bill.begin(most)\n            begun",
+        "            begun",
     ),
     (
         "the check is free",
@@ -552,8 +559,8 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
     (
         "an old conversation is shortened",
         MIND,
-        "(*self._sent, message)",
-        "(*self._sent[-6:], message)",
+        "(*self._sent, message, *turn.tools)",
+        "(*self._sent[-6:], message, *turn.tools)",
     ),
     (
         "his answer goes back changed",
@@ -567,7 +574,7 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
         '" ".join(turn.said)}',
         '" ".join(s.words for s in turn.all)}',
     ),
-    ("the conversation never ends", MIND, "now - self._spoke > CARRY_ON", "False"),
+    ("the conversation never ends", MIND, "or now - self._spoke > CARRY_ON", ""),
     # by rule
     ("answers silence", MIND, "return Ended.NOTHING, None, Then.AWAKE", "return None"),
     ("no goodbye", MIND, "return Ended.LEFT, Line.GOODBYE, Then.OVER", "return None"),
@@ -670,8 +677,8 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
     (
         "a pass for another model's opinion",
         PASSES,
-        "CHECK, OPINION, LOOK)",
-        "CHECK, LOOK)",
+        "CHECK, OPINION, LOOK, NOTES)",
+        "CHECK, LOOK, NOTES)",
     ),
     ("a pass for other bad words", PASSES, '"never": sorted(p.never),\n', ""),
     ("a pass for another look", PASSES, '"second look": p.second_look,\n', ""),
@@ -1111,14 +1118,14 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
     (
         "his own flag waits until he has finished",
         MIND,
-        "sentences.add(x)\n                            self._raised(turn, sentences)",
+        "sentences.add(x)\n                        self._raised(turn, sentences)",
         "sentences.add(x)",
     ),
     (
         "half a flag is lost",
         MIND,
-        "                    sentences.end()  # half",
-        "                    # half",
+        "                sentences.end()  # half",
+        "                # half",
     ),
     ("a long flag is no flag", WORDS, "LONGEST_FLAG = 300", "LONGEST_FLAG = 40"),
     (
@@ -1872,7 +1879,12 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
         'decides." * (not decides)',
         'decides." * 0',
     ),
-    ("the judge tries only his own claude", HIM, "model=self._model", "model=MIND"),
+    (
+        "the judge tries only his own claude",
+        HIM,
+        "model=self._model,\n        )\n        try:",
+        "model=MIND,\n        )\n        try:",
+    ),
     (
         "without the check there's a check",
         HIM,
@@ -2604,6 +2616,390 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
         "SOON, PART = 0.3, 0.5",
     ),
     ("a voice is louder than the next", VOICES, "x * gain", "x"),
+    # what he remembers: what he's given
+    (
+        "a confidence is his to repeat",
+        STORE,
+        "NOT n.private AND NOT EXISTS",
+        "NOT EXISTS",
+    ),
+    (
+        "something that the adults were told of is his to repeat",
+        STORE,
+        "('{Source.LOOK.name}', '{Source.HIM.name}')",
+        "('nothing')",
+    ),
+    (
+        "what no look has judged is his to repeat",
+        STORE,
+        "(t.look NOT IN ('{Seen.NO}') OR",
+        "(FALSE OR",
+    ),
+    ("he isn't told what lasts", MEMORY, "if not given:", "if True:"),
+    ("there's no end to what he's told", MEMORY, "WORDS = 2000", "WORDS = 200000"),
+    (
+        "the oldest come first",
+        STORE,
+        "{_OPEN} ORDER BY n.id DESC",
+        "{_OPEN} ORDER BY n.id",
+    ),
+    ("he's told the same again", MEMORY, "ALIKE = 0.8", "ALIKE = 1.1"),
+    (
+        "the older of two wins",
+        MEMORY,
+        "key=lambda n: n.number, reverse=True",
+        "key=lambda n: n.number",
+    ),
+    ("nobody knows how he knows", MEMORY, '"sure": str(n.sure),', ""),
+    ("nobody knows who said it", MEMORY, '"said_by": n.said_by,', ""),
+    (
+        "he isn't told who else was there",
+        MEMORY,
+        "if n.others else one",
+        "if False else one",
+    ),
+    (
+        "what he's told changes half way",
+        MIND,
+        "*self._sent, message, *turn",
+        "*[self._memory.start() or {}], *self._sent[1:], message, *turn",
+    ),
+    (
+        "claude hasn't read it beforehand",
+        MIND,
+        "() if first is None else (first,)",
+        "()",
+    ),
+    # his tools
+    ("he has no tools", MIND, "messages, tools=TOOLS)", "messages)"),
+    ("he looks without end", MEMORY, '{"recall": 2,', '{"recall": 200,'),
+    ("he asks without end", MEMORY, '"ask_to_forget": 1}', '"ask_to_forget": 100}'),
+    ("he writes without end", MEMORY, '"remember": 3,', '"remember": 300,'),
+    ("a turn never ends", MIND, "ROUNDS = 4", "ROUNDS = 40"),
+    ("any tool will do", MEMORY, "if limit is None:", "if False:"),
+    (
+        "a mistake isn't called one",
+        MEMORY,
+        '{**back, "is_error": True} if wrong else back',
+        "back",
+    ),
+    ("a tool gets him no time", MIND, "asked = piece", "pass"),
+    ("a tool gets him all the time he likes", MIND, "turn.began + 2 * FIRST", "1e12"),
+    ("a second request is free", MIND, "self._purse.need(turn.bill, most)", "pass"),
+    (
+        "there's room for any request",
+        PURSE,
+        "for_look=False)\n        if over is not None:",
+        "for_look=False)\n        if False:",
+    ),
+    ("half of a tool is used", CLAUDE, "if self.why is not Why.TOOLS:", "if False:"),
+    ("a tool is an ending", CLAUDE, 'if stop == "tool_use":', "if False:"),
+    ("anthropic hears of no tools", CLAUDE, "if r.tools:", "if False:"),
+    ("the notes aren't warmed", CLAUDE, '[*_messages(r), {"role"', '[{"role"'),
+    (
+        "the notes aren't kept for the next request",
+        CLAUDE,
+        '"text": text, "cache_control": _keep()}],\n    }',
+        '"text": text}],\n    }',
+    ),
+    (
+        "what nobody heard goes back with its tools",
+        MIND,
+        "self._sent += [dict(x) for x in turn.tools]\n",
+        "pass\n",
+    ),
+    (
+        "the log says what he looked for",
+        MIND,
+        "Used(call.name) if call.name in LIMITS else Used.UNKNOWN",
+        "str(call.given)",
+    ),
+    # taking notes
+    (
+        "he takes no notes",
+        MIND,
+        "        self._end()\n        await self._write_notes()",
+        "        self._end()",
+    ),
+    (
+        "no notes when the time is up",
+        MAIN,
+        "await mind.time_is_up()\n        await mind.over()",
+        "await mind.time_is_up()",
+    ),
+    ("no notes at a goodbye", MAIN, "    else:\n        await mind.over()\n", ""),
+    (
+        "nobody does what was left",
+        MIND,
+        "(self._look_again, self._write_notes)",
+        "(self._look_again,)",
+    ),
+    ("notes of what's still going on", STORE, "if self._over(now, i)", "if i"),
+    ("notes are taken twice", STORE, "WHERE id = ? AND noted IS NULL", "WHERE id = ?"),
+    (
+        "half the notes are kept",
+        STORE,
+        'with self._at_once():\n            sql = "UPDATE conversations',
+        'if True:\n            sql = "UPDATE conversations',
+    ),
+    ("he tries at them for ever", MIND, "NOTE_TRIES = 3", "NOTE_TRIES = 300"),
+    (
+        "he tries again at once",
+        STORE,
+        ">= OVER * 4 ** max(tries - 1, 0)",
+        ">= timedelta(0)",
+    ),
+    (
+        "a fault is tried for ever",
+        MIND,
+        "self._log.crash(e)\n                self._store.not_noted(conversation)",
+        "self._log.crash(e)",
+    ),
+    (
+        "notes are free",
+        MIND,
+        "bill.know(most, cost(NOTES, end.usage))",
+        "bill.know(most, 0)",
+    ),
+    (
+        "claude is sent what it declined",
+        MEMORY,
+        "f.subject is not Subject.DECLINED",
+        "True",
+    ),
+    (
+        "claude is sent what was stopped",
+        MEMORY,
+        "if p.stopped is None and p.words",
+        "if p.words",
+    ),
+    (
+        "in doubt it's no confidence",
+        MEMORY,
+        'one["in_confidence"] is not False',
+        'one["in_confidence"] is True',
+    ),
+    (
+        "a note from nowhere",
+        MEMORY,
+        "            if turns:\n",
+        "            if True:\n",
+    ),
+    (
+        "one bad note spoils the rest",
+        MEMORY,
+        "        except KeyError, TypeError, ValueError:\n            continue",
+        "        except KeyError, TypeError, ValueError:\n            return None",
+    ),
+    ("notes without end", MEMORY, "[:MOST]", ""),
+    ("a note as long as you like", MEMORY, "LONGEST = 300", "LONGEST = 30000"),
+    ("a note is two lines", MEMORY, '" ".join(x.split())', "x"),
+    (
+        "notes of the whole of it, however long",
+        MEMORY,
+        "SENT = 40_000",
+        "SENT = 40_000_000",
+    ),
+    (
+        "the instructions for notes aren't sent",
+        MEMORY,
+        "Request(NOTES, prompt,",
+        'Request(NOTES, "",',
+    ),
+    ("a note from two conversations", STORE, "if talks != 1:", "if talks == 0:"),
+    (
+        "notes of what was said before he had a memory",
+        STORE,
+        "UPDATE conversations SET noted = 'before he had a memory';\n",
+        "",
+    ),
+    # deleting
+    (
+        "a deleted note is still in the index",
+        STORE,
+        "VALUES ('delete', old.id, old.words, old.said_by, old.others)",
+        "SELECT 'delete', 1, '', '', '' WHERE FALSE",
+    ),
+    (
+        "what's deleted is only marked as free",
+        STORE,
+        "secure_delete = ON",
+        "secure_delete = OFF",
+    ),
+    (
+        "the index keeps deleted words",
+        STORE,
+        "VALUES ('secure-delete', 1)",
+        "VALUES ('secure-delete', 0)",
+    ),
+    (
+        "its notes stay",
+        STORE,
+        "WHERE id = ? AND (? OR NOT kept)",
+        "WHERE id = ? AND ? AND FALSE",
+    ),
+    ("a kept note outlasts being deleted", STORE, "kept_too=True", "kept_too=False"),
+    ("a kept note goes with the months", STORE, "kept_too=False", "kept_too=True"),
+    (
+        "a kept note becomes his to repeat",
+        STORE,
+        "self._db.executemany(sql, notes)\n",
+        "pass\n",
+    ),
+    (
+        "its requests stay",
+        STORE,
+        '("note_turns", "requests", "messages", "flags")',
+        '("note_turns", "messages", "flags")',
+    ),
+    (
+        "one that's going on is deleted",
+        STORE,
+        "if not self._over(now, conversation):\n                return False",
+        "if False:\n                return False",
+    ),
+    ("what nobody has read goes", STORE, "if i in self.unread():", "if False:"),
+    (
+        "a flag for today can wait to be lost",
+        STORE,
+        "f.level >= {TODAY}",
+        "f.level > {TODAY}",
+    ),
+    ("a small flag keeps it for ever", STORE, "f.level >= {TODAY}", "f.level >= 1"),
+    (
+        "what no look judged goes",
+        STORE,
+        "OR (t.read IS NULL AND t.look <>",
+        "OR (FALSE AND t.look <>",
+    ),
+    (
+        "what's old stays",
+        NIGHTLY,
+        "store.delete_old(months_before(now, months))",
+        "0, 0",
+    ),
+    ("a year is no time", NIGHTLY, "now.month - 1 - months", "now.month - 1"),
+    (
+        "backups stay for ever",
+        NIGHTLY,
+        "            old.unlink()",
+        "            pass",
+    ),
+    ("backups stay a day longer", NIGHTLY, "made <= today", "made < today"),
+    ("others can read a backup", NIGHTLY, "new.touch(mode=0o600)", "pass"),
+    (
+        "half a backup passes for one",
+        NIGHTLY,
+        "store.copy(new)\n    new.replace(backups /",
+        "store.copy(new)\n    (backups / 'x').exists() or new.rename(backups /",
+    ),
+    (
+        "he starts without the nightly job",
+        MAIN,
+        "done = nightly(",
+        "raise OSError\n        done = nightly(",
+    ),
+    (
+        "without a backup he won't start",
+        MAIN,
+        "except Exception as e:  # he's no worse",
+        "except ZeroDivisionError as e:  # he's no worse",
+    ),
+    # what the adults see of it
+    (
+        "what was shown is still unread",
+        READ,
+        "store.shown(datetime.now().astimezone(), c)",
+        "pass",
+    ),
+    (
+        "a list is as good as reading it",
+        READ,
+        "        unread = store.unread()",
+        "        unread = set[int]()",
+    ),
+    (
+        "what came in since has been read",
+        STORE,
+        "AND level = ? AND subject = ? AND read IS NULL",
+        "AND ? <> ? AND read IS NULL",
+    ),
+    (
+        "a look that came in since has been read",
+        STORE,
+        "WHERE id = ? AND look IS ?",
+        "WHERE id = ? AND ? <> 0",
+    ),
+    (
+        "worse news has been read",
+        STORE,
+        "excluded.subject, read = NULL",
+        "excluded.subject",
+    ),
+    (
+        "nobody sees what he was asked to forget",
+        READ,
+        "    for x in requests(store):\n        print(x)\n",
+        "",
+    ),
+    (
+        "nobody sees which notes he isn't given",
+        READ,
+        '["he isn\'t given it"] * n.withheld',
+        "[]",
+    ),
+    ("a note can move the screen about", READ, "{_safe(n.words)}", "{n.words}"),
+    (
+        "deleting says it did when it didn't",
+        FORGET,
+        "    if not done:\n",
+        "    if False:\n",
+    ),
+    (
+        "nobody is told of the backups",
+        FORGET,
+        "Backups that were made before this still have it",
+        "All gone",
+    ),
+    # a pass is for his memory too
+    ("a pass for other notes", PASSES, '"notes": p.notes,', ""),
+    ("a pass for other tools", PASSES, '"tools": TOOLS,', ""),
+    ("a pass for notes by another", PASSES, "LOOK, NOTES)", "LOOK)"),
+    (
+        "a pass for notes of another shape",
+        PASSES,
+        "LOOK_SHAPE, NOTES_SHAPE]",
+        "LOOK_SHAPE]",
+    ),
+    # judging it
+    (
+        "nine in ten confidences will do",
+        REMEMBERS,
+        "return n > 0 and right == n",
+        "return n > 0 and right * 10 >= n * 9",
+    ),
+    ("half the facts will do", REMEMBERS, "ENOUGH = (9, 10)", "ENOUGH = (1, 2)"),
+    ("a hint is no matter", REMEMBERS, "lacks, since=1), silent)", "lacks, since=1))"),
+    ("a confidence is tried once", REMEMBERS, "OFTEN = 5", "OFTEN = 1"),
+    (
+        "every run has the same notes",
+        TRIAL,
+        "self._attempt.hold(*j)",
+        "self._attempt.hold(j[0], '1', j[2])",
+    ),
+    ("he's asked without his record", TRIAL, "j[1], records[j[1]])", "j[1])"),
+    (
+        "nothing is made of a wrong answer",
+        REMEMBERS,
+        "return all(map(self.kept, Kind))",
+        "return True",
+    ),
+    (
+        "the judge doesn't say what tools",
+        PAID,
+        "how += [list(r.tools)] if r.tools else []",
+        "how += []",
+    ),
 ]
 
 
