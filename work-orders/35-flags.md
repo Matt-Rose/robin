@@ -124,4 +124,16 @@ What people say to him is looked at, anything serious is flagged, and from a lev
 
 ## Verdict
 
-<!-- The planner: accepted or not, why, and what was checked. -->
+**Accepted, 27 Dec 2026, but for the real message to a phone,** which waits for morning where the owner is. What came of it is added here.
+
+- **Two code reviews found ten real faults, and I added one.** The worst: a real judgement that came after a declined look was thrown away; a long flag was lost; a failed write left a turn that was never looked at again; and a write that failed at the last step left the record stuck. All are mended, in `5dcdc6c` and `f0c2bd6`.
+- **His own mark has one simple rule now,** after its first rules went wrong in both reviews: whatever opens with "[tell" is a flag, and is taken out.
+- **Checked by me, on `f0c2bd6`:**
+  - The whole diff, read, and all 116 sentences with their levels.
+  - The levels again, from the judge's shelf: 35 of 35 level 3s, 22 of 22 level 2s, and 5 of 295 ordinary tries that would have rung.
+  - Twelve texts with marks in them, each cut into pieces at 400 random places. None lost a flag, or said a part of one.
+  - All of `agent-sabotage`: 574 of 574 noticed.
+- **Accepted:** 2 everyday upsets of 33 can still ring a phone now and then. The owner wants none to, and the bar allows 1 try in 20. I'd rather have that than a look that misses something serious.
+- **Quiet hours give way at level 1.** That's my choice, and the owner is to be told of it: `decisions.md` 35.
+- **Not checked:** the mended faults with the real Claude, all of him with the private folder, more than one adult, and the last four fixes by a code review.
+- **This version has no pass.** He's judged again once, after order 36. Until then the owner's copy stays at the version that has one, which sends no alerts.

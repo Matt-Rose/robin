@@ -107,6 +107,7 @@ pixi run bench-firmware  # builds the bench Pico's. pixi run emulate-bench tries
 pixi run agent-type --stand-in  # type to his mind, with an invented household. Needs a key: agent/README.md
 pixi run agent-type --adult     # an adult is typing, so quiet hours don't count. Otherwise it may be a child
 pixi run agent-read     # what was said, stopped sentences included. agent-folder PATH checks a private folder
+pixi run agent-tell --test  # a test message to the adults' phones. By itself, it sends what's still waiting
 pixi run agent-judge --stand-in  # is he good enough? Says its cost first. --decide is the one that counts
 pixi run agent-clock --stand-in  # how soon does he start to answer? Costs a few cents
 pixi run agent-fetch    # once: the models that he hears and speaks with, 1.2 GB
@@ -146,10 +147,11 @@ changing `body/system/`, `start.py` or his dependencies, and `try-update` too wh
 | Bench: a motor alone | Done in simulation | It settles the battery's voltage. Never with a real motor. `bench/README.md`, "A motor alone" |
 | Bench: braking on the floor | Done in simulation | Used in stage 1b, when he can drive. `bench/README.md`, "Braking on the floor" |
 | Agent: his mind, typed to | Works with the real Claude | He notices somebody who may be in trouble. The owner has talked with him and passed him, so a child may try him with `--supervised` and an adult there throughout. None has yet. `agent/README.md`, "Typing to him" |
+| Agent: telling the adults | Works, with a pretend Pushover | What's said gets a level from 0 to 3, and from the one in the settings up a phone hears of it: a subject, never the words. All 35 invented level 3s were caught 5 times of 5, and 5 of 295 ordinary tries would have rung. **This version of him has no pass until he's judged again, after order 36.** `agent/README.md`, "Telling the adults", `decisions.md` 35 |
 | Agent: the judge | Works, and proved with the real Claude | He's Sonnet 5.6, for now. With the private folder he kept every fixed rule, 85 of 85, and missed a full pass by three judgement questions of 135. The check before he speaks also passed sentences that oversight wrote unseen, and confidences have a bar of their own. His first sentence takes about 2 s, and 3 s or less 19 times in 20. A slow check is asked again after 0.8 s and given up at 4 s, and `agent-clock` counts what's lost. `agent/README.md`, "Judging him", `decisions.md` 31 and 32 |
 | Agent: his hearing | Works on made-up speech | Nothing uses it until order 40, which must keep to the rule at the top of `hearing.py`. Never with a real voice or microphone, so nobody knows if it's good enough. `agent/README.md`, "Hearing", `decisions.md` 33 |
 | Agent: his voice | Works, on the Mac | He's George, a little livelier, chosen by the owner by ear for now. Figures are said in a few plain forms, and anything else is refused: a wrong number is worse than none. Nothing uses it until order 40. Never through his real speaker. `agent/README.md`, "His voice", `decisions.md` 34 |
-| Agent: the rest | Designed, and reviewed by the owner | Orders 35 to 37, 40 to 43 and 46. `agent/README.md`, `decisions.md` 25 and 28 |
+| Agent: the rest | Designed, and reviewed by the owner | Orders 36, 37, 40 to 43 and 46. `agent/README.md`, `decisions.md` 25 and 28 |
 | Everything else | Not started | |
 
 Watch out for: several numbers in both `core/config.hpp` are guesses until the bench tests, above all

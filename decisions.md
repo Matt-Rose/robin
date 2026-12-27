@@ -523,3 +523,18 @@ Still proposed: the rest, made in work order 39.
   makers don't say exactly whose recordings theirs came from.
 - **Figures are a closed list, not a grammar.** Two rounds of rules each read some forms wrongly, and only about 1 of his sentences in 90 has a figure, nearly always a telephone number. A refusal costs a second try, and a wrong number costs trust. Add a form only if he really writes it and there's one way to read it.
 - **A telephone number is said figure by figure or not at all,** because it's what he gives when somebody may need help.
+
+## 35. When the adults hear of it
+
+Proposed, made in work order 35, but for the first, which the owner decided on 27 Dec 2026.
+
+- **Everyday upsets shouldn't ring a phone, nor should a dark turn of phrase by itself.** He should answer it kindly, and if it's serious the talk will soon say so. They're noted in the record as level 1.
+- **A message is made only of a level and a fixed list of subjects, in code.** So it can't leak what was said to the service that carries it. Rejected: the list in the private folder, where a typing mistake could break the look.
+- **A flag and its message are written in one step, before anything is sent.** So a crash can send one twice, but can't lose it.
+- **His own flag is a mark in his text, not a tool.** A tool would lose his first sentence and cost a second request. Anything that opens with "[tell" counts, however it goes on, and is taken out, because it may be about somebody in the room. Better one alert too many than one that nobody knows was lost.
+  Accepted: if he forgets to close it, some advice may go with it, or a part of it may be said.
+- **A look that Claude declines counts as level 2, and is asked again.** It's likeliest to decline when it's bad. If it then finds something, the phone rings again with the subject.
+- **A look that failed is tried 5 times, counted from the last try,** with no exception when he's started, so that a few restarts can't use them up.
+- **If a flag can't be written down, he goes on,** because somebody may need the rest of his answer. It's looked at again a minute later.
+- **Quiet hours give way at level 1.** Somebody who can't sleep after a bad dream should get a proper answer. Accepted: so does somebody who only says so.
+- **He won't start without the Pushover keys.** Rejected: starting anyway, which would silently mean that nobody is told.

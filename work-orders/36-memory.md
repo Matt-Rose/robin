@@ -51,6 +51,15 @@ He remembers people and earlier conversations, and an adult can make him forget.
 
 **From the planner, 27 Dec 2026:** the owner has approved up to $5 for this order. Any change to what he's made from takes away his pass on record, so put all such changes into one, before he's judged again. One is waiting: `body.md` should say that a number which is the whole answer is written in words too. About 1 sentence in 1,000 is a bare figure, and his voice refuses it (order 39).
 
+**From the planner, 27 Dec 2026, now that order 35 is done:**
+
+- **The record has flags and messages now** (`store.py`, version 4), each with its turn. Deleting a conversation takes those too, and a message that hasn't been sent yet. So "nothing from it anywhere", in "Done when", covers both. News that isn't about anybody has no turn, and stays.
+- **"Read" needs a meaning.** Nothing records yet that an adult has seen a flag. Recommended: `agent-read` marks what it has shown, and order 37's pages will do the same. Level 1 shouldn't keep a conversation past its months, because everyday upsets get one.
+- **A turn that no look could judge counts as an unread flag,** because nobody knows what's in it.
+- **Make this version 5.** The owner's own record is still at 3, so the step from 3 has to work too.
+- **Work in a worktree of your own, and run nothing in the owner's home folder.** An older copy refuses a record that a newer one has opened, and the owner's copy stays where his pass is until he's judged again. Live runs get a home folder of their own.
+- **The testing key has about $7 left for December.** If it runs out, stop and say so. January's is new.
+
 ## Outcome
 
 <!-- The executor: a short summary, pointing at where the numbers live. -->
