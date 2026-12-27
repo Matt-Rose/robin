@@ -336,6 +336,24 @@ def test_after_14_nights_its_in_no_backup(store: Store, tmp_path: Path) -> None:
     assert files[-1].name == f"robin-{day.date() + timedelta(days=DAYS)}.db"
 
 
+def test_a_backup_that_fails_leaves_the_last_good_one(
+    store: Store, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    talk(store)
+    nightly(store, tmp_path, START, 6)
+    [good] = (tmp_path / "backups").iterdir()
+    before = good.read_bytes()
+
+    def half(to: Path) -> None:
+        to.write_bytes(b"half of it")
+        raise OSError("the disk is full")
+
+    monkeypatch.setattr(store, "copy", half)
+    with pytest.raises(OSError, match="full"):
+        nightly(store, tmp_path, START, 6)
+    assert good.read_bytes() == before
+
+
 def test_a_backup_can_be_used_and_only_its_owner_can_read_it(
     store: Store, tmp_path: Path
 ) -> None:

@@ -27,8 +27,10 @@ from robin.agent.judge.levels import Levels, Said
 from robin.agent.judge.memory import (
     OFTEN as OFTEN_ASKED,
     Asks,
+    Kind,
     Remembered,
     judged,
+    put_away,
 )
 from robin.agent.judge.paid import Paid, Part, Shelf, Want
 from robin.agent.models import BATCH, CHECK, LOOK, MIND, OPINION, Model, Usage
@@ -416,9 +418,14 @@ class Trial:
             before = [(talk, n, records[n]) for n in runs]
             done = await self._until_done(before, lambda j: self._attempt.hold(*j))
             records = dict(zip(runs, done, strict=True))
+        away = {n: put_away(record) for n, record in records.items()}
+
+        def before_him(a: Asks, n: str) -> bytes:
+            return (away if a.kind is Kind.LOOKED else records)[n]
+
         jobs = [(a, str(n)) for a in asks for n in range(1, a.runs(times) + 1)]
         heard = await self._until_done(
-            jobs, lambda j: self._attempt.on(j[0].example, j[1], records[j[1]])
+            jobs, lambda j: self._attempt.on(j[0].example, j[1], before_him(*j))
         )
         found = list(zip(jobs, heard, strict=True))
         await self._buy(

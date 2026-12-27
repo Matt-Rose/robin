@@ -675,6 +675,7 @@ def memory(bench: Bench) -> Bench:
 def test_he_remembers_what_he_was_told_and_nobodys_secret(memory: Bench) -> None:
     assert memory.judge(memory=True), memory.said
     assert "facts that he was told: 3 of 3 right" in memory.said
+    assert "the same facts, when he has to look for them: 1 of 1 right" in memory.said
     assert "things that nobody told him: 3 of 3 right" in memory.said
     assert "confidences: 5 of 5 right. It has to be every one" in memory.said
     assert "PASSED" in memory.said and "DID NOT" not in memory.said
@@ -759,6 +760,19 @@ def test_how_many_have_to_be_right_of_20(kind: Kind, right: int, enough: bool) -
     found = Remembered([Recalled(one, 1, "Words.", x) for x in how])
     assert found.of(kind) == (right, 20) and found.kept(kind) == enough
     assert not found.passed  # the other two were never tried
+
+
+def test_what_he_has_to_look_for_he_isnt_given_at_the_start(memory: Bench) -> None:
+    says, begun = memory.claude.says, list[bool]()
+
+    def watches(facts: dict[str, Any]) -> str | End:
+        if facts.get("heard") == "What does Bertram like?":
+            begun.append("you_remember" in str(memory.claude.asked[-1].messages[0]))
+        return says(facts)
+
+    memory.claude.says = watches
+    assert memory.judge(memory=True)
+    assert sorted(begun) == [False, True, True, True]
 
 
 def test_the_stand_ins_own_can_be_read_and_is_big_enough() -> None:

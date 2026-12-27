@@ -2890,8 +2890,8 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
     (
         "half a backup passes for one",
         NIGHTLY,
-        "store.copy(new)\n    new.replace(backups /",
-        "store.copy(new)\n    (backups / 'x').exists() or new.rename(backups /",
+        "new = backups / _NEW",
+        'new = backups / f"robin-{today.isoformat()}.db"',
     ),
     (
         "he starts without the nightly job",
@@ -2987,7 +2987,13 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
         "self._attempt.hold(*j)",
         "self._attempt.hold(j[0], '1', j[2])",
     ),
-    ("he's asked without his record", TRIAL, "j[1], records[j[1]])", "j[1])"),
+    (
+        "he's given what he should have to look for",
+        REMEMBERS,
+        "SET lasting = 0",
+        "SET lasting = lasting",
+    ),
+    ("he's asked without his record", TRIAL, "j[1], before_him(*j))", "j[1])"),
     (
         "nothing is made of a wrong answer",
         REMEMBERS,

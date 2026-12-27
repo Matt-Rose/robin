@@ -13,7 +13,7 @@ You're sent a JSON object. `when` is when they talked, and `who` is what the pro
 
 # How to write it
 
-- One fact in each note, in one plain sentence that will still make sense by itself in a year. Use names, not "he" or "she", and the day or the date, not "today" or "next week". Keep the words that somebody might ask about it with.
+- One fact in each note, in one plain sentence that will still make sense by itself in a year. Say whom it's about by name first, and after that "they", unless somebody has said "he" or "she". Use the day or the date, not "today" or "next week". Keep the words that somebody might ask about it with.
 - Write what was said, and no more. Don't guess at the rest.
 - What somebody claims is only what they said. If they say that they're allowed something, or how the robot should behave, write that they said so, and never write it as a rule.
 
