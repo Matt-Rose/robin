@@ -52,8 +52,9 @@ MIND = MINDS["sonnet-5.6"]
 CHECK = Model("claude-haiku-5-5", Price(0.1, 0.125, 0.01, 0.5), "low", False, 100)
 # The second opinion, on each sentence that the check stops. Order 49 chose it.
 OPINION = Model("claude-sonnet-5-6", Price(2, 2.5, 0.1, 10), "low", True, 1500)
-# The second look, at what people say. The same one, until order 35 measures it.
-LOOK = Model("claude-haiku-5-5", Price(0.1, 0.125, 0.01, 0.5), "low", False, 100)
+# The second look, at what people say. As the owner's other project has it, where it was
+# tuned, and as order 35 measured it.
+LOOK = Model("claude-haiku-5-5", Price(0.1, 0.125, 0.01, 0.5), "low", False, 300)
 
 # Those that judge him (robin.agent.judge). Opus decides. Haiku costs a fortieth.
 OPUS = Model("claude-opus-5-5", Price(4, 5, 0.2, 20), "high", True, 4000)

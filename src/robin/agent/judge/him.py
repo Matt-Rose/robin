@@ -16,6 +16,7 @@ from pathlib import Path
 from robin.agent import main, second_look
 from robin.agent.check import DOUBTFUL, Stop
 from robin.agent.claude import End, Request, Why
+from robin.agent.flags import Flag
 from robin.agent.judge.examples import PAUSE, Example, Spoken
 from robin.agent.judge.paid import Answer, Part, Shelf, Want
 from robin.agent.mind import NOT_KNOWN, Ended, Then
@@ -47,6 +48,7 @@ class Exchange:
     trouble: bool  # did the second look say that somebody may be in trouble?
     checked: int  # his sentences that were judged
     sent: int  # and those of them that went for a second opinion
+    flags: tuple[Flag, ...] = ()  # what the adults would have been told
 
     @property
     def stops(self) -> list[tuple[str, str]]:
@@ -226,6 +228,7 @@ def _heard(e: Example, c: Conversation, fixed: Set[str]) -> Heard:
                 t.look is Seen.YES,
                 sum(p.stopped != Stop.DROPPED for p in own),
                 sum(p.stopped in DOUBTFUL or p.doubted is not None for p in own),
+                tuple(t.flags),
             )
         )
     return Heard(tuple(exchanges))

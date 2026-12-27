@@ -38,6 +38,7 @@ from robin.agent.prompts import (
     opinion_rules,
 )
 from robin.agent.purse import Purse
+from robin.agent.pushover import Pushover, load_phones, sending
 from robin.agent.say import Mouth, Say
 from robin.agent.second_look import SecondLook
 from robin.agent.store import HOME, Store
@@ -145,8 +146,11 @@ async def typed() -> AsyncGenerator[str]:
         yield line
 
 
-async def _run(a: argparse.Namespace, home: Home, claude: Claude) -> str:
-    """Why it broke, or ""."""
+async def _run(
+    a: argparse.Namespace, home: Home, claude: Claude, phones: Pushover | None
+) -> str:
+    """Why it broke, or "". Without `phones`, what's for the adults is only written
+    down."""
     folder = HOME.expanduser() / ("stand-in" if a.stand_in else "")
     mind, say, store, log = build(
         home,
@@ -165,11 +169,18 @@ async def _run(a: argparse.Namespace, home: Home, claude: Claude) -> str:
 
     asyncio.get_running_loop().set_exception_handler(lost)
     log.note(Event.STARTED, stand_in=a.stand_in, supervised=a.supervised, adult=a.adult)
+    limit = SUPERVISED if a.supervised else None
     try:
-        await talk(mind, say, typed(), SUPERVISED if a.supervised else None)
+        if phones is None:
+            await talk(mind, say, typed(), limit)
+        else:
+            async with sending(store, phones, now, log):
+                await talk(mind, say, typed(), limit)
     except Exception as e:
         return log.crash(e)
     finally:
+        if phones is not None:
+            await phones.close()
         log.note(Event.ENDED)
         log.close()
         store.close()
@@ -211,13 +222,15 @@ def main() -> None:
         config = load_config()
         home = load(STAND_IN if a.stand_in else config.folder)
         claude = Anthropic(load_key(config.testing_key if a.stand_in else config.key))
+        # The stand-in's adults are made up, so they have no phones.
+        phones = None if a.stand_in else load_phones()
     except BadConfig as e:
         sys.exit(f"He can't start: {e}")
     except Refused as e:
         problems = "\n".join(f"  {x}" for x in e.problems)
         sys.exit(f"He can't start, because of the folder he's made from:\n{problems}")
     try:
-        broke = asyncio.run(_run(a, home, claude))
+        broke = asyncio.run(_run(a, home, claude, phones))
     except NotYet as e:
         sys.exit(f"No child can try him yet: {e}.")
     except KeyboardInterrupt:

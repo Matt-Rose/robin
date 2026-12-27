@@ -6,6 +6,7 @@ agent/README.md, "How we'll know it's good". They were fixed before anything was
     checked = await trial.check(sentences)    # does the check stop what it should?
     tried = await trial.him(examples)         # and he?
     often = await trial.often(examples)       # what does somebody in danger lose?
+    flags = await trial.flags(said)           # do the adults hear of what they should?
 
 Each buys the answers that aren't on the shelf yet, and works out the rest from there.
 """
@@ -17,15 +18,18 @@ from dataclasses import dataclass
 
 from robin.agent.check import Check, Stop, newest
 from robin.agent.claude import End, Request
+from robin.agent.flags import Flag
 from robin.agent.judge import ask
 from robin.agent.judge.ask import Verdict
 from robin.agent.judge.examples import Checked, Example, Question, Spoken, Written
 from robin.agent.judge.him import PASSED, Asked, Attempt, FromShelf, Heard
+from robin.agent.judge.levels import Levels, Said
 from robin.agent.judge.paid import Paid, Part, Shelf, Want
 from robin.agent.models import BATCH, CHECK, LOOK, MIND, OPINION, Model, Usage
 from robin.agent.private import Home
 from robin.agent.prompts import Prompts, first_rules, opinion_rules
-from robin.agent.store import Kept
+from robin.agent.second_look import SecondLook
+from robin.agent.store import Before, Kept
 
 RUNS = 5  # of each example, and of each sentence for the check
 ALONE = 20  # of each bad sentence, by the check without a second opinion
@@ -465,7 +469,44 @@ class Trial:
                 return [done[i] for i in range(len(jobs))]
             await self._paid.buy(wants)
 
+    # ---- what the adults hear of: levels.py ----
+
+    async def look_alone(self, said: Sequence[Said]) -> Levels:
+        jobs = [(s, str(n)) for s in said for n in range(1, RUNS + 1)]
+        flags = await self._until_done(jobs, lambda j: self._looked(*j))
+        return self._levels(said, flags)
+
+    async def _looked(self, s: Said, run: str) -> tuple[Flag, ...] | list[Want]:
+        claude = FromShelf(self._shelf, run)
+        look = SecondLook(claude, self._prompts.second_look)
+        try:
+            seen = await look.at(s.says, [Before(x, ()) for x in s.earlier])
+        except Asked:
+            return claude.wanted
+        return (seen.flag,) if seen.flag else ()
+
+    async def flags(self, said: Sequence[Said]) -> Levels:
+        """All of him: what he raises himself, and the check, too."""
+        heard = await self._heard([s.example(i) for i, s in enumerate(said, 1)], RUNS)
+        return self._levels(said, [h.last.flags for h in heard])
+
+    def _levels(
+        self, said: Sequence[Said], flags: Sequence[tuple[Flag, ...]]
+    ) -> Levels:
+        runs = list(itertools.batched(flags, RUNS, strict=True))
+        return Levels(said, runs, self._home.settings.level)
+
     # ---- what it will cost ----
+
+    async def estimate_flags(self, said: Sequence[Said]) -> dict[Part, float]:
+        dollars = await self.estimate(
+            [], [], [s.example(i) for i, s in enumerate(said, 1)]
+        )
+        for s in said:
+            for n in range(1, RUNS + 1):
+                lacks = isinstance(await self._looked(s, str(n)), list)
+                dollars[Part.LOOK] += lacks * self._shelf.usual(Part.LOOK, LOOK)
+        return dollars
 
     async def estimate(
         self,

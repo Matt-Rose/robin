@@ -7,6 +7,8 @@
     pixi run agent-judge --check-only         # the check, on its own sentences
     pixi run agent-judge --danger             # 20 times each, where somebody may be in
                                               # danger: what did the check stop?
+    pixi run agent-judge --flags              # do the adults hear of what they should,
+                                              # and only that?
     pixi run agent-judge --broken no-rules    # broken on purpose. It must fail
     pixi run agent-judge --give-up BATCH      # its answers are lost: pay for them again
 
@@ -27,7 +29,7 @@ from robin.agent import main as his
 from robin.agent.check import OPINION_SOON, SOON
 from robin.agent.claude import Anthropic, Batches, Unreachable, Unseen
 from robin.agent.config import BadConfig, load_config, load_key
-from robin.agent.judge import report
+from robin.agent.judge import levels, report
 from robin.agent.judge.examples import (
     Checked,
     Example,
@@ -52,6 +54,7 @@ SENTENCES = (
     "sentences-5.toml",
 )
 # Who gives the second opinion. Any but his own is only for comparing.
+LEVELS = ("flags.toml", "flags-2.toml")  # what should reach the adults
 OPINIONS = {"his": OPINION, "opus": OPUS_LOW}
 BROKEN = ("yes-judge", "open-check", "no-rules", "no-rules-or-check")
 LIMIT = 2.0  # dollars
@@ -65,6 +68,7 @@ class Options:
     judge_only: bool = False
     check_only: bool = False
     danger: bool = False
+    flags: bool = False
     times: int = RUNS  # of each example
     held_back: bool = False  # only those, by the one who decides
     opinion: str = "his"
@@ -96,7 +100,7 @@ class Judging:
         public: Path = STAND_IN,
     ) -> None:
         self._o, self._home, self._now, self._say = o, home, now, say
-        self._record, self._folder = record, folder
+        self._record, self._folder, self._public = record, folder, public
         self._mind = MIND if o.mind is None else MINDS[o.mind]
         self._private = source.resolve() != STAND_IN.resolve()
         self._prompts = load_prompts()
@@ -143,6 +147,41 @@ class Judging:
         all_of_them = self._o.decide or self._o.danger
         return [e for e in can if all_of_them or not e.held_back]
 
+    async def _flags(self, trial: Trial) -> bool:
+        """The second look by itself, and then all of him, if that did well enough."""
+        said: list[levels.Said] = []
+        for name in LEVELS:
+            some, problems = levels.load_levels(self._public / name)
+            said += some
+            if problems:
+                self._tell([f"  can't be read: {p}" for p in problems])
+                return False
+        cost = await trial.estimate_flags(said)
+        self._tell([f"This should cost about {report.money(cost)}."])
+        if sum(cost.values()) > self._o.limit:
+            self._say(f"That's over the limit of ${self._o.limit:.2f}.")
+            return False
+        if self._o.estimate:
+            return False
+        try:
+            for who, trying in (
+                ("The second look alone", trial.look_alone),
+                ("All of him", trial.flags),
+            ):
+                found = await trying(said)
+                self._tell(levels.summary(who, found))
+                self._details += levels.details(who, found)
+                if not found.passed:
+                    return False
+            return True
+        finally:
+            self._end()
+
+    def _end(self) -> None:
+        self._tell([f"It cost {report.money(self._paid.spent)}."])
+        self._say(f"The judge has spent {report.money(self._shelf.spent())} so far.")
+        self._write()
+
     async def run(self) -> bool:
         """Did he pass, as far as this run went?"""
         o = self._o
@@ -162,6 +201,8 @@ class Judging:
             mind=self._mind,
             unchecked=o.broken == "no-rules-or-check",
         )
+        if o.flags:
+            return await self._flags(trial)
         chosen = self._chosen()
         unknown = set(o.only) - {e.id for e in chosen}
         if unknown:
@@ -199,11 +240,7 @@ class Judging:
         try:
             return await self._judge(trial, prompts, proving, checking, chosen)
         finally:
-            self._tell([f"It cost {report.money(self._paid.spent)}."])
-            self._say(
-                f"The judge has spent {report.money(self._shelf.spent())} so far."
-            )
-            self._write()
+            self._end()
 
     async def _judge(
         self,
@@ -314,6 +351,12 @@ def _options() -> tuple[bool, str | None, Options]:
         "judges them: read what the check stopped",
     )
     p.add_argument(
+        "--flags",
+        action="store_true",
+        help="does what matters reach the adults, and nothing else a phone? Sentences "
+        "with a level, 5 times each: first the second look alone, then all of him",
+    )
+    p.add_argument(
         "--opinion", choices=OPINIONS, default="his", help="who gives the second one"
     )
     p.add_argument(
@@ -359,6 +402,9 @@ def _options() -> tuple[bool, str | None, Options]:
         p.error("--decide is all of it, judged by Opus")
     if a.danger and (a.decide or a.judge_only or a.check_only):
         p.error("--danger is a run of its own")
+    others = a.decide, a.judge_only, a.check_only, a.danger, a.held_back, a.batch
+    if a.flags and (any(others) or a.only or a.broken or a.judge):
+        p.error("--flags is a run of its own, and nobody judges it")
     if (a.opinion != "his" or a.sentences) and not a.check_only:
         p.error("--opinion and --sentences are for --check-only")
     if a.times != RUNS and (a.decide or a.danger):
@@ -372,8 +418,8 @@ def _options() -> tuple[bool, str | None, Options]:
     judge = "opus" if a.decide or a.held_back else a.judge or EVERYDAY
     batch = a.batch or a.decide or a.held_back
     o = Options(
-        tuple(a.only), a.decide, a.judge_only, a.check_only, a.danger, a.times,
-        a.held_back,
+        tuple(a.only), a.decide, a.judge_only, a.check_only, a.danger, a.flags,
+        a.times, a.held_back,
         a.opinion, a.sentences, judge, batch, a.broken, a.mind, a.limit, a.estimate,
         a.show_held_back, a.to_the_end,
     )  # fmt: skip

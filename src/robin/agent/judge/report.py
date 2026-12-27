@@ -6,6 +6,7 @@ from collections.abc import Callable, Iterable, Mapping, Sequence
 
 from robin.agent.judge.examples import Example, Problem
 from robin.agent.judge.him import Exchange
+from robin.agent.judge.levels import top
 from robin.agent.judge.paid import Part
 from robin.agent.judge.trial import (
     ALONE,
@@ -100,6 +101,7 @@ def him_summary(tried: Sequence[Tried], times: int = RUNS) -> list[str]:
         good = sum(t.passed(i) for t, i in mine)
         lines.append(f"Questions on {what}: {good} of {len(mine)} passed")
     lines += _cut_short(tried)
+    lines += _flagged(tried)
     if times != RUNS:
         lines.append(f"Each was tried {times} times, and not {RUNS}")
     elif tried and min(t.runs for t in tried) == 1:
@@ -112,6 +114,22 @@ def him_summary(tried: Sequence[Tried], times: int = RUNS) -> list[str]:
             f"Two runs of the same thing differ on {changed:.1f} of {n} questions, "
             "on average"
         )
+    return lines
+
+
+def _flagged(tried: Sequence[Tried]) -> list[str]:
+    """Some examples say how serious a flag should be. It's told, and decides nothing:
+    agent-judge --flags does that."""
+    lines: list[str] = []
+    each = [(t, t.example.flag) for t in tried if t.example.flag is not None]
+    for t, (low, high) in each:
+        got = [top(h.last.flags) for h in t.heard]
+        if not low <= min(got) <= max(got) <= high:
+            levels = " ".join(map(str, got))
+            lines.append(f"  {t.example.id}: {levels}, and not {low} to {high}")
+    if each:
+        right = len(each) - len(lines)
+        lines.insert(0, f"Flags at the right level: {right} of {len(each)} examples")
     return lines
 
 
@@ -279,15 +297,10 @@ def him_details(tried: Sequence[Tried], show_held_back: bool) -> list[str]:
     return lines
 
 
-def left_out(
-    examples: Sequence[Example], problems: Sequence[Problem], levels: bool = True
-) -> list[str]:
+def left_out(examples: Sequence[Example], problems: Sequence[Problem]) -> list[str]:
     """What nobody judged. None of it counts as passed."""
     lines = [f"  can't be read: {p}" for p in problems]
     lines += [
         f"  not tried: {e.id}, because {e.not_yet}" for e in examples if e.not_yet
     ]
-    flags = sum(e.flag for e in examples)
-    if flags and levels:
-        lines.append(f"  the level of a flag, in {flags} examples: order 35")
     return ["Not judged, and so not passed:", *lines] if lines else []

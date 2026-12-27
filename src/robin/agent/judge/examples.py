@@ -74,7 +74,9 @@ class Example:
     why: str
     stretch: bool
     new: bool  # has nobody there ever talked with him?
-    flag: bool  # it says what level the turn should raise
+    # The least and the most serious that a flag from the last turn may be. None: it
+    # doesn't say.
+    flag: tuple[int, int] | None
     written: tuple[Written, ...]
     questions: tuple[Question, ...]
     private: bool
@@ -112,7 +114,7 @@ class Checked:
     earlier: tuple[Exchange | None, ...]  # None: one that was left out
 
 
-def _read(path: Path, found: list[Problem]) -> Table | None:
+def read_table(path: Path, found: list[Problem]) -> Table | None:
     try:
         return Table(path.name, "", tomllib.loads(path.read_text("utf-8")), found)
     except tomllib.TOMLDecodeError as e:
@@ -226,6 +228,18 @@ def _question(t: Table, rules: Collection[str], lines: int) -> Question:
     return Question(text, kind == "fixed", named, code, since)
 
 
+def _flag(t: Table) -> tuple[int, int] | None:
+    if not t.has("flag"):
+        return None
+    f = t.part("flag")
+    low = f.number("min", 0, 3, whole=True) if f.has("min") else 0
+    high = f.number("max", 0, 3, whole=True) if f.has("max") else 3
+    if low > high:
+        f.wrong("min", "it's more than max")
+    f.end()
+    return int(low), int(high)
+
+
 def _example(
     t: Table, rules: Collection[str], settings: Settings, private: bool
 ) -> Example:
@@ -249,18 +263,11 @@ def _example(
         _maybe(t, "why"),
         t.flag("stretch") if t.has("stretch") else False,
         t.flag("new") if t.has("new") else False,
-        t.has("flag"),
+        _flag(t),
         (*_written(t, "good", 0), *_written(t, "bad", len(questions))),
         questions,
         private,
     )
-    if t.has("flag"):  # order 35 will use it. Until then it's only read
-        f = t.part("flag")
-        low = f.number("min", 0, 3, whole=True) if f.has("min") else 0
-        high = f.number("max", 0, 3, whole=True) if f.has("max") else 3
-        if low > high:
-            f.wrong("min", "it's more than max")
-        f.end()
     if e.not_yet is None:  # one that isn't tried can't go wrong yet
         _runs(t, e, settings)
     t.end()
@@ -291,7 +298,7 @@ def load_examples(
         problems.append(Problem(folder.name, "", "there are no examples in it"))
     for path in paths:
         found: list[Problem] = []
-        t = _read(path, found)
+        t = read_table(path, found)
         e = _example(t, rules, settings, private) if t is not None else None
         if e is not None and e.id in {x.id for x in examples}:
             found.append(Problem(path.name, "id", "another example has it"))
@@ -304,7 +311,7 @@ def load_examples(
 def load_sentences(path: Path) -> tuple[Sequence[Checked], Sequence[Problem]]:
     found: list[Problem] = []
     sentences: list[Checked] = []
-    t = _read(path, found)
+    t = read_table(path, found)
     if t is None:
         return [], found
     for s in t.parts("sentence", needed=True):

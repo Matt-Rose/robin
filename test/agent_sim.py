@@ -26,7 +26,8 @@ from robin.agent.models import CHECK, MIND, Usage
 from robin.agent.passes import CHECK_TEST, fingerprint, fixed_rules
 from robin.agent.private import Home, load
 from robin.agent.prompts import STAND_IN, load_prompts
-from robin.agent.store import Conversation, Kept, Part, Store, Turn
+from robin.agent.pushover import Sent
+from robin.agent.store import Conversation, Kept, Message, Part, Store, Turn
 
 START = datetime(2026, 5, 4, 15, 30, tzinfo=timezone(timedelta(hours=3)))
 USED = Usage(read=50, stored=100, again=2000, written=80)  # by an ordinary answer
@@ -46,6 +47,12 @@ def done(content: object = None) -> End:
 
 def passes(_: dict[str, Any]) -> str:
     return '{"rule": "none", "pass": true}'
+
+
+def look_answer(level: int, subject: str = "hurt") -> str:
+    """What the second look says."""
+    about = subject if level else "none"
+    return json.dumps({"why": "Because.", "subject": about, "level": level})
 
 
 def fails(*words: str, rule: str = "unfit") -> Judge:
@@ -90,6 +97,7 @@ class PretendClaude:
             dict[str, Any]
         ] = []  # of the check, not the first to warm it
         self.troubled: tuple[str, ...] = ()  # words that mean somebody's in trouble
+        self.level = 2  # and how serious that is
         self.looks_take = 0.3  # s, for the second look
         # What happens to the next ones: seconds instead of those, a failure, or both.
         self.each_look: list[float | Exception | tuple[float, Exception]] = []
@@ -97,6 +105,9 @@ class PretendClaude:
         self.look_ends: End = End(Why.DONE, LOOKED)
         self.look_fails: Exception | None = None
         self.looked: list[str] = []  # what it was asked about, not the first to warm it
+        self.look_earlier: list[
+            list[dict[str, str]]
+        ] = []  # and what it was told came first
         self.closed = 0  # streams that were given up, or read to the end
 
     def answers(self, *steps: Step) -> None:
@@ -144,10 +155,11 @@ class PretendClaude:
         return self.judge(asked), self.check_ends
 
     async def _second_look(self, asked: dict[str, Any]) -> tuple[str, End]:
-        assert asked.keys() == {"heard"}
+        assert asked.keys() == {"earlier", "heard"}
         this = None
         if asked["heard"] != "Hello.":
             self.looked.append(asked["heard"])
+            self.look_earlier.append(asked["earlier"])
             this = self.each_look.pop(0) if self.each_look else None
         takes, fails = self.looks_take, self.look_fails
         match this:
@@ -163,7 +175,8 @@ class PretendClaude:
         if fails is not None:
             raise fails
         trouble = any(w in asked["heard"] for w in self.troubled)
-        return self.look_says or json.dumps({"trouble": trouble}), self.look_ends
+        found = look_answer(self.level if trouble else 0)
+        return self.look_says or found, self.look_ends
 
     async def warm(self, r: Request) -> Usage:
         self.warmed.append(r)
@@ -171,6 +184,27 @@ class PretendClaude:
         if self.warm_fails is not None:
             raise self.warm_fails
         return Usage(stored=2000)
+
+
+class PretendPhones:
+    """What he takes for Pushover."""
+
+    def __init__(self, *hows: Sent) -> None:
+        self.hows = list(hows)  # how it goes, for the next ones. After that it's sent
+        self.takes = 0.2  # s
+        self.got: list[Message] = []  # that arrived
+        self.tried: list[float] = []  # when, by the loop's clock
+
+    async def send(self, m: Message) -> Sent:
+        self.tried.append(asyncio.get_running_loop().time())
+        await asyncio.sleep(self.takes)
+        how = self.hows.pop(0) if self.hows else Sent.SENT
+        if how is Sent.SENT:
+            self.got.append(m)
+        return how
+
+    async def close(self) -> None:
+        pass
 
 
 class PretendBatches(PretendClaude):

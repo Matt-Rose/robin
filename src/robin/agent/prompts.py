@@ -4,6 +4,7 @@ own words, unchanged. Fixed for a whole conversation, so that it's paid for once
 from dataclasses import dataclass
 from pathlib import Path
 
+from robin.agent.flags import NAMES
 from robin.agent.private import Home
 from robin.agent.words import WAYS
 
@@ -45,7 +46,9 @@ def instructions(p: Prompts, home: Home) -> str:
     marks = [f"[{name}]" for name in home.looks]
     marks += [f"[look: {way}]" for way in WAYS]
     parts = [
-        p.body.replace("{marks}", ", ".join(marks)),
+        p.body.replace("{marks}", ", ".join(marks)).replace(
+            "{subjects}", ", ".join(NAMES)
+        ),
         p.typed,
         f"# Who you are\n\n{home.character}",
         f"# The people you live with\n\n{home.about}",

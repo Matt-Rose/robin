@@ -26,11 +26,12 @@ ONLY = {
     "kokoro.py": {"io", "math", "mlx.core", "pickle", "zipfile"},
     "log.py": {"os", "traceback"},
     "main.py": {"argparse", "os", "sys", "threading"},
+    "pushover.py": {"httpx2", "logging"},
     "store.py": {"os", "sqlite3"},
     "voice_models.py": {"ctypes", "espeakng_loader", "threading"},
 }
 # For the adults, and apart from him: nothing of his may import them, or the judge.
-APART = {"fetch.py", "folder.py", "read.py"}
+APART = {"fetch.py", "folder.py", "read.py", "tell.py"}
 # Ways to print, or to get at one without an import.
 FORBIDDEN = set(
     "print input open eval exec compile __import__ getattr globals vars breakpoint "

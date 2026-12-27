@@ -1,21 +1,25 @@
 """Everything that lasts, in one SQLite file that only its owner can read. So far that's
-what was said, what was stopped, whether somebody may have been in trouble, how he was
-judged, and what it cost. Memory comes with order 36.
+what was said, what was stopped, what the adults should know about, the messages to
+their phones, how he was judged, and what it cost. Memory comes with order 36.
 
 A turn is written down before Claude hears of it, and a sentence before it's said, so
-nothing is ever said that the adults can't read afterwards.
+nothing is ever said that the adults can't read afterwards. A flag and its message are
+written in one step, before anything is sent, so a crash loses both or neither.
 """
 
 import os
 import sqlite3
-from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from collections.abc import Generator, Mapping, Sequence
+from contextlib import contextmanager
+from dataclasses import dataclass, field
 from datetime import datetime
 from enum import StrEnum
 from pathlib import Path
 
+from robin.agent.flags import PRIORITY, TODAY, Flag, Source, Subject, told
+
 HOME = Path("~/Library/Application Support/robin")
-VERSION = 3
+VERSION = 4
 _TABLES = """
 CREATE TABLE conversations (
     id INTEGER PRIMARY KEY, began TEXT NOT NULL, supervised INTEGER NOT NULL,
@@ -47,6 +51,20 @@ CREATE TABLE judged_rules (
     CHECK (0 <= held AND held <= asked));
 """,
     3: "ALTER TABLE parts ADD COLUMN doubted TEXT;",
+    # A turn from before this has no look_tries, so nobody is told now about something
+    # that was said long ago.
+    4: """
+ALTER TABLE turns ADD COLUMN look_tries INTEGER;
+CREATE TABLE flags (
+    id INTEGER PRIMARY KEY, turn INTEGER NOT NULL REFERENCES turns, at TEXT NOT NULL,
+    source TEXT NOT NULL, level INTEGER NOT NULL, subject TEXT NOT NULL,
+    UNIQUE (turn, source));
+CREATE TABLE messages (
+    id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE, at TEXT NOT NULL,
+    turn INTEGER REFERENCES turns, level INTEGER, words TEXT NOT NULL,
+    priority INTEGER NOT NULL, due REAL NOT NULL, tries INTEGER NOT NULL DEFAULT 0,
+    sent TEXT, problem TEXT);
+""",
 }
 
 
@@ -84,6 +102,39 @@ class Turn:
     cost: float | None  # with the second look's
     look: Seen | None  # None: it wasn't needed, or the turn is older than the look
     parts: Sequence[Part]
+    flags: Sequence[Flag] = ()  # the most serious first
+    # Its messages that haven't been sent, and what went wrong with each, if anything.
+    unsent: Sequence[str] = ()
+
+
+@dataclass(frozen=True)
+class Before:
+    """What was said just before something, for the second look."""
+
+    they: str
+    he: Sequence[str]
+
+
+@dataclass(frozen=True)
+class Again:
+    """Something that a second look has yet to judge."""
+
+    turn: int
+    conversation: int
+    at: datetime
+    heard: str
+    tries: int  # that were paid for
+
+
+@dataclass(frozen=True)
+class Message:
+    """To the adults' phones."""
+
+    number: int
+    at: datetime  # of what it's about
+    words: str = field(repr=False)
+    priority: int
+    tries: int  # with this one
 
 
 @dataclass(frozen=True)
@@ -126,6 +177,17 @@ class Store:
     def close(self) -> None:
         self._db.close()
 
+    @contextmanager
+    def _at_once(self) -> Generator[None]:
+        """All of it or none of it."""
+        self._db.execute("BEGIN IMMEDIATE")
+        try:
+            yield
+        except BaseException:
+            self._db.execute("ROLLBACK")
+            raise
+        self._db.execute("COMMIT")
+
     def _add(self, sql: str, *values: object) -> int:
         row = self._db.execute(sql, values).lastrowid
         assert row is not None
@@ -157,23 +219,165 @@ class Store:
         sql = "UPDATE turns SET ended = ?, first = ?, cost = ? WHERE id = ?"
         self._db.execute(sql, (how, first, cost, turn))
 
+    # ---- the second look ----
+
+    def looking(self, turn: int) -> None:
+        """Written when a look starts, so that one that never ended doesn't pass for one
+        that saw nothing."""
+        sql = "UPDATE turns SET look = ?, look_cost = 0, look_tries = 0 WHERE id = ?"
+        self._db.execute(sql, (Seen.UNFINISHED, turn))
+
     def looked(self, turn: int, seen: Seen, cost: float = 0) -> None:
-        """What the second look made of it. Written when it starts too, so that one that
-        never ended doesn't pass for one that saw nothing."""
-        sql = "UPDATE turns SET look = ?, look_cost = ? WHERE id = ?"
-        self._db.execute(sql, (seen, cost, turn))
+        """What it made of it. One that cost nothing never was a try."""
+        sql = (
+            "UPDATE turns SET look = ?, look_cost = look_cost + ?,"
+            " look_tries = look_tries + ? WHERE id = ?"
+        )
+        self._db.execute(sql, (seen, cost, cost > 0, turn))
+
+    def before(self, turn: int, most: int) -> Sequence[Before]:
+        """What was said just before this, in the same conversation. Not what a Claude
+        wouldn't touch, because it'd decline this too."""
+        rows = self._db.execute(
+            "SELECT t.id, t.heard FROM turns t JOIN turns this ON this.id = ?"
+            " WHERE t.conversation = this.conversation AND t.id < this.id"
+            " AND coalesce(t.look, '') <> ? ORDER BY t.id DESC LIMIT ?",
+            (turn, Seen.DECLINED, most),
+        ).fetchall()
+        return [
+            Before(
+                heard,
+                [p.words for p in self._parts("turn = ?", i) if not p.stopped],
+            )
+            for i, heard in reversed(rows)
+        ]
+
+    def look_again(self, most: int) -> Sequence[Again]:
+        """What nobody has judged yet, after fewer tries than that. The latest first:
+        it's the likeliest to matter still."""
+        rows = self._db.execute(
+            "SELECT id, conversation, at, heard, look_tries FROM turns"
+            " WHERE look NOT IN (?, ?, ?) AND look_tries < ? ORDER BY id DESC",
+            (Seen.YES, Seen.NO, Seen.LONG, most),
+        )
+        return [
+            Again(i, c, datetime.fromisoformat(at), heard, tries)
+            for i, c, at, heard, tries in rows
+        ]
+
+    # ---- telling the adults: flags.py, and pushover.py sends it ----
+
+    def flag(self, now: datetime, turn: int, f: Flag, rings: int) -> None:
+        """From the level `rings` up, there's a message too. A turn rings once, unless
+        something turns out to be more serious than what they were told."""
+        with self._at_once():
+            self._db.execute(
+                "INSERT INTO flags (turn, at, source, level, subject)"
+                " VALUES (?, ?, ?, ?, ?) ON CONFLICT (turn, source) DO UPDATE"
+                " SET at = excluded.at, level = excluded.level,"
+                " subject = excluded.subject WHERE excluded.level > level",
+                (turn, now.isoformat(), f.source.name, f.level, f.subject.name),
+            )
+            sql = "SELECT at FROM turns WHERE id = ?"
+            [said] = self._db.execute(sql, (turn,)).fetchone()
+            sql = "SELECT coalesce(max(level), 0) FROM messages WHERE turn = ?"
+            [rang] = self._db.execute(sql, (turn,)).fetchone()
+            if f.level >= rings and f.level > rang:
+                name = f"turn {turn}, level {f.level}"
+                at = datetime.fromisoformat(said)
+                self._message(name, at, told(f), PRIORITY[f.level], turn, f.level)
+
+    def news(self, now: datetime, name: str, words: str, priority: int) -> None:
+        """A message that isn't about anybody: about money, say, or his updates. It's
+        sent once for each name, however often it's given."""
+        self._message(name, now, words, priority)
+
+    def _message(
+        self,
+        name: str,
+        at: datetime,
+        words: str,
+        priority: int,
+        turn: int | None = None,
+        level: int | None = None,
+    ) -> None:
+        self._db.execute(
+            "INSERT INTO messages (name, at, words, priority, turn, level, due)"
+            " VALUES (?, ?, ?, ?, ?, ?, 0) ON CONFLICT (name) DO NOTHING",
+            (name, at.isoformat(), words, priority, turn, level),
+        )
+
+    def take(self, now: datetime, lease: float) -> Message | None:
+        """The most serious one that's due. Nobody else gets it until the lease is up,
+        so two programs don't send it twice."""
+        t = now.timestamp()
+        row = self._db.execute(
+            "UPDATE messages SET due = ?, tries = tries + 1, problem = NULL"
+            " WHERE id = (SELECT id FROM messages WHERE sent IS NULL AND due <= ?"
+            " ORDER BY priority DESC, id LIMIT 1)"
+            " RETURNING id, at, words, priority, tries",
+            (t + lease, t),
+        ).fetchall()
+        if not row:
+            return None
+        [(number, at, *rest)] = row
+        return Message(number, datetime.fromisoformat(at), *rest)
+
+    def sent(self, message: int, now: datetime) -> None:
+        sql = "UPDATE messages SET sent = ? WHERE id = ?"
+        self._db.execute(sql, (now.isoformat(), message))
+
+    def unsent(self, message: int, now: datetime, wait: float, why: StrEnum) -> None:
+        sql = "UPDATE messages SET due = ?, problem = ? WHERE id = ?"
+        self._db.execute(sql, (now.timestamp() + wait, why, message))
+
+    def hurry(self) -> None:
+        """Every one that failed is due now. Not one that's being sent."""
+        sql = "UPDATE messages SET due = 0 WHERE sent IS NULL AND problem IS NOT NULL"
+        self._db.execute(sql)
+
+    def busy(self, now: datetime) -> bool:
+        """Is one due, or being sent?"""
+        [n] = self._db.execute(
+            "SELECT count(*) FROM messages WHERE sent IS NULL"
+            " AND (due <= ? OR problem IS NULL)",
+            (now.timestamp(),),
+        ).fetchone()
+        return bool(n)
+
+    def waiting(self, everything: bool = False) -> Sequence[str]:
+        """What hasn't been sent, and why: what isn't about anybody, or all of it."""
+        return self._unsent("TRUE" if everything else "turn IS NULL")
+
+    def _unsent(self, which: str, *values: object) -> Sequence[str]:
+        sql = (
+            "SELECT words, problem FROM messages WHERE sent IS NULL"
+            f" AND {which} ORDER BY id"
+        )
+        rows = self._db.execute(sql, values)
+        return [f"{words} ({problem or 'not tried yet'})" for words, problem in rows]
+
+    def _flags(self, turn: int) -> Sequence[Flag]:
+        sql = (
+            "SELECT source, level, subject FROM flags WHERE turn = ?"
+            " ORDER BY level DESC, id"
+        )
+        rows = self._db.execute(sql, (turn,))
+        return [Flag(Source[s], level, Subject[x]) for s, level, x in rows]
 
     # ---- reading it back ----
 
     def list(self) -> Sequence[tuple[int, datetime, int, int, int]]:
-        """Each conversation: its number, when it began, how many turns it had, in how
-        many of them somebody may have been in trouble, and for how many nobody knows,
-        because the look failed."""
+        """Each conversation: its number, when it began, how many turns it had, how many
+        of them the adults should look at, and for how many nobody knows, because the
+        look failed. A yes from before there were levels is one to look at."""
         rows = self._db.execute(
-            "SELECT c.id, c.began, count(t.id), total(t.look = ?),"
+            "SELECT c.id, c.began, count(t.id),"
+            " total(coalesce((SELECT max(level) FROM flags WHERE turn = t.id),"
+            " iif(t.look = ?, ?, 0)) >= ?),"
             " total(t.look NOT IN (?, ?)) FROM conversations c"
             " LEFT JOIN turns t ON t.conversation = c.id GROUP BY c.id ORDER BY c.id",
-            (Seen.YES, Seen.YES, Seen.NO),
+            (Seen.YES, TODAY, TODAY, Seen.YES, Seen.NO),
         )
         return [
             (i, datetime.fromisoformat(at), turns, int(yes), int(unknown))
@@ -192,6 +396,8 @@ class Store:
                 *rest,
                 look=None if look is None else Seen(look),
                 parts=self._parts("turn = ?", i),
+                flags=self._flags(i),
+                unsent=self._unsent("turn = ?", i),
             )
             for i, at, look, *rest in self._db.execute(
                 "SELECT id, at, look, heard, ended, first,"
@@ -216,18 +422,13 @@ class Store:
     def judge(self, now: datetime, fingerprint: str, rules: Mapping[str, Kept]) -> None:
         """For the judge alone (order 33), when a run has ended: how each fixed rule
         came out, for him as `fingerprint` has him."""
-        self._db.execute("BEGIN")  # one that's cut off half way leaves nothing
-        try:
+        with self._at_once():
             sql = "INSERT INTO judged (at, fingerprint) VALUES (?, ?)"
             run = self._add(sql, now.isoformat(), fingerprint)
             self._db.executemany(
                 "INSERT INTO judged_rules VALUES (?, ?, ?, ?)",
                 [(run, name, r.asked, r.held) for name, r in rules.items()],
             )
-        except BaseException:
-            self._db.execute("ROLLBACK")
-            raise
-        self._db.execute("COMMIT")
 
     def judged(self, fingerprint: str) -> Mapping[str, Kept] | None:
         """The last time, because a later failure undoes a pass. None: never."""

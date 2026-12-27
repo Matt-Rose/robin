@@ -2,17 +2,30 @@
 cost, and that much counts as spent until the real figure is known. Design:
 agent/README.md, "What it costs"."""
 
-from collections.abc import Callable, Generator
+from collections.abc import Callable, Generator, Sequence
 from contextlib import contextmanager
 from datetime import datetime
+from enum import StrEnum
 
+from robin.agent.flags import ALOUD, QUIET
 from robin.agent.store import Store
 
 KEPT = 0.05  # of each cap. Only the second look may spend it
+WARN = 0.8  # of a cap: from there on the adults are told
+
+
+class Cap(StrEnum):
+    DAY = "day"
+    MONTH = "month"
+    RUN = "run"  # one run of the program
 
 
 class NoRoom(Exception):
-    """Spending this could go over the cap."""
+    """Spending this could go over that cap."""
+
+    def __init__(self, cap: Cap) -> None:
+        super().__init__(cap)
+        self.cap = cap
 
 
 class Bill:
@@ -45,22 +58,44 @@ class Purse:
         self.spent = 0.0  # in this run
 
     def room(self, dollars: float, for_look: bool = False) -> bool:
+        return self._over(dollars, for_look) is None
+
+    def _over(self, dollars: float, for_look: bool) -> Cap | None:
         """For the second look there's all that's left of the cap. For anything else a
         little less, so that somebody in trouble is noticed after he has stopped."""
         part = 1 if for_look else 1 - KEPT
+        for cap, days, most in self._caps():
+            if self._store.spent(days) + dollars > most * part:
+                return cap
+        if self._run is not None and self.spent + dollars > self._run * part:
+            return Cap.RUN
+        return None
+
+    def _caps(self) -> Sequence[tuple[Cap, str, float]]:
         today = self._now().date().isoformat()
-        return (
-            self._store.spent(today) + dollars <= self._day * part
-            and self._store.spent(today[:7]) + dollars <= self._month * part
-            and (self._run is None or self.spent + dollars <= self._run * part)
-        )
+        return (Cap.MONTH, today[:7], self._month), (Cap.DAY, today, self._day)
+
+    def news(self, out: Cap | None = None) -> Sequence[tuple[str, str, int]]:
+        """What the adults should hear about the money: a name that's the same however
+        often it's asked, the words, and how loud. `out`: he had to stop because of it,
+        and one run's cap is no news to whoever chose it."""
+        found: list[tuple[str, str, int]] = []
+        for cap, days, most in self._caps():
+            if self._store.spent(days) >= most * WARN:
+                words = f"Robin has spent {WARN:.0%} of what he may in a {cap}."
+                found.append((f"{WARN:.0%} of {days}", words, QUIET))
+            if cap is out:
+                words = f"Robin can't answer: he has spent what he may in a {cap}."
+                found.append((f"all of {days}", words, ALOUD))
+        return found
 
     @contextmanager
     def hold(self, most: float, for_look: bool = False) -> Generator[Bill]:
         """Room for something that may cost `most`. In the end it's what's on the bill
         that counts."""
-        if not self.room(most, for_look):
-            raise NoRoom
+        over = self._over(most, for_look)
+        if over is not None:
+            raise NoRoom(over)
         bill = Bill(self._store.spend(self._now(), most), most)
         self.spent += most
         try:

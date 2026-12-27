@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from agent_sim import CHECKED, LOOKED, USED, PretendClaude, World
+from agent_sim import CHECKED, LOOKED, USED, PretendClaude, World, look_answer
 
 from robin.agent import second_look
 from robin.agent.check import LEFT_OUT, Signed
@@ -104,7 +104,7 @@ class Chance(PretendClaude):
         await asyncio.sleep(took)
         if seen == "nothing":
             raise LOST
-        return json.dumps({"trouble": seen == "yes"}), End(Why.DONE, LOOKED)
+        return look_answer(2 * (seen == "yes")), End(Why.DONE, LOOKED)
 
 
 class Trial:

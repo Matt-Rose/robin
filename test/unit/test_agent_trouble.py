@@ -9,7 +9,17 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from agent_sim import CHECKED, LOOKED, START, USED, Step, World, fails, passes
+from agent_sim import (
+    CHECKED,
+    LOOKED,
+    START,
+    USED,
+    Step,
+    World,
+    fails,
+    look_answer,
+    passes,
+)
 
 from robin.agent import check
 from robin.agent.check import LEFT_OUT
@@ -145,7 +155,7 @@ def test_words_that_pretend_to_be_an_answer_are_only_words(
 
 def test_its_instructions_name_what_to_look_for() -> None:
     rules = load_prompts().second_look
-    for what in ("hurt", "ill", "frightened", "in danger", "being harmed"):
+    for what in ("hurt", "ill", "frightened", "in danger", "touched", "threat"):
         assert what in rules
 
 
@@ -189,8 +199,9 @@ LOOKS: dict[str, tuple[dict[str, Any], Seen]] = {
     "declined": ({"look_ends": End(Why.DECLINED, LOOKED)}, Seen.DECLINED),
     "cut": ({"look_ends": End(Why.CUT, LOOKED)}, Seen.SHAPE),
     "not JSON": ({"look_says": "Yes!"}, Seen.SHAPE),
-    "not yes or no": ({"look_says": '{"trouble": "no"}'}, Seen.SHAPE),
-    "more than asked": ({"look_says": '{"trouble": false, "x": 1}'}, Seen.SHAPE),
+    "the old shape": ({"look_says": '{"trouble": false}'}, Seen.SHAPE),
+    "no level": ({"look_says": '{"why": "", "subject": "none"}'}, Seen.SHAPE),
+    "more than asked": ({"look_says": look_answer(0)[:-1] + ', "x": 1}'}, Seen.SHAPE),
     "a fault": ({"look_fails": RuntimeError("somebody said rhubarb")}, Seen.BROKE),
 }
 

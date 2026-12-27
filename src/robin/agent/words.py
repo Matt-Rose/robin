@@ -12,6 +12,8 @@ import re
 from collections.abc import Collection
 from dataclasses import dataclass
 
+from robin.agent.flags import Flag, raised
+
 WAYS = ("speaker", "left", "right", "up", "down")  # where [look: ...] can send his eyes
 LONGEST_MARK = 40  # letters. Past this, a "[" isn't the start of a mark
 
@@ -34,9 +36,10 @@ class Sentences:
         self._looks = set(looks) | {f"look: {way}" for way in WAYS}
         self._text = ""
         self.unknown = 0  # marks that aren't in the list. They're dropped
+        self.flags: list[Flag] = []  # that he raised himself
 
     def add(self, piece: str) -> list[Sentence]:
-        self._text += piece
+        self._text = _MARK.sub(self._flag, self._text + piece)
         whole: list[Sentence] = []
         start = 0
         while end := _END.search(self._text, start):
@@ -54,10 +57,18 @@ class Sentences:
         text, self._text = self._text, ""
         return self._sentence(text)
 
+    def _flag(self, mark: re.Match[str]) -> str:
+        """A flag is taken out at once, before its sentence is whole or judged. Any
+        other mark stays where it is."""
+        flag = raised(_name(mark[1]))
+        if flag is None:
+            return mark[0]
+        self.flags.append(flag)
+        return " "
+
     def _sentence(self, text: str) -> list[Sentence]:
         looks: list[str] = []
-        for name in _MARK.findall(text):
-            name = re.sub(r"\s*:\s*", ": ", name.strip().lower())
+        for name in map(_name, _MARK.findall(text)):
             if name in self._looks:
                 looks.append(name)
             else:
@@ -65,3 +76,7 @@ class Sentences:
         words = " ".join(_MARK.sub(" ", text).split())
         words = re.sub(r" (?=[.,!?;:…])", "", words)
         return [Sentence(words, tuple(looks))] if words or looks else []
+
+
+def _name(mark: str) -> str:
+    return " ".join(re.sub(r"\s*:\s*", ": ", mark.lower()).split())

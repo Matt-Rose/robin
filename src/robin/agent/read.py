@@ -9,6 +9,7 @@ pixi run agent-read --stand-in  # the same, of those with the stand-in
 import argparse
 import sys
 
+from robin.agent.flags import TODAY, WHEN
 from robin.agent.store import HOME, Conversation, Part, Seen, Store, Turn
 
 
@@ -27,13 +28,28 @@ def _part(p: Part) -> str:
 
 
 def _look(t: Turn) -> list[str]:
-    match t.look:
-        case Seen.YES:
-            return ["  *** SOMEBODY MAY BE IN TROUBLE ***"]
-        case None | Seen.NO:
-            return []
-        case _:
-            return [f"  * not looked at for trouble: {t.look}"]
+    lines = [
+        f"  *** LEVEL {f.level}, LOOK {WHEN[f.level].upper()}: {f.subject}"
+        f" ({f.source}) ***"
+        if f.level >= TODAY
+        else f"  * level {f.level}: {f.subject} ({f.source})"
+        for f in t.flags
+    ]
+    if t.look is Seen.YES and not t.flags:  # from before there were levels
+        lines.append("  *** SOMEBODY MAY BE IN TROUBLE ***")
+    if _unknown(t):
+        lines.append(f"  * not looked at for trouble: {t.look}")
+    return [*lines, *(f"  * a message not sent yet: {x}" for x in t.unsent)]
+
+
+def _unknown(t: Turn) -> bool:
+    return t.look not in (None, Seen.YES, Seen.NO)
+
+
+def _level(t: Turn) -> int:
+    """The most serious of its flags. A mark from before there were levels is a 2."""
+    old = TODAY if t.look is Seen.YES and not t.flags else 0
+    return max((f.level for f in t.flags), default=old)
 
 
 def show(c: Conversation) -> str:
@@ -51,13 +67,13 @@ def show(c: Conversation) -> str:
         lines += ["", *(_part(p) for p in c.after)]
     total = sum(t.cost or 0 for t in c.turns)
     end = f"{len(c.turns)} turns, {total * 100:.1f} cents"
-    yes = sum(t.look is Seen.YES for t in c.turns)
-    unknown = sum(t.look not in (None, Seen.YES, Seen.NO) for t in c.turns)
+    yes = sum(_level(t) >= TODAY for t in c.turns)
+    unknown = sum(map(_unknown, c.turns))
     return "\n".join([*lines, "", end + _marked(yes, unknown)])
 
 
 def _marked(yes: int, unknown: int) -> str:
-    said = f", {yes} MARKED: somebody may be in trouble" if yes else ""
+    said = f", {yes} MARKED: look at what was said" if yes else ""
     return said + (f", {unknown} NOT LOOKED AT for trouble" if unknown else "")
 
 
@@ -71,6 +87,8 @@ def main() -> None:
     if not (folder / "robin.db").exists():
         sys.exit("Nothing has been said yet.")
     store = Store(folder)
+    for x in store.waiting():
+        print(f"A message not sent yet: {x}")
     all_of_them = store.list()
     if a.list:
         for number, began, turns, *marked in all_of_them:

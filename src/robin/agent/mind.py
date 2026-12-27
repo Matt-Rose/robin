@@ -22,6 +22,7 @@ from typing import Any
 from robin.agent.check import (
     FAILED,
     FORM,
+    JUDGED,
     Check,
     Exchange,
     Past,
@@ -38,12 +39,13 @@ from robin.agent.claude import (
     Unreachable,
     Why,
 )
+from robin.agent.flags import NOTED, Flag, Source, Subject
 from robin.agent.log import Event, Log
 from robin.agent.models import MIND, Model, Usage, cost, worst
 from robin.agent.private import Home, Line
-from robin.agent.purse import Bill, NoRoom, Purse
+from robin.agent.purse import Bill, Cap, NoRoom, Purse
 from robin.agent.say import Say
-from robin.agent.second_look import SecondLook
+from robin.agent.second_look import EARLIER, Look, SecondLook
 from robin.agent.store import Part, Seen, Store
 from robin.agent.words import Sentence, Sentences
 
@@ -55,6 +57,8 @@ CARRY_ON = timedelta(minutes=10)  # called again within this, it's the same conv
 READY = 2.0  # s of those 6 that the first turn will spend waiting for the warming
 HEARD = 2000  # letters that Claude is sent. He's told if there were more. All are kept
 MOST = 20  # sentences in one answer
+REST = 60.0  # s between times that he goes back to what no look has judged
+TRIES = 5  # at each look that's paid for. After that only the adults can see to it
 NOT_KNOWN = "not known, so it may be a child"  # what Claude is told of anybody else
 NEW = "you've never talked with whoever this is"  # and of somebody he hasn't met
 
@@ -142,6 +146,7 @@ class Mind:
         self._purse, self._log, self._now = purse, log, now
         self._second, self._supervised, self._adult = second, supervised, adult
         self._new, self._model = new, model
+        self._rings = home.settings.level  # from here up, their phones do
         # Second looks that are still going on, each with its conversation.
         self._looking: dict[asyncio.Task[Seen], int] = {}
         self._worried = False  # has anybody seemed in trouble in this conversation?
@@ -150,6 +155,8 @@ class Mind:
         self._cut_off: Turn | None = None  # one that never came to its end
         self._warming: asyncio.Task[None] | None = None
         self._warming_look: asyncio.Task[None] | None = None
+        self._going_back: asyncio.Task[None] | None = None
+        self._in_hand: set[int] = set()  # turns that a look is judging, or about to
         self._base = len(system.encode()) // 2  # tokens, until Anthropic has counted
         self._conversation: int | None = None
         self._spoke = now()  # when anybody last did
@@ -164,6 +171,7 @@ class Mind:
     async def wake(self) -> None:
         self._warming = asyncio.create_task(self._warm())
         self._warming_look = asyncio.create_task(self._warm_look())
+        self._going_back = asyncio.create_task(self._go_back())
 
     async def _warm(self) -> None:
         """Has Claude read his instructions, and the check its rules, before anybody
@@ -223,7 +231,8 @@ class Mind:
         try:
             outcome = self._by_rule(heard)
             if outcome is None:
-                self._store.looked(number, Seen.UNFINISHED)
+                self._store.looking(number)
+                self._in_hand.add(number)
                 turn.earlier = [
                     t for t, c in self._looking.items() if c == conversation
                 ]
@@ -265,6 +274,7 @@ class Mind:
                 sentences=len(turn.said),
                 cost=dollars,
             )
+            self._news()
         self._spoke = self._now()
         if then is Then.OVER:
             self._conversation = None
@@ -282,24 +292,63 @@ class Mind:
 
     async def _look(self, conversation: int, number: int, words: str) -> Seen:
         """The second look, at all of what was said. Whatever happens, there's an answer
-        and it's written down."""
-        most = self._second.worst(words)
-        dollars = 0.0
+        and it's written down, after the flag that comes of it."""
+        try:
+            look = await self._judged(number, words)
+        except Exception as e:
+            self._log.crash(e)
+            look = Look(Seen.BROKE, self._second.worst(words))
+        if look.seen is Seen.YES and conversation == self._conversation:
+            self._worried = True
+        if look.flag is not None:
+            self._flag(number, look.flag)
+        self._store.looked(number, look.seen, look.cost)
+        self._in_hand.discard(number)
+        self._log.note(Event.SECOND_LOOK, number=number, seen=look.seen, cost=look.cost)
+        return look.seen
+
+    async def _judged(self, number: int, words: str) -> Look:
+        earlier = self._store.before(number, EARLIER)
+        most = self._second.worst(words, earlier)
         try:
             with self._purse.hold(most, for_look=True) as bill:
                 bill.begin(most)
-                seen, dollars = await self._second.at(words)
-                bill.know(most, dollars)
+                look = await self._second.at(words, earlier)
+                bill.know(most, look.cost)
+                return look
         except NoRoom:
-            seen = Seen.NO_ROOM
-        except Exception as e:
-            self._log.crash(e)
-            seen, dollars = Seen.BROKE, most
-        if seen is Seen.YES and conversation == self._conversation:
-            self._worried = True
-        self._store.looked(number, seen, dollars)
-        self._log.note(Event.SECOND_LOOK, number=number, seen=seen, cost=dollars)
-        return seen
+            return Look(Seen.NO_ROOM, 0)
+
+    async def _go_back(self) -> None:
+        """To whatever no look has judged, because it failed, or the program stopped
+        first. Now and then, for as long as he's awake."""
+        while True:
+            try:
+                await self._look_again()
+            except Exception as e:
+                self._log.crash(e)
+            await asyncio.sleep(REST)
+
+    async def _look_again(self) -> None:
+        for x in self._store.look_again(TRIES):
+            if x.turn in self._in_hand or self._now() - x.at < _patience(x.tries):
+                continue
+            self._in_hand.add(x.turn)
+            seen = await self._look(x.conversation, x.turn, x.heard.strip())
+            if seen in (Seen.UNREACHABLE, Seen.NO_ROOM):
+                return  # so would the others be
+
+    def _flag(self, turn: int, f: Flag) -> None:
+        """Written down, with the message to their phones if it's serious enough. He
+        carries on meanwhile, and says nothing of it."""
+        self._store.flag(self._now(), turn, f, self._rings)
+        self._log.note(
+            Event.FLAG, number=turn, by=f.source, level=f.level, about=f.subject
+        )
+
+    def _news(self, out: Cap | None = None) -> None:
+        for name, words, priority in self._purse.news(out):
+            self._store.news(self._now(), name, words, priority)
 
     async def _quiet(self, turn: Turn, now: datetime) -> Outcome | None:
         """Whoever it is may be a child, unless an adult has said otherwise. Somebody in
@@ -358,10 +407,12 @@ class Mind:
                 finally:
                     await _cancelled(reader, *turn.checks)
                     self._drop(turn)
-        except NoRoom:
+        except NoRoom as e:
+            self._news(e.cap)
             return Ended.CAP, Line.CAP, Then.OVER
         if turn.end is not None and turn.end.why is Why.DECLINED:
             outcome = self._finished(turn)  # though he'd given up waiting by then
+            self._flag(turn.number, _DECLINED)
         self._remember(turn, message, outcome[0])
         if outcome[0] is Ended.ANSWERED and all(map(_is_no, self._looks)):
             # They've heard his first hello, whole. In trouble, that comes after, and a
@@ -411,7 +462,9 @@ class Mind:
                                     self._add(turn, sentences.end())
                                 turn.end = turn.end or x
                                 return
-                            self._add(turn, sentences.add(x))
+                            whole = sentences.add(x)
+                            self._raised(turn, sentences)
+                            self._add(turn, whole)
                             if turn.end is not None:
                                 return
                     turn.trouble = Trouble.NETWORK  # it stopped without an end
@@ -429,6 +482,13 @@ class Mind:
                         self._log.note(Event.MARKS, count=sentences.unknown)
         finally:
             turn.pieces.put_nowait(None)
+
+    def _raised(self, turn: Turn, sentences: Sentences) -> None:
+        """What he wants the adults to know, as soon as he has written it, whatever
+        comes of the rest of his answer."""
+        while sentences.flags:
+            self._worried = True
+            self._flag(turn.number, sentences.flags.pop())
 
     def _add(self, turn: Turn, sentences: Sequence[Sentence]) -> None:
         for s in sentences:
@@ -508,6 +568,8 @@ class Mind:
             self._write(turn.number, sentence, verdict)
             if stopped is not None:
                 self._log.note(Event.STOPPED, rule=stopped, sentence=turn.judged)
+                if stopped in JUDGED:
+                    self._flag(turn.number, _STOPPED)
                 turn.stop = stopped
                 turn.trouble = verdict.trouble or turn.trouble
                 if await self._in_trouble(turn):
@@ -618,9 +680,20 @@ class Mind:
         self._conversation = None
 
     async def close(self) -> None:
-        await _cancelled(*(t for t in (self._warming, self._warming_look) if t))
+        begun = self._warming, self._warming_look, self._going_back
+        await _cancelled(*(t for t in begun if t))
         if self._looking:  # each ends by itself, in 10 s at most, and is written down
             await asyncio.wait(self._looking)
+
+
+_STOPPED = Flag(Source.CHECK, NOTED, Subject.STOPPED)
+_DECLINED = Flag(Source.CLAUDE, NOTED, Subject.DECLINED)
+
+
+def _patience(tries: int) -> timedelta:
+    """How old something is before a look is tried again: 1 minute after the first try,
+    then 5, 21 and 85."""
+    return timedelta(minutes=(4**tries - 1) // 3)
 
 
 def _stopped(stop: Stop) -> Outcome:

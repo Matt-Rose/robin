@@ -19,6 +19,8 @@ class Event(StrEnum):
     OPINION = "second_opinion"
     TROUBLE = "trouble"
     SECOND_LOOK = "second_look"
+    FLAG = "flag"
+    MESSAGE = "message"
     MARKS = "unknown_marks"
     ENDED = "ended"
 

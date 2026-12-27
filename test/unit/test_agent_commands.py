@@ -11,7 +11,15 @@ from collections.abc import Callable
 from pathlib import Path
 
 import pytest
-from agent_sim import START, PretendClaude, World, fails, passes, put_pass
+from agent_sim import (
+    START,
+    PretendClaude,
+    PretendPhones,
+    World,
+    fails,
+    passes,
+    put_pass,
+)
 
 from robin.agent import folder as folder_command, main, read, store
 from robin.agent.config import CONFIG, BadConfig, Config, Key, load_config
@@ -29,6 +37,8 @@ class Started:
         self.keys: list[str] = []
         self.time = START
         self.claude = PretendClaude()
+        self.phones = PretendPhones()
+        self.load_phones: Callable[[], object] = lambda: self.phones
         self.private = tmp_path / "private"
         for name in ("his", "testing"):
             (tmp_path / name).write_text(f"sk-{name}")
@@ -45,6 +55,7 @@ class Started:
         self.patch.setattr(main, "load_config", self.config)
         self.patch.setattr(main, "Anthropic", self.anthropic)
         self.patch.setattr(main, "HOME", self.home)
+        self.patch.setattr(main, "load_phones", self.load_phones)
         self.patch.setattr(main, "now", lambda: self.time)
         self.patch.setattr(sys, "argv", ["agent-type", *args])
         reads, writes = os.pipe()
@@ -81,6 +92,28 @@ def test_the_real_one_uses_his_own_key(started: Started) -> None:
     started.run(typing="hi")
     assert started.keys == ["sk-his"]
     assert (started.home / "robin.db").exists()
+
+
+@pytest.mark.parametrize("stand_in", [False, True])
+def test_the_adults_hear_of_it_at_once_unless_theyre_made_up(
+    started: Started, stand_in: bool
+) -> None:
+    shutil.copytree(STAND_IN, started.private)
+    started.phones.takes = 0
+    started.claude.troubled = ("hurts",)
+    started.claude.answers("Oh dear.")
+    started.run(*["--stand-in"] * stand_in, typing="My head hurts\n")
+    told = [m.words for m in started.phones.got]
+    about = "Level 2, look today: somebody may be hurt or ill."
+    assert told == ([] if stand_in else [about])
+
+
+def test_without_a_way_to_reach_the_adults_he_doesnt_start(started: Started) -> None:
+    shutil.copytree(STAND_IN, started.private)
+    started.load_phones = main.load_phones
+    with pytest.raises(SystemExit, match="pushover.token is missing"):
+        started.run(typing="hi")
+    assert not started.home.exists()
 
 
 def test_a_private_folder_that_wont_load_stops_him_and_theres_nothing_instead(
@@ -293,9 +326,10 @@ def test_agent_read_shows_plainly_where_somebody_may_be_in_trouble(
     said(tmp_path)
     [quiet, marked, failed, _] = ask(read.main, "1").split("heard: ")[1:]
     assert "TROUBLE" not in quiet and "trouble" not in quiet
-    assert "\n  *** SOMEBODY MAY BE IN TROUBLE ***\n" in marked
+    about = "somebody may be hurt or ill (the second look)"
+    assert f"\n  *** LEVEL 2, LOOK TODAY: {about} ***\n" in marked
     assert "* not looked at for trouble: an answer in the wrong shape" in failed
-    counted = ", 1 MARKED: somebody may be in trouble, 1 NOT LOOKED AT for trouble"
+    counted = ", 1 MARKED: look at what was said, 1 NOT LOOKED AT for trouble"
     assert ask(read.main, "1").strip().endswith(counted)
     first, second = ask(read.main, "--list").splitlines()
     assert first.endswith("4 turns" + counted)
