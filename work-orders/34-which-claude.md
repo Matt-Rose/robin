@@ -221,6 +221,12 @@ decision about secrets. It cost $0.18. So the wording is final.
 
 **A correction:** the check's whole tests on 26 Dec were with the private folder's settings, not the stand-in's. The check hasn't been tried with the stand-in's since it changed. That would cost about $1.11.
 
+**Planner, 27 Dec 2026, 01:05 UTC: the owner has settled which Claude he is, for now: Sonnet 5.6 at low effort.** This overrides the rule in Settled, which nobody met, because nobody passed.
+
+- **Opus 5.6 isn't tried any further.** Its held-back examples and its deciding run aren't bought.
+- **The third timing is Sonnet 5.6 only.** Opus's figures stay as two sessions, and the README says so.
+- **This is only the choice of Claude.** The owner's review is still open: the 20 conversations, the speed, whether 132 of 135 is good enough, and `--danger`. So no child tries him yet, and nothing that requires this order starts.
+
 ## Outcome
 
 **So far, 26 Dec 2026. Only the third timing is left,** due from 01:35 UTC on 27 Dec. The numbers are in `agent/README.md`, "What it has found", "Which Claude" and "The check before he speaks".
