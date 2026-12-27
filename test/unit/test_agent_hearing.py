@@ -1,0 +1,227 @@
+"""When a sentence has ended, what was in it, and what is never kept."""
+
+from pathlib import Path
+
+import numpy as np
+import pytest
+from agent_ears import FAINT, WORD, Ears, Listening, quiet
+
+from robin.agent.hearing import (
+    BEFORE,
+    LONG,
+    LONGEST,
+    LOOK,
+    REJOIN,
+    STEP,
+    UNFINISHED,
+    Names,
+)
+from robin.agent.hearing_models import Tokens
+from robin.agent.private import load
+from robin.agent.prompts import STAND_IN
+from robin.body.wire import RATE
+
+NEAR = 0.07  # s: two steps, and a piece
+LOUDEST = np.full(round(WORD * RATE), 0.9, np.float32)  # Speech isn't sure about it
+
+
+@pytest.fixture
+def ears() -> Ears:
+    return Ears(ends=["fish", "salt", "bed"])
+
+
+def test_a_sentence_comes_soon_after_its_last_word(ears: Ears) -> None:
+    x = Listening(ears)
+    assert x.hear(quiet(1), ears.say("cats like fish")) == []
+    [said] = x.hear(quiet(2))
+    assert said.words == said.heard == "cats like fish"
+    assert said.began == pytest.approx(101, abs=NEAR)
+    assert said.ended == pytest.approx(101 + 3 * WORD, abs=NEAR)
+    assert x.when[0] - said.ended == pytest.approx(LOOK, abs=NEAR)
+    assert not said.again and not said.while_speaking and said.direction is None
+    assert len(ears.given) == 1  # it isn't asked over and over while it's quiet
+
+
+def test_words_that_stop_in_the_middle_are_waited_for(ears: Ears) -> None:
+    x = Listening(ears)
+    [said] = x.hear(ears.say("cats like"), quiet(2))
+    assert x.when[0] - said.ended == pytest.approx(UNFINISHED, abs=NEAR)
+    assert x.hear(ears.say("cats like"), quiet(1), ears.say("fish")) == []
+    assert x.hearing.talking
+    [said] = x.hear(quiet(1))
+    assert said.words == "cats like fish" and not said.again
+
+
+def test_if_they_go_on_all_of_it_comes_again(ears: Ears) -> None:
+    x = Listening(ears)
+    [first] = x.hear(ears.say("we like fish"), quiet(0.8))
+    assert not x.hearing.talking
+    assert x.hear(ears.say("and salt")) == [] and x.hearing.talking
+    [whole] = x.hear(quiet(0.5))
+    assert whole.words == "we like fish and salt"
+    assert whole.again and whole.began == first.began and whole.ended > first.ended
+    [more] = x.hear(ears.say("and bed"), quiet(1))
+    assert more.again and more.words == "we like fish and salt and bed"
+
+
+def test_after_a_moment_the_next_sentence_is_another(ears: Ears) -> None:
+    x = Listening(ears)
+    [_, second] = x.hear(
+        ears.say("we like fish"), quiet(REJOIN + 0.1), ears.say("time for bed"),
+        quiet(1),
+    )  # fmt: skip
+    assert second.words == "time for bed" and not second.again
+    # And the sound of the first one has gone.
+    assert len(ears.given[-1]) / RATE < 3 * WORD + BEFORE + LOOK + NEAR
+
+
+def test_a_noise_after_a_sentence_doesnt_give_it_again(ears: Ears) -> None:
+    x = Listening(ears)
+    assert len(x.hear(ears.say("time for bed"), quiet(0.6), LOUDEST, quiet(2))) == 1
+
+
+def test_the_sound_begins_a_little_before_the_voice(ears: Ears) -> None:
+    x = Listening(ears)
+    x.hear(quiet(3), ears.say("fish"), quiet(1))
+    [sound] = ears.given
+    assert np.argmax(sound > 0) / RATE == pytest.approx(0.3, abs=NEAR)
+
+
+def test_what_isnt_clearly_a_voice_is_never_turned_into_text(ears: Ears) -> None:
+    x = Listening(ears)
+    hum = np.full(RATE, FAINT, np.float32)
+    click = ears.say("fish")[: 2 * STEP]
+    assert x.hear(LOUDEST, quiet(2), hum, quiet(2), click, quiet(2)) == []
+    assert ears.given == []
+
+
+def test_a_voice_with_no_words_in_it_is_nothing(ears: Ears) -> None:
+    x = Listening(ears)
+    ears.say("fish")
+    ears.vocabulary = ["..."]
+    assert x.hear(np.full(RATE, 0.02, np.float32), quiet(2)) == []
+    assert len(ears.given) == 1 and not x.hearing.talking
+
+
+def test_somebody_who_goes_on_and_on(ears: Ears) -> None:
+    x = Listening(ears)
+    long = ears.say(" ".join(["and"] * round(LONG / WORD + 1)))
+    [said] = x.hear(long, quiet(0.5))  # though it could go on
+    assert x.when[0] - said.ended == pytest.approx(LOOK, abs=NEAR)
+    [after] = x.hear(ears.say("fish"), quiet(1))
+    assert after.words == "fish" and not after.again  # or it'd never be short again
+    longer = ears.say(" ".join(["and"] * round(LONGEST / WORD + 3)))
+    [said] = x.hear(quiet(2), longer)
+    assert said.ended - said.began == pytest.approx(LONGEST, abs=NEAR)
+
+
+def test_what_the_chip_and_the_pi_said_goes_with_it(ears: Ears) -> None:
+    x = Listening(ears)
+    x.hear(quiet(1), direction=-80, while_speaking=True)  # nobody is speaking
+    x.hear(ears.say("cats"), direction=10)
+    x.hear(quiet(1), direction=-80)  # nor in the pauses
+    x.hear(ears.say("like like"), direction=14)
+    x.hear(ears.say("cats"))
+    x.hear(ears.say("fish"), direction=90)
+    x.hear(quiet(0.04))  # a step can lie across two pieces
+    [said] = x.hear(quiet(2), direction=-80, while_speaking=True)
+    assert said.direction == 14 and not said.while_speaking
+    x.hear(ears.say("cats like"), while_speaking=True)
+    [said] = x.hear(ears.say("fish"), quiet(1))
+    assert said.while_speaking and said.direction is None
+
+
+def test_sound_that_never_came_is_quiet(ears: Ears) -> None:
+    x = Listening(ears)
+    x.hear(ears.say("cats like"))
+    ended = x.now
+    x.now += 60
+    [said] = x.hear(quiet(0.02))
+    assert said.words == "cats like" and said.ended == pytest.approx(ended, abs=NEAR)
+    [said] = x.hear(ears.say("fish"), quiet(1))
+    assert said.words == "fish" and said.began == pytest.approx(ended + 60, abs=NEAR)
+
+
+def test_when_the_pi_starts_again_the_half_sentence_is_dropped(ears: Ears) -> None:
+    x = Listening(ears)
+    x.hear(ears.say("cats like"))
+    x.now = 3
+    [said] = x.hear(ears.say("fish"), quiet(1))
+    assert said.words == "fish" and 0 < said.began < 4
+
+
+@pytest.mark.parametrize("pause", [0.0, 0.5])
+def test_forgetting_drops_all_of_it(ears: Ears, pause: float) -> None:
+    x = Listening(ears)
+    x.hear(ears.say("salt fish"), quiet(pause))
+    before = ears.forgot
+    x.hearing.forget()
+    assert not x.hearing.talking and ears.forgot == before + 1
+    x.now += 500
+    [said] = x.hear(ears.say("time for bed"), quiet(1))
+    assert said.words == "time for bed" and not said.again
+
+
+@pytest.mark.parametrize("piece", [0.007, 0.02, 0.3, 10])
+def test_pieces_may_be_any_length(ears: Ears, piece: float) -> None:
+    x = Listening(ears)
+    said = x.hear(
+        ears.say("we like fish"), quiet(2), ears.say("time for bed"), quiet(2),
+        piece=piece,
+    )  # fmt: skip
+    assert [s.words for s in said] == ["we like fish", "time for bed"]
+    assert said[1].began == pytest.approx(100 + 3 * WORD + 2, abs=NEAR)
+
+
+# ---- names ----
+
+
+def test_near_misses_become_names_and_what_was_heard_is_kept(ears: Ears) -> None:
+    ears.ends.add("gold")
+    x = Listening(ears, load(STAND_IN).people)
+    [said] = x.hear(ears.say("where is mary gold"), quiet(1))
+    assert said.words == "where is Marigold" and said.heard == "where is mary gold"
+
+
+@pytest.mark.parametrize(
+    ("heard", "right"),
+    [
+        ("Is Mary  Gold at home?", "Is Marigold at home?"),
+        ("Two pence, come here.", "Tuppence, come here."),
+        ("It's harry gold's hat.", "It's Marigold's hat."),
+        ("Burton and Burtons.", "Bertram and Burtons."),
+        ("Rosemary gold leaf", "Rosemary gold leaf"),
+        ("", ""),
+    ],
+)
+def test_only_whole_words_are_put_right(heard: str, right: str) -> None:
+    assert Names(load(STAND_IN).people).right(heard) == right
+
+
+def test_with_nobody_in_the_file_words_stay_as_they_are() -> None:
+    assert Names([]).right("Mary Gold") == "Mary Gold"
+
+
+# ---- words into numbers, for the model that knows where a sentence may end ----
+
+
+def test_words_are_cut_up_as_the_model_was_taught(tmp_path: Path) -> None:
+    path = tmp_path / "tokens.json"
+    path.write_text(
+        '{"model": {"vocab": {"a": 0, "b": 1, "c": 2, "ab": 3, "abc": 4, "\\u0120": 5,'
+        ' "\\u0120a": 6, "1": 7, "2": 8, "\'s": 9, "\'": 10, "s": 11, "\\u00c3": 12,'
+        ' "\\u00a9": 13, "\\u010a": 14},'
+        ' "merges": ["a b", "ab c", "\\u0120 a", "\' s"]}, "added_tokens": []}',
+        encoding="utf-8",
+    )
+    of = Tokens(path).of
+    assert of("abc ab") == [4, 5, 3]  # the pairs are joined in the order of the list
+    assert of("a a 12") == [
+        0,
+        6,
+        5,
+        7,
+        8,
+    ]  # each digit is by itself, and so is its space
+    assert of("ab's\n") == [3, 9, 14]
+    assert of("é") == [12, 13]

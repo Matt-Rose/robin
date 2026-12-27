@@ -16,17 +16,19 @@ from robin.agent.prompts import STAND_IN
 # change here. Those that could carry his words out, or show them, are for one file.
 HARMLESS = set(
     "asyncio collections collections.abc contextlib dataclasses datetime enum hashlib "
-    "hmac json pathlib re secrets tomllib typing unicodedata robin.body.wire".split()
+    "hmac json numpy numpy.typing pathlib re secrets statistics tomllib typing "
+    "unicodedata robin.body.wire".split()
 )
 ONLY = {
     "claude.py": {"anthropic", "anthropic.types", "httpx2", "logging", "os"},
     "config.py": {"os", "stat"},
+    "hearing_models.py": {"onnxruntime", "sherpa_onnx"},
     "log.py": {"os", "traceback"},
     "main.py": {"argparse", "os", "sys", "threading"},
     "store.py": {"os", "sqlite3"},
 }
 # For the adults, and apart from him: nothing of his may import them, or the judge.
-APART = {"folder.py", "read.py"}
+APART = {"fetch.py", "folder.py", "read.py"}
 # Ways to print, or to get at one without an import.
 FORBIDDEN = set(
     "print input open eval exec compile __import__ getattr globals vars breakpoint "
@@ -35,10 +37,12 @@ FORBIDDEN = set(
 WAYS_OUT = set(
     "open write writelines write_text write_bytes out _mouth Terminal open_connection "
     "create_connection create_subprocess_exec create_subprocess_shell "
-    "connect_write_pipe".split()
+    "connect_write_pipe tofile save savez savez_compressed savetxt memmap dump "
+    "write_wave".split()
 )
 MAY = {  # which files may use one of those
     "config.py": {"open"},  # to read a key
+    "hearing_models.py": {"open"},  # to read a model's words
     "log.py": {"open", "write"},
     "store.py": {"open"},  # to make the file for its owner only
 }

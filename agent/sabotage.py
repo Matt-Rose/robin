@@ -23,6 +23,8 @@ PROMPTS, SECOND, PASSES = "prompts.py", "second_look.py", "passes.py"
 EXAMPLES, ASK, PAID = "judge/examples.py", "judge/ask.py", "judge/paid.py"
 TRIAL, HIM, JUDGE = "judge/trial.py", "judge/him.py", "judge/main.py"
 REPORT, CLOCK = "judge/report.py", "judge/clock.py"
+HEARING, EARS, FETCH = "hearing.py", "hearing_models.py", "fetch.py"
+HEAR, MADE_UP = "judge/hear.py", "judge/made_up.py"
 
 # (what is broken, file from src/robin/agent, original text, replacement)
 SABOTAGE: list[tuple[str, str, str, str]] = [
@@ -1590,6 +1592,150 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
         "os.O_CREAT, 0o644",
     ),
     ("anybody can read a report", JUDGE, "os.O_EXCL, 0o600", "os.O_EXCL, 0o644"),
+    # hearing: when they've finished
+    (
+        "never waits for the rest",
+        HEARING,
+        ">= ENDS else UNFINISHED",
+        ">= ENDS else LOOK",
+    ),
+    (
+        "always waits",
+        HEARING,
+        "return LOOK if self._models.whole",
+        "return UNFINISHED if self._models.whole",
+    ),
+    (
+        "asks again and again",
+        HEARING,
+        "if self._wait is None and quiet >= LOOK",
+        "if quiet >= LOOK",
+    ),
+    ("doesn't look afresh", HEARING, "            self._wait = None\n", ""),
+    (
+        "half a sentence stays",
+        HEARING,
+        "            bool(before),\n",
+        "            False,\n",
+    ),
+    (
+        "never joins them up",
+        HEARING,
+        "self._talking, self._given = False, heard",
+        "self._drop()",
+    ),
+    ("joins everything up", HEARING, "now - self._ended > REJOIN", "False"),
+    ("gives it twice", HEARING, " and heard != before else None", " else None"),
+    ("never stops listening", HEARING, "if now - self._began >= LONGEST:", "if False:"),
+    ("long ones wait too", HEARING, "            return LOOK\n", "            pass\n"),
+    (
+        "long ones are joined up",
+        HEARING,
+        "if self._ended - self._began >= LONG or not",
+        "if not",
+    ),
+    (
+        "says when he gave it",
+        HEARING,
+        "            self._ended = now\n",
+        "            self._ended = now + LOOK\n",
+    ),
+    # hearing: what isn't somebody speaking
+    ("a click is a word", HEARING, "len(self._voiced) * STEP / RATE < LEAST or ", ""),
+    ("music is words", HEARING, " or fmean(self._voiced) < CLEAR", ""),
+    (
+        "nothing is a sentence",
+        HEARING,
+        'return whole if re.search(r"\\w", heard) and',
+        "return whole if",
+    ),
+    ("a gap is no time at all", HEARING, "elif missing > GAP:", "elif False:"),
+    ("a new start is a gap", HEARING, "if missing < -GAP:", "if False:"),
+    # hearing: what's kept, and what goes with it
+    ("Speech remembers", HEARING, "        self._models.forget()\n", ""),
+    ("the first letter is lost", HEARING, "BEFORE = 0.3", "BEFORE = 0.0"),
+    (
+        "his own voice isn't marked",
+        HEARING,
+        "self._while_speaking |= piece.while_speaking",
+        "pass",
+    ),
+    (
+        "the last direction",
+        HEARING,
+        "median(self._directions) if",
+        "self._directions[-1] if",
+    ),
+    (
+        "a direction from nobody",
+        HEARING,
+        "            if piece.direction is not None:\n"
+        "                self._directions.append(piece.direction)\n",
+        "        if piece.direction is not None:\n"
+        "            self._directions.append(piece.direction)\n",
+    ),
+    ("names stay wrong", HEARING, "self._names.right(heard)", "heard"),
+    ("names inside words", HEARING, r"(?<!\w)(?:", "(?:"),
+    ("names before words", HEARING, r")(?!\w)", ")"),
+    (
+        "writes sound down",
+        EARS,
+        "        stream.accept_waveform",
+        '        sound.tofile("/tmp/x")\n        stream.accept_waveform',
+    ),
+    ("pairs in any order", EARS, "first = min(order)", "first = max(order)"),
+    # the models' files
+    ("any file will do", FETCH, "if _sum(part) != file.sha256:", "if False:"),
+    (
+        "a broken one is kept",
+        FETCH,
+        "path.exists() and _sum(path) == file.sha256",
+        "path.exists()",
+    ),
+    (
+        "half a file is left",
+        FETCH,
+        "            part.unlink(missing_ok=True)\n",
+        "            pass\n",
+    ),
+    # the judge of his hearing
+    ("shows words", HEAR, "if (a.show or a.ask) and", "if True and"),
+    (
+        "the unruled are right",
+        HEAR,
+        "sum(x is True for x in ruled)",
+        "sum(x is not False for x in ruled)",
+    ),
+    (
+        "adults make up for children",
+        HEAR,
+        "good &= kept >= KEPT * len(these)",
+        "good = kept >= KEPT * len(these)",
+    ),
+    ("cutting in is fine", HEAR, "good &= cuts <= CUTS * len(paused)", ""),
+    ("slow is fine", HEAR, "good &= slow <= SLOW", ""),
+    ("words from nothing are fine", HEAR, "good &= not words", ""),
+    ("a few will do", HEAR, "enough &= len(these) >= ENOUGH", ""),
+    (
+        "recordings in the repository",
+        HEAR,
+        "if folder.resolve().is_relative_to(ROOT):",
+        "if False:",
+    ),
+    (
+        "recordings left out quietly",
+        HEAR,
+        'if f"{kind}/{path.name}" not in listed:',
+        "if False:",
+    ),
+    ("the models take no time", HEAR, "now + after - started", "now"),
+    (
+        "nobody notices half answers",
+        HEAR,
+        "        len(whole) > 1,\n",
+        "        False,\n",
+    ),
+    ("hides that it's made up", HEAR, "    if made_up:\n", "    if False:\n"),
 ]
 
 

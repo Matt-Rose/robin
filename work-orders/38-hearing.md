@@ -1,6 +1,6 @@
 # 38 — Hearing: speech to text on the Mac
 
-Status: queued
+Status: done
 Component: Agent
 Grade: opus
 Size: M
@@ -52,9 +52,17 @@ Sound goes in, and out come sentences as text, soon after each has ended, with n
 
 **From order 14:** the trial's times were taken with the Mac very busy. Unusual names are its one real weakness: "Ottoline" could be fixed by hints, and "Xanthe" couldn't.
 
+**From the executor, 27 Dec 2026.** Three calls that the order left open or didn't foresee:
+
+- **Smart Turn was tried and left out.** On the Mac's voices it could hardly tell an end from a pause. A small language model that reads the words does it far better. `agent/README.md`, "Hearing", has the figures.
+- **A sentence can be given out too soon, and is then taken back.** Words can't tell "It started to rain." from "It started to rain ... so we came inside", and those cuts alone broke the limit of 1 in 10. So what's said within 1.2 s is joined to what
+  came before and given out again, marked `again`. **"He cuts in on at most 1 sentence in 10" holds only if order 40 keeps to the rule in `hearing.py`:** he says nothing while `talking`, drops what a sentence started when its `again` comes, and does nothing that can't be undone until 1.2 s after `ended`.
+- **What keeps its meaning is decided by the words, and then by a person,** with `--ask`. For the made-up speech that person was the executor.
+
 ## Outcome
 
-<!-- The executor: a short summary, pointing at where the numbers live. -->
+He hears, on made-up speech. `src/robin/agent/hearing.py` gives out what was said, with names put right and when it ended. `agent-fetch`, `agent-hear` and `agent-made-up` go with it. The numbers, what they can't show, and what to record are in `agent/README.md`, "Hearing".
+**Every limit that can be tried without real voices is met,** the one on cutting in only as the note above says. The bar on real voices hasn't been tried, so nobody knows whether his hearing is good enough for adults or children.
 
 ## Verdict
 
