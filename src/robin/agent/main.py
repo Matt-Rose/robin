@@ -174,13 +174,10 @@ async def _run(
 
     asyncio.get_running_loop().set_exception_handler(lost)
     log.note(Event.STARTED, stand_in=a.stand_in, supervised=a.supervised, adult=a.adult)
-    try:
-        done = nightly(store, folder, now(), home.settings.months_kept)
-        log.note(
-            Event.NIGHTLY, gone=done.gone, stayed=done.stayed, backups=done.backups
-        )
-    except Exception as e:  # he's no worse for it tonight
-        log.crash(e)
+    done = nightly(store, folder, now(), home.settings.months_kept)
+    log.note(Event.NIGHTLY, gone=done.gone, stayed=done.stayed, backups=done.backups)
+    for trouble in done.troubles:  # he's no worse for it tonight
+        log.crash(trouble)
     limit = SUPERVISED if a.supervised else None
     try:
         if phones is None:

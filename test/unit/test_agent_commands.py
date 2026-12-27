@@ -343,7 +343,8 @@ def test_if_theres_no_backup_he_starts_all_the_same(started: Started) -> None:
     (started.home / "stand-in" / "backups").write_text("in the way")
     started.claude.answers("Hello.")
     started.run("--stand-in", typing="hi\n")
-    assert "crash kind=" in (started.home / "stand-in/agent.log").read_text()
+    log = (started.home / "stand-in/agent.log").read_text()
+    assert "crash kind=" in log and " nightly gone=0 stayed=0 backups=0" in log
     assert len(started.claude.asked) == 1
 
 
@@ -377,6 +378,7 @@ def test_agent_forget(
     gone = ask(forget, "--note", "1")
     assert gone.startswith("Deleted.") and "the last of them goes on 18 May." in gone
     assert "Backups that were made before this still have it" in gone
+    assert "No more notes" not in gone  # they'd been taken
     assert "that's in the later conversation, and stays" in gone
     assert "rhubarb" not in ask(read.main, "--notes").partition("\n")[2]
     assert ask(forget, "--settled", "1").startswith("Settled. Nothing was deleted")
@@ -391,6 +393,28 @@ def test_agent_forget(
     assert "Nothing has been said yet." in ask(forget, "--stand-in")
 
 
+def test_deleting_a_note_says_that_there_wont_be_more(
+    tmp_path: Path, ask: Callable[..., str]
+) -> None:
+    w = World(tmp_path)
+    rhubarb = {**fact("Bertram likes rhubarb."), "said_by": "Bertram"}
+    w.claude.answers(uses("remember", **rhubarb))
+    w.claude.answers("I'll remember.")
+    w.type("Remember that I like rhubarb")  # and the program stopped there
+    w.close()
+    gone = ask(forget_command.main, "--note", "1")
+    assert gone.startswith("Deleted. No more notes will be taken of conversation 1,")
+
+
+def test_by_hand_it_says_what_couldnt_be_done(
+    tmp_path: Path, ask: Callable[..., str]
+) -> None:
+    said(tmp_path / "stand-in")
+    (tmp_path / "stand-in" / "backups").write_text("in the way")
+    done = ask(forget_command.main, "--nightly", "--stand-in")
+    assert "are gone." in done and "But not all of it could be done: " in done
+
+
 def test_the_nightly_job_by_hand(
     tmp_path: Path, ask: Callable[..., str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -401,7 +425,7 @@ def test_the_nightly_job_by_hand(
     w.type("It hurts")
     w.close()
     done = ask(forget_command.main, "--nightly", "--stand-in")  # months later
-    assert "0 conversations" in done and " 1 stayed, because nobody has read" in done
+    assert "0 conversations" in done and " 1 stayed, because an adult hasn't" in done
     assert "There are 1 backups" in done
     assert ", not read yet" in ask(read.main, "--stand-in", "--list")
     ask(read.main, "--stand-in")

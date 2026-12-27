@@ -57,6 +57,11 @@ class End:
     content: Sequence[Any] = field(default=(), repr=False)
 
     @property
+    def words(self) -> bool:
+        """Has it any, or a mark? It may be empty, or only thinking."""
+        return any(b["type"] == "text" and b["text"].strip() for b in self.content)
+
+    @property
     def calls(self) -> Sequence[Call]:
         """Only one that ended to use them has any: another may be cut off half way."""
         if self.why is not Why.TOOLS:

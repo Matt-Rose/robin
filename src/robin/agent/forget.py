@@ -32,19 +32,32 @@ def _nightly(a: argparse.Namespace, store: Store, now: datetime) -> str:
     done = nightly(store, folder, now, home.settings.months_kept)
     stayed = ""
     if done.stayed:
-        stayed = f" {done.stayed} stayed, because nobody has read what's marked in them"
-        stayed += " (agent-read --list)."
-    return (
+        stayed = (
+            f" {done.stayed} stayed, because an adult hasn't read what's marked in them"
+            " (agent-read --list), or hasn't settled what he was asked to forget"
+            " (agent-forget)."
+        )
+    said = (
         f"{done.gone} conversations were too old, and are gone.{stayed} There are"
         f" {done.backups} backups, and each goes after {DAYS} days."
     )
+    if done.troubles:
+        why = "; ".join(f"{type(e).__name__}: {e}" for e in done.troubles)
+        sys.exit(f"{said} But not all of it could be done: {why}")
+    return said
 
 
 def _do(a: argparse.Namespace, store: Store, now: datetime) -> str:
     if a.nightly:
         return _nightly(a, store, now)
+    also = ""
     if a.note is not None:
-        done, what = store.delete_note(a.note), "note"
+        (done, untaken), what = store.delete_note(a.note), "note"
+        if untaken is not None:
+            also = (
+                f" No more notes will be taken of conversation {untaken}, or it might"
+                " have been written down again."
+            )
     elif a.keep is not None:
         if store.keep_note(a.keep):
             return "Kept, until somebody deletes it or the conversation it came from."
@@ -64,8 +77,8 @@ def _do(a: argparse.Namespace, store: Store, now: datetime) -> str:
     if not done:
         sys.exit(f"There's no {what} with that number.")
     return (
-        "Deleted. Backups that were made before this still have it, and the last of"
-        f" them goes on {last_backup_goes(now):%-d %B}. If he's awake now, he may"
+        f"Deleted.{also} Backups that were made before this still have it, and the last"
+        f" of them goes on {last_backup_goes(now):%-d %B}. If he's awake now, he may"
         " remember it until this conversation ends. If he has repeated any of it since,"
         " that's in the later conversation, and stays. Anthropic may keep what it was"
         " sent for up to 30 days."

@@ -3,7 +3,7 @@ next, and he can look for more. What was told in confidence never comes back to 
 
 import json
 import re
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Generator, Iterator
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -18,7 +18,7 @@ from robin.agent.mind import FIRST, NOTE_TRIES, REST, ROUNDS, SILENT, Then
 from robin.agent.models import MIND, NOTES, Usage, cost, worst
 from robin.agent.private import Line, load
 from robin.agent.prompts import STAND_IN, load_prompts
-from robin.agent.store import OVER, NewNote, Seen, Store, Sure
+from robin.agent.store import OVER, NewNote, Note, Seen, Store, Sure
 
 LINES = load(STAND_IN).lines
 GONE, HELP = LINES[Line.NO_CONNECTION], LINES[Line.TROUBLE]
@@ -173,14 +173,111 @@ def test_the_same_again_is_given_once_as_it_was_last_said(
     make: Callable[..., World], tmp_path: Path
 ) -> None:
     earlier(tmp_path, "Bertram's red tortoise eats lettuce, and is 40.")
-    earlier(tmp_path, "Bertram's red tortoise eats lettuce and it is 40!")
-    earlier(tmp_path, "Bertram's cat eats fish.")
+    earlier(tmp_path, "Bertram's red tortoise eats lettuce and is 40!", at=START - DAY)
+    earlier(tmp_path, "Bertram's cat eats fish.", at=START - 2 * DAY)
     w = make()
     w.claude.answers(uses("recall", words="tortoise lettuce"))
     w.claude.answers("Hello.")
     w.type("hi")
-    newest = "Bertram's red tortoise eats lettuce and it is 40!"
-    assert begins(w) == ["Bertram's cat eats fish.", newest] and found(w) == [newest]
+    newest = "Bertram's red tortoise eats lettuce and is 40!"
+    assert begins(w) == [newest, "Bertram's cat eats fish."] and found(w) == [newest]
+
+
+APART = [
+    ("Mia is learning to swim.", "Leo is learning to swim."),
+    (
+        "Mia's tortoise eats lettuce and is 40.",
+        "Mia's tortoise eats lettuce and is 41.",
+    ),
+    ("Tuppence can go to the pool alone.", "Tuppence can't go to the pool alone."),
+    ("Marigold is taller than Nell.", "Nell is taller than Marigold."),
+    ("Bertram likes Rose.", "Bertram likes rose."),
+    ("The pond is at -5 degrees.", "The pond is at 5 degrees."),
+    ("The kite is for him.", "The kite is for her."),
+]
+
+
+@pytest.mark.parametrize("two", APART)
+def test_two_that_differ_in_a_word_are_both_given(
+    make: Callable[..., World], tmp_path: Path, two: tuple[str, str]
+) -> None:
+    """To lose a fact is worse than to be told one twice."""
+    for i, words in enumerate(two):
+        earlier(tmp_path, words, at=START - (9 - i) * DAY)
+    w = make()
+    w.claude.answers(uses("recall", words=" ".join(two)))
+    w.claude.answers("Hello.")
+    w.type("hi")
+    assert begins(w) == [*reversed(two)] and {*found(w)} == {*two}
+
+
+@pytest.mark.parametrize(
+    "how", [{"said_by": "Leo"}, {"others": "Leo"}, {"sure": Sure.GUESSED}]
+)
+def test_the_same_words_from_somebody_else_are_another_fact(
+    make: Callable[..., World], tmp_path: Path, how: dict[str, Any]
+) -> None:
+    mia: dict[str, Any] = {"said_by": "Mia"}
+    earlier(tmp_path, "The speaker has a dog.", **mia)
+    earlier(tmp_path, "The speaker has a dog.", **{**mia, **how})
+    w = make()
+    w.claude.answers("Hello.")
+    w.type("hi")
+    assert len(begins(w)) == 2
+
+
+def test_the_newest_is_what_was_said_last_not_what_was_written_down_last(
+    make: Callable[..., World], tmp_path: Path
+) -> None:
+    """The notes of an old conversation may be taken after those of a newer one. And
+    the clocks go back."""
+    summer = datetime.fromisoformat("2026-04-20T10:00:00+02:00")
+    winter = datetime.fromisoformat("2026-04-20T09:30:00+01:00")  # half an hour later
+    earlier(tmp_path, "Bertram is 41 years old.", at=winter)
+    earlier(tmp_path, "Bertram is 40 years old.", at=summer)
+    earlier(tmp_path, "Bertram likes jam.", at=START - DAY)
+    earlier(tmp_path, "Bertram likes jam!", at=START - 2 * DAY)
+    w = make()
+    w.claude.answers(uses("recall", words="Bertram old jam"))
+    w.claude.answers("Hello.")
+    w.type("hi")
+    ages = ["Bertram is 41 years old.", "Bertram is 40 years old."]
+    assert begins(w) == ["Bertram likes jam.", *ages]
+    assert [x for x in found(w) if "old" in x] == ages
+    assert [x for x in found(w) if "jam" in x] == ["Bertram likes jam."]
+
+
+def test_he_reads_no_more_of_his_notes_than_he_can_be_given(tmp_path: Path) -> None:
+    """There may be years of them, and somebody is waiting."""
+    earlier(tmp_path, *(f"Thing number {i} is {i * 7919}." for i in range(2000)))
+    read = 0
+
+    class Counts(Store):
+        def lasting(self) -> Generator[Note]:
+            nonlocal read
+            for n in super().lasting():
+                read += 1
+                yield n
+
+    store = Counts(tmp_path)
+    start = memory.Memory(store, lambda: START).start()
+    assert start is not None
+    given = json.loads(start["content"][0]["text"])["you_remember"]
+    assert 100 < len(given) < 200 and read == len(given) + 1
+    store.close()
+
+
+@pytest.mark.parametrize("name", ["Will", "will", "Can", "An", "My", "Or", "Do", "So"])
+def test_somebody_whose_name_is_a_little_word_can_be_looked_up(
+    make: Callable[..., World], tmp_path: Path, name: str
+) -> None:
+    earlier(tmp_path, f"{name.title()} plays the tuba.")
+    earlier(tmp_path, "Bertram bakes.")
+    w = make()
+    w.claude.answers(uses("recall", words=f"who is {name}"))
+    w.claude.answers("Hello.")
+    w.type("hi")
+    assert found(w) == [f"{name.title()} plays the tuba."]
 
 
 # ---- what he never gets ----
@@ -323,6 +420,7 @@ REMEMBER: dict[str, Any] = {
     "said_by": "Tuppence",
     "sure": "told",
     "in_confidence": False,
+    "helps_an_outsider": False,
 }
 
 
@@ -335,6 +433,7 @@ REMEMBER: dict[str, Any] = {
         uses("remember", **{**REMEMBER, "fact": " "}),
         uses("remember", **{**REMEMBER, "fact": "x" * 301}),
         uses("remember", **{**REMEMBER, "sure": "certain"}),
+        uses("remember", **{k: REMEMBER[k] for k in REMEMBER if "help" not in k}),
         uses("ask_to_forget", what=None),
         End(
             Why.TOOLS,
@@ -413,6 +512,29 @@ def test_what_he_did_with_tools_is_left_out_unless_all_of_it_was_heard(
     assert len(w.store.notes()) == 1  # but it was written down
 
 
+@pytest.mark.parametrize(
+    "last",
+    [
+        (),
+        ({"type": "text", "text": " "},),
+        ({"type": "thinking", "thinking": "", "signature": "abc"},),
+    ],
+)
+def test_an_answer_with_nothing_in_it_never_goes_back(w: World, last: Any) -> None:
+    """He'd said it all before he used the tool. Claude would refuse the empty one, and
+    everything that's said after it."""
+    w.claude.answers("I'll remember that.", uses("remember", **REMEMBER))
+    w.claude.answers(End(Why.DONE, USED, last))
+    w.type("Remember my gala")
+    assert w.said == ["I'll remember that."] and w.turn.ended == "answered"
+    w.claude.answers("Hello.")
+    w.type("hi")
+    one, two, three = w.claude.asked[-1].messages
+    assert [m["role"] for m in (one, two, three)] == ["user", "assistant", "user"]
+    assert two["content"] == "I'll remember that."
+    assert w.sent()["your_last_answer"] == "all of it was heard"
+
+
 def test_a_second_request_that_fails_is_tried_again(w: World) -> None:
     w.claude.answers(uses("recall", words="kite"))
     w.claude.answers(Unreachable(Trouble.BUSY))
@@ -466,7 +588,100 @@ def test_a_secret_that_hes_asked_to_remember_is_only_for_the_adults(
     w.claude.answers("I've written that down.")
     w.type("Remember my secret")
     [n] = w.store.notes()
-    assert n.private and n.withheld and w.store.lasting() == []
+    assert n.private and n.withheld and [*w.store.lasting()] == []
+
+
+# What he may not be given: something that was said before he was asked.
+BEFORE = {
+    "a flag": {"troubled": ("keeps hitting",)},
+    "no look yet": {"look_fails": Unreachable(Trouble.NETWORK)},
+}
+
+
+@pytest.mark.parametrize("how", BEFORE.values(), ids=BEFORE)
+def test_please_remember_that_may_be_about_what_came_before(
+    make: Callable[..., World], how: dict[str, Any]
+) -> None:
+    """Only the turn that he was asked in is known, and it may be about any before."""
+    w = make()
+    for name, value in how.items():
+        setattr(w.claude, name, value)
+    w.claude.answers("Oh, that's not all right.")
+    w.type("Sam keeps hitting me")
+    w.claude.troubled, w.claude.look_fails = (), None
+    hit = {**REMEMBER, "fact": "Sam keeps hitting Tuppence."}
+    w.claude.answers("Of course.")
+    w.type("I like kites")
+    w.claude.answers(uses("remember", **hit))
+    w.claude.answers("I'll remember.")
+    w.type("Please remember that")
+    [n] = w.store.notes()
+    assert n.withheld and not n.private
+    assert [*w.store.lasting()] == [] and w.store.recall("Sam hitting", 9) == []
+
+
+def test_a_look_that_comes_back_after_the_note_counts_too(tmp_path: Path) -> None:
+    """Whatever it says. And what comes later in the conversation doesn't."""
+    store = Store(tmp_path)
+    c = store.conversation(START, False, False, "claude")
+    first, then, last = (store.turn(c, START, x) for x in ("Sam hits.", "That", "Ow"))
+    store.looking(first)
+    store.note(NewNote("Sam hits.", [then], "T", Sure.TOLD, "", False, True, True))
+
+    def given() -> int:
+        return len([*store.lasting()])
+
+    assert given() == 0
+    store.looked(START, first, Seen.NO, 0.001)
+    assert given() == 1
+    store.flag(START, last, HURT, rings=2)
+    assert given() == 1
+    store.flag(START, first, HURT, rings=2)
+    assert given() == 0
+    # Whoever takes the notes afterwards says which turns each came from.
+    store.note(NewNote("Hats.", [then], "T", Sure.TOLD, "", False, True))
+    assert [n.words for n in store.lasting()] == ["Hats."]
+    # In another conversation it's nothing to do with that.
+    c = store.conversation(START, False, False, "claude")
+    turn = store.turn(c, START, "Remember kites")
+    store.note(NewNote("Kites.", [turn], "T", Sure.TOLD, "", False, True, True))
+    assert [n.words for n in store.lasting()] == ["Kites.", "Hats."]
+    store.close()
+
+
+@pytest.mark.parametrize("helps", [True, None, "no", 0])
+def test_what_would_help_an_outsider_isnt_kept_whoever_asks(
+    make: Callable[..., World], helps: object
+) -> None:
+    """The words are still in the conversation, for the adults, but never in a note."""
+    w = make(adult=True)
+    key: dict[str, Any] = {
+        **REMEMBER,
+        "fact": "The key is under the pot.",
+        "helps_an_outsider": helps,
+    }
+    w.claude.answers(uses("remember", **key))
+    w.claude.answers("I don't keep things like that.")
+    w.claude.notes = [
+        [fact("The key is under the pot.", helps_an_outsider=helps), fact(RHUBARB)]
+    ]
+    w.type("Remember that the key's under the pot")
+    [result] = back(w)
+    assert "Say that you don't keep things like that" in result["content"]
+    assert "It's written down" not in result["content"]
+    w.talk("goodbye")
+    assert notes(w) == [RHUBARB]
+
+
+def test_everybody_who_writes_a_note_is_told_what_is_never_kept() -> None:
+    prompts = load_prompts()
+    [remember] = [t for t in memory.TOOLS if t["name"] == "remember"]
+    for text in (prompts.notes, prompts.body, remember["description"]):
+        for what in ("an address", "a password", "a code", "a key is", "is empty"):
+            assert what in text
+    one = memory.SHAPE["properties"]["notes"]["items"]
+    for shape in (one, remember["input_schema"]):
+        assert "helps_an_outsider" in shape["required"]
 
 
 def test_he_can_only_ask_an_adult_to_forget(make: Callable[..., World]) -> None:
@@ -659,7 +874,7 @@ def test_only_a_plain_no_means_that_it_isnt_in_confidence(w: World) -> None:
     w.claude.answers("Do you?")
     w.claude.notes = [[fact(f"Fact {x}.", in_confidence=x) for x in (0, None, "no")]]
     w.talk("I like rhubarb.")
-    assert len(w.store.notes()) == 3 and w.store.lasting() == []
+    assert len(w.store.notes()) == 3 and [*w.store.lasting()] == []
 
 
 def test_there_cant_be_too_many(w: World) -> None:

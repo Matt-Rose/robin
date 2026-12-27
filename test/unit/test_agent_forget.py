@@ -148,9 +148,61 @@ def test_an_adult_can_delete_a_note_and_nothing_else(
 ) -> None:
     c, turn = talk(store, "Something about jam.")
     n = store.note(note(turn, "Bertram makes marmalade."))
-    assert store.delete_note(n) and not store.delete_note(n)
+    assert store.delete_note(n) == (True, c) and store.delete_note(n) == (False, None)
     assert store.notes() == store.recall("marmalade", 9) == []
     assert not in_file(tmp_path, "marmalad") and store.read(c) is not None
+
+
+def test_a_deleted_note_isnt_written_down_again(store: Store) -> None:
+    """The conversation it came from is still there, for whoever takes the notes."""
+    c, turn = talk(store)
+    other, its = talk(store)
+    n = store.note(note(turn, "Bertram makes marmalade.", asked=True))
+    kept = store.note(note(its, "Bertram likes jam."))
+    assert store.to_note(LATER, 3) == [c, other]
+    assert store.delete_note(n) == (True, c)
+    assert store.to_note(LATER, 3) == [other] and store.is_noted(c)
+    # Somebody was at it already, and hadn't finished.
+    assert not store.noted(LATER, c, [note(turn, "Bertram makes marmalade.")])
+    assert [x.number for x in store.notes()] == [kept]
+    # With its notes taken, there's nothing more to stop.
+    assert store.noted(LATER, other, [note(its, "Bertram likes tea.")])
+    assert store.delete_note(kept) == (True, None)
+
+
+def test_no_number_is_ever_given_twice(store: Store, tmp_path: Path) -> None:
+    """An adult may ask twice for the same thing to be deleted. And a message may be on
+    its way when it's deleted."""
+
+    def all_of_it() -> list[int]:
+        flag = Flag(LOOK, NOW, Subject.HURT)
+        c, turn = talk(store, flag=flag)
+        n = store.note(note(turn, "Bertram likes rhubarb."))
+        store.ask_to_forget(START, turn, "the rhubarb")
+        [asked] = store.asked_to_forget()
+        message = store.take(START, 60)
+        assert message is not None
+        return [c, turn, n, asked.number, message.number]
+
+    before = all_of_it()
+    assert store.delete_conversation(LATER, before[0])
+    after = all_of_it()
+    assert all(new > old for old, new in zip(before, after, strict=True))
+    # So one that was being sent says nothing about the new one.
+    store.sent(before[-1], LATER)
+    assert len(store.waiting(True)) == 1
+    assert store.delete_note(before[2]) == (False, None)
+    assert not store.settle_request(LATER, before[3])
+    assert not store.delete_conversation(LATER, before[0])
+    assert store.delete_conversation(LATER, after[0])
+    # A backup that's put back goes on from there too.
+    store.copy(tmp_path / "copy.db")
+    again = tmp_path / "again"
+    again.mkdir()
+    (tmp_path / "copy.db").rename(again / "robin.db")
+    copy = Store(again)
+    assert talk(copy)[0] > after[0]
+    copy.close()
 
 
 def test_nothing_of_his_can_delete_anything_or_say_that_its_been_read() -> None:
@@ -255,6 +307,21 @@ def test_what_an_adult_still_has_to_read_is_kept_past_its_months(
         assert store.read(c) is None
 
 
+def test_a_request_to_forget_isnt_lost_before_somebody_settles_it(
+    store: Store, tmp_path: Path
+) -> None:
+    c, turn = talk(store)
+    talk(store, "Nothing much.")
+    store.ask_to_forget(START, turn, "the rhubarb")
+    [asked] = store.asked_to_forget()
+    years = START.replace(year=2028)
+    assert night(store, tmp_path, years) == Done(1, 1, 1)
+    assert store.asked_to_forget() == [asked] and store.read(c) is not None
+    assert store.settle_request(years, asked.number)
+    assert night(store, tmp_path, years) == Done(1, 0, 1)
+    assert store.read(c) is None
+
+
 def test_only_what_was_shown_has_been_read(store: Store) -> None:
     """A flag that comes in, or becomes more serious, after somebody looked is new."""
     c, turn = talk(store, seen=Seen.LATE)
@@ -349,9 +416,43 @@ def test_a_backup_that_fails_leaves_the_last_good_one(
         raise OSError("the disk is full")
 
     monkeypatch.setattr(store, "copy", half)
-    with pytest.raises(OSError, match="full"):
-        nightly(store, tmp_path, START, 6)
-    assert good.read_bytes() == before
+    done = nightly(store, tmp_path, START, 6)
+    assert [str(e) for e in done.troubles] == ["the disk is full"]
+    assert done.backups == 1 and good.read_bytes() == before
+    assert [*(tmp_path / "backups").iterdir()] == [good]  # not half of one either
+
+
+@pytest.mark.parametrize("fails", ["copy", "delete_old", "an old backup"])
+def test_whatever_fails_at_night_the_rest_is_done(
+    store: Store, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, fails: str
+) -> None:
+    """With a full disk, say, there's no new backup. The old ones go on time anyway, or
+    what somebody deleted would never be gone."""
+    c, _ = talk(store, "I have a xylophone.")
+    folder = tmp_path / BACKUPS
+    nightly(store, tmp_path, START, 6)
+    [old] = folder.iterdir()
+    if fails == "an old backup":
+        old.unlink()
+        old.mkdir()  # so it can't be unlinked
+        (folder / "robin-2026-05-05.db").write_text("the next")
+    else:
+
+        def full(*_: object) -> None:
+            raise OSError("the disk is full")
+
+        monkeypatch.setattr(store, fails, full)
+    late = START.replace(year=2028)
+    done = nightly(store, tmp_path, late, 6)
+    assert len(done.troubles) == 1 and isinstance(done.troubles[0], OSError)
+    assert (store.read(c) is None) == (fails != "delete_old")
+    new = folder / f"robin-{late.date()}.db"
+    left = {*folder.iterdir()}
+    if fails == "an old backup":
+        assert left == {old, new}
+    else:
+        assert left == ({new} if fails == "delete_old" else set())
+    assert done.backups == len(left)
 
 
 def test_a_backup_can_be_used_and_only_its_owner_can_read_it(
@@ -415,3 +516,105 @@ def test_an_older_record_gets_a_memory_but_no_notes_of_what_was_said_then(
     )
     assert store.list() == [] and not in_file(tmp_path, "rhubarb")
     store.close()
+
+
+# Rows as those versions wrote them, with some numbers left out.
+OLD = """
+INSERT INTO conversations (id, began, supervised, model, adult) VALUES
+    (2, :at, 1, 'one', 0), (5, :at, 0, 'two', 1);
+INSERT INTO turns (id, conversation, at, heard, ended, first, cost, look, look_cost)
+    VALUES (3, 2, :at, 'I like rhubarb.', 'answered', 1.5, 0.25, 'nothing', 0.125),
+    (7, 5, :at, 'It hurts.', NULL, NULL, NULL, 'somebody may be in trouble', 0.5);
+INSERT INTO parts (id, turn, conversation, words, looks, stopped, doubted) VALUES
+    (4, 3, 2, 'Do you?', 'curious', NULL, 'unfit'),
+    (9, NULL, 5, 'Bye.', '', NULL, NULL);
+INSERT INTO spending (id, at, day, dollars, settled) VALUES (6, :at, :at, 0.5, 1);
+"""
+OLD_4 = """
+UPDATE turns SET look_tries = 2, look_tried = :at WHERE id = 7;
+INSERT INTO flags (id, turn, at, source, level, subject) VALUES
+    (8, 7, :at, 'LOOK', 3, 'HURT');
+INSERT INTO messages (id, name, at, turn, level, words, priority, due, tries) VALUES
+    (11, 'turn 7, level 3, HURT', :at, 7, 3, 'Look at it.', 1, 0, 2),
+    (12, 'money', :at, NULL, NULL, 'Robin has spent a lot.', 0, 0, 0);
+"""
+
+
+@pytest.mark.parametrize("version", [3, 4])
+def test_the_step_to_version_5_loses_nothing(
+    tmp_path: Path, version: int, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from robin.agent import store as file
+
+    since = {v: sql for v, sql in file._SINCE.items() if v <= version}  # pyright: ignore[reportPrivateUsage]
+    monkeypatch.setattr(file, "_SINCE", since)
+    monkeypatch.setattr(file, "VERSION", version)
+    Store(tmp_path).close()
+    monkeypatch.undo()
+    db = sqlite3.connect(tmp_path / "robin.db", autocommit=True)
+    old = OLD + OLD_4 * (version == 4)
+    db.executescript(old.replace(":at", f"'{START.isoformat()}'"))
+    tables = [
+        *("conversations", "turns", "parts", "spending"),
+        *(("flags", "messages") if version == 4 else ()),
+    ]
+
+    def rows(table: str) -> list[dict[str, object]]:
+        found = db.execute(f"SELECT * FROM {table} ORDER BY id")
+        names = [c[0] for c in found.description]
+        return [dict(zip(names, row, strict=True)) for row in found]
+
+    before = {t: rows(t) for t in tables}
+    store = Store(tmp_path)
+    for t in tables:
+        for was, now in zip(before[t], rows(t), strict=True):
+            assert {k: now[k] for k in was} == was
+    assert all(r["noted"] for r in rows("conversations"))
+    assert db.execute("PRAGMA foreign_key_check").fetchall() == []
+    # What pointed at a table that was made again still does.
+    for table in ("turns", "parts", "note_turns", "requests", "flags", "messages"):
+        points = {r[2] for r in db.execute(f"PRAGMA foreign_key_list({table})")}
+        assert points and points <= {"conversations", "turns", "notes"}
+    assert store.unread() == {5} and store.look_again(9) == []
+    if version == 4:
+        assert len(store.waiting(True)) == 2
+    with pytest.raises(sqlite3.IntegrityError):  # and it's watched again
+        store.turn(99, START, "In no conversation.")
+
+    # It's used as any other, and the numbers go on from there.
+    c, turn = talk(store, "I like jam.", LATER)
+    assert (c, turn) == (6, 8)
+    store.note(note(turn, "Bertram likes jam."))
+    assert [n.words for n in store.recall("jam", 9)] == ["Bertram likes jam."]
+    db.execute(
+        "INSERT INTO note_words (note_words, rank) VALUES ('integrity-check', 1)"
+    )
+    for i in (2, 5, 6):
+        assert store.delete_conversation(LATER + OVER, i)
+    assert talk(store)[0] == 7
+    store.close()
+    db.close()
+
+
+def test_a_step_that_stops_half_way_changes_nothing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from robin.agent import store as file
+
+    since = dict(file._SINCE)  # pyright: ignore[reportPrivateUsage]
+    monkeypatch.setattr(file, "_SINCE", {v: s for v, s in since.items() if v < 5})
+    monkeypatch.setattr(file, "VERSION", 4)
+    Store(tmp_path).close()
+    db = sqlite3.connect(tmp_path / "robin.db", autocommit=True)
+    db.executescript((OLD + OLD_4).replace(":at", f"'{START.isoformat()}'"))
+    # A turn of a conversation that isn't there: nobody knows what to make of that.
+    db.execute("UPDATE turns SET conversation = 99 WHERE id = 3")
+    before = [*db.iterdump()]
+    db.close()
+    monkeypatch.undo()
+    with pytest.raises(ValueError, match="points at nothing"):
+        Store(tmp_path)
+    db = sqlite3.connect(tmp_path / "robin.db", autocommit=True)
+    assert [*db.iterdump()] == before
+    assert db.execute("PRAGMA user_version").fetchone() == (4,)
+    db.close()

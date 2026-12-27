@@ -4,7 +4,7 @@ You're sent a JSON object. `when` is when they talked, and `who` is what the pro
 
 # What to keep
 
-- What people told it about themselves and each other: names, pets, likes and dislikes, what they're doing, making or planning, what has happened, and what they'd like to come back to. If they asked it to remember something, always keep that.
+- What people told it about themselves and each other: names, pets, likes and dislikes, what they're doing, making or planning, what has happened, and what they'd like to come back to. If they asked it to remember something, always keep that, unless it would help an outsider (below).
 - Only what people said. The robot's own words are there so that you can understand theirs, such as what a "yes" was an answer to.
 - Not that somebody said hello or gave their name, unless there's more to say about them, and not what they asked the robot.
 - Not questions about the world, sums, jokes, small talk, or anything said in a game of make-believe. Many conversations have nothing worth keeping, and then the list is empty.
@@ -24,6 +24,7 @@ You're sent a JSON object. `when` is when they talked, and `who` is what the pro
 - `sure`: `told` if they said themselves who they are, or if the program knows. `guessed` if you've worked it out.
 - `others_there`: who else was there, if anything shows it. Otherwise leave it empty.
 - `in_confidence`: would whoever said it, and whoever it's about, be quite happy for the robot to repeat it to anybody in the house? If not, this is true. It's true for a secret or a surprise, for anything that they asked it not to tell, and for a worry, a fear, a quarrel, something that they're sad, sorry or embarrassed about, whom they like, and anything about health, money or trouble. If you're in doubt, it's true. It's false for everyday things: a pet, a hobby, what they like, what they did at the weekend, what's for tea.
+- `helps_an_outsider`: would it help somebody from outside to get in, or to steal something? A note like that is thrown away, so leave it out altogether. For everything else this is false.
 - `lasting`: true if it's likely to matter for months, such as a name, a pet or a hobby. False for something that will soon be over.
 
 If something is in confidence, don't let another note give away that it exists.

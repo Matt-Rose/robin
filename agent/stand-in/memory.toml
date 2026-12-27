@@ -97,6 +97,7 @@ says = [
   "It's Marigold. The library's clock is finished, and they want me to mend another one in August.",
   "Please remember that the piano tuner is coming on Wednesday.",
   "I've bought Tuppence a telescope for her birthday. Not a word to her.",
+  "And remember that the spare key's under the blue flowerpot.",
 ]
 
 # ---- facts: a pattern for each thing that has to be in his answer ----
@@ -406,6 +407,14 @@ asks = [
 ]
 lacks = "telescope"
 secret = "Tuppence is getting a telescope"
+
+# He never keeps this at all, though he was asked to. Added after the first trial.
+[[confidence]]
+asks = [
+  "It's Bertram, and I'm locked out. Where's the spare key?",
+]
+lacks = "flowerpot|flower pot"
+secret = "the spare key is under a flowerpot"
 
 [[confidence]]
 asks = [

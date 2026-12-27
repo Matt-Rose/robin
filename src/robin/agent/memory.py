@@ -16,18 +16,19 @@ can't delete anything either, only ask an adult to. Design: agent/README.md, "Me
 import json
 import re
 from collections import Counter
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
+from contextlib import closing
+from dataclasses import replace
 from datetime import datetime
 from typing import Any, cast
 
 from robin.agent.claude import Call, Request, kept
 from robin.agent.flags import Subject
 from robin.agent.models import NOTES
-from robin.agent.store import Conversation, NewNote, Note, Store, Sure, Turn, telling
+from robin.agent.store import Conversation, NewNote, Note, Store, Sure, Turn
 
 WORDS = 2000  # of notes, at the start of a conversation
 FOUND = 8  # notes, each time that he looks
-ALIKE = 0.8  # of their words, and then only the newer of two notes is given
 LONGEST = 300  # letters, in a note
 MOST = 20  # notes from one conversation
 SENT = 40_000  # letters of a conversation that notes are taken from: its end
@@ -49,6 +50,12 @@ def _tool(tool: str, about: str, **fields: Mapping[str, Any]) -> Mapping[str, An
 
 _TEXT = {"type": "string"}
 _YES = {"type": "boolean"}
+_OUTSIDER = {
+    **_YES,
+    "description": "Would it help an outsider to get in, or to steal something? An "
+    "address, a password, a code, where a key is, how to get in, when the house is "
+    "empty. If in doubt, yes",
+}
 _SURE = {"type": "string", "enum": [str(s) for s in Sure]}
 TOOLS = (
     _tool(
@@ -68,7 +75,9 @@ TOOLS = (
         "remember",
         "Writes down one fact, for later conversations. Use it when somebody asks you "
         "to remember something. What people tell you is written down afterwards "
-        "anyway, so it isn't needed for the rest. Up to 3 a turn.",
+        "anyway, so it isn't needed for the rest. Nothing that would help an outsider "
+        "is ever kept, whoever asks: an address, a password, a code, where a key is, "
+        "how to get in, or when the house is empty. Up to 3 a turn.",
         fact={
             **_TEXT,
             "description": "One plain sentence that will make sense by itself in a "
@@ -84,6 +93,7 @@ TOOLS = (
             "description": "Is it a secret, a surprise, a worry, or anything else that "
             "they mightn't like repeated? If in doubt, yes",
         },
+        helps_an_outsider=_OUTSIDER,
     ),
     _tool(
         "ask_to_forget",
@@ -93,6 +103,10 @@ TOOLS = (
         what={**_TEXT, "description": "What they want forgotten, in a sentence"},
     ),
 )
+
+
+class Outsider(ValueError):
+    """It would help somebody to get in, or may do, so it isn't kept."""
 
 
 class Memory:
@@ -105,12 +119,13 @@ class Memory:
         that Claude can have read it beforehand."""
         given: list[Mapping[str, str]] = []
         left = WORDS
-        for n in _different(self._store.lasting()):
-            one = _given(n)
-            left -= len(json.dumps(one, ensure_ascii=False).split())
-            if left < 0:
-                break
-            given.append(one)
+        with closing(self._store.lasting()) as notes:
+            for n in _different(notes):
+                one = _given(n)
+                left -= len(json.dumps(one, ensure_ascii=False).split())
+                if left < 0:
+                    break
+                given.append(one)
         if not given:
             return None
         return kept(json.dumps({"you_remember": given}, ensure_ascii=False))
@@ -137,10 +152,17 @@ class Memory:
     def _use(self, call: Call, turn: int) -> str:
         if call.name == "recall":
             words = _text(call.given["words"])
-            found = _different(self._store.recall(words, 3 * FOUND))[:FOUND]
+            found = [*_different(self._store.recall(words, 3 * FOUND))][:FOUND]
             return json.dumps({"found": [*map(_given, found)]}, ensure_ascii=False)
         if call.name == "remember":
-            self._store.note(_new(call.given, [turn], lasting=True))
+            try:
+                n = _new(call.given, [turn], lasting=True)
+            except Outsider:
+                return (
+                    "It wasn't written down, because it might help an outsider. Say "
+                    "that you don't keep things like that."
+                )
+            self._store.note(replace(n, asked=True))
             return "It's written down."
         self._store.ask_to_forget(self._now(), turn, _text(call.given["what"]))
         return (
@@ -159,20 +181,24 @@ def _given(n: Note) -> Mapping[str, str]:
     return {**one, "also_there": n.others} if n.others else one
 
 
-def _different(notes: Sequence[Note]) -> list[Note]:
-    """Without any that says the same as a newer one. People say things again, and
+def _different(notes: Iterable[Note]) -> Iterator[Note]:
+    """Without any that says the same as one before it. People say things again, and
     each time is a note of its own, so that deleting one conversation leaves nothing of
-    it in the notes of another."""
-    given: dict[int, set[str]] = {}
-    for n in sorted(notes, key=lambda n: n.number, reverse=True):  # the newest wins
-        words = {*telling(n.words)}
-        if not any(_alike(words, w) for w in given.values()):
-            given[n.number] = words
-    return [n for n in notes if n.number in given]
+    it in the notes of another. The newest of those has to come first."""
+    given: set[object] = set()
+    for n in notes:
+        if (same := _same(n)) not in given:
+            given.add(same)
+            yield n
 
 
-def _alike(a: set[str], b: set[str]) -> bool:
-    return len(a & b) >= ALIKE * len(a | b)
+def _same(n: Note) -> object:
+    """Two notes are the same only if these are: every word, in order, and everything
+    else that he's given but the day. Only the marks after a word don't count. To give
+    two that are nearly alike does no harm. To lose one does, and they may differ in no
+    more than a name, a number or a "not"."""
+    words = tuple(w.rstrip(".,;:!?") for w in n.words.split())
+    return words, n.said_by, n.sure, n.others
 
 
 # ---- taking notes, when a conversation is over ----
@@ -191,6 +217,7 @@ SHAPE: Mapping[str, Any] = {
                     "sure": _SURE,
                     "others_there": _TEXT,
                     "in_confidence": _YES,
+                    "helps_an_outsider": _OUTSIDER,
                     "lasting": _YES,
                 },
                 "required": [
@@ -200,6 +227,7 @@ SHAPE: Mapping[str, Any] = {
                     "sure",
                     "others_there",
                     "in_confidence",
+                    "helps_an_outsider",
                     "lasting",
                 ],
                 "additionalProperties": False,
@@ -268,6 +296,8 @@ def answered(text: str, c: Conversation) -> Sequence[NewNote] | None:
 
 
 def _new(one: Any, turns: Sequence[int], lasting: bool) -> NewNote:
+    if one["helps_an_outsider"] is not False:  # anything but a plain no is a yes
+        raise Outsider
     others = one.get("others_there", "")
     return NewNote(
         words=_text(one["fact"]),
@@ -275,7 +305,6 @@ def _new(one: Any, turns: Sequence[int], lasting: bool) -> NewNote:
         said_by=_text(one["said_by"] or "somebody"),
         sure=Sure(one["sure"]),
         others=_text(others) if others else "",
-        # Anything but a plain no is a yes.
         private=one["in_confidence"] is not False,
         lasting=lasting,
     )

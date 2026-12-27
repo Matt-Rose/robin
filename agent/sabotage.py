@@ -565,8 +565,8 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
     (
         "his answer goes back changed",
         MIND,
-        '"content": turn.end.content}',
-        '"content": " ".join(turn.said)}',
+        "last = turn.end.content",
+        'last = " ".join(turn.said)',
     ),
     (
         "reminded of what nobody heard",
@@ -2640,15 +2640,130 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
     (
         "the oldest come first",
         STORE,
-        "{_OPEN} ORDER BY n.id DESC",
-        "{_OPEN} ORDER BY n.id",
+        '"unixepoch(n.at) DESC, n.id DESC"',
+        '"unixepoch(n.at), n.id"',
     ),
-    ("he's told the same again", MEMORY, "ALIKE = 0.8", "ALIKE = 1.1"),
     (
-        "the older of two wins",
+        "what was written down last comes first",
+        STORE,
+        '"unixepoch(n.at) DESC, n.id DESC"',
+        '"n.id DESC"',
+    ),
+    (
+        "an hour is as long as the clock says",
+        STORE,
+        '"unixepoch(n.at) DESC, n.id DESC"',
+        '"n.at DESC, n.id DESC"',
+    ),
+    (
+        "he finds the older of two",
+        STORE,
+        "0.5, 0.2), {_NEWEST} LIMIT",
+        "0.5, 0.2), n.id DESC LIMIT",
+    ),
+    (
+        "he's told the same again",
         MEMORY,
-        "key=lambda n: n.number, reverse=True",
-        "key=lambda n: n.number",
+        "if (same := _same(n)) not in given:",
+        "if (same := _same(n)) or given:",
+    ),
+    (
+        "two people's facts are one",
+        MEMORY,
+        'tuple(w.rstrip(".,;:!?") for w in n.words.split())',
+        "len(n.words.split())",
+    ),
+    (
+        "whoever does it to whom",
+        MEMORY,
+        'tuple(w.rstrip(".,;:!?") for w in n.words.split())',
+        'frozenset(w.rstrip(".,;:!?") for w in n.words.split())',
+    ),
+    ("below nought is above it", MEMORY, '.rstrip(".,;:!?")', '.strip("-.,;:!?")'),
+    (
+        "the same words are the same fact, whoever says them",
+        MEMORY,
+        "return words, n.said_by, n.sure, n.others",
+        "return words",
+    ),
+    (
+        "he reads years of notes while somebody waits",
+        MEMORY,
+        "for n in _different(notes):",
+        "for n in [*_different(notes)]:",
+    ),
+    (
+        "nobody called Will can be looked up",
+        STORE,
+        '    "a about all and',
+        '    "will a about all and',
+    ),
+    # asked to remember what isn't his to repeat, or shouldn't be kept
+    (
+        "nobody knows that he was asked to remember it",
+        MEMORY,
+        "self._store.note(replace(n, asked=True))",
+        "self._store.note(n)",
+    ),
+    (
+        "what came before he was asked doesn't matter",
+        STORE,
+        "iif(n.asked, 0, its.id)",
+        "its.id",
+    ),
+    (
+        "everything before a note is what it's about",
+        STORE,
+        "iif(n.asked, 0, its.id)",
+        "0",
+    ),
+    (
+        "what comes after he was asked is what it's about",
+        STORE,
+        "its.id) AND its.id WHERE",
+        "its.id) AND 1000000 WHERE",
+    ),
+    (
+        "somebody else's trouble keeps it from him",
+        STORE,
+        "JOIN turns t ON t.conversation = its.conversation",
+        "JOIN turns t ON TRUE",
+    ),
+    (
+        "in doubt it's no help to an outsider",
+        MEMORY,
+        'one["helps_an_outsider"] is not False',
+        'one["helps_an_outsider"] is True',
+    ),
+    (
+        "he keeps where the key is",
+        MEMORY,
+        'if one["helps_an_outsider"] is not False:',
+        "if False:",
+    ),
+    (
+        "he isn't told that it wasn't written down",
+        MEMORY,
+        """                return (
+                    "It wasn't written down, because it might help an outsider. Say "
+                    "that you don't keep things like that."
+                )
+""",
+        """                return "It's written down."
+""",
+    ),
+    (
+        "he needn't say if it helps an outsider",
+        MEMORY,
+        "        helps_an_outsider=_OUTSIDER,\n",
+        "",
+    ),
+    (
+        "whoever takes the notes needn't say either",
+        MEMORY,
+        """                    "helps_an_outsider",
+""",
+        "",
     ),
     ("nobody knows how he knows", MEMORY, '"sure": str(n.sure),', ""),
     ("nobody knows who said it", MEMORY, '"said_by": n.said_by,', ""),
@@ -2810,10 +2925,55 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
     (
         "notes of what was said before he had a memory",
         STORE,
-        "UPDATE conversations SET noted = 'before he had a memory';\n",
-        "",
+        "'before he had a memory'\n",
+        "NULL\n",
     ),
     # deleting
+    (
+        "a deleted note is written down again",
+        STORE,
+        "SET noted = 'an adult deleted a note of it'",
+        "SET noted = NULL",
+    ),
+    (
+        "nobody is told that there will be no more notes",
+        FORGET,
+        "if untaken is not None:",
+        "if False:",
+    ),
+    *(
+        (
+            f"a number is given twice: {what}",
+            STORE,
+            f"CREATE TABLE {what} (\n    id INTEGER PRIMARY KEY AUTOINCREMENT",
+            f"CREATE TABLE {what} (\n    id INTEGER PRIMARY KEY",
+        )
+        for what in "new_conversations new_turns new_messages notes requests".split()
+    ),
+    (
+        "nobody checks what points at what",
+        STORE,
+        'if self._db.execute("PRAGMA foreign_key_check").fetchone():',
+        "if False:",
+    ),
+    (
+        "a table is made again while it's watched",
+        STORE,
+        "PRAGMA foreign_keys = OFF",
+        "PRAGMA foreign_keys = ON",
+    ),
+    (
+        "what points at nothing can be written",
+        STORE,
+        "PRAGMA foreign_keys = ON",
+        "PRAGMA foreign_keys = OFF",
+    ),
+    (
+        "an older record is changed half way",
+        STORE,
+        "with self._at_once():  # so that nothing is lost if it stops half way",
+        "if True:",
+    ),
     (
         "a deleted note is still in the index",
         STORE,
@@ -2858,7 +3018,18 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
         "if not self._over(now, conversation):\n                return False",
         "if False:\n                return False",
     ),
-    ("what nobody has read goes", STORE, "if i in self.unread():", "if False:"),
+    (
+        "what nobody has read goes",
+        STORE,
+        "if i in self.unread() | asked:",
+        "if i in asked:",
+    ),
+    (
+        "a request goes before it's settled",
+        STORE,
+        "if i in self.unread() | asked:",
+        "if i in self.unread():",
+    ),
     (
         "a flag for today can wait to be lost",
         STORE,
@@ -2894,16 +3065,16 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
         'new = backups / f"robin-{today.isoformat()}.db"',
     ),
     (
-        "he starts without the nightly job",
+        "nothing is ever too old when he starts",
         MAIN,
-        "done = nightly(",
-        "raise OSError\n        done = nightly(",
+        "nightly(store, folder, now(), home.settings.months_kept)",
+        "nightly(store, folder, now(), 999)",
     ),
     (
         "without a backup he won't start",
-        MAIN,
-        "except Exception as e:  # he's no worse",
-        "except ZeroDivisionError as e:  # he's no worse",
+        NIGHTLY,
+        "        except Exception as e:",
+        "        except ZeroDivisionError as e:",
     ),
     # what the adults see of it
     (
@@ -2960,6 +3131,40 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
         FORGET,
         "Backups that were made before this still have it",
         "All gone",
+    ),
+    # a night when something fails
+    (
+        "one thing that fails stops the rest",
+        NIGHTLY,
+        "            troubles.append(e)",
+        "            raise",
+    ),
+    (
+        "a full disk keeps the old backups",
+        NIGHTLY,
+        "    for old in sorted(",
+        "    if len(troubles) == 0:\n        store.copy(new)\n    for old in sorted(",
+    ),
+    (
+        "half a backup stays",
+        NIGHTLY,
+        "            new.unlink(missing_ok=True)  # half of one",
+        "            pass",
+    ),
+    (
+        "nobody logs what failed",
+        MAIN,
+        "        log.crash(trouble)",
+        "        pass",
+    ),
+    ("nobody hears what failed", FORGET, "if done.troubles:", "if False:"),
+    # an answer with nothing in it
+    ("an empty answer goes back", MIND, "if turn.end.words:", "if True:"),
+    (
+        "one with only thinking goes back",
+        CLAUDE,
+        'any(b["type"] == "text" and b["text"].strip() for b in self.content)',
+        "bool(self.content)",
     ),
     # a pass is for his memory too
     ("a pass for other notes", PASSES, '"notes": p.notes,', ""),

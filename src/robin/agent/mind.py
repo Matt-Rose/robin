@@ -805,8 +805,14 @@ class Mind:
         self._sent.append(message)
         if ended is Ended.ANSWERED and turn.end is not None:
             self._tokens = max(0, turn.end.usage.all - self._base)
-            self._sent += [dict(x) for x in turn.tools]
-            self._sent.append({"role": "assistant", "content": turn.end.content})
+            if turn.end.words:
+                self._sent += [dict(x) for x in turn.tools]
+                last = turn.end.content
+            else:
+                # He'd said it all before he used a tool. Claude refuses an answer with
+                # nothing in it, and every later request that has one.
+                last = " ".join(turn.said)
+            self._sent.append({"role": "assistant", "content": last})
             self._last = "all of it was heard"
             return
         self._tokens += len(message["content"].encode()) + self._model.most

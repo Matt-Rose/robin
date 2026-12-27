@@ -65,6 +65,7 @@ def fact(words: str, *turns: int, **how: object) -> dict[str, Any]:
         "sure": "told",
         "others_there": "",
         "in_confidence": False,
+        "helps_an_outsider": False,
         "lasting": True,
         **how,
     }
