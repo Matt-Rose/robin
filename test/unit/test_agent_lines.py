@@ -8,10 +8,10 @@ from types import MappingProxyType
 import pytest
 from agent_voice import Hum, sounds
 
-from robin.agent import voice as v
-from robin.agent.lines import ready
+from robin.agent import lines as lines_module, voice as v
+from robin.agent.lines import PROGRAMS, maker, ready
 from robin.agent.private import Line
-from robin.agent.sounds import Unsayable
+from robin.agent.sounds import Sounds, Unsayable
 
 LINES = {Line.GOODBYE: "Good night.", Line.QUIET: "Hello Robin, it's time to sleep."}
 ONE = v.Choice("one", v.LIGHT)
@@ -43,6 +43,16 @@ def test_the_second_time_they_need_no_voice(tmp_path: Path) -> None:
     assert ready(LINES, {}, ONE, tmp_path, never) == first
 
 
+def test_one_that_only_sounds_like_it_is_marked_too(tmp_path: Path) -> None:
+    def load() -> v.Voice:
+        known = {"hello": "həlˈQ", "robyn": "ɹˈɒbɪn"}
+        return v.Voice(Sounds(known, lambda _: ""), Hum(), v.LIGHT)
+
+    lines = {Line.QUIET: "Hello, Robyn."}
+    assert ready(lines, {}, ONE, tmp_path, load)[Line.QUIET].named
+    assert ready(lines, {}, ONE, tmp_path, never)[Line.QUIET].named
+
+
 def test_one_with_what_wakes_him_in_it_is_marked(tmp_path: Path) -> None:
     first = ready(LINES, {}, ONE, tmp_path, Loads())
     assert first[Line.QUIET].named and not first[Line.GOODBYE].named
@@ -57,10 +67,10 @@ def made(
     names: Mapping[str, str] = MappingProxyType({}),
     choice: v.Choice = ONE,
     chest: v.Chest = v.CHEST,
-    maker: int = 1,
+    made_by: str = "1",
 ) -> set[str]:
     """The files that are there afterwards."""
-    ready(lines, names, choice, folder, load, chest, maker)
+    ready(lines, names, choice, folder, load, chest, made_by)
     return {x.name for x in folder.iterdir()}
 
 
@@ -75,7 +85,7 @@ type Change = Callable[[Path, Loads], set[str]]
         partial(made, names={"Robin": "ˈrɒbɪn"}),
         partial(made, lines=LINES | {Line.GOODBYE: "Good night, and sleep."}),
         partial(made, chest=v.Chest(hz=300)),
-        partial(made, maker=99),
+        partial(made, made_by="2"),
     ],
     ids=["voice", "effect", "a name", "words", "chest", "maker"],
 )
@@ -86,6 +96,27 @@ def test_any_change_makes_them_again_and_the_old_ones_go(
     load = Loads()
     after = change(tmp_path, load)
     assert load.times == 1 and len(after) == len(LINES) and after != before
+
+
+def test_a_changed_rule_makes_them_again(tmp_path: Path) -> None:
+    """How a figure is read, how a word is said: nobody has to remember to say so."""
+    here = Path(lines_module.__file__).parent
+    programs = tmp_path / "programs"
+    programs.mkdir()
+    for name in PROGRAMS:
+        (programs / f"{name}.py").write_bytes((here / f"{name}.py").read_bytes())
+    same = maker(programs)
+    assert same == maker()
+    assert {"figures", "sounds", "voice", "kokoro"} <= set(PROGRAMS)
+    folder = tmp_path / "lines"
+    for name in PROGRAMS:
+        with (programs / f"{name}.py").open("a") as f:
+            f.write("#")
+        load = Loads()
+        before = made(folder, Loads(), made_by=same)
+        same = maker(programs)
+        after = made(folder, load, made_by=same)
+        assert load.times == 1 and not before & after
 
 
 def test_only_their_owner_can_read_them(tmp_path: Path) -> None:

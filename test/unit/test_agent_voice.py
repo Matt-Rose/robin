@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 from agent_voice import RATE, Hum, sounds
 
-from robin.agent.sounds import Unsayable
+from robin.agent.sounds import Sounds, Unsayable
 from robin.agent.voice import (
     CHEST,
     EFFECTS,
@@ -71,7 +71,7 @@ def test_every_word_goes_to_the_model_a_name_as_an_adult_spelt_it() -> None:
 def test_what_wakes_him_is_found_in_the_words(
     words: str, before: str, wakes: bool
 ) -> None:
-    assert named(words, before) is wakes
+    assert named(words, before, sounds()) is wakes
 
 
 def test_a_sentence_of_claudes_is_marked() -> None:
@@ -79,6 +79,28 @@ def test_a_sentence_of_claudes_is_marked() -> None:
     assert voice.say("He said hello, Robin.").named
     assert voice.say("Robin said so.", before="Hello.").named
     assert not voice.say("Good night.").named
+
+
+@pytest.mark.parametrize(
+    ("words", "before", "wakes"),
+    [
+        ("Hello, Robyn!", "", True),
+        ("Robyn is here.", "He said hello.", True),
+        ("Rob in here", "Hello", True),
+        ("Robyn is here.", "", False),
+        ("Is it so?", "Hello, Robyn!", False),  # that was marked already
+        ("Robyn, hello.", "", False),
+    ],
+)
+def test_and_so_is_whatever_sounds_like_it(
+    words: str, before: str, wakes: bool
+) -> None:
+    known = {
+        "hello": "həlˈQ", "robyn": "ɹˈɒbɪn", "rob": "ɹˈɒb", "in": "ɪn", "is": "ɪz",
+        "here": "hˈɪə", "he": "hi", "said": "sˈɛd", "it": "ɪt", "so": "sˈQ",
+    }  # fmt: skip
+    say = Voice(Sounds(known, lambda _: ""), Hum(), PLAIN).say
+    assert say(words, before).named is wakes
 
 
 # ---- the sound ----

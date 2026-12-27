@@ -581,8 +581,13 @@ Making that sound longer cured the sentence in the test and spoilt others, so it
 
 - **`sounds.py` turns the whole sentence into sounds before anything is spoken.** First come the names, as the people file spells them, then the dictionary, then its endings, then a guess. If even the guess has no sound for something, **`say()` raises `Unsayable`, and there's no sound at all.** No word is dropped.
 - **A guessed word is said, and listed** in `Saying.guessed`, for the adults to put right. A spelling given to `load_sounds()` with the names wins over everything. **Where the adults' corrections are kept is for order 37.**
-- **Figures are said as in Britain:** 7:30, £2.50, 21st, 4°C, "in 1066".
-- **`Saying.named` says whether "Hello Robin" is in it,** also where it runs over from the sentence before. It goes into `Speak`, so that nobody can wake or stop him by his own words.
+- **`figures.py` turns figures and signs into words first,** as in Britain: sums, fractions, powers, money, dates, times, scores, units. He helps children with sums, so **a wrong number is worse than a sentence that isn't said.** Each figure is read once, from what was written and what's round it.
+  `test/agent_written.py` has about 380 ways of writing them, with the words that a person would say. Add a row there before you change a rule.
+- **A figure that could be two things is refused:** "8-3" when nothing says if it's a sum or a score, "13/25/2024", "€2,50". With spaces round the hyphen it's always "minus", even in "5 - 10 minutes". Without them it's "to", if the second figure is the higher one.
+- **Four figures are a year only if something says so,** as in "in 1945" or "1939-1945". "It's 2025" is said "two thousand and twenty five": stiff, but never wrong.
+- **Two readings are guesses:** 12/05 is the 12th of May, since he's British. And "50p" is "fifty P".
+- **"A" is a letter's name in the middle of a sentence, and the word at the start of one,** unless what's round it says otherwise: "Vitamin A", "A is for apple".
+- **`Saying.named` says whether "Hello Robin" is in it,** by its spelling or by its sound ("Hello, Robyn!"), also where it runs over from the sentence before. It goes into `Speak`, so that nobody can wake or stop him by his own words.
 
 ### The effect, his chest, and how loud
 
@@ -596,7 +601,7 @@ Making that sound longer cured the sentence in the test and spoilt others, so it
 
 **`HIS` in `voice.py` is the one place that names it.** Until the owner has chosen, it's arthur with the light effect.
 
-**The fixed lines are made beforehand** (`lines.py`), and kept outside this repository for their owner only. After that they need no network, no Claude, and none of the models. If the voice, the effect, the words or how a name is said change, he makes them again when he next starts. They're marked `named` as well.
+**The fixed lines are made beforehand** (`lines.py`), and kept outside this repository for their owner only. After that they need no network, no Claude, and none of the models. If the voice, the effect, the words or how a name is said change, he makes them again when he next starts. **And so he does after any change to the programs that make his voice** (`PROGRAMS`), so a line can't go on being said by an old rule. Only a new version of a library isn't noticed: raise `LIBRARIES` then. They're marked `named` as well.
 
 **Order 40 must:** give `load_sounds()` the names in the people file. Load his voice when the program starts, which takes 3 s. Stop the sentence, as the check would, if it raises `Unsayable`. Tell `say()` what he said just before. Send the pieces at about talking speed. And write down `guessed`.
 

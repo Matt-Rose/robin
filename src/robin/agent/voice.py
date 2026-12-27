@@ -19,7 +19,7 @@ from typing import Protocol
 import numpy as np
 from numpy.typing import NDArray
 
-from robin.agent.sounds import Sounds
+from robin.agent.sounds import CONSONANTS, VOWELS, Sounds, Unsayable
 from robin.body.wire import VOICE_RATE
 
 type Samples = NDArray[np.float32]  # from -1 to 1
@@ -35,14 +35,29 @@ SOFT = 0.7  # from here on
 
 # What wakes him, as it's heard. It may run over from one sentence into the next.
 _NAME = re.compile(r"\bhello\W*robin", re.IGNORECASE)
+# And however it's spelt: "Hello, Robyn!" would wake him as well.
+_SOUNDS_LIKE_IT = re.compile("h[əɛaʌ]lQɹ[ɒɑɔ]b[ɪiəɛ][nŋ]")
 
 
-def named(words: str, before: str = "") -> bool:
+def _over(name: re.Pattern[str], before: str, now: str) -> bool:
+    return any(m.end() > len(before) for m in name.finditer(before + now))
+
+
+def named(words: str, before: str, sounds: Sounds) -> bool:
     """Is what wakes him in these words? `before` is what he said just before them.
 
     It's asked of everything that he says, fixed lines too, or he could wake himself."""
-    whole = f"{before} {words}"
-    return any(m.end() > len(before) for m in _NAME.finditer(whole))
+
+    def heard(text: str) -> str:
+        try:
+            said = sounds.of(text).sounds
+        except Unsayable:
+            return ""  # so it wasn't said
+        return "".join(x for x in said if x in VOWELS | CONSONANTS)
+
+    return _over(_NAME, f"{before} ", words) or _over(
+        _SOUNDS_LIKE_IT, heard(before), heard(words)
+    )
 
 
 # ---- filters, each as what it does to one click ----
@@ -256,7 +271,8 @@ class Voice:
         """Its sounds are all known before this returns: no word is lost on the way.
         `before` is what he said just before this."""
         spelt = self._sounds.of(words)
-        return Saying(named(words, before), spelt.guessed, self._pieces(spelt.sounds))
+        wakes = named(words, before, self._sounds)
+        return Saying(wakes, spelt.guessed, self._pieces(spelt.sounds))
 
     def _pieces(self, sounds: str) -> Iterator[bytes]:
         stream = Stream(self._maker.rate, self._clicks, self._gain)

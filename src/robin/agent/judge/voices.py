@@ -32,11 +32,12 @@ from pathlib import Path
 import numpy as np
 
 from robin.agent.fetch import TRIAL
+from robin.agent.figures import in_words
 from robin.agent.hearing import MODELS, Samples
 from robin.agent.judge.clock import percentile
 from robin.agent.judge.hear import plain, read
 from robin.agent.prompts import ROOT
-from robin.agent.sounds import PAUSES, Sounds, Unsayable, in_words
+from robin.agent.sounds import PAUSES, Sounds, Unsayable
 from robin.agent.voice import (
     CHEST,
     EFFECTS,
@@ -130,10 +131,17 @@ def _sounds(words: Sequence[str], sounds: Sounds) -> str:
         return ""
 
 
+def _in_words(heard: str) -> str:
+    try:
+        return in_words(heard)
+    except Unsayable:
+        return heard
+
+
 def lost(said: str, heard: str, sounds: Sounds) -> set[int]:
     """Which of its words, by number, never came back. "Tuppens" is Tuppence: nobody
     can know how a name is spelt, so what counts is how it's said."""
-    a, b = plain(in_words(said)), plain(in_words(heard))
+    a, b = plain(in_words(said)), plain(_in_words(heard))
     out: set[int] = set()
     for how, i, j, k, m in SequenceMatcher(None, a, b, False).get_opcodes():
         if how == "equal" or "".join(a[i:j]) == "".join(b[k:m]):

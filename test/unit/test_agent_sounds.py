@@ -12,7 +12,6 @@ from robin.agent.sounds import (
     Sounds,
     Unsayable,
     from_ipa,
-    number,
 )
 
 # As in the real dictionary, which isn't in this repository.
@@ -51,7 +50,10 @@ def test_a_word_that_cant_be_said_stops_the_sentence_and_isnt_dropped() -> None:
     assert "qzx" not in str(e.value)  # it may end up in the log
 
 
-@pytest.mark.parametrize("words", ["", "...", "?!", '""', "[]", "a ~ b", "cat 🐈"])
+@pytest.mark.parametrize(
+    "words",
+    ["", "...", "?!", '""', "[]", "a ~ b", "cat 🐈", "2 → 7", "cat* here", "**"],
+)
 def test_what_has_no_sound_is_refused(words: str) -> None:
     with pytest.raises(Unsayable):
         said(words)
@@ -110,38 +112,31 @@ def test_the_stress_goes_just_before_the_vowel() -> None:
         assert f"b{x}ɪ" in from_ipa(f"{x}bɪ")
 
 
-@pytest.mark.parametrize(
-    ("n", "words"),
-    [
-        (0, "zero"),
-        (21, "twenty one"),
-        (101, "one hundred and one"),
-        (1_000_045, "one million and forty five"),
-        (2_300, "two thousand three hundred"),
-    ],
-)
-def test_numbers_as_theyre_said_in_britain(n: int, words: str) -> None:
-    assert number(n) == words
+def test_figures_are_words() -> None:
+    """test_agent_figures.py has all the ways of writing them."""
+    assert said("27 cats") == said("twenty seven cats")
 
 
-@pytest.mark.parametrize(
-    ("words", "same"),
-    [
-        ("7:20", "seven twenty"),
-        ("the 21st cat", "the twenty first cat"),
-        ("£1.07", "one pound seven"),
-        ("27 cats", "twenty seven cats"),
-        ("since 1066", "since ten sixty six"),
-        ("1066 cats", "one thousand and sixty six cats"),
-        ("-2°C", "minus two degrees celsius"),
-        ("2.27", "two point two seven"),
-        ("20%", "twenty percent"),
-        ("2-7", "two to seven"),
-        ("2kg", "two kilos"),
-    ],
-)
-def test_figures_are_words(words: str, same: str) -> None:
-    assert said(words) == said(same)
+def test_the_letter_a_isnt_the_word() -> None:
+    known = KNOWN | {"A": "ˈA"}
+    sounds = Sounds(known, guess)
+    assert sounds.of("A cat").sounds == "ə kˈat"
+    assert sounds.of("the A cat").sounds == "ði ˈA kˈat"
+    assert sounds.of("the A-cat").sounds == "ði ˈA kˈat"
+
+
+@pytest.mark.parametrize("word", ["Mmm.", "Hmmm.", "Psst!"])
+def test_a_word_with_no_vowel_is_a_word(word: str) -> None:
+    known: dict[str, Entry] = {"mmm": "mm", "hmmm": "hmm", "psst": "pst"}
+    assert Sounds(known, guess).of(word).sounds[:-1] == known[word[:-1].lower()]
+
+
+@pytest.mark.parametrize("name", ["Zoe\u0308", "Zoë", "ZOË", "ｚｏë"])
+@pytest.mark.parametrize("said_as", ["Zoe\u0308", "Zoë", "zoë"])
+def test_an_adult_may_write_a_name_in_any_way(name: str, said_as: str) -> None:
+    """The dots may be a letter's own, or a mark after it: they look the same."""
+    spelt = Sounds(KNOWN, guess, {name: "ˈzəʊi"}).of(f"Ask {said_as}.")
+    assert spelt.sounds == "ˈask zˈQi." and not spelt.guessed
 
 
 def test_capitals_are_letters() -> None:

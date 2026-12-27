@@ -82,6 +82,17 @@ folder outside this repository, and the planner gets them to the owner. The sent
 - **Chatterbox and Qwen3-TTS weren't run.** Their makers' pages show no way to give a spelling of the sounds, which rules them out.
 - **`mlx` is a new dependency,** and pixi has to be told that the Mac's system is at least 14.5 for it.
 
+**From the planner, 27 Dec 2026, after the code review: how he reads figures is done again.** The review found 12 faults and the planner 2 more, nearly all of them figures read wrongly: "5 - 3 = 2" was "five to three", 5² was "fifty two", "£5m" was "five pounds M". **He helps children with sums, so a wrong number said with
+confidence is worse than a sentence that isn't said.** The planner also asked that a changed rule makes the fixed lines again. What was done:
+
+- **`figures.py` is new and replaces the old rules, instead of mending them.** The old ones ran one after another, each over what the last had made. Now each figure is read once. What could be two things is refused.
+- **The table came first:** 326 ways of writing figures, with the words for them, in `test/agent_written.py`. The old rules got 204 of them wrong, and refused 39 of those. Some of the 204 were only stiff, like "zero point five".
+  Another 440 or so were then read through. They showed more faults, in the new rules too, and 55 rows were added.
+- **The table found one that nobody had reported:** "the 20th" was said "twentiethth", and so were the 30th to the 90th.
+- **`named` goes by sound as well as by spelling,** in Claude's sentences, in fixed lines and across two sentences.
+- **A fixed line's file is named after the programs that made it too,** so any change to them makes it again.
+- **None of the 60 trial sentences changed its sounds,** nor any other sentence in `agent/`. So the voices on offer weren't tried again, and the owner's files weren't touched.
+
 ## Outcome
 
 He has a voice, and the owner has something to choose from. `voice.py`, `sounds.py`, `lines.py`, `kokoro.py` and `voice_models.py` make it, `pixi run agent-voices` plays the ten sentences, and `--files` has written 120 files and `index.json` to `~/Library/Application Support/robin/voices`, about 11 minutes.

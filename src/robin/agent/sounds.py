@@ -12,13 +12,15 @@ out without telling anybody (order 14).
 
 The alphabet is that of Kokoro's dictionary, misaki: one letter for a sound, so "A" is
 the vowel in "day", and a stress mark comes just before its vowel. `from_ipa` turns the
-usual phonetic alphabet into it.
+usual phonetic alphabet into it. Figures and signs become words first: figures.py.
 """
 
 import re
 import unicodedata
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
+
+from robin.agent.figures import Unsayable, in_words, tidy
 
 type Entry = str | Mapping[str, str | None]  # more than one, if it depends on its use
 
@@ -27,14 +29,6 @@ CONSONANTS = frozenset("bdfhjklmnpstvwzðŋɡɹʃʒʤʧθ")
 STRESS = "ˈˌ"
 SOUNDS = VOWELS | CONSONANTS | frozenset(STRESS + "ː")
 PAUSES = ",.!?;:—…"
-
-
-class Unsayable(ValueError):
-    """There's something in it that his voice has no sound for."""
-
-    def __init__(self, word: str) -> None:
-        super().__init__("a word that can't be said")  # which one is private
-        self.word = word
 
 
 @dataclass(frozen=True)
@@ -80,158 +74,6 @@ def from_ipa(ipa: str) -> str:
     if not any(x in VOWELS for x in sounds):
         raise Unsayable(ipa)
     return sounds
-
-
-# ---- numbers ----
-
-_ONES = (
-    "zero one two three four five six seven eight nine ten eleven twelve thirteen "
-    "fourteen fifteen sixteen seventeen eighteen nineteen"
-).split()
-_TENS = "twenty thirty forty fifty sixty seventy eighty ninety".split()
-_BIG = ((10**9, "billion"), (10**6, "million"), (1000, "thousand"))
-_NTH = {
-    "one": "first", "two": "second", "three": "third", "five": "fifth",
-    "eight": "eighth", "nine": "ninth", "twelve": "twelfth",
-}  # fmt: skip
-
-
-def number(n: int) -> str:
-    """As it's said in Britain: a hundred and one."""
-    if n < 20:
-        return _ONES[n]
-    if n < 100:
-        return _TENS[n // 10 - 2] + (f" {_ONES[n % 10]}" if n % 10 else "")
-    if n < 1000:
-        rest = f" and {number(n % 100)}" if n % 100 else ""
-        return f"{_ONES[n // 100]} hundred{rest}"
-    for size, name in _BIG:
-        if n >= size:
-            rest = n % size
-            joint = " and " if rest < 100 else " "
-            return f"{number(n // size)} {name}" + (joint + number(rest)) * bool(rest)
-    raise AssertionError
-
-
-def _nth(n: int) -> str:
-    before, _, last = number(n).rpartition(" ")
-    if last.endswith("y"):
-        last = f"{last[:-1]}ieth"
-    return f"{before} {_NTH.get(last, f'{last}th')}".strip()
-
-
-def _year(n: int) -> str:
-    if n % 1000 < 10:
-        return number(n)
-    if n % 100 == 0:
-        return f"{number(n // 100)} hundred"
-    rest = f"oh {_ONES[n % 100]}" if n % 100 < 10 else number(n % 100)
-    return f"{number(n // 100)} {rest}"
-
-
-def _digits(text: str) -> str:
-    """One after another: a telephone number, or what's after a decimal point."""
-    return " ".join("oh" if x == "0" else _ONES[int(x)] for x in text)
-
-
-def _whole(text: str) -> str:
-    plain = text.replace(",", "")
-    if len(plain) > 12 or (plain[0] == "0" and len(plain) > 1):
-        return _digits(plain)
-    return number(int(plain))
-
-
-def _decimal(text: str) -> str:
-    whole, _, rest = text.partition(".")
-    said = _whole(whole) if whole else "nought"
-    after = " ".join(_ONES[int(x)] for x in rest)
-    return f"{said} point {after}" if rest else said
-
-
-def _money(m: re.Match[str]) -> str:
-    one, many, small = {
-        "£": ("pound", "pounds", "pence"),
-        "$": ("dollar", "dollars", "cents"),
-        "€": ("euro", "euros", "cents"),
-    }[m["sign"]]
-    whole, _, rest = m["n"].partition(".")
-    if len(rest) != 2:
-        return f"{_decimal(m['n'])} {many if m['n'] != '1' else one}"
-    said = f"{_whole(whole)} {one if whole == '1' else many}"
-    if not int(rest):
-        return said
-    small = small if rest != "01" else {"pence": "penny"}.get(small, "cent")
-    return f"{_whole(whole)} {one if whole == '1' else many} {number(int(rest))}" + (
-        f" {small}" if whole == "0" else ""
-    )
-
-
-def _clock(m: re.Match[str]) -> str:
-    hour, minute = int(m[1]), int(m[2])
-    if hour > 24 or minute > 59:
-        return f"{number(hour)} {number(minute)}"
-    if not minute:
-        return number(hour) if 0 < hour <= 12 else f"{number(hour)} hundred"
-    return f"{number(hour)} {f'oh {_ONES[minute]}' if minute < 10 else number(minute)}"
-
-
-_N = r"\d+(?:,\d{3})*(?:\.\d+)?"
-_UNITS = {
-    "cm": "centimetres", "mm": "millimetres", "km": "kilometres", "m": "metres",
-    "kg": "kilos", "g": "grams", "ml": "millilitres", "mph": "miles an hour",
-    "am": "A M", "pm": "P M", "p": "P", "ft": "feet",
-}  # fmt: skip
-_RULES: tuple[tuple[re.Pattern[str], Callable[[re.Match[str]], str]], ...] = (
-    (re.compile(rf"(?P<sign>[£$€])\s?(?P<n>{_N})"), _money),
-    (re.compile(r"\b(\d{1,2}):(\d{2})\b"), _clock),
-    (re.compile(rf"\b({_N})\s?%"), lambda m: f"{_decimal(m[1])} percent"),
-    (
-        re.compile(rf"(?:(?<!\w)-)?\b({_N})\s?°\s?([CF]\b)?"),
-        lambda m: (
-            "minus " * m[0].startswith("-")
-            + f"{_decimal(m[1])} degrees"
-            + {"C": " Celsius", "F": " Fahrenheit"}.get(m[2] or "", "")
-        ),
-    ),
-    (
-        re.compile(r"\b(1[89]|20)?([1-9])0'?s\b"),
-        lambda m: (
-            f"{number(int(m[1]))} " * bool(m[1]) + f"{_TENS[int(m[2]) - 2][:-1]}ies"
-            if m[2] != "1"
-            else f"{number(int(m[1] or 0))} tens"
-        ),
-    ),
-    (
-        re.compile(rf"\b({_N})\s?(cm|mm|km|kg|ml|mph|am|pm|ft|[mgp])\b(?!')"),
-        lambda m: f"{_decimal(m[1])} {_UNITS[m[2]]}",
-    ),
-    (re.compile(r"\b(\d+)(?:st|nd|rd|th)\b"), lambda m: _nth(int(m[1][:12]))),
-    (re.compile(rf"\b({_N})\s?[-–]\s?(?={_N})"), lambda m: f"{m[1]} to "),
-    (  # "In 1066" is a year, and 1066 stickers aren't.
-        re.compile(r"\b(in|since|until|before|after|by) (10[1-9]\d)\b(?![.,]\d)", re.I),
-        lambda m: f"{m[1]} {_year(int(m[2]))}",
-    ),
-    (
-        re.compile(r"(?<![\d.,])(1[1-9]\d\d|20\d\d)(?![\d.]\d|,\d)"),
-        lambda m: _year(int(m[1])),
-    ),
-    (re.compile(rf"(?<![\w.])-({_N})"), lambda m: f"minus {_decimal(m[1])}"),
-    (re.compile(_N), lambda m: _decimal(m[0])),
-)
-_SYMBOLS = {
-    "&": " and ", "%": " percent ", "£": " pounds ", "$": " dollars ", "€": " euros ",
-    "°": " degrees ", "@": " at ", "+": " plus ", "=": " equals ", "/": " slash ",
-}  # fmt: skip
-
-
-def in_words(words: str) -> str:
-    """With its figures and symbols as they're said."""
-    words = re.sub(r"\b([A-Z]{1,4})(?=\d)", lambda m: f"{' '.join(m[1])} ", words)
-    for rule, said in _RULES:
-        words = rule.sub(lambda m, said=said: f" {said(m)} ", words)
-    for symbol, said in _SYMBOLS.items():
-        words = words.replace(symbol, said)
-    return words
 
 
 # ---- a word that's said two ways ----
@@ -292,6 +134,11 @@ _L = r"(?:[^\W\d_]|[\u0300-\u036f\u0900-\u0903\u093a-\u094f])"
 _TOKEN = re.compile(rf"{_L}+(?:['-]{_L}+)*'?|[,.!?;:—…–()।]+|-+|\s+|.", re.S)
 
 
+def _plain(word: str) -> str:
+    """The same for every way of writing it, his and an adult's."""
+    return unicodedata.normalize("NFKC", word).lower().replace("’", "'")
+
+
 def _spelt_out(c: str) -> bool:
     return unicodedata.category(c)[0] in "LM"
 
@@ -330,8 +177,7 @@ class Sounds:
         self._known = dictionary
         self._guess = guess
         own = {
-            " ".join(k.casefold().replace("’", "'").split()): from_ipa(v)
-            for k, v in (names or {}).items()
+            " ".join(_plain(k).split()): from_ipa(v) for k, v in (names or {}).items()
         }
         self._names = own
         long = sorted((k for k in own if not k.isalpha()), key=len, reverse=True)
@@ -343,10 +189,9 @@ class Sounds:
         )
 
     def of(self, words: str) -> Spelt:
-        words = unicodedata.normalize("NFKC", words).replace("’", "'")
-        words = words.replace("‘", "'").replace("...", "…")
+        words = tidy(words)
         parts = self._parts(words)
-        text = [x.lower() for x in parts if _spelt_out(x[0])]
+        text = [_plain(x) for x in parts if _spelt_out(x[0])]
         text = ["", *text, ""]
         at = len(text) - 1
         out: list[str] = []
@@ -367,7 +212,7 @@ class Sounds:
         sounds = re.sub(r"[,;:]+(?=[,.!?;:…—])", "", sounds)
         sounds = re.sub(r"(?<=[,.!?;:…])(?=[^\s,.!?;:…])", " ", sounds)
         sounds = " ".join(sounds.split()).strip(" ,")
-        if not any(x in VOWELS for x in sounds):
+        if not set(sounds) & (VOWELS | CONSONANTS):  # "Psst" has no vowel
             raise Unsayable(words)
         return Spelt(sounds, tuple(reversed(guessed)))
 
@@ -406,12 +251,12 @@ class Sounds:
         next_vowel: bool | None,
         guessed: list[str],
     ) -> str:
-        plain = word.lower()
+        plain = _plain(word)
         if name := self._name(plain):
             return name
         if len(word) == 1 and next_vowel is None:
             return self._letter(word) or self._guessed(word, guessed)
-        if plain == "a":
+        if word == "a":  # and "A" is the letter: figures.py has seen to it
             return "ə"
         match plain:
             case "the":
