@@ -9,13 +9,14 @@
 come early, and are taken back if they go on: what's said within REJOIN comes together
 with what was said before it, marked `again`. Whoever uses this must therefore
 
-    say nothing while `hearing.talking`, and
-    drop what an utterance started when one with `again` comes.
+    say nothing while `hearing.talking`,
+    drop what an utterance started when one with `again` comes, and
+    do nothing that can't be undone while `hearing.may_go_on`.
 
 `hear` blocks for about 0.1 s at each pause, so call it from one thread of its own, not
 from the program's loop. Pieces that come meanwhile can wait: they lose nothing.
-A sound is dropped REJOIN after its last word, and never written down. The models
-themselves are in hearing_models.py. Design: agent/README.md, "Hearing".
+A sound is dropped soon after REJOIN, and never written down. The models themselves are
+in hearing_models.py. Design: agent/README.md, "Hearing".
 """
 
 import re
@@ -28,7 +29,7 @@ from statistics import fmean, median
 import numpy as np
 from numpy.typing import NDArray
 
-from robin.agent.private import Person
+from robin.agent.private import Person, spoken
 from robin.body.wire import RATE, Sound
 
 type Samples = NDArray[np.float32]  # at RATE, from -1 to 1
@@ -38,8 +39,14 @@ MODELS = Path("~/.cache/robin/hearing")  # where `pixi run agent-fetch` puts the
 STEP = 512  # samples, 32 ms: what Speech takes at a time
 VOICE, STILL = 0.5, 0.35  # how sure Speech must be to begin, and to carry on
 BEFORE = 0.3  # s kept from before a voice, because the first letter is a quiet one
-LEAST = 0.1  # s of voice. Less was a click or a knock
-CLEAR = 0.8  # how sure Speech must be, on average. Music that fools it gets 0.5 to 0.7
+
+# Music can fool Speech, but it's seldom sure for long. So a voice counts only if Speech
+# is sure enough of it on average, over some stretch of what sounds like one. Not over
+# all of it, or a sentence said over music would be lost in the music's doubts.
+CLEAR, STRETCH = 0.85, 10  # steps. Somebody seems to be talking
+SURE, LONGER = 0.9, 15  # they were, and it's worth turning into words
+LEAST = 4  # steps, if it stops before that: "yes". Less was a click or a knock
+UNCLEAR = 1.0  # s before a clear voice that may belong to it: a mumbled first word
 
 LOOK = 0.2  # s of quiet. Then the words so far are looked at
 UNFINISHED = 1.2  # s to wait if they stop in the middle: "Can you tell me about the"
@@ -48,6 +55,7 @@ ENDS = 0.02  # how likely words must be to end there. Set on made-up speech
 
 LONG = 20.0  # s. After this, any quiet will do: the model gets worse at long sounds
 LONGEST = 30.0  # s, whether or not it's quiet
+LONG_AGO = float("-inf")
 GAP = 0.05  # s missing between two pieces before it counts as one
 
 
@@ -74,11 +82,7 @@ class Names:
     """Puts right what the people file says a name is misheard as."""
 
     def __init__(self, people: Sequence[Person]) -> None:
-        self._names = {
-            " ".join(miss.lower().split()): p.name
-            for p in people
-            for miss in p.near_misses
-        }
+        self._names = {spoken(miss): p.name for p in people for miss in p.near_misses}
         longest_first = sorted(self._names, key=len, reverse=True)
         either = "|".join(re.escape(x).replace(r"\ ", r"\s+") for x in longest_first)
         self._any = re.compile(rf"(?<!\w)(?:{either})(?!\w)", re.IGNORECASE)
@@ -86,9 +90,20 @@ class Names:
     def right(self, words: str) -> str:
         if not self._names:
             return words
-        return self._any.sub(
-            lambda m: self._names[" ".join(m[0].lower().split())], words
-        )
+        return self._any.sub(lambda m: self._names[spoken(m[0])], words)
+
+
+@dataclass(frozen=True)
+class Step:
+    sound: Samples
+    ends: float  # s on the Pi's clock
+    sure: float  # that there's a voice in it
+    while_speaking: bool
+    direction: float | None
+
+    @property
+    def begins(self) -> float:
+        return self.ends - STEP / RATE
 
 
 class Hearing:
@@ -102,23 +117,34 @@ class Hearing:
         self._models.forget()
         self._rest = np.zeros(0, np.float32)  # less than a step
         self._next: float | None = None  # when the next piece should begin
+        self._steps: deque[Step] = deque()
+        # The last STRETCH of whatever sounds like a voice just now, clear or not.
+        self._run: deque[Step] = deque(maxlen=STRETCH)
+        self._run_began = 0.0
+        self._ended = LONG_AGO
         self._drop()
 
     def _drop(self) -> None:
-        self._steps: deque[Samples] = deque(maxlen=round(BEFORE * RATE / STEP))
+        """The sentence is over. What came after it may be the start of the next one."""
+        room = round((UNCLEAR + BEFORE) * RATE / STEP) + STRETCH
+        after = (x for x in self._steps if x.ends > self._ended)
+        self._steps = deque(after, maxlen=room)
         self._talking = False
-        self._voiced: list[float] = []  # how sure Speech was of each step with a voice
-        self._began = self._ended = 0.0
+        self._began = self._ended = LONG_AGO
         self._wait: float | None = None  # s of quiet to wait for. None: not looked yet
         self._heard = ""
         self._given = ""  # what has been given out of it already
-        self._while_speaking = False
-        self._directions: list[float] = []
 
     @property
     def talking(self) -> bool:
-        """Is somebody in the middle of saying something, a pause included?"""
+        """Is somebody in the middle of saying something, a pause included? It takes up
+        to 0.3 s to be sure, and music hardly ever is."""
         return self._talking
+
+    @property
+    def may_go_on(self) -> bool:
+        """Could what was given out last still come again, with more after it?"""
+        return bool(self._given)
 
     def hear(self, piece: Sound) -> list[Utterance]:
         """What was finished by this piece: nearly always nothing."""
@@ -127,48 +153,47 @@ class Hearing:
             missing = piece.taken - self._next
             if missing < -GAP:  # the Pi's clock went back: it has started again
                 self.forget()
-            elif missing > GAP:
-                said += self._quiet(piece.taken, missing)
+            elif missing > GAP:  # it counts as quiet, but no more than ends a sentence
+                size = round(min(missing, UNFINISHED + 2 * STEP / RATE) * RATE)
+                said += self._take(np.zeros(size, np.float32), Sound(b"", self._next))
         sound = (np.frombuffer(piece.data, "<i2") / 32768).astype(np.float32)
         self._next = piece.taken + len(sound) / RATE
-        return said + self._take(sound, piece, self._next)
+        return said + self._take(sound, piece)
 
-    def _quiet(self, until: float, missing: float) -> list[Utterance]:
-        """Sound that never came counts as quiet. No more of it than ends a sentence."""
-        size = round(min(missing, UNFINISHED + 2 * STEP / RATE) * RATE)
-        nobody = Sound(b"", until)
-        # When it's cut short, the times in it are late, but nobody says anything then.
-        return self._take(np.zeros(size, np.float32), nobody, until)
-
-    def _take(self, sound: Samples, piece: Sound, end: float) -> list[Utterance]:
+    def _take(self, sound: Samples, piece: Sound) -> list[Utterance]:
         said: list[Utterance] = []
+        ends = piece.taken - len(self._rest) / RATE
         self._rest = np.concatenate([self._rest, sound])
         while len(self._rest) >= STEP:
             step, self._rest = self._rest[:STEP], self._rest[STEP:]
-            if whole := self._step(step, piece, end - len(self._rest) / RATE):
+            ends += STEP / RATE
+            sure = self._models.speech(step)
+            if whole := self._step(
+                Step(step, ends, sure, piece.while_speaking, piece.direction)
+            ):
                 said.append(whole)
         return said
 
-    def _step(self, step: Samples, piece: Sound, now: float) -> Utterance | None:
-        sure = self._models.speech(step)
-        voice = sure >= (STILL if self._talking else VOICE)
-        if self._given and not self._talking and now - self._ended > REJOIN:
-            self._drop()
-        if voice and not self._talking:
-            self._talking = True
-            if not self._given:
-                self._began = now - STEP / RATE
-                self._steps = deque(self._steps)  # from now on it keeps everything
+    def _step(self, step: Step) -> Utterance | None:
+        now = step.ends
         self._steps.append(step)
+        if sounds := step.sure >= (STILL if self._run else VOICE):
+            if not self._run:
+                self._run_began = step.begins
+            self._run.append(step)
+        over = bool(self._run) and now - self._run[-1].ends >= LOOK
+        clear = bool(self._run) and fmean(x.sure for x in self._run) >= CLEAR
+        if self._talking:
+            if sounds and clear:
+                self._ended, self._wait = now, None
+        elif clear and len(self._run) >= (LEAST if over else STRETCH):
+            self._begin()
+        elif self._given and self._too_late(now):
+            self._drop()
+        if over:
+            self._run.clear()
         if not self._talking:
             return None
-        if voice:
-            self._voiced.append(sure)
-            self._ended = now
-            self._wait = None
-            self._while_speaking |= piece.while_speaking
-            if piece.direction is not None:
-                self._directions.append(piece.direction)
         quiet = now - self._ended
         if self._wait is None and quiet >= LOOK:
             self._wait = self._look()
@@ -179,29 +204,64 @@ class Hearing:
             return self._finish()
         return None
 
+    def _too_late(self, now: float) -> bool:
+        """To go on with the sentence that was given out. Something that began in time
+        has a moment to turn out to be a voice."""
+        if now - self._ended <= REJOIN:
+            return False
+        in_time = bool(self._run) and self._run_began - self._ended <= REJOIN
+        return not in_time or now - self._run_began > UNCLEAR
+
+    def _begin(self) -> None:
+        """There's certainly a voice. From now on every step is kept."""
+        self._talking, self._wait = True, None
+        self._ended = self._run[-1].ends
+        if self._given:
+            return
+        self._began = self._run[0].begins
+        first = next(
+            x.begins
+            for x in self._steps
+            if x.sure >= STILL and x.begins >= self._began - UNCLEAR
+        )
+        self._steps = deque(x for x in self._steps if x.begins >= first - BEFORE)
+
+    def _voice(self) -> list[Step]:
+        """The steps with a voice in them, from the first clear one to the last."""
+        began, ended = self._began, self._ended
+        return [
+            x
+            for x in self._steps
+            if x.sure >= STILL and x.begins >= began and x.ends <= ended
+        ]
+
     def _look(self) -> float:
         """The words so far, and how much quiet would mean that there are no more."""
         self._heard = ""
-        if len(self._voiced) * STEP / RATE < LEAST or fmean(self._voiced) < CLEAR:
+        sure = [x.sure for x in self._voice()]
+        starts = range(max(1, len(sure) - LONGER + 1))
+        if max(fmean(sure[i : i + LONGER]) for i in starts) < SURE:
             return UNFINISHED
-        sound = np.concatenate(self._steps)
-        self._heard = self._models.text(sound)
+        self._heard = self._models.text(np.concatenate([x.sound for x in self._steps]))
         if self._ended - self._began >= LONG:
             return LOOK
         return LOOK if self._models.whole(self._heard) >= ENDS else UNFINISHED
 
     def _finish(self) -> Utterance | None:
         heard, before = self._heard, self._given
+        voice = self._voice()
+        directions = [x.direction for x in voice if x.direction is not None]
         whole = Utterance(
             self._names.right(heard),
             heard,
             self._began,
             self._ended,
             bool(before),
-            self._while_speaking,
-            median(self._directions) if self._directions else None,
+            any(x.while_speaking for x in voice),
+            median(directions) if directions else None,
         )
         if self._ended - self._began >= LONG or not re.search(r"\w", heard):
+            self._run.clear()
             self._drop()
         else:  # kept for a moment longer, in case they go on
             self._talking, self._given = False, heard

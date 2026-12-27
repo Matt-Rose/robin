@@ -13,6 +13,7 @@ from robin.agent.hearing import (
     LOOK,
     REJOIN,
     STEP,
+    UNCLEAR,
     UNFINISHED,
     Names,
 )
@@ -23,6 +24,7 @@ from robin.body.wire import RATE
 
 NEAR = 0.07  # s: two steps, and a piece
 LOUDEST = np.full(round(WORD * RATE), 0.9, np.float32)  # Speech isn't sure about it
+LETTER = np.full(round(0.2 * RATE), FAINT, np.float32)  # too quiet for Speech
 
 
 @pytest.fixture
@@ -64,6 +66,28 @@ def test_if_they_go_on_all_of_it_comes_again(ears: Ears) -> None:
     assert more.again and more.words == "we like fish and salt and bed"
 
 
+def test_its_known_when_it_cant_come_again(ears: Ears) -> None:
+    """Before that, nothing can be done about it that can't be undone."""
+    x = Listening(ears)
+    x.hear(ears.say("we like fish"))
+    assert not x.hearing.may_go_on
+    [said] = x.hear(quiet(REJOIN - 0.1))
+    assert x.hearing.may_go_on
+    x.hear(quiet(0.2))
+    assert not x.hearing.may_go_on
+    # Somebody who began just in time isn't known to be talking until a bit later.
+    [said] = x.hear(ears.say("we like fish"), quiet(REJOIN - 0.1))
+    x.hear(ears.say("and")[: 6 * STEP])
+    assert x.now - said.ended > REJOIN and not x.hearing.talking
+    assert x.hearing.may_go_on
+    [said] = x.hear(ears.say("salt"), quiet(REJOIN - 0.1))
+    assert said.again
+    x.hear(LOUDEST, LOUDEST, LOUDEST)  # but a noise doesn't hold it open for long
+    assert x.hearing.may_go_on
+    x.hear(LOUDEST)
+    assert not x.hearing.may_go_on
+
+
 def test_after_a_moment_the_next_sentence_is_another(ears: Ears) -> None:
     x = Listening(ears)
     [_, second] = x.hear(
@@ -75,9 +99,13 @@ def test_after_a_moment_the_next_sentence_is_another(ears: Ears) -> None:
     assert len(ears.given[-1]) / RATE < 3 * WORD + BEFORE + LOOK + NEAR
 
 
-def test_a_noise_after_a_sentence_doesnt_give_it_again(ears: Ears) -> None:
+@pytest.mark.parametrize("level", [0.9, 0.99])  # the second may well be a voice
+def test_a_noise_after_a_sentence_doesnt_give_it_again(
+    ears: Ears, level: float
+) -> None:
     x = Listening(ears)
-    assert len(x.hear(ears.say("time for bed"), quiet(0.6), LOUDEST, quiet(2))) == 1
+    noise = np.full(round(0.5 * RATE), level, np.float32)
+    assert len(x.hear(ears.say("time for bed"), quiet(0.6), noise, quiet(2))) == 1
 
 
 def test_the_sound_begins_a_little_before_the_voice(ears: Ears) -> None:
@@ -85,6 +113,84 @@ def test_the_sound_begins_a_little_before_the_voice(ears: Ears) -> None:
     x.hear(quiet(3), ears.say("fish"), quiet(1))
     [sound] = ears.given
     assert np.argmax(sound > 0) / RATE == pytest.approx(0.3, abs=NEAR)
+
+
+@pytest.mark.parametrize("pause", [0.9, 1.1, 1.19, 1.3, 2])
+@pytest.mark.parametrize("first", ["we like fish", "..."])
+def test_the_first_letter_is_kept_however_soon_they_speak(
+    ears: Ears, pause: float, first: str
+) -> None:
+    x = Listening(ears)
+    x.hear(quiet(1), ears.say(first), quiet(pause), LETTER, ears.say("fish"), quiet(1))
+    faint = np.isclose(ears.given[-1], FAINT, atol=0.001).sum() / RATE
+    assert faint == pytest.approx(len(LETTER) / RATE, abs=0.01)
+    assert x.said[-1].words.split()[-1] == "fish"
+
+
+def test_nor_after_somebody_who_went_on_and_on(ears: Ears) -> None:
+    x = Listening(ears)
+    long = ears.say(" ".join(["and"] * round(LONG / WORD + 1)))
+    x.hear(long, quiet(0.05), LETTER, ears.say("fish"), quiet(1))
+    assert x.said[-1].words == "fish"
+    assert np.isclose(ears.given[-1], FAINT, atol=0.001).sum() / RATE > 0.15
+
+
+def test_nothing_from_before_he_slept_is_kept(ears: Ears) -> None:
+    x = Listening(ears)
+    x.hear(quiet(1), LETTER)
+    x.hearing.forget()
+    x.hear(ears.say("fish"), quiet(1))
+    assert not np.isclose(ears.given[-1], FAINT, atol=0.001).any()
+
+
+@pytest.mark.parametrize("before", ["", "cats like fish"])
+def test_what_is_said_over_music_is_heard(ears: Ears, before: str) -> None:
+    """As a radio would sound to Speech: like a voice, but it's never sure."""
+    x = Listening(ears)
+    music = np.tile(LOUDEST, 20)
+    if before:
+        x.hear(ears.say(before))
+    x.hear(music)
+    assert len(x.said) == bool(before) and not x.hearing.talking
+    began, asked = x.now, len(ears.given)
+    x.hear(ears.say("time for bed"))
+    assert x.hearing.talking
+    [said] = x.hear(music)  # it's over, though the music isn't
+    assert said.words == "time for bed" and not said.again and not x.hearing.talking
+    assert said.began == pytest.approx(began, abs=0.2)
+    assert said.ended == pytest.approx(began + 3 * WORD, abs=0.2)
+    assert x.when[-1] - said.ended == pytest.approx(LOOK, abs=NEAR)
+    [sound] = ears.given[asked:]
+    assert np.argmax(sound < 0.5) / RATE <= UNCLEAR + BEFORE + 0.2
+
+
+def test_music_that_nearly_is_a_voice_is_never_turned_into_text(ears: Ears) -> None:
+    x = Listening(ears)
+    assert x.hear(np.full(3 * RATE, 0.99, np.float32), quiet(2)) == []
+    assert ears.given == [] and not x.hearing.talking
+
+
+def test_they_may_go_on_over_music_too(ears: Ears) -> None:
+    x = Listening(ears)
+    music = np.tile(LOUDEST, 2)
+    said = x.hear(music, ears.say("we like fish"), music, ears.say("and salt"), music)
+    assert [(s.words, s.again) for s in said] == [
+        ("we like fish", False),
+        ("we like fish and salt", True),
+    ]
+
+
+def test_a_mumbled_beginning_belongs_to_the_sentence(ears: Ears) -> None:
+    x = Listening(ears)
+    [said] = x.hear(quiet(2), LOUDEST, quiet(0.1), ears.say("time for bed"), quiet(1))
+    assert said.words == "time for bed"
+    assert np.isclose(ears.given[-1], 0.9, atol=0.001).sum() / RATE > WORD - NEAR
+
+
+def test_a_word_by_itself_is_enough(ears: Ears) -> None:
+    x = Listening(ears)
+    [said] = x.hear(quiet(1), ears.say("fish")[: 6 * STEP], quiet(1))
+    assert said.words == "fish"
 
 
 def test_what_isnt_clearly_a_voice_is_never_turned_into_text(ears: Ears) -> None:
@@ -140,6 +246,25 @@ def test_sound_that_never_came_is_quiet(ears: Ears) -> None:
     assert said.words == "cats like" and said.ended == pytest.approx(ended, abs=NEAR)
     [said] = x.hear(ears.say("fish"), quiet(1))
     assert said.words == "fish" and said.began == pytest.approx(ended + 60, abs=NEAR)
+
+
+@pytest.mark.parametrize("over", [0.0, 0.01, 0.02, 0.03])
+def test_a_gap_doesnt_make_the_last_word_later(ears: Ears, over: float) -> None:
+    """A piece is 320 samples and a step 512, so there's nearly always some left over,
+    and the gap completes the step that it's in."""
+    x = Listening(ears)
+    x.hear(ears.say("cats like"), ears.say("like")[: round(over * RATE)])
+    ended = x.now
+    x.now += 60
+    said = x.hear(quiet(0.02))
+    assert [s.words for s in said] == ["cats like"]
+    assert said[0].ended == pytest.approx(ended, abs=0.04)
+    x.hear(ears.say("cats"))
+    x.now += 0.6  # a shorter one, in the middle of a sentence
+    [said] = x.hear(ears.say("and fish"), quiet(1))
+    assert said.words == "cats and fish"
+    assert said.began == pytest.approx(ended + 60, abs=NEAR)
+    assert said.ended == pytest.approx(ended + 60.62 + 3 * WORD, abs=NEAR)
 
 
 def test_when_the_pi_starts_again_the_half_sentence_is_dropped(ears: Ears) -> None:

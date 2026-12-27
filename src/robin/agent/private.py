@@ -116,6 +116,11 @@ class Refused(Exception):
         self.problems = problems
 
 
+def spoken(name: str) -> str:
+    """A name as it's compared with what was heard."""
+    return " ".join(name.lower().split())
+
+
 class Table:
     """Part of a file. Each field is asked for once. Any left over isn't one we know."""
 
@@ -285,10 +290,29 @@ def _people(t: Table) -> tuple[Person, ...]:
         t.wrong("people", "exactly one of them must have youngest = true")
     else:
         _youngest(t, people)
+    _clashes(t, people)
     if people and not any(p.adult for p in people):
         t.wrong("people", "nobody is an adult")
     t.end()
     return tuple(people)
+
+
+def _within(words: str, name: str) -> bool:
+    return bool(re.search(rf"(?<!\w){re.escape(words)}(?!\w)", name))
+
+
+def _clashes(t: Table, people: list[Person]) -> None:
+    """A near miss becomes its person's name wherever it's heard. So it can't also be
+    somebody else, or one of them would be taken for the other."""
+    for i, p in enumerate(people, 1):
+        misses = {spoken(x) for x in p.near_misses}
+        for j, other in enumerate(people, 1):
+            if i != j and any(_within(x, spoken(other.name)) for x in misses):
+                why = f"one of them is the name of people[{j}], or part of it"
+                t.wrong(f"people[{i}].near_misses", why)
+            if i < j and misses & {spoken(x) for x in other.near_misses}:
+                why = f"people[{j}] has one of them too"
+                t.wrong(f"people[{i}].near_misses", why)
 
 
 def _youngest(t: Table, people: list[Person]) -> None:

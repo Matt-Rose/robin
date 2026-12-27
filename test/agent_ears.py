@@ -14,6 +14,7 @@ from robin.body.wire import PIECE, RATE, Sound
 WORD = 0.32  # s: ten steps
 FAINT = 0.01  # louder than nothing, and not a voice
 UNSURE = 0.5  # louder than this isn't a word: Speech hears it, but isn't sure
+NEARLY = 0.95  # louder than this neither, though Speech is nearly sure
 
 
 class Ears:
@@ -28,7 +29,9 @@ class Ears:
     def speech(self, step: Samples) -> float:
         assert len(step) == STEP
         level = float(np.median(step))
-        return 0 if level <= FAINT else 0.6 if level > UNSURE else 1
+        if level > UNSURE:
+            return 0.87 if level > NEARLY else 0.6
+        return 0 if level <= FAINT else 1
 
     def forget(self) -> None:
         self.forgot += 1

@@ -449,18 +449,20 @@ Together they take 2.5 GB of memory at most.
 - **At the first 0.2 s of quiet the words are written down, and the language model is asked how likely they are to end there.** "Can you tell me about the" is waited for, 1.2 s. "It started to rain" is given out at once.
 - **"It started to rain" may be half of something,** and no rule on the words can know. So whatever is said within 1.2 s of the last word is joined to it, and the whole comes again, marked `again`. **Whoever uses `hearing.py` must therefore
   say nothing while `talking` is true, and drop what a sentence started when its `again` comes.** Nobody hears the difference: they go on within 0.9 s of the text, and in 156 timed turns his first checked sentence came sooner than 1.5 s once. It costs an answer that's thrown away. **Order 40 must keep to this, and
-  anything that acts at once, such as a fixed line or a tool that can't be undone, must wait until 1.2 s after `ended`.**
+  anything that acts at once, such as a fixed line or a tool that can't be undone, must wait until `may_go_on` is false.** That's 1.2 s after `ended`, and up to 1 s more if there's a sound that may turn out to be them.
+- **Music isn't somebody talking.** Silero takes some of it for a voice, but is seldom sure for long. So `talking` is true only once it has been 85% sure on average over a third of a second, and the words are written down only if it was 90% sure over half a second. A short word is judged whole.
+  It's any such stretch, and not the whole: judged on the whole, a sentence said over music could be lost, and a radio kept `talking` true for up to 30 s at a time. **So `talking` comes 0.2 to 0.3 s after somebody begins.** A television is a real voice, and telling it from a person is order 41's.
 - **Rejected: Smart Turn v3, which listens for how a sentence sounds.** On the Mac's voices it called 65% of real ends finished, and 38% of pauses. Adding it to the language model spared few pauses and made a third of the ends slower. Its makers
   report 94% on English, some of it real people, so it may be worth another try when there are recordings: how a voice falls is the one thing that could tell the two kinds of "It started to rain" apart.
 - **Somebody who talks for 20 s without a pause of 1.2 s** is taken at the next short quiet, and at 30 s whatever happens, because the model gets worse and slower with long sounds.
 
 **Names,** in this order: the names in the people file, as hints; then its `near_misses`; then Claude, who has the list. What was heard before the near misses were put right is kept as `heard`, because "two pence" isn't always Tuppence. **To find near misses,** run
-`agent-hear FOLDER --show` and add what it shows to the people file. The hints are kept weak on purpose: at 5 instead of 2, he heard 242 names in 451 sentences where nobody had said one.
+`agent-hear FOLDER --show` and add what it shows to the people file. One that's also another person's name, or part of it, or their near miss, is refused when the file is read: one of them would be taken for the other. The hints are kept weak on purpose: at 5 instead of 2, he heard 242 names in 451 sentences where nobody had said one.
 
 **The bar, fixed on 25 Dec 2026:** with the household's real voices, through the real microphones, at least 9 sentences in 10 keep their meaning, counted separately for adults and children. Nobody publishes figures for children on any of these. **It hasn't been tried.** Recordings stay in the
 private folder, as for the wake word. **If it fails, that's the order's escalation:** the next step on the Mac is Whisper, and never a service.
 
-**What it did on 27 Dec 2026,** on an M4 with 16 GB. **These are eight of the Mac's own voices, all adult, close up and in a silent room. They show that it works, and not that it's good enough.** 758 sentences of 1 to 4 s, written after all of his numbers were set, 342 of them with a pause of 0.3 to 0.8 s in the middle:
+**What it did on 27 Dec 2026,** on an M4 with 16 GB. **These are eight of the Mac's own voices, all adult, close up and in a silent room. They show that it works, and not that it's good enough.** 758 sentences of 1 to 4 s, 342 of them with a pause of 0.3 to 0.8 s in the middle:
 
 | | |
 |---|---|
@@ -469,20 +471,25 @@ private folder, as for the wake word. **If it fails, that's the order's escalati
 | Names right, with a hint and before Claude | 97 of 124 (78%), and none that nobody said. "Tuppence" comes out as "Tuppens" |
 | Cut in on, if order 40 keeps to the rule above | None |
 | Given out in the middle of a sentence, and taken back | 75 of 342 (22%). Where the first part couldn't stand alone, 20 of 242. Where it could, 55 of 100 |
-| From the end of a sentence to its words | 0.36 s for half, and 0.40 s or less 19 times in 20. At the speed of talking, 70 of them: 0.40 and 0.45 s |
-| 17 minutes of music, noise and silence | No words. In another 100 minutes of music, two: "Mm-hmm" and "Oh", from guitars. The limit that keeps music out was set on some of this, so other music may do worse |
+| From the end of a sentence to its words | 0.36 s for half, and 0.41 s or less 19 times in 20. At the speed of talking, 70 of them: 0.40 and 0.45 s |
+| 17 minutes of music, noise and silence | No words |
+| Another 500 minutes of music | Words in 5 places: "Mm-hmm" twice, "Yeah", "So" and "Bye bye". 2 of them were in the 200 minutes that none of his numbers were set on |
+| 150 of the sentences said over music, 20 to 5 dB quieter than the voice | 136, 133, 133 and 127 the same words, and none missed. Without music, 138 |
 
+- **Some of his numbers were set on these sentences, so they flatter him a little.** The limits that keep music out (`CLEAR`, `STRETCH`, `SURE`, `LONGER`, `LEAST`) were set on 200 of them and on 400 minutes of music, 300 of them among those above. All the others were set before these were written. On 748 other sentences, which none of
+  those limits were set on, 680 had the same words (91%), and none was missed.
+- **Keeping music out costs the very quietest speech.** At a hundredth of its loudness, 8 sentences of 250 weren't heard at all. At a thirtieth, none.
 - **The times are of hearing alone,** with nothing else running but the Mac's own programs and an idle browser. The Pi and the network come on top.
 - **A longer sentence takes longer:** the words of 5 s of sound take 0.18 s, of 15 s 0.47 s, and of 30 s 0.98 s. So past about 10 s the text comes later than 0.6 s after the end.
 - **Without the joining up, the order's limit of 1 cut-in in 10 can't be met on these sentences.** The first set of rules, which had none, cut in on 85 of 333 such sentences.
 
-**Not known until there are real voices and microphones:** everything about children, distance, a room's echo, a television, two people at once, and his own voice leaking in. Also how long people really pause, and whether a quiet voice far away passes the limit
-that keeps music out (`CLEAR`).
+**Not known until there are real voices and microphones:** everything about children, distance, a room's echo, a television, two people at once, and his own voice leaking in. Also how long people really pause, and whether a quiet voice far away passes the limits
+that keep music out.
 
 **What to record, once,** for this, for order 46 and for the wake word: in `adults/` and `children/`, one ordinary sentence to a file, at least 50 of each, with at least 0.3 s of the room before it and its own pauses left in. `said.toml` lists what was said. `nothing/` is ordinary
-sound without speech. `src/robin/agent/judge/hear.py` says it exactly.
+sound without speech, at least 10 minutes of it. `src/robin/agent/judge/hear.py` says it exactly. It isn't a pass until all of that has been tried. Nobody notes the pauses in real speech, so there he may cut in on 1 in 10 of all the sentences.
 
-**Nothing is kept.** A sound is dropped 1.2 s after its last word, and `forget()` drops it at once: it must be called when he falls asleep. The test that reads every file of his for a way out covers these files too.
+**Nothing is kept.** A sound is dropped 1.2 s after its last word, or up to 1 s later if something follows it at once. While nobody speaks he holds the last 1.6 s, for the quiet beginning of a first word. `forget()` drops all of it at once: it must be called when he falls asleep. The test that reads every file of his for a way out covers these files too.
 
 ## Hearing and voice: the trial
 

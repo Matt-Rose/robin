@@ -204,14 +204,18 @@ def test_cutting_in(
 
 
 def many(
-    kind: str, n: int = 50, words: str = "Is Marigold in?", **other: float | bool
+    kind: str,
+    n: int = 50,
+    words: str = "Is Marigold in?",
+    pause: float | None = 0.5,
+    **other: float | bool,
 ) -> list[Heard]:
-    r = Recording(f"{kind}/1.wav", "Is Marigold in?", 0.5)
+    r = Recording(f"{kind}/1.wav", "Is Marigold in?", pause)
     how = {"cut": False, "early": False, "delay": 0.4} | other
     return [Heard(r, words, **how) for _ in range(n)]  # pyright: ignore[reportArgumentType]
 
 
-ADULTS, NONE = many("adults"), (0, 0)
+ADULTS, NONE = many("adults"), (600, 0)
 GOOD = [*ADULTS, *many("children")]
 
 
@@ -238,6 +242,49 @@ def test_the_bar(
 ) -> None:
     rulings = Rulings(tmp_path / "none")
     assert report(heard, nothing, NAMES, rulings, False)[1] is good
+
+
+@pytest.mark.parametrize(("cut", "good"), [(10, True), (11, False)])
+def test_cutting_in_counts_when_nobody_noted_the_pauses(
+    tmp_path: Path, cut: int, good: bool
+) -> None:
+    """As in every real recording. Then it's one in ten of them all."""
+    heard = [
+        *many("children", pause=None),
+        *many("adults", 50 - cut, pause=None),
+        *many("adults", cut, pause=None, cut=True),
+    ]
+    assert report(heard, NONE, NAMES, Rulings(tmp_path / "none"), False)[1] is good
+
+
+@pytest.mark.parametrize(
+    ("heard", "nothing", "made", "some", "untried"),
+    [
+        (GOOD, NONE, False, False, ""),
+        (ADULTS, NONE, True, False, ""),  # no made-up voice is a child's
+        (ADULTS, NONE, False, False, "50 sentences in children/"),
+        (GOOD, (0, 0), False, False, "10 minutes of nothing/"),
+        (GOOD, (599, 0), False, False, "10 minutes of nothing/"),
+        (ADULTS, (0, 0), True, False, "10 minutes of nothing/"),
+        ([], NONE, True, False, "50 sentences in adults/"),
+        (GOOD, NONE, False, True, "the rest of the sentences"),
+        (ADULTS, NONE, True, True, "the rest of the sentences"),
+    ],
+)
+def test_what_wasnt_tried_is_said_and_isnt_a_pass(
+    tmp_path: Path,
+    heard: Sequence[Heard],
+    nothing: tuple[float, int],
+    made: bool,
+    some: bool,
+    untried: str,
+) -> None:
+    rulings = Rulings(tmp_path / "none")
+    out, good = report(heard, nothing, NAMES, rulings, made, some)
+    assert good is not bool(untried)
+    assert ("All of it is within the limits." in out) is good
+    said = [x for x in out if x.startswith("Not tried: ")]
+    assert said == ([f"Not tried: {untried}. So it isn't a pass."] if untried else [])
 
 
 def test_names_are_counted_right_and_wrong(tmp_path: Path) -> None:
@@ -281,6 +328,8 @@ def test_the_program_shows_no_words_unless_its_asked(
     assert len(asked) == 1 and "bats like salt" in capsys.readouterr().out
     hear.main(how, models)
     assert "2 of 2 (100.0%)" in capsys.readouterr().out
+    assert hear.main([*how, "--some", "1"], models) == 1
+    assert "the rest of the sentences" in capsys.readouterr().out
 
 
 # ---- what's made up ----

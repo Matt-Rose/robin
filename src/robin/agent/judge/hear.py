@@ -14,7 +14,8 @@ FOLDER is never in this repository. In it, as WAV files of 16 bits at 16 or 48 k
     ruled.jsonl         made by --ask: what a person said about each that differs
 
 A sentence keeps its meaning if its words are the same but for spelling, or if a person
-has said so. Until somebody has, one that differs counts as lost. It prints totals only.
+has said so. Until somebody has, one that differs counts as lost. It's a pass only if
+everything was tried: --some never is. It prints totals only.
 --show and --ask show words, on this screen and nowhere else.
 """
 
@@ -43,9 +44,10 @@ from robin.body.wire import PIECE, RATE, Sound
 KINDS = ("adults", "children")
 # The bar, fixed on 25 Dec 2026, before anything was measured. Work order 38
 KEPT = 0.9  # of the sentences keep their meaning, adults' and children's each
-CUTS = 0.1  # of those with a pause in the middle, at most, are cut in on
+CUTS = 0.1  # at most, are cut in on: of those with a pause made in them, or else of all
 SLOW = 0.6  # s from the end of a sentence to its text, 19 times in 20
 ENOUGH = 50  # sentences of each kind. Fewer say too little
+NOTHING = 600  # s with nobody speaking. Less says too little
 TAIL = 2.0  # s of quiet after each recording. Longer than he ever waits
 SIZE = round(PIECE * RATE)
 
@@ -293,13 +295,17 @@ def report(
     names: Sequence[str],
     rulings: Rulings,
     made_up: bool,
+    some: bool = False,  # of the sentences only, by lot
 ) -> tuple[list[str], bool]:
-    """And whether all that it could judge is good enough."""
+    """And whether it's a pass: all of it was tried, and all of it is good enough."""
     out: list[str] = []
-    good, enough = True, True
+    good = True
+    untried = ["the rest of the sentences"] if some else []
     for kind in KINDS:
         these = [h for h in heard if h.recording.file.startswith(f"{kind}/")]
-        enough &= len(these) >= ENOUGH
+        # No voice that can be made up is a child's.
+        if len(these) < ENOUGH and not (made_up and kind == "children"):
+            untried.append(f"{ENOUGH} sentences in {kind}/")
         if not these:
             continue
         ruled = [rulings.of(h) for h in these]
@@ -317,12 +323,15 @@ def report(
                 said, right, wrong = said + a, right + min(a, b), wrong + max(0, b - a)
         out.append(f"names right: {_of(right, said)}, and {wrong} that nobody said")
         paused = [h for h in heard if h.recording.pause is not None]
-        cuts = sum(h.cut for h in paused)
-        good &= cuts <= CUTS * len(paused)
+        # Nobody notes the pauses in real speech, so then it's all of them.
+        judged = paused or heard
+        cuts = sum(h.cut for h in judged)
+        good &= cuts <= CUTS * len(judged)
         out.append(f"cut in on: {_of(sum(h.cut for h in heard), len(heard))}")
-        out.append(f"  with a pause made in the middle: {_of(cuts, len(paused))}")
-        early = sum(h.early for h in paused)
-        out.append(f"  begun too soon, and taken back: {_of(early, len(paused))}")
+        if paused:
+            out.append(f"  with a pause made in the middle: {_of(cuts, len(paused))}")
+        early = sum(h.early for h in judged)
+        out.append(f"  begun too soon, and taken back: {_of(early, len(judged))}")
         delays = [h.delay for h in heard if not h.cut]
         slow = percentile(delays, 0.95)
         good &= slow <= SLOW
@@ -334,13 +343,20 @@ def report(
     if seconds:
         good &= not words
         out.append(f"with nobody speaking: {seconds / 60:.1f} minutes, {words} heard")
+    if seconds < NOTHING:
+        untried.append(f"{NOTHING // 60} minutes of nothing/")
     if made_up:
         out.append("Made-up speech: it shows that he can hear, not that it's enough.")
-    elif not enough:
-        out.append(f"Too little to judge by: {ENOUGH} sentences from adults, and from")
-        out.append("children.")
-    out.append("All of it is within the limits." if good else "NOT within the limits.")
-    return out, good and (made_up or enough)
+    if untried:
+        out.append(f"Not tried: {', '.join(untried)}. So it isn't a pass.")
+    limits = "within the limits."
+    if not good:
+        out.append(f"NOT {limits}")
+    elif not untried:
+        out.append(f"All of it is {limits}")
+    elif heard or seconds:
+        out.append(f"What was tried is {limits}")
+    return out, good and not untried
 
 
 def people(stand_in: bool) -> Any:
@@ -392,7 +408,9 @@ def main(
                     yes = ask("Is the meaning the same? y or n: ").strip().lower()
                     rulings.rule(h, yes.startswith("y"))
         seconds, words = 0.0, 0
-        for path in sorted((folder / "nothing").glob("*.wav")) if not a.some else []:
+        for path in (
+            sorted((folder / "nothing").glob("*.wav")) if a.some is None else []
+        ):
             sound = read(path)
             got = listen(hearing, sound, a.live)
             seconds, words = seconds + len(sound) / RATE, words + len(got)
@@ -400,7 +418,9 @@ def main(
                 print(f"{path.name}: {[u.words for u, _ in got]}")
     except Bad as e:
         p.error(str(e))
-    lines, good = report(heard, (seconds, words), names, rulings, made_up)
+    lines, good = report(
+        heard, (seconds, words), names, rulings, made_up, a.some is not None
+    )
     print("\n".join(lines))
     return 0 if good else 1
 

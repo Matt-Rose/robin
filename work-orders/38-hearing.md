@@ -59,6 +59,15 @@ Sound goes in, and out come sentences as text, soon after each has ended, with n
   came before and given out again, marked `again`. **"He cuts in on at most 1 sentence in 10" holds only if order 40 keeps to the rule in `hearing.py`:** he says nothing while `talking`, drops what a sentence started when its `again` comes, and does nothing that can't be undone until 1.2 s after `ended`.
 - **What keeps its meaning is decided by the words, and then by a person,** with `--ask`. For the made-up speech that person was the executor.
 
+**Amended by the planner after the code review, 27 Dec 2026.** Six faults, all mended, each with a test:
+
+1. The first letter was lost if somebody spoke again just after the 1.2 s. Only `forget()` now clears what came before a voice.
+2. After a gap in the sound, `ended` could be nearly as late as the end of the gap. The gap's quiet is now counted from its beginning.
+3. A sentence said over music could be dropped unread, and music kept `talking` true. Clearness is now judged over a short stretch, in two steps. `talking` therefore comes up to 0.3 s after somebody begins, so there's a new `may_go_on`. **It replaces "until 1.2 s after `ended`" in the note above.**
+4. A near miss that's also somebody else's name, part of it, or their near miss, is refused when the people file is read. The owner's folder still loads.
+5. With no pauses noted, as in every real recording, cutting in is judged over all the sentences.
+6. `agent-hear` says what wasn't tried, and that's never a pass: `--some`, fewer than 50 sentences of a kind, or less than 10 minutes of `nothing/`.
+
 ## Outcome
 
 He hears, on made-up speech. `src/robin/agent/hearing.py` gives out what was said, with names put right and when it ended. `agent-fetch`, `agent-hear` and `agent-made-up` go with it. The numbers, what they can't show, and what to record are in `agent/README.md`, "Hearing".
