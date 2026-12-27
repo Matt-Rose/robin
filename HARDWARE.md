@@ -87,8 +87,8 @@ Proposed, checked against the Pi 5's pin functions. All signals are 3.3 V.
   that it does. **Set `usb_max_current_enable=1` as well:** the supply can give it.
 - **The EP-0225 has an "always on" switch, off as sold** (maker). Set it to on, or the Pi may not start when power comes back
   until somebody presses the board's button. Hardware does this at the first build.
-- **USB load:** just under 1 A at worst with everything playing: left eye 0.2 A (maker), right eye about 0.25 A (from its
-  sister model), microphone board about 0.4 A with the speaker flat out (calculated), and the safety
+- **USB load:** about 1.3 A at worst with everything playing: left eye 0.2 A (maker), right eye about 0.25 A (from its
+  sister model), microphone board about 0.7 A with the speaker flat out (calculated; far less when he talks), and the safety
   controller under 0.1 A. So 0.6 A wouldn't be enough.
 
 ## Sound and cameras
@@ -96,7 +96,7 @@ Proposed, checked against the Pi 5's pin functions. All signals are 3.3 V.
 - **The microphones and the speaker are both in the body,** and don't move with the head. (model)
   - Microphones: four in a row, 99 mm from first to last, across the front just below the neck, 257 mm above the
     floor, facing forward.
-  - Speaker: in the middle of the chest, 105 mm above the floor. It's 155 mm from the microphones.
+  - Speaker: in the middle of the chest, 103 mm above the floor. It's about 155 mm from the microphones.
   - **So the direction of a voice is measured from the body.** Don't add the head's angle to it. It covers the front
     half only.
   - **A voice behind him can look like one in front.** Microphones in a straight line can't tell front from back, so a
@@ -107,19 +107,19 @@ Proposed, checked against the Pi 5's pin functions. All signals are 3.3 V.
 - **The microphone board runs from USB alone.** Never join it to the robot's 12 V supply, which reaches 14.6 V: the
   amplifier's limit in use is 14.4 V (maker). The amplifier works from 3.5 V (maker), but the board's maker
   doesn't say that USB feeds it: check when it comes.
-  - At 5 V it should give about 1.3 W into the 8 ohm speaker (calculated), or about 87 dB at 1 m: far louder than talking.
-- **The speaker: Visaton FRS 5 X, 8 ohm,** a 50 mm paper cone, 5 W. Resonance 190 Hz, total Q 0.70, equivalent volume 0.23 l, 120 Hz to 20 kHz at -10 dB, still wide at
-  4 kHz. (maker) It fires through 3.4 mm holes in the chest, tilted 20 degrees upwards. (model)
-- **What it can play depends on a box behind it, which isn't drawn yet.** (calculated; nothing measured, and the room's effect is left out)
+  - At 5 V it should give about 2.5 W into the 4 ohm speaker (calculated), or about 84 dB at 1 m: far louder than talking.
+- **The speaker: Tectonic TEBM35C10-4, or its successor BMR35C10-4B,** 4 ohm, 10 W, 54 mm across and 25 mm deep. Either fits. It replaced the Visaton FRS 5 X on 27 Dec 2026, because its cone moves further cleanly,
+  which means less distortion for the echo canceller to miss: 1.3 mm each way for the BMR (maker), against about 0.25 mm (calculated from the Visaton's coil). It fires through 3.4 mm holes in the chest, tilted 20 degrees upwards. (model)
+- **It has a closed box behind it, of about 0.09 l.** (model) Its low notes, all calculated from the makers' figures. Nothing has been measured, and the room's effect is left out:
 
 | | -3 dB | -6 dB | -10 dB |
 |---|---|---|---|
-| **With a closed box of about 0.15 l,** proposed | 230 Hz | 195 Hz | 160 Hz |
-| Open at the back, as drawn on 27 Dec | 400 to 660 Hz | 300 to 470 Hz | 220 to 310 Hz |
+| TEBM35C10-4 | 185 Hz | 160 Hz | 130 Hz |
+| BMR35C10-4B | 190 Hz | 165 Hz | 135 Hz |
 
-  - There's room for that box in the model: about 150 mm wide and 23 mm deep inside, behind the chest panel, sealing around the magnet, because the Pi is only 2 mm behind that. Drawing it must leave the Pi its air.
-    With 0.1 l instead, each figure in its row rises by about 20 Hz.
-  - To hear it on a Mac: a second-order high-pass filter at 300 Hz with a Q of 1.1 stands for the box. For the open back, 190 Hz with a Q of 0.7, and then a first-order one at 600 Hz.
+  - **To hear it on a Mac:** a second-order high-pass filter at 255 Hz with a Q of 1.2 stands for him.
+  - At 145 Hz it can give about 78 dB at 1 m before the cone leaves its clean range (calculated for the BMR), so there's room for some bass lift at talking volume.
+  - Its resonance can be 20% off either way (maker), so set the real filter by measuring him.
 - **The left eye, B029001, has a microphone,** by its sellers' pages. It comes out of its metal case to be fitted, and the
   microphone will be taken off its board then, if that can be done cleanly. Until hardware says it's gone, assume that it
   works, and keep it switched off in software.
