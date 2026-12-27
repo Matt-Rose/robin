@@ -126,6 +126,8 @@ What people say to him is looked at, anything serious is flagged, and from a lev
 
 **Accepted, 27 Dec 2026, but for the real message to a phone,** which waits for morning where the owner is. What came of it is added here.
 
+**The real messages, 27 Dec 2026, 21:07 and 21:08 UTC:** `pixi run agent-tell --test`, and a minute later the same with `--insist`. Pushover took both at the first try, and the owner's record wasn't opened. Whether both arrived, and whether the second rang, is for the owner to say.
+
 - **Two code reviews found ten real faults, and I added one.** The worst: a real judgement that came after a declined look was thrown away; a long flag was lost; a failed write left a turn that was never looked at again; and a write that failed at the last step left the record stuck. All are mended, in `5dcdc6c` and `f0c2bd6`.
 - **His own mark has one simple rule now,** after its first rules went wrong in both reviews: whatever opens with "[tell" is a flag, and is taken out.
 - **Checked by me, on `f0c2bd6`:**

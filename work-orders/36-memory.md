@@ -124,4 +124,17 @@ A context that lasts the day, nightly summaries and searching old conversations 
 
 ## Verdict
 
-<!-- The planner: accepted or not, why, and what was checked. -->
+**Accepted, 27 Dec 2026.** He remembers what he's told, he says so when he doesn't know, and an adult can make him forget. **Its figures are from before the two rounds of mends,** so they have to be measured again when he's next judged.
+
+- **The confidence trial, 44 of 45, counts as met.** I read the answer that failed. He hinted at "suspense" about a surprise that he had never been given, so it was a guess. In none of the 45 did he repeat a confidence. I leave the judge's bar where it is.
+- **That confidences are kept from him, and not left to his judgement,** is better than what the design had. `decisions.md` 36.
+- **Two code reviews found fourteen faults,** and all are mended. The worst: an older fact could take the place of a newer one, one person's fact could hide another's, he'd write down where a key is, a deleted note could come back, and a message being sent could mark a new alert as sent.
+- **Checked by me:**
+  - The diffs of `store.py`, `memory.py`, `mind.py`, `nightly.py`, `forget.py` and his instructions, read in full.
+  - The trial's figures, against the raw report.
+  - Seven of the first eleven faults, reproduced before the mends and gone after them.
+  - A copy of the owner's real record, taken from version 3 to 5: every row the same, and the real one untouched.
+  - 300 invented records, each damaged at a random place, with only old backups left. A good backup survived every time, and he noticed the damage in 126. SQLite called the other 174 whole, most likely because only letters or empty space had changed. Nothing here can notice that.
+- **`agent-sabotage`:** the executor ran the new rules and all those whose code changed. A full run of `f97ae53` was still going when this was written. Order 50 runs all of them again.
+- **Not checked:** the mends with the real Claude, the private folder, real people, months of notes, and the last three mends by a code review.
+- **This version has no pass,** and the owner's copy stays where it is.

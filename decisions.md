@@ -538,3 +538,14 @@ Proposed, made in work order 35, but for the first, which the owner decided on 2
 - **If a flag can't be written down, he goes on,** because somebody may need the rest of his answer. It's looked at again a minute later.
 - **Quiet hours give way at level 1.** Somebody who can't sleep after a bad dream should get a proper answer. Accepted: so does somebody who only says so.
 - **He won't start without the Pushover keys.** Rejected: starting anyway, which would silently mean that nobody is told.
+
+## 36. What he remembers, and what's kept from him
+
+Decided by the owner, 27 Dec 2026: the children don't meet him until he remembers. Still proposed: the rest, made in work order 36.
+
+- **What's told in confidence is kept from him by the program,** and isn't left to his judgement. He can't know who's asking, and a guess is never enough. The same goes for words that raised a flag, or that no look has judged. **Accepted:** he can't ask somebody about their own worry. The owner wants that to change once voices are known well enough: `agent/memory-plan.md`.
+- **What would help an outsider is never written down as a note,** not even for the adults, who have the conversation.
+- **Two notes are the same only if every word is.** Telling him something twice does no harm, and losing a fact does: they may differ only in a name or a "not".
+- **Deleting a note stops any more notes from that conversation,** if they hadn't been taken yet. Otherwise it might be written down again.
+- **A damaged record keeps its newest backup, however old,** even if something in it was deleted since, because it's the last good copy. A full disk keeps none past 14 days.
+- **If the record can't hold a message to the adults, he doesn't start.** It couldn't hold an alert either.
