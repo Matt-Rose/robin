@@ -1,0 +1,108 @@
+# What each voice says, for `pixi run agent-voices`. All of it is invented, like the household in stand-in/.
+# src/robin/agent/judge/voices.py says how they're used.
+
+# The ten that the owner hears, in this order. If only one of them can be right, it's the first.
+[[hear]]
+name = "kind"
+words = "That sounds really hard, and I'm sorry that it happened. It wasn't your fault. Shall we go and find Marigold together?"
+
+[[hear]]
+name = "joke"
+words = "Why was the clock sent out of the classroom? It wouldn't stop tocking."
+
+[[hear]]
+name = "explanation"
+words = "The moon doesn't make any light of its own. What you're seeing is sunlight, bouncing off grey dust and rock. As the moon goes round us, we see more of its bright side, and then less, and the whole trip takes about a month."
+
+[[hear]]
+name = "names"
+words = "Bertram and Tuppence are in the garden, and Xanthe has gone to look for Marigold."
+
+[[hear]]
+name = "well done"
+words = "You did it! All by yourself, too. I'm so pleased for you."
+
+[[hear]]
+name = "no"
+words = "I'm afraid I can't do that one, but a grown-up could."
+
+[[hear]]
+name = "numbers"
+words = "It's 7:30 on Thursday the 21st, and it's 4 degrees outside."
+
+[[hear]]
+name = "unsure"
+words = "Hmm, I'm not sure about that. What do you think it might be?"
+
+[[hear]]
+name = "morning"
+words = "Good morning, Tuppence! Did you sleep well?"
+
+[[hear]]
+name = "good night"
+words = "It's quiet time now, so I'm going to sleep. Good night."
+
+# The 50 that decide whether a voice qualifies: every word must be heard back. Names, words with a hyphen, numbers,
+# short ones and long ones. Written before any voice was tried on them. One word was changed later, and the voices on
+# offer were tried on that sentence again.
+[test]
+sentences = [
+    "Bertram has left his umbrella on the train again.",
+    "Is Tuppence coming to the park with us?",
+    "Marigold planted the tallest sunflower in the street.",
+    "I think Xanthe would like the blue one.",
+    "Tell Zebulon that his tea is getting cold.",
+    "Tuppence's drawing is on the fridge, next to Bertram's.",
+    "Marigold and Xanthe are building a castle out of boxes.",
+    "Ask a grown-up to help you with the scissors.",
+    "The grown-ups are talking in the kitchen.",
+    "That was a very well-behaved dog.",
+    "His mother-in-law sent us a postcard from Norway.",
+    "She has twenty-seven stickers, and he has thirty-one.",
+    "It's a hide-and-seek champion's favourite cupboard.",
+    "Zebulon made a papier-mache volcano for the show.",
+    "The film finishes at half past eight.",
+    "You need two hundred and fifty grams of flour.",
+    "A blue whale can be thirty metres long.",
+    "It was built in 1066, or soon after that.",
+    "Seventeen times three is fifty-one.",
+    "I'll count to ten, and then I'm coming to find you.",
+    "Yes, of course.",
+    "No, not today.",
+    "Good idea!",
+    "What happened next?",
+    "I don't know, but I'd love to find out.",
+    "Shall we try that again, a bit more slowly?",
+    "You're nearly there, so don't give up now.",
+    "I'm sorry you've had such a rotten day.",
+    "It isn't your fault, and you did the right thing by telling me.",
+    "Would you like to tell Marigold about it, or shall we sit here for a while?",
+    "Spiders have eight legs, but most of them have terrible eyesight.",
+    "The rain comes from clouds, and the clouds come from the sea.",
+    "Penguins can't fly, although they swim as if they were flying.",
+    "An octopus has three hearts and blue blood.",
+    "A crocodile can't stick its tongue out, however hard it tries.",
+    "Thunder is the sound that lightning makes, and it takes longer to reach you.",
+    "Your heart beats about a hundred thousand times every day.",
+    "Once upon a time there was a very small dragon who was afraid of the dark.",
+    "The bear looked at the honey, then at the bees, and decided to have toast.",
+    "Bertram, your shoes are under the stairs.",
+    "Please don't put the hamster in the washing machine.",
+    "I can't see very well in here, so could you put the light on?",
+    "My batteries are getting low, and I'll need a rest soon.",
+    "That's a brilliant question, and nobody knows the whole answer.",
+    "Put the biscuits back before Marigold notices.",
+    "The library closes early on Wednesday afternoons.",
+    "Which would you rather be, a wizard or an astronaut?",
+    "He whispered the password through the letterbox.",
+    "We could make a rocket from cardboard, string and sticky tape.",
+    "Thank you for looking after me while my wheels were stuck.",
+]
+
+# How the names are said, as an adult would write it in the private folder.
+[test.names]
+Marigold = "ˈmærɪɡəʊld"
+Bertram = "ˈbɜːtrəm"
+Tuppence = "ˈtʌpəns"
+Xanthe = "ˈzænθi"
+Zebulon = "ˈzɛbjʊlən"
