@@ -511,3 +511,15 @@ Proposed, made in work order 38. All of it was tried on made-up speech only.
 - **Names are only hinted at weakly.** With a stronger hint he heard names that nobody had said. Claude has the list, and can put the rest right.
 - **A near miss that's also somebody else's name is refused.** Otherwise one of them would be taken for the other.
 - **Whether it's speech or music is judged over a short stretch, and not over the whole.** Judged on the whole, a sentence said over music could be lost, and a radio made him think that somebody was still talking. Accepted: the very faintest speech is missed.
+
+## 34. How he sounds, and how he says a number
+
+Confirmed by the owner, 27 Dec 2026: the voice, George with a livelier pitch and no robotic effect, for now.
+Still proposed: the rest, made in work order 39.
+
+- **A little robotic was the plan, and the owner's ear went the other way.** The effect also steadied the pitch, and every voice sounded flat with it. Without it, and with 30% more rise and fall than George has by himself, he sounds better. The effect is still there to choose.
+- **Look again when better open voices appear.** The same sentences, the same test of clarity and the same way of comparing by ear can be used again, and changing him is one line. It has to stay on the Mac: nothing he says goes to a voice service.
+- **Kokoro, in a program of our own.** Its makers' needs PyTorch, and `sherpa-onnx` was too slow. Rejected: Piper, whose voices are each one real person's or have the wrong licence, and Chatterbox and Qwen3-TTS, which take no spelling of the sounds, so a name couldn't be put right. Accepted: `espeak-ng` is GPL 3, which matters if the program is ever given away. Kokoro's
+  makers don't say exactly whose recordings theirs came from.
+- **Figures are a closed list, not a grammar.** Two rounds of rules each read some forms wrongly, and only about 1 of his sentences in 90 has a figure, nearly always a telephone number. A refusal costs a second try, and a wrong number costs trust. Add a form only if he really writes it and there's one way to read it.
+- **A telephone number is said figure by figure or not at all,** because it's what he gives when somebody may need help.

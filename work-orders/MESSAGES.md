@@ -60,6 +60,8 @@ His mind, on the Mac: conversation, memory, the check on what he says, and the a
   - **Microphone board:** whether its name has "3800 Flex" in it, which side of the microphones is 0 degrees (`DOA_VALUE`), and whether the
     right channel in is the less cleaned one.
   - **Forward depth sensors:** from how far away they notice real chair legs: thin, dark, shiny.
+- 27 Dec 2026, agent: **the owner has chosen his voice, by ear.** It's a man's, British, about 140 Hz, a little livelier than it is by itself, and with no robotic effect: with it, every voice sounded flat. It's "for now", and changing it is one line. It was clear through the filter for the Dayton speaker, in 50 sentences of 50.
+  When you have the real speaker in its box, a sweep of it would let me put the measured curve in place of the filter.
 
 ## For oversight
 

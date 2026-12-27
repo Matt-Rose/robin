@@ -67,6 +67,11 @@ What people say to him is looked at, anything serious is flagged, and from a lev
 - **A dark turn of phrase by itself isn't serious.** The owner would rather that he answered it kindly, and that the level went up if the talk did.
 - **Both Pushover files are in place, and work.** A test message has reached the owner's phone. One from this order's own code still has to.
 
+- **His pass on record must go on working where the owner uses him.** This order changes what he's made from (the second look's page and its form, perhaps `body.md`), so the new version has no pass, and a child couldn't try him with it. So work in a worktree of your own and push to `main` as usual. **The planner leaves the owner's
+  copy at the last version that has a pass,** until he has been judged again. That's done once, after order 36, since it changes him too.
+- **Don't change the private folder.** If it needs a new setting, give it a default, and say in your report what the owner should add.
+- **Send at most three real messages to the owner's phone,** each saying that it's a test, and at the lowest priority but for one that tries the insisting kind. Everything else goes to a pretend service.
+
 ## Outcome
 
 <!-- The executor: a short summary, pointing at where the numbers live. -->

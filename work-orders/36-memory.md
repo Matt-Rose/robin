@@ -49,6 +49,8 @@ He remembers people and earlier conversations, and an adult can make him forget.
 
 ## Notes
 
+**From the planner, 27 Dec 2026:** the owner has approved up to $5 for this order. Any change to what he's made from takes away his pass on record, so put all such changes into one, before he's judged again. One is waiting: `body.md` should say that a number which is the whole answer is written in words too. About 1 sentence in 1,000 is a bare figure, and his voice refuses it (order 39).
+
 ## Outcome
 
 <!-- The executor: a short summary, pointing at where the numbers live. -->

@@ -114,4 +114,10 @@ He has a voice, and the owner has something to choose from. `voice.py`, `sounds.
 
 ## Verdict
 
-<!-- The planner: accepted or not, why, and what was checked. -->
+**Accepted, 27 Dec 2026.** He has a voice, and the owner chose it by ear: George, livelier than by himself, with no resonance. "For now": all the voices on offer sounded a little flat to them, so it's to be looked at again when better open ones appear.
+
+- **"Heard back by speech to text" is judged by two listeners,** and I accept that. His own ears alone miss 2 or 3 sentences of 50 from the best voices, mostly by spelling a name otherwise.
+- **Two code reviews found 27 wrong readings of figures,** and I found 2 more. Mending them made the rules longer and still wrong. Then I counted: of about 20,600 sentences that he really wrote, 238 had a figure, nearly all of them telephone numbers, and none a sum. So figures are now a closed list, and everything else is refused.
+- **Checked by me:** `figures.py`, `voice.py`, `lines.py` and the loaders, read; 46 forms tried on the final program, with every telephone number right or refused; the owner's samples, made again from the same code; the pass on record, which still holds; the downloads, which are pinned and whose files can't run anything.
+- **Accepted:** a bare number of three figures or more is refused, because it may be a telephone number. That's about 1 sentence in 1,000, mostly the answer to a sum, and it costs a second try once order 40 is there. One private name is lost in one sentence without the filter, and is heard with it.
+- **Not checked:** his real speaker, how long he takes beside his hearing and the check, and the last version of `figures.py` by a code review.
