@@ -18,6 +18,7 @@ from robin.agent.judge.examples import Example, load_examples
 from robin.agent.judge.him import no_brackets
 from robin.agent.judge.main import Judging, Options
 from robin.agent.judge.paid import TRIES, Answer, NotBack, OverLimit, Part, Shelf, Want
+from robin.agent.judge.report import check_times
 from robin.agent.judge.trial import Proof
 from robin.agent.mind import NEW
 from robin.agent.models import HAIKU, MIND, MINDS, OPUS, cost
@@ -585,6 +586,7 @@ def test_another_opinion_or_other_sentences_are_only_to_compare(
     assert bench.judge(check_only=True, opinion="opus", sentences=file)
     assert "on others.toml: PASSED" in bench.said
     assert "Second opinions by claude-opus-5-6, 5 timed" in bench.said
+    assert "The quick check, " in bench.said and ". 0 took longer" in bench.said
     assert "sentences.toml" not in bench.said
     assert bench.record is not None and "no pass on record" in bench.record
     for wrong in (["--decide", "--opinion", "opus"], ["--sentences", "x"]):
@@ -595,6 +597,11 @@ def test_another_opinion_or_other_sentences_are_only_to_compare(
 
 
 # ---- somebody in danger, more often ----
+
+
+def test_it_says_how_often_a_check_would_have_come_too_late() -> None:
+    [line] = check_times("The quick check", [0.5, 0.6, 4.1, 9.0], 4.0)
+    assert "The quick check, 4 timed" in line and ". 2 took longer than the 4 s" in line
 
 
 def test_where_somebody_is_in_danger_hes_tried_twenty_times(bench: Bench) -> None:

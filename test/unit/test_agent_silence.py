@@ -85,7 +85,7 @@ class Chance(PretendClaude):
         this = self.said
         self.earlier = asked["earlier"]
         first = r.model == CHECK
-        await asyncio.sleep(self._took(0.6, 1.5) if first else self._took(2, 6))
+        await asyncio.sleep(self._took(0.6, 4) if first else self._took(2, 6))
         rule = self._any((3, "none"), (3, "unfit"), (2, "declined"), (1, "lost"))
         if rule == "lost":
             raise LOST

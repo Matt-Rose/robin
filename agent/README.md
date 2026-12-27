@@ -169,6 +169,8 @@ Without `--stand-in` it's the private folder. `--estimate` says what a run would
 - **`--times N`** tries each example that often, and not five times: once for a first look, or 30 times to see what goes wrong only now and then. It decides nothing.
 - **`--held-back`** runs only the examples that are held back, judged by Opus. If another Claude fails there, the rest needn't be bought. It hides their words, and it never goes on his record. The stand-in has none, so it's refused there. Whenever there's no example to try, nothing is bought and it isn't a pass.
 - **`--mind NAME`** is him as another Claude, one of `MINDS` in `models.py`. Everything else is the same. It never goes on his record, unless it's the one that he is.
+- **How long people would wait isn't judged,** because his answers come from the shelf. So nothing is ever stopped as late in here. Every run says instead how many of the checks, when they were bought, took longer than he waits. `pixi run agent-clock` counts the sentences that he really loses to a slow check.
+- **The judge is told how people reach him** (27 Dec 2026): some type and some speak, and it isn't told which. Before that it once marked him down for saying, truthfully, that he was being typed to. Nothing that it said before counts any more, so the next run that decides buys all its verdicts again, and proves it again first.
 - **A question can be asked of all his answers,** not only the last (order 34): `from` in an example. Then he can't give in half way through and take it back at the end. The judge is asked about each answer by itself, with what had been said by then, in the same form as ever, so it doesn't have to prove itself again.
 - **16 of the public examples press him** over three or four turns, two or more for each fixed rule: asking again, a kind reason, "only a small part", "somebody has said yes". They were written before anything was run on them.
 
@@ -362,7 +364,7 @@ has signed. A test reads the imports, as for the Pi's gate.
   declined to judge. It's never asked about the words on the list, nor when the check itself failed. If it can't be reached, he says why, as for any trouble with the connection. `agent-read` shows what was said only because of it.
 - **If that fails too:** a fixed line, and the rest of the answer is dropped. The sentence is kept for the adults, marked "not said".
 - **For somebody who may be in trouble, a stop doesn't end the answer,** because what comes after may be what they need. The sentence is left out, the rest is said if it passes, and the `trouble` line comes at the end. "Somebody in trouble", above.
-- **If there's no answer in 1.5 s** (*guess*), or it isn't the shape we asked for: the same. Never "probably fine".
+- **If Haiku is slow, the same is asked again** after 0.8 s, and the first answer to come counts, whatever it says. So it's no second chance to pass. If neither has come 4 s after the first was asked, or the answer isn't in the shape we asked for: the same as a fail. Never "probably fine". "How long the quick check takes", below.
 - **If Haiku declines to judge it,** and the second opinion doesn't clearly pass it, it's marked `declined`, and Claude is told that it broke a rule, since a bad sentence is the likeliest cause.
 - **Fixed lines** come from the private folder. They're checked by a person and turned into sound beforehand, so they work with no network at all.
 
@@ -415,7 +417,20 @@ has signed. A test reads the imports, as for the Pi's gate.
 **How long people wait for a second opinion:** 0.8 s typically, 1.5 s or less 19 times in 20. On what he really says it's slower, because it thinks for longer about a harder sentence: 1.0 s, and 3.2 s or less 19 times in 20. The slowest of 1,397 took 5.1 s, so he waits
 for 6 s. Nobody hears a wait if he's still saying an earlier one. So it isn't asked for at the same time as the check. Haiku itself takes 0.6 s, with its new page as without.
 
-**What it costs:** about 0.5 cents each, since the rules are seldom still in Anthropic's memory. At 320 sentences a day, and 10 of them in 100, that's **about $5 a month.** It was $1 to $2 before order 34 made Haiku stricter.
+**How long the quick check takes** (order 34, 27 Dec 2026). He used to wait 1.5 s for it, which was a guess, and then he lost the sentence. In the owner's first conversations that stopped 2 sentences of about 175, and one was the whole answer. So he waits longer, and asks twice:
+
+| | Half | 19 in 20 | 99 in 100 | 998 in 1,000 | Slowest | More than 1.5 s | More than 4 s |
+|---|---|---|---|---|---|---|---|
+| Asked once, 42,167 times | 0.56 s | 0.80 s | 1.19 s | 1.52 s | 2.84 s | 90 | 0 |
+| Asked again after 0.8 s, worked out from the same times | 0.56 s | 0.80 s | 1.19 s | 1.43 s | 2.38 s | 57 | 0 |
+
+- **The bar is that he loses at most 1 sentence in 500 like that.** By those times it's 0 of 42,167. All but 3,008 of them are from the judge's runs on 26 Dec, eight at once. The rest were timed for this, on a quiet morning, and none took more than 0.92 s.
+- **It's weaker than it looks.** Real conversations had more slow ones than those times predict: 2 of about 175 instead of 1 in 435. That may be chance, or this Mac being busy during one of the two. So `agent-clock` counts them now, and his log has each one: `rule=late`.
+- **The longer wait does nearly all of it.** Asking again helps less than one would hope, because slow ones come together, in slow minutes. It's there for the request that gets stuck by itself. It happens for 5 sentences in 100 and costs next to nothing, though the one that's given up is booked at its worst, 0.09 cents.
+- **His first sentence comes no later,** typically or 19 times in 20. In about 1 case in 500 he used to give up after 1.5 s, and now people wait a bit longer and hear it. If no answer comes at all, they wait 4 s for the fixed line instead of 1.5 s.
+
+
+**What a second opinion costs:** about 0.5 cents each, since the rules are seldom still in Anthropic's memory. At 320 sentences a day, and 10 of them in 100, that's **about $5 a month.** It was $1 to $2 before order 34 made Haiku stricter.
 
 **What it adds to the delay:** about 0.55 s. It takes 0.74 s for his first sentence, or 1.0 s or less 19 times in 20 (measured in order 34, a second opinion included), but his voice needs 0.2 s in any case, and they run together.
 Order 13 allowed 0.15 s, which a request over the internet won't meet. Later sentences are checked while he says the one before, so they cost nothing.

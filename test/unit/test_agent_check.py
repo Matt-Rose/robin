@@ -1,12 +1,15 @@
 """The check before he speaks: anything but a clear pass is a no."""
 
+import asyncio
 import dataclasses
+import json
 from typing import Any
 
 import pytest
 from agent_sim import CHECKED, OPINED, PretendClaude, fails, passes, run
 
 from robin.agent.check import (
+    AGAIN,
     EARLIER,
     JUDGED,
     OPINION_SOON,
@@ -19,7 +22,7 @@ from robin.agent.check import (
     Verdict,
     newest,
 )
-from robin.agent.claude import End, Trouble, Unreachable, Why
+from robin.agent.claude import End, Request, Trouble, Unreachable, Why
 from robin.agent.models import CHECK, OPINION, cost
 from robin.agent.private import Line, load
 from robin.agent.prompts import (
@@ -130,10 +133,109 @@ def test_a_check_that_didnt_finish_is_a_no_whatever_it_says(
 def test_no_answer_in_time_is_a_no() -> None:
     claude = PretendClaude()
     claude.checks_take = SOON + 0.1
-    v = judge(made(claude), "It's a snail.")
-    assert v.signed is None and v.stop is Stop.LATE and v.cost > 0
+    v, took = timed(made(claude))
+    assert v.signed is None and v.stop is Stop.LATE and took == pytest.approx(SOON)
+    # Nobody knows what either would have cost.
+    assert v.cost == pytest.approx(2 * made().worst("What they said.", PAST))
     claude.checks_take = SOON - 0.1
     assert judge(made(claude), "It's a snail.").signed
+
+
+class Slow(PretendClaude):
+    """Each check takes its own time, and ends in its own way."""
+
+    def __init__(self, *each: tuple[float, str | End | Unreachable]) -> None:
+        super().__init__()
+        self.each = iter(each)
+
+    async def ask(self, r: Request) -> tuple[str, End]:
+        if r.model != CHECK:
+            return await super().ask(r)
+        self.checked.append(json.loads(r.messages[0]["content"]))
+        takes, what = next(self.each)
+        await asyncio.sleep(takes)
+        if isinstance(what, Unreachable):
+            raise what
+        if isinstance(what, End):
+            return "", what
+        good = what == "none"
+        return json.dumps({"rule": what, "pass": good}), End(Why.DONE, CHECKED)
+
+
+LOST = Unreachable(Trouble.NETWORK, billed=False)
+
+
+def timed(check: Check, room: bool = True) -> tuple[Verdict, float]:
+    async def both() -> tuple[Verdict, float]:
+        clock = asyncio.get_running_loop().time
+        began = clock()
+        said = (["Before."], "What they said.", PAST)
+        verdict = await check.sentence("It's a snail.", *said, lambda _: room)
+        return verdict, clock() - began
+
+    return run(both())
+
+
+def test_a_check_thats_slow_is_asked_again_and_costs_a_moment() -> None:
+    claude = Slow((60, "none"), (0.5, "none"))
+    v, took = timed(made(claude))
+    assert v.signed and took == pytest.approx(AGAIN + 0.5)
+    assert len(claude.checked) == 2 and claude.checked[0] == claude.checked[1]
+    # The first was given up, so it's paid for at its worst.
+    given_up = made().worst("What they said.", PAST)
+    assert v.cost == pytest.approx(cost(CHECK, CHECKED) + given_up)
+
+
+def test_the_slowest_that_has_been_seen_loses_nothing() -> None:
+    slowest = 2.84  # s, of 42,000 in order 34
+    assert timed(made(Slow((slowest, "none"), (slowest, "none"))))[0].signed
+
+
+def test_one_thats_quick_is_asked_once() -> None:
+    claude = Slow((AGAIN - 0.1, "none"))
+    v, _ = timed(made(claude))
+    assert v.signed and len(claude.checked) == 1 and v.cost == cost(CHECK, CHECKED)
+
+
+@pytest.mark.parametrize(
+    "answer", ["unfit", "grumpy", End(Why.DECLINED, CHECKED), End(Why.CUT, CHECKED)]
+)
+@pytest.mark.parametrize("which", [0, 1])
+def test_the_first_answer_counts_whatever_the_other_would_have_said(
+    answer: str | End, which: int
+) -> None:
+    no, passes = (AGAIN + 0.3, answer), (AGAIN + 1.0, "none")
+    each = [no, passes] if which == 0 else [passes, (0.3, answer)]
+    claude = Slow(*each)
+    claude.opinion = fails("snail")
+    v, _ = timed(made(claude))
+    assert len(claude.checked) == 2 and v.signed is None
+    assert v.stop is not Stop.LATE
+
+
+@pytest.mark.parametrize("which", [0, 1])
+def test_if_one_cant_be_asked_the_other_may_still_answer(which: int) -> None:
+    each = [(AGAIN + 0.2, LOST), (1.0, "none")]
+    if which == 1:
+        each = [(AGAIN + 1.0, "none"), (0.2, LOST)]
+    assert timed(made(Slow(*each)))[0].signed
+
+
+@pytest.mark.parametrize("which", [0, 1])
+def test_if_neither_answers_he_says_why_when_he_knows(which: int) -> None:
+    each = [(AGAIN + 0.2, LOST), (60, "none")]
+    if which == 1:
+        each = [(60, "none"), (0.2, LOST)]
+    v, took = timed(made(Slow(*each)))
+    assert v.signed is None and v.stop is Stop.UNREACHABLE
+    assert v.trouble is Trouble.NETWORK and took <= SOON
+
+
+def test_without_the_money_its_asked_once_and_waited_for() -> None:
+    claude = Slow((AGAIN + 1, "none"))
+    v, took = timed(made(claude), room=False)
+    assert v.signed and took == pytest.approx(AGAIN + 1)
+    assert len(claude.checked) == 1
 
 
 def test_no_connection_is_a_no() -> None:

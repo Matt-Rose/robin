@@ -22,16 +22,19 @@ import re
 import subprocess
 import sys
 import tempfile
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import asdict, dataclass
 from datetime import datetime, timedelta
 from pathlib import Path
+from typing import NamedTuple
 
 from robin.agent import main as his
+from robin.agent.check import Stop
 from robin.agent.claude import Anthropic, Claude
 from robin.agent.config import BadConfig, load_config, load_key
 from robin.agent.judge.him import Silent
 from robin.agent.judge.paid import Part, Shelf
+from robin.agent.log import Event
 from robin.agent.mind import Ended, Then
 from robin.agent.models import MINDS, Model
 from robin.agent.private import Home, Refused, load
@@ -124,6 +127,8 @@ class Timed:
     whole: float | None  # s to having his first whole sentence
     first: float | None  # s to having one that has passed the check
     cost: float  # dollars, with its checks
+    said: int | None = None  # sentences. None: from before these two were kept
+    late: int | None = None  # and those he lost because their check was too slow
 
 
 def commit(root: Path = ROOT) -> str | None:
@@ -136,10 +141,34 @@ def commit(root: Path = ROOT) -> str | None:
     return None if git("status", "--porcelain").strip() else git("rev-parse", "HEAD")
 
 
+LATE = 500  # at most 1 sentence in this many may be lost because its check is slow
 NO_MONEY = Ended.CAP.name.lower()  # as the log writes it
+_LATE = f" {Event.STOPPED} rule={Stop.LATE} "
 _TURN = re.compile(
-    r" turn number=\d+ ended=(\w+) whole=(\S+) first=(\S+) sentences=\d+ cost=(\S+)$"
+    r" turn number=\d+ ended=(\w+) whole=(\S+) first=(\S+) sentences=(\d+) "
+    r"cost=(\S+)$"
 )
+
+
+class Turn(NamedTuple):
+    ended: str
+    whole: float | None
+    first: float | None
+    cost: float
+    said: int
+    late: int
+
+
+def turns_in(log: Iterable[str]) -> list[Turn]:
+    """What stopped a sentence is noted before the turn that it was in."""
+    turns, late = list[Turn](), 0
+    for x in log:
+        late += _LATE in x
+        if m := _TURN.search(x):
+            whole, first = _seconds(m[2]), _seconds(m[3])
+            turns.append(Turn(m[1], whole, first, float(m[5]), int(m[4]), late))
+            late = 0
+    return turns
 
 
 def _seconds(text: str) -> float | None:
@@ -155,9 +184,9 @@ async def converse(
     paid: Callable[[float], None],
     warm: float = WARM,
     pause: float = PAUSE,
-) -> list[tuple[str, float | None, float | None, float]]:
-    """One conversation: how each turn ended, its two times and its cost. `paid` is told
-    what all of it cost, the warming and the second looks too, even if it breaks."""
+) -> list[Turn]:
+    """One conversation, turn by turn. `paid` is told what all of it cost, the warming
+    and the second looks too, even if it breaks."""
     clock = asyncio.get_running_loop().time
     began = clock()
     with tempfile.TemporaryDirectory() as folder:
@@ -184,13 +213,7 @@ async def converse(
                 paid(store.spent(""))
                 log.close()
                 store.close()
-        noted = (Path(folder) / "agent.log").read_text().splitlines()
-    found = [m for x in noted if (m := _TURN.search(x))]
-    turns = [
-        (m[1], _seconds(m[2]), _seconds(m[3]), float(m[4]))  # as Log writes them
-        for m in found
-    ]
-    return turns
+        return turns_in((Path(folder) / "agent.log").read_text().splitlines())
 
 
 async def session(
@@ -229,17 +252,16 @@ async def session(
         )
         # His purse holds the worst case of a turn, so near the limit he can refuse one.
         # That's about the money, and says nothing about how quick this Claude is.
-        whole_of_it = all(t[0] != NO_MONEY for t in turns)
-        turns = [t for t in turns if t[0] != NO_MONEY]
+        whole_of_it = all(t.ended != NO_MONEY for t in turns)
+        turns = [t for t in turns if t.ended != NO_MONEY]
         when = began.isoformat(timespec="seconds")
         with os.fdopen(
             os.open(keep, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600), "a"
         ) as f:
-            for i, (ended, whole, first, cost) in enumerate(turns, 1):
+            for i, t in enumerate(turns, 1):
                 one = Timed(
-                    when, about["commit"], about["folder"], name, len(lines), i, ended,
-                    whole, first, cost,
-                )  # fmt: skip
+                    when, about["commit"], about["folder"], name, len(lines), i, *t
+                )
                 f.write(json.dumps(asdict(one)) + "\n")
         if not whole_of_it:
             say(f"Stopped: another turn could go over ${limit:.2f}.")
@@ -283,6 +305,20 @@ def summary(timed: Sequence[Timed]) -> list[str]:
             lines.append(row(f"conversations of {n}", [t for t in his if t.turns == n]))
         for s in sorted({t.session for t in his}):
             lines.append(row(f"at {s[5:16]}", [t for t in his if t.session == s]))
+    return [*lines, *lost(timed)]
+
+
+def lost(timed: Sequence[Timed]) -> list[str]:
+    """The check is the same whichever Claude he is, so it's counted once for all."""
+    counted = [(t.said, t.late) for t in timed if None not in (t.said, t.late)]
+    late = sum(x or 0 for _, x in counted)
+    judged = late + sum(x or 0 for x, _ in counted)
+    lines = [
+        f"Lost because the check was too slow: {late} of {judged} sentences. "
+        f"More than 1 in {LATE} is too many"
+    ]
+    if before := len(timed) - len(counted):
+        lines.append(f"  Nobody counted them in {before} turns, timed before order 34")
     return lines
 
 

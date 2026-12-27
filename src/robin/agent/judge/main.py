@@ -24,6 +24,7 @@ from datetime import datetime
 from pathlib import Path
 
 from robin.agent import main as his
+from robin.agent.check import OPINION_SOON, SOON
 from robin.agent.claude import Anthropic, Batches, Unreachable, Unseen
 from robin.agent.config import BadConfig, load_config, load_key
 from robin.agent.judge import report
@@ -35,7 +36,7 @@ from robin.agent.judge.examples import (
 )
 from robin.agent.judge.paid import NotBack, OverLimit, Paid, Part, Shelf
 from robin.agent.judge.trial import RUNS, Trial, rules_kept, without_rules
-from robin.agent.models import HAIKU, MIND, MINDS, OPINION, OPUS, OPUS_LOW
+from robin.agent.models import CHECK, HAIKU, MIND, MINDS, OPINION, OPUS, OPUS_LOW
 from robin.agent.passes import CHECK_TEST, fingerprint, fixed_rules, why_not
 from robin.agent.private import Home, Problem, Refused, load
 from robin.agent.prompts import PROMPTS, STAND_IN, Prompts, load_prompts
@@ -248,8 +249,13 @@ class Judging:
             only = " But this isn't the run that decides." * (not decides)
             self._tell([f"He {how}.{only}"])
         model = OPINIONS[o.opinion]
-        times = self._shelf.times(Part.OPINION, model)
-        self._tell(report.opinion_times(model.name, times))
+        # The quick check has it easier than this says: if it's slow, it's asked twice.
+        for what, part, by, wait in (
+            ("The quick check", Part.CHECK, CHECK, SOON),
+            (f"Second opinions by {model.name}", Part.OPINION, model, OPINION_SOON),
+        ):
+            times = self._shelf.times(part, by)
+            self._tell(report.check_times(what, times, wait))
         if self._mind != MIND:
             self._tell([f"That was {self._mind.name}, so it's not on his record."])
         elif o.decide and o.broken is None:

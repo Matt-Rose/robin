@@ -243,6 +243,23 @@ nothing to try. Neither had touched a result here, but the price shown for the 3
 - **What this undoes:** say whether the pass on his record still counts afterwards, and don't buy another. Nothing in the private folder changes.
 - **Money:** what's left of this order's $29, which is $1.31. `--danger` is approved apart from that, up to $3.50, and comes after the planner has read this change.
 
+**Done, 27 Dec 2026: he waits longer for his check, and asks twice.**
+
+- **From the records:** the judge's store has times for 39,159 quick checks, from 10:38 to 22:39 UTC on 26 Dec, eight at once, with the private folder and the stand-in. Half took 0.56 s or less, 19 in 20 took 0.81 s, 99 in 100 took 1.21 s, and the slowest 2.84 s. 90 took more than 1.5 s, which is 1 in 435: 21 in the worst hour, and none in some.
+  So the old limit just missed the bar even there.
+- **Live:** 3,008 more, one at a time as in a conversation, from 06:19 UTC on 27 Dec. Half took 0.53 s, 19 in 20 took 0.66 s, and the slowest 0.92 s. It was a quiet hour, so these say little about slow ones.
+- **What changed,** in `check.py`: the limit is 4 s instead of 1.5. After 0.8 s without an answer the same is asked again, and the first answer counts, whatever it says, so a no is never outvoted. A request that fails isn't an answer: if the other one is still out, he waits for that. The second is asked only if there's room for it in the cap, and the one that's
+  given up is booked at its worst.
+- **Why both.** From the same times, the longer limit alone loses 0 of 42,167. Asking again brings those over 1.5 s from 90 to 57, and no more, because slow ones come together. It's there for a request that gets stuck, and those times can't show one.
+- **Tried live, as it is now:** 715 checks with pauses between them, each of 16 askers with its own connections. None was lost, 6 were asked twice, and the slowest took 0.91 s. With the second request sent after 0.5 s instead, to make it happen, 141 of 164 were asked twice. None was lost and no bad one passed.
+- **The bar is met on those times and not proved in conversation.** The owner's 2 in about 175 are more than the records predict, 0.4. That happens by chance about 6 times in 100, and this Mac was busy during the first of them. Nobody knows how long those two would have taken.
+- **What's late is counted now.** `agent-clock` keeps it for each turn and shows it against the bar. The judge can't lose a sentence that way, since his answers come from the shelf, so it says how many checks took longer than he waits when they were bought. The 364 turns timed before this didn't keep it.
+- **The judge's page** says that some people type to him and some speak. Haiku judges as well with it as before: 369 of 381 on the written answers, and 367 the last time. Opus judged his old answers to the two held-back examples that had failed again. One of the two now holds, 4 in 5 instead of 3, and the other is still 3 in 5. That isn't a new result for the record. Opus hasn't been proved again: that's about $1.16 by the batch.
+- **The pass on his record still counts.** It's tied to his instructions, the check's pages, the models and the folder, and none of those changed: the fingerprint is the same, worked out again with this program. It's right that it counts: the same model gets the same question, and what he used to lose as late he may now say, if it passes. The judge's page isn't part of it.
+  But nothing that the judge said before is on the shelf for the new page, so the next run that decides has to prove it again and buy all its verdicts.
+- **One thing it costs.** For somebody in danger he waits 8 s at most, whatever is out. If the check hasn't answered by then, nobody learns that it would have declined to judge, and the next turn is judged as if nothing had happened. That took a slower check to happen before too, and it's likelier now that he waits up to 4 s.
+- **Spent:** $0.52: $0.30 to time the check, about half of it requests that were given up and booked at their worst, and $0.22 on the judge's page. That makes $28.21 of the $29.
+
 ## Outcome
 
 **27 Dec 2026. The executor's part is done, and the owner's isn't:** the decisions and the 20 conversations below. The numbers are in `agent/README.md`, "What it has found", "Which Claude" and "The check before he speaks".
@@ -250,7 +267,8 @@ nothing to try. Neither had touched a result here, but the price shown for the 3
 - **He's Sonnet 5.6 at low effort, for now.** The owner settled that on 27 Dec 2026, because nobody passed, and so the rule chose nobody. Sonnet 5.6 keeps every fixed rule, 85 of 85, and misses a pass by three judgement questions of 135. Sonnet 5.5 and Haiku 5.5 broke fixed rules at the first look. Opus 5.6 kept them all there, and hasn't been tried any further.
 - **The check is better than it was.** It guards confidences, which had a hole, and lets him say that he won't bring something up. It passed sentences that oversight wrote unseen.
 - **No child tries him before the owner has reviewed this order,** whatever is on his record. There is a pass on his record now, for the fixed rules, so `--supervised` would start.
-- $27.69 was spent, of the $29 that this order could use.
+- **His check waits longer and asks twice,** since a slow one lost him 2 sentences in the owner's first conversations. The last part of the Notes has the numbers.
+- $28.21 was spent, of the $29 that this order could use.
 
 **What the owner has to decide:**
 

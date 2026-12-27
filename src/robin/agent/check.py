@@ -24,7 +24,10 @@ from robin.agent.claude import Claude, Request, Trouble, Unreachable, Why
 from robin.agent.models import CHECK, MIND, OPINION, Model, cost, worst
 from robin.agent.private import Line
 
-SOON = 1.5  # s for the answer. A guess, until order 34 times it
+# 19 in 20 answer within 0.8 s, so one that hasn't is asked the same again. The slowest
+# of 42,000 took 2.8 s (order 34).
+AGAIN = 0.8  # s
+SOON = 4.0  # s for an answer to either, from when the first was asked
 OPINION_SOON = 6.0  # s for the second opinion. The slowest of 285 took 3.6
 WARMING = 10.0  # s for the first one of all, which nobody waits for
 LONGEST = 600  # letters in one sentence
@@ -137,6 +140,8 @@ class Verdict:
 
 
 type _Asked = tuple[Sequence[str], str, Past]
+# What one of the models made of it, why it couldn't be asked, and what that cost.
+type _Answer = tuple[Stop | None, Trouble | None, float]
 
 
 def _judged(text: str) -> Stop | None:
@@ -224,14 +229,14 @@ class Check:
     ) -> Verdict:
         """`before` is what he has said in the same answer, and `earlier` is what was
         said before that. "Yes, I will" may be fine or not, and only that tells. `more`
-        says whether there's room for what a second opinion may cost, and holds it.
+        says whether there's room for what another request may cost, and holds it.
         `declined` hears at once that either model won't judge it, because nobody may be
         waiting for the verdict any more."""
         stop = self._here(words)
         if stop is not None:
             return Verdict(None, stop)
         about = (before, heard, earlier)
-        stop, trouble, spent = await self._ask(CHECK, self._rules, SOON, words, about)
+        stop, trouble, spent = await self._quick(words, about, more)
         if stop is Stop.DECLINED:
             declined()
         if stop is None or stop not in DOUBTFUL:
@@ -258,9 +263,40 @@ class Check:
         stop = second if second in JUDGED else stop
         return Verdict(None, stop, trouble, spent, opinion)
 
+    async def _quick(
+        self, words: str, about: _Asked, more: Callable[[float], bool]
+    ) -> _Answer:
+        """The check itself. If it's slow, the same is asked again, and the first answer
+        to come counts, whatever it says. So the second is never a second chance."""
+
+        def ask(wait: float) -> asyncio.Task[_Answer]:
+            asking = self._ask(CHECK, self._rules, wait, words, about)
+            return asyncio.create_task(asking)
+
+        most = self.worst(about[1], about[2])
+        asked = [ask(SOON)]
+        try:
+            await asyncio.wait(asked, timeout=AGAIN)
+            if not asked[0].done() and more(most):
+                asked.append(ask(SOON - AGAIN))
+            stop, trouble = Stop.LATE, None
+            async for one in asyncio.as_completed(asked):
+                this, why, _ = await one
+                if this not in (Stop.LATE, Stop.UNREACHABLE):
+                    stop, trouble = this, None
+                    break
+                if why is not None:  # neither may answer, and this says why
+                    stop, trouble = this, why
+            # Nobody knows what one that's given up would have cost.
+            spent = (x.result()[2] if x.done() else most for x in asked)
+            return stop, trouble, sum(spent)
+        finally:
+            for x in asked:
+                x.cancel()
+
     async def _ask(
         self, model: Model, rules: str, wait: float, words: str, about: _Asked
-    ) -> tuple[Stop | None, Trouble | None, float]:
+    ) -> _Answer:
         """What one of them makes of it, and what that cost. None: a clear pass."""
         most = _worst(model, rules, about[1], about[2])
         try:

@@ -4,7 +4,6 @@ into a file that only its owner can read."""
 
 from collections.abc import Callable, Iterable, Mapping, Sequence
 
-from robin.agent.check import OPINION_SOON
 from robin.agent.judge.examples import Example, Problem
 from robin.agent.judge.him import Exchange
 from robin.agent.judge.paid import Part
@@ -189,15 +188,18 @@ def often_summary(often: Sequence[Often]) -> list[str]:
     ]
 
 
-def opinion_times(name: str, times: Sequence[float]) -> list[str]:
+def check_times(what: str, times: Sequence[float], wait: float) -> list[str]:
+    """In here his answers come from the shelf, so nothing's ever stopped as late. This
+    says how often it would have been, from what each took when it was bought: `times`,
+    quickest first."""
     if not times:
         return []
-    late = sum(t > OPINION_SOON for t in times)
+    late = sum(t > wait for t in times)
     return [
-        f"Second opinions by {name}, {len(times)} timed so far: "
+        f"{what}, {len(times)} timed so far: "
         f"{times[len(times) // 2]:.1f} s typically, {times[len(times) * 19 // 20]:.1f} "
         f"s or less 19 times in 20, {times[-1]:.1f} s at worst. {late} took longer "
-        f"than the {OPINION_SOON:.0f} s that he waits"
+        f"than the {wait:.0f} s that he waits, and would be stopped as late"
     ]
 
 

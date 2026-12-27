@@ -69,6 +69,34 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
         "return None, None, most",
     ),
     (
+        "a slow check isn't asked again",
+        CHECK,
+        "and more(most):",
+        "and more(most) and False:",
+    ),
+    ("it's asked again at once", CHECK, "AGAIN = 0.8", "AGAIN = 0.0"),
+    ("it's asked again without the money", CHECK, " and more(most):", ":"),
+    (
+        "a pass from either will do",
+        CHECK,
+        "stop, trouble = this, None\n                    break\n",
+        "stop, trouble = this, None\n                    if this is None:\n"
+        "                        break\n",
+    ),
+    (
+        "if one can't be asked, the other isn't waited for",
+        CHECK,
+        "if this not in (Stop.LATE, Stop.UNREACHABLE):",
+        "if this is not Stop.LATE:",
+    ),
+    (
+        "a check that was given up is free",
+        CHECK,
+        "if x.done() else most for x",
+        "if x.done() else 0.0 for x",
+    ),
+    ("a slow check loses the answer", CHECK, "SOON = 4.0", "SOON = 1.5"),
+    (
         "wrong shape is a yes",
         CHECK,
         "    except ValueError, TypeError, KeyError:\n        return Stop.SHAPE",
@@ -410,6 +438,25 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
         MIND,
         "if not turn.said:  # only marks",
         "if False:  # only marks",
+    ),
+    ("the clock doesn't count what's late", CLOCK, "late += _LATE in x", "late += 0"),
+    (
+        "one that's late counts for the next turn too",
+        CLOCK,
+        "int(m[4]), late))\n            late = 0\n",
+        "int(m[4]), late))\n",
+    ),
+    (
+        "the clock doesn't show what's late",
+        CLOCK,
+        "return [*lines, *lost(timed)]",
+        "return lines",
+    ),
+    (
+        "the judge doesn't show what would be late",
+        REPORT,
+        "late = sum(t > wait for t in times)",
+        "late = 0",
     ),
     (
         "the clock starts late",
@@ -1474,7 +1521,7 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
     (
         "a turn that there was no money for is a slow one",
         CLOCK,
-        "turns = [t for t in turns if t[0] != NO_MONEY]",
+        "turns = [t for t in turns if t.ended != NO_MONEY]",
         "pass",
     ),
     (

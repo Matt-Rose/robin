@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 from agent_sim import CHECKED, START, PretendClaude, Step, World, done, run
 
-from robin.agent.claude import End, Request
+from robin.agent.claude import End, Request, Why
 from robin.agent.judge import clock
 from robin.agent.judge.clock import Timed, converse, percentile, session, summary
 from robin.agent.judge.paid import Part, Shelf
@@ -29,10 +29,11 @@ def talk(claude: PretendClaude, *lines: str) -> clock.Sequence[tuple[object, ...
 def test_the_first_whole_sentence_is_timed_and_then_its_check() -> None:
     claude = PretendClaude()  # 0.5 s before he begins, and 0.4 s for a check
     claude.answers("[curious] Hel", 1.0, "lo there. ", 2.0, "How are you?")
-    [(ended, whole, first, dollars)] = talk(claude, "hi")
+    [(ended, whole, first, dollars, said, late)] = talk(claude, "hi")
     assert ended == "answered" and isinstance(dollars, float) and dollars > 0
     assert whole == pytest.approx(1.5, abs=0.01)
     assert first == pytest.approx(1.9, abs=0.01)
+    assert (said, late) == (2, 0)
 
 
 def test_a_turn_with_nothing_said_has_no_time_and_isnt_left_out() -> None:
@@ -48,7 +49,7 @@ def test_the_warming_is_over_before_the_first_words() -> None:
     claude = PretendClaude()
     claude.warm_takes = 2.5
     claude.answers("Hello. ")
-    [(_, whole, _, _)] = talk(claude, "hi")
+    [(_, whole, *_)] = talk(claude, "hi")
     assert whole == pytest.approx(0.5, abs=0.01)
 
 
@@ -219,6 +220,27 @@ def test_the_summary_has_both_times_and_counts_those_that_never_came() -> None:
     lines = summary([timed(1.5), timed(2.5), timed(None)])
     [row] = [x for x in lines if x.startswith("  all")]
     assert row.split() == ["all", "3", "2.00", "inf", "2.50", "inf", "1", "1.00"]
+
+
+def test_what_a_slow_check_costs_him_is_counted_and_shown() -> None:
+    claude = PretendClaude()
+    claude.answers("Hello. ", "How are you?")
+    claude.answers("Hello. ")
+    turns = talk(claude, "hi", "hello?")
+    assert [t[-2:] for t in turns] == [(2, 0), (1, 0)]
+    claude.checks_take = 60
+    claude.answers("Hello. ")
+    claude.answers(End(Why.DECLINED, CHECKED))
+    turns = talk(claude, "hi", "hello?")
+    assert [t[-2:] for t in turns] == [(0, 1), (0, 0)]
+
+    def timed(said: int | None, late: int | None) -> Timed:
+        return Timed("2026-05-04T15:30", "abcdefghij", "stand-in", "sonnet-5.6", 1, 1,
+                     "answered", 1.0, 1.5, 0.01, said, late)  # fmt: skip
+
+    lines = summary([timed(2, 0), timed(3, 1), timed(None, None)])
+    assert "Lost because the check was too slow: 1 of 6 sentences" in lines[-2]
+    assert "in 1 turns" in lines[-1]
 
 
 def test_the_log_has_the_time_that_his_first_sentence_was_whole(tmp_path: Path) -> None:

@@ -455,7 +455,7 @@ class Mind:
         held = self._check.worst(turn.heard, turn.past)
 
         def more(dollars: float) -> bool:
-            """There's nothing held for a second opinion until one is needed."""
+            """Nothing's held for a second opinion, or to ask again, until then."""
             nonlocal held
             if not self._purse.more(turn.bill, dollars):
                 return False

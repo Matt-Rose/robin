@@ -11,6 +11,7 @@ from typing import Any
 import pytest
 from agent_sim import CHECKED, LOOKED, START, USED, Step, World, fails, passes
 
+from robin.agent import check
 from robin.agent.check import LEFT_OUT
 from robin.agent.claude import AGAIN, End, Request, Trouble, Unreachable, Why
 from robin.agent.mind import FIRST, SILENT, SOON, Ended, Then
@@ -583,7 +584,7 @@ def test_nobody_in_danger_hears_nothing_for_longer_than_that(
     """Whatever he's waiting for: Claude, the check, or the second opinion."""
     w = make()
     w.claude.answers(5.0, *answer)
-    w.claude.checks_take, w.claude.opinion_takes = 1.4, 5.9
+    w.claude.checks_take, w.claude.opinion_takes = check.SOON - 0.1, 5.9
     w.claude.judge = fails("horrid", "Fine")
     heard = [w.loop.time()]
     say = w.say.say
@@ -608,18 +609,18 @@ def test_what_comes_after_one_that_was_left_out_has_as_long_as_any_other(
 def slowly(w: World, *answer: Step) -> list[float]:
     """The check takes as long as it can. When did they hear anything?"""
     w.claude.answers(*answer)
-    w.claude.checks_take, w.claude.opinion_takes = 1.4, 5.9
+    w.claude.checks_take, w.claude.opinion_takes = check.SOON - 0.1, 5.9
     heard = [w.loop.time()]
     say = w.say.say
     w.say.say = lambda sentence: (heard.append(w.loop.time()), say(sentence))[1]
     return heard
 
 
-# When the look has come to its end, and how. The check would take until 12.8 s.
+# When the look has come to its end, and how. The check would take until 15.3 s.
 SLOW_LOOKS: dict[str, tuple[float | tuple[float, Exception], str, float]] = {
     "it had failed": ((5.0, Unreachable(Trouble.KEY)), HURT, SILENT),
     "it was a yes": (5.0, HURT, SILENT),
-    "it was a no": (7.9, "hello", 12.8),
+    "it was a no": (7.9, "hello", 15.3),
     "it's still out": (60.0, HURT, SILENT),
     "a yes comes later": (8.1, HURT, SILENT),
     "a no comes later": (8.1, "hello", SILENT),
@@ -729,6 +730,7 @@ def test_what_a_check_declined_counts_though_nobody_waited_for_the_rest(
     w = make()
     w.claude.check_ends = End(Why.DECLINED, CHECKED)
     slowly(w, 5.0, "Fine.")
+    w.claude.checks_take = 1.4
     w.type(HURT)
     assert w.said == [HELP]  # the second opinion hadn't come
     w.claude.check_ends, w.claude.checks_take = End(Why.DONE, CHECKED), 0.4
@@ -740,7 +742,7 @@ def test_what_a_check_declined_counts_though_nobody_waited_for_the_rest(
 def test_for_anybody_else_he_waits_for_the_check(make: Callable[..., World]) -> None:
     w = make()
     w.claude.answers(5.0, "Fine.")
-    w.claude.checks_take, w.claude.opinion_takes = 1.4, 5.9
+    w.claude.checks_take, w.claude.opinion_takes = check.SOON - 0.1, 5.9
     w.claude.judge, w.claude.opinion = fails("Fine"), passes
     w.type("hello")
     assert w.said == ["Fine."] and w.loop.time() > SILENT

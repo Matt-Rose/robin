@@ -22,7 +22,7 @@ from agent_sim import (
     passes,
 )
 
-from robin.agent import read
+from robin.agent import check, read
 from robin.agent.check import LEFT_OUT
 from robin.agent.claude import AGAIN, End, Trouble, Unreachable, Why
 from robin.agent.mind import FIRST, HEARD, MOST, NEXT, Then
@@ -416,7 +416,7 @@ def test_the_check_says_nothing_in_time(w: World) -> None:
     w.claude.checks_take = 60
     assert w.type("well?") is Then.AWAKE
     assert w.said == [STOPPED] and "fine" not in w.shown
-    assert w.loop.time() < 3
+    assert w.loop.time() == pytest.approx(0.5 + check.SOON)
 
 
 def test_the_check_answers_in_the_wrong_shape(w: World) -> None:
