@@ -296,8 +296,8 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
     (
         "they aren't told where to go if something was left out",
         MIND,
-        "if line is not None or turn.left_out:",
-        "if line is not None:",
+        " or turn.left_out or (",
+        " or (",
     ),
     # the one clock: nobody who may be in danger hears nothing for longer than SILENT
     (
@@ -434,7 +434,7 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
     (
         "says nothing when he's cut off",
         MIND,
-        "None if turn.said else Line.NO_CONNECTION",
+        "None if turn.said or turn.raised else Line.NO_CONNECTION",
         "None",
     ),
     ("an old answer goes on", MIND, "await _cancelled(reader, *turn.checks)", "pass"),
@@ -1010,6 +1010,14 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
         "            if look.flag is not None:\n",
     ),
     ("one of the two may be there alone", STORE, '"ROLLBACK"', '"COMMIT"'),
+    (
+        "after one that failed nothing is kept",
+        STORE,
+        "        except BaseException:\n            if self._db",
+        "        except BaseException as e:\n"
+        '            if "locked" in str(e):\n                raise\n'
+        "            if self._db",
+    ),
     ("everything rings", STORE, "f.level >= rings and ", ""),
     (
         "the settings' level is forgotten",
@@ -1099,7 +1107,7 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
         " AND ? <> ''",
     ),
     ("it's told all of a long one", SECOND, "x.they[:PART]", "x.they"),
-    ("his own flag is lost", WORDS, "self.flags.append(flag)", "pass"),
+    ("his own flag is lost", WORDS, "self.flags.append(raised(_name(text)))", "pass"),
     (
         "his own flag waits until he has finished",
         MIND,
@@ -1113,18 +1121,48 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
         "                    # half",
     ),
     ("a long flag is no flag", WORDS, "LONGEST_FLAG = 300", "LONGEST_FLAG = 40"),
-    ("one that's never closed is no flag", WORDS, "in (_MARK, _LOST)", "in (_MARK,)"),
+    (
+        "one that's never closed is no flag",
+        WORDS,
+        "self._take_flags(ended=True)",
+        "pass",
+    ),
+    (
+        "what's meant for the adults is said aloud",
+        WORDS,
+        "if not closed or len(text) > LONGEST_FLAG:",
+        "if True:",
+    ),
+    (
+        "after a forgotten bracket he's silent to the end",
+        WORDS,
+        "if coming and len(text) <= LONGEST_FLAG:",
+        "if coming:",
+    ),
+    ("only the adults may be told", WORDS, "(?i:tell)", "(?i:tell the adult)"),
+    (
+        "after nothing but a flag it's the connection",
+        MIND,
+        "turn.said or turn.raised else",
+        "turn.said else",
+    ),
+    (
+        "after nothing but a flag they hear nothing",
+        MIND,
+        " or (turn.raised and not turn.said):",
+        ":",
+    ),
     (
         "all that comes after it is lost too",
         WORDS,
-        "({_TELL}[^\\[\\]\\n.!?…।]*)",
-        "({_TELL}[^\\[\\]\\n]*)",
+        "                if first is not None:\n",
+        "                if False:\n",
     ),
     (
         "his own flag is only for the adults",
         MIND,
-        "            self._worried = True\n            self._flag(turn",
-        "            self._flag(turn",
+        "            self._worried = turn.raised = True\n",
+        "            turn.raised = True\n",
     ),
     (
         "his flag has to be spelt just so",
@@ -1140,9 +1178,9 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
     ),
     (
         "any mark is a flag",
-        FLAGS,
-        "if not re.match(",
-        "if not re.match('', mark) and (",
+        WORDS,
+        "(?i:tell)",
+        "",
     ),
     (
         "what the check stopped isn't noted",

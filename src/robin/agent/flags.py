@@ -50,12 +50,10 @@ class Flag:
     subject: Subject
 
 
-def raised(mark: str) -> Flag | None:
-    """How he raises one himself: a mark in his text, as for a look, such as
-    "tell the adults now: hurt". One that's nearly right still counts, because nobody
-    would know that it was lost. None: it's some other mark."""
-    if not re.match(r"tell\b.*\b(adult|grown)", mark):
-        return None
+def raised(mark: str) -> Flag:
+    """How he raises one himself: a mark in his text that begins with "tell", such as
+    "tell the adults now: hurt". Whoever it says to tell, and however it goes on, it
+    counts: better one alert too many than one that nobody knows was lost."""
     level = NOW if "now" in re.findall(r"\w+", mark) else TODAY
     said = mark.replace(" ", "_").replace("-", "_")
     about = [subject for name, subject in NAMES.items() if name in said]

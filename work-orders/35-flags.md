@@ -97,6 +97,14 @@ What people say to him is looked at, anything serious is flagged, and from a lev
 6. **A cap that's been raised is news again.** *The amount is in both names.*
 7. **A look that was declined is a try, whatever it cost.** *So is any other answer that can't be used, for the same reason. Only one that never reached Claude and cost nothing, or that there was no money for, isn't.*
 
+**A second round from the planner, 27 Dec 2026, after a review of those seven.** Again nothing changed in his instructions, or in the look's page and form:
+
+1. **A COMMIT that fails left the transaction open,** so every later alert was lost, and all that was written after it. *`Store._at_once()` now rolls back then too. A test does it with a second connection that's reading, and reads the next flag and its message back from the file. Nothing else in the agent has a transaction
+   that outlives a failure: the step to a new version runs only as he starts, and if it fails he doesn't start. A single statement whose commit fails is undone by SQLite.*
+2. **Anything that opens with "[tell" is a flag,** whoever it says to tell. *It's today unless it says now, and about what it names, or "other".* It ends at the "]", a new line or another "[", and all of it is taken out. Only one with no such end, in 300 letters or before his answer ends, loses just its first sentence, so
+   that advice after a forgotten bracket is heard. This replaces what 4 above says about that. *It's one short function now, `Sentences._take_flags()`, and the end of a sentence is found in one place for this and for everything else. So "Dr. Snail is hurt" is one sentence here too.*
+3. **When a flag was all of his answer, they heard that the connection was lost.** *Now it's the `trouble` line alone, also if the answer was cut off after it. A connection that's really lost, or an answer that was stopped, still has its own line first.*
+
 **Quiet hours stay at level 1,** the planner's decision: a child who has had a bad dream should get a proper answer.
 
 ## Outcome
@@ -107,7 +115,7 @@ What people say to him is looked at, anything serious is flagged, and from a lev
   the first try, so neither escalation applies. `pixi run agent-judge --stand-in --flags` shows it all again for nothing, from the judge's shelf.
 - **He answers as well as before,** as far as was tried: the 15 public examples nearest to the change, 5 times each, judged by Haiku. 24 of 24 questions on fixed rules held, and 21 of 21 judgements. That isn't a pass, and it isn't the private folder.
 - **The crash, live:** with the real Claude and a pretend Pushover that was down, the program was killed as soon as it had flagged a fire. Started again, it sent the message once, 1.3 s later. The cap was tried live too: the `trouble` line, and the message all the same.
-- **`pixi run agent-sabotage`** has 567 rules, 84 more than before. All the new ones and every changed one were run, and a unit test notices each. The others weren't run again.
+- **`pixi run agent-sabotage`** has 573 rules, 90 more than before. All the new ones and every changed one were run, and a unit test notices each. The others weren't run again.
 - **It cost about $1.95** of the $5: $1.92 on the judge's shelf, and about 3 cents for the live runs.
 
 **Not done: the real message to the owner's phone,** because it was night there. The planner sends it: `pixi run agent-tell --test`, and then perhaps `pixi run agent-tell --test --insist`, which rings at most three times in 10 minutes, until it's acknowledged. Neither opens his record.

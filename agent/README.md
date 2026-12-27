@@ -125,7 +125,9 @@ If the program itself broke, there's no usual line. They hear `trouble` alone, i
 **Four things can raise a flag,** and the most serious counts:
 
 - **The second look.** If it *declines* to judge, that's a level 2, because it's likeliest to decline when it's bad. It's asked again, as below. If it then finds something, that takes the place of "nobody could judge it", and rings with the subject if its level does. If it finds nothing, the flag stays, because a phone has rung for it.
-- **He himself,** with a mark in his text: `[tell the adults now: hurt]` is a 3, and `today` a 2. It counts as soon as he has written it, even if the rest of his answer is stopped or lost, or the mark itself is never finished. He may write up to 300 letters in it, where any other mark has 40. *It's a mark and not a tool for the same reasons as a look.*
+- **He himself,** with a mark in his text: `[tell the adults now: hurt]` is a 3, and `today` a 2. It counts as soon as he has written it, even if the rest of his answer is stopped or lost. *It's a mark and not a tool for the same reasons as a look.*
+  **Anything that opens with `[tell` is one,** whoever it says to tell, because one alert too many is better than one lost. It ends at the `]`, a new line or another `[`, and nothing up to there is ever said aloud: it may be about somebody in the room. If it has no such end within 300 letters, or his answer ends first, he forgot to close it. Then only its first sentence is taken out, because what follows may be what somebody needs to hear.
+  If a flag was all that he wrote, they hear `trouble`, not that the connection is lost.
 - **The check,** if it stopped a sentence for good: a 1. So is an answer that Claude declined to give.
 
 **A message holds the level and one of ten subjects, and never a word that anybody said:** "Level 3, look now: somebody may be hurt or ill." All that it can say about somebody is in `flags.py`, which never sees the words. What was said is in `agent-read`.

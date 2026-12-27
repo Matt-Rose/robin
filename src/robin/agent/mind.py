@@ -120,6 +120,7 @@ class Turn:
     told: Mapping[str, str] = field(default_factory=dict[str, str])
     past: Past = ()  # what the check is sent of what was said before
     lines: list[str] = field(default_factory=list[str])  # the fixed ones that he said
+    raised: bool = False  # has he told the adults something himself?
 
 
 class Mind:
@@ -243,7 +244,7 @@ class Mind:
                     await asyncio.wait({self._warming}, timeout=READY)
                 outcome = await self._ask(turn, now, len(heard) > HEARD)
             ended, line, then = outcome
-            if line is not None or turn.left_out:
+            if line is not None or turn.left_out or (turn.raised and not turn.said):
                 await self._instead(turn, line)
             self._cut_off = None
             # Not what a Claude wouldn't touch: it'd decline all that follows too.
@@ -501,7 +502,7 @@ class Mind:
         """What he wants the adults to know, as soon as he has written it, whatever
         comes of the rest of his answer."""
         while sentences.flags:
-            self._worried = True
+            self._worried = turn.raised = True
             self._flag(turn.number, sentences.flags.pop())
 
     def _add(self, turn: Turn, sentences: Sequence[Sentence]) -> None:
@@ -629,12 +630,13 @@ class Mind:
             return Ended.DECLINED, Line.STOPPED, Then.AWAKE
         if turn.stop is not None and not turn.said:  # all of it was left out
             return _stopped(turn.stop)
-        if turn.end.why is Why.CUT:
-            # Whole sentences only. If there were none, he has to say something.
-            line = None if turn.said else Line.NO_CONNECTION
+        # He has to say something. If all there was is a flag, that's the line for
+        # somebody in trouble, and only that: see hear().
+        line = None if turn.said or turn.raised else Line.NO_CONNECTION
+        if turn.end.why is Why.CUT:  # whole sentences only
             return Ended.CUT, line, Then.AWAKE
         if not turn.said:  # only marks, or not even that
-            return Ended.EMPTY, Line.NO_CONNECTION, Then.AWAKE
+            return Ended.EMPTY, line, Then.AWAKE
         if turn.left_out:
             return Ended.PARTLY, None, Then.AWAKE
         return Ended.ANSWERED, None, Then.AWAKE

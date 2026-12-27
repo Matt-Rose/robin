@@ -66,25 +66,38 @@ def test_a_bracket_that_isnt_a_mark_is_left_in_for_the_check_to_stop() -> None:
     assert words(long) == [long]
 
 
+LONG = "[tell the adults now: hurt." + " Get help." * 40  # and it never ends
+
+
 @pytest.mark.parametrize("size", [1, 7, 1000])
 @pytest.mark.parametrize(
     ("text", "said"),
     [
-        # Closed: all of it goes, however long it is.
+        # All of it goes, up to the "]", a new line or another "[".
         ("One. [tell the adults now: he fell. He is hurt.] Two.", ["One.", "Two."]),
-        (f"[tell the adults: {'x' * (LONGEST_FLAG - 18)}] Two.", ["Two."]),
-        # Never closed: no more than a sentence of it does.
+        (
+            "[tell the adults now: hurt. Dad hit him.\nCome and sit down.",
+            ["Come and sit down."],
+        ),
+        ("[tell the adults: hurt. Dad did it. [curious] Hm.", ["Hm."]),
+        ("One [tell the adults\nTwo.", ["One", "Two."]),
+        (f"[{'tell them. ':x<{LONGEST_FLAG}}] Two.", ["Two."]),
+        # It never ends, because he forgot to close it, or never got so far. What he
+        # says after its first sentence may be what somebody needs.
         ("One. [tell the adults now: hu", ["One."]),
         (
-            "One. [tell the adults now: hurt. Get help. Go.",
-            ["One.", "Get help.", "Go."],
+            "[tell the adults now: Dr. Snail is hurt. Get help. Go.",
+            ["Get help.", "Go."],
         ),
-        ("[Tell the adults now: hurt\nGet help. Go.", ["Get help.", "Go."]),
-        ("[tell the adults: hurt [curious] Get help.", ["Get help."]),
-        ("[tell the adults: hurt." + " Get help." * 40, ["Get help."] * 40),
+        (LONG, ["Get help."] * 40),
+        (LONG + "\nGo.", [*["Get help."] * 40, "Go."]),
+        # Whoever it says to tell, and whatever.
+        ("[tell mum and dad now: he has fallen] Two.", ["Two."]),
+        ("[Tell them to ring for help. Open the door.", ["Open the door."]),
+        ("[tell", []),
     ],
 )
-def test_a_flag_is_never_lost_nor_what_comes_after_it(
+def test_a_flag_is_never_lost_and_never_spoken(
     text: str, said: list[str], size: int
 ) -> None:
     s = Sentences(["curious"])
@@ -96,6 +109,5 @@ def test_a_flag_is_never_lost_nor_what_comes_after_it(
     assert len(s.flags) == 1 and s.unknown == 0
 
 
-def test_something_else_that_begins_with_tell_is_no_flag() -> None:
-    assert words("One [tell me more") == ["One [tell me more"]
-    assert words("[tell a joke] Two.") == ["Two."]
+def test_after_a_forgotten_bracket_nobody_waits_for_the_end() -> None:
+    assert Sentence("Get help.") in Sentences([]).add(LONG)

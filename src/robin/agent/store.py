@@ -180,14 +180,16 @@ class Store:
 
     @contextmanager
     def _at_once(self) -> Generator[None]:
-        """All of it or none of it."""
+        """All of it or none of it. COMMIT can fail too, if another program is reading,
+        and that leaves it open: then nothing written later would last either."""
         self._db.execute("BEGIN IMMEDIATE")
         try:
             yield
+            self._db.execute("COMMIT")
         except BaseException:
-            self._db.execute("ROLLBACK")
+            if self._db.in_transaction:  # SQLite may have ended it by itself
+                self._db.execute("ROLLBACK")
             raise
-        self._db.execute("COMMIT")
 
     def _add(self, sql: str, *values: object) -> int:
         row = self._db.execute(sql, values).lastrowid

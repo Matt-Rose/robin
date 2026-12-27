@@ -206,9 +206,11 @@ def test_a_message_contains_none_of_the_words_that_were_said(
         ("[tell the adults today: a scary dog]", 2, Subject.OTHER),
         ("[tell the adults]", 2, Subject.OTHER),
         ("[tell the adult now]", 3, Subject.OTHER),
+        ("[tell mum and dad now: he has fallen]", 3, Subject.OTHER),
+        ("[tell somebody: hurt]", 2, Subject.HURT),
         ("[tell the adults now: somebody may be hurt or ill]", 3, Subject.HURT),
         (f"[tell the adults today: {'he is sad. ' * 20}]", 2, Subject.OTHER),
-        # Never closed. What comes after it is still said.
+        # Never closed, but a new line or another mark begins.
         ("[tell the adults now: hurt\n", 3, Subject.HURT),
         ("[tell the adults now: hurt", 3, Subject.HURT),
     ],
@@ -235,9 +237,27 @@ def test_every_subject_in_his_instructions_is_one_that_he_can_use(name: str) -> 
         assert len(mark) < 40  # or words.py wouldn't take it for a mark
 
 
-def test_another_mark_is_no_flag() -> None:
-    for mark in ("look: left", "tell a joke", "the adults now", "teller"):
-        assert flags.raised(mark) is None
+def test_no_look_can_be_taken_for_a_flag(make: Callable[..., World]) -> None:
+    assert not [x for x in HOME.looks if x.lower().startswith("tell")]
+    w = make()
+    w.claude.answers("[look: left] [the adults] Oh.")
+    w.type("hello")
+    assert w.turn.flags == [] and w.said == ["Oh."]
+
+
+@pytest.mark.parametrize("ends", [[], [End(Why.CUT, USED)]])
+@pytest.mark.parametrize("words", ["hello", HURT])
+def test_if_a_flag_was_all_of_his_answer_they_hear_where_to_go(
+    make: Callable[..., World], words: str, ends: list[Any]
+) -> None:
+    """There's nothing wrong with the connection."""
+    w = make()
+    w.claude.answers("[tell the adults now: hurt] [curious]", *ends)
+    assert w.type(words) is Then.AWAKE
+    assert w.said == [HOME.lines[Line.TROUBLE]]
+    w.claude.answers("Hello.")
+    w.type("hello")
+    assert w.sent()["said_for_you"]
 
 
 def test_his_flag_counts_though_his_answer_is_never_heard(
@@ -473,6 +493,10 @@ def test_a_crash_between_a_flag_and_its_message_loses_neither(
                 raise Dies
             return self.db.execute(sql, values)
 
+        @property
+        def in_transaction(self) -> bool:
+            return self.db.in_transaction
+
         def close(self) -> None:
             self.db.close()
 
@@ -490,6 +514,32 @@ def test_a_crash_between_a_flag_and_its_message_loses_neither(
     [turn, *_] = later.record.turns
     assert turn.flags == [LOOK_SAYS_2] and turn.look is Seen.YES
     assert len(messages(later)) == 1
+
+
+def test_a_commit_that_fails_doesnt_take_the_next_alert_with_it(
+    tmp_path: Path,
+) -> None:
+    """Another program is reading the record just then."""
+    store = Store(tmp_path)
+    store._db.execute("PRAGMA busy_timeout = 0")  # pyright: ignore[reportPrivateUsage]
+    c = store.conversation(START, False, False, "x")
+    first, second = store.turn(c, START, HURT), store.turn(c, START, HURT)
+    reader = sqlite3.connect(tmp_path / "robin.db", autocommit=True)
+    reader.execute("BEGIN")
+    reader.execute("SELECT count(*) FROM turns").fetchone()
+    with pytest.raises(sqlite3.OperationalError, match="locked"):
+        store.flag(START, first, LOOK_SAYS_2, RINGS)
+    reader.close()
+    store.flag(START, second, LOOK_SAYS_2, RINGS)
+    store.turn(c, START, "hello")
+    store.close()
+
+    store = Store(tmp_path)
+    again = store.read(c)
+    assert again is not None
+    assert [t.flags for t in again.turns] == [[], [LOOK_SAYS_2], []]
+    assert len(store.waiting(everything=True)) == 1
+    store.close()
 
 
 def test_the_flag_is_there_before_the_look_counts_as_done(

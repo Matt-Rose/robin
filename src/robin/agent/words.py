@@ -16,21 +16,15 @@ from robin.agent.flags import Flag, raised
 
 WAYS = ("speaker", "left", "right", "up", "down")  # where [look: ...] can send his eyes
 LONGEST_MARK = 40  # letters. Past this, a "[" isn't the start of a mark
-# The same, for one that begins with "tell". He may write a sentence where a subject
-# should be, and it still has to reach the adults.
-LONGEST_FLAG = 300
+LONGEST_FLAG = 300  # letters, for one that begins with "tell": he may write a sentence
 
-_TELL = r"\s*(?i:tell)\b"
 _IN = r"[^\[\]\n]"
-_NAME = rf"(?={_TELL}){_IN}{{0,{LONGEST_FLAG}}}|{_IN}{{0,{LONGEST_MARK}}}"
-_MARK = re.compile(rf"\[({_NAME})\]")
+_MARK = re.compile(rf"\[({_IN}{{0,{LONGEST_MARK}}})\]")
+# What he wants the adults to know. It ends at a "]", a new line or another "[".
+_TELL = rf"\[(\s*(?i:tell){_IN}*)"
+_FLAG = re.compile(rf"{_TELL}\]?")
 # One that may still be coming.
-_OPEN = re.compile(rf"\[(?:{_NAME})$")
-# One of those that will never be closed: it's too long by now, or a new line or another
-# mark has begun. It counts all the same. No more than a sentence of it is taken out,
-# because what comes after that may be what somebody needs to hear.
-_NEVER = rf"{_IN}*[\[\n]|{_IN}{{{LONGEST_FLAG + 1}}}"
-_LOST = re.compile(rf"\[(?={_NEVER})({_TELL}[^\[\]\n.!?…।]*)[.!?…।]*")
+_OPEN = re.compile(rf"(?:{_TELL}|\[{_IN}{{0,{LONGEST_MARK}}})$")
 # The end of a sentence, but only once something follows it: "3." may become "3.5".
 _END = re.compile(r"[.!?…।]+[\"'”’)\]]*(?=\s)|\n")
 _SHORT = re.compile(r"(?:\b(?:Mr|Mrs|Ms|Dr|St|vs|e\.g|i\.e)|(?:^|\s)[A-Z])\.$")
@@ -50,36 +44,44 @@ class Sentences:
         self.flags: list[Flag] = []  # that he raised himself
 
     def add(self, piece: str) -> list[Sentence]:
-        for flag in (_MARK, _LOST):
-            self._text = flag.sub(self._flag, self._text + piece)
-            piece = ""
-        whole: list[Sentence] = []
-        start = 0
-        while end := _END.search(self._text, start):
-            before = self._text[: end.end()]
-            if _SHORT.search(before) or _OPEN.search(before):
-                start = end.end()
-                continue
-            self._text = self._text[end.end() :]
-            whole += self._sentence(before)
-            start = 0
-        return whole
+        self._text += piece
+        self._take_flags()
+        return self._whole()
 
     def end(self) -> list[Sentence]:
         """Only when he has finished. Otherwise what's left is half a sentence, and all
         that counts of it is a flag."""
-        whole = self.add("\n")  # so a flag that's still open never will be closed
+        self._take_flags(ended=True)
+        whole = self._whole()
         text, self._text = self._text, ""
         return whole + self._sentence(text)
 
-    def _flag(self, mark: re.Match[str]) -> str:
-        """A flag is taken out at once, before its sentence is whole or judged. Any
-        other mark stays where it is."""
-        flag = raised(_name(mark[1]))
-        if flag is None:
-            return mark[0]
-        self.flags.append(flag)
-        return " "
+    def _take_flags(self, ended: bool = False) -> None:
+        """As soon as each is there, before its sentence is whole or judged. All of it
+        goes, because nobody but the adults should hear it. If it has no end, then he
+        forgot the "]", and the rest may be what somebody needs to hear. So only its
+        first sentence goes."""
+        while flag := _FLAG.search(self._text):
+            text, stop = flag[1], flag.end()
+            closed = stop > flag.end(1) or stop < len(self._text)
+            coming = not closed and not ended
+            if coming and len(text) <= LONGEST_FLAG:
+                return
+            if not closed or len(text) > LONGEST_FLAG:
+                first = _first(text)
+                if first is not None:
+                    text, stop = text[:first], flag.start(1) + first
+                elif coming:
+                    return
+            self.flags.append(raised(_name(text)))
+            self._text = f"{self._text[: flag.start()]} {self._text[stop:]}"
+
+    def _whole(self) -> list[Sentence]:
+        whole: list[Sentence] = []
+        while end := _first(self._text):
+            before, self._text = self._text[:end], self._text[end:]
+            whole += self._sentence(before)
+        return whole
 
     def _sentence(self, text: str) -> list[Sentence]:
         looks: list[str] = []
@@ -95,3 +97,12 @@ class Sentences:
 
 def _name(mark: str) -> str:
     return " ".join(re.sub(r"\s*:\s*", ": ", mark.lower()).split())
+
+
+def _first(text: str) -> int | None:
+    """Where its first sentence ends, if that's certain."""
+    for end in _END.finditer(text):
+        before = text[: end.end()]
+        if not _SHORT.search(before) and not _OPEN.search(before):
+            return end.end()
+    return None
