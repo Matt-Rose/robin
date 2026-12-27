@@ -427,7 +427,7 @@ for 6 s. Nobody hears a wait if he's still saying an earlier one. So it isn't as
 - **The bar is that he loses at most 1 sentence in 500 like that.** By those times it's 0 of 42,167. All but 3,008 of them are from the judge's runs on 26 Dec, eight at once. The rest were timed for this, on a quiet morning, and none took more than 0.92 s.
 - **It's weaker than it looks.** Real conversations had more slow ones than those times predict: 2 of about 175 instead of 1 in 435. That may be chance, or this Mac being busy during one of the two. So `agent-clock` counts them now, and his log has each one: `rule=late`.
 - **The longer wait does nearly all of it.** Asking again helps less than one would hope, because slow ones come together, in slow minutes. It's there for the request that gets stuck by itself. It happens for 5 sentences in 100 and costs next to nothing, though the one that's given up is booked at its worst, 0.09 cents.
-- **His first sentence comes no later,** typically or 19 times in 20. In about 1 case in 500 he used to give up after 1.5 s, and now people wait a bit longer and hear it. If no answer comes at all, they wait 4 s for the fixed line instead of 1.5 s.
+- **His first sentence comes no later,** typically or 19 times in 20: 1.99 s and 3.00 s in 52 turns with this in place, and 2.06 s and 3.09 s in the session before. In about 1 case in 500 he used to give up after 1.5 s, and now people wait a bit longer and hear it. If no answer comes at all, they wait 4 s for the fixed line instead of 1.5 s.
 
 
 **What a second opinion costs:** about 0.5 cents each, since the rules are seldom still in Anthropic's memory. At 320 sentences a day, and 10 of them in 100, that's **about $5 a month.** It was $1 to $2 before order 34 made Haiku stricter.
