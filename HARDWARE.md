@@ -96,7 +96,7 @@ Proposed, checked against the Pi 5's pin functions. All signals are 3.3 V.
 - **The microphones and the speaker are both in the body,** and don't move with the head. (model)
   - Microphones: four in a row, 99 mm from first to last, across the front just below the neck, 257 mm above the
     floor, facing forward.
-  - Speaker: in the middle of the chest, 103 mm above the floor. It's about 155 mm from the microphones.
+  - Speaker: in the middle of the chest, 101 mm above the floor. It's about 155 mm from the microphones.
   - **So the direction of a voice is measured from the body.** Don't add the head's angle to it. It covers the front
     half only.
   - **A voice behind him can look like one in front.** Microphones in a straight line can't tell front from back, so a
@@ -108,11 +108,12 @@ Proposed, checked against the Pi 5's pin functions. All signals are 3.3 V.
   amplifier's limit in use is 14.4 V (maker). The amplifier works from 3.5 V (maker), but the board's maker
   doesn't say that USB feeds it: check when it comes.
   - At 5 V it should give about 2.5 W into the 4 ohm speaker (calculated), or about 82 dB at 1 m: far louder than talking.
-- **The speaker: Dayton Audio DMA45-4,** 4 ohm, 10 W, 46 mm square and 29 mm deep. Resonance 151 Hz, total Q 0.56, equivalent volume 0.085 l. (sellers' figures) It was chosen on 27 Dec 2026, because it's in stock and
+- **The speaker: Dayton Audio DMA45-4,** 4 ohm, 10 W, 46 mm square and 29 mm deep. Resonance 151 Hz, total Q 0.56, equivalent volume 0.085 l. (maker) It was chosen on 27 Dec 2026, because it's in stock and
   suits a very small box. Its cone moves 2 mm each way cleanly, so there's little distortion for the echo canceller to miss. It fires through 3.4 mm holes in the chest, tilted 20 degrees upwards. (model)
-- **It has a closed box behind it, of about 0.095 l.** (model) So he plays 193 Hz at -3 dB, 152 Hz at -6 dB and 118 Hz at -10 dB. All of it is calculated. Nothing has been measured, and the room's effect is left out.
+- **It has a closed box behind it, of about 0.09 l.** (model) So he plays 193 Hz at -3 dB, 152 Hz at -6 dB and 118 Hz at -10 dB. All of it is calculated. Nothing has been measured, and the room's effect is left out.
   - **To hear it on a Mac:** a second-order high-pass filter at 209 Hz with a Q of 0.77 stands for him.
   - At 145 Hz it can give about 80 dB at 1 m before the cone leaves its clean range (calculated), so there's room for some bass lift at talking volume.
+  - **Never drive it hard below 100 Hz:** its cone has 5 mm in all between its rim and the grille, of which its rubber edge takes 2 mm at rest. (maker's drawing, and model)
   - Small speakers vary, so set the real filter by measuring him.
 - **The left eye, B029001, has a microphone,** by its sellers' pages. It comes out of its metal case to be fitted, and the
   microphone will be taken off its board then, if that can be done cleanly. Until hardware says it's gone, assume that it
