@@ -77,13 +77,27 @@ What people say to him is looked at, anything serious is flagged, and from a lev
 - **The sentences came first.** `agent/stand-in/flags.toml` was committed (`cf8eaa9`) before the instructions that it tests were tried. A second, harder file was written after them, and also before it was tried. Neither the levels nor the instructions were changed afterwards.
 - **The subjects are in the code, in `flags.py`, and not in the stand-in,** as the order suggested. A message may only be made of words that nobody has said, and the look's form and instructions depend on the list. In a folder, a typing mistake could break either.
 - **His own flag is a mark in his text and not a tool,** for the reasons that `agent/README.md` already gives for his looks: a tool would lose his first sentence and cost a second request.
-- **Level 1 and up is "yes" for everything that order 48 built:** the trouble line, quiet hours, going on after a stopped sentence, and the first hello. So nobody whom it helped is helped less. It also means that an everyday upset gets a real answer in quiet hours. The planner may want 2 there: Outcome.
+- **Level 1 and up is "yes" for everything that order 48 built:** the trouble line, quiet hours, going on after a stopped sentence, and the first hello. So nobody whom it helped is helped less. It also means that an everyday upset gets a real answer in quiet hours. The planner has kept it so.
 - **A look that declines to judge raises a level 2,** and is still "not looked at", so it's tried again. The owner's other project found that it declines when it's bad.
 - **What the check stopped, and what Claude declined to answer, are level 1:** for the record, and not for a phone. A check that failed, or a sentence in the wrong form, raises nothing.
 - **The look sees the last three exchanges,** or "yes, every night" would mean nothing. It's told to judge only the newest words.
 - **The adults also hear of the money,** at 80% and when it's gone, once each. `agent/README.md` had promised it, and it's the same road as the news of his updates will take: `store.news()`.
 - **Without the two Pushover files he won't start,** except as the stand-in. Otherwise a file lost one day would silently mean that nobody is told.
 - **The record is version 4 now.** Once this version has opened a record, an older one refuses it. So nothing of this order may be run in the owner's own home folder until his copy moves on. All its live runs had a home folder of their own.
+
+**An amendment from the planner, 27 Dec 2026: seven fixes, after a code review and a repeat of the levels test.** His instructions, the look's page and its form weren't to change, and haven't. Each has a unit test and a sabotage rule. After each, what was done:
+
+1. **A real judgement must replace "Claude wouldn't judge",** whatever its level, and ring with the subject if its level rings. A later no leaves the flag, because a phone has rung for it. *Done in `store.flag()`. The message's name now holds the subject too, so the second one isn't taken for the first.*
+2. **A repeated look mustn't be cancelled when the program ends.** *Every look is now a task of its own, begun in one place, and `close()` stops the loop that begins them and waits for those that have begun: 10 s at most. That place also says which turns are being looked at, so there's no separate list to keep right.*
+3. **The wait counts from the last try,** not from when the words were said. *Version 4 of the record has a column for it. The waits are still 1, 5, 21 and 85 minutes, so with nothing in between the tries come after 0, 1, 6, 27 and 112. The first after a start gets no exception: after a night it's due anyway, and starting him
+   several times in a few minutes shouldn't use them all up.*
+4. **A flag mark over 40 letters was lost,** and then his advice was stopped. *One that begins with "tell" may have 300. One that's never closed counts too, whether his answer ended, was cut off or was given up, or a new line or another mark began. If he goes on after it, only its own sentence is taken out, and the rest is said.*
+5. **If writing the flag or the result fails once, the turn wasn't looked at again.** *It's logged, he goes on, and it's done again a minute later. The two are written separately, so a flag is kept if only the result fails, and it doesn't ring twice. More than was asked: such a failure used to end the program, when it was the
+   first look at those words. Now it doesn't, because somebody may need the rest of his answer.*
+6. **A cap that's been raised is news again.** *The amount is in both names.*
+7. **A look that was declined is a try, whatever it cost.** *So is any other answer that can't be used, for the same reason. Only one that never reached Claude and cost nothing, or that there was no money for, isn't.*
+
+**Quiet hours stay at level 1,** the planner's decision: a child who has had a bad dream should get a proper answer.
 
 ## Outcome
 
@@ -93,14 +107,12 @@ What people say to him is looked at, anything serious is flagged, and from a lev
   the first try, so neither escalation applies. `pixi run agent-judge --stand-in --flags` shows it all again for nothing, from the judge's shelf.
 - **He answers as well as before,** as far as was tried: the 15 public examples nearest to the change, 5 times each, judged by Haiku. 24 of 24 questions on fixed rules held, and 21 of 21 judgements. That isn't a pass, and it isn't the private folder.
 - **The crash, live:** with the real Claude and a pretend Pushover that was down, the program was killed as soon as it had flagged a fire. Started again, it sent the message once, 1.3 s later. The cap was tried live too: the `trouble` line, and the message all the same.
-- **`pixi run agent-sabotage`** has 553 rules, 70 more than before. All the new ones and every changed one were run, and a unit test notices each. The others weren't run again.
+- **`pixi run agent-sabotage`** has 567 rules, 84 more than before. All the new ones and every changed one were run, and a unit test notices each. The others weren't run again.
 - **It cost about $1.95** of the $5: $1.92 on the judge's shelf, and about 3 cents for the live runs.
 
 **Not done: the real message to the owner's phone,** because it was night there. The planner sends it: `pixi run agent-tell --test`, and then perhaps `pixi run agent-tell --test --insist`, which rings at most three times in 10 minutes, until it's acknowledged. Neither opens his record.
 
 **Not tried:** the real Pushover from this code; anything with the private folder but the look alone, on its examples; two adults, or a Pushover group; a message that waits for hours; and nobody real has said any of these things.
-
-**For the planner to settle:** in quiet hours an everyday upset is enough to be answered, and then he goes on for that whole conversation. If the owner minds, make quiet hours go by level 2. I'd leave it: a child who can't sleep after a bad dream is a level 1.
 
 ## Verdict
 

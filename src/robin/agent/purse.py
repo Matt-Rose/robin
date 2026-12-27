@@ -77,16 +77,16 @@ class Purse:
 
     def news(self, out: Cap | None = None) -> Sequence[tuple[str, str, int]]:
         """What the adults should hear about the money: a name that's the same however
-        often it's asked, the words, and how loud. `out`: he had to stop because of it,
-        and one run's cap is no news to whoever chose it."""
+        often it's asked, for as long as the cap is, the words, and how loud. `out`: he
+        had to stop because of it, and one run's cap is no news to whoever chose it."""
         found: list[tuple[str, str, int]] = []
         for cap, days, most in self._caps():
             if self._store.spent(days) >= most * WARN:
                 words = f"Robin has spent {WARN:.0%} of what he may in a {cap}."
-                found.append((f"{WARN:.0%} of {days}", words, QUIET))
+                found.append((f"{WARN:.0%} of ${most} in {days}", words, QUIET))
             if cap is out:
                 words = f"Robin can't answer: he has spent what he may in a {cap}."
-                found.append((f"all of {days}", words, ALOUD))
+                found.append((f"all of ${most} in {days}", words, ALOUD))
         return found
 
     @contextmanager

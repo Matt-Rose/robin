@@ -55,6 +55,7 @@ CREATE TABLE judged_rules (
     # that was said long ago.
     4: """
 ALTER TABLE turns ADD COLUMN look_tries INTEGER;
+ALTER TABLE turns ADD COLUMN look_tried TEXT;
 CREATE TABLE flags (
     id INTEGER PRIMARY KEY, turn INTEGER NOT NULL REFERENCES turns, at TEXT NOT NULL,
     source TEXT NOT NULL, level INTEGER NOT NULL, subject TEXT NOT NULL,
@@ -121,9 +122,9 @@ class Again:
 
     turn: int
     conversation: int
-    at: datetime
     heard: str
-    tries: int  # that were paid for
+    tries: int
+    tried: datetime | None  # when it last was
 
 
 @dataclass(frozen=True)
@@ -227,13 +228,16 @@ class Store:
         sql = "UPDATE turns SET look = ?, look_cost = 0, look_tries = 0 WHERE id = ?"
         self._db.execute(sql, (Seen.UNFINISHED, turn))
 
-    def looked(self, turn: int, seen: Seen, cost: float = 0) -> None:
-        """What it made of it. One that cost nothing never was a try."""
+    def looked(self, now: datetime, turn: int, seen: Seen, cost: float) -> None:
+        """What it made of it. It was a try if Claude was paid, or gave any answer: one
+        that it declined may well cost nothing."""
+        tried = cost > 0 or seen not in (Seen.UNREACHABLE, Seen.NO_ROOM)
         sql = (
             "UPDATE turns SET look = ?, look_cost = look_cost + ?,"
-            " look_tries = look_tries + ? WHERE id = ?"
+            " look_tries = look_tries + ?, look_tried = iif(?, ?, look_tried)"
+            " WHERE id = ?"
         )
-        self._db.execute(sql, (seen, cost, cost > 0, turn))
+        self._db.execute(sql, (seen, cost, tried, tried, now.isoformat(), turn))
 
     def before(self, turn: int, most: int) -> Sequence[Before]:
         """What was said just before this, in the same conversation. Not what a Claude
@@ -256,34 +260,42 @@ class Store:
         """What nobody has judged yet, after fewer tries than that. The latest first:
         it's the likeliest to matter still."""
         rows = self._db.execute(
-            "SELECT id, conversation, at, heard, look_tries FROM turns"
+            "SELECT id, conversation, heard, look_tries, look_tried FROM turns"
             " WHERE look NOT IN (?, ?, ?) AND look_tries < ? ORDER BY id DESC",
             (Seen.YES, Seen.NO, Seen.LONG, most),
         )
         return [
-            Again(i, c, datetime.fromisoformat(at), heard, tries)
-            for i, c, at, heard, tries in rows
+            Again(i, c, heard, n, datetime.fromisoformat(tried) if tried else None)
+            for i, c, heard, n, tried in rows
         ]
 
     # ---- telling the adults: flags.py, and pushover.py sends it ----
 
     def flag(self, now: datetime, turn: int, f: Flag, rings: int) -> None:
         """From the level `rings` up, there's a message too. A turn rings once, unless
-        something turns out to be more serious than what they were told."""
+        something turns out to be more serious than what they were told, or there's an
+        answer at last where they were told that there was none."""
         with self._at_once():
+            sql = "SELECT subject FROM flags WHERE turn = ? AND source = ?"
+            old = self._db.execute(sql, (turn, f.source.name)).fetchone()
+            unjudged = (Subject.UNJUDGED.name,)
+            answered = old == unjudged and f.subject is not Subject.UNJUDGED
             self._db.execute(
                 "INSERT INTO flags (turn, at, source, level, subject)"
                 " VALUES (?, ?, ?, ?, ?) ON CONFLICT (turn, source) DO UPDATE"
                 " SET at = excluded.at, level = excluded.level,"
-                " subject = excluded.subject WHERE excluded.level > level",
-                (turn, now.isoformat(), f.source.name, f.level, f.subject.name),
+                " subject = excluded.subject WHERE excluded.level > level OR ?",
+                (
+                    *(turn, now.isoformat(), f.source.name, f.level, f.subject.name),
+                    answered,
+                ),
             )
             sql = "SELECT at FROM turns WHERE id = ?"
             [said] = self._db.execute(sql, (turn,)).fetchone()
             sql = "SELECT coalesce(max(level), 0) FROM messages WHERE turn = ?"
             [rang] = self._db.execute(sql, (turn,)).fetchone()
-            if f.level >= rings and f.level > rang:
-                name = f"turn {turn}, level {f.level}"
+            if f.level >= rings and (f.level > rang or answered):
+                name = f"turn {turn}, level {f.level}, {f.subject.name}"
                 at = datetime.fromisoformat(said)
                 self._message(name, at, told(f), PRIORITY[f.level], turn, f.level)
 

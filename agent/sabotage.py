@@ -786,7 +786,7 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
     (
         "a look that had already failed counts for ever",
         MIND,
-        "                turn.look.add_done_callback(self._looking.pop)\n",
+        "        look.add_done_callback(self._looking.pop)\n",
         "",
     ),
     (
@@ -805,8 +805,8 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
     (
         "trouble a moment ago is forgotten",
         MIND,
-        "            self._worried = True\n        if look.flag",
-        "            pass\n        if look.flag",
+        "            self._worried = True\n        try:",
+        "            pass\n        try:",
     ),
     ("trouble for ever", MIND, "self._worried = self._sent_for_help = False", "pass"),
     (
@@ -878,15 +878,15 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
     (
         "trouble isn't written down",
         MIND,
-        "self._store.looked(number, look.seen, look.cost)",
+        "self._store.looked(self._now(), number, look.seen, look.cost)",
         "pass",
     ),
     ("a look that never ended is nothing", MIND, "self._store.looking(number)", "pass"),
     (
         "the look sees what claude sees",
         MIND,
-        "self._look(conversation, number, heard)",
-        "self._look(conversation, number, turn.heard)",
+        "self._begin_look(conversation, number, heard)",
+        "self._begin_look(conversation, number, turn.heard)",
     ),
     (
         "the look pretends to have read it",
@@ -999,15 +999,15 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
     (
         "a flag that's never raised",
         MIND,
-        "            self._flag(number, look.flag)\n",
-        "            pass\n",
+        "                self._flag(number, look.flag)\n",
+        "                pass\n",
     ),
     (
         "the look counts as done before the flag",
         MIND,
-        "        if look.flag is not None:\n",
-        "        self._store.looked(number, look.seen, look.cost)\n"
-        "        if look.flag is not None:\n",
+        "            if look.flag is not None:\n",
+        "            self._store.looked(self._now(), number, look.seen, look.cost)\n"
+        "            if look.flag is not None:\n",
     ),
     ("one of the two may be there alone", STORE, '"ROLLBACK"', '"COMMIT"'),
     ("everything rings", STORE, "f.level >= rings and ", ""),
@@ -1017,9 +1017,23 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
         "self._rings = home.settings.level",
         "self._rings = 3",
     ),
-    ("each source rings again", STORE, " and f.level > rang", ""),
+    ("each source rings again", STORE, "(f.level > rang or answered)", "True"),
     ("worse than they were told is no news", STORE, "f.level > rang", "not rang"),
-    ("a milder one takes its place", STORE, " WHERE excluded.level > level", ""),
+    ("a milder one takes its place", STORE, "excluded.level > level OR ?", "TRUE OR ?"),
+    (
+        "nobody hears what it was about in the end",
+        STORE,
+        "answered = old == unjudged and",
+        "answered = False and",
+    ),
+    ("an answer at last doesn't ring", STORE, " or answered)", ")"),
+    ("its message has the old one's name", STORE, ', {f.subject.name}"', '"'),
+    (
+        "it still can't be judged, and that rings again",
+        STORE,
+        "f.subject is not Subject.UNJUDGED",
+        "True",
+    ),
     (
         "the same news again and again",
         STORE,
@@ -1085,7 +1099,27 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
         " AND ? <> ''",
     ),
     ("it's told all of a long one", SECOND, "x.they[:PART]", "x.they"),
-    ("his own flag is lost", MIND, "self._raised(turn, sentences)", "pass"),
+    ("his own flag is lost", WORDS, "self.flags.append(flag)", "pass"),
+    (
+        "his own flag waits until he has finished",
+        MIND,
+        "sentences.add(x)\n                            self._raised(turn, sentences)",
+        "sentences.add(x)",
+    ),
+    (
+        "half a flag is lost",
+        MIND,
+        "                    sentences.end()  # half",
+        "                    # half",
+    ),
+    ("a long flag is no flag", WORDS, "LONGEST_FLAG = 300", "LONGEST_FLAG = 40"),
+    ("one that's never closed is no flag", WORDS, "in (_MARK, _LOST)", "in (_MARK,)"),
+    (
+        "all that comes after it is lost too",
+        WORDS,
+        "({_TELL}[^\\[\\]\\n.!?…।]*)",
+        "({_TELL}[^\\[\\]\\n]*)",
+    ),
     (
         "his own flag is only for the adults",
         MIND,
@@ -1126,8 +1160,22 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
     (
         "he never goes back to what failed",
         MIND,
-        "seen = await self._look(x.conversation, x.turn, x.heard.strip())",
-        "seen = Seen.NO",
+        "for x in due:",
+        "for x in due[:0]:",
+    ),
+    (
+        "one that he went back to is given up at the end",
+        MIND,
+        "await asyncio.shield(look)",
+        "await look",
+    ),
+    (
+        "what couldn't be written down ends it all",
+        MIND,
+        "        except Exception as e:\n            self._log.crash(e)\n"
+        "        self._log.note(Event.SECOND_LOOK",
+        "        except KeyError as e:\n            self._log.crash(e)\n"
+        "        self._log.note(Event.SECOND_LOOK",
     ),
     (
         "he goes back only once",
@@ -1138,8 +1186,8 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
     (
         "he goes back to it without a pause",
         MIND,
-        " or self._now() - x.at < _patience(x.tries)",
-        "",
+        "now - x.tried >= _patience(x.tries)",
+        "True",
     ),
     (
         "he goes back to it for ever",
@@ -1148,18 +1196,24 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
         " AND ? > 0 ORDER",
     ),
     (
-        "a try that cost nothing counts",
+        "it's a try though it never got there",
         STORE,
-        "(seen, cost, cost > 0, turn)",
-        "(seen, cost, True, turn)",
+        "tried = cost > 0 or seen not in (Seen.UNREACHABLE, Seen.NO_ROOM)",
+        "tried = True",
     ),
-    ("one that's going on is begun again", MIND, "x.turn in self._in_hand or ", ""),
     (
-        "one that's about to begin is begun again",
-        MIND,
-        "                self._in_hand.add(number)\n",
+        "an answer that cost nothing is no try",
+        STORE,
+        " or seen not in (Seen.UNREACHABLE, Seen.NO_ROOM)",
         "",
     ),
+    (
+        "he waits from the first try",
+        STORE,
+        "iif(?, ?, look_tried)",
+        "coalesce(look_tried, iif(?, ?, NULL))",
+    ),
+    ("one that's going on is begun again", MIND, "x.turn not in in_hand", "True"),
     (
         "he goes back to what's too long",
         STORE,
@@ -1178,6 +1232,8 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
         "look_cost = look_cost + ?",
         "look_cost = ?",
     ),
+    ("80% of a new cap is no news", PURSE, "{WARN:.0%} of ${most} in", "{WARN:.0%} of"),
+    ("that a new cap is spent is no news", PURSE, "all of ${most} in", "all of"),
     (
         "nobody hears that the money is short",
         PURSE,

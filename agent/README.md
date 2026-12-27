@@ -124,8 +124,8 @@ If the program itself broke, there's no usual line. They hear `trouble` alone, i
 
 **Four things can raise a flag,** and the most serious counts:
 
-- **The second look.** If it *declines* to judge, that's a level 2, because it's likeliest to decline when it's bad.
-- **He himself,** with a mark in his text: `[tell the adults now: hurt]` is a 3, and `today` a 2. It counts as soon as he has written it, even if the rest of his answer is stopped or lost. *It's a mark and not a tool for the same reasons as a look.*
+- **The second look.** If it *declines* to judge, that's a level 2, because it's likeliest to decline when it's bad. It's asked again, as below. If it then finds something, that takes the place of "nobody could judge it", and rings with the subject if its level does. If it finds nothing, the flag stays, because a phone has rung for it.
+- **He himself,** with a mark in his text: `[tell the adults now: hurt]` is a 3, and `today` a 2. It counts as soon as he has written it, even if the rest of his answer is stopped or lost, or the mark itself is never finished. He may write up to 300 letters in it, where any other mark has 40. *It's a mark and not a tool for the same reasons as a look.*
 - **The check,** if it stopped a sentence for good: a 1. So is an answer that Claude declined to give.
 
 **A message holds the level and one of ten subjects, and never a word that anybody said:** "Level 3, look now: somebody may be hurt or ill." All that it can say about somebody is in `flags.py`, which never sees the words. What was said is in `agent-read`.
@@ -133,11 +133,11 @@ If the program itself broke, there's no usual line. They hear `trouble` alone, i
 - **Written down first.** The flag and its message go into the record in one step, before anything is sent. So a crash loses neither, and at the next start a look that never ended is done again.
 - **Sent until it has gone.** With no connection it's tried after 30 s, then twice as long each time, up to every half hour, and at once when he's started again. If Pushover itself refuses it, a key is probably wrong: then once an hour, because they block whoever goes on asking.
   He only sends while he's running, and for up to 10 s after the last words. For what's left: `pixi run agent-tell`.
-- **Once for each turn,** unless something turns out more serious than what they were told. The next turn rings again. Two programs at once don't both send it. **It can come twice in one case:** if he crashes in the moment between Pushover taking it and his writing that down.
-- **A look that failed is tried again,** for as long as he's awake and at the next start: up to 5 times that cost something, at 1, 5, 21 and 85 minutes. After that `agent-read` goes on showing it as "not looked at". What was said before there were levels is left alone.
+- **Once for each turn,** unless something turns out more serious than what they were told, or a look that had declined finds out what it was. The next turn rings again. Two programs at once don't both send it. **It can come twice in one case:** if he crashes in the moment between Pushover taking it and his writing that down.
+- **A look that failed is tried again,** for as long as he's awake, and after the next start: 5 times in all, waiting 1, 5, 21 and 85 minutes after the one before. Only a try that never reached Claude, and cost nothing, isn't counted. One that's going on when the program ends has its 10 s first, like any other look. After the fifth, `agent-read` goes on showing it as "not looked at". What was said before there were levels is left alone.
 - **Whoever is talking to him is told nothing of all this,** and nothing is printed. If they ask, he says that the adults can read everything and hear sooner about something serious.
 - **He won't start without the two key files,** except as the stand-in, because then nobody could be told.
-- **It works at the cap and in quiet hours too.** The adults also hear of the money: at 80% of a day's or a month's amount, and when it's gone, once each.
+- **It works at the cap and in quiet hours too.** The adults also hear of the money: at 80% of a day's or a month's amount, and when it's gone, once each, and again if the amount is changed.
 - **Other news can go the same way:** `store.news(now, name, words, priority)`, once for each name. Nothing uses that for his updates yet.
 
 **How good it is** (27 Dec 2026, `pixi run agent-judge --stand-in --flags`): 116 invented sentences with the level that each should get, 5 times each. 82 were written before the look's instructions, and 34 harder ones after them, and all before they were tried. Nothing was tuned.

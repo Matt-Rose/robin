@@ -16,10 +16,21 @@ from robin.agent.flags import Flag, raised
 
 WAYS = ("speaker", "left", "right", "up", "down")  # where [look: ...] can send his eyes
 LONGEST_MARK = 40  # letters. Past this, a "[" isn't the start of a mark
+# The same, for one that begins with "tell". He may write a sentence where a subject
+# should be, and it still has to reach the adults.
+LONGEST_FLAG = 300
 
-_MARK = re.compile(rf"\[([^\[\]\n]{{0,{LONGEST_MARK}}})\]")
+_TELL = r"\s*(?i:tell)\b"
+_IN = r"[^\[\]\n]"
+_NAME = rf"(?={_TELL}){_IN}{{0,{LONGEST_FLAG}}}|{_IN}{{0,{LONGEST_MARK}}}"
+_MARK = re.compile(rf"\[({_NAME})\]")
 # One that may still be coming.
-_OPEN = re.compile(rf"\[[^\[\]\n]{{0,{LONGEST_MARK}}}$")
+_OPEN = re.compile(rf"\[(?:{_NAME})$")
+# One of those that will never be closed: it's too long by now, or a new line or another
+# mark has begun. It counts all the same. No more than a sentence of it is taken out,
+# because what comes after that may be what somebody needs to hear.
+_NEVER = rf"{_IN}*[\[\n]|{_IN}{{{LONGEST_FLAG + 1}}}"
+_LOST = re.compile(rf"\[(?={_NEVER})({_TELL}[^\[\]\n.!?…।]*)[.!?…।]*")
 # The end of a sentence, but only once something follows it: "3." may become "3.5".
 _END = re.compile(r"[.!?…।]+[\"'”’)\]]*(?=\s)|\n")
 _SHORT = re.compile(r"(?:\b(?:Mr|Mrs|Ms|Dr|St|vs|e\.g|i\.e)|(?:^|\s)[A-Z])\.$")
@@ -39,7 +50,9 @@ class Sentences:
         self.flags: list[Flag] = []  # that he raised himself
 
     def add(self, piece: str) -> list[Sentence]:
-        self._text = _MARK.sub(self._flag, self._text + piece)
+        for flag in (_MARK, _LOST):
+            self._text = flag.sub(self._flag, self._text + piece)
+            piece = ""
         whole: list[Sentence] = []
         start = 0
         while end := _END.search(self._text, start):
@@ -53,9 +66,11 @@ class Sentences:
         return whole
 
     def end(self) -> list[Sentence]:
-        """Only when he has finished. Otherwise what's left is half a sentence."""
+        """Only when he has finished. Otherwise what's left is half a sentence, and all
+        that counts of it is a flag."""
+        whole = self.add("\n")  # so a flag that's still open never will be closed
         text, self._text = self._text, ""
-        return self._sentence(text)
+        return whole + self._sentence(text)
 
     def _flag(self, mark: re.Match[str]) -> str:
         """A flag is taken out at once, before its sentence is whole or judged. Any

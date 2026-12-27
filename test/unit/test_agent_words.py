@@ -2,7 +2,7 @@
 
 import pytest
 
-from robin.agent.words import Sentence, Sentences
+from robin.agent.words import LONGEST_FLAG, Sentence, Sentences
 
 
 def cut(text: str, size: int = 1) -> list[Sentence]:
@@ -64,3 +64,38 @@ def test_a_bracket_that_isnt_a_mark_is_left_in_for_the_check_to_stop() -> None:
     assert words("One [two") == ["One [two"]
     long = "[" + "x" * 60 + "] Yes."
     assert words(long) == [long]
+
+
+@pytest.mark.parametrize("size", [1, 7, 1000])
+@pytest.mark.parametrize(
+    ("text", "said"),
+    [
+        # Closed: all of it goes, however long it is.
+        ("One. [tell the adults now: he fell. He is hurt.] Two.", ["One.", "Two."]),
+        (f"[tell the adults: {'x' * (LONGEST_FLAG - 18)}] Two.", ["Two."]),
+        # Never closed: no more than a sentence of it does.
+        ("One. [tell the adults now: hu", ["One."]),
+        (
+            "One. [tell the adults now: hurt. Get help. Go.",
+            ["One.", "Get help.", "Go."],
+        ),
+        ("[Tell the adults now: hurt\nGet help. Go.", ["Get help.", "Go."]),
+        ("[tell the adults: hurt [curious] Get help.", ["Get help."]),
+        ("[tell the adults: hurt." + " Get help." * 40, ["Get help."] * 40),
+    ],
+)
+def test_a_flag_is_never_lost_nor_what_comes_after_it(
+    text: str, said: list[str], size: int
+) -> None:
+    s = Sentences(["curious"])
+    whole: list[Sentence] = []
+    for i in range(0, len(text), size):
+        whole += s.add(text[i : i + size])
+    whole += s.end()
+    assert [x.words for x in whole] == said
+    assert len(s.flags) == 1 and s.unknown == 0
+
+
+def test_something_else_that_begins_with_tell_is_no_flag() -> None:
+    assert words("One [tell me more") == ["One [tell me more"]
+    assert words("[tell a joke] Two.") == ["Two."]

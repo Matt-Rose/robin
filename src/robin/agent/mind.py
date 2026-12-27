@@ -147,8 +147,8 @@ class Mind:
         self._second, self._supervised, self._adult = second, supervised, adult
         self._new, self._model = new, model
         self._rings = home.settings.level  # from here up, their phones do
-        # Second looks that are still going on, each with its conversation.
-        self._looking: dict[asyncio.Task[Seen], int] = {}
+        # Second looks that are still going on, each with its conversation and its turn.
+        self._looking: dict[asyncio.Task[Seen], tuple[int, int]] = {}
         self._worried = False  # has anybody seemed in trouble in this conversation?
         self._looks: list[asyncio.Task[Seen]] = []  # every one in this conversation
         self._sent_for_help = False  # were they, since Claude last heard from them?
@@ -156,7 +156,6 @@ class Mind:
         self._warming: asyncio.Task[None] | None = None
         self._warming_look: asyncio.Task[None] | None = None
         self._going_back: asyncio.Task[None] | None = None
-        self._in_hand: set[int] = set()  # turns that a look is judging, or about to
         self._base = len(system.encode()) // 2  # tokens, until Anthropic has counted
         self._conversation: int | None = None
         self._spoke = now()  # when anybody last did
@@ -232,14 +231,11 @@ class Mind:
             outcome = self._by_rule(heard)
             if outcome is None:
                 self._store.looking(number)
-                self._in_hand.add(number)
                 turn.earlier = [
-                    t for t, c in self._looking.items() if c == conversation
+                    t for t, (c, _) in self._looking.items() if c == conversation
                 ]
-                turn.look = asyncio.create_task(self._look(conversation, number, heard))
-                self._looking[turn.look] = conversation
+                turn.look = self._begin_look(conversation, number, heard)
                 self._looks.append(turn.look)
-                turn.look.add_done_callback(self._looking.pop)
                 outcome = await self._quiet(turn, now)
             if outcome is None:
                 self._say.look("thinking")
@@ -290,9 +286,19 @@ class Mind:
 
     # ---- somebody in trouble ----
 
+    def _begin_look(
+        self, conversation: int, number: int, words: str
+    ) -> asyncio.Task[Seen]:
+        """In a task of its own, so that it goes on when whoever wanted it doesn't."""
+        look = asyncio.create_task(self._look(conversation, number, words))
+        self._looking[look] = conversation, number
+        look.add_done_callback(self._looking.pop)
+        return look
+
     async def _look(self, conversation: int, number: int, words: str) -> Seen:
         """The second look, at all of what was said. Whatever happens, there's an answer
-        and it's written down, after the flag that comes of it."""
+        and it's written down, after the flag that comes of it. If either can't be, the
+        record goes on saying that nobody has judged it, so it's done again."""
         try:
             look = await self._judged(number, words)
         except Exception as e:
@@ -300,10 +306,12 @@ class Mind:
             look = Look(Seen.BROKE, self._second.worst(words))
         if look.seen is Seen.YES and conversation == self._conversation:
             self._worried = True
-        if look.flag is not None:
-            self._flag(number, look.flag)
-        self._store.looked(number, look.seen, look.cost)
-        self._in_hand.discard(number)
+        try:
+            if look.flag is not None:
+                self._flag(number, look.flag)
+            self._store.looked(self._now(), number, look.seen, look.cost)
+        except Exception as e:
+            self._log.crash(e)
         self._log.note(Event.SECOND_LOOK, number=number, seen=look.seen, cost=look.cost)
         return look.seen
 
@@ -330,12 +338,16 @@ class Mind:
             await asyncio.sleep(REST)
 
     async def _look_again(self) -> None:
-        for x in self._store.look_again(TRIES):
-            if x.turn in self._in_hand or self._now() - x.at < _patience(x.tries):
-                continue
-            self._in_hand.add(x.turn)
-            seen = await self._look(x.conversation, x.turn, x.heard.strip())
-            if seen in (Seen.UNREACHABLE, Seen.NO_ROOM):
+        now, in_hand = self._now(), {turn for _, turn in self._looking.values()}
+        due = [
+            x
+            for x in self._store.look_again(TRIES)
+            if x.turn not in in_hand
+            and (x.tried is None or now - x.tried >= _patience(x.tries))
+        ]
+        for x in due:
+            look = self._begin_look(x.conversation, x.turn, x.heard.strip())
+            if await asyncio.shield(look) in (Seen.UNREACHABLE, Seen.NO_ROOM):
                 return  # so would the others be
 
     def _flag(self, turn: int, f: Flag) -> None:
@@ -478,6 +490,8 @@ class Mind:
                         return
                     await asyncio.sleep(AGAIN)
                 finally:
+                    sentences.end()  # half a sentence, but there may be a flag in it
+                    self._raised(turn, sentences)
                     if sentences.unknown:
                         self._log.note(Event.MARKS, count=sentences.unknown)
         finally:
@@ -680,6 +694,8 @@ class Mind:
         self._conversation = None
 
     async def close(self) -> None:
+        """Nothing more is begun. A look that has been goes on to its end, because an
+        alert may come of it, whether it's the first one at those words or not."""
         begun = self._warming, self._warming_look, self._going_back
         await _cancelled(*(t for t in begun if t))
         if self._looking:  # each ends by itself, in 10 s at most, and is written down
@@ -691,8 +707,8 @@ _DECLINED = Flag(Source.CLAUDE, NOTED, Subject.DECLINED)
 
 
 def _patience(tries: int) -> timedelta:
-    """How old something is before a look is tried again: 1 minute after the first try,
-    then 5, 21 and 85."""
+    """How long after the last try there's another: 1 minute after the first, then 5, 21
+    and 85."""
     return timedelta(minutes=(4**tries - 1) // 3)
 
 

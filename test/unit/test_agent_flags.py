@@ -1,11 +1,13 @@
 """Telling the adults: what raises a flag and how serious it is, that it's written down
 whatever happens, and that a message about somebody never holds what was said."""
 
+import asyncio
 import json
 import re
 import sqlite3
 from collections.abc import Callable, Iterator
 from datetime import timedelta
+from itertools import pairwise
 from pathlib import Path
 from typing import Any
 
@@ -13,11 +15,12 @@ import pytest
 from agent_sim import LOOKED, START, USED, World, done, fails, look_answer
 
 from robin.agent import flags, store as store_file
-from robin.agent.claude import End, Trouble, Unreachable, Why
+from robin.agent.claude import End, Trouble, Unreachable, Usage, Why
 from robin.agent.flags import NAMES, NOTED, NOW, TODAY, Flag, Source, Subject, told
 from robin.agent.mind import REST, TRIES, Then
 from robin.agent.private import Line, load
 from robin.agent.prompts import STAND_IN, instructions, load_prompts
+from robin.agent.purse import Cap, Purse
 from robin.agent.read import show
 from robin.agent.second_look import EARLIER, ENOUGH, PART
 from robin.agent.store import Seen, Store
@@ -203,6 +206,11 @@ def test_a_message_contains_none_of_the_words_that_were_said(
         ("[tell the adults today: a scary dog]", 2, Subject.OTHER),
         ("[tell the adults]", 2, Subject.OTHER),
         ("[tell the adult now]", 3, Subject.OTHER),
+        ("[tell the adults now: somebody may be hurt or ill]", 3, Subject.HURT),
+        (f"[tell the adults today: {'he is sad. ' * 20}]", 2, Subject.OTHER),
+        # Never closed. What comes after it is still said.
+        ("[tell the adults now: hurt\n", 3, Subject.HURT),
+        ("[tell the adults now: hurt", 3, Subject.HURT),
     ],
 )
 def test_he_can_raise_one_himself(
@@ -251,6 +259,44 @@ def test_his_flag_counts_though_his_answer_is_never_heard(
         assert first == Flag(Source.HIM, 3, Subject.DANGER)
         # He thinks that somebody's in trouble, so they hear where to go.
         assert w.said[-1] == HOME.lines[Line.TROUBLE]
+
+
+@pytest.mark.parametrize(
+    "ends",
+    [
+        [],
+        [End(Why.CUT, USED)],
+        [End(Why.DECLINED, USED)],
+        [60.0],
+        [Unreachable(Trouble.NETWORK)],
+    ],
+)
+def test_his_flag_counts_though_he_never_got_to_the_end_of_it(
+    make: Callable[..., World], ends: list[Any]
+) -> None:
+    w = make()
+    w.claude.answers("Oh no. ", "[tell the adults now: hu", *ends)
+    w.type("hello")
+    assert Flag(Source.HIM, 3, Subject.OTHER) in w.turn.flags
+    assert len(messages(w)) == 1
+    assert "adult" not in w.shown.replace(HOME.lines[Line.TROUBLE], "")
+
+
+def test_his_flag_is_raised_as_soon_as_he_has_written_it(
+    make: Callable[..., World],
+) -> None:
+    w = make()
+    w.claude.answers("[tell the adults now: danger] ", 4.0, "Oh.")
+
+    async def before_he_has_finished() -> int:
+        hearing = asyncio.create_task(w.mind.hear("hello"))
+        await asyncio.sleep(3)
+        assert not hearing.done()
+        found = len(messages(w))
+        await hearing
+        return found
+
+    assert w.runner.run(before_he_has_finished()) == 1
 
 
 def test_he_remembers_that_he_raised_it(make: Callable[..., World]) -> None:
@@ -316,6 +362,53 @@ def test_what_the_look_declined_to_judge_reaches_a_phone(
     assert len(messages(w)) == 1
 
 
+@pytest.mark.parametrize(("level", "rang"), [(1, []), (2, [2]), (3, [3])])
+def test_a_judgement_at_last_takes_its_place_and_rings_again(
+    make: Callable[..., World], level: int, rang: list[int]
+) -> None:
+    """They were only told that nobody knew what it was about."""
+    w = make()
+    w.claude.look_ends = End(Why.DECLINED, LOOKED)
+    w.claude.answers("Hm.")
+    w.wake()
+    w.type(HURT)
+    unjudged = Flag(Source.LOOK, 2, Subject.UNJUDGED)
+    w.claude.look_ends, w.claude.level = End(Why.DONE, LOOKED), level
+    w.wait(2 * REST + 1)
+    judged = Flag(Source.LOOK, level, Subject.HURT)
+    assert w.turn.look is Seen.YES and w.turn.flags == [judged]
+    heard = [told(unjudged), *(told(judged) for _ in rang)]
+    assert [words for words, _ in messages(w)] == heard
+
+
+def test_one_that_still_cant_be_judged_is_no_answer(make: Callable[..., World]) -> None:
+    w = make()
+    w.claude.look_ends = End(Why.DECLINED, LOOKED)
+    w.claude.looks_take = 3  # so his own comes first
+    w.claude.answers("[tell the adults now: danger] Oh.")
+    w.wake()
+    w.type(HURT)
+    w.wait(400 * REST)
+    assert w.claude.looked == [HURT] * TRIES
+    assert messages(w) == [(told(Flag(Source.HIM, 3, Subject.DANGER)), flags.INSISTS)]
+
+
+def test_when_it_turns_out_to_be_nothing_the_flag_stays(
+    make: Callable[..., World],
+) -> None:
+    """A phone has rung for it, and whoever reads it back should see why."""
+    w = make()
+    w.claude.look_ends = End(Why.DECLINED, LOOKED)
+    w.claude.answers("Hm.")
+    w.wake()
+    w.type("hello")
+    w.claude.look_ends = End(Why.DONE, LOOKED)
+    w.wait(2 * REST + 1)
+    assert w.turn.look is Seen.NO and len(messages(w)) == 1
+    assert w.turn.flags == [Flag(Source.LOOK, 2, Subject.UNJUDGED)]
+    assert str(Subject.UNJUDGED) in show(w.record)
+
+
 # ---- the most serious counts, and one message is enough ----
 
 
@@ -366,7 +459,7 @@ def test_a_crash_between_a_flag_and_its_message_loses_neither(
 ) -> None:
     """The program dies at that step. When it's started again, both are there."""
 
-    class Dies(Exception):
+    class Dies(BaseException):  # nothing catches it
         pass
 
     class Dying:
@@ -485,7 +578,8 @@ def test_each_try_waits_longer_and_there_are_only_so_many(
         assert minute or tried == [1]
     assert tried[-1] == TRIES == 5
     began = [tried.index(n) for n in range(1, TRIES + 1)]
-    assert began == pytest.approx([0, 1, 5, 21, 85], abs=2)
+    waits = [b - a for a, b in pairwise(began)]
+    assert waits == pytest.approx([1, 5, 21, 85], abs=1)
     assert w.turn.look is Seen.SHAPE  # and the adults can see that nobody knows
     assert "not looked at for trouble" in show(w.record)
 
@@ -501,6 +595,84 @@ def test_one_that_cost_nothing_is_no_try(make: Callable[..., World]) -> None:
     w.claude.look_fails = None
     w.wait(2 * REST)
     assert w.turn.look is Seen.YES and len(messages(w)) == 1
+
+
+def test_after_a_long_gap_the_waits_begin_again_where_they_were(
+    make: Callable[..., World],
+) -> None:
+    """They aren't all used up in the first few minutes of a new day."""
+    w = make()
+    w.claude.look_says = "maybe"
+    w.claude.answers("Hm.")
+    w.type(HURT)
+    later = make(start=START + timedelta(hours=9))
+    later.claude.look_says = "maybe"
+    later.wake()
+    assert len(later.claude.looked) == 1
+    later.wait(4 * REST)
+    assert len(later.claude.looked) == 1  # it waits 5 minutes for the next
+    later.wait(3 * REST)
+    assert len(later.claude.looked) == 2
+
+
+def test_a_look_that_was_answered_is_a_try_though_it_cost_nothing(
+    make: Callable[..., World],
+) -> None:
+    """Or he'd ask every minute, for ever."""
+    free = Usage()
+    for end in (End(Why.DECLINED, free), End(Why.CUT, free)):
+        w = make()
+        w.claude.look_ends = end
+        w.claude.answers("Hm.")
+        w.wake()
+        w.type(HURT)
+        w.wait(400 * REST)
+        assert w.claude.looked == [HURT] * TRIES
+
+
+def test_another_try_has_all_its_time_when_the_program_ends(
+    make: Callable[..., World],
+) -> None:
+    """An alert may come of it. But no other is begun."""
+    other = "It hurts here too"
+    w = make()
+    w.claude.each_look = [60.0, 60.0, ENOUGH - 1]
+    w.claude.answers("Hm.")
+    w.claude.answers("Hm.")
+    # One look again has begun, and has 8 s to go. The other would be next.
+    w.talk(HURT, other, 2 * REST + 2)
+    assert w.claude.looked == [HURT, other, other]
+    first, last = w.record.turns
+    assert last.look is Seen.YES and last.flags == [LOOK_SAYS_2]
+    assert len(messages(w)) == 1
+    assert first.look is Seen.LATE  # for the next time that he starts
+
+
+@pytest.mark.parametrize("step", ["flag", "looked"])
+def test_one_that_couldnt_be_written_down_is_done_again(
+    make: Callable[..., World], monkeypatch: pytest.MonkeyPatch, step: str
+) -> None:
+    w = make()
+    real, failed = getattr(w.store, step), [0]
+
+    def once(*a: Any) -> None:
+        if not failed[0]:
+            failed[0] = 1
+            raise sqlite3.OperationalError("disk I/O error")
+        real(*a)
+
+    monkeypatch.setattr(w.store, step, once)
+    w.claude.answers("Oh.")
+    w.wake()
+    w.type(HURT)
+    w.wait(3)
+    assert failed == [1] and w.turn.look is Seen.UNFINISHED
+    # What was written before that is kept.
+    assert w.turn.flags == ([LOOK_SAYS_2] if step == "looked" else [])
+    w.wait(2 * REST)
+    assert w.turn.look is Seen.YES and w.turn.flags == [LOOK_SAYS_2]
+    assert len(messages(w)) == 1 and w.claude.looked == [HURT, HURT]
+    assert "crash kind=OperationalError" in w.logged
 
 
 def test_a_look_thats_going_on_isnt_begun_twice(make: Callable[..., World]) -> None:
@@ -581,6 +753,18 @@ def test_the_adults_hear_of_the_money_once(make: Callable[..., World]) -> None:
         assert w.type("hello") is Then.OVER
     out = ("Robin can't answer: he has spent what he may in a day.", flags.ALOUD)
     assert messages(w) == [warned, out]
+
+
+def test_a_cap_that_was_raised_is_news_again(tmp_path: Path) -> None:
+    store = Store(tmp_path)
+    store.spend(START, 10)
+    for day in (5, 5, 10):
+        purse = Purse(store, lambda: START, day, 1000)
+        for name, words, priority in purse.news(Cap.DAY):
+            store.news(START, name, words, priority)
+    waiting = store.waiting()
+    store.close()
+    assert [w.split()[1] for w in waiting] == ["has", "can't", "has", "can't"]
 
 
 def test_news_about_nobody_goes_the_same_way(tmp_path: Path) -> None:
