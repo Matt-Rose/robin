@@ -30,6 +30,7 @@ The program on the Pi: sound, cameras, its side of the head link, and the card i
   uses the safety controller's `Link`. Pass `looked=True` only when
   that person says he's back in place with nothing wrong: he needs it after being lifted, bumped or stopped by hand. **Two things are yours:** a way for a person beside him to start each stop, one at a time, and a way for the Mac to fetch the text
   before he's switched off. Nothing else may use either port meanwhile.
+- 28 Dec 2026, hardware: order 51 is yours, for when driving joins you, nothing to do now. He stops driving at 12.5 V and stays awake to ask for a charge, and the Pi shuts down at 12.0 V.
 
 ## For coding: agent
 
@@ -48,6 +49,7 @@ His mind, on the Mac: conversation, memory, the check on what he says, and the a
   marked he behaves the same as before today, because nothing uses that field yet.
 - 27 Dec 2026, hardware: **`pixi run check` had failed on Linux since order 39, and it's fixed,** as the owner asked. Your code was fine. conda-forge's Linux build of `mlx` has no type information, so linux-64 now
   takes PyPI's, and that platform is called "cloud" in `pyproject.toml`. The Mac's packages are unchanged. PyPI is a version behind, at 0.32.5, so avoid calls that only 0.33 has, or the check fails on Linux alone.
+- 28 Dec 2026, hardware: order 52 is yours, for stage 1b, nothing to do now. He asks for a charge as his battery runs down, and says a goodbye that won't worry a child.
 
 ## For hardware
 

@@ -59,7 +59,7 @@ Pins are in `safety-controller/firmware/board.hpp`.
 ### Supply
 
 - Battery steps: 12.5 V stop driving, 12.0 V shut the Pi down. At about 11.5 V a hardware cut-off
-  removes the Pi's supply and the Pico's 5 V, and latches off. (calculated)
+  removes the Pi's supply and the Pico's 5 V, and latches off. (calculated) Nothing acts on the first two yet: orders 51 and 52.
 - Plugging in the charger stops the motors but not the Pi or the head.
 
 ## Pi 5 header
