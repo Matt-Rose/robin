@@ -849,7 +849,7 @@ pixi run agent-forget --nightly     # what's too old goes, and there's a backup
 
 **Pictures have a place in the record and no way in yet.** He can't see until order 40.
 
-**What it's to grow into** is proposed in `memory-plan.md`: a context that lasts the day, a page that he writes each night, and searching by meaning. None of that is built.
+**What it's to grow into** is in `memory-plan.md`, agreed with the owner: a context that lasts the day, pages that he writes each night, and searching by meaning. None of that is built: orders 53 to 55.
 
 ## The adults can read everything
 

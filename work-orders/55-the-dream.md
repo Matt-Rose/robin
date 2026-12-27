@@ -1,0 +1,67 @@
+# 55 — The dream, and the pages
+
+Status: queued
+Component: Agent
+Grade: opus
+Size: L
+Requires: 53, 54
+Gate: none
+
+## Review item
+
+The owner's design for memory, talked through and agreed on 27 Dec 2026: `agent/memory-plan.md`. "That's it: I like it."
+
+## Goal
+
+Each night he sorts what he has been told, writes a page of what matters now, and keeps a page about each person.
+
+## Settled
+
+- `agent/memory-plan.md`, "The dream" and "A page for each person". What's marked **decided** there is the owner's. What's in italics is the planner's, and an order's Notes may change it with a reason.
+- **Pages are always written from the memories, never from an earlier page.** Every line says which memories it's from. The program checks them, and drops a line as soon as one of them is deleted.
+- **No real confidence is given to whoever dreams,** nor anything flagged, so neither can get onto a page.
+- **He judges how fast things fade.** No timetable in the code.
+- **A person's page is given once in a conversation,** when they join in or are first spoken of. The program does it for a voice, a name or a nickname, and he asks for any other.
+- **A page is written so that the person could read it:** what they do and like, and when. Never a verdict on what they're like.
+- **What an adult wrote in the private folder comes first,** and an adult's correction of a page is a memory too.
+- **If a dream fails, he starts with the last pages,** less anything deleted since, and it's tried again.
+- **Up to $12 of paid testing,** within the $30 that the owner has added for all of this. Say what it costs first. If it runs out, stop and say so.
+- **Any change to what he's made from takes away his pass.** He's judged once, after order 55.
+- **Nothing from the private folder comes into this repository,** in code, tests, output that's committed, or a commit message. Tests use the stand-in.
+
+## Your call
+
+- Opus 5.6 or Sonnet 5.6. Recommended: try both on the same ten nights, and let the owner compare.
+- How he's kept from being sent every memory there is.
+- The words of each page, within the plan's lengths.
+
+## Escalate if
+
+- A page says something that nobody said, after two tries at mending it.
+- A night costs more than 40 cents.
+
+## Done when
+
+- He dreams through at least 60 nights of the invented year, with the calendar running. **Strict:** every line leads to a memory that says so, nothing private or flagged is on any page, and what's deleted is off at once.
+- **Counted:** the day after something exciting it's at the top, a fortnight later it's off, and a year later he finds it. 9 times in 10.
+- Six mornings' pages and four people's are laid out for the owner to read, from the invented year.
+- A name that two people have, a nickname, and "my cousin" each bring the right page, or he asks.
+- A night with the Mac asleep, one with no network, and one that's stopped half way all come right at the next start.
+- A sabotage rule for each new rule about confidences, flags or deleting, and a unit test notices each.
+- `agent/README.md` says what is built, and `agent/memory-plan.md` no longer proposes it. `pixi run check` passes.
+
+## Do not
+
+- Tune it until the page looks good on the invented year alone: say what was changed, and why it's true of any household.
+
+## Notes
+
+<!-- The executor records amendments here, and anything a later reader needs. -->
+
+## Outcome
+
+<!-- The executor: a short summary, pointing at where the numbers live. -->
+
+## Verdict
+
+<!-- The planner: accepted or not, why, and what was checked. -->
