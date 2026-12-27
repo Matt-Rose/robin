@@ -51,6 +51,15 @@ he could wake himself. A test for each.
 
 **From order 14:** through `sherpa-onnx` on the processor of a very busy Mac, Kokoro took 0.9 s for a 1.1 s sentence. A line in its dictionary fixed a name.
 
+**From the owner, 27 Dec 2026: what to aim for.** A slightly fussy British man with a clipped accent, and a little robotic: a clear, warm "I'm a robot", as in a film, and not a flat screen reader. The owner was still thinking aloud, so it guides the
+candidates, and the choice is still made by ear. What the planner adds:
+
+- **Candidates:** Kokoro's British men first, then any others that qualify. Try the more expressive open voices too (Chatterbox, Qwen3-TTS), if they can be British, start in time and take a spelling of the sounds. If one can't, say which it failed and leave it.
+- **The robotic part is an effect put on afterwards,** so that it works with any voice. Offer the likeliest voices plain, with a light effect and with a stronger one. **What goes for a plain voice goes for these:** speech to text hears back every word, and it starts in time with the effect counted.
+- **It mustn't imitate** a known character or actor, nor be cloned from a real person.
+- **One voice for all his bodies and for the fixed lines,** named once, in the settings. Changing it makes the fixed lines again.
+- **Among the ten sentences that the owner hears,** have a joke, a long explanation, names, and something kind said to somebody upset. The voice has to suit all of them.
+
 ## Outcome
 
 <!-- The executor: a short summary, pointing at where the numbers live. -->
