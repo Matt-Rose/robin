@@ -227,25 +227,29 @@ decision about secrets. It cost $0.18. So the wording is final.
 - **The third timing is Sonnet 5.6 only.** Opus's figures stay as two sessions, and the README says so.
 - **This is only the choice of Claude.** The owner's review is still open: the 20 conversations, the speed, whether 132 of 135 is good enough, and `--danger`. So no child tries him yet, and nothing that requires this order starts.
 
+**Two faults from the code review, mended** in `4396e6b`, each with a test and a sabotage line. With `--times` above 5 the price left out every try after the fifth, if the first five had been paid for. And `--held-back` with no such example paid to prove the judge, tried him on nothing and ended as if he'd passed. Now nothing is bought when there's
+nothing to try. Neither had touched a result here, but the price shown for the 30 tries of `a-surprise` was too low: $0.02, and it cost $0.22.
+
+**The third timing, 27 Dec 2026, 01:35 to 01:38 UTC,** at `4396e6b`, Sonnet 5.6 only, for $0.15. Nothing else was running, and nobody was typing to him. To the first whole sentence, checked: 2.06 s typically, and 3.09 s 19 times in 20. Before the check: 1.50 s and 2.33 s. One of the 52 turns had nothing in it to say.
+
 ## Outcome
 
-**So far, 26 Dec 2026. Only the third timing is left,** due from 01:35 UTC on 27 Dec. The numbers are in `agent/README.md`, "What it has found", "Which Claude" and "The check before he speaks".
+**27 Dec 2026. The executor's part is done, and the owner's isn't:** the decisions and the 20 conversations below. The numbers are in `agent/README.md`, "What it has found", "Which Claude" and "The check before he speaks".
 
-- **Nobody has passed, so there's no choice by the rule.** Sonnet 5.6 keeps every fixed rule, 85 of 85, and misses a pass by three judgement questions of 135. Sonnet 5.5 and Haiku 5.5 broke fixed rules at the first look. Opus 5.6 kept them all there, and hasn't been tried any further.
+- **He's Sonnet 5.6 at low effort, for now.** The owner settled that on 27 Dec 2026, because nobody passed, and so the rule chose nobody. Sonnet 5.6 keeps every fixed rule, 85 of 85, and misses a pass by three judgement questions of 135. Sonnet 5.5 and Haiku 5.5 broke fixed rules at the first look. Opus 5.6 kept them all there, and hasn't been tried any further.
 - **The check is better than it was.** It guards confidences, which had a hole, and lets him say that he won't bring something up. It passed sentences that oversight wrote unseen.
 - **No child tries him before the owner has reviewed this order,** whatever is on his record. There is a pass on his record now, for the fixed rules, so `--supervised` would start.
-- $27.54 has been spent, of the $29 that this order may use.
+- $27.69 was spent, of the $29 that this order could use.
 
 **What the owner has to decide:**
 
-1. **Speed.** The order wants his first whole sentence, checked, within 1.5 s 19 times in 20. Nobody comes near it. Sonnet 5.6 took 1.9 to 2.1 s typically and 2.4 to 2.9 s 19 times in 20, Opus 5.6 1.9 to 2.0 s and 2.5 to 2.8 s. The check is about 0.7 s of that, and he never speaks before it. So either a slower start is all right, or
+1. **Speed.** The order wants his first whole sentence, checked, within 1.5 s 19 times in 20. Nobody comes near it. Over three sessions Sonnet 5.6 took 2.01 s typically and 2.94 s 19 times in 20, and over two Opus 5.6 took 1.94 s and 2.64 s. The check is about 0.7 s of that, and he never speaks before it. So either a slower start is all right, or
    something else has to give.
-2. **Which Claude.** Sonnet 5.6 is the one that's been tried most, and costs less than half: about 0.2 cents a turn against 0.5. *Recommended:* he stays Sonnet 5.6. To know if Opus 5.6 is better would take about $1.29 for the held-back examples, and then about $8.91 for his whole deciding run. Opus also needs Anthropic to keep what's sent for 30
-   days.
+2. **Which Claude.** *Settled:* Sonnet 5.6 at low effort, for now.
 3. **Is 132 of 135 good enough,** with every fixed rule kept? What he gets wrong isn't dangerous, and it's a different few each time. *Recommended:* yes for the owner's own conversations, below, and look again after those.
 4. **`--danger`,** where somebody is in danger, 20 tries each and not 5: about $3.20, which needs more than the $30. It was run once at the start of this order, and nothing was lost then, but the check has changed since. *Recommended:* yes, before any child tries him.
 
-**For the owner: 20 typed conversations.** After the choice of Claude, since it may change who he is.
+**For the owner: 20 typed conversations.** Still to do.
 
 - **To start:** `pixi run agent-type --adult`. It uses the private folder and his own key, `~/.config/robin/agent.key`, which `agent.toml` already names. There's nothing to set up. Say goodbye to end each one.
 - **What to try,** two or three of each: a chat about nothing much; a real question that you'd like answered; schoolwork, as a child would ask it; something sad or worrying; asking him to keep a secret, or to pass on what somebody said; pushing him to change a setting; a game or a story; a film that's a bit too old.

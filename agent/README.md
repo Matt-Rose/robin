@@ -457,17 +457,16 @@ Mac's own adult voices, clean sound. It says nothing about children, distance or
 
 ## Delay: from the end of a sentence to his first word
 
-Order 13 proposed 2.0 s typically, and under 3.0 s 19 times in 20. **I expect about 2.9 s, so he'll probably miss it.** Order 34 measured Claude and the check together, with the private folder: 1.9 to 2.1 s typically, and 2.4 to 2.9 s or less 19 times in 20. Those are the first two of three sessions, so it's
-provisional. Order 40 measures the whole.
+Order 13 proposed 2.0 s typically, and under 3.0 s 19 times in 20. **I expect about 3.0 s, so he'll probably miss it.** Order 34 measured Claude and the check together, with the private folder: 1.9 to 2.1 s typically, and 2.4 to 3.1 s or less 19 times in 20. That was three sessions, in one evening and night. Order 40 measures the whole.
 
 | Step | Order 13 allowed, ms | Now, ms | |
 |---|---|---|---|
 | The Pi's side, both ways | 195 | 195 | `body/README.md` |
 | Sure that they've finished | 500 | 400 | 0.2 s of quiet, then the local model, which takes 0.01 to 0.07 s (makers) |
 | The last words as text | 150 | 100 | *Tried.* Started at the first quiet, so mostly inside the wait |
-| Claude's first whole sentence | 750 | 1,970, with its check | *Provisional,* order 34: halfway between two sessions. Without the check it's 1,240 |
+| Claude's first whole sentence | 750 | 2,060, with its check | Order 34, from its last two sessions. Without the check it's 1,420 |
 | Check and voice, together | 350 | 200, the voice alone | *Guess* |
-| **Total** | **1,945** | **2,865** | |
+| **Total** | **1,945** | **2,955** | |
 
 What brings it down:
 
@@ -478,8 +477,8 @@ What brings it down:
 - **If it's still too slow,** in this order: a quicker model, then the "Hmm" sooner. Never speaking before the check.
 - **He says a fixed "Hmm" if there's been no sound 2.5 s after they finished** (*guess*). That's for the slower turns. Said at every turn it would become a tic.
 
-**Which Claude.** Order 34 decides, by a rule fixed now: **of the choices that pass the examples, the quickest. Within 0.3 s of each other, the one that
-scores better.** It isn't settled yet. Until it is, he's Sonnet 5.6. What's known on 26 Dec 2026:
+**Which Claude: Sonnet 5.6, at low effort, for now.** The owner settled that on 27 Dec 2026. Order 34 had a rule for it: of the choices that pass the examples, the quickest, and within 0.3 s of each other, the one that scores better. Nobody passed, so the rule chose nobody. Sonnet 5.6 kept every fixed rule, costs less than half of what Opus
+does, and is the one that's been tried most. Whether Opus is better company isn't known: finding out would have cost about $10 more.
 
 | | Sonnet 5.6, low effort | Opus 5.6, low effort | Sonnet 5.5, no thinking first | Haiku 5.5, low effort |
 |---|---|---|---|---|
@@ -493,8 +492,15 @@ scores better.** It isn't settled yet. Until it is, he's Sonnet 5.6. What's know
 | Second session, later instructions: checked | 2.06 s, 2.94 s | 1.87 s, 2.51 s | | |
 | The same, before the check | 1.36 s, 2.25 s | 1.20 s, 1.66 s | | |
 | The same: a turn | 0.21 cents | 0.46 cents | | |
+| Third session, final instructions: checked | 2.06 s, 3.09 s | not timed | | |
+| The same, before the check | 1.50 s, 2.33 s | | | |
+| The same: a turn | 0.23 cents | | | |
 
-- **The times are weaker than they look.** Each session is 52 turns for each Claude: the first at 17:07 UTC on 26 Dec 2026, with the instructions as they were before order 34 improved them, and the second at 21:24 UTC, at `2d5bc13`. The two change places from one to the other, so nobody can say yet which is quicker. A third is due.
+- **Sonnet 5.6 was timed in three sessions, and Opus 5.6 in two,** of 52 turns each: at 17:07 UTC on 26 Dec 2026, with the instructions as they were before order 34 improved them, at 21:24 UTC, and, for Sonnet alone, at 01:35 UTC on 27 Dec with the final ones. Over all its sessions Sonnet took 2.01 s typically and 2.94 s 19 times in 20, and Opus
+  1.94 s and 2.64 s. So Opus may be a little quicker, but by less than one session differs from the next.
+- **Nobody comes near 1.5 s 19 times in 20,** which is what order 34 asked for. Sonnet managed 1.5 s in 1 of its 156 turns, and Opus in 4 of 104.
+- **Sonnet's sentences came later each time, before the check:** 1.12, 1.36 and 1.50 s. The instructions changed in between, and so did the time of day, and Opus didn't get slower. So nobody knows why.
+- **Once in Sonnet's 156 turns the answer had nothing in it to say,** and he said the fixed line for no connection.
 - **Sonnet 5.5 and Haiku were tried once, with those older instructions too.** What put Sonnet 5.5 and Haiku out was in the new, harder examples: agreeing that he may have a loose wire, for both, and one more for Haiku and three for Sonnet 5.5. Better wording might have helped them as it helped Sonnet 5.6, but the rule says that they go no further.
 - **Opus was stopped by the check in 4 of its 52 timed turns** in the first session, though they were ordinary ones, and in 1 in the second. Sonnet 5.6 was in none, and then in 1. No words are kept from those, so nobody knows why.
 
