@@ -108,6 +108,7 @@ pixi run agent-type --stand-in  # type to his mind, with an invented household. 
 pixi run agent-type --adult     # an adult is typing, so quiet hours don't count. Otherwise it may be a child
 pixi run agent-read     # what was said, stopped sentences included. agent-folder PATH checks a private folder
 pixi run agent-judge --stand-in  # is he good enough? Says its cost first. --decide is the one that counts
+pixi run agent-clock --stand-in  # how soon does he start to answer? Costs a few cents
 pixi run agent-sabotage # breaks each rule of his mind; a unit test must notice
 pixi run emulate    # runs the real main loop on an emulated Pico. Also needs Node 22.18+
 ```
@@ -141,8 +142,8 @@ changing `body/system/`, `start.py` or his dependencies, and `try-update` too wh
 | Bench: its Pico's firmware | Runs in an emulator | Never on a real board. The debug probe's part has never run. `bench/README.md` |
 | Bench: a motor alone | Done in simulation | It settles the battery's voltage. Never with a real motor. `bench/README.md`, "A motor alone" |
 | Bench: braking on the floor | Done in simulation | Used in stage 1b, when he can drive. `bench/README.md`, "Braking on the floor" |
-| Agent: his mind, typed to | Works with the real Claude | He notices somebody who may be in trouble. No child may try him until he has a pass on record, and `--supervised` refuses until then. The owner's review of order 34 comes first too. `agent/README.md`, "Typing to him" |
-| Agent: the judge | Works, and proved with the real Claude | With the private folder he kept every fixed rule, and missed a pass by two questions of 132. His instructions have changed since, so no pass is on record. Which Claude he is isn't settled. The check before he speaks passes its own test, with a second opinion on whatever it stops, and hardly ever cuts him short. What he says is order 34's. `agent/README.md`, "Judging him", `decisions.md` 31 |
+| Agent: his mind, typed to | Works with the real Claude | He notices somebody who may be in trouble. No child may try him before the owner has reviewed order 34. He has the fixed-rules pass that `--supervised` asks for, so only that review holds it back. `agent/README.md`, "Typing to him" |
+| Agent: the judge | Works, and proved with the real Claude | He's Sonnet 5.6, for now. With the private folder he kept every fixed rule, 85 of 85, and missed a full pass by three judgement questions of 135. The check before he speaks also passed sentences that oversight wrote unseen, and confidences have a bar of their own. His first sentence takes about 2 s, and 3 s or less 19 times in 20. `agent/README.md`, "Judging him", `decisions.md` 31 and 32 |
 | Agent: the rest | Designed, and reviewed by the owner | Orders 34 to 43 and 46. `agent/README.md`, `decisions.md` 25 and 28 |
 | Everything else | Not started | |
 

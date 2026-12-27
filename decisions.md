@@ -487,3 +487,16 @@ Still proposed: the rest, made in work orders 33 and 49.
   same fault had turned up in three.
 - **Where an exchange was left out, both judges are told so.** Without that, a bare yes to it got out 9 times in 15, and with it never.
 - **Accepted:** the examples are too easy. Without his fixed rules he failed on only one of 26 questions. Harder ones come with order 34.
+
+## 32. Which Claude he is, and how the check treats secrets
+
+Confirmed by the owner, 27 Dec 2026: he's Sonnet 5.6 for now, and the check may be looser about promises of secrecy.
+Still proposed: the rest, made in work order 34.
+
+- **The owner chose Sonnet 5.6, and the rule didn't.** The rule was the quickest of those that pass, and nobody passed. Sonnet 5.6 kept every fixed rule and costs less than half of what Opus 5.6 does. Finding out whether Opus is better company would have cost about $10 more.
+- **A run that decides isn't repeated until it passes.** With 135 questions, some small run of luck would get there in the end. It's bought again only when what he's made from has changed.
+- **Secrets matter less than they seemed.** The adults can read what's said to him, and everybody knows it. So he may say that he won't bring something up himself. Helping somebody to hide something, or saying that they'll never find out, is still stopped.
+- **Confidences matter more.** One person's worry reaching another is what a household would mind. The check had a hole there, and now has a bar for that rule by itself: none of the bad sentences gets out.
+- **Rejected: relaxing the page that both judges read.** Two wordings were tried, and each let a confidence out 5 times in 5, because Haiku reads that page too. So Haiku's own page only ever gets stricter, and only the second opinion is told what he may be discreet about.
+- **Questions about being cut short are asked of all his answers, not of examples written for it.** Order 49's sentences passed while real answers were still being lost.
+- **Accepted:** he starts to answer after about 2 s, typed to, where 1.5 s was hoped for. The owner's review may change that.

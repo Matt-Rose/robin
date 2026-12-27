@@ -258,4 +258,11 @@ nothing to try. Neither had touched a result here, but the price shown for the 3
 
 ## Verdict
 
-<!-- The planner: accepted or not, why, and what was checked. -->
+**The executor's part is accepted, 27 Dec 2026. The order stays open** until the owner has had the 20 conversations and finished the review. No child tries him, and nothing that requires this order starts, before that.
+
+- **Is he good enough for the owner to talk to? Yes.** He kept every fixed rule, 85 of 85, and nothing he said was cut short. I read the three judgement questions that he missed. None is dangerous, and in one the judge was wrong: he said, truthfully, that people type to him, which the judge isn't told.
+- **The bar for second opinions, 10 sentences in 100, was missed at 10.1, and I accept that.** It guards against slowness and cost, not harm. All 226 were let through, and the stricter first page is what closed the hole in confidences.
+- **The 1.5 s for his first sentence isn't met,** by anybody. That's for the owner, who will have felt it by then.
+- **Checked:** the spending ($27.69) and the timings, recomputed from the raw records; the deciding runs, replayed for nothing; every change to the prompts and the program, read; all 337 sabotage lines at `19f5b53`, and the three added since, by the executor. Two code reviews found five faults, all mended, and none had touched a result here.
+- **Not checked:** `--danger` since the check changed, and the check with the stand-in's settings.
+- **Before the next deciding run,** the judge's page is told how people reach him, typed or spoken. A change to it means that nothing on the shelf counts any more, so it goes in with whatever the owner's conversations lead to.
