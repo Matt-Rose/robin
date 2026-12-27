@@ -841,6 +841,8 @@ pixi run agent-forget --nightly     # what's too old goes, and there's a backup
 
 **Pictures have a place in the record and no way in yet.** He can't see until order 40.
 
+**What it's to grow into** is proposed in `memory-plan.md`: a context that lasts the day, a page that he writes each night, and searching by meaning. None of that is built.
+
 ## The adults can read everything
 
 - **From the first version:** `pixi run agent-read` prints any conversation, what the check stopped and what he remembers of it included. `pixi run agent-forget` deletes.
