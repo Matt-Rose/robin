@@ -117,12 +117,20 @@ def test_figures_are_words() -> None:
     assert said("27 cats") == said("twenty seven cats")
 
 
+def test_a_name_doesnt_cut_the_sentence_in_two() -> None:
+    """What's before a figure says how it's read, whoever's name is between."""
+    sounds = Sounds(KNOWN, guess, {"Aunt Jo": "ɑːnt ˈdʒəʊ"})
+    guessed = sounds.of("Ring Aunt Jo on 555.").guessed
+    assert guessed == ("Ring", "on", "five", "five", "five")
+
+
 def test_the_letter_a_isnt_the_word() -> None:
     known = KNOWN | {"A": "ˈA"}
     sounds = Sounds(known, guess)
     assert sounds.of("A cat").sounds == "ə kˈat"
-    assert sounds.of("the A cat").sounds == "ði ˈA kˈat"
-    assert sounds.of("the A-cat").sounds == "ði ˈA kˈat"
+    assert sounds.of("the letter A.").sounds.endswith(" ˈA.")
+    assert " ˈA " in sounds.of("the letter A cat").sounds
+    assert sounds.of("the A-cat").sounds == "ði ˈAkˌat"
 
 
 @pytest.mark.parametrize("word", ["Mmm.", "Hmmm.", "Psst!"])

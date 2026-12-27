@@ -75,6 +75,12 @@ the list of updates, above.
 
 **The delay:** `agent/README.md`, "Delay", now holds what order 32 measured, and when he says "Hmm".
 
+**What his voice refuses** (order 39, and `agent/README.md`, "How he says a word"). `say()` raises `Unsayable` before there's any sound, mostly for a figure that isn't in a plain form:
+
+- **He's told that the sentence was in a form that can't be spoken,** and says it again in words. Nobody hears the refused one. If the second one is refused as well, treat it as you would a sentence that the check stopped.
+- **`Unsayable.word` goes no further than the log.** It's a piece of what he was about to say, so not to the console, to an error message or to the adults.
+- Tests: a refused sentence at the start of an answer and in the middle of one, one that's refused twice, and a log that has the word while nothing else does.
+
 ## Outcome
 
 <!-- The executor: a short summary, pointing at where the numbers live. -->

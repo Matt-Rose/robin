@@ -20,7 +20,7 @@ import unicodedata
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 
-from robin.agent.figures import Unsayable, in_words, tidy
+from robin.agent.figures import Unsayable, in_words
 
 type Entry = str | Mapping[str, str | None]  # more than one, if it depends on its use
 
@@ -189,7 +189,6 @@ class Sounds:
         )
 
     def of(self, words: str) -> Spelt:
-        words = tidy(words)
         parts = self._parts(words)
         text = [_plain(x) for x in parts if _spelt_out(x[0])]
         text = ["", *text, ""]
@@ -218,13 +217,13 @@ class Sounds:
 
     def _parts(self, words: str) -> list[str]:
         """Words and what's between them. A name of more than one word stays whole."""
+        words = in_words(words)  # once, and on all of it: what's round a figure counts
         out: list[str] = []
         last = 0
         for m in self._long.finditer(words):
-            out += _TOKEN.findall(in_words(words[last : m.start()]))
-            out.append(m[0])
+            out += [*_TOKEN.findall(words[last : m.start()]), m[0]]
             last = m.end()
-        return out + _TOKEN.findall(in_words(words[last:]))
+        return out + _TOKEN.findall(words[last:])
 
     def _between(self, part: str) -> str:
         if part.isspace():

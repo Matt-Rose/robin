@@ -587,12 +587,13 @@ Making that sound longer cured the sentence in the test and spoilt others, so it
 
 - **`sounds.py` turns the whole sentence into sounds before anything is spoken.** First come the names, as the people file spells them, then the dictionary, then its endings, then a guess. If even the guess has no sound for something, **`say()` raises `Unsayable`, and there's no sound at all.** No word is dropped.
 - **A guessed word is said, and listed** in `Saying.guessed`, for the adults to put right. A spelling given to `load_sounds()` with the names wins over everything. **Where the adults' corrections are kept is for order 37.**
-- **`figures.py` turns figures and signs into words first,** as in Britain: sums, fractions, powers, money, dates, times, scores, units. He helps children with sums, so **a wrong number is worse than a sentence that isn't said.** Each figure is read once, from what was written and what's round it.
-  `test/agent_written.py` has about 380 ways of writing them, with the words that a person would say. Add a row there before you change a rule.
-- **A figure that could be two things is refused:** "8-3" when nothing says if it's a sum or a score, "13/25/2024", "€2,50". With spaces round the hyphen it's always "minus", even in "5 - 10 minutes". Without them it's "to", if the second figure is the higher one.
-- **Four figures are a year only if something says so,** as in "in 1945" or "1939-1945". "It's 2025" is said "two thousand and twenty five": stiff, but never wrong.
-- **Two readings are guesses:** 12/05 is the 12th of May, since he's British. And "50p" is "fifty P".
-- **"A" is a letter's name in the middle of a sentence, and the word at the start of one,** unless what's round it says otherwise: "Vitamin A", "A is for apple".
+- **`figures.py` turns figures into words first, and it's a closed list.** A figure is said only if the whole of what's written, with whatever touches it, is one of a few plain forms. Anything else is `Unsayable`, because **a wrong number is worse than a sentence that isn't said.**
+  A refusal costs little: he's told, and says it again in words (order 40). He's asked to write numbers as he'd say them, and of his sentences on the judge's shelf only about 1 in 90 has a figure. Every form is in `test/agent_written.py`, with those that are refused.
+  - **Said:** whole numbers, 2.5, 21st, 7:30, 7.30pm, £2.50, 50p, £5 million, 50%, 20°C, "10-15 minutes", A4, and years where something says so, as "in 1945".
+  - **Refused:** sums and signs, fractions, powers, scores, slashes, dates in figures, short units such as "5 km", decades, figures in a row with only spaces between, a time with a point and no "pm", so 3.14 as well, and "a £5 note", which would be "a five pounds note".
+- **Telephone numbers are said figure by figure,** grouped as written, with a short pause between the groups. It goes by the number's own shape and by the words just before it in the same sentence: ring, call, phone, dial, text, "on". One that starts with 0 is never an amount.
+- **A number of three figures or more, with nothing to say what it is, is refused:** "It's 555." could be either. It's an amount if it's a round hundred, has a comma, or if something from a short list is counted: "365 days".
+- **"A" is the letter** at the end of a sentence, in A4, in "seven A M", and after vitamin, letter, level, grade or "an". Everywhere else it's the word.
 - **`Saying.named` says whether "Hello Robin" is in it,** by its spelling or by its sound ("Hello, Robyn!"), also where it runs over from the sentence before. It goes into `Speak`, so that nobody can wake or stop him by his own words.
 
 ### The effect, his chest, and how loud

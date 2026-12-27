@@ -96,11 +96,21 @@ confidence is worse than a sentence that isn't said.** The planner also asked th
 **From the owner, through the planner, 27 Dec 2026: he's George, with no resonance and a livelier pitch, for now.** They listened to all four, found them all a little flat, and thought that less effect helped, so first it was George plain. Then the planner played them George with a pitch that rises and falls 30% more, and they
 liked that better. So there's a new effect, `LIVELY`, and `HIS` is george with it. The other voices and effects stay available. The choice may still change, and it's one line. He was tried again as he is now, and all is well but for one private name in one sentence of 84: `agent/README.md`, "The candidates".
 
+**From the planner, 27 Dec 2026, after a second code review: a closed list of figures, and not more rules.** The review found 15 more wrong readings in the 1,036 lines of `figures.py`, such as "100 200 300" as a hundred million. The planner counted what he really writes: about 1 sentence in 90 has a figure, nearly
+all of them telephone numbers, and none has a sum, a sign, a fraction, money or a date. **So `figures.py` was to get much smaller, not better.** This replaces what the first review's note above says about how figures are read. What was done:
+
+- **It's 249 lines.** A figure is said only if the whole of it, with what touches it, is one of a few plain forms. Everything else is refused.
+- **Telephone numbers follow one general rule,** by their own shape and the words just before them. No number is listed anywhere.
+- **The table in `test/agent_written.py` is now two lists,** what's said and what must be refused. Nearly three quarters of the old one moved to the second.
+- **Stricter than the planner asked, since the shelf showed telephone numbers with no "ring" or "call" before them:** a number of three figures or more is refused if nothing says what it is, so "It's 555." is too. So are 7.30 and 3.14, which look the same.
+- **A name of two words no longer cuts a sentence** into pieces that are read apart.
+- **None of the 60 trial sentences changed its sounds.** What a refusal costs is for order 40: see its Notes.
+
 ## Outcome
 
 He has a voice, and the owner has something to choose from. `voice.py`, `sounds.py`, `lines.py`, `kokoro.py` and `voice_models.py` make it, `pixi run agent-voices` plays the ten sentences, and `--files` has written 120 files and `index.json` to `~/Library/Application Support/robin/voices`, about 11 minutes.
 **Four voices are on offer: arthur (plain, light and stronger), george, clara and edith (light). Each starts within 0.2 s, 19 times in 20, and had all 50 sentences heard back, plain and through the filter for his chest with its effect on.** The table, those that failed, and what isn't known are in `agent/README.md`, "His voice".
-**The owner has listened, and chose George with a livelier pitch and no resonance, for now.** `HIS` in `voice.py` names him, and he passed as he is: 50 of 50 sentences, plain and through the filter. Then figures got new rules of their own, `figures.py`, with a test for about 380 ways of writing them.
+**The owner has listened, and chose George with a livelier pitch and no resonance, for now.** `HIS` in `voice.py` names him, and he passed as he is: 50 of 50 sentences, plain and through the filter. Figures are said by a closed list of plain forms, `figures.py`, and anything else is refused.
 
 ## Verdict
 
