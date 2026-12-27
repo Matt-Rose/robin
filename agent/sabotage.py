@@ -2971,8 +2971,8 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
     (
         "an older record is changed half way",
         STORE,
-        "with self._at_once():  # so that nothing is lost if it stops half way",
-        "if True:",
+        "with _readable(), self._at_once():",
+        "with _readable():",
     ),
     (
         "a deleted note is still in the index",
@@ -3056,7 +3056,7 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
         "            old.unlink()",
         "            pass",
     ),
-    ("backups stay a day longer", NIGHTLY, "made <= today", "made < today"),
+    ("backups stay a day longer", NIGHTLY, "day <= today", "day < today"),
     ("others can read a backup", NIGHTLY, "new.touch(mode=0o600)", "pass"),
     (
         "half a backup passes for one",
@@ -3142,8 +3142,64 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
     (
         "a full disk keeps the old backups",
         NIGHTLY,
-        "    for old in sorted(",
-        "    if len(troubles) == 0:\n        store.copy(new)\n    for old in sorted(",
+        "and not (damaged and day == newest)",
+        "and not troubles",
+    ),
+    (
+        "a full disk keeps the newest backup for ever",
+        NIGHTLY,
+        "and not (damaged and day == newest)",
+        "and not (troubles and day == newest)",
+    ),
+    (
+        "a damaged record costs the last good backup",
+        NIGHTLY,
+        "and not (damaged and day == newest)",
+        "",
+    ),
+    (
+        "a damaged record keeps every backup",
+        NIGHTLY,
+        "(damaged and day == newest)",
+        "damaged",
+    ),
+    ("a damaged record is copied", STORE, 'if found != "ok":', "if False:"),
+    (
+        "nobody knows damage from a full disk",
+        STORE,
+        "            raise Damaged from e",
+        "            raise",
+    ),
+    (
+        "nobody hears that the record is damaged",
+        NIGHTLY,
+        'store.news(now, f"no good backup since {newest}", untold, ALOUD)',
+        "pass",
+    ),
+    (
+        "they hear of it every night",
+        NIGHTLY,
+        'f"no good backup since {newest}"',
+        'f"no good backup, {now}"',
+    ),
+    (
+        "he talks though nothing can be written down",
+        MAIN,
+        "        if done.untold:",
+        "        if False:",
+    ),
+    # what he was asked to remember after something that isn't his to repeat
+    (
+        "what was asked for after a flag is never his",
+        MIND,
+        "if n.private or not n.withheld]",
+        "]",
+    ),
+    (
+        "a secret is written down twice",
+        MIND,
+        "if n.private or not n.withheld]",
+        "if not n.withheld]",
     ),
     (
         "half a backup stays",

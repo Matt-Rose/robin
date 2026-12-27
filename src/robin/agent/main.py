@@ -42,7 +42,7 @@ from robin.agent.purse import Purse
 from robin.agent.pushover import Pushover, load_phones, sending
 from robin.agent.say import Mouth, Say
 from robin.agent.second_look import SecondLook
-from robin.agent.store import HOME, Store
+from robin.agent.store import HOME, Damaged, Store
 
 SUPERVISED = 30 * 60.0  # s
 STDIN = 0
@@ -180,6 +180,8 @@ async def _run(
         log.crash(trouble)
     limit = SUPERVISED if a.supervised else None
     try:
+        if done.untold:
+            return done.untold
         if phones is None:
             await talk(mind, say, typed(), limit)
         else:
@@ -240,6 +242,8 @@ def main() -> None:
         sys.exit(f"He can't start, because of the folder he's made from:\n{problems}")
     try:
         broke = asyncio.run(_run(a, home, claude, phones))
+    except Damaged as e:
+        sys.exit(f"He can't start: {e}, and can't be opened. No backup was touched.")
     except NotYet as e:
         sys.exit(f"No child can try him yet: {e}.")
     except KeyboardInterrupt:

@@ -14,6 +14,7 @@ may.
 import asyncio
 import json
 import selectors
+import sqlite3
 from collections.abc import AsyncGenerator, Callable, Coroutine, Mapping
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -69,6 +70,19 @@ def fact(words: str, *turns: int, **how: object) -> dict[str, Any]:
         "lasting": True,
         **how,
     }
+
+
+def damage(folder: Path, table: str) -> None:
+    """Whatever is on the first page of it in the record is lost."""
+    file = folder / "robin.db"
+    db = sqlite3.connect(file)
+    sql = "SELECT rootpage FROM sqlite_schema WHERE name = ?"
+    [page] = db.execute(sql, (table,)).fetchone()
+    [size] = db.execute("PRAGMA page_size").fetchone()
+    db.close()
+    with file.open("r+b") as f:
+        f.seek((page - 1) * size)
+        f.write(b"\xff" * size)
 
 
 def passes(_: dict[str, Any]) -> str:

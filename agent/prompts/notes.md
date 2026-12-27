@@ -19,7 +19,7 @@ You're sent a JSON object. `when` is when they talked, and `who` is what the pro
 
 # About each note
 
-- `turns`: the numbers of the turns that it came from.
+- `turns`: the numbers of all the turns that it came from. If somebody says "remember that", it came from where they said what it is as well.
 - `said_by`: the name of whoever said it, if they gave it. Otherwise what's known of them, such as "an adult" or "somebody".
 - `sure`: `told` if they said themselves who they are, or if the program knows. `guessed` if you've worked it out.
 - `others_there`: who else was there, if anything shows it. Otherwise leave it empty.

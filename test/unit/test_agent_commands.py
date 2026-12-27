@@ -17,6 +17,7 @@ from agent_sim import (
     PretendClaude,
     PretendPhones,
     World,
+    damage,
     fact,
     fails,
     passes,
@@ -346,6 +347,30 @@ def test_if_theres_no_backup_he_starts_all_the_same(started: Started) -> None:
     log = (started.home / "stand-in/agent.log").read_text()
     assert "crash kind=" in log and " nightly gone=0 stayed=0 backups=0" in log
     assert len(started.claude.asked) == 1
+
+
+@pytest.mark.parametrize("table", ["requests", "messages", None])
+def test_the_adults_hear_that_the_record_is_damaged(
+    started: Started, table: str | None
+) -> None:
+    """On their phones, if it can still hold a message. If not, it couldn't hold what's
+    said or an alert either, so he doesn't start, and says why."""
+    shutil.copytree(STAND_IN, started.private)
+    started.phones.takes = 0
+    Store(started.home).close()
+    if table is None:
+        (started.home / "robin.db").write_bytes(b"nothing like a record" * 99)
+    else:
+        damage(started.home, table)
+    started.claude.answers("Hello.")
+    if table == "requests":
+        started.run("--adult", typing="hi\n")
+        [told] = [m.words for m in started.phones.got]
+        assert told.startswith("Robin's record is damaged")
+        return
+    with pytest.raises(SystemExit, match=r"record is damaged"):
+        started.run("--adult", typing="hi\n")
+    assert not started.claude.asked and not started.phones.got
 
 
 def test_agent_forget(

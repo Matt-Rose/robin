@@ -5,9 +5,10 @@ backup. `agent/README.md`, "Memory".
 
 A conversation goes some months after its last word, with all that came from it, unless
 an adult still has something in it to read, or to settle. A backup goes after 14 days,
-so by then whatever was deleted is in none of them. That doesn't wait for a new one to
-be made, or a full disk would keep them all for ever. It's done each time he starts as
-well, because a Mac may be asleep all night.
+so by then whatever was deleted is in none of them. That's so even if there's no new
+one, or a full disk would keep them all for ever. But if there's none because the record
+is damaged, the newest stays, however old: it's the last good copy, and an adult hears
+of it. It's done each time he starts as well, because a Mac may be asleep all night.
 """
 
 from calendar import monthrange
@@ -17,7 +18,8 @@ from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
-from robin.agent.store import Store
+from robin.agent.flags import ALOUD
+from robin.agent.store import Damaged, Store
 
 DAYS = 14  # that a backup is kept
 BACKUPS = "backups"  # in the folder where the record is
@@ -30,6 +32,9 @@ class Done:
     stayed: int  # and those that somebody still has to read, or to settle
     backups: int  # that there are now
     troubles: Sequence[Exception] = ()  # what couldn't be done, in the order it's tried
+    # What the adults should hear, if the record couldn't even hold the message. Then it
+    # can't hold what's said or an alert either, so he mustn't talk to anybody.
+    untold: str = ""
 
 
 def nightly(store: Store, folder: Path, now: datetime, months: int) -> Done:
@@ -50,22 +55,37 @@ def nightly(store: Store, folder: Path, now: datetime, months: int) -> Done:
     backups, today = folder / BACKUPS, now.date()
     new = backups / _NEW
     with trying():
-        new.unlink(missing_ok=True)  # from one that was stopped half way
-    for old in sorted(backups.glob("robin-*.db")):
-        made = _date(old)
-        if made is not None and made <= today - timedelta(days=DAYS):
-            with trying():
-                old.unlink()
-    with trying():
         backups.mkdir(mode=0o700, exist_ok=True)
+        new.unlink(missing_ok=True)  # from one that was stopped half way
         new.touch(mode=0o600)  # or SQLite would let others on this Mac read it
         try:
             store.copy(new)
             new.replace(backups / f"robin-{today.isoformat()}.db")
         finally:
             new.unlink(missing_ok=True)  # half of one
+    made = {d: f for f in backups.glob("robin-*.db") if (d := _date(f)) is not None}
+    damaged = any(isinstance(e, Damaged) for e in troubles)
+    newest = max(made, default=None)
+    for day, old in sorted(made.items()):
+        if day <= today - timedelta(days=DAYS) and not (damaged and day == newest):
+            with trying():
+                old.unlink()
+    untold = ""
+    if damaged:
+        untold = _damaged(newest)
+        with trying():
+            # Once for each newest backup, so again if it's mended and breaks again.
+            store.news(now, f"no good backup since {newest}", untold, ALOUD)
+            untold = ""
     left = sum(1 for _ in backups.glob("robin-*.db"))
-    return Done(gone, stayed, left, tuple(troubles))
+    return Done(gone, stayed, left, tuple(troubles), untold)
+
+
+def _damaged(newest: date | None) -> str:
+    kept = "There's no backup"
+    if newest is not None:
+        kept = f"The last good backup, from {newest:%-d %B %Y}, is kept"
+    return f"Robin's record is damaged, so it can't be backed up. {kept}."
 
 
 def last_backup_goes(now: datetime) -> date:

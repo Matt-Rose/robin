@@ -9,12 +9,12 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 
 import pytest
-from agent_sim import START
+from agent_sim import START, damage
 
 from robin.agent import main
 from robin.agent.flags import NOTED, NOW, QUIET, TODAY, Flag, Source, Subject
 from robin.agent.nightly import BACKUPS, DAYS, Done, months_before, nightly
-from robin.agent.store import OVER, Kept, NewNote, Part, Seen, Store, Sure
+from robin.agent.store import OVER, Damaged, Kept, NewNote, Part, Seen, Store, Sure
 
 LATER = START + timedelta(days=1)
 LOOK, HIM = Source.LOOK, Source.HIM
@@ -453,6 +453,63 @@ def test_whatever_fails_at_night_the_rest_is_done(
     else:
         assert left == ({new} if fails == "delete_old" else set())
     assert done.backups == len(left)
+
+
+@pytest.mark.parametrize("table", ["requests", "messages"])
+def test_a_damaged_record_never_costs_the_last_good_backup(
+    store: Store, tmp_path: Path, table: str
+) -> None:
+    talk(store)
+    for days in (0, 1):
+        night(store, tmp_path, START + timedelta(days=days))
+    folder = tmp_path / BACKUPS
+    good = folder / "robin-2026-05-05.db"
+    before = good.read_bytes()
+    damage(tmp_path, table)
+    store = Store(tmp_path)  # or it may go by what it has already read
+    late = START + timedelta(days=90)
+    words = (
+        "Robin's record is damaged, so it can't be backed up. The last good backup,"
+        " from 5 May 2026, is kept."
+    )
+    for days in (0, 1):  # and it isn't told twice
+        done = night(store, tmp_path, late + timedelta(days=days))
+        assert any(isinstance(e, Damaged) for e in done.troubles)
+        assert [*folder.iterdir()] == [good] and good.read_bytes() == before
+        if table == "requests":
+            assert store.waiting() == [f"{words} (not tried yet)"]
+            assert not done.untold
+        else:  # it can't even hold that
+            assert done.untold == words
+    store.close()
+
+
+def test_damage_that_sqlite_would_copy_is_damage_too(
+    store: Store, tmp_path: Path
+) -> None:
+    """A copy that has lost something would take the place of the good ones."""
+    c, _ = talk(store)
+    store.turn(c, START, "The index has its conversation, not its own number.")
+    db = sqlite3.connect(tmp_path / "robin.db", autocommit=True)
+    db.execute("PRAGMA writable_schema = ON")
+    sql = "UPDATE sqlite_schema SET sql = replace(sql, '(conversation)', '(id)')"
+    db.execute(f"{sql} WHERE name = 'turns_conversation'")
+    db.close()
+    broken = Store(tmp_path)
+    assert broken.list()[0][0] == c
+    with pytest.raises(Damaged):
+        broken.copy(tmp_path / "copy.db")
+    broken.close()
+    assert not (tmp_path / "copy.db").exists()
+
+
+def test_without_any_backup_it_says_so(tmp_path: Path) -> None:
+    Store(tmp_path).close()
+    damage(tmp_path, "requests")
+    store = Store(tmp_path)
+    done = night(store, tmp_path, START)
+    assert done.backups == 0 and "There's no backup" in store.waiting()[0]
+    store.close()
 
 
 def test_a_backup_can_be_used_and_only_its_owner_can_read_it(

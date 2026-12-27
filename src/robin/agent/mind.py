@@ -421,7 +421,10 @@ class Mind:
         if c is None:
             return Taken.LATE, 0, 0
         who = "an adult" if c.adult else NOT_KNOWN
-        request = asked(c, self._notes, store.notes(conversation), who)
+        # One that he isn't given only because of what else was said there is left out,
+        # so that it's written again from its own turns, if those are harmless.
+        already = [n for n in store.notes(conversation) if n.private or not n.withheld]
+        request = asked(c, self._notes, already, who)
         if request is None:
             store.noted(now, conversation)
             return Taken.NOTHING, 0, 0
@@ -805,14 +808,12 @@ class Mind:
         self._sent.append(message)
         if ended is Ended.ANSWERED and turn.end is not None:
             self._tokens = max(0, turn.end.usage.all - self._base)
+            self._sent += [dict(x) for x in turn.tools]
+            # He may have said it all before he used a tool. Claude refuses an answer
+            # with nothing in it, and every later request that has one.
             if turn.end.words:
-                self._sent += [dict(x) for x in turn.tools]
                 last = turn.end.content
-            else:
-                # He'd said it all before he used a tool. Claude refuses an answer with
-                # nothing in it, and every later request that has one.
-                last = " ".join(turn.said)
-            self._sent.append({"role": "assistant", "content": last})
+                self._sent.append({"role": "assistant", "content": last})
             self._last = "all of it was heard"
             return
         self._tokens += len(message["content"].encode()) + self._model.most

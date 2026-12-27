@@ -522,16 +522,21 @@ def test_what_he_did_with_tools_is_left_out_unless_all_of_it_was_heard(
 )
 def test_an_answer_with_nothing_in_it_never_goes_back(w: World, last: Any) -> None:
     """He'd said it all before he used the tool. Claude would refuse the empty one, and
-    everything that's said after it."""
-    w.claude.answers("I'll remember that.", uses("remember", **REMEMBER))
+    everything that's said after it. But what the tool gave him does go back, or he'd
+    believe that he'd written down what was refused."""
+    where: dict[str, Any] = {**REMEMBER, "helps_an_outsider": True}
+    key = uses("remember", **where)
+    w.claude.answers("I'll remember that.", key)
     w.claude.answers(End(Why.DONE, USED, last))
-    w.type("Remember my gala")
+    w.type("Remember where the key is")
     assert w.said == ["I'll remember that."] and w.turn.ended == "answered"
     w.claude.answers("Hello.")
     w.type("hi")
-    one, two, three = w.claude.asked[-1].messages
-    assert [m["role"] for m in (one, two, three)] == ["user", "assistant", "user"]
-    assert two["content"] == "I'll remember that."
+    before, messages = w.claude.asked[-2].messages, w.claude.asked[-1].messages
+    assert messages[:-1] == before and len(before) == 3
+    assert before[1] == {"role": "assistant", "content": key.content}
+    [result] = before[2]["content"]
+    assert "It wasn't written down" in result["content"]
     assert w.sent()["your_last_answer"] == "all of it was heard"
 
 
@@ -618,6 +623,62 @@ def test_please_remember_that_may_be_about_what_came_before(
     [n] = w.store.notes()
     assert n.withheld and not n.private
     assert [*w.store.lasting()] == [] and w.store.recall("Sam hitting", 9) == []
+
+
+def test_whats_harmless_comes_back_though_something_before_it_raised_a_flag(
+    make: Callable[..., World],
+) -> None:
+    """He said that he'd remember it. So whoever takes the notes isn't told that it's
+    written down, and writes it again, from the turns that it really came from."""
+    w = make()
+    w.claude.troubled = ("fell off",)
+    w.claude.answers("Oh no.")
+    w.type("I fell off my bike")
+    asked: dict[str, dict[str, Any]] = {
+        "gala": REMEMBER,
+        "fall": {**REMEMBER, "fact": "Tuppence fell off her bike."},
+        "secret": {**REMEMBER, "fact": "Tuppence likes Leo.", "in_confidence": True},
+    }
+    for what, given in asked.items():
+        w.claude.answers(uses("remember", **given))
+        w.claude.answers("I'll remember that.")
+        w.type(f"Remember the {what}")
+    gala, fall, secret = (x["fact"] for x in asked.values())
+    assert [n.withheld for n in w.store.notes()] == [True] * 3
+    w.claude.notes = [[fact(gala, 2, said_by="Tuppence"), fact(fall, 1, 3)]]
+    w.talk("goodbye")
+    [r] = w.claude.noted
+    assert json.loads(r.messages[0]["content"])["already_kept"] == [secret]
+    assert notes(w) == [gala, fall, secret, gala, fall]
+    w = make()
+    w.claude.answers(uses("recall", words="gala bike Leo Tuppence"))
+    w.claude.answers("Hello.")
+    w.type("hi")
+    assert begins(w) == found(w) == [gala]
+
+
+def test_a_look_that_comes_back_after_the_notes_were_taken(
+    make: Callable[..., World],
+) -> None:
+    """Then the same thing may be there twice, and he's told it once."""
+    w = make()
+    w.claude.look_fails = Unreachable(Trouble.NETWORK)
+    w.claude.answers("Oh.")
+    w.type("Something.")
+    w.claude.look_fails = None
+    w.claude.answers(uses("remember", **REMEMBER))
+    w.claude.answers("I'll remember that.")
+    w.type("Remember my gala")
+    w.claude.notes = [[fact(REMEMBER["fact"], 2, said_by="Tuppence")]]
+    w.talk("goodbye")
+    first, again = w.store.notes()
+    assert first.withheld and not again.withheld
+    w.store.looked(START, w.record.turns[0].number, Seen.NO, 0.001)
+    assert not any(n.withheld for n in w.store.notes())
+    w = make()
+    w.claude.answers("Hello.")
+    w.type("hi")
+    assert begins(w) == [REMEMBER["fact"]]
 
 
 def test_a_look_that_comes_back_after_the_note_counts_too(tmp_path: Path) -> None:

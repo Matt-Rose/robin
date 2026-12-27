@@ -148,9 +148,35 @@ CREATE TRIGGER note_gone AFTER DELETE ON notes BEGIN
 END;
 """,
 }
+# What SQLite says when it can't make out what's in the file. A full disk isn't one.
+_UNREADABLE = {
+    sqlite3.SQLITE_CORRUPT,
+    sqlite3.SQLITE_NOTADB,
+    sqlite3.SQLITE_IOERR_READ,
+    sqlite3.SQLITE_IOERR_SHORT_READ,
+    sqlite3.SQLITE_IOERR_CORRUPTFS,
+}
 # A conversation is over, for whoever wants to delete it or write its notes, when nobody
 # has spoken for this long. He carries one on for 10 minutes after his last answer.
 OVER = timedelta(minutes=15)
+
+
+class Damaged(Exception):
+    """The record can't be read, or isn't whole."""
+
+    def __init__(self) -> None:
+        super().__init__("his record is damaged")
+
+
+@contextmanager
+def _readable() -> Generator[None]:
+    try:
+        yield
+    except sqlite3.Error as e:
+        code = e.sqlite_errorcode
+        if code in _UNREADABLE or code & 0xFF in _UNREADABLE:
+            raise Damaged from e
+        raise
 
 
 class Seen(StrEnum):
@@ -332,7 +358,8 @@ class Store:
         self._db = sqlite3.connect(path, autocommit=True)
         # What's deleted is written over, and not only marked as free.
         self._db.execute("PRAGMA secure_delete = ON")
-        [version] = self._db.execute("PRAGMA user_version").fetchone()
+        with _readable():
+            [version] = self._db.execute("PRAGMA user_version").fetchone()
         if version > VERSION:
             raise ValueError(f"the record is version {version}, not {VERSION}")
         steps = [] if version else [_TABLES]
@@ -340,7 +367,8 @@ class Store:
         if steps:
             # A table can't be made again while what points at it is being watched.
             self._db.execute("PRAGMA foreign_keys = OFF")
-            with self._at_once():  # so that nothing is lost if it stops half way
+            # All or nothing, so that nothing is lost if it stops half way.
+            with _readable(), self._at_once():
                 self._db.executescript("".join(steps))
                 if self._db.execute("PRAGMA foreign_key_check").fetchone():
                     raise ValueError("something in the record points at nothing")
@@ -854,8 +882,13 @@ class Store:
 
     def copy(self, to: Path) -> None:
         """All that's in it now, and nothing that has been deleted. `to` has to be new,
-        or empty."""
-        self._db.execute("VACUUM INTO ?", (str(to),))
+        or empty. Damaged: it isn't whole, so a copy would be no good either. SQLite can
+        make one all the same, so it's asked first."""
+        with _readable():
+            [found] = self._db.execute("PRAGMA integrity_check(1)").fetchone()
+            if found != "ok":
+                raise Damaged
+            self._db.execute("VACUUM INTO ?", (str(to),))
 
     # ---- how he was judged: passes.py says what counts as a pass ----
 
