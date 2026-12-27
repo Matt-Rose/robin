@@ -13,7 +13,7 @@ packages = ["src/robin"]
 
 [tool.pixi.workspace]
 channels = ["conda-forge"]
-platforms = [{ name = "mac", subdir = "osx-arm64", macos = "14.5" }, "linux-64", "linux-aarch64"]  # the first is for mlx. The others: cloud, Pi 5
+platforms = [{ name = "mac", subdir = "osx-arm64", macos = "14.5" }, { name = "cloud", subdir = "linux-64", glibc = "2.35" }, "linux-aarch64"]  # the versions are for mlx. The last is the Pi 5
 
 # From conda-forge because PyPI's onnxruntime wants a newer macOS than pixi assumes, and because the last two need
 # a C library that Linux doesn't come with.
@@ -79,9 +79,16 @@ httpx2 = ">=2.18,<3"  # what anthropic is built on
 sherpa-onnx = "==2.0.4"  # speech to text
 espeakng-loader = "==0.2.4"  # guesses how a word is said that no dictionary has. GPL 3, so it's never copied into here
 
-# His voice, on the Mac's graphics chip.
-[tool.pixi.feature.agent.dependencies]
+# His voice, on the Mac's graphics chip. The cloud only checks the code, and takes it from PyPI, because conda-forge's
+# Linux builds leave out the type information, and then `typecheck` fails.
+[tool.pixi.feature.agent.target.osx-arm64.dependencies]
 mlx = ">=0.32,<0.34"
+
+[tool.pixi.feature.agent.target.linux-aarch64.dependencies]
+mlx = ">=0.32,<0.34"
+
+[tool.pixi.feature.agent.target.linux-64.pypi-dependencies]
+mlx = { version = ">=0.32,<0.34", extras = ["cpu"] }
 
 [tool.pixi.feature.agent.tasks]
 agent-type = "python -m robin.agent.main"
