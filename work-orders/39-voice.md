@@ -1,6 +1,6 @@
 # 39 — His voice
 
-Status: queued
+Status: done
 Component: Agent
 Grade: opus
 Size: M
@@ -73,9 +73,20 @@ candidates, and the choice is still made by ear. What the planner adds:
 **The owner can't listen on the Mac that makes them.** So the candidates are also written as files that any phone plays, plain and through the filter, all at the same loudness, with an `index` that says which is which. They go in a
 folder outside this repository, and the planner gets them to the owner. The sentences use invented names only.
 
+**From the executor, 27 Dec 2026: what was done differently, and why.**
+
+- **"Speech to text hears back every word" is judged by two listeners.** Parakeet by itself misses 3 or 4 sentences of 50 from the best voices, mostly by spelling a name otherwise. A word that it misses counts as heard only if a second listener, which writes down sounds and knows no words, hears each of its sounds. `agent/README.md`,
+  "Was it the voice, or the listener?", has the figures for Parakeet alone, and for a voice of the Mac's that's surely clear.
+- **The steadier pitch is made inside the model,** and only the resonance is put on afterwards. Done afterwards it blurs.
+- **Kokoro runs in a program of our own,** since its makers' needs PyTorch. Three of the four voices on offer are blends, so that they're nobody's.
+- **Chatterbox and Qwen3-TTS weren't run.** Their makers' pages show no way to give a spelling of the sounds, which rules them out.
+- **`mlx` is a new dependency,** and pixi has to be told that the Mac's system is at least 14.5 for it.
+
 ## Outcome
 
-<!-- The executor: a short summary, pointing at where the numbers live. -->
+He has a voice, and the owner has something to choose from. `voice.py`, `sounds.py`, `lines.py`, `kokoro.py` and `voice_models.py` make it, `pixi run agent-voices` plays the ten sentences, and `--files` has written 120 files and `index.json` to `~/Library/Application Support/robin/voices`, about 11 minutes.
+**Four voices are on offer: arthur (plain, light and stronger), george, clara and edith (light). Each starts within 0.2 s, 19 times in 20, and had all 50 sentences heard back, plain and through the filter for his chest with its effect on.** The table, those that failed, and what isn't known are in `agent/README.md`, "His voice".
+**No person has listened to any of it.** Until the owner has chosen, `HIS` in `voice.py` is arthur with the light effect.
 
 ## Verdict
 

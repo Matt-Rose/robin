@@ -13,7 +13,7 @@ packages = ["src/robin"]
 
 [tool.pixi.workspace]
 channels = ["conda-forge"]
-platforms = ["osx-arm64", "linux-64", "linux-aarch64"]  # Mac, cloud, Pi 5
+platforms = [{ name = "mac", subdir = "osx-arm64", macos = "14.5" }, "linux-64", "linux-aarch64"]  # the first is for mlx. The others: cloud, Pi 5
 
 # From conda-forge because PyPI's onnxruntime wants a newer macOS than pixi assumes, and because the last two need
 # a C library that Linux doesn't come with.
@@ -77,6 +77,11 @@ check = { cmd = "echo PASS", depends-on = ["lint", "typecheck", "lint-cpp", "tes
 anthropic = ">=2.25,<3"
 httpx2 = ">=2.18,<3"  # what anthropic is built on
 sherpa-onnx = "==2.0.4"  # speech to text
+espeakng-loader = "==0.2.4"  # guesses how a word is said that no dictionary has. GPL 3, so it's never copied into here
+
+# His voice, on the Mac's graphics chip.
+[tool.pixi.feature.agent.dependencies]
+mlx = ">=0.32,<0.34"
 
 [tool.pixi.feature.agent.tasks]
 agent-type = "python -m robin.agent.main"
@@ -87,11 +92,12 @@ agent-clock = "python -m robin.agent.judge.clock"
 agent-fetch = "python -m robin.agent.fetch"
 agent-hear = "python -m robin.agent.judge.hear"
 agent-made-up = "python -m robin.agent.judge.made_up"
+agent-voices = "python -m robin.agent.judge.voices"  # Mac only
 agent-sabotage = "python agent/sabotage.py"
 
 # The body to talk to (work order 22). This library is big, and nothing else needs it.
 [tool.pixi.feature.fake]
-platforms = ["osx-arm64"]
+platforms = ["mac"]
 
 [tool.pixi.feature.fake.dependencies]
 py-opencv = { version = "*", build = "headless*" }

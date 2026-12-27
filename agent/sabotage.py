@@ -25,6 +25,9 @@ TRIAL, HIM, JUDGE = "judge/trial.py", "judge/him.py", "judge/main.py"
 REPORT, CLOCK = "judge/report.py", "judge/clock.py"
 HEARING, EARS, FETCH = "hearing.py", "hearing_models.py", "fetch.py"
 HEAR, MADE_UP = "judge/hear.py", "judge/made_up.py"
+SOUNDS, VOICE, LINES = "sounds.py", "voice.py", "lines.py"
+KOKORO, SPEAKS = "kokoro.py", "voice_models.py"
+VOICES, PHONES = "judge/voices.py", "judge/phones.py"
 
 # (what is broken, file from src/robin/agent, original text, replacement)
 SABOTAGE: list[tuple[str, str, str, str]] = [
@@ -1841,6 +1844,117 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
         "        False,\n",
     ),
     ("hides that it's made up", HEAR, "    if made_up:\n", "    if False:\n"),
+    # his voice: no word is lost
+    (
+        "leaves out a word that can't be said",
+        SOUNDS,
+        "raise Unsayable(word) from None",
+        'return ""',
+    ),
+    ("leaves out a symbol", SOUNDS, "raise Unsayable(part)", 'return ""'),
+    ("a guess is kept quiet", SOUNDS, "guessed.append(word)", "pass"),
+    (
+        "half of grown-ups is lost",
+        SOUNDS,
+        'return "".join([said[0], *map(_softer, said[1:])])',
+        "return said[0]",
+    ),
+    (
+        "a name isn't as an adult spelt it",
+        SOUNDS,
+        "if name := self._name(plain):",
+        "if name := None:",
+    ),
+    ("a name with a sound left out", SOUNDS, "or not set(sounds) <= SOUNDS", ""),
+    (
+        "silence for a sentence",
+        SOUNDS,
+        "raise Unsayable(words)",
+        "pass",
+    ),
+    (
+        "the end of a long text is lost",
+        SPEAKS,
+        "return [*out, sounds]",
+        "return out or [sounds]",
+    ),
+    # he can't be woken by himself
+    (
+        "his name in a sentence isn't marked",
+        VOICE,
+        "return Saying(named(words, before),",
+        "return Saying(False,",
+    ),
+    (
+        "his name over two sentences isn't marked",
+        VOICE,
+        'whole = f"{before} {words}"',
+        'whole = f"{len(before) * chr(32)} {words}"',
+    ),
+    (
+        "his name in a fixed line isn't marked",
+        LINES,
+        "Made(words, named(words),",
+        "Made(words, False,",
+    ),
+    # the fixed lines are in his voice, whole, and for their owner only
+    (
+        "another voice keeps the old lines",
+        LINES,
+        "asdict(choice), asdict(choice.recipe)",
+        "0",
+    ),
+    ("other words keep the old sound", LINES, "maker, words, sorted", "maker, sorted"),
+    ("a corrected name keeps the old sound", LINES, "sorted(names.items()), ", ""),
+    ("old lines are never thrown away", LINES, "old.unlink()", "pass"),
+    ("anybody can read the lines", LINES, "touch(mode=0o600)", "touch(mode=0o644)"),
+    ("anybody can list the lines", LINES, "mode=0o700", "mode=0o755"),
+    # the sound
+    (
+        "a seam between two pieces",
+        VOICE,
+        "out[: len(self._tail)] += self._tail",
+        "pass",
+    ),
+    (
+        "too loud wraps round",
+        VOICE,
+        "return self._ready(out[: len(sound)])",
+        "return 3 * self._ready(out[: len(sound)])",
+    ),
+    (
+        "a file of a model can run a program",
+        KOKORO,
+        'raise pickle.UnpicklingError(f"{module_name}.{global_name}")',
+        "return super().find_class(module_name, global_name)",
+    ),
+    # which voice qualifies
+    (
+        "a lost word doesn't count",
+        VOICES,
+        "out |= set(range(i, j)) or {max(i - 1, 0)}",
+        "pass",
+    ),
+    ("an added word doesn't count", VOICES, "or {max(i - 1, 0)}", ""),
+    (
+        "the second listener isn't asked",
+        VOICES,
+        "second = first & set(missed(each, self.sounds(sound)))",
+        "second = set()",
+    ),
+    (
+        "a wrong sound is good enough",
+        PHONES,
+        "return heard in _HEARS.get(ours, ours).split()",
+        "return True",
+    ),
+    (
+        "half the time is in time",
+        VOICES,
+        "SOON, PART = 0.3, 0.95",
+        "SOON, PART = 0.3, 0.5",
+    ),
+    ("a voice is louder than the next", VOICES, "x * gain", "x"),
 ]
 
 

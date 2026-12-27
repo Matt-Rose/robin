@@ -1,12 +1,14 @@
-"""Fetches the files of the models that he hears with, once. After that he needs no
-network for them. About 800 MB, into ~/.cache/robin/hearing.
+"""Fetches the files of the models that he hears and speaks with, once. After that he
+needs no network for them. About 1.2 GB, into ~/.cache/robin.
 
     pixi run agent-fetch
+    pixi run agent-fetch --trial    # 1.3 GB more, to try voices with: judge/voices.py
 
 Each is one version from its usual home, and is refused unless its SHA-256 is the one
-written here. What each is, and its licence: agent/README.md, "Hearing".
+written here. What each is, and its licence: agent/README.md, "Hearing" and "His voice".
 """
 
+import argparse
 import hashlib
 import sys
 import urllib.request
@@ -17,6 +19,7 @@ from pathlib import Path
 from typing import IO, Any
 
 from robin.agent.hearing import MODELS
+from robin.agent.voice import VOICE
 
 HUGGING = "https://huggingface.co"
 PARAKEET = (
@@ -81,6 +84,99 @@ FILES = (
 )
 
 
+# ---- his voice: voice_models.py ----
+
+KOKORO = (
+    f"{HUGGING}/hexgrad/Kokoro-82M/resolve/f3ff3571791e39611d31c381e3a41a3af07b4987"
+)
+MISAKI = (
+    "https://raw.githubusercontent.com/hexgrad/misaki"
+    "/e820629b96334db28227df37f280e4836d46fadb/misaki/data"
+)
+SPEAKING = (
+    File(
+        "config.json",
+        f"{KOKORO}/config.json",
+        "5abb01e2403b072bf03d04fde160443e209d7a0dad49a423be15196b9b43c17f",
+    ),
+    File(
+        "kokoro-v1_0.pth",
+        f"{KOKORO}/kokoro-v1_0.pth",
+        "496dba118d1a58f5f3db2efc88dbdc216e0483fc89fe6e47ee1f2c53f18ad1e4",
+    ),
+    File(
+        "bf_alice.pt",
+        f"{KOKORO}/voices/bf_alice.pt",
+        "d292651b6af6c0d81705c2580dcb4463fccc0ff7b8d618a471dbb4e45655b3f3",
+    ),
+    File(
+        "bf_emma.pt",
+        f"{KOKORO}/voices/bf_emma.pt",
+        "d0a423deabf4a52b4f49318c51742c54e21bb89bbbe9a12141e7758ddb5da701",
+    ),
+    File(
+        "bf_isabella.pt",
+        f"{KOKORO}/voices/bf_isabella.pt",
+        "cdd4c37003805104d1d08fb1e05855c8fb2c68de24ca6e71f264a30aaa59eefd",
+    ),
+    File(
+        "bf_lily.pt",
+        f"{KOKORO}/voices/bf_lily.pt",
+        "6e09c2e481e2d53004d7e5ae7d3a325369e130a6f45c35a6002de75084be9285",
+    ),
+    File(
+        "bm_daniel.pt",
+        f"{KOKORO}/voices/bm_daniel.pt",
+        "fc3fce4e9c12ed4dbc8fa9680cfe51ee190a96444ce7c3ad647549a30823fc5d",
+    ),
+    File(
+        "bm_fable.pt",
+        f"{KOKORO}/voices/bm_fable.pt",
+        "d44935f3135257a9064df99f007fc1342ff1aa767552b4a4fa4c3b2e6e59079c",
+    ),
+    File(
+        "bm_george.pt",
+        f"{KOKORO}/voices/bm_george.pt",
+        "f1bc812213dc59774769e5c80004b13eeb79bd78130b11b2d7f934542dab811b",
+    ),
+    File(
+        "bm_lewis.pt",
+        f"{KOKORO}/voices/bm_lewis.pt",
+        "b5204750dcba01029d2ac9cec17aec3b20a6d64073c579d694a23cb40effbd0e",
+    ),
+    File(
+        "gb_gold.json",
+        f"{MISAKI}/gb_gold.json",
+        "29e62f4b60261c88f7f3c2c7811ca3825978948090b72d2b27d565b729282f71",
+    ),
+    File(
+        "gb_silver.json",
+        f"{MISAKI}/gb_silver.json",
+        "48131e2d92ccc41655f4543e87e0f938e71463eb5a54be7f0693bb712ebb6bce",
+    ),
+)
+
+# ---- to try voices with: judge/phones.py ----
+
+TRIAL = Path("~/.cache/robin/trial")
+PHONES = (
+    f"{HUGGING}/facebook/wav2vec2-lv-60-espeak-cv-ft"
+    "/resolve/ae45363bf3413b374fecd9dc8bc1df0e24c3b7f4"
+)
+LISTENING = (
+    File(
+        "phones.bin",
+        f"{PHONES}/pytorch_model.bin",
+        "3173bde9e9ce490fa0f989e413c42f25bc1820c020adc1e6b9b87025b3cfcc5e",
+    ),
+    File(
+        "phones.json",
+        f"{PHONES}/vocab.json",
+        "d732ab2456c0c017930001dc9af0b41b3b93d25b2eb9740bf9d925508d7d87d0",
+    ),
+)
+
+
 class Wrong(Exception):
     """What came isn't the file that was tried here."""
 
@@ -124,8 +220,14 @@ def fetch(
 
 
 def main() -> None:
+    p = argparse.ArgumentParser(description=(__doc__ or "").split("\n\n")[0])
+    p.add_argument("--trial", action="store_true")
+    trial: bool = p.parse_args().trial
     try:
         fetch(MODELS.expanduser())
+        fetch(VOICE.expanduser(), SPEAKING)
+        if trial:
+            fetch(TRIAL.expanduser(), LISTENING)
     except (OSError, Wrong) as e:
         sys.exit(f"Not all of them came: {e}. Run it again.")
 

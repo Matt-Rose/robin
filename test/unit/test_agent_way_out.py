@@ -15,17 +15,19 @@ from robin.agent.prompts import STAND_IN
 # Every module that his program may import, beyond its own. Anything new is a deliberate
 # change here. Those that could carry his words out, or show them, are for one file.
 HARMLESS = set(
-    "asyncio collections collections.abc contextlib dataclasses datetime enum hashlib "
-    "hmac json numpy numpy.typing pathlib re secrets statistics tomllib typing "
-    "unicodedata robin.body.wire".split()
+    "asyncio collections collections.abc contextlib dataclasses datetime enum "
+    "functools hashlib hmac json numpy numpy.typing pathlib re secrets statistics "
+    "tomllib typing unicodedata robin.body.wire".split()
 )
 ONLY = {
     "claude.py": {"anthropic", "anthropic.types", "httpx2", "logging", "os"},
     "config.py": {"os", "stat"},
     "hearing_models.py": {"onnxruntime", "sherpa_onnx"},
+    "kokoro.py": {"io", "math", "mlx.core", "pickle", "zipfile"},
     "log.py": {"os", "traceback"},
     "main.py": {"argparse", "os", "sys", "threading"},
     "store.py": {"os", "sqlite3"},
+    "voice_models.py": {"ctypes", "espeakng_loader", "threading"},
 }
 # For the adults, and apart from him: nothing of his may import them, or the judge.
 APART = {"fetch.py", "folder.py", "read.py"}
@@ -43,6 +45,7 @@ WAYS_OUT = set(
 MAY = {  # which files may use one of those
     "config.py": {"open"},  # to read a key
     "hearing_models.py": {"open"},  # to read a model's words
+    "lines.py": {"write_bytes"},  # the fixed lines, for their owner only
     "log.py": {"open", "write"},
     "store.py": {"open"},  # to make the file for its owner only
 }
