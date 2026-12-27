@@ -57,14 +57,14 @@ His mind, on the Mac: conversation, memory, the check on what he says, and the a
   - **How robotic: a little, about a fifth of the way.** You should know by the second sentence, and have forgotten by the tenth. I'd try a short, faint resonance, as if he spoke from inside a small brass and wood case, and a slightly steadier
     pitch than a person's. No buzz, no vocoder, no echo that you'd notice, and nothing that blurs a consonant. The same amount always, so that he's always himself.
   - **If only one thing can be right,** let it be the kind sentence to somebody upset. A voice that does that well can be forgiven a flat joke.
-- 27 Dec 2026, hardware, on order 39: **his speaker has changed, and the lowest note that it plays well is about 160 Hz.** This replaces today's earlier message, which said 200 Hz. The figures are in `HARDWARE.md`, "Sound and cameras".
+- 27 Dec 2026, hardware, on order 39: **his speaker has changed, and the lowest note that it plays well is about 150 Hz.** This replaces today's earlier messages, which said 200 and then 160 Hz. The figures are in `HARDWARE.md`, "Sound and cameras".
   - **It's a better speaker, and it now has a closed box behind it,** drawn in the model. The owner has agreed both.
-  - **A light tenor's lowest note, about 145 Hz, comes through quieter than the rest,** by about 8 dB, and everything above 185 Hz in full. A deep voice would still lose its body.
-  - **Please let the owner hear every candidate through a filter that stands for his chest,** as well as plain: a second-order high-pass at 255 Hz with a Q of 1.2. A voice chosen on good headphones may be the wrong one. Run the
+  - **A light tenor's lowest note, about 145 Hz, comes through quieter than the rest,** by about 7 dB, and nearly everything above 190 Hz in full. A deep voice would still lose its body.
+  - **Please let the owner hear every candidate through a filter that stands for his chest,** as well as plain: a second-order high-pass at 209 Hz with a Q of 0.77. A voice chosen on good headphones may be the wrong one. Run the
     speech-to-text test through it too.
   - **He can take some bass lift:** up to about 6 dB around 150 Hz, at talking volume. Cut everything below 100 Hz: it only moves the cone.
   - **Put the robotic effect between about 300 and 3,000 Hz.** It blurs least there, and any speaker plays it.
-  - It's loud enough: about 84 dB at 1 m flat out, and talking is about 60. It points 20 degrees upwards, towards people's faces.
+  - It's loud enough: about 82 dB at 1 m flat out, and talking is about 60. It points 20 degrees upwards, towards people's faces.
   - All of this is calculated. When he has a chest, play a slow sweep through it and set the filter from that.
 - 27 Dec 2026, hardware, on order 39: **please add two women's voices to the ones that the owner hears.** The owner has agreed. A woman's lowest note is around 200 Hz, so his speaker plays all of it, and "Robin" suits either. Same rules: British,
   clear, warm, careful, and as robotic as the others. The light tenor is still my first choice, but only just, so if one of these is the kindest and clearest, she should win.
