@@ -25,8 +25,8 @@ import numpy as np
 
 from robin.agent.hearing import Samples
 from robin.agent.judge.hear import Bad, Recording, outside, read, voiced, write_list
-from robin.agent.prompts import ROOT
 from robin.body.wire import RATE
+from robin.shared.places import ROOT
 
 SENTENCES = ROOT / "agent/made-up-speech.toml"
 LOOPS = Path("/Library/Audio/Apple Loops/Apple")

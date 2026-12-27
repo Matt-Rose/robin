@@ -34,12 +34,13 @@ from typing import Any
 
 import numpy as np
 
-from robin.agent.config import BadConfig, load_config
 from robin.agent.hearing import MODELS, Hearing, Models, Samples, Utterance
-from robin.agent.judge.clock import percentile
 from robin.agent.private import Refused, load
-from robin.agent.prompts import ROOT, STAND_IN
+from robin.agent.prompts import STAND_IN
 from robin.body.wire import PIECE, RATE, Sound
+from robin.shared.config import BadConfig, load_config
+from robin.shared.places import ROOT
+from robin.shared.times import percentile
 
 KINDS = ("adults", "children")
 # The bar, fixed on 25 Dec 2026, before anything was measured. Work order 38

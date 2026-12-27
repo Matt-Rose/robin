@@ -42,7 +42,6 @@ from robin.agent.claude import (
     Why,
 )
 from robin.agent.flags import NOTED, Flag, Source, Subject
-from robin.agent.log import Event, Log
 from robin.agent.memory import LIMITS, TOOLS, Memory, answered, asked
 from robin.agent.models import MIND, NOTES, Model, Usage, cost, worst
 from robin.agent.private import Home, Line
@@ -51,6 +50,7 @@ from robin.agent.say import Say
 from robin.agent.second_look import EARLIER, Look, SecondLook
 from robin.agent.store import Part, Seen, Store
 from robin.agent.words import Sentence, Sentences
+from robin.shared.log import Event, Log
 
 FIRST = 6.0  # s from hearing them to his first whole sentence. A guess
 NEXT = 6.0  # s for each one after that

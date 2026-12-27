@@ -31,7 +31,7 @@ def test_every_breakage_still_matches_the_code() -> None:
 
 def test_every_breakage_of_his_mind_matches_it_once() -> None:
     items: list[tuple[str, str, str, str]] = load(ROOT / "agent/sabotage.py").SABOTAGE
-    his = ROOT / "src/robin/agent"
+    his = ROOT / "src/robin"
     gone = [n for n, file, old, _ in items if (his / file).read_text().count(old) != 1]
     assert gone == [] and len(items) > 100
     assert not Path(__file__).match("test_agent_*.py")  # what that one runs

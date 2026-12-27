@@ -23,8 +23,6 @@ from typing import Any
 
 from robin.agent.check import Check
 from robin.agent.claude import Anthropic, Claude
-from robin.agent.config import BadConfig, load_config, load_key
-from robin.agent.log import Event, Log
 from robin.agent.mind import Mind, Then
 from robin.agent.models import MIND, Model
 from robin.agent.nightly import nightly
@@ -43,6 +41,8 @@ from robin.agent.pushover import Pushover, load_phones, sending
 from robin.agent.say import Mouth, Say
 from robin.agent.second_look import SecondLook
 from robin.agent.store import HOME, Damaged, Store
+from robin.shared.config import BadConfig, load_config, load_key
+from robin.shared.log import Event, Log
 
 SUPERVISED = 30 * 60.0  # s
 STDIN = 0

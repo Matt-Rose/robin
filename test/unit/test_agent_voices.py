@@ -17,11 +17,11 @@ from robin.agent import kokoro
 from robin.agent.fetch import FILES, LISTENING, SPEAKING
 from robin.agent.judge import voices as v
 from robin.agent.judge.phones import missed
-from robin.agent.prompts import ROOT
 from robin.agent.sounds import Sounds
 from robin.agent.voice import LIGHT, PLAIN, VOICES, Choice, Samples
 from robin.agent.voice_models import CUT, cuts, split
 from robin.body.wire import VOICE_RATE
+from robin.shared.places import ROOT
 
 FRAMES = kokoro.RATE // kokoro.FRAME  # in a second
 NAMES = {"Tuppence": "ˈtʌpəns", "Xanthe": "ˈzænθi"}

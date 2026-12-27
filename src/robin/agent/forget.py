@@ -13,12 +13,12 @@ import argparse
 import sys
 from datetime import datetime
 
-from robin.agent.config import BadConfig, load_config
 from robin.agent.nightly import DAYS, last_backup_goes, nightly
 from robin.agent.private import Refused, load
 from robin.agent.prompts import STAND_IN
 from robin.agent.read import requests
 from robin.agent.store import HOME, Store
+from robin.shared.config import BadConfig, load_config
 
 
 def _nightly(a: argparse.Namespace, store: Store, now: datetime) -> str:

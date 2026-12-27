@@ -16,9 +16,7 @@ import pytest
 from agent_sim import START, Loop, PretendPhones, run
 
 from robin.agent import tell
-from robin.agent.config import BadConfig, Key
 from robin.agent.flags import INSISTS, Flag, Source, Subject
-from robin.agent.log import Log
 from robin.agent.pushover import (
     LEASE,
     LONGEST,
@@ -30,6 +28,8 @@ from robin.agent.pushover import (
     sending,
 )
 from robin.agent.store import Message, Store
+from robin.shared.config import BadConfig, Key
+from robin.shared.log import Log
 
 NOW3 = Flag(Source.LOOK, 3, Subject.DANGER)
 WORDS = "Level 3, look now: somebody may be in danger."

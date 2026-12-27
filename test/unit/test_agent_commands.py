@@ -32,10 +32,10 @@ from robin.agent import (
     read,
     store,
 )
-from robin.agent.config import CONFIG, BadConfig, Config, Key, load_config
 from robin.agent.private import load
 from robin.agent.prompts import STAND_IN
 from robin.agent.store import OVER, Store
+from robin.shared.config import CONFIG, BadConfig, Config, Key, load_config
 
 
 class Started:

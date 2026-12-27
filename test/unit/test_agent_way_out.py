@@ -8,9 +8,9 @@ import pytest
 from agent_sim import World, fails
 
 from robin.agent import main
-from robin.agent.log import Event, Log
 from robin.agent.private import load
 from robin.agent.prompts import STAND_IN
+from robin.shared.log import Event, Log
 
 # Every module that his program may import, beyond its own. Anything new is a deliberate
 # change here. Those that could carry his words out, or show them, are for one file.
@@ -61,16 +61,18 @@ SYSTEM = {
     ("store.py", "os"): {"open", "close", "O_RDWR", "O_CREAT"},
 }
 
+ROBIN = Path(main.__file__).parents[1]
 HIS = [
     p
-    for p in sorted(Path(main.__file__).parent.glob("**/*.py"))
+    for folder in ("agent", "shared")
+    for p in sorted((ROBIN / folder).glob("**/*.py"))
     if p.name not in APART | {"say.py"} and p.parent.name != "judge"
 ]
 
 
 @pytest.mark.parametrize("path", HIS, ids=lambda p: p.name)
 def test_nothing_but_say_can_send_his_words_out(path: Path) -> None:
-    ours = {f"robin.agent.{p.stem}" for p in HIS} | {"robin.agent.say"}
+    ours = {f"robin.{p.parent.name}.{p.stem}" for p in HIS} | {"robin.agent.say"}
     allowed = HARMLESS | ours | ONLY.get(path.name, set())
     may = MAY.get(path.name, set())
     for node in ast.walk(ast.parse(path.read_text())):

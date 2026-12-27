@@ -4,7 +4,6 @@ import re
 
 import pytest
 
-from robin.agent.prompts import ROOT
 from robin.agent.sounds import (
     SOUNDS,
     STRESS,
@@ -13,6 +12,7 @@ from robin.agent.sounds import (
     Unsayable,
     from_ipa,
 )
+from robin.shared.places import ROOT
 
 # As in the real dictionary, which isn't in this repository.
 KNOWN: dict[str, Entry] = {

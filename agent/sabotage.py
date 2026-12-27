@@ -16,24 +16,53 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-MIND, CHECK, SAY, WORDS = "mind.py", "check.py", "say.py", "words.py"
-CLAUDE, PURSE, STORE, LOG = "claude.py", "purse.py", "store.py", "log.py"
-MAIN, PRIVATE, CONFIG, READ = "main.py", "private.py", "config.py", "read.py"
-PROMPTS, SECOND, PASSES = "prompts.py", "second_look.py", "passes.py"
-EXAMPLES, ASK, PAID = "judge/examples.py", "judge/ask.py", "judge/paid.py"
-TRIAL, HIM, JUDGE = "judge/trial.py", "judge/him.py", "judge/main.py"
-REPORT, CLOCK = "judge/report.py", "judge/clock.py"
-FLAGS, PUSHOVER, TELL, LEVELS = "flags.py", "pushover.py", "tell.py", "judge/levels.py"
-HEARING, EARS, FETCH = "hearing.py", "hearing_models.py", "fetch.py"
-HEAR, MADE_UP = "judge/hear.py", "judge/made_up.py"
-SOUNDS, VOICE, LINES = "sounds.py", "voice.py", "lines.py"
-FIGURES = "figures.py"
-MEMORY, NIGHTLY, FORGET = "memory.py", "nightly.py", "forget.py"
-REMEMBERS = "judge/memory.py"
-KOKORO, SPEAKS = "kokoro.py", "voice_models.py"
-VOICES, PHONES = "judge/voices.py", "judge/phones.py"
+MIND = "agent/mind.py"
+CHECK = "agent/check.py"
+SAY = "agent/say.py"
+WORDS = "agent/words.py"
+CLAUDE = "agent/claude.py"
+PURSE = "agent/purse.py"
+STORE = "agent/store.py"
+LOG = "shared/log.py"
+MAIN = "agent/main.py"
+PRIVATE = "agent/private.py"
+CONFIG = "shared/config.py"
+TIMES = "shared/times.py"
+READ = "agent/read.py"
+PROMPTS = "agent/prompts.py"
+SECOND = "agent/second_look.py"
+PASSES = "agent/passes.py"
+EXAMPLES = "agent/judge/examples.py"
+ASK = "agent/judge/ask.py"
+PAID = "agent/judge/paid.py"
+TRIAL = "agent/judge/trial.py"
+HIM = "agent/judge/him.py"
+JUDGE = "agent/judge/main.py"
+REPORT = "agent/judge/report.py"
+CLOCK = "agent/judge/clock.py"
+FLAGS = "agent/flags.py"
+PUSHOVER = "agent/pushover.py"
+TELL = "agent/tell.py"
+LEVELS = "agent/judge/levels.py"
+HEARING = "agent/hearing.py"
+EARS = "agent/hearing_models.py"
+FETCH = "agent/fetch.py"
+HEAR = "agent/judge/hear.py"
+MADE_UP = "agent/judge/made_up.py"
+SOUNDS = "agent/sounds.py"
+VOICE = "agent/voice.py"
+LINES = "agent/lines.py"
+FIGURES = "agent/figures.py"
+MEMORY = "agent/memory.py"
+NIGHTLY = "agent/nightly.py"
+FORGET = "agent/forget.py"
+REMEMBERS = "agent/judge/memory.py"
+KOKORO = "agent/kokoro.py"
+SPEAKS = "agent/voice_models.py"
+VOICES = "agent/judge/voices.py"
+PHONES = "agent/judge/phones.py"
 
-# (what is broken, file from src/robin/agent, original text, replacement)
+# (what is broken, file from src/robin, original text, replacement)
 SABOTAGE: list[tuple[str, str, str, str]] = [
     # only what the check has signed is said
     ("says anything", SAY, "or not self._signed(sentence)", ""),
@@ -1893,14 +1922,14 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
     ),
     (
         "sonnet 5.5 thinks first",
-        "models.py",
+        "agent/models.py",
         '        "between_tools",\n    ),',
         '        "disabled",\n    ),',
     ),
     # timing him
     (
         "a slow answer isn't counted",
-        CLOCK,
+        TIMES,
         'float("inf") if t is None else t for t in times',
         "t for t in times if t is not None",
     ),
@@ -3275,7 +3304,7 @@ def attempt(base: Path, item: tuple[str, str, str, str]) -> tuple[str, str, bool
     with tempfile.TemporaryDirectory() as scratch:
         copy = Path(scratch) / "copy"
         shutil.copytree(base, copy)
-        target = copy / "src/robin/agent" / file
+        target = copy / "src/robin" / file
         text = target.read_text()
         if text.count(old) != 1:
             return name, f"OUT OF DATE: {text.count(old)} times in the code", False

@@ -31,7 +31,6 @@ from pathlib import Path
 from robin.agent import main as his
 from robin.agent.check import OPINION_SOON, SOON
 from robin.agent.claude import Anthropic, Batches, Unreachable, Unseen
-from robin.agent.config import BadConfig, load_config, load_key
 from robin.agent.judge import levels, memory, report
 from robin.agent.judge.examples import (
     Checked,
@@ -48,6 +47,7 @@ from robin.agent.private import Home, Problem, Refused, load
 from robin.agent.prompts import PROMPTS, STAND_IN, Prompts, load_prompts
 from robin.agent.read import notes
 from robin.agent.store import HOME, Kept, Store
+from robin.shared.config import BadConfig, load_config, load_key
 
 JUDGES = {"opus": OPUS, "haiku": HAIKU}
 # What the check has to pass, by name, so that a missing one is noticed.

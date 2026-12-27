@@ -7,8 +7,8 @@ from pathlib import Path
 from robin.agent.flags import NAMES
 from robin.agent.private import Home
 from robin.agent.words import WAYS
+from robin.shared.places import ROOT
 
-ROOT = Path(__file__).resolve().parents[3]
 PROMPTS = ROOT / "agent" / "prompts"
 STAND_IN = ROOT / "agent" / "stand-in"
 

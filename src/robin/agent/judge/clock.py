@@ -31,15 +31,17 @@ from typing import NamedTuple
 from robin.agent import main as his
 from robin.agent.check import Stop
 from robin.agent.claude import Anthropic, Claude
-from robin.agent.config import BadConfig, load_config, load_key
 from robin.agent.judge.him import Silent
 from robin.agent.judge.paid import Part, Shelf
-from robin.agent.log import Event
 from robin.agent.mind import Ended, Then
 from robin.agent.models import MINDS, Model
 from robin.agent.private import Home, Refused, load
-from robin.agent.prompts import ROOT, STAND_IN
+from robin.agent.prompts import STAND_IN
 from robin.agent.store import HOME
+from robin.shared.config import BadConfig, load_config, load_key
+from robin.shared.log import Event
+from robin.shared.places import ROOT
+from robin.shared.times import percentile
 
 LIMIT = 1.0  # dollars, for a session
 WARM = 3.0  # s between waking him and the first words, as people take
@@ -268,16 +270,6 @@ async def session(
             return False
     say(f"It cost ${spent:.2f}.")
     return True
-
-
-def percentile(times: Sequence[float | None], part: float) -> float:
-    """The time that this part of them took or less. One that never came is the longest
-    of all, and isn't left out: that would make a slow Claude look quick."""
-    if not times:
-        return float("nan")
-    ordered = sorted(float("inf") if t is None else t for t in times)
-    # The first with at least that part of them at or below it.
-    return ordered[max(0, -int(-part * len(ordered) // 1) - 1)]
 
 
 def summary(timed: Sequence[Timed]) -> list[str]:

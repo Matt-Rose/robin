@@ -15,8 +15,8 @@ import anthropic
 import httpx2
 from anthropic.types import Message, MessageParam
 
-from robin.agent.config import Key
 from robin.agent.models import Model, Usage
+from robin.shared.config import Key
 
 ADDRESS = "https://api.anthropic.com"
 AGAIN = 0.3  # s before anything is tried once more

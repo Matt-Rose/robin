@@ -34,9 +34,7 @@ import numpy as np
 from robin.agent.fetch import TRIAL
 from robin.agent.figures import in_words
 from robin.agent.hearing import MODELS, Samples
-from robin.agent.judge.clock import percentile
 from robin.agent.judge.hear import plain, read
-from robin.agent.prompts import ROOT
 from robin.agent.sounds import PAUSES, Sounds, Unsayable
 from robin.agent.voice import (
     CHEST,
@@ -51,6 +49,8 @@ from robin.agent.voice import (
     ringing,
 )
 from robin.body.wire import RATE, VOICE_RATE
+from robin.shared.places import ROOT
+from robin.shared.times import percentile
 
 SENTENCES = ROOT / "agent/voice-sentences.toml"
 FILES = Path("~/Library/Application Support/robin/voices")  # for the owner's phone

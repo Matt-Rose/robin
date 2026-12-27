@@ -28,8 +28,8 @@ from robin.agent.judge.hear import (
     same,
     write_list,
 )
-from robin.agent.prompts import ROOT
 from robin.body.wire import RATE
+from robin.shared.places import ROOT
 
 NAMES = ["Marigold", "Tuppence"]
 

@@ -20,10 +20,10 @@ from typing import Protocol
 
 import httpx2
 
-from robin.agent.config import CONFIG, Key, load_key
 from robin.agent.flags import INSISTS
-from robin.agent.log import Event, Log
 from robin.agent.store import Message, Store
+from robin.shared.config import CONFIG, Key, load_key
+from robin.shared.log import Event, Log
 
 ADDRESS = "https://api.pushover.net/1/messages.json"
 TOKEN, USER = "pushover.token", "pushover.user"  # beside agent.toml, one key in each

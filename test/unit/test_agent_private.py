@@ -7,10 +7,10 @@ from pathlib import Path
 
 import pytest
 
-from robin.agent.config import BadConfig, load_config, load_key
 from robin.agent.private import Line, Refused, load
 from robin.agent.prompts import STAND_IN
 from robin.body.wire import Movement
+from robin.shared.config import BadConfig, load_config, load_key
 
 
 @pytest.fixture

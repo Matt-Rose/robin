@@ -14,12 +14,12 @@ import sys
 import tempfile
 from pathlib import Path
 
-from robin.agent.config import BadConfig
 from robin.agent.flags import INSISTS
-from robin.agent.log import Log
 from robin.agent.main import now
 from robin.agent.pushover import AGAIN, GIVES_UP, Phones, load_phones, send_due
 from robin.agent.store import HOME, Store
+from robin.shared.config import BadConfig
+from robin.shared.log import Log
 
 SILENT = -2  # Pushover's lowest: it's in the app, and nothing rings or lights up
 RINGS = 2 * AGAIN  # s that a test goes on for, if nobody answers it
