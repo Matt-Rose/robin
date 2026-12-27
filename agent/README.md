@@ -510,7 +510,10 @@ sound without speech, at least 10 minutes of it. `src/robin/agent/judge/hear.py`
 
 ## His voice
 
-`voice.py` takes a sentence and gives out sound for `Voice` in `src/robin/body/wire.py`, a piece at a time. It's built (order 39). **No person has listened to it yet, and nobody can say from numbers whether it's pleasant or kind.** The owner chooses by ear.
+`voice.py` takes a sentence and gives out sound for `Voice` in `src/robin/body/wire.py`, a piece at a time. It's built (order 39).
+
+**He's george, with no resonance and a livelier pitch, for now.** The owner listened to the four on offer on 27 Dec 2026 and chose him by ear. They found all four a little flat, and thought that less of the robot helped. Then they heard george's voice rise and fall 30% more than it does by itself, and liked that better.
+Better open voices are to be looked for later. The effects and the other voices are still there.
 
 ```bash
 pixi run agent-fetch                    # once: his voice too, 330 MB, into ~/.cache/robin/voice. After that he needs no network to speak
@@ -538,7 +541,7 @@ Compared with theirs on three sentences, each sound lasts exactly as long, and t
 | Voice | Hz, words a minute | Starts, s: typically, and 19 times in 20 | Sentences with every word, of 50: plain, and as through his chest | |
 |---|---|---|---|---|
 | **arthur:** George and Daniel, half each, raised by 8% | 141, 152 | 0.12, 0.15 | 50, 50 | **On offer** plain, light and stronger. All three pass |
-| **george** | 140, 142 | 0.12, 0.15 | 50, 50 | **On offer,** light |
+| **george** | 140, 142 | 0.12, 0.15 | 50, 50 | **Chosen,** livelier: see below |
 | **clara:** Isabella, Lily and Daniel, a third each, raised by 20% | 202, 153 | 0.12, 0.16 | 50, 50 | **On offer,** light |
 | **edith:** Isabella and Daniel, half each, raised by 15% | 186, 152 | 0.12, 0.16 | 50, 50 | **On offer,** light |
 | daniel, raised by 14% | 138, 160 | 0.12, 0.15 | 50, 50 | Qualifies. Left out because he's half of arthur, and his voice rises and falls the least |
@@ -550,6 +553,9 @@ Compared with theirs on three sentences, each sound lasts exactly as long, and t
 | lewis | 102, 142 | 0.12, 0.22 | 49, 49 | **Fails:** papier-mache. And he's far too deep for what was asked |
 
 All are Kokoro's own voices or blends of them, so the licence is the same, and every one makes 18 s of speech in a second. "As through his chest" is with the light effect.
+
+**george, livelier, was tried by himself afterwards,** once figures were read by new rules: 50 of 50 sentences as he is, and 50 of 50 as through his chest. **Of 84 sentences with the names in the people file, neither listener heard the name in one,** as he is. As through his chest they heard all 84, and george plain lost none either way.
+It's on the edge, and not because he's livelier: the same sentence is lost at some pitches on either side, and heard at others. He started in 0.23 s, and 0.25 s or less 19 times in 20, but the Mac was busy with other things. On the same busy Mac the old program and the other effects took as long, so the 0.12 s above is still what to expect on a quiet one.
 
 **Failed before they were tried:**
 
@@ -592,20 +598,21 @@ Making that sound longer cured the sentence in the test and spoilt others, so it
 ### The effect, his chest, and how loud
 
 - **Light is about a fifth of the way:** five faint resonances between 450 and 2,700 Hz, as inside a small case of brass and wood, all over within 30 ms, and a pitch a fifth steadier than the voice's own. No buzz, no vocoder, no echo. **Stronger** has over twice as much resonance, and only half of the rise and fall.
-- **The steadier pitch is made in the model, and not put on afterwards:** done afterwards it blurs. The resonance is put on afterwards, and works with any voice.
+- **Livelier has no resonance at all,** and a pitch that rises and falls 30% more than the voice's own.
+- **The steadier or livelier pitch is made in the model, and not put on afterwards:** done afterwards it blurs. The resonance is put on afterwards, and works with any voice.
 - **His chest is a filter,** `CHEST` in `voice.py`: a second-order high-pass at 209 Hz with a Q of 0.77, as the hardware side calculated. Correct it when he has a chest. What's sent to him has 3 dB of lift at 150 Hz, at most 6 are allowed, and nothing below 100 Hz.
 - **Every voice is as loud as the next,** -20 LUFS over the ten sentences.
 - **A sentence longer than 3 s comes in pieces,** cut where he's quietest, so nobody waits for its end.
 
 ### One voice for all his bodies
 
-**`HIS` in `voice.py` is the one place that names it.** Until the owner has chosen, it's arthur with the light effect.
+**`HIS` in `voice.py` is the one place that names it.** It's george, livelier.
 
 **The fixed lines are made beforehand** (`lines.py`), and kept outside this repository for their owner only. After that they need no network, no Claude, and none of the models. If the voice, the effect, the words or how a name is said change, he makes them again when he next starts. **And so he does after any change to the programs that make his voice** (`PROGRAMS`), so a line can't go on being said by an old rule. Only a new version of a library isn't noticed: raise `LIBRARIES` then. They're marked `named` as well.
 
 **Order 40 must:** give `load_sounds()` the names in the people file. Load his voice when the program starts, which takes 3 s. Stop the sentence, as the check would, if it raises `Unsayable`. Tell `say()` what he said just before. Send the pieces at about talking speed. And write down `guessed`.
 
-**Not known:** how any of it sounds to a person, how it sounds through his real speaker, how it's timed with his hearing and the check at work on the same Mac, and whether a word is said right that the dictionary has wrong. `agent/voice-sentences.toml` was the whole test.
+**Not known:** how it sounds through his real speaker, how it's timed with his hearing and the check at work on the same Mac, and whether a word is said right that the dictionary has wrong. `agent/voice-sentences.toml` was the whole test.
 
 ## Hearing and voice: the trial
 

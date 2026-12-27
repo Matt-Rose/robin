@@ -138,7 +138,9 @@ class Effect:
 
     name: str
     case: float = 0.0  # how strongly it rings, beside the voice itself
-    steady: float = 0.0  # 0: as a person. 1: all on one note
+    # 0: as the voice does by itself. 1: all on one note. Below 0 it rises and falls
+    # more than by itself: at -0.3, by 30% more.
+    steady: float = 0.0
 
     def click(self) -> Samples:
         return _case(self.case)
@@ -172,7 +174,8 @@ def _case(amount: float) -> Samples:
 PLAIN = Effect("plain")
 LIGHT = Effect("light", case=0.5, steady=0.2)
 STRONG = Effect("stronger", case=1.2, steady=0.5)
-EFFECTS = {x.name: x for x in (PLAIN, LIGHT, STRONG)}
+LIVELY = Effect("livelier", steady=-0.3)  # no machine at all, and not so flat
+EFFECTS = {x.name: x for x in (PLAIN, LIGHT, STRONG, LIVELY)}
 
 
 # ---- a stream of sound ----
@@ -315,6 +318,6 @@ class Choice:
         return VOICES[self.voice]
 
 
-# The owner chooses, by ear. Changing this line is all that it takes: the fixed lines
-# are made again when he next starts (lines.py).
-HIS = Choice("arthur", LIGHT)
+# The owner chose him by ear, for now: README, "His voice". Changing this line is all
+# that it takes: the fixed lines are made again when he next starts (lines.py).
+HIS = Choice("george", LIVELY)
