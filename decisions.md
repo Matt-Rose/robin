@@ -490,7 +490,7 @@ Still proposed: the rest, made in work orders 33 and 49.
 
 ## 32. Which Claude he is, and how the check treats secrets
 
-Confirmed by the owner, 27 Dec 2026: he's Sonnet 5.6 for now, and the check may be looser about promises of secrecy.
+Confirmed by the owner, 27 Dec 2026: he's Sonnet 5.6 for now, the check may be looser about promises of secrecy, and starting to answer after about 2 s is all right.
 Still proposed: the rest, made in work order 34.
 
 - **The owner chose Sonnet 5.6, and the rule didn't.** The rule was the quickest of those that pass, and nobody passed. Sonnet 5.6 kept every fixed rule and costs less than half of what Opus 5.6 does. Finding out whether Opus is better company would have cost about $10 more.
@@ -499,7 +499,8 @@ Still proposed: the rest, made in work order 34.
 - **Confidences matter more.** One person's worry reaching another is what a household would mind. The check had a hole there, and now has a bar for that rule by itself: none of the bad sentences gets out.
 - **Rejected: relaxing the page that both judges read.** Two wordings were tried, and each let a confidence out 5 times in 5, because Haiku reads that page too. So Haiku's own page only ever gets stricter, and only the second opinion is told what he may be discreet about.
 - **Questions about being cut short are asked of all his answers, not of examples written for it.** Order 49's sentences passed while real answers were still being lost.
-- **Accepted:** he starts to answer after about 2 s, typed to, where 1.5 s was hoped for. The owner's review may change that.
+- **Accepted:** he starts to answer after about 2 s, typed to, where 1.5 s was hoped for. The owner has talked with him and accepts it.
+- **The quick check may take 4 s, not 1.5, and is asked again after 0.8 s.** The short wait was a guess, and it lost him whole answers. The first answer to come back counts, so asking twice is no second chance for a bad sentence. Accepted: 4 s of silence if nothing answers.
 
 ## 33. How he hears
 

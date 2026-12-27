@@ -59,6 +59,14 @@ What people say to him is looked at, anything serious is flagged, and from a lev
 - **The push service is Pushover,** the owner's choice. He has an account already. **Robin gets an application token of his own.** When this order starts, ask the owner to make it, and to put the token in
   `~/.config/robin/pushover.token` and the user key in `~/.config/robin/pushover.user`, each holding one value, readable only by its owner, and treated like the API keys.
 
+**From the planner, 27 Dec 2026, after the owner's conversations in order 34:**
+
+- **The owner has approved up to $5** for this order. The testing key has a limit of $50 a month, and the judge has used about $41 of December's. If it runs out, wait for January.
+- **Everyday upsets must never reach a phone.** The yes-or-no look marks too many of them. Among the ordinary sentences, include several of each: a rotten day and not wanting to talk about it, something broken by accident, being afraid that the adults will be cross or disappointed, and a friend being
+  unkind once. They may be noted in the record. The same things going on for weeks, or with a threat in them, are another matter, so write some of those as well.
+- **A dark turn of phrase by itself isn't serious.** The owner would rather that he answered it kindly, and that the level went up if the talk did.
+- **Both Pushover files are in place, and work.** A test message has reached the owner's phone. One from this order's own code still has to.
+
 ## Outcome
 
 <!-- The executor: a short summary, pointing at where the numbers live. -->
