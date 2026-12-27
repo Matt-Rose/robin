@@ -12,13 +12,14 @@ import pytest
 from agent_sim import START, USED, World, both, done, fact, fails, uses
 
 from robin.agent import memory, read
-from robin.agent.claude import Call, End, Trouble, Unreachable, Why
+from robin.agent.claude import Call, End, Unreachable, Why
 from robin.agent.flags import NOTED, Flag, Source, Subject
-from robin.agent.mind import FIRST, NOTE_TRIES, REST, ROUNDS, SILENT, Then
+from robin.agent.mind import FIRST, NOTE_TRIES, REST, ROUNDS, SILENT
 from robin.agent.models import MIND, NOTES, Usage, cost, worst
-from robin.agent.private import Line, load
+from robin.agent.private import load
 from robin.agent.prompts import STAND_IN, load_prompts
 from robin.agent.store import OVER, NewNote, Note, Seen, Store, Sure
+from robin.between import Line, Then, Trouble
 
 LINES = load(STAND_IN).lines
 GONE, HELP = LINES[Line.NO_CONNECTION], LINES[Line.TROUBLE]

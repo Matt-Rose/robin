@@ -18,8 +18,8 @@ from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
-from robin.agent.flags import ALOUD
 from robin.agent.store import Damaged, Store
+from robin.between import ALOUD
 
 DAYS = 14  # that a backup is kept
 BACKUPS = "backups"  # in the folder where the record is

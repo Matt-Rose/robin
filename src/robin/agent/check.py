@@ -20,9 +20,9 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import Any
 
-from robin.agent.claude import Claude, Request, Trouble, Unreachable, Why
+from robin.agent.claude import Claude, Request, Unreachable, Why
 from robin.agent.models import CHECK, MIND, OPINION, Model, cost, worst
-from robin.agent.private import Line
+from robin.between import Line, Signed, Trouble
 
 # 19 in 20 answer within 0.8 s, so one that hasn't is asked the same again. The slowest
 # of 42,000 took 2.8 s (order 34).
@@ -111,14 +111,6 @@ def newest(past: Past) -> Past:
             break
         kept.insert(0, x)
     return kept
-
-
-@dataclass(frozen=True)
-class Signed:
-    """A sentence that may be said. Only `Check` can make one that counts."""
-
-    words: str
-    mark: bytes
 
 
 @dataclass(frozen=True)

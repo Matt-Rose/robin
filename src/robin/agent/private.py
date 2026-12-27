@@ -13,10 +13,10 @@ import tomllib
 from collections.abc import Mapping
 from dataclasses import asdict, dataclass
 from datetime import time
-from enum import StrEnum
 from pathlib import Path
 from typing import Any, cast
 
+from robin.between import Called, Line, spoken
 from robin.body.wire import HEADER, VERSION, BadMessage, Decoder, Look
 
 LAYOUT = 1
@@ -25,18 +25,6 @@ NIGHT = time(3)  # quiet, whatever the family's hours are
 ALWAYS = ("listening", "thinking", "speaking")  # looks that the program itself uses
 NAME = re.compile(r"[a-z][a-z0-9_-]*")
 LEVELS = (1, 3)  # of what people say: agent/README.md, "The check before he speaks"
-
-
-class Line(StrEnum):
-    """What he says with no help from Claude. A person has checked each of them."""
-
-    STOPPED = "stopped"  # the check said no
-    NO_CONNECTION = "no_connection"
-    QUIET = "quiet"
-    CAP = "cap"
-    GOODBYE = "goodbye"
-    SLEEP = "sleep"
-    TROUBLE = "trouble"  # somebody may need help, and he can't give a real answer
 
 
 @dataclass(frozen=True)
@@ -99,6 +87,11 @@ class Home:
     def youngest(self) -> Person:
         return next(p for p in self.people if p.youngest)
 
+    @property
+    def names(self) -> tuple[Called, ...]:
+        """All that the interface is told of them."""
+        return tuple(Called(p.name, p.sounds, p.near_misses) for p in self.people)
+
 
 @dataclass(frozen=True)
 class Problem:
@@ -114,11 +107,6 @@ class Refused(Exception):
     def __init__(self, problems: list[Problem]) -> None:
         super().__init__(f"{len(problems)} problems")
         self.problems = problems
-
-
-def spoken(name: str) -> str:
-    """A name as it's compared with what was heard."""
-    return " ".join(name.lower().split())
 
 
 class Table:

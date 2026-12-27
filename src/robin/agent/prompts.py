@@ -6,7 +6,7 @@ from pathlib import Path
 
 from robin.agent.flags import NAMES
 from robin.agent.private import Home
-from robin.agent.words import WAYS
+from robin.between import WAYS
 from robin.shared.places import ROOT
 
 PROMPTS = ROOT / "agent" / "prompts"

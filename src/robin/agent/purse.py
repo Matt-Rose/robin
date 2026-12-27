@@ -7,8 +7,8 @@ from contextlib import contextmanager
 from datetime import datetime
 from enum import StrEnum
 
-from robin.agent.flags import ALOUD, QUIET
 from robin.agent.store import Store
+from robin.between import ALOUD, QUIET
 
 KEPT = 0.05  # of each cap. Only the second look may spend it
 WARN = 0.8  # of a cap: from there on the adults are told

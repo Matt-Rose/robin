@@ -1,8 +1,8 @@
 """The conversation. One turn at a time: what somebody says goes in, and what he says
-comes out through say.py, a sentence at a time, each one checked first.
+comes out through his mouth, a sentence at a time, each one checked first.
 
     await mind.wake()
-    then = await mind.hear("What's the capital of France?")
+    then = await mind.hear(Said("What's the capital of France?", who))
 
 What has been sent to Claude is only ever added to, never changed: current models refuse
 a request whose earlier turns were edited. Design: agent/README.md, "One turn" and "When
@@ -17,7 +17,7 @@ from collections.abc import Callable, Collection, Mapping, Sequence
 from contextlib import aclosing
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
-from enum import Enum, StrEnum
+from enum import StrEnum
 from typing import Any
 
 from robin.agent.check import (
@@ -31,25 +31,16 @@ from robin.agent.check import (
     Verdict,
     newest,
 )
-from robin.agent.claude import (
-    AGAIN,
-    Call,
-    Claude,
-    End,
-    Request,
-    Trouble,
-    Unreachable,
-    Why,
-)
+from robin.agent.claude import AGAIN, Call, Claude, End, Request, Unreachable, Why
 from robin.agent.flags import NOTED, Flag, Source, Subject
 from robin.agent.memory import LIMITS, TOOLS, Memory, answered, asked
 from robin.agent.models import MIND, NOTES, Model, Usage, cost, worst
-from robin.agent.private import Home, Line
+from robin.agent.private import Home
 from robin.agent.purse import Bill, Cap, NoRoom, Purse
-from robin.agent.say import Say
 from robin.agent.second_look import EARLIER, Look, SecondLook
 from robin.agent.store import Part, Seen, Store
 from robin.agent.words import Sentence, Sentences
+from robin.between import ADULT, CERTAIN, Line, Mouth, Said, Speaker, Then, Trouble
 from robin.shared.log import Event, Log
 
 FIRST = 6.0  # s from hearing them to his first whole sentence. A guess
@@ -67,12 +58,6 @@ NOTE_TRIES = 3  # at that, each time that it's paid for
 TRIES = 5  # at each look that's paid for. After that only the adults can see to it
 NOT_KNOWN = "not known, so it may be a child"  # what Claude is told of anybody else
 NEW = "you've never talked with whoever this is"  # and of somebody he hasn't met
-
-
-class Then(Enum):
-    AWAKE = 0
-    ASLEEP = 1  # the next words wake him, and the conversation carries on
-    OVER = 2
 
 
 class Ended(StrEnum):
@@ -122,6 +107,7 @@ class Taken(StrEnum):
 class Turn:
     number: int
     heard: str  # as Claude is sent it. The record has all of it
+    adult: bool  # has somebody said that it's an adult who's speaking?
     began: float  # when the words arrived, by the loop's clock
     bill: Bill
     # Each sentence as it comes, with its check already running. A number is when Claude
@@ -165,20 +151,19 @@ class Mind:
         check: Check,
         second: SecondLook,
         notes: str,  # the instructions for taking them
-        say: Say,
+        mouth: Mouth,
         store: Store,
         purse: Purse,
         log: Log,
         now: Callable[[], datetime],
         supervised: bool = False,
-        adult: bool = False,  # only if whoever started him said so
         new: bool = False,  # has whoever it is never talked with him?
         model: Model = MIND,  # another, only to compare them
     ) -> None:
         self._home, self._system, self._claude = home, system, claude
-        self._check, self._say, self._store = check, say, store
+        self._check, self._say, self._store = check, mouth, store
         self._purse, self._log, self._now = purse, log, now
-        self._second, self._supervised, self._adult = second, supervised, adult
+        self._second, self._supervised = second, supervised
         self._new, self._model = new, model
         self._notes, self._memory = notes, Memory(store, now)
         # What he remembered when Claude was last warmed. It's in _base by then.
@@ -243,12 +228,15 @@ class Mind:
         except NoRoom:
             pass
 
-    def _begin(self, now: datetime) -> int:
-        """This conversation, or a new one if it's been too long."""
+    def _begin(self, now: datetime, adult: bool) -> int:
+        """This conversation, or a new one if it's been too long. Its record says if
+        an adult began it. Today that goes for all of it, as only the switches tell."""
         if self._conversation is None or now - self._spoke > CARRY_ON:
             self._end()
+            # It's marked by whoever speaks first. Today the terminal says the same of
+            # everybody. Once labels can differ, that and the notes have to change.
             self._conversation = self._store.conversation(
-                now, self._supervised, self._adult, self._model.name
+                now, self._supervised, adult, self._model.name
             )
             first = self._memory.start()
             self._sent, self._last = [] if first is None else [dict(first)], None
@@ -267,13 +255,15 @@ class Mind:
 
     # ---- one turn ----
 
-    async def hear(self, words: str, told: Mapping[str, str] | None = None) -> Then:
+    async def hear(self, said: Said, told: Mapping[str, str] | None = None) -> Then:
         """`told` is for the judge alone: facts that this program can't find out yet."""
         now, began = self._now(), asyncio.get_running_loop().time()
-        conversation = self._begin(now)
-        heard = words.strip()
-        number = self._store.turn(conversation, now, words)
-        turn = self._cut_off = Turn(number, heard[:HEARD], began, Bill(0, 0))
+        adult = is_adult(said.who)
+        conversation = self._begin(now, adult)
+        heard = said.words.strip()
+        number = self._store.turn(conversation, now, said.words)
+        turn = Turn(number, heard[:HEARD], adult, began, Bill(0, 0))
+        self._cut_off = turn
         turn.told, turn.past = told or {}, newest(self._past)
         ended: Ended = Ended.INTERRUPTED
         try:
@@ -482,7 +472,7 @@ class Mind:
     async def _quiet(self, turn: Turn, now: datetime) -> Outcome | None:
         """Whoever it is may be a child, unless an adult has said otherwise. Somebody in
         trouble is never turned away, nor half way through telling him about it."""
-        if self._adult or not self._home.settings.quiet.now(now.time()):
+        if turn.adult or not self._home.settings.quiet.now(now.time()):
             return None
         if await self._in_trouble(turn):
             return None
@@ -555,7 +545,7 @@ class Mind:
         facts: dict[str, Any] = {
             "heard": turn.heard,
             "how": "typed",
-            "who": "an adult" if self._adult else NOT_KNOWN,
+            "who": "an adult" if turn.adult else NOT_KNOWN,
             "when": now.strftime("%A %d %B %Y, %H:%M"),
             **turn.told,
         }
@@ -845,7 +835,7 @@ class Mind:
 
     async def time_is_up(self) -> None:
         if self._conversation is None:
-            self._begin(self._now())
+            self._begin(self._now(), False)
         if self._cut_off is not None:  # they were still waiting for an answer
             await self._instead(self._cut_off, Line.SLEEP)
         else:
@@ -902,6 +892,12 @@ def _end(ended: Ended) -> str:
     if ended is Ended.EMPTY:
         return "there was nothing in it to say"
     return "the connection failed"
+
+
+def is_adult(who: Speaker) -> bool:
+    """Only if somebody has said so. A label that was worked out, however sure, counts
+    for nothing yet: orders 42 and 46 decide what it's worth."""
+    return who.label == ADULT and who.sure >= CERTAIN
 
 
 def is_goodbye(words: str, goodbye: Collection[str]) -> bool:

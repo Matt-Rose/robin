@@ -24,17 +24,9 @@ from datetime import datetime
 from enum import StrEnum
 from pathlib import Path
 
-from robin.agent.claude import Batches, End, Gone, Request, Trouble, Unreachable, Why
-from robin.agent.models import (
-    BATCH,
-    MIND,
-    OPINION,
-    Model,
-    Price,
-    Usage,
-    cost,
-    worst,
-)
+from robin.agent.claude import Batches, End, Gone, Request, Unreachable, Why
+from robin.agent.models import BATCH, MIND, OPINION, Model, Price, Usage, cost, worst
+from robin.between import Trouble
 
 AT_ONCE = 8  # requests
 WAITS = (0, 2, 8, 30)  # s before each try

@@ -303,7 +303,7 @@ def test_pieces_may_be_any_length(ears: Ears, piece: float) -> None:
 
 def test_near_misses_become_names_and_what_was_heard_is_kept(ears: Ears) -> None:
     ears.ends.add("gold")
-    x = Listening(ears, load(STAND_IN).people)
+    x = Listening(ears, load(STAND_IN).names)
     [said] = x.hear(ears.say("where is mary gold"), quiet(1))
     assert said.words == "where is Marigold" and said.heard == "where is mary gold"
 
@@ -320,7 +320,7 @@ def test_near_misses_become_names_and_what_was_heard_is_kept(ears: Ears) -> None
     ],
 )
 def test_only_whole_words_are_put_right(heard: str, right: str) -> None:
-    assert Names(load(STAND_IN).people).right(heard) == right
+    assert Names(load(STAND_IN).names).right(heard) == right
 
 
 def test_with_nobody_in_the_file_words_stay_as_they_are() -> None:

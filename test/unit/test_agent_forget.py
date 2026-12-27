@@ -12,9 +12,10 @@ import pytest
 from agent_sim import START, damage
 
 from robin.agent import main
-from robin.agent.flags import NOTED, NOW, QUIET, TODAY, Flag, Source, Subject
+from robin.agent.flags import NOTED, NOW, TODAY, Flag, Source, Subject
 from robin.agent.nightly import BACKUPS, DAYS, Done, months_before, nightly
 from robin.agent.store import OVER, Damaged, Kept, NewNote, Part, Seen, Store, Sure
+from robin.between import QUIET
 
 LATER = START + timedelta(days=1)
 LOOK, HIM = Source.LOOK, Source.HIM

@@ -18,13 +18,13 @@ from robin.agent.claude import (
     End,
     Gone,
     Request,
-    Trouble,
     Unreachable,
     Unseen,
     Why,
     kept,
 )
 from robin.agent.models import CHECK, MIND, MINDS, Usage
+from robin.between import Trouble
 from robin.shared.config import Key
 
 HI = ({"role": "user", "content": "hi"},)

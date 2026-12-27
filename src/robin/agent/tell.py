@@ -14,10 +14,10 @@ import sys
 import tempfile
 from pathlib import Path
 
-from robin.agent.flags import INSISTS
 from robin.agent.main import now
 from robin.agent.pushover import AGAIN, GIVES_UP, Phones, load_phones, send_due
 from robin.agent.store import HOME, Store
+from robin.between import INSISTS
 from robin.shared.config import BadConfig
 from robin.shared.log import Log
 

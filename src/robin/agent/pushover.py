@@ -20,8 +20,8 @@ from typing import Protocol
 
 import httpx2
 
-from robin.agent.flags import INSISTS
-from robin.agent.store import Message, Store
+from robin.agent.store import Store
+from robin.between import INSISTS, Message
 from robin.shared.config import CONFIG, Key, load_key
 from robin.shared.log import Event, Log
 

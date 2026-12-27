@@ -1,0 +1,195 @@
+"""What crosses between his mind and the interface, for both of them.
+
+The mind (robin.agent, agent/README.md) decides what he says and does, and whom to tell.
+The interface (robin.interface, interface/README.md) hears, speaks, shows and sends.
+Neither imports the other, and robin.joined puts them together. They're one program, so
+these are plain values and calls, and nothing here is sent or kept.
+
+    from the interface    Said, with a Speaker
+    from the mind         Signed and the names of looks, through a Mouth
+                          Message, through a Post
+                          Line and Called, when he starts
+
+Whoever changes this file tells the other side first: work-orders/MESSAGES.md. It
+imports nothing of either's, and does nothing by itself.
+"""
+
+from collections.abc import Callable, Collection, Sequence
+from dataclasses import dataclass, field
+from datetime import datetime
+from enum import Enum, StrEnum
+from typing import Protocol
+
+# ---- who is speaking: from the interface ----
+
+# What a label may be, if it isn't somebody's name.
+CHILD = "a child"  # and nobody can say which
+PERSON = "a person"  # there's no telling. It may be a child
+ADULT = "an adult"  # only from whoever starts him, who doesn't say which
+CERTAIN = 1.0  # somebody has said so. Nothing that's worked out is ever this sure
+
+
+@dataclass(frozen=True)
+class Speaker:
+    """Who it sounds like, or was said to be. The mind decides what that's worth."""
+
+    label: str  # a name from Called, or one of the three above
+    sure: float  # 0 to 1: how likely the label is to be right
+
+
+@dataclass(frozen=True)
+class Said:
+    """Something that somebody said to him, once they've finished."""
+
+    words: str = field(repr=False)
+    who: Speaker
+
+
+class Then(Enum):
+    """What becomes of him after that."""
+
+    AWAKE = 0
+    ASLEEP = 1  # the next words wake him, and the conversation carries on
+    OVER = 2
+
+
+# ---- what he says and shows: from the mind ----
+
+
+@dataclass(frozen=True)
+class Signed:
+    """A sentence that may be said. Only the mind's check can make one that counts."""
+
+    words: str
+    mark: bytes
+
+
+# Has the check signed this? The mind gives it to the mouth, which asks it of every
+# sentence at the last moment.
+type Signs = Callable[[Signed], bool]
+
+
+class Unsigned(Exception):
+    """Something tried to make him say a sentence that hasn't passed the check."""
+
+
+WAYS = ("speaker", "left", "right", "up", "down")  # where "look: ..." can send his eyes
+
+
+class Trouble(StrEnum):
+    """Why there's no answer from Claude, for whoever looks after him."""
+
+    NETWORK = "no connection to Claude"
+    BUSY = "Claude is too busy, or not working"
+    KEY = "the API key was refused"
+    CREDIT = "there's no API credit left"
+    LIMIT = "a spending limit at Anthropic has been reached"
+    REQUEST = "Claude refused the request as wrong. That's a fault in this program"
+
+
+class Mouth(Protocol):
+    """The only way out for his words, and it's the interface's. Nothing in it takes
+    words but `say`, and that takes only what's signed."""
+
+    def say(self, sentence: Signed) -> None:
+        """Unsigned, if it isn't."""
+        ...
+
+    def look(self, name: str) -> None:
+        """One of the folder's looks, or "look: " and one of WAYS. Or it's KeyError."""
+        ...
+
+    def ask(self) -> None:
+        """It's somebody else's turn."""
+        ...
+
+    def took(self, first: float) -> None:
+        """s from their words to his first sentence, once he has finished."""
+        ...
+
+    def trouble(self, trouble: Trouble) -> None: ...
+
+
+# How the mind gets one: from what tells it that a sentence is signed, and the looks.
+type Mouths = Callable[[Signs, Collection[str]], Mouth]
+
+
+class Line(StrEnum):
+    """What he says with no help from Claude. A person has checked each of them."""
+
+    STOPPED = "stopped"  # the check said no
+    NO_CONNECTION = "no_connection"
+    QUIET = "quiet"
+    CAP = "cap"
+    GOODBYE = "goodbye"
+    SLEEP = "sleep"
+    TROUBLE = "trouble"  # somebody may need help, and he can't give a real answer
+
+
+# ---- names: from the mind, which reads the private folder ----
+
+
+@dataclass(frozen=True)
+class Called:
+    """What the interface may know of somebody: only what they're called."""
+
+    name: str
+    sounds: str  # how it's said, in the phonetic alphabet
+    near_misses: tuple[str, ...]  # what it may be misheard as
+
+
+def spoken(name: str) -> str:
+    """A name as it's compared with what was heard."""
+    return " ".join(name.lower().split())
+
+
+# ---- messages to the adults' phones: from the mind, which has written them down ----
+
+# How loud each is on a phone: Pushover's own scale. 2 goes on until somebody answers.
+INSISTS = 2
+ALOUD = 0
+QUIET = -1  # no sound
+
+
+@dataclass(frozen=True)
+class Message:
+    """To the adults' phones."""
+
+    number: int
+    at: datetime  # of what it's about
+    words: str = field(repr=False)
+    priority: int
+    tries: int  # with this one
+
+
+class Post(Protocol):
+    """All that the interface gets of the record: what waits to be sent. The mind writes
+    a message down before anybody hears of it, so a crash loses none."""
+
+    def take(self, now: datetime, lease: float) -> Message | None:
+        """The most serious one that's due. Nobody else gets it until the lease is up,
+        so two programs don't send it twice."""
+        ...
+
+    def sent(self, message: int, now: datetime) -> None: ...
+
+    def unsent(self, message: int, now: datetime, wait: float, why: StrEnum) -> None:
+        """It didn't go. It's due again after that many seconds."""
+        ...
+
+    def hurry(self) -> None:
+        """Every one that failed is due now. Not one that's being sent."""
+        ...
+
+    def busy(self, now: datetime) -> bool:
+        """Is one due, or being sent?"""
+        ...
+
+    def waiting(self, everything: bool = False) -> Sequence[str]:
+        """..."""
+        ...
+
+    def news(self, now: datetime, name: str, words: str, priority: int) -> None:
+        """A message that isn't about anybody. It's sent once for each name, however
+        often it's given."""
+        ...

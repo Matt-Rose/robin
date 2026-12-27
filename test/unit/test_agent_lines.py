@@ -10,8 +10,8 @@ from agent_voice import Hum, sounds
 
 from robin.agent import lines as lines_module, voice as v
 from robin.agent.lines import PROGRAMS, maker, ready
-from robin.agent.private import Line
 from robin.agent.sounds import Sounds, Unsayable
+from robin.between import Line
 
 LINES = {Line.GOODBYE: "Good night.", Line.QUIET: "Hello Robin, it's time to sleep."}
 ONE = v.Choice("one", v.LIGHT)

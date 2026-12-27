@@ -13,8 +13,9 @@ from robin.agent.judge.examples import Code, Example, load_examples, load_senten
 from robin.agent.judge.him import KNOWN
 from robin.agent.judge.main import SENTENCES
 from robin.agent.passes import fixed_rules
-from robin.agent.private import Line, Quiet, Settings, load
+from robin.agent.private import Quiet, Settings, load
 from robin.agent.prompts import STAND_IN, load_prompts
+from robin.between import Line
 
 RULES = fixed_rules(load_prompts())
 SETTINGS = load(STAND_IN).settings

@@ -17,7 +17,7 @@ from robin.shared.log import Event, Log
 HARMLESS = set(
     "asyncio calendar collections collections.abc contextlib dataclasses datetime enum "
     "functools hashlib hmac json numpy numpy.typing pathlib re secrets statistics "
-    "tomllib typing unicodedata robin.body.wire".split()
+    "tomllib typing unicodedata robin.between robin.body.wire".split()
 )
 ONLY = {
     "claude.py": {"anthropic", "anthropic.types", "httpx2", "logging", "os"},
@@ -38,7 +38,7 @@ FORBIDDEN = set(
     "Terminal".split()
 )
 WAYS_OUT = set(
-    "open write writelines write_text write_bytes out _mouth Terminal open_connection "
+    "open write writelines write_text write_bytes out _screen Terminal open_connection "
     "create_connection create_subprocess_exec create_subprocess_shell "
     "connect_write_pipe tofile save savez savez_compressed savetxt memmap dump "
     "write_wave".split()
@@ -62,11 +62,15 @@ SYSTEM = {
 }
 
 ROBIN = Path(main.__file__).parents[1]
+BETWEEN = ROBIN / "between.py"
 HIS = [
-    p
-    for folder in ("agent", "shared")
-    for p in sorted((ROBIN / folder).glob("**/*.py"))
-    if p.name not in APART | {"say.py"} and p.parent.name != "judge"
+    BETWEEN,
+    *(
+        p
+        for folder in ("agent", "shared")
+        for p in sorted((ROBIN / folder).glob("**/*.py"))
+        if p.name not in APART | {"say.py"} and p.parent.name != "judge"
+    ),
 ]
 
 

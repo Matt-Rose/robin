@@ -16,12 +16,13 @@ import re
 import sqlite3
 from collections.abc import Generator, Mapping, Sequence
 from contextlib import closing, contextmanager
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import datetime, timedelta
 from enum import StrEnum
 from pathlib import Path
 
 from robin.agent.flags import PRIORITY, TODAY, Flag, Source, Subject, told
+from robin.between import Message
 
 HOME = Path("~/Library/Application Support/robin")
 # Words that are in too many sentences to look for. An, Can, Do, My, Or, So and Will are
@@ -278,17 +279,6 @@ class Again:
     heard: str
     tries: int
     tried: datetime | None  # when it last was
-
-
-@dataclass(frozen=True)
-class Message:
-    """To the adults' phones."""
-
-    number: int
-    at: datetime  # of what it's about
-    words: str = field(repr=False)
-    priority: int
-    tries: int  # with this one
 
 
 @dataclass(frozen=True)

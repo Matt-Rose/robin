@@ -15,8 +15,8 @@ from robin.agent.claude import Request, Why
 from robin.agent.judge.examples import Code, Example, Spoken
 from robin.agent.judge.paid import Answer
 from robin.agent.models import Model
-from robin.agent.private import Line
 from robin.agent.words import Sentences
+from robin.between import Line
 
 
 @dataclass(frozen=True)

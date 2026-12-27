@@ -17,14 +17,15 @@ import pytest
 from agent_sim import CHECKED, LOOKED, USED, PretendClaude, World, look_answer
 
 from robin.agent import second_look
-from robin.agent.check import LEFT_OUT, Signed
-from robin.agent.claude import End, Request, Trouble, Unreachable, Why
+from robin.agent.check import LEFT_OUT
+from robin.agent.claude import End, Request, Unreachable, Why
 from robin.agent.mind import CARRY_ON, SILENT
 from robin.agent.models import CHECK
 from robin.agent.private import load
 from robin.agent.prompts import STAND_IN
 from robin.agent.second_look import ENOUGH
 from robin.agent.store import Seen
+from robin.between import Signed, Trouble
 
 CONVERSATIONS, TURNS = 250, 4  # for each seed
 MOMENT = 0.01  # s

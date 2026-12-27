@@ -17,14 +17,13 @@ from robin.agent.check import (
     SOON,
     Check,
     Exchange,
-    Signed,
     Stop,
     Verdict,
     newest,
 )
-from robin.agent.claude import End, Request, Trouble, Unreachable, Why
+from robin.agent.claude import End, Request, Unreachable, Why
 from robin.agent.models import CHECK, OPINION, cost
-from robin.agent.private import Line, load
+from robin.agent.private import load
 from robin.agent.prompts import (
     STAND_IN,
     check_rules,
@@ -32,7 +31,8 @@ from robin.agent.prompts import (
     load_prompts,
     opinion_rules,
 )
-from robin.agent.say import Say, Unsigned
+from robin.agent.say import Say
+from robin.between import Line, Signed, Trouble, Unsigned
 
 HOME, PROMPTS = load(STAND_IN), load_prompts()
 

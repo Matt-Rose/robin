@@ -8,7 +8,7 @@ from collections.abc import Sequence
 import numpy as np
 
 from robin.agent.hearing import STEP, Hearing, Models, Samples, Utterance
-from robin.agent.private import Person
+from robin.between import Called
 from robin.body.wire import PIECE, RATE, Sound
 
 WORD = 0.32  # s: ten steps
@@ -72,7 +72,7 @@ def quiet(seconds: float) -> Samples:
 class Listening:
     """Feeds him pieces, and keeps what he heard and when."""
 
-    def __init__(self, ears: Ears, people: Sequence[Person] = ()) -> None:
+    def __init__(self, ears: Ears, people: Sequence[Called] = ()) -> None:
         self.hearing = Hearing(ears.models, people)
         self.now = 100.0  # on the Pi's clock
         self.said: list[Utterance] = []

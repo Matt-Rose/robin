@@ -33,11 +33,12 @@ from robin.agent.check import Stop
 from robin.agent.claude import Anthropic, Claude
 from robin.agent.judge.him import Silent
 from robin.agent.judge.paid import Part, Shelf
-from robin.agent.mind import Ended, Then
+from robin.agent.mind import Ended
 from robin.agent.models import MINDS, Model
 from robin.agent.private import Home, Refused, load
 from robin.agent.prompts import STAND_IN
 from robin.agent.store import HOME
+from robin.between import CERTAIN, PERSON, Said, Speaker, Then
 from robin.shared.config import BadConfig, load_config, load_key
 from robin.shared.log import Event
 from robin.shared.places import ROOT
@@ -112,6 +113,7 @@ SHORT = (
     "How do aeroplanes stay up?",
 )
 CONVERSATIONS = (LONG, *MIDDLING, *((x,) for x in SHORT))
+SOMEBODY = Speaker(PERSON, CERTAIN)  # as the terminal says it
 PER_SESSION = sum(map(len, CONVERSATIONS))
 
 
@@ -197,15 +199,15 @@ async def converse(
             claude,
             Path(folder),
             lambda: DAY + timedelta(seconds=clock() - began),
+            Silent,
             cap=cap,
-            mouth=Silent(),
             model=model,
         )
         try:
             await mind.wake()
             await asyncio.sleep(warm)
             for words in lines:
-                if await mind.hear(words) is Then.OVER:
+                if await mind.hear(Said(words, SOMEBODY)) is Then.OVER:
                     break
                 await asyncio.sleep(pause)
         finally:

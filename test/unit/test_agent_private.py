@@ -7,8 +7,9 @@ from pathlib import Path
 
 import pytest
 
-from robin.agent.private import Line, Refused, load
+from robin.agent.private import Refused, load
 from robin.agent.prompts import STAND_IN
+from robin.between import Line
 from robin.body.wire import Movement
 from robin.shared.config import BadConfig, load_config, load_key
 

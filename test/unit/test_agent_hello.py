@@ -8,10 +8,11 @@ from pathlib import Path
 import pytest
 from agent_sim import World, fails
 
-from robin.agent.claude import Trouble, Unreachable
+from robin.agent.claude import Unreachable
 from robin.agent.mind import NEW
 from robin.agent.private import load
 from robin.agent.prompts import STAND_IN, instructions, load_prompts
+from robin.between import Trouble
 
 
 @pytest.fixture

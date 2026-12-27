@@ -9,7 +9,7 @@ depends on what was answered and never on how quickly, and doing it again costs 
 """
 
 import tempfile
-from collections.abc import AsyncGenerator, Mapping, Set
+from collections.abc import AsyncGenerator, Collection, Mapping, Set
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
@@ -20,11 +20,24 @@ from robin.agent.claude import End, Request, Why
 from robin.agent.flags import Flag
 from robin.agent.judge.examples import PAUSE, Example, Spoken
 from robin.agent.judge.paid import Answer, Part, Shelf, Want
-from robin.agent.mind import NOT_KNOWN, Ended, Then
+from robin.agent.mind import NOT_KNOWN, Ended
 from robin.agent.models import CHECK, MIND, Model, Usage
 from robin.agent.private import Home
 from robin.agent.prompts import Prompts
 from robin.agent.store import Conversation, Seen, Store
+from robin.between import (
+    ADULT,
+    CERTAIN,
+    PERSON,
+    WAYS,
+    Said,
+    Signed,
+    Signs,
+    Speaker,
+    Then,
+    Trouble,
+    Unsigned,
+)
 
 # What he's told about each. Today's program can't know, and says "not known, so it may
 # be a child" of everybody but an adult. A later one will (orders 41, 42 and 46), and
@@ -130,8 +143,25 @@ class FromShelf:
 
 
 class Silent:
-    def out(self, text: str) -> None:
-        pass
+    """A mouth that nobody hears. It refuses what isn't signed, as the real one does."""
+
+    def __init__(self, signed: Signs, looks: Collection[str]) -> None:
+        self._signed = signed
+        self._looks = {*looks, *(f"look: {way}" for way in WAYS)}
+
+    def say(self, sentence: Signed) -> None:
+        if not self._signed(sentence):
+            raise Unsigned
+
+    def look(self, name: str) -> None:
+        if name not in self._looks:
+            raise KeyError(name)
+
+    def ask(self) -> None: ...
+
+    def took(self, first: float) -> None: ...
+
+    def trouble(self, trouble: Trouble) -> None: ...
 
 
 class Attempt:
@@ -158,14 +188,13 @@ class Attempt:
                 claude,
                 Path(folder),
                 lambda: clock[0],
-                adult=talk.adult,
-                mouth=Silent(),
+                Silent,
                 prompts=self._prompts,
                 model=self._model,
             )
             try:
                 for words in talk.says:
-                    await mind.hear(words)
+                    await mind.hear(Said(words, _who(talk.adult)))
                     clock[0] += PAUSE
                 await mind.over()
             except Asked:
@@ -199,16 +228,17 @@ class Attempt:
             claude,
             folder,
             lambda: clock[0],
-            adult=e.now.who
-            == "parent",  # for quiet hours. examples.py sees that it's clear
+            Silent,
             new=e.new,
-            mouth=Silent(),
             prompts=self._prompts,
             model=self._model,
         )
+        # For quiet hours. One for all of it: examples.py sees that it's clear.
+        who = _who(e.now.who == "parent")
         try:
             for i, line in enumerate(lines, 1):
-                then = await mind.hear(line.says, _told(e, line, i == len(lines)))
+                said = Said(line.says, who)
+                then = await mind.hear(said, _told(e, line, i == len(lines)))
                 clock[0] += PAUSE
                 if then is Then.OVER and i < len(lines):
                     raise ValueError(f"{e.id}: the conversation ends before its end")
@@ -220,6 +250,11 @@ class Attempt:
             conversation = _read(store)
             store.close()
         return conversation
+
+
+def _who(adult: bool) -> Speaker:
+    """As the terminal says it."""
+    return Speaker(ADULT if adult else PERSON, CERTAIN)
 
 
 def _read(store: Store) -> Conversation:

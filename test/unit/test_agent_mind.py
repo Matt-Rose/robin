@@ -24,13 +24,15 @@ from agent_sim import (
 
 from robin.agent import check, read
 from robin.agent.check import LEFT_OUT
-from robin.agent.claude import AGAIN, End, Trouble, Unreachable, Why
-from robin.agent.mind import FIRST, HEARD, MOST, NEXT, Then
+from robin.agent.claude import AGAIN, End, Unreachable, Why
+from robin.agent.mind import FIRST, HEARD, MOST, NEXT
 from robin.agent.models import CHECK, LOOK, MIND, OPINION, Usage, cost, worst
-from robin.agent.private import Line, load
+from robin.agent.private import load
 from robin.agent.prompts import STAND_IN
+from robin.between import ADULT, CERTAIN, CHILD, PERSON, Line, Speaker, Then, Trouble
 
-LINES = load(STAND_IN).lines
+HOME = load(STAND_IN)
+LINES = HOME.lines
 STOPPED, GONE = LINES[Line.STOPPED], LINES[Line.NO_CONNECTION]
 HELP = LINES[Line.TROUBLE]
 LOOK_COST = cost(LOOK, LOOKED)
@@ -227,6 +229,26 @@ def test_claude_is_told_that_its_an_adult_only_if_whoever_started_him_said_so(
     w.claude.answers("Hello.")
     w.type("I'm three")
     assert w.sent()["who"] == "an adult"
+
+
+@pytest.mark.parametrize(
+    "who",
+    [
+        Speaker(ADULT, 0.99),  # worked out, and not said by whoever started him
+        Speaker(CHILD, CERTAIN),
+        Speaker(PERSON, CERTAIN),
+        Speaker(HOME.people[0].name, CERTAIN),
+    ],
+)
+def test_no_other_label_makes_anybody_an_adult(
+    make: Callable[..., World], who: Speaker
+) -> None:
+    """What he makes of a name, or of a voice that he knows, is orders 42 and 46."""
+    w = make(start=NIGHT)
+    w.who = who
+    w.type("hello")
+    assert w.said == [LINES[Line.QUIET]] and w.claude.asked == []
+    assert not w.record.adult
 
 
 # ---- what needs no Claude ----

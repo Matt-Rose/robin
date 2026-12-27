@@ -7,9 +7,10 @@ import shutil
 from pathlib import Path
 
 import pytest
-from agent_sim import START, Mouth, PretendClaude, put_pass
+from agent_sim import START, PretendClaude, put_pass
 
 from robin.agent import main, models, passes
+from robin.agent.judge.him import Silent
 from robin.agent.passes import CHECK_TEST, NotYet, fingerprint, fixed_rules
 from robin.agent.private import load
 from robin.agent.prompts import STAND_IN, load_prompts
@@ -26,8 +27,8 @@ def start(folder: Path, made_from: Path = STAND_IN, supervised: bool = True) -> 
         PretendClaude(),
         folder,
         lambda: START,
+        Silent,
         supervised=supervised,
-        mouth=Mouth(),
     )
     assert mind
     store.close()

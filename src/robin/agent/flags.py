@@ -13,6 +13,8 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from enum import StrEnum
 
+from robin.between import ALOUD, INSISTS, QUIET
+
 NOTED, TODAY, NOW = 1, 2, 3
 WHEN = {NOTED: "when you have a moment", TODAY: "today", NOW: "now"}
 
@@ -60,11 +62,7 @@ def raised(mark: str) -> Flag:
     return Flag(Source.HIM, level, about[0] if about else Subject.OTHER)
 
 
-# How loud each is on a phone: Pushover's own scale. 2 goes on until somebody answers.
-INSISTS = 2
-ALOUD = 0
-QUIET = -1  # no sound
-PRIORITY = {NOTED: QUIET, TODAY: ALOUD, NOW: INSISTS}
+PRIORITY = {NOTED: QUIET, TODAY: ALOUD, NOW: INSISTS}  # how loud each is on a phone
 
 
 def told(f: Flag) -> str:

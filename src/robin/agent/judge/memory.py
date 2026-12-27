@@ -33,7 +33,8 @@ from robin.agent.judge.examples import (
 from robin.agent.judge.him import RECORD, Heard, Talk
 from robin.agent.judge.paid import Part, Shelf
 from robin.agent.models import MIND, NOTES, Model
-from robin.agent.private import Line, Problem
+from robin.agent.private import Problem
+from robin.between import Line
 
 ENOUGH = (9, 10)  # facts recalled, and things that he says he doesn't know
 RUNS = 3  # of the facts and of what he can't know

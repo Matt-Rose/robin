@@ -17,8 +17,8 @@ from collections.abc import Callable, Mapping
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
-from robin.agent.private import Line
 from robin.agent.voice import CHEST, Chest, Choice, Voice
+from robin.between import Line
 
 FOLDER = Path("~/Library/Application Support/robin/lines")
 PROGRAMS = "figures", "sounds", "voice", "voice_models", "kokoro", "fetch"

@@ -1,6 +1,6 @@
 """What people say, as words, once they've finished saying it.
 
-    hearing = Hearing(models, home.people)
+    hearing = Hearing(models, home.names)
     for said in hearing.hear(piece):      # each Sound from the Pi, in order
         said.words, said.ended            # `ended` is what Speak.answers wants
     hearing.forget()                      # when no more will come: he's asleep, say
@@ -29,7 +29,7 @@ from statistics import fmean, median
 import numpy as np
 from numpy.typing import NDArray
 
-from robin.agent.private import Person, spoken
+from robin.between import Called, spoken
 from robin.body.wire import RATE, Sound
 
 type Samples = NDArray[np.float32]  # at RATE, from -1 to 1
@@ -81,7 +81,7 @@ class Utterance:
 class Names:
     """Puts right what the people file says a name is misheard as."""
 
-    def __init__(self, people: Sequence[Person]) -> None:
+    def __init__(self, people: Sequence[Called]) -> None:
         self._names = {spoken(miss): p.name for p in people for miss in p.near_misses}
         longest_first = sorted(self._names, key=len, reverse=True)
         either = "|".join(re.escape(x).replace(r"\ ", r"\s+") for x in longest_first)
@@ -107,7 +107,7 @@ class Step:
 
 
 class Hearing:
-    def __init__(self, models: Models, people: Sequence[Person]) -> None:
+    def __init__(self, models: Models, people: Sequence[Called]) -> None:
         self._models = models
         self._names = Names(people)
         self.forget()

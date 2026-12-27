@@ -27,7 +27,7 @@ pytestmark = pytest.mark.skipif(
 def hearing() -> Hearing:
     from robin.agent.hearing_models import load as load_models
 
-    people = load(STAND_IN).people
+    people = load(STAND_IN).names
     return Hearing(load_models([p.name for p in people]), people)
 
 

@@ -497,8 +497,8 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
     (
         "the clock starts late",
         MIND,
-        "Turn(number, heard[:HEARD], began, Bill(0, 0))",
-        "Turn(number, heard[:HEARD], began + 1, Bill(0, 0))",
+        "Turn(number, heard[:HEARD], adult, began, Bill(0, 0))",
+        "Turn(number, heard[:HEARD], adult, began + 1, Bill(0, 0))",
     ),
     (
         "looks nowhere while he waits",
@@ -730,17 +730,19 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
     (
         "anybody is an adult",
         MIND,
-        "if self._adult or not",
+        "if turn.adult or not",
         "if not self._supervised or not",
     ),
-    ("no quiet hours lifted", MIND, "if self._adult or not", "if not"),
+    ("no quiet hours lifted", MIND, "if turn.adult or not", "if not"),
     ("a child is an adult too", MAIN, "p.add_mutually_exclusive_group()", "p"),
     (
         "claude thinks it's an adult",
         MIND,
-        '"an adult" if self._adult else',
+        '"an adult" if turn.adult else',
         '"an adult" if True else',
     ),
+    ("anybody who's certain is an adult", MIND, "who.label == ADULT and", ""),
+    ("a good guess makes an adult", MIND, "and who.sure >= CERTAIN", ""),
     # somebody new
     ("nobody is ever new", MIND, "if self._new:", "if False:"),
     ("always new", MIND, "            self._new = False\n", "            pass\n"),
@@ -1446,8 +1448,8 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
     (
         "what's typed is cut before it's kept",
         MIND,
-        "self._store.turn(conversation, now, words)",
-        "self._store.turn(conversation, now, words[:HEARD])",
+        "self._store.turn(conversation, now, said.words)",
+        "self._store.turn(conversation, now, said.words[:HEARD])",
     ),
     ("claude is sent all of it", MIND, "heard[:HEARD]", "heard"),
     (
@@ -1911,8 +1913,8 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
     (
         "the judge tries only his own claude",
         HIM,
-        "model=self._model,\n        )\n        try:",
-        "model=MIND,\n        )\n        try:",
+        "model=self._model,\n        )\n        #",
+        "model=MIND,\n        )\n        #",
     ),
     (
         "without the check there's a check",

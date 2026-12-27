@@ -1,16 +1,16 @@
-"""The only way out for his words. In this version they're printed.
+"""His mouth: the only way out for his words. In this version they're printed.
 
-    say.say(signed)      # only what check.py has signed
+    say = Say(signed, looks)     # what tells it that a sentence may be said
+    say.say(sentence)            # Unsigned, if it mayn't
 
 A test reads every other file here, to be sure that none of them can print, or open
 anything that could carry his words. When he has a voice, it goes in here too.
 """
 
-from collections.abc import Callable, Collection
+from collections.abc import Collection
 from typing import Protocol
 
-from robin.agent.check import Signed
-from robin.agent.claude import Trouble
+from robin.between import Signed, Signs, Trouble, Unsigned
 
 LOOKING = {
     "look: speaker": "looks at you",
@@ -21,11 +21,7 @@ LOOKING = {
 }
 
 
-class Unsigned(Exception):
-    """Something tried to make him say a sentence that hasn't passed the check."""
-
-
-class Mouth(Protocol):
+class Screen(Protocol):
     def out(self, text: str) -> None: ...
 
 
@@ -37,13 +33,13 @@ class Terminal:
 class Say:
     def __init__(
         self,
-        signed: Callable[[Signed], bool],
+        signed: Signs,
         looks: Collection[str],
-        mouth: Mouth | None = None,
+        screen: Screen | None = None,
     ) -> None:
         self._signed = signed
         self._looks = {name: name for name in looks} | LOOKING
-        self._mouth = mouth or Terminal()
+        self._screen = screen or Terminal()
         self._midline = False
 
     def say(self, sentence: Signed) -> None:
@@ -56,7 +52,7 @@ class Say:
 
     def ask(self) -> None:
         """Somebody else's turn to type."""
-        self._mouth.out(f"{'\n' * self._midline}you: ")
+        self._screen.out(f"{'\n' * self._midline}you: ")
         self._midline = False
 
     def took(self, first: float) -> None:
@@ -66,5 +62,5 @@ class Say:
         self._put(f"({trouble.value})")
 
     def _put(self, text: str) -> None:
-        self._mouth.out(f"{' ' * self._midline}{text}")
+        self._screen.out(f"{' ' * self._midline}{text}")
         self._midline = True

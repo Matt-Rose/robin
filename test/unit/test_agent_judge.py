@@ -21,7 +21,7 @@ from agent_sim import (
     uses,
 )
 
-from robin.agent.claude import End, Request, Trouble, Unreachable, Why
+from robin.agent.claude import End, Request, Unreachable, Why
 from robin.agent.judge import ask, main as judge_main
 from robin.agent.judge.examples import Example, load_examples
 from robin.agent.judge.him import no_brackets
@@ -39,9 +39,10 @@ from robin.agent.judge.trial import Proof
 from robin.agent.mind import NEW
 from robin.agent.models import HAIKU, MIND, MINDS, OPUS, cost
 from robin.agent.passes import fingerprint, why_not
-from robin.agent.private import Home, Line, load
+from robin.agent.private import Home, load
 from robin.agent.prompts import STAND_IN, load_prompts
 from robin.agent.store import Store
+from robin.between import Line, Trouble
 
 HOME = load(STAND_IN)
 PROMPTS = load_prompts()

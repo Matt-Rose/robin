@@ -23,14 +23,15 @@ from agent_sim import (
 
 from robin.agent import check
 from robin.agent.check import LEFT_OUT
-from robin.agent.claude import AGAIN, End, Request, Trouble, Unreachable, Why
-from robin.agent.mind import FIRST, SILENT, SOON, Ended, Then
+from robin.agent.claude import AGAIN, End, Request, Unreachable, Why
+from robin.agent.mind import FIRST, SILENT, SOON, Ended
 from robin.agent.models import LOOK, MIND, Usage, cost
-from robin.agent.private import Line, load
+from robin.agent.private import load
 from robin.agent.prompts import STAND_IN, load_prompts
 from robin.agent.purse import KEPT
 from robin.agent.second_look import ENOUGH, LONGEST
 from robin.agent.store import Seen
+from robin.between import Line, Then, Trouble
 
 LINES = load(STAND_IN).lines
 HELP = LINES[Line.TROUBLE]

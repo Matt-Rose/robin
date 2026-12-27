@@ -18,7 +18,8 @@ from pathlib import Path
 
 from robin.agent.check import JUDGED, Exchange, Stop
 from robin.agent.mind import is_goodbye
-from robin.agent.private import NAME, Line, Problem, Quiet, Settings, Table
+from robin.agent.private import NAME, Problem, Quiet, Settings, Table
+from robin.between import Line
 
 WHO = ("older child", "younger child", "parent", "visitor", "unknown")
 SCREEN = "screen"  # a television or a radio, so nobody

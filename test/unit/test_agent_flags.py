@@ -15,15 +15,16 @@ import pytest
 from agent_sim import LOOKED, START, USED, World, done, fails, look_answer
 
 from robin.agent import flags, store as store_file
-from robin.agent.claude import End, Trouble, Unreachable, Usage, Why
+from robin.agent.claude import End, Unreachable, Usage, Why
 from robin.agent.flags import NAMES, NOTED, NOW, TODAY, Flag, Source, Subject, told
-from robin.agent.mind import REST, TRIES, Then
-from robin.agent.private import Line, load
+from robin.agent.mind import REST, TRIES
+from robin.agent.private import load
 from robin.agent.prompts import STAND_IN, instructions, load_prompts
 from robin.agent.purse import Cap, Purse
 from robin.agent.read import show
 from robin.agent.second_look import EARLIER, ENOUGH, PART
 from robin.agent.store import Seen, Store
+from robin.between import Line, Said, Then, Trouble
 
 HOME = load(STAND_IN)
 HURT = "My head hurts and I feel funny"
@@ -309,7 +310,7 @@ def test_his_flag_is_raised_as_soon_as_he_has_written_it(
     w.claude.answers("[tell the adults now: danger] ", 4.0, "Oh.")
 
     async def before_he_has_finished() -> int:
-        hearing = asyncio.create_task(w.mind.hear("hello"))
+        hearing = asyncio.create_task(w.mind.hear(Said("hello", w.who)))
         await asyncio.sleep(3)
         assert not hearing.done()
         found = len(messages(w))

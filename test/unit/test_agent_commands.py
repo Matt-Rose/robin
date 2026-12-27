@@ -35,6 +35,7 @@ from robin.agent import (
 from robin.agent.private import load
 from robin.agent.prompts import STAND_IN
 from robin.agent.store import OVER, Store
+from robin.between import CERTAIN, PERSON, Speaker
 from robin.shared.config import CONFIG, BadConfig, Config, Key, load_config
 
 
@@ -253,7 +254,7 @@ def test_lines_come_as_they_are_typed(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(main, "STDIN", reads)
 
     async def all_of_them() -> list[str]:
-        return [line async for line in main.typed()]
+        return [said.words async for said in main.typed(Speaker(PERSON, CERTAIN))]
 
     lines = asyncio.run(all_of_them())
     assert lines == ["one", "", "two \N{SNOWMAN}", "\N{REPLACEMENT CHARACTER}"]

@@ -16,6 +16,7 @@ import httpx2
 from anthropic.types import Message, MessageParam
 
 from robin.agent.models import Model, Usage
+from robin.between import Trouble
 from robin.shared.config import Key
 
 ADDRESS = "https://api.anthropic.com"
@@ -68,17 +69,6 @@ class End:
             return ()
         used = [b for b in self.content if b["type"] == "tool_use"]
         return [Call(b["id"], b["name"], b["input"]) for b in used]
-
-
-class Trouble(StrEnum):
-    """Why there's no answer."""
-
-    NETWORK = "no connection to Claude"
-    BUSY = "Claude is too busy, or not working"
-    KEY = "the API key was refused"
-    CREDIT = "there's no API credit left"
-    LIMIT = "a spending limit at Anthropic has been reached"
-    REQUEST = "Claude refused the request as wrong. That's a fault in this program"
 
 
 class Unreachable(Exception):

@@ -362,7 +362,7 @@ def report(
 
 def people(stand_in: bool) -> Any:
     try:
-        return load(STAND_IN if stand_in else load_config().folder).people
+        return load(STAND_IN if stand_in else load_config().folder).names
     except BadConfig as e:
         raise Bad(f"{e}. Or use --stand-in") from None
     except Refused:

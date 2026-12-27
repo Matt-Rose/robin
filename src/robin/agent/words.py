@@ -13,8 +13,8 @@ from collections.abc import Collection
 from dataclasses import dataclass
 
 from robin.agent.flags import Flag, raised
+from robin.between import WAYS
 
-WAYS = ("speaker", "left", "right", "up", "down")  # where [look: ...] can send his eyes
 LONGEST_MARK = 40  # letters. Past this, a "[" isn't the start of a mark
 LONGEST_FLAG = 300  # letters, for one that begins with "tell": he may write a sentence
 
