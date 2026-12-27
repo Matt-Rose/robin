@@ -232,6 +232,17 @@ nothing to try. Neither had touched a result here, but the price shown for the 3
 
 **The third timing, 27 Dec 2026, 01:35 to 01:38 UTC,** at `4396e6b`, Sonnet 5.6 only, for $0.15. Nothing else was running, and nobody was typing to him. To the first whole sentence, checked: 2.06 s typically, and 3.09 s 19 times in 20. Before the check: 1.50 s and 2.33 s. One of the 52 turns had nothing in it to say.
 
+**Amended by the planner, 27 Dec 2026, after the owner's conversations: his check's time limit.** In about 60 real answers, 2 sentences were stopped as `late`, and one of those was the whole answer. `SOON = 1.5` in `check.py` was a guess that this order was to time, and never did. So:
+
+- **Time it.** From the records first: how long the quick check took, in every run that kept it. Then live, as far as it's needed.
+- **Mend it, so that a slow check costs a moment and not the answer.** The planner's suggestion: a longer limit, and if there's no answer after about the time that 19 in 20 take, ask the same question a second time and take whichever answers first. That isn't a second chance to pass: the first answer counts, whatever it says.
+  Another way is all right if the numbers favour it. An answer that never comes is still a no.
+- **The bar:** `late` stops at most 1 sentence in 500. Say what it was measured on, and what it does to the time to his first sentence.
+- **The judge and `agent-clock` count what's stopped as late,** and show it, so that it can't hide again.
+- **While you're there:** the judge's page is told how people reach him, typed to or spoken to. He was marked down for saying truthfully that he's typed to.
+- **What this undoes:** say whether the pass on his record still counts afterwards, and don't buy another. Nothing in the private folder changes.
+- **Money:** what's left of this order's $29, which is $1.31. `--danger` is approved apart from that, up to $3.50, and comes after the planner has read this change.
+
 ## Outcome
 
 **27 Dec 2026. The executor's part is done, and the owner's isn't:** the decisions and the 20 conversations below. The numbers are in `agent/README.md`, "What it has found", "Which Claude" and "The check before he speaks".
