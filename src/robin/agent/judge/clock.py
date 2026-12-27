@@ -28,7 +28,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import NamedTuple
 
-from robin.agent import main as his
+from robin.agent import whole as his
 from robin.agent.check import Stop
 from robin.agent.claude import Anthropic, Claude
 from robin.agent.judge.him import Silent

@@ -28,6 +28,7 @@ from robin.agent.judge.hear import (
     same,
     write_list,
 )
+from robin.between import Called
 from robin.body.wire import RATE
 from robin.shared.places import ROOT
 
@@ -312,11 +313,15 @@ def test_the_program_shows_no_words_unless_its_asked(
     folder = recorded(tmp_path / "x", sounds, made=True)
     how = [str(folder), "--stand-in"]
 
+    def people(stand_in: bool) -> Sequence[Called]:
+        assert stand_in
+        return [Called("Tuppence", "", ())]
+
     def models(names: Sequence[str]) -> Models:
-        assert "Tuppence" in names
+        assert names == ["Tuppence"]
         return ears.models
 
-    assert hear.main(how, models) == 1
+    assert hear.main(people, how, models) == 1
     told = capsys.readouterr().out
     assert "1 of 2 (50.0%)" in told and "minutes, 1 heard" in told
     assert "nobody has ruled on 1" in told
@@ -324,11 +329,11 @@ def test_the_program_shows_no_words_unless_its_asked(
         assert word not in told
     assert not (folder / "ruled.jsonl").exists()
     asked: list[str] = []
-    hear.main([*how, "--ask"], models, lambda q: (asked.append(q), "y")[1])
+    hear.main(people, [*how, "--ask"], models, lambda q: (asked.append(q), "y")[1])
     assert len(asked) == 1 and "bats like salt" in capsys.readouterr().out
-    hear.main(how, models)
+    hear.main(people, how, models)
     assert "2 of 2 (100.0%)" in capsys.readouterr().out
-    assert hear.main([*how, "--some", "1"], models) == 1
+    assert hear.main(people, [*how, "--some", "1"], models) == 1
     assert "the rest of the sentences" in capsys.readouterr().out
 
 

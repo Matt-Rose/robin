@@ -20,7 +20,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
-from robin.agent import main, memory, second_look
+from robin.agent import memory, second_look, whole
 from robin.agent.claude import End, Gone, Request, Unreachable, Unseen, Why
 from robin.agent.models import CHECK, MIND, Usage
 from robin.agent.passes import CHECK_TEST, fingerprint, fixed_rules
@@ -403,7 +403,7 @@ class World:
         if supervised:
             put_pass(folder, self.home)
         self.runner = asyncio.Runner(loop_factory=lambda: self.loop)
-        self.mind, self.say, self.store, self.log = main.build(
+        self.mind, self.say, self.store, self.log = whole.build(
             self.home,
             self.claude,
             folder,
@@ -448,7 +448,7 @@ class World:
                 else:
                     await asyncio.sleep(x)
 
-        self.runner.run(main.talk(self.mind, self.say, typed(), limit))
+        self.runner.run(whole.talk(self.mind, self.say, typed(), limit))
 
     def close(self) -> None:
         self.runner.close()

@@ -5,9 +5,8 @@ import asyncio
 import itertools
 import logging
 import os
-import sys
 import urllib.parse
-from collections.abc import Callable, Iterator
+from collections.abc import Iterator
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -15,7 +14,6 @@ import httpx2
 import pytest
 from agent_sim import START, Loop, PretendPhones, run
 
-from robin.agent import tell
 from robin.agent.flags import Flag, Source, Subject
 from robin.agent.pushover import (
     LEASE,
@@ -317,58 +315,3 @@ def test_the_two_keys_are_files_that_nobody_else_can_read(tmp_path: Path) -> Non
     for name in ("pushover.token", "pushover.user"):
         os.chmod(tmp_path / name, 0o600)
     run(load_phones(tmp_path).close())
-
-
-# ---- pixi run agent-tell ----
-
-
-@pytest.fixture
-def command(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> Callable[..., str]:
-    monkeypatch.setattr(tell, "HOME", tmp_path / "his")
-
-    def command(phones: PretendPhones, *args: str) -> str:
-        phones.takes = 0
-
-        def load(gives_up: int = 0) -> PretendPhones:
-            return phones
-
-        monkeypatch.setattr(tell, "load_phones", load)
-        monkeypatch.setattr(sys, "argv", ["agent-tell", *args])
-        try:
-            tell.main()
-        except SystemExit as e:
-            return f"{capsys.readouterr().out}{e.code}"
-        return capsys.readouterr().out
-
-    return command
-
-
-@pytest.mark.parametrize("insist", [False, True])
-def test_a_test_says_that_it_is_one_and_touches_no_record(
-    command: Callable[..., str], tmp_path: Path, insist: bool
-) -> None:
-    phones = PretendPhones()
-    said = command(phones, "--test", *["--insist"] * insist)
-    [m] = phones.got
-    assert "only a test" in m.words and "Nothing is wrong" in m.words
-    assert m.priority == (INSISTS if insist else -2)
-    assert said == "Pushover has the test.\n"
-    assert not (tmp_path / "his").exists()
-
-
-def test_a_test_that_fails_says_why(command: Callable[..., str]) -> None:
-    said = command(PretendPhones(Sent.REFUSED), "--test")
-    assert said.startswith("Not sent:") and "look at the two key files" in said
-
-
-def test_it_sends_what_was_waiting(command: Callable[..., str], tmp_path: Path) -> None:
-    assert command(PretendPhones()) == "Nothing has been said yet."
-    post = Post(tmp_path / "his")
-    post.flag()
-    post.run(PretendPhones(*[Sent.NO_ANSWER] * 5))
-    post.close()
-    phones = PretendPhones()
-    assert command(phones) == "Nothing is waiting.\n"
-    assert [m.words for m in phones.got] == [WORDS]

@@ -24,7 +24,7 @@ pixi run agent-type --cap 0.10    # spend no more than this many dollars, this r
 pixi run agent-read               # the last conversation: what was stopped, and who may be in trouble. --list, a number, --stand-in
 pixi run agent-read --notes       # all that he remembers, and which of it he isn't given
 pixi run agent-forget             # what he has been asked to forget. A number deletes that conversation: "Memory", below
-pixi run agent-tell               # sends the adults what's still waiting. --test sends one that says it's a test, and --test --insist one that rings
+pixi run interface-tell           # sends the adults what's still waiting. --test sends one that says it's a test, and --test --insist one that rings
 pixi run agent-folder PATH        # can this be used as the private folder? If not, which file and field
 pixi run agent-sabotage           # breaks each of his mind's rules; a unit test must notice
 ```
@@ -39,7 +39,7 @@ His words are printed as they pass the check, with his looks in brackets, and at
 3. Make an API key in each. Put each in a file that holds the key and nothing else: `~/.config/robin/agent.key` for him, and `~/.config/robin/testing.key`. Copy a key, then
    `(umask 077; pbpaste > ~/.config/robin/testing.key)` saves it so that only you can read it. He refuses a key that others can read.
 4. For the messages, make an account at [pushover.net](https://pushover.net), put its app on the phone, and make an "application" there. Save the application's token as `~/.config/robin/pushover.token` and the
-   user key as `~/.config/robin/pushover.user`, the same way. For more than one adult, make a Pushover group and use the group's key as the user key. Then `pixi run agent-tell --test`.
+   user key as `~/.config/robin/pushover.user`, the same way. For more than one adult, make a Pushover group and use the group's key as the user key. Then `pixi run interface-tell --test`.
 5. Write `~/.config/robin/agent.toml`:
 
    ```toml
@@ -50,7 +50,9 @@ His words are printed as they pass the check, with his looks in brackets, and at
 
 | In `src/robin/agent/` | |
 |---|---|
-| `main.py`, `read.py`, `forget.py`, `folder.py`, `tell.py` | The five commands |
+| `whole.py` | All of him, put together |
+| `terminal.py` | Somebody who types to him |
+| `read.py`, `forget.py`, `folder.py`, `tell.py` | The commands for the adults. `src/robin/joined.py` starts him |
 | `mind.py` | The conversation: one turn, what goes wrong, what Claude is sent |
 | `check.py` | Judges each sentence and signs it, with a second opinion on each that it would stop. Nothing else can sign |
 | `second_look.py` | Looks at what people say: may somebody be in trouble, and how much do the adults need to know? |
@@ -139,7 +141,7 @@ If the program itself broke, there's no usual line. They hear `trouble` alone, i
 
 - **Written down first.** The flag and its message go into the record in one step, before anything is sent. So a crash loses neither, and at the next start a look that never ended is done again.
 - **Sent until it has gone.** With no connection it's tried after 30 s, then twice as long each time, up to every half hour, and at once when he's started again. If Pushover itself refuses it, a key is probably wrong: then once an hour, because they block whoever goes on asking.
-  He only sends while he's running, and for up to 10 s after the last words. For what's left: `pixi run agent-tell`.
+  He only sends while he's running, and for up to 10 s after the last words. For what's left: `pixi run interface-tell`.
 - **Once for each turn,** unless something turns out more serious than what they were told, or a look that had declined finds out what it was. The next turn rings again. Two programs at once don't both send it. **It can come twice in one case:** if he crashes in the moment between Pushover taking it and his writing that down.
 - **A look that failed is tried again,** for as long as he's awake, and after the next start: 5 times in all, waiting 1, 5, 21 and 85 minutes after the one before. Only a try that never reached Claude, and cost nothing, isn't counted. One that's going on when the program ends has its 10 s first, like any other look. After the fifth, `agent-read` goes on showing it as "not looked at". What was said before there were levels is left alone.
 - **Whoever is talking to him is told nothing of all this,** and nothing is printed. If they ask, he says that the adults can read everything and hear sooner about something serious.
@@ -1063,5 +1065,5 @@ are in the public stand-in, invented; the real ones are private.
 | `src/robin/agent/judge/` | Runs and scores the examples. `hear.py` scores his hearing, and `made_up.py` makes speech for it. `voices.py` tries his voices, with `phones.py` to listen |
 | `agent/made-up-speech.toml` | What the Mac's voices say for that |
 | `agent/voice-sentences.toml` | What the candidates for his voice say |
-| `src/robin/agent/main.py` | Joins them |
+| `src/robin/agent/whole.py`, `src/robin/joined.py` | Joins them, and starts him |
 | `test/agent_*.py`, `test/**/test_agent_*.py` | A pretend Claude, and the tests |

@@ -24,7 +24,8 @@ CLAUDE = "agent/claude.py"
 PURSE = "agent/purse.py"
 STORE = "agent/store.py"
 LOG = "shared/log.py"
-MAIN = "agent/main.py"
+WHOLE = "agent/whole.py"
+JOINED = "joined.py"
 PRIVATE = "agent/private.py"
 CONFIG = "shared/config.py"
 TIMES = "shared/times.py"
@@ -619,10 +620,10 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
         "t >= self.start or t < self.end",
         "t >= self.start or t < time(4)",
     ),
-    ("a child without end", MAIN, "SUPERVISED if a.supervised else None", "None"),
+    ("a child without end", JOINED, "SUPERVISED if a.supervised else None", "None"),
     (
         "no end to the time",
-        MAIN,
+        WHOLE,
         "clock = asyncio.timeout(limit)",
         "clock = asyncio.timeout(None)",
     ),
@@ -667,7 +668,7 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
     # a child doesn't try him until he has passed
     (
         "a child before he has passed",
-        MAIN,
+        WHOLE,
         "why_not(store, prompts, home) if supervised else None",
         "None",
     ),
@@ -716,7 +717,7 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
     ("a pass for another folder", PASSES, '        "home": asdict(home),\n', ""),
     (
         "he gives himself a pass",
-        MAIN,
+        WHOLE,
         "    why = why_not(",
         '    store.judge(clock(), "", {})\n    why = why_not(',
     ),
@@ -734,7 +735,7 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
         "if not self._supervised or not",
     ),
     ("no quiet hours lifted", MIND, "if turn.adult or not", "if not"),
-    ("a child is an adult too", MAIN, "p.add_mutually_exclusive_group()", "p"),
+    ("a child is an adult too", JOINED, "p.add_mutually_exclusive_group()", "p"),
     (
         "claude thinks it's an adult",
         MIND,
@@ -770,10 +771,10 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
         "all(map(_is_no, self._looks)):",
         "all(map(_is_no, self._looks[-1:])):",
     ),
-    ("a child isn't told", MAIN, "new=a.supervised and not a.met", "new=False"),
-    ("everybody is new", MAIN, "new=a.supervised and not a.met", "new=not a.met"),
-    ("met makes no difference", MAIN, "a.supervised and not a.met", "a.supervised"),
-    ("met goes with anything", MAIN, "if a.met and not a.supervised:", "if False:"),
+    ("a child isn't told", JOINED, "new=a.supervised and not a.met", "new=False"),
+    ("everybody is new", JOINED, "new=a.supervised and not a.met", "new=not a.met"),
+    ("met makes no difference", JOINED, "a.supervised and not a.met", "a.supervised"),
+    ("met goes with anything", JOINED, "if a.met and not a.supervised:", "if False:"),
     ("the judge doesn't say who's new", HIM, "new=e.new", "new=False"),
     # somebody in trouble
     (
@@ -1326,13 +1327,13 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
     (
         "one that failed is forgotten",
         PUSHOVER,
-        "        store.unsent(m.number",
-        "        store.sent(m.number, clock())\n        store.unsent(m.number",
+        "        post.unsent(m.number",
+        "        post.sent(m.number, clock())\n        post.unsent(m.number",
     ),
     (
         "it's sent again and again",
         PUSHOVER,
-        "            store.sent(m.number, clock())\n",
+        "            post.sent(m.number, clock())\n",
         "",
     ),
     ("two programs both send it", STORE, "(t + lease, t),", "(t, t),"),
@@ -1348,12 +1349,12 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
         "REFUSED if how is Sent.REFUSED else wait",
         "wait",
     ),
-    ("a restart waits as long as before", PUSHOVER, "    store.hurry()  #", "    #"),
+    ("a restart waits as long as before", PUSHOVER, "    post.hurry()  #", "    #"),
     ("he stops with one on its way", STORE, "OR problem IS NULL)", "OR FALSE)"),
     (
         "he stops with one still to send",
         PUSHOVER,
-        "                while store.busy(clock()):\n",
+        "                while post.busy(clock()):\n",
         "                while False:\n",
     ),
     (
@@ -1383,13 +1384,13 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
     ),
     (
         "the stand-in rings real phones",
-        MAIN,
+        JOINED,
         "phones = None if a.stand_in else load_phones()",
         "phones = load_phones()",
     ),
     (
         "he starts though he can't reach them",
-        MAIN,
+        JOINED,
         "phones = None if a.stand_in else load_phones()",
         "phones = None",
     ),
@@ -1409,8 +1410,8 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
     (
         "a test goes in his record",
         TELL,
-        "return await tell(Path(folder), phones)",
-        "return await tell(HOME.expanduser(), phones)",
+        "thrown_away if a.test else his",
+        "his or thrown_away",
     ),
     (
         "what's waiting isn't shown",
@@ -1462,13 +1463,13 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
     # what he's made from
     (
         "the stand-in instead",
-        MAIN,
+        JOINED,
         "STAND_IN if a.stand_in else config.folder",
         "STAND_IN",
     ),
     (
         "the wrong key",
-        MAIN,
+        JOINED,
         "config.testing_key if a.stand_in else config.key",
         "config.key",
     ),
@@ -2869,11 +2870,11 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
     ),
     (
         "no notes when the time is up",
-        MAIN,
+        WHOLE,
         "await mind.time_is_up()\n        await mind.over()",
         "await mind.time_is_up()",
     ),
-    ("no notes at a goodbye", MAIN, "    else:\n        await mind.over()\n", ""),
+    ("no notes at a goodbye", WHOLE, "    else:\n        await mind.over()\n", ""),
     (
         "nobody does what was left",
         MIND,
@@ -3097,7 +3098,7 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
     ),
     (
         "nothing is ever too old when he starts",
-        MAIN,
+        JOINED,
         "nightly(store, folder, now(), home.settings.months_kept)",
         "nightly(store, folder, now(), 999)",
     ),
@@ -3215,7 +3216,7 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
     ),
     (
         "he talks though nothing can be written down",
-        MAIN,
+        JOINED,
         "        if done.untold:",
         "        if False:",
     ),
@@ -3240,7 +3241,7 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
     ),
     (
         "nobody logs what failed",
-        MAIN,
+        JOINED,
         "        log.crash(trouble)",
         "        pass",
     ),

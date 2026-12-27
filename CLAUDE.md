@@ -108,7 +108,7 @@ pixi run agent-type --stand-in  # type to his mind, with an invented household. 
 pixi run agent-type --adult     # an adult is typing, so quiet hours don't count. Otherwise it may be a child
 pixi run agent-read     # what was said, stopped sentences included. agent-folder PATH checks a private folder
 pixi run agent-forget   # what he's been asked to forget. A number deletes that conversation, and all that came of it
-pixi run agent-tell --test  # a test message to the adults' phones. By itself, it sends what's still waiting
+pixi run interface-tell --test  # a test message to the adults' phones. By itself, it sends what's still waiting
 pixi run agent-judge --stand-in  # is he good enough? Says its cost first. --decide is the one that counts
 pixi run agent-clock --stand-in  # how soon does he start to answer? Costs a few cents
 pixi run agent-fetch    # once: the models that he hears and speaks with, 1.2 GB

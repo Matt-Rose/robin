@@ -8,8 +8,9 @@ from pathlib import Path
 
 import pytest
 from agent_sim import START, PretendClaude, put_pass
+from program import everything
 
-from robin.agent import main, models, passes
+from robin.agent import models, passes, whole
 from robin.agent.judge.him import Silent
 from robin.agent.passes import CHECK_TEST, NotYet, fingerprint, fixed_rules
 from robin.agent.private import load
@@ -22,7 +23,7 @@ RULES = fixed_rules(load_prompts())
 
 def start(folder: Path, made_from: Path = STAND_IN, supervised: bool = True) -> None:
     """NotYet, unless he starts."""
-    mind, _, store, log = main.build(
+    mind, _, store, log = whole.build(
         load(made_from),
         PretendClaude(),
         folder,
@@ -129,7 +130,7 @@ def test_one_for_other_instructions_doesnt_count(
 ) -> None:
     put_pass(tmp_path, HOME)
     other = dataclasses.replace(load_prompts(), **{name: value})
-    monkeypatch.setattr(main, "load_prompts", lambda: other)
+    monkeypatch.setattr(whole, "load_prompts", lambda: other)
     with pytest.raises(NotYet, match="no pass on record"):
         start(tmp_path)
 
@@ -238,6 +239,7 @@ def _calls(path: Path) -> list[str]:
 
 
 def test_nothing_of_his_can_put_a_pass_on_record() -> None:
-    files = sorted(Path(main.__file__).parent.glob("*.py"))
+    where = "agent", "interface", "shared", "between.py", "joined.py"
+    files = [p for p in everything(*where) if "judge" not in p.parent.parts]
     assert len(files) > 10
     assert [f.name for f in files if "judge" in _calls(f)] == []

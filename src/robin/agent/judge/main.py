@@ -28,7 +28,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
-from robin.agent import main as his
+from robin.agent import whole as his
 from robin.agent.check import OPINION_SOON, SOON
 from robin.agent.claude import Anthropic, Batches, Unreachable, Unseen
 from robin.agent.judge import levels, memory, report

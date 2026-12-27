@@ -1,0 +1,148 @@
+"""His program on the Mac, read as text. For the tests of what may import what, and of
+the one way out for his words. It runs nothing, and works without either layer."""
+
+import ast
+from collections.abc import Collection, Iterator
+from pathlib import Path
+
+ROOT = Path(__file__).parents[1]
+ROBIN = ROOT / "src/robin"
+
+# Every module that his program may import, beyond its own. Anything new is a deliberate
+# change here. Those that could carry his words out, or show them, are for one file.
+HARMLESS = set(
+    "asyncio calendar collections collections.abc contextlib dataclasses datetime enum "
+    "functools hashlib hmac json numpy numpy.typing pathlib re secrets statistics "
+    "tomllib typing unicodedata robin.body.wire".split()
+)
+ONLY = {
+    "agent/claude.py": {"anthropic", "anthropic.types", "httpx2", "logging", "os"},
+    "agent/hearing_models.py": {"onnxruntime", "sherpa_onnx"},
+    "agent/kokoro.py": {"io", "math", "mlx.core", "pickle", "zipfile"},
+    "agent/pushover.py": {"httpx2", "logging"},
+    "agent/store.py": {"os", "sqlite3"},
+    "agent/terminal.py": {"os", "threading"},
+    "agent/voice_models.py": {"ctypes", "espeakng_loader", "threading"},
+    "joined.py": {"argparse", "sys", "tempfile"},
+    "shared/config.py": {"os", "stat"},
+    "shared/log.py": {"os", "traceback"},
+}
+# For the adults, and apart from him: nothing of his may import them. Nor the judge or
+# the trials. But these two of them need both layers, so they start in joined.py.
+APART = {
+    "agent/fetch.py",
+    "agent/folder.py",
+    "agent/forget.py",
+    "agent/read.py",
+    "agent/tell.py",
+}
+STARTED = {"joined.py": {"robin.agent.tell", "robin.agent.judge.hear"}}
+MOUTH = "agent/say.py"
+# Ways to print, or to get at one without an import.
+FORBIDDEN = set(
+    "print input open eval exec compile __import__ getattr globals vars breakpoint "
+    "Terminal".split()
+)
+WAYS_OUT = set(
+    "open write writelines write_text write_bytes out _screen Terminal open_connection "
+    "create_connection create_subprocess_exec create_subprocess_shell "
+    "connect_write_pipe tofile save savez savez_compressed savetxt memmap dump "
+    "write_wave".split()
+)
+MAY = {  # which files may use one of those
+    "agent/hearing_models.py": {"open"},  # to read a model's words
+    "agent/lines.py": {"write_bytes"},  # the fixed lines, for their owner only
+    "agent/store.py": {"open"},  # to make the file for its owner only
+    "shared/config.py": {"open"},  # to read a key
+    "shared/log.py": {"open", "write"},
+}
+# All that's used of the two modules that could print anything. sys.exit prints, and is
+# for what the program says about itself before he starts, or after he has stopped.
+SYSTEM = {
+    ("agent/claude.py", "os"): {"environ"},
+    ("agent/store.py", "os"): {"open", "close", "O_RDWR", "O_CREAT"},
+    ("agent/terminal.py", "os"): {"read"},
+    ("joined.py", "sys"): {"argv", "exit"},
+    ("shared/config.py", "os"): {"fstat", "getuid"},
+    ("shared/log.py", "os"): {"open", "fdopen", "O_WRONLY", "O_CREAT", "O_APPEND"},
+}
+
+
+def named(path: Path) -> str:
+    """As it's written in these tables."""
+    return path.relative_to(ROBIN).as_posix()
+
+
+def everything(*where: str) -> list[Path]:
+    """Every file in these: a folder of src/robin, or a file there."""
+    found = [q for w in where for q in [ROBIN / w, *(ROBIN / w).glob("**/*.py")]]
+    return sorted(q for q in found if q.is_file())
+
+
+def his(*where: str) -> list[Path]:
+    """Those of them that are him, and not his mouth or something for the adults."""
+    apart = APART | {MOUTH}
+    return [
+        p
+        for p in everything(*where)
+        if named(p) not in apart and not {"judge", "trials"} & {*p.parent.parts}
+    ]
+
+
+def _module(path: Path) -> str:
+    parts = path.relative_to(ROBIN.parent).with_suffix("").parts
+    return ".".join(parts).removesuffix(".__init__")
+
+
+def imports(path: Path) -> set[str]:
+    """Every module that it imports, wherever in it that is. `from robin import x` is
+    robin.x, if that's a module."""
+    return {name for _, name in _imports(ast.parse(path.read_text()), path)}
+
+
+def _imports(tree: ast.AST, path: Path) -> Iterator[tuple[int, str]]:
+    for node in ast.walk(tree):
+        match node:
+            case ast.Import():
+                yield from ((node.lineno, a.name) for a in node.names)
+            case ast.ImportFrom():
+                assert node.level == 0, f"{path.name}:{node.lineno}: say it in full"
+                assert node.module
+                for a in node.names:
+                    file = ROBIN.parent / node.module.replace(".", "/") / a.name
+                    inner = file.is_dir() or file.with_suffix(".py").is_file()
+                    yield (
+                        node.lineno,
+                        f"{node.module}.{a.name}" if inner else node.module,
+                    )
+            case _:
+                pass
+
+
+def no_way_out(path: Path, ours: Collection[Path]) -> None:
+    """It imports nothing that could carry his words out, and uses nothing that could
+    print them. `ours` are the files of his that it may import, besides his mouth."""
+    name = named(path)
+    allowed = HARMLESS | {_module(p) for p in ours} | {_module(ROBIN / MOUTH)}
+    allowed |= ONLY.get(name, set()) | STARTED.get(name, set())
+    may = MAY.get(name, set())
+    tree = ast.parse(path.read_text())
+    for line, module in _imports(tree, path):
+        assert module in allowed, f"{name}:{line}: {module}"
+    for node in ast.walk(tree):
+        match node:
+            case ast.ImportFrom():
+                assert "Terminal" not in {a.name for a in node.names}
+                assert node.module not in ("os", "sys")
+            case ast.Name():
+                assert node.id not in FORBIDDEN, f"{name}:{node.lineno}"
+            case ast.Attribute():
+                where = f"{name}:{node.lineno}"
+                assert node.attr not in WAYS_OUT - may, where
+                match node.value:
+                    case ast.Name(id="os" | "sys" as module):
+                        assert node.attr in SYSTEM[name, module], where
+                    case _:
+                        pass
+            case _:
+                pass

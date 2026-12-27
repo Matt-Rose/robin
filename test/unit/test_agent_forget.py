@@ -10,8 +10,8 @@ from pathlib import Path
 
 import pytest
 from agent_sim import START, damage
+from program import everything, imports, named
 
-from robin.agent import main
 from robin.agent.flags import NOTED, NOW, TODAY, Flag, Source, Subject
 from robin.agent.nightly import BACKUPS, DAYS, Done, months_before, nightly
 from robin.agent.store import OVER, Damaged, Kept, NewNote, Part, Seen, Store, Sure
@@ -211,21 +211,21 @@ def test_nothing_of_his_can_delete_anything_or_say_that_its_been_read() -> None:
     note, talk, old = "delete_note", "delete_conversation", "delete_old"
     deletes = {note, talk, old, "keep_note", "settle_request"}
     only = {
-        "forget.py": deletes - {old},
-        "nightly.py": {old},
-        "read.py": {"shown"},
-        "store.py": set[str](),
+        "agent/forget.py": deletes - {old},
+        "agent/nightly.py": {old},
+        "agent/read.py": {"shown"},
+        "agent/store.py": set[str](),
     }
-    folder = Path(main.__file__).parent
-    for path in sorted(folder.glob("**/*.py")):
+    files = everything("agent", "interface", "shared", "between.py", "joined.py")
+    assert only.keys() <= {named(p) for p in files}
+    for path in files:
         tree = list(ast.walk(ast.parse(path.read_text())))
         used = {n.attr for n in tree if isinstance(n, ast.Attribute)}
         used |= {n.value for n in tree if isinstance(n, ast.Constant)} & deletes
-        assert not used & (deletes | {"shown"}) - only.get(path.name, set()), path
-        froms = {n.module for n in tree if isinstance(n, ast.ImportFrom)}
-        if path.name not in ("main.py", "forget.py"):
-            assert "robin.agent.nightly" not in froms, path
-        if path.name != "store.py":
+        assert not used & (deletes | {"shown"}) - only.get(named(path), set()), path
+        if named(path) not in ("joined.py", "agent/forget.py"):
+            assert "robin.agent.nightly" not in imports(path), path
+        if named(path) != "agent/store.py":
             assert "DELETE" not in path.read_text(), path
 
 

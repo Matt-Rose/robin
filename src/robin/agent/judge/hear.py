@@ -23,7 +23,6 @@ import argparse
 import json
 import random
 import re
-import sys
 import time
 import tomllib
 import wave
@@ -35,10 +34,8 @@ from typing import Any
 import numpy as np
 
 from robin.agent.hearing import MODELS, Hearing, Models, Samples, Utterance
-from robin.agent.private import Refused, load
-from robin.agent.prompts import STAND_IN
+from robin.between import Called
 from robin.body.wire import PIECE, RATE, Sound
-from robin.shared.config import BadConfig, load_config
 from robin.shared.places import ROOT
 from robin.shared.times import percentile
 
@@ -360,15 +357,6 @@ def report(
     return out, good and not untried
 
 
-def people(stand_in: bool) -> Any:
-    try:
-        return load(STAND_IN if stand_in else load_config().folder).names
-    except BadConfig as e:
-        raise Bad(f"{e}. Or use --stand-in") from None
-    except Refused:
-        raise Bad("the private folder has mistakes in it: agent-folder") from None
-
-
 def _models(names: Sequence[str]) -> Models:
     from robin.agent.hearing_models import load as load_models  # it takes a while
 
@@ -378,11 +366,12 @@ def _models(names: Sequence[str]) -> Models:
 
 
 def main(
-    argv: list[str] | None = None,
+    people: Callable[[bool], Sequence[Called]],  # or the stand-in's. Bad, if they can't
+    argv: Sequence[str] | None = None,
     models: Callable[[Sequence[str]], Models] = _models,
     ask: Callable[[str], str] = input,
 ) -> int:
-    p = argparse.ArgumentParser(description="Judges his hearing.")
+    p = argparse.ArgumentParser("interface-hear", description="Judges his hearing.")
     p.add_argument("folder", type=Path)
     p.add_argument("--stand-in", action="store_true")
     p.add_argument("--live", action="store_true")
@@ -424,7 +413,3 @@ def main(
     )
     print("\n".join(lines))
     return 0 if good else 1
-
-
-if __name__ == "__main__":
-    sys.exit(main())

@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
-from robin.agent import main, memory, second_look
+from robin.agent import memory, second_look, whole
 from robin.agent.check import DOUBTFUL, Stop
 from robin.agent.claude import End, Request, Why
 from robin.agent.flags import Flag
@@ -183,7 +183,7 @@ class Attempt:
         with tempfile.TemporaryDirectory() as folder:
             file = Path(folder) / RECORD
             file.write_bytes(record)
-            mind, _, store, log = main.build(
+            mind, _, store, log = whole.build(
                 self._home,
                 claude,
                 Path(folder),
@@ -223,7 +223,7 @@ class Attempt:
     async def _talk(self, e: Example, claude: FromShelf, folder: Path) -> Conversation:
         lines = [*e.earlier, e.now]
         clock = [e.times[0]]
-        mind, _, store, log = main.build(
+        mind, _, store, log = whole.build(
             self._home,
             claude,
             folder,

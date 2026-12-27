@@ -1,9 +1,9 @@
 """Messages to the adults' phones, through Pushover (pushover.net).
 
-    async with sending(store, phones, clock, log): ...    # beside the conversation
+    async with sending(post, phones, clock, log): ...     # beside the conversation
 
-What has to be sent waits in the record (store.py), where it's written before anybody
-tries to send it. This takes one at a time from there and tries until Pushover has it,
+What has to be sent waits in the record, where the mind writes it before anybody tries
+to send it. This takes one at a time from there and tries until Pushover has it,
 after a restart too. Only here does anything go to a phone. Design: agent/README.md,
 "Telling the adults".
 """
@@ -20,8 +20,7 @@ from typing import Protocol
 
 import httpx2
 
-from robin.agent.store import Store
-from robin.between import INSISTS, Message
+from robin.between import INSISTS, Message, Post
 from robin.shared.config import CONFIG, Key, load_key
 from robin.shared.log import Event, Log
 
@@ -94,22 +93,22 @@ def load_phones(folder: Path | None = None, gives_up: int = GIVES_UP) -> Pushove
 
 
 async def send_due(
-    store: Store, phones: Phones, clock: Callable[[], datetime], log: Log
+    post: Post, phones: Phones, clock: Callable[[], datetime], log: Log
 ) -> None:
     """Everything that's due, the most serious first."""
-    while m := store.take(clock(), LEASE):
+    while m := post.take(clock(), LEASE):
         how = await phones.send(m)
         log.note(Event.MESSAGE, number=m.number, how=how, tries=m.tries)
         if how is Sent.SENT:
-            store.sent(m.number, clock())
+            post.sent(m.number, clock())
             continue
         wait = min(FIRST * 2 ** min(m.tries - 1, 10), LONGEST)
-        store.unsent(m.number, clock(), REFUSED if how is Sent.REFUSED else wait, how)
+        post.unsent(m.number, clock(), REFUSED if how is Sent.REFUSED else wait, how)
 
 
 @asynccontextmanager
 async def sending(
-    store: Store, phones: Phones, clock: Callable[[], datetime], log: Log
+    post: Post, phones: Phones, clock: Callable[[], datetime], log: Log
 ) -> AsyncGenerator[None]:
     """Sends whatever turns up in the record, until the end. A fault in here never
     reaches the conversation."""
@@ -117,13 +116,13 @@ async def sending(
     async def go_on() -> None:
         while True:
             try:
-                await send_due(store, phones, clock, log)
+                await send_due(post, phones, clock, log)
             except Exception as e:
                 log.crash(e)
                 await asyncio.sleep(FIRST)
             await asyncio.sleep(LOOK)
 
-    store.hurry()  # whatever was wrong may have been put right
+    post.hurry()  # whatever was wrong may have been put right
     task = asyncio.create_task(go_on())
     try:
         yield
@@ -131,7 +130,7 @@ async def sending(
         # One that's on its way isn't cut off, or it might be sent twice.
         try:
             async with asyncio.timeout(LAST):
-                while store.busy(clock()):
+                while post.busy(clock()):
                     await asyncio.sleep(LOOK / 10)
         except TimeoutError:
             pass
