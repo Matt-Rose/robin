@@ -863,6 +863,18 @@ SABOTAGE: list[Rule] = [
         "if cant:",
     ),
     (
+        "it waits for his record again and again",
+        PAGES,
+        "if monotonic() - began >= SLOW:",
+        "if False:",
+    ),
+    (
+        "nobody hears that the adults aren't known",
+        PAGES,
+        "unsure[0] = str(e)",
+        "pass",
+    ),
+    (
         "a child can settle a request",
         PAGES,
         'by = fresh(request, "/")',

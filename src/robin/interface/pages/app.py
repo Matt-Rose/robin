@@ -20,6 +20,7 @@ from contextlib import asynccontextmanager
 from datetime import datetime
 from ipaddress import ip_address, ip_network
 from pathlib import Path
+from time import monotonic
 from typing import Any, cast
 from urllib.parse import parse_qs, quote
 
@@ -49,6 +50,7 @@ PUBLIC = frozenset(
 STATIC = "/static/"  # the look of the pages, and passkeys.js. The same for everybody
 MOST = 64 << 10  # bytes that anybody may send
 SOME = 30  # conversations on a page
+SLOW = 2.0  # s. A refusal that took longer waited for his record, and so would the next
 ALL = 10_000  # and the most that are looked through for one that's still to be read
 AGAIN = 60.0  # s between looking who the adults are
 HOME = [
@@ -240,6 +242,7 @@ def pages(
     safe = site.origin.startswith("https://")
     cookie = "__Host-robin" if safe else "robin"  # a browser then insists on TLS
     looked = [-again]
+    unsure = [""]  # why the mind couldn't say who the adults are, if it couldn't
 
     def show(
         request: Request, name: str, status: int = 200, **what: Any
@@ -278,8 +281,11 @@ def pages(
             return
         try:
             adults = await desk(lambda d: d.adults())
-        except Cant:
+        except Cant as e:
+            # Whoever was taken out stays signed in meanwhile. The first page says so.
+            unsure[0] = str(e)
             return
+        unsure[0] = ""
         await who(lambda a: a.sync(adults))
         looked[0] = now
 
@@ -481,14 +487,22 @@ def pages(
             # has to say so: a part that's only missing would look like nothing to read.
             found: dict[str, Any] = dict.fromkeys(parts)
             cant: dict[str, Cant] = {}
+            slow: Cant | None = None
             for name, part in parts.items():
+                if slow and name != "commissioned":  # which needs no record
+                    cant[name] = slow
+                    continue
+                began = monotonic()
                 try:
                     found[name] = part()
                 except Cant as e:
                     cant[name] = e
+                    if monotonic() - began >= SLOW:
+                        slow = e
             if len(cant) == len(parts):
                 raise cant["unread"]
-            return found | {"cant": {name: str(e) for name, e in cant.items()}}
+            why = {name: str(e) for name, e in cant.items()}
+            return found | {"cant": why | ({"adults": unsure[0]} if unsure[0] else {})}
 
         return show(request, "home", some=SOME, before=before, **await desk(look))
 

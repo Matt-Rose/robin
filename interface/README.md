@@ -14,7 +14,7 @@ The half of the program on the Mac that touches the world. It takes in what's sa
 - **From the mind:** his sentences and his looks, through `say.py`. **It says nothing that the mind's check hasn't signed.** It's given something that knows a signature, and asks it about every sentence at the moment it would be said. Nobody can hand it words in any other way, and a test reads every file here for another way out.
 - **What's to be sent,** one message at a time. The record is the mind's: nothing here opens it or knows how it's kept.
 - **The adults' pages** (below) ask for everything through `Desk`: conversations, notes, flags, deletions, settings, faults and held updates. The mind answers, or raises `Cant` with words for an adult. **The pages open neither the record nor the private folder,** and know no setting by name: they draw whatever `Setting`s they're given.
-  The real `Desk` is order 58, and until then there's the pretend one in `test/interface_desk.py`. `ADesk` in `test/crossing.py` holds both to the same tests. Reading is a button, because a browser may fetch a page that nobody looks at.
+  The real `Desk` is `agent/desk.py`, and the tests here use the pretend one in `test/interface_desk.py`. `ADesk` in `test/crossing.py` holds both to the same tests. Reading is a button, because a browser may fetch a page that nobody looks at.
 - **When he starts,** the fixed lines, and for each person their name, how it sounds, and what it may be misheard as. Nothing else about anybody.
 
 **To work on this side alone:** its tests need nothing of the mind's, and use the pretend one in `test/interface_sim.py`. `test/crossing.py` holds that to what the real one does.
@@ -72,14 +72,18 @@ Where the adults read what was said to him, deal with flags and requests, delete
 pixi run fake-pages     # with an invented household, on this Mac: http://localhost:8791
 ```
 
-**They can't be started for real yet.** That needs the mind's half (order 58), whose `joined.py` gives `starting.main` its `Desk`. Their name and certificate are there since 28 Dec 2026, from the web server that already serves the owner's other project. Until then it answers with an error.
+```bash
+pixi run interface-pages    # the real ones, with his mind. Through joined.py
+```
+
+**He has to have been started once** since the last update, so that his record is up to date. Until then every page says so, but the one that turns him off. **After an update, start the pages again.** Their name and certificate come from the web server that already serves the owner's other project.
 
 Then, once: `~/.config/robin/pages.toml` says their name and port (the top of `starting.py` has an example). For each adult, and later for each new device, `pixi run interface-pages --invite ID` shows a code in the terminal. They scan it with their phone, press one button, and from then on their face or finger signs them in.
 
 **Who gets in:**
 
 - **Nobody who isn't signed in,** to any page. It's decided in one place, for every path but the six that sign somebody in or take an invitation, so a page that's forgotten is refused. A test tries every path there is.
-- **Only an adult of the household,** as the mind names them. Whoever isn't one any more is out within a minute, and what they signed in with is deleted. If his mind can't answer, those that it named last still count.
+- **Only an adult of the household,** as the mind names them. Whoever isn't one any more is out within a minute, and what they signed in with is deleted. If his mind can't answer, those that it named last still count, and the first page says so and why.
 - **Only from the home network.** The program answers only this Mac, so everything comes through the web server, which says where it came from. **That server must pass on the address** (Caddy does by default): if it said nothing, or a tunnel on this Mac stood before it, everybody would look as if they were at home. A phone that comes by an IPv6 address that the whole internet can see is refused too, so their name should lead only to the Mac's private IPv4 one.
 - **A passkey** needs a face, a finger or the phone's code each time, and works only for the name that it was made for. If the pages get another name, everybody has to add theirs again.
 - **There's no password.** The first passkey comes from an invitation that's made at the Mac: 256 random bits, for one adult, good once and for 10 minutes. A new one ends the one before. **Whoever scans it first gets in as that adult,** so don't leave it on a screen. It's after the `#` of the address, which a browser never sends by itself, so it's in no server's log.
@@ -90,13 +94,13 @@ Then, once: `~/.config/robin/pages.toml` says their name and port (the top of `s
 **What they show:**
 
 - **Everything, what he was stopped from saying included,** and that's marked "Never said aloud".
-- **Each part of the first page stands by itself.** One that can't be shown says so at the top, and hides none of the others.
+- **Each part of the first page stands by itself.** One that can't be shown says so at the top, and hides none of the others. Once his record has been slow to refuse, the rest that need it aren't asked for: each would wait 5 s.
 - **What's still to be read comes first,** however old it is. Opening it isn't reading it: there's a button.
 - **Deleting says when the last backup goes,** and asks first.
 - **Settings are drawn from what the mind gives.** Only what was changed is sent, so saving an untouched page can't cost him his pass.
 - **Nothing that anybody said, no name and no address is in their log,** `pages/pages.log` beside his record, or in an error. `pages/accounts.db` holds who may sign in and nothing of his.
 
-*Tried:* a real Chrome, at a phone's size and with a pretend passkey device, used an invitation, signed out and signed in with its passkey. A guessed invitation and a used one were refused. **Never with a real phone, and never with the real mind.** Safari is known only from its documents.
+*Tried:* a real Chrome, at a phone's size and with a pretend passkey device, used an invitation, signed out and signed in with its passkey. A guessed invitation and a used one were refused. **Never with a real phone.** With his real mind only `test_joined.py` has opened them, over an invented record. Safari is known only from its documents.
 
 ## Faces
 

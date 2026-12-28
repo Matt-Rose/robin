@@ -5,7 +5,7 @@
 {% if t.unread %}<strong class="now">to read</strong>{% endif %}
 <div class="quiet">{{ t.turns }} turn{{ "s" if t.turns != 1 }}{% if t.how %}, {{ t.how }}{% endif %}{% if t.level %}, <span class="{{ "now" if t.level > 1 }}">level {{ t.level }}</span>{% endif %}{% if t.unjudged %}, {{ t.unjudged }} not looked at for trouble{% endif %}</div></li>
 {% endmacro %}
-{% set parts = {"unread": "What's still to be read", "requests": "What he's been asked to forget", "faults": "What's wrong with him", "held": "Updates that were held back", "waiting": "Messages that haven't reached a phone", "talks": "The conversations", "spending": "What he has spent", "commissioned": "Whether he may start by himself"} %}
+{% set parts = {"adults": "Who may sign in, so those that he named last still may", "unread": "What's still to be read", "requests": "What he's been asked to forget", "faults": "What's wrong with him", "held": "Updates that were held back", "waiting": "Messages that haven't reached a phone", "talks": "The conversations", "spending": "What he has spent", "commissioned": "Whether he may start by himself"} %}
 {% block main %}
 {% for name, why in cant.items() %}
 {% if loop.first %}<h2>Can't be shown now</h2><ul class="list">{% endif %}

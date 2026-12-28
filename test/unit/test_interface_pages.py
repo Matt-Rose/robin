@@ -18,7 +18,7 @@ from starlette.routing import Route
 from starlette.types import ASGIApp
 
 from robin.between import Adult, Cant, Desk, Fault, Held, Kind, Setting
-from robin.interface.pages import starting
+from robin.interface.pages import app as the_app, starting
 from robin.interface.pages.accounts import FRESH, Accounts
 from robin.interface.pages.app import MOST, PUBLIC, as_values, at_home, pages
 from robin.interface.pages.passkeys import Site
@@ -657,6 +657,41 @@ def test_if_the_conversations_cant_be_shown_it_never_says_there_are_none(
     page = text(me.get("/"))
     assert "What&#39;s still to be read</strong>: The record is damaged." in page
     assert "Nothing has been said" not in page and "He has spent" in page
+
+
+def test_once_his_record_was_slow_to_refuse_nothing_more_is_asked_of_it(
+    world: World, me: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Each part would wait for it as long again, and every other page behind them."""
+
+    def busy() -> Any:
+        raise Cant("His record is busy.")
+
+    def asked() -> Any:
+        raise AssertionError("it was asked all the same")
+
+    monkeypatch.setattr(the_app, "SLOW", 0)
+    monkeypatch.setattr(world.house.desk, "to_forget", busy)
+    for part in ("faults", "held", "waiting", "spending"):
+        monkeypatch.setattr(world.house.desk, part, asked)
+    page = text(me.get("/"))
+    assert page.count("</strong>: His record is busy.") == 6
+    assert "start by himself yet" in page  # which needs no record
+
+
+def test_when_nobody_knows_who_the_adults_are_the_first_page_says_why(
+    world: World, me: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Somebody who was taken out is still let in until that's been put right."""
+
+    def cant() -> Any:
+        raise Cant("There's a mistake in people.toml.")
+
+    with monkeypatch.context() as m:
+        m.setattr(world.house.desk, "adults", cant)
+        page = text(me.get("/"))
+        assert "Who may sign in" in page and "a mistake in people.toml" in page
+    assert "a mistake" not in text(me.get("/"))
 
 
 def test_no_word_gets_into_an_error_or_the_log(

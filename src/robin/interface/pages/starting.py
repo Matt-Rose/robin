@@ -1,6 +1,6 @@
 """Starts the adults' pages, or lets an adult add a device to sign in with.
 
-    pixi run interface-pages                        # with order 58: see joined.py
+    pixi run interface-pages                        # through joined.py, for his mind
     pixi run interface-pages --adults               # the ids of those who may sign in
     pixi run interface-pages --invite marigold      # a code for their phone to scan
 
