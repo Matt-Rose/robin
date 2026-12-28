@@ -81,6 +81,13 @@ the list of updates, above.
 - **`Unsayable.word` goes no further than the log.** It's a piece of what he was about to say, so not to the console, to an error message or to the adults.
 - Tests: a refused sentence at the start of an answer and in the middle of one, one that's refused twice, and a log that has the word while nothing else does.
 
+**Since this was written** (28 Dec 2026):
+
+- **Being switched off is how he'll be turned off every day,** so it comes in the middle of a sentence, a game or a confidence (hardware; `HARDWARE.md`, "What can fail, and what fails together"). The conversation ends and what was said is kept.
+- **`usb-gone`:** he can't hear, see or speak, so his face and the adults' phones are all that can say so. It's one message, not five.
+- **Driving** (`body/README.md`, "Driving", and "What order 14 must do"): pass `Allow` on only from an adult, and `Clear` only once somebody has looked. Say how Claude is with `Claude`, for the light on his back. Only one Mac program can have him at a time.
+- **All of him together is tried in order 68,** which cuts every link by name. So whatever joins the parts here has to be startable by another program, with its clock, its Claude and its folder passed in.
+
 ## Outcome
 
 <!-- The executor: a short summary, pointing at where the numbers live. -->

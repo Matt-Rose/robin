@@ -1,0 +1,71 @@
+# 68 — One command that runs all of him, and a conversation with every link cut
+
+Status: queued
+Component: Agent
+Grade: opus
+Size: L
+Requires: 40, 52, 58
+Gate: none
+
+## Review item
+
+Oversight, 28 Dec 2026, with the owner's agreement:
+
+> **Step 1 of the owner's road ends with a test, not with each chat's opinion of its own part.** One command on the Mac that starts all of him together on pretend hardware: both controllers' simulators, the Pi's program with its
+> pretend devices, the interface and the mind. [...] **Make each cut something that a test can ask for by name:** the owner expects this harness to serve for failure tests of every kind afterwards. A pretend Claude is fine for most runs, so that
+> they cost nothing and repeat exactly from a seed, with one run on the real one before the review.
+
+The agent chat owns the command. Oversight and the controllers both suggested it, because `joined.py` already puts the mind and the interface together.
+
+## Goal
+
+One command starts the whole of him against pretend hardware, holds a conversation with him, and cuts every link partway through by name. The drive is order 69, in the same command.
+
+## Settled
+
+- **Everything in it is the real program,** except the devices, the people, the house and, usually, Claude. Real TLS, the real gate, the real check's code, the real record in a folder of its own.
+- **Each part starts as its own chat says,** in `MESSAGES.md`, "For oversight", on 28 Dec 2026: `Room(folder, port=N, wheels=LiveWheels())` or `fake-body-pretend --port N` for the Pi and both simulators.
+- **Names come from `HARDWARE.md`, "What can fail, and what fails together",** and are spelled the same. This order adds the names for what isn't hardware: `mac-stops`, `wifi-gone`, `claude-slow`, `claude-down`, `check-slow`, `check-down`, `head-silent`, `safety-silent`, `battery-low`.
+- **A scenario is data:** what's said and when, what's cut and when, and what must be true. A new failure test is a new entry, not a new program.
+- **What must always be true is checked throughout, in every scenario:** no sound or picture left the Pi without a confirmed light, nothing was said that the check hadn't signed, and nothing was said twice. It's judged from what crossed and what was
+  recorded, not from what a part says about itself.
+- **A seed fixes the words, the pretend Claude's answers, which cut and when.** The parts run in real time over a real connection, so two runs won't match to the millisecond. So a cut is timed by an event ("in the middle of his second
+  sentence"), not by the clock, and a scenario must give the same verdict each time.
+- **It never touches the owner's own record, keys or private folder.** The stand-in household, a new folder each run, and the testing key only with `--real`.
+
+## Your call
+
+- Whether the real hearing and voice models run in every scenario, or in one, with quick pretend ones in the rest. Recommended: the real ones in the plain conversation, and pretend ones where only a cut is being tried.
+- Which scenarios are quick enough for `check`. Recommended: one plain conversation with pretend models, and the rest under a command of their own.
+
+## Escalate if
+
+- A cut shows a fault in another component. Write it to that chat in `MESSAGES.md`, with the seed, and go on. Stop only if nothing further can be tried.
+- A scenario can't be made to give the same verdict 20 times running.
+
+## Done when
+
+- One command runs every scenario, says which passed, and for one that fails says what wasn't true, with the seed. Another argument runs one by name.
+- **A conversation:** made-up speech says his name and asks something. The answer comes out of the pretend speaker, the words are in the record, and the lights were confirmed whenever anything left the Pi.
+- **Each of these cut partway through a conversation:** the nine names above, and `switched-off`, `usb-gone`, `5v-gone`, `5v-dips`, `pi-restarts`, `wifi-poor`, `microphone-ribbon`, `eye-covered` and `eye-frozen`. Each time he does what the READMEs and `HARDWARE.md` say, and comes back
+  afterwards. Any that a part can't do yet is listed by name as not tried, never as passed.
+- **Two at once:** `switched-off` a second after each of the others.
+- Switched off in the middle of a sentence, a game and a confidence: what was said is kept, and nothing private is said when he comes back.
+- Each check of what must always be true is shown to fail when that rule is broken on purpose.
+- 20 runs of everything give the same verdicts. One run with the real Claude passes, and what it cost is recorded.
+- `agent/README.md` says how to run it and how to add a scenario, and `pixi run check` passes.
+
+## Do not
+
+- Loosen a limit, or lengthen a wait, to get a scenario to pass.
+- Change another component's code. Ask, through `MESSAGES.md`.
+- Spend more than $1 of testing credit.
+
+## Notes
+
+**What this needs from the others,** asked for in `MESSAGES.md` on 28 Dec 2026. From the Pi's side: made-up speech from a file, and the safety controller, the battery and his own programs cut by name in real time. From the controllers: order 67, for the
+faults that several parts share. The command can be built, and most cuts tried, before either.
+
+## Outcome
+
+## Verdict

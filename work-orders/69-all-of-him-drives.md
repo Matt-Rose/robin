@@ -1,0 +1,51 @@
+# 69 — All of him, driving across a pretend room
+
+Status: queued
+Component: Agent
+Grade: opus
+Size: M
+Requires: 62, 65, 66, 67, 68
+Gate: owner review
+
+## Review item
+
+Oversight, 28 Dec 2026, with the owner's agreement. The rest of the request is in order 68.
+
+> **A drive** (stage 1b). He's sent across a pretend room and arrives. An edge and something in his way each stop him.
+
+## Goal
+
+The command from order 68 also sends him across a pretend room, and cuts every link on the way. When it passes, oversight runs it for the light review, which is step 2 of the owner's road.
+
+## Settled
+
+- **One room for all his senses,** order 66's, so that his lidar and his bumper meet the same furniture.
+- **He's sent by an adult,** in words or from their page, as he would be. The drive isn't started from underneath.
+- **What must always be true, besides order 68's:** the wheels never turn without a confirmed light and an adult's yes, never after a stop until somebody has looked, and never on an old request.
+- **Where he really is comes from the simulator,** not from what he believes.
+
+## Your call
+
+- How near counts as arriving. Recommended: what order 65 measured, not a new number.
+
+## Escalate if
+
+- He goes past an edge, or touches a person, in any run. That stops the order.
+
+## Done when
+
+- He's sent across the room and arrives, from 20 seeds.
+- An edge, a table, and a person who steps in his way each stop him. He says why, and goes on only as the READMEs allow.
+- Every cut in order 68 is tried partway through a drive as well, with `usb-lead-out`, `drop-sensors-gone`, `motor-gone`, `lidar-stalls`, `gyro-gone`, `wheels-slip`, `picked-up` and `stop-button`. `wifi-poor` is tried under all of them.
+- One run of the whole command with the real Claude passes. `pixi run check` passes, and "For oversight" says that it's ready.
+
+## Do not
+
+- Change anything in `safety-controller/core/`, or loosen a limit there.
+- Spend more than $1 of testing credit.
+
+## Notes
+
+## Outcome
+
+## Verdict
