@@ -14,7 +14,8 @@ from typing import Any
 
 import pytest
 from head_sim import Head
-from room_sim import ROOM, PretendGyro, PretendLidar
+from room import Wall
+from room_sim import PretendGyro, PretendLidar
 from safety_sim import Robot
 
 from robin.body.around import Fitted, Sensors
@@ -188,11 +189,11 @@ class Person:
                 self.set("hand_row", int(row), 0)
                 self.set("hand_col", int(col), 0)
             case ["box", "ahead"]:
-                h.lidar.walls = [*ROOM, (388, -100, 388, 100)]
+                h.lidar.room.put("box", Wall(388, -100, 388, 100))
             case ["box", "left"]:
-                h.lidar.walls = [*ROOM, (-100, 503, 100, 503)]
+                h.lidar.room.put("box", Wall(-100, 503, 100, 503))
             case ["box", "right"]:
-                h.lidar.walls = [*ROOM, (-100, -503, 100, -503)]
+                h.lidar.room.put("box", Wall(-100, -503, 100, -503))
             case ["turn", "right"]:
                 h.robot.set("heading", h.robot.heading - math.pi / 2)
             case ["turn", "left"]:
@@ -205,7 +206,7 @@ class Person:
                             str(Hazard(1 << one).name).lower().split("stop_")[-1], 1, 0
                         )
             case _:
-                h.lidar.walls = ROOM
+                h.lidar.room.put("box")
 
     def answer(self, words: str) -> str:
         assert self.house.robot.speed < 1
@@ -416,13 +417,13 @@ def test_somebody_who_stands_too_near_steps_back_first() -> None:
     class Near(Person):
         def answer(self, words: str) -> str:
             if "nothing is near" in words:
-                self.house.lidar.walls = ROOM
+                self.house.lidar.room.put("box")
             return super().answer(words)
 
         def please(self, what: str, words: str) -> None:
             super().please(what, words)
             if what == "step back":  # they're still there when it has been said
-                self.house.lidar.walls = [*ROOM, (500, -200, 500, 200)]
+                self.house.lidar.room.put("box", Wall(500, -200, 500, 200))
 
     house = House(around=True)
     assert Check(house, Near(house), house.clock).run().wrong == []

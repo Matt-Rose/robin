@@ -185,7 +185,7 @@ the braking rate and how soon the neck lets go of a twist. The top speed is held
 - `src/robin/`: the Python package, for the Pi and the Mac.
 - `safety-controller/`: the C++. `core/` decides, `firmware/` is the Pico, `sim/` is the simulated
   world, `emulator/` runs the firmware without a Pico.
-- `test/safety_sim.py`: the Python side of the simulator, shared by the tests. `test/sensors_sim.py`: the Pico's sensor program by itself. `test/shared_faults.py`: faults that take several parts at once, by `HARDWARE.md`'s names.
+- `test/safety_sim.py`: the Python side of the simulator, shared by the tests. `test/sensors_sim.py`: the Pico's sensor program by itself. `test/shared_faults.py`: faults that take several parts at once, by `HARDWARE.md`'s names. `test/room.py`: one invented room for all his pretend senses.
 - Left and right are always the robot's own. Distances are mm, speeds mm/s at the wheel's rim.
 - `bench/`: runs hardware tests from a Mac. `core/` is its own Pico's decisions. Its limits are never loosened to get a test to run.
 - `agent/`: the agent's design. Later his public instructions and an invented household. What he's really like is in a private folder

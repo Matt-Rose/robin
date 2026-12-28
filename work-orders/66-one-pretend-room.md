@@ -1,6 +1,6 @@
 # 66 — One pretend room for all his senses
 
-Status: queued
+Status: done
 Component: Safety controller
 Grade: opus
 Size: M
@@ -54,5 +54,15 @@ The safety controller's simulator takes a whole room, with walls on every side a
 ## Notes
 
 ## Outcome
+
+Done, 28 Dec 2026. `test/room.py`, `safety-controller/README.md`, "The pretend room", and `decisions.md` 49.
+
+- **One room for all his senses:** `robot.room = room` for the simulator, and `PretendLidar(room=room)` for the lidar. Give both the same one.
+- **He stops for all of it, from every side:** legs, boxes, tables, walls and a step. A person who appears right in front of him is felt on the right side of the bumper.
+- **The lidar agrees with the room** to within 40 mm, worked out separately.
+- **It costs little:** 20 s in a room of 58 pieces takes 0.34 s, against 0.14 s with none.
+- **The review found eight faults in it,** all mended and each with a test: two steps down where only the first counted, a bumper that let go of somebody who moved, and a graze that was counted as a crash, among others.
+- **Changed with the Pi's side's agreement:** `test/room_sim.py`, `off()` in `test_body_around.py`, and `test_body_wired.py`, which puts its box into the room by name. No other test changed.
+- **Not covered:** his sides, his tail and his head aren't solid. Order 69 has to know if he touches a person, so it needs his outline from hardware.
 
 ## Verdict

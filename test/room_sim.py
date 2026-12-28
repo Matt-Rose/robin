@@ -8,17 +8,13 @@ import struct
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
+from room import Leg, Room, Wall as RoomWall, first
+
 type Pose = tuple[float, float, float]  # mm, mm, radians. Of him, not of the lidar
 type Wall = tuple[float, float, float, float]
 
-# Two rooms' worth of walls that look different from everywhere, and a table's leg.
-ROOM: list[Wall] = [
-    *((-1500, -1300, 2600, -1300), (2600, -1300, 2600, 900), (2600, 900, 1700, 900)),
-    *((1700, 900, 1700, 1800), (1700, 1800, -1500, 1800), (-1500, 1800, -1500, -1300)),
-    *((900, -700, 960, -700), (960, -700, 960, -640), (960, -640, 900, -640)),
-    (900, -640, 900, -700),
-]
 PLACE = -92.0, 0.0  # the lidar's middle on him. HARDWARE.md, "Pi 5 header"
+HEIGHT = 186.0  # it sees only what is this far above the floor
 ARCS = ((56, 64), (-64, -53), (177, 180), (-180, -177))  # what his struts hide
 
 
@@ -36,6 +32,29 @@ def ray(walls: list[Wall], x: float, y: float, angle: float) -> float:
     return nearest
 
 
+def walls_of(room: Room) -> list[Wall]:
+    return [
+        (w.x1, w.y1, w.x2, w.y2) for w in room.at(HEIGHT) if isinstance(w, RoomWall)
+    ]
+
+
+ROOM = walls_of(first())
+
+
+def ray_to_legs(legs: list[Leg], x: float, y: float, angle: float) -> float:
+    """The same as ray(), for what's round. 0 inside one."""
+    ux, uy = math.cos(angle), math.sin(angle)
+    nearest = math.inf
+    for leg in legs:
+        dx, dy = leg.x - x, leg.y - y
+        if math.hypot(dx, dy) <= leg.radius:
+            return 0
+        along, aside = dx * ux + dy * uy, dx * uy - dy * ux
+        if along > 0 and abs(aside) < leg.radius:
+            nearest = min(nearest, along - math.sqrt(leg.radius**2 - aside**2))
+    return nearest
+
+
 def _xor(data: bytes) -> int:
     found = 0
     for x in data:
@@ -48,7 +67,7 @@ class PretendLidar:
     """step() it once a millisecond."""
 
     pose: Callable[[], Pose]
-    walls: list[Wall] = field(default_factory=lambda: ROOM)
+    room: Room = field(default_factory=first)
     front: float = 0  # degrees, clockwise from its own 0 to his front
     seed: int = 0
     deaf: bool = False  # the wire to it is broken
@@ -70,6 +89,7 @@ class PretendLidar:
         self._heard = bytearray()
         self._out: list[tuple[int, bytes]] = []  # when, in ms
         self._ms = 0
+        self._look()
         self._angle = self.random.uniform(0, 360)  # clockwise from its 0
         self._packet: list[int] = []
         self._start = 0.0
@@ -175,14 +195,24 @@ class PretendLidar:
             if len(self._packet) == 40:
                 self._send()
 
+    def _look(self) -> None:
+        self._seen = self.room, self.room.changes
+        self._walls = walls_of(self.room)
+        self._legs = [p for p in self.room.at(HEIGHT) if isinstance(p, Leg)]
+
     def _measure(self, x: float, y: float, heading: float) -> int:
         bearing = (self.front - self._angle + 180) % 360 - 180  # left is positive
         if any(a <= bearing <= b for a, b in ARCS):
             return 95  # his own strut
         if self.random.random() < self.glass:
             return 0
-        far = ray(self.walls, x, y, heading + math.radians(bearing))
-        return round(far + self.random.gauss(0, 5)) if far < 12_000 else 0
+        if self._seen != (self.room, self.room.changes):
+            self._look()
+        angle = heading + math.radians(bearing)
+        far = min(ray(self._walls, x, y, angle), ray_to_legs(self._legs, x, y, angle))
+        if not 0 < far < 12_000:
+            return 0  # nothing comes back, and nor does it with something over it
+        return max(0, round(far + self.random.gauss(0, 5)))
 
     def _send(self) -> None:
         angle = round(self._start * 64) % (360 * 64) | self._fresh << 15

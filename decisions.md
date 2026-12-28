@@ -701,3 +701,11 @@ Asked for by hardware, 28 Dec 2026, for the test of all of him (work order 67). 
   each other. ST's own drivers aren't in the test, only stand-ins, because they're fetched when the firmware is built.
 - **Accepted: when his lights lose their power, sound goes on leaving the Pi for up to 0.3 s.** That's how long an answer from the head is trusted (`FRESH` in `head_link.py`), and it's the only way for the Pi to know. It was so before, and nobody had
   tried it. A shorter time would cut into what he hears whenever the wire loses a message or two.
+
+## 49. One pretend room for all his senses
+
+Asked for by the drive in oversight's joined-up test, 28 Dec 2026 (work order 66). The format was agreed with the Pi's side. All of it is proposed.
+
+- **Plain Python that the simulator is told about whenever it changes.** Rejected: describing it in the C++, where the lidar and the mapping would have to ask for it. Rejected: a file, because things come and go while he drives.
+- **What he has pushed into stays pressed until he's off it,** though a wall is as thin as paper. Otherwise it would slip through the bumper's bar, and he'd seem free.
+- **Accepted: only his front is solid.** His outline isn't in `config.hpp`, and hardware may still change it. A drive that has to prove that he never brushes past somebody needs it first.

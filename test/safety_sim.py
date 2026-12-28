@@ -10,6 +10,8 @@ import subprocess
 from collections.abc import Callable
 from pathlib import Path
 
+from room import Leg, Room, Step
+
 from robin.safety_link import Hazard, Protocol, State, Status
 
 HERE = Path(__file__).resolve().parent.parent / "safety-controller"
@@ -38,6 +40,10 @@ def build() -> C.CDLL:
         "sim_set": ([C.c_void_p, C.c_char_p, C.c_double], C.c_int),
         "sim_get": ([C.c_void_p, C.c_char_p], C.c_double),
         "sim_step": ([C.c_void_p, C.c_int], None),
+        "sim_room": (
+            [C.c_void_p, *[C.POINTER(C.c_double), C.c_int] * 2],
+            None,
+        ),
         "sim_feed": ([C.c_void_p, C.c_char_p, C.c_int], None),
         "sim_read": ([C.c_void_p, C.c_char_p, C.c_int], C.c_int),
         "sim_lights": ([C.c_void_p, C.c_char_p], None),
@@ -122,6 +128,9 @@ class Robot:
         self.overrule = False
         self.show_depth = False
         self.pi_alive = True
+        self.room: Room | None = None  # what's around him, for all his senses
+        self._told: tuple[Room | None, int] = None, 0
+        self._numbers: dict[str, int] = {}  # of the room's things, by name
         for name, value in knobs.items():
             self.set(name, value)
 
@@ -197,7 +206,7 @@ class Robot:
                         self.show_depth,
                     )
                 )
-            LIB.sim_step(self._sim, step)
+            self.step(step)
             done += step
             self.pi.feed(self.read())
             if until and until(self):
@@ -209,7 +218,30 @@ class Robot:
 
     def step(self, ms: int) -> None:
         """Advance time and nothing else, for a Pi that isn't this one."""
+        if self._told != (self.room, self.room.changes if self.room else 0):
+            self._tell(self.room or Room())
         LIB.sim_step(self._sim, ms)
+
+    def _tell(self, room: Room) -> None:
+        self._told = self.room, room.changes
+        pieces: list[float] = []
+        steps: list[float] = []
+        for name, thing in room.things():
+            number = self._numbers.setdefault(name, len(self._numbers))
+            for p in thing:
+                if isinstance(p, Step):
+                    steps += p.x1, p.y1, p.x2, p.y2, p.drop
+                elif isinstance(p, Leg):
+                    pieces += p.x, p.y, p.x, p.y, p.radius, p.bottom, p.top, number
+                else:
+                    pieces += p.x1, p.y1, p.x2, p.y2, 0, p.bottom, p.top, number
+        LIB.sim_room(
+            self._sim,
+            (C.c_double * len(pieces))(*pieces),
+            len(pieces) // 8,
+            (C.c_double * len(steps))(*steps),
+            len(steps) // 5,
+        )
 
     def lights(self) -> list[str]:
         """Colour names, battery first. Blinking and pulsing need several looks."""

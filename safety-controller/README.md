@@ -201,6 +201,17 @@ Pi feeds it too. The drop sensors and the battery's also share one bus, and the 
 - **For tests:** `test/shared_faults.py` begins and ends these on both simulators, by the names in `HARDWARE.md`. `test/sensors_sim.py` is the pretend bus. Its
   sensors keep to ST's registers as far as this program uses them. How a real one behaves after a dip is a guess, so it's tried both ways.
 
+## The pretend room
+
+`test/room.py` describes a room once, and all his pretend senses meet the same things in it: the bumper, the depth sensors and the drop sensors here, and the lidar on the
+Pi's side. `robot.room = room` puts him in one. Things have names, and may come, move and go while he drives: `room.put("person", Leg(...))`, `room.take("person")`.
+
+- **What it's made of:** walls, round legs and steps down, with heights. `box()` and `table()` make the usual furniture. Every room is invented, because this repository is public.
+- **The old knobs stay,** `wall_*`, `edge_*` and `post_*`, and he stops at the same places either way.
+- **He himself is only his bumper and what's behind it, back to his wheels.** So a room doesn't notice if his tail or his head touches something as he turns.
+- **A thin, level thing can fall between two rows of a depth sensor's zones,** because each row is only looked at along its middle. The real sensor might see it.
+- **A step goes on for ever on its lower side,** between its two ends.
+
 ## Known gaps
 
 1. **Held at 250 mm/s until braking is measured** (`decisions.md` 3). It needs 52 mm to stop and the

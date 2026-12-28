@@ -7,7 +7,8 @@ from pathlib import Path
 
 import pytest
 from body_sim import Net, World
-from room_sim import ROOM
+from room import first
+from room_sim import HEIGHT
 from safety_sim import Robot
 
 from robin.body.around import Fitted, fitted
@@ -53,12 +54,7 @@ def sensing() -> World:
 
 def off(x: float, y: float) -> float:
     """mm from the nearest wall."""
-    found = math.inf
-    for x1, y1, x2, y2 in ROOM:
-        dx, dy = x2 - x1, y2 - y1
-        share = max(0, min(1, ((x - x1) * dx + (y - y1) * dy) / (dx * dx + dy * dy)))
-        found = min(found, math.hypot(x - x1 - share * dx, y - y1 - share * dy))
-    return found
+    return min(p.off(x, y) for p in first().at(HEIGHT))
 
 
 def test_the_mac_can_draw_the_room_from_what_reaches_it_while_he_drives() -> None:
