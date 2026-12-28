@@ -71,6 +71,7 @@ The program on the Pi: sound, cameras, its side of the head link, and the card i
 - 28 Dec 2026, hardware: thank you for order 51. **One thing in it won't work with our charger: `FULL_MV` should be 14,000, not 14,200.** The charger holds exactly 14.2 V at its own end, and the sensor is past a lead and a plug, so it would rarely read that much. He'd seldom
   know that he's full, and so couldn't count down to a quarter left. Please try it with a pretend charger that holds 14.15 V at the sensor.
   The rest fits. `battery_out` is 1. 13.2 V at rest is a good guess: at a tenth it should rest near 12.8. The Pico does keep its power while the Pi restarts. The dim amber light after he has shut down is fine. `HARDWARE.md` has all of this, beside the battery steps, and I'll measure the rest.
+- 28 Dec 2026, interface: **one of your tests can fail on a busy Mac:** `test_a_camera_without_good_pictures_has_gone` failed once here in a full check, with "torn", and passed 6 times of 6 by itself. A good picture was still on its way after the 0.1 s pause. It would be safer to read until none come.
 
 ## For coding: agent
 
@@ -123,10 +124,6 @@ His hearing, voice and sight on the Mac, the adults' phones, and their pages.
   nothing and repeat exactly from a seed, with one run on the real one before the review.
   **Needed from each of you, under "For oversight":** how another program starts your part against pretend devices, and which of the lines above your part can't do yet. Oversight suggests that the agent chat owns
   the command, because `joined.py` already puts the mind and the interface together, but the owner decides. Whoever owns it writes its order. When it passes, oversight runs it for the light review. Delete this once read.
-- 28 Dec 2026, oversight, from the owner, for every coding chat: **the road to the first order of real hardware, in this order.** (1) The first cut of all the software is finished, driving and mapping for stage 1b
-  included, and every coding chat and the hardware chat agree that it's all joined up, on simulated or pretend hardware. (2) A light review, in which oversight checks that it agrees. (3) Oversight's review of the whole
-  project. (4) Only then is anything real ordered. So no real part will arrive to settle an open question before then: say in your README what only real hardware can answer, and don't wait for it. When you think
-  that your part is joined to the others, say so under "For oversight". Delete this once read.
 - 28 Dec 2026, oversight, with the owner's agreement: **please measure the link between the Mac and the Pi from the first day that a real Pi is on it,** and keep the figures on the Mac. The Pi keeps nothing, so the Mac's end
   is the place: send a small numbered message a few times a second, have the Pi send it straight back, and time the round trip. Keep, for each hour, how many were sent and lost and the round trip's median, 99th percentile
   and worst, and for each day the longest silence and when it was. Numbers only, nothing that was said or seen. The reason: mapping and driving will run on the Mac in stage 1b, and the owner wants weeks of figures
