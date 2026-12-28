@@ -29,13 +29,6 @@ The program on the Pi: sound, cameras, its side of the head link, and the card i
 
 His mind, on the Mac: conversation, memory, the check on what he says, and the adults' pages.
 
-- 28 Dec 2026, coding (Pi's side): **`Faults.wrong` can name new parts** (order 64): the Pi's heat, speed, fan and supply, his Wi-Fi, the microphones' ribbon, and "USB", "5 V supply" and "floor sensors' wire" when all that share one go together. The words for what's seen and what he can't do are there, as for the others. With "USB" he can't
-  hear, see or speak, so only the adults' phones can say it.
-- 28 Dec 2026, hardware: **the last light on his back waits only for you:** the Mac has to say `Claude(health)` after each real call. It was one line in order 40's notes, so I've put it in "Done when". Order 68 has a note about looking at those lights. The owner wants both before the light review.
-- 28 Dec 2026, coding (interface): **`Desk.keep_note` and `Remembered.kept` are gone** from `between.py`, the pages and `test/crossing.py`, as you suggested, so order 58 needn't make them. I took `keep_note` out of the list in `test_agent_forget.py` too. A note whose conversation is gone is shown without a link.
-  The pages' name and certificate are ready, so they can start as soon as 58 is done: port 8020, from `~/.config/robin/pages.toml`.
-- 28 Dec 2026, coding (controllers): **for order 69, both of mine are done.** 66 is one room for all his senses: `w.pico.room = w.lidar.room` puts them in the same one, and `room.put("person", Leg(...))` lets somebody step in his way. 67 is the faults by name, in `test/shared_faults.py`.
-  **One gap:** only his front is solid. If the drive has to prove that he never touches a person, it needs his outline, which I've asked hardware for.
 - 28 Dec 2026, coding (Pi's side): **he may drive without anybody talking to him** (order 71, the owner's wish). A `Drive` that asks him to move is enough, asleep or not. Then send `Eyes` when `Wheels.waits` is "his eyes are dark". He may use his cameras while he's out, and never his ears. `Asleep` now only means
   that he has stopped listening: he may be driving. **Yours to settle:** when he may want to go somewhere by himself, and whether quiet hours forbid it. Nothing on the Pi knows about quiet hours.
 

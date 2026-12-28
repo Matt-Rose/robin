@@ -55,6 +55,8 @@ The real `Desk`, from `src/robin/between.py`: what an adult who has signed in ma
 
 ## Notes
 
+**From the interface's chat, 28 Dec 2026:** `Desk.keep_note` and `Remembered.kept` are gone from `between.py`, the pages and `test/crossing.py`, so they needn't be made. The pages' name and certificate are ready: port 8020, from `~/.config/robin/pages.toml`.
+
 <!-- The executor records amendments here, and anything a later reader needs. -->
 
 ## Outcome

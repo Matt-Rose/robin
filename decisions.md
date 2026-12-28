@@ -349,7 +349,7 @@ Still proposed: the rest, made in work order 14. The design is `agent/README.md`
 - **Every sentence is checked by a second, smaller model while its sound is being made.** Checking the whole answer first would be safer about how sentences add up, but
   would take seconds. The check sees the sentences before it instead. **Accepted:** he may stop half way through an answer.
 - **He can't delete, only ask an adult to.** Whoever could talk him into deleting could hide what was said to him.
-- **Not sure who it is means a child,** and only three places may read the guess. What he says aloud is checked for the youngest, whoever is there.
+- **Not sure who it is means a child,** and only three places may read the guess (since order 53 he's told the guess himself, with how sure it is: 51). What he says aloud is checked for the youngest, whoever is there.
 - **Rejected: recognising people by face.** Claude won't name anybody in a picture, and doing it here would need the children's faces on file. **Changed on 28 Dec 2026: 38.**
 - **The children's voices will be tried as well as the adults',** the owner's choice. I had proposed only the adults', so that no child's voiceprint would be made. It stays on the Mac, as numbers, and
   a name from a voice unlocks nothing. **The bar was fixed before the trial** (order 46), because children in one family sound alike.
@@ -543,7 +543,7 @@ Proposed, made in work order 35, but for the first, which the owner decided on 2
 
 Decided by the owner, 27 Dec 2026: the children don't meet him until he remembers. Still proposed: the rest, made in work order 36.
 
-- **What's told in confidence is kept from him by the program,** and isn't left to his judgement. He can't know who's asking, and a guess is never enough. The same goes for words that raised a flag, or that no look has judged. **Accepted:** he can't ask somebody about their own worry. The owner wants that to change once voices are known well enough: `agent/memory-plan.md`.
+- **Changed on 28 Dec 2026: 51.** What's told in confidence is kept from him by the program, and isn't left to his judgement. He can't know who's asking, and a guess is never enough. The same goes for words that raised a flag, or that no look has judged. **Accepted:** he can't ask somebody about their own worry. The owner wants that to change once voices are known well enough: `agent/memory-plan.md`.
 - **What would help an outsider is never written down as a note,** not even for the adults, who have the conversation.
 - **Two notes are the same only if every word is.** Telling him something twice does no harm, and losing a fact does: they may differ only in a name or a "not".
 - **Deleting a note stops any more notes from that conversation,** if they hadn't been taken yet. Otherwise it might be written down again.
@@ -720,3 +720,18 @@ Still proposed: how it's done.
 - **Accepted:** a request to move opens his eyes for 20 s even if he can't move, because something is in his way. The Mac could repeat it. His eyes are lit then, so people can see it.
 - **A stop has to be cleared first,** or that would go on for as long as the Mac asked in vain.
 - **No new message.** `Wheels.waits` tells the Mac what's missing.
+
+## 51. He judges what's private, and gets the day in mind
+
+The owner decided, 27 and 28 Dec 2026: one context a day; that what's private is his to judge, by whose it is, how much it matters and until when; that whoever was there when it was told may hear of it too; and that somebody may talk again about something serious that they told him, though the adults were alerted. The rest was made in work order 53.
+
+- **He judges, and the program sees to three things.** What it says of who's there is a label with how sure it is, never what somebody claims. A real confidence only comes when he looks it up. And what was flagged comes only to whoever said it.
+- **What was flagged needs a sure label (0.95) both when it was told and when it's asked for, with nobody else known to be there,** not even somebody who heard it then. If that stops being so, he loses it, with all that was said since he looked it up.
+- **For "remember that", every turn up to it counts,** because nobody can say which one was meant. So somebody else's words in between keep a flagged note from everybody. **Accepted:** he sometimes can't talk about something with whoever told him.
+- **The check before he speaks is told whose a confidence is,** though the plan had the checks outside memory. Without it, the check stopped people hearing their own. When nobody has ever had a name, it gets exactly what it got before.
+- **At most 16 confidences looked up in one conversation.** The check is sent all of them with every sentence. Sending only the last 16 let him be judged without the one that mattered.
+- **Notes of a long conversation are taken in parts, and each is kept until all have come.** Rejected: waiting at closing time for up to 3 minutes. **Accepted:** closed three times during one part, that conversation gets no notes.
+- **Accepted: something serious told in this same conversation stays in his mind when somebody joins.** Taking it out would lose him the thread with whoever is still there. His instructions guard it, and the check, which is told who said what.
+- **Accepted: somebody who comes in without a word while he's speaking hears the end of the sentence.** The program learns of them with the next words. Order 57 may do better.
+- **A day of 15,000 letters is provisional.** Longer ones made him slower, but not in any clear order. Order 54 measures it again.
+- **Learnt: these faults are in the combinations.** Three reviews running found somebody who could hear what they shouldn't, each in a case that no test had listed. So `test_agent_who_may.py` tries every combination of two people and says what must be true of all of them.

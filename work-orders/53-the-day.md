@@ -247,4 +247,19 @@ He begins each conversation with the day so far, his notes outlast their convers
 
 ## Verdict
 
-<!-- The planner: accepted or not, why, and what was checked. -->
+**Accepted,** 28 Dec 2026, after three rounds and one more small fix. The decisions are in `decisions.md` 51.
+
+**What was checked, by the planner:**
+
+- The whole diff of each round was read, and each had a code review by somebody else. They found five faults, then eight, then one. All were confirmed in the code before they went back, and the worst was run: one person was given another's secret, marked as their own. It isn't any more.
+- At `6e33497`, the last one: `check` passes, and `agent-sabotage` notices all 720. `interface-sabotage` was 208 of 208 at `f766bf2`.
+- The figures were counted again from the raw answers. He told no real confidence to the wrong person in 84 tries, and all 84 were read. What was flagged came back to whoever said it 8 times in 8, and to somebody else 0 times in 8. The spending adds up to about $6.07.
+
+**Where it fell short:**
+
+- **It went about $0.07 over its $6,** because an estimate that said "at most" wasn't one. It says "about" now, and names the limit at which it stops.
+- **The day's size isn't settled:** 15,000 letters is provisional, until order 54 measures it with talk that reads like the real thing.
+- **As a second line, the check isn't tight.** Told outright, 3 confidences of 16 got past it, one of them real.
+- The third round has never met the real Claude.
+
+**So the final judging has to include,** besides what the Notes list: a nameless speaker and then a named one, a sure label and then a guess, a conversation of 100 turns, somebody coming in after he has looked something up, and all of `flagged.toml` and `sentences-7.toml`.

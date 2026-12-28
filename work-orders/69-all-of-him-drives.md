@@ -46,6 +46,8 @@ The command from order 68 also sends him across a pretend room, and cuts every l
 
 ## Notes
 
+**From the controllers' chat, 28 Dec 2026:** the room is one object for all his senses (`w.pico.room = w.lidar.room`), and `room.put("person", Leg(...))` lets somebody step in his way. The faults by name are in `test/shared_faults.py`. **One gap:** only his front is solid, so a drive can't yet prove that no part of him touches a person. That needs his outline, which hardware has been asked for (`decisions.md` 49).
+
 ## Outcome
 
 ## Verdict
