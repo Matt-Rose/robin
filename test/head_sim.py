@@ -31,7 +31,10 @@ def build() -> C.CDLL:
     if not out.exists() or out.stat().st_mtime < newest:
         options = ["-std=c++17", "-O2", "-Wall", "-Wextra", "-shared", "-fPIC"]
         compiler = os.environ.get("CXX", "c++")
-        subprocess.run([compiler, *options, "-o", out, *src], check=True)
+        # Swapped in whole, because another test process may be loading it.
+        part = out.with_suffix(f".{os.getpid()}")
+        subprocess.run([compiler, *options, "-o", part, *src], check=True)
+        part.replace(out)
     lib = C.CDLL(str(out))
     lib.head_new.restype = C.c_void_p
     lib.head_free.argtypes = [C.c_void_p]

@@ -605,3 +605,14 @@ The owner approved trying the models, 28 Dec 2026. Choosing AuraFace, and the re
 - **His program can't add anybody.** Rejected: learning a new face by itself, or keeping up with a child as they grow. A mistake would then feed on itself, and nobody would have been asked.
 - **He's sure or he doesn't know.** Rejected: the closest guess with a low figure, because somebody would end up using it.
 - **Accepted: the trial's names were made by another program,** so its errors aren't all visible. Order 57 tests him with people who are really there.
+
+## 42. How many tests run at once
+
+Suggested by the owner, 28 Dec 2026: half of the cores that nobody is using. Several chats work on one Mac, and `check` had grown to 4,350 tests, one after another.
+
+- **It measures how idle the cores are, over 2 seconds, once at the start** (`test/cores.py`). Rejected: the load average, because for a minute afterwards it still counts what this chat ran itself.
+- **Half, so that two chats starting together don't take everything.** On a busy Mac that's one test at a time, as before.
+- **Side by side, a simulator's compiled file is swapped in whole,** because another test process may be loading it.
+- **Measured on a crowded Mac, load about 20:** 15 minutes with one at a time, 7½ with four, and the same 4,354 pass. They need about 9 minutes of one core's work.
+- **Accepted: it doesn't look again,** so a run that starts on an idle Mac keeps its share when others join.
+- **Not covered:** the deliberate breakages, which take half of all the cores, or all of them for `sabotage`, however busy the Mac is. Nor the slower tests in `test-all`.

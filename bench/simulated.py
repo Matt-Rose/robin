@@ -1,6 +1,7 @@
 """A pretend bench: the supply, the bench Pico and the robot, on a clock of its own."""
 
 import ctypes as C
+import os
 import re
 import subprocess
 from collections.abc import Callable
@@ -33,7 +34,10 @@ def _build() -> C.CDLL:
         f.stat().st_mtime for f in made_of
     ):
         options = ["-std=c++17", "-O2", "-Wall", "-Wextra", "-shared", "-fPIC"]
-        subprocess.run(["c++", *options, "-o", out, *source], check=True)
+        # Swapped in whole, because another test process may be loading it.
+        part = out.with_suffix(f".{os.getpid()}")
+        subprocess.run(["c++", *options, "-o", part, *source], check=True)
+        part.replace(out)
     lib = C.CDLL(str(out))
     lib.bench_new.restype = C.c_void_p
     signatures = {

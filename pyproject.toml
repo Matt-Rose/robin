@@ -36,11 +36,14 @@ ninja = "*"
 ruff = "*"
 pyright = "*"
 pytest = "*"
+pytest-xdist = "*"  # runs tests side by side
+psutil = "*"  # says how many cores are idle
 pre-commit = "*"  # fetches and pins gitleaks, which conda-forge doesn't have
 types-pyserial = "*"
 
 [tool.pixi.feature.dev.tasks]
-test = "pytest test/unit"
+# On half of the cores that nobody is using: test/cores.py. Several chats share one Mac.
+test = "pytest test/unit -n auto"
 test-all = "pytest"
 lint = "ruff check . && ruff format --check ."
 typecheck = "pyright"
