@@ -308,6 +308,19 @@ def test_if_two_things_are_said_of_one_turn_the_worse_counts(
     assert [t.matters for t in done[1]] == [Matters.REAL]
 
 
+@pytest.mark.parametrize("bad", ["a line", None, {"number": [1]}, {"number": 1}])
+def test_a_line_thats_no_use_is_left_out_and_the_others_count(
+    store: Store, bad: object
+) -> None:
+    c, _ = talk(store, "Wombat.")
+    whole = store.read(c)
+    good = {"number": 1, "who": "Nell", "sure": "told", "in_confidence": "no"}
+    assert whole is not None
+    answer = json.dumps({"notes": [], "turns": [bad, good]})
+    done = memory.answered([((1,), answer)], whole)
+    assert done is not None and [t.who for t in done[1]] == ["Nell"]
+
+
 def test_what_would_help_an_outsider_isnt_in_it_either(
     make: Callable[..., World], tmp_path: Path
 ) -> None:

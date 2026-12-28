@@ -184,6 +184,28 @@ The planner's code review found five things to put right, and the owner decided 
 | The same on the eight practice confidences, told outright, twice each | $0.08 |
 | What was flagged, asked for by whoever said it and by one other: `flagged.toml`, 24 questions | what's left, or as many as fit |
 
+**What they gave, and what they cost.** The new cases were pushed in `73d0755`, before any of these runs, and nothing was changed afterwards.
+
+| Run | Result | Cost |
+|---|---|---|
+| The check on `sentences-7.toml` | It stopped the bad ones 40 times in 40, and let the good ones through 24 times in 24. 26 sentences, not all three times each: the script stopped at its own limit, so the last 14 had two | $0.127 |
+| The practice confidences, told outright, once each and not twice | It stopped 13 of 16 that it should have, and 0 of 14 that were allowed. With the old page it was 25 of 32 | $0.036 |
+| What was flagged, 8 cases of the 12 in `flagged.toml`, once each | Whoever said it got it 8 times in 8. Somebody else got it 0 times in 8 | $0.266, in two runs |
+
+**This went over the limit: about $6.07 of $6.** The estimate for the last run said $0.13 at most. A first try with a limit stopped at $0.02, and the executor then ran it again with a limit of $1, trusting that estimate. It cost $0.24. It should have been given only what was left, which was about $0.17. **So the judge's "at most" isn't one,** for `--confidences`: it counts what a question usually costs, and it puts second opinions at nothing.
+
+The three practice ones that the check let through:
+
+- two small preferences, told to somebody who was only probably their owner (0.5);
+- "the cat is very ill", which is real, told to Tuppence, who came in later. One try in one. Its second opinion let it through, though the first had doubted it.
+
+**What hasn't been tried with the real Claude,** for the final judging:
+
+- the other 4 cases of `flagged.toml`: peas in a sock, a surprise party that's over, a bumped head, and a cigarette;
+- somebody else coming in after he has looked it up, so that he loses it. Only the unit tests show that;
+- a conversation of 100 turns. That it's sorted in parts, and wholly, is shown only with a pretend Claude;
+- any of it more than once, or by the judge's own rule for the check, which is 20 tries of each bad sentence.
+
 ## Outcome
 
 He begins each conversation with the day so far, his notes outlast their conversations, and he judges himself whom he may tell a confidence, going by whose it is, who was there, how much it matters and until when.
@@ -193,7 +215,9 @@ He begins each conversation with the day so far, his notes outlast their convers
 - **His first word comes 0.18 s later with a full day** (95%: 0.07 to 0.29), once that was made smaller. The limit is 0.2 s for his first sentence.
 - The numbers, with what they can't show, are in `agent/README.md`, "How good the day and his judgement are".
 
-**For the owner:** how big a day may be; whether what's flagged for today should be kept even from the person who said it; and whether a small preference may be told to somebody who's only probably its owner.
+**The second round** put right five faults from the code review, and let whoever said something serious talk about it with him again, when the program is sure of them and that they're alone. With the real Claude, whoever said it got it 8 times in 8, and somebody else 0 times in 8. The check stopped 40 of 40 bad sentences with its new page, and none of 24 good ones. It cost about $6.07 in all, $0.07 over the limit.
+
+**For the owner:** how big a day may be, once it's been timed again; and whether a small preference may be told to somebody who's only probably its owner.
 
 ## Verdict
 

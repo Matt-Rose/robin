@@ -2366,8 +2366,20 @@ SABOTAGE: list[Rule] = [
     (
         "one bad note spoils the rest",
         MEMORY,
-        "            continue\n    settled:",
-        "            return None\n    settled:",
+        "                continue\n        for one in cast(list[Any], each)",
+        "                return None\n        for one in cast(list[Any], each)",
+    ),
+    (
+        "a line about a turn that isn't one spoils the rest",
+        MEMORY,
+        "                continue\n    settled:",
+        "                return None\n    settled:",
+    ),
+    (
+        "a line about a turn that says nothing spoils the rest",
+        MEMORY,
+        "            continue\n    return notes",
+        "            return None\n    return notes",
     ),
     ("notes without end", MEMORY, "[:MOST]", ""),
     ("a note as long as you like", MEMORY, "LONGEST = 300", "LONGEST = 30000"),
