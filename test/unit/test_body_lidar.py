@@ -221,6 +221,16 @@ def test_one_that_wont_listen_is_known_to_turn_still() -> None:
     assert t.ours.fault == "silent"
 
 
+def test_so_is_one_that_turned_before_the_program_started() -> None:
+    t = scanning()
+    t.its.deaf, t.wanted = True, False
+    t.ours = Lidar(lambda: t.ms / 1000)
+    t.run(3000)
+    for _ in range(50):
+        t.run(100)
+        assert t.its.turning and t.ours.turning
+
+
 @pytest.mark.parametrize("knob", ["forgets", "mumbles"])
 def test_a_single_answer_lost_is_no_fault(knob: str) -> None:
     t = Table()

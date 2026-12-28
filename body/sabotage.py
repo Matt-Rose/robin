@@ -12,6 +12,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 from pathlib import Path
 
 from cores import side_by_side
@@ -817,6 +818,12 @@ SABOTAGE: list[Rule] = [
         SYMPTOMS,
         "except OSError, ValueError:",
         "except KeyError:",
+    ),
+    (
+        "a strange status ends the driving program",
+        "drive.py",
+        "except OSError, ValueError:",
+        "except OSError:",
     ),
     (
         "a dead sensor's misses counted",
@@ -2109,18 +2116,25 @@ def main() -> int:
     chosen = [nothing, *(s for s in SABOTAGE if wanted in s[0])]
     last: dict[str, str] = json.loads(KEPT.read_text()) if KEPT.exists() else {}
     now: dict[str, str] = {}
+    writing = threading.Lock()
     good = 0
     with tempfile.TemporaryDirectory() as scratch:
         base = Path(scratch) / "base"
         snapshot(base)
-        answers = side_by_side(lambda s: attempt(base, s, last.get(s[0])), chosen)
+
+        def one(item: Rule) -> tuple[bool, str]:
+            ok, said = attempt(base, item, last.get(item[0]))
+            if ok:
+                with writing:  # at once, so that a run that's stopped was some use too
+                    now[item[0]] = said
+                    keep({**last, **now})
+            return ok, said
+
+        answers = side_by_side(one, chosen)
         for item, (ok, said) in zip(chosen, answers, strict=True):
             if item is nothing:
                 ok = said.startswith("SURVIVED")
                 said = "as it should be" if ok else f"tests fail: {said}"
-            elif ok:
-                now[item[0]] = said
-                keep({**last, **now})  # so that one that's stopped was some use too
             good += ok
             said = said.split("::")[-1]
             print(f"{'good' if ok else 'BAD '} {item[0]:34} {said}", flush=True)

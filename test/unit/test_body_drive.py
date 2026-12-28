@@ -15,8 +15,9 @@ from safety_sim import Robot, cfg
 import robin.body.drive as drive
 from robin.body.drive import IDLE, Driver, find
 from robin.body.gate import Picture
-from robin.body.reins import MOST, Reins, Socket, orders, tell
+from robin.body.reins import MOST, WHEN, Reins, Socket, orders, tell
 from robin.body.shape import GYRO, LIDAR, MM, TRACK, number
+from robin.body.symptoms import SAFETY, Found, Safety
 from robin.body.wire import (
     Allow,
     Arm,
@@ -38,7 +39,7 @@ from robin.body.wire import (
     Woken,
 )
 from robin.head_link import Sign
-from robin.safety_link import Hazard, State, decode
+from robin.safety_link import Hazard, State, decode, encode
 
 GOOD = 13_200  # mV
 
@@ -497,6 +498,38 @@ def test_a_permit_never_lasts_longer_than_it_may() -> None:
     a.run(1000)
     assert abs(a.robot.x - x) < 1  # nor does he creep back
     assert a.robot.state is State.PARKED
+
+
+@pytest.mark.parametrize("which", ["main", "driver"])
+def test_a_status_that_he_has_never_heard_of_stops_neither_program(which: str) -> None:
+    """From a safety controller whose program is newer than the Pi's."""
+    w = willing()
+    known = bytes(w.from_pico) or pico(w).read()
+    while not (d := [x for p in known.split(b"\0") if p and (x := decode(p))]):
+        w.run(10)
+        known = bytes(w.from_pico)
+    strange = bytearray(next(x for x in d if x[0] == 2))
+    strange[8] = 99  # its state
+    packet = encode(bytes(strange))
+    if which == "main":
+        w.news.append(WHEN.pack(w.clock(), len(packet)) + packet)
+    else:
+        w.from_pico[:0] = packet
+    w.run(3000)
+    w.mac.going = 200, 0
+    w.run(4000)
+    assert pico(w).speed > 50, "it heard the next ones"
+
+
+def test_without_the_folder_for_their_sockets_the_main_program_goes_on() -> None:
+    def find() -> Reins:
+        raise FileNotFoundError("/run/robin")
+
+    now = 100.0
+    safety, found = Safety(find, lambda: now), Found()
+    now += 5
+    safety.look(found)
+    assert found.there == {(SAFETY, "", "no answer")}
 
 
 def test_a_new_port_has_to_speak_first() -> None:
