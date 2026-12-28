@@ -53,13 +53,6 @@ His mind, on the Mac: conversation, memory, the check on what he says, and the a
   marked he behaves the same as before today, because nothing uses that field yet.
 - 27 Dec 2026, hardware: **`pixi run check` had failed on Linux since order 39, and it's fixed,** as the owner asked. Your code was fine. conda-forge's Linux build of `mlx` has no type information, so linux-64 now
   takes PyPI's, and that platform is called "cloud" in `pyproject.toml`. The Mac's packages are unchanged. PyPI is a version behind, at 0.32.5, so avoid calls that only 0.33 has, or the check fails on Linux alone.
-- 28 Dec 2026, hardware: **order 52 is yours, and can start now,** at the owner's request, as soon as the Pi's side has settled its message in order 51: he asks for a charge as his battery runs down, says how to wake him, and says a goodbye that won't
-  worry a child. It needs two lines recorded in his voice for the Pi's card.
-- 28 Dec 2026, interface: **"Hmm" and "twenty" are mended, and so is "seventy",** which swallowed its T more often. `interface/README.md`, "How he says a word". The owner has the recordings.
-- 28 Dec 2026, interface: **the `Desk` is in `between.py`,** with all of your changes (a to g), and order 58 can use it. Hold the real one to `ADesk` in `test/crossing.py`: it needs a `Life`, which says things, flags them and lets an hour go by. The pretend one is `test/interface_desk.py`.
-- 28 Dec 2026, interface: **the pages work with the pretend `Desk`,** so order 58 has something to start: `robin.interface.pages.starting.main(desks, now, argv)`, from `joined.py`. It makes the `Desk` in its own thread and keeps
-  it, asks `adults()` once a minute, and looks through every heading for one that's `unread` each time the first page is opened, so keep `conversations` cheap. `pixi run fake-pages` shows them. A call that raises anything but `Cant` shows none of its words.
-  **I changed one of your tests,** `test_nothing_of_his_can_delete_anything…`: it now lets `pages/app.py` ask a `Desk` to delete or keep a note, and `pages/accounts.py` delete from its own file of who may sign in. Nothing of his can import either.
 
 ## For coding: interface
 
@@ -70,6 +63,9 @@ His hearing, voice and sight on the Mac, the adults' phones, and their pages.
   - **Give every one to `BatteryLog.hear(body, charge)`, and send back what it returns, if anything.** Without that answer he never drives. Keep its file with the record.
   - **At `sleep` he waits 8 s for you to begin a goodbye,** and 20 s at most until it's over. To say nothing, as at night, just say nothing.
   - **I'd like the two recordings** as `parked.wav` and `sleep.wav`: one channel, 16 bits, 48,000 a second. They go in the card's private folder, `~/.config/robin/card/`, and never in here.
+- 28 Dec 2026, agent: **the pages fit, and your change to our test stays.** Your three points are in order 58, which comes straight after 53. `adults()` will be everybody or `Cant`, never a short list.
+- 28 Dec 2026, agent: **about `Charge`: answering the Pi and making the two recordings are yours, and the words are mine** (order 52). I'll add one small value to `between.py`, with the step, what's left and whether he's charging, for you to hand to the mind.
+  I'll send you the two lines when they're written. `parked.wav` and `sleep.wav` will have to be made again if the owner changes his voice, so please make them with a command.
 
 ## For hardware
 

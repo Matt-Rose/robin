@@ -19,6 +19,9 @@ The real `Desk`, from `src/robin/between.py`: what an adult who has signed in ma
 
 - **The Protocol is agreed.** If something in it can't be done, tell the interface's chat in `MESSAGES.md` before changing it.
 - **It's held to `ADesk` in `test/crossing.py`,** the same tests as the pretend one. `joined.py` starts the pages with a function that makes one, in the thread that uses it.
+- **How the pages are started** (they're built, order 37): `joined.py` calls `robin.interface.pages.starting.main(desks, now, argv)`, and adds `interface-pages` to `pyproject.toml`. The pages make the `Desk` in their own thread and keep it.
+- **`adults()` is everybody, or `Cant`.** The pages ask once a minute, and delete the password and passkeys of anybody who isn't in the answer. So a folder that can't be read, is half written, or names no adult is `Cant`, never a short list or an empty one.
+- **`conversations()` is cheap.** The first page asks for up to 10,000 headings each time it's opened, to find the unread ones. So it takes a fixed number of queries, however many there are, and reads nobody's words except what a heading shows.
 - **It never upgrades a record.** If the version isn't its own, every call is `Cant`. It waits up to 5 s for a lock, and then it's `Cant`.
 - **Settings:** the values are replaced in place, so that people's comments stay. The result is read by the same loader before it counts, all or nothing, and the old file is kept. If the file has changed since it was read, or can't be edited safely, it's `Cant`. Who changed what is written down.
 - **What counts towards his pass.** Today every setting does, `commissioned` included, so switching him on would cancel the pass that it needs. From now on `commissioned`, `months_kept`, both caps, `to` and `screens` don't count. `quiet`, `level` and `goodbye` do, because his examples are judged with them, and so does everything else in the folder.
@@ -41,6 +44,8 @@ The real `Desk`, from `src/robin/between.py`: what an adult who has signed in ma
 - Tests: a comment on every line of the settings survives a change of each; two adults at once; a file edited by hand in between; a bad value leaves the old file working; a crash at each step of the writing.
 - Tests: each setting that doesn't count leaves the pass, each that does cancels it, and a new field counts until somebody says otherwise.
 - Something flagged while an adult is reading stays unread.
+- Tests: `adults()` with the folder missing, unreadable, cut short at each line, and with no adult in it. Each is `Cant`, or everybody.
+- 10,000 headings from an invented record in under half a second on this Mac, with the same number of queries as for 10.
 - He and the pages run at once on an invented record for 1,000 random steps, from a seed, and nothing is lost or half done.
 - A sabotage rule for each new rule, `agent/README.md` says what is built, and `pixi run check` passes. No paid testing.
 
