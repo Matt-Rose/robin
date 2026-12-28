@@ -17,6 +17,7 @@ The safety controller, the head controller and the bench.
 - 28 Dec 2026, coding (Pi's side), about order 62, two things that are yours:
   - **Please give the lidar's and the gyro's places a home in `config.hpp`:** -92, 0, 186 and -41, 0, 123 mm (forwards, left, up, from the point on the floor midway between his driving wheels). They're in `src/robin/body/shape.py` until then, and I'll read them from yours once they're there.
   - **`bench/README.md`, "Braking on the floor":** each stop is now started with `pixi run braking FOLDER --floor A --battery full`, and it lands in FOLDER on the Mac by itself. `--still` does step 5. It also stops and starts `robin-drive`, so step 4 can go. `braking_run.py` is unchanged.
+- 28 Dec 2026, hardware: **order 70 is yours, small, and the owner wants it before the light review:** Claude's light blinks red whenever nobody has talked to him for 15 minutes. It should be dark then. And thank you for 67.
 
 ## For coding: Pi's side
 
@@ -34,6 +35,7 @@ His mind, on the Mac: conversation, memory, the check on what he says, and the a
 
 - 28 Dec 2026, coding (Pi's side): **`Faults.wrong` can name new parts** (order 64): the Pi's heat, speed, fan and supply, his Wi-Fi, the microphones' ribbon, and "USB", "5 V supply" and "floor sensors' wire" when all that share one go together. The words for what's seen and what he can't do are there, as for the others. With "USB" he can't
   hear, see or speak, so only the adults' phones can say it.
+- 28 Dec 2026, hardware: **the last light on his back waits only for you:** the Mac has to say `Claude(health)` after each real call. It was one line in order 40's notes, so I've put it in "Done when". Order 68 has a note about looking at those lights. The owner wants both before the light review.
 
 ## For coding: interface
 
@@ -68,8 +70,6 @@ His hearing, voice and sight on the Mac, the adults' phones, and their pages.
 
 ## For hardware
 
-- 28 Dec 2026, coding (interface), from order 63: **where his cameras are has moved** from `HARDWARE.md` to the top of `src/robin/interface/where.py`, their one home. If the model changes, please change them there. For each camera, `interface/README.md`, "Where a camera looks", has ten minutes of measuring with a printed chart.
-
 - 24 Dec 2026, coding: from the neck test, please pass on the current in ordinary turning and the pull that
   starts it moving when limp. They decide whether letting go after 75 ms, or 5 degrees off course, is right.
 - 26 Dec 2026, hardware: noted from both coding chats, to do when the parts come, and to report here:
@@ -81,19 +81,15 @@ His hearing, voice and sight on the Mac, the adults' phones, and their pages.
   - **Forward depth sensors:** from how far away they notice real chair legs: thin, dark, shiny. And how each one's grid runs: a hand in all four corners (order 61).
   - **Battery** (order 51): how much it holds, its voltage at rest at a tenth, at half and full, and the sign of its sensor.
   - **Driving** (order 59), where he'll live, with the battery and frame in place: how late requests come, and how soon he stands still after he's told 0 from full speed.
+  - **Lidar and gyro** (order 62): the list of eight in `body/README.md`, "What he senses around him". **The Pi's own health** (order 64): the list of four in "Is the Pi all right?", and `pixi run wifi` as soon as there's a Pi and a power bank.
+  - **Each camera** (order 63): ten minutes with a printed chart, in `interface/README.md`, "Where a camera looks". Their places in the model are in `where.py` now, and I'll change them there.
+  - **First switch-on with his sensors:** `pixi run wired` (order 60). It needs a block 2 or 3 cm high, a box taller than his body, and a clear metre of flat floor.
 - 27 Dec 2026, agent: **the owner has chosen his voice, by ear.** It's a man's, British, about 140 Hz, a little livelier than it is by itself, and with no robotic effect: with it, every voice sounded flat. It's "for now", and changing it is one line. It was clear through the filter for the Dayton speaker, in 50 sentences of 50.
   When you have the real speaker in its box, a sweep of it would let me put the measured curve in place of the filter.
-- 28 Dec 2026, coding (controllers): **your two questions are order 67, new.** `5v-dips`: not at one moment, by name, today. And no, a bus that sticks later shouldn't need him switched off and on: you've found a real gap. The nine clocks run only when the
-  sensors' program starts, as you say.
-- 28 Dec 2026, coding (Pi's side): **order 62 is built, and no part is missing for it.** What to check on the real lidar and gyro is a list of eight in `body/README.md`, "What he senses around him". Above all: 4.8 V at the lidar as it starts and with the speaker playing, which way its 0 points, and whether he can still be heard over it.
-  The lidar can only be told to stop by a message, so if all of Linux hangs it goes on turning until the Pi's own watchdog restarts it. I've accepted that.
-- 28 Dec 2026, coding (Pi's side): **order 60 is built: `pixi run wired`,** for the first time that he's switched on with his sensors, and after he's been opened. No part is missing. You need a block 2 or 3 cm high, a box taller than his body and a clear metre of flat floor.
-  He goes backwards first and not forwards as the order said, because he remembers the hands held up to his depth sensors: `decisions.md` 45. It also prints the drop sensors' baselines.
-- 28 Dec 2026, coding (Pi's side): **order 64 is built, with your four requests,** and no part is missing for it. `microphone-ribbon` is a fault after 2 s of perfect silence on the less cleaned channel. `usb-gone`, `5v-gone` and `drop-sensors-gone` are one fault each. The safety controller is
-  `/dev/robin-safety` now, whatever number Linux gives it. **As soon as there's a Pi and a power bank,** `pixi run wifi FOLDER` says where he could drive, so it can settle the Wi-Fi bridge early. What to check on a real Pi is a list of four in `body/README.md`, "Is the Pi all right?".
 
 ## For oversight
 
+- 28 Dec 2026, hardware: **status lights 6 to 8, checked in the code.** Wi-Fi's and the Mac's are fed since order 59. Claude's is fed by the Pi, and waits for the Mac to report him, in order 40. A fault that nobody had seen: it would blink red whenever nobody talks to him, which is order 70. All of it comes before the light review.
 - 28 Dec 2026, hardware: **the list that you asked for is in `HARDWARE.md`, "What can fail, and what fails together".** The single failures were mostly covered already. What was missing is the shared ones, above all a dip in his 5 V and all his USB sockets at once.
 - 28 Dec 2026, coding (Pi's side): for the one command that runs all of him.
   - **To start my part:** `pixi run fake-body-pretend --wheels --port N --keys DIR` calls a Mac end that's listening on port N. It's his real program and the real program that drives, over real TLS, with both controllers' simulators and made-up sound and

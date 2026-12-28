@@ -42,6 +42,7 @@ Say "Hello Robin" to the fake body, talk with him, and see him look at things. T
 - A simulated run of each line in "When something goes wrong" does what the table says.
 - Called by name in the middle of an answer, he stops within 0.3 s, and Claude is told at the next turn what was heard.
 - 3,000 random runs, from seeds, send nothing unsigned, no `stay` outside a conversation, and no picture that came from video.
+- Every real call to Claude ends in `Claude(health)` to the body, so that the last light on his back is right: fine, in trouble or down. (hardware, 28 Dec 2026: this is the only part of the three lights still missing)
 - Tests: a new fault is offered to him once, then only if it gets worse, and the whole list if he's asked how he is.
 - Once the settings say `commissioned`, restarted at login and after a crash, by the Mac. Before that he starts only by hand, and stops after 30 minutes if it's `--supervised`.
 - `agent/README.md` says what is built and what isn't, `CLAUDE.md`'s status row is right, and `pixi run check` passes.

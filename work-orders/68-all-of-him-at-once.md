@@ -66,6 +66,9 @@ One command starts the whole of him against pretend hardware, holds a conversati
 **What this needs from the others,** asked for in `MESSAGES.md` on 28 Dec 2026. From the Pi's side: made-up speech from a file, and the safety controller, the battery and his own programs cut by name in real time. From the controllers: order 67, for the
 faults that several parts share. The command can be built, and most cuts tried, before either.
 
+**From hardware, 28 Dec 2026: look at the lights on his back too.** They're there to show a person which part is at fault, and nothing has tried them with all of him running. After a conversation all of the last four are green. In each cut, the light of the part that was cut is the one that changes: Wi-Fi, the Mac, Claude,
+the Pi. And after a quiet hour none of them is red (order 70).
+
 ## Outcome
 
 ## Verdict
