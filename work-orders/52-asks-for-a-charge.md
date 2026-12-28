@@ -1,6 +1,6 @@
 # 52 — He asks to be charged
 
-Status: queued
+Status: done
 Component: Agent
 Grade: opus
 Size: S
@@ -62,6 +62,26 @@ wait for order 40: that one connects it to his real voice.
 - **No paid calls.** How he puts it in his own words is looked at in the final judging: write three or four examples for that with the stand-in.
 - **The phones hear nothing of it.** Say in the Outcome if that looks wrong once it's built.
 
+**From whoever ran it, 28 Dec 2026: what the order didn't settle.**
+
+- **At night he does say goodbye to somebody that he's in the middle of answering:** an adult, or somebody in trouble. Quiet hours don't count for them, and otherwise he'd stop in the middle of a word. In every other case at night he goes without one.
+- **After a goodbye that cuts off his answer, the `trouble` line still comes** if somebody may be in trouble. "Nothing but the goodbye" is about what he says unasked, and that line is part of the answer.
+- **A look that's still out, or that failed, counts as "may be in trouble",** as it does everywhere else in the mind. So if Claude can't be reached while somebody talks with him, `ask` and `parked` wait until 10 minutes after the last word.
+- **The check before he speaks has one more page of rules,** sent only when he has a battery. Without it "my battery is low" could be stopped as a made-up fault.
+- **While the charger is in, nothing is said unasked,** whatever the step.
+- **If he puts it his own way in an answer, the fixed line isn't said as well.**
+
 ## Outcome
+
+Whatever a body says of its battery, he says the right line once at each step, and answers with what's known when he's asked. It's tried with a pretend Claude only, and nothing calls it before order 40.
+
+- **What's built, and the three lines:** `agent/README.md`, "His battery".
+- **Every combination in the Notes is one test,** `test_he_says_it_once_when_he_may`: 1,152 of them, with the rule for each written down a second time in the test. Six moments, because "somebody is speaking" and "he has closed" are moments of their own, and somebody in trouble as well as a child and an adult.
+- **4,000 random turns with a battery that runs down at any moment of them,** in `test_agent_silence.py`: goodbye is heard at the moment that the step comes, nobody who may be in danger is left without the `trouble` line after it, and the other two never come over an answer or over trouble.
+- **In his voice the lines take 5.3, 5.6 and 10.5 s,** and none has what wakes him in it. Goodbye and the stand-in's `trouble` line are 18.4 s of the Pi's 20.
+- **Every rule has a breakage that a test notices:** all 897 of the list, run on what was pushed (`7360be5`). 62 are new.
+- **He needs a new pass,** because his instructions changed. Four examples with the stand-in are written for it (45 to 48), and none has been judged.
+- **That the phones hear nothing looks right for now.** What it costs: he asks once, and if nobody is in the room, nobody knows until they next talk to him, or see the light on his tail.
+- It cost nothing.
 
 ## Verdict
