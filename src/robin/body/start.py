@@ -38,6 +38,11 @@ class Settings:
     head: str  # the head's serial port
     # The safety controller's, for drive.py. Cards from before order 29 don't name it
     safety: str = "/dev/ttyACM0"
+    # Also for drive.py, which says what they mean: around.Fitted
+    lidar: str = ""
+    gyro: str = ""
+    lidar_front: float = 0
+    gyro_left: int = 1
     # 1 if a positive current flows out of the battery, or -1. How its sensor was
     # soldered in decides that
     battery_out: int = 1

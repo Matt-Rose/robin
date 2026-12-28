@@ -311,6 +311,13 @@ ONLY = {
     "shape.py": {"re"},
     # Its own program. systemd lets it have no socket but that one
     "drive.py": {"serial", "signal", "sys", "termios", "tomllib", SAFETY},
+    # Its two sensors are on serial ports and pins, which lead only to them
+    "around.py": {"serial", "termios", "tomllib", SAFETY},
+    "lidar.py": {"collections", "serial", "sys", "tomllib", SAFETY},
+    "gyro.py": {"robin.braking_run"},
+    # Run by hand, for one stop on the floor. It prints, and that's how it gets out
+    "braking.py": {"robin.braking_run", "sys", "tomllib", SAFETY},
+    "pins.py": {"fcntl", "os"},
     # Files, and not a way out: it reads one and writes one, both on the Pi.
     "update.py": {"re"},
     "v4l2.py": {"contextlib", "errno", "fcntl", "mmap", "os", "select"},
@@ -318,8 +325,8 @@ ONLY = {
     "wake.py": {"livekit.wakeword", "numpy", "threading"},
 }
 OURS = {
-    *"attention battery eyes face gate goodbye main neck reins shape".split(),
-    *"sound symptoms update v4l2 voice wake wire".split(),
+    *"around attention battery eyes face gate goodbye gyro lidar main neck".split(),
+    *"braking pins reins shape sound symptoms update v4l2 voice wake wire".split(),
 }
 FORBIDDEN = {"__import__", "eval", "exec", "compile", "open", "globals", "getattr"}
 

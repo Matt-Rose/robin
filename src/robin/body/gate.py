@@ -38,6 +38,7 @@ from robin.body.wire import (
     Alive,
     Allow,
     Arm,
+    Around,
     BadMessage,
     Channel,
     Chunk,
@@ -49,6 +50,7 @@ from robin.body.wire import (
     Eye,
     Eyes,
     FromPi,
+    Gyro,
     Hello,
     Hush,
     Look,
@@ -59,6 +61,7 @@ from robin.body.wire import (
     Pong,
     Refused,
     Sleep,
+    Slice,
     Sound,
     Speak,
     SpeakEnd,
@@ -296,9 +299,24 @@ class Gate:
         """A message that has no sound or picture in it. Lost if the Mac isn't there."""
         if isinstance(m, Sound | Chunk):
             raise TypeError("sound and pictures go through offer()")
+        if isinstance(m, Slice | Gyro):
+            raise TypeError("what's around him goes through sense()")
         if self.connected:
             now = self._clock()
             self._lines[Channel.TALK].send(encode(m, now), now)
+
+    def sense(self, m: Around) -> None:
+        """Where things and people are around him is private too. It goes only while
+        he's awake, and the lidar's only while his eyes are lit. Nothing waits: what a
+        slow link has no room for is lost, and never in the way of his hearing."""
+        a = self._attention
+        if not self.connected or a.state is not State.AWAKE or m.at < a.since:
+            return
+        if isinstance(m, Slice) and not self._showing(Sign.EYES):
+            return
+        line, data = self._lines[Channel.TALK], encode(m)
+        if line.waiting + len(data) <= line.room / 2:
+            line.send(data, self._clock())
 
     # ---- what needs a light ----
 

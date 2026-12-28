@@ -4,17 +4,30 @@ safety controller's port.
 Each has a Unix socket that takes whole packets. Neither waits for the other, or
 notices if it restarts. What isn't fetched in time is lost, and there's soon another.
 
-    drive.py to the main program:  8 bytes of when, then what the Pico said, as it came
+    drive.py to the main program:  when, and how many bytes the Pico said; those, as
+                                   they came; then messages of wire.py, about what's
+                                   around him
     the main program to drive.py:  one message of wire.py
 """
 
 import socket
 import struct
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Protocol as Interface
 
-from robin.body.wire import BadMessage, Decoder, Driving, Message, Permit, encode
+from robin.body.wire import (
+    Around,
+    BadMessage,
+    Decoder,
+    Devices,
+    Driving,
+    Gyro,
+    Message,
+    Permit,
+    Slice,
+    encode,
+)
 from robin.safety_link import Protocol, Status
 
 # Each in the folder that systemd makes for that program, and removes with it.
@@ -24,8 +37,8 @@ from robin.safety_link import Protocol, Status
 LASTS = 0.28
 NEWS = Path("/run/robin/news")
 ORDERS = Path("/run/robin-drive/orders")
-WHEN = struct.Struct("<d")
-MOST = 1024  # bytes of the Pico's in one packet. A Mac takes 2,048 in all
+WHEN = struct.Struct("<dH")
+MOST = 1024  # bytes of either kind in one packet. A Mac takes 2,048 in all
 
 
 class Post(Interface):
@@ -59,10 +72,21 @@ class Socket:
         self._socket.close()
 
 
-def tell(post: Post, now: float, said: bytes) -> None:
-    """From drive.py. With nothing new from the Pico, it says that drive.py is alive."""
-    for i in range(0, max(len(said), 1), MOST):
-        post.send(WHEN.pack(now) + said[i : i + MOST])
+def tell(
+    post: Post, now: float, said: bytes, around: Sequence[Around | Devices] = ()
+) -> None:
+    """From drive.py. With nothing new at all, it says that drive.py is alive."""
+    packets = [said[i : i + MOST] for i in range(0, max(len(said), 1), MOST)]
+    packets = [WHEN.pack(now, len(p)) + p for p in packets]
+    room = MOST
+    for m in map(encode, around):
+        if len(m) > room:
+            packets.append(WHEN.pack(now, 0))
+            room = MOST
+        packets[-1] += m
+        room -= len(m)
+    for p in packets:
+        post.send(p)
 
 
 def orders(post: Post) -> list[Message]:
@@ -77,22 +101,31 @@ def orders(post: Post) -> list[Message]:
 
 
 class Reins(Protocol):
-    """What the main program has instead of the port: the same status, and orders."""
+    """What the main program has instead of the port: the same status, and orders. And
+    what's around him, which has no more to do with the Pico than that."""
 
     def __init__(self, post: Post, clock: Callable[[], float]) -> None:
         super().__init__(clock)
         self._post = post
         self.alive = clock()  # when drive.py last said anything
         self.at = 0.0  # when the latest status came out of the port
+        self.around: list[Around] = []  # at the last poll
+        self.devices: Devices | None = None  # not known yet
 
     def poll(self) -> list[Status]:
         found: list[Status] = []
+        self.around = []
         for packet in self._post.read():
-            [at] = WHEN.unpack_from(packet)
+            at, size = WHEN.unpack_from(packet)
             self.alive = self._clock()
-            if new := self.feed(packet[WHEN.size :]):
+            if new := self.feed(packet[WHEN.size : WHEN.size + size]):
                 self.at = at
                 found += new
+            for m in Decoder().feed(packet[WHEN.size + size :]):
+                if isinstance(m, Slice | Gyro):
+                    self.around.append(m)
+                elif isinstance(m, Devices):
+                    self.devices = m
         return found
 
     def say(self, m: Driving | Permit) -> None:

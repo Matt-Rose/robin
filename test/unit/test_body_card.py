@@ -4,11 +4,13 @@ takes minutes, so that's in body/system/try_card.py."""
 import os
 import plistlib
 import tomllib
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
 import pytest
 
+from robin.body.around import Fitted, fitted
 from robin.body.start import online, settings
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -276,11 +278,25 @@ def test_the_pi_starts_with_the_settings_that_the_card_gives_it(
     card.staged(folder, card.read(folder), "2026-01-01 abc", out)
     s = settings(out / "etc")
     assert (s.name, s.mac, s.port) == ("robin-1", "made-up.local", 4747)
-    toml = out / "etc/robin.toml"  # as on a card from before `safety` was there
-    old = [x for x in toml.read_text().splitlines() if not x.startswith("safety")]
+    toml = out / "etc/robin.toml"
+    whole = toml.read_text().splitlines()
+    # As on a card from before these were there
+    since = "safety", "lidar", "gyro"
+    old = [x for x in whole if not x.startswith(since)]
     assert len(old) == 6
     toml.write_text("\n".join(old))
-    assert settings(out / "etc") == s
+    assert settings(out / "etc") == replace(s, lidar="", gyro="")
+
+
+def test_the_driving_program_is_told_how_his_sensors_were_built_in(
+    folder: Path, tmp_path: Path
+) -> None:
+    robin = folder / "robin.toml"
+    robin.write_text(robin.read_text() + "\nlidar_front = 90.5\ngyro_left = -1\n")
+    card.staged(folder, card.read(folder), "2026-01-01 abc", tmp_path / "staged")
+    assert fitted(tmp_path / "staged/etc/robin.toml") == Fitted(
+        "/dev/ttyAMA2", "/dev/ttyAMA3", 90.5, -1
+    )
 
 
 def test_a_new_program_goes_only_to_the_pi_with_his_identity(

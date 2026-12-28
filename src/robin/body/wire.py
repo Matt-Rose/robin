@@ -16,7 +16,7 @@ from enum import StrEnum
 from types import UnionType
 from typing import Any, ClassVar, NoReturn, TypeAliasType, get_args, get_origin
 
-VERSION = 7
+VERSION = 8
 LONGEST = 1 << 16  # bytes in one message. A picture is sent in pieces
 HEADER = struct.Struct("<BBHIQ")  # kind, version, flags, length, us on the Pi's clock
 
@@ -120,6 +120,44 @@ class Chunk:
     eye: Eye
     still: bool
     last: bool
+
+
+# ---- what's around him: only gate.sense() may send these ----
+
+NOTHING, HIMSELF = 0, 0xFFFF
+
+
+@dataclass(frozen=True)
+class Slice:
+    """Part of a turn of his lidar: 40 distances, one after another. While he drives he
+    moves between the first and the last, so each has its own time and direction.
+
+    Reading i was taken at `at` + i * `each`, towards `start` + i * `step`. That's seen
+    from the lidar's middle, which isn't his own: shape.LIDAR."""
+
+    at: float  # s, on the Pi's clock
+    each: float  # s
+    start: float  # degrees from straight ahead. Left is positive
+    step: float  # degrees. It turns to the right, so this is negative
+    # NOTHING: nothing came back. Black or shiny things and glass do that too, so it
+    # doesn't mean that nothing is there. HIMSELF: a part of him is in the way
+    mm: tuple[int, ...]
+
+
+@dataclass(frozen=True)
+class Gyro:
+    """How he's turned and tilted, 100 times a second.
+
+    Its heading starts anywhere, drifts slowly, and starts afresh if the gyro does. That
+    takes it a moment, so compare no two with more than 0.1 s missing between them."""
+
+    at: float  # s, on the Pi's clock
+    yaw: float  # degrees, -180 to 180. To the left is positive
+    pitch: float  # degrees. Which way is up isn't settled until it's built in
+    roll: float
+    x: float  # g, with gravity in it. Likewise
+    y: float
+    z: float
 
 
 # ---- his voice ----
@@ -520,17 +558,28 @@ class Permit:
     claude: Health | None  # None: the Mac hasn't said lately
 
 
+@dataclass(frozen=True)
+class Devices:
+    """drive.py says what's wrong with the lidar and the gyro. "": nothing."""
+
+    kind: ClassVar[int] = 97
+    lidar: str
+    gyro: str
+    turning: bool  # the lidar is, or may be: his eyes have to show it
+
+
 type Driving = Drive | Arm | Clear  # passed on to drive.py
+type Around = Slice | Gyro
 type State = Hello | Alive | Woken | Asleep | Open | NoStill | Trouble | Pose
-type FromPi = State | Speaking | Update | Charge | Wheels | Pong
+type FromPi = Around | State | Speaking | Update | Charge | Wheels | Pong
 type Saying = Speak | Voice | SpeakEnd | Hush
 # What the Mac may ask
 type Head = Eyes | Still | Look | Move
 type Wish = Stay | Sleep | Head | Saying | Updates | Counted | Driving | Allow | Claude
 type FromMac = Welcome | Refused | Alive | Ping | Wish
-type Message = FromPi | FromMac | Sound | Chunk | Permit
+type Message = FromPi | FromMac | Sound | Chunk | Permit | Devices
 
-SOUND, VIDEO, STILL, VOICE = 64, 65, 66, 67
+SOUND, VIDEO, STILL, VOICE, LIDAR, GYRO = 64, 65, 66, 67, 68, 69
 KINDS: dict[int, Any] = {  # those that are JSON
     c.kind: c
     for c in (
@@ -549,11 +598,13 @@ KINDS: dict[int, Any] = {  # those that are JSON
         ),
         *(Pose, Stay, Sleep, Eyes, Still, Look, Move),
         *(Speaking, Speak, SpeakEnd, Hush, Update, Updates, Charge, Counted),
-        *(Wheels, Drive, Arm, Clear, Allow, Claude, Permit),
+        *(Wheels, Drive, Arm, Clear, Allow, Claude, Permit, Devices),
     )
 }
 _PICTURE = struct.Struct("<I")  # its number, ahead of the bytes
 _LAST, _LEFT = 1, 2  # flags of a picture
+_SLICE = struct.Struct("<fff")  # each, start and step, ahead of the distances
+_GYRO = struct.Struct("<6h")  # 0.01 degrees, and thousandths of g
 _FROM = struct.Struct("<h")  # a voice's direction, in 0.1 degrees, ahead of the sound
 _WHILE_SPEAKING, _ASKED, _SPEECH, _DIRECTED = 1, 2, 4, 8  # flags of sound
 
@@ -576,6 +627,14 @@ def encode(m: Message, now: float = 0) -> bytes:
             now, flags = m.taken, _LAST * m.last | _LEFT * (m.eye is Eye.LEFT)
         case Voice():
             kind, body = VOICE, m.data
+        case Slice():
+            kind, now = LIDAR, m.at
+            body = _SLICE.pack(m.each, m.start, m.step)
+            body += struct.pack(f"<{len(m.mm)}H", *m.mm)
+        case Gyro():
+            kind, now = GYRO, m.at
+            angles = (round(100 * x) for x in (m.yaw, m.pitch, m.roll))
+            body = _GYRO.pack(*angles, *(round(1000 * x) for x in (m.x, m.y, m.z)))
         case _:
             kind = m.kind
             body = json.dumps(asdict(m), allow_nan=False).encode()
@@ -648,6 +707,17 @@ def _parse(kind: int, flags: int, body: bytes, taken: float) -> Message:
         if len(body) % 2:
             raise ValueError("half a sample")
         return Voice(body)
+    if kind == LIDAR:
+        distances = body[_SLICE.size :]
+        mm = struct.unpack(f"<{len(distances) // 2}H", distances)
+        each, start, step = _SLICE.unpack_from(body)
+        if not math.isfinite(each + start + step):
+            raise ValueError("a direction that isn't a number")
+        return Slice(taken, each, start, step, mm)
+    if kind == GYRO:
+        yaw, pitch, roll, x, y, z = _GYRO.unpack(body)
+        angles = yaw / 100, pitch / 100, roll / 100
+        return Gyro(taken, *angles, x / 1000, y / 1000, z / 1000)
     return _object(KINDS[kind], json.loads(body, parse_constant=_refuse))
 
 

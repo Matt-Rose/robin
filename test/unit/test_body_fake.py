@@ -302,6 +302,9 @@ def test_he_can_be_driven_by_hand_over_a_pretend_floor(tmp_path: Path) -> None:
         hand.release("Up")
         room.until(lambda: robot.speed < 1, 1)
         assert "mm ahead" in room.fake.wheels.where()
+        assert room.fake.wheels.lidar.turning
+        assert (how := room.fake.wheels.reins.devices) and how.turning
+        assert not how.lidar and not how.gyro
     finally:
         room.close()
         over.set()

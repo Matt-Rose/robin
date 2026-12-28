@@ -101,6 +101,7 @@ def test_a_file_is_replaced_whole_and_a_spoilt_one_counts_as_none(
 
 # ---- the check before every restart, on a pretend card ----
 
+NO_GYRO = "usb_max_current_enable=1\ndtoverlay=uart2-pi5\ndtoverlay=uart4-pi5\n"
 LAYER = Path(updater.__file__).parent / "image/layer/robin.d"
 WIFI = LAYER / "customize.overlay/etc/iwd/main.conf"
 KERNEL, OTHER = "6.12.70+rpt-rpi-2712", "6.12.70+rpt-rpi-v8"
@@ -127,7 +128,8 @@ def pi(tmp_path: Path) -> Path:
     (boot / "kernel_2712.img").write_text(KERNEL)
     (boot / "initramfs_2712").write_text(IMAGE)
     (boot / "cmdline.txt").write_text("root=PARTUUID=1-02 rootwait fsck.mode=skip")
-    (boot / "config.txt").write_text("usb_max_current_enable=1\n")
+    ports = "".join(f"dtoverlay=uart{n}-pi5\n" for n in (2, 3, 4))
+    (boot / "config.txt").write_text("usb_max_current_enable=1\n" + ports)
     (root / "etc/iwd").mkdir(parents=True)
     (root / "etc/iwd/main.conf").write_bytes(WIFI.read_bytes())
     (root / "packages").write_text("libc6\nraspi-firmware\n")
@@ -176,6 +178,7 @@ def test_every_starting_image_needs_all_that_locks_him(
         ("boot/initramfs_2712", "an old one", "old starting image"),
         ("boot/cmdline.txt", "root=/dev/mmcblk0p2", "cmdline.txt"),
         ("boot/config.txt", "#usb_max_current_enable=1", "config.txt"),
+        ("boot/config.txt", NO_GYRO, "serial port 3"),
         (f"root/boot/config-{KERNEL}", "# nothing", "can't keep him in"),
         ("root/etc/iwd/main.conf", "[General]", "would save power"),
     ],

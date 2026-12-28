@@ -24,6 +24,9 @@ from robin.head_link import Sign
 STILL = 2.0  # mm/s. Less isn't moving
 FRESH = 500  # ms that a request may be old while he moves, his braking included
 DARK = 800  # ms that his eyes may have been dark: it takes 0.3 s to be sure of that
+# The same while the lidar turns. It's more, because drive.py waits GRACE for a main
+# program that hangs, and may be held up for 1.5 s itself.
+UNSEEN = 3000
 
 
 class Watcher:
@@ -42,6 +45,8 @@ class Watcher:
             self._lit = w.ms
         if w.job.is_locked:
             self._locked = w.ms
+        if w.lidar.turning and w.ms - self._lit > UNSEEN:
+            self.wrong.append(f"{w.ms} ms: the lidar turned behind dark eyes")
         speed = w.pico.speed
         if speed <= STILL:
             return
@@ -58,7 +63,7 @@ class Watcher:
 
 def random_drive(seed: int, ms: int = 9000) -> tuple[list[str], float]:
     """What was wrong, and how far he went."""
-    w = World(seed, pico=Robot(battery_mv=13_200))
+    w = World(seed, pico=Robot(battery_mv=13_200), sensing=seed % 4 == 0)
     pico, r = w.pico, w.random
     assert pico
     w.net = Net(r.choice([500, 5000]), r.choice([1, 3, 10, 40]))

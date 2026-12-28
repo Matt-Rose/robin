@@ -27,12 +27,16 @@ from pathlib import Path
 
 import serial
 
+from robin.body.around import Sensors, fitted, real
 from robin.body.reins import LASTS, NEWS, ORDERS, Post, Socket, orders, tell
 from robin.body.shape import BRAKES, FASTEST, TRACK
-from robin.body.wire import Arm, Clear, Drive, Health, Message, Permit
+from robin.body.wire import Arm, Around, Clear, Devices, Drive, Health, Message, Permit
 from robin.safety_link import Port, Protocol, Report, State
 
-TICK = 0.02  # s. The safety controller stops him after 0.2 without a word
+# s. The safety controller stops him after 0.2 without a word. Not 0.02: the gyro sends
+# every 0.01 and the lidar every 0.008, and in step with them this could always hear
+# them late by the same. Now some are heard at once, which tells when all were sent.
+TICK = 0.019
 LATE = 1.0  # s. An Arm or a Clear may be this old: neither moves him
 GRACE = 1.0  # s without one, and the motors lose their power too
 IDLE = 20.0  # s without moving, likewise
@@ -43,6 +47,7 @@ HELD_UP = 0.06  # s between two rounds of this program: too many...
 SPARE = 0.08  # ...and he can still slow down gently, if he's no later than this
 MOST, SPIN = 2000.0, 20.0  # mm/s and rad/s. Only to keep nonsense out of the sums
 
+NONE = Devices("", "", False)
 REPORTS = {
     None: Report.UNKNOWN,
     Health.OK: Report.OK,
@@ -65,6 +70,15 @@ class Driver:
         self._boot = 0, -math.inf  # the Pico's, and since when
         self._ordered_at = clock()
         self._told = 0.0  # how fast he was last told to go
+        self._look_until = self._allowed_at = -math.inf
+
+    @property
+    def looks(self) -> bool:
+        """May the lidar turn? While he may drive, so with his eyes lit, and until he
+        has stood still for IDLE. A stop doesn't end it: he still has to know where he
+        is."""
+        now = self._clock()
+        return now < self._look_until and now - self._allowed_at <= GRACE
 
     def lost(self) -> None:
         """The port has gone. What was true of the Pico may not be, next time."""
@@ -94,6 +108,10 @@ class Driver:
         match m:
             case Permit():
                 self._permit = min(m.until, now + LASTS)
+                if m.until:
+                    self._allowed_at = now
+                else:
+                    self._look_until = -math.inf
                 self.pico.report(
                     wifi=REPORTS[m.wifi], mac=REPORTS[m.mac], claude=REPORTS[m.claude]
                 )
@@ -104,15 +122,13 @@ class Driver:
             case Arm() | Drive():
                 if not 0 <= now - m.seen <= LATE or now >= self._permit:
                     return
-                if isinstance(m, Arm):
-                    self._armed_until = now + IDLE
-                else:
+                if isinstance(m, Drive):
                     speed = max(-MOST, min(MOST, m.speed))
                     turn = max(-SPIN, min(SPIN, m.turn)) * TRACK / 2
                     self._speeds = speed - turn, speed + turn
                     self._until = m.seen + LASTS
-                if isinstance(m, Drive) and (m.speed or m.turn):
-                    self._armed_until = now + IDLE
+                if isinstance(m, Arm) or m.speed or m.turn:
+                    self._armed_until = self._look_until = now + IDLE
             case _:
                 pass
 
@@ -145,9 +161,15 @@ class Driver:
 
 class Program:
     def __init__(
-        self, find: Callable[[], Port], post: Post, clock: Callable[[], float]
+        self,
+        find: Callable[[], Port],
+        post: Post,
+        clock: Callable[[], float],
+        sensors: Sensors | None = None,
     ) -> None:
         self._find, self._post, self._clock = find, post, clock
+        self._sensors = sensors
+        self._devices: Devices | None = None  # the last that was told
         self._driver = Driver(clock)
         self._port: Port | None = None
         self._open_at = self._told_at = -math.inf
@@ -163,9 +185,6 @@ class Program:
                 self._driver.feed(said)
         except OSError, ValueError:  # it's gone, or says what this has never heard of
             self._drop()
-        if said or now >= self._told_at + BEAT:
-            self._told_at = now
-            tell(self._post, now, said)
         for m in orders(self._post):
             self._driver.hear(m)
         order = self._driver.order()
@@ -174,6 +193,19 @@ class Program:
                 self._port.write(order)
         except OSError:
             self._drop()
+        # Only now: his wheels wait for nothing.
+        around: list[Around | Devices] = []
+        devices = NONE
+        if self._sensors:
+            around += self._sensors.tick(self._driver.looks)
+            devices = self._sensors.devices
+        if (beat := now >= self._told_at + BEAT) or devices != self._devices:
+            around.append(devices)
+            self._devices = devices
+        if said or around or beat:
+            tell(self._post, now, said, around)
+        if beat:
+            self._told_at = now
 
     def _drop(self) -> None:
         self._port = None
@@ -203,7 +235,8 @@ def main(folder: Path, going: Callable[[], bool]) -> None:
     path = settings.get("safety", "/dev/ttyACM0")
     post = Socket(ORDERS, NEWS)
     print("driving program, started", flush=True)
-    run(Program(lambda: find(path), post, time.monotonic), going)
+    sensors = real(fitted(folder / "robin.toml"), time.monotonic)
+    run(Program(lambda: find(path), post, time.monotonic, sensors), going)
 
 
 if __name__ == "__main__":

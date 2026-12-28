@@ -39,4 +39,7 @@ fi
 grep -q "root=PARTUUID=.*fsck.mode=skip" "$boot/cmdline.txt" || no "cmdline.txt is wrong"
 grep -q "^PowerSaveDisable=brcm" "$root/etc/iwd/main.conf" || no "Wi-Fi would save power"
 grep -q "^usb_max_current_enable=1" "$boot/config.txt" || no "config.txt is wrong"
+for port in 2 3 4; do  # the lidar, the gyro and the head
+  grep -q "^dtoverlay=uart$port-pi5" "$boot/config.txt" || no "serial port $port is off"
+done
 exit $bad

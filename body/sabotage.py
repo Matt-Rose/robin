@@ -25,6 +25,9 @@ WRITE = "../../../body/system/write_card.py"
 UPDATE, VERSIONS = "update.py", "versions.py"
 SYMPTOMS, FAULTS = "symptoms.py", "faults.py"
 DRIVE = "drive.py"
+LIDAR, GYRO, AROUND = "lidar.py", "gyro.py", "around.py"
+REINS = "reins.py"
+BRAKING, RUNS = "braking.py", "../../../body/system/braking.py"
 BATTERY, GOODBYE, LOG = "battery.py", "goodbye.py", "battery_log.py"
 UPDATER, DEPLOY, CHECK = (
     f"../../../body/system/{x}" for x in ("updater.py", "deploy.py", "check-card")
@@ -1194,8 +1197,8 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
     (
         "holding still keeps his motors on",
         DRIVE,
-        "if isinstance(m, Drive) and (m.speed or m.turn):",
-        "if isinstance(m, Drive):",
+        "if isinstance(m, Arm) or m.speed or m.turn:",
+        "if m:",
     ),
     (
         "keeps his power without a permit",
@@ -1254,8 +1257,8 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
     (
         "doesn't say that it's alive",
         DRIVE,
-        "if said or now >= self._told_at + BEAT:",
-        "if said:",
+        "if (beat := now >= self._told_at + BEAT) or",
+        "if (beat := False) or",
     ),
     (
         "a lost port ends it",
@@ -1323,7 +1326,7 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
     (
         "its parts well when his own program is silent",
         SYMPTOMS,
-        "found.unsure |= BEHIND_SAFETY | {SAFETY}",
+        "found.unsure |= BEHIND_SAFETY | {SAFETY, LIDAR, GYRO}",
         "pass",
     ),
     (
@@ -1393,6 +1396,131 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
         "FULL_MV, FULL_MA = 14_000",
         "FULL_MV, FULL_MA = 14_200",
     ),
+    # what's around him
+    (
+        "the lidar while asleep",
+        GATE,
+        "or a.state is not State.AWAKE or m.at",
+        "or m.at",
+    ),
+    ("sensed before he woke", GATE, " or m.at < a.since:", ":"),
+    (
+        "the lidar with dark eyes",
+        GATE,
+        "if isinstance(m, Slice) and not",
+        "if 0 and not",
+    ),
+    ("the lidar crowds out sound", GATE, "<= line.room / 2:", "<= 1 << 30:"),
+    ("sensing past its door", GATE, "if isinstance(m, Slice | Gyro):", "if 0:"),
+    ("the lidar turns uninvited", DRIVE, "now < self._look_until and now -", "now -"),
+    ("it outlasts his permission", DRIVE, " and now - self._allowed_at <= GRACE", ""),
+    (
+        "a no takes its time",
+        DRIVE,
+        "                    self._look_until = -math.inf",
+        "                    pass",
+    ),
+    (
+        "sleepy eyes hide it",
+        FACE,
+        "if self._sensing:\n            eyes",
+        "if 0:\n            eyes",
+    ),
+    ("an old look hides it", FACE, "if sensing and not self._sensing:", "if 0:"),
+    (
+        "a checksum isn't checked",
+        LIDAR,
+        "or _sum(b[2:SIZE]) != (b[0] & 15 | (b[1] & 15) << 4)",
+        "",
+    ),
+    (
+        "a gap isn't noticed",
+        LIDAR,
+        "if abs(went - self._step) > UNEVEN * self._step:",
+        "if 0:",
+    ),
+    (
+        "it turns the wrong way",
+        LIDAR,
+        "wrap(self._front - was), -went",
+        "wrap(was - self._front), went",
+    ),
+    ("its front is forgotten", LIDAR, "wrap(self._front - was)", "wrap(-was)"),
+    ("his struts are walls", LIDAR, "if hidden(wrap(start + i * step))", "if 0"),
+    (
+        "late bytes make late times",
+        LIDAR,
+        "return min(self._late) +",
+        "return self._late[-1] +",
+    ),
+    (
+        "it isn't stopped at the start",
+        LIDAR,
+        "            yield STOP\n",
+        "            yield b''\n",
+    ),
+    ("one lost answer is a fault", LIDAR, "TRIES = 3", "TRIES = 1"),
+    (
+        "a stalled one is well",
+        LIDAR,
+        "                self._quiet = True\n",
+        "                self._quiet = False\n",
+    ),
+    (
+        "one that protects itself is well",
+        LIDAR,
+        "self._works = answer[0] != BROKEN",
+        "self._works = True",
+    ),
+    (
+        "one that won't listen seems still",
+        LIDAR,
+        "self._stopped_at = None  # it's still scanning",
+        "pass",
+    ),
+    ("two faults for one", LIDAR, "self._quiet = False  # that's explained", "pass"),
+    ("the gyro turns the wrong way", GYRO, "self._left * r.yaw / 100", "r.yaw / 100"),
+    (
+        "a speaking gyro is reset",
+        GYRO,
+        "self._until = clock() + SILENT",
+        "self._until = clock()",
+    ),
+    ("a silent gyro is well", GYRO, 'self.fault = "silent"', "pass"),
+    ("its lost ones shift the times", GYRO, "max(after, 1))", "1)"),
+    (
+        "an unplugged lidar ends the program",
+        AROUND,
+        'return self._port.read(4096) if self._port else b""\n        except OSError:',
+        'return self._port.read(4096) if self._port else b""\n        except KeyError:',
+    ),
+    (
+        "their faults are kept quiet",
+        SYMPTOMS,
+        'found.there |= {(part, "", what) for part, what in both if what}',
+        "pass",
+    ),
+    (
+        "unheard sensors seem well",
+        SYMPTOMS,
+        "found.unsure |= BEHIND_SAFETY | {SAFETY, LIDAR, GYRO}",
+        "found.unsure |= BEHIND_SAFETY | {SAFETY}",
+    ),
+    (
+        "what's around never leaves the first program",
+        REINS,
+        "self.around.append(m)",
+        "pass",
+    ),
+    ("he sets off with a silent gyro", BRAKING, "raise NotReady(", "print("),
+    (
+        "an unfinished recording is kept",
+        RUNS,
+        ' or not done.stdout.endswith("\\n")',
+        "",
+    ),
+    ("anything typed starts him", RUNS, 'if said.strip() in ("", "l"):', "if 1:"),
+    ("a serial port is off", CHECK, "for port in 2 3 4; do", "for port in 4; do"),
 ]
 
 

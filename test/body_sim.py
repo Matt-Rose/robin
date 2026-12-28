@@ -8,6 +8,7 @@ decisions, and a made-up network, Mac, microphones and cameras, on a made-up clo
     w.wrong                     # what left when it shouldn't have. Must be empty
 
 `World(pico=Robot())` adds the safety controller's real decisions, on a made-up floor.
+`World(pico=Robot(), sensing=True)` puts walls round that, and a lidar and gyro on him.
 
 `Listener` sits on the wire. It judges each byte as it leaves by what the simulated
 lights show at that moment, and by the time written inside the sound or picture when it
@@ -26,8 +27,10 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from head_sim import Head, cfg
+from room_sim import Pose, PretendGyro, PretendLidar
 from safety_sim import Robot
 
+from robin.body.around import Fitted, Sensors
 from robin.body.drive import Program
 from robin.body.face import amber
 from robin.body.gate import Identity, Picture
@@ -38,7 +41,9 @@ from robin.body.update import Answer, Found
 from robin.body.voice import MOST
 from robin.body.wire import (
     ALIVE,
+    GYRO,
     HEADER,
+    LIDAR,
     PIECE,
     RATE,
     SOUND,
@@ -571,6 +576,21 @@ class PicoPort:
             w.pico.feed(data)
 
 
+class LidarPort:
+    def __init__(self, world: World) -> None:
+        self._w = world
+
+    def read(self, size: int = 1, /) -> bytes:
+        if self._w.lidar_unplugged:
+            raise OSError("unplugged")
+        return self._w.lidar.read(size)
+
+    def write(self, data: bytes, /) -> None:
+        if self._w.lidar_unplugged:
+            raise OSError("unplugged")
+        self._w.lidar.write(data)
+
+
 class SimPost:
     """The sockets between his two programs. As on Linux, few packets wait."""
 
@@ -600,6 +620,7 @@ class World:
     names: list[float] = field(default_factory=list[float])  # when each really ended
     closed: list[float] = field(default_factory=list[float])  # nothing newer may leave
     pico: Robot | None = None
+    sensing: bool = False  # has he a lidar and a gyro?
 
     def __post_init__(self) -> None:
         self.random = random.Random(self.seed)
@@ -627,6 +648,10 @@ class World:
         self._dark_at: int | None = None  # both eyes were lit until then
         self._doubts: list[str] = []
         self._told = Sign(0)  # what the head was last asked to show
+        self.lidar = PretendLidar(self.pose, seed=self.seed)
+        self.gyro = PretendGyro(self.pose, self._speed, self.seed)
+        self.fitted = Fitted()
+        self.lidar_unplugged = False  # from the Pi's end
         self.start_driver()
         self.since = dict.fromkeys(Sign, float("inf"))
         self.start()
@@ -660,7 +685,22 @@ class World:
 
     def start_driver(self) -> None:
         post = SimPost(self.orders, self.news)
-        self.driver = Program(lambda: PicoPort(self), post, self.clock)
+        sensors = None
+        if self.sensing:
+            sensors = Sensors(
+                self.clock,
+                self.fitted,
+                lambda: LidarPort(self),
+                lambda: self.gyro,
+                self.gyro,
+            )
+        self.driver = Program(lambda: PicoPort(self), post, self.clock, sensors)
+
+    def pose(self) -> Pose:
+        return (self.pico.x, self.pico.y, self.pico.heading) if self.pico else (0, 0, 0)
+
+    def _speed(self) -> float:
+        return self.pico.carried if self.pico else 0
 
     def _reins(self) -> Reins:
         return Reins(SimPost(self.news, self.orders), self.clock)
@@ -675,6 +715,11 @@ class World:
         return pipe
 
     def check_the_gate(self, data: bytes) -> None:
+        if data[0] in (LIDAR, GYRO):
+            if self.body.attention.state.value != 2:
+                self.wrong.append(f"{self.ms} ms: what's around him, while he's asleep")
+            if data[0] == LIDAR and Sign.EYES not in self.visible:
+                self.wrong.append(f"{self.ms} ms: a room's shape, with dark eyes")
         if data[0] not in (SOUND, VIDEO, STILL):
             return
         if self.body.attention.state.value != 2:
@@ -695,6 +740,9 @@ class World:
             self._see(seen(lights))
         for pipe in self.pipes:
             self.mac.step(pipe, pipe.step())
+        if self.sensing:
+            self.lidar.step()
+            self.gyro.step()
         if self.ms % 10 == 0:
             if self.pico:
                 self._step_pico(self.pico)
@@ -707,6 +755,8 @@ class World:
                 self.job.step()
         elif self.ms % 2 == 0 and not self.stuck:
             self.body.between()
+        if self.pico and self.ms % 19 == 0 and not self.driver_stuck:
+            self.driver.tick()
         if self.ms % 20 == 0:
             self.body.gate.guard()
 
@@ -718,8 +768,6 @@ class World:
         r.pi.feed(data)
         self.from_pico += data
         del self.from_pico[:-4096]  # as Linux does, when nobody reads it
-        if self.ms % 20 == 0 and not self.driver_stuck:
-            self.driver.tick()
 
     def _see(self, signs: Sign) -> None:
         """Eyes that go dark may be blinking, closing or failing, and only time tells. A

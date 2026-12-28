@@ -29,6 +29,7 @@ from robin.body.wire import (
     Charge,
     Chunk,
     Decoder,
+    Gyro,
     Hello,
     Message,
     NoStill,
@@ -37,6 +38,7 @@ from robin.body.wire import (
     Pong,
     Pose,
     Refused,
+    Slice,
     Sound,
     Speaking,
     Trouble,
@@ -60,6 +62,8 @@ type Event = (
     | Update
     | Charge
     | Wheels
+    | Slice
+    | Gyro
     | Sound
     | Picture
 )
@@ -121,6 +125,8 @@ class Connected:
             case Woken() | Asleep() | Open() | NoStill() | Trouble() | Pose():
                 self._add(m)
             case Sound() | Speaking() | Update() | Charge() | Pong():
+                self._add(m)
+            case Slice() | Gyro():
                 self._add(m)
             case Wheels():
                 self.seen = m.at

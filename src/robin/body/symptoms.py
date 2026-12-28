@@ -12,7 +12,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 
 from robin.body.reins import Reins
-from robin.body.wire import Missed, Seen, Trouble
+from robin.body.wire import Around, Missed, Seen, Trouble
 from robin.head_link import Cause, Joint, Status as Head
 from robin.safety_link import Battery, Fault, Hazard, Part, State, Status
 
@@ -32,7 +32,8 @@ type Symptom = tuple[str, str, str]  # part, side, what's wrong
 DROP, DEPTH, BATTERY = "drop sensor", "depth sensor", "battery sensor"
 MOTOR, RELAY, PROGRAM = "motor", "motor relay", "safety program"
 SAFETY, SERVO, NECK = "safety controller", "neck servo", "neck"
-DRIVER = "driving program"  # on the Pi: drive.py
+DRIVER = "driving program"  # on the Pi: drive.py, which has these two as well
+LIDAR, GYRO = "lidar", "gyro"
 HEAD, MICROPHONES, CHIP, EYE = "head", "microphones", "sound chip", "eye"
 
 # What each board's silence says nothing about
@@ -118,6 +119,17 @@ class Safety:
         return self.link.at if self.link else 0.0
 
     @property
+    def around(self) -> list[Around]:
+        """What the lidar and the gyro found, new at this look."""
+        return self.link.around if self.link else []
+
+    @property
+    def lidar_turns(self) -> bool:
+        """Or it may."""
+        d = self.link.devices if self.link else None
+        return d is not None and d.turning
+
+    @property
     def answers(self) -> bool:
         return self._status is not None and self._clock() - self._heard <= SILENT
 
@@ -141,8 +153,13 @@ class Safety:
             self.link = None
         if self.link and now - self.link.alive > SILENT:
             found.there.add((DRIVER, "", "no answer"))
-            found.unsure |= BEHIND_SAFETY | {SAFETY}
+            found.unsure |= BEHIND_SAFETY | {SAFETY, LIDAR, GYRO}
             return
+        if self.link and (d := self.link.devices):
+            both = (LIDAR, d.lidar), (GYRO, d.gyro)
+            found.there |= {(part, "", what) for part, what in both if what}
+        else:
+            found.unsure |= {LIDAR, GYRO}
         s = self._status
         if s is None or now - self._heard > SILENT:
             found.unsure |= BEHIND_SAFETY

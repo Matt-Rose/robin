@@ -8,6 +8,8 @@ StartLimitIntervalSec=0
 User=robin
 Slice=robin.slice
 ExecStart=/opt/robin/.pixi/envs/body/bin/python -m robin.body.drive /etc/robin
+# However it ended, his lidar must not go on turning: nothing else can stop it.
+ExecStopPost=/opt/robin/.pixi/envs/body/bin/python -m robin.body.lidar /etc/robin
 WorkingDirectory=/opt/robin
 Environment=PYTHONUNBUFFERED=1
 Restart=always

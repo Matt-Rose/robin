@@ -104,6 +104,7 @@ stalled loop has 200 ms at worst. The random runs found this: the first version 
 | Video | The camera's own JPEGs at 1920 x 1080, one eye at a time, 10 a second | About 25 Mbit/s (*guess*) | 100 to 150 ms (*guess*) |
 | A still | JPEG at full size: right 3840 x 2160, left 4656 x 3496 | On request, 3 to 5 MB (*guess*) | 1.5 to 2.5 s (*guess*) |
 | Looks, movement, state | Small JSON messages | A few kbit/s | 10 ms |
+| The lidar and the gyro | Their numbers, in small packets | 130 kbit/s, while he drives | 10 to 35 ms, and each says when it was taken |
 
 - **Sound isn't compressed,** because Wi-Fi has room, and compressing adds delay.
 - **Video is passed on as the camera makes it.** The Pi 5 can't compress video in hardware. The right eye's smallest
@@ -142,6 +143,7 @@ stalled loop has 200 ms at worst. The random runs found this: the first version 
 | `update`: what the installing program is doing, which versions, why not, which one went in last, and which card it is | `updates`: which versions to leave out, whether it may go in now, and which one it has written down |
 | `charge`: the step that his battery has come to, how much is left, whether he's plugged in, and what the Mac is to keep for him ("His battery") | `counted`: what it kept, once, when he has just started |
 | `wheels`: what the safety controller says, and why he may not drive ("Driving") | `drive`: speed and turn. `arm`. `clear`: which stop. `allow`: an adult's yes or no. `claude`: for the light on his back |
+| Parts of a turn of the lidar, and the gyro's readings, each with its time ("What he senses around him"). Not JSON: 108 bytes and 28 | |
 | `pong`: the same number, and the time on the Pi's clock | `ping`: a number. It's answered at once, awake or asleep, to time the connection and compare the clocks |
 
 ## Delay: from the end of a sentence to his first word
@@ -353,6 +355,7 @@ it, and how he feels about it, is the agent's.
 | The head | Itself. Each neck servo (nod, tilt, turn): silent, an error of its own, or a lost limit. The neck too hot |
 | The safety controller | Itself, and whether its program crashed or ran late. Each drop sensor, each depth sensor and the battery sensor: silent. Each motor: silent, an error, or running away. The motors' relay |
 | Its own devices | The microphones (with the speaker), the sound chip, each eye |
+| The driving program | The lidar: silent, an error of its own, or no readings when it should turn. The gyro: silent |
 
 - **What the safety controller says comes through the program that drives.** If that program goes quiet, it's named, and not the safety controller.
 - **It's a fault after 1 s, and over after 5 good seconds.** So one bad reading is nothing, and a loose wire is one fault and not a hundred. For the first 15 s after his program starts he says nothing, because the cameras and the rest are still being opened.
@@ -443,12 +446,62 @@ Say "Hello Robin", press A, and hold an arrow. Letting go stops him, and so does
 
 **To measure on the real one:** how late requests come, where he'll live. `seen` in `Drive`, against the clock when it arrives, says so. And how soon he stands still after the last one, because the simulator's motors are only a guess.
 
+## What he senses around him
+
+An RPLIDAR C1 turns ten times a second and measures how far away things are, all round, 186 mm above the floor. A BNO085 says how he's turned and tilted, 100 times a second. With his wheels' figures
+that's all that mapping needs from his body. **Neither stops him,** and he can drive without them: he only can't find his way.
+
+**The driving program reads both** (`around.py`), because it keeps the best pace, and passes them to the main one, which sends them on. Plain Python is enough: see "Trying a card".
+
+**The lidar turns** from the first `drive` or `arm` until he has stood still for 20 s, and only while he may drive. A stop doesn't end it: he still has to know where he is.
+
+- **So it never turns unless his eyes are lit, and they're at least half open,** whatever look he was given: the owner's choice, so that people can see that he senses the room. He still blinks. It stops at once if his eyes close, he falls asleep, or an adult says no.
+- **If the main program hangs,** the driving one stops it after 1 s.
+- **It's told to stop however the driving program ended,** by systemd (`ExecStopPost`), because its motor has no switch of its own. The program also stops it when it starts. **Accepted:** if all of Linux hangs, it turns until the power goes or the watchdog restarts the Pi.
+- **Its "dense" way of scanning is used,** because each packet of 40 readings has a checksum there. In the plain one a reading has only three bits to check it by. A packet that's damaged is left out, with the one before it, whose angles depend on it.
+  A second check is that each packet has to begin 28.8 degrees after the last, within 15%.
+- **Left out:** what his three struts hide, marked as himself (`HIMSELF`). **Nothing came back** (`NOTHING`) is not the same as nothing there: black and shiny things and glass do that too.
+
+**The gyro** is told to use its serial mode by two of the Pi's pins, only if it says nothing by itself, because that starts its heading afresh. Its heading starts anywhere and drifts, so it's for how much he turned, and never for which way is north. After a gap of more than 0.1 s, don't compare across it.
+
+**Times** are the Pi's clock when each reading was taken, to about 2 ms in simulation. Each reading of the lidar has its own, because at full speed he turns nearly 6 degrees during one turn of it. The program looks every 19 ms and not 20, so that it isn't always late by the same.
+
+**Where people are in a room is private.** Both leave through the gate (`Gate.sense`), only while he's awake, and the lidar's only while his eyes are lit. Nothing waits: on a slow link readings are lost before a word is late. Nothing is written down on the Pi.
+
+**For whoever makes the map** (order 65):
+
+- `Slice` has 40 distances, with the time and direction of the first and the step to the next. `Gyro` has his heading. In both, left is positive.
+- **They're seen from the lidar's own middle,** which is 92 mm behind the point between his wheels: `shape.LIDAR`. So when he turns on the spot it swings round on a circle.
+- To keep the lidar turning while he stands, send `arm` every few seconds. It also keeps his motors on.
+
+**Settings in the private `robin.toml`,** for how they were built in: `lidar_front`, the degrees clockwise from its own 0 to his front, `gyro_left`, which is -1 if it counts to the right, and `lidar` and `gyro`, their ports. `""` means that he has none, for a body without wheels.
+
+**To check on the real ones:**
+
+1. **5 V at the lidar as it starts,** at least 4.8, and while his speaker plays too. Too little and it protects itself: "it reports an error of its own".
+2. Are they on `/dev/ttyAMA2` and `/dev/ttyAMA3`?
+3. **Which way its 0 points.** Put him in front of a wall, and see where the nearest thing is. His own struts prove it: with `lidar_front` right, nothing nearer than 130 mm is left. If something is, the arcs in `lidar.py` are wrong too.
+4. **Which way the gyro counts.** Turn him to his left by hand: its heading should grow.
+5. How long the lidar takes to start, and how long it turns on after it's told to stop. 5 s and 1 s are guesses.
+6. **Do the times agree?** Spin him on the spot at full speed beside a wall. If the wall seems to turn, one of them is late.
+7. Can he be heard over it? It whirrs just below his microphones.
+8. What it makes of his black cable covers, glass doors and the bottom of a curtain.
+
+### Recording how he brakes
+
+    pixi run braking FOLDER --still                              # which way round the gyro is, once for each session
+    pixi run braking FOLDER --floor A --battery full             # stops at full speed. Then --speed -100
+
+How to do a session is in `bench/README.md`, "Braking on the floor". Each stop is started by somebody beside him who presses Enter, on a laptop or over SSH from a phone, with the other hand on his stop button. It's in FOLDER on the Mac before the next can start.
+Meanwhile `robin-drive` is stopped, so nothing else can drive him, and it's started again at the end.
+
 ## Privacy: each rule, what enforces it, and its test
 
 | Rule | Enforced by | Tested by |
 |---|---|---|
 | Nothing leaves before he's woken | The gate, rule 1. The Mac has no message that opens the ears | Random sequences of every message and fault: a listener on the wire counts each piece sent while asleep. It must be none |
 | Nothing leaves without its light, but for the case accepted under "The gate" | The gate, rules 2 to 4, against the board's real code | The same runs check each piece against what the simulated **lights** showed when it left, not what the Pi believed |
+| Nor does what the lidar and the gyro find | The gate, again, for each reading. The lidar only turns while he may drive | The same runs. They watch the pretend lidar's motor against the lights too |
 | There's only one way out | Only `gate.py` may import anything that can open a connection | A test reads every module's imports |
 | Only our Mac | Certificates on both sides | A stranger's certificate, an expired one, none, and another body's name, are each refused |
 | Nothing reaches the internet | Linux blocks this program from every address outside the home network. Only the updater, a separate program, can reach out | On the card, in an emulator: it tries and fails |
@@ -578,6 +631,8 @@ The Wi-Fi has changed? Edit `robin.toml` in that folder, and build another card.
 - **He can't reach the internet.** The same question outside his part of the system gets an answer.
 - **Whatever is written is gone after a restart,** and the card is the same byte for byte after 100 power cuts at random moments.
 - **The driving program keeps its pace** with both processors kept busy. A pretend port notes when each order comes.
+- **It loses nothing of the lidar's or the gyro's** meanwhile, from two pretend serial ports. When it's killed, the lidar is told to stop.
+- **He may use the gyro's two pins,** on the pretend board's own chip of pins.
 - **Only the microphone board may have sound.** Another USB sound device is silenced, and the board isn't.
 - **Nobody can write to it,** not even the system's own administrator, and not straight to the disk either.
 - **Broken on purpose:** unlocked and without the read-only layer, one start is enough to change the card. It's noticed, and he doesn't run.
@@ -596,27 +651,28 @@ watchdog, and every device. For the bench:
 
 ## ROS 2 or plain Python
 
-**Both, each for its own job. Plain Python for stage 1a, and ROS 2 for driving, from stage 1b.** Nothing in ROS 2's mapping
+**Plain Python on the Pi, and ROS 2 on the Mac for mapping and finding his way, from stage 1b.** Nothing in ROS 2's mapping
 or navigation is to be rebuilt here.
 
 | Job | In ROS 2 already | Plan |
 |---|---|---|
-| Mapping, finding a way, avoiding things, joining wheels and gyro, lidar drivers | Yes, and years of work: `slam_toolbox`, Nav2, `robot_localization` | **Use them,** in stage 1b |
+| Mapping, finding a way, avoiding things, joining wheels and gyro | Yes, and years of work: `slam_toolbox`, Nav2, `robot_localization` | **Use them,** in stage 1b |
 | Recording and replaying, seeing what he senses | Yes: `rosbag2`, Foxglove | Use them with the above |
 | Opening a camera or a microphone | Yes, thin wrappers | A few lines each here, because each must close with its light |
+| Reading the lidar | Yes, the maker's driver | 300 lines here (order 62), because its motor must stop when his eyes close |
 | Wake word, removing his own voice | Wrappers around the same programs and the same chip | The same programs, directly |
 | The gate, his lights, his face, being grabbed, the card and its updates | No | Ours either way |
 
-**It could be secured.** A VPN such as WireGuard between the Pi and the Mac, with ROS 2 kept to it, would keep the rest of the
+**None of ROS 2 goes on the Pi** (order 62). An adapter on the Mac turns his messages into ROS 2's. His own connection carries the lidar easily, the gate already asks about the light, and it keeps 659 packages off a card that's read-only and has to be updated.
+
+**It could have been secured.** A VPN such as WireGuard between the Pi and the Mac, with ROS 2 kept to it, would keep the rest of the
 network out. SSH tunnels carry only TCP, so they suit ROS 2's Zenoh transport and not its usual one. Zenoh also has TLS of its own.
 
 **What a tunnel doesn't settle is the light.** It decides who may listen, and our rule is about when. Sound published in ROS 2 is
 open to every program inside the tunnel, and may wait in a queue and leave after the light has gone out. So sound and
 pictures would need this same gate and connection in front of ROS 2, and in stage 1a that's nearly all there is.
 
-**In stage 1b** the ROS 2 programs run beside this one. Lidar, wheels and gyro go to the Mac over ROS 2, inside WireGuard or
-Zenoh's TLS. Sound and pictures stay behind the gate. If mapping wants the head's angles, that's a small adapter that
-reads the messages above. If it wants a camera, that goes through the gate too, with the eye lit.
+**If mapping wants the head's angles,** they're in the messages above. If it wants a camera, that goes through the gate too, with the eye lit.
 
 **Installing it isn't an obstacle.** An earlier version of this page said that it would have to be built from source, which was wrong.
 RoboStack has it ready-made for the Pi and the Mac, as pixi packages. On 25 Dec 2026, ROS 2 Lyrical with Nav2,
@@ -661,6 +717,7 @@ packages, a 665 MB download. It hasn't been run.
 | Sound | Pieces, queues, resampling, unplugging | The board, its echo cancelling, every delay |
 | Wake word | The program, on speech that the Mac makes | Real voices, above all children's |
 | Cameras | Choosing and dropping pictures, stalls, unplugging. The calls to Linux, on a real kernel with a pretend camera | The list under "Seeing" |
+| Lidar and gyro | All of it, in a made-up room, with pretend ones that speak the makers' formats. Bytes lost and damaged, leads pulled out, a motor that can't turn | The list under "What he senses around him" |
 | Driving | All of it, against the safety controller's real decisions, with 3,000 random runs | How late the Wi-Fi is, how soon he stops, the real port |
 | Card and updates | Started in an emulator, with the power cut at random times, idle and in an update | The Pi's own starting, its devices, and how long an update takes there |
 
@@ -676,6 +733,7 @@ packages, a 665 MB download. It hasn't been run.
 - Give every `trouble` to `Faults.hear`, and ask `Faults.wrong` for the list whenever he may speak of it. When somebody has repaired a part, `Faults.mended` forgets its past.
 - Give every `charge` to `BatteryLog.hear`, and send back what it returns, if anything. **Without that he never drives.** When the step is `sleep`, he waits up to 8 s for a goodbye to begin, and 20 s at most for all of it.
 - **To drive him,** answer every `wheels` with a `drive` that has its `at` as `seen`. Ask with `arm` a second or two ahead. **Send `allow` only when an adult says so, and `clear` only when somebody has looked.** Never let what he hears decide either. He also needs his eyes open.
+- Expect about 225 small messages a second from his lidar and gyro while he drives, and pass over those that you don't need.
 - Say how Claude is, with `claude`, whenever that changes and on each connection, and again within 10 minutes: it's believed for 15.
 - Expect him to have no expression in his eyes unless he's watching.
 - On `woken`, stop whatever he was going to say next. The Pi has already stopped what it had.
@@ -700,11 +758,15 @@ packages, a 665 MB download. It hasn't been run.
 | `src/robin/body/faults.py` | The list of what's wrong with him. Only for the Mac |
 | `src/robin/body/main.py` | Joins them |
 | `src/robin/body/drive.py` | The other program: it alone has the safety controller's port |
+| `src/robin/body/around.py` | The lidar and the gyro, in the driving program |
+| `src/robin/body/lidar.py`, `gyro.py`, `pins.py` | What each one says and is told. No I/O. The Pi's own pins |
+| `src/robin/body/braking.py`, `body/system/braking.py` | One recorded stop on the floor: the Pi's half and the Mac's |
 | `src/robin/body/reins.py`, `shape.py` | How the two programs talk. His shape, from `config.hpp` |
 | `src/robin/body/by_hand.py` | Drives him from the Mac's keyboard. Only for the Mac |
 | `body/system/` | The card, and what installs updates (`updater.py`) |
 | `body/sabotage.py` | Breaks each rule, to test the tests |
 | `test/fake_cameras.py` | A pretend Linux with his two cameras |
 | `test/body_sim.py` | The fake body for tests: a made-up network, Mac and devices, and a listener on the wire |
+| `test/room_sim.py` | A made-up room, with a pretend lidar and gyro |
 | `test/drive_sim.py` | Random drives, with everything failing at random, and what must never happen |
 | `test/fake_body.py`, `fake_devices.py` | The live one, and a Mac's devices for it |

@@ -66,6 +66,10 @@ class Private:
     wake_sha256: str
     head: str = "/dev/ttyAMA4"  # UART4. A guess, until there's a Pi
     safety: str = "/dev/ttyACM0"  # the safety controller, on USB. Likewise
+    lidar: str = "/dev/ttyAMA2"  # "" for one that has none
+    gyro: str = "/dev/ttyAMA3"
+    lidar_front: float = 0  # degrees. See around.py, for both
+    gyro_left: int = 1
     battery_out: int = 1  # or -1. See start.py
 
 
@@ -143,8 +147,8 @@ def prepare(folder: Path, answers: dict[str, Any]) -> None:
         settings.write_text("".join(lines))
 
 
-def toml(value: str | int) -> str:
-    if isinstance(value, int):
+def toml(value: str | int | float) -> str:
+    if isinstance(value, int | float):
         return str(value)
     return (
         '"'
@@ -191,6 +195,10 @@ def staged(folder: Path, p: Private, program: str, out: Path) -> None:
         "head": p.head,
         "safety": p.safety,
         "battery_out": p.battery_out,
+        "lidar": p.lidar,
+        "gyro": p.gyro,
+        "lidar_front": p.lidar_front,
+        "gyro_left": p.gyro_left,
     }
     text = "".join(f"{k} = {toml(v)}\n" for k, v in settings.items())
     (out / "etc/robin.toml").write_text(text)

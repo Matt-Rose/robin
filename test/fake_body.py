@@ -44,8 +44,10 @@ from fake_devices import (
     permission,
 )
 from head_sim import Head
+from room_sim import Pose, PretendGyro, PretendLidar
 from safety_sim import Robot
 
+from robin.body.around import Fitted, Sensors
 from robin.body.drive import Program
 from robin.body.gate import Dialler, Identity, Picture
 from robin.body.mac import Connected, Event, Mac
@@ -132,16 +134,28 @@ class LiveHead:
 
 
 class LiveWheels:
-    """The simulated safety controller and floor, and the program that drives, kept up
-    with the clock on the wall. All in the program's own thread."""
+    """The simulated safety controller and floor, a lidar and a gyro in a made-up room,
+    and the program that drives, kept up with the clock on the wall. All in the
+    program's own thread."""
 
     def __init__(self) -> None:
         self.robot = Robot(battery_mv=13_200)
         self._done = time.monotonic()
         news: deque[bytes] = deque()
         orders: deque[bytes] = deque()
+        self.lidar = PretendLidar(self._pose)
+        self.gyro = PretendGyro(self._pose, lambda: self.robot.carried)
         self._driver = Program(
-            lambda: self, SimPost(orders, news), clock=time.monotonic
+            lambda: self,
+            SimPost(orders, news),
+            time.monotonic,
+            Sensors(
+                time.monotonic,
+                Fitted(),
+                lambda: self.lidar,
+                lambda: self.gyro,
+                self.gyro,
+            ),
         )
         self.reins = Reins(SimPost(news, orders), time.monotonic)
 
@@ -156,8 +170,14 @@ class LiveWheels:
         self._done = max(self._done, now - 2)
         if (ms := int((now - self._done) * 1000)) >= 20:
             self.robot.step(ms)
+            for _ in range(ms):
+                self.lidar.step()
+                self.gyro.step()
             self._done += ms / 1000
             self._driver.tick()
+
+    def _pose(self) -> Pose:
+        return self.robot.x, self.robot.y, self.robot.heading
 
     def where(self) -> str:
         r = self.robot

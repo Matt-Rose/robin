@@ -5,6 +5,12 @@ usb_max_current_enable=1
 # The head controller: GPIO 12 to its RX, 13 from its TX
 dtoverlay=uart4-pi5
 dtoverlay=
+# The lidar: GPIO 4 to its RX, 5 from its TX
+dtoverlay=uart2-pi5
+dtoverlay=
+# The gyro, in serial mode: GPIO 9 from it. I2C1 stays off, because it drives that wire
+dtoverlay=uart3-pi5
+dtoverlay=
 
 # His sound comes from the microphone board, and he has no screen
 dtparam=audio=off

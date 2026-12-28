@@ -240,6 +240,8 @@ class Body:
                 self.gate.tell(trouble)
             if charge := self.battery.news():
                 self.gate.tell(charge)
+            for reading in self._safety.around:
+                self.gate.sense(reading)
         self.gate.flush()
         self._command(now)
 
@@ -369,6 +371,7 @@ class Body:
                 self.showing(Sign.EYES),
                 self._mouth.loudness,
                 self._shown,
+                self._safety.lidar_turns,
             )
             self._link.send(
                 Command(

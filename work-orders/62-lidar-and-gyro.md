@@ -1,6 +1,6 @@
 # 62 — Reading the lidar and the gyro
 
-Status: queued
+Status: done
 Component: Pi's side
 Grade: opus
 Size: L
@@ -77,5 +77,15 @@ The Pi reads the lidar and the gyro and passes both to the Mac with good times o
 - Its supply is the Pi's 5 V, and must be measured at the lidar at the first start: at least 4.8 V, with 0.8 A as it starts.
 
 ## Outcome
+
+28 Dec 2026, on Opus 5.6. Built, against pretend devices written from the makers' formats. How it works is in `body/README.md`, "What he senses around him", and why in `decisions.md` 44.
+
+- **He drives round a made-up room, and the room can be drawn from what reaches the Mac,** with his wheels and the gyro: half of the points are within 15 mm of a wall, and 95 in 100 within 60.
+- **No ROS 2 on the Pi.** It shares order 59's process, which still keeps its pace.
+- **Its dense mode, not the plain one,** because only that has a checksum.
+- **Damaged and lost bytes, a pulled lead, a stalled motor and silence** are each noticed, and none made a wrong reading.
+- **It also has what 59 left:** `pixi run braking` starts each stop on the floor and fetches its recording.
+- **For the owner:** he can't look round with the lidar unless he may drive.
+- **Hardware:** no part is missing. What to check on the real ones is in the README.
 
 ## Verdict

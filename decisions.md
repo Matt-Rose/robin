@@ -217,7 +217,7 @@ Oversight has no objection to the held words or the kernel updates, nor to eyes 
 
 Approved by the owner, 25 Dec 2026. The reasons are in `body/README.md`; this is the short list.
 
-- **Plain Python for stage 1a, ROS 2 beside it for mapping and navigation from 1b.** The owner questioned doing without ROS 2, and was
+- **Plain Python for stage 1a, ROS 2 beside it for mapping and navigation from 1b.** (Since 44: beside it on the Mac, and not on the Pi.) The owner questioned doing without ROS 2, and was
   right that its navigation shouldn't be rebuilt. A VPN could secure it, but only says who may listen. The rule here
   is about when, so sound and pictures stay behind the gate in either case.
 - **The Pi calls the Mac,** and each knows the other's certificate. Nothing on the Pi waits to be called but SSH.
@@ -636,3 +636,16 @@ Still proposed: the rest, made in that order.
 - **Pictures don't hold up requests:** they already had a connection of their own, so no third is needed.
 - **His shape is read out of `config.hpp` by the Pi.** Rejected: a second copy with a test that compares them, because the first rule about those numbers is that they're written once.
 - **An adult's yes lasts until the main program restarts,** not until he's switched off. It's the safer of the two, and rare.
+
+## 44. The lidar and the gyro are read in plain Python, and the lidar follows his eyes
+
+Confirmed by the owner, 28 Dec 2026: the lidar never turns unless his eyes are lit, at least half open. Work order 62 recommended the rest.
+Still proposed: the rest, made in that order.
+
+- **No ROS 2 on the Pi.** This amends 18. The maker's driver would have turned the lidar whenever it ran, and the light is ours to keep. One adapter on the Mac is all that's needed.
+- **Read by the program that drives,** not by the main one. It never stalls, so the times are good. In return, a mistake in reading them could end the program that has his wheels. So it only reads after it has given its order, and random bytes are tried on both. If it did end, the
+  safety controller stops him within 0.2 s.
+- **The dense way of scanning, for its checksum.** The plain one is simpler and what most examples use. **Accepted:** the checksum misses two errors that cancel out. Then one packet in a while may have a wrong distance, and maps are made of thousands.
+- **The lidar needs no permission of its own.** The one to drive is only given while his eyes are lit. **Accepted:** he can't look round without being allowed to drive. Mapping needs him to move in any case.
+- **Eyes held half open, instead of refusing to turn it.** Refusing would have made a sleepy look stop him from finding his way.
+- **Its place on him is in `shape.py` for now.** By the project's rule it belongs in `config.hpp`, which is the controllers' file. They've been asked.

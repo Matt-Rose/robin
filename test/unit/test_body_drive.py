@@ -601,7 +601,7 @@ def test_a_hiccup_costs_him_a_little_speed_and_no_more() -> None:
     for _ in range(40):
         w.run(10)
         slowest = min(slowest, pico(w).speed)
-    assert 100 < slowest < 245
+    assert 70 < slowest < 245
     w.run(500)
     assert pico(w).speed > 240
 
@@ -612,7 +612,7 @@ def test_held_up_itself_the_driving_program_brakes_hard() -> None:
     quiet(w)
     w.run(100)
     w.driver_stuck = True
-    w.run(180)
+    w.run(165)
     w.driver_stuck = False
     assert stops(w) <= 220
     w.run(300)

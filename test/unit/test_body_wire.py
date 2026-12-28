@@ -12,6 +12,7 @@ from robin.body.gate import Picture
 from robin.body.mac import Assembler, Connected
 from robin.body.wire import (
     HEADER,
+    HIMSELF,
     KINDS,
     VERSION,
     VOICE,
@@ -28,12 +29,14 @@ from robin.body.wire import (
     Clear,
     Counted,
     Decoder,
+    Devices,
     Drive,
     Eye,
     EyeLook,
     Eyes,
     FromMac,
     FromPi,
+    Gyro,
     Health,
     Held,
     Hello,
@@ -55,6 +58,7 @@ from robin.body.wire import (
     Said,
     Seen,
     Sleep,
+    Slice,
     Sound,
     Speak,
     SpeakEnd,
@@ -138,6 +142,9 @@ EXAMPLES: list[Message] = [
     Claude(Health.DOWN),
     Ping(7),
     Pong(7, 1234.5),
+    Slice(1.5, 0.25, -90.5, -0.75, (0, 1, 12000, HIMSELF)),
+    Gyro(1.5, -179.99, 0.01, 12.5, -0.012, 0.0, 1.001),
+    Devices("silent", "", True),
     Permit(2.5, Health.OK, Health.TROUBLE, None),
     Permit(2.5, Health.OK, Health.TROUBLE, Health.DOWN),
     Sound(b"\1\2" * 320, 12.5),
@@ -149,6 +156,9 @@ EXAMPLES: list[Message] = [
     Chunk(b"jpeg", 3.25, 7, Eye.LEFT, still=True, last=False),
     Chunk(b"", 3.25, 8, Eye.RIGHT, still=False, last=True),
 ]
+
+
+BYTES = {Voice, Slice, Gyro}  # those that aren't JSON
 
 
 def message(kind: int, body: object) -> bytes:
@@ -184,8 +194,8 @@ def pi_takes(m: Message) -> bool:
 
 def test_each_end_takes_what_the_other_may_say_and_nothing_else() -> None:
     """The lists of what to expect are written out by hand, once at each end."""
-    ours = {Permit}  # between the two programs on the Pi, and never on the network
-    assert kinds(FromPi) | kinds(FromMac) | ours == set(KINDS.values()) | {Voice}
+    ours = {Permit, Devices}  # between his two programs, and never on the network
+    assert kinds(FromPi) | kinds(FromMac) | ours == set(KINDS.values()) | BYTES
     for m in EXAMPLES:
         if not isinstance(m, Hello | Welcome | Refused):  # they come first, or never
             assert mac_takes(m) == (type(m) in kinds(FromPi) | {Sound, Chunk}), m
@@ -193,7 +203,7 @@ def test_each_end_takes_what_the_other_may_say_and_nothing_else() -> None:
 
 
 def test_every_message_arrives_as_it_was_sent_however_it_is_cut_up() -> None:
-    assert {type(m) for m in EXAMPLES} >= set(KINDS.values()) | {Voice}
+    assert {type(m) for m in EXAMPLES} >= set(KINDS.values()) | BYTES
     wire = b"".join(encode(m) for m in EXAMPLES)
     rnd = random.Random(1)
     for longest in (1, 7, 100, len(wire)):

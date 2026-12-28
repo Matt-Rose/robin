@@ -7,11 +7,14 @@ keeps to them by itself, and what's drawn is what's seen:
 - An open eye always has its least light, except when it's black for a blink.
 - A blink is black for three pictures at most, and only after enough light.
 - No eye is near white: that's for stills.
+- While his lidar turns, his eyes are at least half open, whatever the look: people have
+  to see that he senses the room. The owner's decision, 28 Dec 2026.
 """
 
 import math
 import random
 from collections.abc import Sequence
+from dataclasses import replace
 from enum import Enum
 
 from robin.body.wire import Blinks, Colour, Eye, EyeLook, Look, Movement
@@ -22,6 +25,7 @@ RING = 8
 # core/config.hpp, eight times), and some to spare for rounding.
 LEAST = 8 * (40 + 28)
 SPARE = 24
+HALF = 0.5  # how far closed his lids may be, together, while his lidar turns
 CLOSED = 3  # pictures in a row that a blink is black for. The board allows 200 ms
 EARN = 1.0  # s of light between two blinks. The board wants 0.8
 STILL = 1.1  # s from the start of a still. The board shows white for 1.0 at least
@@ -130,6 +134,13 @@ def _shape(e: EyeLook) -> Ring:
     return [_times(colour, bright * a * b) for a, b in zip(lids, glance, strict=True)]
 
 
+def _awake(e: EyeLook) -> EyeLook:
+    """The same, but at least half open."""
+    upper, lower = _clip(e.upper), _clip(e.lower)
+    by = min(1, HALF / max(upper + lower, HALF))
+    return replace(e, upper=upper * by, lower=lower * by)
+
+
 def _enough(ring: Ring) -> Ring:
     """At least the least light, in its own colours and as near its own shape as it can
     be. The brightest reach their limit first, and then the others catch up."""
@@ -232,6 +243,7 @@ class Lids:
 class Face:
     def __init__(self, rng: random.Random) -> None:
         self._look = Look()
+        self._sensing = False
         self._since = -math.inf  # when it was asked for
         self._from: dict[Eye, Ring] | None = None  # what it's changing from
         self._mouth_from: Ring | None = None
@@ -262,10 +274,15 @@ class Face:
         seen: bool,
         voice: float = 0,
         trouble: Trouble | None = None,
+        sensing: bool = False,
     ) -> Sequence[Rgb]:
         """The next picture, for a command that asks for `signs`. `seen`: does the head
-        confirm that the eyes are open? `voice`: how loud he's speaking, 0 to 1."""
+        confirm that the eyes are open? `voice`: how loud he's speaking, 0 to 1.
+        `sensing`: does his lidar turn?"""
         lights = list(DARK)
+        if sensing and not self._sensing:
+            self._from = None  # it may have been almost closed
+        self._sensing = sensing
         self._draw_eyes(now, signs, seen, lights)
         self._draw_mouth(now, signs, voice, trouble, lights)
         return lights
@@ -277,9 +294,12 @@ class Face:
 
     def _draw_eyes(self, now: float, signs: Sign, seen: bool, out: list[Rgb]) -> None:
         look, part, levels = self._look, self._changed(now), self._levels(now)
+        eyes = {Eye.RIGHT: look.right, Eye.LEFT: look.left}
+        if self._sensing:
+            eyes = {eye: _awake(e) for eye, e in eyes.items()}
         drawn: dict[Eye, Ring] = {}
         lit: dict[Eye, bool] = {}
-        for eye, e in ((Eye.RIGHT, look.right), (Eye.LEFT, look.left)):
+        for eye, e in eyes.items():
             ring = [_times(x, v) for x, v in zip(_shape(e), levels, strict=True)]
             if self._from:
                 old = self._from[eye]
@@ -294,7 +314,7 @@ class Face:
         closed = self._lids.step(now, lit)
         if Sign.EYES not in signs:
             return
-        for eye, e in ((Eye.RIGHT, look.right), (Eye.LEFT, look.left)):
+        for eye, e in eyes.items():
             if closed[eye] == 1:
                 continue  # black
             upper, lower = _clip(e.upper), _clip(e.lower)

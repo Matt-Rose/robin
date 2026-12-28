@@ -238,6 +238,174 @@ def the_driving_program_keeps_its_pace(c: Card) -> None:
     need(orders >= 20 * 20 and longest < 150, "too slow for the safety controller")
 
 
+AROUND = """
+import os, pty, struct, sys, time, tty
+from robin.body import lidar
+from robin.body.reins import NEWS, ORDERS, Reins, Socket
+from robin.body.wire import Arm, Gyro, Health, Permit, Slice
+
+def port():
+    mine, its = pty.openpty()
+    tty.setraw(its)
+    os.set_blocking(mine, False)
+    return mine, os.ttyname(its)
+
+def put(file, data):
+    try:
+        return os.write(file, data) == len(data)
+    except BlockingIOError:
+        return False  # as a real port loses it, when nobody reads
+
+def answer(kind, data):
+    return lidar.descriptor(kind, len(data)) + data
+
+(l, l_path), (g, g_path) = port(), port()
+print(l_path, g_path, flush=True)
+main = Reins(Socket(NEWS, ORDERS), time.monotonic)
+heard, scans, n, turned = b"", None, 0, 0
+true, got, late, off, refused = {}, 0, 0.0, 0.0, 0
+index, last_gyro, gyros, gaps = 0, None, 0, 0
+gyro_at = time.monotonic()
+said_at = 0
+end = time.monotonic() + float(sys.argv[1])
+while time.monotonic() < end:
+    now = time.monotonic()
+    if now >= said_at + 0.05:
+        said_at = now
+        main.say(Permit(now + 0.28, Health.OK, Health.OK, None))
+        main.say(Arm(now))
+    try:
+        heard += os.read(l, 4096)
+    except BlockingIOError:
+        pass
+    if lidar.STOP in heard:
+        scans, heard = None, heard.split(lidar.STOP)[-1]
+    elif lidar.HEALTH in heard:
+        heard = b""
+        put(l, answer(lidar.IS_HEALTH, bytes(3)))
+    elif heard == lidar.scan(1):
+        heard, scans = b"", now
+        n = 0
+        put(l, lidar.SCANS)
+    else:
+        for what, mode, data in (
+            (lidar.MODES, None, bytes([2, 0])),
+            (lidar.SENDS, 0, bytes([0x81])),
+            (lidar.SENDS, 1, bytes([lidar.DENSE])),
+            (lidar.EACH_TAKES, 1, struct.pack("<I", 200 * 256)),
+        ):
+            if heard == lidar.asks(what, mode):
+                heard = b""
+                put(l, answer(lidar.IS_CONF, struct.pack("<I", what) + data))
+    while scans is not None and now >= scans + 0.008 * (n + 1):
+        n += 1
+        mark = n % 60000 + 1
+        body = struct.pack("<41H", round(n * 28.8 * 64) % 23040 | (n == 1) << 15,
+                           *[mark if mark < 12000 else mark % 12000 + 1] * 40)
+        check = 0
+        for x in body:
+            check ^= x
+        true[n] = scans + 0.008 * n - 0.0078
+        refused += not put(l, bytes([0xA0 | check & 15, 0x50 | check >> 4]) + body)
+    while now >= gyro_at + 0.01:
+        gyro_at += 0.01
+        index = (index + 1) % 256
+        words = struct.pack("<6h", *[index] * 6)
+        body = bytes([index]) + words + bytes(3)
+        refused += not put(g, bytes([170, 170]) + body + bytes([sum(body) & 255]))
+    main.poll()
+    for m in main.around:
+        if isinstance(m, Slice):
+            got += 1
+            nearest = min(true, key=lambda k: abs(true[k] - m.at))
+            off = max(off, abs(true[nearest] - m.at))
+            late = max(late, now - m.at)
+        else:
+            i = round(m.yaw * 100)
+            if last_gyro is not None:
+                gaps += (i - last_gyro) % 256 - 1
+            last_gyro, gyros = i, gyros + 1
+    for k in [k for k in true if k < n - 200]:
+        del true[k]
+    time.sleep(0.001)
+print(n, got, round(off * 1e3, 1), round(late * 1e3), gyros, gaps, refused, flush=True)
+heard = b""
+while not os.path.exists("/tmp/stop"):
+    try:
+        heard += os.read(l, 4096)
+    except (BlockingIOError, OSError):
+        pass
+    time.sleep(0.01)
+print("stopped" if heard.count(lidar.STOP) >= 2 else heard.hex(), flush=True)
+"""
+
+
+def the_driving_program_loses_nothing_that_he_senses(c: Card) -> None:
+    """From two serial ports, with more to do for both processors than they can. Order
+    62 wants to know whether plain Python is enough. Then the lidar has to be told to
+    stop, even when that program was killed."""
+    python = "/opt/robin/.pixi/envs/body/bin/python"
+    greedy = "sudo systemd-run -q --slice=robin.slice --uid=robin -p Nice=-10"
+    with c.machine() as m:
+        m.wait(STARTS)
+        m.run("sudo systemctl stop robin && sudo install -d -o robin /run/robin")
+        m.run("cat > /tmp/around.py", 10, AROUND.encode())
+        m.run(
+            f"sudo nohup nice -n -18 {python} /tmp/around.py 40"
+            " > /tmp/said 2>&1 < /dev/null &"
+        )
+        m.run("until [ -s /tmp/said ]; do sleep 0.1; done")
+        first = m.run("head -1 /tmp/said")
+        need(first.startswith("/dev/pts/"), first)
+        m.run("sudo chown robin /run/robin/news")
+        for name, port in zip(("lidar", "gyro"), first.split(), strict=True):
+            m.run(f"sudo chown robin {port}")
+            line = f's|^{name} = .*|{name} = "{port}"|'
+            m.run(f"sudo sed -i '{line}' /etc/robin/robin.toml")
+        for _ in range(3):
+            m.run(f"{greedy} {python} -c 'while True: pass'")
+        m.run("sudo systemctl restart robin-drive && sleep 42", 120)
+        said = m.run("tail -n +2 /tmp/said")
+        need(said.count(" ") == 6, m.run("cat /tmp/said"))
+        sent, got, off, late, gyros, gaps, refused = map(float, said.split())
+        # Its own start and the unit's stop would look alike, so it may not come back.
+        m.run("sudo systemctl mask --runtime robin-drive")
+        m.run("sudo systemctl kill -s KILL robin-drive; sleep 3; touch /tmp/stop")
+        ended = m.run("sleep 1; tail -1 /tmp/said").strip()
+    print(
+        f"    {got:.0f} of {sent:.0f} parts of the lidar's turns, timed to {off} ms,"
+        f" and at most {late:.0f} ms old. {gyros:.0f} of the gyro's, and {gaps:.0f}"
+        f" missing. {refused:.0f} found their port full"
+    )
+    need(sent > 3000 and got >= sent - 5 and off < 5, "it lost some of the lidar's")
+    need(gyros > 3000 and gaps == 0 and refused == 0, "it lost some of the gyro's")
+    need(ended == "stopped", f"the lidar went on turning: {ended}")
+
+
+def he_may_use_the_gyros_two_pins(c: Card) -> None:
+    """On the pretend board's own chip of pins, which Linux handles alike."""
+    use = (
+        "from robin.body.pins import Pins, chip; import sys;"
+        ' p = Pins(chip("9030000.pl061"), 1, 2); p.set(True); input(); p.set(False);'
+        " input()"
+    )
+    python = "/opt/robin/.pixi/envs/body/bin/python"
+    show = "sudo grep '|robin' /sys/kernel/debug/gpio | tr -s ' '"
+    with c.machine() as m:
+        m.wait(STARTS)
+        m.run("mkfifo /tmp/in && chmod 666 /tmp/in")
+        m.run(
+            f"sudo -u robin {python} -c '{use}' < /tmp/in > /tmp/said 2>&1 &"
+            " (exec 3> /tmp/in; sleep 6; echo >&3; sleep 6) > /dev/null 2>&1 &"
+        )
+        m.run("sleep 4")
+        low, said = m.run(f"{show}; true"), m.run("cat /tmp/said")
+        m.run("sleep 5")
+        high = m.run(f"{show}; true")
+    need(low.count(" out hi") == 1 and low.count(" out lo") == 1, f"{low} {said}")
+    need(high.count(" out hi") == 2, f"{high} {said}")
+
+
 def whatever_is_written_is_gone(c: Card) -> None:
     with c.machine() as m:
         m.wait(STARTS)
@@ -357,6 +525,8 @@ def main() -> int:
         only_the_macs_key_gets_in,
         he_cannot_reach_beyond_the_home,
         the_driving_program_keeps_its_pace,
+        the_driving_program_loses_nothing_that_he_senses,
+        he_may_use_the_gyros_two_pins,
         whatever_is_written_is_gone,
         he_can_switch_the_pi_off_and_nothing_else,
         cuts_without_the_read_only_layer,

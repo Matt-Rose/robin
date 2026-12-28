@@ -27,7 +27,9 @@ from robin.body.symptoms import (
     DRIVER,
     DROP,
     EYE,
+    GYRO,
     HEAD,
+    LIDAR,
     MICROPHONES,
     MOTOR,
     NAMES,
@@ -71,6 +73,7 @@ SEEN = {
     "locked": "it let go badly three times running, so only switching him off and on"
     " unlocks it",
     "crashed": "it stopped, and was restarted by its watchdog",
+    "no readings": "it answers, but sends nothing useful when it's told to turn",
     "late": "one round of its loop took too long",
 }
 # These may happen once to a healthy part, so even while they're there it's suspected.
@@ -82,6 +85,8 @@ CANNOT = {
     MICROPHONES: "hear, or speak: the speaker is on the same board",
     CHIP: "tell where a voice comes from",
     EYE: "see with that eye",
+    LIDAR: "see the shape of a room, so he can't find his way",
+    GYRO: "tell how far he has turned, so he finds his way badly",
     DRIVER: "drive, or know how his wheels and floor sensors are",
     SAFETY: "drive, or know how his wheels and floor sensors are",
     DROP: "drive",
