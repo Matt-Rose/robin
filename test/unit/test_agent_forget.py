@@ -228,7 +228,7 @@ def test_nothing_of_his_can_delete_anything_or_say_that_its_been_read() -> None:
         "agent/read.py": {"shown"},
         "agent/store.py": set[str](),
         # The adults' pages ask for it through a Desk. He can't import them.
-        "interface/pages/app.py": {note, "keep_note"},
+        "interface/pages/app.py": {note},
     }
     # The pages have a file of their own, of who may sign in.
     own = "agent/store.py", "interface/pages/accounts.py"

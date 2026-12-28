@@ -316,18 +316,16 @@ class ADesk:
         with pytest.raises(Cant):
             d.delete(life.adult, gone[0])
 
-    def test_a_note_is_kept_or_deleted_by_itself(self, life: Life) -> None:
+    def test_a_note_is_deleted_by_itself(self, life: Life) -> None:
         c, turn = life.says(SAID)
         one, two = life.noted(turn, SAID), life.noted(turn, "He eats lettuce")
         life.goes_by()
-        life.desk.keep_note(life.adult, two)
         life.desk.delete_note(life.adult, one)
         [left] = life.desk.notes(c)
-        assert (left.number, left.kept, left.words) == (two, True, "He eats lettuce")
+        assert (left.number, left.words) == (two, "He eats lettuce")
         assert life.desk.conversation(c)
-        for act in (life.desk.keep_note, life.desk.delete_note):
-            with pytest.raises(Cant):
-                act(life.adult, one)
+        with pytest.raises(Cant):
+            life.desk.delete_note(life.adult, one)
 
     def test_a_request_is_settled_and_deletes_nothing(self, life: Life) -> None:
         c, turn = life.says(SAID)

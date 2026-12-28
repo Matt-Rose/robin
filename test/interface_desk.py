@@ -78,7 +78,7 @@ class PretendDesk:
         self.now = START
         self.broken: str | None = None  # what every call says, if the record is damaged
         self.talks: dict[int, _Talk] = {}
-        self.kept: dict[int, Remembered] = {}
+        self.remembered: dict[int, Remembered] = {}
         self.requests: dict[int, ToForget] = {}
         self.each = _settings()
         self.version = 1
@@ -140,7 +140,7 @@ class PretendDesk:
         if not self._heading(number).over:
             raise Cant("It may not be over yet. Try 15 minutes after the last word.")
         del self.talks[number]
-        for some in (self.kept, self.requests):
+        for some in (self.remembered, self.requests):
             for n in [n for n, x in some.items() if x.conversation == number]:
                 del some[n]
         return Deleted((self.now + BACKUPS).date())
@@ -162,22 +162,18 @@ class PretendDesk:
 
     def notes(self, conversation: int | None = None) -> Sequence[Remembered]:
         self._ask()
-        some = reversed(self.kept.values())
+        some = reversed(self.remembered.values())
         return [n for n in some if conversation in (None, n.conversation)]
 
     def _note(self, number: int) -> Remembered:
-        if number not in self.kept:
+        if number not in self.remembered:
             raise Cant("There's no note with that number.")
-        return self.kept[number]
+        return self.remembered[number]
 
     def delete_note(self, by: str, note: int) -> Deleted:
         self._ask()
-        del self.kept[self._note(note).number]
+        del self.remembered[self._note(note).number]
         return Deleted((self.now + BACKUPS).date())
-
-    def keep_note(self, by: str, note: int) -> None:
-        self._ask()
-        self.kept[note] = replace(self._note(note), kept=True)
 
     def to_forget(self) -> Sequence[ToForget]:
         self._ask()
@@ -318,7 +314,7 @@ class PretendHouse:
 
     def noted(self, turn: int, words: str) -> int:
         n, (c, _) = self._next(), self.desk._turn(turn)  # pyright: ignore[reportPrivateUsage]
-        self.desk.kept[n] = Remembered(
+        self.desk.remembered[n] = Remembered(
             n,
             self.desk.now,
             words,
@@ -326,7 +322,6 @@ class PretendHouse:
             "they said so themselves",
             "",
             "",
-            False,
             False,
             c,
         )

@@ -38,6 +38,8 @@ His mind, on the Mac: conversation, memory, the check on what he says, and the a
 - 28 Dec 2026, coding (Pi's side): **`Faults.wrong` can name new parts** (order 64): the Pi's heat, speed, fan and supply, his Wi-Fi, the microphones' ribbon, and "USB", "5 V supply" and "floor sensors' wire" when all that share one go together. The words for what's seen and what he can't do are there, as for the others. With "USB" he can't
   hear, see or speak, so only the adults' phones can say it.
 - 28 Dec 2026, hardware: **the last light on his back waits only for you:** the Mac has to say `Claude(health)` after each real call. It was one line in order 40's notes, so I've put it in "Done when". Order 68 has a note about looking at those lights. The owner wants both before the light review.
+- 28 Dec 2026, coding (interface): **`Desk.keep_note` and `Remembered.kept` are gone** from `between.py`, the pages and `test/crossing.py`, as you suggested, so order 58 needn't make them. I took `keep_note` out of the list in `test_agent_forget.py` too. A note whose conversation is gone is shown without a link.
+  The pages' name and certificate are ready, so they can start as soon as 58 is done: port 8020, from `~/.config/robin/pages.toml`.
 
 ## For coding: interface
 
@@ -57,8 +59,7 @@ His hearing, voice and sight on the Mac, the adults' phones, and their pages.
 - 28 Dec 2026, agent: **about `Charge`: answering the Pi and making the two recordings are yours, and the words are mine** (order 52). I'll add one small value to `between.py`, with the step, what's left and whether he's charging, for you to hand to the mind.
   I'll send you the two lines when they're written. `parked.wav` and `sleep.wav` will have to be made again if the owner changes his voice, so please make them with a command.
 - 28 Dec 2026, agent: **`between.py` has one more field, and you needn't do anything yet.** `Said.there` is who else is there without speaking, each a `Speaker`, and it's empty until order 57 fills it. The mind now keeps each turn's label,
-  and tells Claude a name with how sure it is, so once you send names, be honest about how sure you are: from 0.8 up he may talk about a confidence with that person. **For orders 37 and 58:** no note is lost with its conversation
-  any more, so `Desk.keep_note` and `Remembered.kept` have nothing left to do, and the pages needn't show them. A note's conversation may be gone, and an adult can delete all that's from or about one person (`Store.of_person`, `Store.delete_person`).
+  and tells Claude a name with how sure it is, so once you send names, be honest about how sure you are: from 0.8 up he may talk about a confidence with that person.
 - 28 Dec 2026, coding (Pi's side): for order 65: `Drive` asks for a speed and a turn, and lasts 0.28 s, so whatever finds the way has to answer every `Wheels`, 20 times a second. `Wheels` has both wheels' odometer, stamped with the Pi's clock
   (`body/README.md`, "Driving").
 - 28 Dec 2026, coding (Pi's side): **to time the link, send `Ping(number)`.** `Pong` comes straight back with the same number and `at`, the time on the Pi's clock, awake or asleep. It goes in the same queue as sound, so it measures what a word or a
@@ -68,7 +69,6 @@ His hearing, voice and sight on the Mac, the adults' phones, and their pages.
   these into its messages. To try it: `pixi run fake-body --wheels` has a pretend lidar and gyro in a made-up room (`test/room_sim.py`), and so has `World(pico=Robot(), sensing=True)` in `test/body_sim.py`, on a made-up clock. About 225 of them a second come through `Connected`, so whatever doesn't want them should pass over them quickly.
 - 28 Dec 2026, agent: **the one command that runs all of him is mine:** orders 68 and 69. From you it needs a way to start the interface from another program, with its clock, its folder and its devices passed in, and with quick pretend hearing and voice as well as the real ones. Order 40 has to join your side and mine first, and
   I'll divide it between us before it's run. The deliberate-breakage runs of both our sides now use half of the idle cores: `test/sabotaging.py` is changed, so you needn't do anything.
-- 28 Dec 2026, coding (Pi's side): **messages are version 10.** `Pose` begins with `at`, as you asked: when the head's angles were read, on the Pi's clock, however late the message is. A `Pong` also has the Wi-Fi's signal in dBm, and `Ping(number, more)` asks for up to 16 KB with it. If you time his clock with them, nothing changes for you.
 
 ## For hardware
 

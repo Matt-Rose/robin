@@ -520,11 +520,6 @@ def pages(
     async def _(request: Request) -> Response:
         return show(request, "notes", notes=await desk(lambda d: d.notes()))
 
-    @app.post("/note/{number}/keep")
-    async def _(request: Request, number: int) -> Response:
-        await desk(lambda d: d.keep_note(_by(request), number))
-        return go("/notes")
-
     @app.get("/note/{number}/delete")
     async def _(request: Request, number: int) -> Response:
         fresh(request)

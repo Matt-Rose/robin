@@ -277,7 +277,7 @@ def test_what_matters_needs_a_sign_in_of_a_moment_ago(
     ):
         went(me.post(path, data={"on": "yes", "name": "x"}), f"/prove?next={back}")
     d = world.house.desk
-    assert c in d.talks and note in d.kept and not d.on and not d.changed
+    assert c in d.talks and note in d.remembered and not d.on and not d.changed
     assert d.talks[c].unread and asked in d.requests
     text(tap(me, phone, "/prove"))
     text(me.get("/settings"))
@@ -484,7 +484,7 @@ def test_deleting_asks_first_and_says_when_the_backups_go(
     page = text(me.post(f"/talk/{c}/delete", data={"a": "b"}))
     assert "18 May" in page and "14 days" in page
     text(me.get(f"/talk/{c}"), 404)
-    assert note not in world.house.desk.kept
+    assert note not in world.house.desk.remembered
 
 
 def test_older_conversations_are_a_page_away(world: World, me: TestClient) -> None:
@@ -512,12 +512,10 @@ def test_notes_and_requests(world: World, me: TestClient) -> None:
     note = world.house.noted(turn, SECRET)
     asked = world.house.asked_to_forget(turn, "the biscuits")
     assert SECRET in text(me.get("/notes")) and "the biscuits" in text(me.get("/"))
-    went(me.post(f"/note/{note}/keep", data={"a": "b"}), "/notes")
-    assert world.house.desk.kept[note].kept
     went(me.post(f"/request/{asked}/settle", data={"a": "b"}), "/")
     assert not world.house.desk.requests
     assert "14 days" in text(me.post(f"/note/{note}/delete", data={"a": "b"}))
-    assert not world.house.desk.kept
+    assert not world.house.desk.remembered
 
 
 # ---- how he's set, and how he is ----

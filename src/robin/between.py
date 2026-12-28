@@ -296,9 +296,8 @@ class Remembered:
     others: str = field(repr=False)  # who else was there. "": nobody knows
     # Whose it is, who was there and until when, for an adult. "": it isn't one.
     confidence: str = field(repr=False)
-    kept: bool  # by an adult, whatever becomes of the conversation
     withheld: bool  # he isn't given it
-    conversation: int | None  # None: that's gone
+    conversation: int | None  # None: that's gone, and the note outlived it
 
 
 @dataclass(frozen=True)
@@ -423,8 +422,6 @@ class Desk(Protocol):
         ...
 
     def delete_note(self, by: str, note: int) -> Deleted: ...
-
-    def keep_note(self, by: str, note: int) -> None: ...
 
     def to_forget(self) -> Sequence[ToForget]: ...
 
