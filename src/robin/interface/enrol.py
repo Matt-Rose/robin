@@ -1,12 +1,13 @@
 """Lets him know somebody's face, or forget it. For an adult, at the Mac.
 
     pixi run interface-faces                            # who is known
-    pixi run interface-faces --add marigold FOLDER      # from 10 to 30 photos of them
+    pixi run interface-faces --add marigold FOLDER      # 10 photos of them or more
     pixi run interface-faces --remove marigold
 
 **Ask the person first,** and tell them what it's for, a child too. They can say no.
 
-The photos stay where they are, and nothing is copied: only 512 numbers are kept for
+The last 30 that are good enough are used, going by the files' names. They stay where
+they are, and nothing is copied: only 512 numbers are kept for
 each, for their owner's account only. A picture can't be made from them that anybody
 would call a photo, but they do say who somebody is, so they never leave this Mac.
 Adding somebody again replaces what was there. With children, do it once a year.
@@ -45,10 +46,12 @@ def _file(folder: Path, person: str) -> Path:
 
 
 def learn(photos: Iterable[Path], look: Look) -> tuple[Numbers, Counter[str]]:
-    """The numbers of those that are good enough, and why the rest weren't."""
+    """The numbers of the first that are good enough, and why others weren't."""
     good: list[Numbers] = []
     why: Counter[str] = Counter()
     for path in photos:
+        if len(good) == MOST:
+            break
         try:
             with Image.open(path) as im:
                 found = look(ImageOps.exif_transpose(im))
@@ -72,7 +75,7 @@ def learn(photos: Iterable[Path], look: Look) -> tuple[Numbers, Counter[str]]:
         each = each[alike >= ODD]
     if len(each) < FEWEST:
         raise Refused(_said(why) + "Too many of them don't look like one person.")
-    return each[:MOST], why
+    return each, why
 
 
 def _said(why: Counter[str]) -> str:
@@ -114,7 +117,9 @@ def main(
         if a.add:
             person, photos = a.add
             _file(folder, person)
-            some = sorted(x for x in Path(photos).expanduser().iterdir() if x.is_file())
+            # The newest first, if their names have a date or a number that goes up.
+            here = Path(photos).expanduser().iterdir()
+            some = sorted((x for x in here if x.is_file()), reverse=True)
             numbers, why = learn(some, models())
             add(folder, person, numbers)
             print(f"{_said(why)}He knows them from {len(numbers)} photos.")

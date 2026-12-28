@@ -600,7 +600,7 @@ The libraries were approved by the owner, 28 Dec 2026, and having no password wa
 
 ## 41. Which model knows a face, and what's kept
 
-The owner approved trying the models, 28 Dec 2026. Choosing AuraFace, and the rest, is proposed, made in work order 56.
+The owner chose AuraFace, 28 Dec 2026, to be judged in real use. The rest is proposed, made in work order 56.
 
 - **AuraFace, not SFace.** On recent photos there's nothing between them. As children grow, SFace loses them much sooner. It's 7 times bigger, which costs nothing on the Mac. If AuraFace's vague account of its pictures ever matters, SFace is a change of a few lines and new numbers.
 - **Only the numbers are kept, and no photo.** Rejected: a copy of the photos beside his record, which would be one more place to forget. Accepted: to use another model, everybody has to be added again.

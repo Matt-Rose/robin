@@ -56,11 +56,11 @@ Given a picture, the Mac says whose faces are in it and how sure it is, or that 
 
 <!-- The executor records amendments here, and anything a later reader needs. -->
 
-**From the interface's chat, 28 Dec 2026.** The photos were read from the household's own library by the owner's request, on this Mac. Of the names on them, nearly all are the photo program's guesses. Still to do: the owner confirms AuraFace, each person is asked before they're added, and the trial's photos are deleted once nobody needs them.
+**From the interface's chat, 28 Dec 2026.** The photos were read from the household's own library by the owner's request, on this Mac. Of the names on them, nearly all are the photo program's guesses. The owner has confirmed AuraFace. Everybody was asked, agreed, and has been added. The trial's photos are deleted, and `interface-from-photos` makes them again in a minute.
 
 ## Outcome
 
-**Built, and it clears the bar on photos.** The figures, and what they don't show, are in `interface/README.md`, "Faces". The model is AuraFace, with YuNet to find the faces: `decisions.md` 41. Nobody is enrolled.
+**Built. On photos it clears the bar for the household, and it isn't clear for strangers.** The figures, and what they don't show, are in `interface/README.md`, "Faces". The model is AuraFace, with YuNet to find the faces: `decisions.md` 41.
 
 ## Verdict
 

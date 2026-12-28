@@ -103,7 +103,7 @@ Given a picture, the Mac says whose faces are in it, or that it doesn't know. **
 
 ```bash
 pixi run interface-fetch --faces                    # once: the models, 260 MB
-pixi run interface-faces --add marigold FOLDER      # 10 to 30 photos of one person, alone in each, as JPEG
+pixi run interface-faces --add marigold FOLDER      # 10 photos or more of one person, alone in each, as JPEG
 pixi run interface-faces --remove marigold
 pixi run interface-faces                            # who is known
 ```
@@ -115,22 +115,30 @@ pixi run interface-faces                            # who is known
 - **His own program can only read them.** Adding and removing is a command for an adult. Nothing here can send a picture or a number anywhere, and a test reads each file for a way out.
 - **Nothing is said about somebody who isn't known,** and nothing is kept.
 
-**On photos he's good enough.** *Measured* on 28 Dec 2026 with the household's own, for everybody together. He learnt from 25 photos each and was asked about other days, ten times over with other photos:
+**On photos he's good enough at everything but strangers, and there it isn't clear.** *Measured* on 28 Dec 2026 with the household's own, for everybody together. He learnt from 25 photos each and was asked about other days, ten times over with other photos. The second time there were more photos, picked in another way:
 
-| | The bar | On photos |
-|---|---|---|
-| Right, when he gives a name | 99 in 100 | every time |
-| Gives a name at all, for whom he does it least | 7 in 10 | 8.5 in 10 |
-| A child taken for an adult | under 1 in 1,000 | never |
-| A stranger given a name, of 737 faces | under 1 in 100 | never |
-| Children, seen 1 to 2 years after he learnt them | | named 8.8 in 10, always right |
-| 3 to 4 years after | | named 7.8 in 10, right 99.5 in 100 |
+| | The bar | First | Second |
+|---|---|---|---|
+| Right, when he gives a name | 99 in 100 | every time | every time |
+| Gives a name at all, for whom he does it least | 7 in 10 | 8.5 in 10 | 7.9 in 10 |
+| A child taken for an adult | under 1 in 1,000 | never | never |
+| A stranger given a name | under 1 in 100 | never, of 737 faces | **3 in 100, of 557** |
+| Children, seen 1 to 2 years after he learnt them | | named 8.8 in 10, always right | 8.9 in 10, right 99.7 in 100 |
+| 3 to 4 years after | | named 7.8 in 10, right 99.5 in 100 | 7.9 in 10, right 98.2 in 100 |
+
+**About those 3 in 100:** the second time, a "stranger" was anybody in a photo where nobody from the household was tagged. All that he named were recent, and nearly all were in photos with no names on them, so some or all may be the household itself, missed by the photo program. Nobody has looked. **Until order 57 has tried him on real visitors, don't count on his knowing a stranger from a child of the house.** A stricter setting didn't settle it: at a likeness of 0.55, not 0.43, it was still 1.4 in 100, and he named the household much less.
 
 **What that doesn't show:**
 
 - **The names were a photo program's own guesses,** and hardly any had been checked by a person. So it says that the two agree. The hardest faces may be missing, because nobody had named them.
 - **Photos aren't what he sees.** He looks up from about 40 cm, in poor light, at faces that are turned away. That's order 57, with his own cameras.
 - **1 face in 40 wasn't found at all,** and isn't in the table.
+
+**Photos to learn from** can come straight from an Apple Photos library where people are already tagged. It works over SSH, only ever reads the library, and took 47 s for 2,900 photos. Look at the top of `trials/from_photos.py` for how. Delete what it makes afterwards.
+
+```bash
+pixi run interface-from-photos LIBRARY OUT --person "Marigold Snail=marigold" --alone --since 2026
+```
 
 **The other one tried was SFace,** at 39 MB instead of 261. It was as good on recent photos, but it lost children as they grew: after 3 to 4 years it named some of them only half the time, and was wrong up to 1 time in 10.
 
