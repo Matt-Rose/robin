@@ -13,6 +13,7 @@ import math
 import random
 import signal
 import sys
+import termios
 import time
 import tomllib
 from collections.abc import Callable, Sequence
@@ -36,6 +37,7 @@ HELD = 0.5  # s that an answer has to last
 PATIENCE = 20.0  # s for somebody to do it
 TRIES = 3
 FLOOR = 10.0  # s of looking at the bare floor
+BLIND = 0.1  # of those looks may find no floor. One bad reading is nothing
 # mm: a hand is this near, and this much nearer than what was there. The floor is only
 # 206 from the lower one, at the bottom of its view.
 CLOSE, CLOSER = 300, 40
@@ -92,6 +94,15 @@ class Seen:
 
 
 type Point = tuple[float, float]  # a direction in degrees, left positive, and mm
+type Corner = tuple[int, int]  # 0 or 1: top or bottom, left or right
+
+
+@dataclass(frozen=True)
+class Hand:
+    best: Part  # the depth sensor that saw the most of it
+    part: Part  # the one that was asked about, unless it saw nothing of it
+    used: Corner  # where that one saw it, as he uses its picture
+    given: Corner  # and as the sensor gives it
 
 
 class Him(Interface):
@@ -100,7 +111,8 @@ class Him(Interface):
     def look(self) -> Seen: ...  # keeps him parked, for LOOK
     def scan(self) -> list[Point]: ...  # a second of the lidar, struts too. []: none
     def heading(self) -> float | None: ...  # degrees, from anywhere
-    def go(self, left: int, right: int, mm: float) -> str: ...  # "", or why he didn't
+    # "": he went. Or why he stopped before. NotReady: he never set off
+    def go(self, left: int, right: int, mm: float) -> str: ...
     @property
     def settings(self) -> tuple[bool, float, bool, int]: ...  # lidar, front, gyro, left
 
@@ -247,7 +259,8 @@ class Check:
         end = self._clock() + FLOOR
         while self._clock() < end:
             looks.append(self._him.look())
-        self._floor = tuple(fmean(s.floor[p] for s in looks) for p in DROPS)
+        read = {p: [s.floor[p] for s in looks if s.floor[p]] for p in DROPS}
+        self._floor = tuple(fmean(read[p] or [0]) for p in DROPS)
         self._person.tell(
             "What each drop sensor reads over a flat floor, in mm, for `baseline_mm` in"
             " config.hpp:"
@@ -257,8 +270,15 @@ class Check:
         for part, name in (DROPS | DEPTHS).items():
             if looks[-1].faults & 1 << part:
                 self._bad(name, SILENT)
-            elif part in DROPS and not all(s.floor[part] for s in looks):
+            elif part in DROPS and len(read[part]) < (1 - BLIND) * len(looks):
                 self._bad(name, "it can't see this floor. Is it dark, or far away?")
+            elif part in DROPS and Hazard(1 << part) in looks[-1].hazards:
+                mm = self._floor[part]
+                self._bad(
+                    name,
+                    "the safety controller takes this floor for an edge. If it's flat,"
+                    f" set its baseline_mm in config.hpp to {mm:.0f}",
+                )
             else:
                 continue
             self._always.add(name)
@@ -284,12 +304,22 @@ class Check:
                 )
         self._judge(tried)
 
+    def _step_back(self) -> None:
+        """Or the person is a part of what he sees when nothing is there."""
+        self._person.please(
+            "step back", "Take everything away from him, and step back a good metre."
+        )
+        self._person.answer("Press Enter when nothing is near him. ")
+
     def _depths(self) -> None:
-        bare = self._him.look().pictures
         wants = [p for p, name in DEPTHS.items() if name not in self._always]
+        if not wants:
+            return
+        self._step_back()
+        bare = self._him.look().pictures
         corners = [(r, c) for r in (0, 1) for c in (0, 1)]
         for part in wants:
-            shown: dict[Corner, tuple[Part, Corner, Corner] | None] = {}
+            shown: dict[Corner, Hand | None] = {}
             for row, col in corners:
                 where = f"{('top', 'bottom')[row]} {('left', 'right')[col]}"
                 shown[row, col] = self._hand(part, (row, col), where, bare)
@@ -297,7 +327,7 @@ class Check:
 
     def _hand(
         self, part: Part, corner: Corner, where: str, bare: dict[Part, Picture]
-    ) -> tuple[Part, Corner, Corner] | None:
+    ) -> Hand | None:
         before = None
         for _ in range(TRIES):
             self._person.please(
@@ -305,32 +335,36 @@ class Check:
                 f"Hold a hand 10 to 15 cm in front of the {DEPTHS[part]}, in the"
                 f" {where} of its view: his own left. Then take it away.",
             )
-            found = self._wait(lambda s: find_hand(s.pictures, bare))
-            self._wait(lambda s: find_hand(s.pictures, bare) is None)
-            if found and (found[:2] == (part, corner) or found == before):
+            found = self._wait(lambda s: find_hand(part, s.pictures, bare))
+            self._wait(lambda s: find_hand(part, s.pictures, bare) is None)
+            right = found and (found.part, found.used) == (part, corner)
+            if found and (right or found == before):
                 return found
             self._person.tell("  That isn't what he saw. Once more.")
             before = found
         return before
 
-    def _judge_depth(
-        self, part: Part, shown: dict[Corner, tuple[Part, Corner, Corner] | None]
-    ) -> None:
+    def _judge_depth(self, part: Part, shown: dict[Corner, Hand | None]) -> None:
         name = DEPTHS[part]
+        other = DEPTHS[Part.DEPTH_DOWN if part is Part.DEPTH_UP else Part.DEPTH_UP]
         found = {corner: s for corner, s in shown.items() if s}
         if len(found) < len(shown):
             self._bad(name, f"it saw a hand in only {len(found)} of its 4 corners")
-        elif any(s[0] is not part for s in found.values()):
-            other = DEPTHS[Part.DEPTH_DOWN if part is Part.DEPTH_UP else Part.DEPTH_UP]
+        elif all(s.best is not part for s in found.values()):
             self._bad(name, f"swapped with the {other}, which saw the hand")
-        elif all(s[1] == corner for corner, s in found.items()):
+        elif any(s.part is not part for s in found.values()):
+            # The two look past each other's edge, so one corner doesn't show a swap.
+            why = f"in some corners only the {other} saw the hand. Was it in front of"
+            self._bad(name, f"{why} the right one?")
+        elif all(s.used == corner for corner, s in found.items()):
             self._good(name)
         else:
-            settings = turned({corner: s[2] for corner, s in found.items()})
+            settings = turned({corner: s.given for corner, s in found.items()})
             self._bad(name, f"its picture is turned. {settings}")
 
     def _lidar(self, front: float) -> None:
         name = "lidar"
+        self._step_back()
         bare = self._him.scan()
         if not bare:
             self._bad(name, "it says nothing, or his eyes don't light for it")
@@ -341,6 +375,7 @@ class Check:
             ("left", "30 cm from his left wheel", 90.0),
         ):
             found: float | None = None
+            slipped = False
             for _ in range(TRIES):
                 self._person.please(
                     f"box {what}",
@@ -349,17 +384,24 @@ class Check:
                 )
                 self._person.answer("Press Enter when it stands there. ")
                 found = something_new(bare, self._him.scan())
-                if found is not None:
+                if found is None:
+                    self._person.tell("  He sees nothing new. Once more.")
+                elif not wants or abs(wrap(found - seen[0]) - wants) <= 2 * BY_HAND:
                     break
-                self._person.tell("  He sees nothing new. Once more.")
+                elif slipped:
+                    self._bad(
+                        name,
+                        "its angles run the other way, or one of the boxes stood"
+                        " wrongly, twice",
+                    )
+                    return
+                else:
+                    slipped = True
+                    self._person.tell("  He sees it somewhere else. Once more.")
             if found is None:
                 self._bad(name, f"it never saw what stood {what} of him")
                 return
             seen.append(found)
-            if wants and abs(wrap(seen[1] - seen[0]) - wants) > 2 * BY_HAND:
-                why = "its angles run the other way, or the box stood wrongly"
-                self._bad(name, why)
-                return
         self._person.please("nothing", "Take the box away.")
         off = fit_struts([a for a, mm in bare if mm < STRUT], seen[0])
         if off is None:
@@ -371,6 +413,7 @@ class Check:
             self._good(name)
 
     def _gyro(self, left: int) -> None:
+        slipped = False
         for _ in range(TRIES):
             start = self._him.heading()
             if start is None:
@@ -383,6 +426,10 @@ class Check:
             if turned > 0:
                 self._good("gyro")
                 return
+            if turned < 0 and not slipped:
+                slipped = True
+                self._person.tell("  That was to his right. His own left, once more.")
+                continue
             if turned < 0:
                 how = f"set gyro_left = {-left} in the private robin.toml"
                 self._bad("gyro", f"it counts the other way: {how}")
@@ -413,9 +460,13 @@ class Check:
                 ).strip()
                 if said != "go":
                     continue
-                if why := self._him.go(left, right, mm):
-                    self._person.tell(f"  He didn't finish: {why}")
+                try:
+                    why = self._him.go(left, right, mm)
+                except NotReady as e:
+                    self._person.tell(f"  He didn't set off: {e}")
                     continue
+                if why:  # by a hand on the button, if he went the wrong way
+                    self._person.tell(f"  He didn't finish: {why}")
                 said = self._person.answer(
                     "What did he do? f: forwards, b: backwards, l: turned left, r:"
                     " turned right, n: nothing, or something else. "
@@ -436,8 +487,6 @@ class Check:
 
 # ---- the sums ----
 
-type Corner = tuple[int, int]  # 0 or 1: top or bottom, left or right
-
 
 def _quarter(cells: Sequence[tuple[int, int]]) -> Corner:
     return int(fmean(r for r, _ in cells) > 3.5), int(fmean(c for _, c in cells) > 3.5)
@@ -453,20 +502,23 @@ def _nearer(now: Grid, bare: Grid) -> list[tuple[int, int]]:
 
 
 def find_hand(
-    now: dict[Part, Picture], bare: dict[Part, Picture]
-) -> tuple[Part, Corner, Corner] | None:
-    """Which sensor sees it best, and in which corner: as he uses it, and as given."""
-    best: tuple[int, Part] | None = None
+    wanted: Part, now: dict[Part, Picture], bare: dict[Part, Picture]
+) -> Hand | None:
+    """The sensor that's asked about may see less of it than the other one does: they
+    sit 28 mm apart, and an arm hangs into both views."""
+    seen: dict[Part, int] = {}
     for part in DEPTHS:
         if part in now and part in bare:
             many = len(_nearer(now[part].used, bare[part].used))
-            if many >= 4 and (best is None or many > best[0]):
-                best = many, part
-    if best is None:
+            if many >= 4:
+                seen[part] = many
+    if not seen:
         return None
-    part = best[1]
+    best = max(seen, key=lambda p: seen[p])
+    part = wanted if wanted in seen else best
     used = _quarter(_nearer(now[part].used, bare[part].used))
-    return part, used, _quarter(_nearer(now[part].given, bare[part].given))
+    given = _quarter(_nearer(now[part].given, bare[part].given))
+    return Hand(best, part, used, given)
 
 
 def turned(given: dict[Corner, Corner]) -> str:
@@ -654,8 +706,6 @@ class Real:
                 if max(gone) >= mm:
                     return ""
             return "his wheels hardly turned"
-        except NotReady as e:
-            return str(e)
         finally:
             for _ in range(25):  # brakes, and then the power goes
                 link.park()
@@ -672,6 +722,10 @@ class Terminal:
         print(f"\n{words}", flush=True)
 
     def answer(self, words: str) -> str:
+        """Only what's typed from now on. An Enter from before, or a `go`, may have been
+        meant for something else."""
+        if sys.stdin.isatty():
+            termios.tcflush(sys.stdin, termios.TCIFLUSH)
         return input(words)
 
     def tell(self, words: str) -> None:

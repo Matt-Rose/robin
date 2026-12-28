@@ -510,7 +510,9 @@ You need a small block 2 or 3 cm high, a box taller than his body, and a flat, p
 - **It says what to change:** the leads to swap, or the values for `config.hpp` or the private `robin.toml`. It changes nothing itself. It also prints what each drop sensor reads over a flat floor, which `config.hpp` wants for `baseline_mm`.
 - **The motors come last, and only if all of that was right.** He goes 15 cm backwards, and then turns a quarter to his left, each time only after you've typed `go` with a hand on his stop button. What you saw him do names the fault. His wheels' own figures can't show it.
 - **Backwards and not forwards,** because he remembers the hands that were held up in front of him, and won't go there until he has backed away and seen that they've gone.
-- **Doing nothing, or the wrong thing, never counts as a pass.** It's asked again, three times, and then it's wrong.
+- **Doing nothing, or the wrong thing, never counts as a pass,** and one slip never counts as a fault. It's asked again, three times, and then it's wrong.
+- **What you typed before a question is no answer to it.** So an Enter or a `go` from earlier can't start his wheels.
+- **If he goes the wrong way, press the stop button,** and then say what he did. That's enough to name the fault.
 - **It's no lock.** Nothing refuses to drive because it hasn't been done.
 - **The lidar turns only with his eyes lit,** here too, and never while it waits for you. His struts show which way round it is, to a degree, but they're almost evenly spaced. So you also stand a box in front of him.
 
@@ -653,7 +655,7 @@ The Wi-Fi has changed? Edit `robin.toml` in that folder, and build another card.
 - **Whatever is written is gone after a restart,** and the card is the same byte for byte after 100 power cuts at random moments.
 - **The driving program keeps its pace** with both processors kept busy. A pretend port notes when each order comes.
 - **It loses nothing of the lidar's or the gyro's** meanwhile, from two pretend serial ports. When it's killed, the lidar is told to stop.
-- **What a person starts beside him stops when they go.** A closed connection reaches the program, even through `sudo`.
+- **What a person starts beside him stops when they go.** A closed connection reaches the program, even through `sudo`. If the Wi-Fi goes without a word, both ends give up after 15 to 20 s.
 - **He may use the gyro's two pins,** on the pretend board's own chip of pins.
 - **Only the microphone board may have sound.** Another USB sound device is silenced, and the board isn't.
 - **Nobody can write to it,** not even the system's own administrator, and not straight to the disk either.

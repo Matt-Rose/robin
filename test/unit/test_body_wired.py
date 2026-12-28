@@ -4,7 +4,10 @@ a pretend lidar and gyro."""
 
 import itertools
 import math
+import os
 import subprocess
+import threading
+import time
 from collections.abc import Mapping
 from dataclasses import replace
 from typing import Any
@@ -16,10 +19,20 @@ from safety_sim import Robot
 
 from robin.body.around import Fitted, Sensors
 from robin.body.shape import TRACK
-from robin.body.wired import BACK, DROPS, Check, Real, Report, Seen
+from robin.body.wired import (
+    BACK,
+    DROPS,
+    Check,
+    Hand,
+    Real,
+    Report,
+    Seen,
+    Terminal,
+    find_hand,
+)
 from robin.braking_run import NotReady
 from robin.head_link import HeadLink
-from robin.safety_link import Hazard, Link, Part, State
+from robin.safety_link import Hazard, Link, Part, Picture, State
 
 UP, DOWN = Part.DEPTH_UP, Part.DEPTH_DOWN
 STRAIGHT = {p: (p,) for p in Part}
@@ -178,6 +191,10 @@ class Person:
                 h.lidar.walls = [*ROOM, (388, -100, 388, 100)]
             case ["box", "left"]:
                 h.lidar.walls = [*ROOM, (-100, 503, 100, 503)]
+            case ["box", "right"]:
+                h.lidar.walls = [*ROOM, (-100, -503, 100, -503)]
+            case ["turn", "right"]:
+                h.robot.set("heading", h.robot.heading - math.pi / 2)
             case ["turn", "left"]:
                 h.robot.set("heading", h.robot.heading + math.pi / 2)
             case [name] if name in Hazard.__members__:
@@ -221,7 +238,8 @@ def test_all_is_well() -> None:
     assert report.wrong == []
     assert len(report.right) == 8 + 4 + 2 + 2 + 1
     assert house.driven == 2
-    assert len(person.asked) == len(set(person.asked)) + 1, "nothing was asked twice"
+    asked = [x for x in person.asked if x not in ("nothing", "step back")]
+    assert len(asked) == len(set(asked)), "nothing was asked twice"
     baselines = [x for x in person.told if "drop sensor" in x and "Right" not in x]
     real = (40, 40, 40, 40, 119, 119, 66, 66)
     for said, mm in zip(baselines[1:9], real, strict=True):
@@ -304,13 +322,45 @@ def test_one_that_never_answers() -> None:
 
 def test_one_that_cant_see_the_floor() -> None:
     [wrong] = check(House(knobs={"blind_floor": 2}))[0].wrong
-    assert DROPS[Part.DROP_FR_INNER] in wrong and "floor" in wrong
+    assert DROPS[Part.DROP_FR_INNER] in wrong and "can't see this floor" in wrong
 
 
 def test_one_that_always_answers() -> None:
     report, person = check(House(knobs={"charger": 1}))
     assert "charger: it answers when nothing touches it" in report.wrong
     assert "CHARGER" not in person.asked
+
+
+def test_a_floor_thats_taken_for_an_edge_isnt_the_motors_fault() -> None:
+    a = Part.DROP_REAR_LEFT
+
+    class Low(House):
+        """Its baseline in config.hpp is far too small."""
+
+        def look(self) -> Seen:
+            seen = super().look()
+            return replace(seen, hazards=seen.hazards | Hazard(1 << a))
+
+    report, person = check(Low())
+    [wrong] = report.wrong
+    assert DROPS[a] in wrong and "baseline_mm in config.hpp to 11" in wrong
+    assert person.house.driven == 0
+
+
+def test_a_reading_missed_now_and_then_is_nothing() -> None:
+    class Misses(House):
+        looks = 0
+
+        def look(self) -> Seen:
+            seen, self.looks = super().look(), self.looks + 1
+            floor = list(seen.floor)
+            floor[3] *= self.looks % 20 > 0
+            return replace(seen, floor=tuple(floor))
+
+    report, person = check(Misses())
+    assert report.wrong == []
+    [said] = [x for x in person.told if x.endswith(f"  {DROPS[Part.DROP_FR_OUTER]}")]
+    assert float(said.split()[0]) == pytest.approx(40, abs=1)
 
 
 def test_doing_nothing_never_passes() -> None:
@@ -339,6 +389,43 @@ def test_one_slip_is_asked_for_again() -> None:
     report, person = check(house, **slips)
     assert report.wrong == [] and len(report.right) == 17
     assert all(person.asked.count(x) == 2 for x in ("drop 0", "BUMP_LEFT", "turn left"))
+
+
+def test_an_arm_that_hangs_into_the_other_ones_view_is_no_swap() -> None:
+    def see(rows: range) -> Picture:
+        grid = [[1000] * 8 for _ in range(8)]
+        for r, c in itertools.product(rows, range(4)):
+            grid[r][c] = 120
+        whole = tuple(tuple(row) for row in grid)
+        return Picture(0, whole, whole)
+
+    bare = {UP: see(range(0)), DOWN: see(range(0))}
+    # It's low in the view of the one that looks up, and all over the other one's.
+    hand = find_hand(UP, {UP: see(range(6, 8)), DOWN: see(range(8))}, bare)
+    assert hand == Hand(DOWN, UP, (1, 0), (1, 0))
+    c = Check(House(), Person(House()), lambda: 0)
+    sees = {(r, x): Hand(UP, UP, (r, x), (r, x)) for r in (0, 1) for x in (0, 1)}
+    c._judge_depth(UP, {**sees, (1, 0): hand})  # type: ignore[reportPrivateUsage]
+    assert c.report.wrong == []
+    other = Hand(DOWN, DOWN, (0, 0), (0, 0))
+    c._judge_depth(UP, {**sees, (1, 0): other})  # type: ignore[reportPrivateUsage]
+    assert "only the" in c.report.wrong[0] and "swapped" not in c.report.wrong[0]
+
+
+def test_somebody_who_stands_too_near_steps_back_first() -> None:
+    class Near(Person):
+        def answer(self, words: str) -> str:
+            if "nothing is near" in words:
+                self.house.lidar.walls = ROOM
+            return super().answer(words)
+
+        def please(self, what: str, words: str) -> None:
+            super().please(what, words)
+            if what == "step back":  # they're still there when it has been said
+                self.house.lidar.walls = [*ROOM, (500, -200, 500, 200)]
+
+    house = House(around=True)
+    assert Check(house, Near(house), house.clock).run().wrong == []
 
 
 def test_brushing_past_another_on_the_way_is_no_answer() -> None:
@@ -381,6 +468,40 @@ def test_he_never_sets_off_until_hes_told_to() -> None:
     house = House()
     report = Check(house, Wary(house), house.clock).run()
     assert house.driven == 0 and "motors" in report.wrong[0]
+
+
+def test_what_he_did_counts_though_somebody_stopped_him() -> None:
+    """Who sees him go the wrong way presses the button, as they should."""
+
+    class Quick(Person):
+        def watch(self) -> None:
+            if self.house.went[0] > 30:
+                self.house.robot.set("button", 1)
+
+        def answer(self, words: str) -> str:
+            self.house.robot.set("button", 0)
+            said = super().answer(words)
+            if "What did he do" in words and self.house.went[0] > 20:
+                return "f"
+            return said
+
+    house = House(motors=((0, -1), (1, -1)))
+    [wrong] = Check(house, Quick(house), house.clock).run().wrong
+    assert wrong.endswith("both motors turn the wrong way") and house.driven == 2
+
+
+def test_what_was_typed_before_a_question_is_no_answer_to_it(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    keys, terminal = os.openpty()
+    with open(terminal) as stdin:
+        monkeypatch.setattr("sys.stdin", stdin)
+        os.write(keys, b"go\n")
+        time.sleep(0.05)
+        later = threading.Timer(0.3, lambda: os.write(keys, b"wait\n"))
+        later.start()
+        assert Terminal().answer("type go: ") == "wait"
+    os.close(keys)
 
 
 def test_he_goes_as_far_as_he_says() -> None:
@@ -427,6 +548,13 @@ def test_its_angles_run_the_other_way() -> None:
     assert "lidar" in wrong and "the other way" in wrong
 
 
+def test_a_box_on_the_wrong_side_once_or_a_turn_the_wrong_way_is_only_a_slip() -> None:
+    house = House(around=True)
+    report, person = check(house, box_left="box right", turn_left="turn right")
+    assert report.wrong == []
+    assert person.asked.count("box left") == person.asked.count("turn left") == 2
+
+
 def test_a_dumb_lidar_and_a_dumb_gyro() -> None:
     house = House(around=True)
     house.lidar.dumb = house.gyro.dumb = True
@@ -452,6 +580,14 @@ def test_a_gyro_that_counts_the_other_way() -> None:
 def test_a_safety_controller_that_says_nothing() -> None:
     house = House()
     house.read = lambda size, /: b""  # type: ignore[method-assign]
+    sleep = house.sleep
+
+    def not_for_ever(seconds: float) -> None:
+        assert house.clock() < 30
+        sleep(seconds)
+
+    house.sleep = not_for_ever  # type: ignore[method-assign]
+    house._sleep = not_for_ever  # type: ignore[reportPrivateUsage]
     with pytest.raises(NotReady, match="says nothing"):
         check(house)
 
@@ -479,4 +615,4 @@ def test_his_programs_start_again_whatever_happens(
     assert ran == ["stop", "wired", "start"] * 2
     answers["stop"] = 255
     assert wired.check(["ssh"]) == 1
-    assert ran[6:] == ["stop"]
+    assert ran[6:] == ["stop", "start"], "one of the two may have stopped"

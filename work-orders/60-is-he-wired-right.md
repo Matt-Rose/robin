@@ -72,5 +72,6 @@ allowed. Swap left and right, and nothing looks wrong at all, but he'd back away
 - **One change from "Settled":** he goes backwards first and not forwards. He remembers the hands that were held up to his depth sensors, and rightly won't drive at them until he has backed away.
 - **It knows the lidar and the gyro,** and says what to put in `robin.toml` when one is turned.
 - **Hardware:** no part is missing. You need a small block and a box.
+- **Reviewed:** nine findings, all fixed. The worst two: a `go` that was typed too early could have started his wheels, and one slip could have told somebody to reverse a good gyro. What a person did wrong once never counts as a fault now.
 
 ## Verdict

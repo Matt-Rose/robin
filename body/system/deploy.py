@@ -29,6 +29,8 @@ def keeper(folder: Path, where: str, port: int = 22) -> list[str]:
     hosts.write_text(f"{card.read(folder).name} {kind} {key}\n")
     options = [f"HostKeyAlias={card.read(folder).name}", "StrictHostKeyChecking=yes"]
     options += [f"UserKnownHostsFile={hosts}", "IdentitiesOnly=yes", "BatchMode=yes"]
+    # Wi-Fi goes without a word. His end does the same: sshd_config.d/robin.conf
+    options += ["ServerAliveInterval=5", "ServerAliveCountMax=3"]
     ssh = ["ssh", "-F", "/dev/null", "-i", str(folder / "keeper"), "-p", str(port)]
     return [*ssh, *(x for o in options for x in ("-o", o)), f"keeper@{where}"]
 
@@ -42,7 +44,7 @@ def again(ssh: list[str], services: str) -> None:
                 return
         except subprocess.TimeoutExpired:
             pass
-    print(f"He can't be reached, and this is still stopped: {services}.")
+    print(f"He can't be reached, and this may still be stopped: {services}.")
     print("Switch him off and on, and it starts.")
 
 

@@ -393,12 +393,15 @@ def what_a_person_starts_stops_when_they_go(c: Card) -> None:
     )
     with c.machine() as m:
         m.wait(STARTS)
+        asks = m.run("sudo sshd -T | grep -i clientalive")
+        m.run("udevadm verify /etc/udev/rules.d/60-robin.rules")
         there = "cd /opt/robin && "
         said = m.try_(f"{there}sleep 6 | {python} -c '{waits}'").stdout.decode()
         m.run("sudo systemctl stop robin robin-drive")
         begun = m.try_(
             f"{there}{python} -m robin.body.wired /etc/robin"
         ).stdout.decode()
+    need("interval 5" in asks and "countmax 3" in asks, asks)
     seconds, _, why = said.partition(" ")
     need("nobody is there" in why and 3 <= int(seconds) <= 7, said)
     need("safety controller can't be reached" in begun, begun)

@@ -22,10 +22,10 @@ HIS = "robin robin-drive"
 
 def check(ssh: list[str]) -> int:
     """0: all is right. The programs start again, whatever happens."""
-    if subprocess.run([*ssh, f"sudo systemctl stop {HIS}"]).returncode:
-        print("He doesn't answer.")
-        return 1
     try:
+        if subprocess.run([*ssh, f"sudo systemctl stop {HIS}"]).returncode:
+            print("He doesn't answer.")
+            return 1
         # -t: if this end goes away, so does the check, and his wheels stop with it
         command = f"cd /opt/robin && sudo -u robin {PI}"
         return subprocess.run([*ssh, "-t", command]).returncode

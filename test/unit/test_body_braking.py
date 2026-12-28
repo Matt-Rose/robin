@@ -121,7 +121,7 @@ def test_if_he_cant_be_reached_somebody_is_told(
     braking.deploy.again(["ssh"], "robin-drive")
     assert not capsys.readouterr().out and len(codes) == 3
     braking.deploy.again(["ssh"], "robin-drive")
-    assert "still stopped: robin-drive" in capsys.readouterr().out
+    assert "still be stopped: robin-drive" in capsys.readouterr().out
 
 
 class Pi:

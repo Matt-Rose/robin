@@ -318,7 +318,10 @@ ONLY = {
     # Run by hand, for one stop on the floor. It prints, and that's how it gets out
     "braking.py": {"robin.braking_run", "select", "sys", "tomllib", SAFETY},
     # So is this one, by somebody beside him
-    "wired.py": {"robin.braking_run", "signal", "statistics", "sys", "tomllib", SAFETY},
+    "wired.py": {
+        *("robin.braking_run", "signal", "statistics", "sys", "termios", "tomllib"),
+        SAFETY,
+    },
     "pins.py": {"fcntl", "os"},
     # Files, and not a way out: it reads one and writes one, both on the Pi.
     "update.py": {"re"},
