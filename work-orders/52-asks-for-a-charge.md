@@ -87,7 +87,7 @@ Whatever a body says of its battery, he says the right line once at each step, a
 - **4,000 random turns with a battery that runs down at any moment of them,** in `test_agent_silence.py`: goodbye is heard at the moment that the step comes, each time that it does, whoever speaks after it gets no answer, nobody who may be in danger is left without the `trouble` line, and the other two never come over an answer or over trouble.
 - **The review found six faults,** all put right. The two tests above now go through what found the first two: a charger that comes and goes, and words after a goodbye.
 - **In his voice the lines take 5.3, 5.6 and 10.5 s,** and none has what wakes him in it. Goodbye and the stand-in's `trouble` line are 18.4 s of the Pi's 20, and with the private one 17.1 s.
-- **Every rule has a breakage that a test notices:** all 897 of the list, run on what was pushed (`7360be5`). 62 are new.
+- **Every rule has a breakage that a test notices:** all 916 of the list, 81 of them new. At `7e013bf` one wasn't noticed, for want of a test, which the next commit adds.
 - **He needs a new pass,** because his instructions changed. Four examples with the stand-in are written for it (45 to 48), and none has been judged.
 - **That the phones hear nothing looks right for now.** What it costs: he asks once, and if nobody is in the room, nobody knows until they next talk to him, or see the light on his tail.
 - It cost nothing.

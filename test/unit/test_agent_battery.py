@@ -733,6 +733,12 @@ def test_what_they_have_just_heard_he_does_not_say_again(
     w.type("shall I tell somebody?")
     battery = w.sent()["battery"]
     assert "say_so" not in battery and battery["you_said"] == ASK
+    for _ in range(2):  # nor later on, while they go on talking
+        w.wait(6 * MINUTE)
+        w.battery(Step.ASK)
+        w.claude.answers("Hello.")
+        w.type("hello")
+        assert "say_so" not in w.sent()["battery"]
 
 
 @pytest.mark.parametrize(
