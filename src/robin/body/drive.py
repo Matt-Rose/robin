@@ -29,7 +29,7 @@ import serial
 
 from robin.body.reins import LASTS, NEWS, ORDERS, Post, Socket, orders, tell
 from robin.body.shape import BRAKES, FASTEST, TRACK
-from robin.body.wire import Arm, Claude, Clear, Drive, Health, Message, Permit
+from robin.body.wire import Arm, Clear, Drive, Health, Message, Permit
 from robin.safety_link import Port, Protocol, Report, State
 
 TICK = 0.02  # s. The safety controller stops him after 0.2 without a word
@@ -44,6 +44,7 @@ SPARE = 0.08  # ...and he can still slow down gently, if he's no later than this
 MOST, SPIN = 2000.0, 20.0  # mm/s and rad/s. Only to keep nonsense out of the sums
 
 REPORTS = {
+    None: Report.UNKNOWN,
     Health.OK: Report.OK,
     Health.TROUBLE: Report.TROUBLE,
     Health.DOWN: Report.DOWN,
@@ -61,12 +62,23 @@ class Driver:
         self._until = -math.inf  # when they're too old
         self._armed_until = -math.inf
         self._clear = 0, -math.inf  # which stop, and until when it's tried
+        self._boot = 0, -math.inf  # the Pico's, and since when
         self._ordered_at = clock()
         self._told = 0.0  # how fast he was last told to go
 
     def lost(self) -> None:
         """The port has gone. What was true of the Pico may not be, next time."""
         self.pico = Protocol(self._clock)
+        self._clear = 0, -math.inf
+
+    def feed(self, data: bytes) -> None:
+        """What the Pico said."""
+        self.pico.feed(data)
+        s = self.pico.status
+        if s and s.boot != self._boot[0]:
+            # It has restarted, and counts its stops from the beginning again.
+            self._boot = s.boot, self._clock()
+            self._clear = 0, -math.inf
 
     def _forget(self) -> None:
         self._until = self._armed_until = -math.inf
@@ -82,11 +94,12 @@ class Driver:
         match m:
             case Permit():
                 self._permit = min(m.until, now + LASTS)
-                self.pico.report(wifi=REPORTS[m.wifi], mac=REPORTS[m.mac])
-            case Claude():
-                self.pico.report(claude=REPORTS[m.health])
+                self.pico.report(
+                    wifi=REPORTS[m.wifi], mac=REPORTS[m.mac], claude=REPORTS[m.claude]
+                )
             case Clear():
-                if 0 <= now - m.seen <= LATE and self._clears(m.stop):
+                late = not 0 <= now - m.seen <= LATE or m.seen < self._boot[1]
+                if not late and self._clears(m.stop):
                     self._clear = m.stop, now + TRIES
             case Arm() | Drive():
                 if not 0 <= now - m.seen <= LATE or now >= self._permit:
@@ -147,7 +160,7 @@ class Program:
                 self._port = self._find()
             if self._port:
                 said = self._port.read(4096)
-                self._driver.pico.feed(said)
+                self._driver.feed(said)
         except OSError, ValueError:  # it's gone, or says what this has never heard of
             self._drop()
         if said or now >= self._told_at + BEAT:

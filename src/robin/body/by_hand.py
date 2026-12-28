@@ -4,7 +4,8 @@
 
 It takes the Mac's place, so nothing else may be answering him meanwhile. Say "Hello
 Robin", let him open his eye, and press A: that's an adult, in the room with him, who
-says that he may drive. Hold an arrow, and he moves. Let go, and he stops.
+says that he may drive. Hold an arrow, and he moves. Let go, and he stops. After
+60 s in which nobody has spoken he goes to sleep, moving or not: say his name again.
 """
 
 import argparse
@@ -57,7 +58,7 @@ class Hand:
 
     def press(self, key: str) -> None:
         match key:
-            case "a":
+            case "a" if self.wheels:  # or it would count much later, unseen
                 self._wishes.append(Allow(True))
             case "space":
                 self.let_go()
@@ -75,6 +76,12 @@ class Hand:
     def let_go(self) -> None:
         """Of everything: somebody has clicked on another window, say."""
         self._held.clear()
+
+    def begin(self, said: str) -> None:
+        """Another connection, or none. Nothing from before counts."""
+        self.said, self.wheels = said, None
+        self._wishes = []
+        self.let_go()
 
     def hear(self, body: str, e: Event) -> list[Wish]:
         match e:
@@ -127,11 +134,11 @@ class Hand:
 async def serve(mac: Mac, hand: Hand) -> None:
     while True:
         body = await mac.next()
-        hand.said, hand.wheels = f"{body.name} has called. Say his name.", None
+        hand.begin(f"{body.name} has called. Say his name.")
         async for e in body:
             for m in hand.hear(body.name, e):
                 body.say(m)
-        hand.said, hand.wheels = f"He has gone: {body.gone}", None
+        hand.begin(f"He has gone: {body.gone}")
 
 
 async def show(hand: Hand) -> None:
@@ -175,17 +182,21 @@ async def main(folder: Path, port: int | None, log: Path) -> None:
     hand = Hand(BatteryLog(log))
     bodies = {name: folder / f"{name}.pem"}
     async with Mac(me, bodies, port or settings["port"]) as mac:
-        serving = asyncio.create_task(serve(mac, hand))
-        try:
-            await show(hand)
-        finally:
-            serving.cancel()
+        # Until the window is closed, or either fails.
+        both = [asyncio.create_task(x) for x in (serve(mac, hand), show(hand))]
+        done, rest = await asyncio.wait(both, return_when=asyncio.FIRST_COMPLETED)
+        for task in rest:
+            task.cancel()
+        for task in done:
+            task.result()
 
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description="Drives him by hand, from the keyboard.")
     p.add_argument("--keys", type=Path, default=HOME / "card", help="certificates")
     p.add_argument("--port", type=int)
-    p.add_argument("--battery", type=Path, default=HOME / "battery.json")
+    p.add_argument(
+        "--battery", type=Path, help="what he owes. By default with the keys"
+    )
     a = p.parse_args()
-    asyncio.run(main(a.keys, a.port, a.battery))
+    asyncio.run(main(a.keys, a.port, a.battery or a.keys / "battery.json"))

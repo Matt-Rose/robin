@@ -621,7 +621,12 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
         "self._mac = self._told = None",
         "self._told = None",
     ),
-    ("his name stops it halfway", MAIN, "if self._updating.busy:", "if False:"),
+    (
+        "his name stops it halfway",
+        MAIN,
+        "if self._updating.busy:\n            heard",
+        "if False:\n            heard",
+    ),
     ("a moment without the light", UPDATE, "if self._clock() - self._gave <", "if 0 <"),
     ("deaf for ever", UPDATE, "if lit and now < self._given + IGNORED:", "if lit:"),
     (
@@ -783,8 +788,8 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
     (
         "its parts well when it's silent",
         SYMPTOMS,
-        "found.unsure |= BEHIND_SAFETY",
-        "pass",
+        "found.unsure |= BEHIND_SAFETY\n",
+        "pass\n",
     ),
     (
         "a silent controller not told",
@@ -942,7 +947,7 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
     ("given up on for ever", NECK, "if s.causes & SILENT and", "if False and"),
     (
         "a pulled plug stops him",
-        "start.py",
+        DRIVE,
         "except termios.error as e:",
         "except KeyError as e:",
     ),
@@ -1159,8 +1164,8 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
     (
         "a new port keeps what the old one said",
         DRIVE,
-        "        self.pico = Protocol(self._clock)\n\n    def _f",
-        "        pass\n\n    def _f",
+        "        self.pico = Protocol(self._clock)\n        self._clear",
+        "        self._clear",
     ),
     (
         "a request lasts for ever",
@@ -1234,7 +1239,12 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
         "ready = now < until and self._clears(stop)",
         "ready, stop = True, s.stop_id if s else 0",
     ),
-    ("an old clear will do", DRIVE, "if 0 <= now - m.seen <= LATE and self", "if self"),
+    (
+        "an old clear will do",
+        DRIVE,
+        "late = not 0 <= now - m.seen <= LATE or",
+        "late =",
+    ),
     (
         "turns the wrong way",
         DRIVE,
@@ -1311,6 +1321,12 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
         "                self.at = self._clock()",
     ),
     (
+        "its parts well when his own program is silent",
+        SYMPTOMS,
+        "found.unsure |= BEHIND_SAFETY | {SAFETY}",
+        "pass",
+    ),
+    (
         "the wrong program is blamed",
         SYMPTOMS,
         "now - self.link.alive > SILENT:",
@@ -1327,6 +1343,43 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
         "by_hand.py",
         "self._held.discard(key)",
         "pass",
+    ),
+    (
+        "a clear outlives the pico's restart",
+        DRIVE,
+        "            self._boot = s.boot, self._clock()\n"
+        "            self._clear = 0, -math.inf",
+        "            self._boot = s.boot, self._clock()",
+    ),
+    (
+        "a clear from before the restart will do",
+        DRIVE,
+        "<= LATE or m.seen < self._boot[1]",
+        "<= LATE",
+    ),
+    (
+        "a clear outlives the port",
+        DRIVE,
+        "        self.pico = Protocol(self._clock)\n        self._clear = 0, -math.inf",
+        "        self.pico = Protocol(self._clock)",
+    ),
+    (
+        "claude is said once",
+        MAIN,
+        "self._claude if now < self._claude_until else None",
+        "None",
+    ),
+    (
+        "an adult's yes waits for him",
+        "by_hand.py",
+        'case "a" if self.wheels:',
+        'case "a":',
+    ),
+    (
+        "keys count on the next connection",
+        "by_hand.py",
+        "        self._wishes = []\n        self.let_go()",
+        "        pass",
     ),
 ]
 

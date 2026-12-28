@@ -5,6 +5,7 @@ import math
 import tempfile
 import termios
 from collections.abc import Callable, Generator
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -429,6 +430,9 @@ def test_the_lights_on_his_back_for_wifi_the_mac_and_claude() -> None:
     w.mac.say(Claude(Health.TROUBLE))
     w.run(500)
     assert pico(w).lights()[7] == "amber"
+    w.start_driver()  # which has forgotten it
+    w.run(500)
+    assert pico(w).lights()[7] == "amber"
     w.net.away = w.net.stalled = True
     w.run(5000)
     assert pico(w).lights()[5:7] == ["green", "red"]
@@ -462,9 +466,9 @@ class Alone:
         for _ in range(0, ms, 20):
             self.robot.step(20)
             self.now += 0.02
-            self.driver.pico.feed(self.robot.read())
+            self.driver.feed(self.robot.read())
             if self.permit:
-                self.driver.hear(Permit(self.until, Health.OK, Health.OK))
+                self.driver.hear(Permit(self.until, Health.OK, Health.OK, None))
             if self.going:
                 self.driver.hear(Drive(self.now, 200, 0))
             order = self.driver.order()
@@ -493,6 +497,32 @@ def test_a_new_port_has_to_speak_first() -> None:
     assert not _enabled(a.driver.order())
 
 
+def test_a_clear_is_only_for_the_stop_that_was_seen() -> None:
+    """A Pico that restarts counts its stops from 1 again."""
+    a = Alone()
+    a.robot.set("bump_left", 1)
+    a.run(200)
+    a.robot.set("bump_left", 0)
+    a.run(200)
+    s = a.driver.pico.status
+    assert s and s.stop_id == 1 and not s.blocking
+    seen = a.now
+    again = replace(s, boot=s.boot + 1)
+    a.driver.hear(Clear(seen, 1))
+    assert _acknowledged(a.driver.order()) == 1
+    a.driver.pico.status = again
+    a.driver.feed(b"")
+    assert _acknowledged(a.driver.order()) == 0
+    a.now += 0.1
+    a.driver.hear(Clear(seen - 0.01, 1))  # sent before the Mac could know
+    assert _acknowledged(a.driver.order()) == 0
+    a.driver.hear(Clear(a.now, 1))
+    assert _acknowledged(a.driver.order()) == 1
+    a.driver.lost()
+    a.driver.pico.status = again
+    assert _acknowledged(a.driver.order()) == 0
+
+
 def test_what_hes_asked_without_a_permit_doesnt_count_later() -> None:
     a = Alone()
     a.going = False
@@ -503,6 +533,12 @@ def test_what_hes_asked_without_a_permit_doesnt_count_later() -> None:
     a.permit = True
     a.run(200)
     assert not a.enabled
+
+
+def _acknowledged(order: bytes) -> int:
+    payload = decode(order[:-1])
+    assert payload
+    return payload[5]
 
 
 def _enabled(order: bytes) -> bool:

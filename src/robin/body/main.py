@@ -87,6 +87,7 @@ AWAY = 10.0  # s to show that he can't reach the Mac
 POSE = 0.2  # s between two messages about where the head is, at least
 TURNED = 0.5  # degrees. Less isn't worth a message
 PERMIT = 0.05  # s between two for drive.py. Each lasts LASTS, in case this one dies
+CLAUDE = 900.0  # s that what the Mac said of Claude is believed
 ROLLING, STANDING = 0.05, 0.5  # s between two messages about his wheels
 STILL = 10.0  # s from asking for a still to giving up
 
@@ -174,6 +175,8 @@ class Body:
         self._pose_at = -math.inf
         self._online = online
         self._allowed = False  # to drive, by an adult
+        self._claude: Health | None = None
+        self._claude_until = 0.0
         self._orders: list[Driving] = []  # for drive.py, after what may be new above
         self._waits = ""  # why he may not drive now. "": he may
         self._permit_at = self._wheels_at = -math.inf
@@ -294,6 +297,7 @@ class Body:
                 0 if self._waits else now + LASTS,
                 Health.OK if reached or self._online() else Health.DOWN,
                 Health.OK if reached else Health.DOWN,
+                self._claude if now < self._claude_until else None,
             )
         )
 
@@ -445,7 +449,9 @@ class Body:
                 self.battery.hear(m)
             case Allow():
                 self._allowed = m.yes
-            case Drive() | Arm() | Clear() | Claude():
+            case Claude():
+                self._claude, self._claude_until = m.health, now + CLAUDE
+            case Drive() | Arm() | Clear():
                 self._orders.append(m)
             case Still():
                 if not awake or self._still:

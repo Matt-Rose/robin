@@ -420,6 +420,8 @@ what the safety controller stops him for. They talk over two local sockets (`rei
 
 **Arming** takes the safety controller 1 to 1.5 s, so the Mac can ask ahead with `Arm`. Asking to move does it too. After 20 s without moving he parks, and 1 s after the permit goes.
 
+**A minute without a word stops him too.** He goes to sleep 60 s after anybody last spoke ("When he listens"), so his eyes close and he brakes wherever he is. Nothing that drives him can put it off.
+
 **After a stop** nothing starts him again by itself, and nothing asked before it was cleared counts. `Clear` names the stop by its number, and does nothing while the cause is still there: a pressed button has to be let go first, and then
 cleared. A real edge can't be cleared, because overruling isn't offered. A locked relay is told in plain words: only switching him off and on helps.
 
@@ -436,7 +438,7 @@ otherwise, and at once when something changes.
     pixi run fake-body --wheels --port 4747 --keys DIR        # in another terminal: a pretend robot to try it on
     pixi run drive-by-hand --port 4747 --keys DIR
 
-Say "Hello Robin", press A, and hold an arrow. Letting go stops him, and so does clicking on another window. **A means that an adult is in the room with him.** The keys are the card's, in `~/.config/robin/card`, unless `--keys` says otherwise.
+Say "Hello Robin", press A, and hold an arrow. Letting go stops him, and so does clicking on another window. What he owes his battery is kept beside the keys. **A means that an adult is in the room with him.** The keys are the card's, in `~/.config/robin/card`, unless `--keys` says otherwise.
 
 **To measure on the real one:** how late requests come, where he'll live. `seen` in `Drive`, against the clock when it arrives, says so. And how soon he stands still after the last one, because the simulator's motors are only a guess.
 
@@ -673,7 +675,7 @@ packages, a 665 MB download. It hasn't been run.
 - Give every `trouble` to `Faults.hear`, and ask `Faults.wrong` for the list whenever he may speak of it. When somebody has repaired a part, `Faults.mended` forgets its past.
 - Give every `charge` to `BatteryLog.hear`, and send back what it returns, if anything. **Without that he never drives.** When the step is `sleep`, he waits up to 8 s for a goodbye to begin, and 20 s at most for all of it.
 - **To drive him,** answer every `wheels` with a `drive` that has its `at` as `seen`. Ask with `arm` a second or two ahead. **Send `allow` only when an adult says so, and `clear` only when somebody has looked.** Never let what he hears decide either. He also needs his eyes open.
-- Say how Claude is, with `claude`, whenever that changes and on each connection.
+- Say how Claude is, with `claude`, whenever that changes and on each connection, and again within 10 minutes: it's believed for 15.
 - Expect him to have no expression in his eyes unless he's watching.
 - On `woken`, stop whatever he was going to say next. The Pi has already stopped what it had.
 - Send his voice at about the speed of talking: at most 60 s of it may wait ("His voice").

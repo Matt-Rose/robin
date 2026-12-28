@@ -485,7 +485,7 @@ class Health(StrEnum):
 @dataclass(frozen=True)
 class Claude:
     """Whether Claude answers, for the light on his back. From real calls. It goes dark
-    after 15 minutes without another."""
+    after 15 minutes without another, so say it again within 10."""
 
     kind: ClassVar[int] = 47
     health: Health
@@ -502,15 +502,16 @@ class Permit:
     until: float  # on the Pi's clock. 0: he may not
     wifi: Health
     mac: Health
+    claude: Health | None  # None: the Mac hasn't said lately
 
 
-type Driving = Drive | Arm | Clear | Claude  # passed on to drive.py
+type Driving = Drive | Arm | Clear  # passed on to drive.py
 type State = Hello | Alive | Woken | Asleep | Open | NoStill | Trouble | Pose
 type FromPi = State | Speaking | Update | Charge | Wheels
 type Saying = Speak | Voice | SpeakEnd | Hush
 # What the Mac may ask
 type Head = Eyes | Still | Look | Move
-type Wish = Stay | Sleep | Head | Saying | Updates | Counted | Driving | Allow
+type Wish = Stay | Sleep | Head | Saying | Updates | Counted | Driving | Allow | Claude
 type FromMac = Welcome | Refused | Alive | Wish
 type Message = FromPi | FromMac | Sound | Chunk | Permit
 

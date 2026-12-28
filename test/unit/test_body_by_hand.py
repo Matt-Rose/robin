@@ -10,7 +10,7 @@ from safety_sim import Robot
 from robin.body.battery_log import BatteryLog
 from robin.body.by_hand import AHEAD, BACK, Hand
 from robin.body.gate import Picture
-from robin.body.wire import Sound, Wheels
+from robin.body.wire import Allow, Drive, Sound, Wheels
 from robin.safety_link import State
 
 
@@ -105,3 +105,34 @@ def test_he_stays_awake_for_as_long_as_the_window_is_there(desk: Desk) -> None:
     desk.ready()
     desk.run(40_000)
     assert desk.w.body.attention.state.name == "AWAKE"
+
+
+def test_after_a_minute_without_a_word_he_stops_and_sleeps(desk: Desk) -> None:
+    """The limit is there for privacy, and driving doesn't lift it."""
+    desk.ready()
+    desk.hand.press("Left")  # round and round
+    desk.w.microphones.speech = False
+    desk.run(50_000)
+    assert abs(desk.pico.heading) > 5
+    desk.run(15_000)
+    assert desk.pico.speed < 1 and "nobody speaking" in desk.hand.said
+
+
+def test_an_adults_yes_doesnt_wait_for_a_robot_that_isnt_there(desk: Desk) -> None:
+    desk.hand.press("a")
+    desk.run(500)
+    desk.w.say_name()
+    desk.run(3000)
+    assert "no adult" in "\n".join(desk.hand.lines())
+
+
+def test_nothing_from_before_counts_on_another_connection(desk: Desk) -> None:
+    desk.ready()
+    desk.hand.press("Up")
+    desk.hand.press("a")
+    desk.hand.begin("He has gone.")
+    assert desk.hand.wheels is None
+    wishes = desk.hand.hear("r", desk.w.got(Wheels)[-1])
+    assert (
+        Allow(True) not in wishes and Drive(desk.w.got(Wheels)[-1].at, 0, 0) in wishes
+    )
