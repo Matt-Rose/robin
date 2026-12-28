@@ -13,7 +13,10 @@ TERM = "Zanzibarra"
 ENV = {k: v for k, v in os.environ.items() if not k.startswith(("GIT_", "ROBIN_"))} | {
     "GIT_CONFIG_GLOBAL": os.devnull,
     "GIT_CONFIG_NOSYSTEM": "1",
+    "TZ": "UTC",
 }
+# An invented place. This way of writing it needs no list of timezones.
+ELSEWHERE = "XXX-05:30"
 
 
 class Repo:
@@ -26,11 +29,11 @@ class Repo:
         self.git("config", "user.name", "Test")
         self.git("config", "user.email", "test@example.invalid")
 
-    def git(self, *args: str, where: Path | None = None) -> None:
+    def git(self, *args: str, where: Path | None = None, **env: str) -> None:
         subprocess.run(
             ["git", *args],
             cwd=where or self.at,
-            env=ENV,
+            env=ENV | env,
             check=True,
             capture_output=True,
         )
@@ -82,6 +85,48 @@ def test_outgoing_is_only_what_has_not_been_pushed(repo: Repo) -> None:
     assert repo.outgoing()[0] == 0
     code, said = repo.guard("--strict", "--terms", str(repo.terms), "--history")
     assert code == 1 and "a.md:1" in said
+
+
+def test_outgoing_catches_a_time_that_says_where_somebody_is(repo: Repo) -> None:
+    repo.commit("a.md", "clean")
+    assert repo.outgoing()[0] == 0
+    repo.git("commit", "-q", "--allow-empty", "-m", "Elsewhere", TZ=ELSEWHERE)
+    repo.commit("b.md", "clean")
+    code, said = repo.outgoing()
+    assert code == 1 and "1 not in UTC" in said
+    assert "0530" not in said and "05:30" not in said
+    assert repo.guard("--outgoing")[0] == 1, "without a list too"
+
+
+def test_a_rebase_elsewhere_changes_only_one_of_the_two_times(repo: Repo) -> None:
+    repo.commit("a.md", "clean")
+    repo.git("push", "-q", "origin", "HEAD")
+    repo.commit("b.md", "clean")
+    repo.git("rebase", "-q", "--force-rebase", "@{upstream}", TZ=ELSEWHERE)
+    assert repo.outgoing()[0] == 1
+
+
+def test_what_it_says_to_do_about_a_time_works(repo: Repo) -> None:
+    repo.commit("a.md", "clean")
+    repo.git("push", "-q", "origin", "HEAD")
+    repo.git("commit", "-q", "--allow-empty", "-m", "Elsewhere", TZ=ELSEWHERE)
+    (repo.at / "b.md").write_text("clean")
+    repo.git("add", "b.md")
+    repo.git("commit", "-q", "-m", "Elsewhere too", TZ=ELSEWHERE)
+    said = repo.outgoing()[1]
+    zone, git, *rest = said.strip().splitlines()[-1].split()
+    assert (zone, git) == ("TZ=UTC", "git")
+    repo.git(*rest)
+    assert repo.outgoing()[0] == 0 and (repo.at / "b.md").exists()
+
+
+def test_a_time_that_is_already_pushed_stops_nobody(repo: Repo) -> None:
+    repo.git("commit", "-q", "--allow-empty", "-m", "Elsewhere", TZ=ELSEWHERE)
+    repo.git("push", "-q", "origin", "HEAD")
+    repo.commit("a.md", "clean")
+    assert repo.outgoing()[0] == 0
+    history = repo.guard("--strict", "--terms", str(repo.terms), "--history")
+    assert history[0] == 0
 
 
 def test_staged_reads_what_will_be_committed(repo: Repo) -> None:

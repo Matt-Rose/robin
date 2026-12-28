@@ -177,6 +177,11 @@ Accepted limitations: it knows only the words on its list, it can't read picture
 chat that doesn't run it isn't stopped. A clone that hasn't been told where the list is only warns, so that
 strangers can work here.
 
+Added 28 Dec 2026, on the owner's word: `--outgoing` also fails on a commit whose time isn't in UTC. Six were
+already public, two of them from a pull that wrote the times again. Those stay, because pushed history isn't rewritten, and
+so `--history` doesn't look at times. It names the commit and never the timezone. This check needs no list, so it
+fails in every clone.
+
 ## 16. The board shows when he's listening or watching, whatever the Pi draws
 
 Owner's decision, 24 Dec 2026. What the lights must say comes from hardware and oversight, who left open who

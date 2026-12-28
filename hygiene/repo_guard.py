@@ -7,7 +7,8 @@ pushing, from any clone, with nothing but Python 3.9 or later:
     python3 hygiene/repo_guard.py --strict --terms PATH --outgoing
 
     --outgoing      every commit not yet on a remote: its files and its message. A term
-                    that a later commit removes is still pushed, so it's still caught
+                    that a later commit removes is still pushed, so it's still caught.
+                    Also that their times are in UTC: a timezone says where someone is
     --history       the same for every commit there is
     --staged        what is about to be committed (the pre-commit hook)
     --message FILE  a commit message (the commit-msg hook)
@@ -26,7 +27,7 @@ words, so a term is caught in term_notes.md but not inside a longer word. Any ru
 spaces or line breaks matches a space in a term.
 
 The output may end up in a public log. It gives the file, the line and the term's number
-in the list, never the term, and never where the list is.
+in the list, never the term, and never where the list is. Nor does it give a timezone.
 
 It doesn't look inside binary files (their names only), or at who a commit is from.
 """
@@ -212,6 +213,36 @@ def commits(repo: Path, *which: str) -> Iterator[Text]:
             yield Text(f"{short} {name}", _blob(repo, f"{commit}:{name}"))
 
 
+def not_in_utc(repo: Path, *which: str) -> list[str]:
+    """The commits with a time, the author's or the committer's, in another timezone."""
+    ask = ("log", "--no-show-signature", "--date=raw", "--format=%H %ad %cd")
+    found: list[str] = []
+    for line in _git(repo, *ask, *which).decode().splitlines():
+        commit, _, written, _, committed = line.split()
+        if int(written) or int(committed):
+            found.append(commit[:9])
+    return found
+
+
+def check_times(read: Callable[[], Sequence[str]], out: TextIO) -> int:
+    """It needs no list, so it never passes for want of one."""
+    try:
+        wrong = read()
+    except GuardError as trouble:
+        print(f"repo-guard: ERROR: {trouble}", file=out)
+        return BROKEN
+    for commit in wrong:
+        print(f"{commit}: its time isn't in UTC", file=out)
+    if wrong:
+        print(
+            f"repo-guard: {len(wrong)} not in UTC. Don't push. This gives every commit "
+            "that isn't pushed yet a new time, in UTC:\n"
+            "    TZ=UTC git rebase --reset-author-date @{upstream}",
+            file=out,
+        )
+    return FOUND if wrong else CLEAN
+
+
 def find_path(
     given: Optional[str], env: Mapping[str, str], where: Path
 ) -> Optional[str]:
@@ -242,6 +273,8 @@ def main(
     args = parser.parse_args(argv)
     here = where or Path.cwd()
 
+    outgoing = ("HEAD", "--not", "--remotes")
+
     def read() -> Iterable[Text]:
         if args.message is not None:
             # Whole, comments too: git strips those only after the hook has run.
@@ -253,9 +286,14 @@ def main(
             return on_disk(repo)
         if args.history:
             return commits(repo, "--all")
-        return commits(repo, "HEAD", "--not", "--remotes")
+        return commits(repo, *outgoing)
 
-    return run(find_path(args.terms, env, here), args.strict, read, out or sys.stdout)
+    say = out or sys.stdout
+    code = run(find_path(args.terms, env, here), args.strict, read, say)
+    if args.outgoing:
+        # Not for --history: what's pushed stays as it is, and some of it isn't in UTC.
+        code = max(code, check_times(lambda: not_in_utc(here, *outgoing), say))
+    return code
 
 
 if __name__ == "__main__":
