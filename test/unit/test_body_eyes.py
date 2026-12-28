@@ -210,10 +210,14 @@ def test_a_camera_without_good_pictures_has_gone() -> None:
         eyes.watch(Eye.RIGHT)
         until(eyes.read)
         setattr(eyes.linux.right, fault, True)
-    time.sleep(0.1)
     for eyes in three.values():
-        eyes.read()
-    time.sleep(STALL - 0.6)
+        # Good ones may still be on their way, and for longer on a busy machine.
+        end = last = time.monotonic()
+        while time.monotonic() < min(last + 0.1, end + 5):
+            if eyes.read():
+                last = time.monotonic()
+            time.sleep(0.005)
+    time.sleep(STALL - 0.8)
     for fault, eyes in three.items():
         assert eyes.read() == [], fault
     for fault, eyes in three.items():

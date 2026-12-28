@@ -1,6 +1,6 @@
 # 59 — The Pi's half of driving
 
-Status: queued
+Status: done
 Component: Pi's side
 Grade: opus
 Size: L
@@ -91,5 +91,16 @@ controller. It's needed in stage 1b. What it finds missing in the hardware is pa
 - **The Pi's own Wi-Fi hasn't been tried inside a frame of carbon tubes with a battery beside it.** Measure requests that arrive late with him where he'll live, before trusting 0.4 s.
 
 ## Outcome
+
+28 Dec 2026, on Opus 5.6. Built, against the simulated safety controller. How it works is in `body/README.md`, "Driving", and why in `decisions.md` 43.
+
+- **He drives, turns and backs,** and stands still within 0.5 s of the Mac, the Wi-Fi or either program going quiet. Each of those is broken on purpose in `body/sabotage.py`.
+- **Changed from the order: a request lasts 0.28 s, not 0.4, and he slows down within it.** With 0.4 he couldn't have stood still after 0.5, because stopping takes about 0.3 in the simulator.
+- **The process of its own keeps its pace:** 50 orders a second and at most 55 ms between two, in the emulated Pi with both processors kept busy. So neither thing to escalate came up. Pictures already have a connection of their own.
+- **By hand:** `pixi run drive-by-hand`, and `fake-body --wheels` to try it without a robot.
+- **The three lights are fed.** Claude's is for the Mac to say.
+- **For the owner:** he goes to sleep a minute after anybody last spoke, and that stops a drive too.
+- **No part of the hardware is missing.** What to measure is in `MESSAGES.md`.
+- **Left for order 62:** starting each braking run beside him and fetching its text, because both need the gyro. The recorder itself is as it was, with `robin-drive` stopped.
 
 ## Verdict
