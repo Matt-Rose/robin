@@ -33,6 +33,7 @@ The Pi reads the lidar and the gyro and passes both to the Mac with good times o
 - **It turns clockwise, seen from above.** Here left is positive, so its angles are the other way round.
 - **Leave out what his struts hide.** `HARDWARE.md`, "Pi 5 header", has the three arcs. What's in them is him.
 - **Stop its motor when he's parked.** It wears, and it whirrs just below his microphones.
+- **It never turns unless his eyes are lit,** at least half open. The owner's decision, 28 Dec 2026: people should be able to see that he's sensing the room.
 - A reading of 0 means that nothing came back. That's not the same as nothing there: black and shiny things and glass do it too.
 
 **Both**

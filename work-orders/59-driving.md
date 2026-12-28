@@ -48,7 +48,7 @@ controller. It's needed in stage 1b. What it finds missing in the hardware is pa
 **When he may drive.** All of these, asked before he arms and all the time while he runs:
 
 - order 51's battery steps say yes;
-- he's awake, so that his eyes are lit and people can see that he's on (*recommended: ask the owner*);
+- his eyes are lit, so that people can see that he's on. The owner's decision, 28 Dec 2026: "lighting up the eyes to drive makes sense". Lit eyes mean that he's watching, so that means awake, with a camera open;
 - no update is going in;
 - an adult has allowed driving since he was switched on. In stage 1b he's only on with an adult in the room.
 

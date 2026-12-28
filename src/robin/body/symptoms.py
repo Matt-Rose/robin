@@ -110,6 +110,11 @@ class Safety:
         self._letting_go = self._by_hand = False
         self._crashed = False
 
+    @property
+    def status(self) -> Status | None:
+        """The last that it said, however long ago."""
+        return self._status
+
     def look(self, found: Found) -> None:
         if self._find is None:
             return

@@ -1,6 +1,6 @@
 # 51 — Stop driving before the battery is flat
 
-Status: queued
+Status: done
 Component: Pi's side
 Grade: sonnet
 Size: S
@@ -81,5 +81,13 @@ anything that the hardware can't do or doesn't say is a result, not a nuisance: 
 - The Pi draws 1 to 1.4 W even when it's shut down (one supplier's figure). Leave that setting alone: turning it off fully would leave the head, the lidar and the safety controller driving the pins of an unpowered Pi.
 
 ## Outcome
+
+Done, 28 Dec 2026, in simulation, by Opus in the Pi's side session, where the order asked for Sonnet. How it works: `body/README.md`, "His battery". Why: `decisions.md` 39.
+
+- **He goes through the steps in order, each once,** against the simulated safety controller. Charging is only tried with a made-up battery, because the simulator's current is fixed.
+- **Added: the Mac remembers that he owes a charge,** because switching him off and on makes the Pi forget it. He won't drive until the Mac has answered.
+- **Added: 13.2 V at rest counts as a charge while he was off.** A guess.
+- **The rest that the order names is for others:** stopping the lidar's motor is order 62's, and disarming is order 59's, which asks `may_drive`.
+- **Nothing is missing in the hardware.** What to measure is in `MESSAGES.md`.
 
 ## Verdict

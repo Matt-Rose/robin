@@ -46,6 +46,8 @@ from robin.body.wire import (
     Alive,
     Blinks,
     Channel,
+    Charge,
+    Counted,
     Decoder,
     Eye,
     EyeLook,
@@ -53,6 +55,7 @@ from robin.body.wire import (
     FromMac,
     Hello,
     Hush,
+    Kept,
     Look,
     Message,
     Move,
@@ -65,6 +68,7 @@ from robin.body.wire import (
     SpeakEnd,
     Stage,
     Stay,
+    Step,
     Still,
     Update,
     Updates,
@@ -253,6 +257,7 @@ class SimMac:
         self.staying = True  # say `stay` whenever it's due
         self._stay_at = 0.0
         self.updates = Updates((), False, "")  # what it answers
+        self.kept: Kept | None = None  # of his battery
         self._pictures = Assembler()
 
     def say(self, m: FromMac) -> None:
@@ -276,6 +281,12 @@ class SimMac:
                 self.heard.append(m)
                 noted = m.id if m.stage is Stage.STARTING else ""
                 pipe.reply(encode(replace(self.updates, noted=noted)))
+            elif isinstance(m, Charge):
+                self.heard.append(m)
+                if m.asking:
+                    pipe.reply(encode(Counted(self.kept)))
+                else:
+                    self.kept = m.kept
             elif isinstance(m, Sound) or not hasattr(m, "picture"):
                 self.heard.append(m)
             elif p := self._pictures.add(m):  # pyright: ignore[reportArgumentType]
@@ -339,6 +350,19 @@ def sweeping(lights: list[Rgb]) -> bool:
     an update, so the eyes don't count."""
     lit = [x for x in lights[16:24] if any(x)]
     return len(lit) == 1 and amber(lit[0]) and lit[0][0] > 90
+
+
+class SimPower:
+    """What shuts the Pi down."""
+
+    def __init__(self, world: World) -> None:
+        self._w = world
+        self.asked: list[int] = []  # ms
+
+    def off(self) -> None:
+        if not self._w.job.is_locked:
+            self._w.wrong.append(f"{self._w.ms} ms: switched off during an update")
+        self.asked.append(self._w.ms)
 
 
 # ---- the devices ----
@@ -548,6 +572,8 @@ class World:
         self.cameras = SimCameras(self)
         self.speaker = SimSpeaker(self.clock)
         self.job = SimJob(self)
+        self.power = SimPower(self)
+        self.lines: dict[Step, bytes] = {}  # his recordings
         self.recent: deque[Sound] = deque(maxlen=150)
         self.unplugged = self.pico_unplugged = False
         self.from_pico = bytearray()
@@ -582,6 +608,8 @@ class World:
             (lambda: Link(PicoPort(self), self.clock)) if self.pico else None,
             self.clock,
             seed=self.seed,
+            power=self.power,
+            lines=self.lines,
         )
 
     def _first(self) -> int:

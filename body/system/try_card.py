@@ -229,6 +229,22 @@ def whatever_is_written_is_gone(c: Card) -> None:
         )
 
 
+def he_can_switch_the_pi_off_and_nothing_else(c: Card) -> None:
+    """When his battery is nearly flat. The next start must not find the wish again."""
+    with c.machine() as m:
+        m.wait(STARTS)
+        asked = m.try_("sudo -u robin systemctl poweroff")
+        need(asked.returncode, "he may give orders to the system")
+        need(m.is_on(), "he switched it off himself")
+        m.try_("sudo -u robin touch /run/robin/off")
+        m.wait_off()
+    need(c.unchanged(), "something was written to the card")
+    with c.machine() as m:
+        m.wait(STARTS)
+        time.sleep(5)
+        need(m.is_on(), "it switched itself off again")
+
+
 def power_cuts(c: Card, cuts: int) -> None:
     """At any moment, from the first to well after it has started."""
     lots = [cuts // AT_ONCE + (i < cuts % AT_ONCE) for i in range(AT_ONCE)]
@@ -300,6 +316,7 @@ def main() -> int:
         only_the_macs_key_gets_in,
         he_cannot_reach_beyond_the_home,
         whatever_is_written_is_gone,
+        he_can_switch_the_pi_off_and_nothing_else,
         cuts_without_the_read_only_layer,
         lambda c: power_cuts(c, a.cuts),
     ]

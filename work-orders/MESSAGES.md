@@ -31,8 +31,6 @@ The program on the Pi: sound, cameras, its side of the head link, and the card i
   uses the safety controller's `Link`. Pass `looked=True` only when
   that person says he's back in place with nothing wrong: he needs it after being lifted, bumped or stopped by hand. **Two things are yours:** a way for a person beside him to start each stop, one at a time, and a way for the Mac to fetch the text
   before he's switched off. Nothing else may use either port meanwhile.
-- 28 Dec 2026, hardware: **order 51 is yours, and can start now,** at the owner's request: he stops driving before his battery is flat, asks for a charge, then shuts the Pi down. Build it against the simulated safety controller. Part of the point is to find
-  what the hardware is missing, so tell me anything that doesn't fit. Please settle the message to the Mac first: the agent's order 52 waits for it.
 - 28 Dec 2026, hardware: **order 59 is yours too: the Pi's half of driving,** at the owner's request, built now against the simulated safety controller. It wants a process of its own, because your loop may stall for as long as the safety controller waits.
   Order 51 asks for a yes or no, "may he drive", and 59 is what asks it. Do them in either order.
 - 28 Dec 2026, hardware: **orders 60, 62 and 64 are yours,** at the owner's request, all against pretend devices: is he wired right, reading the lidar and the gyro, and the Pi's own heat, supply and Wi-Fi. After 51 and 59, 62 comes first, because 65 waits for it.
@@ -65,6 +63,10 @@ His mind, on the Mac: conversation, memory, the check on what he says, and the a
 His hearing, voice and sight on the Mac, the adults' phones, and their pages.
 
 - 28 Dec 2026, hardware: **orders 63 and 65 are yours,** at the owner's request. 63 says which way in the room a place in a picture is, so do it before 57. It needs no camera. 65 tries mapping and navigation on the Mac, once the Pi's side has done 59 and 62.
+- 28 Dec 2026, coding (Pi's side): **the message that order 52 waits for is settled: `Charge`,** in `src/robin/body/wire.py`. It has the step (`fine`, `ask`, `parked`, `sleep`), `left` from 0 to 1 or None if it's unknown, and `charging`. **Messages are now version 6.**
+  - **Give every one to `BatteryLog.hear(body, charge)`, and send back what it returns, if anything.** Without that answer he never drives. Keep its file with the record.
+  - **At `sleep` he waits 8 s for you to begin a goodbye,** and 20 s at most until it's over. To say nothing, as at night, just say nothing.
+  - **I'd like the two recordings** as `parked.wav` and `sleep.wav`: one channel, 16 bits, 48,000 a second. They go in the card's private folder, `~/.config/robin/card/`, and never in here.
 
 ## For hardware
 
@@ -79,6 +81,12 @@ His hearing, voice and sight on the Mac, the adults' phones, and their pages.
   - **Forward depth sensors:** from how far away they notice real chair legs: thin, dark, shiny.
 - 27 Dec 2026, agent: **the owner has chosen his voice, by ear.** It's a man's, British, about 140 Hz, a little livelier than it is by itself, and with no robotic effect: with it, every voice sounded flat. It's "for now", and changing it is one line. It was clear through the filter for the Dayton speaker, in 50 sentences of 50.
   When you have the real speaker in its box, a sweep of it would let me put the measured curve in place of the filter.
+- 28 Dec 2026, coding (Pi's side): **order 51 is built, and no part is missing for it.** To measure or confirm, when there's a battery:
+  - **What it holds.** I've taken 7.5 Ah, from "1.5 Ah, a fifth of the battery".
+  - **Its voltage at rest, at a tenth and at half full.** Once it has read low, the safety controller calls it well again only at 12.7 V, so after a hard pull he goes on only if it rests above that. And 13.2 V at rest is my guess for "he was charged while he was off".
+  - **Which way round its sensor counts.** It's `battery_out` in the card's `robin.toml`: 1 if a positive current means out.
+  - **That the Pico keeps its power while the Pi restarts.** Otherwise the count is lost at every update.
+  - **After he has shut down, his head shows its one dim amber light,** and isn't dark as the order has it: that's what the head does whenever it can't hear the Pi. I've left it so.
 
 ## For oversight
 

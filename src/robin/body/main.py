@@ -7,13 +7,15 @@ are in sound.py and wake.py. The cameras come with work order 24.
 import math
 import random
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field, replace
 from typing import Protocol as Interface
 
 from robin.body.attention import Attention, State
+from robin.body.battery import Battery
 from robin.body.face import Face, Trouble as Shown
 from robin.body.gate import Deadman, Dial, Gate, Picture
+from robin.body.goodbye import Goodbye, NoPower, Power
 from robin.body.neck import Neck
 from robin.body.symptoms import (
     BEHIND_HEAD,
@@ -31,6 +33,7 @@ from robin.body.update import Job, NoJob, Updating
 from robin.body.voice import Mouth, Speaker
 from robin.body.wire import (
     Asleep,
+    Counted,
     Eye,
     Eyes,
     Hush,
@@ -44,13 +47,22 @@ from robin.body.wire import (
     Speak,
     SpeakEnd,
     Stay,
+    Step,
     Still,
     Updates,
     Voice,
     Wish,
     Woken,
 )
-from robin.head_link import Command, HeadLink, Show, Sign, State as Head, Status
+from robin.head_link import (
+    Command,
+    HeadLink,
+    Joint,
+    Show,
+    Sign,
+    State as Head,
+    Status,
+)
 from robin.safety_link import Link
 
 TICK = 0.01  # s
@@ -102,9 +114,14 @@ class Body:
         clock: Callable[[], float] = time.monotonic,
         seed: int | None = None,
         starting: float = STARTING,
+        power: Power | None = None,
+        lines: Mapping[Step, bytes] | None = None,
+        battery_out: int = 1,
     ) -> None:
         """`seed` is for blinks and the like, for a test that has to repeat. `starting`:
-        for how long nothing is said to be wrong, while the devices are being opened."""
+        for how long nothing is said to be wrong, while the devices are being opened.
+        `lines`: recordings of what he says at a step of his battery, for when the Mac
+        can't be reached. `battery_out`: as Battery's `out`."""
         self._clock = clock
         self._open_head = open_head
         self._microphones = microphones
@@ -127,6 +144,9 @@ class Body:
         self._told = State.ASLEEP, 0, Sign(0)
         self._safety = Safety(open_safety, clock)
         self._symptoms = Symptoms(clock, starting)
+        self.battery = Battery(clock, battery_out)
+        self._goodbye = Goodbye(power or NoPower(), clock)
+        self._lines = lines or {}
         self._was_connected = False
         self._face = Face(random.Random(seed))
         self._neck = Neck(clock)
@@ -165,9 +185,12 @@ class Body:
         elif self._status:
             look_at_neck(self._status, found)
         self._safety.look(found)
+        self._watch_the_battery()
         self.attention.tick(self.showing(Sign.EARS))
         self._updating.tick(
-            self.attention.state is State.ASLEEP and not self.gate.holding,
+            self.attention.state is State.ASLEEP
+            and not self.gate.holding
+            and (not self.battery.low or self.battery.charging),
             self.gate.connected,
             self._head_shows() == Show.UPDATING,
             self._link is not None and self._link.updating,
@@ -188,8 +211,28 @@ class Body:
                 self.gate.tell(update)
             if trouble := self._symptoms.news(self._safety):
                 self.gate.tell(trouble)
+            if charge := self.battery.news():
+                self.gate.tell(charge)
         self.gate.flush()
         self._command(now)
+
+    def _watch_the_battery(self) -> None:
+        was = self.battery.low
+        self.battery.tick(self._safety.status)
+        if self.battery.low and not (was or self.battery.leaving):
+            if not self.gate.connected and not self.battery.charging:
+                self._mouth.say(self._lines.get(Step.PARKED, b""))
+        joints = self._status.joints if self._status else ()
+        self._goodbye.tick(
+            self.battery.leaving,
+            self.gate.connected,
+            self._mouth.busy,
+            all(j is Joint.LIMP for j in joints),
+            self._updating.busy,
+            lambda: self._mouth.say(self._lines.get(Step.SLEEP, b"")),
+        )
+        if self._goodbye.over:
+            self.attention.sleep("battery")
 
     # ---- the head ----
 
@@ -229,6 +272,7 @@ class Body:
             self._status if heard else None,
             self.attention.state is State.AWAKE,
             self.gate.connected,
+            self._goodbye.over,
         )
         if self._link is None or now < self._command_at and signs == self._asked:
             return
@@ -319,6 +363,8 @@ class Body:
                 self._mouth.hush()
             case Updates():
                 self._updating.hear(m)
+            case Counted():
+                self.battery.hear(m)
             case Still():
                 if not awake or self._still:
                     why = "another is being taken" if awake else "asleep"
@@ -389,6 +435,7 @@ class Body:
         connected = self.gate.connected
         if connected and not self._was_connected:
             state, signs, self._pose = State.ASLEEP, Sign(0), None
+            self.battery.called()
             slept = self.attention.slept
         self._was_connected = connected
         if not connected:

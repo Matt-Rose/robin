@@ -1,0 +1,10 @@
+# Robin may ask for the Pi to be shut down, before his battery is flat. That's all that
+# this file can do for him.
+[Unit]
+Description=Robin wants to switch himself off
+
+[Path]
+PathExists=/run/robin/off
+
+[Install]
+WantedBy=multi-user.target

@@ -279,7 +279,7 @@ def test_the_pi_starts_with_the_settings_that_the_card_gives_it(
     assert (s.name, s.mac, s.port) == ("robin-1", "made-up.local", 4747)
     toml = out / "etc/robin.toml"  # as on a card from before `safety` was there
     old = [x for x in toml.read_text().splitlines() if not x.startswith("safety")]
-    assert len(old) == 5
+    assert len(old) == 6
     toml.write_text("\n".join(old))
     assert settings(out / "etc") == s
 

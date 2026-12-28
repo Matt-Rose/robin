@@ -24,6 +24,7 @@ CARD = "../../../body/system/card.py"
 WRITE = "../../../body/system/write_card.py"
 UPDATE, VERSIONS = "update.py", "versions.py"
 SYMPTOMS, FAULTS = "symptoms.py", "faults.py"
+BATTERY, GOODBYE, LOG = "battery.py", "goodbye.py", "battery_log.py"
 UPDATER, DEPLOY, CHECK = (
     f"../../../body/system/{x}" for x in ("updater.py", "deploy.py", "check-card")
 )
@@ -949,6 +950,141 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
         "start.py",
         'safety: str = "/dev/ttyACM0"',
         "safety: str",
+    ),
+    # his battery
+    (
+        "drives before the Mac answers",
+        BATTERY,
+        "known and not self.charging",
+        "not self.charging",
+    ),
+    (
+        "drives while it's low",
+        BATTERY,
+        "and not self._pause and not self.low",
+        "and not self._pause",
+    ),
+    (
+        "drives on while it looks flat",
+        BATTERY,
+        "and not self._pause and not self.low",
+        "and not self.low",
+    ),
+    ("drives on the charger", BATTERY, "known and not self.charging", "known"),
+    (
+        "believes a pull",
+        BATTERY,
+        "            if not rested:\n",
+        "            if False:\n",
+    ),
+    ("a pull is no sign", BATTERY, "new = _later(new, Step.ASK)", "pass"),
+    (
+        "stops for good at a pull",
+        BATTERY,
+        "self._pause = False\n            new",
+        "new",
+    ),
+    ("springs back", BATTERY, "self.step = _later(self.step, new)", "self.step = new"),
+    (
+        "owes nothing",
+        BATTERY,
+        "            self._owed = OWED",
+        "            self._owed = 0",
+    ),
+    (
+        "any charge will do",
+        BATTERY,
+        "self._owed = max(self._owed + out, 0)",
+        "self._owed = 0",
+    ),
+    ("no charge will do", BATTERY, "self._owed = max(self._owed + out, 0)", "pass"),
+    ("never sleeps", BATTERY, "new = Step.SLEEP", "new = Step.PARKED"),
+    ("the count says nothing", BATTERY, "if share < STOP or", "if"),
+    ("never asks", BATTERY, "if share < ASK:", "if False:"),
+    (
+        "the steps go on, plugged in",
+        BATTERY,
+        "        if plugged:\n            self._pause",
+        "        if False:\n            self._pause",
+    ),
+    (
+        "a restart forgets what he owes",
+        BATTERY,
+        "self._owed = max(self._owed, kept.owed)",
+        "pass",
+    ),
+    ("the count outlasts the switch", BATTERY, "if s.boot == kept.boot and 0", "if 0"),
+    (
+        "the count is lost with a restart",
+        BATTERY,
+        "if s.boot == kept.boot and 0",
+        "if False and 0",
+    ),
+    (
+        "charged unseen, not noticed",
+        BATTERY,
+        "self._owed, self._unseen = 0, False\n            if",
+        "pass\n            if",
+    ),
+    (
+        "the charger's voltage believed",
+        BATTERY,
+        "if plugged or self.charging or _moving(status)",
+        "if _moving(status)",
+    ),
+    (
+        "full, not noticed",
+        BATTERY,
+        "self._left, self._owed, self._unseen = HOLDS, 0, False",
+        "pass",
+    ),
+    ("full too soon", BATTERY, "if not full or going_in > FULL_MA:", "if not full:"),
+    ("counts through a long silence", BATTERY, "if passed > BLIND:", "if False:"),
+    ("the wrong way round", BATTERY, "out = self._out *", "out = 1 *"),
+    (
+        "the count grows old",
+        BATTERY,
+        "if same and now < self._told_at + AGAIN:",
+        "if same:",
+    ),
+    ("a new Mac isn't told", BATTERY, "        self._told = None\n", "        pass\n"),
+    ("the Mac forgets the battery", LOG, "part.replace(self._file)", "pass"),
+    ("the Mac keeps a question", LOG, "if m.asking:", "if False:"),
+    (
+        "goodbye cut short",
+        GOODBYE,
+        "now - self._heard_at >= QUIET if spoke",
+        "True if spoke",
+    ),
+    ("goodbye without end", GOODBYE, "waited >= MOST or", ""),
+    ("doesn't wait for the Mac's words", GOODBYE, "waited >= BEGIN", "True"),
+    ("no recorded goodbye", GOODBYE, "            if play():", "            if False:"),
+    (
+        "the recording as well",
+        GOODBYE,
+        "if not connected and not spoke",
+        "if not spoke",
+    ),
+    ("head still up", GOODBYE, "(limp or now - self._gone_at >= LIMP)", "True"),
+    (
+        "waits for ever for his head",
+        GOODBYE,
+        "(limp or now - self._gone_at >= LIMP)",
+        "limp",
+    ),
+    ("off during an update", GOODBYE, " and not busy:", ":"),
+    ("off though plugged in", GOODBYE, "        if not due:\n", "        if False:\n"),
+    (
+        "an update on a flat battery",
+        "main.py",
+        "and (not self.battery.low or self.battery.charging)",
+        "",
+    ),
+    (
+        "says it though the Mac can",
+        "main.py",
+        "if not self.gate.connected and not self.battery.charging:",
+        "if True:",
     ),
 ]
 

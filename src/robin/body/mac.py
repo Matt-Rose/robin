@@ -26,6 +26,7 @@ from robin.body.wire import (
     Asleep,
     BadMessage,
     Channel,
+    Charge,
     Chunk,
     Decoder,
     Hello,
@@ -53,6 +54,7 @@ type Event = (
     | Pose
     | Speaking
     | Update
+    | Charge
     | Sound
     | Picture
 )
@@ -112,7 +114,7 @@ class Connected:
                     self._add(p)
             case Woken() | Asleep() | Open() | NoStill() | Trouble() | Pose():
                 self._add(m)
-            case Sound() | Speaking() | Update():
+            case Sound() | Speaking() | Update() | Charge():
                 self._add(m)
             case Alive():
                 pass

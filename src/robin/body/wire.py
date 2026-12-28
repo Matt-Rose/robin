@@ -16,7 +16,7 @@ from enum import StrEnum
 from types import UnionType
 from typing import Any, ClassVar, NoReturn, TypeAliasType, get_args, get_origin
 
-VERSION = 5
+VERSION = 6
 LONGEST = 1 << 16  # bytes in one message. A picture is sent in pieces
 HEADER = struct.Struct("<BBHIQ")  # kind, version, flags, length, us on the Pi's clock
 
@@ -282,6 +282,39 @@ class Update:
     looked: float  # s ago that he last looked for any. Below 0: not since the start
 
 
+class Step(StrEnum):
+    """What his battery still lets him do. In order: each goes further than the last."""
+
+    FINE = "fine"
+    ASK = "ask"  # he needs a charge soon
+    PARKED = "parked"  # he won't drive until he has been charged
+    SLEEP = "sleep"  # as soon as he has said goodbye, he switches himself off
+
+
+@dataclass(frozen=True)
+class Kept:
+    """For the Mac to write down and give back, because the Pi remembers nothing. It
+    means nothing to the Mac."""
+
+    boot: int  # the safety controller's, which tells whether he was switched off since
+    uptime: float  # s, the safety controller's
+    left: float | None  # Ah. None: unknown
+    owed: float  # Ah that have to go in before he may drive
+
+
+@dataclass(frozen=True)
+class Charge:
+    """His battery. Sent when anything but `kept` changes, on calling, and every minute.
+    Never sent by a body without a safety controller, which runs from the mains."""
+
+    kind: ClassVar[int] = 13
+    step: Step
+    left: float | None  # of a full battery, 0 to 1. None: unknown, so say so
+    charging: bool  # is the charger plugged in?
+    asking: bool  # he has just started: answer with what you kept. See battery_log.py
+    kept: Kept
+
+
 # ---- from the Mac ----
 
 
@@ -373,12 +406,19 @@ class Updates:
     noted: str  # the id that the Mac has written down, in case he doesn't come back
 
 
-type FromPi = (
-    Hello | Alive | Woken | Asleep | Open | NoStill | Trouble | Pose | Speaking | Update
-)
+@dataclass(frozen=True)
+class Counted:
+    """The answer to a Charge that was `asking`. Until then he won't drive."""
+
+    kind: ClassVar[int] = 42
+    kept: Kept | None  # None: this body's battery is new to the Mac
+
+
+type State = Hello | Alive | Woken | Asleep | Open | NoStill | Trouble | Pose
+type FromPi = State | Speaking | Update | Charge
 type Saying = Speak | Voice | SpeakEnd | Hush
 # What the Mac may ask
-type Wish = Stay | Sleep | Eyes | Still | Look | Move | Saying | Updates
+type Wish = Stay | Sleep | Eyes | Still | Look | Move | Saying | Updates | Counted
 type FromMac = Welcome | Refused | Alive | Wish
 type Message = FromPi | FromMac | Sound | Chunk
 
@@ -388,7 +428,7 @@ KINDS: dict[int, Any] = {  # those that are JSON
     for c in (
         *(Hello, Welcome, Refused, Alive, Woken, Asleep, Open, NoStill, Trouble),
         *(Pose, Stay, Sleep, Eyes, Still, Look, Move),
-        *(Speaking, Speak, SpeakEnd, Hush, Update, Updates),
+        *(Speaking, Speak, SpeakEnd, Hush, Update, Updates, Charge, Counted),
     )
 }
 _PICTURE = struct.Struct("<I")  # its number, ahead of the bytes

@@ -138,6 +138,7 @@ stalled loop has 200 ms at worst. The random runs found this: the first version 
 | `speaking`: which sentence, when it started, ended or was stopped, how much was heard, and the delay | `speak`: its number, which moment it answers, and whether his name is in it. The sound, `speak_end`. `hush` |
 | `trouble`: all that's wrong with him, now and since he started ("What's wrong with him"). `no still`: why | |
 | `update`: what the installing program is doing, which versions, why not, which one went in last, and which card it is | `updates`: which versions to leave out, whether it may go in now, and which one it has written down |
+| `charge`: the step that his battery has come to, how much is left, whether he's plugged in, and what the Mac is to keep for him ("His battery") | `counted`: what it kept, once, when he has just started |
 
 ## Delay: from the end of a sentence to his first word
 
@@ -370,7 +371,31 @@ A suspicion ends by itself after a day without news. After a repair, `Faults.men
 **A restart of the Pi doesn't lose or repeat anything.** The Pi counts from its own start, with a number for each start, and the Mac adds the counts together. One that was there before the restart and
 still is, is the same one. What happens while the Mac is away is told when it's back, with the times of the last 10, and missed readings are spread over that time. Only what happens while it's away *and* before a restart is lost.
 
-**Not on the list:** a low battery, which is no fault, the Pi's own heat, updates that failed (`Versions.look` tells the owner), and a neck rod that has popped off, which nothing can feel.
+**Not on the list:** a low battery, which is no fault ("His battery"), the Pi's own heat, updates that failed (`Versions.look` tells the owner), and a neck rod that has popped off, which nothing can feel.
+
+## His battery
+
+`battery.py` decides, `goodbye.py` switches him off, and `battery_log.py` is what the Mac remembers. Only a body with a safety controller has any of this: in stage 1a he's on the mains.
+
+| Step | When | What he does |
+|---|---|---|
+| `ask` | A quarter left, by counting. Or his voltage looked low while he drove, and recovered | Carries on. The Mac asks for a charge |
+| `parked` | A tenth left, or `Battery.LOW` | Won't drive until he's charged. Still sees, hears and talks. No update begins |
+| `sleep` | `Battery.EMPTY` | Says goodbye, lets his head down, and shuts the Pi down |
+
+- **`Body.battery.may_drive` is the yes or no** for whatever drives him. It's to be asked before arming, and all the while.
+- **A low voltage is believed once he has stood still for 10 s,** because driving pulls it down. Meanwhile he may not drive.
+- **A step is never taken back,** except by a charge: 1.5 Ah have to go in, or he has to be seen to be full (14.2 V or more, and 0.4 A or less, for a minute). The charger suspends every step.
+- **A missing reading stops nothing.** The fault list has it.
+- **The Pi remembers nothing, so the Mac keeps the count, and what he still owes.** He won't drive until the Mac has answered, because he may owe a charge from before. The count holds through a restart of the Pi. After he has been
+  switched off it's unknown until he's full, because he may have been charged with nobody counting.
+- **Charged while he was off,** he can't have seen it. So if he owes a charge from before, and stands at 13.2 V or more for a minute, that counts as one.
+- **His goodbye** is the Mac's to say. It has 8 s to begin, and may choose to say nothing. Only if it can't be reached does he play `sleep.wav`, and at the step before, `parked.wav`. Both come from the card's private folder: one channel,
+  16 bits, 48,000 a second. Without them he goes quietly.
+- **He can't shut the Pi down, only ask.** He makes the file `/run/robin/off`, and `robin-off.path` does that one thing. Plugged in before that, he stays. He never does it while an update is going in.
+- **Then the head can't hear the Pi, so it shows its one dim amber light,** until the cut-off or the switch.
+
+**To measure on the real one:** which way round the sensor counts (`battery_out` in `robin.toml`), how much the battery really holds (7.5 Ah here), what it reads at rest at a tenth and at half, and that he can say goodbye and be off before 11.5 V.
 
 ## Privacy: each rule, what enforces it, and its test
 
@@ -601,6 +626,7 @@ packages, a 665 MB download. It hasn't been run.
 - Answer every `update` with what `Versions.hear` returns, and tell the owner what `Versions.look` returns: call it every minute or so. What the owner lets in again reaches him within the hour. It keeps the list of
   versions that he didn't come back from. Without the answers, he's never updated ("Updates").
 - Give every `trouble` to `Faults.hear`, and ask `Faults.wrong` for the list whenever he may speak of it. When somebody has repaired a part, `Faults.mended` forgets its past.
+- Give every `charge` to `BatteryLog.hear`, and send back what it returns, if anything. **Without that he never drives.** When the step is `sleep`, he waits up to 8 s for a goodbye to begin, and 20 s at most for all of it.
 - Expect him to have no expression in his eyes unless he's watching.
 - On `woken`, stop whatever he was going to say next. The Pi has already stopped what it had.
 - Send his voice at about the speed of talking: at most 60 s of it may wait ("His voice").

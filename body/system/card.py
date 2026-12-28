@@ -29,6 +29,7 @@ ROOT = Path(__file__).resolve().parent.parent.parent
 FOLDER = Path.home() / ".config/robin/card"
 PROGRAM = ["src/robin", "body/system", "pyproject.toml", "pixi.lock"]
 DEVICES = "/dev"
+LINES = ["parked", "sleep"]  # what he says without the Mac. Only if there are any
 KEEP = 2  # images. They hold the Wi-Fi password, so only this account may read them
 SMALLEST, BIGGEST = 7 * 10**9, 140 * 10**9  # bytes, for a card
 
@@ -61,6 +62,7 @@ class Private:
     wake_sha256: str
     head: str = "/dev/ttyAMA4"  # UART4. A guess, until there's a Pi
     safety: str = "/dev/ttyACM0"  # the safety controller, on USB. Likewise
+    battery_out: int = 1  # or -1. See start.py
 
 
 def outside(folder: Path) -> Path:
@@ -184,6 +186,7 @@ def staged(folder: Path, p: Private, program: str, out: Path) -> None:
         "port": p.port,
         "head": p.head,
         "safety": p.safety,
+        "battery_out": p.battery_out,
     }
     text = "".join(f"{k} = {toml(v)}\n" for k, v in settings.items())
     (out / "etc/robin.toml").write_text(text)
@@ -191,6 +194,9 @@ def staged(folder: Path, p: Private, program: str, out: Path) -> None:
         (out / "etc" / name).write_bytes((folder / name).read_bytes())
     wake = folder.parent / "hello_robin.onnx"
     (out / "etc/hello_robin.onnx").write_bytes(wake.read_bytes())
+    for line in (f"{step}.wav" for step in LINES):
+        if (folder / line).is_file():
+            (out / "etc" / line).write_bytes((folder / line).read_bytes())
     # iwd's own way of naming a network that may have any character in its name.
     profile = out / "wifi" / f"={p.wifi.encode().hex()}.psk"
     profile.write_text(f"[Security]\nPassphrase={iwd(p.password)}\n")
@@ -277,7 +283,8 @@ def install(m: Machine, tar: str) -> None:
     m.run("mkdir -p /opt/robin && tar -C /opt/robin -xf -", 60, source())
     how = "--zstd" if tar.endswith(".zst") else ""
     m.run(
-        "cd /opt/robin && rm src/robin/body/mac.py src/robin/body/versions.py"
+        "cd /opt/robin && (cd src/robin/body && rm mac.py versions.py faults.py"
+        " battery_log.py)"
         " && find body/system -mindepth 1 -maxdepth 1 ! -name updater.py"
         " ! -name check-card -exec rm -r {} +"
         " && pixi install --frozen -e body 2>&1"

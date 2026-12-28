@@ -18,11 +18,13 @@ from typing import Any
 
 from robin.body.eyes import Eyes
 from robin.body.gate import Dialler, Identity
+from robin.body.goodbye import PowerFile, recording
 from robin.body.main import Body, run
 from robin.body.sound import BOARD, Chip, SoundCard, chip
 from robin.body.update import Files
 from robin.body.v4l2 import Linux
 from robin.body.wake import Ears, LiveKit
+from robin.body.wire import Step
 from robin.head_link import HeadLink
 from robin.safety_link import Link
 
@@ -36,6 +38,9 @@ class Settings:
     head: str  # the head's serial port
     # The safety controller's. Cards from before order 29 don't name it
     safety: str = "/dev/ttyACM0"
+    # 1 if a positive current flows out of the battery, or -1. How its sensor was
+    # soldered in decides that
+    battery_out: int = 1
 
 
 def settings(folder: Path) -> Settings:
@@ -71,6 +76,9 @@ def main(folder: Path, sounddevice: Any, usb: Any, going: Callable[[], bool]) ->
         dial,
         Files(),
         lambda: plugged(Link.open, s.safety),
+        power=PowerFile(),
+        lines={step: recording(folder / f"{step}.wav") for step in Step},
+        battery_out=s.battery_out,
     )
     print(f"{s.name}, program {s.program}, started", flush=True)
     try:

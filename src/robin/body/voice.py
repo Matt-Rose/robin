@@ -41,7 +41,7 @@ def loudness(data: bytes) -> float:
 
 @dataclass
 class _Sentence:
-    number: int | None  # None: the Mac that knew it has gone
+    number: int | None  # None: his own, or the Mac that knew it has gone
     answers: float | None
     named: bool  # his own name is in it
     start: int  # which of the speaker's samples is its first
@@ -72,7 +72,20 @@ class Mouth:
 
     # ---- what the Mac says ----
 
-    def speak(self, number: int, answers: float | None, named: bool) -> None:
+    @property
+    def busy(self) -> bool:
+        """Is he talking, or about to?"""
+        return bool(self._sentences)
+
+    def say(self, data: bytes) -> bool:
+        """One of his recordings, which the Mac never hears of. False if it's empty."""
+        if data:
+            self.speak(None, None, False)
+            self.add(data)
+            self.end()
+        return bool(data)
+
+    def speak(self, number: int | None, answers: float | None, named: bool) -> None:
         self.end()
         start = self._given + len(self._waiting) // 2
         self._open = _Sentence(number, answers, named, start)

@@ -570,3 +570,16 @@ Decided by the owner, 28 Dec 2026, on the agent's planner's advice, which had be
 - **Rejected: training a model on the children's photos.** A ready-made one compares faces well enough to try first, and nothing learnt from them is left behind in a model.
 - **Whoever was there when a confidence was told may talk about it too** (the owner, 28 Dec 2026), if it's fairly sure that they were. **Accepted:** a mistake about who was in the room could let one out.
 - **Kept for later, the owner's idea: a model that has learnt how the world behaves from video,** such as Meta's V-JEPA. Its strength is foreseeing what an action will do, which an arm would need. He has none, and ROS 2 covers driving. Look at it again with an arm, or if simpler ways can't tell whose turn it is in a game, or that somebody has fallen.
+
+## 39. His battery runs down in steps, and the Mac remembers how far
+
+Confirmed by the owner, 28 Dec 2026: he stops driving before he's flat, so that he can still ask for a charge. He drives only with his eyes lit, and the lidar turns only with his eyes lit (orders 59 and 62).
+Still proposed: how, below, made in work order 51.
+
+- **The Mac keeps the count and the debt, and he won't drive until it has answered.** Order 51 wants him to stay stopped until he's charged. But waking him takes his switch, and then the Pi has forgotten that he was flat. A small place on the card
+  that can be written to was rejected, as in entry 30.
+- **Added to the order: 13.2 V at rest counts as a charge that nobody saw.** Otherwise somebody who charged him with his switch off would find that he refuses to drive. *Guess,* until the real battery has been measured.
+- **Shutting down is a file that systemd watches for.** Rejected: giving his program the right to ask systemd, which is far more than this one thing.
+- **The Mac's silence is respected.** The order plays the recordings only if the Mac can't be reached, and with the Mac there, saying nothing may be right at night. **Accepted:** without the Mac he may say goodbye aloud at night, because the Pi doesn't know the
+  quiet hours.
+- **Accepted:** if the Mac loses its file, a flat battery that has sprung back may drive again, until its voltage falls.

@@ -80,14 +80,17 @@ class Neck:
         if self._hold and not self._event:
             self._target = _limit(angle, 180), _limit(speed, 360)
 
-    def tick(self, status: Status | None, awake: bool, mac: bool) -> Order:
-        """`status`: the head's latest, or None if there's been none for a while."""
+    def tick(
+        self, status: Status | None, awake: bool, mac: bool, leaving: bool = False
+    ) -> Order:
+        """`status`: the head's latest, or None if there's been none for a while.
+        `leaving`: he's about to switch himself off, so let go now."""
         now = self._clock()
         if awake:
             self._awake_at = now
         if mac:
             self._mac_at = now
-        rest = now - self._awake_at >= HOLD or now - self._mac_at >= AWAY
+        rest = now - self._awake_at >= HOLD or now - self._mac_at >= AWAY or leaving
         if rest:
             self._target = None
         self._hold = awake or self._hold and not rest
