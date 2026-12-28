@@ -755,3 +755,16 @@ All of it is proposed, made in work order 58. The pages are 40.
 - **Who changed what is written down before the file is replaced,** with the new file's name, so that after a crash it can be told whether it happened.
 - **That a message has reached a phone is remembered by itself,** or deleting that conversation would undo what he needs before he's switched on.
 - **The pages compare the program on the disk with the one that they were started from.** They'd judge his pass by the old model and tools otherwise. **Accepted:** after any update they have to be started again before a setting can be changed. Turning him off always works.
+
+## 53. What he says of his battery unasked is fixed words
+
+The owner asked on 28 Dec 2026 for him to ask for a charge now, typed to. How he does it is proposed, made in work order 52.
+
+- **Three fixed lines, one for each step, and no Claude.** They have to come when Claude can't be reached, and at the last moment. When somebody is talking with him he puts it his own way instead.
+- **Once at each step, but goodbye each time that he has to go.** Plugged in at the last step, he isn't `fine` but `parked`, because he still owes a charge. Unplugged too early, he'd have gone without a word the second time.
+- **After goodbye nobody gets an answer,** because the Pi is switching off and would cut it short. Somebody who may be in trouble still hears where to go. **Accepted:** if the Pi then fails to switch itself off, he answers nobody else until he's on the charger.
+- **What he says unasked is nobody's turn,** and is kept in a table of its own. So nothing that goes by who spoke, or when, is changed by it.
+- **Trouble is judged from the record, over the last 10 minutes too,** so that a new conversation or a new start doesn't end it.
+- **At night he goes without a word,** unless he's in the middle of answering an adult or somebody in trouble.
+- **Whether he has mentioned it is judged by a few plain words.** Loose ones were tried first, and "whisk the batter" counted. A miss costs one repeat, a false match the message.
+- **Accepted: the phones hear nothing.** If nobody is in the room when he asks, nobody knows until they next talk to him, or see the light on his tail.

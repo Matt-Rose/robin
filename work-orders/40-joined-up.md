@@ -47,6 +47,7 @@ Say "Hello Robin" to the fake body, talk with him, and see him look at things. T
 - Once the settings say `commissioned`, restarted at login and after a crash, by the Mac. Before that he starts only by hand, and stops after 30 minutes if it's `--supervised`.
 - Whatever starts him by itself asks for his pass as well as `commissioned`, because a later change of settings can cost the pass and leave the other on (order 58).
 - **An adult who turns him off on the pages stops him then,** and not only from his next start: he says goodbye and closes within a minute. If he was started by hand, he goes on.
+- Every `Charge` that a body sends reaches `mind.battery`, those that say the same again too, and his goodbye is heard whole from a simulated body before it switches off, also when it cuts off an answer (order 52).
 - `agent/README.md` says what is built and what isn't, `CLAUDE.md`'s status row is right, and `pixi run check` passes.
 
 ## Do not

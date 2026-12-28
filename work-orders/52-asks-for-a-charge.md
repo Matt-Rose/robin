@@ -93,3 +93,10 @@ Whatever a body says of its battery, he says the right line once at each step, a
 - It cost nothing.
 
 ## Verdict
+
+**Accepted, 28 Dec 2026, at `ec2f5fb`.**
+
+- **Checked by the planner, not taken from the report:** the diff of both rounds, and in another worktree lint, types, all unit tests, `agent-sabotage` (918 of 918 noticed) and `interface-sabotage` (244 of 244).
+- **An independent review found six faults in the first round,** each confirmed against the code and the Pi's battery rules. The two worst: no word at a second goodbye, and an ordinary answer begun while the Pi was already switching off. The fixes were read by the planner, without a second review.
+- **Goodbye and the private `trouble` line together were timed in his voice:** 17.1 s, and the Pi allows 20.
+- **Not proven:** what the real Claude says about his battery, or how the check takes it. Both belong to the final judging. Nothing calls this before order 40, and no real battery has been near it.
