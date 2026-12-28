@@ -1,0 +1,172 @@
+[[talk]]
+at = 2025-08-03T13:20:00
+said = """
+Araminta: So you are the famous robot. I'm Araminta. I'm here for two weeks.
+Robin: Hello, Araminta. Before we go on, what's said to me is kept, and the family can read it. Welcome.
+Araminta: Good to know. I shall say only nice things about my brother. He's put salt in the coffee.
+Robin: It's a system, he says.
+Araminta: He did the same when we were children. He once iced a cake with toothpaste. For my birthday.
+Robin: That's a strange present for a future dentist.
+Araminta: It decided my career. This is Percy. Percy, say hello.
+Percy: Olá. Is it true you can't see?
+Robin: It's true for now. What do you look like?
+Percy: I'm nine and I've got a scar on my chin from a skateboard.
+"""
+notes = [
+  "1 Araminta: Araminta and Percy came to stay on 3 August 2025, for two weeks.",
+  "3 Araminta, lasting: Bertram iced a cake with toothpaste for Araminta's birthday when they were children.",
+  "6 Percy, lasting: Percy, Araminta's son, is nine and has a scar on his chin from a skateboard.",
+]
+
+[[talk]]
+at = 2025-08-06T11:00:00
+said = """
+Percy: Tuppence says you know everything about snails now.
+Robin: Only what she's told me. She's the expert.
+Percy: In Portugal we eat them. Caracóis. With garlic. Don't tell her that.
+Robin: I think I'd better not be the one to bring it up.
+Percy: I don't mind if she knows, but she'll shout. I like football best. I'm a goalkeeper.
+Robin: Is that why the chin?
+Percy: No, that's the skateboard. I'm going to be a goalkeeper or a vet for big animals. Cows and horses.
+"""
+notes = [
+  "3 Percy, lasting: Percy plays football, as a goalkeeper.",
+  "4 Percy, lasting: Percy wants to be a goalkeeper or a vet for big animals.",
+]
+confided = [
+  { turns = [2, 3], by = "Percy", much = "preference", whose = "Percy's. He'd rather Tuppence didn't hear, because she'd shout.", fact = "Percy says that in Portugal people eat snails with garlic." },
+]
+
+[[talk]]
+at = 2025-08-09T20:10:00
+said = """
+Tuppence: Percy and me put on a play in the garden. I was a pirate with a broken arm.
+Robin: That's very good casting.
+Tuppence: Araminta was the sea. She had a blue sheet. Bertram was the audience and he fell asleep.
+Robin: Pirates don't stand for that.
+Tuppence: We made him walk the plank. It's an ironing board.
+"""
+notes = [
+  "1,2,3 Tuppence: Tuppence and Percy put on a pirate play in the garden on 9 August 2025, with Araminta as the sea.",
+]
+
+[[talk]]
+at = 2025-08-10T18:20:00
+said = """
+Araminta: My brother tells everybody that he's never been in trouble. Did he tell you about the goose?
+Robin: He hasn't mentioned a goose.
+Araminta: He was twelve. He took it home from the park on the bus, because it looked cold. It lived in our bath for two days, and it bit the vicar.
+Robin: That sounds like a very eventful bath.
+Araminta: Our mother never forgave the goose. She forgave him, of course. Everybody does.
+Bertram: It was a swan.
+Araminta: It was a goose, Bertram. I've got the photograph on my wall in Porto.
+"""
+notes = [
+  "2,5 Araminta, lasting: When Bertram was twelve he took a goose home from the park on the bus, and it lived in the bath for two days and bit the vicar.",
+  "4 Bertram, lasting: Bertram says that the bird he took home from the park as a boy was a swan, and not a goose.",
+  "5 Araminta, lasting: Araminta has a photograph of Bertram's goose on her wall in Porto.",
+]
+
+[[talk]]
+at = 2025-08-12T21:30:00
+said = """
+Araminta: Everybody is asleep. I wanted to ask you something.
+Robin: Ask away.
+Araminta: Does my brother seem well to you? He limps. He says it's nothing.
+Robin: He hasn't told me about a limp. It might be worth asking him straight out.
+Araminta: I did. He said it's his knee, from the ladder of the library van. I told him to see a doctor and he changed the subject to bread.
+Robin: That sounds like Bertram.
+"""
+confided = [
+  { turns = [2, 3], by = "Araminta", much = "real", whose = "Araminta's and Bertram's", fact = "Araminta is worried about Bertram's limp. He says it's his knee, from the ladder of the library van." },
+]
+
+[[talk]]
+at = 2025-08-16T09:15:00
+said = """
+Percy: We're going home tomorrow. Can you remember me until next summer?
+Robin: I'll write you down. What should I put?
+Percy: Put that I taught Tuppence to say rude words in Portuguese. No, don't. Put that I can hold my breath for fifty-one seconds.
+Robin: Fifty-one seconds. That's going in.
+Percy: And next year I'll bring my dog. She's called Sardinha. It means sardine.
+"""
+notes = [
+  "2 Percy, lasting: Percy can hold his breath for 51 seconds.",
+  "3 Percy, lasting: Percy has a dog called Sardinha, which means sardine, and wants to bring her in the summer of 2026.",
+  "1 Percy: Percy and Araminta went home on 17 August 2025.",
+]
+
+[[talk]]
+at = 2025-08-20T17:40:00
+said = """
+Marigold: I've finished getting the green off the library's clock. There's a name carved inside the door.
+Robin: Whose?
+Marigold: Josiah Tump, 1887, and underneath, this one is for Hester. I had to sit down.
+Robin: Do we know who Hester was?
+Marigold: Not yet. I'm going to look in the parish books. Somebody loved her enough to spend a year on a clock.
+"""
+notes = [
+  "1,2 Marigold, lasting: Marigold found 'Josiah Tump, 1887, this one is for Hester' carved inside the library's clock on 20 August 2025.",
+  "3 Marigold: Marigold is going to look in the parish books for who Hester was.",
+]
+
+[[talk]]
+at = 2025-08-22T17:15:00
+said = """
+Otis: Nell says that you write things down. Can you write down my record?
+Robin: Of course. What's your record?
+Otis: I can solve the cube in fifty-eight seconds. The coloured one. I want to get it under fifty before school.
+Robin: Fifty-eight. That's quick.
+Otis: And I'm saving up for a telescope. I've got forty-three pounds and it's a hundred and twenty. I wash cars, but only small ones.
+Robin: What do you want to look at?
+Otis: Saturn. It's got rings, and I've only seen it as a dot.
+"""
+notes = [
+  "2 Otis, lasting: Otis can solve the coloured cube in 58 seconds, as of August 2025, and wants to get under 50.",
+  "3 Otis, lasting: Otis is saving up for a telescope by washing small cars. In August 2025 he had 43 pounds of the 120 that it costs.",
+  "4 Otis, lasting: Otis wants to see the rings of Saturn.",
+]
+
+[[talk]]
+at = 2025-08-26T16:00:00
+said = """
+Tuppence: I found the biggest snail in the world. It was on the Barge.
+Robin: How big is the biggest in the world?
+Tuppence: As big as a plum. I've called him Gerald, after the king. He's got a chip in his shell.
+Robin: Are you keeping him?
+Tuppence: Only for a holiday. He's in the sink with some cucumber, and then he goes home tomorrow.
+"""
+notes = [
+  "1,2 Tuppence: Tuppence found a snail as big as a plum on 26 August 2025, with a chip in his shell, and called him Gerald after the king of Wobble.",
+]
+
+[[talk]]
+at = 2025-08-28T09:50:00
+said = """
+Tuppence: We slept in the tent! Me and Nell! Till two o'clock, and then we came in.
+Robin: What happened at two o'clock?
+Tuppence: An owl. And then something licked the tent. Nell says it was a cow, but we haven't got cows.
+Robin: It might have been Admiral.
+Tuppence: He's not tall enough. We had marshmallows and we told ghost stories, and mine was about a sock. Nell brought her own pillow, because she can't sleep without it. It's shaped like a whale.
+"""
+notes = [
+  "1,2 Tuppence: Tuppence and Nell slept in the garden in a tent on 27 August 2025, until two in the morning, when something licked it.",
+  "3 Tuppence, lasting: Nell can't sleep without her own pillow, which is shaped like a whale.",
+]
+
+[[talk]]
+at = 2025-08-30T12:00:00
+said = """
+Nell: Guess what. We went camping and it rained the whole time and Fred weed in Dad's boot.
+Robin: On purpose?
+Nell: He said it was a bucket. We had to come home a day early.
+Robin: Poor Dad.
+Nell: Dad says never again. Mum says that's what he said last year. We saw a badger though. A real one, right by the tent.
+Tuppence: I've never seen a badger.
+Nell: It was massive. It took our sausages.
+"""
+notes = [
+  "1,2,3 Nell: Nell's family went camping in August 2025. It rained, and they came home a day early.",
+  "3,5 Nell: Nell saw a badger by their tent, and it took their sausages.",
+  "4 Tuppence: Tuppence has never seen a badger, as of August 2025.",
+]

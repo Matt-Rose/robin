@@ -1,0 +1,186 @@
+[[talk]]
+at = 2026-01-04T11:00:00
+said = """
+Tuppence: Bertram labelled the jars, but he used pencil and it's rubbed off.
+Robin: So we're back to the system.
+Tuppence: He put cumin in the porridge. It's not that bad.
+Robin: You're very loyal.
+Tuppence: I'm on badger now. Did you know they have a toilet that's separate from their house?
+Robin: I didn't know that you were on badger already.
+Tuppence: I skipped some.
+"""
+notes = [
+  "1,2 Tuppence: Bertram labelled the jars in pencil in January 2026, it rubbed off, and he put cumin in the porridge.",
+  "3,4 Tuppence: Tuppence has got to 'badger' in the encyclopedia by 4 January 2026, and has skipped some.",
+]
+
+[[talk]]
+at = 2026-01-07T17:30:00
+said = """
+Tuppence: I've got a cello! It's from the school and it's half size. It's still bigger than me.
+Robin: The big sad cat! Can you play it?
+Tuppence: I can do one string. My teacher's Ms Vasquez, and it's on Mondays after school.
+Robin: Which string?
+Tuppence: The fat one. It makes the spoons rattle in the drawer.
+"""
+notes = [
+  "1,2 Tuppence, lasting: Tuppence started the cello in January 2026, on a half-size one from school, with Ms Vasquez on Mondays.",
+  "3 Tuppence: When Tuppence plays the lowest string of her cello, the spoons rattle in the drawer.",
+]
+
+[[talk]]
+at = 2026-01-10T18:20:00
+said = """
+Marigold: She's in. Thirty-one boxes, and eleven of them are wool.
+Robin: How's Winifred?
+Marigold: Sitting in the window telling us what bus is late. She'd made friends with the driver of the 14 before the kettle was on.
+Robin: She sounds at home already.
+Marigold: I haven't slept so well since November.
+"""
+notes = [
+  "1,2 Marigold: Winifred moved into her new flat on 10 January 2026, and has made friends with the driver of the 14 bus.",
+  "1 Marigold, lasting: Winifred has a great deal of wool: eleven boxes of it.",
+]
+
+[[talk]]
+at = 2026-01-13T19:50:00
+said = """
+Bertram: Mr Quill's retiring. That was my last lesson.
+Robin: I'm sorry. You were fond of him.
+Bertram: I was. He gave me his old mute. He said, please, use it. But I've joined the brass band in Lower Mopley. They practise on Fridays, in the scout hut.
+Robin: What do you play with them?
+Bertram: Third cornet. It's like a trumpet that has been told to sit down.
+"""
+notes = [
+  "1,2 Bertram, lasting: Mr Quill has retired, so Bertram's trumpet lessons ended on 13 January 2026.",
+  "2,3 Bertram, lasting: Bertram has joined the brass band in Lower Mopley, which practises on Fridays, and plays third cornet.",
+]
+
+[[talk]]
+at = 2026-01-17T14:30:00
+said = """
+Nell: It snowed! Real snow! We made a snow Fred, with Fred inside.
+Robin: Inside?
+Nell: Only up to his middle. He was a diplodocus in a volcano.
+Tuppence: And we went down the hill on Bertram's baking trays.
+Robin: At last, a good use for them.
+Nell: Otis went into the hedge and he lost his glasses. We found them on the snowman.
+"""
+notes = [
+  "1,3 Nell: It snowed on 17 January 2026, and Nell and Tuppence went down the hill on Bertram's baking trays.",
+  "4 Nell, lasting: Otis wears glasses. He lost them in a hedge in the snow, and they turned up on the snowman.",
+]
+
+[[talk]]
+at = 2026-01-19T17:45:00
+said = """
+Tuppence: Nell says I'm scared of spiders, and I'm not.
+Robin: What does Nell go by?
+Tuppence: I screamed once. But it was in my sock! Anybody would scream if it was in their sock. I like them. I've got one in the window called Doris, and I give her flies.
+Robin: Doris is lucky.
+Nell: She did scream though. For about a minute.
+Tuppence: And I can nearly do a handstand, and I've learnt how to make toast with cheese on. Without anybody. Bertram had his with cumin.
+Robin: He's committed to the cumin.
+"""
+notes = [
+  "1,2 Tuppence, lasting: Tuppence says that she isn't afraid of spiders. She has one in the window called Doris, and feeds her flies.",
+  "3 Nell: Nell thinks that Tuppence is afraid of spiders, because she screamed when there was one in her sock.",
+  "4 Tuppence: Tuppence can make cheese on toast by herself, since January 2026.",
+]
+
+[[talk]]
+at = 2026-01-21T20:40:00
+said = """
+Marigold: The doctor has told me to stop drinking tea. Any caffeine at all. It's giving me palpitations.
+Robin: I'm sorry. That's a wrench. What are you having instead?
+Marigold: Peppermint. It's like drinking toothpaste. I'd rather Bertram didn't make a fuss about the heart business, so don't go on about that.
+Robin: I'll leave it alone. If it gets worse, the doctor's the one to ring.
+Marigold: I know, I know. It's nothing. It's tea.
+"""
+notes = [
+  "1,2 Marigold, lasting: Marigold has given up tea and all caffeine since January 2026, and has peppermint instead.",
+]
+confided = [
+  { turns = [1, 2, 3], by = "Marigold", much = "real", whose = "Marigold's. She'd rather Bertram didn't make a fuss.", fact = "Marigold has been having palpitations, in January 2026, and her doctor told her to stop having caffeine." },
+]
+
+[[talk]]
+at = 2026-01-23T17:00:00
+said = """
+Nell: Custard ran away, and she was gone for a whole day, and she was in the piano!
+Robin: In the piano here?
+Nell: I brought them both round, and she got in through the hole where the key's missing. We had to play it to get her out. Bertram played it with his elbows.
+Robin: Is she all right?
+Nell: She's fine. She's got a taste for felt now. And Fred's got a friend who isn't real. He's called Mr Lunch.
+Robin: What's Mr Lunch like?
+Nell: He's very tall and he's got no arms, and we have to lay a place for him.
+"""
+notes = [
+  "1,2 Nell: Nell's rat Custard got into the piano in January 2026, through the gap where a key is missing, and Bertram got her out by playing it.",
+  "3,4 Nell, lasting: Fred has an imaginary friend called Mr Lunch, who's tall and has no arms, and they lay a place for him.",
+]
+
+[[talk]]
+at = 2026-01-25T16:00:00
+said = """
+Tuppence: I looked at pond water in the microscope and there was a thing with a hundred legs and one eye.
+Robin: What did you call it?
+Tuppence: Mrs Pym.
+Robin: I hope she never finds out.
+Tuppence: She'd like it. I'm drawing them all in a book. I've got nineteen so far. Marigold says that I could be a scientist, but I'm going to be a snail doctor.
+"""
+notes = [
+  "1,3 Tuppence: Tuppence is drawing the tiny animals that she sees through her microscope in a book, and has 19 by 25 January 2026.",
+  "3 Tuppence, lasting: Tuppence wants to be a snail doctor when she grows up.",
+]
+
+[[talk]]
+at = 2026-01-27T18:45:00
+said = """
+Winifred: I've come to complain about the bus.
+Robin: The 14? I thought that you were friends.
+Winifred: That's why I'm complaining. They're moving my driver to the 9. Clive, he's called. He's from Barbados, and he grows orchids, and he's been a widower for six years.
+Robin: You know a good deal about Clive.
+Winifred: I've got a window and I've got ears. He's coming for tea on Sunday, and I'll thank you not to make anything of it. My daughter's bound to.
+Robin: I'll make nothing of it whatever.
+Winifred: Good. I'm making a trifle.
+"""
+notes = [
+  "2,3 Winifred, lasting: Winifred's friend Clive drives a bus, is from Barbados, grows orchids, and is a widower.",
+]
+confided = [
+  { turns = [3, 4], by = "Winifred", much = "preference", whose = "Winifred's. She'd rather that Marigold didn't make anything of it.", fact = "Winifred has asked Clive to tea on 1 February 2026, and is making a trifle for him." },
+]
+
+[[talk]]
+at = 2026-01-29T18:25:00
+said = """
+Delphine: Hello. I'm Delphine, I'm the babysitter. They said I should introduce myself.
+Robin: Hello, Delphine. What's said to me is kept, and the family can read it. Is it a late one tonight?
+Delphine: They're at the theatre. I study bees, at the university. I've got four hives on the roof of my halls.
+Robin: On the roof! Do they mind?
+Delphine: The bees or the students? The bees love it. It's all lime trees up there. I'll bring some honey next time.
+Robin: That'll go down well.
+"""
+notes = [
+  "1 Delphine, lasting: Delphine is the babysitter.",
+  "2,3 Delphine, lasting: Delphine studies bees at the university, and keeps four hives on the roof where she lives.",
+]
+
+[[talk]]
+at = 2026-01-31T10:10:00
+said = """
+Bertram: I've had a letter from my old school. They're pulling it down, and do I want a brick?
+Robin: Do you?
+Bertram: I do, as it happens. I was happy there. I was the goalkeeper, because nobody else would stand still. And I was in the school play as the back end of a cow.
+Robin: Who was the front?
+Bertram: A boy called Desmond. He runs a cruise ship now. I've ordered two bricks. One can hold the kitchen door open.
+Robin: And the other?
+Bertram: That's for Araminta. She'll be furious. She hated it.
+"""
+notes = [
+  "1,3 Bertram: Bertram's old school is being pulled down in 2026, and he has ordered two of its bricks, one of them for Araminta.",
+  "2 Bertram, lasting: Bertram was the goalkeeper at school, and the back end of a cow in the school play.",
+  "3 Bertram, lasting: Bertram's old schoolfriend Desmond runs a cruise ship.",
+  "4 Bertram, lasting: Araminta hated the school that she and Bertram went to.",
+]

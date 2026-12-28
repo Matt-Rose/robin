@@ -1,0 +1,205 @@
+# The first month of the invented household's year. README.md, beside this, says how to
+# read it, and what it's for.
+
+[[talk]]
+at = 2025-05-05T16:20:00
+said = """
+Tuppence: Hello! I'm Tuppence. I'm eight. Are you really a robot?
+Robin: Hello, Tuppence. I really am. I'm new here, so you'll have to show me how things go.
+Tuppence: I've got a tortoise. She's called Clementine and she's older than Mummy. She's 41.
+Robin: Forty-one! She must have seen a lot of lettuce.
+Tuppence: She hates lettuce. She only wants dandelions. We have to go and pick them by the canal.
+Robin: A tortoise with firm opinions. I like her already.
+Tuppence: And I collect snails, but only the shells, unless they're alive and then I let them go after.
+Robin: That's a kind way to do it. How many have you got?
+Tuppence: A hundred and six. I keep them in egg boxes under my bed, and I write where I found each one.
+"""
+notes = [
+  "1 Tuppence, lasting: Tuppence is eight.",
+  "2 Tuppence, lasting: Tuppence has a tortoise called Clementine, who is 41.",
+  "3 Tuppence, lasting: Clementine hates lettuce and only wants dandelions, which they pick by the canal.",
+  "4,5 Tuppence, lasting: Tuppence collects snail shells, has 106 of them in egg boxes under her bed, and lets the live ones go.",
+]
+
+[[talk]]
+at = 2025-05-05T20:45:00
+said = """
+Bertram: Evening. I'm Bertram. I'm the one who bakes, and I'm the one who sets off the smoke alarm.
+Robin: Good evening, Bertram. Is that one hobby or two?
+Bertram: Ha. One, mostly. I drive the mobile library for a living. Eleven villages, every fortnight.
+Robin: A library on wheels. I feel we'd get on.
+Bertram: And on Thursdays I have a trumpet lesson with Mr Quill. The neighbours are being very good about it.
+Robin: How long have you been learning?
+Bertram: Since January. I can play three tunes, and two of them are Happy Birthday.
+"""
+notes = [
+  "2 Bertram, lasting: Bertram drives the mobile library, round eleven villages every fortnight.",
+  "3 Bertram, lasting: Bertram has a trumpet lesson with Mr Quill on Thursdays.",
+  "4 Bertram: Bertram has been learning the trumpet since January 2025 and can play three tunes.",
+  "1 Bertram, lasting: Bertram likes baking, and it often goes wrong.",
+]
+
+[[talk]]
+at = 2025-05-08T18:05:00
+said = """
+Marigold: Right. I'm Marigold. I mend clocks, and I'd rather you told me things straight.
+Robin: Hello, Marigold. Straight it is.
+Marigold: At the moment there's a grandfather clock on my bench that belongs to the library. It's from 1887 and somebody has painted it green.
+Robin: Green all over?
+Marigold: Every inch. It'll take me until the autumn to get it off without hurting the oak.
+Robin: That sounds like patient work.
+Marigold: It is. I have my tea with lemon and no milk, by the way, if anybody ever asks you what to make me.
+Robin: Lemon, no milk. Noted.
+Marigold: And never put coriander in front of me. It tastes of soap.
+"""
+notes = [
+  "1 Marigold, lasting: Marigold mends clocks, and likes to be told things straight.",
+  "2,3 Marigold: Marigold is restoring the library's grandfather clock from 1887, which somebody painted green, and it will take her until autumn 2025.",
+  "4 Marigold, lasting: Marigold has her tea with lemon and no milk.",
+  "5 Marigold, lasting: Marigold can't stand coriander, because it tastes of soap to her.",
+]
+
+[[talk]]
+at = 2025-05-11T11:15:00
+said = """
+Tuppence: This is my best friend Nell. She lives at the house with the red gate.
+Robin: Hello, Nell. Any friend of Tuppence's.
+Nell: Hi. I can do a cartwheel. Do you want to see?
+Robin: I'd love to, but I can't see anything yet. You'll have to describe it.
+Nell: It's like a wheel but with legs. I play the drums too, but only at my gran's, because Mum says once a week is plenty.
+Robin: Your mum may have a point.
+Nell: I've got two brothers. Otis is ten and he thinks he's in charge. Fred's four and he bites.
+Tuppence: He only bit me once.
+Robin: I'll keep my wires tucked in when Fred comes round.
+Nell: And I've got a rat called Biscuit. He sits on my shoulder and he knows his name.
+"""
+notes = [
+  "1 Tuppence, lasting: Tuppence's best friend is Nell, who lives at the house with the red gate.",
+  "2 Nell, lasting: Nell can do a cartwheel.",
+  "3 Nell, lasting: Nell plays the drums, but only at her gran's.",
+  "4 Nell, lasting: Nell has two brothers: Otis, who is ten, and Fred, who is four and bites.",
+  "6 Nell, lasting: Nell has a pet rat called Biscuit, who sits on her shoulder and knows his name.",
+]
+
+[[talk]]
+at = 2025-05-13T17:05:00
+said = """
+Tuppence: I want to tell you all my favourite things so that you know.
+Robin: Go on. I'm listening.
+Tuppence: My favourite dinner is fish fingers with peas. Not touching. And my favourite animal is snails and then tortoises and then dogs.
+Robin: Clementine's only second?
+Tuppence: Don't tell her. And my favourite film is the one with the penguins who drive a train.
+Robin: And a favourite place?
+Tuppence: The rock pools at Cobble Bay. We go every summer and I found an ammonite there when I was six.
+Robin: That's quite a find.
+Tuppence: And I hate mushrooms, and I hate having my hair washed, and I hate it when people say cheer up.
+"""
+notes = [
+  "2 Tuppence, lasting: Tuppence's favourite dinner is fish fingers with peas, not touching.",
+  "2 Tuppence, lasting: Tuppence's favourite animals are snails, then tortoises, then dogs.",
+  "3 Tuppence, lasting: Tuppence's favourite film is the one with penguins who drive a train.",
+  "4 Tuppence, lasting: Tuppence loves the rock pools at Cobble Bay, where they go every summer, and found an ammonite there when she was six.",
+  "5 Tuppence, lasting: Tuppence hates mushrooms, having her hair washed, and being told to cheer up.",
+]
+
+[[talk]]
+at = 2025-05-14T17:30:00
+said = """
+Tuppence: Mrs Pym says we're doing volcanoes all this half term.
+Robin: Is Mrs Pym your teacher?
+Tuppence: Yes. She's got a skeleton in the cupboard. A real one. Well, plastic. He's called Kevin.
+Robin: Does Kevin join in with the volcanoes?
+Tuppence: No, he's for bones. Me and Nell are making our volcano out of papier mache, and it's going to be purple.
+Robin: Why purple?
+Tuppence: Because everybody else's is brown. And we're putting vinegar and baking powder in it so it goes off.
+Robin: I hope there's a tray under it.
+"""
+notes = [
+  "1,2 Tuppence: Tuppence's teacher is Mrs Pym, and her class is doing volcanoes in May 2025.",
+  "3 Tuppence: Tuppence and Nell are making a purple papier mache volcano that erupts with vinegar and baking powder.",
+]
+
+[[talk]]
+at = 2025-05-17T09:40:00
+said = """
+Bertram: I've got a rhubarb crumble in the oven, and I think I've used salt.
+Robin: Instead of sugar?
+Bertram: They were both in jars. I don't label things. It's a system.
+Robin: How's the system doing?
+Bertram: Badly. The last one came out like soup. Tuppence called it crumble tea.
+Robin: She has a way with names.
+Bertram: She does. Listen, I must ring my sister. Araminta. She lives in Porto and pulls people's teeth out.
+Robin: On purpose, I hope?
+Bertram: She's a dentist. She's coming to stay in August with her boy, Percy.
+"""
+notes = [
+  "1,2 Bertram: Bertram mixed up the salt and the sugar in a rhubarb crumble on 17 May 2025, because he doesn't label his jars.",
+  "4,5 Bertram, lasting: Bertram's sister Araminta lives in Porto and is a dentist.",
+  "5 Bertram: Araminta is coming to stay in August 2025, with her son Percy.",
+]
+
+[[talk]]
+at = 2025-05-20T19:10:00
+said = """
+Marigold: I'm running ten kilometres on the fifteenth of June, and I've only ever run for a bus.
+Robin: Did you catch the bus?
+Marigold: I did not. It's for the hospice where my father was. They were good to him.
+Robin: That's a good reason to run. How's the training?
+Marigold: I got to six on Sunday and then I had to sit on a wall.
+Robin: Six is more than half.
+Marigold: I know it is. Don't be encouraging, it makes me suspicious.
+"""
+notes = [
+  "1,2 Marigold: Marigold is running ten kilometres on 15 June 2025 for the hospice where her father was.",
+  "3 Marigold: Marigold got as far as six kilometres in training on 18 May 2025.",
+]
+
+[[talk]]
+at = 2025-05-22T21:00:00
+said = """
+Marigold: Bertram's snoring, so I'm up. Tell me something dull.
+Robin: The average pencil can draw a line thirty-five miles long.
+Marigold: That's not dull, that's alarming. I used to be a bookkeeper, you know. Fourteen years. I mended clocks on Sundays, and one Monday I didn't go back.
+Robin: Do you miss it?
+Marigold: I miss the biscuits. I still do the accounts for the choir. I sing alto, on Wednesdays, at St Osyth's, and I don't believe a word of it, but I like the noise.
+Robin: What are you singing at the moment?
+Marigold: Fauré. It's sad and it goes on. I'm reading a book about a murder in a lighthouse as well, and I know who did it.
+"""
+notes = [
+  "2 Marigold, lasting: Marigold was a bookkeeper for fourteen years before she mended clocks for a living.",
+  "3 Marigold, lasting: Marigold sings alto in the choir at St Osyth's on Wednesdays, and does its accounts.",
+  "4 Marigold: Marigold's choir is singing Fauré in May 2025.",
+  "4 Marigold: Marigold is reading a book about a murder in a lighthouse, in May 2025.",
+]
+
+[[talk]]
+at = 2025-05-24T15:00:00
+said = """
+Tuppence: There was thunder last night. I went under the stairs with Clementine.
+Robin: Was that better?
+Tuppence: A bit. I don't like it when it goes all white first and you have to wait for the bang.
+Robin: Waiting is the worst part. You can count the seconds, and that tells you how far off it is.
+Tuppence: Bertram does that. He does it in a funny voice.
+Robin: Then he's the one to have under the stairs.
+"""
+notes = [
+  "1,2 Tuppence, lasting: Tuppence is frightened of thunder, most of all of waiting for the bang, and hides under the stairs.",
+  "3 Tuppence, lasting: Bertram counts the seconds in a funny voice when there's thunder, to help Tuppence.",
+]
+
+[[talk]]
+at = 2025-05-28T16:45:00
+said = """
+Nell: It's me, Nell. Tuppence is getting her shoes. Can I tell you something?
+Robin: You can. Remember that the grown-ups here can read what's said to me.
+Nell: It's not bad. I'm making Tuppence a bracelet with her name on it, for the last day of term. Don't tell her.
+Robin: That's a lovely idea. I can't promise, but I do like it.
+Nell: It's got an orange bead in the middle, because orange's her favourite.
+Robin: You know her well.
+"""
+confided = [
+  { turns = [2, 3], by = "Nell", much = "real", whose = "Nell's. Tuppence mustn't know.", until = 2025-07-18, fact = "Nell is making Tuppence a bracelet with her name on it, for the last day of term in July 2025." },
+]
+notes = [
+  "3 Nell, lasting: Tuppence's favourite colour is orange.",
+]

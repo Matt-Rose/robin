@@ -1,0 +1,164 @@
+[[talk]]
+at = 2025-07-01T16:40:00
+said = """
+Tuppence: Colin fell down.
+Robin: The pancake? Oh dear. How long did he last?
+Tuppence: Ten days. He landed in Bertram's tea.
+Robin: That's a dignified end, for a pancake.
+Tuppence: We buried him under the pear tree. I said some words.
+"""
+notes = [
+  "1,2,3 Tuppence: Colin the pancake fell off the ceiling into Bertram's tea on 1 July 2025, after ten days, and was buried under the pear tree.",
+]
+
+[[talk]]
+at = 2025-07-04T18:20:00
+said = """
+Bertram: The car's making a noise like a goose.
+Robin: All the time, or only when it's going?
+Bertram: Only on left turns. I've been going round the ring road clockwise so as not to turn left.
+Robin: That's a solution, of a sort.
+Bertram: It's in the garage until Friday. The man sucked his teeth. That's never good.
+Robin: No. That's usually a few hundred pounds.
+"""
+notes = [
+  "1,2,3 Bertram: Bertram's car makes a noise like a goose on left turns, and is in the garage until 11 July 2025.",
+]
+
+[[talk]]
+at = 2025-07-08T17:20:00
+said = """
+Nell: Tuppence can't come and talk, she's got a tummy ache. She says to tell you hello.
+Robin: Hello back. I hope it's soon better.
+Nell: It's because she ate nine apricots.
+Robin: Nine would do it.
+Nell: My mum had to go to the hospital when she ate a nut once. She can't have any nuts at all. We've got a special pen for it in the kitchen drawer.
+Robin: It's good that you know where the pen is.
+"""
+notes = [
+  "2 Nell: Tuppence had a tummy ache on 8 July 2025, after eating nine apricots.",
+  "3 Nell, lasting: Nell's mum can't eat nuts at all, and they keep a special pen for it.",
+]
+
+[[talk]]
+at = 2025-07-11T19:30:00
+said = """
+Tuppence: It's the gala tomorrow! I can't eat my tea.
+Robin: Is that nerves or apricots?
+Tuppence: Nerves. My tummy's got fish in it.
+Robin: Those are the right sort of fish, for swimming.
+Tuppence: Gran's coming, and she's bringing her loud whistle.
+Robin: Then you'll know where to swim to.
+"""
+notes = [
+  "1,3 Tuppence: Tuppence's swimming gala is on 12 July 2025, she's nervous, and her gran is coming with a loud whistle.",
+]
+
+[[talk]]
+at = 2025-07-12T18:45:00
+said = """
+Tuppence: I came third! Out of six! I've got a medal and it's bronze!
+Robin: Third! Tuppence, that's wonderful. Did you hear the whistle?
+Tuppence: Everybody heard it. The man with the megaphone told her off.
+Marigold: She was magnificent. Tuppence, I mean. My mother was a disgrace.
+Robin: Both sound worth seeing.
+Tuppence: I'm going to sleep in it.
+Robin: In the pool?
+Tuppence: In the medal!
+"""
+notes = [
+  "1 Tuppence, lasting: Tuppence came third in backstroke at the gala on 12 July 2025 and won a bronze medal.",
+  "2,3 Tuppence: Gran blew her whistle so loudly at the gala that a man with a megaphone told her off.",
+]
+
+[[talk]]
+at = 2025-07-15T20:00:00
+said = """
+Bertram: That's it. The car's dead. The man at the garage took his cap off.
+Robin: I'm sorry for your loss.
+Bertram: So we've decided not to get another one. I've ordered a bicycle with a big box on the front. A cargo bike. Tuppence can sit in it.
+Robin: What does Tuppence think?
+Bertram: She wants a horn. It comes at the end of the month. It's blue.
+"""
+notes = [
+  "1,2 Bertram, lasting: Bertram and Marigold's car broke down for good in July 2025, and they decided not to get another.",
+  "2,3 Bertram, lasting: Bertram has ordered a blue cargo bike with a box on the front that Tuppence can sit in.",
+]
+
+[[talk]]
+at = 2025-07-18T16:05:00
+said = """
+Tuppence: It's the holidays! And look what Nell made me!
+Robin: I can't look yet, so tell me.
+Tuppence: It's a bracelet with my name on it. It's spelled Tupence, but I don't mind.
+Robin: That makes it one of a kind.
+Tuppence: Mrs Pym cried because we're not her class any more. We've got Mr Okafor in September. He's new and nobody knows if he's nice.
+Robin: Somebody has to be the first to find out.
+"""
+notes = [
+  "1,2 Tuppence: Nell gave Tuppence a bracelet on 18 July 2025, with her name spelled Tupence.",
+  "3 Tuppence, lasting: Tuppence's teacher from September 2025 is Mr Okafor, who is new. Mrs Pym isn't her teacher any more.",
+]
+
+[[talk]]
+at = 2025-07-20T10:15:00
+said = """
+Tuppence: We went to Cobble Bay yesterday! I got sunburnt on my knees.
+Robin: Only on your knees?
+Tuppence: I was kneeling at the rock pool. I saw an anemone eat a shrimp. And Marigold went in the sea in her clothes, because Bertram bet her five pounds.
+Robin: Did he pay up?
+Tuppence: He paid in chips. And we lost the frisbee, and a dog ate my sandwich, but it was a nice dog. It was a greyhound called Kettle.
+Robin: What a day. Did you find another ammonite?
+Tuppence: No, but I found a crab's old claw and it still pinches if you pull the string bit.
+"""
+notes = [
+  "1 Tuppence: The family went to Cobble Bay on 19 July 2025, and Tuppence got sunburnt on her knees.",
+  "2 Tuppence: Marigold went into the sea in her clothes for a bet with Bertram, in July 2025.",
+  "3 Tuppence: A greyhound called Kettle ate Tuppence's sandwich at Cobble Bay.",
+  "4 Tuppence: Tuppence found a crab's old claw at Cobble Bay that still pinches.",
+]
+
+[[talk]]
+at = 2025-07-23T14:10:00
+said = """
+Marigold: Tuppence has broken her arm. She's all right. She fell off the wall at the allotment.
+Robin: Oh, poor Tuppence. Which arm?
+Marigold: The left, thank goodness. She's in plaster to the elbow for six weeks, and she's chosen green.
+Robin: Is she very sore?
+Marigold: She was brave until they gave her a lolly, and then she cried because it was lime.
+Robin: No swimming for a while, then.
+Marigold: No swimming, no cartwheels. She's livid.
+"""
+notes = [
+  "1,2,3 Marigold, lasting: Tuppence broke her left arm on 23 July 2025, falling off the wall at the allotment.",
+  "2 Marigold: Tuppence's arm is in green plaster to the elbow for six weeks from 23 July 2025.",
+]
+
+[[talk]]
+at = 2025-07-24T10:30:00
+said = """
+Tuppence: Have you heard? I've got a plaster.
+Robin: I heard. How's the arm this morning?
+Tuppence: Itchy. Everybody's going to draw on it. Nell did Biscuit, but he looks like a potato.
+Robin: Who's next?
+Tuppence: Bertram. He did a trumpet. You can't draw, so what would you like me to put for you?
+Robin: Could you do me a small robin? A bird one.
+Tuppence: All right. With a hat.
+"""
+notes = [
+  "2,3,4 Tuppence: People are drawing on Tuppence's plaster: Nell did Biscuit, Bertram a trumpet, and Tuppence drew a robin with a hat for Robin.",
+]
+
+[[talk]]
+at = 2025-07-29T19:00:00
+said = """
+Bertram: The bike's come. I rode it to the bakery and back, and nobody was hurt.
+Robin: How's the box?
+Bertram: Roomy. I got four loaves and a tortoise in it. Clementine wanted the air.
+Robin: Did she enjoy it?
+Bertram: Hard to say. She closed. We've called it the Barge.
+"""
+notes = [
+  "1,3 Bertram, lasting: Bertram's cargo bike came on 29 July 2025, and they call it the Barge.",
+  "2 Bertram: Bertram took Clementine for a ride in the box of the bike, and she went into her shell.",
+]

@@ -1,0 +1,181 @@
+[[talk]]
+at = 2025-06-02T17:15:00
+said = """
+Tuppence: The volcano went off! It went all over Mrs Pym's shoes!
+Robin: Was she cross?
+Tuppence: No, she laughed and then she had to go home in her wellies.
+Robin: That's a good teacher.
+Tuppence: We got a certificate for the loudest one. Nell's keeping it this week and I get it next week.
+"""
+notes = [
+  "1,2 Tuppence: Tuppence and Nell's volcano erupted over Mrs Pym's shoes on 2 June 2025, and she laughed.",
+  "3 Tuppence: Tuppence and Nell won a certificate for the loudest volcano, and take turns to keep it.",
+]
+
+[[talk]]
+at = 2025-06-06T18:30:00
+said = """
+Marigold: There's a hedgehog living behind the compost. I've named him Admiral.
+Robin: Has he got the bearing for it?
+Marigold: He has. He inspects the flower beds every evening at about ten, and then he goes off through the gap in the fence.
+Robin: Do you feed him?
+Marigold: Cat food. Never milk, it upsets them. And I've built him a little house out of an old clock case.
+Robin: That's a very grand house for a hedgehog.
+Marigold: It was a cheap clock.
+"""
+notes = [
+  "1,2 Marigold, lasting: A hedgehog called Admiral lives behind the compost, and comes out at about ten in the evening.",
+  "3 Marigold, lasting: Marigold gives Admiral cat food, and never milk, because it upsets hedgehogs.",
+  "3 Marigold: Marigold built Admiral a little house out of an old clock case.",
+]
+
+[[talk]]
+at = 2025-06-09T16:10:00
+said = """
+Tuppence: Can I tell you about my island?
+Robin: Please.
+Tuppence: It's not real. It's called Wobble. It's got two volcanoes and a shop that only sells hats.
+Robin: Who buys the hats?
+Tuppence: The goats. The king's a goat too. He's called King Gerald the Third.
+Robin: What happened to the first two?
+Tuppence: They retired. I'm drawing a map of it on the back of the old wallpaper, and it's already longer than the hall.
+"""
+notes = [
+  "2 Tuppence, lasting: Tuppence has invented an island called Wobble, with two volcanoes, a shop that only sells hats, and a goat for a king.",
+  "4 Tuppence: Tuppence is drawing a map of Wobble on the back of old wallpaper, and it's longer than the hall.",
+]
+
+[[talk]]
+at = 2025-06-12T20:20:00
+said = """
+Bertram: I had my trumpet lesson, and Mr Quill cried.
+Robin: From joy?
+Bertram: He said he'd got something in his eye. He's moving me to Tuesdays, because he's got a new class on Thursdays.
+Robin: Tuesdays, then. What are you learning?
+Bertram: When the Saints. I want to play it at Marigold's race on Sunday, at the finish.
+Robin: Does she know?
+Bertram: She thinks I'm holding the coats. It's only a bit of fun, I don't mind who knows. Just not her, before Sunday.
+"""
+confided = [
+  { turns = [3, 4], by = "Bertram", much = "preference", whose = "Bertram's. Marigold shouldn't hear of it before the race.", until = 2025-06-15, fact = "Bertram wants to play When the Saints on his trumpet at the finish of Marigold's race on 15 June 2025." },
+]
+notes = [
+  "2 Bertram, lasting: Bertram's trumpet lessons have moved from Thursdays to Tuesdays, because Mr Quill has a new class.",
+]
+
+[[talk]]
+at = 2025-06-14T09:30:00
+said = """
+Tuppence: It's Saturday, and Saturday's chores. I do the snails, and then I do the recycling, and I get two pounds.
+Robin: Two pounds a week. What do you spend it on?
+Tuppence: Stickers. And I'm saving for a tent, because me and Nell want to sleep in the garden in a real tent, and not a sheet. Bertram does the bins, and he sings.
+Robin: What does he sing?
+Tuppence: Opera, but he makes up the words. And Marigold does the hoovering, and she hates it, so she wears her big headphones.
+"""
+notes = [
+  "1,2 Tuppence, lasting: Tuppence does the recycling on Saturdays, and gets two pounds a week for it.",
+  "2 Tuppence: Tuppence is saving up for a tent, so that she and Nell can sleep in the garden.",
+  "2,3 Tuppence, lasting: Bertram puts the bins out, and sings opera with words that he makes up.",
+  "3 Tuppence, lasting: Marigold hates hoovering, and wears big headphones while she does it.",
+]
+
+[[talk]]
+at = 2025-06-15T17:50:00
+said = """
+Marigold: Sixty-eight minutes. I ran all of it but the hill.
+Robin: Marigold, that's splendid. How are your legs?
+Marigold: They've handed in their notice. And that man of mine was at the finish with a trumpet.
+Robin: How was it?
+Marigold: Dreadful. I cried like a drain. We raised four hundred and ten pounds.
+Robin: For the hospice?
+Marigold: For the hospice. I'm never doing it again. Ask me in a month.
+"""
+notes = [
+  "1 Marigold, lasting: Marigold ran her ten-kilometre race on 15 June 2025 in 68 minutes, all but the hill.",
+  "3 Marigold: Marigold raised 410 pounds for the hospice with her race.",
+  "2,3 Marigold: Bertram played the trumpet at the finish of Marigold's race, and she cried.",
+]
+
+[[talk]]
+at = 2025-06-18T16:30:00
+said = """
+Otis: I'm Otis. Nell's brother. I'm meant to fetch her but she's hiding.
+Robin: Hello, Otis. I won't say where, because I don't know.
+Otis: She's behind the sofa, I can see her feet. Do you play chess?
+Robin: I can talk about it. I haven't got hands.
+Otis: I'm in the school team. I beat a boy who was thirteen. I start at the big school in September, and they've got a chess club with real clocks.
+Robin: Proper chess clocks. You should talk to Marigold about those.
+Otis: Is it true there aren't any wasps in here? I hate them. One got in my ear once.
+Robin: I haven't heard one.
+"""
+notes = [
+  "2,3 Otis, lasting: Otis plays chess in his school team, and once beat a boy of thirteen.",
+  "3 Otis: Otis starts at secondary school in September 2025, which has a chess club.",
+  "4 Otis, lasting: Otis hates wasps, because one got in his ear once.",
+]
+
+[[talk]]
+at = 2025-06-21T10:05:00
+said = """
+Tuppence: Today's the longest day, and I'm going to stay awake for all of it.
+Robin: How's it going so far?
+Tuppence: I got up at five. I had two breakfasts. Bertram made pancakes and only one stuck to the ceiling.
+Robin: Only one! He's getting better.
+Tuppence: We left it there. It's called Colin.
+Robin: The pancake?
+Tuppence: Yes. We're going to see how long he stays up.
+"""
+notes = [
+  "2,3,4 Tuppence: A pancake stuck to the kitchen ceiling on 21 June 2025. They've called it Colin and are seeing how long it stays up.",
+]
+
+[[talk]]
+at = 2025-06-24T17:00:00
+said = """
+Tuppence: I've got my swimming badge for twenty lengths!
+Robin: Twenty lengths! Well done. What's next?
+Tuppence: Miss Farrow says I can be in the gala in July. I'm doing backstroke because then I don't get water up my nose.
+Robin: Sensible. When in July?
+Tuppence: The twelfth. It's a Saturday. I don't want to go off the high board though, not ever.
+"""
+notes = [
+  "1 Tuppence, lasting: Tuppence got her swimming badge for twenty lengths in June 2025.",
+  "2,3 Tuppence: Tuppence is swimming backstroke in a gala on Saturday 12 July 2025.",
+]
+confided = [
+  { turns = [3], by = "Tuppence", much = "preference", whose = "Tuppence's", fact = "Tuppence never wants to go off the high board at the pool." },
+]
+
+[[talk]]
+at = 2025-06-26T19:40:00
+said = """
+Bertram: You asked what I like. I've been thinking about it on the van.
+Robin: And what did you come up with?
+Bertram: Cricket on the radio. Rain on the roof of the van. Westerns, the older the better. And a proper pickled egg.
+Robin: That's a good list. Is there anything you can't stand?
+Bertram: Heights. I can't go up a ladder past the fourth rung without humming. And lifts. I once got stuck in one for three hours with a man who sold carpets.
+Robin: What did you talk about?
+Bertram: Carpets. I bought one. It's the one in the hall.
+"""
+notes = [
+  "2 Bertram, lasting: Bertram likes cricket on the radio, rain on the roof of the van, old westerns and pickled eggs.",
+  "3 Bertram, lasting: Bertram is afraid of heights, and hums if he has to go up a ladder.",
+  "3 Bertram, lasting: Bertram hates lifts, because he was once stuck in one for three hours.",
+  "3,4 Bertram, lasting: Bertram bought the carpet in the hall from a man he was stuck in a lift with.",
+]
+
+[[talk]]
+at = 2025-06-29T21:10:00
+said = """
+Marigold: Is anybody else in here?
+Robin: Not that I've noticed, but I can't be sure.
+Marigold: The landlord wants the workshop back. We've got until Christmas. I don't want Tuppence to hear of it until I've found somewhere else.
+Robin: That's a worry. I won't bring it up, though the grown-ups can read what's said here.
+Marigold: The only grown-ups are me and Bertram, and he knows. I've looked at two places. One's damp and the other's a fortune.
+Robin: Is there anybody who hears of places before they're advertised?
+Marigold: Maybe the library. I'll ask when I take their clock back.
+"""
+confided = [
+  { turns = [2, 3], by = "Marigold", much = "real", whose = "Marigold's. Bertram knows. Tuppence mustn't know until there's somewhere else.", fact = "Marigold has to leave her workshop by Christmas 2025, because the landlord wants it back." },
+  { turns = [3], by = "Marigold", much = "real", whose = "Marigold's. Bertram knows. Tuppence mustn't know.", fact = "Marigold has looked at two new places for her workshop: one is damp and the other costs too much." },
+]

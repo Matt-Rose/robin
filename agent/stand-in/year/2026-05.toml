@@ -1,0 +1,27 @@
+[[talk]]
+at = 2026-05-02T18:10:00
+said = """
+Bertram: We played in the park. I counted to four the whole way through.
+Robin: All of it?
+Bertram: Except for a bit in the middle, when a swan got on the stage.
+Robin: What did the conductor do?
+Bertram: Held up her lollipop. It stopped. We finished with When the Saints, and I saw Mr Quill at the back, and he had something in his eye.
+"""
+notes = [
+  "1,2,3 Bertram: Bertram's band played in the park on 2 May 2026, and a swan got on the stage.",
+  "3 Bertram: Mr Quill came to hear Bertram's band in the park, and cried.",
+]
+
+[[talk]]
+at = 2026-05-03T11:30:00
+said = """
+Tuppence: I'm on hippopotamus. In the encyclopedia.
+Robin: That's a long way from aardvark.
+Tuppence: They can't swim! They walk along the bottom! And I can do a whole tune on the cello. It's called The Elephant.
+Robin: You're all large animals today.
+Tuppence: Ms Vasquez says that I can do it in the school concert. On the twentieth of May.
+"""
+notes = [
+  "1 Tuppence: Tuppence has got to 'hippopotamus' in the encyclopedia by 3 May 2026.",
+  "2,3 Tuppence: Tuppence is playing The Elephant on her cello at the school concert on 20 May 2026.",
+]

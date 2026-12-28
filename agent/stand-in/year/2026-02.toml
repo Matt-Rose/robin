@@ -1,0 +1,147 @@
+[[talk]]
+at = 2026-02-02T17:10:00
+said = """
+Tuppence: Orange isn't my favourite colour any more. It's green.
+Robin: That's big news. What happened?
+Tuppence: I looked at moss in the microscope. It's like a forest. Now orange looks a bit shouty.
+Robin: Poor orange. It had a good run.
+Tuppence: I'm painting my door. Bertram got the paint, it's called Pondweed.
+"""
+notes = [
+  "1,2 Tuppence, lasting: Tuppence's favourite colour is green now, and not orange any more, since February 2026.",
+  "3 Tuppence: Tuppence is painting the door of her room green, in a paint called Pondweed.",
+]
+
+[[talk]]
+at = 2026-02-06T21:00:00
+said = """
+Bertram: First night with the band. I came in two bars early, and stayed there.
+Robin: Did anybody notice?
+Bertram: Everybody. The conductor's a lollipop lady, and she stopped us with her actual lollipop.
+Robin: That's authority.
+Bertram: We're playing in the park on the second of May. I've got eleven weeks to learn to count to four.
+"""
+notes = [
+  "2 Bertram: The conductor of Bertram's brass band is a lollipop lady.",
+  "3 Bertram: Bertram's band is playing in the park on 2 May 2026.",
+]
+
+[[talk]]
+at = 2026-02-08T16:40:00
+said = """
+Delphine: Me again. I've brought the honey. It's in the cupboard, behind the jar that says flour and isn't.
+Robin: You've learnt the system. How are the bees?
+Delphine: Asleep, more or less. They huddle up in a ball and take turns to be in the middle. I've got an exam in March on their dances.
+Robin: Their dances?
+Delphine: They do a sort of figure of eight, to tell each other where the flowers are. I'm from Lille, so I count in French when I watch them. My grandfather kept bees there too.
+Robin: So it runs in the family.
+Delphine: That and bad knees.
+"""
+notes = [
+  "1 Delphine: Delphine brought honey from her bees in February 2026. It's in the kitchen cupboard.",
+  "2,3 Delphine: Delphine has an exam in March 2026 about how bees tell each other where the flowers are.",
+  "3 Delphine, lasting: Delphine is from Lille, and her grandfather kept bees there too.",
+]
+
+[[talk]]
+at = 2026-02-10T16:50:00
+said = """
+Otis: Nell's at drums, so I'm early. I'm in the under-twelves final. For chess. It's in Birmingham.
+Robin: Otis, that's tremendous! When?
+Otis: The twenty-first of February. My dad's taking me on the train. I've got a lucky pencil.
+Robin: What's lucky about it?
+Otis: I had it when I beat the thirteen-year-old. It's about two centimetres long now.
+Robin: Sit somewhere good at lunch in Birmingham.
+Otis: I've got people to sit with now. There's Kofi and Ben, from chess club.
+"""
+notes = [
+  "1,2 Otis: Otis is in the under-twelves chess final in Birmingham on 21 February 2026, and his dad is taking him by train.",
+  "2,3 Otis, lasting: Otis has a lucky pencil, about two centimetres long.",
+  "4 Otis, lasting: Otis has made friends with Kofi and Ben at the chess club.",
+]
+
+[[talk]]
+at = 2026-02-14T09:00:00
+said = """
+Bertram: I've baked Marigold a heart. It's come out as a kidney.
+Robin: It's the thought.
+Bertram: She laughed so much that she had to hold on to the sink. We've been married twelve years today.
+Robin: Happy anniversary! On Valentine's Day?
+Bertram: It was the only day that the registry office was empty. Everybody else thought it was tacky.
+"""
+notes = [
+  "2,3 Bertram, lasting: Bertram and Marigold were married on 14 February 2014.",
+  "1 Bertram: Bertram baked Marigold a heart for Valentine's Day 2026, and it came out like a kidney.",
+]
+
+[[talk]]
+at = 2026-02-18T15:00:00
+said = """
+Tuppence: It's half term and I've got chickenpox.
+Robin: Oh, Tuppence! How bad is it?
+Tuppence: I've got sixty-four spots. I counted. There's one in my ear.
+Robin: Is anybody else spotty?
+Tuppence: Fred. He gave it to me. He says dinosaurs can't get it, but he's got it. Bertram puts pink stuff on me with a paintbrush.
+Robin: Try not to scratch. Even the one in your ear.
+"""
+notes = [
+  "1,2,3 Tuppence, lasting: Tuppence had chickenpox in February 2026, with 64 spots. She caught it from Fred.",
+]
+
+[[talk]]
+at = 2026-02-19T14:00:00
+said = """
+Tuppence: Still spotty. I'm so bored that I learnt the names of all the bones in your hand.
+Robin: All of them? There are twenty-seven.
+Tuppence: Scaphoid. Lunate. That's my best one. And Marigold's reading me the one about the boy who lives in a clock tower, and I've watched the penguins four times.
+Robin: Is anything helping with the itching?
+Tuppence: Porridge baths. You put the porridge in a sock. And Imogen sent me a card, with a chicken on it. And I beat Bertram at cards nine times, and he says that I cheat and I do.
+Robin: At least you're honest about it.
+"""
+notes = [
+  "1,2 Tuppence: Tuppence learnt the names of the bones in the hand while she had chickenpox. Her favourite is lunate.",
+  "2 Tuppence: Marigold read Tuppence a book about a boy who lives in a clock tower, in February 2026.",
+  "3 Tuppence: Porridge in a sock in the bath helped with the itching of Tuppence's chickenpox.",
+  "3 Tuppence, lasting: Tuppence cheats at cards, and says so.",
+]
+
+[[talk]]
+at = 2026-02-22T17:30:00
+said = """
+Otis: Fourth. In the whole country.
+Robin: Fourth in the whole country! Otis!
+Otis: I lost to a girl called Priya, and she was amazing. She's going to write to me about openings.
+Robin: A chess friend by post.
+Otis: By email. But yes. My dad bought me chips on the train and he told the whole carriage.
+"""
+notes = [
+  "1 Otis, lasting: Otis came fourth in the country in the under-twelves chess final in February 2026.",
+  "2,3 Otis: Otis lost to a girl called Priya in the chess final, and they're going to email each other about openings.",
+]
+
+[[talk]]
+at = 2026-02-25T19:15:00
+said = """
+Marigold: I've signed up for the race again.
+Robin: You asked me to ask you in a month.
+Marigold: You're eight months late. The fourteenth of June. I want to do it in sixty-five.
+Robin: And the hill?
+Marigold: I shall run the hill if it kills me. Don't tell my doctor I said that.
+"""
+notes = [
+  "1,2,3 Marigold: Marigold is running the ten-kilometre race again on 14 June 2026, and wants to do it in 65 minutes.",
+]
+
+[[talk]]
+at = 2026-02-28T11:45:00
+said = """
+Winifred: I've come for my dinner. I'm teaching the little one to knit.
+Robin: How's she doing?
+Winifred: She's made a scarf for a snail. It took her a week. The snail walked off in it.
+Tuppence: It was Gerald's cousin.
+Winifred: I've joined a club at the flats. Dominoes. They cheat, so I fit right in.
+"""
+notes = [
+  "1,2 Winifred, lasting: Winifred is teaching Tuppence to knit, and Tuppence has made a scarf for a snail.",
+  "4 Winifred, lasting: Winifred plays dominoes at a club at her flats, and says that they cheat.",
+]

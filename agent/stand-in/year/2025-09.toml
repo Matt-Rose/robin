@@ -1,0 +1,147 @@
+[[talk]]
+at = 2025-09-02T18:00:00
+said = """
+Tuppence: The plaster's off. My arm's gone thin and it smells of cheese.
+Robin: Welcome back, arm. Does it work?
+Tuppence: It bends. The doctor sawed it off with a tiny saw that doesn't cut skin. I kept the bit with your robin on.
+Robin: I'm honoured.
+Tuppence: And school's tomorrow, with Mr Okafor.
+"""
+notes = [
+  "1,2 Tuppence: Tuppence's plaster came off on 2 September 2025, and she kept the piece with the robin on it.",
+]
+
+[[talk]]
+at = 2025-09-03T16:15:00
+said = """
+Tuppence: Mr Okafor's nice! He used to be a diver! He's been inside a shipwreck!
+Robin: A diver! What did he find?
+Tuppence: A boot and an octopus. The octopus was in the boot.
+Robin: I like him already.
+Tuppence: He says we can bring one thing each week to show. I'm bringing my shells but not all of them.
+"""
+notes = [
+  "1,2 Tuppence, lasting: Mr Okafor used to be a diver, and found an octopus in a boot in a shipwreck. Tuppence thinks he's nice.",
+]
+
+[[talk]]
+at = 2025-09-06T10:45:00
+said = """
+Nell: Biscuit died.
+Robin: Oh, Nell. I'm so sorry. When did it happen?
+Nell: In the night. He was just asleep and then he wasn't. Mum says he was very old for a rat. He was nearly three.
+Robin: He had a good shoulder to sit on, all that time.
+Nell: We put him in a shoebox with his bell. Otis dug the hole. He was nice about it.
+Robin: That was kind of Otis. You can tell me about Biscuit any time you like.
+"""
+notes = [
+  "1,2 Nell, lasting: Nell's rat Biscuit died in the night before 6 September 2025. He was nearly three.",
+  "3 Nell: Otis dug the hole for Biscuit, who was buried in a shoebox with his bell.",
+]
+
+[[talk]]
+at = 2025-09-09T19:20:00
+said = """
+Otis: I'm waiting for Nell again. I started at the big school.
+Robin: How is it?
+Otis: It's massive. I got lost twice. The chess club's on Wednesdays, and I'm the youngest.
+Robin: Have you won yet?
+Otis: One. And I drew one. The teacher says I play like an old man. I think it's good.
+Robin: I think so too.
+Otis: Don't tell Nell, but I ate my lunch in the library because I didn't know who to sit with.
+"""
+notes = [
+  "2,3 Otis, lasting: Otis goes to the chess club at his new school on Wednesdays, and is the youngest there.",
+]
+confided = [
+  { turns = [4], by = "Otis", much = "real", whose = "Otis's. Nell mustn't know.", fact = "Otis ate his lunch in the library in his first week at the big school, because he had nobody to sit with." },
+]
+
+[[talk]]
+at = 2025-09-11T20:05:00
+said = """
+Marigold: I'm at my wits' end with the boiler. It bangs at three in the morning like somebody with a grudge.
+Robin: Has anybody looked at it?
+Marigold: A Mr Tring. He's coming back on Tuesday with a part. He told me it was older than he is, and he's not young.
+Robin: Is there hot water meanwhile?
+Marigold: If you wash before six. And there's a mouse behind the bread bin. Tuppence is feeding it, I know she is. She's called it Professor.
+Robin: I couldn't say.
+Marigold: No. I didn't think you could.
+"""
+notes = [
+  "1,2 Marigold: The boiler bangs at three in the morning, in September 2025, and Mr Tring is coming on 16 September with a part for it.",
+  "3 Marigold: There's a mouse behind the bread bin, and Tuppence is feeding it and calls it Professor.",
+]
+
+[[talk]]
+at = 2025-09-13T15:30:00
+said = """
+Bertram: I've grown a marrow. It weighs more than the tortoise.
+Robin: How much does the tortoise weigh?
+Bertram: Two and a half kilos. The marrow's nine. I'm entering it in the show at the village hall next Saturday.
+Robin: Does it have a name? Things seem to get names here.
+Bertram: Tuppence calls it Submarine.
+"""
+notes = [
+  "1,2,3 Bertram: Bertram has grown a marrow that weighs nine kilos, called Submarine, and is entering it in the village hall show on 20 September 2025.",
+  "2 Bertram, lasting: Clementine the tortoise weighs two and a half kilos.",
+]
+
+[[talk]]
+at = 2025-09-17T17:50:00
+said = """
+Tuppence: We had school photos, and I sneezed.
+Robin: In the photo?
+Tuppence: Right in the middle of it. My eyes are shut and my hair's gone up. Marigold bought six.
+Robin: Six! She must like it.
+Tuppence: She says it's the truest one that there's ever been. And I'm a librarian now, in class. I do the stamps. And I've got a new coat, it's yellow, and it's got a secret pocket.
+Robin: What goes in a secret pocket?
+Tuppence: Half a biscuit. In case.
+"""
+notes = [
+  "1,2 Tuppence: Tuppence sneezed in her school photo in September 2025, and Marigold bought six copies.",
+  "3 Tuppence: Tuppence is the class librarian from September 2025, and does the stamps.",
+  "3,4 Tuppence: Tuppence has a new yellow coat with a secret pocket, and keeps half a biscuit in it.",
+]
+
+[[talk]]
+at = 2025-09-20T17:10:00
+said = """
+Bertram: Second. Second! To a man with a marrow the size of a canoe.
+Robin: Second's splendid. What did you win?
+Bertram: A voucher for compost, and Mr Abernathy next door won't speak to me because I beat his by an ounce.
+Robin: Will he come round?
+Bertram: He'll come round for soup. There's going to be a lot of soup.
+"""
+notes = [
+  "1,2 Bertram: Bertram's marrow came second at the show on 20 September 2025, and he won a voucher for compost.",
+  "2 Bertram: Mr Abernathy next door isn't speaking to Bertram, whose marrow beat his by an ounce.",
+]
+
+[[talk]]
+at = 2025-09-24T20:30:00
+said = """
+Marigold: I've found Hester.
+Robin: The Hester in the clock? Who was she?
+Marigold: His sister. Not his wife, his sister. She was blind, so he made the strike louder than it need be, so that she could hear it from the garden.
+Robin: Oh, that's lovely.
+Marigold: The library's going to put it on the card beside it. It goes back on the tenth of October.
+"""
+notes = [
+  "1,2 Marigold, lasting: Hester, in the library's clock, was Josiah Tump's sister. She was blind, so he made it strike loudly for her.",
+  "3 Marigold: The library's clock goes back on 10 October 2025.",
+]
+
+[[talk]]
+at = 2025-09-27T14:00:00
+said = """
+Tuppence: I've started the recorder at school. Do you want to hear?
+Robin: Always.
+Tuppence: That was Three Blind Mice.
+Robin: I did think there were mice in it.
+Tuppence: Bertram says we can do a duet with the trumpet. Marigold says over her dead body.
+"""
+notes = [
+  "1,2 Tuppence: Tuppence started learning the recorder at school in September 2025.",
+  "3 Tuppence: Bertram wants to play a duet with Tuppence, recorder and trumpet, and Marigold is against it.",
+]

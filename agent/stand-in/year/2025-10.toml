@@ -1,0 +1,165 @@
+[[talk]]
+at = 2025-10-03T17:25:00
+said = """
+Tuppence: Nell and me aren't friends any more.
+Robin: Oh, Tuppence. What happened?
+Tuppence: She sat with Imogen at lunch and they were whispering. And then she said my shells were boring.
+Robin: That must have stung.
+Tuppence: I said her drumming was just hitting things. I wish I hadn't.
+Robin: You can both have said something you wish you hadn't. That's often where the making up starts.
+"""
+confided = [
+  { turns = [1, 2, 3], by = "Tuppence", much = "real", whose = "Tuppence's", fact = "Tuppence and Nell fell out on 3 October 2025. Nell called her shells boring, and Tuppence was rude about her drumming and wishes she hadn't been." },
+]
+
+[[talk]]
+at = 2025-10-07T17:00:00
+said = """
+Tuppence: We made up! Nell brought me a snail shell that's stripy. She found it on purpose.
+Robin: I'm so glad. What did you say to her?
+Tuppence: I said sorry about the drums. And I said she can teach me a drum thing. Imogen's all right too, she's got a trampoline.
+Robin: That's three friends and a trampoline.
+"""
+notes = [
+  "1,2 Tuppence, lasting: Tuppence and Nell made up on 7 October 2025, and Nell gave her a stripy snail shell.",
+  "2 Tuppence: Tuppence is friends with Imogen from school too, who has a trampoline.",
+]
+
+[[talk]]
+at = 2025-10-10T19:00:00
+said = """
+Marigold: The clock's back where it belongs. It struck six and the whole library jumped.
+Robin: Loud enough for Hester, then.
+Marigold: The librarian told me something useful as well. The old signal box by the canal is going to let. It's got windows on three sides.
+Robin: Good light for clocks.
+Marigold: Exactly what I said. I'm seeing it on Monday. I'd still rather this didn't get to Tuppence.
+"""
+notes = [
+  "1 Marigold: The library's clock went back on 10 October 2025, and everybody jumped when it struck six.",
+]
+confided = [
+  { turns = [2, 3], by = "Marigold", much = "real", whose = "Marigold's. Tuppence mustn't know yet.", fact = "Marigold is looking at the old signal box by the canal on 13 October 2025, for her new workshop." },
+]
+
+[[talk]]
+at = 2025-10-14T20:15:00
+said = """
+Marigold: You can tell anybody you like now. We've got the signal box! I'm moving the workshop in November.
+Robin: Marigold, congratulations! Does Tuppence know?
+Marigold: She does, and she wants to change the signals. The stove works and the roof doesn't leak. Well. Hardly.
+Robin: Windows on three sides, you said.
+Marigold: And a kettle on the fourth.
+"""
+notes = [
+  "1 Marigold, lasting: Marigold is moving her workshop into the old signal box by the canal in November 2025, and everybody may know.",
+  "2 Marigold, lasting: The signal box has a stove that works and a roof that hardly leaks.",
+]
+
+[[talk]]
+at = 2025-10-16T18:10:00
+said = """
+Tuppence: I had my eyes tested and they're perfect. I wanted glasses.
+Robin: Why did you want glasses?
+Tuppence: Because Otis's have got a case that snaps. And I had to go to the dentist as well, and I've got one tiny hole. I had a needle and my lip went like a slug.
+Robin: Was it sore?
+Tuppence: No, it was funny. I dribbled on the bus. Araminta says that she could have done it better.
+Robin: I expect that she could.
+Tuppence: And a tooth came out by itself, at the back, and I got a pound for it, and I've put it in the Barge fund for a better horn.
+"""
+notes = [
+  "1 Tuppence: Tuppence's eyes were tested in October 2025, and she doesn't need glasses, though she wanted them.",
+  "2,3 Tuppence: Tuppence had a filling at the dentist's in October 2025, and her lip went numb.",
+  "4 Tuppence: Tuppence is saving up for a better horn for the cargo bike, and has put her tooth money towards it.",
+]
+
+[[talk]]
+at = 2025-10-18T11:30:00
+said = """
+Nell: We've got two new rats! They're girls. They're called Custard and Crumb.
+Robin: Two! How are they?
+Nell: Custard's brave and Crumb hides in my sleeve. They're not instead of Biscuit. They're just also.
+Robin: That's a very good way to put it.
+Nell: Fred's five now and he's stopped biting. He only growls. He's a dinosaur mostly.
+Robin: Which kind?
+Nell: A diplodocus. He won't eat meat because of it.
+"""
+notes = [
+  "1,2 Nell, lasting: Nell has two new rats, Custard, who is brave, and Crumb, who hides in her sleeve.",
+  "3,4 Nell, lasting: Fred turned five in October 2025, has stopped biting, and pretends to be a diplodocus.",
+  "4 Nell: Fred won't eat meat, because he's a diplodocus.",
+]
+
+[[talk]]
+at = 2025-10-21T18:50:00
+said = """
+Bertram: I'm supposed to rest my knee and I'm bored.
+Robin: What have you done to it?
+Bertram: It's an old thing. They're going to do a small operation on it on the fourth of November. I haven't told Tuppence, she'll fret.
+Robin: Is there anything you're worried about?
+Bertram: Only the hospital sandwiches. Araminta nagged me into it. I'll be off the van for a month.
+"""
+confided = [
+  { turns = [2, 3], by = "Bertram", much = "real", whose = "Bertram's. Araminta knows. Tuppence mustn't, or she'll fret.", fact = "Bertram is having a small operation on his knee on 4 November 2025, and will be off work for a month." },
+]
+
+[[talk]]
+at = 2025-10-23T16:30:00
+said = """
+Tuppence: I'm reading the best book. It's about a girl who's brought up by foxes, and she doesn't know how to use a fork.
+Robin: What does she use?
+Tuppence: Her face. I'm on chapter nine. Mr Okafor says that I read too fast, but I don't, I just miss out the weather.
+Robin: Plenty of people do.
+Tuppence: And we had a supply teacher who thought that my name was Penny. All day. I didn't say anything. I liked being Penny.
+Robin: What was Penny like?
+Tuppence: She was very good at maths.
+"""
+notes = [
+  "1,2 Tuppence: Tuppence is reading a book about a girl who's brought up by foxes, in October 2025.",
+  "2 Tuppence: Mr Okafor says that Tuppence reads too fast. She misses out the bits about the weather.",
+  "3 Tuppence: A supply teacher called Tuppence Penny for a whole day in October 2025, and she liked it.",
+]
+
+[[talk]]
+at = 2025-10-26T10:10:00
+said = """
+Tuppence: Clementine's going to bed for the winter. We weighed her, and she's got to be fat enough.
+Robin: And is she?
+Tuppence: Just. She goes in a box of leaves in the bottom of the fridge, because it has to be cold but not freezing.
+Robin: In the fridge! With the milk?
+Tuppence: In the old fridge in the shed. I check on her every Sunday. She wakes up in March.
+"""
+notes = [
+  "1,2,3 Tuppence, lasting: Clementine sleeps through the winter in a box of leaves in the old fridge in the shed, until March, and Tuppence checks on her every Sunday.",
+]
+
+[[talk]]
+at = 2025-10-28T20:20:00
+said = """
+Bertram: I've been asked to bring something to the harvest supper, and they've asked me to buy it.
+Robin: Ah. Word has got round.
+Bertram: The vicar still talks about my quiche. It bounced. I only wanted to see if it was done, and it got away from me and went down the aisle.
+Robin: A quiche with ambition.
+Bertram: Marigold does the cooking that matters. Her fish pie's the best thing in this house. I'd put it above the piano, and we need the piano for the post.
+Robin: Does anybody play it?
+Bertram: Nobody has since the wedding. There's a key missing. The mouse may have had it.
+"""
+notes = [
+  "2 Bertram, lasting: Bertram once dropped a quiche in the church, and it bounced down the aisle.",
+  "3 Bertram, lasting: Marigold makes a very good fish pie, and Bertram thinks it's the best thing in the house.",
+  "3,4 Bertram, lasting: They have a piano with a key missing, which nobody plays, and put the post on it.",
+]
+
+[[talk]]
+at = 2025-10-31T17:45:00
+said = """
+Tuppence: I'm a haunted lighthouse! I've got a torch on my head!
+Robin: That's the best thing anybody has ever been.
+Nell: I'm a bat. Otis is too old, so he's just Otis with a sheet.
+Robin: Terrifying.
+Tuppence: Mr Abernathy gives toffee apples. Last year he gave us a satsuma each and Nell cried.
+Nell: I did not.
+"""
+notes = [
+  "1,2 Tuppence: For Halloween 2025 Tuppence was a haunted lighthouse with a torch on her head, and Nell was a bat.",
+  "3 Tuppence: Mr Abernathy gives out toffee apples at Halloween.",
+]

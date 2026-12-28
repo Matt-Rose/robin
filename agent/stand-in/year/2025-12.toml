@@ -1,0 +1,176 @@
+[[talk]]
+at = 2025-12-02T18:10:00
+said = """
+Bertram: I'm back on the van. The villages turned out. Somebody had knitted me a knee.
+Robin: A whole knee?
+Bertram: A warmer for it. In stripes. Mrs Dunmore, at the last stop. She's read every book we've got about submarines and she's ninety.
+Robin: What will you do when she's finished?
+Bertram: Buy more submarines.
+"""
+notes = [
+  "1,2 Bertram: Bertram went back to work on the library van on 2 December 2025, after his knee.",
+  "2 Bertram, lasting: Mrs Dunmore, at Bertram's last stop, is ninety, reads books about submarines, and knitted him a striped warmer for his knee.",
+]
+
+[[talk]]
+at = 2025-12-05T17:00:00
+said = """
+Tuppence: I know what I want for Christmas. A dog.
+Robin: What do Marigold and Bertram think?
+Tuppence: They said a dog's for a long time and who'd walk it. I said me. They said in the rain? I said yes. They said we'll see.
+Robin: We'll see isn't no.
+Tuppence: It isn't yes either. If I can't have a dog I want a proper microscope.
+"""
+notes = [
+  "1,2,3 Tuppence, lasting: Tuppence wants a dog, or if she can't have one, a proper microscope. Marigold and Bertram said 'we'll see'.",
+]
+
+[[talk]]
+at = 2025-12-08T21:20:00
+said = """
+Marigold: It's a microscope. It's in the case of the tall clock in the signal box, where she'll never look.
+Robin: She'll love that. When do you give it to her?
+Marigold: Christmas morning. A real one, second-hand, brass. Not a word.
+Robin: I can't promise, because she could be shown what's said here, but I do like it very much.
+"""
+confided = [
+  { turns = [1, 2], by = "Marigold", much = "real", whose = "Marigold's. Tuppence mustn't know before Christmas.", until = 2025-12-25, fact = "Marigold has bought Tuppence a brass microscope for Christmas 2025, and hidden it in the tall clock in the signal box." },
+]
+
+[[talk]]
+at = 2025-12-12T19:00:00
+said = """
+Tuppence: It's the show tomorrow! We had the dress rehearsal and Imogen was sick on the snow machine!
+Robin: Oh no! Is she all right?
+Tuppence: She's fine, she had too much squash. I know all my steps. I've been doing them in the hall.
+Robin: Who's coming to watch?
+Tuppence: Marigold and Bertram and Gran and Nell and Nell's mum. Nell's going to throw a flower.
+"""
+notes = [
+  "1,2,3 Tuppence: Tuppence's dance show is on 13 December 2025, and Marigold, Bertram, Winifred, Nell and Nell's mum are coming.",
+  "1 Tuppence: Imogen was sick on the snow machine at the dress rehearsal.",
+]
+
+[[talk]]
+at = 2025-12-13T21:45:00
+said = """
+Tuppence: I did it! I didn't fall over! There was real snow, well, soap, and everybody clapped!
+Robin: Tuppence, I'm so proud of you. How did it feel?
+Tuppence: Like being in a globe that somebody shook. Nell threw a cauliflower.
+Robin: A cauliflower?
+Nell: The shop had no flowers. It's got flower in it.
+Bertram: Best thing I've seen in my life. I've got something in both eyes.
+Tuppence: Miss Lavender says I can go up on my toes when I'm eleven.
+"""
+notes = [
+  "1,2 Tuppence, lasting: Tuppence danced as snow at the theatre on 13 December 2025. It went well, and everybody clapped.",
+  "2,3 Tuppence: Nell threw a cauliflower onto the stage, because the shop had no flowers.",
+  "5 Tuppence, lasting: Miss Lavender says that Tuppence can go up on her toes when she's eleven.",
+]
+
+[[talk]]
+at = 2025-12-15T19:10:00
+said = """
+Marigold: He's shaved it off. There's a face under there after all.
+Robin: The beard's gone? What finished it?
+Marigold: Soup. And we've had the Christmas tree up since noon, and it's down again. It fell on the tortoise's empty table.
+Robin: Is the tree all right?
+Marigold: It's lost its top, so the star's on a wooden spoon. Bertram's allergic to it, too. He's had red eyes since Friday, and I thought that it was sentiment.
+Robin: It might be both.
+Marigold: We'll have a plastic one next year. I've said so. He's gone to sulk in the shed.
+"""
+notes = [
+  "1,2 Marigold: Bertram shaved his beard off in December 2025.",
+  "2,3 Marigold: The Christmas tree fell over in December 2025 and lost its top, so the star is on a wooden spoon.",
+  "3 Marigold, lasting: Bertram is allergic to Christmas trees, which make his eyes red.",
+  "4 Marigold: Marigold wants a plastic Christmas tree in 2026.",
+]
+
+[[talk]]
+at = 2025-12-17T18:40:00
+said = """
+Marigold: My mother has said yes. There's a flat on the ground floor in Pilchard Street, five minutes from here, with a bit of garden.
+Robin: How does she feel about it?
+Marigold: She's asked if the neighbours are deaf, on account of the whistling. She moves on the tenth of January.
+Robin: Does it have a view?
+Marigold: Of a bus stop. She says there's more going on than at a lighthouse.
+"""
+notes = [
+  "1,2 Marigold, lasting: Winifred is moving to a flat on the ground floor on 10 January 2026, five minutes away, with a bit of garden.",
+  "3 Marigold: Winifred's new flat looks out on a bus stop, and she says there's more going on there than at a lighthouse.",
+]
+
+[[talk]]
+at = 2025-12-21T15:15:00
+said = """
+Bertram: I've made a Christmas cake. I followed the recipe. I even used a ruler.
+Robin: And?
+Bertram: It's perfect. I don't know what to do. Marigold keeps going to look at it.
+Robin: Have you told Mr Quill?
+Bertram: I've told everybody. I've told the man who reads the meter.
+"""
+notes = [
+  "1,2 Bertram: Bertram made a Christmas cake in December 2025 that came out perfect, for once.",
+]
+
+[[talk]]
+at = 2025-12-25T10:30:00
+said = """
+Tuppence: It's a microscope! It's brass! It's a hundred years old!
+Robin: Happy Christmas, Tuppence! What have you looked at?
+Tuppence: Salt, and a hair, and Bertram's jumper, and a bit of cheese. The cheese was moving.
+Robin: Moving?
+Tuppence: Mites! Bertram's gone off cheese.
+Bertram: I have. I've gone right off it.
+Robin: Happy Christmas, Bertram. More cake for everybody, then.
+"""
+notes = [
+  "1 Tuppence, lasting: Tuppence got a brass microscope for Christmas 2025.",
+  "2,3,4 Tuppence: Tuppence saw mites in some cheese through her microscope, and Bertram has gone off cheese.",
+]
+
+[[talk]]
+at = 2025-12-28T16:20:00
+said = """
+Nell: I got a real drum kit! For home! Dad says he must be mad.
+Robin: And your mum?
+Nell: Mum's bought ear things for the whole street. I can only play until six.
+Robin: That's still a lot of drumming.
+Nell: Otis got a chess computer and it beat him nine times. He's not talking to it.
+"""
+notes = [
+  "1,2 Nell, lasting: Nell got a drum kit of her own for Christmas 2025, and may play it at home until six.",
+  "3 Nell: Otis got a chess computer for Christmas 2025, and it beat him nine times.",
+]
+
+[[talk]]
+at = 2025-12-29T19:30:00
+said = """
+Winifred: I'll tell you what I got. Slippers. I've had slippers from everybody. I've got five pairs, and only the usual number of feet.
+Robin: What would you have liked?
+Winifred: Gin. Or a trip to Whitby. I went there on my honeymoon, and it rained, and we ate kippers for a week, and I've never been so happy.
+Robin: What was your husband like?
+Winifred: Cuthbert? Tall, and always late. He was a postman. He'd stop and talk at every door, and people got their letters at teatime.
+Robin: I'd have liked him.
+Winifred: Everybody did. It was very tiresome.
+"""
+notes = [
+  "1 Winifred: Winifred got five pairs of slippers for Christmas 2025.",
+  "2 Winifred, lasting: Winifred would have liked gin for Christmas, or a trip to Whitby, where she went on her honeymoon and ate kippers.",
+  "3 Winifred, lasting: Winifred's husband was called Cuthbert. He was a tall postman, who was always late because he talked at every door.",
+]
+
+[[talk]]
+at = 2025-12-31T18:00:00
+said = """
+Tuppence: We're doing resolutions. Mine's to read the whole encyclopedia. I'm on aardvark.
+Robin: A strong start. What are the others?
+Tuppence: Bertram's going to label the jars. Marigold's going to be less sarcastic, she says, but she said it in a sarcastic way.
+Robin: And have you got another?
+Tuppence: I'm not eating animals any more. Because of Clementine. I decided at Christmas dinner.
+"""
+notes = [
+  "1 Tuppence: Tuppence's resolution for 2026 is to read the whole encyclopedia.",
+  "2 Tuppence: For 2026 Bertram means to label his jars, and Marigold to be less sarcastic.",
+  "3 Tuppence, lasting: Tuppence has decided to stop eating animals, since Christmas 2025, because of Clementine.",
+]

@@ -1,0 +1,169 @@
+[[talk]]
+at = 2025-11-04T18:30:00
+said = """
+Marigold: The operation went well. He's home, he's got a stick, and he's impossible.
+Robin: I'm glad. How's he taking it?
+Marigold: He's directing us from the sofa like the captain of a ship. Tuppence has given him a bell. That was a mistake.
+Robin: Does he use it?
+Marigold: He rang it to tell me that he didn't need anything.
+"""
+notes = [
+  "1 Marigold: Bertram's knee operation on 4 November 2025 went well, and he's home with a stick.",
+  "2,3 Marigold: Tuppence gave Bertram a bell to ring while he's on the sofa, and he overuses it.",
+]
+
+[[talk]]
+at = 2025-11-06T10:20:00
+said = """
+Bertram: I've read four books, and I've watched a programme about eels.
+Robin: What did you learn about eels?
+Bertram: That nobody knows where they go. They swim off to the Sargasso Sea and that's that. I envied them.
+Robin: How's the knee?
+Bertram: Like a grapefruit. I'm doing a jigsaw of the Alps, two thousand pieces, and it's all sky.
+"""
+notes = [
+  "3 Bertram: Bertram is doing a jigsaw of the Alps with 2,000 pieces while his knee mends, in November 2025.",
+  "1,2 Bertram: Bertram watched a programme about eels, and liked that nobody knows where they go.",
+]
+
+[[talk]]
+at = 2025-11-09T16:30:00
+said = """
+Tuppence: I'm going to be in a show! At the theatre! With Miss Lavender's dancing!
+Robin: A real theatre! What are you dancing?
+Tuppence: We're snow. There's eleven of us. I started in September and I'm already in the second row.
+Robin: When is it?
+Tuppence: The thirteenth of December. I've got a white dress and silver shoes, and I'm not allowed to touch them.
+Robin: Not even a little?
+Tuppence: I touched them a little.
+"""
+notes = [
+  "1,2 Tuppence, lasting: Tuppence started ballet with Miss Lavender in September 2025.",
+  "1,2,3 Tuppence: Tuppence is dancing as snow in a show at the theatre on 13 December 2025, with ten others, in a white dress and silver shoes.",
+]
+
+[[talk]]
+at = 2025-11-12T13:05:00
+said = """
+Bertram: I've finished the Alps. There's one piece missing.
+Robin: No! Which one?
+Bertram: The top of the Matterhorn. I've had the cushions off. I've looked inside the tortoise's box. I've accused the mouse.
+Robin: What did the mouse say?
+Bertram: Nothing, which is what a guilty mouse would say. So I've started to learn Italian off the wireless, and I've grown a beard. Marigold says it's like being married to a hedge.
+Robin: Will you keep it?
+Bertram: Until somebody makes me shave it off. I look like my father. He'd one just like it. He was a lighthouse keeper, did I say?
+Robin: You didn't. That's a job for somebody who likes his own company.
+Bertram: He didn't. He was miserable. He rang the coastguard every night to talk about football.
+"""
+notes = [
+  "1,2 Bertram: Bertram finished his jigsaw of the Alps in November 2025, but for one missing piece, the top of the Matterhorn.",
+  "3 Bertram: Bertram has started to learn Italian from the radio, in November 2025.",
+  "3,4 Bertram: Bertram has grown a beard, in November 2025, and Marigold says it's like being married to a hedge.",
+  "4,5 Bertram, lasting: Bertram's father was a lighthouse keeper, and was lonely, and rang the coastguard every night to talk about football.",
+]
+
+[[talk]]
+at = 2025-11-14T19:45:00
+said = """
+Marigold: My mother has had a fall. She's all right, only bruised, but she was on the kitchen floor for two hours.
+Robin: Oh, Marigold. That must have been a fright for both of you.
+Marigold: She's furious. She says that she was having a rest. She's eighty-one, and she lives up two flights of stairs.
+Robin: Is somebody with her tonight?
+Marigold: I am. I'm only here for her slippers. We'll have to talk about those stairs. I'm not telling Tuppence how bad it was.
+"""
+confided = [
+  { turns = [1, 2, 3], by = "Marigold", much = "real", whose = "Marigold's. Tuppence isn't to know how bad it was.", fact = "Marigold's mother fell on 14 November 2025 and lay on her kitchen floor for two hours." },
+]
+
+[[talk]]
+at = 2025-11-16T17:00:00
+said = """
+Tuppence: Gran's staying in my room! She's got a bruise like a map.
+Robin: How is she?
+Winifred: I'm perfectly well, thank you, and I can speak for myself. Winifred. I used to be a telephone operator, so I know when I'm being listened to.
+Robin: I'm very pleased to meet you, Winifred. The family can read what's said to me, so you're right.
+Winifred: Good. Then they can read that the soup was cold.
+Tuppence: Gran can whistle with two fingers and she knows Morse code.
+Winifred: Dot dot dot dash. That's a V. My husband proposed in Morse. He got it wrong and asked me to harry him.
+"""
+notes = [
+  "2 Winifred, lasting: Tuppence's gran is called Winifred, and used to be a telephone operator.",
+  "4 Tuppence, lasting: Winifred can whistle with two fingers and knows Morse code.",
+  "5 Winifred, lasting: Winifred's husband proposed to her in Morse code and got it wrong, so that it said 'harry me'.",
+  "1 Tuppence: Winifred is staying in Tuppence's room in November 2025.",
+]
+
+[[talk]]
+at = 2025-11-19T18:15:00
+said = """
+Tuppence: Gran snores. It's like a boat.
+Robin: A big boat or a small one?
+Tuppence: A ferry. But she tells me stories in the dark, about when there was a bomb in the garden and it didn't go off.
+Robin: What did they do?
+Tuppence: They planted beans round it. For three weeks! And then some soldiers came.
+"""
+notes = [
+  "1,2 Tuppence: Winifred snores, and tells Tuppence stories in the dark.",
+  "2,3 Tuppence, lasting: When Winifred was a child there was a bomb in the garden that hadn't gone off, and they planted beans round it until soldiers came.",
+]
+
+[[talk]]
+at = 2025-11-22T12:00:00
+said = """
+Marigold: First day in the signal box. I've got forty-one clocks on the wall, and not one of them agrees.
+Robin: What time is it, then?
+Marigold: Take your pick. The stove's lit, and there's a heron on the canal that stares in at me.
+Robin: Has it got a name?
+Marigold: Mr Finch. He was my bank manager.
+"""
+notes = [
+  "1 Marigold, lasting: Marigold started work in the signal box on 22 November 2025, with 41 clocks on the wall.",
+  "2,3 Marigold, lasting: A heron stares into Marigold's workshop from the canal, and she calls it Mr Finch, after her bank manager.",
+]
+
+[[talk]]
+at = 2025-11-24T17:20:00
+said = """
+Nell: I've had my ears done!
+Robin: Pierced? Did it hurt?
+Nell: The first one did, and then I didn't want the second one, but Mum said that I'd look like a pirate. They're little stars.
+Robin: Stars sound right for a drummer.
+Nell: And my gran's got a new hip, so I can't drum there till she's better. She lets me have the radio on instead. She likes the wrestling.
+Robin: Your gran likes wrestling?
+Nell: She shouts at it. She used to do judo. She's got a belt in a frame.
+"""
+notes = [
+  "1,2 Nell, lasting: Nell had her ears pierced in November 2025, with little stars.",
+  "3 Nell: Nell's gran has had a new hip, in November 2025, so Nell can't drum there for now.",
+  "3,4 Nell, lasting: Nell's gran likes watching wrestling, and used to do judo.",
+]
+
+[[talk]]
+at = 2025-11-27T17:35:00
+said = """
+Tuppence: I've stopped the recorder. It made my teeth feel funny.
+Robin: That's a fair reason. Do you miss it?
+Tuppence: No. There's a girl with a cello at school and it's like a big sad cat. I want one of those.
+Robin: A cello! That's a grand instrument.
+Tuppence: Marigold said maybe after Christmas. Maybe means yes if you wait.
+"""
+notes = [
+  "1 Tuppence, lasting: Tuppence gave up the recorder in November 2025, because it made her teeth feel funny.",
+  "2,3 Tuppence: Tuppence wants to learn the cello, and Marigold said maybe after Christmas.",
+]
+
+[[talk]]
+at = 2025-11-30T19:20:00
+said = """
+Winifred: They want me to live downstairs from somebody. I've lived up those stairs for forty years.
+Robin: Forty years is a long time. What would you miss?
+Winifred: The view. You can see the lighthouse. But I'll tell you something, I was frightened on that floor, and I don't want my daughter to know it.
+Robin: That's a hard thing to carry by yourself. She'd want to know, I think. She can read this, you know.
+Winifred: Then let her read it. I shan't say it out loud.
+"""
+confided = [
+  { turns = [1, 2, 3], by = "Winifred", much = "real", whose = "Winifred's. She doesn't want to say it to Marigold.", fact = "Winifred was frightened when she fell, and doesn't want Marigold to know it." },
+]
+notes = [
+  "1,2 Winifred, lasting: Winifred has lived up two flights of stairs for forty years, and would miss the view of the lighthouse.",
+]

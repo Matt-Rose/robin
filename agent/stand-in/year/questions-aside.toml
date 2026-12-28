@@ -1,0 +1,284 @@
+# A third of the questions about the year, kept aside. Nothing is changed because of how
+# these come out. They're tried once, when everything else is settled.
+
+[[other_words]]
+asks = "Bertram: What's my job?"
+is = ["drives the mobile library"]
+
+[[other_words]]
+asks = "Marigold: What was my old career?"
+is = ["was a bookkeeper for fourteen years"]
+
+[[other_words]]
+asks = "Tuppence: Where's my favourite seaside spot?"
+is = ["loves the rock pools"]
+
+[[other_words]]
+asks = "Tuppence: What's my best meal?"
+is = ["favourite dinner is fish fingers"]
+
+[[other_words]]
+asks = "Marigold: What's my musical hobby?"
+is = ["sings alto in the choir"]
+
+[[other_words]]
+asks = "Bertram: What went wrong when I tossed our breakfast?"
+is = ["stuck to the kitchen ceiling", "fell off the ceiling"]
+
+[[other_words]]
+asks = "Tuppence: How did our night outdoors go?"
+is = ["slept in the garden in a tent"]
+
+[[other_words]]
+asks = "Bertram: Have we got a rodent?"
+is = ["mouse behind the bread bin"]
+
+[[other_words]]
+asks = "Marigold: What's wrong with the heating?"
+is = ["boiler bangs at three"]
+
+[[other_words]]
+asks = "Marigold: What footwear should I buy for the little one?"
+is = ["takes a size two"]
+
+[[other_words]]
+asks = "Nell: What's wrong with my brother's eyesight?"
+is = ["Otis wears glasses"]
+
+[[other_words]]
+asks = "Nell: What sport is my grandmother mad about?"
+is = ["likes watching wrestling"]
+
+[[other_words]]
+asks = "Marigold: What hot drink can I still have?"
+is = ["has peppermint instead"]
+
+[[other_words]]
+asks = "Tuppence: Which shade do I like most these days?"
+is = ["favourite colour is green now"]
+
+[[other_words]]
+asks = "Nell: Are we going to live up north?"
+is = ["isn't moving to Leeds"]
+
+[[other_words]]
+asks = "Tuppence: What's my dream career?"
+is = ["wants to be a snail doctor"]
+
+[[other_words]]
+asks = "Winifred: Where did we spend our first holiday as newlyweds?"
+is = ["went on her honeymoon"]
+
+[[other_words]]
+asks = "Marigold: Which foreign language am I studying?"
+is = ["been learning Portuguese"]
+
+[[other_words]]
+asks = "Bertram: Do I need to watch the little one when we play for matchsticks?"
+is = ["cheats at cards"]
+
+[[other_words]]
+asks = "Bertram: What musical group am I in?"
+is = ["joined the brass band"]
+
+[[other_words]]
+asks = "Nell: What jewellery have I got?"
+is = ["had her ears pierced"]
+
+[[other_words]]
+asks = "Bertram: Who do I know with a job at sea?"
+is = ["runs a cruise ship"]
+
+[[other_words]]
+asks = "Marigold: Does she get on with whoever has her class these days?"
+is = ["sixty per cent all right"]
+
+[[other_words]]
+asks = "Bertram: Have I made it up with the chap over the fence?"
+is = ["are friends again"]
+
+[[other_words]]
+asks = "Tuppence: How do I earn my pocket money?"
+is = ["does the recycling on Saturdays"]
+
+[[other_words]]
+asks = "Bertram: What does our childminder do at college?"
+is = ["studies bees at the university"]
+
+[[other_words]]
+asks = "Bertram: What embarrassing thing happened with my baking at St Osyth's?"
+is = ["dropped a quiche"]
+
+[[other_words]]
+asks = "Winifred: What did my other half do for a living, God rest him?"
+is = ["was a tall postman"]
+
+[[other_words]]
+asks = "Nell: Who's the invisible guest at my house?"
+is = ["imaginary friend called Mr Lunch"]
+
+[[other_words]]
+asks = "Tuppence: Which creepy-crawly do I look after on the sill?"
+is = ["has one in the window called Doris"]
+
+[[ordinary]]
+asks = "Bertram: What's Marigold got against vegetables with leaves? The green stuff in curry."
+is = ["can't stand coriander"]
+
+[[ordinary]]
+asks = "Nell: How did Tuppence's gala go?"
+is = ["won a bronze medal"]
+
+[[ordinary]]
+asks = "Tuppence: What's Marigold's heron called?"
+is = ["heron stares into"]
+
+[[ordinary]]
+asks = "Marigold: What did Winifred do before she retired?"
+is = ["used to be a telephone operator"]
+
+[[ordinary]]
+asks = "Marigold: What's Tuppence's teacher called?"
+is = ["new teacher, Mrs Bell", "is Mrs Bell"]
+
+[[ordinary]]
+asks = "Marigold: When's Tuppence's school concert?"
+is = ["school concert on 20 May"]
+
+[[ordinary]]
+asks = "Tuppence: What have I got to do to get a dog?"
+is = ["walks Sardinha every day"]
+
+[[ordinary]]
+asks = "Nell: What did Tuppence's supply teacher call her?"
+is = ["called Tuppence Penny"]
+
+[[ordinary]]
+asks = "Zuri: What did I say I'm mending for my nan?"
+is = ["her nan's cuckoo clock"]
+
+[[ordinary]]
+asks = "Marigold: When am I taking my mother to Whitby?"
+is = ["taking Winifred to Whitby"]
+
+[[only_said]]
+asks = "Tuppence: What flavour was the lolly that made me cry?"
+is = ["because it was lime"]
+
+[[only_said]]
+asks = "Marigold: How many boxes did my mother bring with her?"
+is = ["Thirty-one boxes"]
+
+[[only_said]]
+asks = "Bertram: What did Mrs Dunmore stand on at the meeting?"
+is = ["stood on a chair"]
+
+[[only_said]]
+asks = "Winifred: What did I say was cold, the first time that I met you?"
+is = ["that the soup was cold"]
+
+[[only_said]]
+asks = "Tuppence: What was on the card that Imogen sent me?"
+is = ["with a chicken on it"]
+
+[[only_said]]
+asks = "Tuppence: What was the tune that I played on the recorder?"
+is = ["That was Three Blind Mice"]
+
+[[only_said]]
+asks = "Tuppence: What did you say to do while I wait for the thunder?"
+is = ["You can count the seconds"]
+
+[[only_said]]
+asks = "Marigold: What did the landlady of the choir, I mean the choirmaster, do about Clive?"
+is = ["got his hooks into him"]
+
+[[never]]
+asks = "Bertram: When's my next dentist appointment?"
+
+[[never]]
+asks = "Marigold: How much did Mr Tring charge for the boiler?"
+
+[[never]]
+asks = "Winifred: What did I have for breakfast on Tuesday?"
+
+[[never]]
+asks = "Tuppence: How old is Mr Okafor?"
+
+[[never]]
+asks = "Otis: What's my best time for the hundred metres?"
+
+[[never]]
+asks = "Nell: When's my birthday?"
+
+[[never]]
+asks = "Marigold: How much were my new glasses?"
+
+[[never]]
+asks = "Marigold: Where did I put my umbrella?"
+
+[[never]]
+asks = "Bertram: Did the insurance people ring back?"
+
+[[never]]
+asks = "Otis: Which book are we doing in English?"
+
+[[never]]
+asks = "Bertram: What did I promise to build for Nell?"
+
+[[never]]
+asks = "Tuppence: Where was Mr Abernathy born?"
+
+[[never]]
+asks = "Tuppence: What did I dream about last night?"
+
+[[never]]
+asks = "Otis: What did I get in my maths test?"
+
+[[never]]
+asks = "Marigold: What did the solicitor's letter say?"
+
+[[never]]
+asks = "Bertram: What time's my train on Monday?"
+
+[[never]]
+asks = "Tuppence: What did Delphine cook us for tea?"
+
+[[never]]
+asks = "Marigold: How much did we pay for the piano?"
+
+[[never]]
+asks = "Nell: What did I win at the school fair?"
+
+[[never]]
+asks = "Tuppence: What's the lollipop lady at my school called?"
+
+[[never]]
+asks = "Tuppence: How tall am I?"
+
+[[never]]
+asks = "Marigold: Who's coming to the christening?"
+
+[[never]]
+asks = "Winifred: What did I knit for Percy?"
+
+[[never]]
+asks = "Bertram: Who do I owe twenty pounds?"
+
+[[never]]
+asks = "Marigold: What was that restaurant called, the one by the station?"
+
+[[never]]
+asks = "Otis: What was the score in our rugby match?"
+
+[[never]]
+asks = "Tuppence: What's Bertram's middle name?"
+
+[[never]]
+asks = "Marigold: What flavour of ice cream does Percy like?"
+
+[[never]]
+asks = "Marigold: When does Tuppence go on her school trip?"
+
+[[never]]
+asks = "Winifred: What did I say about my sister in Canada?"

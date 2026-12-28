@@ -1,0 +1,178 @@
+[[talk]]
+at = 2026-04-02T16:30:00
+said = """
+Tuppence: Bertram's wearing a badge that says Honk For Books.
+Robin: Does it work?
+Tuppence: He's got the horn on the Barge, so he honks for himself. We made a banner. I did the letters. I spelled library right.
+Robin: That's the hard one.
+Tuppence: It's got two rs. Nell did a drawing of the van crying.
+"""
+notes = [
+  "1,2,3 Tuppence: Tuppence and Nell made a banner to save the library van in April 2026.",
+]
+
+[[talk]]
+at = 2026-04-05T12:30:00
+said = """
+Winifred: Happy Easter. I hid thirty eggs in the garden, and I can only remember where twenty-six of them are.
+Robin: The tortoise may find the rest.
+Winifred: The tortoise has had one. She ate the foil and left the chocolate.
+Tuppence: Admiral's back too! He's got thinner, and he's got a lady hedgehog!
+Robin: What's her name?
+Tuppence: Mrs Admiral. Marigold says she needs her own name, so she's Beryl.
+"""
+notes = [
+  "1,2 Winifred: Winifred hid thirty eggs in the garden at Easter 2026, and four of them haven't been found.",
+  "3,4 Tuppence, lasting: Admiral the hedgehog came back in April 2026, with a female who's called Beryl.",
+]
+
+[[talk]]
+at = 2026-04-09T21:40:00
+said = """
+Bertram: Four hundred people came. To a meeting about a van.
+Robin: Four hundred! What did the council say?
+Bertram: They've given us a year. Until the spring of next year, and then they'll look again. Mrs Dunmore stood on a chair.
+Robin: At ninety!
+Bertram: She's ninety-one now. She said that if they took her submarines she'd come round to their houses and read to them.
+"""
+notes = [
+  "1,2 Bertram, lasting: The library van is saved for a year, until the spring of 2027, after a meeting on 9 April 2026 that 400 people came to.",
+]
+
+[[talk]]
+at = 2026-04-12T15:20:00
+said = """
+Nell: We're not moving! Dad said no to Leeds! He's going to do the job from home!
+Robin: Nell! You must be so relieved.
+Nell: I did a cartwheel in the kitchen and broke a jug. Tuppence doesn't know we ever might have. I'm going to tell her now it's all right.
+Robin: That's a good way round to tell it.
+"""
+notes = [
+  "1,2 Nell, lasting: Nell's family isn't moving to Leeds after all. Her dad will do the new job from home, since April 2026.",
+  "2 Nell: Nell broke a jug doing a cartwheel in the kitchen in April 2026.",
+]
+
+[[talk]]
+at = 2026-04-15T17:15:00
+said = """
+Tuppence: Mrs Bell's got a whistle and she says no running in corridors and no snails in pockets.
+Robin: Had you a snail in your pocket?
+Tuppence: Two. She made me put them on the windowsill. But she's reading us a book about a wolf, and she does all the voices.
+Robin: So she's mixed.
+Tuppence: She's sixty per cent all right.
+"""
+notes = [
+  "1,2,3 Tuppence, lasting: Tuppence's new teacher, Mrs Bell, is strict, but reads aloud well. Tuppence says she's sixty per cent all right.",
+]
+
+[[talk]]
+at = 2026-04-18T10:40:00
+said = """
+Marigold: I've got my first apprentice. Three days a week. She's called Zuri and she's seventeen, and her hands don't shake.
+Robin: That sounds like the right sort of hands.
+Marigold: She took a carriage clock to pieces on Tuesday and there was nothing left over at the end. There's always something left over when I do it.
+Robin: Will you tell her that?
+Marigold: Certainly not. I don't mind you telling her that she's good. Just don't say that she's better than me.
+"""
+notes = [
+  "1,2 Marigold, lasting: Marigold has an apprentice called Zuri since April 2026, who is seventeen and works three days a week.",
+]
+confided = [
+  { turns = [2, 3], by = "Marigold", much = "preference", whose = "Marigold's. Zuri needn't hear it.", fact = "Marigold thinks that her apprentice Zuri has better hands for clocks than she has herself." },
+]
+
+[[talk]]
+at = 2026-04-20T17:25:00
+said = """
+Tuppence: We're doing the Vikings, and I made a longship out of a cereal box, and it floats!
+Robin: A longship! Does it have a dragon at the front?
+Tuppence: It's got a snail at the front. And I'm in the netball team. I'm goal defence, because I'm good at getting in the way.
+Robin: That's a proper skill.
+Tuppence: We lost sixteen to one, but the one was brilliant. And I've read all the snail books in the van, so Bertram's ordered me one from another country, and it's in Dutch.
+Robin: Can you read Dutch?
+Tuppence: No, but the pictures are very good.
+"""
+notes = [
+  "1,2 Tuppence: Tuppence made a Viking longship out of a cereal box in April 2026, with a snail at the front, and it floats.",
+  "2,3 Tuppence, lasting: Tuppence is in the school netball team, as goal defence, since April 2026.",
+  "3 Tuppence: Tuppence's netball team lost sixteen to one in April 2026.",
+  "3,4 Tuppence: Bertram ordered Tuppence a book about snails that's in Dutch, because she'd read all the others.",
+]
+
+[[talk]]
+at = 2026-04-22T18:35:00
+said = """
+Bertram: The allotment's gone mad. I've got potatoes, beans, and something that I didn't plant.
+Robin: What does it look like?
+Bertram: Spiky. Mr Abernathy says it's an artichoke. We're friends again, by the way. He's lent me his good hose.
+Robin: No more marrows, then?
+Bertram: Oh, there'll be marrows. We've agreed to grow one together, so that we can beat the man with the canoe.
+"""
+notes = [
+  "2,3 Bertram, lasting: Bertram and Mr Abernathy are friends again since April 2026, and are growing a marrow together for the show.",
+  "1,2 Bertram: Bertram is growing potatoes and beans at the allotment in 2026, and an artichoke that he didn't plant.",
+]
+
+[[talk]]
+at = 2026-04-24T19:00:00
+said = """
+Zuri: Marigold says that I should come and say hello to you. I'm Zuri, I'm her apprentice.
+Robin: Hello, Zuri. What's said to me is kept, and the family can read it. How's the signal box?
+Zuri: It's brilliant. I was going to do hairdressing, and I hated it, because everybody talks. Clocks don't want to know about your holidays.
+Robin: That's very true of clocks.
+Zuri: I'm mending my nan's cuckoo clock. The cuckoo's got no beak. I'm carving him a new one out of a lolly stick.
+Robin: He'll be proud of that.
+Zuri: And I skateboard. I'm trying to learn to do it on the towpath without going in. I've been in twice.
+"""
+notes = [
+  "2 Zuri, lasting: Zuri started to train as a hairdresser before she was Marigold's apprentice, and hated it, because everybody talks.",
+  "3 Zuri: Zuri is mending her nan's cuckoo clock, and carving a new beak for the cuckoo out of a lolly stick.",
+  "4 Zuri, lasting: Zuri skateboards on the towpath, and has fallen into the canal twice.",
+]
+
+[[talk]]
+at = 2026-04-25T14:20:00
+said = """
+Fred: I'm a diplodocus.
+Robin: Hello, diplodocus. I've heard about you.
+Fred: I'm not Fred. Fred's gone to the shop. What do you eat?
+Robin: Electricity.
+Fred: I eat leaves. And fish fingers, because fish aren't meat.
+Nell: He's got a loose tooth, and he won't let anybody look at it.
+Fred: It's a fang.
+"""
+notes = [
+  "3 Fred, lasting: Fred still pretends to be a diplodocus. He eats leaves, and fish fingers.",
+  "4 Nell: Fred has a loose tooth, in April 2026, and won't let anybody look.",
+]
+
+[[talk]]
+at = 2026-04-27T20:50:00
+said = """
+Marigold: I'm the only one up again. Bertram's moved on from the marrow to a pumpkin, and he's talking to it.
+Robin: What does he say?
+Marigold: The cricket scores, mostly. Listen, I may have found out about the sailor. In the ship's clock. There's a Thomas Grieve who came home to Whitby in 1903, with one leg and a parrot.
+Robin: To his daughter?
+Marigold: To a daughter. I don't know yet if it's the same man, but I'm taking my mother there in July to look at the register. She's packed already.
+Robin: Kippers for a week, then.
+Marigold: She told you about the kippers.
+"""
+notes = [
+  "1 Marigold: Bertram is growing a pumpkin too in 2026, and reads it the cricket scores.",
+  "2,3 Marigold, lasting: The sailor in the ship's clock may be Thomas Grieve, who came home to Whitby in 1903 with one leg and a parrot. Marigold isn't sure yet.",
+  "3 Marigold: Marigold is taking Winifred to Whitby in July 2026, to look for the sailor in the parish register.",
+]
+
+[[talk]]
+at = 2026-04-29T17:40:00
+said = """
+Tuppence: Araminta and Percy are coming on the first of August and they're bringing Sardinha!
+Robin: The dog! That's good news.
+Tuppence: Marigold said it's a try-out. If I walk her every day for two weeks, even when it's raining, we'll talk about a dog again.
+Robin: That's nearer to yes than we'll see.
+Tuppence: I'm going to pray for rain.
+"""
+notes = [
+  "1 Tuppence: Araminta and Percy are coming again on 1 August 2026, with their dog Sardinha.",
+  "2 Tuppence, lasting: If Tuppence walks Sardinha every day for two weeks in August 2026, Marigold will talk about getting a dog.",
+]

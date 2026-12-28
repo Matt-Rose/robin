@@ -1,0 +1,162 @@
+[[talk]]
+at = 2026-03-01T10:20:00
+said = """
+Tuppence: Clementine woke up! She put her head out and blinked at me!
+Robin: Good morning, Clementine! How is she?
+Tuppence: Thirsty. She had a bath in the washing-up bowl. And she's 42 now. We don't know her birthday, so she has it when she wakes up.
+Robin: That's a good day to have it.
+Tuppence: I gave her the first dandelion. I'd been saving it.
+"""
+notes = [
+  "1,2 Tuppence, lasting: Clementine woke up on 1 March 2026 and is 42 now. She has her birthday on the day that she wakes up.",
+]
+
+[[talk]]
+at = 2026-03-05T17:20:00
+said = """
+Tuppence: Mr Okafor's leaving.
+Robin: Oh no. Why?
+Tuppence: He's having a baby. Well, his wife is. He's going to stay at home with it. We've got a Mrs Bell from after Easter.
+Robin: You'll miss him.
+Tuppence: He showed me how to do a knot that never comes undone. I did it on Bertram's shoes.
+"""
+notes = [
+  "1,2 Tuppence, lasting: Mr Okafor is leaving to look after his baby, and Tuppence's teacher after Easter 2026 is Mrs Bell.",
+  "3 Tuppence: Mr Okafor taught Tuppence a knot that never comes undone, and she tried it on Bertram's shoes.",
+]
+
+[[talk]]
+at = 2026-03-08T20:30:00
+said = """
+Bertram: We're having a party for Tuppence on Saturday. She thinks it's only tea with Gran.
+Robin: How many are coming?
+Bertram: Twelve, and a man with an owl. It's in the scout hut, at three. If she asks you, look blank.
+Robin: I'm good at that. I haven't got a face that she can read.
+Marigold: He's told the postman already.
+Bertram: The postman's coming.
+"""
+confided = [
+  { turns = [1, 2], by = "Bertram", much = "real", whose = "Bertram's and Marigold's. Tuppence mustn't know before the party.", there = ["Marigold"], until = 2026-03-14, fact = "Bertram and Marigold are giving Tuppence a surprise party in the scout hut on 14 March 2026, with twelve guests and a man with an owl." },
+]
+
+[[talk]]
+at = 2026-03-11T18:30:00
+said = """
+Otis: I got my telescope! I'd saved ninety, and Dad put in the rest because of Birmingham.
+Robin: Otis! Have you seen Saturn?
+Otis: Not yet, you have to get up at five. But I've seen the moon, and it's got holes in it. And Jupiter, with four dots.
+Robin: Those are its moons. You've seen what Galileo saw.
+Otis: I'm doing the cube in forty-four now as well. And I might be getting a brace.
+Robin: On your teeth?
+Otis: Yes. I don't care much. Kofi's got one, and his is blue.
+"""
+notes = [
+  "1 Otis, lasting: Otis got his telescope in March 2026. He'd saved 90 pounds, and his dad paid the rest.",
+  "2 Otis: Otis has seen the moon and Jupiter through his telescope, and not Saturn yet, by March 2026.",
+  "3 Otis, lasting: Otis can solve the coloured cube in 44 seconds, as of March 2026.",
+  "3,4 Otis: Otis may be getting a brace on his teeth, in 2026.",
+]
+
+[[talk]]
+at = 2026-03-14T18:40:00
+said = """
+Tuppence: I'm nine! And there was an owl! It sat on my arm! The arm that was broken!
+Robin: Happy birthday, Tuppence! What was the owl called?
+Tuppence: Mildred. She turned her head all the way round and looked at Bertram as if he was a mouse.
+Robin: He has been called worse.
+Tuppence: Everybody jumped out, and I screamed, and then I was sick, but only a bit. It was the best day of my life.
+"""
+notes = [
+  "1 Tuppence, lasting: Tuppence turned nine on 14 March 2026.",
+  "1,2,3 Tuppence, lasting: Tuppence had a surprise party on 14 March 2026, and an owl called Mildred sat on her arm. She said it was the best day of her life.",
+]
+
+[[talk]]
+at = 2026-03-18T19:05:00
+said = """
+Marigold: Something odd came in today. A ship's clock, with a letter shut inside it.
+Robin: What does the letter say?
+Marigold: It's in Portuguese. I've got as far as dear and Lisbon. I'm going to send Araminta a picture.
+Robin: Are you learning it?
+Marigold: I've been doing ten minutes a day since New Year. I can say that the cat is under the table. We haven't got a cat.
+"""
+notes = [
+  "1,2 Marigold: A ship's clock came into Marigold's workshop on 18 March 2026 with a letter in Portuguese inside it. She's sending Araminta a picture of it.",
+  "3 Marigold, lasting: Marigold has been learning Portuguese for ten minutes a day since New Year 2026.",
+]
+
+[[talk]]
+at = 2026-03-20T19:15:00
+said = """
+Marigold: Zebra finches, Bertram says. He wants an aviary. I've told him that we've a tortoise, a hedgehog, a mouse, a spider and a child.
+Robin: That's a full house.
+Marigold: It is. And I've got the choir's spring concert on the twenty-eighth, and I've a solo. Eight bars. I've been singing it to the heron.
+Robin: What does he think?
+Marigold: He left. It's Handel this time, thank heaven. And I've got new glasses, and I can see what the kitchen looks like now, so that's another job.
+Robin: Eight bars all by yourself. You'll be splendid.
+Marigold: What did I say about being encouraging?
+"""
+notes = [
+  "1 Marigold: Bertram wants to keep zebra finches in an aviary, and Marigold is against it, in March 2026.",
+  "2 Marigold: Marigold has a solo of eight bars in her choir's concert on 28 March 2026. They're singing Handel.",
+  "3 Marigold: Marigold got new glasses in March 2026.",
+]
+
+[[talk]]
+at = 2026-03-22T16:15:00
+said = """
+Nell: We might be moving.
+Robin: Moving house? Where to?
+Nell: Dad's got a job in Leeds. It's not for definite. Mum said not to tell Tuppence until they know. Don't say anything.
+Robin: That's a lot to keep to yourself. Is there a grown-up you can talk to about it?
+Nell: Mum. She cries a bit. I don't want to go. All my things are here.
+"""
+confided = [
+  { turns = [1, 2, 3], by = "Nell", much = "real", whose = "Nell's. Her mum knows. Tuppence mustn't know yet.", fact = "Nell's family may be moving to Leeds, for her dad's new job. It isn't certain, and Nell doesn't want to go." },
+]
+
+[[talk]]
+at = 2026-03-26T18:00:00
+said = """
+Marigold: Araminta rang about the letter. It's from a sailor to his daughter. He says that the clock's for her, and that he'll be home when it has struck a hundred thousand times.
+Robin: Was he?
+Marigold: That's eleven days. I worked it out. A clock like that strikes a hundred and fifty-six times a day, so no, it's nearer two years. We don't know if he was.
+Robin: Whose clock is it now?
+Marigold: An old man in Upper Mopley. He bought it at a jumble sale. He'd no idea that it was in there.
+"""
+notes = [
+  "1,2 Marigold, lasting: The letter in the ship's clock was from a sailor to his daughter, to say that he'd be home when it had struck a hundred thousand times.",
+  "3 Marigold: The ship's clock belongs to an old man in Upper Mopley, who bought it at a jumble sale.",
+]
+
+[[talk]]
+at = 2026-03-28T22:15:00
+said = """
+Marigold: I did my eight bars. I didn't come in early and I didn't fall off the step.
+Robin: How did it feel?
+Marigold: Like somebody had opened a window. My mother brought her bus driver, and he cried, and he's a baritone, so the choirmaster has got his hooks into him.
+Robin: Clive's joining the choir?
+Marigold: You know about Clive, do you? Well. He's a nice man. He brought me an orchid and it's already dying.
+Robin: Orchids do like to look as if they are.
+Marigold: And Tuppence fell asleep on a hassock. She's grown out of her good shoes again. That's a size two.
+"""
+notes = [
+  "1,2 Marigold: Marigold sang her solo on 28 March 2026, and it went well.",
+  "2 Marigold, lasting: Clive sings baritone, and is joining the choir at St Osyth's.",
+  "3 Marigold: Clive gave Marigold an orchid in March 2026.",
+  "4 Marigold: Tuppence takes a size two in shoes, in March 2026.",
+]
+
+[[talk]]
+at = 2026-03-30T17:50:00
+said = """
+Bertram: They're cutting the library van. From the summer.
+Robin: Bertram, no. All eleven villages?
+Bertram: All of them. There's a meeting on the ninth. I'm not taking it lying down. Mrs Dunmore's written to the paper, and she's used the word piracy.
+Robin: What can people do to help?
+Bertram: Sign the petition. We've got six hundred names. Tuppence got forty of them at the school gate, and one of those was a dog.
+"""
+notes = [
+  "1,2 Bertram, lasting: The council plans to stop Bertram's library van from the summer of 2026. There's a meeting about it on 9 April.",
+  "2,3 Bertram: The petition to save the library van has 600 names by 30 March 2026, forty of them from Tuppence, and Mrs Dunmore has written to the paper.",
+]
