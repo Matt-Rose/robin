@@ -1,0 +1,61 @@
+# 58 — What the adults' pages ask of his mind
+
+Status: queued
+Component: Agent
+Grade: opus
+Size: M
+Requires: 53
+Gate: none
+
+## Review item
+
+Order 37, Notes: "The pages are the interface's, and the record is his mind's." The interface's chat wrote what crosses, and the agent's planner agreed to it on 28 Dec 2026.
+
+## Goal
+
+The real `Desk`, from `src/robin/between.py`: what an adult who has signed in may see, delete, mark and change.
+
+## Settled
+
+- **The Protocol is agreed.** If something in it can't be done, tell the interface's chat in `MESSAGES.md` before changing it.
+- **It's held to `ADesk` in `test/crossing.py`,** the same tests as the pretend one. `joined.py` starts the pages with a function that makes one, in the thread that uses it.
+- **It never upgrades a record.** If the version isn't its own, every call is `Cant`. It waits up to 5 s for a lock, and then it's `Cant`.
+- **Settings:** the values are replaced in place, so that people's comments stay. The result is read by the same loader before it counts, all or nothing, and the old file is kept. If the file has changed since it was read, or can't be edited safely, it's `Cant`. Who changed what is written down.
+- **What counts towards his pass.** Today every setting does, `commissioned` included, so switching him on would cancel the pass that it needs. From now on `commissioned`, `months_kept`, both caps, `to` and `screens` don't count. `quiet`, `level` and `goodbye` do, because his examples are judged with them, and so does everything else in the folder.
+- **`commission`** refuses while there's no pass, or while no message has ever reached an adult. Turning it off always works.
+- **A mark is kept beside its turn** and goes with it. It writes nothing in the private folder. `agent-judge` can list what was marked, and sends none of it anywhere by itself.
+- **Faults and held updates** are empty, and `Cant`, until order 40.
+- **Nothing from the private folder comes into this repository,** in code, tests, output that's committed, or a commit message. Tests use the stand-in.
+
+## Your call
+
+- How the settings file is edited. Recommended: find each value's own line and check the result by loading it, before adding a library.
+
+## Escalate if
+
+- An error can't be put into words for an adult without repeating what somebody said.
+
+## Done when
+
+- `ADesk` passes for the real one and the pretend one.
+- Tests: a comment on every line of the settings survives a change of each; two adults at once; a file edited by hand in between; a bad value leaves the old file working; a crash at each step of the writing.
+- Tests: each setting that doesn't count leaves the pass, each that does cancels it, and a new field counts until somebody says otherwise.
+- Something flagged while an adult is reading stays unread.
+- He and the pages run at once on an invented record for 1,000 random steps, from a seed, and nothing is lost or half done.
+- A sabotage rule for each new rule, `agent/README.md` says what is built, and `pixi run check` passes. No paid testing.
+
+## Do not
+
+- Put any page, password or passkey here: they're the interface's.
+
+## Notes
+
+<!-- The executor records amendments here, and anything a later reader needs. -->
+
+## Outcome
+
+<!-- The executor: a short summary, pointing at where the numbers live. -->
+
+## Verdict
+
+<!-- The planner: accepted or not, why, and what was checked. -->

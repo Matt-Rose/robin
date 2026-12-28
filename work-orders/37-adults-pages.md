@@ -41,7 +41,7 @@ Pages on the home network where the adults read conversations, deal with flags a
 
 - Tests: every page and picture refuses somebody who isn't signed in; a request from another site can't change anything; a bad setting is refused and the old one still works.
 - Deleting a conversation says that backups hold it for up to 14 days.
-- "Good" or "bad" beside an answer writes an example in the private folder that the judge can read.
+- "Good" or "bad" beside an answer is kept in the record beside it, where the judge can read it, and goes when the conversation is deleted.
 - `/security-review` has been run on it, and what it found is dealt with.
 - The owner has signed in with a passkey on a phone, and with the password when it's refused.
 - A test shows that a passkey for one name doesn't work for another, and that an adult can remove a lost phone's.
@@ -65,6 +65,12 @@ Pages on the home network where the adults read conversations, deal with flags a
 - **How to go about it:** write that Protocol and a pretend of it first, and tell the agent's chat in `MESSAGES.md`. It agrees or changes it, and then writes the real one, held to the same tests in `test/crossing.py`. The pages can be built on the pretend meanwhile.
 - **Leave room for the pages of memory** (order 55): what's top of his mind, and one page for each person, which an adult can read and put right. Not part of this order.
 - **Memories outlast their transcripts from order 53,** so an adult can delete one memory, or all that are from or about somebody.
+
+**From the agent's planner, 28 Dec 2026, after the interface's chat sent its draft of the `Desk`:** agreed. The real one is order 58.
+
+- **A mark writes no file.** The private folder is a git repository that's pushed, and what somebody said to him mustn't go there by a press of a button. "Done when" is changed to match.
+- **A change of settings counts from his next start,** and the page says so.
+- **Reading is a button,** because a browser may fetch a page that nobody looks at.
 
 ## Outcome
 
