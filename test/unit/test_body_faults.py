@@ -972,6 +972,37 @@ def test_what_else_the_same_supply_upsets_isnt_a_fault_of_its_own(
 def test_a_supply_that_comes_and_goes_is_suspected(memory: Memory) -> None:
     [one] = memory.hear(*(replace(x, there=False, times=3, ago=(0, 1, 2)) for x in USB))
     assert (one.part, one.sure, one.times) == ("USB", Sure.SUSPECTED, 3)
+    assert "keeps coming and going" in one.seen
+    assert one.cannot == "", "he can do it all again"
+
+
+def test_one_thats_gone_now_isnt_hidden_by_what_all_of_them_did_before(
+    memory: Memory,
+) -> None:
+    before = [replace(x, there=False, times=3, ago=(0, 1, 2)) for x in USB]
+    found = memory.hear(replace(before[0], there=True), *before[1:])
+    assert "USB" not in {x.part for x in found}
+    [left] = [x for x in found if x.sure is Sure.BROKEN]
+    assert (left.part, left.side) == ("eye", "left")
+
+
+@pytest.mark.parametrize("there", [True, False])
+def test_a_shared_supply_hides_only_what_it_explains(
+    there: bool, memory: Memory
+) -> None:
+    supply = [replace(x, there=there, times=3, ago=(0, 1, 2)) for x in FIVE]
+    stuck = gone("motor relay", "", "stuck")
+    ribbon = gone("microphones' ribbon", "", "flat")
+    found = memory.hear(*supply, stuck, ribbon)
+    parts = {x.part for x in found}
+    assert parts == {"5 V supply", "motor relay", "microphones' ribbon"}
+
+
+def test_the_ribbon_is_told_while_usb_only_came_and_went(memory: Memory) -> None:
+    before = [replace(x, there=False, times=3, ago=(0, 1, 2)) for x in USB]
+    ribbon = gone("microphones' ribbon", "", "flat")
+    assert {x.part for x in memory.hear(*before, ribbon)} == {"USB", ribbon.part}
+    assert [x.part for x in memory.hear(*USB, ribbon, run="b")] == ["USB"]
 
 
 def test_everything_on_usb_pulled_from_the_running_program(

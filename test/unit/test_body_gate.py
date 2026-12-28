@@ -8,7 +8,7 @@ from body_sim import World, made
 
 from robin.body import main
 from robin.body.attention import HELD, State
-from robin.body.gate import Picture
+from robin.body.gate import FILLER, Picture
 from robin.body.wire import (
     MORE as MOST,
     STILL,
@@ -396,3 +396,25 @@ def test_a_ping_may_ask_for_more_but_not_for_any_amount(more: int, came: int) ->
     w.run(60)
     [pong] = w.got(Pong)
     assert len(pong.more) == came
+
+
+def test_what_a_ping_asks_for_leaves_between_two_ticks_too() -> None:
+    """As pictures do. Or a good network would look like one with 26 Mbit/s."""
+    w = World()
+    w.net.up, w.net.delay = 12_500, 1
+    w.run(500)
+    [line] = [p for p in w.pipes if p.channel is Channel.PICTURES and not p.closed]
+    for i in range(8):
+        line.reply(encode(Ping(i + 1, MOST)))
+    w.run(35)  # 128 KB, or 4 ticks' worth, at 100 Mbit/s
+    assert [p.number for p in w.got(Pong)] == list(range(1, 9))
+
+
+def test_no_number_of_pings_fills_his_memory() -> None:
+    w = World()
+    w.run(500)
+    for i in range(1000):
+        w.mac.say(Ping(i, MOST))
+    w.run(3000)
+    assert len(w.got(Pong)) <= FILLER + 2
+    assert not w.wrong

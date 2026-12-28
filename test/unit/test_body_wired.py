@@ -548,6 +548,16 @@ def test_its_angles_run_the_other_way() -> None:
     assert "lidar" in wrong and "the other way" in wrong
 
 
+def test_a_box_thats_only_seen_the_last_time_and_in_the_wrong_place() -> None:
+    house = House(around=True, lidar=Backwards(lambda: (0, 0, 0)))
+    person = Person(house)
+    do, left = person.do, iter(["nothing", "nothing"])
+    person.do = lambda what: do(next(left, what) if what == "box left" else what)  # type: ignore[method-assign]
+    [wrong] = Check(house, person, house.clock).run().wrong
+    assert "lidar" in wrong and "the other way" in wrong
+    assert person.asked.count("box left") == 3 and house.driven == 0
+
+
 def test_a_box_on_the_wrong_side_once_or_a_turn_the_wrong_way_is_only_a_slip() -> None:
     house = House(around=True)
     report, person = check(house, box_left="box right", turn_left="turn right")

@@ -23,7 +23,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from robin.body.by_hand import HOME
-from robin.body.gate import ROOM, Identity
+from robin.body.gate import Identity
 from robin.body.mac import Connected, Mac
 from robin.body.wire import MORE, Channel, Ping, Pong
 from robin.shared.places import ROOT
@@ -35,7 +35,7 @@ FEW = 6  # of TRIPS that may be late: 3 in a hundred
 GIVE_UP = 3.0  # s for the last ones to come
 VIDEO = 25.0  # Mbit/s that ten full pictures a second take. Guess: body/README.md
 PICTURES = 10
-FILL = ROOM[Channel.PICTURES] // MORE  # on their way at once, as with his video
+FILL = 8  # asked for ahead. His gate lets out 32 KB at a time, as of his video
 
 
 @dataclass(frozen=True)

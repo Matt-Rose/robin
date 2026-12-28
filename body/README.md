@@ -366,7 +366,7 @@ it, and how he feels about it, is the agent's.
 - **Stop the driving program before using the safety controller's port for anything else:** `sudo systemctl stop robin-drive`. Only one program can have the port. Another is refused while it runs, and if the other was first, he reports that the safety controller doesn't answer.
 - **Parts that share a wire are one fault when they're all silent at once:** the eight drop sensors, both depth sensors, both motors, the three neck servos.
 
-- **So are different parts that go together:** everything on his USB sockets (both eyes, the microphones and the safety controller), everything on the 5 V supply (the head and every floor, depth and battery sensor), and the eight drop sensors with the battery sensor, which share a wire. If even one of them still answers, it isn't that, and each is told by itself.
+- **So are different parts that go together:** everything on his USB sockets (both eyes, the microphones and the safety controller), everything on the 5 V supply (the head and every floor, depth and battery sensor), and the eight drop sensors with the battery sensor, which share a wire. If even one of them still answers, it isn't that, and each is told by itself. Such a fault hides only what it explains: a relay that sticks is still told.
 - **Perfect silence from the microphones for 2 s means that their ribbon is off.** Real ones are never so quiet. It goes by the channel that the chip cleans less, because the other may well be silent in a quiet room. He shows that he's deaf, and can still speak.
 
 **Suspected** means one of these. The numbers are guesses until there's a real robot.

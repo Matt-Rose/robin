@@ -125,7 +125,7 @@ class Group:
 
     name: str
     needs: frozenset[tuple[str, str]]  # part, side
-    also: frozenset[str]  # parts that say nothing of their own then
+    also: frozenset[tuple[str, str]]  # part, what: only its doing, while it's gone
     seen: str
     cannot: str
 
@@ -135,7 +135,7 @@ GROUPS = (
     Group(
         "USB",
         frozenset({(EYE, "left"), (EYE, "right"), (MICROPHONES, ""), (SAFETY, "")}),
-        frozenset({CHIP, RIBBON}),
+        frozenset({(CHIP, "no answer"), (RIBBON, "flat")}),
         "everything on his four USB sockets went, so it's likelier to be what they"
         " share: the Pi switches them off together if they take too much",
         "hear, see, speak or drive",
@@ -143,7 +143,7 @@ GROUPS = (
     Group(
         "5 V supply",
         frozenset({(HEAD, ""), (DROP, "all"), (DEPTH, "all"), (BATTERY, "")}),
-        frozenset({RELAY, MOTOR}),
+        frozenset({(RELAY, "timing"), (RELAY, "no power"), (MOTOR, "silent")}),
         "his head and all his floor, depth and battery sensors went, so it's likelier"
         " to be the 5 V supply that they share",
         "listen, look, move his head or drive",
@@ -366,24 +366,37 @@ def _together(found: list[Wrong]) -> list[Wrong]:
             )
             found = [w for w in found if w not in same] + [one]
     for g in GROUPS:
-        found = _as_one(found, g)
+        for sure in Sure:
+            found = _as_one(found, g, sure)
     return found
 
 
-def _as_one(found: list[Wrong], g: Group) -> list[Wrong]:
+def _as_one(found: list[Wrong], g: Group, sure: Sure) -> list[Wrong]:
+    """`sure`: they're all gone now, or they've all come and gone. One that's gone now
+    while the others work is a fault of its own."""
     quiet = SEEN["gone"], SEEN["silent"]
     same = [
         w
         for w in found
-        if (w.part, w.side) in g.needs and any(x in w.seen for x in quiet)
+        if (w.part, w.side) in g.needs
+        and w.sure is sure
+        and any(x in w.seen for x in quiet)
     ]
     if not g.needs <= {(w.part, w.side) for w in same}:
         return found
-    # If one of them only comes and goes, then so may what they share.
-    sure = Sure.BROKEN if all(w.sure is Sure.BROKEN for w in same) else Sure.SUSPECTED
     since, times = min(w.since for w in same), min(w.times for w in same)
+    if sure is Sure.SUSPECTED:
+        seen = f"it keeps coming and going: {g.seen}"
+        one = Wrong(g.name, "", seen, sure, since, times, "")
+        return [w for w in found if w not in same] + [one]
+    also = [
+        w
+        for w in found
+        for part, what in g.also
+        if w.part == part and SEEN[what] in w.seen
+    ]
     one = Wrong(g.name, "", g.seen, sure, since, times, g.cannot)
-    return [w for w in found if w not in same and w.part not in g.also] + [one]
+    return [w for w in found if w not in same and w not in also] + [one]
 
 
 def _written(b: _Body) -> dict[str, Any]:

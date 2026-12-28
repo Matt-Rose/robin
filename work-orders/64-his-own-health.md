@@ -72,5 +72,6 @@ The Pi watches its own temperature, supply and Wi-Fi, and says when one isn't ri
 - **One change from "Settled":** the speed of the Wi-Fi's link isn't read. The signal and the time to the Mac are.
 - **Hardware's four requests are in it too:** the microphones' ribbon, all of USB and all of 5 V as one fault each, and a name for the safety controller that stays the same.
 - **No right that he shouldn't have was needed.** The firmware answers the group that his eyes need anyway.
+- **Reviewed:** five findings, all fixed. Four were in what's told: a fault that parts share could hide one that it didn't explain, or say that he couldn't do what already worked again. The fifth made good Wi-Fi look slower for video than it is.
 
 ## Verdict

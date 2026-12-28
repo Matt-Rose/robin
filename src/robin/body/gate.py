@@ -79,6 +79,7 @@ from robin.head_link import Sign
 # Bytes that may be on their way at once. Past this gate they can't be called back,
 # except by cutting the connection.
 ROOM = {Channel.TALK: 1 << 13, Channel.PICTURES: 1 << 15}
+FILLER = 16  # Pings that may wait for what they asked for. More, and some are lost
 STUCK = 1.0  # s. Sound or a picture on its way for longer than this is cut off
 # s without a flush before the deadman cuts off what's on its way. A confirmation may be
 # 0.3 s old already, and the head's light lasts 0.5 s without commands. So this and the
@@ -200,6 +201,7 @@ class Gate:
         self._lit = dict.fromkeys(SINGLE, math.inf)
         self._sound: deque[Sound] = deque()
         self._next: dict[bool, Picture] = {}  # waiting its turn: a still, a frame
+        self._filler: deque[tuple[Channel, Ping]] = deque(maxlen=FILLER)
         self._current: Picture | None = None
         self._at = 0  # how much of it has been sent
         self._number = 0
@@ -253,6 +255,7 @@ class Gate:
         self._lines = {}
         self._sound.clear()
         self._next.clear()
+        self._filler.clear()
         self._current = None
         self.holding = NOTHING
 
@@ -282,9 +285,11 @@ class Gate:
                     case Alive():
                         pass
                     case Ping():
-                        more = "x" * min(max(m.more, 0), MORE)
-                        pong = Pong(m.number, now, self.signal, more)
-                        line.send(encode(pong, now), now)
+                        if m.more > 0:
+                            self._filler.append((channel, m))
+                        else:
+                            pong = Pong(m.number, now, self.signal)
+                            line.send(encode(pong, now), now)
                     case Stay() | Sleep() | Eyes() | Still() | Look() | Move():
                         found.append(m)
                     case (
@@ -348,8 +353,8 @@ class Gate:
 
     @property
     def waiting(self) -> bool:
-        """Is there a picture, or part of one, that hasn't left?"""
-        return self._current is not None or bool(self._next)
+        """Is there a picture, or part of one, or a long Pong, that hasn't left?"""
+        return self._current is not None or bool(self._next) or bool(self._filler)
 
     def give_up(self, sign: Sign) -> None:
         """Send no more of this. What's on its way still needs its light."""
@@ -398,6 +403,7 @@ class Gate:
             return
         self._flush_sound(now)
         self._flush_pictures(now)
+        self._flush_filler(now)
         self._hold()
 
     def _hold(self) -> None:
@@ -405,6 +411,19 @@ class Gate:
         for line in self._lines.values():
             signs |= line.holding()
         self.holding = signs
+
+    def _flush_filler(self, now: float) -> None:
+        """What a Ping asked for leaves as pictures do, a little at a time and between
+        two ticks too, so that it shows how much of them would fit."""
+        while self._filler:
+            channel, m = self._filler[0]
+            line = self._lines[channel]
+            pong = Pong(m.number, now, self.signal, "x" * min(m.more, MORE))
+            data = encode(pong, now)
+            if line.waiting and line.waiting + len(data) > line.room:
+                return
+            self._filler.popleft()
+            line.send(data, now)
 
     def _flush_sound(self, now: float) -> None:
         line = self._lines[Channel.TALK]

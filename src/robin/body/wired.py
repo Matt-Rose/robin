@@ -387,17 +387,19 @@ class Check:
                 if found is None:
                     self._person.tell("  He sees nothing new. Once more.")
                 elif not wants or abs(wrap(found - seen[0]) - wants) <= 2 * BY_HAND:
+                    slipped = False
                     break
                 elif slipped:
-                    self._bad(
-                        name,
-                        "its angles run the other way, or one of the boxes stood"
-                        " wrongly, twice",
-                    )
-                    return
+                    break
                 else:
                     slipped = True
                     self._person.tell("  He sees it somewhere else. Once more.")
+            if slipped:  # twice, or once and never rightly
+                self._bad(
+                    name,
+                    "its angles run the other way, or a box stood in a wrong place",
+                )
+                return
             if found is None:
                 self._bad(name, f"it never saw what stood {what} of him")
                 return
