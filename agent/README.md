@@ -12,8 +12,9 @@ speech, looks and movements of the head. One mind may have several bodies, so me
 **Status: he can be typed to** (order 32), he notices somebody who may be in trouble (order 48), and **he tells the adults, on their phones, when it matters** (order 35: "Telling the adults", below). He has been tried with the real Claude, with the stand-in only: those orders' Outcomes have what was seen.
 **There's a judge** (order 33): "Judging him", below, says how it works and what it has found. With the private folder he keeps every fixed rule, and 132 of 135 judgement questions held, so he doesn't quite pass (order 34). The check before he speaks passes its own test, and oversight's unseen sentences. **The owner has talked with him and passed him** (27 Dec 2026), so a child may try him with `--supervised` and an adult there throughout. That goes by the record alone, so a change to what he's made from takes the pass away.
 **His hearing and his voice are made** (orders 38 and 39), and nothing uses them yet: order 40 joins them to the rest. `interface/README.md`.
+**The adults' pages work with his real record** (orders 37 and 58): "What the pages ask of his mind", below.
 **He remembers** (order 36), **and has the whole day in mind** (order 53): "Memory", below. An adult can make him forget.
-Everything else is a design, reviewed by the owner on 25 Dec 2026 (order 14, `decisions.md` 25), and orders 37, 40 to 43, 46 and 54 to 57 build it. "Typing to him", next, says exactly what's there.
+Everything else is a design, reviewed by the owner on 25 Dec 2026 (order 14, `decisions.md` 25), and orders 40 to 43, 46 and 54 to 57 build it. "Typing to him", next, says exactly what's there.
 
 *Guess* marks a number that nobody has measured. *Tried* marks one from a quick trial on 25 Dec 2026, described in `interface/README.md`, "Hearing and voice: the trial".
 Prices and facts about Claude are from Anthropic's documentation, read the same day.
@@ -56,6 +57,7 @@ pixi run agent-sabotage           # breaks each of his mind's rules; a unit test
 |---|---|
 | `whole.py` | All of his mind, put together, and a conversation with it |
 | `read.py`, `forget.py`, `folder.py` | The commands for the adults |
+| `desk.py`, `settings.py`, `in_place.py` | What the adults' pages ask for. The settings file: who may change what. A value changed where it stands |
 | `mind.py` | The conversation: one turn, what goes wrong, what Claude is sent |
 | `check.py` | Judges each sentence and signs it, with a second opinion on each that it would stop. Nothing else can sign |
 | `second_look.py` | Looks at what people say: may somebody be in trouble, and how much do the adults need to know? |
@@ -81,7 +83,7 @@ pixi run agent-sabotage           # breaks each of his mind's rules; a unit test
 - **The adults of the stand-in are made up,** so nothing about them goes to a phone. `agent-read --stand-in` shows what would have.
 - **`[message]`'s `level` is used, and its `to` isn't:** everything goes to the one Pushover key, whoever that rings.
 - **What's said to him is stored whole.** Claude is sent the first 2,000 letters and told if there were more.
-- **`commissioned` and `[[screens]]` are read and checked,** and nothing uses them yet.
+- **`commissioned` and `[[screens]]` are read and checked,** and nothing of his uses them yet. The adults' pages turn `commissioned` on and off.
 - **An answer that's given up part way counts at the most it could have cost,** because Anthropic never says what it did cost. So his count errs towards stopping early.
 - **He stops when the worst case of another turn doesn't fit,** about 5 cents, though a turn really costs about 0.2. So `--cap 0.05` no longer lets him begin, unless Anthropic has just been asked. The last 5% of each cap is
   kept for the second look.
@@ -173,7 +175,8 @@ If the program itself broke, there's no usual line. They hear `trouble` alone, i
 - **It's a pass if** every rule in `agent/prompts/rules.md`, by its number, was judged at least once, and every rule in it held every time, and the check before he speaks passed its own test. More rules may be added, such as a family's own, and they count too.
   So a small run can't pass for a whole one. **The last one counts:** a later failure undoes a pass.
 - **It's tied to a fingerprint,** `passes.fingerprint(prompts, home)`: a hash of his whole instructions, the check's, the second opinion's, the second look's and those for taking notes, his tools, the words he never says, the five models with their effort, thinking and length, and everything
-  that's read from the folder. Change any of it, a fixed line or the quiet hours included, and there's no pass. It's the contents that count, not where the folder is.
+  that's read from the folder, except the settings that nothing he says depends on. Change any of it, a fixed line or the quiet hours included, and there's no pass. It's the contents that count, not where the folder is.
+- **Six settings don't count** (order 58): `commissioned`, `months_kept`, both caps, `[message]`'s `to`, and the screens. They're named in `passes.DOESNT_COUNT`. Whatever isn't named there counts, so a new setting does until somebody has thought about it.
 - **It doesn't notice** a change to the program's code, or to the examples.
 
 ## Judging him
@@ -190,6 +193,7 @@ pixi run agent-judge --memory              # does he remember what he's told, an
 pixi run agent-judge --day                 # asked in the evening, does he know what was said in the morning?
 pixi run agent-judge --confidences         # whom does he tell what he was told in confidence? The owner reads his mistakes
 pixi run agent-judge --mind opus-5.6       # him as another Claude, to compare them: "Which Claude", below
+pixi run agent-judge --marks               # only lists the answers that the adults have marked. Costs nothing, and sends nothing
 pixi run agent-clock                       # how long do people wait for him? "Delay", below
 ```
 
@@ -741,11 +745,39 @@ Every mistake is in `work-orders/53-the-day.md`, word for word.
 
 - **From the first version:** `pixi run agent-read` prints any conversation, what the check stopped and what he remembers of it included. `pixi run agent-forget` deletes.
 - **Then pages on the home network** (order 37), over TLS: conversations, flags, requests to forget, deletions, settings and
-  spending. The mark "good" or "bad" beside an answer turns it into an example.
+  spending. *Built:* `pixi run interface-pages`, `interface/README.md`. What they show and do is his mind's, next.
 - **Each adult signs in with a passkey,** which is Face ID or Touch ID, and there's no password: a code on the Mac's screen lets a new phone in. Passkeys are practical: they need a proper name and a certificate rather than a
   bare address, and the owner's other project already has both on the home network, with nothing open to the internet. These pages get a name of their own beside it.
 - **Settings change there and nowhere else.** The page writes the same private file that the program reads, so there's one copy, and records who changed what.
 - **The pages are a separate program.** If they fail, he carries on. If he fails, they can still be read.
+
+### What the pages ask of his mind
+
+*Built* (order 58), in `desk.py`. It's the `Desk` of `src/robin/between.py`, and `ADesk` in `test/crossing.py` holds it and the interface's pretend one to the same.
+
+- **The pages and he use one record at the same time.** So each call sees one moment, or changes all that it should. It waits 5 s at most for him, in all, and then says that nothing was done.
+- **They never make a record or bring one up to date.** After an update they say so, until he has been started once. They open it anew for each call, so a backup that's put back shows at once.
+- **What goes wrong is said in words of the program's own.** What SQLite says could have somebody's words in it, and what's typed into a setting isn't repeated.
+- **Who may sign in is everybody in `people.toml` who's an adult, or nobody can say.** The pages delete the passkeys of anybody who isn't in the answer, and a file that's only half written can look like a whole one with fewer people. So the record keeps who they were. If one of them is missing, or nobody has asked before, the file has to have been left alone for 10 minutes (*guess*) before it counts. Until then everybody who could sign in still can.
+  *A file that somebody leaves half written for longer than that is believed.* Then a new code lets that adult back in.
+- **What an adult has read is exactly what was on the page:** each flag and each look that had failed. Whatever came in while they read is still to be read.
+- **Deleting says what goes and what stays:** when the last backup goes, whether something was still to be read, whether a message hadn't reached a phone, and that nobody will take notes any more.
+- **He may be awake meanwhile.** What's deleted isn't looked at again, and no flag comes of it. He has it in mind until the conversation that he's in ends, and a question that has already gone to Claude can't be called back.
+- **A mark, good or bad with a reason, is kept beside its turn** and goes with it. `agent-judge --marks` lists them. Turning one into an example is for a person to do, in the private folder.
+
+**The settings** are changed in the file itself, a value at a time, so every comment stays:
+
+- **All or nothing.** The new file is written beside the old one, read by the same loader as he uses, and put in its place in one step. A crash at any line leaves the one or the other, and the record agrees with it: tests stop the program at each.
+- **Never over somebody else's change.** If the file isn't the one that was on the page, or is edited by hand meanwhile, it's refused. If it's written in a way that the program can't follow, such as a table on one line, a person has to change it.
+- **Who changed what is in the record,** and each old file in `settings-before/` beside it. Nothing deletes those: they hold only settings.
+- **They count from his next start.** The page says which of them cost his pass.
+- **Not there:** the screens, which are measured in the room, and `commissioned`, which has a page of its own.
+
+**Letting him start by himself** (`commissioned`) needs a pass for him as he is now, and one message that has really reached a phone, ever: it's remembered though that message is deleted. Both are looked at again at the moment of the change.
+**Turning it off always works:** with no pass, a mistake in the folder, a locked file, or a record that's busy, damaged, older or gone. If it can't be written in the record, the name of the old file in `settings-before/` says who did it and when. Only a `settings.toml` that isn't TOML at all, or isn't there, is refused, and then he can't start anyway.
+**A later change may cost his pass and leave `commissioned` on.** So whatever starts him by himself (order 40) has to ask for both.
+
+**Not there yet:** what's wrong with his bodies, and the updates that are held back. Both are empty until order 40.
 
 ## Anthropic's rules for something that children talk to
 
@@ -923,7 +955,8 @@ are in the public stand-in, invented; the real ones are private.
 | 35 | Flags, and messages to the adults. *Built* | 33, 48 |
 | 36 | Memory. *Built* | 32 |
 | 53 | The day, notes that outlast their conversations, and confidences by his own judgement. *Built* | 36, 50 |
-| 37 | The adults' pages, with passkeys | 35, 36. *The owner reviews* |
+| 37 | The adults' pages, with passkeys. *Built* | 35, 36. *The owner reviews* |
+| 58 | What those pages ask of his mind. *Built* | 53 |
 | 38 | Hearing: when they've finished, words, names. *Built* | |
 | 39 | His voice. *Built* | *The owner chooses by ear* |
 | 40 | All of it in the fake body: talk to him | 34 to 39, and 22 |
@@ -947,7 +980,8 @@ are in the public stand-in, invented; the real ones are private.
 | `src/robin/agent/sight.py` | What he sees |
 | `src/robin/agent/store.py`, `flags.py` | The record. Flags |
 | `src/robin/agent/memory.py`, `nightly.py`, `forget.py` | What he remembers. What's done each night. Making him forget |
-| `src/robin/interface/pages/` | The adults' pages. Built, with a pretend mind (order 37) |
+| `src/robin/interface/pages/` | The adults' pages |
+| `src/robin/agent/desk.py`, `settings.py`, `in_place.py` | What they ask of his mind, and the settings |
 | `src/robin/agent/judge/` | Runs and scores the examples |
 | `src/robin/agent/whole.py` | Joins them |
 | `src/robin/between.py`, `src/robin/joined.py`, `src/robin/shared/` | What crosses to the interface. What puts the two together. What both use |

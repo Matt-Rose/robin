@@ -43,6 +43,9 @@ NIGHTLY = "agent/nightly.py"
 FORGET = "agent/forget.py"
 REMEMBERS = "agent/judge/memory.py"
 SCENES = "agent/judge/scenes.py"
+DESK = "agent/desk.py"
+SETTINGS = "agent/settings.py"
+IN_PLACE = "agent/in_place.py"
 
 # What is broken, the file from src/robin, the original text, and its replacement.
 SABOTAGE: list[Rule] = [
@@ -689,7 +692,12 @@ SABOTAGE: list[Rule] = [
     ("a pass for another look", PASSES, '"second look": p.second_look,\n', ""),
     ("a pass for another model", PASSES, "(m.name, m.effort,", "(m.effort,"),
     ("a pass for another effort", PASSES, "(m.name, m.effort,", "(m.name,"),
-    ("a pass for another folder", PASSES, '        "home": asdict(home),\n', ""),
+    (
+        "a pass for another folder",
+        PASSES,
+        '        "home": {**made_from, "settings": counts},\n',
+        "",
+    ),
     (
         "he gives himself a pass",
         WHOLE,
@@ -2490,8 +2498,8 @@ SABOTAGE: list[Rule] = [
     (
         "its requests stay",
         STORE,
-        '("note_turns", "requests", "messages", "flags")',
-        '("note_turns", "messages", "flags")',
+        '("note_turns", "requests", "messages", "flags", "marks")',
+        '("note_turns", "messages", "flags", "marks")',
     ),
     (
         "one that's going on is deleted",
@@ -3455,6 +3463,530 @@ SABOTAGE: list[Rule] = [
         PAID,
         "how += [list(r.tools)] if r.tools else []",
         "how += []",
+    ),
+    # ---- the adults' pages: desk.py. What they may see and do ----
+    # the record is his, and may be of another version
+    (
+        "the pages make a record",
+        STORE,
+        "?mode=rw",
+        "?mode=rwc",
+    ),
+    ("the pages take any version", STORE, "if version != VERSION:", "if False:"),
+    (
+        "the pages bring his record up to date",
+        STORE,
+        "        if as_it_is is None:\n            self._bring_up_to_date()",
+        "        if True:\n            self._bring_up_to_date()",
+    ),
+    ("the pages wait for ever", DESK, "PATIENCE = 5.0", "PATIENCE = 50.0"),
+    (
+        "each part of a call waits as long again",
+        DESK,
+        "left = (self._by() if by is None else by) - time.monotonic()",
+        "left = self._patience",
+    ),
+    (
+        "the wait for a lock isn't limited",
+        STORE,
+        "left = max(self._by - time.monotonic(), 0)",
+        "left = 5.0",
+    ),
+    (
+        "a fault of the record's gets out",
+        DESK,
+        "except (OtherVersion, Damaged, sqlite3.Error) as e:",
+        "except (OtherVersion, Damaged) as e:",
+    ),
+    (
+        "a fault says what the record said",
+        DESK,
+        "raise NoRecord(_why(e)) from None",
+        'raise NoRecord(f"{_why(e)} {e}") from None',
+    ),
+    (
+        "a record that isn't there is a busy one",
+        DESK,
+        'if not (self._place / "robin.db").exists():',
+        "if False:",
+    ),
+    ("any number will do", DESK, "return min(max(n, -1), _MOST)", "return n"),
+    (
+        "what one call shows isn't all of one moment",
+        STORE,
+        'with _readable(), self._at_once("IMMEDIATE" if changing else "DEFERRED"):',
+        "with _readable():",
+    ),
+    # who may sign in
+    (
+        "whoever is missing for a moment is out",
+        DESK,
+        "        if not everybody and abs(self._now() - written) < SURELY:",
+        "        if False:",
+    ),
+    (
+        "nobody is known, so nobody can be missing",
+        DESK,
+        "everybody = known and known <= ids",
+        "everybody = known <= ids",
+    ),
+    (
+        "nobody is ever out",
+        DESK,
+        "abs(self._now() - written) < SURELY",
+        "True",
+    ),
+    (
+        "nobody remembers who the adults were",
+        DESK,
+        "store.know_adults(ids)",
+        "pass",
+    ),
+    (
+        "somebody who is out is still known",
+        STORE,
+        'self._db.execute("DELETE FROM adults")',
+        "pass",
+    ),
+    (
+        "a child may sign in",
+        DESK,
+        "for p in home.people if p.adult]",
+        "for p in home.people]",
+    ),
+    # the list
+    ("a heading has no level", STORE, "level or 0,", "0,"),
+    (
+        "a yes from before is no matter in the list",
+        STORE,
+        'turn = t.id), iif(t.look = ?, ?, 0))),"',
+        'turn = t.id), 0 * iif(t.look = ?, ?, 0))),"',
+    ),
+    ("everything has been read", STORE, "bool(unread),", "False,"),
+    (
+        "a conversation is over at once",
+        STORE,
+        "now - datetime.fromisoformat(last) >= OVER,",
+        "True,",
+    ),
+    (
+        "the oldest headings come first",
+        STORE,
+        "GROUP BY c.id ORDER BY c.id DESC LIMIT ?",
+        "GROUP BY c.id ORDER BY c.id LIMIT ?",
+    ),
+    (
+        "the list goes on with the same one",
+        STORE,
+        "WHERE c.id < ? GROUP BY",
+        "WHERE c.id <= ? GROUP BY",
+    ),
+    (
+        "a trial with a child looks like any other",
+        STORE,
+        '"supervised" if supervised else ""',
+        '""',
+    ),
+    # one conversation
+    (
+        "nobody learns that no look came",
+        DESK,
+        '"" if t.look in (None, Seen.YES, Seen.NO) else str(t.look)',
+        '""',
+    ),
+    (
+        "a yes from before isn't shown",
+        DESK,
+        "if t.look is Seen.YES and not t.flags:",
+        "if False:",
+    ),
+    ("a mark isn't shown", DESK, "None if t.mark is None else t.mark.good", "None"),
+    (
+        "what's shown now counts as read",
+        DESK,
+        "store.shown(self._now(), as_shown(c, shown))",
+        "store.shown(self._now(), c)",
+    ),
+    (
+        "a flag that came since counts as read",
+        DESK,
+        "replace(t, look=looks.get(t.number), flags=flags.get(t.number, ()))",
+        "replace(t, look=looks.get(t.number), flags=t.flags)",
+    ),
+    (
+        "a look that came since counts as read",
+        DESK,
+        "replace(t, look=looks.get(t.number), flags=flags.get(t.number, ()))",
+        "replace(t, flags=flags.get(t.number, ()))",
+    ),
+    (
+        "a flag that nobody knows breaks it",
+        DESK,
+        "m[2] in Source.__members__ and m[4] in Subject.__members__",
+        "True",
+    ),
+    (
+        "a look that nobody knows breaks it",
+        DESK,
+        "if m[2] in Seen.__members__:",
+        "if True:",
+    ),
+    # deleting
+    (
+        "whoever deletes isn't told what was still to be read",
+        DESK,
+        "if heading.unread:",
+        "if False:",
+    ),
+    (
+        "whoever deletes isn't told of the message",
+        DESK,
+        "if any(t.unsent for t in c.turns):",
+        "if False:",
+    ),
+    (
+        "whoever deletes a note isn't told of the others",
+        DESK,
+        "[] if untaken is None else [untaken_now(untaken)]",
+        "[]",
+    ),
+    (
+        "one that isn't over is deleted for them",
+        DESK,
+        "if not store.delete_conversation(now, heading.number):",
+        "if store.delete_conversation(now, heading.number) is None:",
+    ),
+    ("a note that isn't there is deleted", DESK, "if not there:", "if False:"),
+    (
+        "a request that isn't there is settled",
+        DESK,
+        "if not store.settle_request(self._now(), _number(request)):",
+        "if store.settle_request(self._now(), _number(request)) is None:",
+    ),
+    # a mark
+    (
+        "a turn that isn't there is marked",
+        STORE,
+        "return bool(done.rowcount)",
+        "return True",
+    ),
+    ("the first mark stays", STORE, "good = excluded.good,", "good = good,"),
+    ("why it was marked is lost", STORE, "why = excluded.why", "why = why || '?'"),
+    (
+        "a mark outlives its turn",
+        STORE,
+        '"messages", "flags", "marks")',
+        '"messages", "flags")',
+    ),
+    (
+        "a person isn't found in a mark",
+        STORE,
+        "coalesce((SELECT why FROM marks WHERE turn = t.id), '')",
+        "''",
+    ),
+    (
+        "a mark may hold what can't be kept",
+        DESK,
+        'why = why.encode(errors="replace").decode()',
+        "pass",
+    ),
+    ("the marks aren't listed", READ, "if t.mark is None:", "if t.mark is not None:"),
+    (
+        "listing the marks upgrades the record",
+        JUDGE,
+        "Store(record, as_it_is=5.0)",
+        "Store(record)",
+    ),
+    # what he remembers
+    (
+        "the oldest notes come first",
+        DESK,
+        "key=lambda n: (n.at, n.number), reverse=True",
+        "key=lambda n: (n.at, n.number)",
+    ),
+    (
+        "a confidence looks like any note",
+        DESK,
+        '"" if n.matters is Matters.NO else confided(n)',
+        '""',
+    ),
+    (
+        "a guess passes for what was told",
+        DESK,
+        'Sure.GUESSED: "a guess"',
+        'Sure.GUESSED: "they said so themselves"',
+    ),
+    # the money
+    (
+        "the pages need all of the folder for the money",
+        DESK,
+        "caps = load_settings(self._private)",
+        "caps = load(self._private).settings",
+    ),
+    (
+        "today's money is the month's",
+        DESK,
+        "store.spent(today), store.spent(today[:7])",
+        "store.spent(today[:7]), store.spent(today[:7])",
+    ),
+    # may he start by himself?
+    (
+        "he's turned on without a pass",
+        DESK,
+        "if on and (why := self._not_ready(store, {SETTINGS: new.text})):",
+        "if on and (why := False):",
+    ),
+    (
+        "no message need ever have got there",
+        DESK,
+        "if not store.reached():",
+        "if False:",
+    ),
+    (
+        "that a message got there is forgotten",
+        STORE,
+        '"INSERT INTO reached SELECT ? WHERE NOT EXISTS',
+        '"INSERT INTO reached SELECT ? WHERE 0 AND NOT EXISTS',
+    ),
+    (
+        "turning him off waits for the others",
+        DESK,
+        "alone(until, anyway=not on)",
+        "alone(until)",
+    ),
+    (
+        "somebody who edits the settings just then keeps him on",
+        DESK,
+        "                    if on:\n                        raise",
+        "                    raise",
+    ),
+    (
+        "turning him off needs the record",
+        DESK,
+        "record, ready, anyway=not on)",
+        "record, ready)",
+    ),
+    (
+        "he's on already, so nobody looks again",
+        DESK,
+        "        elif on:\n",
+        "        elif False:\n",
+    ),
+    (
+        "a folder with a mistake shuts the page for turning him off",
+        DESK,
+        "            found.append(mistakes(self._private, e.problems))",
+        "            raise Cant(mistakes(self._private, e.problems)) from None",
+    ),
+    (
+        "a mistake elsewhere hides whether he's on",
+        SETTINGS,
+        "return tomllib.loads(old.text).get(COMMISSIONED) is True",
+        "return False",
+    ),
+    # ---- the settings: settings.py and in_place.py ----
+    (
+        "a change that somebody else has made is undone",
+        DESK,
+        "if old.version != version:",
+        "if False:",
+    ),
+    (
+        "two may change the settings at once",
+        SETTINGS,
+        "fcntl.flock(folder, fcntl.LOCK_EX | fcntl.LOCK_NB)",
+        "pass",
+    ),
+    (
+        "what's edited by hand meanwhile is lost",
+        SETTINGS,
+        "            if self.read() != old:\n",
+        "            if False:\n",
+    ),
+    (
+        "the new settings aren't read first",
+        SETTINGS,
+        "after = load(folder, {SETTINGS: new.text})",
+        "after = before",
+    ),
+    (
+        "a change isn't written down first",
+        SETTINGS,
+        "change = store.will_change(self._now(), by, what, temporary.name)",
+        "pass",
+    ),
+    (
+        "a change is said to be done before it is",
+        STORE,
+        "(at, who, what, file) VALUES (?, ?, ?, ?)",
+        "(at, who, what, file, done) VALUES (?, ?, ?, ?, 1)",
+    ),
+    (
+        "a change that was never made is shown",
+        DESK,
+        "self._file.not_done(store))",
+        "set())",
+    ),
+    (
+        "a change that a crash cut short is taken for made",
+        SETTINGS,
+        "store.has_changed(change, change not in never)",
+        "store.has_changed(change, True)",
+    ),
+    (
+        "what a crash left of a change stays",
+        SETTINGS,
+        "left.unlink(missing_ok=True)",
+        "pass",
+    ),
+    (
+        "what a refusal left of a change stays",
+        SETTINGS,
+        "        temporary.unlink(missing_ok=True)",
+        "        pass",
+    ),
+    (
+        "a change that was refused is shown",
+        SETTINGS,
+        "store.has_changed(change, False)",
+        "pass",
+    ),
+    (
+        "the settings are written where they are",
+        SETTINGS,
+        "            os.replace(temporary, file)",
+        "            file.write_text(new.text)\n            temporary.unlink()",
+    ),
+    (
+        "the old settings aren't kept",
+        SETTINGS,
+        "                self._keep(old, by)",
+        "                pass",
+    ),
+    (
+        "anybody may read the new settings",
+        SETTINGS,
+        "os.fchmod(f.fileno(), mode)",
+        "os.fchmod(f.fileno(), 0o644)",
+    ),
+    (
+        "a link is put in place of the settings",
+        SETTINGS,
+        "return (self._folder / SETTINGS).resolve()",
+        "return self._folder / SETTINGS",
+    ),
+    (
+        "a locked file is replaced",
+        SETTINGS,
+        "if not anyway and not os.access(file, os.W_OK):",
+        "if False:",
+    ),
+    (
+        "a locked file keeps him on",
+        SETTINGS,
+        "if not anyway and not os.access(file, os.W_OK):",
+        "if not os.access(file, os.W_OK):",
+    ),
+    (
+        "the same value is a change",
+        SETTINGS,
+        "return new if what else old, ",
+        "return new, ",
+    ),
+    (
+        "a digit from anywhere is a number",
+        SETTINGS,
+        'Kind.NUMBER: (r"[0-9]{1,4}"',
+        'Kind.NUMBER: (r"\\d{1,4}"',
+    ),
+    (
+        "a refusal repeats what was typed",
+        SETTINGS,
+        'raise Cant(f"{one.label}: it must be {like}.")',
+        'raise Cant(f"{one.label}: {value} must be {like}.")',
+    ),
+    (
+        "whether he may start is a setting like any other",
+        SETTINGS,
+        '        raise Cant("There\'s no such setting.")',
+        '        return One(name, name, name, "", Kind.NUMBER)',
+    ),
+    (
+        "a setting doesn't say that it costs the pass",
+        SETTINGS,
+        "costs_pass=x.field not in DOESNT_COUNT",
+        "costs_pass=False",
+    ),
+    (
+        "a comment in a list is lost",
+        IN_PLACE,
+        "    if not comments:\n",
+        "    if True:\n",
+    ),
+    (
+        "more than the value may change",
+        IN_PLACE,
+        "good = tomllib.loads(text) == wanted",
+        "good = True",
+    ),
+    (
+        "a table in a list is any table",
+        IN_PLACE,
+        'table = ("", *_names(names)) if many else _names(names)',
+        "table = _names(names)",
+    ),
+    (
+        "a letter that nobody can see gets in",
+        IN_PLACE,
+        "if not all(x.isprintable() for x in items):",
+        "if False:",
+    ),
+    (
+        "a comment's line ending is always the same",
+        IN_PLACE,
+        'line = "\\r\\n" if "\\r\\n" in text else "\\n"',
+        'line = "\\n"',
+    ),
+    # what his pass depends on
+    ("every setting costs his pass", PASSES, "if name not in DOESNT_COUNT}", "}"),
+    ("no setting costs his pass", PASSES, "if name not in DOESNT_COUNT}", "if False}"),
+    (
+        "his quiet hours don't cost his pass",
+        PASSES,
+        '{"commissioned", "months_kept",',
+        '{"quiet", "commissioned", "months_kept",',
+    ),
+    (
+        "a setting that nobody has thought about is no matter",
+        PASSES,
+        "if name not in DOESNT_COUNT}",
+        'if name in ("quiet", "level", "goodbye")}',
+    ),
+    # an adult deletes something while he's running
+    (
+        "what's deleted is looked at all the same",
+        MIND,
+        "if not self._store.has_turn(x.turn):",
+        "if False:",
+    ),
+    (
+        "a flag at what was deleted breaks him",
+        STORE,
+        "            if found is None:\n                return\n",
+        "",
+    ),
+    (
+        "his last line has no place",
+        MIND,
+        "if here is None or not self._store.has_conversation(here):",
+        "if here is None:",
+    ),
+    # the command
+    (
+        "the pages show the stand-in's record",
+        JOINED,
+        "RealDesk(HOME.expanduser(), private, now)",
+        'RealDesk(HOME.expanduser() / "stand-in", private, now)',
     ),
 ]
 

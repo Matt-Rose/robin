@@ -5,6 +5,7 @@ import asyncio
 import dataclasses
 import os
 import random
+import re
 import shutil
 import sys
 from collections.abc import Callable, Sequence
@@ -12,7 +13,12 @@ from datetime import timedelta
 from pathlib import Path
 
 import pytest
+import uvicorn
 from agent_sim import START, PretendClaude, damage, fact, put_pass
+from desk_sim import RealLife
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+from interface_phone import Phone
 from interface_sim import NAMES, PretendMind, PretendPhones, Screen, Sender
 from program import MOUTH, ROBIN, his, no_way_out
 
@@ -24,10 +30,11 @@ from robin.agent.prompts import STAND_IN, first_rules, load_prompts, opinion_rul
 from robin.agent.store import Store
 from robin.between import ALOUD, Called, Line, Message, Post, Signed, Unsigned
 from robin.interface import tell, terminal
+from robin.interface.pages import starting
 from robin.interface.pushover import LEASE, Sent, sending
 from robin.interface.say import Say
 from robin.interface.trials.hear import Bad
-from robin.shared.config import Config, Key
+from robin.shared.config import BadConfig, Config, Key
 
 WORDS = "Robin has spent a lot."
 FLAG = "Level 3, look now: somebody may be in danger."
@@ -500,13 +507,121 @@ def test_his_hearing_is_judged_with_the_names_in_the_folder_that_was_asked_for(
     assert "Threepence" in [x.name for x in got.pop()]
 
 
+# ---- the adults' pages, over his real record ----
+
+
+@pytest.fixture
+def the_pages(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> Callable[..., RealLife]:
+    """Starts them, as the command does."""
+    life = RealLife(tmp_path)
+    keys = tmp_path / "key"
+    monkeypatch.setattr(joined, "HOME", life.record)
+    monkeypatch.setattr(joined, "now", life.now)
+
+    def start(*args: str, config: Config | BadConfig | None = None) -> RealLife:
+        def loaded() -> Config:
+            if isinstance(config, BadConfig):
+                raise config
+            return config or Config(life.private, keys, keys)
+
+        monkeypatch.setattr(joined, "load_config", loaded)
+        monkeypatch.setattr(sys, "argv", ["joined", "pages", *args])
+        joined.main()
+        return life
+
+    return start
+
+
+def test_the_pages_need_to_know_where_his_folder_is_and_a_record(
+    the_pages: Callable[..., RealLife], capsys: pytest.CaptureFixture[str]
+) -> None:
+    life = the_pages("--adults")
+    assert capsys.readouterr().out.split() == ["marigold", "bertram"]
+    with pytest.raises(SystemExit, match="The pages can't start: x"):
+        the_pages("--adults", config=BadConfig("x"))
+    life.store.close()
+    (life.record / "robin.db").unlink()
+    with pytest.raises(SystemExit, match="never been started"):
+        the_pages("--adults")
+
+
+def test_every_page_opens_over_his_real_record_and_every_button_works(
+    the_pages: Callable[..., RealLife], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    site = "https://robin.example.org"
+    conf = Path.home() / ".config/robin/pages.toml"
+    conf.parent.mkdir(parents=True)
+    conf.write_text(f'origin = "{site}"\nport = 8020\n')
+    addresses: list[str] = []
+    monkeypatch.setattr(starting, "show", addresses.append)
+    life = the_pages("--adults")
+    c, turn = life.says("My tortoise is called Zebulon")
+    life.flagged(turn, 2)
+    note = life.noted(turn, "He has a tortoise")
+    request = life.asked_to_forget(turn, "the tortoise")
+    life.passes()
+    life.goes_by()
+    the_pages("--invite", "marigold")
+    done: list[str] = []
+
+    def visit(b: TestClient) -> None:
+        said = {"invitation": addresses[0].split("#")[1]}
+        answer = Phone(site).create(b.post("/welcome/ask", json=said).json())
+        b.post("/welcome/answer", json=said | {"answer": answer})
+
+        def page(where: str) -> str:
+            r = b.get(where)
+            assert r.status_code == 200 and "/sign-in" not in str(r.url), r.text
+            return r.text
+
+        def press(where: str, **data: str) -> str:
+            r = b.post(where, data=data)
+            assert r.status_code == 200 and "/sign-in" not in str(r.url), r.text
+            return r.text
+
+        for where in ("/", "/notes", "/settings", "/commission", "/updates", "/me"):
+            page(where)
+        talk = page(f"/talk/{c}")
+        assert "Zebulon" in talk and "2-LOOK" not in page("/")
+        [shown] = re.findall(r'name="shown" value="([^"]*)"', talk)
+        press(f"/talk/{c}/read", shown=shown)
+        assert c not in life.store.unread()
+        press(f"/talk/{c}/mark/{turn}", good="no", why="It isn't a snail")
+        press(f"/request/{request}/settle")
+        press("/commission", on="yes")
+        assert life.desk.commissioned()
+        [version] = re.findall(r'name="version" value="([^"]*)"', page("/settings"))
+        new = {"version": version, "caps.day": "2.50"}
+        assert 'value="2.50"' in press("/settings", **new)
+        press(f"/note/{note}/delete")
+        assert "30 days" in press(f"/talk/{c}/delete")
+        done.append("all")
+
+    def run(server: uvicorn.Server) -> None:
+        app = server.config.app
+        assert isinstance(app, FastAPI)
+        phone = "192.168.1.20", 5000
+        with TestClient(app, site, headers={"Origin": site}, client=phone) as b:
+            visit(b)
+
+    monkeypatch.setattr(uvicorn.Server, "run", run)
+    the_pages()
+    assert done and life.desk.conversation(c) is None and not life.desk.notes()
+    assert [x.by for x in life.desk.changes(9)] == ["Marigold"] * 2
+    assert not life.desk.to_forget() and life.desk.commissioned()
+
+
 def test_nothing_here_can_send_his_words_out_either() -> None:
     of_his = his("agent", "interface", "shared", "between.py")
-    no_way_out(ROBIN / "joined.py", [*of_his, ROBIN / MOUTH])
+    # The desk is for the adults' pages, which start here.
+    ours = [*of_his, ROBIN / MOUTH, ROBIN / "agent/desk.py"]
+    no_way_out(ROBIN / "joined.py", ours)
 
 
 def test_there_are_no_other_commands(monkeypatch: pytest.MonkeyPatch) -> None:
     for args in ([], ["sing"]):
         monkeypatch.setattr(sys, "argv", ["joined", *args])
-        with pytest.raises(SystemExit, match="type, tell, hear"):
+        with pytest.raises(SystemExit, match="type, tell, hear, pages"):
             joined.main()

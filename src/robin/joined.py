@@ -7,9 +7,9 @@ file may import both, and a test sees to it.
     pixi run agent-type --supervised --met    # the same, for one who has met him
     pixi run agent-type --adult         # an adult is typing, so no quiet hours
 
-To stop him, say goodbye or press Ctrl-C. Two of the interface's commands start here as
-well, because they need something of the mind's: interface-tell needs the record, and
-interface-hear needs everybody's name.
+To stop him, say goodbye or press Ctrl-C. Three of the interface's commands start here
+as well, because they need something of the mind's: interface-tell needs the record,
+interface-hear needs everybody's name, and interface-pages needs both and the settings.
 """
 
 import argparse
@@ -23,6 +23,7 @@ from pathlib import Path
 from typing import Any
 
 from robin.agent.claude import Anthropic, Claude
+from robin.agent.desk import RealDesk
 from robin.agent.nightly import nightly
 from robin.agent.passes import NotYet
 from robin.agent.private import Home, Refused, load
@@ -188,10 +189,24 @@ def hear(argv: Sequence[str]) -> None:
     sys.exit(hear.main(names, argv))
 
 
+# ---- pixi run interface-pages ----
+
+
+def pages(argv: Sequence[str]) -> None:
+    from robin.interface.pages import starting  # it takes a while
+
+    try:
+        private = load_config().folder
+    except BadConfig as e:
+        sys.exit(f"The pages can't start: {e}")
+    starting.main(lambda: RealDesk(HOME.expanduser(), private, now), now, argv)
+
+
 COMMANDS: Mapping[str, Callable[[Sequence[str]], None]] = {
     "type": type_to_him,
     "tell": send,
     "hear": hear,
+    "pages": pages,
 }
 
 

@@ -5,7 +5,7 @@ import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).parents[2]
-NOT_YET = {"interface-pages"}  # order 58 brings it
+NOT_YET: set[str] = set()
 
 
 def test_every_command_of_the_interface_that_is_written_about_is_there() -> None:

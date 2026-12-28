@@ -14,7 +14,7 @@ import argparse
 import sys
 from datetime import datetime
 
-from robin.agent.nightly import DAYS, last_backup_goes, nightly
+from robin.agent.nightly import DAYS, STILL, last_backup_goes, nightly
 from robin.agent.private import Refused, load
 from robin.agent.prompts import STAND_IN
 from robin.agent.read import notes, requests
@@ -57,11 +57,8 @@ def _do(a: argparse.Namespace, store: Store, now: datetime) -> str:
     if a.note is not None:
         (done, untaken), what = store.delete_note(a.note), "note"
         if untaken is not None:
-            also = (
-                f" No more notes will be taken of conversation {untaken}, or it might"
-                " have been written down again."
-            )
-        also += " What was said is still in its conversation, if that hasn't gone yet."
+            also = f" {untaken_now(untaken)}"
+        also += f" {SAID_STAYS}"
     elif a.settled is not None:
         if store.settle_request(now, a.settled):
             return "Settled. Nothing was deleted."
@@ -79,14 +76,21 @@ def _do(a: argparse.Namespace, store: Store, now: datetime) -> str:
     return f"Deleted.{also} {_still(now)}"
 
 
+SAID_STAYS = "What was said is still in its conversation, if that hasn't gone yet."
+
+
+def untaken_now(conversation: int) -> str:
+    return (
+        f"No more notes will be taken of conversation {conversation}, or it might have"
+        " been written down again."
+    )
+
+
 def _still(now: datetime) -> str:
     """Where it is even so."""
     return (
         "Backups that were made before this still have it, and the last"
-        f" of them goes on {last_backup_goes(now):%-d %B}. If he's awake now, he may"
-        " remember it until this conversation ends. If he has repeated any of it since,"
-        " that's in the later conversation, and stays. Anthropic may keep what it was"
-        " sent for up to 30 days."
+        f" of them goes on {last_backup_goes(now):%-d %B}. {STILL}"
     )
 
 

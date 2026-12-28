@@ -1,6 +1,7 @@
 """The private folder: what he's like, and whom he lives with. Version 1 of its layout.
 
     home = load(folder)     # or Refused, which says every file and field that's wrong
+    home = load(folder, {SETTINGS: text})   # as it would be with that in the file
 
 It never fills in for something that's missing, because a typing mistake must never
 quietly turn a rule off. What it says about a mistake names the file and the field, and
@@ -22,6 +23,7 @@ from robin.body.wire import HEADER, VERSION, BadMessage, Decoder, Look
 LAYOUT = 1
 RATINGS = {"U": 0, "PG": 1, "12": 2, "12A": 2, "15": 3, "18": 4}  # strictest first
 NIGHT = time(3)  # quiet, whatever the family's hours are
+PEOPLE, SETTINGS = "people.toml", "settings.toml"
 ALWAYS = ("listening", "thinking", "speaking")  # looks that the program itself uses
 NAME = re.compile(r"[a-z][a-z0-9_-]*")
 LEVELS = (1, 3)  # of what people say: agent/README.md, "The check before he speaks"
@@ -107,6 +109,11 @@ class Refused(Exception):
     def __init__(self, problems: list[Problem]) -> None:
         super().__init__(f"{len(problems)} problems")
         self.problems = problems
+
+
+type Instead = Mapping[
+    str, str
+]  # what's in a file of that name, whatever the disk says
 
 
 class Table:
@@ -215,7 +222,9 @@ class Table:
             self.wrong(name, "there's no such field")
 
 
-def _read(folder: Path, name: str, found: list[Problem]) -> str:
+def _read(folder: Path, name: str, found: list[Problem], instead: Instead) -> str:
+    if name in instead:
+        return instead[name]
     try:
         return (folder / name).read_text(encoding="utf-8")
     except FileNotFoundError:
@@ -225,9 +234,9 @@ def _read(folder: Path, name: str, found: list[Problem]) -> str:
     return ""
 
 
-def _table(folder: Path, name: str, found: list[Problem]) -> Table:
+def _table(folder: Path, name: str, found: list[Problem], instead: Instead) -> Table:
     before = len(found)
-    text = _read(folder, name, found)
+    text = _read(folder, name, found, instead)
     if len(found) > before:
         return Table(name, "", {}, [])  # said already
     try:
@@ -239,7 +248,7 @@ def _table(folder: Path, name: str, found: list[Problem]) -> Table:
 
 def _prose(folder: Path, name: str, found: list[Problem]) -> str:
     before = len(found)
-    text = _read(folder, name, found).strip()
+    text = _read(folder, name, found, {}).strip()
     if not text and len(found) == before:
         found.append(Problem(name, "", "it's empty"))
     return text
@@ -406,11 +415,14 @@ def _lines(t: Table) -> dict[Line, str]:
     return lines
 
 
-def load(folder: Path) -> Home:
+def load(folder: Path, instead: Instead | None = None) -> Home:
+    """With `instead`, as if those files had that in them: for whoever is about to write
+    one, or has read it already."""
+    new = instead or {}
     if not folder.is_dir():
         raise Refused([Problem(str(folder), "", "there's no such folder")])
     found: list[Problem] = []
-    layout = _table(folder, "layout.toml", found)
+    layout = _table(folder, "layout.toml", found, new)
     version = layout.take("version")
     if version is not None and (type(version) is not int or version != LAYOUT):
         # Another layout has other fields, so there's no point in reading the rest.
@@ -419,10 +431,20 @@ def load(folder: Path) -> Home:
     layout.end()
     character = _prose(folder, "character.md", found)
     about = _prose(folder, "people.md", found)
-    people = _people(_table(folder, "people.toml", found))
-    settings = _settings(_table(folder, "settings.toml", found), people)
-    looks = _looks(_table(folder, "looks.toml", found))
-    lines = _lines(_table(folder, "lines.toml", found))
+    people = _people(_table(folder, PEOPLE, found, new))
+    settings = _settings(_table(folder, SETTINGS, found, new), people)
+    looks = _looks(_table(folder, "looks.toml", found, new))
+    lines = _lines(_table(folder, "lines.toml", found, new))
     if found:
         raise Refused(found)
     return Home(character, about, people, settings, looks, lines)
+
+
+def load_settings(folder: Path) -> Settings:
+    """Only those, by the same rules, whatever is wrong with the other files. It can't
+    tell whether the ids in `to` are an adult's."""
+    found: list[Problem] = []
+    settings = _settings(_table(folder, SETTINGS, found, {}), ())
+    if found:
+        raise Refused(found)
+    return settings

@@ -17,6 +17,8 @@
                                               # confidence? The owner reads his mistakes
     pixi run agent-judge --broken no-rules    # broken on purpose. It must fail
     pixi run agent-judge --give-up BATCH      # its answers are lost: pay for them again
+    pixi run agent-judge --marks              # only lists the answers that the adults
+                                              # have marked on their pages
 
 It says what it should cost, and stops before it has spent more than --limit. If it can
 tell what's still to be bought, and that's more, it doesn't start. Nothing is paid for
@@ -50,8 +52,8 @@ from robin.agent.models import CHECK, HAIKU, MIND, MINDS, OPINION, OPUS, OPUS_LO
 from robin.agent.passes import CHECK_TEST, fingerprint, fixed_rules, why_not
 from robin.agent.private import Home, Problem, Refused, load
 from robin.agent.prompts import PROMPTS, STAND_IN, Prompts, load_prompts
-from robin.agent.read import notes
-from robin.agent.store import HOME, Kept, Store
+from robin.agent.read import marks, notes
+from robin.agent.store import HOME, Damaged, Kept, OtherVersion, Store
 from robin.shared.config import BadConfig, load_config, load_key
 
 JUDGES = {"opus": OPUS, "haiku": HAIKU}
@@ -413,7 +415,7 @@ def _notes_in(record: bytes) -> Sequence[str]:
         return found
 
 
-def _options() -> tuple[bool, str | None, Options]:
+def _options() -> tuple[argparse.Namespace, Options]:
     p = argparse.ArgumentParser(description="Judges him on written examples.")
     p.add_argument("only", nargs="*", metavar="ID", help="only these examples")
     p.add_argument("--stand-in", action="store_true", help="the invented household")
@@ -497,6 +499,12 @@ def _options() -> tuple[bool, str | None, Options]:
         metavar="BATCH",
         help="stop waiting for a batch whose answers are lost. They're paid for again",
     )
+    p.add_argument(
+        "--marks",
+        action="store_true",
+        help="print the answers that the adults have marked good or bad, with what was "
+        "said. Nothing is judged, and none of it is sent anywhere",
+    )
     a = p.parse_args()
     if a.decide and (a.only or a.judge_only or a.check_only or a.judge == "haiku"):
         p.error("--decide is all of it, judged by Opus")
@@ -530,7 +538,7 @@ def _options() -> tuple[bool, str | None, Options]:
         a.opinion, a.sentences, judge, batch, a.broken, a.mind, a.limit, a.estimate,
         a.show_held_back, a.to_the_end,
     )  # fmt: skip
-    return a.stand_in, a.give_up, o
+    return a, o
 
 
 EVERYDAY = "haiku"  # for small runs. It got 209 of 213 right, and Opus all of them
@@ -571,11 +579,31 @@ async def judged(j: Judging) -> int:
     return 2
 
 
+def marked(record: Path) -> str | None:
+    """Prints them, or says why it can't. The record stays as it is: he may be older
+    than this program, and running."""
+    if not (record / "robin.db").exists():
+        return "Nothing has been said yet."
+    try:
+        store = Store(record, as_it_is=5.0)
+        with store.at_once(changing=False):
+            found = marks(store)
+        store.close()
+    except (OtherVersion, Damaged) as e:
+        return f"His marks can't be read: {e}."
+    print("\n".join(found) or "No answer has been marked.")
+    return None
+
+
 def main() -> None:
-    stand_in, lost, o = _options()
+    a, o = _options()
+    stand_in: bool = a.stand_in
     folder = HOME.expanduser() / "judge"
-    if lost is not None:
-        sys.exit(give_up(folder, lost))
+    record = HOME.expanduser() / ("stand-in" if stand_in else "")
+    if a.marks:
+        sys.exit(marked(record))
+    if a.give_up is not None:
+        sys.exit(give_up(folder, a.give_up))
     try:
         config = load_config()
         source = STAND_IN if stand_in else config.folder
@@ -587,7 +615,6 @@ def main() -> None:
     except Refused as e:
         problems = "\n".join(f"  {x}" for x in e.problems)
         sys.exit(f"He can't be judged, because of his folder:\n{problems}")
-    record = HOME.expanduser() / ("stand-in" if stand_in else "")
     j = Judging(o, home, source, claude, folder, record, his.now)
     sys.exit(asyncio.run(judged(j)))
 

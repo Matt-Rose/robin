@@ -21,7 +21,7 @@ ONLY = {
     "interface/hearing_models.py": {"onnxruntime", "sherpa_onnx"},
     "interface/kokoro.py": {"io", "math", "mlx.core", "pickle", "zipfile"},
     "interface/pushover.py": {"httpx2", "logging"},
-    "agent/store.py": {"os", "sqlite3"},
+    "agent/store.py": {"os", "sqlite3", "time"},
     "interface/terminal.py": {"os", "threading"},
     "interface/voice_models.py": {"ctypes", "espeakng_loader", "threading"},
     "joined.py": {"argparse", "sys", "tempfile"},
@@ -29,19 +29,28 @@ ONLY = {
     "shared/log.py": {"os", "traceback"},
 }
 # For the adults, and apart from him: nothing of his may import them. Nor the judge,
-# the trials or the adults' pages. But these two of them need both layers, so they
-# start in joined.py.
+# the trials or the adults' pages. But some of them need both layers, so they start in
+# joined.py.
 APART = {
     "interface/chart.py",
     "interface/enrol.py",
     "interface/fetch.py",
     "interface/measure_lens.py",
+    "agent/desk.py",
     "agent/folder.py",
     "agent/forget.py",
+    "agent/in_place.py",
     "agent/read.py",
+    "agent/settings.py",
     "interface/tell.py",
 }
-STARTED = {"joined.py": {"robin.interface.tell", "robin.interface.trials.hear"}}
+STARTED = {
+    "joined.py": {
+        "robin.interface.pages.starting",
+        "robin.interface.tell",
+        "robin.interface.trials.hear",
+    }
+}
 MOUTH = "interface/say.py"  # the one way out
 # Ways to print, or to get at one without an import.
 FORBIDDEN = set(

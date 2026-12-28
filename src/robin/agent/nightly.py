@@ -22,6 +22,12 @@ from robin.agent.store import Damaged, Store
 from robin.between import ALOUD
 
 DAYS = 14  # that a backup is kept
+# Where it is after it's been deleted, beside the backups. For whoever did.
+STILL = (
+    "If he's awake now, he may remember it until this conversation ends. If he has"
+    " repeated any of it since, that's in the later conversation, and stays. Anthropic"
+    " may keep what it was sent for up to 30 days."
+)
 BACKUPS = "backups"  # in the folder where the record is
 _NEW = "new.db"
 

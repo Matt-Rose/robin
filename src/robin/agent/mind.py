@@ -534,6 +534,8 @@ class Mind:
             and (x.tried is None or now - x.tried >= _patience(x.tries))
         ]
         for x in due:
+            if not self._store.has_turn(x.turn):
+                continue  # deleted meanwhile, so nobody may be sent it any more
             look = self._begin_look(x.conversation, x.turn, x.heard.strip())
             if await asyncio.shield(look) in (Seen.UNREACHABLE, Seen.NO_ROOM):
                 return  # so would the others be
@@ -936,7 +938,8 @@ class Mind:
         return line.words
 
     async def time_is_up(self) -> None:
-        if self._conversation is None:
+        here = self._conversation
+        if here is None or not self._store.has_conversation(here):
             self._begin(self._now())
         if self._cut_off is not None:  # they were still waiting for an answer
             await self._instead(self._cut_off, Line.SLEEP)

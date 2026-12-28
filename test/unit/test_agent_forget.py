@@ -223,6 +223,8 @@ def test_nothing_of_his_can_delete_anything_or_say_that_its_been_read() -> None:
     note, talk, old = "delete_note", "delete_conversation", "delete_old"
     deletes = {note, talk, old, "delete_person", "settle_request"}
     only = {
+        # The adults' pages, and only for them: nothing of his may import it.
+        "agent/desk.py": {note, talk, "settle_request", "shown"},
         "agent/forget.py": deletes - {old},
         "agent/nightly.py": {old},
         "agent/read.py": {"shown"},
@@ -241,7 +243,7 @@ def test_nothing_of_his_can_delete_anything_or_say_that_its_been_read() -> None:
         used = {n.attr for n in tree if isinstance(n, ast.Attribute)}
         used |= {n.value for n in tree if isinstance(n, ast.Constant)} & deletes
         assert not used & (deletes | {"shown"}) - only.get(named(path), set()), path
-        if named(path) not in ("joined.py", "agent/forget.py"):
+        if named(path) not in ("joined.py", "agent/forget.py", "agent/desk.py"):
             assert "robin.agent.nightly" not in imports(path), path
         if named(path) not in own:
             assert "DELETE" not in path.read_text(), path

@@ -7,8 +7,9 @@ child tries him: `--supervised` is refused, and no switch gets past that.
 
 A pass is tied to everything that his answers depend on: his instructions, the check's,
 the second opinion's, the second look's and those for taking notes, his tools, the
-models and their effort, and all that's read from his folder. Change any of it and he's
-somebody that nobody has judged. Design: agent/README.md, "How we'll know it's good".
+models and their effort, and all that's read from his folder, except DOESNT_COUNT.
+Change any of it and he's somebody that nobody has judged. Design: agent/README.md, "How
+we'll know it's good".
 """
 
 import hashlib
@@ -29,6 +30,13 @@ from robin.agent.store import Kept, Store
 CHECK_TEST = "the check's own test"
 
 
+# The settings that nothing he says depends on. Whatever isn't in here counts, so a new
+# one does until somebody has thought about it.
+DOESNT_COUNT = frozenset(
+    {"commissioned", "months_kept", "to", "day", "month", "screens"}
+)
+
+
 class NotYet(Exception):
     """He can't be tried with a child. Its text says why."""
 
@@ -41,6 +49,9 @@ def fixed_rules(p: Prompts) -> set[str]:
 def fingerprint(p: Prompts, home: Home) -> str:
     """The same only while everything that his answers depend on is the same."""
     models = (MIND, CHECK, OPINION, LOOK, NOTES)
+    made_from = asdict(home)
+    settings = made_from["settings"]
+    counts = {name: x for name, x in settings.items() if name not in DOESNT_COUNT}
     used = {
         "instructions": instructions(p, home),
         # Each by its own name: a paragraph that moves from one to another counts.
@@ -55,7 +66,7 @@ def fingerprint(p: Prompts, home: Home) -> str:
         "tools": TOOLS,
         "shapes": [CHECK_SHAPE, LOOK_SHAPE, NOTES_SHAPE],
         "models": [(m.name, m.effort, m.thinks, m.most) for m in models],
-        "home": asdict(home),
+        "home": {**made_from, "settings": counts},
     }
     text = json.dumps(used, sort_keys=True, default=str)
     return hashlib.sha256(text.encode()).hexdigest()

@@ -1,0 +1,498 @@
+"""His half of the adults' pages: robin.between.Desk, from the record and the private
+folder. The pages are a program apart from him, so he may be writing to the same record.
+
+    desk = RealDesk(record, private, now)
+
+**Everything goes through `_record`.** It opens the record for one call and closes it,
+so a backup that's put back, or a record that he has brought up to date, is noticed at
+the next one. It makes no record and upgrades none, and waits for the others for 5 s at
+most. Each call sees one moment, or changes all that it should. Whatever's wrong is a
+Cant, with a text of its own: what SQLite or a file says could have somebody's words in
+it.
+
+Design: agent/README.md, "What the pages ask of his mind".
+"""
+
+import os
+import re
+import sqlite3
+import time
+from collections.abc import Callable, Generator, Mapping, Sequence
+from contextlib import contextmanager
+from dataclasses import replace
+from datetime import datetime, timedelta
+from functools import partial
+from pathlib import Path
+
+from robin.agent.flags import TODAY, WHEN, Flag, Source, Subject
+from robin.agent.forget import SAID_STAYS, untaken_now
+from robin.agent.nightly import STILL, last_backup_goes
+from robin.agent.passes import why_not
+from robin.agent.private import (
+    PEOPLE,
+    SETTINGS,
+    Home,
+    Refused,
+    load,
+    load_settings,
+)
+from robin.agent.prompts import Prompts, load_prompts
+from robin.agent.read import confided
+from robin.agent.settings import (
+    APPLIES,
+    CHANGED,
+    Edited,
+    NoRecord,
+    SettingsFile,
+    changed,
+    each,
+    may_start,
+    mistakes,
+    read_folder,
+    switched,
+)
+from robin.agent.store import (
+    Conversation,
+    Damaged,
+    Matters,
+    Note,
+    OtherVersion,
+    Part,
+    Seen,
+    Store,
+    Sure,
+    Turn,
+)
+from robin.between import (
+    Adult,
+    AllSettings,
+    Cant,
+    Changed,
+    Deleted,
+    Exchanged,
+    Fault,
+    Heading,
+    Held,
+    Piece,
+    Raised,
+    Remembered,
+    Spending,
+    Talk,
+    ToForget,
+    Value,
+)
+
+PATIENCE = 5.0  # s for a lock, in all that one call does
+# Somebody who isn't an adult any more is out once people.toml has been left alone for
+# this long. Until then it may only be half written.
+SURELY = timedelta(minutes=10)
+OFTEN = 9  # that he's turned off again, if somebody edits the file just then
+KEPT = "settings-before"  # beside the record: each settings.toml that was changed
+HOW = {Sure.TOLD: "they said so themselves", Sure.GUESSED: "a guess"}
+_MOST = 2**63 - 1  # that SQLite can count to
+_BUSY = {sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED}
+_SHUT = {
+    sqlite3.SQLITE_CANTOPEN,
+    sqlite3.SQLITE_READONLY,
+    sqlite3.SQLITE_PERM,
+    sqlite3.SQLITE_AUTH,
+}
+
+
+def _why(e: Exception) -> str:
+    """For an adult. Never what the exception itself says."""
+    match e:
+        case OtherVersion(older=True):
+            return (
+                "His record is from an older version of his program. Start him once, "
+                "and it's brought up to date."
+            )
+        case OtherVersion():
+            return (
+                "His record is from a newer version of his program than these pages. "
+                "Start the pages again."
+            )
+        case Damaged():
+            return "His record is damaged. Somebody has to put a backup in its place."
+        case sqlite3.Error():
+            code = getattr(e, "sqlite_errorcode", 0) & 0xFF
+            if code in _BUSY:
+                return "His record is busy, so nothing was done. Try again."
+            if code == sqlite3.SQLITE_FULL:
+                return "The Mac's disk is full, so nothing was done."
+            if code in _SHUT:
+                return "His record can't be opened, or written to. Nothing was done."
+        case _:
+            pass
+    return "Something went wrong with his record, so nothing was done."
+
+
+class RealDesk:
+    def __init__(
+        self,
+        record: Path,  # the folder that it's in
+        private: Path,
+        now: Callable[[], datetime],
+        prompts: Callable[[], Prompts] = load_prompts,
+        patience: float = PATIENCE,
+    ) -> None:
+        self._place, self._private, self._now = record, private, now
+        self._prompts, self._patience = prompts, patience
+        self._file = SettingsFile(private, record / KEPT, now)
+
+    def _by(self) -> float:
+        return time.monotonic() + self._patience
+
+    @contextmanager
+    def _record(
+        self, changing: bool = False, by: float | None = None
+    ) -> Generator[Store]:
+        """`by`: when this call's patience ends, if it asks for more than one."""
+        if not (self._place / "robin.db").exists():
+            raise NoRecord(
+                "He has never been started, so there's no record of his yet."
+            )
+        left = (self._by() if by is None else by) - time.monotonic()
+        try:
+            store = Store(self._place, as_it_is=max(left, 0))
+            try:
+                with store.at_once(changing):
+                    yield store
+            finally:
+                store.close()
+        except (OtherVersion, Damaged, sqlite3.Error) as e:
+            raise NoRecord(_why(e)) from None
+
+    # ---- who may sign in ----
+
+    def adults(self) -> Sequence[Adult]:
+        by = self._by()
+        text, written = self._people()
+        home = read_folder(self._private, {PEOPLE: text})
+        adults = [Adult(p.id, p.name) for p in home.people if p.adult]
+        ids = {x.id for x in adults}
+        with self._record(by=by) as store:
+            known = store.known_adults()
+        everybody = known and known <= ids
+        if not everybody and abs(self._now() - written) < SURELY:
+            raise Cant(
+                f"{PEOPLE} in the private folder has just been changed, and an adult "
+                "may be missing from it. If it's as it should be, it counts once it "
+                f"has been left alone for {SURELY.seconds // 60} minutes."
+            )
+        if known != ids:
+            with self._record(changing=True, by=by) as store:
+                store.know_adults(ids)
+        return adults
+
+    def _people(self) -> tuple[str, datetime]:
+        """What's in the file, and when that was last changed."""
+        try:
+            with (self._private / PEOPLE).open(encoding="utf-8") as f:
+                text = f.read()
+                at = os.fstat(f.fileno()).st_mtime
+        except OSError, UnicodeError:
+            text = f"{PEOPLE} in the private folder isn't there, or can't be read."
+            raise Cant(text) from None
+        return text, datetime.fromtimestamp(at, self._now().tzinfo)
+
+    # ---- what was said ----
+
+    def conversations(self, before: int | None, most: int) -> Sequence[Heading]:
+        first = _MOST if before is None else _number(before)
+        with self._record() as store:
+            return store.headings(self._now(), first, max(_number(most), 0))
+
+    def conversation(self, number: int) -> Talk | None:
+        with self._record() as store:
+            heading, c = self._heading(store, number), store.read(_number(number))
+        if heading is None or c is None:
+            return None
+        turns = [_exchanged(t) for t in c.turns]
+        return Talk(heading, turns, [_piece(p) for p in c.after], shown(c))
+
+    def _heading(self, store: Store, number: int) -> Heading | None:
+        """Of that one, if it's there."""
+        n = _number(number)
+        found = store.headings(self._now(), min(n + 1, _MOST), 1)
+        return found[0] if found and found[0].number == n else None
+
+    def read(self, by: str, number: int, shown: str) -> None:
+        with self._record(changing=True) as store:
+            c = store.read(_number(number))
+            if c is not None:
+                store.shown(self._now(), as_shown(c, shown))
+
+    def delete(self, by: str, number: int) -> Deleted:
+        now = self._now()
+        with self._record(changing=True) as store:
+            heading, c = self._heading(store, number), store.read(_number(number))
+            if heading is None or c is None:
+                raise Cant("There's no conversation with that number.")
+            if not store.delete_conversation(now, heading.number):
+                raise Cant(
+                    "It may not be over yet. Try 15 minutes after the last word."
+                )
+        lost: list[str] = []
+        if heading.unread:
+            lost.append("Something in it was still marked for an adult to read.")
+        if any(t.unsent for t in c.turns):
+            lost.append("A message about it hadn't reached a phone yet, and won't now.")
+        return Deleted(last_backup_goes(now), " ".join([*lost, STILL]))
+
+    def mark(self, by: str, turn: int, good: bool, why: str) -> None:
+        why = why.encode(errors="replace").decode()  # a browser may send anything
+        with self._record(changing=True) as store:
+            if not store.mark_answer(self._now(), _number(turn), by, good, why):
+                raise Cant("There's no answer with that number.")
+
+    # ---- what he remembers ----
+
+    def notes(self, conversation: int | None = None) -> Sequence[Remembered]:
+        only = None if conversation is None else _number(conversation)
+        with self._record() as store:
+            found = store.notes(only)
+        newest = sorted(found, key=lambda n: (n.at, n.number), reverse=True)
+        return [_remembered(n) for n in newest]
+
+    def delete_note(self, by: str, note: int) -> Deleted:
+        now = self._now()
+        with self._record(changing=True) as store:
+            there, untaken = store.delete_note(_number(note))
+        if not there:
+            raise Cant("There's no note with that number.")
+        also = [] if untaken is None else [untaken_now(untaken)]
+        return Deleted(last_backup_goes(now), " ".join([*also, SAID_STAYS, STILL]))
+
+    def to_forget(self) -> Sequence[ToForget]:
+        with self._record() as store:
+            asked = store.asked_to_forget()
+        return [ToForget(r.number, r.at, r.words, r.conversation) for r in asked]
+
+    def settle(self, by: str, request: int) -> None:
+        with self._record(changing=True) as store:
+            if not store.settle_request(self._now(), _number(request)):
+                raise Cant("There's no request with that number, or it's settled.")
+
+    # ---- the phones, and the money ----
+
+    def waiting(self) -> Sequence[str]:
+        with self._record() as store:
+            return store.waiting(everything=True)
+
+    def spending(self) -> Spending:
+        try:
+            caps = load_settings(self._private)
+        except Refused as e:
+            raise Cant(mistakes(self._private, e.problems)) from None
+        today = self._now().date().isoformat()
+        with self._record() as store:
+            spent = store.spent(today), store.spent(today[:7])
+        return Spending(*spent, caps.day, caps.month)
+
+    # ---- the settings ----
+
+    def settings(self) -> AllSettings:
+        with self._record():
+            pass
+        old = self._file.read()
+        home = read_folder(self._private, {SETTINGS: old.text})
+        return AllSettings(old.version, each(home), APPLIES)
+
+    def change(self, by: str, version: str, values: Mapping[str, Value]) -> None:
+        until = self._by()
+        record = partial(self._record, True, until)
+        with self._file.alone(until):
+            old = self._file.read()
+            if old.version != version:
+                raise Cant(CHANGED)
+            new, what = changed(self._private, old, values)
+            if new != old:
+                self._file.write(old, new, by, what, record)
+
+    def changes(self, most: int) -> Sequence[Changed]:
+        with self._record() as store:
+            some = store.changes(max(_number(most), 0), self._file.not_done(store))
+        names = self._names()
+        return [Changed(x.at, names.get(x.by, x.by), x.what) for x in some]
+
+    def _names(self) -> Mapping[str, str]:
+        """By their ids, if the folder can say."""
+        try:
+            return {p.id: p.name for p in load(self._private).people}
+        except Refused:
+            return {}
+
+    # ---- may he start by himself? ----
+
+    def commissioned(self) -> bool:
+        with self._record():
+            pass
+        return may_start(self._file.read())
+
+    def not_ready(self) -> Sequence[str]:
+        with self._record() as store:
+            return self._not_ready(store, {})
+
+    def _not_ready(self, store: Store, instead: Mapping[str, str]) -> Sequence[str]:
+        """`instead` is what's about to be in the folder."""
+        found: list[str] = []
+        try:
+            home: Home | None = load(self._private, instead)
+        except Refused as e:
+            home = None
+            found.append(mistakes(self._private, e.problems))
+        if home is not None:
+            why = why_not(store, self._prompts(), home)
+            if why is not None:
+                found.append(f"{why[0].upper()}{why[1:]}.")
+        if not store.reached():
+            found.append(
+                "No message of his has ever reached an adult's phone. Tell him of "
+                "something serious, as if it had happened, and see that one rings."
+            )
+        return found
+
+    def commission(self, by: str, on: bool) -> None:
+        """Turning it off waits for nobody, and needs neither a whole folder nor a
+        record. If that can't be written in, the old file that's kept has their id."""
+        until = self._by()
+        with self._file.alone(until, anyway=not on):
+            for _ in range(OFTEN):
+                try:
+                    return self._switch(by, on, until)
+                except Edited:
+                    if on:
+                        raise
+            self._switch(by, on, until)
+
+    def _switch(self, by: str, on: bool, until: float) -> None:
+        record = partial(self._record, True, until)
+        old = self._file.read()
+
+        def ready(store: Store) -> None:
+            """Read by the loader too, with him turned on."""
+            if on and (why := self._not_ready(store, {SETTINGS: new.text})):
+                raise Cant(" ".join(why))
+
+        if may_start(old) != on:
+            new, what = switched(old, on)
+            self._file.write(old, new, by, what, record, ready, anyway=not on)
+        elif on:
+            new = old
+            with record() as store:
+                ready(store)
+
+    # ---- his bodies: with order 40 ----
+
+    def faults(self) -> Sequence[Fault]:
+        with self._record():
+            return []
+
+    def mended(self, by: str, body: str, part: str) -> None:
+        with self._record():
+            raise Cant("Nothing is known of his bodies yet.")
+
+    def held(self) -> Sequence[Held]:
+        with self._record():
+            return []
+
+    def let_in(self, by: str, name: str) -> None:
+        with self._record():
+            raise Cant("No version is held back.")
+
+
+def _number(n: int) -> int:
+    """As far as the record can count. None of its own is anywhere near."""
+    return min(max(n, -1), _MOST)
+
+
+# ---- one conversation ----
+
+
+def _piece(p: Part) -> Piece:
+    return Piece(p.words, p.looks, p.stopped, p.doubted)
+
+
+def _exchanged(t: Turn) -> Exchanged:
+    return Exchanged(
+        t.number,
+        t.at,
+        t.who,
+        [x.label for x in t.there],
+        t.heard,
+        [_piece(p) for p in t.parts],
+        _raised(t),
+        "" if t.look in (None, Seen.YES, Seen.NO) else str(t.look),
+        t.unsent,
+        t.ended,
+        t.first,
+        t.cost,
+        None if t.mark is None else t.mark.good,
+    )
+
+
+def _raised(t: Turn) -> Sequence[Raised]:
+    if t.look is Seen.YES and not t.flags:  # from before there were levels
+        return [Raised(TODAY, WHEN[TODAY], str(t.look), str(Source.LOOK))]
+    return [
+        Raised(f.level, WHEN[f.level], str(f.subject), str(f.source)) for f in t.flags
+    ]
+
+
+def _remembered(n: Note) -> Remembered:
+    whose = "" if n.matters is Matters.NO else confided(n)
+    if n.held and n.held_for:
+        only = f"only {n.held_for} may hear of it again from him"
+        whose = f"{whose}; {only}" if whose else only
+    return Remembered(
+        n.number,
+        n.at,
+        n.words,
+        n.said_by,
+        HOW[n.sure],
+        n.others,
+        whose,
+        n.held,
+        n.conversation,
+    )
+
+
+# What `shown` holds: each turn with something for an adult to read, with what its look
+# had made of it, and each of its flags. Nothing that anybody said, and only letters
+# that a form needn't write in some other way.
+_LOOK = re.compile(r"([0-9]{1,18})-([A-Z_]+)")
+_FLAG = re.compile(r"([0-9]{1,18})-([A-Z_]+)-([0-9])-([A-Z_]+)")
+
+
+def shown(c: Conversation) -> str:
+    found: list[str] = []
+    for t in c.turns:
+        if t.look not in (None, Seen.NO):
+            found.append(f"{t.number}-{t.look.name}")
+        found += [
+            f"{t.number}-{f.source.name}-{f.level}-{f.subject.name}" for f in t.flags
+        ]
+    return ".".join(found)
+
+
+def as_shown(c: Conversation, shown: str) -> Conversation:
+    """That conversation with only what an adult had in front of them. Whatever stands
+    for nothing in it is left out."""
+    looks: dict[int, Seen] = {}
+    flags: dict[int, list[Flag]] = {}
+    for one in shown.split("."):
+        if m := _LOOK.fullmatch(one):
+            if m[2] in Seen.__members__:
+                looks[int(m[1])] = Seen[m[2]]
+        elif (m := _FLAG.fullmatch(one)) and (
+            m[2] in Source.__members__ and m[4] in Subject.__members__
+        ):
+            f = Flag(Source[m[2]], int(m[3]), Subject[m[4]])
+            flags.setdefault(int(m[1]), []).append(f)
+    turns = [
+        replace(t, look=looks.get(t.number), flags=flags.get(t.number, ()))
+        for t in c.turns
+        if t.number in looks or t.number in flags
+    ]
+    return replace(c, turns=turns)

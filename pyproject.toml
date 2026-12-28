@@ -126,6 +126,7 @@ interface-made-up = "python -m robin.interface.trials.made_up"
 interface-voices = "python -m robin.interface.trials.voices"  # Mac only
 agent-sabotage = { cmd = "python agent/sabotage.py", env = { PYTHONPATH = "test" } }
 interface-tell = "python -m robin.joined tell"
+interface-pages = "python -m robin.joined pages"  # the adults' pages, for real: interface/README.md
 fake-pages = "python test/fake_pages.py"  # the adults' pages, with an invented household
 interface-sabotage = { cmd = "python interface/sabotage.py", env = { PYTHONPATH = "test" } }
 

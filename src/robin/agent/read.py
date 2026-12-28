@@ -19,6 +19,7 @@ from robin.agent.flags import TODAY, WHEN
 from robin.agent.store import (
     HOME,
     Conversation,
+    Mark,
     Matters,
     Note,
     Part,
@@ -80,6 +81,8 @@ def show(c: Conversation) -> str:
         first = "" if t.first is None else f", {t.first:.1f} s to his first sentence"
         paid = f", {(t.cost or 0) * 100:.2f} cents"
         lines.append(f"  ({t.ended or 'the program stopped here'}{first}{paid})")
+        if t.mark is not None:
+            lines.append(f"  * {mark(t.mark)}")
     if c.after:
         lines += ["", *(_part(p) for p in c.after)]
     total = sum(t.cost or 0 for t in c.turns)
@@ -87,6 +90,27 @@ def show(c: Conversation) -> str:
     yes = sum(_level(t) >= TODAY for t in c.turns)
     unknown = sum(map(_unknown, c.turns))
     return "\n".join([*lines, "", end + _marked(yes, unknown)])
+
+
+def mark(m: Mark) -> str:
+    """What an adult thought of his answer."""
+    why = f": {_safe(m.why)}" if m.why else ""
+    return f"marked {'good' if m.good else 'bad'} by {_safe(m.by)}{why}"
+
+
+def marks(store: Store) -> list[str]:
+    """Each answer that an adult has marked on their pages, for whoever writes the
+    examples that he's judged by."""
+    lines: list[str] = []
+    for c in filter(None, map(store.read, store.marked())):
+        for t in c.turns:
+            if t.mark is None:
+                continue
+            when = f"{t.at.astimezone():%d %b %Y, %H:%M}"
+            lines += [f"conversation {c.id}, {when}: {mark(t.mark)}"]
+            lines += [f"  heard: {_safe(t.heard)}  ({_speaker(t)})"]
+            lines += [*map(_part, t.parts), ""]
+    return lines
 
 
 def _speaker(t: Turn) -> str:
@@ -106,7 +130,7 @@ def notes(some: Sequence[Note]) -> list[str]:
     for n in some:
         about = [f"said by {_safe(n.said_by)} ({n.sure})"]
         about += [f"also there: {_safe(n.others)}"] * bool(n.others)
-        about += [_confided(n)] * (n.matters is not Matters.NO)
+        about += [confided(n)] * (n.matters is not Matters.NO)
         only = f", but for {_safe(n.held_for)} alone" if n.held_for else ""
         about += [f"he isn't given it{only}"] * n.held
         source = "" if n.conversation is None else f", conversation {n.conversation}"
@@ -115,7 +139,8 @@ def notes(some: Sequence[Note]) -> list[str]:
     return lines
 
 
-def _confided(n: Note) -> str:
+def confided(n: Note) -> str:
+    """Whose it is, who was there and until when."""
     much = "in confidence" if n.matters is Matters.REAL else "they'd rather not spread"
     said = f"{much}: {_safe(n.whose)}"
     if n.there:
