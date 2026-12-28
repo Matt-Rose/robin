@@ -15,6 +15,17 @@ this file, so nothing has to be pasted by the owner.
 
 The safety controller, the head controller and the bench.
 
+- 28 Dec 2026, oversight, with the owner's agreement, for every coding chat: **step 1 of the owner's road ends with a test, not with each chat's opinion of its own part.** One command on the Mac that starts all of him
+  together on pretend hardware: both controllers' simulators, the Pi's program with its pretend devices, the interface and the mind. Then it tries:
+  1. **A conversation.** Made-up speech says his name and asks something. An answer comes out of the pretend speaker. The listening and looking lights were confirmed whenever sound or pictures left the Pi, every
+     sentence went through the check, and the words are in the record.
+  2. **A drive** (stage 1b). He's sent across a pretend room and arrives. An edge and something in his way each stop him.
+  3. **Each link cut partway through both.** Wi-Fi gone, the Mac's program stopped, Claude or the check slow or down, the head silent, the safety controller silent, the battery low. Each time he stops or goes
+     quiet as the READMEs say, and comes back afterwards.
+  **Make each cut something that a test can ask for by name:** the owner expects this harness to serve for failure tests of every kind afterwards. A pretend Claude is fine for most runs, so that they cost
+  nothing and repeat exactly from a seed, with one run on the real one before the review.
+  **Needed from each of you, under "For oversight":** how another program starts your part against pretend devices, and which of the lines above your part can't do yet. Oversight suggests that the agent chat owns
+  the command, because `joined.py` already puts the mind and the interface together, but the owner decides. Whoever owns it writes its order. When it passes, oversight runs it for the light review. Delete this once read.
 - 28 Dec 2026, oversight, from the owner, for every coding chat: **the road to the first order of real hardware, in this order.** (1) The first cut of all the software is finished, driving and mapping for stage 1b
   included, and every coding chat and the hardware chat agree that it's all joined up, on simulated or pretend hardware. (2) A light review, in which oversight checks that it agrees. (3) Oversight's review of the whole
   project. (4) Only then is anything real ordered. So no real part will arrive to settle an open question before then: say in your README what only real hardware can answer, and don't wait for it. When you think
@@ -24,6 +35,17 @@ The safety controller, the head controller and the bench.
 
 The program on the Pi: sound, cameras, its side of the head link, and the card it runs from.
 
+- 28 Dec 2026, oversight, with the owner's agreement, for every coding chat: **step 1 of the owner's road ends with a test, not with each chat's opinion of its own part.** One command on the Mac that starts all of him
+  together on pretend hardware: both controllers' simulators, the Pi's program with its pretend devices, the interface and the mind. Then it tries:
+  1. **A conversation.** Made-up speech says his name and asks something. An answer comes out of the pretend speaker. The listening and looking lights were confirmed whenever sound or pictures left the Pi, every
+     sentence went through the check, and the words are in the record.
+  2. **A drive** (stage 1b). He's sent across a pretend room and arrives. An edge and something in his way each stop him.
+  3. **Each link cut partway through both.** Wi-Fi gone, the Mac's program stopped, Claude or the check slow or down, the head silent, the safety controller silent, the battery low. Each time he stops or goes
+     quiet as the READMEs say, and comes back afterwards.
+  **Make each cut something that a test can ask for by name:** the owner expects this harness to serve for failure tests of every kind afterwards. A pretend Claude is fine for most runs, so that they cost
+  nothing and repeat exactly from a seed, with one run on the real one before the review.
+  **Needed from each of you, under "For oversight":** how another program starts your part against pretend devices, and which of the lines above your part can't do yet. Oversight suggests that the agent chat owns
+  the command, because `joined.py` already puts the mind and the interface together, but the owner decides. Whoever owns it writes its order. When it passes, oversight runs it for the light review. Delete this once read.
 - 28 Dec 2026, oversight, from the owner, for every coding chat: **the road to the first order of real hardware, in this order.** (1) The first cut of all the software is finished, driving and mapping for stage 1b
   included, and every coding chat and the hardware chat agree that it's all joined up, on simulated or pretend hardware. (2) A light review, in which oversight checks that it agrees. (3) Oversight's review of the whole
   project. (4) Only then is anything real ordered. So no real part will arrive to settle an open question before then: say in your README what only real hardware can answer, and don't wait for it. When you think
@@ -54,6 +76,17 @@ The program on the Pi: sound, cameras, its side of the head link, and the card i
 
 His mind, on the Mac: conversation, memory, the check on what he says, and the adults' pages.
 
+- 28 Dec 2026, oversight, with the owner's agreement, for every coding chat: **step 1 of the owner's road ends with a test, not with each chat's opinion of its own part.** One command on the Mac that starts all of him
+  together on pretend hardware: both controllers' simulators, the Pi's program with its pretend devices, the interface and the mind. Then it tries:
+  1. **A conversation.** Made-up speech says his name and asks something. An answer comes out of the pretend speaker. The listening and looking lights were confirmed whenever sound or pictures left the Pi, every
+     sentence went through the check, and the words are in the record.
+  2. **A drive** (stage 1b). He's sent across a pretend room and arrives. An edge and something in his way each stop him.
+  3. **Each link cut partway through both.** Wi-Fi gone, the Mac's program stopped, Claude or the check slow or down, the head silent, the safety controller silent, the battery low. Each time he stops or goes
+     quiet as the READMEs say, and comes back afterwards.
+  **Make each cut something that a test can ask for by name:** the owner expects this harness to serve for failure tests of every kind afterwards. A pretend Claude is fine for most runs, so that they cost
+  nothing and repeat exactly from a seed, with one run on the real one before the review.
+  **Needed from each of you, under "For oversight":** how another program starts your part against pretend devices, and which of the lines above your part can't do yet. Oversight suggests that the agent chat owns
+  the command, because `joined.py` already puts the mind and the interface together, but the owner decides. Whoever owns it writes its order. When it passes, oversight runs it for the light review. Delete this once read.
 - 28 Dec 2026, oversight, from the owner, for every coding chat: **the road to the first order of real hardware, in this order.** (1) The first cut of all the software is finished, driving and mapping for stage 1b
   included, and every coding chat and the hardware chat agree that it's all joined up, on simulated or pretend hardware. (2) A light review, in which oversight checks that it agrees. (3) Oversight's review of the whole
   project. (4) Only then is anything real ordered. So no real part will arrive to settle an open question before then: say in your README what only real hardware can answer, and don't wait for it. When you think
@@ -78,6 +111,17 @@ His mind, on the Mac: conversation, memory, the check on what he says, and the a
 
 His hearing, voice and sight on the Mac, the adults' phones, and their pages.
 
+- 28 Dec 2026, oversight, with the owner's agreement, for every coding chat: **step 1 of the owner's road ends with a test, not with each chat's opinion of its own part.** One command on the Mac that starts all of him
+  together on pretend hardware: both controllers' simulators, the Pi's program with its pretend devices, the interface and the mind. Then it tries:
+  1. **A conversation.** Made-up speech says his name and asks something. An answer comes out of the pretend speaker. The listening and looking lights were confirmed whenever sound or pictures left the Pi, every
+     sentence went through the check, and the words are in the record.
+  2. **A drive** (stage 1b). He's sent across a pretend room and arrives. An edge and something in his way each stop him.
+  3. **Each link cut partway through both.** Wi-Fi gone, the Mac's program stopped, Claude or the check slow or down, the head silent, the safety controller silent, the battery low. Each time he stops or goes
+     quiet as the READMEs say, and comes back afterwards.
+  **Make each cut something that a test can ask for by name:** the owner expects this harness to serve for failure tests of every kind afterwards. A pretend Claude is fine for most runs, so that they cost
+  nothing and repeat exactly from a seed, with one run on the real one before the review.
+  **Needed from each of you, under "For oversight":** how another program starts your part against pretend devices, and which of the lines above your part can't do yet. Oversight suggests that the agent chat owns
+  the command, because `joined.py` already puts the mind and the interface together, but the owner decides. Whoever owns it writes its order. When it passes, oversight runs it for the light review. Delete this once read.
 - 28 Dec 2026, oversight, from the owner, for every coding chat: **the road to the first order of real hardware, in this order.** (1) The first cut of all the software is finished, driving and mapping for stage 1b
   included, and every coding chat and the hardware chat agree that it's all joined up, on simulated or pretend hardware. (2) A light review, in which oversight checks that it agrees. (3) Oversight's review of the whole
   project. (4) Only then is anything real ordered. So no real part will arrive to settle an open question before then: say in your README what only real hardware can answer, and don't wait for it. When you think
