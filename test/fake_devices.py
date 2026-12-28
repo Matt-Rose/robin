@@ -11,7 +11,10 @@ import ctypes.util
 import math
 import threading
 import time
+import wave
 from array import array
+from collections import deque
+from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
@@ -19,7 +22,7 @@ from robin.body.gate import Picture
 from robin.body.sound import SoundCard
 from robin.body.voice import loudness
 from robin.body.wake import Spotter
-from robin.body.wire import VOICE_RATE, Eye
+from robin.body.wire import RATE, VOICE_RATE, Eye
 
 AGAIN = 2.0  # s between tries to open a camera that has gone
 
@@ -163,6 +166,15 @@ class Webcam:
 # ---- pretend ones ----
 
 
+def speech(path: Path) -> bytes:
+    """What's said in a file, for hear(). `pixi run interface-made-up` makes such ones.
+    Never a recording of somebody real, unless it stays outside this repository."""
+    with wave.open(str(path)) as w:
+        if (w.getframerate(), w.getnchannels(), w.getsampwidth()) != (RATE, 1, 2):
+            raise ValueError(f"{path.name} isn't 16 bits, mono, at {RATE} Hz")
+        return w.readframes(w.getnframes())
+
+
 class _Stream:
     def __init__(self, call: Any, seconds: float) -> None:
         self._call = call
@@ -187,8 +199,9 @@ class _Stream:
 
 
 class PretendSound:
-    """Instead of `sounddevice`. Its microphone hears a hiss, and a hum when say() has
-    been called. Its speaker is silent, and counts what it was given.
+    """Instead of `sounddevice`. Its microphone hears a hiss, a hum when say() has been
+    called, and speech when hear() has. Its speaker is silent, and counts what it was
+    given.
 
     It knows one device. With two channels each way, as on the robot, the
     right one hears a loud noise, and nothing may be played on it."""
@@ -208,6 +221,8 @@ class PretendSound:
         self.pitch = 800.0  # Hz, of the hum
         self.ribbon = True  # off: the board sends nothing but zeros
         self.cleaned = False  # the chip cleans what it hears down to nothing
+        self.lead = True  # off: nobody hears the speaker, and nothing tells
+        self._speech: deque[tuple[float, array[int]]] = deque()  # from when, and what
         self._streams: list[_Stream] = []
         self._started = True
 
@@ -246,6 +261,34 @@ class PretendSound:
         now = time.monotonic()
         self._from, self._until = now + after, now + after + seconds
 
+    def hear(self, said: bytes, after: float = 0) -> float:
+        """Somebody says this, at RATE: from now, or once what's being said is over.
+        Returns when it will have ended, on time.monotonic()."""
+        x = array("h", said)
+        begins = max(time.monotonic(), self.over) + after
+        self._speech.append((begins, x))
+        return self.over
+
+    @property
+    def over(self) -> float:
+        """When the last of what hear() was given ends, or ended. 0: there was none."""
+        if not self._speech:
+            return 0
+        begins, x = self._speech[-1]
+        return begins + len(x) / RATE
+
+    def _said(self, ends: float, n: int, step: int) -> list[int | None]:
+        """The n samples up to then, each of them `step` times as short as at RATE."""
+        while len(self._speech) > 1 and self._speech[1][0] <= ends - 1:
+            self._speech.popleft()
+        out: list[int | None] = [None] * n
+        for begins, x in list(self._speech):
+            first = round((ends - begins) * RATE) - n // step
+            for i in range(n):
+                if 0 <= (at := first + i // step) < len(x):
+                    out[i] = x[at]
+        return out
+
     def RawInputStream(
         self,
         *,
@@ -260,16 +303,18 @@ class PretendSound:
 
         def call(now: float) -> None:
             top = 6000 if self._from <= now < self._until else 20
-            wave = array("h", bytes(2 * blocksize * channels))
+            sound = array("h", bytes(2 * blocksize * channels))
+            said = self._said(now, blocksize, samplerate // RATE)
             for i in range(blocksize if self.ribbon else 0):
-                wave[i * channels] = (
-                    0 if self.cleaned else round(top * math.sin(i * step))
-                )
+                x = said[i]
+                if x is None:
+                    x = round(top * math.sin(i * step))
+                sound[i * channels] = 0 if self.cleaned else x
                 if channels > 1:
-                    wave[i * channels + 1] = 20000 * (-1) ** i
+                    sound[i * channels + 1] = 20000 * (-1) ** i
             begun = now - blocksize / samplerate - self.LATE
             at = SimpleNamespace(currentTime=now, inputBufferAdcTime=begun)
-            callback(memoryview(wave.tobytes()), blocksize, at, None)
+            callback(memoryview(sound.tobytes()), blocksize, at, None)
 
         return self._stream(call, blocksize / samplerate, device)
 
@@ -284,7 +329,7 @@ class PretendSound:
             at = SimpleNamespace(currentTime=now, outputBufferDacTime=late)
             callback(memoryview(out), frames, at, None)
             heard = array("h", bytes(out))
-            self.loud += loudness(heard[::channels].tobytes()) > 0.001
+            self.loud += self.lead and loudness(heard[::channels].tobytes()) > 0.001
             self.wrong += channels > 1 and any(heard[1::channels])
 
         return self._stream(call, frames / VOICE_RATE, device)

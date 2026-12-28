@@ -771,6 +771,8 @@ packages, a 665 MB download. It hasn't been run.
 
 - **The first time, start it at the Mac itself.** macOS asks whether the terminal may use the microphone and the camera, on
   the Mac's own screen only. Where nobody could see the question, it says so and stops.
+- **Any Mac with an Apple chip will do,** with macOS 15 or later, pixi, Apple's command line tools (`xcode-select --install`) and 2 GB
+  of room. Clone this repository there and start it. It answers itself, so it needs no other computer, no key and no private folder.
 - **Wear headphones.** Nothing cancels the echo.
 - **To call him by voice,** add `--wake FILE`, with a wake word file: `pixi run fake-body --wake ~/.config/robin/hello_robin.onnx`. The key works too.
 - **Press space for "Hello Robin",** wait for the blue lights, and say something. His eyes open, he says it back, and he changes his look.
@@ -782,6 +784,24 @@ packages, a 665 MB download. It hasn't been run.
   first run makes the certificates in `DIR`: `mac.*` for the Mac end, `robin-1.pem` for it to know the body by. It never replaces one that's there. Not inside this repository.
 - **What it can't tell you:** how the real lights look, how well his voice is removed from what he hears, and the real
   delays. A pulled network is a little kinder here, because this Mac takes in what was already on its way.
+
+### Faults by name, and speech from a file
+
+For the tests of all of him together (orders 68 and 69), and for any other. All of it is in `test/`, and in real time:
+
+    room = Room(folder, port=N, wheels=LiveWheels())     # fake_room.py. Without `port`, he's answered by a parrot
+    ends = room.sd.hear(speech(Path("said.wav")))        # fake_devices.py. When it will have ended, on time.monotonic()
+    room.fake.faults.begin("usb-gone")                   # fake_faults.py, in which every name is
+    room.fake.faults.end("usb-gone")
+
+- **The names are `HARDWARE.md`'s and order 68's.** `NOT_YET` has those that can't be tried here, and why. New ones are `battery-empty` and
+  `main-program-` and `driving-program-`, each with `hangs` or `stops`.
+- **Several may be on at once.** Ending one leaves the others.
+- **After `switched-off`, `cut-off` and `pi-restarts` the Mac isn't told that he has gone,** as when the power goes. After `main-program-stops` it is, because Linux closes the connection.
+- **What's said comes from a WAV file:** 16 bits, mono, 16,000 a second, as `interface-made-up` makes. `fake-body-pretend --speech FILE` says it after each press of the space bar.
+- **The room is solid:** `LiveWheels(room)` takes any from `test/room.py`, and he bumps into what his lidar sees. So he does in `World`, if he has a lidar.
+- **A Mac that's very busy can cut him off by itself:** if his loop stands still for 0.12 s, he hangs up, as he should. `fake.held_up` is the longest that it did in this run. Look there first if a run fails
+  that passed before.
 
 ## How it's tested without hardware
 

@@ -5,7 +5,8 @@ real encrypted connection. Only the devices are different: this Mac's microphone
 speaker and camera, his lights drawn in the terminal, and a key instead of his name.
 
     --pretend            no microphone, speaker or camera: made-up ones
-    --wheels             and a pretend floor to drive on, for `pixi run drive-by-hand`
+    --wheels             and a pretend room to drive in, for `pixi run drive-by-hand`
+    --speech FILE        with --pretend: what's said after his name, from a WAV file
     --port N --keys DIR  call a Mac end that's already running here, such as the agent,
                          instead of the parrot that lives in this file
 
@@ -16,6 +17,7 @@ import argparse
 import asyncio
 import math
 import os
+import random
 import select
 import shutil
 import subprocess
@@ -42,8 +44,11 @@ from fake_devices import (
     PretendSound,
     Webcam,
     permission,
+    speech,
 )
+from fake_faults import Faults, Off
 from head_sim import Head
+from room import Room
 from room_sim import Pose, PretendGyro, PretendLidar
 from safety_sim import Robot
 
@@ -53,7 +58,7 @@ from robin.body.gate import Dialler, Identity, Picture
 from robin.body.mac import Connected, Event, Mac
 from robin.body.main import Body, run
 from robin.body.reins import Reins
-from robin.body.sound import MAC, Talking
+from robin.body.sound import BOARD, MAC, Talking
 from robin.body.wake import Ears, LiveKit, Spotter
 from robin.body.wire import (
     PIECE,
@@ -97,6 +102,9 @@ class LiveHead:
         self._done = time.monotonic()
         self.pulled = False
 
+    def set(self, knob: str, value: float) -> None:
+        self._head.set(knob, value)
+
     def catch_up(self) -> None:
         now = time.monotonic()
         self._done = max(self._done, now - 2)  # after this Mac has slept, say
@@ -134,20 +142,32 @@ class LiveHead:
 
 
 class LiveWheels:
-    """The simulated safety controller and floor, a lidar and a gyro in a made-up room,
-    and the program that drives, kept up with the clock on the wall. All in the
-    program's own thread."""
+    """The simulated safety controller, a lidar and a gyro, all in one made-up room that
+    he can bump into, and the program that drives, kept up with the clock on the wall.
+    All in the main program's own thread, but either program can stop by itself."""
 
-    def __init__(self) -> None:
+    def __init__(self, room: Room | None = None) -> None:
+        """Without a room, it's `first()` in room.py."""
         self.robot = Robot(battery_mv=13_200)
         self._done = time.monotonic()
-        news: deque[bytes] = deque()
-        orders: deque[bytes] = deque()
+        self._news: deque[bytes] = deque()
+        self._orders: deque[bytes] = deque()
         self.lidar = PretendLidar(self._pose)
+        if room:
+            self.lidar.room = room
+        self.room = self.robot.room = self.lidar.room
         self.gyro = PretendGyro(self._pose, lambda: self.robot.carried)
+        self.unplugged = self.silent = False  # its USB lead
+        self.running, self.stuck = True, False  # the program that drives
+        self.start()
+        self.reins = self.open()
+
+    def start(self) -> None:
+        """The program that drives, anew."""
+        self.robot.read()  # what came before the port was opened is lost
         self._driver = Program(
-            lambda: self,
-            SimPost(orders, news),
+            self._find,
+            SimPost(self._orders, self._news),
             time.monotonic,
             Sensors(
                 time.monotonic,
@@ -157,13 +177,27 @@ class LiveWheels:
                 self.gyro,
             ),
         )
-        self.reins = Reins(SimPost(news, orders), time.monotonic)
+
+    def open(self) -> Reins:
+        """The main program's end, for one that has just started."""
+        self.reins = Reins(SimPost(self._news, self._orders), time.monotonic)
+        return self.reins
+
+    def _find(self) -> LiveWheels:
+        if self.unplugged:
+            raise OSError("no such device")
+        return self
 
     def read(self, size: int, /) -> bytes:
-        return self.robot.read()
+        if self.unplugged:
+            raise OSError("unplugged")
+        said = self.robot.read()
+        return b"" if self.silent else said
 
     def write(self, data: bytes, /) -> object:
-        return self.robot.feed(data)
+        if self.unplugged:
+            raise OSError("unplugged")
+        return None if self.silent else self.robot.feed(data)
 
     def catch_up(self) -> None:
         now = time.monotonic()
@@ -174,7 +208,8 @@ class LiveWheels:
                 self.lidar.step()
                 self.gyro.step()
             self._done += ms / 1000
-            self._driver.tick()
+            if self.running and not self.stuck:
+                self._driver.tick()
 
     def _pose(self) -> Pose:
         return self.robot.x, self.robot.y, self.robot.heading
@@ -197,6 +232,32 @@ class Cable:
         self.whole = asyncio.Event()
         self.whole.set()
         self._server: asyncio.Server | None = None
+        self.poor = False  # as in HARDWARE.md, "wifi-poor"
+        self._random = random.Random(1)
+        self._quiet = 0.0, 0.0  # from when until when nothing at all gets through
+        self._now = 0  # which connections still are: those since the last vanish()
+        # Kept here, or Python would throw away what waits for it, and so close it.
+        self._never = asyncio.Event()
+
+    def vanish(self) -> None:
+        """One end has lost its power. The other isn't told, now or later. From any
+        thread, at once: whatever that end does next, such as closing, stays with it."""
+        self._now += 1
+
+    async def _air(self) -> None:
+        """It waits as long as poor Wi-Fi would keep this back."""
+        if not self.poor:
+            return
+        now = time.monotonic()
+        begins, ends = self._quiet
+        if now >= ends:
+            begins = now + self._random.uniform(2, 20)
+            ends = begins + self._random.uniform(1, 3)
+            self._quiet = begins, ends
+        if self._random.random() < 0.05:
+            await asyncio.sleep(self._random.uniform(0.15, 0.4))
+        if begins <= time.monotonic() < ends:
+            await asyncio.sleep(ends - time.monotonic())
 
     async def start(self) -> int:
         self._server = await asyncio.start_server(self._join, "127.0.0.1", 0)
@@ -224,8 +285,16 @@ class Cable:
             w2.transport.abort()
 
     async def _pass_on(self, r: asyncio.StreamReader, w: asyncio.StreamWriter) -> None:
-        while data := await r.read(1 << 16):
+        since, data = self._now, b"-"
+        while data:
+            try:
+                data = await r.read(1 << 16)
+            except OSError:
+                data = b""
+            await self._air()
             await self.whole.wait()
+            if since != self._now:
+                await self._never.wait()  # until all of this ends
             w.write(data)
             await w.drain()
         raise ConnectionResetError("one end has gone, so the other goes too")
@@ -423,6 +492,14 @@ class MacSide(threading.Thread):
             whole = self._cable.whole
             self._loop.call_soon_threadsafe(whole.clear if pulled else whole.set)
 
+    def poor(self, on: bool) -> None:
+        if self._cable:
+            self._cable.poor = on
+
+    def vanish(self) -> None:
+        if self._cable:
+            self._cable.vanish()
+
     def still(self) -> None:
         if self._parrot:
             self._loop.call_soon_threadsafe(self._parrot.still)
@@ -453,23 +530,29 @@ class Fake:
         on_name: Callable[[], None] = lambda: None,
         program: Spotter | None = None,
         wheels: LiveWheels | None = None,
+        pretend: PretendSound | None = None,
     ) -> None:
+        """`pretend`: what `sound` plays on, if that's made up."""
         self.head = LiveHead()
+        self.pretend = pretend
+        self.faults = Faults(self)
+        self._program = True  # is it running?
+        self._stuck = False
+        self.starts = 0  # how often his program has started
+        # The longest that his loop was held up, in s, by anything but a fault. Over
+        # 0.12 he's cut off, as he should be: then it's this Mac that was too busy.
+        self.held_up = 0.0
+        self._looked = math.inf
         self.wheels = wheels
         self.sound = sound
         self.key = Key(program)
         self.ears = Ears(sound, self.key)
-        self.ears.start()
         self.camera = camera
         self.mac = mac
         self._on_name = on_name
         self.over = False
-        dial = Dialler("127.0.0.1", mac.port, me, theirs)
-        self.body = Body(
-            *(NAME, "fake", self._open, self.ears, camera, sound, dial),
-            open_safety=(lambda: wheels.reins) if wheels else None,
-            starting=1,
-        )
+        self._dial = Dialler("127.0.0.1", mac.port, me, theirs)
+        self.body = self._start()
         self.seen: tuple[list[Rgb], tuple[float, float], float] = (
             self.head.lights,
             self.head.brows,
@@ -480,6 +563,97 @@ class Fake:
         if self.head.pulled:
             raise OSError("unplugged")
         return HeadLink(self.head)
+
+    def _start(self) -> Body:
+        """His main program, anew. Whatever the last one had is gone."""
+        self.starts += 1
+        self.ears.close()
+        self.sound.stop()
+        self.sound.read()
+        self.camera.watch(None)
+        self.camera.give_up()
+        self.key.reset()
+        self.ears = Ears(self.sound, self.key)
+        self.ears.start()
+        parts = NAME, "fake", self._open, self.ears, self.camera, self.sound, self._dial
+        safety = self.wheels.open if self.wheels else None
+        return Body(*parts, open_safety=safety, starting=1)
+
+    def run(self, going: Callable[[], bool]) -> None:
+        """His main program, and again whenever a fault that stopped it is over. `going`
+        is asked in every round of the loop, and has to call look()."""
+        on = True
+
+        def up() -> bool:
+            nonlocal on
+            on = going()
+            return on and self._program
+
+        while on:
+            run(self.body, up)
+            self._looked = math.inf
+            self.sound.stop()  # the sound card goes silent with the program
+            self.camera.watch(None)
+            while on and not self._program:
+                time.sleep(0.01)
+                on = going()
+            if on:
+                self.body = self._start()
+
+    def lose(self, what: Off, gone: bool) -> None:
+        """What a fault takes, or gives back. Only for Faults."""
+        wheels = self.wheels
+        match what:
+            case Off.NETWORK:
+                self.mac.pull(gone)
+            case Off.CALM:
+                self.mac.poor(gone)
+            case Off.EYES:
+                self.camera.pulled = gone
+            case Off.SOUND:
+                self.sound.pulled = gone
+            case Off.RIBBON if self.pretend:
+                self.pretend.ribbon = not gone
+            case Off.SPEAKER if self.pretend:
+                self.pretend.lead = not gone
+            case Off.MAIN:
+                self._program = not gone
+            case Off.MAIN_LOOP:
+                self._stuck = gone
+            case Off.FAREWELL if gone:
+                self.mac.vanish()
+            case Off.POWER if not gone:
+                self.head.set("power_cycle", 1)
+                if wheels:
+                    wheels.robot.set("power_cycle", 1)
+            case _ if wheels:
+                self._lose_wheels(wheels, what, gone)
+            case _:
+                pass
+
+    def _lose_wheels(self, wheels: LiveWheels, what: Off, gone: bool) -> None:
+        match what:
+            case Off.LEAD:
+                wheels.unplugged = gone
+            case Off.ANSWERS:
+                wheels.silent = gone
+            case Off.LIDAR:
+                wheels.lidar.stalled = gone
+            case Off.GYRO:
+                wheels.gyro.dumb = gone
+            case Off.DRIVER_LOOP:
+                wheels.stuck = gone
+            case Off.DRIVER:
+                wheels.running = not gone
+                if not gone:
+                    wheels.start()
+            case Off.WAY:
+                if gone:
+                    wheels.room.put("person", self.faults.person())
+                else:
+                    wheels.room.take("person")
+            case _:
+                pass
 
     def press(self, key: str) -> None:
         match key:
@@ -502,7 +676,17 @@ class Fake:
                 pass
 
     def look(self) -> None:
-        """Once in each round of the program's loop."""
+        """Once in each round of the program's loop. If that hangs, it's here."""
+        self.held_up = max(self.held_up, time.monotonic() - self._looked)
+        self._keep_up()
+        while self._stuck and not self.over:
+            time.sleep(0.005)
+            self._keep_up()
+        self._looked = time.monotonic()
+
+    def _keep_up(self) -> None:
+        """What isn't his main program goes on by itself."""
+        self.faults.obey()
         self.head.catch_up()
         if self.wheels:
             self.wheels.catch_up()
@@ -521,7 +705,8 @@ class Fake:
             "connected" if self.body.gate.connected else "no Mac",
             "camera on" if self.camera.running else "camera off",
         ]
-        return ", ".join(words + [f"{name.upper()} PULLED" for name in out])
+        words += [f"{name.upper()} PULLED" for name in out]
+        return ", ".join([*words, *sorted(self.faults.on)])
 
 
 # ---- the terminal ----
@@ -683,7 +868,7 @@ def live(fake: Fake, notes: deque[str]) -> None:
         tty.setraw(sys.stdin)
         sys.stdout.write("\x1b[?1049h\x1b[?25l")
         screen.start()
-        run(fake.body, going)
+        fake.run(going)
     finally:
         screen.stop()
         sys.stdout.write("\x1b[?25h\x1b[?1049l")
@@ -710,26 +895,40 @@ def main() -> int:
     p.add_argument("--keys", type=Path, help="its folder of certificates, with --port")
     p.add_argument("--camera", type=int, default=0, help="which one, from 0")
     p.add_argument("--wake", type=Path, help="a wake word file, as well as the key")
+    p.add_argument(
+        "--speech", type=Path, help="with --pretend: what's said, a WAV file"
+    )
     a = p.parse_args()
+    if a.speech and not a.pretend:
+        p.error("--speech needs --pretend")
     if bool(a.port) != bool(a.keys):
         p.error("--port and --keys go together")
     if a.wake and not a.wake.is_file():
         p.error(f"there's no {a.wake}")
     if not sys.stdin.isatty():
         p.error("it needs a terminal")
-    sd: Any = PretendSound()
+    pretend = PretendSound()
+    said = speech(a.speech) if a.speech else b""
+    sd: Any = pretend
     cv2: Any = None
     if not a.pretend:
         if (real := _real()) is None:
             return 1
         sd, cv2 = real
+
+    def say() -> None:
+        if said:
+            pretend.hear(said, 0.5)
+        else:
+            pretend.say(0.5, 1.2)
+
     notes: deque[str] = deque(maxlen=8)
     with tempfile.TemporaryDirectory() as scratch:
         mac_id, me = keys(a.keys or Path(scratch))
         answer = None if a.port else mac_id
         mac = MacSide(answer, me.certificate, a.port or 0, notes.append)
         mac.begin()
-        sound = LooseSoundCard(sd, MAC)
+        sound = LooseSoundCard(sd, BOARD if a.pretend else MAC)
         camera = LooseEyes() if a.pretend else Webcam(cv2, a.camera)
         fake = Fake(
             sound,
@@ -737,9 +936,10 @@ def main() -> int:
             mac,
             me,
             mac_id.certificate,
-            (lambda: sd.say(0.5, 1.2)) if a.pretend else lambda: None,
+            say if a.pretend else lambda: None,
             LiveKit(a.wake) if a.wake else None,
             LiveWheels() if a.wheels else None,
+            pretend if a.pretend else None,
         )
         notes.append("Wear headphones." if not a.pretend else "Everything is made up.")
         try:

@@ -104,3 +104,5 @@ controller. It's needed in stage 1b. What it finds missing in the hardware is pa
 - **Left for order 62:** starting each braking run beside him and fetching its text, because both need the gyro. The recorder itself is as it was, with `robin-drive` stopped.
 
 ## Verdict
+
+The owner has read its report and raised nothing, 28 Dec 2026.

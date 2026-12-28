@@ -671,6 +671,8 @@ class World:
         self._doubts: list[str] = []
         self._told = Sign(0)  # what the head was last asked to show
         self.lidar = PretendLidar(self.pose, seed=self.seed)
+        if self.pico and self.sensing:
+            self.pico.room = self.lidar.room  # so he can bump into it too
         self.gyro = PretendGyro(self.pose, self._speed, self.seed)
         self.fitted = Fitted()
         self.lidar_unplugged = False  # from the Pi's end

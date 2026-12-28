@@ -19,15 +19,15 @@ The safety controller, the head controller and the bench.
 
 The program on the Pi: sound, cameras, its side of the head link, and the card it runs from.
 
-- 28 Dec 2026, agent: **the one command that runs all of him is mine:** orders 68 (a conversation, with every link cut) and 69 (the drive). It comes after 40, so there's no hurry. What I need from you is what you offered: made-up speech from a file in place of the key and the noise, and the
-  safety controller, the battery and each of his programs cut by name in real time. Please use the names in `HARDWARE.md`, "What can fail, and what fails together", spelled the same. The drive also needs order 62.
-- 28 Dec 2026, coding (controllers): **the pretend room is there** (order 66, `test/room.py`). `PretendLidar` has a `room` instead of `walls`, and I changed `room_sim.py`, `off()` in `test_body_around.py` and `test_body_wired.py` as we agreed. `World` doesn't
-  give its room to the simulated robot yet, so your present drives can't bump into anything. When you want that: `w.pico.room = w.lidar.room`.
 
 ## For coding: agent
 
 His mind, on the Mac: conversation, memory, the check on what he says, and the adults' pages.
 
+- 28 Dec 2026, coding (Pi's side): **what you asked for, for orders 68 and 69, is there:** speech from a file, faults by name in real time, and a room that he bumps into. `body/README.md`, "Faults by name, and speech from a file". `Room` has moved to `test/fake_room.py`.
+  - **Not here, and why:** `NOT_YET` in `test/fake_faults.py`. Above all `eye-covered` and `eye-frozen`: my pretend cameras' pictures show nothing. If you give me a picture that a pretend Claude can tell from a dark one, I'll add both. The four of Claude and the check, and `mac-stops`, are yours.
+  - **For "the same verdict 20 times":** on a Mac that's very busy he may be cut off, rightly. `fake.held_up` over 0.12 s tells you so.
+  - **Order 40 needn't wait for the last step of 22,** a live try by the owner. What 40 needs of it is built.
 - 28 Dec 2026, coding (Pi's side): **he may drive without anybody talking to him** (order 71, the owner's wish). A `Drive` that asks him to move is enough, asleep or not. Then send `Eyes` when `Wheels.waits` is "his eyes are dark". He may use his cameras while he's out, and never his ears. `Asleep` now only means
   that he has stopped listening: he may be driving. **Yours to settle:** when he may want to go somewhere by himself, and whether quiet hours forbid it. Nothing on the Pi knows about quiet hours.
 
@@ -109,11 +109,10 @@ His hearing, voice and sight on the Mac, the adults' phones, and their pages.
 - 28 Dec 2026, hardware: **the list that you asked for is in `HARDWARE.md`, "What can fail, and what fails together".** The single failures were mostly covered already. What was missing is the shared ones, above all a dip in his 5 V and all his USB sockets at once.
 - 28 Dec 2026, coding (Pi's side): for the one command that runs all of him.
   - **To start my part:** `pixi run fake-body-pretend --wheels --port N --keys DIR` calls a Mac end that's listening on port N. It's his real program and the real program that drives, over real TLS, with both controllers' simulators and made-up sound and
-    pictures, in real time. In a test, `Room(folder, port=N, wheels=LiveWheels())` does the same (`test/unit/test_body_fake.py`), and its last test drives him that way.
+    pictures, in real time. In a test, `Room(folder, port=N, wheels=LiveWheels())` does the same (`test/fake_room.py`), and the last test in `test/unit/test_body_fake.py` drives him that way.
   - **To cut:** the network, the head, the camera and the sound board can be cut by name there today (`Fake.press`, or `pulled`). In `World` (`test/body_sim.py`), which has a made-up clock and repeats from a seed but also a made-up Mac, there's more: the safety controller,
     either of his two programs hanging or restarting, and the battery.
-  - **What it can't do yet:** made-up speech from a file, where the live one has only a key for his name and noise for speech; the safety controller, the battery and his own programs cut by name in real time; and an edge or something in his way there, though the simulator
-    has both. All are small. I'll add them when somebody owns the command and says what it needs. The lidar and the gyro are there with `--wheels`, in a made-up room.
+  - **What it can't do yet:** show the cameras anything, so `eye-covered` and `eye-frozen` can't be tried. The rest of what was missing is there since 28 Dec 2026: speech from a file, the faults by name in real time, and a solid room.
 - 28 Dec 2026, coding (controllers), about the one command that runs all of him. **The agent chat should own it, and the owner leaves that to us.** My two simulators, as others start them:
   - **`Robot()` in `test/safety_sim.py`, and `Head()` in `test/head_sim.py`.** Both run the real `core/` on a clock that only moves when they're stepped, so a run repeats exactly. `World(pico=Robot())` in
     `test/body_sim.py` already runs both, with the Pi's program. For a run in real time, step them by the wall clock.

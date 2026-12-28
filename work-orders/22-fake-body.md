@@ -49,6 +49,8 @@ order 14 and the owner can try him before any hardware arrives.
 **Built, and still queued for one thing:** nobody has talked to it through a real microphone and camera, so the first "Done when" line
 isn't met, nor the delay on real devices. It needs the owner at the Mac: `body/README.md`, "Trying him on a Mac".
 
+**It can be any Mac with an Apple chip,** not only the one that he'll live with. A fresh clone was tried on 28 Dec 2026, with pretend devices: it installs, starts and answers.
+
 **His voice's way from the Mac to the speaker was built here,** because "hear it back" needs it, and no order had it: `speak`, the sound,
 `speak_end`, `hush` and `speaking`, in `src/robin/body/voice.py`. Order 23 says what's left.
 

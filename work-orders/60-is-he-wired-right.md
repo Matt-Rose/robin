@@ -75,3 +75,5 @@ allowed. Swap left and right, and nothing looks wrong at all, but he'd back away
 - **Reviewed:** nine findings, all fixed. The worst two: a `go` that was typed too early could have started his wheels, and one slip could have told somebody to reverse a good gyro. What a person did wrong once never counts as a fault now.
 
 ## Verdict
+
+The owner has read its report and raised nothing, 28 Dec 2026.

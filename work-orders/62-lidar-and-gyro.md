@@ -90,3 +90,5 @@ The Pi reads the lidar and the gyro and passes both to the Mac with good times o
 - **Hardware:** no part is missing. What to check on the real ones is in the README.
 
 ## Verdict
+
+The owner has read its report and raised nothing, 28 Dec 2026.
