@@ -6,8 +6,9 @@
 #include "pico/types.h"
 
 namespace board {
-// Motors: Waveshare RS485 board on UART0
-constexpr uint kMotorTx = 0, kMotorRx = 1, kMotorDrive = 2;  // drive -> RSE, high to talk
+// GP16 and GP17 are kept free for a charging dock (HARDWARE.md, "His two circuit boards").
+// Motors: an RS485 chip on UART0. On his own board a THVD1400, on the bench Waveshare's board.
+constexpr uint kMotorTx = 0, kMotorRx = 1, kMotorDrive = 2;  // drive is high to talk (RSE on Waveshare's)
 
 // Drop sensors: I2C0 -> TCA9548A multiplexer, one sensor per channel
 constexpr uint kMuxReset = 3;  // low resets it. The breakout's own pull-up keeps it high.
