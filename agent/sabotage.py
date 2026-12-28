@@ -3522,20 +3522,44 @@ SABOTAGE: list[Rule] = [
     (
         "whoever is missing for a moment is out",
         DESK,
-        "        if not everybody and abs(self._now() - written) < SURELY:",
+        "        if not everybody and not surely:",
         "        if False:",
     ),
     (
         "nobody is known, so nobody can be missing",
         DESK,
-        "everybody = known and known <= ids",
-        "everybody = known <= ids",
+        "everybody = known and known | self._last <= ids",
+        "everybody = known | self._last <= ids",
     ),
     (
         "nobody is ever out",
         DESK,
-        "abs(self._now() - written) < SURELY",
-        "True",
+        "surely = abs(self._now() - written) >= SURELY",
+        "surely = False",
+    ),
+    (
+        "a record that can't be read keeps an adult who was taken out",
+        DESK,
+        "        except NoRecord:\n            known = set[str]()",
+        "        except NoRecord:\n            raise",
+    ),
+    (
+        "a record that can't be written in keeps an adult who was taken out",
+        DESK,
+        "                if not surely:\n                    raise",
+        "                raise",
+    ),
+    (
+        "somebody new counts though nobody could write it down",
+        DESK,
+        "                if not surely:\n                    raise",
+        "                pass",
+    ),
+    (
+        "nobody misses an adult whom the record doesn't know",
+        DESK,
+        "known | self._last <= ids",
+        "known <= ids",
     ),
     (
         "nobody remembers who the adults were",
@@ -3795,8 +3819,8 @@ SABOTAGE: list[Rule] = [
     (
         "a folder with a mistake shuts the page for turning him off",
         DESK,
-        "            return [mistakes(self._private, e.problems)]",
-        "            raise Cant(mistakes(self._private, e.problems)) from None",
+        "            return [self._wrong(e)]",
+        "            raise Cant(self._wrong(e)) from None",
     ),
     (
         "a bad record hides whether he's on",
@@ -3839,6 +3863,24 @@ SABOTAGE: list[Rule] = [
         DESK,
         "            if self._updated():\n                raise Cant(UPDATED)",
         "            pass",
+    ),
+    (
+        "nobody looks for an update again at the last moment",
+        DESK,
+        "self._file.write(old, new, by, what, record, ready)",
+        "self._file.write(old, new, by, what, record)",
+    ),
+    (
+        "after an update somebody is sent to look for a mistake",
+        DESK,
+        "return UPDATED if self._updated() else mistakes(",
+        "return mistakes(",
+    ),
+    (
+        "every mistake in the folder is an update",
+        DESK,
+        "return UPDATED if self._updated() else mistakes(self._private, e.problems)",
+        "return UPDATED",
     ),
     (
         "a change in his program is none",
@@ -3892,10 +3934,10 @@ SABOTAGE: list[Rule] = [
     (
         "a mistake in another file stops a change",
         SETTINGS,
-        "        return load_settings(folder, {SETTINGS: old.text})",
-        "        from robin.agent.private import load\n\n"
-        "        home = load(folder, {SETTINGS: old.text})\n"
-        "        return home.people, home.settings",
+        "    people, before = load_settings(folder, {SETTINGS: old.text})",
+        "    from robin.agent.private import load\n\n"
+        "    home = load(folder, {SETTINGS: old.text})\n"
+        "    people, before = home.people, home.settings",
     ),
     (
         "the settings of another layout are changed by these rules",

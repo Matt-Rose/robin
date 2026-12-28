@@ -9,7 +9,7 @@ import sqlite3
 import sys
 import time
 from collections.abc import Callable
-from contextlib import suppress
+from contextlib import nullcontext, suppress
 from datetime import timedelta
 from pathlib import Path
 from threading import Timer
@@ -57,8 +57,9 @@ CALLS: dict[str, Callable[[RealDesk], object]] = {
     "held": lambda d: d.held(),
     "let_in": lambda d: d.let_in("marigold", "x"),
 }
-# They're on the page where he's turned off, so no record can shut them.
-WHATEVER_THE_RECORD = {"commissioned", "not_ready"}
+# Two are on the page where he's turned off, so no record can shut them. Nor can one
+# keep somebody signed in who was taken out.
+WHATEVER_THE_RECORD = {"commissioned", "not_ready", "adults"}
 WITH_A_RECORD = sorted(set(CALLS) - WHATEVER_THE_RECORD)
 
 
@@ -192,10 +193,10 @@ def test_all_that_one_call_waits_for_is_that_long_and_no_longer(
     for call in (
         lambda: d.change("marigold", version, {"months_kept": "3"}),
         lambda: d.commission("marigold", True),
-        d.adults,
+        d.adults,  # which does without
     ):
         began = time.monotonic()
-        with pytest.raises(Cant):
+        with pytest.raises(Cant) if call != d.adults else nullcontext():
             call()
         assert 0.3 < time.monotonic() - began < 0.8
 
@@ -320,7 +321,7 @@ NEEDS: dict[str, tuple[Callable[[RealDesk], object], set[str]]] = {
     for name, call in CALLS.items()
     if name not in ("mended", "let_in")  # nothing can be, until order 40
 } | {
-    "adults": (CALLS["adults"], {RECORD, PEOPLE}),
+    "adults": (CALLS["adults"], {PEOPLE}),
     "spending": (CALLS["spending"], {RECORD, SETTINGS}),
     "settings": (CALLS["settings"], {RECORD, *WRITES}),
     "change": (change_one, {RECORD, *WRITES}),
@@ -503,6 +504,84 @@ def test_somebody_new_counts_at_once(life: RealLife) -> None:
     life.people.write_text(f"[[people]]{new}{text}")
     life.left_alone(life.people, timedelta(0))
     assert ids(life) == ["ottoline", "marigold", "bertram"]
+
+
+def read_only(life: RealLife) -> None:
+    (life.record / "robin.db").chmod(0o400)
+
+
+def nothing_in_the_way(life: RealLife) -> None:
+    pass
+
+
+# Whatever the record is, and then what somebody else does with it meanwhile.
+NO_USE: dict[str, tuple[Callable[[RealLife], None], str]] = {
+    "good": (nothing_in_the_way, ""),
+    "older": (lambda life: older(life), ""),
+    "damaged": (lambda life: damaged(life), ""),
+    "gone": (lambda life: (life.record / "robin.db").unlink(), ""),
+    "read only": (read_only, ""),
+    "locked": (nothing_in_the_way, "BEGIN EXCLUSIVE"),
+    "being written": (nothing_in_the_way, "BEGIN IMMEDIATE"),
+}
+CANT_READ = {"older", "damaged", "gone", "locked"}
+
+
+@pytest.mark.parametrize("asked", [False, True])
+@pytest.mark.parametrize("record", NO_USE)
+def test_whoever_was_taken_out_is_out_whatever_the_record_is(
+    life: RealLife, record: str, asked: bool
+) -> None:
+    """Though it can be read, and only not written in: a full disk is like that."""
+    desk = hasty(life)
+    if asked:
+        desk.adults()
+    without_bertram(life)
+    life.store.close()
+    spoil, does = NO_USE[record]
+    spoil(life)
+    him = raw(life) if does else None
+    if him:
+        him.execute(does)
+    life.left_alone(life.people, SURELY - timedelta(seconds=1))
+    with pytest.raises(Cant, match="left alone"):
+        desk.adults()
+    life.left_alone(life.people, SURELY)
+    for d in (desk, hasty(life)):
+        assert [a.id for a in d.adults()] == ["marigold"]
+
+
+@pytest.mark.parametrize("record", NO_USE)
+def test_somebody_new_counts_at_once_only_if_that_can_be_written_down(
+    life: RealLife, record: str
+) -> None:
+    """Otherwise nobody would miss them in a file that's half written, and they'd lose
+    their passkeys. Once it has been left alone they count, and are missed."""
+    text = life.people.read_text()
+    without_bertram(life)
+    life.left_alone(life.people)
+    desk = hasty(life)
+    assert [a.id for a in desk.adults()] == ["marigold"]
+    fewer = life.people.read_text()
+    life.store.close()
+    spoil, does = NO_USE[record]
+    spoil(life)
+    him = raw(life) if does else None
+    if him:
+        him.execute(does)
+    life.people.write_text(text)
+    life.left_alone(life.people, timedelta(0))
+    if record == "good":
+        assert len(desk.adults()) == 2
+    else:
+        with pytest.raises(Cant):
+            desk.adults()
+    life.left_alone(life.people, SURELY)
+    assert len(desk.adults()) == 2
+    life.people.write_text(fewer)
+    life.left_alone(life.people, timedelta(0))
+    with pytest.raises(Cant, match="left alone"):
+        desk.adults()
 
 
 # ---- what was said ----
@@ -1149,6 +1228,29 @@ def test_after_an_update_the_pages_cant_say_that_a_pass_is_his(
     assert not d.commissioned()
 
 
+@pytest.mark.parametrize("updated", [False, True])
+def test_after_an_update_nobody_is_sent_to_look_for_a_mistake(
+    life: RealLife, updated: bool
+) -> None:
+    """The new program may have other rules, and by those the folder is right."""
+    ids(life)
+    life.set("months_kept = 6", "months_kept = 0")
+    life.set("day = 1.00", 'day = "any"')
+    life.people.write_text(life.people.read_text() + 'likes = "slugs"\n')
+    life.left_alone(life.people)
+    program = life.record if updated else PACKAGE  # there's no program in there
+    d = RealDesk(life.record, life.private, life.now, program=program)
+    before = everything(life.private)
+    for call in (d.adults, d.spending, d.settings, lambda: change_one(d)):
+        with pytest.raises(Cant) as e:
+            call()
+        assert (str(e.value) == UPDATED) is updated
+        assert ("mistakes in the private folder" in str(e.value)) is not updated
+    [first, *_] = d.not_ready()
+    assert (first == UPDATED) is updated
+    assert everything(life.private) == before
+
+
 def test_an_update_at_the_last_moment_counts_too(
     life: RealLife, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -1163,8 +1265,12 @@ def test_an_update_at_the_last_moment_counts_too(
         return alone(self, *args, **how)
 
     monkeypatch.setattr(SettingsFile, "alone", meanwhile)
-    with pytest.raises(Cant, match="Start the pages again"):
-        d.commission(life.adult, True)
+    mind = (program / "agent/mind.py").read_text()
+    for call in (lambda: d.commission(life.adult, True), lambda: change_one(d)):
+        (program / "agent/mind.py").write_text(mind)
+        assert not d.not_ready()
+        with pytest.raises(Cant, match="Start the pages again"):
+            call()
     assert not d.commissioned() and not d.changes(9)
 
 

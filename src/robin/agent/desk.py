@@ -50,7 +50,6 @@ from robin.agent.settings import (
     each,
     may_start,
     mistakes,
-    plainly,
     switched,
 )
 from robin.agent.store import (
@@ -143,6 +142,7 @@ class RealDesk:
         self._place, self._private, self._now = record, private, now
         self._prompts, self._patience = prompts, patience
         self._program = program
+        self._last: set[str] = set()  # who the adults were, the last time that it knew
         self._file = SettingsFile(private, record / KEPT, now)
 
     def _by(self) -> float:
@@ -168,29 +168,55 @@ class RealDesk:
         except (OtherVersion, Damaged, sqlite3.Error) as e:
             raise NoRecord(_why(e)) from None
 
+    @contextmanager
+    def _folder(self) -> Generator[None]:
+        """What the loader says is wrong in the private folder, as a Cant."""
+        try:
+            yield
+        except Refused as e:
+            raise Cant(self._wrong(e)) from None
+
+    def _wrong(self, e: Refused) -> str:
+        """After an update it may be no mistake at all: the loader here is the old
+        one, and the one that they'd be sent to at the Mac is not."""
+        return UPDATED if self._updated() else mistakes(self._private, e.problems)
+
+    def _updated(self) -> bool:
+        return on_disk(self._program) != STARTED
+
     # ---- who may sign in ----
 
     def adults(self) -> Sequence[Adult]:
         """From that file alone. Whoever is taken out may still be in another, and it's
-        no reason to let them in that this is a mistake there."""
+        no reason to let them in that this is a mistake there. Nor is a bad record."""
         by = self._by()
         text, written = self._people()
-        with plainly(self._private):
+        with self._folder():
             people = load_people(self._private, {PEOPLE: text})
         adults = [Adult(p.id, p.name) for p in people if p.adult]
         ids = {x.id for x in adults}
-        with self._record(by=by) as store:
-            known = store.known_adults()
-        everybody = known and known <= ids
-        if not everybody and abs(self._now() - written) < SURELY:
+        surely = abs(self._now() - written) >= SURELY
+        try:
+            with self._record(by=by) as store:
+                known = store.known_adults()
+        except NoRecord:
+            known = set[str]()
+        # What it last said counts too, because the record may not have it.
+        everybody = known and known | self._last <= ids
+        if not everybody and not surely:
             raise Cant(
                 f"{PEOPLE} in the private folder has just been changed, and an adult "
                 "may be missing from it. If it's as it should be, it counts once it "
                 f"has been left alone for {SURELY.seconds // 60} minutes."
             )
         if known != ids:
-            with self._record(changing=True, by=by) as store:
-                store.know_adults(ids)
+            try:
+                with self._record(changing=True, by=by) as store:
+                    store.know_adults(ids)
+            except NoRecord:
+                if not surely:
+                    raise
+        self._last = ids
         return adults
 
     def _people(self) -> tuple[str, datetime]:
@@ -289,7 +315,7 @@ class RealDesk:
             return store.waiting(everything=True)
 
     def spending(self) -> Spending:
-        with plainly(self._private):
+        with self._folder():
             caps = load_caps(self._private)
         today = self._now().date().isoformat()
         with self._record() as store:
@@ -302,18 +328,20 @@ class RealDesk:
         with self._record():
             pass
         old = self._file.read()
-        return AllSettings(old.version, each(self._private, old), APPLIES)
+        with self._folder():
+            return AllSettings(old.version, each(self._private, old), APPLIES)
 
     def change(self, by: str, version: str, values: Mapping[str, Value]) -> None:
         until = self._by()
         record = partial(self._record, True, until)
 
-        def ready(store: Store) -> None:
-            """Otherwise it was read by another loader than his."""
+        def ready(_: object = None) -> None:
+            """Otherwise it's read by another loader than his."""
             if self._updated():
                 raise Cant(UPDATED)
 
-        with self._file.alone(until):
+        ready()  # before that loader says that something is wrong
+        with self._file.alone(until), self._folder():
             old = self._file.read()
             if old.version != version:
                 raise Cant(CHANGED)
@@ -374,16 +402,13 @@ class RealDesk:
         try:
             home: Home = load(self._private, instead)
         except Refused as e:
-            return [mistakes(self._private, e.problems)]
+            return [self._wrong(e)]
         try:
             prompts = self._prompts()
         except OSError, UnicodeError:
             return ["What he's told, in agent/prompts, isn't there or can't be read."]
         why = None if store is None else why_not(store, prompts, home)
         return [] if why is None else [f"{why[0].upper()}{why[1:]}."]
-
-    def _updated(self) -> bool:
-        return on_disk(self._program) != STARTED
 
     def commission(self, by: str, on: bool) -> None:
         """Turning it off waits for nobody, and needs neither a whole folder nor a

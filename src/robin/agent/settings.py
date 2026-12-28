@@ -31,7 +31,6 @@ from robin.agent.in_place import CantEdit, put, words
 from robin.agent.passes import DOESNT_COUNT
 from robin.agent.private import (
     SETTINGS,
-    Person,
     Problem,
     Refused,
     Settings,
@@ -169,7 +168,8 @@ def _shown(settings: Settings, one: One) -> Value:
 
 
 def each(folder: Path, old: Written) -> Sequence[Setting]:
-    people, settings = read_settings(folder, old)
+    """Refused, if they can't be read."""
+    people, settings = load_settings(folder, {SETTINGS: old.text})
     adults = {p.id: p.name for p in people if p.adult}
     return [
         Setting(
@@ -199,21 +199,6 @@ def may_start(old: Written) -> bool:
 # ---- a change, as text ----
 
 
-@contextmanager
-def plainly(folder: Path) -> Generator[None]:
-    """What's wrong with a file there, as a Cant."""
-    try:
-        yield
-    except Refused as e:
-        raise Cant(mistakes(folder, e.problems)) from None
-
-
-def read_settings(folder: Path, old: Written) -> tuple[Sequence[Person], Settings]:
-    """Whatever is wrong with the files that have nothing to do with them."""
-    with plainly(folder):
-        return load_settings(folder, {SETTINGS: old.text})
-
-
 def mistakes(folder: Path, problems: Sequence[Problem]) -> str:
     if not folder.is_dir():
         return "The private folder isn't there."
@@ -228,8 +213,8 @@ def changed(
     folder: Path, old: Written, values: Mapping[str, Value]
 ) -> tuple[Written, str]:
     """The file with those in it, which he could be started with, and what that changes,
-    in words. Cant, if any of them won't do."""
-    people, before = read_settings(folder, old)
+    in words. Cant, if any of them won't do, and Refused, if they didn't before."""
+    people, before = load_settings(folder, {SETTINGS: old.text})
     given = {_known(name): value for name, value in values.items()}
     new = _put(old, {one.path: _as_toml(one, value) for one, value in given.items()})
     try:

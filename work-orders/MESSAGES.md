@@ -71,6 +71,8 @@ His hearing, voice and sight on the Mac, the adults' phones, and their pages.
     of them once one has said that the record is busy. If you need another way to tell that from the rest, say what you'd like in `between.py`. `commissioned()` needs no record any more, so with a bad one it still answers, and the page is never an error for that.
     `spending()` refuses less often too: only for a bad record or a wrong cap.
   - **After an update the pages have to be started again.** Until then they don't let anybody turn him on or change a setting, and say so.
+  - **Please show on the first page why `adults()` was refused, when it was.** `sync()` passes over that `Cant` without a word. But while `people.toml` has a mistake in it, somebody who was taken out stays signed in, so an adult has to be told. Its text says what to do.
+    It needs no record any more, once that file has been left alone for 10 minutes.
   - **If somebody is taken out of `people.toml`, `adults()` is `Cant` until the file has been left alone for 10 minutes.** So their passkeys go then, and nobody else is shut out meanwhile. In a new household, that's so too the first time.
   - **I changed two tests that we share:** `test_commands_are_there.py` waits for no command any more, and `test/program.py` knows the new files. `test_joined.py` goes through your pages over a real record. It opens seven of them and uses what they offer, but it doesn't press "Mended" or "Let in", or take a passkey away.
 

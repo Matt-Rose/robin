@@ -88,7 +88,14 @@ The real `Desk`, from `src/robin/between.py`: what an adult who has signed in ma
 - **`changes()` gave ids for names** if there was a mistake in any file. Now only if it's in `people.toml`.
 - **`change()` had the opposite fault:** after an update, the pages would read the new settings with the old loader, though "the same loader" is settled. So it's refused then too.
 - **`settings()`, `faults()`, `held()`, `mended()` and `let_in()` read nothing in the record,** and are `Cant` with a bad one only because that's settled. So they stay so.
-- **`adults()` needs the record only for the 10 minutes,** and is `Cant` without it for the same reason. So while the record is bad, somebody who was taken out stays signed in. All that they can do with him then is see whether he's on and why he isn't ready, and turn him off. Once the record is good again, they're out within a minute of the next page that anybody opens.
+- **`adults()` needs the record only for the 10 minutes.** See the third exception, next.
+
+**Amendments after the second review (28 Dec 2026):**
+
+- **`adults()` is a third exception to "every call is `Cant`".** Once `people.toml` has been left alone for 10 minutes, its adults are the answer, whatever the record is. With one that could be read and not written in, such as on a full disk, somebody who was taken out could go on reading what was said. Before the 10 minutes it's `Cant`, unless the record says who they were and nobody is missing.
+- **Somebody new has to be written down to count before the 10 minutes.** Otherwise a file that's half written later could leave them out, and nobody would miss them. For the same reason the pages also remember who they last said the adults were.
+- **After an update, "Start the pages again" comes before any mistake in the folder.** The loader in the pages is the old one, so it could send an adult to `agent-folder`, which finds nothing wrong. `change()` asks first, and again at the last moment. `settings()`, `spending()`, `adults()` and `not_ready()` say it in place of a mistake.
+- **While `people.toml` itself has a mistake, somebody who was taken out stays signed in.** That rule stays. The interface's chat is asked to show the reason on the first page.
 
 **For order 40:** a later change may cost his pass and leave `commissioned` on, so whatever starts him has to ask for both. And his record is now version 9: the pages say "Start him once" until he has been.
 

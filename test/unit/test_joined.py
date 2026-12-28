@@ -539,7 +539,7 @@ def the_pages(
     return start
 
 
-def test_the_pages_need_to_know_where_his_folder_is_and_a_record(
+def test_the_pages_need_to_know_where_his_folder_is_and_no_record(
     the_pages: Callable[..., RealLife], capsys: pytest.CaptureFixture[str]
 ) -> None:
     life = the_pages("--adults")
@@ -548,8 +548,8 @@ def test_the_pages_need_to_know_where_his_folder_is_and_a_record(
         the_pages("--adults", config=BadConfig("x"))
     life.store.close()
     (life.record / "robin.db").unlink()
-    with pytest.raises(SystemExit, match="never been started"):
-        the_pages("--adults")
+    the_pages("--adults")
+    assert capsys.readouterr().out.split() == ["marigold", "bertram"]
 
 
 SITE = "https://robin.example.org"
@@ -644,10 +644,24 @@ def test_the_pages_open_over_his_real_record_and_what_he_can_do_works(
     assert not life.desk.to_forget() and life.desk.commissioned()
 
 
-def _older(life: RealLife) -> None:
-    db = sqlite3.connect(life.record / "robin.db", autocommit=True)
-    db.execute("PRAGMA user_version = 8")
-    db.close()
+def spoil(life: RealLife, him: sqlite3.Connection, how: str) -> None:
+    """His record, while the pages run. `him` is somebody else who has it open."""
+    file = life.record / "robin.db"
+    if how in ("damaged", "missing"):
+        life.store.close()
+    match how:
+        case "damaged":
+            file.write_bytes(b"x" * 9000)
+        case "older":
+            him.execute("PRAGMA user_version = 8")
+        case "missing":
+            file.unlink()
+        case "busy":
+            him.execute("BEGIN EXCLUSIVE")
+        case "read only":
+            file.chmod(0o400)
+        case _:
+            assert how == "good"
 
 
 @pytest.mark.parametrize("bad", ["damaged", "older", "missing", "busy", "good"])
@@ -674,19 +688,7 @@ def test_the_button_that_turns_him_off_is_there_and_works_whatever_the_record_is
 
     def visit(v: Visit) -> None:
         assert "Turn it off" in v.page("/commission")
-        match bad:
-            case "damaged":
-                life.store.close()
-                file.write_bytes(b"x" * 9000)
-            case "older":
-                _older(life)
-            case "missing":
-                life.store.close()
-                file.unlink()
-            case "busy":
-                him.execute("BEGIN EXCLUSIVE")
-            case _:
-                pass
+        spoil(life, him, bad)
         assert "Turn it off" in v.page("/commission")
         after = unescape(v.press("/commission", on="no"))
         assert "doesn't start by himself" in after and "Turn it off" not in after
@@ -697,25 +699,36 @@ def test_the_button_that_turns_him_off_is_there_and_works_whatever_the_record_is
     him.close()
 
 
+@pytest.mark.parametrize(
+    "bad", ["damaged", "older", "missing", "busy", "read only", "good"]
+)
 def test_an_adult_who_is_taken_out_is_signed_out(
     the_pages: Callable[..., RealLife],
     visiting: Callable[[str, Callable[[Visit], None]], None],
     monkeypatch: pytest.MonkeyPatch,
+    bad: str,
 ) -> None:
-    """The settings still name him, so the folder has a mistake in it."""
+    """The settings still name him, so the folder has a mistake in it. And the record
+    may be no use, or only be read: then he could still read what was said."""
+    monkeypatch.setattr(joined, "RealDesk", partial(RealDesk, patience=0.2))
     monkeypatch.setattr(starting, "pages", partial(starting.pages, again=0))
     life = the_pages("--adults")
+    file = life.record / "robin.db"
+    him = sqlite3.connect(file, autocommit=True, check_same_thread=False)
 
     def visit(v: Visit) -> None:
         v.page("/")
+        spoil(life, him, bad)
         [marigold, _, tuppence] = life.people.read_text().split("[[people]]")[1:]
         life.people.write_text(f"[[people]]{marigold}[[people]]{tuppence}")
         life.left_alone(life.people, SURELY - timedelta(minutes=1))
-        v.page("/")
+        v.page("/" if bad in ("good", "read only") else "/commission")
         life.left_alone(life.people, SURELY)
-        assert "/sign-in" in str(v.browser.get("/").url)
+        for where in ("/", "/commission"):
+            assert "/sign-in" in str(v.browser.get(where).url)
 
     visiting("bertram", visit)
+    him.close()
 
 
 def test_one_wrong_setting_doesnt_take_the_first_page_away(
