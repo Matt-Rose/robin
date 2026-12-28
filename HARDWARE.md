@@ -62,6 +62,14 @@ Pins are in `safety-controller/firmware/board.hpp`.
   removes the Pi's supply and the Pico's 5 V, and latches off. (calculated) The Pi acts on the first two (order 51), once he has stood still for 10 s.
 - Waking him after that: plug in the charger, then switch him off and on. The charger alone doesn't restart the Pi.
 - Plugging in the charger stops the motors but not the Pi or the head.
+- **Battery sensor (INA260):** IN+ goes to the main fuse, on the battery's side, and IN- to the joint where the charging socket and the switch meet. So current out of the battery
+  reads positive, and `battery_out` is 1. (designed; check the sign the first time it's powered)
+  - **The charger's current passes through it, the other way, and reads negative.** While he's on and charging, it shows what goes into the battery after his own use is taken off.
+  - It has no power while he's switched off, so a charge then isn't counted.
+- **The charger holds 14.2 V at its own end in its lithium mode, and never more.** It then drops to 13.5 V. (maker) The sensor sees less, by what the lead and plug lose: about 0.05 V at 1 A. (calculated)
+  So "full" has to be looked for at 14.0 V, not 14.2.
+- **At rest, this kind of battery reads about** 12.8 V at a tenth, 13.0 at a fifth, 13.2 at a half and 13.3 or more when full. (typical curves; measure his)
+- **The Pico keeps its power while the Pi restarts, and after it has shut down.** It hangs on the 5 V supply, which has a fuse of its own. Only the switch and the cut-off at about 11.5 V take it away. (designed)
 
 ## Pi 5 header
 

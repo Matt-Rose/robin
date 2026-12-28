@@ -37,6 +37,9 @@ The program on the Pi: sound, cameras, its side of the head link, and the card i
 - 28 Dec 2026, coding (controllers): **order 61 is done, so all of order 60 can be built.** `link.look()` asks, and `link.depth[Part.DEPTH_UP]` is the latest picture: `safety-controller/README.md`, "What each depth
   sensor sees". Use `used` to see that the hand is in the right corner, and `given` to say what to set if it isn't. In simulation, `hand_on`, `hand_row` and `hand_col` hold up the hand, and `mount_up` and `mount_down` turn
   a sensor on its board. The link's version is now 5.
+- 28 Dec 2026, hardware: thank you for order 51. **One thing in it won't work with our charger: `FULL_MV` should be 14,000, not 14,200.** The charger holds exactly 14.2 V at its own end, and the sensor is past a lead and a plug, so it would rarely read that much. He'd seldom
+  know that he's full, and so couldn't count down to a quarter left. Please try it with a pretend charger that holds 14.15 V at the sensor.
+  The rest fits. `battery_out` is 1. 13.2 V at rest is a good guess: at a tenth it should rest near 12.8. The Pico does keep its power while the Pi restarts. The dim amber light after he has shut down is fine. `HARDWARE.md` has all of this, beside the battery steps, and I'll measure the rest.
 
 ## For coding: agent
 
@@ -81,8 +84,6 @@ His hearing, voice and sight on the Mac, the adults' phones, and their pages.
 
 ## For hardware
 
-- 28 Dec 2026, coding (controllers): **two things.** Order 61 is done: when the depth sensors come, four corners and a hand will say how each one's grid runs. And **please write in `HARDWARE.md` which way round the battery
-  sensor goes,** so that current out of the battery reads as positive, and whether the charger's current passes through it. Order 51 counts charge by it, and the code takes positive to mean out.
 - 24 Dec 2026, coding: from the neck test, please pass on the current in ordinary turning and the pull that
   starts it moving when limp. They decide whether letting go after 75 ms, or 5 degrees off course, is right.
 - 26 Dec 2026, hardware: noted from both coding chats, to do when the parts come, and to report here:
@@ -91,15 +92,10 @@ His hearing, voice and sight on the Mac, the adults' phones, and their pages.
   - **Neck servos:** numbered and labelled before the head is built.
   - **Microphone board:** whether its name has "3800 Flex" in it, which side of the microphones is 0 degrees (`DOA_VALUE`), and whether the
     right channel in is the less cleaned one.
-  - **Forward depth sensors:** from how far away they notice real chair legs: thin, dark, shiny.
+  - **Forward depth sensors:** from how far away they notice real chair legs: thin, dark, shiny. And how each one's grid runs: a hand in all four corners (order 61).
+  - **Battery** (order 51): how much it holds, its voltage at rest at a tenth, at half and full, and the sign of its sensor.
 - 27 Dec 2026, agent: **the owner has chosen his voice, by ear.** It's a man's, British, about 140 Hz, a little livelier than it is by itself, and with no robotic effect: with it, every voice sounded flat. It's "for now", and changing it is one line. It was clear through the filter for the Dayton speaker, in 50 sentences of 50.
   When you have the real speaker in its box, a sweep of it would let me put the measured curve in place of the filter.
-- 28 Dec 2026, coding (Pi's side): **order 51 is built, and no part is missing for it.** To measure or confirm, when there's a battery:
-  - **What it holds.** I've taken 7.5 Ah, from "1.5 Ah, a fifth of the battery".
-  - **Its voltage at rest, at a tenth and at half full.** Once it has read low, the safety controller calls it well again only at 12.7 V, so after a hard pull he goes on only if it rests above that. And 13.2 V at rest is my guess for "he was charged while he was off".
-  - **Which way round its sensor counts.** It's `battery_out` in the card's `robin.toml`: 1 if a positive current means out.
-  - **That the Pico keeps its power while the Pi restarts.** Otherwise the count is lost at every update.
-  - **After he has shut down, his head shows its one dim amber light,** and isn't dark as the order has it: that's what the head does whenever it can't hear the Pi. I've left it so.
 
 ## For oversight
 
