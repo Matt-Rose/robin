@@ -60,11 +60,6 @@ void Memory::forget_seen_past(int sensor, const uint16_t* mm, const bool* obstac
   const float step = 5.625f * kPi / 180;
   // The edges of the two views together: where theirs meet, one sensor takes over from the other.
   const int top = c.pitch_deg > 0 ? 1 : 0, bottom = c.pitch_deg < 0 ? 6 : 7;
-  const auto zone = [&](int row, int col) {
-    int i = c.flip_rows ? 7 - row : row, j = c.flip_cols ? 7 - col : col;
-    if (c.transpose) { const int t = i; i = j; j = t; }
-    return i * 8 + j;
-  };
   for (Seen& o : seen_) {
     if (!o.used) continue;
     const float ahead = o.at.x - c.x, left = o.at.y - c.y, up = o.at.z - c.z;
@@ -73,7 +68,7 @@ void Memory::forget_seen_past(int sensor, const uint16_t* mm, const bool* obstac
     const int col = static_cast<int>(lroundf(3.5f - atanf(left / d) / step));
     const int row = static_cast<int>(lroundf(3.5f - atanf((up * cp - ahead * sp) / d) / step));
     if (col < 1 || col > 6 || row < top || row > bottom) continue;
-    const int i = zone(row, col);
+    const int i = c.zone(row, col);
     const float beyond = mm[i] == 0 ? kFar : mm[i] - d;  // how far past it this zone sees
     if (obstacle[i] && fabsf(beyond) < cfg_.remember_same) { o.used = false; continue; }
     // Less than that beyond it may be a wall that it stands against, so it's kept.
@@ -82,7 +77,7 @@ void Memory::forget_seen_past(int sensor, const uint16_t* mm, const bool* obstac
     // it may be shiny or dark, and still there.
     for (int r = row > 0 ? row - 1 : 0; r <= row + 1 && r < 8; r++)
       for (int k = col - 1; k <= col + 1; k++) {
-        const int n = zone(r, k);
+        const int n = c.zone(r, k);
         if (mm[n] == kUnsure || (obstacle[n] && mm[n] < d + cfg_.remember_gone)) past = false;
       }
     uint8_t& gone = o.gone[sensor];

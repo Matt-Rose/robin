@@ -117,6 +117,7 @@ class Robot:
         self.enable = False
         self.ack = 0
         self.overrule = False
+        self.show_depth = False
         self.pi_alive = True
         for name, value in knobs.items():
             self.set(name, value)
@@ -190,6 +191,7 @@ class Robot:
                         self.enable,
                         self.ack,
                         self.overrule,
+                        self.show_depth,
                     )
                 )
             LIB.sim_step(self._sim, step)

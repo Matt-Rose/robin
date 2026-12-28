@@ -3,6 +3,8 @@
     link = Link.open("/dev/ttyACM0")
     link.drive(left, right)      # mm/s at each wheel's rim. Call at 20 Hz or faster.
     link.status                  # latest Status, or None
+    link.look()                  # if parked: ask what the depth sensors see. 20 Hz
+    link.depth                   # latest Picture from each, by Part
 
 The Pico stops the robot if this goes quiet for 200 ms. That covers a crashed Pi, NOT
 lost Wi-Fi: whatever calls drive() must itself stop calling it when the Mac goes quiet.
@@ -21,7 +23,7 @@ from typing import Protocol as Interface
 
 import serial
 
-VERSION = 4
+VERSION = 5
 
 
 class State(IntEnum):
@@ -230,6 +232,23 @@ class Status:
         return self.hazards & ~DIRECTIONAL
 
 
+_ROW = struct.Struct("<BBBBB8H8H")
+
+Grid = tuple[tuple[int, ...], ...]  # 8 rows of 8, mm
+
+
+@dataclass(frozen=True)
+class Picture:
+    """What one depth sensor saw: mm, NO_ECHO or UNSURE."""
+
+    NO_ECHO = 0
+    UNSURE = 0xFFFF  # an echo that it doesn't trust
+
+    number: int  # another for each new picture, wrapping at 256
+    given: Grid  # as the sensor gave it
+    used: Grid  # as the safety controller uses it: row 0 the top, column 0 his own left
+
+
 def _clip(speed: int) -> int:
     return max(-32000, min(32000, int(speed)))
 
@@ -246,6 +265,10 @@ class Protocol:
         self.status: Status | None = None
         # Readings that never came, since this started listening. Motors: only in RUN.
         self.missed = dict.fromkeys(Part, 0)
+        # The latest from each depth sensor. It stays when a sensor goes quiet, so watch
+        # its number, or status.faults.
+        self.depth: dict[Part, Picture] = {}
+        self._rows: list[tuple[int, ...]] = []  # of the picture that's arriving
         self._clock = clock
         self._reports: dict[str, tuple[Report, float]] = {}
         self._seq = 0
@@ -271,6 +294,7 @@ class Protocol:
         enable: bool = True,
         ack: int = 0,
         overrule: bool = False,
+        show_depth: bool = False,
     ) -> bytes:
         self._seq = (self._seq + 1) & 0xFFFF
         return encode(
@@ -279,7 +303,7 @@ class Protocol:
                 1,
                 VERSION,
                 self._seq,
-                enable | overrule << 1,
+                enable | overrule << 1 | show_depth << 2,
                 ack,
                 _clip(left),
                 _clip(right),
@@ -291,15 +315,33 @@ class Protocol:
         self._buffer += data
         *packets, rest = self._buffer.split(b"\0")
         self._buffer = bytearray(rest[-256:])
-        found = [
-            s
-            for p in packets
-            if p and (d := decode(bytes(p))) and (s := Status.parse(d))
-        ]
-        for s in found:
-            self._add_misses(s)
-            self.status = s
+        found: list[Status] = []
+        for d in (decode(bytes(p)) for p in packets if p):
+            if d is None:
+                continue
+            if s := Status.parse(d):
+                self._add_misses(s)
+                self.status = s
+                found.append(s)
+            elif len(d) == _ROW.size and d[0] == 3 and d[1] == VERSION:
+                self._add_row(_ROW.unpack(d))
         return found
+
+    def _add_row(self, row: tuple[int, ...]) -> None:
+        """A picture counts once all its rows have come, in order."""
+        part, number, at = row[2:5]
+        if at == 0:
+            self._rows = []
+        elif len(self._rows) != at or self._rows[0][2:4] != (part, number):
+            self._rows = []  # one was lost
+            return
+        self._rows.append(row)
+        if at == 7:
+            self.depth[Part(part)] = Picture(
+                number,
+                tuple(r[5:13] for r in self._rows),
+                tuple(r[13:] for r in self._rows),
+            )
 
     def _add_misses(self, s: Status) -> None:
         last = self.status
@@ -348,6 +390,12 @@ class Link(Protocol):
 
         Keep calling this while idle, or the lights show the Pi as lost."""
         self._port.write(self.command(enable=False))
+        self.poll()
+
+    def look(self) -> None:
+        """Like park(), and asks what both depth sensors see, for self.depth. It only
+        answers while parked. For a person to check how they're fitted."""
+        self._port.write(self.command(enable=False, show_depth=True))
         self.poll()
 
     def clear(self, overrule: bool = False) -> bool:

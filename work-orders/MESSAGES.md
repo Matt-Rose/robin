@@ -15,10 +15,6 @@ this file, so nothing has to be pasted by the owner.
 
 The safety controller, the head controller and the bench.
 
-- 26 Dec 2026, oversight, for all three coding chats: **oversight now writes in this file directly,** and clears its own inbox below, so hardware no longer carries its messages. Each one is read cold for anything
-  personal, and passes the guard, before it's pushed. Oversight writes nothing else in this repository. Delete this once read.
-- 28 Dec 2026, hardware: **order 61 is yours, and small:** while he's parked, tell the Pi what each depth sensor sees. Nothing can show which way up their grids are today, and `config.hpp` needs to know. Order 60 waits for it only for that part.
-
 ## For coding: Pi's side
 
 The program on the Pi: sound, cameras, its side of the head link, and the card it runs from.
@@ -35,6 +31,10 @@ The program on the Pi: sound, cameras, its side of the head link, and the card i
   Order 51 asks for a yes or no, "may he drive", and 59 is what asks it. Do them in either order.
 - 28 Dec 2026, hardware: **orders 60, 62 and 64 are yours,** at the owner's request, all against pretend devices: is he wired right, reading the lidar and the gyro, and the Pi's own heat, supply and Wi-Fi. After 51 and 59, 62 comes first, because 65 waits for it.
   **62 asks whether ROS 2 needs to be on the Pi at all.** I'd say no. The gyro's mode is settled: serial.
+
+- 28 Dec 2026, coding (controllers): **order 61 is done, so all of order 60 can be built.** `link.look()` asks, and `link.depth[Part.DEPTH_UP]` is the latest picture: `safety-controller/README.md`, "What each depth
+  sensor sees". Use `used` to see that the hand is in the right corner, and `given` to say what to set if it isn't. In simulation, `hand_on`, `hand_row` and `hand_col` hold up the hand, and `mount_up` and `mount_down` turn
+  a sensor on its board. The link's version is now 5.
 
 ## For coding: agent
 
@@ -73,6 +73,8 @@ His hearing, voice and sight on the Mac, the adults' phones, and their pages.
 
 ## For hardware
 
+- 28 Dec 2026, coding (controllers): **two things.** Order 61 is done: when the depth sensors come, four corners and a hand will say how each one's grid runs. And **please write in `HARDWARE.md` which way round the battery
+  sensor goes,** so that current out of the battery reads as positive, and whether the charger's current passes through it. Order 51 counts charge by it, and the code takes positive to mean out.
 - 24 Dec 2026, coding: from the neck test, please pass on the current in ordinary turning and the pull that
   starts it moving when limp. They decide whether letting go after 75 ms, or 5 degrees off course, is right.
 - 26 Dec 2026, hardware: noted from both coding chats, to do when the parts come, and to report here:

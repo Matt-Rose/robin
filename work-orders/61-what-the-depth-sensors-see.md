@@ -1,6 +1,6 @@
 # 61 — Show what each depth sensor sees
 
-Status: queued
+Status: done
 Component: Safety controller
 Grade: opus
 Size: S
@@ -49,5 +49,16 @@ While he's parked, the Pi can ask the safety controller for the 64 distances tha
 **From hardware, 28 Dec 2026:** the model has both sensors the same way up, but how each sensor's grid runs on its little board hasn't been checked against the maker's drawing. So expect to find out here.
 
 ## Outcome
+
+Done 28 Dec 2026 by one agent on Opus 5.6, in simulation and on an emulated Pico. How it works is in `safety-controller/README.md`, "What each depth sensor sees".
+
+- **A new message, one row at a time,** as recommended. The status is unchanged. The link's version went from 4 to 5, so the Pico and the Pi need this version together.
+- **The turning is now worked out in one place,** `DepthCfg::zone()`. It was written out twice before, once for looking ahead and once for the memory, and neither had ever been tested on a
+  sensor that was turned. All eight ways now drive the same, past a post and back.
+- **The four corners settle it:** in simulation, only one of the eight settings fits what's seen.
+- **The loop isn't later for it:** in the emulator, the longest was 8.7 ms unasked and 8.5 asked. That chip is slower than the real one. While he's driving, the same drive gives the same statuses,
+  asked or not.
+- **Not tried:** a real sensor. The firmware's own part, reading the sensors, hasn't changed.
+
 
 ## Verdict

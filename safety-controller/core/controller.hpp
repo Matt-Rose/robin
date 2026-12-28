@@ -114,6 +114,7 @@ class Controller {
   void stop(uint32_t why);
   void set_speeds(uint32_t dt);
   size_t write_status(uint32_t now, uint8_t* out);
+  size_t write_depth_row(const Inputs&, uint8_t* out);
 
   const Config cfg_;
   State state_ = State::Parked;
@@ -179,6 +180,12 @@ class Controller {
   bool pin_ = false;
   uint32_t status_in_ = 0;
   uint16_t status_seq_ = 0;
+
+  // One depth sensor's picture, kept still while its rows go to the Pi one by one.
+  bool unshown_[kDepth] = {};  // it has a picture that the Pi hasn't been shown
+  DepthIn showing_{};
+  int showing_from_ = 0;  // the sensor
+  int next_row_ = 8;      // 8: none under way
 };
 
 }  // namespace sc

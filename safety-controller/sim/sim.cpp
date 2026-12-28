@@ -54,6 +54,9 @@ uint8_t crc_table_free(const uint8_t* p, int n) {  // written apart from the cor
 // only_motor: 1 left, 2 right: motor_error, motor_mode and motor_deaf are that one's alone. miss_part: one reading in
 // ten from this part never comes (Part in controller.hpp). depth_restarts: a dead depth sensor is restarted, as the
 // firmware does it, 2 s in every 3, and nothing else can be read meanwhile. 2: that hangs, for 20 s at a time.
+// hand_on: a hand held up close, at hand_mm, in one corner of one depth sensor's view (Part): hand_row and hand_col are 0 or 1,
+// top and left first, as the robot sees it. mount_up, mount_down: how each depth sensor's board is really turned: 1 transposed, 2 rows
+// flipped, 4 columns flipped, added up. -1: as config.hpp says.
 // The knobs tests can turn, with their normal values.
 #define KNOBS(X) \
   X(edge_on, 0) X(edge_nx, 1) X(edge_ny, 0) X(edge_d, 1e9) \
@@ -69,7 +72,8 @@ uint8_t crc_table_free(const uint8_t* p, int n) {  // written apart from the cor
   X(slip_left, 0) X(slip_right, 0) X(grip_left, 1e9) X(grip_right, 1e9) X(depth_noise, 0) X(dead_floor, -1) X(blind_floor, -1) X(dead_depth, -1) X(hang_main, 0) \
   X(hang_sensors, 0) X(watchdog, 1) X(stall_ms, 0) \
   X(pump_shorted, 0) X(rail_falls, 100) X(sag, 300) X(regen, 300) X(sense, 0) \
-  X(battery_mv, 13200) X(dead_battery, 0) X(only_motor, 0) X(miss_part, -1) X(depth_restarts, 0)
+  X(battery_mv, 13200) X(dead_battery, 0) X(only_motor, 0) X(miss_part, -1) X(depth_restarts, 0) \
+  X(hand_on, -1) X(hand_row, 0) X(hand_col, 0) X(hand_mm, 150) X(mount_up, -1) X(mount_down, -1)
 struct Knobs {
 #define X(name, value) double name = value;
   KNOBS(X)
@@ -208,6 +212,24 @@ struct Sim {
       }
       if (f.mm[i] > 0 && f.mm[i] != kUnsure && p.depth_noise > 0)
         f.mm[i] = static_cast<uint16_t>(std::max(1.0, f.mm[i] + (rnd() * 2 - 1) * p.depth_noise));
+      if (p.hand_on == kDepthPart + s && (i / 8 < 3) == (p.hand_row == 0) && (i / 8 < 3 || i / 8 > 4) &&
+          (i % 8 < 3) == (p.hand_col == 0) && (i % 8 < 3 || i % 8 > 4))
+        f.mm[i] = static_cast<uint16_t>(p.hand_mm);
+    }
+    return as_mounted(s, f);
+  }
+  // That was as he'd see it. This is the order in which the sensor gives it. Written apart from DepthCfg::zone().
+  DepthIn as_mounted(int s, const DepthIn& seen) {
+    const DepthCfg& c = cfg.depth[s];
+    const int turned = static_cast<int>(s == 0 ? p.mount_up : p.mount_down);
+    const int how = turned >= 0 ? turned : c.transpose + 2 * c.flip_rows + 4 * c.flip_cols;
+    DepthIn f = seen;
+    for (int i = 0; i < 64; i++) {
+      int row = i / 8, col = i % 8;
+      if (how & 1) std::swap(row, col);
+      if (how & 2) row = 7 - row;
+      if (how & 4) col = 7 - col;
+      f.mm[i] = seen.mm[row * 8 + col];
     }
     return f;
   }
@@ -442,6 +464,7 @@ struct Sim {
     if (n == "tolerated") return ctl ? ctl->tolerated() : 0;
     return NAN;
   }
+  static void turn_grid(DepthCfg& c, int how) { c.transpose = how & 1; c.flip_rows = how & 2; c.flip_cols = how & 4; }
   bool set(const std::string& n, double v) {
     if (n == "x") pos.x = v;
     else if (n == "y") pos.y = v;
@@ -459,6 +482,8 @@ struct Sim {
     else if (n == "cfg.remember_within") cfg.remember_within = static_cast<float>(v);
     else if (n == "cfg.v_forward") cfg.v_forward = static_cast<float>(v);
     else if (n == "cfg.depth_fitted") cfg.depth[0].fitted = cfg.depth[1].fitted = v != 0;
+    else if (n == "cfg.turn_up") turn_grid(cfg.depth[0], static_cast<int>(v));
+    else if (n == "cfg.turn_down") turn_grid(cfg.depth[1], static_cast<int>(v));
     else if (double* q = p.find(n)) *q = v;
     else return false;
     return true;

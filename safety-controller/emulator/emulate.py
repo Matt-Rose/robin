@@ -15,7 +15,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
-from robin.safety_link import Hazard, Protocol, Report, State
+from robin.safety_link import Hazard, Part, Protocol, Report, State, decode
 
 HERE = Path(__file__).resolve().parent
 BUILD = HERE / "build"
@@ -31,13 +31,14 @@ def build() -> None:
 
 
 def commands() -> list[dict[str, Any]]:
-    """A Pi that connects, arms at 1.3 s, and drives at 2.2 s."""
+    """A Pi that connects, arms at 1.3 s, and drives at 2.2 s. All along it asks what
+    the depth sensors see."""
     pi = Protocol(clock=lambda: 0.0)
     pi.report(wifi=Report.OK, mac=Report.TROUBLE, claude=Report.DOWN)
     sent: list[dict[str, Any]] = []
     for ms in range(1000, 3400, 20):
         speed = 200 if ms >= 2200 else 0
-        packet = pi.command(speed, speed, enable=ms >= 1300)
+        packet = pi.command(speed, speed, enable=ms >= 1300, show_depth=True)
         sent.append({"ms": ms, "hex": packet.hex()})
     return sent
 
@@ -109,6 +110,32 @@ def check_bump(seen: dict[str, Any]) -> None:
     assert len({colours(s["bits"])[1] for s in whole}) > 10, "light 2 swells and fades"
 
 
+def check_view(seen: dict[str, Any]) -> None:
+    """What the depth sensors see is shown while he's parked, and nothing runs late."""
+    sent = [p for p in bytes.fromhex(seen["usb"]).split(b"\0") if p]
+    pi = Protocol()
+    rows, parked = [0, 0], True
+    for packet in sent:
+        for s in pi.feed(packet + b"\0"):
+            parked = s.state == State.PARKED
+        rows[not parked] += (decode(packet) or b"\0")[0] == 3
+    assert rows[0] >= 32, "both sensors, twice over"
+    assert rows[1] == 0, "and none once he arms"
+    assert set(pi.depth) == {Part.DEPTH_UP, Part.DEPTH_DOWN}
+    down, up = pi.depth[Part.DEPTH_DOWN], pi.depth[Part.DEPTH_UP]
+    assert down.used[7][0] < 300 < down.used[0][0], "the floor is nearest at the bottom"
+    assert up.used[0][0] == 3000, "and the other looks up"
+
+    # This chip is slower than the real one: it has to do its sums without the hardware
+    # for them. So what counts is that asking makes no difference.
+    frames = [f["ms"] for f in seen["frames"]]  # one in every loop
+    gaps = [(b, b - a) for a, b in zip(frames, frames[1:], strict=False)]
+    asked = max(gap for at, gap in gaps if 1050 < at < 1300)
+    before = max(gap for at, gap in gaps if 500 < at < 1000)
+    print(f"      longest between loops: {before:.2f} ms unasked, {asked:.2f} asked")
+    assert asked < before + 0.3, "parked and asked, the loop still keeps time"
+
+
 def check_hang(seen: dict[str, Any]) -> None:
     assert seen["relayEdges"][-1] < TROUBLE + 1, (
         "a hung program stops pulsing the relay"
@@ -139,6 +166,7 @@ def check_snap(seen: dict[str, Any]) -> None:
 
 CHECKS: dict[str, tuple[Callable[[dict[str, Any]], None], str]] = {
     "bump": (check_bump, "drives, reports, and stops on a bump"),
+    "view": (check_view, "shows what the depth sensors see, only while parked"),
     "hang": (check_hang, "a hung program lets go of the relay, and is reset"),
     "cut": (check_cut, "without the stop button's wire, it never arms"),
     "snap": (check_snap, "if that wire breaks on the move, it stops"),

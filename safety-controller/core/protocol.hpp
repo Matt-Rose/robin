@@ -23,8 +23,8 @@ bool parse_motor(const uint8_t in[kMotorFrame], MotorReply& out);
 
 // ---------- Pi link ----------
 // Little-endian payload + CRC-16/CCITT-FALSE, COBS-encoded, ended by a zero byte.
-constexpr uint8_t kLinkVersion = 4;
-constexpr uint8_t kMsgCommand = 1, kMsgStatus = 2;
+constexpr uint8_t kLinkVersion = 5;
+constexpr uint8_t kMsgCommand = 1, kMsgStatus = 2, kMsgDepthRow = 3;
 constexpr size_t kMaxPayload = 96;
 constexpr size_t kMaxPacket = kMaxPayload + 5;
 
@@ -36,6 +36,7 @@ struct Command {
   bool enable = false;
   uint8_t ack = 0;             // stop_id being acknowledged, 0 for none
   bool overrule = false;       // with ack: "I've looked, and I'll choose the way out"
+  bool show_depth = false;     // send what the depth sensors see. Only while parked
   uint8_t health = 0;          // Report for Wi-Fi (bits 0-1), Mac (2-3), Claude (4-5)
   int16_t left = 0, right = 0; // wheel rim speeds, mm/s, + is forwards
   bool still() const { return left == 0 && right == 0; }

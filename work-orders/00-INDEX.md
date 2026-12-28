@@ -27,7 +27,7 @@ talks and moves his head, and doesn't drive. Stage 1b is mobility.
   44, on the Pi's side, comes before 41.
 - **1b:** the safety controller, from oversight review 1 and the hardware side. Those are done, and so is 27, the
   memory of obstacles that came out of 03. 51 (stopping before the battery is flat) and 52 (asking for a charge) are built now, in simulation, to show what the hardware is missing. So is 59, the Pi's half of driving.
-  60 to 65 came out of a search for what depends on the hardware and nobody had planned, and can all be done before anything is bought. 60 checks that he's wired right, with 61 to show what the depth sensors see. 62 reads the lidar and the gyro,
+  60 to 65 came out of a search for what depends on the hardware and nobody had planned, and can all be done before anything is bought. 60 checks that he's wired right, with 61, which is done, to show what the depth sensors see. 62 reads the lidar and the gyro,
   63 says where in the room a camera is looking (for 1a too), 64 watches the Pi's own heat, supply and Wi-Fi (for 1a too), and 65 tries finding his way on the Mac, after 59 and 62.
 - **Either:** 11, the bench tool, and 30, its Pico's firmware, are done, and have never met real hardware. So are 31, the motor's voltage
   sweep, which settles the battery, and 47, which tests the relay transistor's gate.

@@ -63,6 +63,10 @@ void Controller::tick(const Inputs& in, Outputs& out) {
   if (status_in_ >= 20) {
     status_in_ = 0;
     out.pi_tx_n = write_status(in.now_ms, out.pi_tx);
+  } else if (state_ == State::Parked && cmd_.show_depth && link_age_ <= cfg_.link_timeout) {
+    out.pi_tx_n = write_depth_row(in, out.pi_tx);
+  } else {
+    next_row_ = 8;
   }
 }
 
@@ -114,7 +118,7 @@ void Controller::read_sensors(const Inputs& in, uint32_t dt) {
     depth_seen_[i] = true;
     depth_count_[i] = d.count;
     depth_age_[i] = 0;
-    fresh[i] = any = true;
+    fresh[i] = any = unshown_[i] = true;
   }
   if (any) look_ahead(in, fresh);
 }
@@ -156,11 +160,8 @@ void Controller::look_ahead(const Inputs& in, const bool* fresh) {
     int missing = 0;
     Memory::Point at[kZones];
     bool obstacle[kZones] = {};
-    for (int i = 0; i < kZones; i++) {
-      int row = i / 8, col = i % 8;
-      if (c.transpose) { const int t = row; row = col; col = t; }
-      if (c.flip_rows) row = 7 - row;
-      if (c.flip_cols) col = 7 - col;
+    for (int k = 0; k < kZones; k++) {
+      const int row = k / 8, col = k % 8, i = c.zone(row, col);
       const float te = tanf((3.5f - static_cast<float>(row)) * 5.625f * kPi / 180);
       const float ta = tanf((3.5f - static_cast<float>(col)) * 5.625f * kPi / 180);
       const float ux = cp - te * sp, uz = sp + te * cp;  // per mm of reported distance
@@ -476,6 +477,33 @@ void Controller::set_speeds(uint32_t dt) {
 }
 
 // ---------------------------------------------------------------- report to the Pi
+
+// For a person to check which sensor is which, and which way up. Nothing here acts on it. Each row goes out twice: as the
+// sensor gave it, and as look_ahead() and the memory use it, turned the way that config.hpp says.
+size_t Controller::write_depth_row(const Inputs& in, uint8_t* out) {
+  if (next_row_ > 7) {
+    // An old one would look like news, if its sensor had died since.
+    const auto has_news = [&](int i) { return unshown_[i] && depth_age_[i] <= cfg_.depth_timeout; };
+    int s = 1 - showing_from_;  // in turn, if both have a new one
+    if (!has_news(s)) s = showing_from_;
+    if (!has_news(s)) return 0;
+    unshown_[s] = false;
+    showing_ = in.depth[s];
+    showing_from_ = s;
+    next_row_ = 0;
+  }
+  uint8_t p[5 + 2 * 8 * 2] = {kMsgDepthRow, kLinkVersion, static_cast<uint8_t>(kDepthPart + showing_from_), showing_.count, static_cast<uint8_t>(next_row_)};
+  for (int col = 0; col < 8; col++) {
+    const uint16_t given = showing_.mm[next_row_ * 8 + col], used = showing_.mm[cfg_.depth[showing_from_].zone(next_row_, col)];
+    uint8_t* at = p + 5 + 2 * col;
+    at[0] = static_cast<uint8_t>(given);
+    at[1] = static_cast<uint8_t>(given >> 8);
+    at[16] = static_cast<uint8_t>(used);
+    at[17] = static_cast<uint8_t>(used >> 8);
+  }
+  next_row_++;
+  return encode_packet(p, sizeof p, out);
+}
 
 size_t Controller::write_status(uint32_t now, uint8_t* out) {
   uint8_t p[kMaxPayload];

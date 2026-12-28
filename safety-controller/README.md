@@ -171,6 +171,18 @@ ever stops him or lets him go.
   drop sensors waiting for 2 s in every 3, by estimate, or for 20 s at a time if it hangs.
 - **Several parts at once usually have one cause:** all the drop sensors share a wire, and so do both motors.
 
+## What each depth sensor sees
+
+`config.hpp` has to be told which way up each depth sensor's grid is (`transpose`, `flip_rows`, `flip_cols`). If that's wrong, he takes the floor for an obstacle, or misses one. So
+while he's parked, the Pi can ask to be shown: `link.look()` at 20 Hz, then `link.depth[Part.DEPTH_UP]` and `[Part.DEPTH_DOWN]`. Order 60 makes a check for a person out of it.
+
+- **Each picture comes twice:** `given`, as the sensor had it, and `used`, as he acts on it: row 0 is the top, and column 0 his own left. Hold a hand in one corner. `given` tells what to
+  set, and `used` proves that it's right. Both come through `DepthCfg::zone()`, which is also what looks ahead and what the memory uses.
+- **Only while he's parked, and only when asked.** Nothing acts on it, and it can't change a setting.
+- **A sensor that has gone quiet sends nothing,** so its last picture stays in `link.depth`. Watch its `number`, or `status.faults`.
+- **Each picture is eight messages,** a row in each, sent between the statuses. About 9 a second from each sensor. If a row is lost, the whole picture is.
+- **In `given`, a zone is 0 for no echo and 65535 for one that isn't trusted.** The firmware has sorted those out already. Nothing else has been changed.
+
 ## Known gaps
 
 1. **Held at 250 mm/s until braking is measured** (`decisions.md` 3). It needs 52 mm to stop and the
@@ -221,7 +233,7 @@ Pins are in `firmware/board.hpp` (proposed, nothing is wired).
 - [ ] How often each drop sensor really reports (assumed every 29 ms with eight on the bus). Then set `floor_every`, or healthy sensors seem to miss
       readings
 - [ ] Battery voltage in the status against a meter
-- [ ] Which way up each depth sensor's grid is (`transpose`, `flip_rows`, `flip_cols`)
+- [ ] Which way up each depth sensor's grid is (`transpose`, `flip_rows`, `flip_cols`): "What each depth sensor sees", above
 - [ ] From how far away the depth sensors see real chair legs: thin, dark and shiny ones. The memory can't hold what they miss
 - [ ] The longest loop, driving with a full memory: over 5 ms, and the relay's pulse slows (`forward-depth.md`: about 1.6 ms expected)
 - [ ] That the motor reports mode 2 at power-on, and goes quiet when the relay opens
