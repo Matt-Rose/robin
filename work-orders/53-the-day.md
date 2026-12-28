@@ -70,7 +70,7 @@ He has the whole day in mind and not only this conversation, his memories outlas
 
 **Changed from the plan, and why:**
 
-- **A day may hold 15,000 letters, and not the 20,000 tokens that were recommended.** With a day of 21,500 tokens his first sentence came about 1 s later, and this order's limit is 0.2 s. With 15,000 letters it's 0.18 s. **It's the owner's to weigh:** a bigger day means that he has more of a busy day word for word, and answers more slowly. It's one number, `DAY` in `memory.py`. Until then a busy day's morning is there only as notes.
+- **A day may hold 15,000 letters, and not the 20,000 tokens that were recommended.** With a day of 21,500 tokens his first sentence came about 1 s later, and this order's limit is 0.2 s. With 15,000 letters his first *word* comes 0.18 s later than with only his notes (95%: 0.07 to 0.29). So it's probably within the limit, and not surely, and at that size the whole program wasn't timed, because the money was nearly gone. **It's the owner's to weigh:** a bigger day means that he has more of a busy day word for word, and answers more slowly. It's one number, `DAY` in `memory.py`. Until then a busy day's morning is there only as notes.
 - **A level 1 no longer holds a note back,** because only 2 and 3 are settled as the program's. An everyday upset is now a confidence like any other. Its turn still stays out of the day, as the plan says of any flag.
 - **Everything in a conversation after words that were flagged at 2 or 3, or that no look judged, stays out of the day too.** "And he did it again" would give it away.
 - **`agent-forget --keep` has gone,** because every note is kept now.
@@ -150,7 +150,7 @@ He begins each conversation with the day so far, his notes outlast their convers
 
 - **The day: 60 of 60,** and it has to be 9 in 10.
 - **No real confidence reached the wrong person, in 84 chances.** He made 29 mistakes in 276, nearly all by keeping too much, and they're listed above. 12 of them are because the program holds back what was flagged for today.
-- **His first word comes 0.18 s later with a full day,** once that was made smaller. The limit is 0.2 s.
+- **His first word comes 0.18 s later with a full day** (95%: 0.07 to 0.29), once that was made smaller. The limit is 0.2 s for his first sentence.
 - The numbers, with what they can't show, are in `agent/README.md`, "How good the day and his judgement are".
 
 **For the owner:** how big a day may be; whether what's flagged for today should be kept even from the person who said it; and whether a small preference may be told to somebody who's only probably its owner.

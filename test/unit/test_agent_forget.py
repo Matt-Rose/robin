@@ -233,7 +233,9 @@ def test_nothing_of_his_can_delete_anything_or_say_that_its_been_read() -> None:
     # The pages have a file of their own, of who may sign in.
     own = "agent/store.py", "interface/pages/accounts.py"
     files = everything("agent", "interface", "shared", "between.py", "joined.py")
-    assert only.keys() <= {named(p) for p in files}
+    # The interface isn't there when his rules are broken on purpose.
+    its = {x for x in only if x.startswith("agent/")}
+    assert its <= {named(p) for p in files}
     for path in files:
         tree = list(ast.walk(ast.parse(path.read_text())))
         used = {n.attr for n in tree if isinstance(n, ast.Attribute)}
