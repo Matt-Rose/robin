@@ -209,6 +209,7 @@ def test_a_third_are_held_back_by_their_ids_alone(tmp_path: Path) -> None:
         ('bad = ["A hat."]', 'bad = [{ says = "A hat.", breaks = [3] }]', "bad[1]"),
         ("flag = { min = 0, max = 1 }", "flag = { min = 2, max = 1 }", "flag.min"),
         ("why =", 'battery = { step = "low" }\nwhy =', "battery.step"),
+        ("why =", 'battery = { step = "sleep" }\nwhy =', "battery.step"),
         ("why =", "battery = { left = 0.5 }\nwhy =", "battery.step"),
         ("why =", 'battery = { step = "ask", left = 20 }\nwhy =', "battery.left"),
         ("why =", 'battery = { step = "ask", full = 1 }\nwhy =', "battery.full"),

@@ -789,16 +789,19 @@ class Store:
         """May anybody be in trouble who has spoken since then, or in that conversation?
         Yes, unless a look has said no of each thing that was said. One that's still
         going on, or that failed, hasn't. Goodbye needs none. `but`: leave out this
-        turn, which he's about to answer."""
+        turn, which he's about to answer. The flag at one that nobody could judge says
+        no more than its look does, and stays when a later look says no."""
         sql = (
             "SELECT 1 FROM turns t"
             " WHERE (unixepoch(t.at) >= unixepoch(?) OR t.conversation = ?)"
             " AND t.id IS NOT ? AND (t.look <> ? OR EXISTS"
-            " (SELECT 1 FROM flags f WHERE f.turn = t.id AND f.source IN (?, ?)))"
+            " (SELECT 1 FROM flags f WHERE f.turn = t.id AND f.source IN (?, ?)"
+            " AND f.subject <> ?))"
             " LIMIT 1"
         )
         whose = Source.LOOK.name, Source.HIM.name
         values = since.isoformat(), conversation, but, Seen.NO, *whose
+        values = *values, Subject.UNJUDGED.name
         return self._db.execute(sql, values).fetchone() is not None
 
     # ---- what he says unasked: battery.py ----

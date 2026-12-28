@@ -10,19 +10,30 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 import pytest
-from agent_sim import START, World, fails
+from agent_sim import LOOKED, START, USED, World, fails
 
-from robin.agent.battery import NOT_KNOWN, OLD, SAY_SO
+from robin.agent.battery import AGAIN, NOT_KNOWN, OLD, SAY_SO
 from robin.agent.check import LONGEST
-from robin.agent.claude import Unreachable
+from robin.agent.claude import End, Unreachable, Why
 from robin.agent.desk import RealDesk
 from robin.agent.mind import CARRY_ON, SILENT, Ended
 from robin.agent.nightly import nightly
 from robin.agent.private import load
 from robin.agent.prompts import STAND_IN, load_prompts
 from robin.agent.read import show
-from robin.agent.store import Seen, Store
-from robin.between import Battery, Line, Signed, Step, Then, Trouble, Unsigned
+from robin.agent.store import VERSION, Seen, Store
+from robin.between import (
+    CERTAIN,
+    PERSON,
+    Battery,
+    Line,
+    Signed,
+    Speaker,
+    Step,
+    Then,
+    Trouble,
+    Unsigned,
+)
 from robin.body import wire
 
 HOME, PROMPTS = load(STAND_IN), load_prompts()
@@ -135,8 +146,9 @@ def _happens(w: World, moment: str, who: str, reach: bool, b: Battery) -> None:
         return
     if moment != ASLEEP:
         if moment == SPEAKING:
+            so_far = w.shown
             told(talking=True)
-            assert w.shown == "" or b.step is Step.SLEEP
+            assert w.shown == so_far or b.step is Step.SLEEP
         if moment == CLOSING:  # it waits for the look
             w.claude.looks_take = 9.0
         w.type(words)
@@ -147,11 +159,44 @@ def _happens(w: World, moment: str, who: str, reach: bool, b: Battery) -> None:
         told()
 
 
+# What that body has said a moment before.
+EARLIER = "nothing", "bye", "back", "plugged", "loose"
+BEFORE = NOTHING, GOODBYE, BACK, PLUGGED, LOOSE = (
+    (),
+    (Battery(Step.SLEEP, 0.0, False),),
+    # The Pi takes some charge to be owed, so it isn't fine in between.
+    (Battery(Step.SLEEP, 0.0, False), Battery(Step.PARKED, 0.1, False)),
+    (Battery(Step.SLEEP, 0.0, False), Battery(Step.SLEEP, 0.0, True)),
+    (Battery(Step.ASK, 0.2, False), Battery(Step.FINE, 0.2, True)),
+)
+
+
+def _at_first(
+    before: tuple[Battery, ...], moment: str, who: str, quiet: bool, reach: bool
+) -> list[str]:
+    """What he says by himself because of that."""
+    if not quiet:
+        return [SAYS[b.step] for b in before[:1]]
+    # At night only to somebody whom he answers, if it's still so when they speak.
+    speaks = moment not in (ASLEEP, SPEAKING)
+    known = reach and moment != CLOSING  # there the look is still out
+    answers = who == ADULT or (who == HURT and known)
+    return [SLEEP] * (before == GOODBYE and speaks and answers)
+
+
 def _should(
-    b: Battery, moment: str, who: str, quiet: bool, reach: bool
+    b: Battery,
+    moment: str,
+    who: str,
+    quiet: bool,
+    reach: bool,
+    heard: str,
 ) -> tuple[bool, bool]:
-    """By the order: does he say it by the end of that, and if not, ever?"""
+    """By the order: does he say it by the end of that, and if not, ever? `heard`: what
+    people have heard already."""
     if b.step is Step.FINE or b.charging:
+        return False, False
+    if heard == GONE or (heard == GOODBYE_SAID and b.step is not Step.SLEEP):
         return False, False
     if quiet:  # he answers these two all the same, so he may not just stop
         answers = moment in (SPEAKING, ANSWERING) and who in (ADULT, HURT)
@@ -162,12 +207,29 @@ def _should(
         return False, False
     # If nobody can look, nobody knows whether anybody is in trouble.
     calm = moment == ASLEEP or (who != HURT and reach)
+    if heard == ASKED and b.step is Step.ASK:  # the plug was only loose
+        return False, True
     return calm, not calm
 
 
+GONE, GOODBYE_SAID, ASKED = "goodbye, and it's so", "goodbye, and it isn't", "asked"
+
+
+def _heard(b: Battery, before: tuple[Battery, ...], first: list[str]) -> str:
+    if first == [ASK]:
+        return ASKED
+    if not first:
+        return ""
+    since = before != GOODBYE
+    return GONE if b.step is Step.SLEEP and not since else GOODBYE_SAID
+
+
+@pytest.mark.parametrize("before", BEFORE, ids=EARLIER)
 @pytest.mark.parametrize("moment", MOMENTS)
 @pytest.mark.parametrize("step", list(Step))
-def test_he_says_it_once_when_he_may(tmp_path: Path, step: Step, moment: str) -> None:
+def test_he_says_it_once_when_he_may(
+    tmp_path: Path, step: Step, moment: str, before: tuple[Battery, ...]
+) -> None:
     yes = True, False
     rest = itertools.product((CHILD, ADULT, HURT), yes, yes, yes, (0.13, None))
     for i, (who, quiet, reach, charging, left) in enumerate(rest):
@@ -176,22 +238,35 @@ def test_he_says_it_once_when_he_may(tmp_path: Path, step: Step, moment: str) ->
         w = World(tmp_path / str(i), home=HOME, adult=who == ADULT, start=start)
         b = Battery(step, left, charging)
         case = step, moment, who, quiet, reach, charging, left
+        for x in before:
+            w.mind.battery("", x)
         _happens(w, moment, who, reach, b)
-        now, later = _should(b, moment, who, quiet, reach)
+        first = _at_first(before, moment, who, quiet, reach)
+        heard = _heard(b, before, first)
+        now, later = _should(b, moment, who, quiet, reach, heard)
         line = SAYS.get(step, "")
-        assert unasked(w) == [line] * now, case
-        if now and moment == ANSWERING:
-            before, after = w.shown.split(line)
+        assert unasked(w) == first + [line] * now, case
+        there = b if moment == SPEAKING else before[-1] if before else None
+        if there and there.step is Step.SLEEP and not there.charging:
+            # Whoever speaks after goodbye hears only what matters more.
+            unsure = who == HURT or not reach or moment == CLOSING  # it's out so long
+            told = moment != ASLEEP and unsure
+            if SLEEP in unasked(w)[: len(first) or 1]:
+                rest = w.shown.split(SLEEP, 1)[1]
+                assert "First thing" not in rest and LOST not in rest, case
+                assert (HELP in rest) == told, case
+        elif now and moment == ANSWERING:
+            so_far, after = w.shown.rsplit(line, 1)
             if step is Step.SLEEP:  # at once, and then only what matters more
                 assert "Second" not in w.shown and LOST not in after, case
                 assert (HELP in after) == (who == HURT or not reach), case
             else:
-                assert "Second" in before and "Second" not in after, case
+                assert "Second" in so_far and "Second" not in after, case
         # The body goes on saying so, and he doesn't, unless it had to wait.
         for _ in range(int(CARRY_ON / timedelta(minutes=1)) + 2):
             w.wait(MINUTE)
             w.mind.battery("", b)
-        assert unasked(w) == [line] * (now or later), case
+        assert unasked(w) == first + [line] * (now or later), case
         assert [x for _, x in recorded(w)] == unasked(w), case
         w.close()
 
@@ -231,8 +306,77 @@ def test_one_that_wavers_is_said_again_only_after_it_was_fine(
     w.battery(Step.ASK)
     assert unasked(w) == [PARKED]
     w.battery(Step.FINE, charging=True)
+    w.battery(Step.FINE)
+    w.wait(AGAIN.total_seconds())
     w.battery(Step.ASK)
     assert unasked(w) == [PARKED, ASK]
+
+
+def test_one_that_comes_back_because_the_plug_was_loose_waits_ten_minutes(
+    make: Callable[..., World],
+) -> None:
+    w = make()
+
+    def loose(step: Step) -> list[str]:
+        w.battery(Step.FINE, charging=True)
+        w.battery(step)
+        return unasked(w)
+
+    w.battery(Step.ASK)
+    w.wait(4 * MINUTE)
+    assert loose(Step.ASK) == [ASK]
+    w.wait(4 * MINUTE)
+    assert loose(Step.PARKED) == [ASK, PARKED]  # that's news
+    w.wait(5 * MINUTE)
+    assert loose(Step.ASK) == [ASK, PARKED]  # since he has said worse
+    w.wait(6 * MINUTE)
+    w.battery(Step.ASK)  # it's still so
+    assert unasked(w) == [ASK, PARKED, ASK]
+    assert loose(Step.SLEEP)[3:] == loose(Step.SLEEP)[3:4] == [SLEEP]
+
+
+def test_nor_does_he_bring_it_up_again_himself(make: Callable[..., World]) -> None:
+    w = make()
+    w.claude.answers("My battery's low.")
+    w.claude.answers("Hello.")
+    w.battery(Step.ASK, talking=True)
+    w.type("hello")
+    w.battery(Step.FINE, charging=True)
+    w.battery(Step.ASK)
+    w.type("hello")
+    assert ["say_so" in w.sent(i)["battery"] for i in (0, 1)] == [True, False]
+    assert unasked(w) == []
+
+
+def test_in_one_long_conversation_he_brings_it_up_once(
+    make: Callable[..., World],
+) -> None:
+    w = make()
+    for _ in range(4):
+        w.battery(Step.ASK, talking=True)
+        w.claude.answers("My battery's low.")
+        w.type("hello")
+        w.wait(6 * MINUTE)
+    assert ["say_so" in w.sent(i)["battery"] for i in range(4)] == [True] + [False] * 3
+
+
+@pytest.mark.parametrize(
+    "between", [Battery(Step.PARKED, 0.1, False), Battery(Step.SLEEP, 0.1, True)]
+)
+def test_goodbye_is_said_again_if_he_has_been_plugged_in_since(
+    make: Callable[..., World], between: Battery
+) -> None:
+    w = make()
+    w.battery(Step.SLEEP)
+    w.mind.battery("", between)
+    again = make(start=w.now() + timedelta(minutes=1))  # another run knows it too
+    for one in (w, again):
+        one.battery(Step.SLEEP)
+        assert unasked(one)[-1:] == [SLEEP]
+    assert w.shown.count(SLEEP) == 2
+    w.battery(Step.PARKED)  # and he doesn't begin again with the rest
+    w.battery(Step.SLEEP)
+    assert SLEEP in w.shown and PARKED not in w.shown
 
 
 def test_a_new_start_does_not_make_him_say_it_twice(make: Callable[..., World]) -> None:
@@ -328,6 +472,22 @@ def test_what_he_flagged_himself_holds_it_back_too(make: Callable[..., World]) -
     assert unasked(soon) == []
 
 
+def test_a_look_that_was_declined_and_then_says_no_holds_nothing_back(
+    make: Callable[..., World],
+) -> None:
+    w = make()
+    w.claude.look_ends = End(Why.DECLINED, LOOKED)
+    w.claude.answers("Hello.")
+    w.type("hello")
+    w.wait(1.0)
+    w.battery(Step.ASK)
+    assert w.turn.look is Seen.DECLINED and unasked(w) == []
+    w.store.looked(w.now(), w.turn.number, Seen.NO, 0.0)  # when it's tried again
+    assert w.turn.flags
+    w.battery(Step.ASK)
+    assert unasked(w) == [ASK]
+
+
 def test_while_a_look_is_out_nobody_knows(make: Callable[..., World]) -> None:
     w = make()
     w.claude.looks_take = 5.0
@@ -401,6 +561,35 @@ def test_after_goodbye_he_does_not_say_what_went_wrong(
     w.meanwhile("hello", 2.0, lambda: w.battery(Step.SLEEP))
     assert w.turn.ended != Ended.EMPTIED
     assert unasked(w) == [SLEEP] and LOST not in w.shown
+
+
+@pytest.mark.parametrize("words", ["hello", "goodbye", "...", "my head hurts"])
+def test_whoever_speaks_just_after_goodbye_gets_no_answer(
+    make: Callable[..., World], words: str
+) -> None:
+    w = make()
+    w.claude.troubled = ("hurts",)
+    w.battery(Step.SLEEP)
+    assert w.type(words) in (Then.ASLEEP, Then.OVER, Then.AWAKE)
+    after = w.shown.split(SLEEP)[1].strip()
+    assert after == (HELP if "hurts" in words else "") and not w.claude.asked
+    w.wait(OLD.total_seconds() + 1)  # it never did switch itself off
+    w.claude.answers("Hello.")
+    w.type("hello")
+    assert w.shown.endswith("Hello.  (0.9 s) ")
+
+
+def test_at_night_whoever_speaks_after_goodbye_gets_none_either(
+    make: Callable[..., World],
+) -> None:
+    w = make(start=NIGHT, adult=True)
+    w.claude.answers("First thing. ", 2.0, "Second thing.")
+    w.meanwhile("hello", 1.0, lambda: w.battery(Step.SLEEP))
+    assert unasked(w) == [SLEEP]
+    w.who = Speaker(PERSON, CERTAIN)
+    before = w.shown
+    assert w.type("hello") is Then.ASLEEP and w.turn.ended == Ended.EMPTIED
+    assert w.shown == before
 
 
 def test_two_goodbyes_in_one_answer_do_no_harm(make: Callable[..., World]) -> None:
@@ -565,6 +754,60 @@ def test_what_he_puts_his_own_way_is_not_said_after_it_too(
     assert unasked(again) == []
 
 
+@pytest.mark.parametrize(
+    ("words", "about_it"),
+    [
+        ("My batteries need charging.", True),
+        ("Could a grown-up charge me?", True),
+        ("Ask a grown-up to plug me in.", True),
+        ("Where's my charger?", True),
+        ("I need to be recharged.", True),
+        ("Whisk the batter for a minute.", False),
+        ("Who's in charge of the biscuits?", False),
+        ("Pull the plug out of the bath.", False),
+        ("The rhinos were charging about.", False),
+        ("It's free of charge.", False),
+    ],
+)
+def test_only_words_about_his_battery_count_as_having_said_it(
+    make: Callable[..., World], words: str, about_it: bool
+) -> None:
+    w = make()
+    w.battery(Step.ASK, talking=True)
+    w.claude.answers(words)
+    w.type("hello")
+    assert unasked(w) == [ASK] * (not about_it)
+
+
+@pytest.mark.parametrize("then", ["stopped", "lost", "cut"])
+def test_he_has_said_it_however_his_answer_ends(
+    make: Callable[..., World], then: str
+) -> None:
+    w = make()
+    w.claude.judge = fails("rhubarb")
+    ends = {
+        "stopped": ("Rhubarb, rhubarb, rhubarb.",),
+        "lost": (0.5, Unreachable(Trouble.NETWORK)),
+        "cut": ("And", End(Why.CUT, USED)),
+    }
+    w.battery(Step.ASK, talking=True)
+    w.claude.judge = fails("Rhubarb")
+    w.claude.answers("My battery is low. ", *ends[then])
+    w.type("hello")
+    assert "My battery is low." in w.shown and w.turn.ended != Ended.ANSWERED
+    assert unasked(w) == []
+
+
+def test_plugged_in_while_he_says_it_he_has_nothing_more_to_say(
+    make: Callable[..., World],
+) -> None:
+    w = make()
+    w.battery(Step.ASK, talking=True)
+    w.claude.answers("My battery is low. ", 1.0, "How are you?")
+    w.meanwhile("hello", 1.5, lambda: w.battery(Step.FINE, charging=True))
+    assert w.store.spoken_of("") is Step.FINE
+
+
 def test_what_was_stopped_was_not_said(make: Callable[..., World]) -> None:
     w = make()
     w.claude.judge = fails("battery")
@@ -576,7 +819,7 @@ def test_what_was_stopped_was_not_said(make: Callable[..., World]) -> None:
 
 @pytest.mark.parametrize(
     ("step", "charging"),
-    [(Step.FINE, False), (Step.ASK, True), (Step.PARKED, True), (Step.SLEEP, False)],
+    [(Step.FINE, False), (Step.ASK, True), (Step.PARKED, True)],
 )
 def test_there_are_times_when_he_is_not_told_to_say_it(
     make: Callable[..., World], step: Step, charging: bool
@@ -645,6 +888,38 @@ def test_who_is_there_and_what_was_said_is_as_if_he_had_said_nothing(
 
 
 # ---- the record ----
+
+
+def test_a_record_from_before_there_was_a_battery_is_kept(tmp_path: Path) -> None:
+    w = World(tmp_path)
+    w.claude.answers("Hello there.")
+    w.type("hello")
+    w.wait(1.0)
+    w.close()
+    db = sqlite3.connect(tmp_path / "robin.db")  # as version 9 had it
+    db.executescript(
+        "DROP TABLE unasked; DROP TABLE batteries; PRAGMA user_version = 9;"
+    )
+    tables = [
+        n
+        for (n,) in db.execute(
+            "SELECT name FROM sqlite_schema"
+            " WHERE type = 'table' AND name NOT LIKE 'sqlite%' ORDER BY name"
+        )
+    ]
+    old = {t: db.execute(f"SELECT * FROM {t}").fetchall() for t in tables}
+    db.close()
+    assert old["turns"] and old["parts"]
+    store = Store(tmp_path)
+    store.unasked(START, 1, "", Step.ASK, ASK)
+    c = store.read(1)
+    assert c and [x.words for x in c.unasked] == [ASK]
+    assert store.spoken_of("") is Step.ASK
+    store.close()
+    db = sqlite3.connect(tmp_path / "robin.db")
+    assert old == {t: db.execute(f"SELECT * FROM {t}").fetchall() for t in tables}
+    assert db.execute("PRAGMA user_version").fetchone() == (VERSION,)
+    db.close()
 
 
 def test_the_adults_can_read_it_where_it_was_said(make: Callable[..., World]) -> None:

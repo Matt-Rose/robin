@@ -22,6 +22,7 @@ from robin.between import Battery, Step
 OLD = timedelta(minutes=3)  # a body says so every minute. After this nobody knows
 JUST = timedelta(minutes=1)  # whoever speaks this soon after a line has heard it. Guess
 LATELY = timedelta(minutes=10)  # and until then he's told that he said it. Guess
+AGAIN = timedelta(minutes=10)  # before he asks again, if the plug was only loose
 STEPS = tuple(Step)
 
 # What each step means for him, as Claude and the check are told.
@@ -33,9 +34,14 @@ MEANS = {
 }
 NOT_KNOWN = "not known just now"
 SAY_SO = "whoever is there may not have heard that yet, so tell them in this answer"
-# Did he? If none of these is in his answer, he left it out, or said it in another
-# language. Then they may hear it once more, and that's better than not at all.
-_SPOKE_OF_IT = re.compile(r"batter|charg|plug", re.IGNORECASE)
+# Did he? Only words that can hardly be about anything else count. If he said it some
+# other way, or in another language, they hear it once more. If "whisk the batter" or
+# "who's in charge" counted, they'd never hear it at all.
+_SPOKE_OF_IT = re.compile(
+    r"\b(battery|batteries|charger|recharg(e|ed|ing)|charg(e|ing) me|plug(ging)? me in"
+    r"|needs? (charging|a charge|to be charged))\b",
+    re.IGNORECASE,
+)
 
 
 def further(a: Step, b: Step) -> bool:
@@ -50,16 +56,27 @@ class HisBattery:
         # The furthest step that anybody has heard of since it was last fine. The record
         # has it too, so a new start of the program doesn't make him say it twice.
         self._spoken = store.spoken_of(body)
-        self._here = Step.FINE  # and in this conversation
+        self._when: dict[
+            Step, datetime
+        ] = {}  # he last spoke of each, fine since or not
+        self._here = Step.FINE  # the furthest, and
+        self._when_here: dict[Step, datetime] = {}  # when, in this conversation
         self._line: tuple[datetime, str] | None = None  # what he last said unasked
         self._to_say: Step | None = None  # what Claude was asked to speak of
 
     def hear(self, battery: Battery) -> None:
         self._is, self._at = battery, self._now()
         if battery.step is Step.FINE:
-            self._here = Step.FINE
-            if self._spoken is not Step.FINE:
-                self._heard_of(Step.FINE)
+            self._here, self._to_say = Step.FINE, None
+            self._goes_back_to(Step.FINE)
+        elif battery.step is not Step.SLEEP or battery.charging:
+            # It isn't switching itself off any more. If it ever does, that's another
+            # goodbye. It may not be fine in between: it still owes a charge.
+            self._goes_back_to(Step.PARKED)
+
+    def _goes_back_to(self, step: Step) -> None:
+        if further(self._spoken, step):
+            self._heard_of(step)
 
     def _heard_of(self, step: Step) -> None:
         self._store.spoke_of(self.body, step)
@@ -77,15 +94,29 @@ class HisBattery:
 
     @property
     def due(self) -> Step | None:
-        """What nobody has heard yet. One that goes back is no news."""
+        """What nobody has heard yet. One that goes back is no news. Nor is one that
+        comes back at once, though it was fine in between: the plug may be loose."""
         step = self._needs
-        return step if further(step, self._spoken) else None
+        if not further(step, self._spoken) or self._just_said(step, self._when):
+            return None
+        return step
+
+    @property
+    def leaving(self) -> bool:
+        """He has said goodbye, and that body is switching itself off."""
+        return self._needs is self._spoken is Step.SLEEP
+
+    def _just_said(self, step: Step, when: Mapping[Step, datetime]) -> bool:
+        """That one, or a further one? Goodbye is always news."""
+        now, those = self._now(), [at for x, at in when.items() if not further(step, x)]
+        return step is not Step.SLEEP and any(now - at < AGAIN for at in those)
 
     def says(self, conversation: int | None, step: Step, words: str) -> None:
         """He's about to, unasked. It's written down first, like all that he says."""
         now = self._now()
         self._store.unasked(now, conversation, self.body, step, words)
         self._spoken = self._here = step
+        self._when[step] = self._when_here[step] = now
         self._line = now, words
 
     # ---- with somebody ----
@@ -94,6 +125,7 @@ class HisBattery:
         """A conversation does, so whoever it is may not have heard."""
         just = self._line is not None and self._now() - self._line[0] <= JUST
         self._here = self._spoken if just else Step.FINE
+        self._when_here = {**self._when} if just else {}
 
     def told(self, may_say_so: bool) -> Mapping[str, str]:
         """How it is, for the next answer. Nothing, if that body has never said: it runs
@@ -110,7 +142,8 @@ class HisBattery:
         if now - self._at > OLD:
             return {"how_it_is": NOT_KNOWN, **said}
         step = self._needs
-        if may_say_so and step is not Step.SLEEP and further(step, self._here):
+        news = further(step, self._here) and not self._just_said(step, self._when_here)
+        if may_say_so and news:
             self._to_say, said["say_so"] = step, SAY_SO
         return {
             "how_it_is": MEANS[b.step],
@@ -120,13 +153,16 @@ class HisBattery:
         }
 
     def answered(self, said: Sequence[str]) -> None:
-        """They've heard all of his answer. If he spoke of it when he was asked to, that
-        was his once at this step."""
+        """They've heard this of his answer, however it ended. If he spoke of it when he
+        was asked to, that was his once at this step."""
         step, self._to_say = self._to_say, None
-        if step is not None and any(map(_SPOKE_OF_IT.search, said)):
+        if step is None or not any(map(_SPOKE_OF_IT.search, said)):
+            return
+        self._when[step] = self._when_here[step] = self._now()
+        if further(step, self._here):
             self._here = step
-            if further(step, self._spoken):
-                self._heard_of(step)
+        if further(step, self._spoken):
+            self._heard_of(step)
 
 
 def _left(share: float | None) -> str:

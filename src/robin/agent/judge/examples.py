@@ -252,13 +252,13 @@ def _battery(t: Table) -> Battery | None:
         return None
     b = t.part("battery")
     step = b.text("step")
-    if step and step not in tuple(Step):
-        b.wrong("step", f"it must be one of {', '.join(Step)}")
+    steps = tuple(Step)[:-1]  # at the last he only says goodbye, and answers nobody
+    if step and step not in steps:
+        b.wrong("step", f"it must be one of {', '.join(steps)}")
     left = b.number("left", 0, 1) if b.has("left") else None
     charging = b.flag("charging") if b.has("charging") else False
     b.end()
-    known = step in tuple(Step)
-    return Battery(Step(step), left, charging) if known else None
+    return Battery(Step(step), left, charging) if step in steps else None
 
 
 def _example(

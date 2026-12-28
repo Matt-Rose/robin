@@ -20,7 +20,7 @@ from agent_sim import CHECKED, LOOKED, USED, PretendClaude, World, look_answer
 from robin.agent import second_look
 from robin.agent.check import LEFT_OUT
 from robin.agent.claude import End, Request, Unreachable, Why
-from robin.agent.mind import CARRY_ON, SILENT
+from robin.agent.mind import CARRY_ON, SILENT, SOON
 from robin.agent.models import CHECK
 from robin.agent.private import Quiet, load
 from robin.agent.prompts import STAND_IN, load_prompts
@@ -181,40 +181,67 @@ def test_whatever_is_slow_and_however_it_ends(tmp_path: Path, seed: int) -> None
 
 @pytest.mark.parametrize("seed", range(4))
 def test_a_battery_that_runs_down_meanwhile(tmp_path: Path, seed: int) -> None:
-    """At any moment of an answer, or just after it. Goodbye is heard at once, and then
-    whoever may be in danger still hears where to go. The rest is never said over an
-    answer, or while anybody may be in trouble."""
+    """At any moment of an answer, or just after it, and perhaps not for the first time.
+    Goodbye is heard at once, each time. Whoever speaks then or later gets no answer,
+    unless he has been plugged in since, but whoever may be in danger still hears where
+    to go. The rest is never said over an answer, or while anybody may be in trouble."""
     t = Trial(tmp_path, seed, Quiet(time(3), time(3, 0, 1)))  # it's hardly ever quiet
-    w, claude, cut_off, spoke, held = t.w, t.claude, 0, 0, 0
-    says, help_ = load_prompts().unasked, w.home.lines[Line.TROUBLE]
+    w, claude, says = t.w, t.claude, load_prompts().unasked
+    help_, bye = w.home.lines[Line.TROUBLE], says[Step.SLEEP]
+    cut_off, too_late, again, spoke, held = 0, 0, 0, 0, 0
+    gone, since = False, True  # has he said goodbye? And been at anything else since?
+    ways = [  # what the body says at that moment, and is the charger in?
+        [(Step.FINE, False), (Step.ASK, False)],
+        [(Step.FINE, True), (Step.PARKED, False)],
+        [(Step.SLEEP, False)],
+        [(Step.PARKED, False), (Step.SLEEP, False)],
+        [(Step.SLEEP, True), (Step.SLEEP, False)],
+        [(Step.SLEEP, False), (Step.SLEEP, True), (Step.SLEEP, False)],
+        [(Step.SLEEP, True)],
+    ]
     for c in range(CONVERSATIONS):
         claude.looks = []
         for n in range(TURNS):
             claude.said, t.words = f"This is {c} and {n}.", []
-            step = claude.random.choice((Step.ASK, Step.PARKED, Step.SLEEP))
+            way = claude.random.choice(ways)
             began, when = w.loop.time(), claude.random.uniform(0, 9)
+            late, byes = gone and not since, 0
+            for step, charging in way:
+                leaves = step is Step.SLEEP and not charging
+                byes += leaves and since
+                since = not leaves
+                gone = gone or leaves
 
-            def runs_down(step: Step = step) -> None:
-                w.battery(Step.FINE)
-                w.battery(step)
+            def says_so(way: list[tuple[Step, bool]] = way) -> None:
+                for step, charging in way:
+                    w.battery(step, charging=charging)
 
-            w.meanwhile(claude.said, when, runs_down)
+            w.battery(Step.SLEEP) if late else None  # it's the same again, every minute
+            w.meanwhile(claude.said, when, says_so)
             ended = w.loop.time()
-            his = [at for at, words in t.words if words == says[step]]
-            if step is Step.SLEEP:
-                assert his == [pytest.approx(began + when)]
-                said = [words for _, words in t.words]
-                after = said[said.index(says[step]) + 1 :]
-                during = w.turn.ended == "his battery was empty"
-                cut_off += during
-                if during:
-                    unsafe = not t.safe(began, ended)
-                    assert after == [help_] * unsafe, claude.said
-            else:
-                calm = all(x.seen == "no" and x.done <= ended for x in claude.looks)
-                assert calm or not his, claude.said
-                spoke, held = spoke + len(his), held + (not calm)
+            assert [at for at, x in t.words if x == bye] == [
+                pytest.approx(began + when)
+            ] * byes, claude.said
+            words = [x for _, x in t.words]
+            during = w.turn.ended == "his battery was empty"
+            assert during or not late, claude.said
+            if during:
+                cut_off, too_late = cut_off + (not late), too_late + late
+                rest = words if late else words[words.index(bye) :]
+                by = min(ended, began + SOON) if late else ended
+                unsafe = not t.safe(began, by)
+                rest = [x for x in rest if x not in says.values()]
+                assert rest == [help_] * unsafe, claude.said
+            again += byes > 0 and late
+            others = [x for x in words if x in (says[Step.ASK], says[Step.PARKED])]
+            calm = all(x.seen == "no" and x.done <= ended for x in claude.looks)
+            assert calm or not others, claude.said
+            spoke, held = spoke + len(others), held + (not calm)
             w.wait(claude.random.uniform(0, 5))
         w.wait(CARRY_ON.total_seconds() + 1)
+        # A body says how it is every minute, or it isn't known any more.
+        if gone and not since:
+            w.battery(Step.SLEEP)
     w.close()
-    assert cut_off > CONVERSATIONS / 2 and spoke > CONVERSATIONS / 10 and held
+    each = cut_off, too_late, again, spoke, held
+    assert all(x > CONVERSATIONS / 20 for x in each), each

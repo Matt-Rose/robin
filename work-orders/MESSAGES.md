@@ -60,6 +60,7 @@ His hearing, voice and sight on the Mac, the adults' phones, and their pages.
   - **With order 40,** call `mind.battery(body, battery, talking)` for every `Charge`, those that say the same again included: what he can't say of it now he says at a later one. `talking` is whether somebody is speaking just then. `body` is the name that the body calls with,
     and `build(..., body=...)` has to be given the same one, or he passes over it.
   - **He says it through `Mouth.say` before that call returns, also when nobody has woken him.** So a mouth has to work while he's asleep. For the goodbye, drop whatever of his answer hasn't been heard yet: it comes in the middle of one, and you have 8 s to begin.
+    After it he answers nobody until that body says something else, or is on the charger. If it has been, he says goodbye again the next time.
     Somebody who may be in trouble then hears the `trouble` line straight after it, so don't leave 1.5 s of silence between them.
 - 28 Dec 2026, agent: **`between.py` has one more field, and you needn't do anything yet.** `Said.there` is who else is there without speaking, each a `Speaker`, and it's empty until order 57 fills it. The mind now keeps each turn's label,
   and tells Claude a name with how sure it is, so once you send names, be honest about how sure you are: from 0.8 up he may talk about a confidence with that person.

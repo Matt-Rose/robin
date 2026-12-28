@@ -317,6 +317,7 @@ class Mind:
         turn.told, turn.past = told or {}, newest(self._past)
         turn.all_theirs = all_one(self._spoke_before, said.who, said.there)
         self._spoke_before.append((said.who, said.there))
+        self._stop_if_leaving()  # he may have said goodbye just before
         ended: Ended = Ended.INTERRUPTED
         try:
             outcome = self._by_rule(heard)
@@ -327,7 +328,7 @@ class Mind:
                 ]
                 turn.look = self._begin_look(conversation, number, heard)
                 self._looks.append(turn.look)
-                outcome = await self._quiet(turn, now)
+                outcome = _EMPTIED if turn.off.done() else await self._quiet(turn, now)
             if outcome is None:
                 turn.answering = True
                 self._speak_up()  # it may be quiet, and yet there's somebody now
@@ -418,15 +419,23 @@ class Mind:
         this is a moment for it. It begins no conversation and makes none last longer,
         and nothing that goes by who is there ever hears of it."""
         step = self._battery.due
-        if step is None or not self._may_speak_up(step):
-            return
+        if step is not None and self._may_speak_up(step):
+            self._speak_of(step)
+        self._stop_if_leaving()
+
+    def _speak_of(self, step: Step) -> None:
         here = self._conversation if self._goes_on(self._now()) else None
         line = self._check.unasked(step)
         self._battery.says(here, step, line.words)
         self._say.say(line)
         self._log.note(Event.BATTERY, step=step)
+
+    def _stop_if_leaving(self) -> None:
+        """Once he has said goodbye nobody gets an answer, however soon they spoke: that
+        body is switching itself off. Only the look goes on, and the line for somebody
+        who may be in trouble."""
         turn = self._turn
-        if step is Step.SLEEP and turn is not None and not turn.off.done():
+        if self._battery.leaving and turn is not None and not turn.off.done():
             turn.off.set_result(None)
 
     def _may_speak_up(self, step: Step) -> bool:
@@ -697,8 +706,7 @@ class Mind:
             outcome = self._finished(turn)  # though he'd given up waiting by then
             self._flag(turn.number, _DECLINED)
         self._remember(turn, message, outcome[0])
-        if outcome[0] is Ended.ANSWERED:
-            self._battery.answered(turn.said)
+        self._battery.answered(turn.said)  # though a later sentence was stopped
         if outcome[0] is Ended.ANSWERED and all(map(_is_no, self._looks)):
             # They've heard his first hello, whole. In trouble, that comes after, and a
             # look that isn't back, or gave nothing, may have been a yes.
