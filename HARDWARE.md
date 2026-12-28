@@ -259,6 +259,10 @@ hardware's choice, not yet built)
   their real infill, within about 0.5 kg. An earlier figure of 6.3 counted them as solid plastic. (model)
 - **Caster:** trail 30.5 mm, from the maker's 68 mm swivel radius less the 37.5 mm wheel radius. Swivel
   277 mm behind the axle. (maker, model)
+- **Outline from above:** three boxes behind the bumper, in `config.hpp` (`sides_back`, `body_back`, `tail_back`). They hold
+  all of him, wires and a swivelling caster included. Turning on the spot, the furthest point is a corner of his tail, about 350 mm
+  from the middle of the axle; his bumper's ends are at about 250. The caster and the stop button are still to be measured,
+  and a longer tail changes `tail_back`. (model)
 - **Tail drop sensors:** 319 mm behind the axle, landing at 343 (order 01). The 3D model matches since 25 Dec, with the
   tail's rear corners 3 mm longer and its turning sweep unchanged. **Measure the caster's trail before printing the tail.**
   Planned to go back 25 mm in all once the real caster is measured, which needs corners about 18 mm

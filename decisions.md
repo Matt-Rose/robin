@@ -716,7 +716,7 @@ Asked for by the drive in oversight's joined-up test, 28 Dec 2026 (work order 66
 
 - **Plain Python that the simulator is told about whenever it changes.** Rejected: describing it in the C++, where the lidar and the mapping would have to ask for it. Rejected: a file, because things come and go while he drives.
 - **What he has pushed into stays pressed until he's off it,** though a wall is as thin as paper. Otherwise it would slip through the bumper's bar, and he'd seem free.
-- **Accepted: only his front is solid.** His outline isn't in `config.hpp`, and hardware may still change it. A drive that has to prove that he never brushes past somebody needs it first.
+- **Accepted: only his front is solid.** His outline is in `config.hpp` since 29 Dec 2026, but the pretend room doesn't use it yet. A drive that has to prove that he never brushes past somebody needs it first.
 
 ## 50. He may drive, and look, although nobody is talking to him
 

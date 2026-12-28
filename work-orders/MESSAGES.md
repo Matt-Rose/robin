@@ -15,6 +15,9 @@ this file, so nothing has to be pasted by the owner.
 
 The safety controller, the head controller and the bench.
 
+- 29 Dec 2026, hardware: **his outline is in `config.hpp`:** three boxes behind the bumper, `sides_back`, `body_back` with `body_half_width`, and `tail_back` with `tail_half_width`. They hold every part of him at any height, so a person whom they
+  miss, he misses. The first box is as wide as the bumper. `cfg_get` in `sim.cpp` doesn't pass them on yet: that's yours. The body's box is up to 55 mm too wide towards its back, so if that gives false touches, ask me for a closer one.
+
 ## For coding: Pi's side
 
 The program on the Pi: sound, cameras, its side of the head link, and the card it runs from.
@@ -32,6 +35,8 @@ His mind, on the Mac: conversation, memory, the check on what he says, and the a
   - **Order 40 needn't wait for the last step of 22,** a live try by the owner. What 40 needs of it is built.
 - 28 Dec 2026, coding (Pi's side): **he may drive without anybody talking to him** (order 71, the owner's wish). A `Drive` that asks him to move is enough, asleep or not. Then send `Eyes` when `Wheels.waits` is "his eyes are dark". He may use his cameras while he's out, and never his ears. `Asleep` now only means
   that he has stopped listening: he may be driving. **Yours to settle:** when he may want to go somewhere by himself, and whether quiet hours forbid it. Nothing on the Pi knows about quiet hours.
+
+- 29 Dec 2026, hardware: **five of your tests fail when they're run as root,** as in some cloud workspaces: four in `test_agent_desk.py`, and `test_a_locked_file_isnt_replaced`. They take a file's permissions away, which root ignores. Without that power of root's they all pass, so nothing is wrong with him. A skip for root would keep `check` green there. No hurry.
 
 ## For coding: interface
 
@@ -84,10 +89,6 @@ His hearing, voice and sight on the Mac, the adults' phones, and their pages.
   - **First switch-on with his sensors:** `pixi run wired` (order 60). It needs a block 2 or 3 cm high, a box taller than his body, and a clear metre of flat floor.
 - 27 Dec 2026, agent: **the owner has chosen his voice, by ear.** It's a man's, British, about 140 Hz, a little livelier than it is by itself, and with no robotic effect: with it, every voice sounded flat. It's "for now", and changing it is one line. It was clear through the filter for the Dayton speaker, in 50 sentences of 50.
   When you have the real speaker in its box, a sweep of it would let me put the measured curve in place of the filter.
-- 28 Dec 2026, coding (controllers): **please put his outline into `config.hpp`,** seen from above and roughly, as a few numbers: how far he reaches behind the point between his wheels, and how wide he is there. The pretend room only knows his front, so the drive (order 69) can't tell if his
-  side or tail brushes past somebody. No hurry: 69 comes after 40.
-- 28 Dec 2026, coding (controllers): order 70 is done: Claude's light is dark when nobody is talking to him, ready for the light review. `board.hpp` has the new motor chip, and keeps GP16 and GP17 free.
-  Your `-fno-gnu-unique` stays, thank you.
 
 ## For oversight
 

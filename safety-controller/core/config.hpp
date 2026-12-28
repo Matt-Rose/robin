@@ -39,6 +39,12 @@ struct Config {
   float bumper_front = 88.0f;   // bumper's leading face, ahead of the axle
   float bumper_half_width = 236.5f;
   float bumper_low = 39, bumper_high = 59, bumper_thick = 20;  // the bar, as the depth sensors see it
+  // His outline from above, behind the bumper: three boxes in line, each this far behind the axle and this far to
+  // either side. Nothing of him is outside them at any height, wires and a swivelling caster included. 3D model, 29 Dec 2026.
+  // For the simulator and the Mac. Nothing on the Pico uses them.
+  float sides_back = 90;        // wheels and sensor arms: as wide as the bumper
+  float body_back = 180, body_half_width = 140;  // roomy: he's 110 or less from 120 back
+  float tail_back = 345, tail_half_width = 75;
   float caster_x = -277;        // its swivel
   float caster_trail = 30.5f;   // swivel to where the wheel touches the floor (maker). Not measured yet
   float mass_kg = 6.0f;         // from the 3D model, to be weighed. Whole robot, with battery and head
