@@ -697,14 +697,14 @@ Still proposed: the rest, made in that order.
 
 ## 48. Parts that fail together
 
-Asked for by hardware, 28 Dec 2026, for the test of all of him (work order 67). All of it is proposed.
+Asked for by hardware, 28 Dec 2026, for the test of all of him (work order 67). The owner accepted the 0.3 s of sound on 28 Dec 2026. The rest is proposed.
 
 - **The relay isn't judged when all ten sensors went silent together before it let go,** nor until it has been pulsed for 0.5 s afterwards. They share its driver's supply. Asking only at the moment that it lets go isn't enough: the review found that the power may be back by then. Rejected: letting it count, because three dips would lock him until he's switched off and on. Rejected: excusing it when any
   sensor is silent, which would hide a relay that's really failing. **Accepted:** if core 1 hangs, all ten go silent too, and a bad release in that same stop isn't noticed.
 - **A stuck bus is freed from inside the sensor program,** and the main loop only says whether the motors are off. Rejected: deciding it in `core/`, which knows nothing of buses, and whose decisions it can't change.
 - **The sensor program is tested on a pretend bus,** with the real `sensors.cpp`. It had only ever been compiled. The first tries found that setting up one depth sensor takes as long as the other may be silent, so the two could have gone on restarting
   each other. ST's own drivers aren't in the test, only stand-ins, because they're fetched when the firmware is built.
-- **Accepted: when his lights lose their power, sound goes on leaving the Pi for up to 0.3 s.** That's how long an answer from the head is trusted (`FRESH` in `head_link.py`), and it's the only way for the Pi to know. It was so before, and nobody had
+- **Accepted by the owner: when his lights lose their power, sound goes on leaving the Pi for up to 0.3 s.** That's how long an answer from the head is trusted (`FRESH` in `head_link.py`), and it's the only way for the Pi to know. It was so before, and nobody had
   tried it. A shorter time would cut into what he hears whenever the wire loses a message or two.
 
 ## 49. One pretend room for all his senses
