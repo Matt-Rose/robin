@@ -92,6 +92,7 @@ def build(
         prompts.never,
         home.lines,
         opinion_rules(prompts, home),
+        prompts.confided,
     )
     mouth = mouths(check.signed, home.looks)
     mind = Mind(

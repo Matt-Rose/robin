@@ -74,6 +74,7 @@ He has the whole day in mind and not only this conversation, his memories outlas
 - **Everything in a conversation after words that were flagged at 2 or 3, or that no look judged, stays out of the day too.** "And he did it again" would give it away.
 - **`agent-forget --keep` has gone,** because every note is kept now.
 - **Somebody who was there has to be named by whoever takes the notes, and to pass the program's own test.** Neither alone is enough: the first may guess, and the second can't tell that somebody came in a moment later.
+- **The check before he speaks is told whose a confidence is, and who's asking.** The plan leaves the checks as they are, and where they are. But the check stopped him from telling people what was theirs to hear, because it couldn't know that. So once he has looked up a confidence, it gets that note with its marks, the program's label for the asker, and one more page, `agent/prompts/confided.md`. It still judges by itself. When there's no such note, it gets exactly what it got before, so what it was proved with still holds.
 - **An old note that was private, and whose conversation has gone, stays held back for good.** Nobody can tell any more whether it was flagged.
 
 **What each paid run should cost at most, said before it.** All with the stand-in, judged by Haiku, on the testing key:

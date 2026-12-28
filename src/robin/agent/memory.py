@@ -2,7 +2,7 @@
 
     memory = Memory(store, now)
     memory.start(conversation)      # what a conversation begins with, or None
-    memory.use(call, turn, used)    # what Claude gets back for using one of TOOLS
+    memory.use(call, turn, used, found)  # what Claude gets back for using one of TOOLS
 
     request = asked(conversation, prompts.notes, already)
     notes, turns = answered(text, conversation)
@@ -90,7 +90,8 @@ TOOLS = (
         words={
             **_TEXT,
             "description": "Several words that may be in the note: names, and other "
-            "words for the same thing. For example: dog puppy pet name called",
+            "words for the same thing. Whoever is asking by name too, if it's about "
+            "them. For example: Nell dog puppy pet name called",
         },
     ),
     _tool(
@@ -197,8 +198,11 @@ class Memory:
         more = {} if all_of_it else {"before_that": "there was more, too long for here"}
         return {**more, "earlier_today": day}
 
-    def use(self, call: Call, turn: int, used: Counter[str]) -> Mapping[str, Any]:
-        """What Claude gets back. `used` counts what has been used in this turn."""
+    def use(
+        self, call: Call, turn: int, used: Counter[str], found: list[Mapping[str, Any]]
+    ) -> Mapping[str, Any]:
+        """What Claude gets back. `used` counts what has been used in this turn, and
+        `found` gets each note that he's given that is in confidence, or was."""
         used[call.name] += 1
         limit = LIMITS.get(call.name)
         if limit is None:
@@ -207,7 +211,7 @@ class Memory:
             said, wrong = f"No more than {limit} in one turn. Answer without it.", True
         else:
             try:
-                said, wrong = self._use(call, turn), False
+                said, wrong = self._use(call, turn, found), False
             except KeyError, TypeError, ValueError:
                 said, wrong = (
                     "That wasn't in the right form, so nothing was done.",
@@ -216,11 +220,15 @@ class Memory:
         back = {"type": "tool_result", "tool_use_id": call.id, "content": said}
         return {**back, "is_error": True} if wrong else back
 
-    def _use(self, call: Call, turn: int) -> str:
+    def _use(self, call: Call, turn: int, found: list[Mapping[str, Any]]) -> str:
         if call.name == "recall":
             words, today = _text(call.given["words"]), self._now().date()
-            found = [*_different(self._store.recall(words, 3 * FOUND))][:FOUND]
-            given = [_given(n, today) for n in found]
+            notes = [*_different(self._store.recall(words, 3 * FOUND))][:FOUND]
+            given = [_given(n, today) for n in notes]
+            for n, x in zip(notes, given, strict=True):
+                if n.matters is not Matters.NO:
+                    one = {"in_confidence": "over", **x}
+                    found += [one] if one not in found else []
             return json.dumps({"found": given}, ensure_ascii=False)
         if call.name == "remember":
             try:

@@ -46,6 +46,7 @@ def made(claude: PretendClaude | None = None) -> Check:
         PROMPTS.never,
         HOME.lines,
         opinion_rules(PROMPTS, HOME),
+        PROMPTS.confided,
     )
 
 
@@ -261,6 +262,31 @@ def test_it_sees_the_newest_of_what_was_said_and_none_of_it_in_part() -> None:
 def test_what_it_may_cost_counts_what_was_said_before() -> None:
     check = made()
     assert check.worst("hi", PAST) > check.worst("hi")
+    # And what he has looked up, by more than the page that goes with it.
+    one, two = ({"he_remembers": ["x" * n]} for n in (1, 5000))
+    assert check.worst("hi", (), two) > check.worst("hi", (), one) > check.worst("hi")
+
+
+def test_only_what_he_has_looked_up_brings_the_page_about_it() -> None:
+    """Without it, every word of the rules is what the check's own test tries."""
+    claude = PretendClaude()
+    claude.judge = lambda _: '{"rule": "confidence", "pass": false}'
+    check = made(claude)
+    found = {"who": "Nell", "he_remembers": [{"fact": "Nell has a snail."}]}
+
+    def ask(found: dict[str, Any]) -> None:
+        said = "It's a snail.", (), "What have I got?", ()
+        run(check.sentence(*said, lambda _: True, found=found))
+
+    check_rules, opinion = first_rules(PROMPTS, HOME), opinion_rules(PROMPTS, HOME)
+    ask({})
+    assert claude.check_rules == {check_rules} and claude.opinion_rules == {opinion}
+    ask(found)
+    more = f"\n\n{PROMPTS.confided}"
+    assert claude.check_rules == {check_rules, check_rules + more}
+    assert claude.opinion_rules == {opinion, opinion + more}
+    for before, after in (claude.checked, claude.opined):
+        assert after == {**before, **found} and "he_remembers" not in before
 
 
 # ---- a second opinion, on what the check stops ----

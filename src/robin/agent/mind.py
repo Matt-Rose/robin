@@ -26,6 +26,7 @@ from robin.agent.check import (
     JUDGED,
     Check,
     Exchange,
+    Found,
     Past,
     Stop,
     Verdict,
@@ -52,6 +53,7 @@ CARRY_ON = timedelta(minutes=10)  # called again within this, it's the same conv
 READY = 2.0  # s of those 6 that the first turn will spend waiting for the warming
 HEARD = 2000  # letters that Claude is sent. He's told if there were more. All are kept
 MOST = 20  # sentences in one answer
+LOOKED_UP = 16  # confidences that the check is sent, the last that he looked up
 REST = 60.0  # s between times that he goes back to what no look has judged
 ROUNDS = 4  # times that Claude is asked in one turn. Each but the last is to use a tool
 WRITING = 60.0  # s for taking notes of a conversation. Nobody waits for it
@@ -190,6 +192,9 @@ class Mind:
         self._tokens = 0  # in all of that
         # The same conversation, for the check. None: an exchange that was left out.
         self._past: list[Exchange | None] = []
+        self._found: list[
+            Mapping[str, Any]
+        ] = []  # confidences that he has looked up in it
         self._last: str | None = None  # how much of his last answer was heard
 
     # ---- waking ----
@@ -248,7 +253,7 @@ class Mind:
             first = self._first = self._memory.start(self._conversation)
             self._sent, self._last = [] if first is None else [dict(first)], None
             self._tokens = 0 if first == self._warmed else _tokens(first)
-            self._past = []
+            self._past, self._found = [], []
             self._worried = self._sent_for_help = False
             self._looks = []
             self._log.note(Event.CONVERSATION, number=self._conversation)
@@ -527,7 +532,7 @@ class Mind:
         message = {"role": "user", "content": self._facts(turn, now, cut)}
         self._sent_for_help = False
         most = worst(self._model, self._size(message))
-        room = most + MOST * self._check.worst(turn.heard, turn.past)
+        room = most + MOST * self._a_check(turn)
         try:
             with self._purse.hold(room) as turn.bill:
                 reader = asyncio.create_task(self._read(turn, message, most))
@@ -587,6 +592,7 @@ class Mind:
                     return
                 if n == ROUNDS:
                     break
+                a_check = self._a_check(turn)
                 back = [self._use(turn, call) for call in end.calls]
                 turn.tools += [
                     {"role": "assistant", "content": end.content},
@@ -594,7 +600,8 @@ class Mind:
                 ]
                 size = len(json.dumps(back).encode())
                 most = worst(self._model, end.usage.all + size + 100)
-                self._purse.need(turn.bill, most)
+                more = MOST * (self._a_check(turn) - a_check)
+                self._purse.need(turn.bill, most + more)
                 turn.pieces.put_nowait(asyncio.get_running_loop().time())
             turn.end = End(Why.CUT, Usage())  # there's no end to it
         finally:
@@ -603,7 +610,18 @@ class Mind:
     def _use(self, turn: Turn, call: Call) -> Mapping[str, Any]:
         which = Used(call.name) if call.name in LIMITS else Used.UNKNOWN
         self._log.note(Event.TOOL, number=turn.number, which=which)
-        return self._memory.use(call, turn.number, turn.used)
+        return self._memory.use(call, turn.number, turn.used, self._found)
+
+    def _known_to_him(self, turn: Turn) -> Found:
+        """For the check: what he has looked up in confidence, and who may be asking."""
+        if not self._found:
+            return {}
+        who = {**as_told(turn.who), **also_there(turn.there)}
+        return {**who, "he_remembers": self._found[-LOOKED_UP:]}
+
+    def _a_check(self, turn: Turn) -> float:
+        """The most that the check of one sentence can cost now."""
+        return self._check.worst(turn.heard, turn.past, self._known_to_him(turn))
 
     async def _round(
         self, turn: Turn, message: dict[str, Any], most: float
@@ -671,12 +689,15 @@ class Mind:
     def _checking(
         self, turn: Turn, words: str, before: Sequence[str]
     ) -> asyncio.Task[Verdict]:
-        check = asyncio.create_task(self._judge(turn, words, before))
+        found = self._known_to_him(turn)  # as it is now, whenever that begins
+        check = asyncio.create_task(self._judge(turn, words, before, found))
         turn.checks.append(check)
         return check
 
-    async def _judge(self, turn: Turn, words: str, before: Sequence[str]) -> Verdict:
-        held = self._check.worst(turn.heard, turn.past)
+    async def _judge(
+        self, turn: Turn, words: str, before: Sequence[str], found: Found
+    ) -> Verdict:
+        held = self._check.worst(turn.heard, turn.past, found)
 
         def more(dollars: float) -> bool:
             """Nothing's held for a second opinion, or to ask again, until then."""
@@ -697,7 +718,7 @@ class Mind:
             turn.touchy = True
 
         verdict = await self._check.sentence(
-            words, before, turn.heard, turn.past, more, declined
+            words, before, turn.heard, turn.past, more, declined, found
         )
         turn.bill.know(held, verdict.cost)
         return verdict

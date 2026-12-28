@@ -47,6 +47,7 @@ def fingerprint(p: Prompts, home: Home) -> str:
         "check": check_rules(p, home),
         "first check": p.first,
         "second opinion": p.opinion,
+        "confided": p.confided,
         "left out": LEFT_OUT,
         "never": sorted(p.never),
         "second look": p.second_look,

@@ -399,7 +399,9 @@ def test_his_real_mouth_says_only_what_the_real_check_has_signed() -> None:
 
     def made() -> Check:
         rules = first_rules(prompts, home), prompts.never, home.lines
-        return Check(PretendClaude(), *rules, opinion_rules(prompts, home))
+        return Check(
+            PretendClaude(), *rules, opinion_rules(prompts, home), prompts.confided
+        )
 
     check, screen = made(), Screen()
     say = Say(check.signed, home.looks, screen)

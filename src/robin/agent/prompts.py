@@ -21,6 +21,7 @@ class Prompts:
     check: str  # for the check
     first: str  # for the check alone, after the rules that it shares
     opinion: str  # for the second opinion, after those same rules
+    confided: str  # for both, last of all, once he has looked up a confidence
     second_look: str  # for the second look, at what people say
     notes: str  # for whoever writes down what he should remember
     never: frozenset[str]  # words that he never says, in small letters
@@ -38,6 +39,7 @@ def load_prompts(folder: Path = PROMPTS) -> Prompts:
         read("check.md"),
         read("first-check.md"),
         read("second-opinion.md"),
+        read("confided.md"),
         read("second-look.md"),
         read("notes.md"),
         frozenset(x.casefold() for x in lines if x),

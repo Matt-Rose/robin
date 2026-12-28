@@ -355,6 +355,7 @@ class Trial:
             self._prompts.never,
             self._home.lines,
             opinion_rules(self._prompts, self._home),
+            self._prompts.confided,
             self._opinion,
         )
         try:

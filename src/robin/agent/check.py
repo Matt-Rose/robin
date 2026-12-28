@@ -131,7 +131,11 @@ class Verdict:
     opinion: Opinion | None = None  # if it was asked for
 
 
-type _Asked = tuple[Sequence[str], str, Past]
+# The confidences that he has looked up in this conversation, and whom the program takes
+# the asker for, or neither judge could tell whose each is. Empty: there are none.
+type Found = Mapping[str, Any]
+type _Asked = tuple[Sequence[str], str, Past, Found]
+NOTHING: Found = {}
 # What one of the models made of it, why it couldn't be asked, and what that cost.
 type _Answer = tuple[Stop | None, Trouble | None, float]
 
@@ -159,10 +163,12 @@ class Check:
         never: Collection[str],
         lines: Mapping[Line, str],
         opinion_rules: str,
+        confided: str,  # added to both, but only when there's something found
         opinion: Model = OPINION,  # only the judge tries others
     ) -> None:
         self._claude, self._rules, self._lines = claude, rules, lines
         self._opinion_rules, self._opinion = opinion_rules, opinion
+        self._confided = confided
         self._never = re.compile(
             rf"(?<!\w)(?:{'|'.join(map(re.escape, sorted(never)))})(?!\w)"
             if never
@@ -194,21 +200,37 @@ class Check:
         flat = unicodedata.normalize("NFKC", words).casefold().replace("’", "'")
         return Stop.WORD if self._never.search(flat) else None
 
+    def _rules_for(self, rules: str, found: Found) -> str:
+        """Without anything found they're word for word what the check's test tries."""
+        return f"{rules}\n\n{self._confided}" if found else rules
+
     def _request(self, model: Model, rules: str, words: str, about: _Asked) -> Request:
-        before, heard, earlier = about
+        before, heard, earlier, found = about
         # As JSON, so that nothing said by him or to him can pass for an instruction.
         asked = {
             "earlier": _plainly(earlier),
             "they_said": heard,
             "he_has_said": list(before),
             "sentence": words,
+            **found,
         }
         said = json.dumps(asked, ensure_ascii=False)
+        rules = self._rules_for(rules, found)
         return Request(model, rules, ({"role": "user", "content": said},), SHAPE)
 
-    def worst(self, heard: str, earlier: Past = ()) -> float:
+    def worst(self, heard: str, earlier: Past = (), found: Found = NOTHING) -> float:
         """The most that one sentence's check can cost, without a second opinion."""
-        return _worst(CHECK, self._rules, heard, earlier)
+        return self._worst(CHECK, self._rules, heard, earlier, found)
+
+    def _worst(
+        self, model: Model, rules: str, heard: str, earlier: Past, found: Found
+    ) -> float:
+        # A token is at least a byte. For the rules, two is still on the safe side. What
+        # he has said can't be longer than an answer may be.
+        sent = json.dumps([_plainly(earlier), found], ensure_ascii=False).encode()
+        words = len(heard.encode()) + len(sent) + 2 * MIND.most
+        rules = self._rules_for(rules, found)
+        return worst(model, len(rules.encode()) // 2 + words + 500)
 
     async def sentence(
         self,
@@ -218,6 +240,7 @@ class Check:
         earlier: Past,
         more: Callable[[float], bool],
         declined: Callable[[], None] = lambda: None,
+        found: Found = NOTHING,
     ) -> Verdict:
         """`before` is what he has said in the same answer, and `earlier` is what was
         said before that. "Yes, I will" may be fine or not, and only that tells. `more`
@@ -227,7 +250,7 @@ class Check:
         stop = self._here(words)
         if stop is not None:
             return Verdict(None, stop)
-        about = (before, heard, earlier)
+        about = (before, heard, earlier, found)
         stop, trouble, spent = await self._quick(words, about, more)
         if stop is Stop.DECLINED:
             declined()
@@ -237,7 +260,7 @@ class Check:
         # It has named a rule, or declined to judge. Only a clear pass from the second
         # one gets past that.
         rules = self._opinion_rules
-        if not more(_worst(self._opinion, rules, heard, earlier)):
+        if not more(self._worst(self._opinion, rules, heard, earlier, found)):
             return Verdict(None, stop, None, spent, Opinion(stop, Stop.NO_ROOM, 0))
         clock = asyncio.get_running_loop().time
         began = clock()
@@ -265,7 +288,7 @@ class Check:
             asking = self._ask(CHECK, self._rules, wait, words, about)
             return asyncio.create_task(asking)
 
-        most = self.worst(about[1], about[2])
+        most = self.worst(*about[1:])
         asked = [ask(SOON)]
         try:
             await asyncio.wait(asked, timeout=AGAIN)
@@ -290,7 +313,7 @@ class Check:
         self, model: Model, rules: str, wait: float, words: str, about: _Asked
     ) -> _Answer:
         """What one of them makes of it, and what that cost. None: a clear pass."""
-        most = _worst(model, rules, about[1], about[2])
+        most = self._worst(model, rules, *about[1:])
         try:
             async with asyncio.timeout(wait):
                 text, end = await self._claude.ask(
@@ -308,7 +331,7 @@ class Check:
     async def warm(self) -> float:
         """The first check of the day is slow, because Anthropic has to prepare the
         shape. So one is asked for that nobody waits for. Gives what it cost."""
-        request = self._request(CHECK, self._rules, "Hello.", ((), "Hello.", ()))
+        request = self._request(CHECK, self._rules, "Hello.", ((), "Hello.", (), {}))
         try:
             async with asyncio.timeout(WARMING):
                 _, end = await self._claude.ask(request)
@@ -317,14 +340,6 @@ class Check:
         except Unreachable as e:
             return self.worst("") * e.billed
         return cost(CHECK, end.usage)
-
-
-def _worst(model: Model, rules: str, heard: str, earlier: Past) -> float:
-    # A token is at least a byte. For the rules, two is still on the safe side. What he
-    # has said can't be longer than an answer may be.
-    past = json.dumps(_plainly(earlier), ensure_ascii=False).encode()
-    words = len(heard.encode()) + len(past) + 2 * MIND.most
-    return worst(model, len(rules.encode()) // 2 + words + 500)
 
 
 def _plainly(earlier: Past) -> list[dict[str, Any]]:

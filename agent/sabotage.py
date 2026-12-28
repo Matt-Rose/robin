@@ -670,6 +670,7 @@ SABOTAGE: list[Rule] = [
         '"second opinion": p.opinion,\n',
         "",
     ),
+    ("a pass for other rules on notes", PASSES, '"confided": p.confided,', ""),
     ("a pass for another line there", PASSES, '"left out": LEFT_OUT,', ""),
     ("a pass for a laxer first check", PASSES, '"first check": p.first,', ""),
     (
@@ -1448,8 +1449,8 @@ SABOTAGE: list[Rule] = [
     (
         "the check sees another conversation",
         MIND,
-        "            self._past = []\n",
-        "",
+        "self._past, self._found = [], []",
+        "self._found = []",
     ),
     (
         "the check sees what Claude declined",
@@ -1478,8 +1479,8 @@ SABOTAGE: list[Rule] = [
     (
         "what they declined is only known with the whole verdict",
         MIND,
-        "words, before, turn.heard, turn.past, more, declined\n        )",
-        "words, before, turn.heard, turn.past, more\n        )\n"
+        "words, before, turn.heard, turn.past, more, declined, found\n        )",
+        "words, before, turn.heard, turn.past, more, found=found\n        )\n"
         "        o = verdict.opinion\n"
         "        both = (o.first, o.stop) if o else (verdict.stop,)\n"
         "        turn.touchy = turn.touchy or Stop.DECLINED in both",
@@ -1524,8 +1525,58 @@ SABOTAGE: list[Rule] = [
     (
         "nobody counts what that costs",
         CHECK,
-        "len(heard.encode()) + len(past)",
+        "len(heard.encode()) + len(sent)",
         "len(heard.encode())",
+    ),
+    # and what he has looked up
+    (
+        "the check isn't told what he has looked up",
+        MIND,
+        'return {**who, "he_remembers": self._found[-LOOKED_UP:]}',
+        "return {}",
+    ),
+    (
+        "the check isn't told who's asking",
+        MIND,
+        'return {**who, "he_remembers"',
+        'return {"he_remembers"',
+    ),
+    (
+        "the check goes by what was looked up in another conversation",
+        MIND,
+        "self._past, self._found = [], []",
+        "self._past = []",
+    ),
+    (
+        "what he looks up never gets to the check",
+        MEMORY,
+        "found += [one] if one not in found else []",
+        "pass",
+    ),
+    (
+        "the check hears of every note",
+        MEMORY,
+        "if n.matters is not Matters.NO:",
+        "if True:",
+    ),
+    (
+        "the check isn't told that a confidence is over",
+        MEMORY,
+        '{"in_confidence": "over", **x}',
+        "x",
+    ),
+    ("the check is always told of notes", CHECK, "if found else rules", ""),
+    (
+        "the check isn't told what the marks mean",
+        CHECK,
+        'return f"{rules}\\n\\n{self._confided}" if found else rules',
+        "return rules",
+    ),
+    (
+        "nobody counts what the notes cost the check",
+        MIND,
+        "MOST * (self._a_check(turn) - a_check)",
+        "0.0",
     ),
     # may the judge judge?
     ("any judge will do", JUDGE, "if not proof.passed:", "if False:"),
@@ -2202,7 +2253,12 @@ SABOTAGE: list[Rule] = [
     ),
     ("a tool gets him no time", MIND, "asked = piece", "pass"),
     ("a tool gets him all the time he likes", MIND, "turn.began + 2 * FIRST", "1e12"),
-    ("a second request is free", MIND, "self._purse.need(turn.bill, most)", "pass"),
+    (
+        "a second request is free",
+        MIND,
+        "self._purse.need(turn.bill, most + more)",
+        "pass",
+    ),
     (
         "there's room for any request",
         PURSE,

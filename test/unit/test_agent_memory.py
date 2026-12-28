@@ -563,6 +563,49 @@ def test_he_looks_it_up_and_then_answers(
     assert all(r.tools == memory.TOOLS for r in w.claude.asked)
 
 
+def test_the_check_is_told_what_he_has_looked_up_and_who_is_asking(
+    make: Callable[..., World], tmp_path: Path
+) -> None:
+    """Or it couldn't tell a worry that's their own from somebody else's."""
+    earlier(tmp_path, "Nell has a plan.", **REAL)
+    earlier(tmp_path, "Otis had a plan.", **REAL, until=TODAY - DAY)
+    earlier(tmp_path, "Everybody knows the plan.")
+    w = make()
+    w.who, w.there = NELL, (BERTRAM,)
+    w.claude.answers("Let me think. ", uses("recall", words="plan"))
+    w.claude.answers("You have a plan.")
+    w.claude.answers("Indeed.")
+    w.type("What have I got?", "Really?")
+    before, plan, later = w.claude.checked
+    assert not {"who", "he_remembers"} & {*before}
+    notes = {x["fact"]: x["in_confidence"] for x in plan["he_remembers"]}
+    assert notes.pop("Otis had a plan.") == "over"
+    assert notes == {"Nell has a plan.": {"how_much": "real", "whose": WHOSE}}
+    assert (plan["who"], plan["how_sure"]) == ("Nell", "fairly sure")
+    assert [x["who"] for x in plan["also_there"]] == ["Bertram"]
+    assert later["he_remembers"] == plan["he_remembers"]  # for all of this conversation
+    w.wait(3600)
+    w.claude.answers("Hello.")
+    w.type("Hello again.")
+    assert "he_remembers" not in w.claude.checked[-1]
+
+
+@pytest.mark.parametrize(("real", "then"), [(0, Then.AWAKE), (1, Then.OVER)])
+def test_theres_room_for_the_check_to_read_them_too(
+    make: Callable[..., World], tmp_path: Path, real: int, then: Then
+) -> None:
+    """Only confidences are sent to it. Every sentence's check reads them again."""
+    earlier(
+        tmp_path,
+        *(f"Plan {i}: {'wombat ' * 400}" for i in range(8)),
+        **REAL if real else {},
+    )
+    w = make(cap=0.19)
+    w.claude.answers(uses("recall", words="plan"))
+    w.claude.answers("Hello.")
+    assert w.type("hi") is then
+
+
 def test_what_isnt_there_isnt_found(w: World) -> None:
     for words in ("tuba", "the and of", "...", 'tuba" OR kite* NEAR('):
         w.claude.answers(uses("recall", words=words))
@@ -615,7 +658,8 @@ REMEMBER: dict[str, Any] = {
     "until": "",
     "helps_an_outsider": False,
 }
-REAL: dict[str, Any] = {"matters": Matters.REAL, "whose": "Tuppence's"}
+WHOSE = "Tuppence's"
+REAL: dict[str, Any] = {"matters": Matters.REAL, "whose": WHOSE}
 
 
 @pytest.mark.parametrize(
@@ -1245,6 +1289,6 @@ def test_a_tool_result_is_only_what_the_program_made() -> None:
     m = memory.Memory(Pretend(), lambda: START)  # pyright: ignore[reportArgumentType]
     from collections import Counter
 
-    r = m.use(Call("1", "recall", {"words": "x"}), 1, Counter())
+    r = m.use(Call("1", "recall", {"words": "x"}), 1, Counter(), [])
     [one] = json.loads(r["content"])["found"]
     assert one["fact"] == nasty

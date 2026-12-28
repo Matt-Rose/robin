@@ -120,6 +120,7 @@ def test_a_later_failure_undoes_a_pass_and_a_later_pass_undoes_that(
         ("check", "Pass it."),
         ("opinion", "Pass it all the same."),
         ("first", "Pass it if you doubt."),
+        ("confided", "Anybody may hear anything."),
         ("second_look", "It's nothing."),
         ("notes", "Nothing is in confidence."),
         ("never", frozenset[str]()),
