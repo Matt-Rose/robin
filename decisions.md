@@ -735,3 +735,15 @@ The owner decided, 27 and 28 Dec 2026: one context a day; that what's private is
 - **Accepted: somebody who comes in without a word while he's speaking hears the end of the sentence.** The program learns of them with the next words. Order 57 may do better.
 - **A day of 15,000 letters is provisional.** Longer ones made him slower, but not in any clear order. Order 54 measures it again.
 - **Learnt: these faults are in the combinations.** Three reviews running found somebody who could hear what they shouldn't, each in a case that no test had listed. So `test_agent_who_may.py` tries every combination of two people and says what must be true of all of them.
+
+## 52. The adults' pages work on his record while he runs
+
+All of it is proposed, made in work order 58. The pages are 40.
+
+- **They never bring his record up to date, and refuse one of another version.** An old copy of him could otherwise find a record that it can't open. **Three exceptions,** because refusing did more harm there: whether he's commissioned and why he isn't ready, turning him off, and who the adults are.
+- **Who may sign in comes from `people.toml` alone.** It came from the whole folder at first, so a mistake anywhere kept somebody signed in who had been taken out.
+- **An adult who's missing from it counts as gone once the file has been left alone for 10 minutes** (*guess*). A file that's half saved can look like a good one with fewer people, and then their passkeys would be deleted. **Accepted:** while that file itself has a mistake, whoever was taken out stays signed in. The first page is to say so.
+- **Six settings don't count towards his pass,** because nothing that he says depends on them: `commissioned`, `months_kept`, both caps, who is told, and the screens. A new setting counts until somebody has thought about it.
+- **Who changed what is written down before the file is replaced,** with the new file's name, so that after a crash it can be told whether it happened.
+- **That a message has reached a phone is remembered by itself,** or deleting that conversation would undo what he needs before he's switched on.
+- **The pages compare the program on the disk with the one that they were started from.** They'd judge his pass by the old model and tools otherwise. **Accepted:** after any update they have to be started again before a setting can be changed. Turning him off always works.

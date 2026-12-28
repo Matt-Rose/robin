@@ -115,4 +115,14 @@ The adults' pages work over his real record: `pixi run interface-pages`. `ADesk`
 
 ## Verdict
 
-<!-- The planner: accepted or not, why, and what was checked. -->
+**Accepted,** 28 Dec 2026, after two rounds of fixes. The decisions are in `decisions.md` 52.
+
+**What was checked, by the planner:**
+
+- The code of each round was read, and the first two had a code review by somebody else. The first found four faults and the second three. All seven were confirmed in the code before they went back. The third round, small, was only read.
+- At `6708cd3`: `check` passes, and `agent-sabotage` notices all 837. `interface-sabotage` was 244 of 244 at `20e4233`.
+- The owner's record and settings weren't touched. A throwaway test did run once with their real home folder, and stopped before it wrote anything.
+
+**What the faults had in common:** a call refused because of something that it didn't need, and the refusal kept somebody signed in, or hid what mattered. So `agent/README.md` has a table of what each call needs, and a test breaks everything else in turn.
+
+**Not proven:** a real phone, a full disk, a power cut in the middle of a change, or the owner's own record.

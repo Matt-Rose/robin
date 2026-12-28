@@ -45,6 +45,8 @@ Say "Hello Robin" to the fake body, talk with him, and see him look at things. T
 - Every real call to Claude ends in `Claude(health)` to the body, so that the last light on his back is right: fine, in trouble or down. (hardware, 28 Dec 2026: this is the only part of the three lights still missing)
 - Tests: a new fault is offered to him once, then only if it gets worse, and the whole list if he's asked how he is.
 - Once the settings say `commissioned`, restarted at login and after a crash, by the Mac. Before that he starts only by hand, and stops after 30 minutes if it's `--supervised`.
+- Whatever starts him by itself asks for his pass as well as `commissioned`, because a later change of settings can cost the pass and leave the other on (order 58).
+- **An adult who turns him off on the pages stops him then,** and not only from his next start: he says goodbye and closes within a minute. If he was started by hand, he goes on.
 - `agent/README.md` says what is built and what isn't, `CLAUDE.md`'s status row is right, and `pixi run check` passes.
 
 ## Do not
