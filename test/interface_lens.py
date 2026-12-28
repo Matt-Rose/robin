@@ -11,6 +11,7 @@ from numpy.typing import NDArray
 
 from robin.body.wire import Eye
 from robin.interface import chart
+from robin.interface.chart import Seen
 from robin.interface.lens import Array, Lens
 
 SIZE = 1920, 1080
@@ -89,3 +90,32 @@ def held_about(
                     how @ turn(askew),
                     np.array([right, down, ahead]) * rng.uniform(near, far),
                 )
+
+
+def _matrix(one: Lens) -> Array:
+    (fx, fy), (cx, cy) = one.focal, one.middle
+    return np.array([[fx, 0, cx], [0, fy, cy], [0, 0, 1.0]])
+
+
+def there(one: Lens, points: Array) -> Array:
+    """Where OpenCV puts these in the picture: right, down and ahead."""
+    how, none = cv2.fisheye if one.curved else cv2, np.zeros(3)
+    at = points.reshape(1, -1, 3)
+    spots = how.projectPoints(at, none, none, _matrix(one), np.array(one.bend, float))[
+        0
+    ]
+    return spots.reshape(-1, 2).astype(np.float64)
+
+
+def looked_at(
+    one: Lens, how: Array, middle: Array, off: float = 0.0, seed: int = 0
+) -> Seen | None:
+    """What `find` would say of the chart held like that, without the picture."""
+    every = np.asarray(chart.BOARD.getChessboardCorners(), float)
+    half = np.array([chart.ACROSS, chart.DOWN, 0]) * chart.SQUARE / 2
+    points = (every - half) @ how.T + middle
+    spots = there(one, points)
+    spots += np.random.default_rng(seed).normal(0, 0.1 + off, spots.shape)
+    inside = ((spots > 0) & (spots < one.size)).all(axis=1) & (points[:, 2] > 0)
+    ids = np.flatnonzero(inside).astype(np.int32)
+    return Seen(ids, spots[inside], one.size) if len(ids) >= chart.FEWEST else None

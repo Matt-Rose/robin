@@ -38,6 +38,7 @@ LENS = "interface/lens.py"
 WHERE = "interface/where.py"
 CHART = "interface/chart.py"
 MEASURE = "interface/measure_lens.py"
+COACH = "interface/coaching.py"
 
 # What is broken, the file from src/robin, the original text, and its replacement.
 SABOTAGE: list[Rule] = [
@@ -994,8 +995,8 @@ SABOTAGE: list[Rule] = [
     (
         "the same picture counts twice",
         CHART,
-        " or any(_apart(seen, k) < near for k in self.kept)",
-        "",
+        "MOST or self.have(seen):",
+        "MOST:",
     ),
     ("a part of the view can be missed", CHART, " and not self.missing", ""),
     ("bad pictures count too", CHART, "if o <= WORSE * np.median(off)", "if True"),
@@ -1016,6 +1017,51 @@ SABOTAGE: list[Rule] = [
         "        save(path, found)",
     ),
     ("others can read a lens", MEASURE, "0o600", "0o644"),
+    (
+        "his map is mirrored",
+        MEASURE,
+        "for x in reversed(range(chart.CELLS[0]))",
+        "for x in range(chart.CELLS[0])",
+    ),
+    ("he sleeps in mid-sentence", MEASURE, "        await mouth.finish(body)\n", ""),
+    (
+        "a tilted picture is one that he has",
+        "interface/chart.py",
+        " and not self._turned(seen, k)",
+        "",
+    ),
+    # how to hold the chart
+    (
+        "their left is his left",
+        COACH,
+        "few = Line.RIGHT_A_BIT, Line.LEFT_A_BIT",
+        "few = Line.LEFT_A_BIT, Line.RIGHT_A_BIT",
+    ),
+    (
+        "up is down",
+        COACH,
+        "(Line.UP, Line.DOWN))[y > 0]",
+        "(Line.UP, Line.DOWN))[y < 0]",
+    ),
+    (
+        "the top is the bottom",
+        COACH,
+        "lean[more], lean[less] = angle, -angle",
+        "lean[more], lean[less] = -angle, angle",
+    ),
+    (
+        "any distance will do",
+        COACH,
+        "not self._anywhere and not near",
+        "False and not near",
+    ),
+    ("he never asks for a tilt", COACH, " or self._tip(tipped)", ""),
+    ("he talks over himself", COACH, "if self.busy(at) and (", "if False and ("),
+    ("he waits for ever", COACH, "0 <= at - self._since < TOO_LONG", "True"),
+    ("he goes on about it", COACH, "0 <= at - self._last[1] < AGAIN", "False"),
+    ("he falls asleep", COACH, "at - self._asked >= AWAKE", "False"),
+    ("it's lost and he says nothing", COACH, "at - self._saw < LOST", "True"),
+    ("too much sound at once", COACH, "PIECE = 1 << 15", "PIECE = 1 << 20"),
     (
         "he hangs up meanwhile",
         MEASURE,

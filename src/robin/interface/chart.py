@@ -30,10 +30,14 @@ WIDE = {Eye.RIGHT: 125.0, Eye.LEFT: 60.0}  # degrees across. The makers' figures
 
 FEWEST = 8  # corners in a picture, of 28
 ENOUGH, MOST = 20, 40  # pictures
-CELLS = 5, 3  # parts of the view, across and down
+# Where the parts of his view meet, across and down, as shares of it. Those at the rim
+# are narrow: a lens bends most there, so the chart has to come that close to the edge.
+ACROSS_AT, DOWN_AT = (0.1, 0.35, 0.65, 0.9), (0.15, 0.85)
+CELLS = len(ACROSS_AT) + 1, len(DOWN_AT) + 1
 EACH = 2  # pictures of the chart in each part
 STILL = 2.0  # pixels between two pictures, or it's being moved
 OTHER = 0.02  # of the width. Corners closer than this to one that we have: the same one
+TURNED = 10.0  # degrees. Unless it's tilted otherwise, which hardly moves its corners
 WORSE = 3.0  # times the usual error, and a picture is left out
 ENDS = cv2.TERM_CRITERIA_COUNT + cv2.TERM_CRITERIA_EPS, 40, 1e-7  # of the search
 
@@ -90,10 +94,24 @@ def find(picture: Image) -> Seen | None:
     return Seen(flat, spots.reshape(-1, 2).astype(float), (wide, high))
 
 
+def parts(seen: Seen) -> NDArray[np.int64]:
+    """In which part of his view each corner is: how many across, and how many down."""
+    at = seen.spots / seen.size
+    x = np.searchsorted(ACROSS_AT, at[:, 0])
+    return np.stack([x, np.searchsorted(DOWN_AT, at[:, 1])], axis=1)
+
+
+def middle(part: tuple[int, int]) -> Array:
+    """Of that part, as a share of his view."""
+    edges = (0, *ACROSS_AT, 1), (0, *DOWN_AT, 1)
+    return np.array([(e[i] + e[i + 1]) / 2 for e, i in zip(edges, part, strict=True)])
+
+
 class Taking:
     """Chooses the pictures, and says what's still missing."""
 
-    def __init__(self) -> None:
+    def __init__(self, eye: Eye) -> None:
+        self._eye = eye
         self.kept: list[Seen] = []
         self._last: Seen | None = None
 
@@ -102,18 +120,28 @@ class Taking:
         last, self._last = self._last, seen
         if seen is None or last is None or moved(seen, last):
             return False
-        near = OTHER * seen.size[0]
-        if len(self.kept) == MOST or any(_apart(seen, k) < near for k in self.kept):
+        if len(self.kept) == MOST or self.have(seen):
             return False
         self.kept.append(seen)
         return True
+
+    def have(self, seen: Seen) -> bool:
+        """There's one already that's nearly the same."""
+        near = OTHER * seen.size[0]
+        return any(
+            _apart(seen, k) < near and not self._turned(seen, k) for k in self.kept
+        )
+
+    def _turned(self, a: Seen, b: Seen) -> bool:
+        one = guess(self._eye, a.size)
+        cos = stands(a, one)[1] @ stands(b, one)[1]
+        return float(np.degrees(np.arccos(np.clip(cos, -1, 1)))) >= TURNED
 
     def cells(self) -> Counter[tuple[int, int]]:
         """How many pictures have the chart in each part of the view."""
         found: Counter[tuple[int, int]] = Counter()
         for k in self.kept:
-            at = (k.spots / k.size * CELLS).astype(int).tolist()
-            found.update({(x, y) for x, y in at})
+            found.update({(x, y) for x, y in parts(k).tolist()})
         return found
 
     @property
@@ -139,12 +167,22 @@ def _apart(a: Seen, b: Seen) -> float:
     return float(np.linalg.norm(a.spots[i] - b.spots[j], axis=1).mean())
 
 
+def guess(eye: Eye, size: tuple[int, int]) -> Lens:
+    """What the maker says of it, until it's measured: a few degrees out."""
+    wide, high = size
+    curved, half = eye is Eye.RIGHT, np.radians(WIDE[eye] / 2)
+    f = float(wide / 2 / (half if curved else np.tan(half)))
+    return Lens(
+        size, curved, (f, f), (wide / 2, high / 2), (0.0,) * (4 if curved else 5), 0
+    )
+
+
 def _solve(kept: Sequence[Seen], eye: Eye) -> tuple[Lens, Array]:
     """The lens that fits best, and how far each picture is from fitting, in pixels."""
-    wide, high = size = kept[0].size
-    curved, half = eye is Eye.RIGHT, np.radians(WIDE[eye] / 2)
-    f = wide / 2 / (half if curved else np.tan(half))
-    k = np.array([[f, 0, wide / 2], [0, f, high / 2], [0, 0, 1]])
+    size = kept[0].size
+    first = guess(eye, size)
+    curved, (f, _), (x, y) = first.curved, first.focal, first.middle
+    k = np.array([[f, 0, x], [0, f, y], [0, 0, 1]])
     chart: Any = [s.corners.reshape(1, -1, 3) for s in kept]
     spots: Any = [s.spots.reshape(1, -1, 2) for s in kept]
     if curved:
@@ -209,9 +247,10 @@ def apart(a: Lens, b: Lens) -> tuple[float, float]:
     return float(off[near].max()), float(off.max())
 
 
-def stands(seen: Seen, lens: Lens) -> Array:
+def stands(seen: Seen, lens: Lens) -> tuple[Array, Array]:
     """Where the middle of the chart is, in mm, as that camera sees it: forwards, left
-    and up. The chart has to be printed at its real size."""
+    and up. The chart has to be printed at its real size. And which way its back faces,
+    1 long."""
     rays = lens.rays(seen.spots)
     ahead = rays[:, 0] > 0.1  # the maths can't take one that's beside him
     flat = np.stack([-rays[:, 1], -rays[:, 2]], axis=1) / rays[:, :1]
@@ -219,5 +258,12 @@ def stands(seen: Seen, lens: Lens) -> Array:
     if not ok:
         raise ValueError("the chart can't be placed")
     middle = np.array([ACROSS * SQUARE / 2, DOWN * SQUARE / 2, 0])
-    right, down, on = (cv2.Rodrigues(r)[0] @ middle + t.ravel()).tolist()
-    return np.array([on, -right, -down])
+    how = cv2.Rodrigues(r)[0]
+
+    def ours(x: Any) -> Array:
+        right, down, on = x.tolist()
+        return np.array([on, -right, -down])
+
+    back = ours(how[:, 2])
+    at = ours(how @ middle + t.ravel())
+    return at, back if back @ at > 0 else -back

@@ -693,6 +693,9 @@ Still proposed: the rest, made in that order.
 - **The person turns his head by hand for the check of his head,** though the Mac could. The order says that nothing here moves it.
 - **"Sure" doesn't wait for `Pose.trusted`,** which is said beside it. Nothing ever sets that today, so he'd never have been sure of anything. A rod that came off makes a face seem some degrees away, and that's harmless. A stop may never be overruled without it.
 - **Where his eyes are is in `where.py` and not in `config.hpp`,** as the order advised: only the Mac uses it.
+- **He says how to hold the chart, in his own voice** (the owner, 28 Dec 2026). Whoever holds it can't see a screen. They're fixed lines, made beforehand, with no call to Claude. The left is that of the person, and never his.
+  Rejected: a line that waits its turn, because by then it's wrong. Rejected: taking a picture only when he's been obeyed, because somebody who can't do it would be stuck.
+- **It found two faults that random pictures hadn't.** A chart that was only tilted counted as one that he had already, so he'd have asked for a tilt for ever. And a part at the edge counted while the chart was still well away from it, so now those parts are narrow.
 - **Accepted: the distance is a guess,** from the size of a face, and somebody very near may be a few degrees out.
 
 ## 48. Parts that fail together

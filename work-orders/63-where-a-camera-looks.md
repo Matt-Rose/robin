@@ -73,6 +73,7 @@ finding screens (order 41).
 - **One thing was asked of the Pi's side, and it's there:** `Pose.at`, when his head was so. Pictures are matched to it.
 - **`Pose.trusted` is always false today,** because nothing on the Pi ever says that the head was checked. So it's said beside "sure" and not as part of it.
 - **OpenCV was added to the Mac's environment,** and the assumed macOS raised to 15 for it, with the owner's yes.
+- **28 Dec 2026, after the owner's review:** they asked what tells them how to move the chart. It was only text, after each picture. Now he says it out loud (`coaching.py`), and the README's steps say so.
 
 ## Outcome
 

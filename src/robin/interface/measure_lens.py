@@ -5,6 +5,8 @@
     pixi run interface-lens left --compare      # measure again, and say how they differ
     pixi run interface-lens right --head        # is his head as it was drawn?
 
+He says how to hold it, out loud, and it's printed too. --silent only prints.
+
 It takes the Mac's place, so nothing else may be answering him meanwhile. He has to be
 awake: say "Hello Robin". He falls asleep after a minute in which nobody speaks, so talk
 to him, or say his name again. Nothing that he sees is written down but the lens itself.
@@ -17,7 +19,7 @@ import json
 import os
 import sys
 import tomllib
-from collections.abc import AsyncIterator, Callable, Sequence
+from collections.abc import AsyncIterator, Callable, Mapping, Sequence
 from contextlib import suppress
 from dataclasses import asdict
 from pathlib import Path
@@ -28,18 +30,31 @@ from PIL import Image
 
 from robin.body.gate import Identity, Picture
 from robin.body.mac import Event, Mac
-from robin.body.wire import Asleep, Eye, Eyes, Pose, Sleep, Stay, Three, Wish, Woken
+from robin.body.wire import (
+    Asleep,
+    Eye,
+    Eyes,
+    Pose,
+    Sleep,
+    Speaking,
+    Stay,
+    Three,
+    Wish,
+    Woken,
+)
 from robin.interface import chart, lens, where
+from robin.interface.coaching import Coach, Line, Mouth
 from robin.interface.lens import Array, BadLens, Lens
+from robin.interface.lines import Made, ready
+from robin.interface.voice import HIS
 
 KEYS = Path("~/.config/robin/card")
 STAY = 30.0  # s
 GOOD = 1.0  # degrees that a lens may be out at the edges
 MORE = 5  # pictures, when it may be further out than that
+LINES = Path("~/.cache/robin/coaching")  # what he says here, made beforehand
 PLACES = 8  # ways that his head is turned, for --head
 TURNED = 8.0  # degrees between one of them and the next
-COLUMNS = "far left", "left", "middle", "right", "far right"
-ROWS = "top", "middle", "bottom"
 
 type Tell = Callable[[str], None]
 
@@ -54,7 +69,7 @@ class Body(Protocol):
 
 
 async def seen(
-    body: Body, eye: Eye, tell: Tell
+    body: Body, eye: Eye, mouth: Mouth, tell: Tell
 ) -> AsyncIterator[tuple[Picture, Pose | None]]:
     """What that eye sees, and how his head last said that it was. For as long as he's
     awake and here, and somebody wants more."""
@@ -69,6 +84,8 @@ async def seen(
                 tell('He has fallen asleep. Say "Hello Robin" again.')
             case Pose():
                 pose = e
+            case Speaking():
+                mouth.hear(e)
             case Picture() if e.eye is eye and not e.still:
                 body.say(Stay(STAY))
                 yield e, pose
@@ -78,26 +95,32 @@ async def seen(
 
 
 def _map(taking: chart.Taking) -> str:
-    """As he sees it. The one who holds the chart faces him, so theirs is mirrored."""
+    """As it is for the one who holds the chart and faces him: their left is on the
+    left, which is his right."""
     lines = [f"{len(taking.kept)} pictures."]
     if missing := taking.missing:
-        x, y = missing[0]
-        lines[0] += f" Next: his {COLUMNS[x]}, {ROWS[y]}. As he sees it:"
+        lines[0] += " Still missing, as you face him:"
         for y in range(chart.CELLS[1]):
-            row = ((x, y) in missing for x in range(chart.CELLS[0]))
+            row = ((x, y) in missing for x in reversed(range(chart.CELLS[0])))
             lines.append("    " + " ".join("." if m else "#" for m in row))
     return "\n".join(lines)
 
 
-async def measure(body: Body, eye: Eye, tell: Tell) -> Lens:
+async def measure(
+    body: Body, eye: Eye, mouth: Mouth, tell: Tell, anywhere: bool = False
+) -> Lens:
     """Until there's enough for a good one."""
-    taking, enough = chart.Taking(), 0
+    taking, enough = chart.Taking(eye), 0
+    coach = Coach(eye, taking, anywhere)
     tell(
         "Hold the chart still for a moment in each part of his view, and tilt it "
-        "another way each time."
+        "another way each time. He'll say how."
     )
-    async for picture, _ in seen(body, eye, tell):
-        if not taking.offer(chart.find(chart.read(picture.jpeg))):
+    async for picture, _ in seen(body, eye, mouth, tell):
+        now, at = chart.find(chart.read(picture.jpeg)), picture.taken
+        kept = taking.offer(now)
+        mouth.guide(coach.look(now, kept, at), at)
+        if not kept:
             continue
         tell(_map(taking))
         full = len(taking.kept) == chart.MOST
@@ -105,11 +128,15 @@ async def measure(body: Body, eye: Eye, tell: Tell) -> Lens:
             continue
         # In a thread, because it can take seconds, and he hangs up after 1.5 s without
         # a word from here.
+        mouth.say(Line.THINK, at)
         found = await asyncio.to_thread(chart.fit, taking.kept, eye)
         if found.error <= GOOD:
+            mouth.say(Line.DONE, at)
             return found
         if full:
+            mouth.say(Line.BAD, at)
             break
+        mouth.say(Line.MORE, at)
         enough = len(taking.kept) + MORE
         tell(f"It may be {found.error:.1f} degrees out, so {MORE} more. Tilt it more.")
     raise Refused(
@@ -118,20 +145,28 @@ async def measure(body: Body, eye: Eye, tell: Tell) -> Lens:
     )
 
 
-async def spread(body: Body, eye: Eye, one: Lens, tell: Tell) -> tuple[float, int]:
+async def spread(
+    body: Body, eye: Eye, one: Lens, mouth: Mouth, tell: Tell
+) -> tuple[float, int]:
     """The chart stays where it is, and somebody turns his head by hand. The chart
     should seem to stay too. The most that one look is out from the rest, in degrees,
     and how many looks there were."""
     looks: list[tuple[Three, Array]] = []
     last: chart.Seen | None = None
+    began = False
     tell(
         "Stand the chart up where he can see it, about a metre away, and leave it. "
         "Turn his head a little by hand, let go for 3 seconds, and again, every way "
         "that it goes."
     )
-    async for picture, pose in seen(body, eye, tell):
-        now = chart.find(chart.read(picture.jpeg))
+    async for picture, pose in seen(body, eye, mouth, tell):
+        now, at = chart.find(chart.read(picture.jpeg)), picture.taken
         before, last = last, now
+        if not began:
+            began = True
+            mouth.say(Line.STAND, at)
+        elif pose is None or not pose.moved:  # or there's a hand on it already
+            mouth.guide(Line.TURN if now or before else Line.LOST, at)
         if pose is None or pose.moved or now is None or before is None:
             continue
         if now.size != one.size:
@@ -140,11 +175,13 @@ async def spread(body: Body, eye: Eye, one: Lens, tell: Tell) -> tuple[float, in
             np.abs(np.subtract(pose.angle, a)).max() < TURNED for a, _ in looks
         ):
             continue
-        at = chart.stands(now, one)
-        far = float(np.linalg.norm(at))
-        looks.append((pose.angle, where.place(eye, at / far, pose.angle, far)))
+        stood, _ = chart.stands(now, one)
+        far = float(np.linalg.norm(stood))
+        looks.append((pose.angle, where.place(eye, stood / far, pose.angle, far)))
+        mouth.say(Line.GOT, at)
         tell(f"{len(looks)} of {PLACES}")
         if len(looks) == PLACES:
+            mouth.say(Line.DONE, at)
             break
     each = np.stack([p / np.linalg.norm(p) for _, p in looks])
     middle = each.mean(axis=0) / np.linalg.norm(each.mean(axis=0))
@@ -161,8 +198,15 @@ def save(path: Path, found: Lens) -> None:
 
 
 async def work(
-    body: Body, name: str, eye: Eye, how: str, folder: Path, tell: Tell
+    body: Body,
+    name: str,
+    eye: Eye,
+    how: str,
+    folder: Path,
+    tell: Tell,
+    made: Mapping[Line, Made],
 ) -> None:
+    mouth = Mouth(body, made, tell)
     path = lens.file(folder, name, eye)
     have = lens.load(folder, name).get(eye) if how else None
     if how and have is None:
@@ -170,10 +214,10 @@ async def work(
     try:
         if how == "head":
             assert have
-            out, looks = await spread(body, eye, have, tell)
+            out, looks = await spread(body, eye, have, mouth, tell)
             tell(f"Over {looks} looks, the chart seemed to move by {out:.1f} degrees.")
             return
-        found = await measure(body, eye, tell)
+        found = await measure(body, eye, mouth, tell, bool(have))
         if have:
             if have.size != found.size:
                 raise Refused("His pictures have another size now. Measure it again.")
@@ -186,11 +230,18 @@ async def work(
         tell(f"Done. At the edges it may be {found.error:.1f} degrees out. {path}")
     finally:
         body.say(Eyes(None))
+        await mouth.finish(body)
         body.say(Sleep())
 
 
 async def call(
-    keys: Path, eye: Eye, how: str, folder: Path, port: int | None, tell: Tell
+    keys: Path,
+    eye: Eye,
+    how: str,
+    folder: Path,
+    port: int | None,
+    tell: Tell,
+    made: Mapping[Line, Made],
 ) -> None:
     settings: dict[str, Any] = {"name": "robin-1", "port": 4747}
     with suppress(FileNotFoundError):
@@ -199,8 +250,26 @@ async def call(
     me = Identity(keys / "mac.pem", keys / "mac.key")
     async with Mac(me, {name: keys / f"{name}.pem"}, port or settings["port"]) as mac:
         tell("Waiting for him to call.")
-        await work(await mac.next(), name, eye, how, folder, tell)
+        await work(await mac.next(), name, eye, how, folder, tell, made)
         await asyncio.sleep(0.2)  # for the last of it to leave
+
+
+def his_voice(tell: Tell) -> Mapping[Line, Made]:
+    """All that he may say here. Nothing, if his voice isn't on this Mac."""
+    from robin.interface.voice_models import load_sounds, load_voice
+
+    tell("Getting his voice ready.")
+    try:
+        return ready(
+            {x: x.value for x in Line},
+            {},
+            HIS,
+            LINES,
+            lambda: load_voice(HIS, load_sounds({})),
+        )
+    except FileNotFoundError:
+        tell("His voice isn't here, so it's only printed. pixi run interface-fetch")
+        return {}
 
 
 def main(argv: Sequence[str] | None = None, folder: Path = lens.FOLDER) -> None:
@@ -212,6 +281,7 @@ def main(argv: Sequence[str] | None = None, folder: Path = lens.FOLDER) -> None:
     how.add_argument("--head", dest="how", action="store_const", const="head")
     p.add_argument("--keys", type=Path, default=KEYS, help="certificates")
     p.add_argument("--port", type=int)
+    p.add_argument("--silent", action="store_true", help="only print what to do")
     a = p.parse_args(argv)
     if bool(a.chart) == bool(a.eye):
         p.error("say which eye, or --chart and a file")
@@ -224,7 +294,8 @@ def main(argv: Sequence[str] | None = None, folder: Path = lens.FOLDER) -> None:
         return
     keys = a.keys.expanduser()
     try:
-        asyncio.run(call(keys, a.eye, a.how or "", folder, a.port, print))
+        made: Mapping[Line, Made] = {} if a.silent else his_voice(print)
+        asyncio.run(call(keys, a.eye, a.how or "", folder, a.port, print, made))
     except (Refused, BadLens, OSError) as e:
         sys.exit(str(e))
     except KeyboardInterrupt:

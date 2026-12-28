@@ -33,6 +33,7 @@ ONLY = {
 # joined.py.
 APART = {
     "interface/chart.py",
+    "interface/coaching.py",
     "interface/enrol.py",
     "interface/fetch.py",
     "interface/measure_lens.py",

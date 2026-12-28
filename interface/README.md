@@ -159,8 +159,9 @@ Given a place in a picture from either eye, `where.py` says which way that is fr
 **Each lens is measured once,** because no two are quite alike and the right one is strongly curved. Taken as flat, it would be over 10 degrees out. It takes about ten minutes for each eye, once he has cameras:
 
 1. `pixi run interface-lens --chart chart.pdf`. Print it on A4 at its real size, and glue it to stiff card. A chart that bends spoils it.
-2. Stop whatever else on the Mac answers him. Run `pixi run interface-lens right`, and say "Hello Robin". His eyes light up as always when he's watching.
-3. Hold the chart still for a second in each part of his view, 30 to 50 cm away, tilted another way each time. It shows which parts are still missing, as he sees them, so **his left is your right.** It needs 20 to 40 pictures. He falls asleep after a minute without speech, so talk, or say his name again.
+2. Stop whatever else on the Mac answers him. Run `pixi run interface-lens right`, and say "Hello Robin". His eyes light up as always when he's watching. **From here he tells you what to do, out loud.** The same is printed, and `--silent` only prints it.
+3. Hold the chart up, 30 to 50 cm away, and do as he says: "A bit to your left." "Tip the top towards me." "Now hold it still." "Got it." **Left and right are yours, and not his.** He says one thing at a time, and nothing new until he has said it and looked again. He also says when he can't see the chart.
+   It takes 20 to 40 pictures. Tilting the chart tells most about a lens, so in each part of his view he wants one picture held anyhow and one tilted. He falls asleep after a minute in which nobody speaks, whatever the Mac says, so now and then he asks you to say something. A map on the screen shows what's still missing, as you face him.
 4. It says how far out the lens may be. It measures it twice, from half of the pictures each, and compares. If they differ by more than a degree, it asks for more.
 5. The same for `left`, but **at about 1.5 m,** because that eye focuses by itself and its figures change with the distance. Then `pixi run interface-lens left --compare` twice, at about 0.5 m and 3 m: it says how many degrees they differ, and changes nothing.
 6. `pixi run interface-lens right --head`, to check his head. Leave the chart standing about a metre away, and turn his head by hand to eight positions. The chart should seem to stay where it is. What it seems to move by is how far his printed parts are from the drawing.
@@ -176,6 +177,8 @@ The lens is kept in `~/.config/robin/lenses/`, one folder for each body. Measure
 | Then 1,500 random places from 0.5 to 4 m away, any way his head goes, with the distance known | 0.1 | 0.1 |
 | The same, with the distance guessed a fifth too near | **1.8** | 2.3 |
 | Or a quarter too far | **1.4** | 2.0 |
+
+**With his directions,** 60 pretend people who only listened, and moved the chart clumsily, all got there. It took them 36 to 39 lines on average, and 48 at most. The lens was then 0.3 degrees out at worst in the middle, and 0.4 at the edges. (The table is from before he gave any, with the chart held at random.) No real person has tried it.
 
 So a poor guess of the distance goes over the order's 1 degree in the middle, for somebody about half a metre away.
 

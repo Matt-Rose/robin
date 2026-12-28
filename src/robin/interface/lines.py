@@ -4,6 +4,9 @@ no network, and when the models of his voice won't start.
     lines = ready(home.lines, names, HIS, FOLDER, load)
     lines[Line.QUIET].named, lines[Line.QUIET].sound    # for `Speak` and `Voice`
 
+The names of the lines can be anything. That folder is for one set of them: whatever
+isn't among them is deleted.
+
 They're kept outside this repository, for their owner only: a line may be private. Each
 file's name stands for everything that its sound depends on. So if the words, how a name
 is said, the voice or the effect change, he makes them again when he next starts. And so
@@ -17,7 +20,6 @@ from collections.abc import Callable, Mapping
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
-from robin.between import Line
 from robin.interface.voice import CHEST, Chest, Choice, Voice
 
 FOLDER = Path("~/Library/Application Support/robin/lines")
@@ -50,21 +52,21 @@ def _name(
     return hashlib.sha256(all_of_it.encode()).hexdigest()
 
 
-def ready(
-    lines: Mapping[Line, str],
+def ready[K](
+    lines: Mapping[K, str],
     names: Mapping[str, str],  # how they're said, as for `Sounds`
     choice: Choice,
     folder: Path,
     load: Callable[[], Voice],  # only asked for if one of them has to be made
     chest: Chest = CHEST,
     made_by: str | None = None,  # maker()
-) -> Mapping[Line, Made]:
+) -> Mapping[K, Made]:
     """All of them. Unsayable, if one can't be said: then he mustn't start."""
     folder = folder.expanduser()
     folder.mkdir(mode=0o700, parents=True, exist_ok=True)
     made_by = made_by or maker()
     voice: Voice | None = None
-    out: dict[Line, Made] = {}
+    out: dict[K, Made] = {}
     wanted: set[Path] = set()
     for line, words in lines.items():
         name = _name(words, names, choice, chest, made_by)

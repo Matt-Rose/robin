@@ -13,46 +13,34 @@ from pathlib import Path
 import cv2
 import numpy as np
 import pytest
-from interface_lens import LENSES, SIZE, Camera, held_about, turn
+from interface_lens import LENSES, SIZE, Camera, held_about, looked_at, there, turn
 
 from robin.body.gate import Picture
 from robin.body.mac import Event
-from robin.body.wire import Asleep, Eye, Eyes, Pose, Sleep, Stay, Three, Wish, Woken
+from robin.body.wire import (
+    Asleep,
+    Eye,
+    Eyes,
+    Pose,
+    Said,
+    Sleep,
+    Speak,
+    SpeakEnd,
+    Speaking,
+    Stay,
+    Three,
+    Voice,
+    Wish,
+    Woken,
+)
 from robin.interface import chart, lens, measure_lens
 from robin.interface.chart import Seen, Taking
-from robin.interface.lens import Array, BadLens, Lens
+from robin.interface.coaching import Line
+from robin.interface.lens import BadLens, Lens
+from robin.interface.lines import Made
 from robin.interface.measure_lens import Refused
 
 RIGHT, LEFT = LENSES[Eye.RIGHT], LENSES[Eye.LEFT]
-
-
-def _matrix(one: Lens) -> Array:
-    (fx, fy), (cx, cy) = one.focal, one.middle
-    return np.array([[fx, 0, cx], [0, fy, cy], [0, 0, 1.0]])
-
-
-def there(one: Lens, points: Array) -> Array:
-    """Where OpenCV puts these in the picture: right, down and ahead."""
-    how, none = cv2.fisheye if one.curved else cv2, np.zeros(3)
-    at = points.reshape(1, -1, 3)
-    spots = how.projectPoints(at, none, none, _matrix(one), np.array(one.bend, float))[
-        0
-    ]
-    return spots.reshape(-1, 2).astype(np.float64)
-
-
-def looked_at(
-    one: Lens, how: Array, middle: Array, off: float = 0.0, seed: int = 0
-) -> Seen | None:
-    """What `find` would say of the chart held like that, without the picture."""
-    every = np.asarray(chart.BOARD.getChessboardCorners(), float)
-    half = np.array([chart.ACROSS, chart.DOWN, 0]) * chart.SQUARE / 2
-    points = (every - half) @ how.T + middle
-    spots = there(one, points)
-    spots += np.random.default_rng(seed).normal(0, 0.1 + off, spots.shape)
-    inside = ((spots > 0) & (spots < one.size)).all(axis=1) & (points[:, 2] > 0)
-    ids = np.flatnonzero(inside).astype(np.int32)
-    return Seen(ids, spots[inside], one.size) if len(ids) >= chart.FEWEST else None
 
 
 def looks(eye: Eye, count: int, seed: int = 1) -> list[Seen]:
@@ -149,7 +137,7 @@ def test_nothing_is_found_where_there_is_no_chart() -> None:
 
 def test_a_picture_counts_once_the_chart_is_still() -> None:
     a, b, *_ = looks(Eye.RIGHT, 5)
-    taking = Taking()
+    taking = Taking(Eye.RIGHT)
     assert not taking.offer(a)
     assert not taking.offer(b)  # it moved
     assert not taking.offer(None)
@@ -159,12 +147,22 @@ def test_a_picture_counts_once_the_chart_is_still() -> None:
 
 def test_the_same_one_does_not_count_twice() -> None:
     a = looks(Eye.RIGHT, 1)[0]
-    taking = Taking()
+    taking = Taking(Eye.RIGHT)
     assert [taking.offer(a) for _ in range(4)] == [False, True, False, False]
 
 
+@pytest.mark.parametrize("eye", Eye)
+def test_the_same_place_counts_again_if_it_is_tilted(eye: Eye) -> None:
+    """That hardly moves its corners, and it's what says most about a lens."""
+    middle = np.array([0, 0, 400.0 if eye is Eye.RIGHT else 1400.0])
+    taking = Taking(eye)
+    for x in (0, 25, -25):
+        a = looked_at(LENSES[eye], turn(np.radians([x, 0.0, 0])), middle)
+        assert sum(taking.offer(a) for _ in range(3)) == 1
+
+
 def test_it_says_which_parts_of_the_view_have_none_yet() -> None:
-    taking = Taking()
+    taking = Taking(Eye.RIGHT)
     taking.kept = [
         s
         for s in looks(Eye.RIGHT, 45)
@@ -235,7 +233,9 @@ def filmed(eye: Eye, seed: int = 1) -> Iterator[Picture]:
 
 def work(body: Pretend, folder: Path, how: str = "") -> list[str]:
     told: list[str] = []
-    asyncio.run(measure_lens.work(body, "robin-1", body.eye, how, folder, told.append))
+    asyncio.run(
+        measure_lens.work(body, "robin-1", body.eye, how, folder, told.append, {})
+    )
     return told
 
 
@@ -250,7 +250,47 @@ def test_from_pictures_of_the_chart_it_finds_the_lens_that_took_them(
     assert near < 0.7 and edge < 1.5  # of the 1 and 3 degrees that the order allows
     assert found.error <= measure_lens.GOOD
     assert body.said[-2:] == [Eyes(None), Sleep()]  # his eye closes afterwards
-    assert any("Next: his" in x for x in told) and told[-1].startswith("Done.")
+    assert any("Still missing, as you face him" in x for x in told) and told[
+        -1
+    ].startswith("Done.")
+
+
+def test_he_says_how_and_that_it_is_done_before_he_sleeps(tmp_path: Path) -> None:
+    """Out loud. The rest of what he says is in test_interface_coaching.py."""
+
+    slept: dict[int, bool] = {}  # already, when he had said that line to its end?
+
+    class Speaks(Pretend):
+        async def __aiter__(self) -> AsyncIterator[Event]:
+            async for e in super().__aiter__():
+                yield e
+                slept.setdefault(self.lines, Sleep() in self.said)
+                yield Speaking(self.lines, Said.ENDED, 1, None)
+
+        @property
+        def lines(self) -> int:
+            return sum(isinstance(m, Speak) for m in self.said)
+
+    sound = {x: Made(x.value, False, x.value.encode()) for x in Line}
+    body = Speaks(Eye.RIGHT, filmed(Eye.RIGHT))
+    told: list[str] = []
+    doing = measure_lens.work(
+        body, "robin-1", Eye.RIGHT, "", tmp_path, told.append, sound
+    )
+    asyncio.run(doing)
+    said = [Line(m.data.decode()) for m in body.said if isinstance(m, Voice)]
+    assert {Line.GOT, Line.HALF, Line.THINK} < {*said} and said[-1] is Line.DONE
+    at = [i for i, m in enumerate(body.said) if isinstance(m, SpeakEnd)][-1]
+    assert body.said[at + 1 :] == [Eyes(None), Sleep()]
+    assert slept[body.lines] is False
+
+
+def test_his_map_is_as_the_one_who_faces_him_sees_it(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(Taking, "missing", [(0, 0)])  # the top left of his view
+    row = measure_lens._map(Taking(Eye.RIGHT)).splitlines()[1]  # pyright: ignore[reportPrivateUsage]
+    assert row.split() == ["#", "#", "#", "#", "."]
 
 
 def test_when_he_goes_away_nothing_is_changed(tmp_path: Path) -> None:
@@ -299,7 +339,9 @@ def test_he_still_hears_from_here_while_it_is_worked_out(
 
         ticking = asyncio.create_task(beat())
         body = Pretend(Eye.RIGHT, sees)
-        await measure_lens.work(body, "robin-1", Eye.RIGHT, "", tmp_path, told.append)
+        await measure_lens.work(
+            body, "robin-1", Eye.RIGHT, "", tmp_path, told.append, {}
+        )
         ticking.cancel()
 
     def find(_: chart.Image) -> Seen:
@@ -319,7 +361,7 @@ def test_what_the_other_eye_sees_does_not_count(tmp_path: Path) -> None:
     told: list[str] = []
     with pytest.raises(Refused):
         asyncio.run(
-            measure_lens.work(body, "robin-1", Eye.LEFT, "", tmp_path, told.append)
+            measure_lens.work(body, "robin-1", Eye.LEFT, "", tmp_path, told.append, {})
         )
     assert not any("pictures" in x for x in told)
 
@@ -329,7 +371,7 @@ def test_when_he_falls_asleep_it_says_so(tmp_path: Path) -> None:
     body = Pretend(Eye.RIGHT, [Asleep("quiet")])
     with pytest.raises(Refused):
         asyncio.run(
-            measure_lens.work(body, "robin-1", Eye.RIGHT, "", tmp_path, told.append)
+            measure_lens.work(body, "robin-1", Eye.RIGHT, "", tmp_path, told.append, {})
         )
     assert any("fallen asleep" in x for x in told)
 
