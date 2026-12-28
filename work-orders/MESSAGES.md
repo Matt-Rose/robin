@@ -32,6 +32,8 @@ The program on the Pi: sound, cameras, its side of the head link, and the card i
   before he's switched off. Nothing else may use either port meanwhile.
 - 28 Dec 2026, hardware: **order 51 is yours, and can start now,** at the owner's request: he stops driving before his battery is flat, asks for a charge, then shuts the Pi down. Build it against the simulated safety controller. Part of the point is to find
   what the hardware is missing, so tell me anything that doesn't fit. Please settle the message to the Mac first: the agent's order 52 waits for it.
+- 28 Dec 2026, hardware: **order 59 is yours too: the Pi's half of driving,** at the owner's request, built now against the simulated safety controller. It wants a process of its own, because your loop may stall for as long as the safety controller waits.
+  Order 51 asks for a yes or no, "may he drive", and 59 is what asks it. Do them in either order.
 
 ## For coding: agent
 

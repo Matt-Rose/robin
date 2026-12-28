@@ -82,6 +82,9 @@ Proposed, checked against the Pi 5's pin functions. All signals are 3.3 V.
   selects I2C; then pulse reset low. Serial gives angles and acceleration but no turn rates. Keep
   I2C1 off in serial mode, because the gyro drives the line.
 - **Lidar:** stop its motor when the robot is parked.
+  - It sweeps 186 mm above the floor. (maker's drawing, and model)
+  - **His own three struts hide 23 degrees of the circle,** at 72 to 120 mm from its middle. Throw these away: 56 to 64 degrees to his left, 53 to 64 to his right, and 177 to 183, straight behind. Add a degree or two each side. Nothing else of his
+    is in its way. (calculated from the model; not built)
 - USB: safety controller, microphones and speaker on the USB 2 ports; one camera on each USB 3 port.
 - **Supply:** the Pi isn't fed through its header. A 52Pi EP-0225 board feeds its USB-C socket, and offers 5.15 V at 5 A
   by USB Power Delivery (maker). The Pi should then allow its USB ports 1.6 A by itself, and other owners report
