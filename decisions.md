@@ -595,3 +595,13 @@ The libraries were approved by the owner, 28 Dec 2026. The rest is proposed, mad
 - **A passkey's count of its uses isn't checked.** A phone that shares its passkeys with the owner's other devices always says 0, so it proves nothing.
 - **They trust the web server in front about who's asking,** so another program on this Mac could claim to be at home. It would still have to sign in.
 - **An adult is asked again who they are before settings and deletions,** and not before reading. Accepted: whoever holds an unlocked phone that's signed in can read.
+
+## 41. Which model knows a face, and what's kept
+
+The owner approved trying the models, 28 Dec 2026. Choosing AuraFace, and the rest, is proposed, made in work order 56.
+
+- **AuraFace, not SFace.** On recent photos there's nothing between them. As children grow, SFace loses them much sooner. It's 7 times bigger, which costs nothing on the Mac. If AuraFace's vague account of its pictures ever matters, SFace is a change of a few lines and new numbers.
+- **Only the numbers are kept, and no photo.** Rejected: a copy of the photos beside his record, which would be one more place to forget. Accepted: to use another model, everybody has to be added again.
+- **His program can't add anybody.** Rejected: learning a new face by itself, or keeping up with a child as they grow. A mistake would then feed on itself, and nobody would have been asked.
+- **He's sure or he doesn't know.** Rejected: the closest guess with a low figure, because somebody would end up using it.
+- **Accepted: the trial's names were made by another program,** so its errors aren't all visible. Order 57 tests him with people who are really there.

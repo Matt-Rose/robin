@@ -17,6 +17,7 @@ HARMLESS = set(
 )
 ONLY = {
     "agent/claude.py": {"anthropic", "anthropic.types", "httpx2", "logging", "os"},
+    "interface/faces_models.py": {"PIL", "math", "onnxruntime"},
     "interface/hearing_models.py": {"onnxruntime", "sherpa_onnx"},
     "interface/kokoro.py": {"io", "math", "mlx.core", "pickle", "zipfile"},
     "interface/pushover.py": {"httpx2", "logging"},
@@ -31,6 +32,7 @@ ONLY = {
 # the trials or the adults' pages. But these two of them need both layers, so they
 # start in joined.py.
 APART = {
+    "interface/enrol.py",
     "interface/fetch.py",
     "agent/folder.py",
     "agent/forget.py",

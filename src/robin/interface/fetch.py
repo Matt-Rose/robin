@@ -3,6 +3,7 @@ needs no network for them. About 1.2 GB, into ~/.cache/robin.
 
     pixi run interface-fetch
     pixi run interface-fetch --trial  # 1.3 GB more, for trying voices: trials/voices.py
+    pixi run interface-fetch --faces  # 260 MB, to know a face
 
 Each is one version from its usual home, and is refused unless its SHA-256 is the one
 written here. What each is, and its licence: interface/README.md, "Hearing" and "His
@@ -178,6 +179,28 @@ LISTENING = (
 )
 
 
+# ---- faces: interface/README.md, "Faces" ----
+
+FACES = Path("~/.cache/robin/faces")
+ZOO = (
+    "https://media.githubusercontent.com/media/opencv/opencv_zoo"
+    "/48b10fa505aeb51fbd127fc60a5c660040e823b7/models"
+)
+AURA = f"{HUGGING}/fal/AuraFace-v1/resolve/af6d057c9b0ec4071d4c49c80e3539258798b609"
+KNOWING = (
+    File(
+        "yunet.onnx",
+        f"{ZOO}/face_detection_yunet/face_detection_yunet_2026may.onnx",
+        "ebafce4e3c118d6554634be5c27ab333b4c047a9a8c3faf1d7cf93101c22f0f0",
+    ),
+    File(
+        "auraface.onnx",
+        f"{AURA}/glintr100.onnx",
+        "a7933ea5330113b01c9b60351d8f4c33003f145d8470ac5f0e52ee2effe25c60",
+    ),
+)
+
+
 class Wrong(Exception):
     """What came isn't the file that was tried here."""
 
@@ -223,8 +246,13 @@ def fetch(
 def main() -> None:
     p = argparse.ArgumentParser(description=(__doc__ or "").split("\n\n")[0])
     p.add_argument("--trial", action="store_true")
-    trial: bool = p.parse_args().trial
+    p.add_argument("--faces", action="store_true", help="only these")
+    args = p.parse_args()
+    trial: bool = args.trial
     try:
+        if args.faces:
+            fetch(FACES.expanduser(), KNOWING)
+            return
         fetch(MODELS.expanduser())
         fetch(VOICE.expanduser(), SPEAKING)
         if trial:

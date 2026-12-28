@@ -2,7 +2,7 @@
 
 The half of the program on the Mac that touches the world. It takes in what's said to him, speaks and shows what his mind answers, and sends the adults what his mind tells them. **It doesn't decide what he says, or whom to tell:** that's his mind, `agent/README.md`.
 
-**Status:** he can be typed to. The adults' pages work with a pretend mind, and wait for the real one (orders 37 and 58). His hearing works on made-up speech (order 38), and his voice is made, george and livelier, chosen by the owner by ear for now (order 39). Nothing uses either yet: order 40 joins them to the rest.
+**Status:** he can be typed to. The adults' pages work with a pretend mind, and wait for the real one (orders 37 and 58). He can tell whose face is in a photo, and nothing uses that yet (order 56). His hearing works on made-up speech (order 38), and his voice is made, george and livelier, chosen by the owner by ear for now (order 39). Nothing uses either yet: order 40 joins them to the rest.
 
 *Guess* marks a number that nobody has measured, and *tried* one from a quick trial.
 
@@ -28,9 +28,10 @@ The half of the program on the Mac that touches the world. It takes in what's sa
 | `sounds.py`, `figures.py` | How a word is said, and a figure |
 | `lines.py` | The fixed lines, made beforehand |
 | `pushover.py`, `tell.py` | Messages to the adults' phones, and sending them by hand |
+| `faces.py`, `faces_models.py`, `enrol.py` | Whose face it is. The two models that find and measure one. Adding somebody, and removing them |
 | `pages/` | The adults' pages, a program of its own. `app.py` answers a browser, `accounts.py` and `passkeys.py` say who may come in, and `starting.py` starts them |
-| `fetch.py` | Fetches the models that he hears and speaks with, once. `--faces` fetches only those for trying to know a face (order 56) |
-| `trials/` | Not part of him. `hear.py` scores his hearing, and `made_up.py` makes speech for it. `voices.py` tries his voices, with `phones.py` to listen |
+| `fetch.py` | Fetches the models that he hears and speaks with, once. `--faces` fetches only those that know a face |
+| `trials/` | Not part of him. `hear.py` scores his hearing, and `made_up.py` makes speech for it. `voices.py` tries his voices, with `phones.py` to listen. `faces.py` tries whether he knows a face |
 
 | Elsewhere | |
 |---|---|
@@ -94,6 +95,52 @@ Then, once: `~/.config/robin/pages.toml` says their name and port (the top of `s
 - **Nothing that anybody said, no name and no address is in their log,** `pages/pages.log` beside his record, or in an error. `pages/accounts.db` holds who may sign in and nothing of his.
 
 *Tried:* a real Chrome, at a phone's size and with a pretend passkey device, added a passkey, signed out and signed in with it. **Never with a real phone, and never with the real mind.** Safari is known only from its documents.
+
+## Faces
+
+Given a picture, the Mac says whose faces are in it, or that it doesn't know. **Nothing uses it yet:** order 57 does, with voices. It never unlocks anything, because a photo that's held up would pass for the person.
+
+```bash
+pixi run interface-fetch --faces                    # once: the models, 260 MB
+pixi run interface-faces --add marigold FOLDER      # 10 to 30 photos of one person, alone in each, as JPEG
+pixi run interface-faces --remove marigold
+pixi run interface-faces                            # who is known
+```
+
+**Ask the person before you add them,** a child too, and tell them what it's for. They can say no. With a child, do it again each year.
+
+- **How:** YuNet finds a face and its eyes, nose and mouth. It's turned and scaled until they're in the usual places, and AuraFace makes 512 numbers of it. Those are compared with the average of each person's photos. It has to be enough like one of them and clearly less like the rest, or he doesn't know.
+- **What's kept:** only the numbers, in `faces/known` beside his record, for the owner's account only. The photos stay where they were. Removing somebody deletes the numbers, but a backup such as Time Machine may still have them.
+- **His own program can only read them.** Adding and removing is a command for an adult. Nothing here can send a picture or a number anywhere, and a test reads each file for a way out.
+- **Nothing is said about somebody who isn't known,** and nothing is kept.
+
+**On photos he's good enough.** *Measured* on 28 Dec 2026 with the household's own, for everybody together. He learnt from 25 photos each and was asked about other days, ten times over with other photos:
+
+| | The bar | On photos |
+|---|---|---|
+| Right, when he gives a name | 99 in 100 | every time |
+| Gives a name at all, for whom he does it least | 7 in 10 | 8.5 in 10 |
+| A child taken for an adult | under 1 in 1,000 | never |
+| A stranger given a name, of 737 faces | under 1 in 100 | never |
+| Children, seen 1 to 2 years after he learnt them | | named 8.8 in 10, always right |
+| 3 to 4 years after | | named 7.8 in 10, right 99.5 in 100 |
+
+**What that doesn't show:**
+
+- **The names were a photo program's own guesses,** and hardly any had been checked by a person. So it says that the two agree. The hardest faces may be missing, because nobody had named them.
+- **Photos aren't what he sees.** He looks up from about 40 cm, in poor light, at faces that are turned away. That's order 57, with his own cameras.
+- **1 face in 40 wasn't found at all,** and isn't in the table.
+
+**The other one tried was SFace,** at 39 MB instead of 261. It was as good on recent photos, but it lost children as they grew: after 3 to 4 years it named some of them only half the time, and was wrong up to 1 time in 10.
+
+| | Licence | Learnt from |
+|---|---|---|
+| [YuNet](https://github.com/opencv/opencv_zoo), 2026may | MIT | WIDER FACE |
+| [AuraFace v1](https://huggingface.co/fal/AuraFace-v1), the 100-layer one | Apache 2.0 | "Commercially and publicly available" pictures, as its makers say. They don't say which |
+
+InsightFace's models are better known, but they're for research only, and so is the finder that comes with AuraFace. That's why YuNet does the finding.
+
+To try it again: `pixi run interface-face-trial FOLDER --child ID`. The top of `trials/faces.py` says what has to be in the folder. The bar is order 56's.
 
 ## Hearing
 

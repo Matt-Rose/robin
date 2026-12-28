@@ -29,6 +29,10 @@ ACCOUNTS = "interface/pages/accounts.py"
 KEYS = "interface/pages/passkeys.py"
 PAGES = "interface/pages/app.py"
 STARTING = "interface/pages/starting.py"
+FACES = "interface/faces.py"
+SEES = "interface/faces_models.py"
+ENROL = "interface/enrol.py"
+FACE_TRIAL = "interface/trials/faces.py"
 
 # What is broken, the file from src/robin, the original text, and its replacement.
 SABOTAGE: list[Rule] = [
@@ -662,6 +666,58 @@ SABOTAGE: list[Rule] = [
         "SOON, PART = 0.3, 0.5",
     ),
     ("a voice is louder than the next", VOICES, "x * gain", "x"),
+    # whose face it is
+    ("anybody is somebody", FACES, "if not like[best] >= LIKE:", "if False:"),
+    (
+        "a number that isn't one is somebody",
+        FACES,
+        "if not like[best] >= LIKE:",
+        "if like[best] < LIKE:",
+    ),
+    (
+        "one is taken for another",
+        FACES,
+        "if others.size and not like[best] - others.max() >= AHEAD:",
+        "if False:",
+    ),
+    (
+        "a face's name is shown",
+        FACES,
+        "person: str | None = field(repr=False)",
+        "person: str | None",
+    ),
+    (
+        "a face is squashed",
+        SEES,
+        "(a[:, 0] - 1j * a[:, 1])",
+        "(a[:, 0] + 1j * a[:, 1])",
+    ),
+    ("a big face is only sampled", SEES, "/ fewer\n", "/ 1\n"),
+    (
+        "one face is two",
+        SEES,
+        "if all(shared(f.box, k.box) < SAME for k in kept):",
+        "if True:",
+    ),
+    ("a picture of two teaches him one", ENROL, "if len(found) != 1:", "if not found:"),
+    ("a face too small teaches him", ENROL, "< CLEAR:", "< 0:"),
+    ("somebody else teaches him", ENROL, "each = each[alike >= ODD]", "pass"),
+    ("one photo is enough", ENROL, "FEWEST, MOST = 10, 30", "FEWEST, MOST = 1, 30"),
+    ("anybody can read a face", ENROL, "os.O_EXCL, 0o600", "os.O_EXCL, 0o644"),
+    (
+        "a face isn't forgotten",
+        ENROL,
+        "        file.unlink()\n",
+        "        file.stat()\n",
+    ),
+    ("an id leads to another file", ENROL, "if not ID.fullmatch(person):", "if False:"),
+    ("a bad trial is good enough", FACE_TRIAL, "if good else", "if True else"),
+    (
+        "a child taken for an adult isn't counted",
+        FACE_TRIAL,
+        "s.who not in adults and said in adults",
+        "False",
+    ),
     # the adults' pages: who gets in
     ("anybody can read the pages", PAGES, "is not None or path in PUBLIC", "or True"),
     ("another page is open", PAGES, '"/sign-in/ask", ', '"/sign-in/ask", "/notes", '),
