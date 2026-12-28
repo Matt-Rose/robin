@@ -124,21 +124,19 @@ Pi crashed. `src/robin/braking_run.py` does that and records it on the Pi, one s
 1. Weigh him, and correct `mass_kg` in `config.hpp`.
 2. Choose a flat stretch of floor with a metre clear ahead of him, or behind for reverse, and no stairs or steps near. Nobody in his way.
 3. Make a new folder in `raw/` for the session. Call each floor by a letter. Keep what the letters mean out of this repository, because it's public.
-4. On the Pi, `sudo systemctl stop robin-drive`. That program talks to the safety controller all the time, and only one program can use that port. When the session is over and
-   the recordings are on the Mac, `sudo systemctl start robin-drive`.
-5. Record him standing level, and again with both front wheels on a book, 3 cm or more thick. The maker doesn't say which way round the
+4. Record him standing level, and again with both front wheels on a book, 3 cm or more thick: `pixi run braking FOLDER --still`. The maker doesn't say which way round the
    BNO085's axes are, and this finds out. Do it every session. It has to be flat and the right way up.
 
 **Each stop**
 
-1. Somebody has a hand on the stop button, and that person starts it. Start with a few at 100 mm/s.
+1. Somebody has a hand on the stop button, and that person starts it, on the Mac: `pixi run braking FOLDER --floor A --battery full`. The recording lands in FOLDER by itself. It stops the
+   program that drives him, because only one can use the safety controller's port, and starts it again afterwards. Start with a few at 100 mm/s.
 2. Then ten of each at full speed, which is 250 forwards and 100 in reverse:
    - on every kind of floor he'll drive on, with clean wheels and again with dusty ones, battery nearly full
    - on one floor, with clean wheels and the battery nearly empty
    If he's lifted, bumped or stopped with the button in between, he won't set off again until that person says that they've looked.
 3. **Film the first three forwards at full speed on each floor,** in slow motion, with a ruler on the floor beside him and the camera still and square to it. Then
    read where he is in every second frame, from well before he slows until he's still, to half a millimetre. `bench film RECORDING --fps 240 FRAME:MM FRAME:MM ...`
-4. Copy the recordings to the Mac before he's switched off. The Pi only holds them in memory.
 
 **The answer:** `pixi run bench stops FOLDER FOLDER ...`, one folder for each session. It lists every stop, says which don't count and why, and what's still
 missing. When nothing is, it gives the rate: **the slowest stop of all, less a tenth.**

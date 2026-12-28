@@ -54,6 +54,9 @@ struct Config {
       {true, false, 66, -75, 212},      // 6 behind the left wheel, straight down
       {true, false, 66, -75, -212},     // 7 behind the right wheel
   };
+  // For the Pi and the Mac, which read them from here. Nothing on the Pico uses them.
+  float lidar_x = -92, lidar_y = 0, lidar_z = 186;  // the middle of where it measures from
+  float gyro_x = -41, gyro_y = 0, gyro_z = 123;
   DepthCfg depth[kDepth] = {
       {true, -25.3f, -14.0f, 144.2f, +20.0f, false, false, false},
       {true, -26.5f, +14.0f, 139.5f, -20.0f, false, false, false},
