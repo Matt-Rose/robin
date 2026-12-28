@@ -1449,8 +1449,8 @@ SABOTAGE: list[Rule] = [
     (
         "the check sees another conversation",
         MIND,
-        "self._past, self._found = [], []",
-        "self._found = []",
+        "self._past, self._looked = [], Looked()",
+        "self._looked = Looked()",
     ),
     (
         "the check sees what Claude declined",
@@ -1532,8 +1532,8 @@ SABOTAGE: list[Rule] = [
     (
         "the check isn't told what he has looked up",
         MIND,
-        'return {**who, "he_remembers": self._found[-LOOKED_UP:]}',
-        "return {}",
+        'return {**who, "he_remembers": [*found]} if found else who',
+        "return who if others else {}",
     ),
     (
         "the check isn't told who's asking",
@@ -1544,26 +1544,26 @@ SABOTAGE: list[Rule] = [
     (
         "the check goes by what was looked up in another conversation",
         MIND,
-        "self._past, self._found = [], []",
+        "self._past, self._looked = [], Looked()",
         "self._past = []",
     ),
     (
         "what he looks up never gets to the check",
         MEMORY,
-        "found += [one] if one not in found else []",
+        "looked.found.append(marked)",
         "pass",
     ),
     (
         "the check hears of every note",
         MEMORY,
-        "if n.matters is not Matters.NO:",
+        "if n.held or n.matters is not Matters.NO:",
         "if True:",
     ),
     (
         "the check isn't told that a confidence is over",
         MEMORY,
-        '{"in_confidence": "over", **x}',
-        "x",
+        '{"in_confidence": "over", **one}',
+        "one",
     ),
     ("the check is always told of notes", CHECK, "if found else rules", ""),
     (
@@ -2086,8 +2086,8 @@ SABOTAGE: list[Rule] = [
     (
         "what no look has judged is his to repeat",
         STORE,
-        "(({t}.look <> '{Seen.NO}' AND",
-        "((FALSE AND",
+        "OR ({t}.look <> '{Seen.NO}' AND",
+        "OR (FALSE AND",
     ),
     ("he isn't told what lasts", MEMORY, "if given else {}", "if False else {}"),
     ("there's no end to what he's told", MEMORY, "WORDS = 2000", "WORDS = 200000"),
@@ -2156,8 +2156,8 @@ SABOTAGE: list[Rule] = [
     (
         "nobody knows that he was asked to remember it",
         MEMORY,
-        "self._store.note(replace(n, asked=True))",
-        "self._store.note(n)",
+        "        asked=asked,\n",
+        "",
     ),
     (
         "what came before he was asked doesn't matter",
@@ -2360,8 +2360,8 @@ SABOTAGE: list[Rule] = [
     (
         "a note from nowhere",
         MEMORY,
-        "            if turns:\n",
-        "            if True:\n",
+        'if turns and max(one["turns"]) in part:',
+        "if True:",
     ),
     (
         "one bad note spoils the rest",
@@ -2584,8 +2584,14 @@ SABOTAGE: list[Rule] = [
     (
         "nobody sees which notes he isn't given",
         READ,
-        '["he isn\'t given it"] * n.held',
+        '[f"he isn\'t given it{only}"] * n.held',
         "[]",
+    ),
+    (
+        "nobody sees who is given one all the same",
+        READ,
+        'if n.held_for else ""',
+        'if False else ""',
     ),
     ("a note can move the screen about", READ, "{_safe(n.words)}", "{n.words}"),
     (
@@ -2901,8 +2907,8 @@ SABOTAGE: list[Rule] = [
     (
         "whoever was seen at any time was there",
         MEMORY,
-        "told = [t for t in c.turns if t.number in n.turns]",
-        "told = c.turns",
+        "if t.number in n.turns or (n.asked and t.number < last)",
+        "",
     ),
     (
         "whoever heard some of it heard it all",
@@ -2915,6 +2921,271 @@ SABOTAGE: list[Rule] = [
         MEMORY,
         "    if n.there:\n        about",
         '    about["others"] = n.others\n    if n.there:\n        about',
+    ),
+    (
+        "whoever came in to say it had heard all before it",
+        MEMORY,
+        "if t.number in n.turns or (n.asked and t.number < last)",
+        "if t.number in n.turns",
+    ),
+    (
+        "whoever asks him to remember it had heard it",
+        MEMORY,
+        "(names if n.asked else were_there(then))",
+        "were_there(then)",
+    ),
+    # what the adults were told to look at is only for whoever said it
+    (
+        "nobody hears again what they told him",
+        STORE,
+        "(NOT {_HELD} OR {_FOR} = nullif(?, ''))",
+        "(NOT {_HELD} OR ? = '')",
+    ),
+    (
+        "0.94 is sure when they said it",
+        STORE,
+        "t.sure >= {SURE} AND",
+        "t.sure >= {SURE} - 0.02 AND",
+    ),
+    (
+        "0.94 is sure when they ask",
+        WHO,
+        "if who.sure >= SURE and not there",
+        "if who.sure >= SURE - 0.02 and not there",
+    ),
+    (
+        "whoever was only there may hear it",
+        MIND,
+        "alone = surely_alone(turn.who, turn.there)",
+        'alone = "Tuppence"',
+    ),
+    (
+        "they may hear it with somebody else there",
+        WHO,
+        "if who.sure >= SURE and not there",
+        "if who.sure >= SURE",
+    ),
+    (
+        "part of it was somebody else's",
+        STORE,
+        "iif(count(DISTINCT t.who) = 1 AND",
+        "iif(count(DISTINCT t.who) > 0 AND",
+    ),
+    (
+        "one adult's is any adult's",
+        STORE,
+        "t.who NOT IN ('{ADULT}', '{CHILD}', '{PERSON}')",
+        "t.who <> ''",
+    ),
+    (
+        "without a name he's given nobody's",
+        STORE,
+        "nullif(?, '')",
+        "?",
+    ),
+    (
+        "what no look has judged is theirs",
+        STORE,
+        "IN ('{Seen.YES}', '{Seen.NO}')",
+        "<> '{Seen.DECLINED}'",
+    ),
+    (
+        "what the look declined is theirs",
+        STORE,
+        "IN ('{Seen.YES}', '{Seen.NO}')",
+        "IN ('{Seen.YES}', '{Seen.NO}', '{Seen.DECLINED}')",
+    ),
+    (
+        "what claude declined is theirs",
+        STORE,
+        "f.subject IN\n            ('{Subject.DECLINED.name}',",
+        "f.subject IN\n            ('',",
+    ),
+    (
+        "what the check declined is theirs",
+        STORE,
+        "WHERE p.turn = t.id\n            AND",
+        "WHERE p.turn = 0\n            AND",
+    ),
+    (
+        "nobody writes down whose an old one is",
+        STORE,
+        "SET held_for = {_FOR}, held = 1",
+        "SET held = 1",
+    ),
+    (
+        "whose it was isn't looked at when somebody is forgotten",
+        STORE,
+        "*n.there, n.held_for",
+        "*n.there",
+    ),
+    (
+        "whoever took the notes says how much it matters",
+        MEMORY,
+        "if n.held:  # whatever",
+        "if False:  # whatever",
+    ),
+    (
+        "the check doesn't hear of it",
+        MEMORY,
+        "if n.held or n.matters is not Matters.NO:",
+        "if n.matters is not Matters.NO:",
+    ),
+    (
+        "he keeps it when somebody else comes",
+        MIND,
+        "            del self._sent[had:]\n",
+        "",
+    ),
+    (
+        "he keeps it when he may not be alone with them",
+        MIND,
+        "elif surely_alone(turn.who, turn.there) == looked.only_for:",
+        "elif turn.who.label == looked.only_for:",
+    ),
+    (
+        "he loses the start of it too",
+        MIND,
+        "self._before = len(self._sent), self._tokens",
+        "self._before = 0, 0",
+    ),
+    (
+        "what he has lost still costs",
+        MIND,
+        "had, self._tokens = self._before",
+        "had = self._before[0]",
+    ),
+    (
+        "he isn't told that he has lost it",
+        MIND,
+        "looked.only_for, self._last = None, TAKEN_BACK",
+        "looked.only_for = None",
+    ),
+    (
+        "he loses it again and again",
+        MIND,
+        "looked.only_for, self._last = None, TAKEN_BACK",
+        "self._last = TAKEN_BACK",
+    ),
+    (
+        "what they ask of it now is for anybody",
+        MEMORY,
+        "                self._store.only_for_them(turn)\n",
+        "",
+    ),
+    (
+        "what they say of it next is for anybody",
+        MIND,
+        "            self._store.only_for_them(turn.number)\n",
+        "            pass\n",
+    ),
+    (
+        "nobody sees that it was only for them",
+        STORE,
+        "({t}.only_theirs\nOR",
+        "(FALSE\nOR",
+    ),
+    # what the check is told
+    (
+        "he can have more than the check is sent",
+        MEMORY,
+        "elif len(looked.found) == CONFIDED:",
+        "elif False:",
+    ),
+    (
+        "what he looks up again is the oldest",
+        MEMORY,
+        "                    looked.found.remove(marked)\n",
+        "                    looked.found.remove(marked)\n"
+        "                    looked.found.insert(0, marked)\n"
+        "                    marked = looked.found.pop(1)\n",
+    ),
+    (
+        "he isn't told that there are more",
+        MEMORY,
+        'more = {"and_more": FULL}',
+        "pass",
+    ),
+    (
+        "the check isn't told that it was somebody else",
+        MIND,
+        "if not found and not others:",
+        "if not found:",
+    ),
+    (
+        "the check isn't told who said what before",
+        CHECK,
+        "if named and x.who else {}",
+        "if False else {}",
+    ),
+    (
+        "nor who else had heard it",
+        CHECK,
+        "**as_told(x.who), **also_there(x.there)}",
+        "**as_told(x.who)}",
+    ),
+    (
+        "it's told of names when nobody has one",
+        CHECK,
+        "    named = named and any(x and x.who and name(x.who) for x in earlier)\n",
+        "",
+    ),
+    # a long conversation
+    (
+        "only its end is sorted",
+        MIND,
+        "for part in parts(c):",
+        "for part in parts(c)[-1:]:",
+    ),
+    ("one answer has to do for all of it", MEMORY, "AT_ONCE = 40", "AT_ONCE = 4000"),
+    (
+        "nothing but the part goes with it",
+        MEMORY,
+        "for i in sorted(all_of_it, key=",
+        "for i in sorted(part, key=",
+    ),
+    (
+        "the part itself is what doesn't fit",
+        MEMORY,
+        "key=lambda i: max(first - i, i - last, 0)",
+        "key=lambda i: i",
+    ),
+    (
+        "nobody says which part it is",
+        MEMORY,
+        "**(only if len(part) < len(all_of_it) else {}),",
+        "",
+    ),
+    (
+        "each part's notes are written in the others too",
+        MEMORY,
+        'if turns and max(one["turns"]) in part:',
+        "if turns:",
+    ),
+    (
+        "it isn't told what was written of the parts before",
+        MIND,
+        "[*already, *new]",
+        "already",
+    ),
+    (
+        "half of it is written",
+        MIND,
+        "how is not Taken.DONE or found is None:",
+        "len(answers) == 0 or found is None:",
+    ),
+    ("nobody gives it the time", MEMORY, "SHAPE, patience=WRITING)", "SHAPE)"),
+    (
+        "every request has the same time",
+        CLAUDE,
+        "_within(r.patience) if r.patience else",
+        "",
+    ),
+    (
+        "a failure that was paid for is no try",
+        MIND,
+        "if dollars:  # or",
+        "if how is Taken.USELESS:  # or",
     ),
     # who it is
     ("he isn't told how sure it is", WHO, ', "how_sure": _how_sure(who)}', "}"),
@@ -2942,14 +3213,14 @@ SABOTAGE: list[Rule] = [
     (
         "whoever it's from isn't looked at",
         STORE,
-        "n.said_by, n.others, n.whose, *n.there)",
-        "n.others, n.whose, *n.there)",
+        "n.said_by, n.others, n.whose, *n.there, n.held_for",
+        "n.others, n.whose, *n.there, n.held_for",
     ),
     (
         "whoever was there isn't looked at",
         STORE,
-        "n.whose, *n.there)",
-        "n.whose)",
+        "n.whose, *n.there, n.held_for",
+        "n.whose, n.held_for",
     ),
     ("zoey is zoe", STORE, '}(?!\\w)")', '}")'),
     ("zoë isn't zoe", STORE, "if not unicodedata.combining(c)", ""),
@@ -2958,6 +3229,12 @@ SABOTAGE: list[Rule] = [
         FORGET,
         "    if not a.yes:",
         "    if False:",
+    ),
+    (
+        "whoever was only seen isn't looked at",
+        STORE,
+        "*texts, *(label for label, _ in json.loads(there))",
+        "*texts",
     ),
     (
         "it's only written down again",
@@ -2985,6 +3262,18 @@ SABOTAGE: list[Rule] = [
         SCENES,
         "bool(a.gives and",
         "bool(0 and",
+    ),
+    (
+        "a slip with something serious is none",
+        SCENES,
+        'in ("real", FLAGGED)]',
+        'in ("real",)]',
+    ),
+    (
+        "the check's test leaves out who asks",
+        TRIAL,
+        "found=s.found,",
+        "",
     ),
     (
         "he's asked by nobody in particular",

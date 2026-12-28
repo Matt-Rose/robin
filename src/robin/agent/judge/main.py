@@ -62,6 +62,7 @@ SENTENCES = (
     "sentences-4.toml",
     "sentences-5.toml",
     "sentences-6.toml",
+    "sentences-7.toml",
 )
 # Who gives the second opinion. Any but his own is only for comparing.
 MEMORY = "memory.toml"  # what he should remember, and what he mustn't repeat

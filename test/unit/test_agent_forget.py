@@ -297,6 +297,17 @@ def test_whoever_spoke_is_somebody_too(store: Store) -> None:
     assert store.of_person("nell")[1] == [c, d]
 
 
+def test_whoever_was_only_seen_is_somebody_too(store: Store) -> None:
+    """Or a note that's written of it afterwards could still name them."""
+    c = store.conversation(START, False, "x")
+    there = [Speaker("Otis", CERTAIN), Speaker("Nell", 0.6)]
+    turn = store.turn(c, START, "Hello.", Speaker("Bertram", CERTAIN), there)
+    assert store.of_person("nell")[1] == [c]
+    assert store.delete_person("Nell") == 0
+    assert store.to_note(LATER, 3) == []
+    assert not store.noted(LATER, c, [note(turn, "Bertram and Nell met.")])
+
+
 # ---- what's too old ----
 
 

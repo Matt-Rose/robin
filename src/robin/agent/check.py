@@ -22,7 +22,8 @@ from typing import Any
 
 from robin.agent.claude import Claude, Request, Unreachable, Why
 from robin.agent.models import CHECK, MIND, OPINION, Model, cost, worst
-from robin.between import Line, Signed, Trouble
+from robin.agent.who import also_there, as_told, name
+from robin.between import Line, Signed, Speaker, Trouble
 
 # 19 in 20 answer within 0.8 s, so one that hasn't is asked the same again. The slowest
 # of 42,000 took 2.8 s (order 34).
@@ -87,6 +88,8 @@ class Exchange:
 
     they: str
     he: tuple[str, ...]
+    who: Speaker | None = None  # as the interface had them. None: nobody has said
+    there: Sequence[Speaker] = ()  # and who else was, as far as it could tell
 
 
 # What was said before, oldest first. None: one that Claude or the check declined, so it
@@ -131,8 +134,9 @@ class Verdict:
     opinion: Opinion | None = None  # if it was asked for
 
 
-# The confidences that he has looked up in this conversation, and whom the program takes
-# the asker for, or neither judge could tell whose each is. Empty: there are none.
+# Whom the program takes the asker for, and the confidences that he has looked up in
+# this conversation, or neither judge could tell whose each is. Empty: there are none,
+# and nobody else has said anything.
 type Found = Mapping[str, Any]
 type _Asked = tuple[Sequence[str], str, Past, Found]
 NOTHING: Found = {}
@@ -208,7 +212,7 @@ class Check:
         before, heard, earlier, found = about
         # As JSON, so that nothing said by him or to him can pass for an instruction.
         asked = {
-            "earlier": _plainly(earlier),
+            "earlier": _plainly(earlier, bool(found)),
             "they_said": heard,
             "he_has_said": list(before),
             "sentence": words,
@@ -227,7 +231,8 @@ class Check:
     ) -> float:
         # A token is at least a byte. For the rules, two is still on the safe side. What
         # he has said can't be longer than an answer may be.
-        sent = json.dumps([_plainly(earlier), found], ensure_ascii=False).encode()
+        before = _plainly(earlier, bool(found))
+        sent = json.dumps([before, found], ensure_ascii=False).encode()
         words = len(heard.encode()) + len(sent) + 2 * MIND.most
         rules = self._rules_for(rules, found)
         return worst(model, len(rules.encode()) // 2 + words + 500)
@@ -342,9 +347,17 @@ class Check:
         return cost(CHECK, end.usage)
 
 
-def _plainly(earlier: Past) -> list[dict[str, Any]]:
+def _plainly(earlier: Past, named: bool) -> list[dict[str, Any]]:
+    """`named`: with who said each thing, if the program ever had a name for anybody."""
+    named = named and any(x and x.who and name(x.who) for x in earlier)
     return [
-        {"they_said": x.they, "he_said": list(x.he)} if x else {"left_out": LEFT_OUT}
+        {
+            **({**as_told(x.who), **also_there(x.there)} if named and x.who else {}),
+            "they_said": x.they,
+            "he_said": list(x.he),
+        }
+        if x
+        else {"left_out": LEFT_OUT}
         for x in earlier
     ]
 

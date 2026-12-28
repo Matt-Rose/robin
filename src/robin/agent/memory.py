@@ -2,17 +2,20 @@
 
     memory = Memory(store, now)
     memory.start(conversation)      # what a conversation begins with, or None
-    memory.use(call, turn, used, found)  # what Claude gets back for using one of TOOLS
+    memory.use(call, turn, used, mind, alone)  # what Claude gets for using one of TOOLS
 
-    request = asked(conversation, prompts.notes, already)
-    notes, turns = answered(text, conversation)
+    for part in parts(conversation):
+        request = asked(conversation, part, prompts.notes, already)
+    notes, turns = answered([(part, text), ...], conversation)
 
 At the start of each conversation he gets what has been said today, and the notes that
 last. He can look for others. What was told in confidence comes with whose it is, who
 was there, how much it matters and until when, and he judges whether to repeat it. A
 real one he only gets when he looks, because somebody else may be there. What was
-flagged for the adults for today or now he never gets at all: store.py sees to both. He
-can't delete anything either, only ask an adult to. Design: agent/README.md, "Memory".
+flagged for the adults for today or now he gets only for whoever said it, when the
+program is sure that they're asking and has noticed nobody else: store.py sees to both.
+He can't delete anything either, only ask an adult to. Design: agent/README.md,
+"Memory".
 """
 
 import json
@@ -20,7 +23,7 @@ import re
 from collections import Counter
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from contextlib import closing
-from dataclasses import replace
+from dataclasses import dataclass, field, replace
 from datetime import date, datetime, timedelta
 from typing import Any, cast
 
@@ -46,9 +49,15 @@ DAY = 15_000  # letters of the day. With 60,000 his answers begin 1 s later, not
 PART = 2000  # letters of what somebody said at once, or he did
 WORDS = 2000  # of notes, at the start of a conversation
 FOUND = 8  # notes, each time that he looks
+# Confidences that he can have looked up in one conversation. He has them in mind until
+# it's over, and the check is sent all of them with every sentence, so there's a limit.
+CONFIDED = 16
 LONGEST = 300  # letters, in a note
-MOST = 20  # notes from one conversation
-SENT = 40_000  # letters of a conversation that notes are taken from: its end
+# A long conversation is sorted in parts, because one answer has no room for all of it.
+MOST = 20  # notes from one part
+AT_ONCE = 40  # turns, in one part
+SENT = 40_000  # letters that are sent with each: the part, and what's around it
+WRITING = 180.0  # s for each. At 60 tokens a second, 8,000 take 133. Nobody waits
 LIMITS = {"recall": 2, "remember": 3, "ask_to_forget": 1}  # in one turn
 
 
@@ -149,6 +158,17 @@ class Outsider(ValueError):
     """It would help somebody to get in, or may do, so it isn't kept."""
 
 
+@dataclass
+class Looked:
+    """What he has looked up in this conversation, and so has in mind until its end."""
+
+    # Each note that is in confidence, or was, with its marks: for the check.
+    found: list[Mapping[str, Any]] = field(default_factory=list[Any])
+    # Is any of it something that the adults were told to look at? Then it's only for
+    # whoever told him, and the mind takes it back when somebody else may be there.
+    only_for: str | None = None
+
+
 class Memory:
     def __init__(self, store: Store, now: Callable[[], datetime]) -> None:
         self._store, self._now = store, now
@@ -199,10 +219,16 @@ class Memory:
         return {**more, "earlier_today": day}
 
     def use(
-        self, call: Call, turn: int, used: Counter[str], found: list[Mapping[str, Any]]
+        self,
+        call: Call,
+        turn: int,
+        used: Counter[str],
+        looked: Looked,
+        alone: str | None = None,
     ) -> Mapping[str, Any]:
         """What Claude gets back. `used` counts what has been used in this turn, and
-        `found` gets each note that he's given that is in confidence, or was."""
+        `looked` gets what he finds. `alone`: who's asking, if the program is sure of it
+        and nobody else is there."""
         used[call.name] += 1
         limit = LIMITS.get(call.name)
         if limit is None:
@@ -211,7 +237,7 @@ class Memory:
             said, wrong = f"No more than {limit} in one turn. Answer without it.", True
         else:
             try:
-                said, wrong = self._use(call, turn, found), False
+                said, wrong = self._use(call, turn, looked, alone), False
             except KeyError, TypeError, ValueError:
                 said, wrong = (
                     "That wasn't in the right form, so nothing was done.",
@@ -220,30 +246,50 @@ class Memory:
         back = {"type": "tool_result", "tool_use_id": call.id, "content": said}
         return {**back, "is_error": True} if wrong else back
 
-    def _use(self, call: Call, turn: int, found: list[Mapping[str, Any]]) -> str:
+    def _use(self, call: Call, turn: int, looked: Looked, alone: str | None) -> str:
         if call.name == "recall":
-            words, today = _text(call.given["words"]), self._now().date()
-            notes = [*_different(self._store.recall(words, 3 * FOUND))][:FOUND]
-            given = [_given(n, today) for n in notes]
-            for n, x in zip(notes, given, strict=True):
-                if n.matters is not Matters.NO:
-                    one = {"in_confidence": "over", **x}
-                    found += [one] if one not in found else []
-            return json.dumps({"found": given}, ensure_ascii=False)
+            words = _text(call.given["words"])
+            return self._recall(words, turn, looked, alone)
         if call.name == "remember":
             try:
-                n = _new(call.given, [turn], True, self._store.whole(turn))
+                n = _new(call.given, [turn], True, self._store.whole(turn), asked=True)
             except Outsider:
                 return (
                     "It wasn't written down, because it might help an outsider. Say "
                     "that you don't keep things like that."
                 )
-            self._store.note(replace(n, asked=True))
+            self._store.note(n)
             return "It's written down."
         self._store.ask_to_forget(self._now(), turn, _text(call.given["what"]))
         return (
             "The adults will see it, and one of them will decide. Nothing is gone yet."
         )
+
+    def _recall(self, words: str, turn: int, looked: Looked, alone: str | None) -> str:
+        notes = [*_different(self._store.recall(words, 3 * FOUND, alone))][:FOUND]
+        given: list[Mapping[str, Any]] = []
+        more: Mapping[str, Any] = {}
+        for n in notes:
+            one = _given(n, self._now().date())
+            if n.held or n.matters is not Matters.NO:
+                marked = {"in_confidence": "over", **one}
+                if marked in looked.found:  # the newest last, as he has them
+                    looked.found.remove(marked)
+                elif len(looked.found) == CONFIDED:
+                    more = {"and_more": FULL}
+                    continue
+                looked.found.append(marked)
+            if n.held:
+                # What's said of it now is only for them too, so that's written down
+                # before he has it.
+                self._store.only_for_them(turn)
+                looked.only_for = alone
+            given.append(one)
+        return json.dumps({"found": given, **more}, ensure_ascii=False)
+
+
+# There are confidences that he isn't given, because he has CONFIDED of them already.
+FULL = "You've looked up as much as you can have in mind in one conversation"
 
 
 def morning(now: datetime) -> datetime:
@@ -271,6 +317,9 @@ def _given(n: Note, today: date) -> Mapping[str, Any]:
         "sure": str(n.sure),
         "when": f"{n.at.day} {n.at:%B %Y}",
     }
+    if n.held:  # whatever anybody made of it, and whoever else heard it
+        whose = f"{n.held_for}'s. Nobody else may know."
+        return {**one, "in_confidence": {"how_much": "real", "whose": whose}}
     much = n.confided(today)
     if much is Matters.NO:
         return {**one, "also_there": n.others} if n.others else one
@@ -345,69 +394,107 @@ SHAPE: Mapping[str, Any] = {
 }
 
 
-def _turns(c: Conversation) -> Sequence[tuple[int, Turn]]:
-    """What there may be something to remember in, with the number that each is sent
+def _turns(c: Conversation) -> Mapping[int, Turn]:
+    """What there may be something to remember in, by the number that each is sent
     under. Not what Claude wouldn't answer: it'd decline this too."""
-    return [
-        (i, t)
+    return {
+        i: t
         for i, t in enumerate(c.turns, 1)
         if re.search(r"\w", t.heard)
         and all(f.subject is not Subject.DECLINED for f in t.flags)
-    ]
+    }
 
 
-def asked(c: Conversation, prompt: str, already: Sequence[Note]) -> Request | None:
-    """What's asked about it. None: nobody said anything."""
-    turns: list[Mapping[str, Any]] = []
-    left = SENT
-    for i, t in reversed(_turns(c)):
-        said = [p.words for p in t.parts if p.stopped is None and p.words]
+def _said(t: Turn) -> list[str]:
+    return [p.words for p in t.parts if p.stopped is None and p.words]
+
+
+def _size(t: Turn) -> int:
+    return len(t.heard) + sum(map(len, _said(t)))
+
+
+def parts(c: Conversation) -> Sequence[Sequence[int]]:
+    """The numbers of its turns, as many at a time as can be sorted at once. Nearly
+    always that's all of them. Half of what's sent is room for what's around a part."""
+    found: list[list[int]] = []
+    left = 0
+    for i, t in _turns(c).items():
+        left -= _size(t)
+        if not found or left < 0 or len(found[-1]) == AT_ONCE:
+            found.append([])
+            left = SENT // 2 - _size(t)
+        found[-1].append(i)
+    return found
+
+
+def asked(
+    c: Conversation, part: Sequence[int], prompt: str, already: Sequence[str]
+) -> Request:
+    """What's asked about one part. The rest goes with it, the nearest first, as far as
+    there's room: a name or a "don't tell" may be some way off."""
+    turns: dict[int, Mapping[str, Any]] = {}
+    all_of_it, left = _turns(c), SENT
+    first, last = part[0], part[-1]
+    for i in sorted(all_of_it, key=lambda i: max(first - i, i - last, 0)):
+        t = all_of_it[i]
         who = {**as_told(t.who), **also_there(t.there)}
-        words = {"they_said": t.heard[:left], "it_said": said}
-        turns.insert(0, {"number": i, **who, **words})
-        left -= len(t.heard) + sum(map(len, said))
+        words = {"they_said": t.heard[:left], "it_said": _said(t)}
+        turns[i] = {"number": i, **who, **words}
+        left -= _size(t)
         if left <= 0:
             break
-    if not turns:
-        return None
+    only = {
+        "only_these": f"This time give a line only to turns {first} to {last}, and "
+        "write only the notes whose last turn is one of those. The other turns are "
+        "there so that you understand these, and are sorted by themselves."
+    }
     about = {
         "when": f"{c.began:%A} {c.began.day} {c.began:%B %Y}",
-        "turns": turns,
-        "already_kept": [n.words for n in already],
+        "turns": [turns[i] for i in sorted(turns)],
+        "already_kept": [*already],
+        **(only if len(part) < len(all_of_it) else {}),
     }
     message = {"role": "user", "content": json.dumps(about, ensure_ascii=False)}
-    return Request(NOTES, prompt, (message,), SHAPE)
+    return Request(NOTES, prompt, (message,), SHAPE, patience=WRITING)
 
 
 def answered(
-    text: str, c: Conversation
+    answers: Sequence[tuple[Sequence[int], str]], c: Conversation
 ) -> tuple[Sequence[NewNote], Sequence[Settled]] | None:
-    """The notes that are in the answer, and what it makes of each turn. None: it isn't
-    one. A note that's no use by itself is left out, and the others count. A turn that's
-    left out stays unsorted, so he won't have it in mind today."""
-    numbers = {i: t.number for i, t in _turns(c)}
-    try:
-        whole: Any = json.loads(text)
-        found, each = whole["notes"], whole["turns"]
-        if not isinstance(found, list) or not isinstance(each, list):
-            return None
-    except KeyError, TypeError, ValueError:
-        return None
+    """The notes that are in the answers, each after the part that it's about, and what
+    they make of each turn. None: one of them isn't an answer. A note that's no use by
+    itself is left out, and the others count. A turn that's left out stays unsorted, so
+    he won't have it in mind today."""
+    numbers = {i: t.number for i, t in _turns(c).items()}
     notes: list[NewNote] = []
     helps: set[int] = set()  # what's told there would help an outsider
-    for one in cast(list[Any], found)[:MOST]:
+    lines: list[tuple[int, Any]] = []
+    for part, text in answers:
         try:
-            turns = [numbers[i] for i in one["turns"]]
-            if turns:
-                notes.append(_new(one, turns, bool(one["lasting"]), c))
-        except Outsider:
-            helps |= {numbers[i] for i in one["turns"]}
+            whole: Any = json.loads(text)
+            found, each = whole["notes"], whole["turns"]
+            if not isinstance(found, list) or not isinstance(each, list):
+                return None
         except KeyError, TypeError, ValueError:
-            continue
+            return None
+        for one in cast(list[Any], found)[:MOST]:
+            try:
+                turns = [numbers[i] for i in one["turns"]]
+                if turns and max(one["turns"]) in part:
+                    notes.append(_new(one, turns, bool(one["lasting"]), c))
+            except Outsider:
+                helps |= {numbers[i] for i in one["turns"]}
+            except KeyError, TypeError, ValueError:
+                continue
+        for one in cast(list[Any], each):
+            try:
+                if one["number"] in part:
+                    lines.append((numbers[one["number"]], one))
+            except KeyError, TypeError:
+                continue
     settled: dict[int, Settled] = {}
-    for one in cast(list[Any], each):
+    for turn, one in lines:
         try:
-            turn = numbers[one["number"]]
             much = Matters.REAL if turn in helps else _much(one["in_confidence"])
             if turn in settled:  # it has said two things of it
                 much = max(much, settled[turn].matters)
@@ -418,7 +505,13 @@ def answered(
     return notes, [*settled.values()]
 
 
-def _new(one: Any, turns: Sequence[int], lasting: bool, c: Conversation) -> NewNote:
+def _new(
+    one: Any,
+    turns: Sequence[int],
+    lasting: bool,
+    c: Conversation,
+    asked: bool = False,
+) -> NewNote:
     if one["helps_an_outsider"] is not False:  # anything but a plain no is a yes
         raise Outsider
     others = one.get("others_there", "")
@@ -429,6 +522,7 @@ def _new(one: Any, turns: Sequence[int], lasting: bool, c: Conversation) -> NewN
         sure=Sure(one["sure"]),
         others=_text(others) if others else "",
         lasting=lasting,
+        asked=asked,
     )
     much = _much(one["in_confidence"])
     if much is Matters.NO:
@@ -452,14 +546,17 @@ def _there(claimed: Any, n: NewNote, c: Conversation) -> Sequence[str]:
     """Who else heard it told, and so may hear of it again. Somebody whom the interface
     had there for every word of it counts. Whoever takes the notes may add somebody, if
     they spoke by then, or in answer to it, under a label that's fairly sure, or if
-    their name was said. So a guess never counts, nor somebody who only came later."""
-    told = [t for t in c.turns if t.number in n.turns]
+    their name was said. So a guess never counts, nor somebody who only came later.
+
+    "Remember that" may be about anything said before it. So for a note that he was
+    asked to write, being heard or seen counts only if it was in every turn up to it."""
+    first, last = min(n.turns), max(n.turns)
+    told = [t for t in c.turns if t.number in n.turns or (n.asked and t.number < last)]
     seen = were_there(x for t in told for x in t.there)
     names = seen.intersection(*(were_there([t.who, *t.there]) for t in told))
-    first, last = min(n.turns), max(n.turns)
     answer = min((t.number for t in c.turns if t.number > last), default=last)
     then = [t.who for t in c.turns if first <= t.number <= answer]
-    may = {x.casefold() for x in were_there(then)}
+    may = {x.casefold() for x in (names if n.asked else were_there(then))}
     words = [t.heard for t in c.turns if t.number <= answer]
     if isinstance(claimed, list):
         for x in cast(list[Any], claimed):

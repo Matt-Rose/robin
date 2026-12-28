@@ -25,7 +25,8 @@ from enum import IntEnum, StrEnum
 from pathlib import Path
 
 from robin.agent.flags import PRIORITY, TODAY, Flag, Source, Subject, told
-from robin.between import ADULT, CERTAIN, PERSON, Message, Speaker
+from robin.agent.who import SURE
+from robin.between import ADULT, CERTAIN, CHILD, PERSON, Message, Speaker
 
 NOBODY = Speaker(PERSON, CERTAIN)  # that anybody could tell
 HOME = Path("~/Library/Application Support/robin")
@@ -36,7 +37,7 @@ _LITTLE = frozenset(
     "her him his how i if in is it its me of on our she some that the their them there "
     "they this to us was we were what when where which who why with you your".split()
 )
-VERSION = 6
+VERSION = 7
 _TABLES = """
 CREATE TABLE conversations (
     id INTEGER PRIMARY KEY, began TEXT NOT NULL, supervised INTEGER NOT NULL,
@@ -180,6 +181,12 @@ UPDATE notes SET matters = iif(private, 2, 0), whose = iif(private, said_by, '')
 ALTER TABLE notes DROP COLUMN private;
 ALTER TABLE notes DROP COLUMN kept;
 """,
+    # `only_theirs` marks a turn in which he had something in mind that only whoever was
+    # speaking may hear. `held_for` is for whom a note is held, once its turns are gone.
+    7: """
+ALTER TABLE turns ADD COLUMN only_theirs INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE notes ADD COLUMN held_for TEXT NOT NULL DEFAULT '';
+""",
 }
 # What SQLite says when it can't make out what's in the file. A full disk isn't one.
 _UNREADABLE = {
@@ -265,25 +272,40 @@ class Matters(IntEnum):
 
 def _flagged(t: str) -> str:
     """Are there words in this turn that the adults were told to look at, or that no
-    look has judged? Nobody knows yet what's in those. He's never given such a one
-    afterwards, whoever asks and whatever anybody made of it. A yes with no flag of the
-    look's own is from before there were levels."""
+    look has judged? Nobody knows yet what's in those. A yes with no flag of the look's
+    own is from before there were levels. Or was he talking then about something like
+    that, from another day? What came of it afterwards is given to nobody but `_FOR`."""
     return f"""
-(({t}.look <> '{Seen.NO}' AND NOT ({t}.look = '{Seen.YES}' AND EXISTS (
+({t}.only_theirs
+OR ({t}.look <> '{Seen.NO}' AND NOT ({t}.look = '{Seen.YES}' AND EXISTS (
     SELECT 1 FROM flags f WHERE f.turn = {t}.id AND f.source = '{Source.LOOK.name}')))
 OR EXISTS (SELECT 1 FROM flags f WHERE f.turn = {t}.id AND f.level >= {TODAY}
     AND f.source IN ('{Source.LOOK.name}', '{Source.HIM.name}')))
 """
 
 
-# Does the program keep a note from him? "Remember that" may be about anything said
+# The flagged turns that a note may be from. "Remember that" may be about anything said
 # before it, so for one that he was asked to write down, every turn up to then counts.
-_HELD = f"""
-(n.held OR EXISTS (
-    SELECT 1 FROM note_turns s JOIN turns its ON its.id = s.turn
+_WHY = f"""
+FROM note_turns s JOIN turns its ON its.id = s.turn
     JOIN turns t ON t.conversation = its.conversation
     AND t.id BETWEEN iif(n.asked, 0, its.id) AND its.id
-    WHERE s.note = n.id AND {_flagged("t")}))
+    WHERE s.note = n.id AND {_flagged("t")}
+"""
+# Does the program keep a note from him?
+_HELD = f"(n.held OR EXISTS (SELECT 1 {_WHY}))"
+# From everybody but this one, by the interface's label and whatever anybody made of it
+# since: whoever said every one of those turns, if the program was sure of it. Nobody
+# (''), if one of them hasn't been judged, or if a Claude wouldn't touch it.
+_FOR = f"""
+iif(n.held, n.held_for, (SELECT iif(count(DISTINCT t.who) = 1 AND min(
+        t.sure >= {SURE} AND t.who NOT IN ('{ADULT}', '{CHILD}', '{PERSON}')
+        AND coalesce(t.look, '{Seen.NO}') IN ('{Seen.YES}', '{Seen.NO}')
+        AND NOT EXISTS (SELECT 1 FROM flags f WHERE f.turn = t.id AND f.subject IN
+            ('{Subject.DECLINED.name}', '{Subject.UNJUDGED.name}'))
+        AND NOT EXISTS (SELECT 1 FROM parts p WHERE p.turn = t.id
+            AND (p.stopped = 'declined' OR p.doubted = 'declined'))
+    ), min(t.who), '') {_WHY}))
 """
 # What a turn is to him later that day: a real confidence in a note counts too.
 _MATTERS = """
@@ -407,6 +429,7 @@ class Note:
     until: date | None
     held: bool  # the program keeps it from him
     conversation: int | None  # None: that got too old, and has gone
+    held_for: str = ""  # unless it's surely they who ask, and nobody else is there
 
     def confided(self, today: date) -> Matters:
         """How much it still matters. Once it's over, it's a note like any other."""
@@ -540,6 +563,11 @@ class Store:
     def ended(self, turn: int, how: str, first: float | None, cost: float) -> None:
         sql = "UPDATE turns SET ended = ?, first = ?, cost = ? WHERE id = ?"
         self._db.execute(sql, (how, first, cost, turn))
+
+    def only_for_them(self, turn: int) -> None:
+        """He has something in mind that only whoever is speaking may hear. So what's
+        said now is only theirs too, and so is what becomes of it."""
+        self._db.execute("UPDATE turns SET only_theirs = 1 WHERE id = ?", (turn,))
 
     # ---- the second look ----
 
@@ -905,16 +933,18 @@ class Store:
             today.isoformat(),
         )
 
-    def recall(self, words: str, most: int) -> Sequence[Note]:
+    def recall(self, words: str, most: int, alone: str | None = None) -> Sequence[Note]:
         """What he may be given that has any of these words in it, the best first. Real
-        confidences too: he's told whose each is, and who was there."""
+        confidences too: he's told whose each is, and who was there. `alone` is who's
+        asking, if the program is sure of it and nobody else is there: they may have
+        what they told him, though the adults were told to look at it."""
         found = telling(words)
         if not found:
             return []
         return self._notes(
-            f"note_words MATCH ? AND NOT {_HELD}"
+            f"note_words MATCH ? AND (NOT {_HELD} OR {_FOR} = nullif(?, ''))"
             f" ORDER BY bm25(note_words, 1, 0.5, 0.2), {_NEWEST} LIMIT ?",
-            *(" OR ".join(f'"{w}"' for w in found[:30]), most),
+            *(" OR ".join(f'"{w}"' for w in found[:30]), alone, most),
             table="notes n JOIN note_words w ON w.rowid = n.id",
         )
 
@@ -934,12 +964,12 @@ class Store:
     ) -> Generator[Note]:
         rows = self._db.execute(
             f"SELECT {_FROM}, n.at, n.sure, n.matters, n.there, n.until, {_HELD},"
-            f" n.id, n.words, n.said_by, n.others, n.lasting, n.whose FROM {table}"
-            f" WHERE {which}",
+            f" {_FOR}, n.id, n.words, n.said_by, n.others, n.lasting, n.whose"
+            f" FROM {table} WHERE {which}",
             values,
         )
         with closing(rows):
-            for talk, at, sure, much, there, until, held, *rest in rows:
+            for talk, at, sure, much, there, until, held, whose_only, *rest in rows:
                 number, words, by, others, lasting, whose = rest
                 yield Note(
                     number,
@@ -955,6 +985,7 @@ class Store:
                     date.fromisoformat(until) if until else None,
                     bool(held),
                     talk,
+                    whose_only,
                 )
 
     def ask_to_forget(self, now: datetime, turn: int, words: str) -> None:
@@ -1000,8 +1031,10 @@ class Store:
         its = "(SELECT id FROM turns WHERE conversation = ?)"
         sql = f"SELECT DISTINCT note FROM note_turns WHERE turn IN {its}"
         notes = self._db.execute(sql, (conversation,)).fetchall()
-        # Why he mayn't have one goes with its turns, so it's written on the note.
-        sql = f"UPDATE notes AS n SET held = 1 WHERE n.id = ? AND {_HELD}"
+        # Why he mayn't have one goes with its turns, and so does who may hear of it. So
+        # both are written on the note.
+        sql = f"UPDATE notes AS n SET held_for = {_FOR}, held = 1"
+        sql += f" WHERE n.id = ? AND {_HELD}"
         self._db.executemany(sql, notes)
         for table in ("note_turns", "requests", "messages", "flags"):
             sql = f"DELETE FROM {table} WHERE turn IN {its}"
@@ -1063,22 +1096,28 @@ class Store:
 
     def of_person(self, name: str) -> tuple[Sequence[Note], Sequence[int]]:
         """Every note from or about them, as far as it names them, and the numbers of
-        the conversations in which they spoke or were named."""
+        the conversations in which they spoke, were seen or were named."""
         notes = [
             n
             for n in self.notes()
-            if _names(name, n.words, n.said_by, n.others, n.whose, *n.there)
+            if _names(name, n.words, n.said_by, n.others, n.whose, *n.there, n.held_for)
         ]
         return notes, sorted({talk for talk, _ in self._turns_of(name)})
 
     def _turns_of(self, name: str) -> Sequence[tuple[int, int]]:
-        """Each turn that names them, or that they said, after its conversation."""
+        """Each turn that names them, that they said, or that they were there for, after
+        its conversation."""
         rows = self._db.execute(
-            "SELECT t.conversation, t.id, t.heard, t.who, coalesce(t.settled, ''),"
+            "SELECT t.conversation, t.id, t.there, t.heard, t.who,"
+            " coalesce(t.settled, ''),"
             " coalesce((SELECT group_concat(words, ' ') FROM parts WHERE turn = t.id),"
             " '') FROM turns t ORDER BY t.id"
         )
-        return [(talk, i) for talk, i, *texts in rows if _names(name, *texts)]
+        return [
+            (talk, i)
+            for talk, i, there, *texts in rows
+            if _names(name, *texts, *(label for label, _ in json.loads(there)))
+        ]
 
     def delete_person(self, name: str) -> int:
         """All of those notes, and how many there were. What was said stays, but he

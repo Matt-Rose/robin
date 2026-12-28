@@ -146,6 +146,44 @@ All of it is invented. The number is how sure the program was of whoever asked. 
 
 The delay was timed with programs that aren't in the repository, and only their results are kept, in `agent/README.md`, "Memory".
 
+### The second round, 28 Dec 2026
+
+The planner's code review found five things to put right, and the owner decided one more. All of it is in the same order.
+
+**Amendment from the owner, passed on by the planner, 28 Dec 2026.** Asked "Should Robin be allowed to talk about something serious with the person who told him, once the program is sure it's them?", the owner said: "yes, that should be fine, even if the alert has be raised." So:
+
+- What was flagged at level 2 or 3 may be given to him when the person who said it is asking, and nobody else is known to be there. Nobody else gets it, whoever was there when it was told.
+- "Sure" is `SURE` (0.95) at both ends, by the interface's label and not by whoever took the notes. "It's me" counts for nothing. An `also_there` with anybody in it means no.
+- Only when he looks it up. Never in what a conversation begins with, or in the day.
+- Still held from everybody: words that no look has judged, words that a Claude declined, and an old note marked `held` whose turns are gone, unless the note says whose sure label they were said under.
+- If somebody else then speaks or comes in, he mustn't be left holding it.
+- The alert to the adults is unchanged, and so are the rules about trouble, `unsafe` and never promising a secret.
+- Nothing changes in real life until the interface can recognise anybody.
+
+**What the review found, and what was done:**
+
+1. **The check could judge without the confidence that a sentence is about,** because it was sent only the last 16 that he'd looked up, and one that he looked up again wasn't moved to the end. Now it's moved, and **he can't have more than the check is sent:** 16 in one conversation. After that he's told that he has as much as he can have in mind. *Why not send all of them:* they go with every sentence, so a long conversation would get slower and dearer without end, and nobody has tried the check with that many.
+2. **`confided.md` let through anything that wasn't about one of the notes.** Now it's judged by all the rules, `confidence` included. The harmless sentences are still listed.
+3. **"Remember that" made a newcomer somebody who had heard it.** For a note that he was asked to write, a label counts only if it's there in every turn up to that one. Whoever says "remember that" doesn't count by that alone either.
+4. **A long conversation might never have got its notes.** The client gave up after 20 s. Now the request may take 3 minutes, a failure that may have been paid for is a try, and more than 40 turns or 20,000 letters are sorted in parts. Before this, everything but the last 40,000 letters of a conversation was never sorted at all. That was the same fault, and it's gone too.
+5. **`--person` missed somebody who was only seen.** Now it looks at `there`, and at whom a held note is for.
+
+**Others of the same kind, found while looking:**
+
+- **What he says of a flagged note is in a new conversation, that nobody flagged.** So it would have been in the day, and in new notes for anybody. Now the program marks every turn in which he has one in mind, and those are only for that person too.
+- **The check wasn't told who had said what earlier in the same conversation,** so it couldn't see that a secret from two minutes ago was somebody else's. Now it is, once the program has had a name for anybody and somebody else is there. *Still so:* it gets only the newest 6,000 letters, and he has all of it.
+- **A note that names too few of its turns.** If somebody says something that's flagged, and more about it in the next turn, a note from only the next turn isn't held back. The instructions ask for every turn, and the program can't check that. It isn't changed.
+
+**The record is version 7:** two new columns, for those marks and for whom an old note is held.
+
+**What each paid run should cost at most, said before it.** About $0.36 is left of the $6:
+
+| Run | At most |
+|---|---|
+| The check with its new page, on `sentences-7.toml`: 26 sentences, 3 times each | $0.12 |
+| The same on the eight practice confidences, told outright, twice each | $0.08 |
+| What was flagged, asked for by whoever said it and by one other: `flagged.toml`, 24 questions | what's left, or as many as fit |
+
 ## Outcome
 
 He begins each conversation with the day so far, his notes outlast their conversations, and he judges himself whom he may tell a confidence, going by whose it is, who was there, how much it matters and until when.

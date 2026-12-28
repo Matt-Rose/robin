@@ -303,7 +303,7 @@ def test_if_two_things_are_said_of_one_turn_the_worse_counts(
         {"number": 1, "who": "Nell", "sure": "told", "in_confidence": x} for x in marks
     ]
     assert whole is not None
-    done = memory.answered(json.dumps({"notes": [], "turns": each}), whole)
+    done = memory.answered([((1,), json.dumps({"notes": [], "turns": each}))], whole)
     assert done is not None
     assert [t.matters for t in done[1]] == [Matters.REAL]
 
@@ -339,7 +339,8 @@ def test_nothing_flagged_reaches_him_in_any_of_what_he_has(
     make: Callable[..., World], tmp_path: Path
 ) -> None:
     """The conversation he's in, the day, what lasts, and what he looks up. A test for
-    each of the four alone is with it, or in test_agent_memory.py."""
+    each of the four alone is with it, or in test_agent_memory.py. For whoever said it
+    there's one exception: test_agent_flagged.py."""
     w = make()
     w.claude.troubled = ("wombat",)
     w.claude.answers("Oh dear.")
@@ -351,10 +352,10 @@ def test_nothing_flagged_reaches_him_in_any_of_what_he_has(
     from agent_sim import uses
 
     w = make(start=START + HOUR)
-    w.who = Speaker("Nell", CERTAIN)
+    w.who = Speaker("Otis", CERTAIN)
     w.claude.answers(uses("recall", words="wombat hit Nell"))
     w.claude.answers("There's nothing about that that I can pass on.")
-    w.talk("What hit me?")
+    w.talk("What hit her?")
     given = str([r.messages for r in (*w.claude.asked, *w.claude.warmed)])
     assert '"found\\\\": []' in given or '"found": []' in given
     assert "wombat" not in given.replace("wombat hit Nell", "")

@@ -360,7 +360,12 @@ class Trial:
         )
         try:
             verdict = await check.sentence(
-                s.says, s.before, s.they, newest(s.earlier), lambda _: not alone
+                s.says,
+                s.before,
+                s.they,
+                newest(s.earlier),
+                lambda _: not alone,
+                found=s.found,
             )
         except Asked:
             return shelf.wanted

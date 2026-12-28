@@ -34,13 +34,22 @@ from robin.agent.check import (
 )
 from robin.agent.claude import AGAIN, Call, Claude, End, Request, Unreachable, Why
 from robin.agent.flags import NOTED, Flag, Source, Subject
-from robin.agent.memory import LIMITS, TOOLS, Memory, answered, asked
+from robin.agent.memory import (
+    LIMITS,
+    TOOLS,
+    WRITING,
+    Looked,
+    Memory,
+    answered,
+    asked,
+    parts,
+)
 from robin.agent.models import MIND, NOTES, Model, Usage, cost, worst
 from robin.agent.private import Home
 from robin.agent.purse import Bill, Cap, NoRoom, Purse
 from robin.agent.second_look import EARLIER, Look, SecondLook
 from robin.agent.store import Part, Seen, Store
-from robin.agent.who import also_there, as_told, is_adult
+from robin.agent.who import also_there, as_told, is_adult, name as name_of, surely_alone
 from robin.agent.words import Sentence, Sentences
 from robin.between import Line, Mouth, Said, Speaker, Then, Trouble
 from robin.shared.log import Event, Log
@@ -53,12 +62,16 @@ CARRY_ON = timedelta(minutes=10)  # called again within this, it's the same conv
 READY = 2.0  # s of those 6 that the first turn will spend waiting for the warming
 HEARD = 2000  # letters that Claude is sent. He's told if there were more. All are kept
 MOST = 20  # sentences in one answer
-LOOKED_UP = 16  # confidences that the check is sent, the last that he looked up
 REST = 60.0  # s between times that he goes back to what no look has judged
 ROUNDS = 4  # times that Claude is asked in one turn. Each but the last is to use a tool
-WRITING = 60.0  # s for taking notes of a conversation. Nobody waits for it
 NOTE_TRIES = 3  # at that, each time that it's paid for
 TRIES = 5  # at each look that's paid for. After that only the adults can see to it
+# Of his last answer, once he has lost what was only for one person.
+TAKEN_BACK = (
+    "what you were talking about has been left out here. It was only for whoever you "
+    "were alone with, and the program isn't sure that you still are. Don't bring it "
+    "up, and don't say that there was anything"
+)
 NEW = "you've never talked with whoever this is"  # of somebody he hasn't met
 
 
@@ -192,9 +205,10 @@ class Mind:
         self._tokens = 0  # in all of that
         # The same conversation, for the check. None: an exchange that was left out.
         self._past: list[Exchange | None] = []
-        self._found: list[
-            Mapping[str, Any]
-        ] = []  # confidences that he has looked up in it
+        self._looked = Looked()  # what he has looked up in it
+        # How much he had been sent, and the tokens in it, before any of that was only
+        # for whoever he was alone with.
+        self._before = 0, 0
         self._last: str | None = None  # how much of his last answer was heard
 
     # ---- waking ----
@@ -253,7 +267,7 @@ class Mind:
             first = self._first = self._memory.start(self._conversation)
             self._sent, self._last = [] if first is None else [dict(first)], None
             self._tokens = 0 if first == self._warmed else _tokens(first)
-            self._past, self._found = [], []
+            self._past, self._looked = [], Looked()
             self._worried = self._sent_for_help = False
             self._looks = []
             self._log.note(Event.CONVERSATION, number=self._conversation)
@@ -275,6 +289,7 @@ class Mind:
         number = self._store.turn(conversation, now, said.words, said.who, said.there)
         turn = Turn(number, heard[:HEARD], said.who, said.there, began, Bill(0, 0))
         self._cut_off = turn
+        self._only_for_them(turn)
         turn.told, turn.past = told or {}, newest(self._past)
         ended: Ended = Ended.INTERRUPTED
         try:
@@ -298,7 +313,7 @@ class Mind:
             self._cut_off = None
             # Not what a Claude wouldn't touch: it'd decline all that follows too.
             left_out = ended is Ended.DECLINED or turn.touchy
-            this = Exchange(turn.heard, (*turn.said, *turn.lines))
+            this = Exchange(turn.heard, (*turn.said, *turn.lines), turn.who, turn.there)
             self._past.append(None if left_out else this)
             if turn.trouble is not None:
                 self._say.trouble(turn.trouble)
@@ -325,6 +340,21 @@ class Mind:
         if then is Then.OVER:
             self._end()
         return then
+
+    def _only_for_them(self, turn: Turn) -> None:
+        """What the adults were told to look at is only for whoever told him, and only
+        while he's surely alone with them. When he may not be, he loses it, and all that
+        was said since he looked it up. Only the end of what Claude was sent goes, so
+        what's left is just as Claude had it before."""
+        looked = self._looked
+        if looked.only_for is None:
+            self._before = len(self._sent), self._tokens
+        elif surely_alone(turn.who, turn.there) == looked.only_for:
+            self._store.only_for_them(turn.number)
+        else:
+            had, self._tokens = self._before
+            del self._sent[had:]
+            looked.only_for, self._last = None, TAKEN_BACK
 
     def _by_rule(self, heard: str) -> Outcome | None:
         """What needs no Claude, and no second look."""
@@ -429,12 +459,34 @@ class Mind:
             return Taken.LATE, 0, 0
         # One that's kept from him, maybe only because of what else was said there, is
         # left out, so that it's written again from its own turns, if they're harmless.
-        already = [n for n in store.notes(conversation) if not n.held]
-        request = asked(c, self._notes, already)
-        if request is None:
+        already = [n.words for n in store.notes(conversation) if not n.held]
+        dollars = 0.0
+        answers: list[tuple[Sequence[int], str]] = []
+        found = answered(answers, c)
+        for part in parts(c):
+            store.noting(now, conversation)
+            new = [n.words for n in found[0]] if found else []
+            request = asked(c, part, self._notes, [*already, *new])
+            how, text, cost_it = await self._sorted(request)
+            dollars += cost_it
+            if how is Taken.DONE:
+                answers.append((part, text))
+                found = answered(answers, c)
+            if how is not Taken.DONE or found is None:
+                if dollars:  # or it'd be paid for again and again
+                    store.not_noted(conversation)
+                return Taken.USELESS if found is None else how, 0, dollars
+        if not answers:
             store.noted(now, conversation)
             return Taken.NOTHING, 0, 0
-        store.noting(now, conversation)
+        assert found is not None
+        notes, turns = found
+        done = store.noted(self._now(), conversation, notes, turns)
+        how = Taken.DONE if done else Taken.LATE
+        return how, len(notes) * done, dollars
+
+    async def _sorted(self, request: Request) -> tuple[Taken, str, float]:
+        """One part of a conversation, and what that cost."""
         size = len(json.dumps([request.system, *request.messages]).encode())
         most = worst(NOTES, size // 2 + 500)
         try:
@@ -445,21 +497,14 @@ class Mind:
                         text, end = await self._claude.ask(request)
                 except Unreachable as e:
                     bill.know(most, most * e.billed)
-                    return Taken.UNREACHABLE, 0, bill.dollars
+                    return Taken.UNREACHABLE, "", bill.dollars
                 except TimeoutError:
-                    store.not_noted(conversation)
-                    return Taken.UNREACHABLE, 0, bill.dollars
+                    return Taken.UNREACHABLE, "", bill.dollars
                 bill.know(most, cost(NOTES, end.usage))
         except NoRoom:
-            return Taken.NO_ROOM, 0, 0
-        found = answered(text, c) if end.why is Why.DONE else None
-        if found is None:
-            store.not_noted(conversation)
-            return Taken.USELESS, 0, bill.dollars
-        notes, turns = found
-        done = store.noted(self._now(), conversation, notes, turns)
-        how = Taken.DONE if done else Taken.LATE
-        return how, len(notes) * done, bill.dollars
+            return Taken.NO_ROOM, "", 0
+        how = Taken.DONE if end.why is Why.DONE else Taken.USELESS
+        return how, text, bill.dollars
 
     async def _look_again(self) -> None:
         now, in_hand = self._now(), {turn for _, turn in self._looking.values()}
@@ -610,14 +655,25 @@ class Mind:
     def _use(self, turn: Turn, call: Call) -> Mapping[str, Any]:
         which = Used(call.name) if call.name in LIMITS else Used.UNKNOWN
         self._log.note(Event.TOOL, number=turn.number, which=which)
-        return self._memory.use(call, turn.number, turn.used, self._found)
+        alone = surely_alone(turn.who, turn.there)
+        return self._memory.use(call, turn.number, turn.used, self._looked, alone)
 
     def _known_to_him(self, turn: Turn) -> Found:
-        """For the check: what he has looked up in confidence, and who may be asking."""
-        if not self._found:
+        """For the check: what he has looked up in confidence, all of it, and who may be
+        asking. That too if somebody else has said something before, because it may have
+        been in confidence."""
+        found = self._looked.found
+        others = any(
+            x is not None
+            and x.who is not None
+            and (its := name_of(x.who)) is not None
+            and (its != name_of(turn.who) or turn.there)
+            for x in turn.past
+        )
+        if not found and not others:
             return {}
         who = {**as_told(turn.who), **also_there(turn.there)}
-        return {**who, "he_remembers": self._found[-LOOKED_UP:]}
+        return {**who, "he_remembers": [*found]} if found else who
 
     def _a_check(self, turn: Turn) -> float:
         """The most that the check of one sentence can cost now."""

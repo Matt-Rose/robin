@@ -4,8 +4,9 @@ what the mind makes of it.
 
 A name tells him whom he's probably talking to, and he judges what he may repeat by it.
 Only a name that's at least fairly sure lets anybody count as having been there when a
-confidence was told. It unlocks nothing else: only whoever starts him can say that it's
-an adult. Design: agent/README.md, "Who is there".
+confidence was told. And only one that's sure lets somebody hear again what they told
+him that the adults were told to look at. It unlocks nothing else: only whoever starts
+him can say that it's an adult. Design: agent/README.md, "Who is there".
 """
 
 import re
@@ -49,6 +50,12 @@ def _how_sure(who: Speaker) -> str:
     if who.sure >= SURE:
         return "sure"
     return "fairly sure" if who.sure >= FAIRLY else "only a guess"
+
+
+def surely_alone(who: Speaker, there: Collection[Speaker]) -> str | None:
+    """Their name, if the program is sure of it and has noticed nobody else, however
+    vaguely. What the adults were told to look at is only for somebody like that."""
+    return name(who) if who.sure >= SURE and not there else None
 
 
 def were_there(labels: Iterable[Speaker]) -> set[str]:

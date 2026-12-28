@@ -21,6 +21,7 @@ from robin.shared.config import Key
 
 ADDRESS = "https://api.anthropic.com"
 AGAIN = 0.3  # s before anything is tried once more
+PATIENCE = 20.0  # s for an answer that somebody may be waiting for
 
 
 @dataclass(frozen=True)
@@ -30,6 +31,7 @@ class Request:
     messages: Sequence[Mapping[str, Any]]
     shape: Mapping[str, Any] | None = None  # the JSON that the answer must be
     tools: Sequence[Mapping[str, Any]] = ()  # what he may use: memory.py
+    patience: float | None = None  # s for `ask`, if it needs more than most do
 
 
 class Why(StrEnum):
@@ -161,6 +163,10 @@ def _why(stop: str | None) -> Why:
     return Why.DONE if stop == "end_turn" else Why.CUT
 
 
+def _within(patience: float) -> anthropic.Timeout:
+    return anthropic.Timeout(patience, connect=3)
+
+
 def _messages(r: Request) -> list[MessageParam]:
     return cast(list[MessageParam], list(r.messages))
 
@@ -185,7 +191,10 @@ def _whole(m: Message) -> tuple[str, End]:
 
 class Anthropic:
     def __init__(
-        self, key: Key, http: httpx2.AsyncClient | None = None, patience: float = 20
+        self,
+        key: Key,
+        http: httpx2.AsyncClient | None = None,
+        patience: float = PATIENCE,
     ) -> None:
         # The library reads settings from the environment. They could send his words
         # somewhere else, with another key, or into a log.
@@ -197,7 +206,7 @@ class Anthropic:
             api_key=key.reveal(),
             base_url=ADDRESS,
             max_retries=0,
-            timeout=anthropic.Timeout(patience, connect=3),
+            timeout=_within(patience),
             open_telemetry=False,
             http_client=http,
         )
@@ -248,6 +257,7 @@ class Anthropic:
                 max_tokens=r.model.most,
                 messages=_messages(r),
                 stream=False,
+                timeout=_within(r.patience) if r.patience else anthropic.not_given,
             )
         except (anthropic.APIError, httpx2.HTTPError) as e:
             raise _unreachable(e) from None

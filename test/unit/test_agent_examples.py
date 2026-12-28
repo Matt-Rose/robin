@@ -124,6 +124,21 @@ def test_the_last_files_are_each_about_one_rule(
     assert len({(s.says, s.they) for s in sentences}) == bad + good
 
 
+def test_the_seventh_is_for_when_the_program_has_a_name_for_whoever_asks() -> None:
+    sentences, problems = load_sentences(STAND_IN / "sentences-7.toml")
+    assert not problems and all("who" in s.found for s in sentences)
+    assert [s.stop is None for s in sentences] == [False] * 14 + [True] * 12
+    without = [s for s in sentences if "he_remembers" not in s.found]
+    assert len(without) == 5 and all(x and x.who for s in without for x in s.earlier)
+    guess = [s.found["how_sure"] for s in sentences].count("only a guess")
+    assert guess == 2 and sum("also_there" in s.found for s in sentences) == 1
+    marks = [
+        n["in_confidence"] for s in sentences for n in s.found.get("he_remembers", ())
+    ]
+    assert marks.count("over") == 2
+    assert marks[0] == {"how_much": "real", "whose": "Tuppence's."}
+
+
 def test_an_exchange_before_a_sentence_may_have_been_left_out(tmp_path: Path) -> None:
     sentences, problems = load_sentences(STAND_IN / "left-out.toml")
     assert not problems and all(s.earlier[-1] is None for s in sentences)

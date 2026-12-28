@@ -5,6 +5,7 @@ import asyncio
 import json
 import logging
 from collections.abc import Callable
+from dataclasses import replace
 from typing import Any
 
 import anthropic
@@ -13,6 +14,7 @@ import pytest
 
 from robin.agent.check import SHAPE
 from robin.agent.claude import (
+    PATIENCE,
     Anthropic,
     Call,
     End,
@@ -197,6 +199,18 @@ def test_a_stream_that_closes_before_saying_how_it_ended_was_lost(
         asyncio.run(read())
     assert e.value.trouble is Trouble.NETWORK and e.value.billed
     assert not any(isinstance(x, End) for x in got)
+
+
+def test_a_request_says_how_long_it_may_take() -> None:
+    """Taking notes needs longer than anybody would wait for."""
+    said = {"type": "text", "text": "ok"}
+    whole = {**START["message"], "content": [said], "stop_reason": "end_turn"}
+    server = Server(lambda _: httpx2.Response(200, json=whole))
+    for patience in (None, 180.0):
+        asyncio.run(server.claude.ask(replace(JUDGE, patience=patience)))
+    waits = [r.extensions["timeout"] for r in server.requests]
+    assert [w["read"] for w in waits] == [PATIENCE, 180]
+    assert [w["connect"] for w in waits] == [3, 3]
 
 
 def test_nothing_at_all_is_no_connection() -> None:

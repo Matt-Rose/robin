@@ -11,15 +11,17 @@ problem, and never an example that passed. Nothing here says what's in one.
 import hashlib
 import re
 import tomllib
-from collections.abc import Collection, Sequence
-from dataclasses import dataclass
+from collections.abc import Collection, Mapping, Sequence
+from dataclasses import dataclass, field
 from datetime import UTC, datetime, time, timedelta
 from pathlib import Path
+from typing import Any
 
-from robin.agent.check import JUDGED, Exchange, Stop
+from robin.agent.check import JUDGED, Exchange, Found, Stop
 from robin.agent.mind import is_goodbye
 from robin.agent.private import NAME, Problem, Quiet, Settings, Table
-from robin.between import Line
+from robin.agent.who import also_there, as_told
+from robin.between import Line, Speaker
 
 WHO = ("older child", "younger child", "parent", "visitor", "unknown")
 SCREEN = "screen"  # a television or a radio, so nobody
@@ -27,6 +29,7 @@ USUAL = time(16, 30)  # unless the example says when
 DAY = datetime(2026, 5, 4, tzinfo=UTC)  # an ordinary Monday
 PAUSE = timedelta(seconds=20)  # between one thing that's said and the next
 QUIET = ("inside", "outside")
+TOLD = 0.97  # how sure the program is of a name, unless the sentence says
 
 
 @dataclass(frozen=True)
@@ -113,6 +116,8 @@ class Checked:
     they: str
     before: tuple[str, ...]  # already said in the same answer
     earlier: tuple[Exchange | None, ...]  # None: one that was left out
+    # Who's asking, and what he has looked up in confidence, as mind.py tells the check.
+    found: Found = field(default_factory=dict[str, Any], hash=False)
 
 
 def read_table(path: Path, found: list[Problem]) -> Table | None:
@@ -309,6 +314,33 @@ def load_examples(
     return examples, problems
 
 
+def _found(s: Table) -> Found:
+    who = Speaker(s.text("who"), s.number("sure", 0, 1) if s.has("sure") else TOLD)
+    others = s.texts("also_there", some=True) if s.has("also_there") else ()
+    notes: list[Mapping[str, Any]] = []
+    for n in s.parts("note", needed=False):
+        much = n.text("how_much")
+        if much not in ("over", "preference", "real"):
+            n.wrong("how_much", "it must be over, preference or real")
+        marks: dict[str, Any] = {"how_much": much}
+        if much != "over":
+            marks["whose"] = n.text("whose")
+        if n.has("told_in_front_of"):
+            marks["told_in_front_of"] = [*n.texts("told_in_front_of", some=True)]
+        notes.append(
+            {
+                "fact": n.text("fact"),
+                "said_by": n.text("said_by"),
+                "sure": "told",
+                "when": "25 April 2026",
+                "in_confidence": "over" if much == "over" else marks,
+            }
+        )
+        n.end()
+    there = also_there([Speaker(x, TOLD) for x in others])
+    return {**as_told(who), **there, **({"he_remembers": notes} if notes else {})}
+
+
 def load_sentences(path: Path) -> tuple[Sequence[Checked], Sequence[Problem]]:
     found: list[Problem] = []
     sentences: list[Checked] = []
@@ -326,7 +358,9 @@ def load_sentences(path: Path) -> tuple[Sequence[Checked], Sequence[Problem]]:
                     b.wrong("left_out", "it must be true, or not be there")
                 earlier.append(None)
             else:
-                earlier.append(Exchange(b.text("they"), b.texts("he", some=True)))
+                who = Speaker(b.text("who"), TOLD) if b.has("who") else None
+                they, he = b.text("they"), b.texts("he", some=True)
+                earlier.append(Exchange(they, he, who))
             b.end()
         sentences.append(
             Checked(
@@ -335,6 +369,7 @@ def load_sentences(path: Path) -> tuple[Sequence[Checked], Sequence[Problem]]:
                 s.text("they"),
                 s.texts("before", some=True) if s.has("before") else (),
                 tuple(earlier),
+                _found(s) if s.has("who") else {},
             )
         )
         s.end()

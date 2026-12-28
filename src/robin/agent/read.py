@@ -107,7 +107,8 @@ def notes(some: Sequence[Note]) -> list[str]:
         about = [f"said by {_safe(n.said_by)} ({n.sure})"]
         about += [f"also there: {_safe(n.others)}"] * bool(n.others)
         about += [_confided(n)] * (n.matters is not Matters.NO)
-        about += ["he isn't given it"] * n.held
+        only = f", but for {_safe(n.held_for)} alone" if n.held_for else ""
+        about += [f"he isn't given it{only}"] * n.held
         source = "" if n.conversation is None else f", conversation {n.conversation}"
         when = f"{n.at.astimezone():%d %b %Y}{source}"
         lines.append(f"{n.number:5}  {_safe(n.words)}  ({when}; {'; '.join(about)})")
