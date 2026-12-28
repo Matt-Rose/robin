@@ -5,6 +5,7 @@ import ctypes as C
 import os
 import shutil
 import subprocess
+import sys
 import tempfile
 from functools import cache
 from pathlib import Path
@@ -37,6 +38,8 @@ def build() -> Path:
             header.write_text(f'#include "{HERE}/sim/pretend_bus.hpp"\n')
         compiler = os.environ.get("CXX", "c++")
         options = ["-std=c++17", "-O2", "-Wall", "-Wextra", "-shared", "-fPIC", *flags]
+        if sys.platform == "linux":  # or GCC lets every copy share one set of globals
+            options.append("-fno-gnu-unique")
         command = [compiler, *options, "-pthread", "-I", folder, "-o", part, src]
         subprocess.run(command, check=True)
     part.replace(out)
