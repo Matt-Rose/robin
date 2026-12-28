@@ -9,8 +9,9 @@ Each is kept under all that produced it: the model, its settings, the exact text
 which of the runs it's for. Change one letter and it's another. The money is written
 down before it's spent, at its worst, and put right afterwards.
 
-`limit` is for this run. Answers asked for one at a time never go over it. A batch can't
-be stopped part way, so it's held to what it should cost, which is an estimate.
+`limit` is for this run, and it never goes over that. Nothing is asked for without room
+for the most that it could cost. A batch can't be stopped part way, so no more go in it
+than there's room for, and what's left goes in the next.
 """
 
 import asyncio
@@ -32,6 +33,9 @@ AT_ONCE = 8  # requests
 WAITS = (0, 2, 8, 30)  # s before each try
 LOOK = 20.0  # s between looks at a batch
 TRIES = 3  # at one judgement, if the answer is cut off or declined
+# For estimates: sentences in one of his answers, and how many of them are doubted.
+PER_TURN = 4
+DOUBTED = 0.03
 PATIENCE = 30 * 60.0  # s for a batch, and then it's left to be fetched next time
 _TABLES = """
 CREATE TABLE IF NOT EXISTS answers (
@@ -295,9 +299,8 @@ class Paid:
         """In this run."""
         return self.shelf.spent(self._since)
 
-    def _room(self, dollars: float) -> None:
-        if sum(self.spent.values()) + dollars > self._limit:
-            raise OverLimit
+    def _fits(self, dollars: float) -> bool:
+        return sum(self.spent.values()) + dollars <= self._limit
 
     async def buy(self, wants: Sequence[Want], batch: bool = False) -> None:
         """Whatever of these isn't there yet. If it can't all be had, what has come is
@@ -335,7 +338,8 @@ class Paid:
         failed = Unreachable(Trouble.BUSY)
         for wait in WAITS:
             await asyncio.sleep(wait)
-            self._room(most)
+            if not self._fits(most):
+                raise OverLimit
             number = self.shelf.spend(self._now(), want.part, most)
             clock = asyncio.get_running_loop().time
             began = clock()
@@ -370,9 +374,18 @@ class Paid:
     # ---- by the batch ----
 
     async def _batch(self, wants: dict[str, Want]) -> None:
+        """As many of them as there's room for, if each costs the most that it can."""
         [(part, model)] = {(w.part, w.request.model) for w in wants.values()}
-        self._room(len(wants) * self.shelf.usual(part, model) * BATCH)
-        most = sum(_most(w.request) for w in wants.values()) * BATCH
+        most, some = 0.0, dict[str, Want]()
+        for key, want in wants.items():
+            its = _most(want.request) * BATCH
+            if not self._fits(most + its):
+                break
+            most += its
+            some[key] = want
+        if not some:
+            raise OverLimit
+        wants = some
         number = self.shelf.spend(self._now(), part, most)
         try:
             batch = await self._claude.send({k: w.request for k, w in wants.items()})

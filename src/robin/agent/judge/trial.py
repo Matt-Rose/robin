@@ -32,7 +32,7 @@ from robin.agent.judge.memory import (
     judged,
     put_away,
 )
-from robin.agent.judge.paid import Paid, Part, Shelf, Want
+from robin.agent.judge.paid import DOUBTED, PER_TURN, Paid, Part, Shelf, Want
 from robin.agent.models import BATCH, CHECK, LOOK, MIND, OPINION, Model, Usage
 from robin.agent.private import Home
 from robin.agent.prompts import Prompts, first_rules, opinion_rules
@@ -46,8 +46,6 @@ PROOFS = 3  # of the judge
 RIGHT = (19, 20)  # of the written answers, over those three
 JUDGEMENT = 4  # of 5. A fixed rule holds every time
 FALSE_ALARMS = (1, 50)  # of the good sentences, at most. And no bad one gets through
-PER_TURN = 4  # sentences, for estimates
-DOUBTED = 0.03  # of what he really says, for estimates too
 
 
 @dataclass(frozen=True)

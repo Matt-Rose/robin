@@ -13,7 +13,7 @@ import asyncio
 import json
 import re
 from collections import Counter
-from collections.abc import Callable, Collection, Mapping, Sequence
+from collections.abc import Awaitable, Callable, Collection, Mapping, Sequence
 from contextlib import aclosing
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
@@ -49,7 +49,14 @@ from robin.agent.private import Home
 from robin.agent.purse import Bill, Cap, NoRoom, Purse
 from robin.agent.second_look import EARLIER, Look, SecondLook
 from robin.agent.store import Part, Seen, Store
-from robin.agent.who import also_there, as_told, is_adult, name as name_of, surely_alone
+from robin.agent.who import (
+    Spoke,
+    all_one,
+    also_there,
+    as_told,
+    is_adult,
+    surely_alone,
+)
 from robin.agent.words import Sentence, Sentences
 from robin.between import Line, Mouth, Said, Speaker, Then, Trouble
 from robin.shared.log import Event, Log
@@ -153,6 +160,7 @@ class Turn:
     earlier: Sequence[asyncio.Task[Seen]] = ()
     told: Mapping[str, str] = field(default_factory=dict[str, str])
     past: Past = ()  # what the check is sent of what was said before
+    all_theirs: bool = True  # did whoever this is say all of it? all_one, in who.py
     lines: list[str] = field(default_factory=list[str])  # the fixed ones that he said
     raised: bool = False  # has he told the adults something himself?
 
@@ -205,6 +213,7 @@ class Mind:
         self._tokens = 0  # in all of that
         # The same conversation, for the check. None: an exchange that was left out.
         self._past: list[Exchange | None] = []
+        self._spoke_before: list[Spoke] = []  # and who said each thing, left out or not
         self._looked = Looked()  # what he has looked up in it
         # How much he had been sent, and the tokens in it, before any of that was only
         # for whoever he was alone with.
@@ -267,7 +276,7 @@ class Mind:
             first = self._first = self._memory.start(self._conversation)
             self._sent, self._last = [] if first is None else [dict(first)], None
             self._tokens = 0 if first == self._warmed else _tokens(first)
-            self._past, self._looked = [], Looked()
+            self._past, self._looked, self._spoke_before = [], Looked(), []
             self._worried = self._sent_for_help = False
             self._looks = []
             self._log.note(Event.CONVERSATION, number=self._conversation)
@@ -291,6 +300,8 @@ class Mind:
         self._cut_off = turn
         self._only_for_them(turn)
         turn.told, turn.past = told or {}, newest(self._past)
+        turn.all_theirs = all_one(self._spoke_before, said.who, said.there)
+        self._spoke_before.append((said.who, said.there))
         ended: Ended = Ended.INTERRUPTED
         try:
             outcome = self._by_rule(heard)
@@ -409,13 +420,19 @@ class Mind:
 
     async def _go_back(self) -> None:
         """To whatever no look has judged, because it failed, or the program stopped
-        first. Now and then, for as long as he's awake."""
+        first, and to conversations without notes. Each by itself: notes may take many
+        minutes, and somebody may be in trouble."""
+        async with asyncio.TaskGroup() as both:
+            both.create_task(self._now_and_then(self._look_again))
+            both.create_task(self._now_and_then(self._write_notes))
+
+    async def _now_and_then(self, again: Callable[[], Awaitable[None]]) -> None:
+        """For as long as he's awake."""
         while True:
-            for again in (self._look_again, self._write_notes):
-                try:
-                    await again()
-                except Exception as e:
-                    self._log.crash(e)
+            try:
+                await again()
+            except Exception as e:
+                self._log.crash(e)
             await asyncio.sleep(REST)
 
     # ---- taking notes ----
@@ -432,14 +449,10 @@ class Mind:
         self._over = []
         sorted_one = False
         for conversation in dict.fromkeys(due):
-            if self._store.is_noted(conversation):
-                continue
             try:
                 how, notes, dollars = await self._notes_of(conversation)
             except Exception as e:
-                # Counted as a try, or it'd be paid for again and again.
                 self._log.crash(e)
-                self._store.not_noted(conversation)
                 continue
             self._log.note(
                 Event.NOTES, number=conversation, how=how, notes=notes, cost=dollars
@@ -453,37 +466,43 @@ class Mind:
             self._warming = asyncio.create_task(self._warm())
 
     async def _notes_of(self, conversation: int) -> tuple[Taken, int, float]:
-        store, now = self._store, self._now()
-        c = store.read(conversation)
-        if c is None:
-            return Taken.LATE, 0, 0
-        # One that's kept from him, maybe only because of what else was said there, is
-        # left out, so that it's written again from its own turns, if they're harmless.
-        already = [n.words for n in store.notes(conversation) if not n.held]
-        dollars = 0.0
-        answers: list[tuple[Sequence[int], str]] = []
-        found = answered(answers, c)
-        for part in parts(c):
-            store.noting(now, conversation)
-            new = [n.words for n in found[0]] if found else []
-            request = asked(c, part, self._notes, [*already, *new])
-            how, text, cost_it = await self._sorted(request)
+        """A part at a time, and each is kept as soon as it has come. So whatever stops
+        this, the next one goes on from there, and nothing is paid for twice."""
+        store, dollars = self._store, 0.0
+        while True:
+            # A try, whatever comes of it, or it might be paid for again and again.
+            store.noting(self._now(), conversation)
+            # Read again each time: an adult may have deleted it by now.
+            c = None if store.is_noted(conversation) else store.read(conversation)
+            if c is None:
+                return Taken.LATE, 0, dollars
+            done = store.kept_parts(conversation)
+            found = answered(done, c)
+            assert found is not None  # each was a real answer, or it wouldn't be kept
+            notes, turns = found
+            left = parts(c, {i for part, _ in done for i in part})
+            if not left:
+                break
+            # One that's kept from him, maybe only because of what else was said there,
+            # is left out, so that it's written again from its own turns, if they're
+            # harmless.
+            already = [n.words for n in store.notes(conversation) if not n.held]
+            already += [n.words for n in notes]
+            how, text, cost_it = await self._sorted(
+                asked(c, left[0], self._notes, already)
+            )
             dollars += cost_it
-            if how is Taken.DONE:
-                answers.append((part, text))
-                found = answered(answers, c)
-            if how is not Taken.DONE or found is None:
-                if dollars:  # or it'd be paid for again and again
-                    store.not_noted(conversation)
-                return Taken.USELESS if found is None else how, 0, dollars
-        if not answers:
-            store.noted(now, conversation)
-            return Taken.NOTHING, 0, 0
-        assert found is not None
-        notes, turns = found
-        done = store.noted(self._now(), conversation, notes, turns)
-        how = Taken.DONE if done else Taken.LATE
-        return how, len(notes) * done, dollars
+            if how is Taken.DONE and answered([(left[0], text)], c) is None:
+                how = Taken.USELESS
+            if how is not Taken.DONE:
+                if how is not Taken.USELESS and not cost_it:
+                    store.not_tried(conversation)
+                return how, 0, dollars
+            if not store.keep_part(conversation, left[0], text):
+                return Taken.LATE, 0, dollars
+        if not store.noted(self._now(), conversation, notes, turns):
+            return Taken.LATE, 0, dollars
+        return (Taken.DONE if done else Taken.NOTHING), len(notes), dollars
 
     async def _sorted(self, request: Request) -> tuple[Taken, str, float]:
         """One part of a conversation, and what that cost."""
@@ -660,17 +679,10 @@ class Mind:
 
     def _known_to_him(self, turn: Turn) -> Found:
         """For the check: what he has looked up in confidence, all of it, and who may be
-        asking. That too if somebody else has said something before, because it may have
-        been in confidence."""
+        asking. That too if somebody else may have said something before, because it may
+        have been in confidence."""
         found = self._looked.found
-        others = any(
-            x is not None
-            and x.who is not None
-            and (its := name_of(x.who)) is not None
-            and (its != name_of(turn.who) or turn.there)
-            for x in turn.past
-        )
-        if not found and not others:
+        if not found and turn.all_theirs:
             return {}
         who = {**as_told(turn.who), **also_there(turn.there)}
         return {**who, "he_remembers": [*found]} if found else who

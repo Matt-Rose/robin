@@ -18,7 +18,8 @@
     pixi run agent-judge --broken no-rules    # broken on purpose. It must fail
     pixi run agent-judge --give-up BATCH      # its answers are lost: pay for them again
 
-It says what it will cost, and doesn't start if that's over --limit. Nothing is paid for
+It says what it should cost, and stops before it has spent more than --limit. If it can
+tell what's still to be bought, and that's more, it doesn't start. Nothing is paid for
 twice, so a run that was stopped carries on, and the same run again costs nothing.
 """
 
@@ -203,9 +204,7 @@ class Judging:
             return False
         o = self._o
         cost = memory.estimate(self._shelf, talks, asks, o.times, JUDGES[o.judge])
-        self._tell(
-            [f"This should cost {report.money(cost)} at most, less what's bought."]
-        )
+        self._tell([_about(cost, o.limit)])
         if o.estimate:
             return False
         try:
@@ -227,9 +226,7 @@ class Judging:
             return False
         times = min(o.times, scenes.OFTEN if o.day else 1)
         cost = scenes.estimate(self._shelf, some, times, JUDGES[o.judge])
-        self._tell(
-            [f"This should cost {report.money(cost)} at most, less what's bought."]
-        )
+        self._tell([_about(cost, o.limit)])
         if o.estimate:
             return False
         try:
@@ -398,6 +395,13 @@ class Judging:
         with os.fdopen(file, "w", encoding="utf-8") as f:
             f.write("\n".join(self._details) + "\n")
         self._say(f"All that was said is in {path}")
+
+
+def _about(cost: Mapping[Part, float], limit: float) -> str:
+    return (
+        f"This should cost about {report.money(cost)}, less what's bought. It stops "
+        f"before it has spent more than ${limit:.2f}."
+    )
 
 
 def _notes_in(record: bytes) -> Sequence[str]:

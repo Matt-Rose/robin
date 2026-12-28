@@ -19,6 +19,7 @@ from robin.agent.mind import FIRST, NOTE_TRIES, REST, ROUNDS, SILENT
 from robin.agent.models import MIND, NOTES, Usage, cost, worst
 from robin.agent.private import load
 from robin.agent.prompts import STAND_IN, load_prompts
+from robin.agent.purse import Cap, NoRoom
 from robin.agent.store import OVER, Matters, NewNote, Note, Seen, Store, Sure
 from robin.agent.who import FAIRLY
 from robin.between import CERTAIN, CHILD, Line, Speaker, Then, Trouble
@@ -524,29 +525,29 @@ def test_who_was_there_when_he_was_asked_to_remember_may_not_have_heard_it(
     w: World,
 ) -> None:
     """ "Remember that" may be about anything before it, and he only knows when he was
-    asked. So whoever has just come in counts only if somebody has said that they were
-    there. Being seen all along is enough."""
+    asked. So only those count who were there all along. Somebody's name is no proof of
+    that: it may only be said because they've just come in."""
     otis = Speaker("Otis", CERTAIN)
     note = {**REMEMBER, "in_confidence": "real", "said_by": "Bertram"}
     note |= {"told_in_front_of": ["Nell", "Fred"]}
     says = [
         ("I've a plan. Fred's here too.", (otis,)),
-        ("Remember that.", (otis, NELL)),
+        ("Oh, hello, Nell. Robin, remember that.", (otis, NELL)),
     ]
     w.who = BERTRAM
     for words, there in says:
         w.there = there
-        w.claude.answers(*([uses("remember", **note)] if "Rem" in words else ["Oh."]))
-        if "Rem" in words:
+        w.claude.answers(*([uses("remember", **note)] if "that." in words else ["Oh."]))
+        if "that." in words:
             w.claude.answers("I will.")
         w.type(words)
-    assert [*w.store.notes()[0].there] == ["Fred", "Otis"]
+    assert [*w.store.notes()[0].there] == ["Otis"]
     # Nor if it's she who asks for it, whoever says that she'd heard it.
     w.who, w.there = NELL, (BERTRAM, otis)
     w.claude.answers(uses("remember", **{**note, "fact": "Bertram has a plan."}))
     w.claude.answers("I will.")
     w.type("Yes, remember that.")
-    assert [*w.store.notes()[1].there] == ["Fred", "Otis"]
+    assert [*w.store.notes()[1].there] == ["Otis"]
 
 
 # ---- looking for something ----
@@ -1316,19 +1317,146 @@ def test_one_speech_thats_too_long_is_cut(w: World) -> None:
     assert last["turns"][-1]["they_said"] == "goodbye"
 
 
+def long_one(store: Store, turns: int = 100) -> int:
+    """A conversation that's over, and whose notes nobody has taken."""
+    c = store.conversation(START - DAY, False, "x")
+    for i in range(1, turns + 1):
+        store.turn(c, START - DAY, f"This is line {i}.")
+    return c
+
+
+def sorted_turns(w: World) -> list[int]:
+    """The first turn of each part that Claude was asked about."""
+    return [line_of(x["only_these"])[0] for x in sorted_in(w)]
+
+
 @pytest.mark.parametrize("wrong", ["not even JSON", Unreachable(Trouble.NETWORK)])
-def test_if_a_part_fails_none_of_it_is_written(w: World, wrong: object) -> None:
-    c = w.store.conversation(START, False, "x")
-    for i in range(1, 51):
-        w.store.turn(c, START, f"This is line {i}.")
+def test_if_a_part_fails_the_next_try_goes_on_from_there(
+    w: World, wrong: object
+) -> None:
+    """And until all of it is done, none of it is written."""
+    c = long_one(w.store)
     w.claude.notes = [[fact(RHUBARB)], wrong]
-    w.wait(OVER.total_seconds())
     w.wake()
     w.wait(30)
-    assert len(w.claude.noted) == 2 and notes(w) == []
-    w.claude.notes = [[fact(RHUBARB)], []]
+    assert sorted_turns(w) == [1, 41] and notes(w) == []
+    assert [[*part] for part, _ in w.store.kept_parts(c)] == [[*range(1, 41)]]
+    w.claude.notes = [[fact("A second.", 80)], [fact("A third.", 100)]]
     w.wait(OVER.total_seconds())
-    assert len(w.claude.noted) == 4 and notes(w) == [RHUBARB]
+    assert sorted_turns(w) == [1, 41, 41, 81]
+    assert notes(w) == [RHUBARB, "A second.", "A third."]
+    assert w.store.kept_parts(c) == []  # it's private, and nobody needs it now
+
+
+def test_each_part_has_all_its_tries(w: World) -> None:
+    long_one(w.store)
+    bad = ["no"] * (NOTE_TRIES - 1)
+    w.claude.notes = [*bad, [fact(RHUBARB)], *bad, [], *bad, []]
+    w.wake()
+    w.wait(2 * DAY.total_seconds())
+    assert len(w.claude.noted) == 3 * NOTE_TRIES and notes(w) == [RHUBARB]
+
+
+def test_no_money_for_a_part_is_no_try_and_loses_nothing(
+    make: Callable[..., World],
+) -> None:
+    """What had been paid for by then is still there when there's money again."""
+    w = make()
+    c = long_one(w.store)
+    room = [True, *[False] * 2 * NOTE_TRIES, True, True]
+    real = w.mind._purse.hold  # pyright: ignore[reportPrivateUsage]
+
+    def hold(most: float, for_look: bool = False) -> Any:
+        if most > worst(NOTES, 0) and not room.pop(0):
+            raise NoRoom(Cap.DAY)
+        return real(most, for_look)
+
+    w.mind._purse.hold = hold  # pyright: ignore[reportPrivateUsage, reportAttributeAccessIssue]
+    w.claude.notes = [[fact(RHUBARB)], [], []]
+    w.wake()
+    w.wait(DAY.total_seconds())
+    assert w.logged.count("how=no_room") == 2 * NOTE_TRIES
+    assert sorted_turns(w) == [1, 41, 81] and notes(w) == [RHUBARB]
+    assert w.store.is_noted(c)
+
+
+def test_short_sessions_dont_pay_for_it_at_every_start(
+    make: Callable[..., World],
+) -> None:
+    """Each is stopped while a part is being sorted. That's paid for, so it's a try."""
+    first = make()
+    c = long_one(first.store)
+    first.claude.notes = [[fact(RHUBARB)]]
+    first.wake()
+    first.wait(2.5)  # one part is done by then
+    assert len(first.store.kept_parts(c)) == 1
+
+    def stopped(i: int) -> int:
+        w = make(start=START + i * DAY)
+        w.claude.notes_take = 50
+        w.wake()
+        w.runner.run(w.mind.close())
+        return len(w.claude.noted)
+
+    # The first session had begun the next part as well.
+    assert [stopped(i) for i in range(1, 6)] == [1] * (NOTE_TRIES - 1) + [0] * 3
+
+
+@pytest.mark.parametrize(
+    "how", ["conversation", "somebody seen", "somebody in what came of it", "note"]
+)
+def test_what_an_adult_deletes_meanwhile_isnt_sent_nor_kept(
+    make: Callable[..., World], how: str
+) -> None:
+    w = make()
+    c = w.store.conversation(START - DAY, False, "x")
+    for i in range(99):
+        w.store.turn(c, START - DAY, f"This is line {i}.")
+    last = w.store.turn(c, START - DAY, "This is the last.", there=[NELL])
+    made = w.store.note(NewNote("x", [last], "Bertram", Sure.TOLD, "", True))
+    w.claude.notes = [[fact("Fred has a plan.")], [fact(RHUBARB, 50)], []]
+    w.claude.notes_take = 5
+    w.wake()
+    w.wait(7)
+    assert sorted_turns(w) == [1, 41] and len(w.store.kept_parts(c)) == 1
+    match how:
+        case "conversation":
+            assert w.store.delete_conversation(w.now(), c)
+        case "somebody seen":
+            w.store.delete_person("Nell")
+        case "note":
+            w.store.delete_note(made)
+        case _:
+            assert w.store.of_person("fred") == ([], [c])
+            w.store.delete_person("Fred")
+    assert w.store.kept_parts(c) == []
+    w.wait(DAY.total_seconds())
+    assert sorted_turns(w) == [1, 41] and "how=late" in w.logged
+    assert w.store.kept_parts(c) == [] and RHUBARB not in notes(w)
+
+
+def test_nor_what_they_delete_while_another_is_being_sorted(w: World) -> None:
+    for who in (BERTRAM, NELL):
+        c = w.store.conversation(START - DAY, False, "x")
+        w.store.turn(c, START - DAY, "I like jam.", who)
+    w.wake()
+    assert len(w.claude.noted) == 1
+    w.store.delete_person("Nell")
+    w.wait(DAY.total_seconds())
+    assert len(w.claude.noted) == 1
+
+
+def test_nobody_in_trouble_waits_for_notes(w: World) -> None:
+    long_one(w.store)
+    w.claude.notes_take = memory.WRITING - 1
+    w.claude.look_fails = Unreachable(Trouble.NETWORK)
+    w.claude.answers("I see.")
+    w.type("somebody hit me")
+    w.wake()
+    w.claude.look_fails, w.claude.troubled = None, ("hit",)
+    w.wait(2 * REST + 1)
+    assert len(w.claude.noted) == 1  # it's still going on
+    assert w.turn.look is Seen.YES
 
 
 def test_it_gets_the_time_that_it_needs(w: World) -> None:
@@ -1388,6 +1516,16 @@ def test_if_it_fails_its_tried_again_but_not_for_ever(
         w.claude.notes = [[fact(RHUBARB)]]
         w.wait(OVER.total_seconds() + REST)
         assert notes(w) == [RHUBARB]
+
+
+def test_an_answer_thats_no_use_is_a_try_though_it_cost_nothing(w: World) -> None:
+    """A decline is free, and it'd be the same again."""
+    w.claude.answers("Do you?")
+    w.claude.note_ends, w.claude.notes_cost = Why.DECLINED, Usage()
+    w.wake()
+    w.type("I like rhubarb.")
+    w.wait(2 * DAY.total_seconds())
+    assert len(w.claude.noted) == NOTE_TRIES
 
 
 def test_without_the_money_it_waits(make: Callable[..., World]) -> None:

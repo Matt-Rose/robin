@@ -212,7 +212,7 @@ class Check:
         before, heard, earlier, found = about
         # As JSON, so that nothing said by him or to him can pass for an instruction.
         asked = {
-            "earlier": _plainly(earlier, bool(found)),
+            "earlier": _plainly(earlier, found),
             "they_said": heard,
             "he_has_said": list(before),
             "sentence": words,
@@ -231,7 +231,7 @@ class Check:
     ) -> float:
         # A token is at least a byte. For the rules, two is still on the safe side. What
         # he has said can't be longer than an answer may be.
-        before = _plainly(earlier, bool(found))
+        before = _plainly(earlier, found)
         sent = json.dumps([before, found], ensure_ascii=False).encode()
         words = len(heard.encode()) + len(sent) + 2 * MIND.most
         rules = self._rules_for(rules, found)
@@ -347,9 +347,12 @@ class Check:
         return cost(CHECK, end.usage)
 
 
-def _plainly(earlier: Past, named: bool) -> list[dict[str, Any]]:
-    """`named`: with who said each thing, if the program ever had a name for anybody."""
-    named = named and any(x and x.who and name(x.who) for x in earlier)
+def _plainly(earlier: Past, found: Found) -> list[dict[str, Any]]:
+    """With who said each thing, if anything is said of who's asking, and the program
+    ever had a name for anybody."""
+    now = [found, *found.get("also_there", ())]
+    then = [p for x in earlier if x is not None and x.who for p in (x.who, *x.there)]
+    named = found and (any("how_sure" in x for x in now) or any(map(name, then)))
     return [
         {
             **({**as_told(x.who), **also_there(x.there)} if named and x.who else {}),

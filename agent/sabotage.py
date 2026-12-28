@@ -1449,8 +1449,8 @@ SABOTAGE: list[Rule] = [
     (
         "the check sees another conversation",
         MIND,
-        "self._past, self._looked = [], Looked()",
-        "self._looked = Looked()",
+        "self._past, self._looked, self._spoke_before = [], Looked(), []",
+        "self._looked, self._spoke_before = Looked(), []",
     ),
     (
         "the check sees what Claude declined",
@@ -1544,8 +1544,8 @@ SABOTAGE: list[Rule] = [
     (
         "the check goes by what was looked up in another conversation",
         MIND,
-        "self._past, self._looked = [], Looked()",
-        "self._past = []",
+        "self._past, self._looked, self._spoke_before = [], Looked(), []",
+        "self._past, self._spoke_before = [], []",
     ),
     (
         "what he looks up never gets to the check",
@@ -2045,10 +2045,16 @@ SABOTAGE: list[Rule] = [
         "if False:",
     ),
     (
+        "a batch goes over the limit",
+        PAID,
+        "if not self._fits(most + its):",
+        "if not self._fits(its):",
+    ),
+    (
         "goes over the limit",
         PAID,
-        "if sum(self.spent.values()) + dollars > self._limit:",
-        "if False:",
+        "return sum(self.spent.values()) + dollars <= self._limit",
+        "return True",
     ),
     (
         "anybody can read what was paid for",
@@ -2304,8 +2310,8 @@ SABOTAGE: list[Rule] = [
     (
         "nobody does what was left",
         MIND,
-        "(self._look_again, self._write_notes)",
-        "(self._look_again,)",
+        "both.create_task(self._now_and_then(self._write_notes))",
+        "pass",
     ),
     ("notes of what's still going on", STORE, "if self._over(now, i)", "if i"),
     (
@@ -2329,9 +2335,9 @@ SABOTAGE: list[Rule] = [
     ),
     (
         "a fault is tried for ever",
-        MIND,
-        "self._log.crash(e)\n                self._store.not_noted(conversation)",
-        "self._log.crash(e)",
+        STORE,
+        ' note_tries = note_tries + 1"',
+        ' note_tries = note_tries"',
     ),
     (
         "notes are free",
@@ -2943,8 +2949,8 @@ SABOTAGE: list[Rule] = [
     (
         "whoever asks him to remember it had heard it",
         MEMORY,
-        "(names if n.asked else were_there(then))",
-        "were_there(then)",
+        "    if n.asked:\n",
+        "    if False:\n",
     ),
     # what the adults were told to look at is only for whoever said it
     (
@@ -3097,6 +3103,48 @@ SABOTAGE: list[Rule] = [
         "({t}.only_theirs\nOR",
         "(FALSE\nOR",
     ),
+    (
+        "nobody asks whose the rest of it was",
+        STORE,
+        "), min(t.who), '') {_FROM_ANY}))",
+        "), min(t.who), '') {_FROM_ANY} AND {_flagged('t')}))",
+    ),
+    (
+        "a name that's only a guess is one of them",
+        WHO,
+        "name(x) if x.sure >= FAIRLY else None for x in speakers",
+        "name(x) for x in speakers",
+    ),
+    (
+        "somebody without a name isn't somebody else",
+        WHO,
+        "len(names) == 1 and None not in names",
+        "len(names - {None}) <= 1",
+    ),
+    (
+        "somebody who's there now doesn't matter",
+        WHO,
+        "return not there and len(names)",
+        "return len(names)",
+    ),
+    (
+        "nobody has a name, and it matters who it was",
+        WHO,
+        "if not before or not any(map(name, [*speakers, *others])):",
+        "if not before:",
+    ),
+    (
+        "only what the check can see counts",
+        MIND,
+        "all_one(self._spoke_before, said.who",
+        "all_one([(x.who, x.there) for x in turn.past if x and x.who], said.who",
+    ),
+    (
+        "the check isn't told that it was somebody without a name",
+        CHECK,
+        'any("how_sure" in x for x in now) or ',
+        "",
+    ),
     # what the check is told
     (
         "he can have more than the check is sent",
@@ -3121,7 +3169,7 @@ SABOTAGE: list[Rule] = [
     (
         "the check isn't told that it was somebody else",
         MIND,
-        "if not found and not others:",
+        "if not found and turn.all_theirs:",
         "if not found:",
     ),
     (
@@ -3139,15 +3187,15 @@ SABOTAGE: list[Rule] = [
     (
         "it's told of names when nobody has one",
         CHECK,
-        "    named = named and any(x and x.who and name(x.who) for x in earlier)\n",
-        "",
+        'named = found and (any("how_sure" in x for x in now) or any(map(name, then)))',
+        "named = found",
     ),
     # a long conversation
     (
         "only its end is sorted",
         MIND,
-        "for part in parts(c):",
-        "for part in parts(c)[-1:]:",
+        "asked(c, left[0], self._notes, already)",
+        "asked(c, left[-1], self._notes, already)",
     ),
     ("one answer has to do for all of it", MEMORY, "AT_ONCE = 40", "AT_ONCE = 4000"),
     (
@@ -3177,14 +3225,14 @@ SABOTAGE: list[Rule] = [
     (
         "it isn't told what was written of the parts before",
         MIND,
-        "[*already, *new]",
-        "already",
+        "            already += [n.words for n in notes]\n",
+        "",
     ),
     (
         "half of it is written",
         MIND,
-        "how is not Taken.DONE or found is None:",
-        "len(answers) == 0 or found is None:",
+        "            if not left:\n",
+        "            if done or not left:\n",
     ),
     ("nobody gives it the time", MEMORY, "SHAPE, patience=WRITING)", "SHAPE)"),
     (
@@ -3196,8 +3244,70 @@ SABOTAGE: list[Rule] = [
     (
         "a failure that was paid for is no try",
         MIND,
-        "if dollars:  # or",
-        "if how is Taken.USELESS:  # or",
+        "if how is not Taken.USELESS and not cost_it:",
+        "if how is not Taken.USELESS:",
+    ),
+    (
+        "an answer that's no use is no try if it was free",
+        MIND,
+        "if how is not Taken.USELESS and not cost_it:",
+        "if not cost_it:",
+    ),
+    (
+        "no money for it is a try",
+        MIND,
+        "if how is not Taken.USELESS and not cost_it:",
+        "if how is Taken.UNREACHABLE and not cost_it:",
+    ),
+    (
+        "each part has only the tries that are left",
+        STORE,
+        "UPDATE conversations SET note_tries = 0",
+        "UPDATE conversations SET note_tries = note_tries",
+    ),
+    (
+        "a part that's done is done again",
+        MIND,
+        "left = parts(c, {i for part, _ in done for i in part})",
+        "left = [] if len(done) > 2 else parts(c)",
+    ),
+    (
+        "what an adult deleted is sent all the same",
+        MIND,
+        "c = None if store.is_noted(conversation) else store.read(conversation)",
+        "c = store.read(conversation)",
+    ),
+    (
+        "a part comes back after they deleted it",
+        STORE,
+        "note_tries = 0 WHERE id = ? AND noted IS NULL",
+        "note_tries = 0 WHERE id = ?",
+    ),
+    (
+        "the parts stay when it's done",
+        STORE,
+        "WHEN new.noted IS NOT NULL BEGIN",
+        "WHEN FALSE BEGIN",
+    ),
+    (
+        "the parts are left when it's deleted",
+        STORE,
+        "    DELETE FROM note_parts WHERE conversation = old.id;",
+        "    UPDATE note_parts SET conversation = 0 WHERE conversation = old.id;",
+    ),
+    (
+        "nobody looks for them in the parts",
+        STORE,
+        "| half_done)",
+        ")",
+    ),
+    (
+        "somebody in trouble waits for notes",
+        MIND,
+        "both.create_task(self._now_and_then(self._look_again))\n"
+        "            both.create_task(self._now_and_then(self._write_notes))",
+        "both.create_task(self._now_and_then(self._write_notes))\n"
+        "            await self._now_and_then(self._write_notes)",
     ),
     # who it is
     ("he isn't told how sure it is", WHO, ', "how_sure": _how_sure(who)}', "}"),

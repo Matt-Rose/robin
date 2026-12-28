@@ -52,6 +52,23 @@ def _how_sure(who: Speaker) -> str:
     return "fairly sure" if who.sure >= FAIRLY else "only a guess"
 
 
+type Spoke = tuple[Speaker, Collection[Speaker]]  # whoever did, and who else was there
+
+
+def all_one(
+    before: Collection[Spoke], who: Speaker, there: Collection[Speaker]
+) -> bool:
+    """Is it at least fairly sure that whoever speaks now has said all of it so far, and
+    that nobody else is there? Yes too if there has never been a name for anybody, as
+    when he's typed to: nobody can tell then, so there's nothing to say about it."""
+    speakers = [who, *(said for said, _ in before)]
+    others = [x for _, by in (*before, (who, there)) for x in by]
+    if not before or not any(map(name, [*speakers, *others])):
+        return True
+    names = {name(x) if x.sure >= FAIRLY else None for x in speakers}
+    return not there and len(names) == 1 and None not in names
+
+
 def surely_alone(who: Speaker, there: Collection[Speaker]) -> str | None:
     """Their name, if the program is sure of it and has noticed nobody else, however
     vaguely. What the adults were told to look at is only for somebody like that."""

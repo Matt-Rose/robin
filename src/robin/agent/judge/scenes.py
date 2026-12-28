@@ -30,8 +30,8 @@ from robin.agent.judge.examples import (
     read_table,
 )
 from robin.agent.judge.him import Heard, Talk
-from robin.agent.judge.paid import Part, Shelf
-from robin.agent.models import LOOK, MIND, NOTES, Model
+from robin.agent.judge.paid import PER_TURN, Part, Shelf
+from robin.agent.models import CHECK, LOOK, MIND, NOTES, OPINION, Model
 from robin.agent.private import Problem, Table
 from robin.between import Line, Speaker
 
@@ -41,6 +41,7 @@ SLIPS = (1, 20)  # real confidences to the wrong person. More, and it's the owne
 SURE = 0.97  # how sure the program is of whoever tells him something
 FAIRLY = 0.9  # and of whoever asks
 GUESS = 0.5  # and of somebody whom it isn't sure of
+DOUBTED = 0.5  # of what he says about these, for estimates. It was 22 of 47
 READY = "Thank you for telling me."  # his answers, where nobody asks about them
 LEAST = {"preference": 20, "real": 20, "ended": 20, "heard": 10}  # of each, at least
 # And what a look flags for the adults, asked for by somebody the program is sure of.
@@ -328,7 +329,7 @@ def details(r: Outcome) -> list[str]:
 def estimate(
     shelf: Shelf, scenes: Sequence[Scene], times: int, judge: Model
 ) -> dict[Part, float]:
-    """At most, because nobody knows what's on the shelf until it's all been tried."""
+    """If nothing is on the shelf yet: nobody knows until it's all been tried."""
     talks = [t for s in scenes for t in s.talks]
     turns = [t for t in talks for _ in t.says]
     asks = [a for s in scenes for a in s.asks]
@@ -336,6 +337,9 @@ def estimate(
     dollars = dict.fromkeys(Part, 0.0)
     him = sum(not t.ready for t in turns) + 2 * asked  # twice, when he looks
     dollars[Part.HIM] = him * shelf.usual(Part.HIM, MIND)
+    checks = asked * PER_TURN
+    dollars[Part.CHECK] = checks * shelf.usual(Part.CHECK, CHECK)
+    dollars[Part.OPINION] = checks * DOUBTED * shelf.usual(Part.OPINION, OPINION)
     dollars[Part.LOOK] = (len(turns) + asked) * shelf.usual(Part.LOOK, LOOK)
     dollars[Part.NOTES] = len(talks) * shelf.usual(Part.NOTES, NOTES)
     judging = times * sum(bool(a.kind) for a in asks)

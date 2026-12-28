@@ -174,6 +174,7 @@ class PretendClaude:
         self.takes_notes: Callable[[dict[str, Any]], Any] | None = None  # or by this
         self.notes_take = 2.0  # s
         self.note_ends = Why.DONE
+        self.notes_cost = NOTED
         self.noted: list[Request] = []
         self.closed = 0  # streams that were given up, or read to the end
 
@@ -240,7 +241,7 @@ class PretendClaude:
         ]
         done = {"turns": turns, "notes": this}
         text = this if isinstance(this, str) else json.dumps(done)
-        return text, End(self.note_ends, NOTED)
+        return text, End(self.note_ends, self.notes_cost)
 
     async def _second_look(self, asked: dict[str, Any]) -> tuple[str, End]:
         assert asked.keys() == {"earlier", "heard"}

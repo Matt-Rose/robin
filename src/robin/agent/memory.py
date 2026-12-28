@@ -4,8 +4,8 @@
     memory.start(conversation)      # what a conversation begins with, or None
     memory.use(call, turn, used, mind, alone)  # what Claude gets for using one of TOOLS
 
-    for part in parts(conversation):
-        request = asked(conversation, part, prompts.notes, already)
+    part = parts(conversation, done)[0]  # those of its turns that aren't sorted yet
+    request = asked(conversation, part, prompts.notes, already)
     notes, turns = answered([(part, text), ...], conversation)
 
 At the start of each conversation he gets what has been said today, and the notes that
@@ -21,7 +21,7 @@ He can't delete anything either, only ask an adult to. Design: agent/README.md,
 import json
 import re
 from collections import Counter
-from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, Sequence
 from contextlib import closing
 from dataclasses import dataclass, field, replace
 from datetime import date, datetime, timedelta
@@ -413,12 +413,15 @@ def _size(t: Turn) -> int:
     return len(t.heard) + sum(map(len, _said(t)))
 
 
-def parts(c: Conversation) -> Sequence[Sequence[int]]:
-    """The numbers of its turns, as many at a time as can be sorted at once. Nearly
-    always that's all of them. Half of what's sent is room for what's around a part."""
+def parts(c: Conversation, done: Collection[int] = ()) -> Sequence[Sequence[int]]:
+    """The numbers of its turns, but for those that are done, as many at a time as can
+    be sorted at once. Nearly always that's all of them. Half of what's sent is room for
+    what's around a part."""
     found: list[list[int]] = []
     left = 0
     for i, t in _turns(c).items():
+        if i in done:
+            continue
         left -= _size(t)
         if not found or left < 0 or len(found[-1]) == AT_ONCE:
             found.append([])
@@ -548,15 +551,18 @@ def _there(claimed: Any, n: NewNote, c: Conversation) -> Sequence[str]:
     they spoke by then, or in answer to it, under a label that's fairly sure, or if
     their name was said. So a guess never counts, nor somebody who only came later.
 
-    "Remember that" may be about anything said before it. So for a note that he was
-    asked to write, being heard or seen counts only if it was in every turn up to it."""
+    "Remember that" may be about anything said before it, and nobody can say what. So
+    for a note that he was asked to write, only those count who were there for every
+    turn up to it, whatever anybody says or claims."""
     first, last = min(n.turns), max(n.turns)
     told = [t for t in c.turns if t.number in n.turns or (n.asked and t.number < last)]
     seen = were_there(x for t in told for x in t.there)
     names = seen.intersection(*(were_there([t.who, *t.there]) for t in told))
+    if n.asked:
+        return sorted(names - {n.said_by})
     answer = min((t.number for t in c.turns if t.number > last), default=last)
     then = [t.who for t in c.turns if first <= t.number <= answer]
-    may = {x.casefold() for x in (names if n.asked else were_there(then))}
+    may = {x.casefold() for x in were_there(then)}
     words = [t.heard for t in c.turns if t.number <= answer]
     if isinstance(claimed, list):
         for x in cast(list[Any], claimed):

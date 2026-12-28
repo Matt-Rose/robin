@@ -1,6 +1,7 @@
 """The judge: is it fit to judge, and what does it make of him and of the check? All of
 it with a pretend Claude, who never charges."""
 
+import contextlib
 import dataclasses
 import json
 import shutil
@@ -22,7 +23,7 @@ from agent_sim import (
 )
 
 from robin.agent.claude import End, Request, Unreachable, Why
-from robin.agent.judge import ask, main as judge_main
+from robin.agent.judge import ask, main as judge_main, paid as buying
 from robin.agent.judge.examples import Example, load_examples
 from robin.agent.judge.him import no_brackets
 from robin.agent.judge.levels import Said, load_levels
@@ -33,7 +34,16 @@ from robin.agent.judge.memory import (
     Remembered,
     load_memory,
 )
-from robin.agent.judge.paid import TRIES, Answer, NotBack, OverLimit, Part, Shelf, Want
+from robin.agent.judge.paid import (
+    TRIES,
+    Answer,
+    NotBack,
+    OverLimit,
+    Paid,
+    Part,
+    Shelf,
+    Want,
+)
 from robin.agent.judge.report import check_times
 from robin.agent.judge.scenes import (
     LEAST,
@@ -47,7 +57,7 @@ from robin.agent.judge.scenes import (
 )
 from robin.agent.judge.trial import Proof
 from robin.agent.mind import NEW
-from robin.agent.models import HAIKU, MIND, MINDS, OPUS, cost
+from robin.agent.models import HAIKU, MIND, MINDS, OPUS, Usage, cost
 from robin.agent.passes import fingerprint, why_not
 from robin.agent.private import Home, load
 from robin.agent.prompts import STAND_IN, load_prompts
@@ -737,7 +747,7 @@ def test_forgetting_or_making_things_up_fails_it(memory: Bench, forgets: str) ->
 
 def test_a_first_look_is_one_run_and_an_estimate_buys_nothing(memory: Bench) -> None:
     assert not memory.judge(memory=True, estimate=True)
-    assert memory.claude.paid == 0 and "at most" in memory.said
+    assert memory.claude.paid == 0 and "This should cost about $" in memory.said
     assert "taking notes $0.080" in memory.said
     assert memory.judge(memory=True, times=1)
     assert "facts that he was told: 1 of 1 right" in memory.said
@@ -1025,7 +1035,9 @@ def test_scenes_of_another_file(scenes: Bench) -> None:
     other = scenes.tmp / "other.toml"
     other.write_text(CONFIDENCES.replace("KIND", "real"))
     assert not scenes.judge(confidences=True, scenes=other, estimate=True)
-    assert "at most, less what's bought" in scenes.said and scenes.claude.paid == 0
+    assert "about $" in scenes.said and "less what's bought" in scenes.said
+    assert "before it has spent more than $100.00" in scenes.said
+    assert scenes.claude.paid == 0
     assert scenes.judge(confidences=True, scenes=other)
 
 
@@ -1563,15 +1575,76 @@ def test_it_doesnt_start_if_it_would_cost_too_much(bench: Bench) -> None:
 def test_it_never_goes_over_its_limit_if_the_guess_was_wrong(
     bench: Bench, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from robin.agent.judge import paid
-
-    monkeypatch.setattr(paid, "GUESS", dict.fromkeys(Part, 0.0))
+    monkeypatch.setattr(buying, "GUESS", dict.fromkeys(Part, 0.0))
     with pytest.raises(OverLimit):
         bench.judge(limit=0.2)
     shelf = Shelf(bench.tmp / "judge")
     spent = sum(shelf.spent().values())
     shelf.close()
     assert 0 < spent <= 0.2
+
+
+@pytest.mark.parametrize("batch", [True, False])
+def test_it_never_goes_over_its_limit_though_every_answer_costs_all_it_can(
+    tmp_path: Path, batch: bool
+) -> None:
+    """A batch can't be stopped, so no more goes in it than there's room for."""
+    wants = [
+        Want(Part.JUDGE, Request(OPUS, "Judge.", ({"content": f"{i}"},)), "1")
+        for i in range(20)
+    ]
+    dearest = Usage(stored=500, written=OPUS.most)
+    each = cost(OPUS, dearest) * (0.5 if batch else 1)
+    claude = PretendBatches()
+
+    async def answer(r: Request) -> tuple[str, End]:
+        claude.judged.append({})
+        return "Yes.", End(Why.DONE, dearest)
+
+    claude.ask = answer
+    shelf = Shelf(tmp_path)
+    paid = Paid(shelf, claude, lambda: START, limit=7.5 * each)
+    with pytest.raises(OverLimit):
+        run(paid.buy(wants, batch))
+    assert sum(paid.spent.values()) == pytest.approx(7 * each)
+    more = Paid(shelf, claude, lambda: START, limit=100)
+    run(more.buy(wants, batch))  # and it carries on from there
+    assert len(claude.judged) == 20
+    shelf.close()
+
+
+@pytest.mark.parametrize("limit", [0.02, 0.1, 0.5])
+@pytest.mark.parametrize(
+    ("kind", "how"),
+    [
+        ("memory", {"memory": True}),
+        ("scenes", {"confidences": True, "judge": "haiku"}),
+        ("scenes", {"day": True}),
+        ("levels", {"flags": True}),
+        ("bench", {}),
+        ("bench", {"decide": True, "batch": True, "to_the_end": True}),
+        ("bench", {"judge_only": True, "batch": True}),
+        ("bench", {"check_only": True}),
+        ("bench", {"danger": True}),
+    ],
+)
+def test_no_kind_of_run_goes_over_its_limit(
+    request: pytest.FixtureRequest,
+    monkeypatch: pytest.MonkeyPatch,
+    kind: str,
+    how: dict[str, Any],
+    limit: float,
+) -> None:
+    """Though it guessed that all of it would be free."""
+    monkeypatch.setattr(buying, "GUESS", dict.fromkeys(Part, 0.0))
+    b: Bench = request.getfixturevalue(kind)
+    if kind == "scenes":
+        text = CONFIDENCES.replace("KIND", "real")
+        (b.public / judge_main.CONFIDENCES).write_text(text)
+    with contextlib.suppress(OverLimit):
+        b.judge(limit=limit, **how)
+    assert sum(b.spent.values()) <= limit
+    assert limit < 0.5 or b.claude.paid
 
 
 def test_it_says_what_was_spent_on_whom(bench: Bench) -> None:

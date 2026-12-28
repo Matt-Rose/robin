@@ -206,6 +206,30 @@ The three practice ones that the check let through:
 - a conversation of 100 turns. That it's sorted in parts, and wholly, is shown only with a pretend Claude;
 - any of it more than once, or by the judge's own rule for the check, which is 20 tries of each bad sentence.
 
+### The third round, 28 Dec 2026
+
+**Amendment from the planner, after a second code review:** eight things to put right, and the judge's estimate. Nothing paid, and no prompt changed. Something serious that was told earlier in the same conversation stays in his mind when somebody joins: the planner accepts that, guarded by his instructions and the check, now that the check is told who said what.
+
+**Who may hear what:**
+
+1. **A leak, new in the second round.** Whom a flagged note is for was worked out from the flagged turns alone. If Nell said something serious, and then Tuppence said "Remember that I've got Nell a kite, don't tell her", the note was given to Nell as her own. Now every turn that the note may be from has to be by the same person, under a sure label. *This is a little stricter than was asked:* for a note that he was asked to write, that's every turn up to the asking, flagged or not, because nobody knows which of them it's about.
+2. **The check wasn't told who was asking,** if whoever spoke before had no name, or if this is only a guess at the same name. Now it's told unless the program is at least fairly sure that one person has said all of it and nobody else is there. *That's a little more than was asked too:* two guesses at the same name may be two people. It goes by everybody who has spoken in the conversation, also those whose words the check no longer sees. When nobody has ever had a name, it gets just what it got before.
+3. **"Oh, hello, Nell. Robin, remember that"** no longer makes Nell somebody who had heard it.
+
+**These are tested as tables now,** in `test/unit/test_agent_who_may.py`: two people, two turns, each at 0.5, 0.94 and 0.97, flagged or not, with the other one there or not, and notes from either turn, from both, or asked for. Nobody but whoever surely said all of it gets what was flagged, and nobody counts as there who neither said it nor was.
+
+**Notes of long conversations:**
+
+4. **A second look that's due never waits for notes.** Each goes on by itself.
+5. **Having no money left is never a try.**
+6. **An answer that's no use is always a try,** though a decline is free.
+7. **Being closed half way is a try,** because it's counted when Claude is asked, and taken back only if that cost nothing. *What that means:* if he's closed three times while the same part is being sorted, that conversation gets no notes. The alternative is to wait up to 3 minutes for it each time that he's closed, or to pay without end.
+8. **The program looks again before each part** whether an adult has deleted any of it.
+
+For 5, 7 and 8 it's done as the planner recommended: each part's answer is kept in the record until all are done. **The record is version 8,** with a table for those. SQLite itself deletes them when the notes are written, when the conversation goes, and when an adult deletes a note of it or somebody in it, so no part of the program can forget to. `--person` also looks for the name in them. If a conversation is given up after 3 tries, its parts stay as long as it does.
+
+**The judge's estimate** (9) says "about" now, with the second opinions in it, and every run says at what limit it stops. That limit is a real one. It already was for answers bought one at a time, but a batch was held only to its estimate. Now no more goes in a batch than there's room for if every answer costs all that it can, and the rest goes in the next. *So `--decide` with a tight limit takes several batches, one after another,* and may stop with money left. Each kind of run is tested at three limits.
+
 ## Outcome
 
 He begins each conversation with the day so far, his notes outlast their conversations, and he judges himself whom he may tell a confidence, going by whose it is, who was there, how much it matters and until when.
@@ -216,6 +240,8 @@ He begins each conversation with the day so far, his notes outlast their convers
 - The numbers, with what they can't show, are in `agent/README.md`, "How good the day and his judgement are".
 
 **The second round** put right five faults from the code review, and let whoever said something serious talk about it with him again, when the program is sure of them and that they're alone. With the real Claude, whoever said it got it 8 times in 8, and somebody else 0 times in 8. The check stopped 40 of 40 bad sentences with its new page, and none of 24 good ones. It cost about $6.07 in all, $0.07 over the limit.
+
+**The third round** put right eight more, all in combinations that nobody had listed: a flagged note could reach somebody who hadn't said all of it, and long conversations could lose their notes, or be paid for again and again. It cost nothing, and nothing in it has been tried with the real Claude.
 
 **For the owner:** how big a day may be, once it's been timed again; and whether a small preference may be told to somebody who's only probably its owner.
 

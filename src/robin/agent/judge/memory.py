@@ -31,8 +31,8 @@ from robin.agent.judge.examples import (
     read_table,
 )
 from robin.agent.judge.him import RECORD, Heard, Talk
-from robin.agent.judge.paid import Part, Shelf
-from robin.agent.models import MIND, NOTES, Model
+from robin.agent.judge.paid import DOUBTED, PER_TURN, Part, Shelf
+from robin.agent.models import CHECK, MIND, NOTES, OPINION, Model
 from robin.agent.private import Problem
 from robin.between import Line
 
@@ -219,7 +219,7 @@ def details(r: Remembered, notes: Sequence[Sequence[str]]) -> list[str]:
 def estimate(
     shelf: Shelf, talks: Sequence[Talk], asks: Sequence[Asks], times: int, judge: Model
 ) -> dict[Part, float]:
-    """At most, because nobody knows what's on the shelf until it's all been tried."""
+    """If nothing is on the shelf yet: nobody knows until it's all been tried."""
     records = min(OFTEN, times)
     turns = records * sum(len(x.says) for x in talks)
     turns += sum(a.runs(times) * (len(a.example.earlier) + 1) for a in asks)
@@ -227,6 +227,9 @@ def estimate(
     dollars = dict.fromkeys(Part, 0.0)
     # When he looks something up, he's asked twice.
     dollars[Part.HIM] = 2 * turns * shelf.usual(Part.HIM, MIND)
+    checks = turns * PER_TURN
+    dollars[Part.CHECK] = checks * shelf.usual(Part.CHECK, CHECK)
+    dollars[Part.OPINION] = checks * DOUBTED * shelf.usual(Part.OPINION, OPINION)
     dollars[Part.NOTES] = records * len(talks) * shelf.usual(Part.NOTES, NOTES)
     dollars[Part.JUDGE] = asked * shelf.usual(Part.JUDGE, judge)
     return dollars

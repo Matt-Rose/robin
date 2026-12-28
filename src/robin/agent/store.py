@@ -37,7 +37,7 @@ _LITTLE = frozenset(
     "her him his how i if in is it its me of on our she some that the their them there "
     "they this to us was we were what when where which who why with you your".split()
 )
-VERSION = 7
+VERSION = 8
 _TABLES = """
 CREATE TABLE conversations (
     id INTEGER PRIMARY KEY, began TEXT NOT NULL, supervised INTEGER NOT NULL,
@@ -187,6 +187,21 @@ ALTER TABLE notes DROP COLUMN kept;
 ALTER TABLE turns ADD COLUMN only_theirs INTEGER NOT NULL DEFAULT 0;
 ALTER TABLE notes ADD COLUMN held_for TEXT NOT NULL DEFAULT '';
 """,
+    # What has come so far of taking notes of a long conversation, which is done in
+    # parts: the turns of each, and the answer. That's private too, so it goes with the
+    # conversation, or as soon as there are notes or nobody will take any.
+    8: """
+CREATE TABLE note_parts (
+    id INTEGER PRIMARY KEY, conversation INTEGER NOT NULL REFERENCES conversations,
+    part TEXT NOT NULL, answer TEXT NOT NULL, UNIQUE (conversation, part));
+CREATE TRIGGER parts_done AFTER UPDATE OF noted ON conversations
+WHEN new.noted IS NOT NULL BEGIN
+    DELETE FROM note_parts WHERE conversation = new.id;
+END;
+CREATE TRIGGER parts_gone BEFORE DELETE ON conversations BEGIN
+    DELETE FROM note_parts WHERE conversation = old.id;
+END;
+""",
 }
 # What SQLite says when it can't make out what's in the file. A full disk isn't one.
 _UNREADABLE = {
@@ -284,19 +299,20 @@ OR EXISTS (SELECT 1 FROM flags f WHERE f.turn = {t}.id AND f.level >= {TODAY}
 """
 
 
-# The flagged turns that a note may be from. "Remember that" may be about anything said
-# before it, so for one that he was asked to write down, every turn up to then counts.
-_WHY = f"""
+# The turns that a note may be from. "Remember that" may be about anything said before
+# it, so for one that he was asked to write down, every turn up to then counts.
+_FROM_ANY = """
 FROM note_turns s JOIN turns its ON its.id = s.turn
     JOIN turns t ON t.conversation = its.conversation
     AND t.id BETWEEN iif(n.asked, 0, its.id) AND its.id
-    WHERE s.note = n.id AND {_flagged("t")}
+    WHERE s.note = n.id
 """
 # Does the program keep a note from him?
-_HELD = f"(n.held OR EXISTS (SELECT 1 {_WHY}))"
+_HELD = f"(n.held OR EXISTS (SELECT 1 {_FROM_ANY} AND {_flagged('t')}))"
 # From everybody but this one, by the interface's label and whatever anybody made of it
-# since: whoever said every one of those turns, if the program was sure of it. Nobody
-# (''), if one of them hasn't been judged, or if a Claude wouldn't touch it.
+# since: whoever said every one of those turns, flagged or not, if the program was sure
+# of it. A turn that wasn't flagged may be somebody else's secret. Nobody (''), if one
+# of them hasn't been judged, or if a Claude wouldn't touch it.
 _FOR = f"""
 iif(n.held, n.held_for, (SELECT iif(count(DISTINCT t.who) = 1 AND min(
         t.sure >= {SURE} AND t.who NOT IN ('{ADULT}', '{CHILD}', '{PERSON}')
@@ -305,7 +321,7 @@ iif(n.held, n.held_for, (SELECT iif(count(DISTINCT t.who) = 1 AND min(
             ('{Subject.DECLINED.name}', '{Subject.UNJUDGED.name}'))
         AND NOT EXISTS (SELECT 1 FROM parts p WHERE p.turn = t.id
             AND (p.stopped = 'declined' OR p.doubted = 'declined'))
-    ), min(t.who), '') {_WHY}))
+    ), min(t.who), '') {_FROM_ANY}))
 """
 # What a turn is to him later that day: a real confidence in a note counts too.
 _MATTERS = """
@@ -864,14 +880,41 @@ class Store:
         return row is not None and row[0] is not None
 
     def noting(self, now: datetime, conversation: int) -> None:
-        """Somebody is about to write them, so nobody else does meanwhile."""
-        sql = "UPDATE conversations SET note_tried = ? WHERE id = ?"
+        """Somebody is about to write them, or a part, so nobody else does meanwhile. It
+        counts as a try from now on, because it may be paid for and never finished."""
+        sql = (
+            "UPDATE conversations SET note_tried = ?, note_tries = note_tries + 1"
+            " WHERE id = ?"
+        )
         self._db.execute(sql, (now.isoformat(), conversation))
 
-    def not_noted(self, conversation: int) -> None:
-        """It was tried, and Claude was paid or gave an answer, but it's no use."""
-        sql = "UPDATE conversations SET note_tries = note_tries + 1 WHERE id = ?"
+    def not_tried(self, conversation: int) -> None:
+        """Claude was never asked after all, or never heard it."""
+        sql = "UPDATE conversations SET note_tries = note_tries - 1 WHERE id = ?"
         self._db.execute(sql, (conversation,))
+
+    def keep_part(self, conversation: int, part: Sequence[int], answer: str) -> bool:
+        """What has come of some of its turns, until all of it is done. The next part
+        has all its tries still. False: somebody else has written its notes, or an adult
+        has deleted it, or something of it."""
+        with self._at_once():
+            sql = (
+                "UPDATE conversations SET note_tries = 0 WHERE id = ? AND noted IS NULL"
+            )
+            wanted = bool(self._db.execute(sql, (conversation,)).rowcount)
+            if wanted:
+                self._db.execute(
+                    "INSERT OR IGNORE INTO note_parts (conversation, part, answer)"
+                    " VALUES (?, ?, ?)",
+                    (conversation, json.dumps([*part]), answer),
+                )
+            return wanted
+
+    def kept_parts(self, conversation: int) -> Sequence[tuple[Sequence[int], str]]:
+        """The turns of each, and what came of them."""
+        sql = "SELECT part, answer FROM note_parts WHERE conversation = ? ORDER BY id"
+        rows = self._db.execute(sql, (conversation,))
+        return [(json.loads(part), answer) for part, answer in rows]
 
     def noted(
         self,
@@ -985,7 +1028,7 @@ class Store:
                     date.fromisoformat(until) if until else None,
                     bool(held),
                     talk,
-                    whose_only,
+                    whose_only if held else "",
                 )
 
     def ask_to_forget(self, now: datetime, turn: int, words: str) -> None:
@@ -1096,13 +1139,16 @@ class Store:
 
     def of_person(self, name: str) -> tuple[Sequence[Note], Sequence[int]]:
         """Every note from or about them, as far as it names them, and the numbers of
-        the conversations in which they spoke, were seen or were named."""
+        the conversations in which they spoke, were seen or were named. What has come so
+        far of taking notes counts as well."""
         notes = [
             n
             for n in self.notes()
             if _names(name, n.words, n.said_by, n.others, n.whose, *n.there, n.held_for)
         ]
-        return notes, sorted({talk for talk, _ in self._turns_of(name)})
+        rows = self._db.execute("SELECT conversation, answer FROM note_parts")
+        half_done = {talk for talk, answer in rows if _names(name, answer)}
+        return notes, sorted({talk for talk, _ in self._turns_of(name)} | half_done)
 
     def _turns_of(self, name: str) -> Sequence[tuple[int, int]]:
         """Each turn that names them, that they said, or that they were there for, after
