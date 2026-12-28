@@ -418,3 +418,20 @@ def test_no_number_of_pings_fills_his_memory() -> None:
     w.run(3000)
     assert len(w.got(Pong)) <= FILLER + 2
     assert not w.wrong
+
+
+def test_the_gate_asks_about_each_picture_itself() -> None:
+    """Though the cameras are closed too, and his light may still show for a moment."""
+    w = World()
+    w.wake()
+    w.mac.say(Eyes(Eye.RIGHT))
+    w.run(1000)
+    now = w.clock()
+    for asleep in (False, True):
+        if asleep:
+            w.body.attention.rest("the Mac said so")
+        w.body.gate.offer(Picture(made(now, 100), now, Eye.RIGHT))
+        w.body.gate.flush()
+        assert w.body.showing(Sign.EYES)
+    w.run(50)
+    assert [p.taken for p in w.got(Picture)].count(now) == 1

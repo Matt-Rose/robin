@@ -709,3 +709,14 @@ Asked for by the drive in oversight's joined-up test, 28 Dec 2026 (work order 66
 - **Plain Python that the simulator is told about whenever it changes.** Rejected: describing it in the C++, where the lidar and the mapping would have to ask for it. Rejected: a file, because things come and go while he drives.
 - **What he has pushed into stays pressed until he's off it,** though a wall is as thin as paper. Otherwise it would slip through the bumper's bar, and he'd seem free.
 - **Accepted: only his front is solid.** His outline isn't in `config.hpp`, and hardware may still change it. A drive that has to prove that he never brushes past somebody needs it first.
+
+## 50. He may drive, and look, although nobody is talking to him
+
+Confirmed by the owner, 28 Dec 2026: "If he feels he needs to drive somewhere then that's fine, whether or not anyone is talking", and that he may use his cameras whenever he drives. For now he only drives where few people's privacy is at stake. **Look at this again before he goes anywhere else.**
+Still proposed: how it's done.
+
+- **This amends two rules.** "Only his name wakes him" is now about his ears alone, and "nobody has spoken for 60 s" no longer stops his wheels. That limit was made against listening to a room where nobody talks to him, and stopped him only because driving was tied to being awake.
+- **The Pi decides when it's over, from his wheels,** as it does from speech when he listens. 20 s is how long his motors keep their power too. Rejected: letting the Mac say how long, because then his eyes could stay open for no reason.
+- **Accepted:** a request to move opens his eyes for 20 s even if he can't move, because something is in his way. The Mac could repeat it. His eyes are lit then, so people can see it.
+- **A stop has to be cleared first,** or that would go on for as long as the Mac asked in vain.
+- **No new message.** `Wheels.waits` tells the Mac what's missing.

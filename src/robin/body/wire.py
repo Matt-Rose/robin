@@ -376,6 +376,9 @@ class Charge:
 type Two = tuple[float, float]  # left, right: his own
 
 
+DARK = "his eyes are dark"  # in Wheels.waits: send Eyes, and he can go
+
+
 @dataclass(frozen=True)
 class Wheels:
     """What his wheels do, and why they don't. 20 times a second while the motors have

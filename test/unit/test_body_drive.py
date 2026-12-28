@@ -14,11 +14,13 @@ from safety_sim import Robot, cfg
 
 import robin.body.drive as drive
 from robin.body.drive import IDLE, Driver, find
+from robin.body.gate import Picture
 from robin.body.reins import MOST, Reins, Socket, orders, tell
 from robin.body.shape import MM, TRACK, number
 from robin.body.wire import (
     Allow,
     Arm,
+    Asleep,
     Claude,
     Clear,
     Drive,
@@ -26,11 +28,16 @@ from robin.body.wire import (
     Eyes,
     Health,
     Permit,
+    Pose,
     Sleep,
+    Sound,
     Stay,
+    Still,
     Trouble,
     Wheels,
+    Woken,
 )
+from robin.head_link import Sign
 from robin.safety_link import Hazard, State, decode
 
 GOOD = 13_200  # mV
@@ -275,7 +282,9 @@ def test_nor_with_dark_eyes_nor_asleep() -> None:
     w.mac.going = 200, 0
     w.run(4000)
     assert pico(w).x == 0 and last(w).waits == "his eyes are dark"
+    w.mac.going = None
     w.mac.say(Sleep())
+    w.mac.say(Arm(w.mac.seen))
     w.run(2000)
     assert last(w).waits == "he's asleep"
     assert pico(w).x == 0 and pico(w).state is State.PARKED
@@ -635,3 +644,151 @@ def test_in_a_curve_he_slows_without_leaving_it() -> None:
         w.run(10)
         left, right = pico(w).wheels
         assert 1.6 < right / left < 3.6  # 2.4 is what he was asked
+
+
+# ---- out, though nobody has talked to him ----
+
+
+def out(w: World | None = None, eyes: bool = True) -> World:
+    """He drives, and nobody has said his name."""
+    w = w or World(pico=Robot(battery_mv=GOOD))
+    w.run(1500)
+    w.mac.say(Allow(True))
+    w.mac.going = 200, 0
+    w.run(200)
+    if eyes:
+        w.mac.say(Eyes(Eye.RIGHT))
+    w.run(4000)
+    return w
+
+
+def test_he_may_set_off_by_himself_and_look_where_he_goes_but_not_listen() -> None:
+    w = out()
+    assert not w.names and pico(w).speed > 100
+    w.mac.say(Still(Eye.LEFT))
+    w.run(3000)
+    assert Sign.EARS not in w.visible
+    assert not w.got(Woken) and not w.got(Sound)
+    assert {p.eye for p in w.got(Picture)} == {Eye.RIGHT, Eye.LEFT}
+    assert not w.wrong
+
+
+def test_his_eyes_are_lit_before_he_moves() -> None:
+    w = out(eyes=False)
+    assert pico(w).x == 0 and last(w).waits == "his eyes are dark"
+    w.mac.say(Eyes(Eye.RIGHT))
+    while pico(w).speed < 1:
+        w.step()
+        assert w.ms < 15_000
+    assert Sign.EYES in w.visible and not w.wrong
+
+
+def test_he_goes_on_when_nobody_has_spoken_for_a_minute() -> None:
+    w = willing()
+    w.mac.going = 0, 1
+    w.microphones.speech = False
+    w.run(64_000)
+    assert w.body.attention.state.name == "ASLEEP" and Sign.EARS not in w.visible
+    assert w.got(Asleep)[-1].why == "nobody speaking"
+    assert pico(w).speed > 100 and not w.wrong
+    pictures, sound = len(w.got(Picture)), len(w.got(Sound))
+    w.run(2000)
+    assert len(w.got(Picture)) > pictures + 10 and len(w.got(Sound)) == sound
+
+
+def test_where_he_stands_he_closes_his_eyes_whatever_the_mac_says() -> None:
+    w = out()
+    w.mac.going = 0, 0
+    for _ in range(19):
+        w.run(1000)
+        w.mac.say(Arm(w.mac.seen))
+        w.mac.say(Eyes(Eye.RIGHT))
+        w.mac.say(Stay(30))
+    assert Sign.EYES in w.visible
+    w.run(3000)
+    assert Sign.EYES not in w.visible and last(w).waits == "he's asleep"
+    pictures = len(w.got(Picture))
+    for _ in range(5):
+        w.mac.say(Arm(w.mac.seen))
+        w.mac.say(Eyes(Eye.RIGHT))
+        w.run(1000)
+    assert len(w.got(Picture)) == pictures and Sign.EYES not in w.visible
+
+
+@pytest.mark.parametrize("why", ["a no", "sleep", "battery", "the mac", "the head"])
+def test_what_ends_it_closes_his_eyes(why: str) -> None:
+    w = out()
+    match why:
+        case "a no":
+            w.mac.say(Allow(False))
+        case "sleep":
+            w.mac.going = None
+            w.mac.say(Sleep())
+        case "battery":
+            pico(w).set("battery_mv", 12_300)
+            w.run(14_000)
+        case "the mac":
+            w.mac.away = True
+            w.run(1500)
+        case _:
+            w.unplugged = True
+            w.run(1000)
+            w.unplugged = False
+    assert stops(w) <= 800
+    w.run(1500)
+    assert Sign.EYES not in w.visible and not w.wrong
+
+
+def test_after_a_stop_he_doesnt_go_out_until_its_cleared() -> None:
+    """Or his eyes could stay open for as long as the Mac asks in vain."""
+    w = out()
+    pico(w).set("bump_left", 1)
+    w.run(500)
+    pico(w).set("bump_left", 0)
+    w.run(18_000)
+    assert Sign.EYES in w.visible, "so that whoever decides can see"
+    w.run(4000)
+    assert Sign.EYES not in w.visible
+    w.mac.say(Eyes(Eye.RIGHT))
+    w.run(2000)
+    assert last(w).waits == "he's asleep"
+    w.mac.say(Clear(w.mac.seen, last(w).stop))
+    w.run(500)
+    w.mac.say(Eyes(Eye.RIGHT))
+    w.run(500)
+    assert Sign.EYES in w.visible
+
+
+def test_an_old_request_doesnt_open_his_eyes() -> None:
+    w = World(pico=Robot(battery_mv=GOOD))
+    w.run(1500)
+    w.mac.say(Allow(True))
+    for at in (w.clock() - 1, w.clock() + 5):
+        w.mac.say(Drive(at, 200, 0))
+        w.mac.say(Eyes(Eye.RIGHT))
+        w.run(300)
+        assert Sign.EYES not in w.visible
+
+
+def test_his_name_opens_his_ears_while_hes_out() -> None:
+    w = out()
+    w.say_name()
+    w.run(1500)
+    assert w.got(Woken) and w.got(Sound) and Sign.EARS in w.visible
+    assert pico(w).speed > 100 and not w.wrong
+
+
+def test_he_holds_his_head_up_while_hes_out() -> None:
+    w = out()
+    assert w.got(Pose)[-1].joints == ("holding",) * 3
+
+
+def test_no_update_begins_while_hes_out() -> None:
+    w = out()
+    w.mac.updates = type(w.mac.updates)((), True, "")
+    w.job.offer()
+    w.run(3000)
+    assert not w.job.began and pico(w).speed > 100
+    w.mac.say(Eyes(None))  # he's still out, for a while
+    w.run(5000)
+    assert w.body.attention.out and not w.job.began

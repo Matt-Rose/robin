@@ -327,13 +327,15 @@ class Gate:
 
     def sense(self, m: Around) -> None:
         """Where things and people are around him is private too. It goes only while
-        he's awake, and the lidar's only while his eyes are lit, which they stay until
-        the Mac has it. Nothing waits here: what a slow link has no room for is lost,
-        and never in the way of his hearing."""
+        he's awake or out, and the lidar's only while his eyes are lit, which they stay
+        until the Mac has it. Nothing waits here: what a slow link has no room for is
+        lost, and never in the way of his hearing."""
         a = self._attention
-        if not self.connected or a.state is not State.AWAKE or m.at < a.since:
+        if not self.connected or not a.may_see(m.at):
             return
-        sign = Sign.EYES if isinstance(m, Slice) else Sign.EARS  # lit while he's awake
+        # The gyro says no more than his ears' light does, while that's lit.
+        by_ears = not isinstance(m, Slice) and a.may_hear(m.at)
+        sign = Sign.EARS if by_ears else Sign.EYES
         if not self._showing(sign):
             return
         line, data = self._lines[Channel.TALK], encode(m)
@@ -372,10 +374,13 @@ class Gate:
     def _verdict(self, sign: Sign, taken: float, size: int, line: Line) -> Verdict:
         """May this leave, at this moment? The numbers are the design's."""
         a = self._attention
-        if a.state is State.ASLEEP or taken < a.since:  # 1
+        if sign is not Sign.EARS:  # 1
+            if not a.may_see(taken):
+                return Verdict.DROP
+        elif a.state is State.ASLEEP or taken < a.since:
             return Verdict.DROP
-        if a.state is State.WAKING:  # his ears' light is still on its way
-            return Verdict.WAIT if sign is Sign.EARS else Verdict.DROP
+        elif a.state is State.WAKING:  # his ears' light is still on its way
+            return Verdict.WAIT
         if not self._showing(sign):  # 2
             return Verdict.DROP
         if sign is not Sign.EARS and taken < self._lit[sign]:  # 3

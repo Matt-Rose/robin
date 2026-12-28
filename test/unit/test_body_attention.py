@@ -9,6 +9,7 @@ from robin.body.attention import (
     HELD,
     LIGHT,
     QUIET,
+    STANDS,
     STAY,
     Attention,
     State,
@@ -166,3 +167,58 @@ def test_he_is_never_awake_without_his_name_whatever_happens() -> None:
             if before is ASLEEP and not named:
                 assert after is ASLEEP
             named = named and after is not ASLEEP
+
+
+# ---- out, though nobody has talked to him ----
+
+
+def test_only_what_he_sees_from_then_on_may_leave_while_hes_out() -> None:
+    him = Him()
+    assert not him.a.may_see(him.clock.now)
+    him.a.wheels(may=True, asked=True, moving=False)
+    now = him.clock.now
+    assert him.a.looking and him.a.may_see(now) and not him.a.may_see(now - 0.01)
+    assert him.a.state is ASLEEP and not him.a.may_hear(now)
+
+
+def test_he_never_was_out_if_something_speaks_against_it() -> None:
+    him = Him()
+    him.a.wheels(may=False, asked=True, moving=True)
+    assert not him.a.out and him.a.shut == 0
+
+
+def test_whenever_he_stops_looking_his_eyes_have_to_close() -> None:
+    """Even if he may look again within the same moment."""
+    him = Him()
+    him.a.wheels(may=True, asked=True, moving=False)
+    him.a.wheels(may=False, asked=False, moving=False)
+    him.a.wheels(may=True, asked=True, moving=False)
+    assert him.a.out and him.a.shut == 1
+    him.a.rest("the Mac said so")
+    assert not him.a.looking and him.a.shut == 2
+
+
+def test_awake_and_out_either_one_may_end_without_the_other() -> None:
+    him = Him()
+    him.a.name(him.clock.now)
+    him.go(0.1)
+    him.a.wheels(may=True, asked=True, moving=False)
+    him.a.sleep("nobody speaking")
+    assert him.a.looking and him.a.shut == 0
+    him.a.name(him.clock.now)
+    him.go(0.1)
+    assert him.a.state is AWAKE
+    him.a.wheels(may=False, asked=False, moving=False)
+    assert him.a.looking and him.a.shut == 0
+
+
+def test_hes_out_until_he_has_stood_still_for_a_while() -> None:
+    him = Him()
+    him.a.wheels(may=True, asked=True, moving=False)
+    for moving in (True, False):
+        him.clock.now += STANDS - 0.1
+        him.a.wheels(may=True, asked=True, moving=moving)
+        assert him.a.out
+    him.clock.now += 0.2
+    him.a.wheels(may=True, asked=False, moving=False)
+    assert not him.a.out

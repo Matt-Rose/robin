@@ -1,7 +1,12 @@
-"""Asleep, waking or awake: when sound and pictures may leave at all. No I/O.
+"""When sound and pictures may leave at all. No I/O.
 
-Only his name wakes him. Everything the Mac can say either keeps him awake a little
-longer or sends him to sleep. Design: body/README.md, "When he listens".
+**Asleep, waking or awake** is about listening. Only his name wakes him. Everything the
+Mac can say either keeps him awake a little longer or sends him to sleep.
+
+**Out** is about driving, awake or not. The Mac may send him off by itself. While he's
+out he may use his cameras, but it never opens his ears.
+
+Design: body/README.md, "When he listens" and "When he's out".
 """
 
 import time
@@ -12,6 +17,7 @@ LIGHT = 1.0  # s to wait for the ears' light, when waking or if it's lost
 FIRST = 10.0  # s awake after his name, before the Mac must have said `stay`
 STAY = 30.0  # s that one `stay` can buy, at most
 QUIET = 60.0  # s without speech, whatever the Mac says
+STANDS = 20.0  # s without moving, and he isn't out any more, whatever the Mac says
 HELD = 2.0  # s of sound kept while the light comes on, and the oldest ever sent
 
 
@@ -31,6 +37,22 @@ class Attention:
         self._lit = 0.0  # when the ears' light was last seen
         self._until = 0.0  # what the Mac's last `stay` bought
         self._speech = 0.0
+        self.out = False
+        self._out_since = self._moved = 0.0
+        self.shut = 0  # how often his eyes had to close, for the same reason as `slept`
+
+    @property
+    def looking(self) -> bool:
+        """May he use his cameras?"""
+        return self.state is State.AWAKE or self.out
+
+    def may_hear(self, taken: float) -> bool:
+        """May a sound from then leave, once people can see that he listens?"""
+        return self.state is State.AWAKE and taken >= self.since
+
+    def may_see(self, taken: float) -> bool:
+        """The same for a picture, or for what else he found around him."""
+        return self.may_hear(taken) or self.out and taken >= self._out_since
 
     def name(self, ended: float) -> None:
         """Someone said his name. Only call this if he could hear and be heard: the
@@ -53,6 +75,28 @@ class Attention:
         if self.state is not State.ASLEEP:
             self.state, self.why = State.ASLEEP, why
             self.slept += 1
+            self.shut += not self.out
+
+    def wheels(self, may: bool, asked: bool, moving: bool) -> None:
+        """`may`: does nothing but his eyes speak against driving? `asked`: has the Mac
+        just asked him to move? `moving`: do his wheels turn?"""
+        now = self._clock()
+        if may and asked and not self.out:
+            self.out, self._out_since, self._moved = True, now, now
+        if moving:
+            self._moved = now
+        if not may or now - self._moved >= STANDS:
+            self._come_in()
+
+    def _come_in(self) -> None:
+        if self.out:
+            self.out = False
+            self.shut += self.state is not State.AWAKE
+
+    def rest(self, why: str) -> None:
+        """Asleep, and not out either."""
+        self._come_in()
+        self.sleep(why)
 
     def tick(self, lit: bool) -> None:
         """`lit`: is the ears' light confirmed at this moment?"""

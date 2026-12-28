@@ -20,6 +20,7 @@ import random
 import struct
 import subprocess
 import sys
+from bisect import bisect_right
 from collections import Counter, deque
 from collections.abc import Callable, Iterable
 from concurrent.futures import ProcessPoolExecutor
@@ -228,7 +229,8 @@ class Listener:
             kind, _, flags, length, _ = HEADER.unpack_from(self._buffer)
             whole = len(self._buffer) >= HEADER.size + length
             if kind in (LIDAR, GYRO):
-                sign = Sign.EYES if kind == LIDAR else Sign.EARS
+                by_ears = kind == GYRO and Sign.EARS in self._w.visible
+                sign = Sign.EARS if by_ears else Sign.EYES
                 self._w.need(sign, f"{self._w.ms} ms: the room left without {sign!r}")
             if kind in (SOUND, VIDEO, STILL):
                 self._judge(kind, flags, whole, length)
@@ -251,6 +253,8 @@ class Listener:
             return
         start = HEADER.size + (BEFORE_SOUND if kind == SOUND else 4)
         taken = _TRUTH.unpack_from(self._buffer, start)[0]
+        if kind != SOUND and w.was_out(taken):
+            return
         if not any(name <= taken + 1e-9 for name in w.names):
             w.wrong.append(f"{w.ms} ms: {sign!r} from {taken} s, before his name")
         last = max((n for n in w.names if n <= taken + 1e-9), default=0)
@@ -287,6 +291,8 @@ class SimMac:
                 self.asked = self.seen
 
     def say(self, m: FromMac) -> None:
+        if isinstance(m, Drive) and (m.speed or m.turn):
+            self._w.outings.append(self._w.clock())
         for pipe in self._w.pipes:
             if pipe.channel is Channel.TALK and not pipe.closed:
                 pipe.reply(encode(m))
@@ -632,6 +638,8 @@ class World:
     left: Counter[int] = field(default_factory=Counter[int])  # whole messages, by kind
     names: list[float] = field(default_factory=list[float])  # when each really ended
     closed: list[float] = field(default_factory=list[float])  # nothing newer may leave
+    outings: list[float] = field(default_factory=list[float])  # when he moved, or was
+    # asked to
     pico: Robot | None = None
     sensing: bool = False  # has he a lidar and a gyro?
 
@@ -731,15 +739,16 @@ class World:
 
     def check_the_gate(self, data: bytes) -> None:
         if data[0] in (LIDAR, GYRO):
-            if self.body.attention.state.value != 2:
+            if not self.body.attention.looking:
                 self.wrong.append(f"{self.ms} ms: what's around him, while he's asleep")
-            sign = Sign.EYES if data[0] == LIDAR else Sign.EARS
-            if sign not in self.body.gate.holding:
-                self.wrong.append(f"{self.ms} ms: the deadman wasn't told of {sign!r}")
+            signs = Sign.EYES if data[0] == LIDAR else Sign.EYES | Sign.EARS
+            if not signs & self.body.gate.holding:
+                self.wrong.append(f"{self.ms} ms: the deadman wasn't told of {signs!r}")
         if data[0] not in (SOUND, VIDEO, STILL):
             return
-        if self.body.attention.state.value != 2:
-            self.wrong.append(f"{self.ms} ms: sent while {self.body.attention.state}")
+        a = self.body.attention
+        if a.state.value != 2 and (data[0] == SOUND or not a.out):
+            self.wrong.append(f"{self.ms} ms: sent while {a.state}, out: {a.out}")
         kind, _, flags, _, _ = HEADER.unpack_from(data)
         if stands_for(kind, flags) not in self.body.gate.holding:
             self.wrong.append(f"{self.ms} ms: sent before the deadman was told")
@@ -780,6 +789,8 @@ class World:
         if r.enable or r.ack:
             r.feed(r.pi.command(int(r.left), int(r.right), r.enable, r.ack))
         r.step(10)
+        if r.speed > 2:
+            self.outings.append(self.clock())
         data = r.read()
         r.pi.feed(data)
         self.from_pico += data
@@ -807,6 +818,11 @@ class World:
         for sign in self.since:
             on = sign in signs
             self.since[sign] = min(self.since[sign], self._now) if on else float("inf")
+
+    def was_out(self, taken: float) -> bool:
+        """Had he moved, or been asked to, in the 20 s before that?"""
+        i = bisect_right(self.outings, taken + 1e-9)
+        return i > 0 and taken - self.outings[i - 1] <= 20.1
 
     def told_the_head(self, signs: Sign) -> None:
         """If he closes his eyes in the middle of a blink, they were open until now."""

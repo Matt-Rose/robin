@@ -44,12 +44,12 @@ type Rule = tuple[str, str, str, str]
 SABOTAGE: list[Rule] = [
     # the gate's four rules
     ("sent while asleep", GATE, "a.state is State.ASLEEP or ", ""),
-    ("sent from before his name", GATE, " or taken < a.since:  # 1", ":"),
+    ("sent from before his name", GATE, "ASLEEP or taken < a.since:", "ASLEEP:"),
     (
         "held words not kept",
         GATE,
-        "Verdict.WAIT if sign is Sign.EARS",
-        "Verdict.DROP if 1",
+        "on its way\n            return Verdict.WAIT",
+        "on its way\n            return Verdict.DROP",
     ),
     ("sent without its light", GATE, "if not self._showing(sign):  # 2", "if False:"),
     (
@@ -110,7 +110,7 @@ SABOTAGE: list[Rule] = [
     (
         "awake without the Mac",
         MAIN,
-        'self.attention.sleep("the Mac has gone")',
+        'self.attention.rest("the Mac has gone")',
         "pass",
     ),
     ("awake without microphones", MAIN, 'self.attention.sleep("microphones")', "pass"),
@@ -118,7 +118,7 @@ SABOTAGE: list[Rule] = [
     (
         "eyes stay open while asleep",
         MAIN,
-        "if not awake or self._video in missing:",
+        "if not may or self._video in missing:",
         "if self._video in missing:",
     ),
     (
@@ -138,7 +138,7 @@ SABOTAGE: list[Rule] = [
         "state is State.AWAKE and slept != self.attention.slept",
         "state is State.AWAKE and now is not State.AWAKE",
     ),
-    ("eyes open across a nap", MAIN, "awake = False  # for this once", "pass  #"),
+    ("eyes open across a nap", MAIN, "may = False  # for this once", "pass  #"),
     ("silent head untold", MAIN, "now - self._head_at > HEAD", "False"),
     ("deaf head untold", MAIN, "and s.state is not Head.NO_PI", ""),
     ("stops without hanging up", MAIN, 'body.gate.hang_up("stopping")', "pass"),
@@ -1282,8 +1282,8 @@ SABOTAGE: list[Rule] = [
     (
         "drives in the dark",
         MAIN,
-        "if not self.showing(Sign.EYES):\n            return",
-        "if False:\n            return",
+        'return "" if self.showing(Sign.EYES) else DARK',
+        'return ""',
     ),
     (
         "drives without an adult's word",
@@ -1295,7 +1295,7 @@ SABOTAGE: list[Rule] = [
     (
         "isn't told that he's asleep",
         MAIN,
-        "if self.attention.state is not State.AWAKE:\n            return",
+        "if not self.attention.looking:\n            return",
         "if False:\n            return",
     ),
     (
@@ -1412,10 +1412,105 @@ SABOTAGE: list[Rule] = [
     (
         "the lidar while asleep",
         GATE,
-        "or a.state is not State.AWAKE or m.at",
-        "or m.at",
+        "if not self.connected or not a.may_see(m.at):",
+        "if not self.connected:",
     ),
-    ("sensed before he woke", GATE, " or m.at < a.since:", ":"),
+    (
+        "sensed or seen before he woke",
+        ATTENTION,
+        "self.state is State.AWAKE and taken >= self.since",
+        "self.state is State.AWAKE",
+    ),
+    # out, though nobody has talked to him
+    (
+        "being out opens his ears",
+        GATE,
+        "elif a.state is State.ASLEEP or taken < a.since:",
+        "elif not a.may_see(taken):",
+    ),
+    ("sent from before he went out", ATTENTION, " and taken >= self._out_since", ""),
+    ("pictures while he's neither", GATE, "if not a.may_see(taken):", "if 0:"),
+    (
+        "he can't set off by himself",
+        ATTENTION,
+        "return self.state is State.AWAKE or self.out",
+        "return self.state is State.AWAKE",
+    ),
+    (
+        "he's out for ever",
+        ATTENTION,
+        "not may or now - self._moved >= STANDS",
+        "not may",
+    ),
+    ("he's out whatever speaks against it", ATTENTION, "if not may or now", "if now"),
+    (
+        "he goes out though he may not",
+        ATTENTION,
+        "if may and asked and",
+        "if asked and",
+    ),
+    (
+        "driving doesn't keep him out",
+        ATTENTION,
+        "        if moving:\n            self._moved = now\n",
+        "",
+    ),
+    (
+        "rest leaves him out",
+        ATTENTION,
+        "        self._come_in()\n        self.sleep(why)",
+        "        self.sleep(why)",
+    ),
+    (
+        "his eyes stay open when he comes in",
+        ATTENTION,
+        "self.shut += self.state is not State.AWAKE",
+        "pass",
+    ),
+    (
+        "his ears close his eyes on the way",
+        ATTENTION,
+        "self.shut += not self.out",
+        "self.shut += 1",
+    ),
+    ("a stop can't keep him in", MAIN, "wants and state is not Safe.STOPPED", "wants"),
+    (
+        "standing counts as driving",
+        MAIN,
+        "moving=speed > MOVING",
+        "moving=True",
+    ),
+    ("an old request sends him out", MAIN, "0 <= now - m.seen <= LASTS", "True"),
+    (
+        "asking for no speed sends him out",
+        MAIN,
+        "if isinstance(m, Drive) and (m.speed or m.turn):",
+        "if isinstance(m, Drive):",
+    ),
+    (
+        "he drives on after good night",
+        MAIN,
+        'self.attention.rest("the Mac said so")',
+        'self.attention.sleep("the Mac said so")',
+    ),
+    (
+        "an update begins while he's out",
+        MAIN,
+        "            and not self.attention.out\n",
+        "",
+    ),
+    (
+        "he hangs his head while he's out",
+        MAIN,
+        "            self.attention.looking,\n            self.gate",
+        "            self.attention.state is State.AWAKE,\n            self.gate",
+    ),
+    (
+        "the by-hand tool waits for his name",
+        "by_hand.py",
+        "if (speed or turn) and w.waits == DARK:",
+        "if 0:",
+    ),
     (
         "the lidar with dark eyes",
         GATE,
@@ -1537,8 +1632,8 @@ SABOTAGE: list[Rule] = [
     (
         "the lidar's last word needs no light",
         GATE,
-        "sign = Sign.EYES if isinstance(m, Slice) else Sign.EARS",
-        "sign = Sign.EARS",
+        "by_ears = not isinstance(m, Slice) and a.may_hear(m.at)",
+        "by_ears = a.may_hear(m.at)",
     ),
     (
         "the deadman isn't told of the room",
@@ -1549,7 +1644,7 @@ SABOTAGE: list[Rule] = [
     (
         "his eyes can't close while it turns",
         MAIN,
-        "if self._video or not isinstance(reading, Slice):",
+        "if self._video or awake and not isinstance(reading, Slice):",
         "if 1:",
     ),
     (
@@ -1945,11 +2040,16 @@ def noticed(copy: Path, tests: list[str]) -> tuple[str, str]:
 
 
 def ordered(copy: Path, file: str) -> list[str]:
-    """The random runs come last, because they're slow, and the faults before them,
-    unless it's their own rules that are broken."""
+    """The broken file's own tests come first. The random runs come last, because
+    they're slow, and the faults before them, unless it's their own rules that are
+    broken."""
+    own = f"test_body_{file.removesuffix('.py')}.py"
     late = "random", "fake", "tls", *(["faults"] * (file not in (SYMPTOMS, FAULTS)))
     tests = [f"test/unit/{f.name}" for f in (copy / "test/unit").glob("test_body_*.py")]
-    return sorted(tests, key=lambda f: ([x in f for x in late], "faults" not in f, f))
+    return sorted(
+        tests,
+        key=lambda f: (own not in f, [x in f for x in late], "faults" not in f, f),
+    )
 
 
 def attempt(base: Path, item: Rule, last: str | None) -> tuple[bool, str]:
@@ -1983,6 +2083,12 @@ def snapshot(base: Path) -> None:
     shutil.copy(ROOT / "pyproject.toml", base)
 
 
+def keep(noticed_by: dict[str, str]) -> None:
+    names = {s[0] for s in SABOTAGE}
+    kept = {k: v for k, v in sorted(noticed_by.items()) if k in names}
+    KEPT.write_text(json.dumps(kept, indent=1) + "\n")
+
+
 def main() -> int:
     wanted = sys.argv[1] if len(sys.argv) > 1 else ""
     # The first breaks nothing. If the tests fail anyway, the rest means nothing.
@@ -2001,12 +2107,10 @@ def main() -> int:
                 said = "as it should be" if ok else f"tests fail: {said}"
             elif ok:
                 now[item[0]] = said
+                keep({**last, **now})  # so that one that's stopped was some use too
             good += ok
             said = said.split("::")[-1]
             print(f"{'good' if ok else 'BAD '} {item[0]:34} {said}", flush=True)
-    names = {s[0] for s in SABOTAGE}
-    kept = {k: v for k, v in sorted({**last, **now}.items()) if k in names}
-    KEPT.write_text(json.dumps(kept, indent=1) + "\n")
     print(f"{good} of {len(chosen)} good")
     return 0 if good == len(chosen) else 1
 

@@ -45,6 +45,8 @@ His mind, on the Mac: conversation, memory, the check on what he says, and the a
   The pages' name and certificate are ready, so they can start as soon as 58 is done: port 8020, from `~/.config/robin/pages.toml`.
 - 28 Dec 2026, coding (controllers): **for order 69, both of mine are done.** 66 is one room for all his senses: `w.pico.room = w.lidar.room` puts them in the same one, and `room.put("person", Leg(...))` lets somebody step in his way. 67 is the faults by name, in `test/shared_faults.py`.
   **One gap:** only his front is solid. If the drive has to prove that he never touches a person, it needs his outline, which I've asked hardware for.
+- 28 Dec 2026, coding (Pi's side): **he may drive without anybody talking to him** (order 71, the owner's wish). A `Drive` that asks him to move is enough, asleep or not. Then send `Eyes` when `Wheels.waits` is "his eyes are dark". He may use his cameras while he's out, and never his ears. `Asleep` now only means
+  that he has stopped listening: he may be driving. **Yours to settle:** when he may want to go somewhere by himself, and whether quiet hours forbid it. Nothing on the Pi knows about quiet hours.
 
 ## For coding: interface
 
@@ -74,6 +76,7 @@ His hearing, voice and sight on the Mac, the adults' phones, and their pages.
   these into its messages. To try it: `pixi run fake-body --wheels` has a pretend lidar and gyro in a made-up room (`test/room_sim.py`), and so has `World(pico=Robot(), sensing=True)` in `test/body_sim.py`, on a made-up clock. About 225 of them a second come through `Connected`, so whatever doesn't want them should pass over them quickly.
 - 28 Dec 2026, agent: **the one command that runs all of him is mine:** orders 68 and 69. From you it needs a way to start the interface from another program, with its clock, its folder and its devices passed in, and with quick pretend hearing and voice as well as the real ones. Order 40 has to join your side and mine first, and
   I'll divide it between us before it's run. The deliberate-breakage runs of both our sides now use half of the idle cores: `test/sabotaging.py` is changed, so you needn't do anything.
+- 28 Dec 2026, coding (Pi's side): **pictures may now come although he's asleep,** while he drives (order 71, the owner's wish, `body/README.md`, "When he's out"). `Asleep` only means that he has stopped listening. Whether faces are looked for in those pictures is for order 57, which says "only while he's awake": please ask the owner before that changes.
 
 ## For hardware
 
@@ -132,3 +135,4 @@ His hearing, voice and sight on the Mac, the adults' phones, and their pages.
   - **To cut, today:** the phones' service, which can be slow, refuse, or be down (`PretendPhones`).
   - **What it can't do yet:** any of the conversation (order 40), the pages with the real mind (58), who's speaking (57), and finding his way (65).
   - **What only real hardware can answer:** real voices through his microphones, his speaker, faces as he sees them, and his real lenses and head. Each is in `interface/README.md`.
+- 28 Dec 2026, coding (Pi's side): **the owner has loosened two privacy rules,** so please look at it: he may drive, and use his cameras while he does, though nobody has said his name. Only his ears still need that. `decisions.md` 50.

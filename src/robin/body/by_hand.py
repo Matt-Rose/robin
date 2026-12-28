@@ -2,10 +2,9 @@
 
     pixi run drive-by-hand
 
-It takes the Mac's place, so nothing else may be answering him meanwhile. Say "Hello
-Robin", let him open his eye, and press A: that's an adult, in the room with him, who
-says that he may drive. Hold an arrow, and he moves. Let go, and he stops. After
-60 s in which nobody has spoken he goes to sleep, moving or not: say his name again.
+It takes the Mac's place, so nothing else may be answering him meanwhile. Press A:
+that's an adult, in the room with him, who says that he may drive. Hold an arrow, and he
+opens his eyes and moves. Let go, and he stops. Nobody has to say his name.
 """
 
 import argparse
@@ -20,6 +19,7 @@ from robin.body.battery_log import BatteryLog
 from robin.body.gate import Identity
 from robin.body.mac import Event, Mac
 from robin.body.wire import (
+    DARK,
     Allow,
     Arm,
     Asleep,
@@ -89,7 +89,7 @@ class Hand:
                 self.said = "He's awake."
                 return [Stay(3 * STAY), Eyes(Eye.RIGHT)]
             case Asleep():
-                self.said = f"He went to sleep: {e.why}. Say his name."
+                self.said = f"He isn't listening now: {e.why}."
             case Charge():
                 answer = self._log.hear(body, e)
                 return [answer] if answer else []
@@ -109,6 +109,8 @@ class Hand:
             found.append(Stay(3 * STAY))
         speed = sum(SPEEDS[k][0] for k in self._held)
         turn = sum(SPEEDS[k][1] for k in self._held)
+        if (speed or turn) and w.waits == DARK:
+            found.append(Eyes(Eye.RIGHT))  # nobody has to have said his name
         return [*found, Drive(w.at, speed, turn)]
 
     def lines(self) -> list[str]:
@@ -134,7 +136,7 @@ class Hand:
 async def serve(mac: Mac, hand: Hand) -> None:
     while True:
         body = await mac.next()
-        hand.begin(f"{body.name} has called. Say his name.")
+        hand.begin(f"{body.name} has called.")
         async for e in body:
             for m in hand.hear(body.name, e):
                 body.say(m)

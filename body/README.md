@@ -43,7 +43,7 @@ to the Mac, one more small thread, the deadman, cuts the connection. The program
 
 | State | What leaves the Pi | How it ends |
 |---|---|---|
-| **Asleep** | No sound, no pictures | His name is heard, and the Mac is connected |
+| **Asleep** | No sound. Pictures only while he's out: see below | His name is heard, and the Mac is connected |
 | **Waking** | Nothing yet. The ears' light has been asked for | The light is confirmed, or 1 s passes and he goes back to sleep |
 | **Awake** | Sound. Video or a still if the Mac asks, each once its own light is confirmed | Any of the lines below |
 
@@ -51,7 +51,7 @@ He goes back to sleep when:
 
 - the Mac says so;
 - the Mac hasn't said `stay` lately. Each one buys at most 30 s, and waking gives the first 10;
-- **nobody has spoken for 60 s,** whatever the Mac says. The Pi judges that itself, from the sound chip's own
+- **nobody has spoken for 60 s,** whatever the Mac says. That ends his listening. If he's driving he goes on ("When he's out"). The Pi judges that itself, from the sound chip's own
   speech detector;
 - the Mac, the Wi-Fi, the head or the microphones go away.
 
@@ -68,12 +68,25 @@ word's 0.5 s and the light's 1 s limit fit inside 2 s. If the bench shows otherw
 **To close,** the Pi stops sending, waits for what it has already sent to go, and only then drops the light. If the
 light goes first, it cuts the connection and throws away whatever hadn't left.
 
+### When he's out
+
+He may drive although nobody is talking to him: when he has somewhere to go, or in the middle of hide and seek. So **driving and listening are kept apart** (the owner, 28 Dec 2026).
+
+- **He's out from the first `drive` that asks him to move,** if an adult has allowed driving and nothing else speaks against it. He may be asleep. Then the Mac opens an eye with `eyes`, and only when people can see its light does he move. `Wheels.waits` says "his eyes are dark" until then.
+- **While he's out he may use his cameras,** for video and stills, each with its light as always. His head is held up, and the lidar may turn.
+- **It never opens his ears.** Only his name does, and their light is dark until then. So the Mac can't know whether somebody spoke.
+- **It's over once his wheels have stood still for 20 s,** whatever the Mac says, and at once when an adult says no, the Mac says `sleep`, his battery is low, or the Mac, the Wi-Fi or his head goes away. Then his eyes close, unless he's awake.
+- **`arm` doesn't send him out,** or keep him out. Nor does a `drive` after a stop that nobody has cleared.
+- **No update begins** while he's out.
+
+`Asleep` still says only that he has stopped listening. `Wheels` and `Open` say whether he's out.
+
 ## The gate
 
 One module, `gate.py`, is the only one that can send anything. Every piece of sound, and every 16,000 bytes of a picture,
 passes this test there, just before it leaves:
 
-1. He is awake.
+1. He is awake. For pictures, and for what the lidar and the gyro find, being out will do ("When he's out").
 2. `link.confirmed()` is true for that piece's own sign: ears, eyes, or a still from that eye.
 3. A picture was taken after its light was confirmed.
 4. There's room. At most 8 KB of sound or 32 KB of pictures may be on its way, counted until the Mac has it. Anything
@@ -458,7 +471,7 @@ what the safety controller stops him for. They talk over two local sockets (`rei
 **He moves only while two things are fresh:** a `Drive` from the Mac, and a `Permit` from the main program, which it renews every 50 ms while all of these hold:
 
 - the safety controller answers, no update is going in, and his battery is good;
-- he's awake, and the head says that his eyes are lit;
+- he's awake or out ("When he's out"), and the head says that his eyes are lit;
 - an adult has allowed it. That's forgotten whenever the main program starts.
 
 **A request lasts 0.28 s** (*guess*), counted from the wheels' message that the Mac had last seen (`seen`), by the Pi's clock. So one that was held up on the way is already old when it comes, and does nothing.
@@ -469,7 +482,7 @@ what the safety controller stops him for. They talk over two local sockets (`rei
 
 **Arming** takes the safety controller 1 to 1.5 s, so the Mac can ask ahead with `Arm`. Asking to move does it too. After 20 s without moving he parks, and 1 s after the permit goes.
 
-**A minute without a word stops him too.** He goes to sleep 60 s after anybody last spoke ("When he listens"), so his eyes close and he brakes wherever he is. Nothing that drives him can put it off.
+**Nobody has to talk to him for it.** A `Drive` that asks him to move is enough, and he goes on when his ears close after a minute without a word. That's "When he's out".
 
 **After a stop** nothing starts him again by itself, and nothing asked before it was cleared counts. `Clear` names the stop by its number, and does nothing while the cause is still there: a pressed button has to be let go first, and then
 cleared. A real edge can't be cleared, because overruling isn't offered. A locked relay is told in plain words: only switching him off and on helps.
@@ -487,7 +500,7 @@ otherwise, and at once when something changes.
     pixi run fake-body --wheels --port 4747 --keys DIR        # in another terminal: a pretend robot to try it on
     pixi run drive-by-hand --port 4747 --keys DIR
 
-Say "Hello Robin", press A, and hold an arrow. Letting go stops him, and so does clicking on another window. What he owes his battery is kept beside the keys. **A means that an adult is in the room with him.** The keys are the card's, in `~/.config/robin/card`, unless `--keys` says otherwise.
+Press A and hold an arrow. Nobody has to say his name. Letting go stops him, and so does clicking on another window. What he owes his battery is kept beside the keys. **A means that an adult is in the room with him.** The keys are the card's, in `~/.config/robin/card`, unless `--keys` says otherwise.
 
 **To measure on the real one:** how late requests come, where he'll live. `seen` in `Drive`, against the clock when it arrives, says so. And how soon he stands still after the last one, because the simulator's motors are only a guess.
 
@@ -500,7 +513,7 @@ that's all that mapping needs from his body. **Neither stops him,** and he can d
 
 **The lidar turns** from the first `drive` or `arm` until he has stood still for 20 s, and only while he may drive. A stop doesn't end it: he still has to know where he is.
 
-- **So it never turns unless his eyes are lit, and they're at least half open,** whatever look he was given: the owner's choice, so that people can see that he senses the room. He still blinks. It stops at once if his eyes close, he falls asleep, or an adult says no.
+- **So it never turns unless his eyes are lit, and they're at least half open,** whatever look he was given: the owner's choice, so that people can see that he senses the room. He still blinks. It stops at once if his eyes close or an adult says no.
 - **If the main program hangs,** the driving one stops it after 1 s.
 - **It's told to stop however the driving program ended,** by systemd (`ExecStopPost`), because its motor has no switch of its own. The program also stops it when it starts. **Accepted:** if all of Linux hangs, it turns until the power goes or the watchdog restarts the Pi.
 - **Its "dense" way of scanning is used,** because each packet of 40 readings has a checksum there. In the plain one a reading has only three bits to check it by. A packet that's damaged is left out, with the one before it, whose angles depend on it.
@@ -512,7 +525,7 @@ that's all that mapping needs from his body. **Neither stops him,** and he can d
 
 **Times** are the Pi's clock when each reading was taken, to about 2 ms in simulation. Each reading of the lidar has its own, because at full speed he turns nearly 6 degrees during one turn of it. The program looks every 19 ms and not 20, so that it isn't always late by the same.
 
-**Where people are in a room is private.** Both leave through the gate (`Gate.sense`), only while he's awake, and the lidar's only while his eyes are lit. They stay lit until the Mac has what was on its way, and if it's stuck the connection is cut, as with pictures. Nothing waits for its turn: on a slow link readings are lost before a word is late. Nothing is written down on the Pi.
+**Where people are in a room is private.** Both leave through the gate (`Gate.sense`), only while he's awake or out, and the lidar's only while his eyes are lit. The gyro's goes by his ears' light, or by his eyes' when he isn't listening. They stay lit until the Mac has what was on its way, and if it's stuck the connection is cut, as with pictures. Nothing waits for its turn: on a slow link readings are lost before a word is late. Nothing is written down on the Pi.
 
 **For whoever makes the map** (order 65):
 
@@ -567,7 +580,8 @@ You need a small block 2 or 3 cm high, a box taller than his body, and a flat, p
 
 | Rule | Enforced by | Tested by |
 |---|---|---|
-| Nothing leaves before he's woken | The gate, rule 1. The Mac has no message that opens the ears | Random sequences of every message and fault: a listener on the wire counts each piece sent while asleep. It must be none |
+| No sound leaves before he's woken | The gate, rule 1. The Mac has no message that opens the ears | Random sequences of every message and fault: a listener on the wire counts each piece sent while asleep. It must be none |
+| No picture leaves unless he's awake or out, and he's only out while he drives | The gate, rule 1. The Pi judges it from his wheels | The same, and random drives that begin without his name |
 | Nothing leaves without its light, but for the case accepted under "The gate" | The gate, rules 2 to 4, against the board's real code | The same runs check each piece against what the simulated **lights** showed when it left, not what the Pi believed |
 | Nor does what the lidar and the gyro find | The gate, again, for each reading. The lidar only turns while he may drive | The same runs. They watch the pretend lidar's motor against the lights too |
 | There's only one way out | Only `gate.py` may import anything that can open a connection | A test reads every module's imports |

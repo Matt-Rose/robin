@@ -37,6 +37,7 @@ from robin.body.symptoms import (
 from robin.body.update import Job, NoJob, Updating
 from robin.body.voice import Mouth, Speaker
 from robin.body.wire import (
+    DARK,
     Allow,
     Arm,
     Asleep,
@@ -92,6 +93,7 @@ TURNED = 0.5  # degrees. Less isn't worth a message
 PERMIT = 0.05  # s between two for drive.py. Each lasts LASTS, in case this one dies
 CLAUDE = 900.0  # s that what the Mac said of Claude is believed
 ROLLING, STANDING = 0.05, 0.5  # s between two messages about his wheels
+MOVING = 5.0  # mm/s. Slower is standing still
 STILL = 10.0  # s from asking for a still to giving up
 
 
@@ -161,7 +163,8 @@ class Body:
         self._still_at = self._still_from = 0.0
         self._still_taking = self._still_offered = False
         self._offered = 0.0  # when the last sound given to the gate was taken
-        self._slept = 0
+        self._shut = 0
+        self._wants = False  # has the Mac just asked him to move?
         self._heard = Heard()  # the last time that somebody said his name
         self._told = State.ASLEEP, 0, Sign(0)
         self._safety = Safety(open_safety, clock)
@@ -207,9 +210,9 @@ class Body:
         else:
             if self.attention.state is not State.ASLEEP:
                 self._away_until = now + AWAY
-            self.attention.sleep("the Mac has gone")
+            self.attention.rest("the Mac has gone")
         if self._link is None:
-            self.attention.sleep("head")
+            self.attention.rest("head")
         if self._link is None or now - self._head_at > HEAD:
             found.there.add((HEAD_PART, "", "no answer"))
             found.unsure |= BEHIND_HEAD
@@ -219,8 +222,10 @@ class Body:
         self._watch_the_battery()
         self._look_at_the_pi(found)
         self.attention.tick(self.showing(Sign.EARS))
+        self._go_out()
         self._updating.tick(
             self.attention.state is State.ASLEEP
+            and not self.attention.out
             and not self.gate.holding
             and self.battery.may_update,
             self.gate.connected,
@@ -249,7 +254,8 @@ class Body:
                 self.gate.tell(charge)
             for reading in self._safety.around:
                 # Closing his eyes waits for what's on its way, so nothing may follow
-                if self._video or not isinstance(reading, Slice):
+                awake = self.attention.state is State.AWAKE
+                if self._video or awake and not isinstance(reading, Slice):
                     self.gate.sense(reading)
         self.gate.flush()
         self._command(now)
@@ -279,23 +285,41 @@ class Body:
             lambda: self._mouth.say(self._lines.get(Step.SLEEP, b"")),
         )
         if self._goodbye.over:
-            self.attention.sleep("battery")
+            self.attention.rest("battery")
 
     # ---- his wheels ----
 
-    def _why_not(self) -> str:
-        """Why he may not drive. It's asked all the time that he does, too."""
+    def _against(self) -> str:
+        """What speaks against driving, apart from his eyes."""
         if not self._safety.answers:
             return "the safety controller doesn't answer"
         if self._updating.busy:
             return "an update is going in"
         if not self.battery.may_drive:
             return "his battery"
-        if self.attention.state is not State.AWAKE:
-            return "he's asleep"
-        if not self.showing(Sign.EYES):
-            return "his eyes are dark"
         return "" if self._allowed else "no adult has allowed it"
+
+    def _why_not(self) -> str:
+        """Why he may not drive. It's asked all the time that he does, too."""
+        if why := self._against():
+            return why
+        if not self.attention.looking:
+            return "he's asleep"
+        return "" if self.showing(Sign.EYES) else DARK
+
+    def _go_out(self) -> None:
+        """Somebody needn't have talked to him, if the Mac wants him to go somewhere.
+        He only gets his cameras for it here. _permit() still wants his eyes lit."""
+        wants, self._wants = self._wants, False
+        s = self._safety.status
+        may = self.gate.connected and self._link is not None and not self._against()
+        state = s.state if s else Safe.STOPPED
+        speed = max(map(abs, s.measured)) if s else 0
+        self.attention.wheels(
+            may,
+            asked=wants and state is not Safe.STOPPED,
+            moving=speed > MOVING,
+        )
 
     def _permit(self, now: float) -> None:
         was, self._waits = self._waits, self._why_not()
@@ -371,7 +395,7 @@ class Body:
         heard = now - self._head_at <= HEAD
         neck = self._neck.tick(
             self._status if heard else None,
-            self.attention.state is State.AWAKE,
+            self.attention.looking,
             self.gate.connected,
             self._goodbye.over,
         )
@@ -445,14 +469,15 @@ class Body:
                     self.gate.offer(replace(piece, while_speaking=his))
 
     def _obey(self, m: Wish, now: float) -> None:
-        awake = self.attention.state is State.AWAKE
+        looking = self.attention.looking
         match m:
             case Stay():
                 self.attention.stay(m.seconds)
             case Sleep():
-                self.attention.sleep("the Mac said so")
+                self._wants = False
+                self.attention.rest("the Mac said so")
             case Eyes():
-                self._video = m.eye  # _look() closes it again if he isn't awake
+                self._video = m.eye  # _look() closes it again if he may not
             case Look():
                 self._face.show(m, now)
             case Move():
@@ -475,9 +500,11 @@ class Body:
                 self._claude, self._claude_until = m.health, now + CLAUDE
             case Drive() | Arm() | Clear():
                 self._orders.append(m)
+                if isinstance(m, Drive) and (m.speed or m.turn):
+                    self._wants = 0 <= now - m.seen <= LASTS
             case Still():
-                if not awake or self._still:
-                    why = "another is being taken" if awake else "asleep"
+                if not looking or self._still:
+                    why = "another is being taken" if looking else "asleep"
                     self.gate.tell(NoStill(m.eye, why))
                 else:
                     self._still, self._still_at = m.eye, now
@@ -492,18 +519,18 @@ class Body:
     def _look(self, now: float, found: Found) -> None:
         missing = self._cameras.missing()
         found.there |= {(EYE, str(eye), "gone") for eye in missing}
-        awake = self.attention.state is State.AWAKE
-        if self._slept != self.attention.slept:
-            self._slept = self.attention.slept
-            awake = False  # for this once, even if he has woken again since
-        if not awake or self._video in missing:
+        may = self.attention.looking
+        if self._shut != self.attention.shut:
+            self._shut = self.attention.shut
+            may = False  # for this once, even if he may again since
+        if not may or self._video in missing:
             self._video = None
         if self._video is None:
             self.gate.give_up(Sign.EYES)
         watching = self._video if self.showing(Sign.EYES) else None
         self._cameras.watch(watching)
         if self._still:
-            self._take(self._still, now, awake, missing)
+            self._take(self._still, now, may, missing)
         for p in self._cameras.read():
             if p.still:
                 # One from an earlier request may still turn up.
@@ -514,10 +541,10 @@ class Body:
             elif p.eye is watching:
                 self.gate.offer(p)
 
-    def _take(self, eye: Eye, now: float, awake: bool, missing: set[Eye]) -> None:
+    def _take(self, eye: Eye, now: float, may: bool, missing: set[Eye]) -> None:
         sign = _still_sign(eye)
         why = ""
-        if not awake:
+        if not may:
             why = "asleep"
         elif eye in missing:
             why = "that camera has gone"

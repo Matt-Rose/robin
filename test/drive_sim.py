@@ -128,10 +128,15 @@ def random_drive(seed: int, ms: int = 9000) -> tuple[list[str], float]:
                 w.mac.updates = Updates((), True, "")
                 w.job.offer("b")
 
-    w.wake()
+    if r.random() < 0.5:
+        w.wake()
+    else:
+        w.run(1200)  # he sets off by himself
     w.mac.say(Allow(True))
     w.mac.say(Eyes(Eye.RIGHT))
     w.mac.going = going()
+    w.run(100)
+    w.mac.say(Eyes(Eye.RIGHT))
     following = w.ms + r.choice([r.randrange(1, 800), r.randrange(2000, 5000)])
     while w.ms < ms:
         if w.ms >= following:

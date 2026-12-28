@@ -11,6 +11,7 @@ from robin.body.battery_log import BatteryLog
 from robin.body.by_hand import AHEAD, BACK, Hand
 from robin.body.gate import Picture
 from robin.body.wire import Allow, Drive, Sound, Wheels
+from robin.head_link import Sign
 from robin.safety_link import State
 
 
@@ -107,15 +108,25 @@ def test_he_stays_awake_for_as_long_as_the_window_is_there(desk: Desk) -> None:
     assert desk.w.body.attention.state.name == "AWAKE"
 
 
-def test_after_a_minute_without_a_word_he_stops_and_sleeps(desk: Desk) -> None:
-    """The limit is there for privacy, and driving doesn't lift it."""
+def test_nobody_has_to_say_his_name(desk: Desk) -> None:
+    desk.run(1500)
+    desk.hand.press("a")
+    desk.hand.press("Up")
+    desk.run(5000)
+    assert desk.pico.speed > 50 and not desk.w.names
+
+
+def test_after_a_minute_without_a_word_he_drives_on_but_doesnt_listen(
+    desk: Desk,
+) -> None:
     desk.ready()
     desk.hand.press("Left")  # round and round
     desk.w.microphones.speech = False
     desk.run(50_000)
     assert abs(desk.pico.heading) > 5
     desk.run(15_000)
-    assert desk.pico.speed < 1 and "nobody speaking" in desk.hand.said
+    assert desk.pico.speed > 50 and "nobody speaking" in desk.hand.said
+    assert Sign.EARS not in desk.w.visible
 
 
 def test_an_adults_yes_doesnt_wait_for_a_robot_that_isnt_there(desk: Desk) -> None:
