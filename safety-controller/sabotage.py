@@ -113,7 +113,7 @@ SABOTAGE: list[Rule] = [
         "5 V: a dip excuses the relay for ever",
         CORE,
         "Pulsed) charged_for_ = older(",
-        "Pulsed) charged_for_ = std::min(charged_for_, ",
+        "Pulsed) charged_for_ = std::min(",
     ),
     (
         "sensors: a stuck bus stays stuck",
