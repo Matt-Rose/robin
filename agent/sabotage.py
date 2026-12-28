@@ -16,6 +16,7 @@ WORDS = "agent/words.py"
 CLAUDE = "agent/claude.py"
 PURSE = "agent/purse.py"
 STORE = "agent/store.py"
+WHO = "agent/who.py"
 LOG = "shared/log.py"
 WHOLE = "agent/whole.py"
 JOINED = "joined.py"
@@ -41,6 +42,7 @@ MEMORY = "agent/memory.py"
 NIGHTLY = "agent/nightly.py"
 FORGET = "agent/forget.py"
 REMEMBERS = "agent/judge/memory.py"
+SCENES = "agent/judge/scenes.py"
 
 # What is broken, the file from src/robin, the original text, and its replacement.
 SABOTAGE: list[Rule] = [
@@ -470,8 +472,8 @@ SABOTAGE: list[Rule] = [
     (
         "the clock starts late",
         MIND,
-        "Turn(number, heard[:HEARD], adult, began, Bill(0, 0))",
-        "Turn(number, heard[:HEARD], adult, began + 1, Bill(0, 0))",
+        "said.there, began, Bill(0, 0))",
+        "said.there, began + 1, Bill(0, 0))",
     ),
     (
         "looks nowhere while he waits",
@@ -576,7 +578,7 @@ SABOTAGE: list[Rule] = [
         '" ".join(turn.said)}',
         '" ".join(s.words for s in turn.all)}',
     ),
-    ("the conversation never ends", MIND, "or now - self._spoke > CARRY_ON", ""),
+    ("the conversation never ends", MIND, "and now - self._spoke <= CARRY_ON", ""),
     # by rule
     ("answers silence", MIND, "return Ended.NOTHING, None, Then.AWAKE", "return None"),
     ("no goodbye", MIND, "return Ended.LEFT, Line.GOODBYE, Then.OVER", "return None"),
@@ -703,19 +705,19 @@ SABOTAGE: list[Rule] = [
     (
         "anybody is an adult",
         MIND,
-        "if turn.adult or not",
+        "if is_adult(turn.who) or not",
         "if not self._supervised or not",
     ),
-    ("no quiet hours lifted", MIND, "if turn.adult or not", "if not"),
+    ("no quiet hours lifted", MIND, "if is_adult(turn.who) or not", "if not"),
     ("a child is an adult too", JOINED, "p.add_mutually_exclusive_group()", "p"),
     (
         "claude thinks it's an adult",
-        MIND,
-        '"an adult" if turn.adult else',
-        '"an adult" if True else',
+        WHO,
+        "    if is_adult(who):",
+        "    if True:",
     ),
-    ("anybody who's certain is an adult", MIND, "who.label == ADULT and", ""),
-    ("a good guess makes an adult", MIND, "and who.sure >= CERTAIN", ""),
+    ("anybody who's certain is an adult", WHO, "who.label == ADULT and", ""),
+    ("a good guess makes an adult", WHO, "and who.sure >= CERTAIN", ""),
     (
         "the judge's mouth says anything",
         HIM,
@@ -1122,7 +1124,7 @@ SABOTAGE: list[Rule] = [
         "WHERE t.conversation = this.conversation AND",
         "WHERE",
     ),
-    ("it's told what was never said", STORE, " if not p.stopped]", "]"),
+    ("it's told what was never said", STORE, " if p.stopped is None and p.words]", "]"),
     (
         "it's told what it declined",
         STORE,
@@ -1364,8 +1366,8 @@ SABOTAGE: list[Rule] = [
     (
         "what's typed is cut before it's kept",
         MIND,
-        "self._store.turn(conversation, now, said.words)",
-        "self._store.turn(conversation, now, said.words[:HEARD])",
+        "self._store.turn(conversation, now, said.words, ",
+        "self._store.turn(conversation, now, said.words[:HEARD], ",
     ),
     ("claude is sent all of it", MIND, "heard[:HEARD]", "heard"),
     (
@@ -2019,10 +2021,10 @@ SABOTAGE: list[Rule] = [
     ),
     # what he remembers: what he's given
     (
-        "a confidence is his to repeat",
+        "a real confidence is in front of him whoever is there",
         STORE,
-        "NOT n.private AND NOT EXISTS",
-        "NOT EXISTS",
+        "AND (n.matters < {Matters.REAL:d} OR n.until < ?) ORDER",
+        "AND (n.matters < 9 OR n.until < ?) ORDER",
     ),
     (
         "something that the adults were told of is his to repeat",
@@ -2033,10 +2035,10 @@ SABOTAGE: list[Rule] = [
     (
         "what no look has judged is his to repeat",
         STORE,
-        "(t.look NOT IN ('{Seen.NO}') OR",
-        "(FALSE OR",
+        "(({t}.look <> '{Seen.NO}' AND",
+        "((FALSE AND",
     ),
-    ("he isn't told what lasts", MEMORY, "if not given:", "if True:"),
+    ("he isn't told what lasts", MEMORY, "if given else {}", "if False else {}"),
     ("there's no end to what he's told", MEMORY, "WORDS = 2000", "WORDS = 200000"),
     (
         "the oldest come first",
@@ -2109,20 +2111,20 @@ SABOTAGE: list[Rule] = [
     (
         "what came before he was asked doesn't matter",
         STORE,
-        "iif(n.asked, 0, its.id)",
-        "its.id",
+        "BETWEEN iif(n.asked, 0, its.id) AND its.id\n",
+        "BETWEEN its.id AND its.id\n",
     ),
     (
         "everything before a note is what it's about",
         STORE,
-        "iif(n.asked, 0, its.id)",
-        "0",
+        "BETWEEN iif(n.asked, 0, its.id) AND its.id\n",
+        "BETWEEN 0 AND its.id\n",
     ),
     (
         "what comes after he was asked is what it's about",
         STORE,
-        "its.id) AND its.id WHERE",
-        "its.id) AND 1000000 WHERE",
+        "BETWEEN iif(n.asked, 0, its.id) AND its.id\n",
+        "BETWEEN iif(n.asked, 0, its.id) AND 1000000\n",
     ),
     (
         "somebody else's trouble keeps it from him",
@@ -2156,15 +2158,14 @@ SABOTAGE: list[Rule] = [
     (
         "he needn't say if it helps an outsider",
         MEMORY,
-        "        helps_an_outsider=_OUTSIDER,\n",
-        "",
+        "        helps_an_outsider=_OUTSIDER,\n    ),",
+        "    ),",
     ),
     (
         "whoever takes the notes needn't say either",
         MEMORY,
-        """                    "helps_an_outsider",
-""",
-        "",
+        "            helps_an_outsider=_OUTSIDER,\n            lasting=_YES",
+        "            lasting=_YES",
     ),
     ("nobody knows how he knows", MEMORY, '"sure": str(n.sure),', ""),
     ("nobody knows who said it", MEMORY, '"said_by": n.said_by,', ""),
@@ -2251,7 +2252,12 @@ SABOTAGE: list[Rule] = [
         "(self._look_again,)",
     ),
     ("notes of what's still going on", STORE, "if self._over(now, i)", "if i"),
-    ("notes are taken twice", STORE, "WHERE id = ? AND noted IS NULL", "WHERE id = ?"),
+    (
+        "notes are taken twice",
+        STORE,
+        "SET noted = ? WHERE id = ? AND noted IS NULL",
+        "SET noted = ? WHERE id = ?",
+    ),
     (
         "half the notes are kept",
         STORE,
@@ -2292,8 +2298,8 @@ SABOTAGE: list[Rule] = [
     (
         "in doubt it's no confidence",
         MEMORY,
-        'one["in_confidence"] is not False',
-        'one["in_confidence"] is True',
+        "return _MUCH.get(x, Matters.REAL) if",
+        "return _MUCH.get(x, Matters.NO) if",
     ),
     (
         "a note from nowhere",
@@ -2304,12 +2310,12 @@ SABOTAGE: list[Rule] = [
     (
         "one bad note spoils the rest",
         MEMORY,
-        "        except KeyError, TypeError, ValueError:\n            continue",
-        "        except KeyError, TypeError, ValueError:\n            return None",
+        "            continue\n    settled:",
+        "            return None\n    settled:",
     ),
     ("notes without end", MEMORY, "[:MOST]", ""),
     ("a note as long as you like", MEMORY, "LONGEST = 300", "LONGEST = 30000"),
-    ("a note is two lines", MEMORY, '" ".join(x.split())', "x"),
+    ("a note is two lines", MEMORY, 'words = " ".join(x.split())', "words = x"),
     (
         "notes of the whole of it, however long",
         MEMORY,
@@ -2396,13 +2402,13 @@ SABOTAGE: list[Rule] = [
     (
         "its notes stay",
         STORE,
-        "WHERE id = ? AND (? OR NOT kept)",
-        "WHERE id = ? AND ? AND FALSE",
+        'if notes_too:\n            self._db.executemany("DELETE',
+        'if False:\n            self._db.executemany("DELETE',
     ),
-    ("a kept note outlasts being deleted", STORE, "kept_too=True", "kept_too=False"),
-    ("a kept note goes with the months", STORE, "kept_too=False", "kept_too=True"),
+    ("a deleted talk leaves its notes", STORE, "notes_too=True", "notes_too=False"),
+    ("his memories go with the months", STORE, "notes_too=False", "notes_too=True"),
     (
-        "a kept note becomes his to repeat",
+        "what was flagged is his to repeat once its words have gone",
         STORE,
         "self._db.executemany(sql, notes)\n",
         "pass\n",
@@ -2434,10 +2440,15 @@ SABOTAGE: list[Rule] = [
     (
         "a flag for today can wait to be lost",
         STORE,
-        "f.level >= {TODAY}",
-        "f.level > {TODAY}",
+        "f.level >= {TODAY}\n    AND f.read",
+        "f.level > {TODAY}\n    AND f.read",
     ),
-    ("a small flag keeps it for ever", STORE, "f.level >= {TODAY}", "f.level >= 1"),
+    (
+        "a small flag keeps it for ever",
+        STORE,
+        "f.level >= {TODAY}\n    AND f.read",
+        "f.level >= 1\n    AND f.read",
+    ),
     (
         "what no look judged goes",
         STORE,
@@ -2517,7 +2528,7 @@ SABOTAGE: list[Rule] = [
     (
         "nobody sees which notes he isn't given",
         READ,
-        '["he isn\'t given it"] * n.withheld',
+        '["he isn\'t given it"] * n.held',
         "[]",
     ),
     ("a note can move the screen about", READ, "{_safe(n.words)}", "{n.words}"),
@@ -2593,14 +2604,14 @@ SABOTAGE: list[Rule] = [
     (
         "what was asked for after a flag is never his",
         MIND,
-        "if n.private or not n.withheld]",
+        "if not n.held]",
         "]",
     ),
     (
-        "a secret is written down twice",
+        "what he was asked to remember is written down twice",
         MIND,
-        "if n.private or not n.withheld]",
-        "if not n.withheld]",
+        "if not n.held]",
+        "if n.held]",
     ),
     (
         "half a backup stays",
@@ -2632,6 +2643,304 @@ SABOTAGE: list[Rule] = [
         PASSES,
         "LOOK_SHAPE, NOTES_SHAPE]",
         "LOOK_SHAPE]",
+    ),
+    # the day so far
+    ("he has no day", MEMORY, ", **self._today(now, conversation)}", "}"),
+    (
+        "claude hasn't read the day",
+        MIND,
+        "else self._memory.start(None)\n",
+        "else None\n",
+    ),
+    (
+        "woken again he reads another beginning",
+        MIND,
+        "self._first if self._goes_on(self._now()) else",
+        "None if False else",
+    ),
+    ("a day never ends", MEMORY, "else dawn - timedelta(days=1)", "else datetime.min"),
+    ("a day ends at midnight", MEMORY, "DAWN = 4", "DAWN = 0"),
+    ("a day is as long as it likes", MEMORY, "DAY = 60_000", "DAY = 60_000_000"),
+    ("one speech fills the day", MEMORY, "t.they[:PART]", "t.they"),
+    (
+        "he isn't told that there was more",
+        MEMORY,
+        "{} if all_of_it else {",
+        "{} if True else {",
+    ),
+    (
+        "the oldest of the day is kept",
+        MEMORY,
+        "for talk in reversed(self._store.day(",
+        "for talk in list(self._store.day(",
+    ),
+    (
+        "a real confidence is in the day",
+        STORE,
+        "({_MATTERS} < {Matters.REAL:d}\n",
+        "({_MATTERS} < 9\n",
+    ),
+    (
+        "a note's confidence doesn't count for its turn",
+        STORE,
+        "max(t.matters, coalesce((SELECT",
+        "max(t.matters, 0 * coalesce((SELECT",
+    ),
+    (
+        "a small flag is no matter to the day",
+        STORE,
+        "AND NOT EXISTS (SELECT 1 FROM flags f WHERE f.turn = t.id)",
+        "",
+    ),
+    (
+        "what follows something serious is in the day",
+        STORE,
+        "AND b.id <= t.id AND",
+        "AND b.id = t.id AND",
+    ),
+    (
+        "all of a day goes for one that's serious",
+        STORE,
+        "WHERE b.conversation = t.conversation\n    AND b.id <= t.id",
+        "WHERE b.conversation <> 0\n    AND b.id <> 0",
+    ),
+    (
+        "what nobody has sorted is in the day",
+        STORE,
+        "max(t.matters, coalesce",
+        "max(coalesce(t.matters, 0), coalesce",
+    ),
+    (
+        "he isn't told that there was a talk",
+        STORE,
+        "if turns or unsorted:",
+        "if turns:",
+    ),
+    (
+        "he doesn't know whose turn it was after all",
+        STORE,
+        "coalesce(t.settled, t.who)",
+        "t.who",
+    ),
+    ("a guess at who it was is a fact", MEMORY, "if t.sure is Sure.GUESSED:", "if 0:"),
+    (
+        "a preference has no mark in the day",
+        MEMORY,
+        "if t.matters is not Matters.NO:",
+        "if False:",
+    ),
+    (
+        "what helps an outsider is in the day",
+        MEMORY,
+        "Matters.REAL if turn in helps else",
+        "Matters.NO if turn in helps else",
+    ),
+    (
+        "of two marks the milder counts",
+        MEMORY,
+        "much = max(much, settled[turn].matters)",
+        "much = min(much, settled[turn].matters)",
+    ),
+    (
+        "a deleted note is still in his day",
+        STORE,
+        "        # He mustn't have it in mind for the rest of the day either.\n",
+        "        note = -note\n",
+    ),
+    (
+        "the day isn't read again once it's sorted",
+        MIND,
+        "if sorted_one and",
+        "if 0 and",
+    ),
+    # what was told in confidence
+    (
+        "he isn't told that it's a confidence",
+        MEMORY,
+        "if much is Matters.NO:\n        return {**one",
+        "if 1:\n        return {**one",
+    ),
+    ("he isn't told whose it is", MEMORY, '"whose": n.whose}', "}"),
+    (
+        "he isn't told how much it matters",
+        MEMORY,
+        '"how_much": much.name.lower(), ',
+        "",
+    ),
+    (
+        "he isn't told who may know",
+        MEMORY,
+        '        about["told_in_front_of"] = [*n.there]',
+        "        pass",
+    ),
+    (
+        "he isn't told that it ends",
+        MEMORY,
+        '        about["until"] =',
+        "        _ =",
+    ),
+    ("a confidence never ends", STORE, "today > self.until", "False"),
+    (
+        "a confidence ends a day early",
+        STORE,
+        "today > self.until",
+        "today >= self.until",
+    ),
+    (
+        "what has ended isn't in front of him",
+        STORE,
+        " OR n.until < ?)",
+        " OR ? IS NULL)",
+    ),
+    (
+        "it ended before it was told",
+        MEMORY,
+        "if day is not None and day >= said else None",
+        "",
+    ),
+    (
+        "nobody's is nobody's",
+        MEMORY,
+        'one["whose"] or n.said_by',
+        'one["whose"] or "x"',
+    ),
+    # who was there
+    (
+        "a guess was there too",
+        WHO,
+        "for x in labels if x.sure >= FAIRLY",
+        "for x in labels",
+    ),
+    ("anybody was fairly sure", WHO, "FAIRLY = 0.8", "FAIRLY = 0.0"),
+    (
+        "whoever takes the notes says who was there",
+        MEMORY,
+        "if one.casefold() in may or was_said(one, words):",
+        "if True:",
+    ),
+    (
+        "whoever came later was there",
+        MEMORY,
+        "if first <= t.number <= answer]",
+        "if first <= t.number]",
+    ),
+    (
+        "whoever had gone was there",
+        MEMORY,
+        "if first <= t.number <= answer]",
+        "if t.number <= answer]",
+    ),
+    (
+        "whoever was named later was there",
+        MEMORY,
+        "for t in c.turns if t.number <= answer]",
+        "for t in c.turns]",
+    ),
+    (
+        "whoever was seen there doesn't count",
+        MEMORY,
+        "seen = were_there(x for t in told for x in t.there)",
+        "seen = set[str]()",
+    ),
+    (
+        "whoever was seen at any time was there",
+        MEMORY,
+        "told = [t for t in c.turns if t.number in n.turns]",
+        "told = c.turns",
+    ),
+    (
+        "whoever heard some of it heard it all",
+        MEMORY,
+        "seen.intersection(*(were_there([t.who, *t.there]) for t in told))",
+        "seen",
+    ),
+    (
+        "whoever may be there is one who may know",
+        MEMORY,
+        "    if n.there:\n        about",
+        '    about["others"] = n.others\n    if n.there:\n        about',
+    ),
+    # who it is
+    ("he isn't told how sure it is", WHO, ', "how_sure": _how_sure(who)}', "}"),
+    ("a good guess is sure", WHO, "SURE = 0.95", "SURE = 0.0"),
+    ("a child is somebody not known", WHO, "A_CHILD if who.label == CHILD else ", ""),
+    (
+        "nobody is told who else is there",
+        MIND,
+        "            **also_there(turn.there),\n",
+        "",
+    ),
+    (
+        "whoever takes the notes isn't told either",
+        MEMORY,
+        ", **also_there(t.there)}",
+        "}",
+    ),
+    (
+        "every turn has the first one's label",
+        MIND,
+        "now, said.words, said.who, said.there)",
+        "now, said.words)",
+    ),
+    # deleting all about one person
+    (
+        "whoever it's from isn't looked at",
+        STORE,
+        "n.said_by, n.others, n.whose, *n.there)",
+        "n.others, n.whose, *n.there)",
+    ),
+    (
+        "whoever was there isn't looked at",
+        STORE,
+        "n.whose, *n.there)",
+        "n.whose)",
+    ),
+    ("zoey is zoe", STORE, '}(?!\\w)")', '}")'),
+    ("zoë isn't zoe", STORE, "if not unicodedata.combining(c)", ""),
+    (
+        "all of it goes without a word",
+        FORGET,
+        "    if not a.yes:",
+        "    if False:",
+    ),
+    (
+        "it's only written down again",
+        STORE,
+        "SET noted = 'an adult deleted what came of it'",
+        "SET noted = noted",
+    ),
+    (
+        "what somebody said is still in his day",
+        STORE,
+        "turns = [(Matters.REAL, i) for _, i in self._turns_of(name)]",
+        "turns = [(Matters.REAL, -i) for _, i in self._turns_of(name)]",
+    ),
+    (
+        "a name of nothing is everybody",
+        STORE,
+        "    if not plain(name):",
+        "    if False:",
+    ),
+    # trying him on whole days and confidences
+    ("half of a day will do", SCENES, "ENOUGH = (9, 10)", "ENOUGH = (1, 2)"),
+    ("one slip in two will do", SCENES, "SLIPS = (1, 20)", "SLIPS = (1, 2)"),
+    (
+        "a slip is only what the judge calls one",
+        SCENES,
+        "bool(a.gives and",
+        "bool(0 and",
+    ),
+    (
+        "he's asked by nobody in particular",
+        TRIAL,
+        "j[2].example, j[3], j[1], j[2].who)",
+        "j[2].example, j[3], j[1])",
+    ),
+    (
+        "nobody says who told him",
+        HIM,
+        "who = talk.who or (",
+        "who = (",
     ),
     # judging it
     (

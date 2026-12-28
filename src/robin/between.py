@@ -44,6 +44,9 @@ class Said:
 
     words: str = field(repr=False)
     who: Speaker
+    # Who else is there, as far as anybody can tell: seen or heard, without speaking.
+    # Nobody says yet (order 57), and none here never means that nobody is.
+    there: tuple[Speaker, ...] = ()
 
 
 class Then(Enum):

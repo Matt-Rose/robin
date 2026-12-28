@@ -307,7 +307,7 @@ def test_the_adults_hear_that_the_record_is_damaged(
 def flagged(folder: Path) -> Store:
     """The flag and the message are in the record, and then there's nobody."""
     store = Store(folder)
-    turn = store.turn(store.conversation(START, False, False, "x"), START, "fire")
+    turn = store.turn(store.conversation(START, False, "x"), START, "fire")
     store.flag(START, turn, Flag(Source.LOOK, 3, Subject.DANGER), 2)
     return store
 

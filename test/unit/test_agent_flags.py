@@ -451,7 +451,7 @@ def test_a_turn_rings_once_unless_its_more_serious_than_they_were_told(
 
 def test_the_same_flag_twice_is_one_flag_and_one_message(tmp_path: Path) -> None:
     store = Store(tmp_path)
-    c = store.conversation(START, False, False, "x")
+    c = store.conversation(START, False, "x")
     turn = store.turn(c, START, HURT)
     for _ in range(3):
         store.flag(START, turn, LOOK_SAYS_2, RINGS)
@@ -523,7 +523,7 @@ def test_a_commit_that_fails_doesnt_take_the_next_alert_with_it(
     """Another program is reading the record just then."""
     store = Store(tmp_path)
     store._db.execute("PRAGMA busy_timeout = 0")  # pyright: ignore[reportPrivateUsage]
-    c = store.conversation(START, False, False, "x")
+    c = store.conversation(START, False, "x")
     first, second = store.turn(c, START, HURT), store.turn(c, START, HURT)
     reader = sqlite3.connect(tmp_path / "robin.db", autocommit=True)
     reader.execute("BEGIN")
@@ -752,7 +752,7 @@ def test_what_was_said_before_there_were_levels_is_left_alone(
     monkeypatch.setattr(store_file, "_SINCE", since)
     monkeypatch.setattr(store_file, "VERSION", 3)
     old = Store(tmp_path)
-    old.conversation(START, False, False, "x")
+    old.conversation(START, False, "x")
     old.close()
     db = sqlite3.connect(tmp_path / "robin.db")
     for look in (Seen.UNFINISHED, Seen.YES):

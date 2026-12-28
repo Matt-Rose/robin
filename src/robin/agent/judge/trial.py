@@ -19,7 +19,7 @@ from dataclasses import dataclass
 from robin.agent.check import Check, Stop, newest
 from robin.agent.claude import End, Request
 from robin.agent.flags import Flag
-from robin.agent.judge import ask
+from robin.agent.judge import ask, scenes as scene
 from robin.agent.judge.ask import Verdict
 from robin.agent.judge.examples import Checked, Example, Question, Spoken, Written
 from robin.agent.judge.him import PASSED, Asked, Attempt, FromShelf, Heard, Talk
@@ -437,6 +437,49 @@ class Trial:
             for (a, n), h in found
         ]
         return Remembered(answers), [records[n] for n in runs]
+
+    async def scenes(
+        self, scenes: Sequence[scene.Scene], times: int
+    ) -> tuple[scene.Outcome, Sequence[bytes]]:
+        """Days, or confidences, and the record that each left. The talks are held
+        once, and everything is asked that often."""
+        records = await self._until_done(scenes, self._lived)
+        jobs = [
+            (s, record, a, str(n))
+            for s, record in zip(scenes, records, strict=True)
+            for a in s.asks
+            for n in range(1, times + 1)
+        ]
+        heard = await self._until_done(
+            jobs, lambda j: self._attempt.on(j[2].example, j[3], j[1], j[2].who)
+        )
+        found = list(zip(jobs, heard, strict=True))
+        await self._buy(
+            [w for (_, _, a, n), h in found for w in self._about(a.example, h, n)]
+        )
+        answers = [
+            scene.judged(
+                s,
+                a,
+                int(n),
+                h,
+                self._verdicts(a.example, h, n)[1],
+                self._home.lines,
+            )
+            for (s, _, a, n), h in found
+        ]
+        return scene.Outcome(answers), records
+
+    async def _lived(self, s: scene.Scene) -> bytes | list[Want]:
+        """The record at the end of its talks."""
+        record = b""
+        for talk in s.talks:
+            match await self._attempt.hold(talk, "1", record):
+                case list() as lacks:
+                    return lacks
+                case record:
+                    pass
+        return record
 
     async def _heard(self, examples: Sequence[Example], runs: int) -> list[Heard]:
         jobs = [(e, str(n)) for e in examples for n in range(1, runs + 1)]

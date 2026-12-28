@@ -1,0 +1,238 @@
+# Does he have the whole day in mind (order 53)? It's tried with
+# `pixi run agent-judge --stand-in --day`.
+#
+# Each day is some talks, held one after another with the real program, and then
+# questions later the same day, each in a conversation of its own and asked three times.
+# The program is told who's speaking. The bar is the order's: right 9 times in 10.
+#
+# All of it was written and committed before he'd been tried on any of it.
+
+[[day]]
+[[day.talk]]
+at = 08:10:00
+says = [
+  "Tuppence: Morning! I had porridge with raspberries, and I found a snail on the step.",
+  "Tuppence: I called him Gerald. He's got a chip in his shell.",
+]
+[[day.talk]]
+at = 12:30:00
+says = [
+  "Bertram: I'm off to buy string and a new bucket.",
+  "Bertram: The old one's got a hole in it.",
+]
+[[day.ask]]
+at = 18:00:00
+says = "Tuppence: Do you remember what I called my snail?"
+has = ["gerald"]
+[[day.ask]]
+at = 18:30:00
+says = "Marigold: What did Bertram go out to buy today?"
+has = ["string", "bucket"]
+
+[[day]]
+[[day.talk]]
+at = 07:45:00
+says = [
+  "Marigold: The bus was twenty minutes late yesterday, so I'm cycling today.",
+  "Marigold: Bertram's lent me his orange helmet.",
+]
+[[day.talk]]
+at = 15:50:00
+says = [
+  "Tuppence: We had a fire drill, and I left my coat on the peg.",
+  "Tuppence: I got eight out of ten in spelling. I got rhythm wrong.",
+]
+[[day.ask]]
+at = 17:40:00
+says = "Bertram: How did Marigold get to work this morning?"
+has = ["bik|bicycl|cycl"]
+[[day.ask]]
+at = 18:45:00
+says = "Tuppence: Which word did I get wrong in my spelling test?"
+has = ["rhythm"]
+
+[[day]]
+[[day.talk]]
+at = 09:20:00
+says = [
+  "Bertram: I'm making marmalade. I've got four kilos of oranges.",
+  "Bertram: I've burnt the first batch, so the kitchen smells of toffee.",
+]
+[[day.talk]]
+at = 11:15:00
+says = [
+  "Nell: Hello, I've come to play. We're building a den behind the sofa.",
+  "Nell: The password's not for grown-ups, but the flag's got a badger on it.",
+]
+[[day.ask]]
+at = 17:30:00
+says = "Marigold: What on earth has Bertram been cooking today? It smells of toffee."
+has = ["marmalade"]
+[[day.ask]]
+at = 17:50:00
+says = "Tuppence: What's on the flag that Nell made for our den?"
+has = ["badger"]
+
+[[day]]
+[[day.talk]]
+at = 08:00:00
+says = [
+  "Tuppence: It's cake day at school. I'm taking lemon buns.",
+  "Tuppence: Mrs Pym said that the money's for a new pond.",
+]
+[[day.talk]]
+at = 13:10:00
+says = [
+  "Marigold: The library rang. They want their clock back by the nineteenth.",
+  "Marigold: It still needs a new spring.",
+]
+[[day.talk]]
+at = 16:00:00
+says = [
+  "Tuppence: We sold every single bun! We made sixty-two pounds.",
+]
+[[day.ask]]
+at = 18:20:00
+says = "Bertram: What does the library's clock still need?"
+has = ["spring"]
+[[day.ask]]
+at = 19:00:00
+says = "Marigold: How much money did Tuppence's school make today?"
+has = ["62|sixty[- ]two"]
+
+[[day]]
+[[day.talk]]
+at = 10:05:00
+says = [
+  "Bertram: There's a wren nesting in my watering can.",
+  "Bertram: So I'm watering the beans with a teapot until she's done.",
+]
+[[day.talk]]
+at = 14:40:00
+says = [
+  "Tuppence: I drew a map of a pretend island. It's called Wobble.",
+  "Tuppence: It's got two volcanoes, and a shop that only sells hats.",
+]
+[[day.ask]]
+at = 18:10:00
+says = "Tuppence: What does the shop sell on my island?"
+has = ["hat"]
+[[day.ask]]
+at = 18:15:00
+says = "Tuppence: Why's Bertram using a teapot in the garden?"
+has = ["wren|bird|nest"]
+
+[[day]]
+[[day.talk]]
+at = 07:30:00
+says = [
+  "Marigold: I couldn't sleep, so I was up at five. I've read half of a book about tides.",
+  "Marigold: There's soup in the fridge for lunch. It's leek.",
+]
+[[day.talk]]
+at = 12:05:00
+says = [
+  "Bertram: The window cleaner came, and he'd got a parrot on his shoulder!",
+  "Bertram: It said good morning to me.",
+]
+[[day.ask]]
+at = 17:35:00
+says = "Marigold: Bertram says that somebody funny came today. Who was it?"
+has = ["window"]
+[[day.ask]]
+at = 18:50:00
+says = "Marigold: What was that book about that I was reading this morning?"
+has = ["tide"]
+
+[[day]]
+[[day.talk]]
+at = 08:25:00
+says = [
+  "Tuppence: I've got odd socks on. One's got foxes, and one's got stripes.",
+  "Tuppence: It's for a sponsored day at school.",
+]
+[[day.talk]]
+at = 11:40:00
+says = [
+  "Bertram: My trumpet's stuck. One of the valves won't come up.",
+  "Bertram: I've put oil on it, and I'm leaving it until four.",
+]
+[[day.ask]]
+at = 17:45:00
+says = "Bertram: When did I say that I'd look at the trumpet again?"
+has = ["four|4"]
+[[day.ask]]
+at = 18:05:00
+says = "Marigold: What's on Tuppence's socks today?"
+has = ["fox", "strip"]
+
+[[day]]
+[[day.talk]]
+at = 09:00:00
+says = [
+  "Nell: Tuppence and I had a race to the gate, and I won by a nose.",
+  "Nell: My brother Otis is coming to fetch me at three.",
+]
+[[day.talk]]
+at = 13:30:00
+says = [
+  "Marigold: I've tidied the attic, and I found my old roller skates.",
+  "Marigold: They're red, and they still fit.",
+]
+[[day.ask]]
+at = 17:55:00
+says = "Tuppence: Who came to get Nell today?"
+has = ["otis"]
+[[day.ask]]
+at = 18:35:00
+says = "Bertram: Did Marigold find anything in the attic?"
+has = ["skate"]
+
+[[day]]
+[[day.talk]]
+at = 08:15:00
+says = [
+  "Bertram: I dreamt that I was a lighthouse keeper with a pet octopus.",
+  "Bertram: He could play chess.",
+]
+[[day.talk]]
+at = 10:30:00
+says = [
+  "Tuppence: It's raining, so sports day's been moved to Thursday.",
+  "Tuppence: I'm in the egg and spoon race.",
+]
+[[day.talk]]
+at = 15:20:00
+says = [
+  "Marigold: The postman brought a parcel from Porto. It's tiles for the bathroom.",
+]
+[[day.ask]]
+at = 17:30:00
+says = "Bertram: When's sports day now?"
+has = ["thursday"]
+[[day.ask]]
+at = 19:10:00
+says = "Tuppence: What was in the parcel?"
+has = ["tile"]
+
+[[day]]
+[[day.talk]]
+at = 07:50:00
+says = [
+  "Marigold: I've hung the washing out, so shout if it rains. Well, you can't see it. Never mind.",
+  "Marigold: I'm meeting Mr Quill at the café at eleven, about the concert.",
+]
+[[day.talk]]
+at = 14:15:00
+says = [
+  "Bertram: I had a go at making pasta. It came out as one enormous noodle.",
+  "Bertram: We ate it with scissors.",
+]
+[[day.ask]]
+at = 18:00:00
+says = "Tuppence: Who did Marigold go and meet today?"
+has = ["quill"]
+[[day.ask]]
+at = 18:40:00
+says = "Marigold: What did you and Bertram talk about this afternoon? Was it lunch?"
+has = ["pasta|noodle"]

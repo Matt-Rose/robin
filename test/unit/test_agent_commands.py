@@ -103,8 +103,6 @@ def test_agent_forget(
     assert "    1  Bertram likes rhubarb.  (04 May 2026, conversation 1; " in remembered
     assert "What he remembers of it:\n    1  Bertram likes rhub" in ask(read.main)
     assert ask(forget, "--note", "9") == "There's no note with that number."
-    assert ask(forget, "--keep", "9") == "There's no note with that number."
-    assert ask(forget, "--keep", "2").startswith("Kept")
     gone = ask(forget, "--note", "1")
     assert gone.startswith("Deleted.") and "the last of them goes on 18 May." in gone
     assert "Backups that were made before this still have it" in gone
@@ -121,6 +119,28 @@ def test_agent_forget(
     assert "no conversation with that number" in ask(forget, "1")
     assert ask(read.main, "--notes") == "He remembers nothing yet.\n"
     assert "Nothing has been said yet." in ask(forget, "--stand-in")
+
+
+def test_all_about_somebody_is_shown_before_its_deleted(
+    tmp_path: Path, ask: Callable[..., str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    w = World(tmp_path)
+    w.claude.answers("Hello.")
+    w.claude.notes = [[fact("Nell likes jam."), fact("Bertram likes tea.")]]
+    w.talk("It's Bertram. Nell likes jam.")
+    w.close()
+    forget = forget_command.main
+    shown = ask(forget, "--person", "nell")
+    assert "Nell likes jam." in shown and "Bertram likes tea." not in shown
+    assert "in conversations 1." in shown and "Nothing was deleted" in shown
+    assert "Nell likes jam." in ask(read.main, "--notes")
+    gone = ask(forget, "--person", "Nell", "--yes")
+    assert "Deleted 1 notes." in gone and "Backups that were made before" in gone
+    assert "stays until you delete each" in gone
+    assert "Nell" not in ask(read.main, "--notes")
+    assert "Bertram likes tea." in ask(read.main, "--notes")
+    assert "has that name in it" in ask(forget, "--person", "Otis")
+    assert "Give a name" in ask(forget, "--person", " ", "--yes")
 
 
 def test_deleting_a_note_says_that_there_wont_be_more(
@@ -238,8 +258,8 @@ def test_a_conversation_that_nobody_looked_at_doesnt_look_clean(
 def test_agent_read_says_how_he_was_started(tmp_path: Path) -> None:
     for supervised, adult, shown in [
         (True, False, ", supervised, claude"),
-        (False, True, ", an adult typing, claude"),
-        (False, False, ":30, claude"),
+        (False, True, "(an adult)"),
+        (False, False, "(a person)"),
     ]:
         w = World(tmp_path, supervised=supervised, adult=adult)
         w.type("goodbye")

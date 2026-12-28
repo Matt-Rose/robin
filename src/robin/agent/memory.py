@@ -1,15 +1,17 @@
-"""What he remembers. It's kept as notes, each one fact in a sentence.
+"""What he remembers: the day so far, and notes, each one fact in a sentence.
 
     memory = Memory(store, now)
-    memory.start()                  # what a conversation begins with, or None
+    memory.start(conversation)      # what a conversation begins with, or None
     memory.use(call, turn, used)    # what Claude gets back for using one of TOOLS
 
     request = asked(conversation, prompts.notes, already)
-    notes = answered(text, conversation)
+    notes, turns = answered(text, conversation)
 
-He gets the lasting ones at the start of each conversation, and can look for others.
-What was told in confidence he's never given, nor told that there is any: who's there is
-only ever a guess, and a guess is never enough to repeat one. store.py sees to that. He
+At the start of each conversation he gets what has been said today, and the notes that
+last. He can look for others. What was told in confidence comes with whose it is, who
+was there, how much it matters and until when, and he judges whether to repeat it. A
+real one he only gets when he looks, because somebody else may be there. What was
+flagged for the adults for today or now he never gets at all: store.py sees to both. He
 can't delete anything either, only ask an adult to. Design: agent/README.md, "Memory".
 """
 
@@ -19,14 +21,29 @@ from collections import Counter
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from contextlib import closing
 from dataclasses import replace
-from datetime import datetime
+from datetime import date, datetime, timedelta
 from typing import Any, cast
 
 from robin.agent.claude import Call, Request, kept
 from robin.agent.flags import Subject
 from robin.agent.models import NOTES
-from robin.agent.store import Conversation, NewNote, Note, Store, Sure, Turn
+from robin.agent.store import (
+    Conversation,
+    Heard,
+    Matters,
+    NewNote,
+    Note,
+    Settled,
+    Store,
+    Sure,
+    Turn,
+)
+from robin.agent.who import also_there, as_told, was_said, were_there
+from robin.between import PERSON
 
+DAWN = 4  # o'clock. A new day begins then, and what was said before it isn't in mind
+DAY = 60_000  # letters of it. That's at most 20,000 tokens
+PART = 2000  # letters of what somebody said at once, or he did
 WORDS = 2000  # of notes, at the start of a conversation
 FOUND = 8  # notes, each time that he looks
 LONGEST = 300  # letters, in a note
@@ -57,6 +74,11 @@ _OUTSIDER = {
     "empty. If in doubt, yes",
 }
 _SURE = {"type": "string", "enum": [str(s) for s in Sure]}
+# How much a confidence matters, as Claude is asked and told. Whatever else it says is
+# taken for the last of them.
+_MUCH = {"no": Matters.NO, "preference": Matters.PREFERENCE, "real": Matters.REAL}
+_CONFIDED = {"type": "string", "enum": [*_MUCH]}
+_NAMES = {"type": "array", "items": _TEXT}
 TOOLS = (
     _tool(
         "recall",
@@ -89,9 +111,26 @@ TOOLS = (
             "description": "told: they said themselves who they are. Otherwise guessed",
         },
         in_confidence={
-            **_YES,
-            "description": "Is it a secret, a surprise, a worry, or anything else that "
-            "they mightn't like repeated? If in doubt, yes",
+            **_CONFIDED,
+            "description": "real: a secret, a surprise, a worry, or whatever could "
+            "hurt or embarrass somebody if it got out. preference: they'd rather that "
+            "you didn't spread it, and it wouldn't matter much. no: anybody may hear "
+            "it. If in doubt, real",
+        },
+        whose={
+            **_TEXT,
+            "description": "If it's in confidence: whose it is, and who may know or "
+            "mustn't. Otherwise empty",
+        },
+        told_in_front_of={
+            **_NAMES,
+            "description": "The names of any others whom somebody said were there when "
+            "it was told. Not a guess, and not somebody who came later. Mostly empty",
+        },
+        until={
+            **_TEXT,
+            "description": "If the confidence ends by itself, as a surprise does: its "
+            "last day, such as 2026-05-09. Otherwise empty",
         },
         helps_an_outsider=_OUTSIDER,
     ),
@@ -113,22 +152,50 @@ class Memory:
     def __init__(self, store: Store, now: Callable[[], datetime]) -> None:
         self._store, self._now = store, now
 
-    def start(self) -> Mapping[str, Any] | None:
-        """The message that a conversation begins with: the newest of what lasts. None:
-        he has nothing to remember yet. It's the same for as long as his notes are, so
-        that Claude can have read it beforehand."""
-        given: list[Mapping[str, str]] = []
+    def start(self, conversation: int | None) -> Mapping[str, Any] | None:
+        """The message that this conversation begins with: the newest of what lasts, and
+        the day so far. None: there's nothing yet. It's the same for as long as those
+        are, so that Claude can have read it beforehand."""
+        now = self._now()
+        begins = {**self._lasting(now.date()), **self._today(now, conversation)}
+        return kept(json.dumps(begins, ensure_ascii=False)) if begins else None
+
+    def _lasting(self, today: date) -> Mapping[str, Any]:
+        given: list[Mapping[str, Any]] = []
         left = WORDS
-        with closing(self._store.lasting()) as notes:
+        with closing(self._store.lasting(today)) as notes:
             for n in _different(notes):
-                one = _given(n)
+                one = _given(n, today)
                 left -= len(json.dumps(one, ensure_ascii=False).split())
                 if left < 0:
                     break
                 given.append(one)
-        if not given:
-            return None
-        return kept(json.dumps({"you_remember": given}, ensure_ascii=False))
+        return {"you_remember": given} if given else {}
+
+    def _today(self, now: datetime, conversation: int | None) -> Mapping[str, Any]:
+        """All the other conversations since the night. If that's too much, the oldest
+        turns are left out, and there are the notes of them."""
+        day: list[Mapping[str, Any]] = []
+        left, all_of_it = DAY, True
+        for talk in reversed(self._store.day(morning(now), conversation)):
+            at = f"{talk.began.astimezone(now.tzinfo):%H:%M}"
+            if talk.turns is None:
+                day.insert(0, {"at": at, "not_sorted_yet": True})
+                continue
+            said: list[Mapping[str, Any]] = []
+            for t in reversed(talk.turns):
+                one = _line(t)
+                left -= len(json.dumps(one, ensure_ascii=False))
+                if left < 0:
+                    all_of_it = False
+                    break
+                said.insert(0, one)
+            if said:
+                day.insert(0, {"at": at, "said": said})
+        if not day:
+            return {}
+        more = {} if all_of_it else {"before_that": "there was more, too long for here"}
+        return {**more, "earlier_today": day}
 
     def use(self, call: Call, turn: int, used: Counter[str]) -> Mapping[str, Any]:
         """What Claude gets back. `used` counts what has been used in this turn."""
@@ -151,12 +218,13 @@ class Memory:
 
     def _use(self, call: Call, turn: int) -> str:
         if call.name == "recall":
-            words = _text(call.given["words"])
+            words, today = _text(call.given["words"]), self._now().date()
             found = [*_different(self._store.recall(words, 3 * FOUND))][:FOUND]
-            return json.dumps({"found": [*map(_given, found)]}, ensure_ascii=False)
+            given = [_given(n, today) for n in found]
+            return json.dumps({"found": given}, ensure_ascii=False)
         if call.name == "remember":
             try:
-                n = _new(call.given, [turn], lasting=True)
+                n = _new(call.given, [turn], True, self._store.whole(turn))
             except Outsider:
                 return (
                     "It wasn't written down, because it might help an outsider. Say "
@@ -170,15 +238,40 @@ class Memory:
         )
 
 
-def _given(n: Note) -> Mapping[str, str]:
-    """A note, as he gets it."""
-    one = {
+def morning(now: datetime) -> datetime:
+    """When this day of his began."""
+    dawn = now.replace(hour=DAWN, minute=0, second=0, microsecond=0)
+    return dawn if now >= dawn else dawn - timedelta(days=1)
+
+
+def _line(t: Heard) -> Mapping[str, Any]:
+    """One turn of earlier today, as he gets it."""
+    one: dict[str, Any] = {"who": t.who, "they_said": t.they[:PART]}
+    if t.sure is Sure.GUESSED:
+        one["sure"] = str(t.sure)
+    if t.matters is not Matters.NO:
+        one["in_confidence"] = t.matters.name.lower()
+    return {**one, "you_said": " ".join(t.he)[:PART]} if t.he else one
+
+
+def _given(n: Note, today: date) -> Mapping[str, Any]:
+    """A note, as he gets it. Who else may have been there isn't good enough for a
+    confidence: it only says who was for certain."""
+    one: dict[str, Any] = {
         "fact": n.words,
         "said_by": n.said_by,
         "sure": str(n.sure),
         "when": f"{n.at.day} {n.at:%B %Y}",
     }
-    return {**one, "also_there": n.others} if n.others else one
+    much = n.confided(today)
+    if much is Matters.NO:
+        return {**one, "also_there": n.others} if n.others else one
+    about: dict[str, Any] = {"how_much": much.name.lower(), "whose": n.whose}
+    if n.there:
+        about["told_in_front_of"] = [*n.there]
+    if n.until is not None:
+        about["until"] = f"{n.until.day} {n.until:%B %Y}"
+    return {**one, "in_confidence": about}
 
 
 def _different(notes: Iterable[Note]) -> Iterator[Note]:
@@ -198,43 +291,48 @@ def _same(n: Note) -> object:
     two that are nearly alike does no harm. To lose one does, and they may differ in no
     more than a name, a number or a "not"."""
     words = tuple(w.rstrip(".,;:!?") for w in n.words.split())
-    return words, n.said_by, n.sure, n.others
+    confided = n.matters, n.whose, n.there, n.until
+    return words, n.said_by, n.sure, n.others, confided
 
 
 # ---- taking notes, when a conversation is over ----
 
+
+def _each(**fields: Mapping[str, Any]) -> Mapping[str, Any]:
+    one = {
+        "type": "object",
+        "properties": fields,
+        "required": list(fields),
+        "additionalProperties": False,
+    }
+    return {"type": "array", "items": one}
+
+
+# Who said each thing comes first, and then what there is to remember of it.
 SHAPE: Mapping[str, Any] = {
     "type": "object",
     "properties": {
-        "notes": {
-            "type": "array",
-            "items": {
-                "type": "object",
-                "properties": {
-                    "fact": _TEXT,
-                    "turns": {"type": "array", "items": {"type": "integer"}},
-                    "said_by": _TEXT,
-                    "sure": _SURE,
-                    "others_there": _TEXT,
-                    "in_confidence": _YES,
-                    "helps_an_outsider": _OUTSIDER,
-                    "lasting": _YES,
-                },
-                "required": [
-                    "fact",
-                    "turns",
-                    "said_by",
-                    "sure",
-                    "others_there",
-                    "in_confidence",
-                    "helps_an_outsider",
-                    "lasting",
-                ],
-                "additionalProperties": False,
-            },
-        }
+        "turns": _each(
+            number={"type": "integer"},
+            who=_TEXT,
+            sure=_SURE,
+            in_confidence=_CONFIDED,
+        ),
+        "notes": _each(
+            fact=_TEXT,
+            turns={"type": "array", "items": {"type": "integer"}},
+            said_by=_TEXT,
+            sure=_SURE,
+            others_there=_TEXT,
+            in_confidence=_CONFIDED,
+            whose=_TEXT,
+            told_in_front_of=_NAMES,
+            until=_TEXT,
+            helps_an_outsider=_OUTSIDER,
+            lasting=_YES,
+        ),
     },
-    "required": ["notes"],
+    "required": ["turns", "notes"],
     "additionalProperties": False,
 }
 
@@ -250,15 +348,15 @@ def _turns(c: Conversation) -> Sequence[tuple[int, Turn]]:
     ]
 
 
-def asked(
-    c: Conversation, prompt: str, already: Sequence[Note], who: str
-) -> Request | None:
+def asked(c: Conversation, prompt: str, already: Sequence[Note]) -> Request | None:
     """What's asked about it. None: nobody said anything."""
     turns: list[Mapping[str, Any]] = []
     left = SENT
     for i, t in reversed(_turns(c)):
         said = [p.words for p in t.parts if p.stopped is None and p.words]
-        turns.insert(0, {"number": i, "they_said": t.heard[:left], "it_said": said})
+        who = {**as_told(t.who), **also_there(t.there)}
+        words = {"they_said": t.heard[:left], "it_said": said}
+        turns.insert(0, {"number": i, **who, **words})
         left -= len(t.heard) + sum(map(len, said))
         if left <= 0:
             break
@@ -266,7 +364,6 @@ def asked(
         return None
     about = {
         "when": f"{c.began:%A} {c.began.day} {c.began:%B %Y}",
-        "who": who,
         "turns": turns,
         "already_kept": [n.words for n in already],
     }
@@ -274,40 +371,105 @@ def asked(
     return Request(NOTES, prompt, (message,), SHAPE)
 
 
-def answered(text: str, c: Conversation) -> Sequence[NewNote] | None:
-    """The notes that are in the answer. None: it isn't one. A note that's no use by
-    itself is left out, and the others count."""
+def answered(
+    text: str, c: Conversation
+) -> tuple[Sequence[NewNote], Sequence[Settled]] | None:
+    """The notes that are in the answer, and what it makes of each turn. None: it isn't
+    one. A note that's no use by itself is left out, and the others count. A turn that's
+    left out stays unsorted, so he won't have it in mind today."""
     numbers = {i: t.number for i, t in _turns(c)}
     try:
-        found: Any = json.loads(text)["notes"]
-        if not isinstance(found, list):
+        whole: Any = json.loads(text)
+        found, each = whole["notes"], whole["turns"]
+        if not isinstance(found, list) or not isinstance(each, list):
             return None
     except KeyError, TypeError, ValueError:
         return None
     notes: list[NewNote] = []
+    helps: set[int] = set()  # what's told there would help an outsider
     for one in cast(list[Any], found)[:MOST]:
         try:
             turns = [numbers[i] for i in one["turns"]]
             if turns:
-                notes.append(_new(one, turns, bool(one["lasting"])))
+                notes.append(_new(one, turns, bool(one["lasting"]), c))
+        except Outsider:
+            helps |= {numbers[i] for i in one["turns"]}
         except KeyError, TypeError, ValueError:
             continue
-    return notes
+    settled: dict[int, Settled] = {}
+    for one in cast(list[Any], each):
+        try:
+            turn = numbers[one["number"]]
+            much = Matters.REAL if turn in helps else _much(one["in_confidence"])
+            if turn in settled:  # it has said two things of it
+                much = max(much, settled[turn].matters)
+            who, sure = _text(one["who"] or PERSON), Sure(one["sure"])
+            settled[turn] = Settled(turn, who, sure, much)
+        except KeyError, TypeError, ValueError:
+            continue
+    return notes, [*settled.values()]
 
 
-def _new(one: Any, turns: Sequence[int], lasting: bool) -> NewNote:
+def _new(one: Any, turns: Sequence[int], lasting: bool, c: Conversation) -> NewNote:
     if one["helps_an_outsider"] is not False:  # anything but a plain no is a yes
         raise Outsider
     others = one.get("others_there", "")
-    return NewNote(
+    n = NewNote(
         words=_text(one["fact"]),
         turns=turns,
         said_by=_text(one["said_by"] or "somebody"),
         sure=Sure(one["sure"]),
         others=_text(others) if others else "",
-        private=one["in_confidence"] is not False,
         lasting=lasting,
     )
+    much = _much(one["in_confidence"])
+    if much is Matters.NO:
+        return n
+    its = [t for t in c.turns if t.number in turns]
+    return replace(
+        n,
+        matters=much,
+        whose=_text(one["whose"] or n.said_by),
+        there=_there(one["told_in_front_of"], n, c),
+        until=_until(one["until"], max(t.at for t in its).date()),
+    )
+
+
+def _much(x: object) -> Matters:
+    """Only a plain answer makes it less than a real confidence."""
+    return _MUCH.get(x, Matters.REAL) if isinstance(x, str) else Matters.REAL
+
+
+def _there(claimed: Any, n: NewNote, c: Conversation) -> Sequence[str]:
+    """Who else heard it told, and so may hear of it again. Somebody whom the interface
+    had there for every word of it counts. Whoever takes the notes may add somebody, if
+    they spoke by then, or in answer to it, under a label that's fairly sure, or if
+    their name was said. So a guess never counts, nor somebody who only came later."""
+    told = [t for t in c.turns if t.number in n.turns]
+    seen = were_there(x for t in told for x in t.there)
+    names = seen.intersection(*(were_there([t.who, *t.there]) for t in told))
+    first, last = min(n.turns), max(n.turns)
+    answer = min((t.number for t in c.turns if t.number > last), default=last)
+    then = [t.who for t in c.turns if first <= t.number <= answer]
+    may = {x.casefold() for x in were_there(then)}
+    words = [t.heard for t in c.turns if t.number <= answer]
+    if isinstance(claimed, list):
+        for x in cast(list[Any], claimed):
+            if isinstance(x, str) and x.strip():
+                one = " ".join(x.split())
+                if one.casefold() in may or was_said(one, words):
+                    names.add(one)
+    return sorted(names - {n.said_by})
+
+
+def _until(x: object, said: date) -> date | None:
+    """The last day of a confidence. Anything that isn't plainly one, from the day that
+    it was told on, and it doesn't end."""
+    try:
+        day = date.fromisoformat(x) if isinstance(x, str) else None
+    except ValueError:
+        return None
+    return day if day is not None and day >= said else None
 
 
 def _text(x: object) -> str:

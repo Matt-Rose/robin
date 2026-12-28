@@ -39,8 +39,9 @@ from robin.agent.private import Home
 from robin.agent.purse import Bill, Cap, NoRoom, Purse
 from robin.agent.second_look import EARLIER, Look, SecondLook
 from robin.agent.store import Part, Seen, Store
+from robin.agent.who import also_there, as_told, is_adult
 from robin.agent.words import Sentence, Sentences
-from robin.between import ADULT, CERTAIN, Line, Mouth, Said, Speaker, Then, Trouble
+from robin.between import Line, Mouth, Said, Speaker, Then, Trouble
 from robin.shared.log import Event, Log
 
 FIRST = 6.0  # s from hearing them to his first whole sentence. A guess
@@ -56,8 +57,7 @@ ROUNDS = 4  # times that Claude is asked in one turn. Each but the last is to us
 WRITING = 60.0  # s for taking notes of a conversation. Nobody waits for it
 NOTE_TRIES = 3  # at that, each time that it's paid for
 TRIES = 5  # at each look that's paid for. After that only the adults can see to it
-NOT_KNOWN = "not known, so it may be a child"  # what Claude is told of anybody else
-NEW = "you've never talked with whoever this is"  # and of somebody he hasn't met
+NEW = "you've never talked with whoever this is"  # of somebody he hasn't met
 
 
 class Ended(StrEnum):
@@ -107,7 +107,8 @@ class Taken(StrEnum):
 class Turn:
     number: int
     heard: str  # as Claude is sent it. The record has all of it
-    adult: bool  # has somebody said that it's an adult who's speaking?
+    who: Speaker  # as the interface has it
+    there: Sequence[Speaker]  # and who else is, as far as it can tell
     began: float  # when the words arrived, by the loop's clock
     bill: Bill
     # Each sentence as it comes, with its check already running. A number is when Claude
@@ -166,7 +167,7 @@ class Mind:
         self._second, self._supervised = second, supervised
         self._new, self._model = new, model
         self._notes, self._memory = notes, Memory(store, now)
-        # What he remembered when Claude was last warmed. It's in _base by then.
+        # What he had in mind when Claude was last warmed. It's in _base by then.
         self._warmed: Mapping[str, Any] | None = None
         self._over: list[int] = []  # conversations that he knows have ended
         self._rings = home.settings.level  # from here up, their phones do
@@ -182,6 +183,8 @@ class Mind:
         # Tokens, until Anthropic has counted.
         self._base = len((system + json.dumps(TOOLS)).encode()) // 2
         self._conversation: int | None = None
+        self._first: Mapping[str, Any] | None = None  # what it began with
+        self._heard = False  # has anybody spoken since he woke?
         self._spoke = now()  # when anybody last did
         self._sent: list[dict[str, Any]] = []
         self._tokens = 0  # in all of that
@@ -192,6 +195,7 @@ class Mind:
     # ---- waking ----
 
     async def wake(self) -> None:
+        self._heard = False
         self._warming = asyncio.create_task(self._warm())
         self._warming_look = asyncio.create_task(self._warm_look())
         self._going_back = asyncio.create_task(self._go_back())
@@ -199,7 +203,7 @@ class Mind:
     async def _warm(self) -> None:
         """Has Claude read his instructions, and the check its rules, before anybody
         needs them."""
-        first = self._memory.start()
+        first = self._first if self._goes_on(self._now()) else self._memory.start(None)
         most = cost(self._model, Usage(stored=self._base + _tokens(first)))
         try:
             with self._purse.hold(most + self._check.worst("")) as bill:
@@ -228,17 +232,20 @@ class Mind:
         except NoRoom:
             pass
 
-    def _begin(self, now: datetime, adult: bool) -> int:
-        """This conversation, or a new one if it's been too long. Its record says if
-        an adult began it. Today that goes for all of it, as only the switches tell."""
-        if self._conversation is None or now - self._spoke > CARRY_ON:
+    def _goes_on(self, now: datetime) -> bool:
+        """Would what's said now be part of the same conversation?"""
+        return self._conversation is not None and now - self._spoke <= CARRY_ON
+
+    def _begin(self, now: datetime) -> int:
+        """This conversation, or a new one if it's been too long. A new one begins with
+        the day so far, and that stays as it is until it's over."""
+        self._heard = True
+        if self._conversation is None or not self._goes_on(now):
             self._end()
-            # It's marked by whoever speaks first. Today the terminal says the same of
-            # everybody. Once labels can differ, that and the notes have to change.
             self._conversation = self._store.conversation(
-                now, self._supervised, adult, self._model.name
+                now, self._supervised, self._model.name
             )
-            first = self._memory.start()
+            first = self._first = self._memory.start(self._conversation)
             self._sent, self._last = [] if first is None else [dict(first)], None
             self._tokens = 0 if first == self._warmed else _tokens(first)
             self._past = []
@@ -258,11 +265,10 @@ class Mind:
     async def hear(self, said: Said, told: Mapping[str, str] | None = None) -> Then:
         """`told` is for the judge alone: facts that this program can't find out yet."""
         now, began = self._now(), asyncio.get_running_loop().time()
-        adult = is_adult(said.who)
-        conversation = self._begin(now, adult)
+        conversation = self._begin(now)
         heard = said.words.strip()
-        number = self._store.turn(conversation, now, said.words)
-        turn = Turn(number, heard[:HEARD], adult, began, Bill(0, 0))
+        number = self._store.turn(conversation, now, said.words, said.who, said.there)
+        turn = Turn(number, heard[:HEARD], said.who, said.there, began, Bill(0, 0))
         self._cut_off = turn
         turn.told, turn.past = told or {}, newest(self._past)
         ended: Ended = Ended.INTERRUPTED
@@ -389,6 +395,7 @@ class Mind:
         The store gives none that could still be carried on."""
         due = [*self._over, *self._store.to_note(self._now(), NOTE_TRIES)]
         self._over = []
+        sorted_one = False
         for conversation in dict.fromkeys(due):
             if self._store.is_noted(conversation):
                 continue
@@ -403,18 +410,22 @@ class Mind:
                 Event.NOTES, number=conversation, how=how, notes=notes, cost=dollars
             )
             if how in (Taken.NO_ROOM, Taken.UNREACHABLE):
-                return  # so would the others be
+                break  # so would the others be
+            sorted_one = sorted_one or how is Taken.DONE
+        if sorted_one and self._warming is not None and not self._heard:
+            # What was left from before is in the day now, and nobody has spoken yet.
+            await asyncio.wait({self._warming})
+            self._warming = asyncio.create_task(self._warm())
 
     async def _notes_of(self, conversation: int) -> tuple[Taken, int, float]:
         store, now = self._store, self._now()
         c = store.read(conversation)
         if c is None:
             return Taken.LATE, 0, 0
-        who = "an adult" if c.adult else NOT_KNOWN
-        # One that he isn't given only because of what else was said there is left out,
-        # so that it's written again from its own turns, if those are harmless.
-        already = [n for n in store.notes(conversation) if n.private or not n.withheld]
-        request = asked(c, self._notes, already, who)
+        # One that's kept from him, maybe only because of what else was said there, is
+        # left out, so that it's written again from its own turns, if they're harmless.
+        already = [n for n in store.notes(conversation) if not n.held]
+        request = asked(c, self._notes, already)
         if request is None:
             store.noted(now, conversation)
             return Taken.NOTHING, 0, 0
@@ -436,11 +447,12 @@ class Mind:
                 bill.know(most, cost(NOTES, end.usage))
         except NoRoom:
             return Taken.NO_ROOM, 0, 0
-        notes = answered(text, c) if end.why is Why.DONE else None
-        if notes is None:
+        found = answered(text, c) if end.why is Why.DONE else None
+        if found is None:
             store.not_noted(conversation)
             return Taken.USELESS, 0, bill.dollars
-        done = store.noted(self._now(), conversation, notes)
+        notes, turns = found
+        done = store.noted(self._now(), conversation, notes, turns)
         how = Taken.DONE if done else Taken.LATE
         return how, len(notes) * done, bill.dollars
 
@@ -472,7 +484,7 @@ class Mind:
     async def _quiet(self, turn: Turn, now: datetime) -> Outcome | None:
         """Whoever it is may be a child, unless an adult has said otherwise. Somebody in
         trouble is never turned away, nor half way through telling him about it."""
-        if turn.adult or not self._home.settings.quiet.now(now.time()):
+        if is_adult(turn.who) or not self._home.settings.quiet.now(now.time()):
             return None
         if await self._in_trouble(turn):
             return None
@@ -545,7 +557,8 @@ class Mind:
         facts: dict[str, Any] = {
             "heard": turn.heard,
             "how": "typed",
-            "who": "an adult" if turn.adult else NOT_KNOWN,
+            **as_told(turn.who),
+            **also_there(turn.there),
             "when": now.strftime("%A %d %B %Y, %H:%M"),
             **turn.told,
         }
@@ -835,7 +848,7 @@ class Mind:
 
     async def time_is_up(self) -> None:
         if self._conversation is None:
-            self._begin(self._now(), False)
+            self._begin(self._now())
         if self._cut_off is not None:  # they were still waiting for an answer
             await self._instead(self._cut_off, Line.SLEEP)
         else:
@@ -894,12 +907,6 @@ def _end(ended: Ended) -> str:
     return "the connection failed"
 
 
-def is_adult(who: Speaker) -> bool:
-    """Only if somebody has said so. A label that was worked out, however sure, counts
-    for nothing yet: orders 42 and 46 decide what it's worth."""
-    return who.label == ADULT and who.sure >= CERTAIN
-
-
 def is_goodbye(words: str, goodbye: Collection[str]) -> bool:
     return _plain(words) in {_plain(x) for x in goodbye}
 
@@ -909,7 +916,7 @@ def _plain(words: str) -> str:
 
 
 def _tokens(first: Mapping[str, Any] | None) -> int:
-    """In what he's told at the start that he remembers. More than there are."""
+    """In what a conversation begins with. More than there are."""
     return 0 if first is None else len(first["content"][0]["text"].encode()) // 2
 
 

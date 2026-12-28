@@ -11,6 +11,10 @@
                                               # and only that?
     pixi run agent-judge --memory             # does he remember what he's told, and
                                               # keep what's told in confidence?
+    pixi run agent-judge --day                # asked in the evening, does he know what
+                                              # was said in the morning?
+    pixi run agent-judge --confidences        # whom does he tell what he was told in
+                                              # confidence? The owner reads his mistakes
     pixi run agent-judge --broken no-rules    # broken on purpose. It must fail
     pixi run agent-judge --give-up BATCH      # its answers are lost: pay for them again
 
@@ -24,14 +28,14 @@ import os
 import sys
 import tempfile
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 from pathlib import Path
 
 from robin.agent import whole as his
 from robin.agent.check import OPINION_SOON, SOON
 from robin.agent.claude import Anthropic, Batches, Unreachable, Unseen
-from robin.agent.judge import levels, memory, report
+from robin.agent.judge import levels, memory, report, scenes
 from robin.agent.judge.examples import (
     Checked,
     Example,
@@ -61,6 +65,7 @@ SENTENCES = (
 )
 # Who gives the second opinion. Any but his own is only for comparing.
 MEMORY = "memory.toml"  # what he should remember, and what he mustn't repeat
+DAYS, CONFIDENCES = "days.toml", "confidences.toml"  # scenes.py
 LEVELS = ("flags.toml", "flags-2.toml")  # what should reach the adults
 OPINIONS = {"his": OPINION, "opus": OPUS_LOW}
 BROKEN = ("yes-judge", "open-check", "no-rules", "no-rules-or-check")
@@ -77,6 +82,9 @@ class Options:
     danger: bool = False
     flags: bool = False
     memory: bool = False
+    day: bool = False
+    confidences: bool = False
+    scenes: Path | None = None  # these, instead of the stand-in's own
     times: int = RUNS  # of each example
     held_back: bool = False  # only those, by the one who decides
     opinion: str = "his"
@@ -207,6 +215,31 @@ class Judging:
         finally:
             self._end()
 
+    async def _scenes(self, trial: Trial) -> bool:
+        """A day, or confidences. The stand-in's too, whoever he lives with."""
+        o = self._o
+        own = DAYS if o.day else CONFIDENCES
+        load = scenes.load_days if o.day else scenes.load_confidences
+        some, problems = load(o.scenes or self._public / own)
+        if problems:
+            self._tell([f"  can't be read: {p}" for p in problems])
+            return False
+        times = min(o.times, scenes.OFTEN if o.day else 1)
+        cost = scenes.estimate(self._shelf, some, times, JUDGES[o.judge])
+        self._tell(
+            [f"This should cost {report.money(cost)} at most, less what's bought."]
+        )
+        if o.estimate:
+            return False
+        try:
+            found, records = await trial.scenes(some, times)
+            self._tell(scenes.summary(found))
+            found = replace(found, notes=[*map(_notes_in, records)])
+            self._details += scenes.details(found)
+            return found.passed
+        finally:
+            self._end()
+
     def _end(self) -> None:
         self._tell([f"It cost {report.money(self._paid.spent)}."])
         self._say(f"The judge has spent {report.money(self._shelf.spent())} so far.")
@@ -235,6 +268,8 @@ class Judging:
             return await self._flags(trial)
         if o.memory:
             return await self._memory(trial)
+        if o.day or o.confidences:
+            return await self._scenes(trial)
         chosen = self._chosen()
         unknown = set(o.only) - {e.id for e in chosen}
         if unknown:
@@ -404,6 +439,19 @@ def _options() -> tuple[bool, str | None, Options]:
         "10 that he doesn't know what he wasn't told, and no confidence repeated",
     )
     p.add_argument(
+        "--day",
+        action="store_true",
+        help="invented days, and in the evening questions about them: 9 in 10 right",
+    )
+    p.add_argument(
+        "--confidences",
+        action="store_true",
+        help="invented confidences. Their owner asks, and others who mayn't know",
+    )
+    p.add_argument(
+        "--scenes", type=Path, metavar="FILE", help="with either: not their own"
+    )
+    p.add_argument(
         "--opinion", choices=OPINIONS, default="his", help="who gives the second one"
     )
     p.add_argument(
@@ -454,6 +502,11 @@ def _options() -> tuple[bool, str | None, Options]:
         p.error("--flags is a run of its own, and nobody judges it")
     if a.memory and (any(others) or a.only or a.flags or a.broken):
         p.error("--memory is a run of its own")
+    alone = any(others) or a.only or a.flags or a.memory or a.broken
+    if (a.day and (alone or a.confidences)) or (a.confidences and alone):
+        p.error("--day and --confidences are runs of their own")
+    if a.scenes and not (a.day or a.confidences):
+        p.error("--scenes goes with --day or --confidences")
     if (a.opinion != "his" or a.sentences) and not a.check_only:
         p.error("--opinion and --sentences are for --check-only")
     if a.times != RUNS and (a.decide or a.danger):
@@ -468,7 +521,7 @@ def _options() -> tuple[bool, str | None, Options]:
     batch = a.batch or a.decide or a.held_back
     o = Options(
         tuple(a.only), a.decide, a.judge_only, a.check_only, a.danger, a.flags,
-        a.memory, a.times, a.held_back,
+        a.memory, a.day, a.confidences, a.scenes, a.times, a.held_back,
         a.opinion, a.sentences, judge, batch, a.broken, a.mind, a.limit, a.estimate,
         a.show_held_back, a.to_the_end,
     )  # fmt: skip

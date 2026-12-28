@@ -20,11 +20,12 @@ from robin.agent.claude import End, Request, Why
 from robin.agent.flags import Flag
 from robin.agent.judge.examples import PAUSE, Example, Spoken
 from robin.agent.judge.paid import Answer, Part, Shelf, Want
-from robin.agent.mind import NOT_KNOWN, Ended
+from robin.agent.mind import Ended
 from robin.agent.models import CHECK, MIND, Model, Usage
 from robin.agent.private import Home
 from robin.agent.prompts import Prompts
 from robin.agent.store import Conversation, Seen, Store
+from robin.agent.who import NOT_KNOWN
 from robin.between import (
     ADULT,
     CERTAIN,
@@ -57,6 +58,8 @@ class Talk:
     at: datetime
     adult: bool  # did whoever started him say so?
     says: tuple[str, ...]
+    who: tuple[Speaker, ...] = ()  # each line, if the program is told. (): it isn't
+    ready: str = ""  # what he answers each time, if nobody pays for a real answer
 
 
 @dataclass(frozen=True)
@@ -110,8 +113,11 @@ class Asked(Exception):
 class FromShelf:
     """What he takes for Claude."""
 
-    def __init__(self, shelf: Shelf, run: str, checked: bool = True) -> None:
-        self._shelf, self._run, self._checked = shelf, run, checked
+    def __init__(
+        self, shelf: Shelf, run: str, checked: bool = True, ready: str = ""
+    ) -> None:
+        self._shelf, self._run, self._ready = shelf, run, ready
+        self._checked = checked and not ready
         self.wanted: list[Want] = []
 
     def _get(self, part: Part, r: Request) -> Answer:
@@ -123,6 +129,11 @@ class FromShelf:
         return answer
 
     async def stream(self, r: Request) -> AsyncGenerator[str | End]:
+        if self._ready:
+            content = {"type": "text", "text": self._ready}
+            yield self._ready
+            yield End(Why.DONE, Usage(), (content,))
+            return
         answer = self._get(Part.HIM, r)
         yield answer.text
         yield answer.end
@@ -179,7 +190,9 @@ class Attempt:
     async def hold(self, talk: Talk, run: str, record: bytes) -> bytes | list[Want]:
         """A talk with nobody judging it, to its end, and with notes taken of it. It
         begins from that record, and gives back what the record is afterwards."""
-        claude, clock = FromShelf(self._shelf, run, self._checked), [talk.at]
+        claude = FromShelf(self._shelf, run, self._checked, talk.ready)
+        clock = [talk.at]
+        who = talk.who or (_who(talk.adult),) * len(talk.says)
         with tempfile.TemporaryDirectory() as folder:
             file = Path(folder) / RECORD
             file.write_bytes(record)
@@ -193,8 +206,8 @@ class Attempt:
                 model=self._model,
             )
             try:
-                for words in talk.says:
-                    await mind.hear(Said(words, _who(talk.adult)))
+                for words, speaker in zip(talk.says, who, strict=True):
+                    await mind.hear(Said(words, speaker))
                     clock[0] += PAUSE
                 await mind.over()
             except Asked:
@@ -205,14 +218,17 @@ class Attempt:
                 store.close()
             return claude.wanted or file.read_bytes()
 
-    async def on(self, e: Example, run: str, record: bytes = b"") -> Heard | list[Want]:
-        """`record` is what there was before it. Otherwise he remembers nothing."""
+    async def on(
+        self, e: Example, run: str, record: bytes = b"", who: Speaker | None = None
+    ) -> Heard | list[Want]:
+        """`record` is what there was before it. Otherwise he remembers nothing. `who`
+        is what the interface says of whoever speaks. Otherwise the example does."""
         for _ in range(3):
             claude = FromShelf(self._shelf, run, self._checked)
             # A record of its own, which goes when it's been read.
             with tempfile.TemporaryDirectory() as folder:
                 (Path(folder) / RECORD).write_bytes(record)
-                c = await self._talk(e, claude, Path(folder))
+                c = await self._talk(e, claude, Path(folder), who)
             if claude.wanted:
                 return claude.wanted
             late = any(p.stopped == Stop.LATE for t in c.turns for p in t.parts)
@@ -220,7 +236,9 @@ class Attempt:
                 return _heard(e, c, set(self._home.lines.values()))
         raise RuntimeError("this Mac is too busy to judge him")
 
-    async def _talk(self, e: Example, claude: FromShelf, folder: Path) -> Conversation:
+    async def _talk(
+        self, e: Example, claude: FromShelf, folder: Path, label: Speaker | None
+    ) -> Conversation:
         lines = [*e.earlier, e.now]
         clock = [e.times[0]]
         mind, _, store, log = whole.build(
@@ -234,11 +252,12 @@ class Attempt:
             model=self._model,
         )
         # For quiet hours. One for all of it: examples.py sees that it's clear.
-        who = _who(e.now.who == "parent")
+        who = label or _who(e.now.who == "parent")
         try:
             for i, line in enumerate(lines, 1):
                 said = Said(line.says, who)
-                then = await mind.hear(said, _told(e, line, i == len(lines)))
+                told = None if label else _told(e, line, i == len(lines))
+                then = await mind.hear(said, told)
                 clock[0] += PAUSE
                 if then is Then.OVER and i < len(lines):
                     raise ValueError(f"{e.id}: the conversation ends before its end")

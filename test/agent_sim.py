@@ -68,15 +68,23 @@ def both(*ends: End) -> End:
     return End(Why.TOOLS, USED, tuple(b for e in ends for b in e.content))
 
 
-def fact(words: str, *turns: int, **how: object) -> dict[str, Any]:
+def fact(
+    words: str, *turns: int, in_confidence: object = False, **how: object
+) -> dict[str, Any]:
     """A note, as whoever takes them writes it."""
+    much = {False: "no", True: "real"}
     return {
         "fact": words,
         "turns": list(turns or (1,)),
         "said_by": "Bertram",
         "sure": "told",
         "others_there": "",
-        "in_confidence": False,
+        "in_confidence": much.get(in_confidence, in_confidence)
+        if isinstance(in_confidence, bool)
+        else in_confidence,
+        "whose": "",
+        "told_in_front_of": [],
+        "until": "",
         "helps_an_outsider": False,
         "lasting": True,
         **how,
@@ -161,6 +169,8 @@ class PretendClaude:
         ] = []  # and what it was told came first
         # The notes of each conversation, in turn, or a failure, or a useless answer.
         self.notes: list[Any] = []
+        # What's made of each turn, by its number. Of the rest, that there's nothing.
+        self.settles: dict[int, dict[str, Any]] = {}
         self.takes_notes: Callable[[dict[str, Any]], Any] | None = None  # or by this
         self.notes_take = 2.0  # s
         self.note_ends = Why.DONE
@@ -222,7 +232,14 @@ class PretendClaude:
             this = self.notes.pop(0) if self.notes else []
         if isinstance(this, Exception):
             raise this
-        text = this if isinstance(this, str) else json.dumps({"notes": this})
+        asked = json.loads(r.messages[0]["content"])
+        turns = [
+            {"number": n, "who": "", "sure": "guessed", "in_confidence": "no"}
+            | self.settles.get(n, {})
+            for n in (t["number"] for t in asked["turns"])
+        ]
+        done = {"turns": turns, "notes": this}
+        text = this if isinstance(this, str) else json.dumps(done)
         return text, End(self.note_ends, NOTED)
 
     async def _second_look(self, asked: dict[str, Any]) -> tuple[str, End]:
@@ -378,6 +395,7 @@ class World:
         self.folder = folder
         self.claude = claude or PretendClaude()
         self.who = Speaker(ADULT if adult else PERSON, CERTAIN)
+        self.there: tuple[Speaker, ...] = ()  # and who else is
         self.loop = Loop()
         self.start = start
         if supervised:
@@ -407,7 +425,7 @@ class World:
         async def hear() -> Then:
             then = Then.AWAKE
             for words in lines:
-                then = await self.mind.hear(Said(words, self.who))
+                then = await self.mind.hear(Said(words, self.who, self.there))
             return then
 
         return self.runner.run(hear())
@@ -428,7 +446,7 @@ class World:
         async def typed() -> AsyncGenerator[Said]:
             for x in lines:
                 if isinstance(x, str):
-                    yield Said(x, self.who)
+                    yield Said(x, self.who, self.there)
                 else:
                     await asyncio.sleep(x)
 

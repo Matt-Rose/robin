@@ -14,8 +14,19 @@ from program import everything, imports, named
 
 from robin.agent.flags import NOTED, NOW, TODAY, Flag, Source, Subject
 from robin.agent.nightly import BACKUPS, DAYS, Done, months_before, nightly
-from robin.agent.store import OVER, Damaged, Kept, NewNote, Part, Seen, Store, Sure
-from robin.between import QUIET
+from robin.agent.store import (
+    OVER,
+    Damaged,
+    Kept,
+    Matters,
+    NewNote,
+    Part,
+    Seen,
+    Settled,
+    Store,
+    Sure,
+)
+from robin.between import ADULT, CERTAIN, PERSON, QUIET, Speaker
 
 LATER = START + timedelta(days=1)
 LOOK, HIM = Source.LOOK, Source.HIM
@@ -33,11 +44,13 @@ def note(turn: int, words: str, **how: object) -> NewNote:
         "said_by": "Bertram",
         "sure": Sure.TOLD,
         "others": "",
-        "private": False,
         "lasting": True,
         **how,
     }
     return NewNote(words, [turn], **what)  # pyright: ignore[reportArgumentType]
+
+
+REAL: dict[str, object] = {"matters": Matters.REAL, "whose": "Bertram's"}
 
 
 def talk(
@@ -48,7 +61,7 @@ def talk(
     flag: Flag | None = None,
 ) -> tuple[int, int]:
     """A conversation of one turn, and that turn."""
-    c = store.conversation(at, False, False, "claude")
+    c = store.conversation(at, False, "claude")
     turn = store.turn(c, at, words)
     store.part(c, turn, Part("Do you?", "curious", None))
     store.ended(turn, "answered", 1.0, 0.01)
@@ -76,8 +89,7 @@ def test_nothing_of_a_deleted_conversation_is_left_anywhere(
     store.part(c, turn, Part("A xylophone!", "", "unfit"))
     store.part(c, None, Part("Xylophone time is over.", "", None))
     n = store.note(note(turn, "Bertram has a xylophone.", said_by="Xylander"))
-    kept = store.note(note(turn, "The xylophone is red.", others="Xylander's aunt"))
-    assert store.keep_note(kept)
+    store.note(note(turn, "The xylophone is red.", others="Xylander's aunt"))
     db = sqlite3.connect(tmp_path / "robin.db")
     sql = "UPDATE notes SET picture = CAST('PNG of a xylophone' AS BLOB) WHERE id = ?"
     db.execute(sql, (n,))
@@ -126,7 +138,7 @@ def test_one_that_may_be_going_on_isnt_deleted(store: Store) -> None:
 def test_a_note_cant_come_from_two_conversations(store: Store) -> None:
     """Or deleting one of them would leave something of it."""
     (_, one), (_, two) = talk(store), talk(store)
-    both = NewNote("They like it.", [one, two], "Bertram", Sure.TOLD, "", False, True)
+    both = NewNote("They like it.", [one, two], "Bertram", Sure.TOLD, "", True)
     with pytest.raises(ValueError, match="one conversation"):
         store.note(both)
     with pytest.raises(ValueError, match="one conversation"):
@@ -209,7 +221,7 @@ def test_no_number_is_ever_given_twice(store: Store, tmp_path: Path) -> None:
 def test_nothing_of_his_can_delete_anything_or_say_that_its_been_read() -> None:
     """Whatever he's talked into, there's no way from him to any of these."""
     note, talk, old = "delete_note", "delete_conversation", "delete_old"
-    deletes = {note, talk, old, "keep_note", "settle_request"}
+    deletes = {note, talk, old, "delete_person", "settle_request"}
     only = {
         "agent/forget.py": deletes - {old},
         "agent/nightly.py": {old},
@@ -231,6 +243,56 @@ def test_nothing_of_his_can_delete_anything_or_say_that_its_been_read() -> None:
             assert "robin.agent.nightly" not in imports(path), path
         if named(path) not in own:
             assert "DELETE" not in path.read_text(), path
+
+
+# ---- all that's from or about one person ----
+
+
+def test_all_from_or_about_somebody_goes_at_once(store: Store, tmp_path: Path) -> None:
+    c, turn = talk(store, "It's Zoë. I like jam.")
+    told, its = talk(store, "Bertram says hello.")
+    # Nothing was noted of these two, and the second is still to be sorted.
+    quiet, line = talk(store, "Zoe says hello.")
+    done = [Settled(line, "Bertram", Sure.TOLD, Matters.NO)]
+    assert store.noted(LATER, quiet, [], done)
+    unsorted, _ = talk(store, "Where's Zoe?")
+    other, plain = talk(store, "Nothing about anybody.")
+    gone = [
+        note(turn, "Somebody likes jam.", said_by="zoe"),
+        note(its, "Bertram gave ZOË a hat."),
+        note(its, "Bertram has a hat.", others="Nell and Zoe's aunt"),
+        note(its, "Bertram has a plan.", **{**REAL, "whose": "Bertram's, not Zoë's"}),
+        note(its, "Bertram has a cough.", **{**REAL, "there": ["Zoe"]}),
+    ]
+    stays = store.note(note(its, "Bertram saw Zoey, and a zoetrope."))
+    for n in gone:
+        store.note(n)
+    found, talks = store.of_person(" Zoe ")
+    assert len(found) == 5 and talks == [c, quiet, unsorted]
+    assert store.delete_person("zoë") == 5
+    assert [n.number for n in store.notes()] == [stays]
+    assert store.recall("jam hat plan cough", 9) == []
+    # And they aren't written down again, or in mind for the rest of the day.
+    assert store.to_note(LATER, 3) == [other]
+    assert store.noted(
+        LATER, other, [], [Settled(plain, "Nell", Sure.TOLD, Matters.NO)]
+    )
+    [(_, day)] = [(t.began, t.turns) for t in store.day(START, None)]
+    assert day is not None and [t.they for t in day] == ["Nothing about anybody."]
+    # What was said is still there, for an adult to delete.
+    assert store.read(c) is not None and told in {x[0] for x in store.list()}
+    with pytest.raises(ValueError, match="no name"):
+        store.delete_person("  ")
+
+
+def test_whoever_spoke_is_somebody_too(store: Store) -> None:
+    """Though nobody has said their name."""
+    c = store.conversation(START, False, "x")
+    store.turn(c, START, "Hello.", Speaker("Nell", 0.6))
+    d = store.conversation(START, False, "x")
+    turn = store.turn(d, START, "Hello.")
+    store.part(d, turn, Part("Hello, Nell.", "", None))
+    assert store.of_person("nell")[1] == [c, d]
 
 
 # ---- what's too old ----
@@ -271,7 +333,7 @@ def test_a_conversation_goes_some_months_after_its_last_word(
     assert night(store, tmp_path, six) == Done(0, 0, 1)  # to the second
     assert store.read(c) is not None
     assert night(store, tmp_path, six + timedelta(seconds=1)) == Done(1, 0, 1)
-    assert store.list() == store.notes() == []
+    assert store.list() == [] and len(store.notes()) == 1
     # What it cost is as old as that. The rest isn't about anybody.
     assert store.spent("") == 0.25
     assert store.judged("him") and len(store.waiting()) == 1
@@ -369,23 +431,31 @@ def test_what_changes_after_it_was_read_is_new_again(store: Store) -> None:
     assert store.unread() == {c, other}
 
 
-def test_a_note_that_an_adult_keeps_outlasts_its_conversation(
+def test_what_he_remembers_outlasts_its_conversation(
     store: Store, tmp_path: Path
 ) -> None:
+    """A visitor's too."""
     _, turn = talk(store)
-    kept = store.note(note(turn, "Bertram likes rhubarb."))
-    store.note(note(turn, "Bertram is tired."))
-    _, sad = talk(store, seen=Seen.YES, flag=Flag(LOOK, NOTED, Subject.UNHAPPY))
-    worry = store.note(note(sad, "Bertram is worried about rhubarb."))
-    assert store.keep_note(kept) and store.keep_note(worry)
-    assert not store.keep_note(999)
-    assert night(store, tmp_path, START.replace(year=2028)).gone == 2
+    kept = store.note(note(turn, "Nell likes rhubarb.", said_by="Nell"))
+    gone = store.note(note(turn, "Bertram is tired."))
+    small = Flag(LOOK, NOTED, Subject.UNHAPPY)
+    _, sad = talk(store, seen=Seen.YES, flag=small)
+    worry = store.note(note(sad, "Bertram is worried about rhubarb.", **REAL))
+    c, hurt = talk(store, seen=Seen.YES, flag=Flag(LOOK, TODAY, Subject.HURT))
+    never = store.note(note(hurt, "Somebody hits Bertram with rhubarb."))
+    talks = store.read(c)
+    assert talks is not None
+    store.shown(LATER, talks)
+    assert night(store, tmp_path, START.replace(year=2028)).gone == 3
     assert [(n.number, n.conversation) for n in store.notes()] == [
-        (kept, None),
-        (worry, None),
+        (n, None) for n in (kept, gone, worry, never)
     ]
-    # What kept the second from him has gone, so that's written on it.
-    assert [n.number for n in store.recall("rhubarb", 9)] == [kept]
+    # What kept the last from him has gone with its turn, so that's written on it.
+    assert {n.number for n in store.recall("rhubarb", 9)} == {kept, worry}
+    assert [n.held for n in store.notes()] == [False, False, False, True]
+    # And an adult can still delete one.
+    assert store.delete_note(gone) == (True, None)
+    assert {n.number for n in store.notes()} == {kept, worry, never}
 
 
 # ---- backups ----
@@ -550,7 +620,7 @@ def test_a_backup_can_be_used_and_only_its_owner_can_read_it(
 # ---- a record from before ----
 
 
-@pytest.mark.parametrize("version", [1, 2, 3, 4])
+@pytest.mark.parametrize("version", [1, 2, 3, 4, 5])
 def test_an_older_record_gets_a_memory_but_no_notes_of_what_was_said_then(
     tmp_path: Path, version: int, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -573,11 +643,12 @@ def test_an_older_record_gets_a_memory_but_no_notes_of_what_was_said_then(
     db.close()
     monkeypatch.undo()
     store = Store(tmp_path)
-    assert store.to_note(START + timedelta(days=30), 3) == []
+    # From version 5 on there would have been notes of it.
+    assert store.to_note(START + timedelta(days=30), 3) == [1] * (version == 5)
     c = store.read(1)
     assert c is not None and c.turns[0].heard == "I like rhubarb."
     new, turn = talk(store, at=LATER)
-    assert store.to_note(START + timedelta(days=30), 3) == [new]
+    assert store.to_note(START + timedelta(days=30), 3)[-1] == new
     store.note(note(turn, "Bertram likes rhubarb."))
     assert store.delete_conversation(LATER + OVER, new) and store.delete_conversation(
         LATER, 1
@@ -586,6 +657,7 @@ def test_an_older_record_gets_a_memory_but_no_notes_of_what_was_said_then(
     store.close()
 
 
+GONE = {"adult", "private", "kept"}
 # Rows as those versions wrote them, with some numbers left out.
 OLD = """
 INSERT INTO conversations (id, began, supervised, model, adult) VALUES
@@ -608,8 +680,20 @@ INSERT INTO messages (id, name, at, turn, level, words, priority, due, tries) VA
 """
 
 
-@pytest.mark.parametrize("version", [3, 4])
-def test_the_step_to_version_5_loses_nothing(
+# The first was private, and an adult had kept the second after its conversation went,
+# and the third too, which was private or withheld when it did.
+OLD_5 = """
+INSERT INTO notes (id, at, words, said_by, sure, others, private, lasting, asked, kept)
+    VALUES (21, :at, 'Bertram fears geese.', 'Bertram', 'told', '', 1, 1, 0, 0),
+    (22, :at, 'Bertram has a goose.', 'Bertram', 'told', 'Nell', 0, 1, 0, 1),
+    (23, :at, 'A goose bit Bertram.', 'Bertram', 'told', '', 1, 1, 0, 1),
+    (24, :at, 'A goose is hurt.', 'somebody', 'guessed', '', 0, 1, 1, 0);
+INSERT INTO note_turns (note, turn) VALUES (21, 3), (24, 7);
+"""
+
+
+@pytest.mark.parametrize("version", [3, 4, 5])
+def test_the_step_from_an_older_version_loses_nothing(
     tmp_path: Path, version: int, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     from robin.agent import store as file
@@ -620,11 +704,12 @@ def test_the_step_to_version_5_loses_nothing(
     Store(tmp_path).close()
     monkeypatch.undo()
     db = sqlite3.connect(tmp_path / "robin.db", autocommit=True)
-    old = OLD + OLD_4 * (version == 4)
+    old = OLD + OLD_4 * (version >= 4) + OLD_5 * (version >= 5)
     db.executescript(old.replace(":at", f"'{START.isoformat()}'"))
     tables = [
         *("conversations", "turns", "parts", "spending"),
-        *(("flags", "messages") if version == 4 else ()),
+        *(("flags", "messages") if version >= 4 else ()),
+        *(("notes",) if version >= 5 else ()),
     ]
 
     def rows(table: str) -> list[dict[str, object]]:
@@ -636,15 +721,26 @@ def test_the_step_to_version_5_loses_nothing(
     store = Store(tmp_path)
     for t in tables:
         for was, now in zip(before[t], rows(t), strict=True):
-            assert {k: now[k] for k in was} == was
-    assert all(r["noted"] for r in rows("conversations"))
+            left = {k: v for k, v in was.items() if k not in GONE}
+            assert {k: now[k] for k in left} == left and not GONE & now.keys()
+    # Who was typing was known only of the whole conversation.
+    labels = [(r["who"], r["sure"], r["matters"]) for r in rows("turns")]
+    assert labels == [(PERSON, CERTAIN, None), (ADULT, CERTAIN, None)]
+    if version == 5:
+        found = {n.number: n for n in store.notes()}
+        real = {n for n, x in found.items() if x.matters is Matters.REAL}
+        assert real == {21, 23} and found[21].whose == "Bertram"
+        # Nobody can tell any more why the third was kept from him.
+        assert {n for n, x in found.items() if x.held} == {23, 24}
+        assert {n.number for n in store.recall("goose geese", 9)} == {21, 22}
+    assert version == 5 or all(r["noted"] for r in rows("conversations"))
     assert db.execute("PRAGMA foreign_key_check").fetchall() == []
     # What pointed at a table that was made again still does.
     for table in ("turns", "parts", "note_turns", "requests", "flags", "messages"):
         points = {r[2] for r in db.execute(f"PRAGMA foreign_key_list({table})")}
         assert points and points <= {"conversations", "turns", "notes"}
     assert store.unread() == {5} and store.look_again(9) == []
-    if version == 4:
+    if version >= 4:
         assert len(store.waiting(True)) == 2
     with pytest.raises(sqlite3.IntegrityError):  # and it's watched again
         store.turn(99, START, "In no conversation.")

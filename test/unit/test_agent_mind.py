@@ -169,7 +169,10 @@ def test_after_ten_minutes_its_another_conversation(w: World) -> None:
     assert len(w.claude.asked[-1].messages) == 3
     w.wait(11 * 60)
     w.type("three")
-    assert len(w.claude.asked[-1].messages) == 1
+    # All that he has of the one before is that there was one.
+    first, last = w.claude.asked[-1].messages
+    assert "not_sorted_yet" in str(first) and "one" not in str(last)
+    assert "Yes" not in str(first)
     assert len(w.store.list()) == 2
 
 
@@ -248,7 +251,7 @@ def test_no_other_label_makes_anybody_an_adult(
     w.who = who
     w.type("hello")
     assert w.said == [LINES[Line.QUIET]] and w.claude.asked == []
-    assert not w.record.adult
+    assert w.record.turns[0].who == who
 
 
 # ---- what needs no Claude ----

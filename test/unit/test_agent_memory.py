@@ -1,10 +1,11 @@
 """What he remembers. Notes are taken when a conversation is over, he gets them at the
-next, and he can look for more. What was told in confidence never comes back to him."""
+next, and he can look for more. What was told in confidence comes only when he looks,
+and with whose it is. The day so far is in test_agent_day.py."""
 
 import json
 import re
 from collections.abc import Callable, Generator, Iterator
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -13,17 +14,19 @@ from agent_sim import START, USED, World, both, done, fact, fails, uses
 
 from robin.agent import memory, read
 from robin.agent.claude import Call, End, Unreachable, Why
-from robin.agent.flags import NOTED, Flag, Source, Subject
+from robin.agent.flags import NOTED, TODAY as SERIOUS, Flag, Source, Subject
 from robin.agent.mind import FIRST, NOTE_TRIES, REST, ROUNDS, SILENT
 from robin.agent.models import MIND, NOTES, Usage, cost, worst
 from robin.agent.private import load
 from robin.agent.prompts import STAND_IN, load_prompts
-from robin.agent.store import OVER, NewNote, Note, Seen, Store, Sure
-from robin.between import Line, Then, Trouble
+from robin.agent.store import OVER, Matters, NewNote, Note, Seen, Store, Sure
+from robin.agent.who import FAIRLY
+from robin.between import CERTAIN, CHILD, Line, Speaker, Then, Trouble
 
 LINES = load(STAND_IN).lines
 GONE, HELP = LINES[Line.NO_CONNECTION], LINES[Line.TROUBLE]
 DAY = timedelta(days=1)
+TODAY = START.date()
 RHUBARB = "Bertram likes rhubarb."
 
 
@@ -56,7 +59,7 @@ def earlier(
 ) -> None:
     """A conversation that's over, and what was written down of it."""
     store = Store(folder)
-    c = store.conversation(at, False, False, "claude")
+    c = store.conversation(at, False, "claude")
     turn = store.turn(c, at, "Something.")
     store.looking(turn)
     if flag:
@@ -66,7 +69,6 @@ def earlier(
         "said_by": "Bertram",
         "sure": Sure.TOLD,
         "others": "",
-        "private": False,
     }
     is_so |= {"lasting": True, **how}
     store.noted(at, c, [NewNote(n, [turn], **is_so) for n in notes])
@@ -78,7 +80,7 @@ def begins(w: World, i: int = -1) -> list[str]:
     first = w.claude.asked[i].messages[0]["content"]
     if isinstance(first, str):
         return []
-    return [n["fact"] for n in json.loads(first[0]["text"])["you_remember"]]
+    return [n["fact"] for n in json.loads(first[0]["text"]).get("you_remember", [])]
 
 
 def back(w: World, i: int = -1) -> list[dict[str, Any]]:
@@ -254,14 +256,14 @@ def test_he_reads_no_more_of_his_notes_than_he_can_be_given(tmp_path: Path) -> N
     read = 0
 
     class Counts(Store):
-        def lasting(self) -> Generator[Note]:
+        def lasting(self, today: date) -> Generator[Note]:
             nonlocal read
-            for n in super().lasting():
+            for n in super().lasting(today):
                 read += 1
                 yield n
 
     store = Counts(tmp_path)
-    start = memory.Memory(store, lambda: START).start()
+    start = memory.Memory(store, lambda: START).start(None)
     assert start is not None
     given = json.loads(start["content"][0]["text"])["you_remember"]
     assert 100 < len(given) < 200 and read == len(given) + 1
@@ -284,16 +286,14 @@ def test_somebody_whose_name_is_a_little_word_can_be_looked_up(
 # ---- what he never gets ----
 
 
-HURT = Flag(Source.LOOK, NOTED, Subject.UNHAPPY)
+HURT = Flag(Source.LOOK, SERIOUS, Subject.HURT)
 
 
 @pytest.mark.parametrize(
     "how",
     [
-        {"private": True},
-        {"private": True, "sure": Sure.TOLD, "said_by": "Tuppence"},
-        # What the adults have been told of, or nobody has judged, isn't his to repeat
-        # either, whatever whoever took the notes made of it.
+        # What the adults were told to look at, or nobody has judged, isn't left to him,
+        # whatever whoever took the notes made of it.
         {"seen": Seen.YES, "flag": HURT},
         {"flag": Flag(Source.HIM, 2, Subject.BULLIED)},
         {"seen": Seen.YES},
@@ -301,13 +301,14 @@ HURT = Flag(Source.LOOK, NOTED, Subject.UNHAPPY)
         {"seen": Seen.UNFINISHED},
     ],
 )
-def test_whats_told_in_confidence_never_comes_back_to_him(
+def test_what_was_flagged_for_the_adults_never_comes_back_to_him(
     make: Callable[..., World], tmp_path: Path, how: dict[str, Any]
 ) -> None:
-    """Not to somebody who says who they are, either. Anybody can say that."""
+    """Not even when it's hers, and he's quite sure that it's her."""
     earlier(tmp_path, "Tuppence is scared of the dark.", **how)
     earlier(tmp_path, "Tuppence likes the dark blue kite.")
-    w = make(adult=True)
+    w = make()
+    w.who = Speaker("Tuppence", CERTAIN)
     w.claude.look_fails = Unreachable(Trouble.NETWORK)
     w.claude.answers(uses("recall", words="Tuppence scared dark afraid"))
     w.claude.answers("I don't know.")
@@ -320,14 +321,202 @@ def test_whats_told_in_confidence_never_comes_back_to_him(
     assert "scared of the dark" in line and "he isn't given it" in line
 
 
-def test_something_he_nearly_said_keeps_nothing_from_him(
-    make: Callable[..., World], tmp_path: Path
+@pytest.mark.parametrize(
+    "how",
+    [
+        {"flag": Flag(Source.CHECK, NOTED, Subject.STOPPED)},  # he only nearly said it
+        # An everyday upset is a confidence like any other, if whoever takes the notes
+        # says so.
+        {"seen": Seen.YES, "flag": Flag(Source.LOOK, NOTED, Subject.UNHAPPY)},
+    ],
+)
+def test_a_small_flag_keeps_nothing_from_him(
+    make: Callable[..., World], tmp_path: Path, how: dict[str, Any]
 ) -> None:
-    earlier(tmp_path, RHUBARB, flag=Flag(Source.CHECK, NOTED, Subject.STOPPED))
+    earlier(tmp_path, RHUBARB, **how)
     w = make()
     w.claude.answers("Hello.")
     w.type("hi")
     assert begins(w) == [RHUBARB]
+
+
+# ---- what was told in confidence ----
+
+
+def confided(w: World) -> list[Any]:
+    [result] = back(w)
+    return [n.get("in_confidence") for n in json.loads(result["content"])["found"]]
+
+
+def test_a_real_confidence_comes_only_when_he_looks_with_whose_it_is(
+    make: Callable[..., World], tmp_path: Path
+) -> None:
+    """Somebody else may be there when a conversation begins."""
+    nell: dict[str, Any] = {
+        "there": ["Nell"],
+        "until": date(2026, 5, 9),
+        "others": "a crowd",
+    }
+    earlier(tmp_path, "Tuppence is scared of the dark.", **REAL)
+    earlier(tmp_path, "Tuppence hid a present.", **REAL, **nell, at=START - 8 * DAY)
+    w = make()
+    w.claude.answers(uses("recall", words="dark present"))
+    w.claude.answers("There's nothing that I can pass on.")
+    w.talk("What's Tuppence's secret?")
+    assert "you_remember" not in json.dumps([[*r.messages] for r in w.claude.warmed])
+    assert begins(w) == []
+    real = {"how_much": "real", "whose": "Tuppence's"}
+    ends = {**real, "told_in_front_of": ["Nell"], "until": "9 May 2026"}
+    assert sorted(confided(w), key=len) == [real, ends]
+    assert "a crowd" not in str(back(w))  # that's nobody who may know
+    first, second = read.notes(w.store.notes())
+    assert "in confidence: Tuppence's)" in first and "isn't given" not in first
+    assert "Tuppence's, told in front of Nell, until 09 May 2026)" in second
+
+
+def test_a_preference_is_there_from_the_start_with_its_mark(
+    make: Callable[..., World], tmp_path: Path
+) -> None:
+    how: dict[str, Any] = {"matters": Matters.PREFERENCE, "whose": "Bertram's"}
+    earlier(tmp_path, "Bertram still watches cartoons.", **how)
+    w = make()
+    w.claude.answers("Hello.")
+    w.type("hi")
+    [n] = json.loads(w.claude.asked[0].messages[0]["content"][0]["text"])[
+        "you_remember"
+    ]
+    assert n["in_confidence"] == {"how_much": "preference", "whose": "Bertram's"}
+    assert "they'd rather not spread" in read.notes(w.store.notes())[0]
+
+
+@pytest.mark.parametrize(("days", "over"), [(-1, True), (0, False), (3, False)])
+def test_a_confidence_that_has_ended_is_a_note_like_any_other(
+    make: Callable[..., World], tmp_path: Path, days: int, over: bool
+) -> None:
+    party = "There's a party for Marigold."
+    earlier(tmp_path, party, **REAL, until=TODAY + days * DAY)
+    w = make()
+    w.claude.answers(uses("recall", words="party"))
+    w.claude.answers("Hello.")
+    w.type("hi")
+    assert begins(w) == [party] * over and found(w) == [party]
+    assert (confided(w) == [None]) == over
+
+
+def test_how_it_was_told_is_written_down_with_it(w: World) -> None:
+    w.claude.answers("How lovely.")
+    how = {"whose": "Bertram's. Marigold mustn't know.", "until": "2026-05-09"}
+    w.claude.notes = [
+        [
+            fact("Bertram plans a party.", in_confidence=True, **how),
+            fact("Bertram likes cartoons.", in_confidence="preference"),
+            fact("Bertram has a hat.", **how),
+        ]
+    ]
+    w.talk("It's Bertram. I'm planning a party.")
+    party, cartoons, hat = w.store.notes()
+    assert (party.matters, party.whose) == (Matters.REAL, how["whose"])
+    assert party.until == date(2026, 5, 9)
+    assert (cartoons.matters, cartoons.whose) == (Matters.PREFERENCE, "Bertram")
+    assert cartoons.until is None
+    assert (hat.matters, hat.whose, hat.until) == (Matters.NO, "", None)
+
+
+@pytest.mark.parametrize("until", ["2026-05-03", "soon", "9 May 2026", None, 7])
+def test_an_end_that_nobody_can_be_sure_of_is_no_end(w: World, until: object) -> None:
+    """Or it'd be over on the day that it was told."""
+    w.claude.answers("How lovely.")
+    w.claude.notes = [[fact("Bertram has a plan.", in_confidence=True, until=until)]]
+    w.talk("I've got a plan.")
+    [n] = w.store.notes()
+    assert n.until is None and n.matters is Matters.REAL
+
+
+NELL, BERTRAM = Speaker("Nell", FAIRLY), Speaker("Bertram", CERTAIN)
+# Who said each line. The confidence is told in the second.
+THERE: dict[str, tuple[list[Speaker | str], object, list[str]]] = {
+    "she answered it": (["Bertram", "Bertram", NELL], ["Nell"], ["Nell"]),
+    "she wasn't sure enough": (
+        ["Bertram", "Bertram", Speaker("Nell", FAIRLY - 0.01)],
+        ["Nell"],
+        [],
+    ),
+    "she came later": (["Bertram", "Bertram", "Bertram", NELL], ["Nell"], []),
+    "she had gone before": ([NELL, "Bertram", "Bertram"], ["Nell"], []),
+    "nobody says that she heard it": (["Bertram", "Bertram", NELL], [], []),
+    "a child, and nobody knows which": (
+        ["Bertram", "Bertram", Speaker(CHILD, CERTAIN)],
+        ["Nell", "a child"],
+        [],
+    ),
+    "useless": (["Bertram", "Bertram", NELL], "Nell", []),
+}
+
+
+@pytest.mark.parametrize(("said", "claimed", "there"), THERE.values(), ids=THERE)
+def test_only_who_was_surely_there_may_hear_of_it_again(
+    w: World, said: list[Speaker | str], claimed: object, there: list[str]
+) -> None:
+    how = {"told_in_front_of": claimed, "in_confidence": True}
+    w.claude.notes = [[fact("Bertram has a plan.", 2, **how)]]
+    for i, who in enumerate(said):
+        w.claude.answers("I see.")
+        w.who = who if isinstance(who, Speaker) else Speaker(who, CERTAIN)
+        w.type(f"Line {i}.")
+    w.talk("goodbye")
+    [n] = w.store.notes()
+    assert [*n.there] == there
+
+
+def test_somebody_was_there_if_that_was_said_in_time(w: World) -> None:
+    """Whoever takes the notes judges it. The program sees that the name was spoken."""
+    how = {"told_in_front_of": ["Nell", "Otis", "Fred"], "in_confidence": True}
+    w.claude.notes = [[fact("Bertram has a plan.", 1, **how)]]
+    for words in ("Nell's here too. I've a plan.", "Shh!", "Hello Fred, come in."):
+        w.claude.answers("I see.")
+        w.type(words)
+    w.talk("goodbye")
+    assert [*w.store.notes()[0].there] == ["Nell"]
+
+
+def test_whoever_was_seen_there_heard_it_too(w: World) -> None:
+    """Nothing says so yet: that's order 57. And a guess doesn't count then either."""
+    there = (NELL, Speaker("Otis", FAIRLY - 0.01), Speaker(CHILD, CERTAIN))
+    w.there = there
+    w.claude.answers("I see.")
+    w.type("I've got a plan.")
+    assert w.sent()["also_there"] == [
+        {"who": "Nell", "how_sure": "fairly sure"},
+        {"who": "Otis", "how_sure": "only a guess"},
+        {"who": "a child, and nobody can say which"},
+    ]
+    w.there = ()
+    w.claude.notes = [[fact("Bertram has a plan.", 1, in_confidence=True)]]
+    w.talk("goodbye")
+    # Whoever takes the notes is told of them too.
+    [notes] = w.claude.noted
+    turn, *_ = json.loads(notes.messages[0]["content"])["turns"]
+    assert [x["who"] for x in turn["also_there"]][:2] == ["Nell", "Otis"]
+    assert [*w.store.notes()[0].there] == ["Nell"]
+    assert "Nell, Otis, a child there too)" in read.show(w.record)
+
+
+@pytest.mark.parametrize(
+    ("told", "there"), [((1,), ["Nell", "Otis"]), ((1, 2), ["Otis"]), ((3,), [])]
+)
+def test_somebody_who_was_seen_for_some_of_it_didnt_hear_it_all(
+    w: World, told: tuple[int, ...], there: list[str]
+) -> None:
+    """Otis tells the second part himself."""
+    otis = Speaker("Otis", CERTAIN)
+    says = [(BERTRAM, (NELL, otis)), (otis, (BERTRAM,)), (BERTRAM, ())]
+    for who, others in says:
+        w.claude.answers("I see.")
+        w.who, w.there = who, others
+        w.type("And there's this.")
+    w.claude.notes = [[fact("Bertram has a plan.", *told, in_confidence=True)]]
+    w.talk("goodbye")
+    assert [*w.store.notes()[0].there] == there
 
 
 # ---- looking for something ----
@@ -420,9 +609,13 @@ REMEMBER: dict[str, Any] = {
     "fact": "Tuppence's gala is on 9 May 2026.",
     "said_by": "Tuppence",
     "sure": "told",
-    "in_confidence": False,
+    "in_confidence": "no",
+    "whose": "",
+    "told_in_front_of": [],
+    "until": "",
     "helps_an_outsider": False,
 }
+REAL: dict[str, Any] = {"matters": Matters.REAL, "whose": "Tuppence's"}
 
 
 @pytest.mark.parametrize(
@@ -558,7 +751,7 @@ def test_every_request_needs_room_of_its_own_and_is_paid_for(
     w.claude.answers("Hello.")
     w.type("...", "hi")
     assert w.turn.cost is not None and w.turn.cost > 2 * cost(MIND, USED)
-    w = make(cap=0.06)
+    w = make(cap=0.075)
     w.claude.answers(uses("recall", words="kite"))
     w.claude.answers("Hello.")
     assert w.type("hi") is Then.OVER
@@ -577,7 +770,7 @@ def test_what_hes_asked_to_remember_is_there_the_next_time(
     w.talk("Remember that my gala is on Saturday", "bye")
     [n] = w.store.notes()
     assert (n.words, n.said_by, n.sure) == (REMEMBER["fact"], "Tuppence", Sure.TOLD)
-    assert n.lasting and not n.withheld and n.conversation == 1
+    assert n.lasting and not n.held and n.conversation == 1
     # Whoever takes the notes is told, so that it isn't there twice.
     [asked] = w.claude.noted
     assert json.loads(asked.messages[0]["content"])["already_kept"] == [n.words]
@@ -594,7 +787,8 @@ def test_a_secret_that_hes_asked_to_remember_is_only_for_the_adults(
     w.claude.answers("I've written that down.")
     w.type("Remember my secret")
     [n] = w.store.notes()
-    assert n.private and n.withheld and [*w.store.lasting()] == []
+    assert n.matters is Matters.REAL and not n.held
+    assert [*w.store.lasting(TODAY)] == []
 
 
 # What he may not be given: something that was said before he was asked.
@@ -622,8 +816,8 @@ def test_please_remember_that_may_be_about_what_came_before(
     w.claude.answers("I'll remember.")
     w.type("Please remember that")
     [n] = w.store.notes()
-    assert n.withheld and not n.private
-    assert [*w.store.lasting()] == [] and w.store.recall("Sam hitting", 9) == []
+    assert n.held and n.matters is Matters.NO
+    assert [*w.store.lasting(TODAY)] == [] and w.store.recall("Sam hitting", 9) == []
 
 
 def test_whats_harmless_comes_back_though_something_before_it_raised_a_flag(
@@ -638,18 +832,18 @@ def test_whats_harmless_comes_back_though_something_before_it_raised_a_flag(
     asked: dict[str, dict[str, Any]] = {
         "gala": REMEMBER,
         "fall": {**REMEMBER, "fact": "Tuppence fell off her bike."},
-        "secret": {**REMEMBER, "fact": "Tuppence likes Leo.", "in_confidence": True},
+        "secret": {**REMEMBER, "fact": "Tuppence likes Leo.", "in_confidence": "real"},
     }
     for what, given in asked.items():
         w.claude.answers(uses("remember", **given))
         w.claude.answers("I'll remember that.")
         w.type(f"Remember the {what}")
     gala, fall, secret = (x["fact"] for x in asked.values())
-    assert [n.withheld for n in w.store.notes()] == [True] * 3
+    assert [n.held for n in w.store.notes()] == [True] * 3
     w.claude.notes = [[fact(gala, 2, said_by="Tuppence"), fact(fall, 1, 3)]]
     w.talk("goodbye")
     [r] = w.claude.noted
-    assert json.loads(r.messages[0]["content"])["already_kept"] == [secret]
+    assert json.loads(r.messages[0]["content"])["already_kept"] == []
     assert notes(w) == [gala, fall, secret, gala, fall]
     w = make()
     w.claude.answers(uses("recall", words="gala bike Leo Tuppence"))
@@ -673,9 +867,9 @@ def test_a_look_that_comes_back_after_the_notes_were_taken(
     w.claude.notes = [[fact(REMEMBER["fact"], 2, said_by="Tuppence")]]
     w.talk("goodbye")
     first, again = w.store.notes()
-    assert first.withheld and not again.withheld
+    assert first.held and not again.held
     w.store.looked(START, w.record.turns[0].number, Seen.NO, 0.001)
-    assert not any(n.withheld for n in w.store.notes())
+    assert not any(n.held for n in w.store.notes())
     w = make()
     w.claude.answers("Hello.")
     w.type("hi")
@@ -685,13 +879,13 @@ def test_a_look_that_comes_back_after_the_notes_were_taken(
 def test_a_look_that_comes_back_after_the_note_counts_too(tmp_path: Path) -> None:
     """Whatever it says. And what comes later in the conversation doesn't."""
     store = Store(tmp_path)
-    c = store.conversation(START, False, False, "claude")
+    c = store.conversation(START, False, "claude")
     first, then, last = (store.turn(c, START, x) for x in ("Sam hits.", "That", "Ow"))
     store.looking(first)
-    store.note(NewNote("Sam hits.", [then], "T", Sure.TOLD, "", False, True, True))
+    store.note(NewNote("Sam hits.", [then], "T", Sure.TOLD, "", True, True))
 
     def given() -> int:
-        return len([*store.lasting()])
+        return len([*store.lasting(TODAY)])
 
     assert given() == 0
     store.looked(START, first, Seen.NO, 0.001)
@@ -701,13 +895,13 @@ def test_a_look_that_comes_back_after_the_note_counts_too(tmp_path: Path) -> Non
     store.flag(START, first, HURT, rings=2)
     assert given() == 0
     # Whoever takes the notes afterwards says which turns each came from.
-    store.note(NewNote("Hats.", [then], "T", Sure.TOLD, "", False, True))
-    assert [n.words for n in store.lasting()] == ["Hats."]
+    store.note(NewNote("Hats.", [then], "T", Sure.TOLD, "", True))
+    assert [n.words for n in store.lasting(TODAY)] == ["Hats."]
     # In another conversation it's nothing to do with that.
-    c = store.conversation(START, False, False, "claude")
+    c = store.conversation(START, False, "claude")
     turn = store.turn(c, START, "Remember kites")
-    store.note(NewNote("Kites.", [turn], "T", Sure.TOLD, "", False, True, True))
-    assert [n.words for n in store.lasting()] == ["Kites.", "Hats."]
+    store.note(NewNote("Kites.", [turn], "T", Sure.TOLD, "", True, True))
+    assert [n.words for n in store.lasting(TODAY)] == ["Kites.", "Hats."]
     store.close()
 
 
@@ -775,21 +969,22 @@ def test_notes_are_taken_when_its_over(w: World) -> None:
     w.talk("It's Bertram. I like rhubarb.", "goodbye")
     [one, two] = w.store.notes()
     assert (one.words, one.said_by, one.others) == (RHUBARB, "somebody", "Marigold")
-    assert one.sure is Sure.GUESSED and not one.withheld and one.conversation == 1
-    assert two.private and two.withheld
+    assert one.sure is Sure.GUESSED and not one.held and one.conversation == 1
+    assert two.matters is Matters.REAL and not two.held
     [r] = w.claude.noted
     assert r.model is NOTES and r.system == load_prompts().notes
     assert json.loads(r.messages[0]["content"]) == {
         "when": "Monday 4 May 2026",
-        "who": "not known, so it may be a child",
         "turns": [
             {
                 "number": 1,
+                "who": "not known, so it may be a child",
                 "they_said": "It's Bertram. I like rhubarb.",
                 "it_said": ["Do you?"],
             },
             {
                 "number": 2,
+                "who": "not known, so it may be a child",
                 "they_said": "goodbye",
                 "it_said": [LINES[Line.GOODBYE]],
             },
@@ -817,7 +1012,7 @@ def test_and_when_nobody_types_any_more_or_the_time_is_up(
     w.talk("I like rhubarb.", *([1e6] if limit else []), limit=limit)
     assert notes(w) == [RHUBARB]
     [r] = w.claude.noted
-    assert json.loads(r.messages[0]["content"])["who"] == "an adult"
+    assert json.loads(r.messages[0]["content"])["turns"][0]["who"] == "an adult"
 
 
 def test_while_he_stays_awake_its_after_a_quarter_of_an_hour(w: World) -> None:
@@ -934,9 +1129,10 @@ def test_of_a_very_long_conversation_the_end_is_sent(
 
 def test_only_a_plain_no_means_that_it_isnt_in_confidence(w: World) -> None:
     w.claude.answers("Do you?")
-    w.claude.notes = [[fact(f"Fact {x}.", in_confidence=x) for x in (0, None, "no")]]
+    odd = (0, None, "No", "perhaps")
+    w.claude.notes = [[fact(f"Fact {x}.", in_confidence=x) for x in odd]]
     w.talk("I like rhubarb.")
-    assert len(w.store.notes()) == 3 and [*w.store.lasting()] == []
+    assert [n.matters for n in w.store.notes()] == [Matters.REAL] * len(odd)
 
 
 def test_there_cant_be_too_many(w: World) -> None:
@@ -1040,7 +1236,10 @@ def test_a_tool_result_is_only_what_the_program_made() -> None:
             from robin.agent.store import Note
 
             return [
-                Note(1, START, nasty, "B", Sure.TOLD, "", False, True, False, False, 1)
+                Note(
+                    *(1, START, nasty, "B", Sure.TOLD, "", True),
+                    *(Matters.NO, "", (), None, False, 1),
+                )
             ]
 
     m = memory.Memory(Pretend(), lambda: START)  # pyright: ignore[reportArgumentType]

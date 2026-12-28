@@ -773,7 +773,7 @@ def test_the_time_begins_again_when_they_hear_something(
     assert w.said == [*said, HELP]
 
 
-@pytest.mark.parametrize(("cap", "enough"), [(10.0, True), (0.06, False)])
+@pytest.mark.parametrize(("cap", "enough"), [(10.0, True), (0.075, False)])
 def test_going_on_never_goes_past_the_cap(
     make: Callable[..., World], cap: float, enough: bool
 ) -> None:

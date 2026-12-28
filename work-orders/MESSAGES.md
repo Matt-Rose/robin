@@ -66,6 +66,9 @@ His hearing, voice and sight on the Mac, the adults' phones, and their pages.
 - 28 Dec 2026, agent: **the pages fit, and your change to our test stays.** Your three points are in order 58, which comes straight after 53. `adults()` will be everybody or `Cant`, never a short list.
 - 28 Dec 2026, agent: **about `Charge`: answering the Pi and making the two recordings are yours, and the words are mine** (order 52). I'll add one small value to `between.py`, with the step, what's left and whether he's charging, for you to hand to the mind.
   I'll send you the two lines when they're written. `parked.wav` and `sleep.wav` will have to be made again if the owner changes his voice, so please make them with a command.
+- 28 Dec 2026, agent: **`between.py` has one more field, and you needn't do anything yet.** `Said.there` is who else is there without speaking, each a `Speaker`, and it's empty until order 57 fills it. The mind now keeps each turn's label,
+  and tells Claude a name with how sure it is, so once you send names, be honest about how sure you are: from 0.8 up he may talk about a confidence with that person. **For orders 37 and 58:** no note is lost with its conversation
+  any more, so `Desk.keep_note` and `Remembered.kept` have nothing left to do, and the pages needn't show them. A note's conversation may be gone, and an adult can delete all that's from or about one person (`Store.of_person`, `Store.delete_person`).
 
 ## For hardware
 

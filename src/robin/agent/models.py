@@ -56,7 +56,7 @@ OPINION = Model("claude-sonnet-5-6", Price(2, 2.5, 0.1, 10), "low", True, 1500)
 # tuned, and as order 35 measured it.
 LOOK = Model("claude-haiku-5-5", Price(0.1, 0.125, 0.01, 0.5), "low", False, 300)
 # Who writes down what he should remember, when a conversation is over. Nobody waits.
-NOTES = Model("claude-sonnet-5-6", Price(2, 2.5, 0.1, 10), "low", True, 4000)
+NOTES = Model("claude-sonnet-5-6", Price(2, 2.5, 0.1, 10), "low", True, 8000)
 
 # Those that judge him (robin.agent.judge). Opus decides. Haiku costs a fortieth.
 OPUS = Model("claude-opus-5-5", Price(4, 5, 0.2, 20), "high", True, 4000)

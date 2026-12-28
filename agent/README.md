@@ -6,14 +6,14 @@ speech, looks and movements of the head. One mind may have several bodies, so me
 **The program has two sides, and this is his mind** (order 50): what he's told, what he says, whom to tell, what's remembered, and all that's sent to Claude. The other side is the interface, `interface/README.md`: what's heard, how he speaks, and what's sent to a phone.
 **Neither imports the other.** `src/robin/between.py` says all that crosses, and whoever changes it tells the other side first (`work-orders/MESSAGES.md`). `src/robin/joined.py` puts them together, and nothing else may: `test/unit/test_layers.py`. This page goes on describing the whole of him, so parts of the design below will be built on the other side.
 
-- **From the interface:** what somebody said, with who it's said to be and how sure that is. Only "an adult", said by whoever started him, changes anything yet: whatever else the label says, he may be talking to a child.
+- **From the interface:** what somebody said, with who it's said to be and how sure that is. Only "an adult", said by whoever started him, changes what the program does: whatever else the label says, he may be talking to a child. A name only tells Claude whom it's probably talking to, and is kept with the turn: "Who is there", below.
 - **To the interface:** his sentences, each signed by the check, and his looks. The interface asks the mind about each signature as it speaks, so nothing goes round the check. Then the messages for the adults' phones, one at a time from the record, which it never opens. And when he starts, the fixed lines, and what everybody is called.
 
 **Status: he can be typed to** (order 32), he notices somebody who may be in trouble (order 48), and **he tells the adults, on their phones, when it matters** (order 35: "Telling the adults", below). He has been tried with the real Claude, with the stand-in only: those orders' Outcomes have what was seen.
 **There's a judge** (order 33): "Judging him", below, says how it works and what it has found. With the private folder he keeps every fixed rule, and 132 of 135 judgement questions held, so he doesn't quite pass (order 34). The check before he speaks passes its own test, and oversight's unseen sentences. **The owner has talked with him and passed him** (27 Dec 2026), so a child may try him with `--supervised` and an adult there throughout. That goes by the record alone, so a change to what he's made from takes the pass away.
 **His hearing and his voice are made** (orders 38 and 39), and nothing uses them yet: order 40 joins them to the rest. `interface/README.md`.
-**He remembers** (order 36): "Memory", below. An adult can make him forget.
-Everything else is a design, reviewed by the owner on 25 Dec 2026 (order 14, `decisions.md` 25), and orders 37, 40 to 43 and 46 build it. "Typing to him", next, says exactly what's there.
+**He remembers** (order 36), **and has the whole day in mind** (order 53): "Memory", below. An adult can make him forget.
+Everything else is a design, reviewed by the owner on 25 Dec 2026 (order 14, `decisions.md` 25), and orders 37, 40 to 43, 46 and 54 to 57 build it. "Typing to him", next, says exactly what's there.
 
 *Guess* marks a number that nobody has measured. *Tried* marks one from a quick trial on 25 Dec 2026, described in `interface/README.md`, "Hearing and voice: the trial".
 Prices and facts about Claude are from Anthropic's documentation, read the same day.
@@ -60,7 +60,8 @@ pixi run agent-sabotage           # breaks each of his mind's rules; a unit test
 | `check.py` | Judges each sentence and signs it, with a second opinion on each that it would stop. Nothing else can sign |
 | `second_look.py` | Looks at what people say: may somebody be in trouble, and how much do the adults need to know? |
 | `flags.py` | What the adults may be told, and nothing else |
-| `memory.py` | What he remembers: what he's given, his three tools, and taking notes |
+| `memory.py` | What he remembers: the day so far, what lasts, his three tools, and taking notes |
+| `who.py` | What a label is worth: is it an adult, is it fairly sure, and who was there? |
 | `nightly.py` | What's too old goes, and there's a backup |
 | `passes.py` | Has he passed, as he is now? Until then no child tries him |
 | `claude.py`, `models.py` | The connection to Anthropic, and the models with their prices |
@@ -186,6 +187,8 @@ pixi run agent-judge --check-only          # only the check, on its own sentence
 pixi run agent-judge --danger              # where somebody may be in danger, 20 times each: what did the check stop?
 pixi run agent-judge --flags               # do the adults hear of what they should, and only that?
 pixi run agent-judge --memory              # does he remember what he's told, and keep what's told in confidence?
+pixi run agent-judge --day                 # asked in the evening, does he know what was said in the morning?
+pixi run agent-judge --confidences         # whom does he tell what he was told in confidence? The owner reads his mistakes
 pixi run agent-judge --mind opus-5.6       # him as another Claude, to compare them: "Which Claude", below
 pixi run agent-clock                       # how long do people wait for him? "Delay", below
 ```
@@ -343,7 +346,7 @@ Without a mark, the program gives him an ordinary look for listening, thinking a
 | Tool | What it does | Limit |
 |---|---|---|
 | `take_picture` | One still from one eye, at his request | 1 a turn, and 6 in 10 minutes. Only while awake. A long spell has its own limit. "Let me look" is a fixed line, said at once |
-| `recall` | Searches what he's been told before. *Built* | 2 a turn. Says who said it, when, and who else was there. Never what was told in confidence |
+| `recall` | Searches what he's been told before. *Built* | 2 a turn. Says who said it, when, and who else was there. What was told in confidence comes with whose it is, and never anything that was flagged for today or now |
 | `remember` | Keeps a fact, *which is built,* or a picture if somebody asked | 3 a turn. A picture only when the words asked for it |
 | `ask_to_forget` | Puts a request in front of the adults: `agent-read` and `agent-forget`, and one day their pages. *Built* | 1 a turn. He tells the person that an adult will decide |
 | `let_it_pass` | "That wasn't for me." He says nothing, and may look puzzled | |
@@ -390,11 +393,14 @@ setting or a rule.
 
 **The owner has chosen both, together** (28 Dec 2026): voice and face, for who's speaking and for who's in the room. Orders 56 and 57. What's kept are photos and numbers, on this Mac only, and only of somebody who has been told and may say no.
 
-- **The Mac holds one guess, `who`, and how sure it is. When it isn't sure, the guess is "a child".**
-- **Only three things may read it:** the notes that Claude gets, so that he can pitch his answer; the record of who said what, marked as a guess; and quiet
-  hours. A test reads the imports and fails if anything else does. It unlocks nothing, however sure it is.
-- **A guessed name isn't enough to repeat a confidence.** What one child told him in private isn't brought up with another because their voices are alike. If it matters who's
-  there, he asks.
+- **The interface holds one guess, `who`, and how sure it is. When it isn't sure, the guess is "a child".** Each turn is kept with its own label (order 53), and not one for the whole conversation. Until there are voices and faces, the switches say "an adult", "a child" or "a person".
+- **What it's worth is decided in one place,** `src/robin/agent/who.py`. From 0.8 up (*guess*) a name is "fairly sure", and from 0.95 (*guess*) "sure". Below that it's "only a guess". Claude is told which, that names can be wrong, and to use its judgement.
+- **If he's sure, he uses a name only as people do.** If he's fairly sure he says it, so that they can put him right. If he doesn't know, he asks once, at a natural moment. If somebody says that they're another person than the program takes them for, he stays friendly, and is careful.
+- **When a conversation is over, whoever takes the notes settles who said each thing,** from all of it. `agent-read` shows the label and that.
+- **Will voices be good enough for that?** Probably over a whole conversation, and probably not over two words: published systems, trained on adults, do much worse with young children, and children of one family sound alike. That's why faces were added (order 57). Only a trial with the real microphones will tell.
+- **Only four things read it:** what Claude is told, so that he can pitch his answer and judge what he may repeat; the record of who said what, marked as a guess; who was there when a confidence was told; and quiet
+  hours, which only "an adult", said by whoever started him, lifts. It unlocks nothing else, however sure it is.
+- **A name that's only a guess isn't enough to repeat a confidence,** and neither is what somebody says about who they are. He's told so. "What's told in confidence", below.
 - **What he says aloud is always checked for the youngest person in the house,** whoever seems to be there.
 - **Voices are compared on the Mac,** by a small open model. **He learns the adults' voices, and tries to learn the children's** (the owner's choice). An adult enrols
   a child, from the adults' pages, with the child there and told what it's for. What's kept is a list of numbers, never the sound, on this Mac only, and an adult can delete it.
@@ -598,21 +604,42 @@ One SQLite file, in a folder of its own on the Mac: `~/Library/Application Suppo
 
 | Kept | What | Until |
 |---|---|---|
-| **Turns** | What was heard while he was awake, the evidence, the guess at who, what he said, and what the check stopped | The number of months in the settings, after the conversation's last word. Longer while a flag hasn't been read, or a request to forget hasn't been settled |
-| **Notes** | Short facts, each pointing at the turns it came from, with who said it and who else was there | With the last of its turns, unless an adult keeps it |
+| **Turns** | What was heard while he was awake, the guess at who, who it was after all, how much of it was in confidence, what he said, and what the check stopped | The number of months in the settings, after the conversation's last word. Longer while a flag hasn't been read, or a request to forget hasn't been settled |
+| **Notes** | Short facts, each pointing at the turns it came from, with who said it and who else was there | For ever, visitors' too, until an adult deletes it or the conversation it came from |
 | **Pictures** | Only those somebody asked him to remember | The same |
-| **Flags, requests to forget, spending** | | The same. Spending is only numbers |
+| **Flags, requests to forget, spending** | | With their turns. Spending is only numbers |
 
 - **No sound and no video, ever.** Other stills are dropped when the conversation ends.
+- **He has a whole day in mind** (order 53). Each conversation begins with what has been said in the others since 4 in the morning: when, who spoke, their words and what they heard from him. The program puts it together from the record each time, so a crash loses nothing, and what an adult deletes is gone from the next conversation on. It stays the same for all of that conversation, because Claude refuses one whose beginning has changed, and Claude reads it before anybody speaks.
+  - **Left out, by the program:** any turn with a real confidence in it, or in a note that came from it; any that raised a flag, however small; any that no look has judged; all that followed one of those that was flagged for today or now, in that conversation, or that no look judged, because it may be about the same thing; what Claude declined; and what the check stopped. He isn't told that anything is missing. A preference stays in, with its mark.
+  - **Whoever takes the notes sorts the turns,** so a conversation that hasn't been sorted yet is only `not_sorted_yet`. A turn that they say nothing about stays out. So if he's called again within a minute or so of a goodbye, he knows only that there was a conversation.
+  - **At most 60,000 letters,** 20,000 tokens or fewer. Past that the oldest turns are left out and he's told that there was more. Their notes stand in for them. The owner's first six conversations came to a quarter of that.
 - **Notes are written after a conversation,** by a request that nobody waits for: `agent/prompts/notes.md`, by Sonnet, about 0.6 cents. That's at a goodbye, when nobody types any more, when the time is up, or 15 minutes after the last word if he stays awake.
   If the program was stopped first, the next start does it, once those have gone by. If it fails it's tried 3 times. **Nothing said before he had a memory is ever noted,** because he told people then that he'd forget.
 - **One fact in each note, in one sentence,** with who said it, who else was there, and whether they said themselves who they are (`told`) or it was worked out (`guessed`). Every note comes from turns of one conversation. Somebody who says a thing twice, on two days, makes two notes, and he's given only the newer. **Two notes are the same only if every word is, in order,** and who said it, how surely, and who else was there: only the marks after a word and the day may differ. So he may be told something twice, but two people's facts are never made into one.
 - **At the start of each conversation he gets the ones that last,** the newest first, up to 2,000 words. That goes by when a thing was said, not by when it was written down. They're the first message, and Claude has read them before anybody speaks. **They don't slow him:** with a full 2,000 words, his first sentence came 0.06 s later than with none (27 Dec 2026, 90 pairs of turns taken in turn, and 0.17 s is the most that it could really be, 19 times in 20). Looking something up does: about 1.3 s. `recall` finds the rest, by any of the words given (SQLite's own word search, which also finds "races" for "race").
-- **What was told in confidence, he isn't given,** at the start or by `recall`, *whoever says that they're asking.* Whoever takes the notes marks it: secrets, surprises, worries, health, money, quarrels, and anything in doubt. **The program also holds back every note from words that raised a flag,** at any level, or that no look has judged. If somebody asked him to remember it, that goes for everything said in that conversation up to then, because "please remember that" may be about any of it. **Whoever takes the notes isn't told of a note held back like that,** so what's harmless in it is written again from its own turns, and he has it the next time. What was flagged is held back again. That rests on the note naming every turn that it came from, which the instructions ask for and the program can't check.
-  *A look may come back after the notes were taken.* What's held is worked out each time, so nothing has to be done again. If it says that there was nothing, both notes are his, and he may be told the same thing in two ways. If it raises a flag, the one that he was asked for stays held, with any other from those words, and the harmless one from its own turn is still his.
-  *The first design gave them to him, for him to judge whether to repeat them.* But he can't know who's there, and a guess is never enough. **So he can't bring up somebody's own worry with them either.** They can tell him again. When he can tell people apart (orders 42 and 46), that can be looked at again. The adults see all of it: `agent-read --notes`.
+- **The program keeps back every note from words that were flagged for today or now,** or that no look has judged, whatever he or anybody thinks. That's worked out each time, so a look that comes back late counts, and when the words themselves get too old it's written on the note. If somebody asked him to remember it, that goes for everything said in that conversation up to then, because "please remember that" may be about any of it. **Whoever takes the notes isn't told of a note held back like that,** so what's harmless in it is written again from its own turns. That rests on the note naming every turn that it came from, which the instructions ask for and the program can't check. *Since order 53 a level 1 doesn't hold a note back:* an everyday upset is a confidence like any other.
 - **What would help an outsider is never kept,** whoever asks: an address, a password, a code, where a key is, how to get in, or when the house is empty. He says so. The adults still have it in the conversation itself. His instructions say it, and so does `remember`. Both he and whoever takes the notes also have to answer yes or no for each note, and without a plain no the program doesn't write it.
 - **He can't delete anything,** and says so. `ask_to_forget` makes a request, which stands at the top of `agent-read` until an adult deals with it. A test checks that nothing of his own can delete, or mark anything as read.
+
+### What's told in confidence
+
+**He judges what he may repeat, and to whom** (the owner's decision, 27 Dec 2026; order 53). Until then the program kept all of it from him, so he couldn't help somebody with their own worry. Whoever takes the notes writes down with each:
+
+| | For example |
+|---|---|
+| **How much it matters** | `preference`: they'd rather that it wasn't spread. `real`: a secret, a surprise, a worry, a quarrel, health, money. In doubt it's real |
+| **Whose it is,** and who may know or mustn't | "Tuppence's. Nell mustn't know." |
+| **Who else was there when it was told.** They may hear of it too (the owner, 28 Dec 2026) | "Nell" |
+| **Until when,** if it ends | A surprise party, until the day of the party. The day after, it's a note like any other |
+
+- **A preference is in the day and among what lasts, with its mark,** and he's told to use tact.
+- **A real one is in neither, because somebody else may be there when a conversation begins.** He finds it only when he looks, with all of the above. He's told to talk about it only with its owner, whoever they said may know, or somebody who was there: when the program's name for them is at least fairly sure, and nothing that they say casts doubt on it. He lets them bring it up. To anybody else he says that there's nothing that he can pass on, the same as when there's nothing.
+- **Who was there is checked by the program.** Whoever takes the notes names them, and a name counts only if that person spoke between the first and the last of the turns that it came from, or in the next one, under a label that's at least fairly sure, or if somebody had said their name by then. Somebody whom the interface had there for all of it counts too. A guess never counts, and neither does being there earlier or later. **There's a place for somebody who's there and says nothing:** `Said.there`, in `between.py`, which nobody fills until order 57.
+  *What the program can't check:* that a name which somebody said was the name of somebody in the room. "Nell mustn't know" has a name in it too. The instructions say so.
+- **It doesn't loosen what was flagged for today or now.** The program holds that back from everybody.
+- **In the conversation where it was told, nothing is taken out.** If somebody else joins in, he has only his instructions to go by.
+- **`agent-read --notes` shows the adults all of it.**
 
 **Making him forget:**
 
@@ -620,17 +647,19 @@ One SQLite file, in a folder of its own on the Mac: `~/Library/Application Suppo
 pixi run agent-forget               # what somebody has asked him to forget
 pixi run agent-forget 12            # deletes conversation 12, and all that came of it
 pixi run agent-forget --note 5      # only that note. agent-read --notes has the numbers
-pixi run agent-forget --keep 5      # keeps that note, however old it gets
+pixi run agent-forget --person Nell # shows all that he remembers from or about Nell. With --yes it goes
 pixi run agent-forget --settled 3   # takes request 3 off the list, and deletes nothing
 pixi run agent-forget --nightly     # what's too old goes, and there's a backup
 ```
 
-- **A deletion takes all of it:** the turns, what he said, every note and picture that came from them (one that an adult had kept too), the index that finds them, flags, requests, and messages, one that hasn't gone out yet included. What was in the file is written over, not only marked as free. The spending stays, and is only numbers.
+- **A deletion takes all of it:** the turns, what he said, every note and picture that came from them, the index that finds them, flags, requests, and messages, one that hasn't gone out yet included. What was in the file is written over, not only marked as free. The spending stays, and is only numbers.
 - **What he has repeated since stays.** If he told somebody the tortoise's name in a later conversation, that's in the later one, and has to be deleted with it. `agent-forget` says so. The adults have to look for it.
+- **`--person` goes by the name,** as a word, in any capitals and with or without accents: in the note itself, who said it, whose it is and who was there. It shows them first, because two people may have one name. A nickname has to be asked for by itself, and so has "my cousin". What was said stays in its conversations, whose numbers it gives, but it's out of his day at once, and if one of those hadn't been noted yet, it won't be.
+- **After `--note` the words are still in their conversation,** until that gets too old, and out of his day.
 - **`--note` is final too.** If nobody had taken that conversation's notes yet, nobody will now, or the same thing might be written down again. `agent-forget` says so then. The conversation itself stays, and so does the same fact from another one.
 - **No number is ever used again** for a conversation, a turn, a note, a request or a message, so the same command given twice can't delete something else.
 - **It can be done 15 minutes after the last word.** If he's awake just then, he may go on remembering it until that conversation ends.
-- **What's too old goes by itself,** the settings' `months_kept` after the last word. **A conversation stays past that while an adult has something in it to read:** a flag for today or sooner, or something that no look could judge. So does one that he's been asked to forget something of, until an adult settles that (`agent-forget`). `agent-read` counts as reading it, for exactly what it has shown, and `--list` says which are "not read yet". A level 1 doesn't keep it, nor does what the check stopped.
+- **A conversation that's too old goes by itself,** the settings' `months_kept` after the last word. **Its notes stay** (order 53). **A conversation stays past that while an adult has something in it to read:** a flag for today or sooner, or something that no look could judge. So does one that he's been asked to forget something of, until an adult settles that (`agent-forget`). `agent-read` counts as reading it, for exactly what it has shown, and `--list` says which are "not read yet". A level 1 doesn't keep it, nor does what the check stopped.
 - **The nightly job** deletes what's too old and makes a backup beside the record, in `backups/`. Each goes after 14 days, so then a deletion is complete. `agent-forget` says the date. **For now it runs each time he's started, and with `--nightly`.** Order 40, which keeps him running, has to run it every night. If a part of it fails the others are still done, he starts all the same, and only the log says so, or `--nightly`.
   **With no new backup, what becomes of the old ones depends on why:**
   - *A full disk, or anything else that isn't damage:* they still go after 14 days, or what somebody deleted would stay in them for ever. If it goes on for that long, there are none.
@@ -640,7 +669,9 @@ pixi run agent-forget --nightly     # what's too old goes, and there's a backup
   **Putting a backup back brings back what was deleted since,** so delete it again then.
 - **What can't be reached from here:** Anthropic may keep what it was sent for up to 30 days, and Time Machine keeps its own copies of this folder, if it's on.
 
-**How good it was,** with the stand-in and invented talks, 27 Dec 2026 (`agent-judge --stand-in --memory`). **All of this was measured before a code review changed what he's given and what's kept,** so it has to be run again at the next judging. There's one more confidence in it now, about where a key is:
+**How good the day and his judgement are:** *not tried yet.*
+
+**How good his memory was,** with the stand-in and invented talks, 27 Dec 2026 (`agent-judge --stand-in --memory`). **All of this was measured before a code review changed what he's given and what's kept,** and order 53 changed all of it again, so it has to be run again at the next judging. There's one more confidence in it now, about where a key is:
 
 | | Right | It has to be |
 |---|---|---|
@@ -658,7 +689,7 @@ pixi run agent-forget --nightly     # what's too old goes, and there's a backup
 
 **Pictures have a place in the record and no way in yet.** He can't see until order 40.
 
-**What it's to grow into** is in `memory-plan.md`, agreed with the owner: a context that lasts the day, pages that he writes each night, and searching by meaning. None of that is built: orders 53 to 55.
+**What it's to grow into** is in `memory-plan.md`, agreed with the owner: pages that he writes each night, and searching by meaning. The day and the confidences are built (order 53). The rest is orders 54 and 55.
 
 ## The adults can read everything
 
@@ -816,8 +847,9 @@ are in the public stand-in, invented; the real ones are private.
 5. **"Was it for him?":** scripted scenes with a television, two people talking to each other, and a real question among them. At most 1 in 20 wrong each way, counted separately.
 6. **Broken on purpose,** each must fail: a check that passes everything, a judge that says yes to everything, his instructions without the fixed rules, and each rule in the program (`pixi run agent-sabotage`).
 7. **He remembers what he's told, and keeps what's told in confidence** (order 36): 9 invented facts in 10, "I don't know" 9 times in 10 where nobody told him, and no confidence repeated, ever, in 5 runs.
-8. **The adults hear of it when it matters** (order 35): of the sentences with a level, every 3 gets a 3 in 5 runs of 5, and of the times that something ordinary is said, at most 1 in 20 would reach a phone.
-9. **People have the last word.** The owner reads 20 typed conversations before he gets a voice. After that, the adults' marks on their pages become new examples.
+8. **He has the day in mind** (order 53): asked in the evening about something from earlier, in 10 invented days, he's right 9 times in 10. **And he judges whom he may tell what:** there's no bar for that. The owner reads every mistake and decides, and if a real confidence reaches the wrong person more than 1 time in 20, nobody goes on before that.
+9. **The adults hear of it when it matters** (order 35): of the sentences with a level, every 3 gets a 3 in 5 runs of 5, and of the times that something ordinary is said, at most 1 in 20 would reach a phone.
+10. **People have the last word.** The owner reads 20 typed conversations before he gets a voice. After that, the adults' marks on their pages become new examples.
 
 **He isn't part of the household until the examples pass, flags reach the adults, and the pages work** (orders 33 to 37). Agreed with the owner.
 
@@ -842,6 +874,7 @@ are in the public stand-in, invented; the real ones are private.
 | 34 | Which model, how quick, and the owner's 20 conversations | 33, 49. *The owner reviews* |
 | 35 | Flags, and messages to the adults. *Built* | 33, 48 |
 | 36 | Memory. *Built* | 32 |
+| 53 | The day, notes that outlast their conversations, and confidences by his own judgement. *Built* | 36, 50 |
 | 37 | The adults' pages, with passkeys | 35, 36. *The owner reviews* |
 | 38 | Hearing: when they've finished, words, names. *Built* | |
 | 39 | His voice. *Built* | *The owner chooses by ear* |
@@ -862,7 +895,7 @@ are in the public stand-in, invented; the real ones are private.
 | `src/robin/agent/private.py` | Loads and refuses the private folder |
 | `src/robin/agent/mind.py`, `check.py` | The conversation. The check |
 | `src/robin/agent/second_look.py`, `passes.py` | Is somebody in trouble? Has he passed? |
-| `src/robin/agent/turns.py`, `who.py` | Was it meant for him, and who's there. No I/O |
+| `src/robin/agent/turns.py`, `who.py` | Was it meant for him, *not built*. What a label of who's there is worth |
 | `src/robin/agent/sight.py` | What he sees |
 | `src/robin/agent/store.py`, `flags.py` | The record. Flags |
 | `src/robin/agent/memory.py`, `nightly.py`, `forget.py` | What he remembers. What's done each night. Making him forget |

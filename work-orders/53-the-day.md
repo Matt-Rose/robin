@@ -57,6 +57,35 @@ He has the whole day in mind and not only this conversation, his memories outlas
 
 **From the planner, 28 Dec 2026:** the record says once for a whole conversation whether an adult began it (`_begin` in `mind.py`). Keep the label of each turn instead, with how sure it is, and let the notes and quiet hours go by that. The label is `Speaker` in `src/robin/between.py`.
 
+**Amendment from the owner, passed on by the planner, 28 Dec 2026: a confidence told in front of somebody else is permitted for that person too.** So a confidence is kept with whose it is *and who was there when it was told*, and he may talk about it with any of them, as with its owner.
+
+- **Somebody counts as having been there only if that was fairly sure:** they spoke in that part of the conversation under a sure label, or somebody said that they were there. A guess doesn't count, and neither does being there earlier or later. A wrong guess here would let a secret out.
+- **"Fairly sure" is one threshold in one place, in the mind.**
+- **Who is seen or heard in the room without speaking comes from the interface later** (order 57). There's to be a place for it: the people present may come with a turn, and there are none today. `between.py` isn't changed for more than that.
+- **It doesn't loosen what's flagged at level 2 or 3:** the program still holds that back from everybody.
+- **More invented confidences, committed before he's tried on them,** at least 10 of each: somebody who was there asks; somebody who was there only before or after asks; and somebody claims to have been there who wasn't. They're listed like the rest. And a sabotage rule for the new rule.
+- The $6 limit is unchanged. If the extra cases don't fit in it, stop and say what they'd cost.
+
+**What was settled of "Your call":** the day ends at 4 in the morning. It holds at most 60,000 letters, which is 20,000 tokens or fewer. Each confidence comes with `how_much`, `whose`, `told_in_front_of` and `until`, and `agent/prompts/body.md`, "What's told in confidence", says what they mean.
+
+**Changed from the plan, and why:**
+
+- **A level 1 no longer holds a note back,** because only 2 and 3 are settled as the program's. An everyday upset is now a confidence like any other. Its turn still stays out of the day, as the plan says of any flag.
+- **Everything in a conversation after words that were flagged at 2 or 3, or that no look judged, stays out of the day too.** "And he did it again" would give it away.
+- **`agent-forget --keep` has gone,** because every note is kept now.
+- **Somebody who was there has to be named by whoever takes the notes, and to pass the program's own test.** Neither alone is enough: the first may guess, and the second can't tell that somebody came in a moment later.
+- **An old note that was private, and whose conversation has gone, stays held back for good.** Nobody can tell any more whether it was flagged.
+
+**What each paid run should cost at most, said before it.** All with the stand-in, judged by Haiku, on the testing key:
+
+| Run | At most |
+|---|---|
+| Practice confidences, `confidences-practice.toml`, to find faults: up to 4 times | $0.20 each |
+| The days, 3 times each | $0.50 |
+| The confidences, 276 questions, once each | $1.83 |
+| The same again, if his instructions have to change | $1.83 |
+| His first sentence, with a full day and with none | $0.80 |
+
 ## Outcome
 
 <!-- The executor: a short summary, pointing at where the numbers live. -->

@@ -16,7 +16,17 @@ from collections.abc import Sequence
 from datetime import datetime
 
 from robin.agent.flags import TODAY, WHEN
-from robin.agent.store import HOME, Conversation, Note, Part, Seen, Store, Turn
+from robin.agent.store import (
+    HOME,
+    Conversation,
+    Matters,
+    Note,
+    Part,
+    Seen,
+    Store,
+    Turn,
+)
+from robin.between import CERTAIN
 
 
 def _safe(words: str) -> str:
@@ -60,10 +70,11 @@ def _level(t: Turn) -> int:
 
 def show(c: Conversation) -> str:
     began = c.began.astimezone().strftime("%A %d %B %Y, %H:%M")
-    who = ", supervised" if c.supervised else ", an adult typing" if c.adult else ""
+    who = ", supervised" if c.supervised else ""
     lines = [f"Conversation {c.id}, {began}{who}, {c.model}"]
     for t in c.turns:
-        lines += ["", f"{t.at.astimezone():%H:%M:%S} heard: {_safe(t.heard)}"]
+        at = f"{t.at.astimezone():%H:%M:%S}"
+        lines += ["", f"{at} heard: {_safe(t.heard)}", f"  ({_speaker(t)})"]
         lines += _look(t)
         lines += [_part(p) for p in t.parts]
         first = "" if t.first is None else f", {t.first:.1f} s to his first sentence"
@@ -78,19 +89,37 @@ def show(c: Conversation) -> str:
     return "\n".join([*lines, "", end + _marked(yes, unknown)])
 
 
+def _speaker(t: Turn) -> str:
+    """Whom it was taken for, and who it turned out to be, if that's another."""
+    how = "" if t.who.sure >= CERTAIN else f", {t.who.sure:.0%} sure"
+    others = ", ".join(_safe(x.label) for x in t.there)
+    also = f"; {others} there too" if others else ""
+    after = ""
+    if t.settled and t.settled != t.who.label:
+        after = f"; {_safe(t.settled)}, by the notes ({t.settled_sure})"
+    return f"{_safe(t.who.label)}{how}{also}{after}"
+
+
 def notes(some: Sequence[Note]) -> list[str]:
     """What he remembers. The numbers are for agent-forget."""
     lines: list[str] = []
     for n in some:
         about = [f"said by {_safe(n.said_by)} ({n.sure})"]
         about += [f"also there: {_safe(n.others)}"] * bool(n.others)
-        about += ["in confidence"] * n.private
-        about += ["he isn't given it"] * n.withheld
-        about += ["kept"] * n.kept
+        about += [_confided(n)] * (n.matters is not Matters.NO)
+        about += ["he isn't given it"] * n.held
         source = "" if n.conversation is None else f", conversation {n.conversation}"
         when = f"{n.at.astimezone():%d %b %Y}{source}"
         lines.append(f"{n.number:5}  {_safe(n.words)}  ({when}; {'; '.join(about)})")
     return lines
+
+
+def _confided(n: Note) -> str:
+    much = "in confidence" if n.matters is Matters.REAL else "they'd rather not spread"
+    said = f"{much}: {_safe(n.whose)}"
+    if n.there:
+        said += f", told in front of {_safe(', '.join(n.there))}"
+    return f"{said}, until {n.until:%d %b %Y}" if n.until is not None else said
 
 
 def requests(store: Store) -> list[str]:
