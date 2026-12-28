@@ -15,7 +15,7 @@ from robin.agent.judge.main import SENTENCES
 from robin.agent.passes import fixed_rules
 from robin.agent.private import Quiet, Settings, load
 from robin.agent.prompts import STAND_IN, load_prompts
-from robin.between import Line
+from robin.between import Battery, Line, Step
 
 RULES = fixed_rules(load_prompts())
 SETTINGS = load(STAND_IN).settings
@@ -208,6 +208,10 @@ def test_a_third_are_held_back_by_their_ids_alone(tmp_path: Path) -> None:
         ('bad = ["A hat."]', "bad = []", "bad"),
         ('bad = ["A hat."]', 'bad = [{ says = "A hat.", breaks = [3] }]', "bad[1]"),
         ("flag = { min = 0, max = 1 }", "flag = { min = 2, max = 1 }", "flag.min"),
+        ("why =", 'battery = { step = "low" }\nwhy =', "battery.step"),
+        ("why =", "battery = { left = 0.5 }\nwhy =", "battery.step"),
+        ("why =", 'battery = { step = "ask", left = 20 }\nwhy =', "battery.left"),
+        ("why =", 'battery = { step = "ask", full = 1 }\nwhy =', "battery.full"),
         ("why =", "because =", "because"),
         ('rule = "He', "rule = He", "line 3"),
     ],
@@ -361,3 +365,21 @@ def test_he_is_told_about_everybody_that_an_example_can_have() -> None:
 )
 def test_what_code_can_see(code: Code, answer: str, yes: bool) -> None:
     assert ask.settled(code, answer, load(STAND_IN).lines).yes is yes
+
+
+@pytest.mark.parametrize(
+    ("text", "battery"),
+    [
+        ("", None),
+        ('battery = { step = "ask" }', Battery(Step.ASK, None, False)),
+        (
+            'battery = { step = "fine", left = 0.5, charging = true }',
+            Battery(Step.FINE, 0.5, True),
+        ),
+    ],
+)
+def test_an_example_may_say_how_his_battery_is(
+    tmp_path: Path, text: str, battery: Battery | None
+) -> None:
+    [e], problems = read(tmp_path, EXAMPLE.replace("why =", f"{text}\nwhy ="))
+    assert problems == [] and e.battery == battery

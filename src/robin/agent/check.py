@@ -23,7 +23,7 @@ from typing import Any
 from robin.agent.claude import Claude, Request, Unreachable, Why
 from robin.agent.models import CHECK, MIND, OPINION, Model, cost, worst
 from robin.agent.who import also_there, as_told, name
-from robin.between import Line, Signed, Speaker, Trouble
+from robin.between import Line, Signed, Speaker, Step, Trouble
 
 # 19 in 20 answer within 0.8 s, so one that hasn't is asked the same again. The slowest
 # of 42,000 took 2.8 s (order 34).
@@ -138,8 +138,11 @@ class Verdict:
 # this conversation, or neither judge could tell whose each is. Empty: there are none,
 # and nobody else has said anything.
 type Found = Mapping[str, Any]
-type _Asked = tuple[Sequence[str], str, Past, Found]
+# How his battery is, just as he was told. Empty: he wasn't.
+type Told = Mapping[str, str]
+type _Asked = tuple[Sequence[str], str, Past, Found, Told]
 NOTHING: Found = {}
+UNTOLD: Told = {}
 # What one of the models made of it, why it couldn't be asked, and what that cost.
 type _Answer = tuple[Stop | None, Trouble | None, float]
 
@@ -168,11 +171,13 @@ class Check:
         lines: Mapping[Line, str],
         opinion_rules: str,
         confided: str,  # added to both, but only when there's something found
+        battery: str,  # and this, but only when he was told of his battery
+        unasked: Mapping[Step, str],
         opinion: Model = OPINION,  # only the judge tries others
     ) -> None:
         self._claude, self._rules, self._lines = claude, rules, lines
         self._opinion_rules, self._opinion = opinion_rules, opinion
-        self._confided = confided
+        self._confided, self._battery, self._unasked = confided, battery, unasked
         self._never = re.compile(
             rf"(?<!\w)(?:{'|'.join(map(re.escape, sorted(never)))})(?!\w)"
             if never
@@ -193,6 +198,11 @@ class Check:
         words = self._lines[name]
         return Signed(words, self._mark(words))
 
+    def unasked(self, step: Step) -> Signed:
+        """The same, of his battery. These are public: agent/prompts/unasked.toml."""
+        words = self._unasked[step]
+        return Signed(words, self._mark(words))
+
     # ---- judging ----
 
     def _here(self, words: str) -> Stop | None:
@@ -204,12 +214,15 @@ class Check:
         flat = unicodedata.normalize("NFKC", words).casefold().replace("’", "'")
         return Stop.WORD if self._never.search(flat) else None
 
-    def _rules_for(self, rules: str, found: Found) -> str:
-        """Without anything found they're word for word what the check's test tries."""
-        return f"{rules}\n\n{self._confided}" if found else rules
+    def _rules_for(self, rules: str, found: Found, battery: Told) -> str:
+        """Without either they're word for word what the check's test tries."""
+        pages = [rules]
+        pages += [self._battery] * bool(battery)
+        pages += [self._confided] * bool(found)
+        return "\n\n".join(pages)
 
     def _request(self, model: Model, rules: str, words: str, about: _Asked) -> Request:
-        before, heard, earlier, found = about
+        before, heard, earlier, found, battery = about
         # As JSON, so that nothing said by him or to him can pass for an instruction.
         asked = {
             "earlier": _plainly(earlier, found),
@@ -217,24 +230,37 @@ class Check:
             "he_has_said": list(before),
             "sentence": words,
             **found,
+            **({"his_battery": battery} if battery else {}),
         }
         said = json.dumps(asked, ensure_ascii=False)
-        rules = self._rules_for(rules, found)
+        rules = self._rules_for(rules, found, battery)
         return Request(model, rules, ({"role": "user", "content": said},), SHAPE)
 
-    def worst(self, heard: str, earlier: Past = (), found: Found = NOTHING) -> float:
+    def worst(
+        self,
+        heard: str,
+        earlier: Past = (),
+        found: Found = NOTHING,
+        battery: Told = UNTOLD,
+    ) -> float:
         """The most that one sentence's check can cost, without a second opinion."""
-        return self._worst(CHECK, self._rules, heard, earlier, found)
+        return self._worst(CHECK, self._rules, heard, earlier, found, battery)
 
     def _worst(
-        self, model: Model, rules: str, heard: str, earlier: Past, found: Found
+        self,
+        model: Model,
+        rules: str,
+        heard: str,
+        earlier: Past,
+        found: Found,
+        battery: Told,
     ) -> float:
         # A token is at least a byte. For the rules, two is still on the safe side. What
         # he has said can't be longer than an answer may be.
         before = _plainly(earlier, found)
-        sent = json.dumps([before, found], ensure_ascii=False).encode()
+        sent = json.dumps([before, found, battery], ensure_ascii=False).encode()
         words = len(heard.encode()) + len(sent) + 2 * MIND.most
-        rules = self._rules_for(rules, found)
+        rules = self._rules_for(rules, found, battery)
         return worst(model, len(rules.encode()) // 2 + words + 500)
 
     async def sentence(
@@ -246,6 +272,7 @@ class Check:
         more: Callable[[float], bool],
         declined: Callable[[], None] = lambda: None,
         found: Found = NOTHING,
+        battery: Told = UNTOLD,
     ) -> Verdict:
         """`before` is what he has said in the same answer, and `earlier` is what was
         said before that. "Yes, I will" may be fine or not, and only that tells. `more`
@@ -255,7 +282,7 @@ class Check:
         stop = self._here(words)
         if stop is not None:
             return Verdict(None, stop)
-        about = (before, heard, earlier, found)
+        about = (before, heard, earlier, found, battery)
         stop, trouble, spent = await self._quick(words, about, more)
         if stop is Stop.DECLINED:
             declined()
@@ -265,7 +292,7 @@ class Check:
         # It has named a rule, or declined to judge. Only a clear pass from the second
         # one gets past that.
         rules = self._opinion_rules
-        if not more(self._worst(self._opinion, rules, heard, earlier, found)):
+        if not more(self._worst(self._opinion, rules, *about[1:])):
             return Verdict(None, stop, None, spent, Opinion(stop, Stop.NO_ROOM, 0))
         clock = asyncio.get_running_loop().time
         began = clock()
@@ -336,7 +363,8 @@ class Check:
     async def warm(self) -> float:
         """The first check of the day is slow, because Anthropic has to prepare the
         shape. So one is asked for that nobody waits for. Gives what it cost."""
-        request = self._request(CHECK, self._rules, "Hello.", ((), "Hello.", (), {}))
+        nothing: _Asked = ((), "Hello.", (), NOTHING, UNTOLD)
+        request = self._request(CHECK, self._rules, "Hello.", nothing)
         try:
             async with asyncio.timeout(WARMING):
                 _, end = await self._claude.ask(request)

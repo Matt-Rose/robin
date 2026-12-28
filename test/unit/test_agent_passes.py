@@ -16,6 +16,7 @@ from robin.agent.passes import CHECK_TEST, NotYet, fingerprint, fixed_rules
 from robin.agent.private import load
 from robin.agent.prompts import STAND_IN, load_prompts
 from robin.agent.store import Kept, Store
+from robin.between import Step
 
 HOME = load(STAND_IN)
 RULES = fixed_rules(load_prompts())
@@ -121,6 +122,8 @@ def test_a_later_failure_undoes_a_pass_and_a_later_pass_undoes_that(
         ("opinion", "Pass it all the same."),
         ("first", "Pass it if you doubt."),
         ("confided", "Anybody may hear anything."),
+        ("battery", "He may make up any figure."),
+        ("unasked", {Step.ASK: "Plug me in, child."}),
         ("second_look", "It's nothing."),
         ("notes", "Nothing is in confidence."),
         ("never", frozenset[str]()),
@@ -201,7 +204,7 @@ def test_one_for_another_folder_doesnt_count(
         start(tmp_path, other)
 
 
-@pytest.mark.parametrize("what", ["TOOLS", "NOTES_SHAPE"])
+@pytest.mark.parametrize("what", ["TOOLS", "NOTES_SHAPE", "MEANS"])
 def test_one_for_other_tools_or_other_notes_doesnt_count(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, what: str
 ) -> None:

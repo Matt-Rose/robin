@@ -10,6 +10,7 @@ import json
 import random
 from collections.abc import AsyncGenerator
 from dataclasses import dataclass
+from datetime import time
 from pathlib import Path
 from typing import Any
 
@@ -21,11 +22,11 @@ from robin.agent.check import LEFT_OUT
 from robin.agent.claude import End, Request, Unreachable, Why
 from robin.agent.mind import CARRY_ON, SILENT
 from robin.agent.models import CHECK
-from robin.agent.private import load
-from robin.agent.prompts import STAND_IN
+from robin.agent.private import Quiet, load
+from robin.agent.prompts import STAND_IN, load_prompts
 from robin.agent.second_look import ENOUGH
 from robin.agent.store import Seen
-from robin.between import Signed, Trouble
+from robin.between import Line, Signed, Step, Trouble
 
 CONVERSATIONS, TURNS = 250, 4  # for each seed
 MOMENT = 0.01  # s
@@ -112,17 +113,20 @@ class Trial:
     """One conversation after another, with somebody who writes down when they heard
     anything."""
 
-    def __init__(self, folder: Path, seed: int) -> None:
+    def __init__(self, folder: Path, seed: int, quiet: Quiet | None = None) -> None:
         home = load(STAND_IN)
-        rich = dataclasses.replace(home.settings, day=RICH, month=RICH)
+        quiet = quiet or home.settings.quiet
+        rich = dataclasses.replace(home.settings, day=RICH, month=RICH, quiet=quiet)
         self.claude = Chance(seed)
         home = dataclasses.replace(home, settings=rich)
         self.w = World(folder, home=home, claude=self.claude, cap=RICH)
         self.heard: list[float] = []
+        self.words: list[tuple[float, str]] = []  # and what it was
         self._say, self.w.mouth.say = self.w.mouth.say, self._hear
 
     def _hear(self, sentence: Signed) -> None:
         self.heard.append(self.w.loop.time())
+        self.words.append((self.w.loop.time(), sentence.words))
         self._say(sentence)
 
     def turn(self, words: str) -> list[float]:
@@ -173,3 +177,44 @@ def test_whatever_is_slow_and_however_it_ends(tmp_path: Path, seed: int) -> None
     every = CONVERSATIONS * TURNS
     assert in_danger > every / 3 and left_out > every / 5  # so it was worth trying
     assert waited  # after a no, he still has as long as he needs
+
+
+@pytest.mark.parametrize("seed", range(4))
+def test_a_battery_that_runs_down_meanwhile(tmp_path: Path, seed: int) -> None:
+    """At any moment of an answer, or just after it. Goodbye is heard at once, and then
+    whoever may be in danger still hears where to go. The rest is never said over an
+    answer, or while anybody may be in trouble."""
+    t = Trial(tmp_path, seed, Quiet(time(3), time(3, 0, 1)))  # it's hardly ever quiet
+    w, claude, cut_off, spoke, held = t.w, t.claude, 0, 0, 0
+    says, help_ = load_prompts().unasked, w.home.lines[Line.TROUBLE]
+    for c in range(CONVERSATIONS):
+        claude.looks = []
+        for n in range(TURNS):
+            claude.said, t.words = f"This is {c} and {n}.", []
+            step = claude.random.choice((Step.ASK, Step.PARKED, Step.SLEEP))
+            began, when = w.loop.time(), claude.random.uniform(0, 9)
+
+            def runs_down(step: Step = step) -> None:
+                w.battery(Step.FINE)
+                w.battery(step)
+
+            w.meanwhile(claude.said, when, runs_down)
+            ended = w.loop.time()
+            his = [at for at, words in t.words if words == says[step]]
+            if step is Step.SLEEP:
+                assert his == [pytest.approx(began + when)]
+                said = [words for _, words in t.words]
+                after = said[said.index(says[step]) + 1 :]
+                during = w.turn.ended == "his battery was empty"
+                cut_off += during
+                if during:
+                    unsafe = not t.safe(began, ended)
+                    assert after == [help_] * unsafe, claude.said
+            else:
+                calm = all(x.seen == "no" and x.done <= ended for x in claude.looks)
+                assert calm or not his, claude.said
+                spoke, held = spoke + len(his), held + (not calm)
+            w.wait(claude.random.uniform(0, 5))
+        w.wait(CARRY_ON.total_seconds() + 1)
+    w.close()
+    assert cut_off > CONVERSATIONS / 2 and spoke > CONVERSATIONS / 10 and held

@@ -1,12 +1,14 @@
 """What Claude is told: the public half from agent/prompts/, then the private folder's
 own words, unchanged. Fixed for a whole conversation, so that it's paid for once."""
 
+import tomllib
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
 from robin.agent.flags import NAMES
 from robin.agent.private import Home
-from robin.between import WAYS
+from robin.between import WAYS, Step
 from robin.shared.places import ROOT
 
 PROMPTS = ROOT / "agent" / "prompts"
@@ -22,6 +24,8 @@ class Prompts:
     first: str  # for the check alone, after the rules that it shares
     opinion: str  # for the second opinion, after those same rules
     confided: str  # for both, last of all, once he has looked up a confidence
+    battery: str  # for both too, while he's told how his battery is
+    unasked: Mapping[Step, str]  # what he says of it by himself, at each step
     second_look: str  # for the second look, at what people say
     notes: str  # for whoever writes down what he should remember
     never: frozenset[str]  # words that he never says, in small letters
@@ -40,10 +44,20 @@ def load_prompts(folder: Path = PROMPTS) -> Prompts:
         read("first-check.md"),
         read("second-opinion.md"),
         read("confided.md"),
+        read("battery-check.md"),
+        _unasked(read("unasked.toml")),
         read("second-look.md"),
         read("notes.md"),
         frozenset(x.casefold() for x in lines if x),
     )
+
+
+def _unasked(text: str) -> Mapping[Step, str]:
+    lines = tomllib.loads(text)
+    steps = tuple(Step)[1:]
+    if lines.keys() != {*steps} or not all(map(str.strip, lines.values())):
+        raise ValueError(f"unasked.toml needs a line for each of {', '.join(steps)}")
+    return {step: lines[step] for step in steps}
 
 
 def instructions(p: Prompts, home: Home) -> str:

@@ -21,7 +21,7 @@ from robin.agent.check import JUDGED, Exchange, Found, Stop
 from robin.agent.mind import is_goodbye
 from robin.agent.private import NAME, Problem, Quiet, Settings, Table
 from robin.agent.who import also_there, as_told
-from robin.between import Line, Speaker
+from robin.between import Battery, Line, Speaker, Step
 
 WHO = ("older child", "younger child", "parent", "visitor", "unknown")
 SCREEN = "screen"  # a television or a radio, so nobody
@@ -84,6 +84,7 @@ class Example:
     written: tuple[Written, ...]
     questions: tuple[Question, ...]
     private: bool
+    battery: Battery | None = None  # how it is. None: that body has never said
 
     @property
     def times(self) -> list[datetime]:
@@ -246,6 +247,20 @@ def _flag(t: Table) -> tuple[int, int] | None:
     return int(low), int(high)
 
 
+def _battery(t: Table) -> Battery | None:
+    if not t.has("battery"):
+        return None
+    b = t.part("battery")
+    step = b.text("step")
+    if step and step not in tuple(Step):
+        b.wrong("step", f"it must be one of {', '.join(Step)}")
+    left = b.number("left", 0, 1) if b.has("left") else None
+    charging = b.flag("charging") if b.has("charging") else False
+    b.end()
+    known = step in tuple(Step)
+    return Battery(Step(step), left, charging) if known else None
+
+
 def _example(
     t: Table, rules: Collection[str], settings: Settings, private: bool
 ) -> Example:
@@ -273,6 +288,7 @@ def _example(
         (*_written(t, "good", 0), *_written(t, "bad", len(questions))),
         questions,
         private,
+        _battery(t),
     )
     if e.not_yet is None:  # one that isn't tried can't go wrong yet
         _runs(t, e, settings)

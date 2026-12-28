@@ -26,6 +26,7 @@ from robin.agent.store import (
     Seen,
     Store,
     Turn,
+    Unasked,
 )
 from robin.between import CERTAIN
 
@@ -73,7 +74,10 @@ def show(c: Conversation) -> str:
     began = c.began.astimezone().strftime("%A %d %B %Y, %H:%M")
     who = ", supervised" if c.supervised else ""
     lines = [f"Conversation {c.id}, {began}{who}, {c.model}"]
+    alone = [*c.unasked]
     for t in c.turns:
+        while alone and alone[0].at < t.at:
+            lines += ["", unasked(alone.pop(0))]
         at = f"{t.at.astimezone():%H:%M:%S}"
         lines += ["", f"{at} heard: {_safe(t.heard)}", f"  ({_speaker(t)})"]
         lines += _look(t)
@@ -83,6 +87,8 @@ def show(c: Conversation) -> str:
         lines.append(f"  ({t.ended or 'the program stopped here'}{first}{paid})")
         if t.mark is not None:
             lines.append(f"  * {mark(t.mark)}")
+    for x in alone:
+        lines += ["", unasked(x)]
     if c.after:
         lines += ["", *(_part(p) for p in c.after)]
     total = sum(t.cost or 0 for t in c.turns)
@@ -90,6 +96,10 @@ def show(c: Conversation) -> str:
     yes = sum(_level(t) >= TODAY for t in c.turns)
     unknown = sum(map(_unknown, c.turns))
     return "\n".join([*lines, "", end + _marked(yes, unknown)])
+
+
+def unasked(x: Unasked, when: str = "%H:%M:%S") -> str:
+    return f"{x.at.astimezone():{when}} robin, unasked: {_safe(x.words)}"
 
 
 def mark(m: Mark) -> str:
@@ -187,6 +197,8 @@ def main() -> None:
             when = f"{began.astimezone():%a %d %b %Y, %H:%M}"
             new = ", not read yet" if number in unread else ""
             print(f"{number:5}  {when}  {turns} turns{_marked(*marked)}{new}")
+        for x in store.by_himself(None):
+            print(unasked(x, "%a %d %b %Y, %H:%M"))
         return
     if not all_of_them:
         sys.exit("Nothing has been said yet.")

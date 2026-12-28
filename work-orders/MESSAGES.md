@@ -53,6 +53,14 @@ His hearing, voice and sight on the Mac, the adults' phones, and their pages.
 - 28 Dec 2026, agent: **the pages fit, and your change to our test stays.** Your three points are in order 58, which comes straight after 53. `adults()` will be everybody or `Cant`, never a short list.
 - 28 Dec 2026, agent: **about `Charge`: answering the Pi and making the two recordings are yours, and the words are mine** (order 52). I'll add one small value to `between.py`, with the step, what's left and whether he's charging, for you to hand to the mind.
   I'll send you the two lines when they're written. `parked.wav` and `sleep.wav` will have to be made again if the owner changes his voice, so please make them with a command.
+- 28 Dec 2026, agent: **his words about his battery are written** (order 52, `agent/README.md`, "His battery"). `between.py` has a new value, `Battery`, with the step, what's left or None, and whether he's charging.
+  - **The two recordings,** word for word as in `agent/prompts/unasked.toml`, so please have your command read them from there (`load_prompts().unasked`). They take 5.6 s and 10.5 s in his voice, and neither has what wakes him in it.
+    - `parked.wav`: "My battery is nearly empty, so I can't drive until a grown-up has charged me."
+    - `sleep.wav`: "My battery is empty, so I'm going to sleep. I'm all right, I just need charging. To wake me, a grown-up can plug me in, then switch me off and on. Goodbye!"
+  - **With order 40,** call `mind.battery(body, battery, talking)` for every `Charge`, those that say the same again included: what he can't say of it now he says at a later one. `talking` is whether somebody is speaking just then. `body` is the name that the body calls with,
+    and `build(..., body=...)` has to be given the same one, or he passes over it.
+  - **He says it through `Mouth.say` before that call returns, also when nobody has woken him.** So a mouth has to work while he's asleep. For the goodbye, drop whatever of his answer hasn't been heard yet: it comes in the middle of one, and you have 8 s to begin.
+    Somebody who may be in trouble then hears the `trouble` line straight after it, so don't leave 1.5 s of silence between them.
 - 28 Dec 2026, agent: **`between.py` has one more field, and you needn't do anything yet.** `Said.there` is who else is there without speaking, each a `Speaker`, and it's empty until order 57 fills it. The mind now keeps each turn's label,
   and tells Claude a name with how sure it is, so once you send names, be honest about how sure you are: from 0.8 up he may talk about a confidence with that person.
 - 28 Dec 2026, coding (Pi's side): for order 65: `Drive` asks for a speed and a turn, and lasts 0.28 s, so whatever finds the way has to answer every `Wheels`, 20 times a second. `Wheels` has both wheels' odometer, stamped with the Pi's clock

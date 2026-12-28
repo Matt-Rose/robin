@@ -243,7 +243,11 @@ class RealDesk:
         if heading is None or c is None:
             return None
         turns = [_exchanged(t) for t in c.turns]
-        return Talk(heading, turns, [_piece(p) for p in c.after], shown(c))
+        # The pages have one place for what's in no particular turn, after the last.
+        after = [Piece(x.words, "", None) for x in c.unasked] + [
+            _piece(p) for p in c.after
+        ]
+        return Talk(heading, turns, after, shown(c))
 
     def _heading(self, store: Store, number: int) -> Heading | None:
         """Of that one, if it's there."""

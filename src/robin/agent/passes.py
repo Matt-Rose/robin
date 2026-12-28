@@ -17,6 +17,7 @@ import json
 import re
 from dataclasses import asdict
 
+from robin.agent.battery import MEANS, NOT_KNOWN, SAY_SO
 from robin.agent.check import LEFT_OUT, SHAPE as CHECK_SHAPE
 from robin.agent.memory import SHAPE as NOTES_SHAPE, TOOLS
 from robin.agent.models import CHECK, LOOK, MIND, NOTES, OPINION
@@ -59,6 +60,9 @@ def fingerprint(p: Prompts, home: Home) -> str:
         "first check": p.first,
         "second opinion": p.opinion,
         "confided": p.confided,
+        "battery": p.battery,
+        "unasked": p.unasked,
+        "battery steps": [MEANS, NOT_KNOWN, SAY_SO],
         "left out": LEFT_OUT,
         "never": sorted(p.never),
         "second look": p.second_look,

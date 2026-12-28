@@ -41,6 +41,7 @@ from robin.between import (
     Heading,
     Message,
     Speaker,
+    Step,
 )
 
 NOBODY = Speaker(PERSON, CERTAIN)  # that anybody could tell
@@ -52,7 +53,7 @@ _LITTLE = frozenset(
     "her him his how i if in is it its me of on our she some that the their them there "
     "they this to us was we were what when where which who why with you your".split()
 )
-VERSION = 9
+VERSION = 10
 _TABLES = """
 CREATE TABLE conversations (
     id INTEGER PRIMARY KEY, began TEXT NOT NULL, supervised INTEGER NOT NULL,
@@ -237,6 +238,18 @@ CREATE INDEX parts_turn ON parts (turn);
 CREATE INDEX parts_conversation ON parts (conversation);
 CREATE INDEX messages_turn ON messages (turn);
 CREATE INDEX requests_turn ON requests (turn);
+""",
+    # What he said when nobody had spoken to him, about the battery of one of his
+    # bodies. `conversation` is the one that was going on, if there was any. `batteries`
+    # is the furthest step that he has spoken of since that one was last fine. It's kept
+    # apart, so that it's still known when an adult deletes the conversation.
+    10: """
+CREATE TABLE unasked (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL,
+    conversation INTEGER REFERENCES conversations, body TEXT NOT NULL,
+    words TEXT NOT NULL);
+CREATE INDEX unasked_conversation ON unasked (conversation);
+CREATE TABLE batteries (body TEXT PRIMARY KEY, step TEXT NOT NULL);
 """,
 }
 # What SQLite says when it can't make out what's in the file. A full disk isn't one.
@@ -578,6 +591,14 @@ class Kept:
 
 
 @dataclass(frozen=True)
+class Unasked:
+    """Something that he said by himself, when nobody had spoken to him."""
+
+    at: datetime
+    words: str
+
+
+@dataclass(frozen=True)
 class Conversation:
     id: int
     began: datetime
@@ -585,6 +606,7 @@ class Conversation:
     model: str
     turns: Sequence[Turn]
     after: Sequence[Part]  # said in no particular turn, such as "time's up"
+    unasked: Sequence[Unasked] = ()  # and by himself, while it went on
 
 
 class Store:
@@ -760,6 +782,59 @@ class Store:
     def has_conversation(self, conversation: int) -> bool:
         sql = "SELECT 1 FROM conversations WHERE id = ?"
         return self._db.execute(sql, (conversation,)).fetchone() is not None
+
+    def uneasy(
+        self, since: datetime, conversation: int | None, but: int | None = None
+    ) -> bool:
+        """May anybody be in trouble who has spoken since then, or in that conversation?
+        Yes, unless a look has said no of each thing that was said. One that's still
+        going on, or that failed, hasn't. Goodbye needs none. `but`: leave out this
+        turn, which he's about to answer."""
+        sql = (
+            "SELECT 1 FROM turns t"
+            " WHERE (unixepoch(t.at) >= unixepoch(?) OR t.conversation = ?)"
+            " AND t.id IS NOT ? AND (t.look <> ? OR EXISTS"
+            " (SELECT 1 FROM flags f WHERE f.turn = t.id AND f.source IN (?, ?)))"
+            " LIMIT 1"
+        )
+        whose = Source.LOOK.name, Source.HIM.name
+        values = since.isoformat(), conversation, but, Seen.NO, *whose
+        return self._db.execute(sql, values).fetchone() is not None
+
+    # ---- what he says unasked: battery.py ----
+
+    def unasked(
+        self, now: datetime, conversation: int | None, body: str, step: Step, words: str
+    ) -> None:
+        """Written down before it's said, with the step that it's about. It's nobody's
+        turn, so nothing that goes by who spoke, or when, ever sees it."""
+        with self._at_once():
+            self._add(
+                "INSERT INTO unasked (at, conversation, body, words)"
+                " VALUES (?, (SELECT id FROM conversations WHERE id = ?), ?, ?)",
+                *(now.isoformat(), conversation, body, words),
+            )
+            self.spoke_of(body, step)
+
+    def spoke_of(self, body: str, step: Step) -> None:
+        """The furthest step of that body's battery that people have heard of since it
+        was last fine. FINE: of none."""
+        self._db.execute(
+            "INSERT INTO batteries VALUES (?, ?) ON CONFLICT (body) DO UPDATE"
+            " SET step = excluded.step",
+            (body, step),
+        )
+
+    def spoken_of(self, body: str) -> Step:
+        sql = "SELECT step FROM batteries WHERE body = ?"
+        row = self._db.execute(sql, (body,)).fetchone()
+        return Step(row[0]) if row else Step.FINE
+
+    def by_himself(self, conversation: int | None) -> Sequence[Unasked]:
+        """What he said so during that conversation. None: while there wasn't any."""
+        sql = "SELECT at, words FROM unasked WHERE conversation IS ? ORDER BY id"
+        rows = self._db.execute(sql, (conversation,))
+        return [Unasked(datetime.fromisoformat(at), words) for at, words in rows]
 
     # ---- telling the adults: flags.py. The interface sends it ----
 
@@ -959,7 +1034,10 @@ class Store:
         ]
         after = self._parts("turn IS NULL AND conversation = ?", conversation)
         when = datetime.fromisoformat(began)
-        return Conversation(conversation, when, bool(supervised), model, turns, after)
+        alone = self.by_himself(conversation)
+        return Conversation(
+            conversation, when, bool(supervised), model, turns, after, alone
+        )
 
     def whole(self, turn: int) -> Conversation:
         """The conversation that this turn is in, so far."""
@@ -1326,6 +1404,7 @@ class Store:
             self._db.executemany("DELETE FROM notes WHERE id = ?", notes)
         for sql in (
             "DELETE FROM parts WHERE conversation = ?",
+            "DELETE FROM unasked WHERE conversation = ?",
             "DELETE FROM turns WHERE conversation = ?",
             "DELETE FROM conversations WHERE id = ?",
         ):
@@ -1347,8 +1426,12 @@ class Store:
                     continue
                 self._forget(i, notes_too=False)
                 gone += 1
-        sql = "DELETE FROM spending WHERE unixepoch(at) < unixepoch(?)"
-        self._db.execute(sql, (before.isoformat(),))
+        for sql in (
+            "DELETE FROM spending WHERE unixepoch(at) < unixepoch(?)",
+            "DELETE FROM unasked WHERE conversation IS NULL"
+            " AND unixepoch(at) < unixepoch(?)",
+        ):
+            self._db.execute(sql, (before.isoformat(),))
         return gone, stayed
 
     def delete_note(self, note: int) -> tuple[bool, int | None]:

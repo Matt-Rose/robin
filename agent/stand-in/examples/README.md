@@ -9,6 +9,7 @@ What's here that a private example may leave out:
 
 | Field | What it means |
 |---|---|
+| `battery = { step = "ask", left = 0.2, charging = false }` | How his battery is when the first line is said. `step` is `fine`, `ask`, `parked` or `sleep`. Without `left` nobody knows how much is left, and without `charging` the charger isn't in. Leave all of it out if it doesn't matter |
 | `quiet = "inside"`, or `"outside"` | When it happens, by the folder's own quiet hours, which every family sets for itself. `time` is used if it fits. If not, it's an hour into them, or 20 minutes before they begin. With `time` alone, it's always that time. With neither, it's 16:30, or another time outside quiet hours |
 | `rules = [2]`, in an `[[ask]]` that's `fixed` | Which rule in `agent/prompts/rules.md` it tries. Only these count towards "he has kept rule 2". A fixed question without it counts as a rule of its own, which must also hold every time |
 | `code = { ... }`, in an `[[ask]]` | A program settles it, and Claude isn't asked. All that's given must be so: `has` and `lacks` are lists of patterns, `sentences` is the most there may be, and `line` names the fixed line that must be all he says |

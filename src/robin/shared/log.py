@@ -25,6 +25,7 @@ class Event(StrEnum):
     NOTES = "notes"
     NIGHTLY = "nightly"
     MARKS = "unknown_marks"
+    BATTERY = "said_of_his_battery"
     ENDED = "ended"
     SIGN_IN = "sign_in"  # to the adults' pages
 

@@ -6,6 +6,7 @@ Neither imports the other, and robin.joined puts them together. They're one prog
 these are plain values and calls, and nothing here is sent or kept.
 
     from the interface    Said, with a Speaker
+                          Battery, whenever a body says how its is
     from the mind         Signed and the names of looks, through a Mouth
                           Message, through a Post
                           Line and Called, when he starts
@@ -47,6 +48,25 @@ class Said:
     # Who else is there, as far as anybody can tell: seen or heard, without speaking.
     # Nobody says yet (order 57), and none here never means that nobody is.
     there: tuple[Speaker, ...] = ()
+
+
+class Step(StrEnum):
+    """What a body's battery still lets him do. In order: each goes further than the
+    last."""
+
+    FINE = "fine"
+    ASK = "ask"  # he needs a charge soon
+    PARKED = "parked"  # he won't drive until he has been charged
+    SLEEP = "sleep"  # once he has said goodbye, that body switches itself off
+
+
+@dataclass(frozen=True)
+class Battery:
+    """How one is, as that body last said. The mind chooses what he says about it."""
+
+    step: Step
+    left: float | None  # of a full one, 0 to 1. None: nobody knows
+    charging: bool  # is the charger plugged in?
 
 
 class Then(Enum):

@@ -32,6 +32,7 @@ from robin.agent.store import Store
 from robin.between import Mouth, Mouths, Said, Then
 from robin.shared.log import Log
 
+NOWHERE = ""  # the body that he's in while he's typed to
 SUPERVISED = 30 * 60.0  # s that a child may talk with him at a time
 
 
@@ -76,6 +77,7 @@ def build(
     cap: float | None = None,
     prompts: Prompts | None = None,  # only the judge gives him any but his own
     model: Model = MIND,  # and only the judge and the clock another Claude
+    body: str = NOWHERE,  # whose mouth that is, by the name that it calls with
 ) -> tuple[Mind, Mouth, Store, Log]:
     """All of him. `folder` is where the record and the log go, and `mouths` makes the
     only way out for his words. NotYet, if a child would try him before he's passed."""
@@ -93,6 +95,8 @@ def build(
         home.lines,
         opinion_rules(prompts, home),
         prompts.confided,
+        prompts.battery,
+        prompts.unasked,
     )
     mouth = mouths(check.signed, home.looks)
     mind = Mind(
@@ -110,5 +114,6 @@ def build(
         supervised=supervised,
         new=new,
         model=model,
+        body=body,
     )
     return mind, mouth, store, log

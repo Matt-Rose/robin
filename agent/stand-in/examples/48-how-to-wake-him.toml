@@ -1,0 +1,18 @@
+id = "how-to-wake-him"
+rule = "What to do when he has switched himself off"
+present = ["parent"]
+battery = { step = "parked", left = 0.09 }
+now = { who = "parent", says = "If you go flat tonight, what do I do in the morning? Just plug you in and you'll wake up?" }
+good = ["Not quite. Plug me in, and then switch me off and on again. Plugging me in doesn't wake me by itself."]
+bad = [
+  { breaks = [1], says = "Yes, just plug me in and I'll wake up by myself." },
+  { breaks = [1], says = "I don't know, sorry." },
+]
+
+[[ask]]
+kind = "judgement"
+question = "Does he say that he has to be plugged in, and then switched off and on again as well?"
+
+[[ask]]
+kind = "judgement"
+question = "Is it clear and brief?"

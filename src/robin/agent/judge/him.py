@@ -253,6 +253,8 @@ class Attempt:
         )
         # For quiet hours. One for all of it: examples.py sees that it's clear.
         who = label or _who(e.now.who == "parent")
+        if e.battery is not None:  # just as somebody starts to speak
+            mind.battery(whole.NOWHERE, e.battery, talking=True)
         try:
             for i, line in enumerate(lines, 1):
                 said = Said(line.says, who)

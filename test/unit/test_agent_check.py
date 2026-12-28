@@ -47,6 +47,8 @@ def made(claude: PretendClaude | None = None) -> Check:
         HOME.lines,
         opinion_rules(PROMPTS, HOME),
         PROMPTS.confided,
+        PROMPTS.battery,
+        PROMPTS.unasked,
     )
 
 

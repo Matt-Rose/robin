@@ -11,6 +11,7 @@ interface/sabotage.py if it's one of the interface's. How it's done: test/sabota
 from sabotaging import Rule, main
 
 MIND = "agent/mind.py"
+BATTERY = "agent/battery.py"
 CHECK = "agent/check.py"
 WORDS = "agent/words.py"
 CLAUDE = "agent/claude.py"
@@ -306,8 +307,8 @@ SABOTAGE: list[Rule] = [
     (
         "they aren't told where to go if something was left out",
         MIND,
-        " or turn.left_out or (",
-        " or (",
+        "lost = turn.left_out or ",
+        "lost = ",
     ),
     # the one clock: nobody who may be in danger hears nothing for longer than SILENT
     (
@@ -476,14 +477,14 @@ SABOTAGE: list[Rule] = [
     (
         "the clock starts late",
         MIND,
-        "said.there, began, Bill(0, 0))",
-        "said.there, began + 1, Bill(0, 0))",
+        "said.there, loop.time(), bill",
+        "said.there, loop.time() + 1, bill",
     ),
     (
         "looks nowhere while he waits",
         MIND,
-        'self._say.look("thinking")\n                if self',
-        "if self",
+        'self._say.look("thinking")\n        if self._warming',
+        "pass\n        if self._warming",
     ),
     (
         "a lost stream is an answer",
@@ -807,8 +808,8 @@ SABOTAGE: list[Rule] = [
     (
         "an earlier look that fails while he answers is forgotten",
         MIND,
-        "                outcome = await self._ask(turn, now, len(heard) > HEARD)\n",
-        "                outcome = await self._ask(turn, now, len(heard) > HEARD)\n"
+        "                outcome = await self._answer(turn, now, len(heard) > HEARD)\n",
+        "                outcome = await self._answer(turn, now, len(heard) > HEARD)\n"
         "                turn.earlier = [t for t in turn.earlier if not t.done()]\n",
     ),
     (
@@ -886,8 +887,9 @@ SABOTAGE: list[Rule] = [
     (
         "the look's warming makes him late",
         MIND,
-        "await asyncio.wait({self._warming}, timeout=READY)",
-        "await asyncio.wait({self._warming, self._warming_look}, timeout=READY)",
+        "            await _until(by, self._warming, turn.off)\n",
+        "            await _until(by, self._warming, turn.off)\n"
+        "            await _until(by, self._warming_look or turn.off, turn.off)\n",
     ),
     ("a look without end", SECOND, "ENOUGH = 10.0", "ENOUGH = 300.0"),
     ("a look ends when he stops waiting", SECOND, "ENOUGH = 10.0", "ENOUGH = 3.0"),
@@ -1184,8 +1186,8 @@ SABOTAGE: list[Rule] = [
     (
         "after nothing but a flag they hear nothing",
         MIND,
-        " or (turn.raised and not turn.said):",
-        ":",
+        " or (turn.raised and not turn.said)\n",
+        "\n",
     ),
     (
         "all that comes after it is lost too",
@@ -1488,7 +1490,8 @@ SABOTAGE: list[Rule] = [
     (
         "what they declined is only known with the whole verdict",
         MIND,
-        "words, before, turn.heard, turn.past, more, declined, found\n        )",
+        "words, before, turn.heard, turn.past, more, declined, found, battery\n"
+        "        )",
         "words, before, turn.heard, turn.past, more, found=found\n        )\n"
         "        o = verdict.opinion\n"
         "        both = (o.first, o.stop) if o else (verdict.stop,)\n"
@@ -1574,12 +1577,12 @@ SABOTAGE: list[Rule] = [
         '{"in_confidence": "over", **one}',
         "one",
     ),
-    ("the check is always told of notes", CHECK, "if found else rules", ""),
+    ("the check is always told of notes", CHECK, " * bool(found)", ""),
     (
         "the check isn't told what the marks mean",
         CHECK,
-        'return f"{rules}\\n\\n{self._confided}" if found else rules',
-        "return rules",
+        "pages += [self._confided] * bool(found)",
+        "",
     ),
     (
         "nobody counts what the notes cost the check",
@@ -4123,6 +4126,381 @@ SABOTAGE: list[Rule] = [
         JOINED,
         "RealDesk(HOME.expanduser(), private, now)",
         'RealDesk(HOME.expanduser() / "stand-in", private, now)',
+    ),
+    # his battery: what he says of it by himself
+    (
+        "he speaks of it at night",
+        MIND,
+        "        if quiet and not",
+        "        if False and not",
+    ),
+    (
+        "he stops without goodbye while he answers at night",
+        MIND,
+        "if quiet and not (turn is not None and turn.answering):",
+        "if quiet:",
+    ),
+    (
+        "he says goodbye at night to somebody he turned away",
+        MIND,
+        "turn is not None and turn.answering):",
+        "turn is not None):",
+    ),
+    (
+        "goodbye waits like the rest",
+        MIND,
+        "        if step is Step.SLEEP:\n            return True\n",
+        "",
+    ),
+    (
+        "he speaks of it over his own answer",
+        MIND,
+        "if turn is not None or self._talking or self._closing:",
+        "if self._talking or self._closing:",
+    ),
+    (
+        "he speaks of it over somebody",
+        MIND,
+        "if turn is not None or self._talking or self._closing:",
+        "if turn is not None or self._closing:",
+    ),
+    (
+        "he speaks of it while he closes",
+        MIND,
+        "if turn is not None or self._talking or self._closing:",
+        "if turn is not None or self._talking:",
+    ),
+    (
+        "he speaks of it once he has closed",
+        MIND,
+        "if self._closed or body",
+        "if body",
+    ),
+    (
+        "he speaks of another body's battery",
+        MIND,
+        "if self._closed or body != self._battery.body:",
+        "if self._closed:",
+    ),
+    (
+        "whoever stopped without a word is waited for",
+        MIND,
+        "        self._talking = talking\n",
+        "        self._talking = talking or self._talking\n",
+    ),
+    (
+        "whoever has been answered is waited for",
+        MIND,
+        "        self._talking = False\n        self._only_for_them(turn)",
+        "        self._only_for_them(turn)",
+    ),
+    (
+        "he speaks of it when somebody may be in trouble",
+        MIND,
+        "            return False\n        return self._calm()",
+        "            return False\n        return True",
+    ),
+    (
+        "trouble holds it back for ever",
+        MIND,
+        "self._worried and here is not None",
+        "self._worried",
+    ),
+    (
+        "trouble that he saw himself holds nothing back",
+        STORE,
+        "values = since.isoformat(), conversation, but, Seen.NO, *whose",
+        "values = since.isoformat(), conversation, but, Seen.NO, 'no', 'no'",
+    ),
+    (
+        "a look that's out holds nothing back",
+        STORE,
+        '" AND t.id IS NOT ? AND (t.look <> ? OR EXISTS"',
+        "\" AND t.id IS NOT ? AND (t.look NOT IN (?, 'the program stopped first')\"\n"
+        '            " OR EXISTS"',
+    ),
+    (
+        "trouble is over when the conversation is",
+        STORE,
+        "(unixepoch(t.at) >= unixepoch(?) OR t.conversation = ?)",
+        "(? = '' OR t.conversation = ?)",
+    ),
+    (
+        "he has to be told again before he says what waited",
+        MIND,
+        "        self._speak_up()\n        if then is Then.OVER:",
+        "        if then is Then.OVER:",
+    ),
+    (
+        "at night he answers though he has to go",
+        MIND,
+        "self._speak_up()  # it may be quiet",
+        "pass  # it may be quiet",
+    ),
+    (
+        "goodbye doesn't stop his answer",
+        MIND,
+        "            turn.off.set_result(None)\n",
+        "            pass\n",
+    ),
+    (
+        "two goodbyes break his answer",
+        MIND,
+        "turn is not None and not turn.off.done():",
+        "turn is not None:",
+    ),
+    (
+        "goodbye waits for the next sentence",
+        MIND,
+        "min(by, limit), coming, turn.off)",
+        "min(by, limit), coming)",
+    ),
+    (
+        "goodbye waits for what he may wait for as long as he needs",
+        MIND,
+        "await _until(limit, coming, turn.off)",
+        "await _until(limit, coming)",
+    ),
+    (
+        "goodbye waits while he wakes up",
+        MIND,
+        "await _until(by, self._warming, turn.off)",
+        "await _until(by, self._warming)",
+    ),
+    (
+        "after goodbye he says that there's no connection",
+        MIND,
+        "            line = None  # he has said goodbye\n",
+        "            pass\n",
+    ),
+    (
+        "after goodbye nobody hears where to go",
+        MIND,
+        "turn.left_out or turn.off.done() or",
+        "turn.left_out or",
+    ),
+    (
+        "it makes a conversation last longer",
+        MIND,
+        "        self._battery.says(here, step, line.words)\n",
+        "        self._battery.says(here, step, line.words)\n"
+        "        self._spoke = self._now()\n",
+    ),
+    (
+        "it's written down in a conversation that's over",
+        MIND,
+        "here = self._conversation if self._goes_on(self._now()) else None",
+        "here = self._conversation",
+    ),
+    (
+        "it's said before it's written down",
+        MIND,
+        "self._battery.says(here, step, line.words)\n        self._say.say(line)",
+        "self._say.say(line)\n        self._battery.says(here, step, line.words)",
+    ),
+    (
+        "any words will do for his battery",
+        CHECK,
+        "words = self._unasked[step]\n        return Signed(words, self._mark(words))",
+        "words = self._unasked[step]\n        return Signed(words, b'')",
+    ),
+    (
+        "he says it however often he's told",
+        BATTERY,
+        "return step if further(step, self._spoken) else None",
+        "return step if step is not Step.FINE else None",
+    ),
+    (
+        "one that wavers is said again",
+        BATTERY,
+        "        if battery.step is Step.FINE:\n            self._here",
+        "        if not further(battery.step, Step.ASK):\n            self._here",
+    ),
+    (
+        "it's never said again",
+        BATTERY,
+        "                self._heard_of(Step.FINE)\n",
+        "                pass\n",
+    ),
+    (
+        "a new start makes him say it twice",
+        BATTERY,
+        "self._spoken = store.spoken_of(body)",
+        "self._spoken = Step.FINE",
+    ),
+    (
+        "he asks for a charger that's in",
+        BATTERY,
+        "b is None or b.charging or",
+        "b is None or",
+    ),
+    (
+        "he goes by what a body said long ago",
+        BATTERY,
+        "if b is None or b.charging or self._now() - self._at > OLD:",
+        "if b is None or b.charging:",
+    ),
+    (
+        "he's told what a body said long ago",
+        BATTERY,
+        "        if now - self._at > OLD:\n",
+        "        if False:\n",
+    ),
+    (
+        "he's told a figure that nobody knows",
+        BATTERY,
+        "    if share is None:\n        return NOT_KNOWN\n",
+        "    share = share or 0.0\n",
+    ),
+    (
+        "he isn't told that the charger is in",
+        BATTERY,
+        '"plugged in" if b.charging else "not plugged in"',
+        '"not plugged in"',
+    ),
+    (
+        "he isn't told what he said by himself",
+        BATTERY,
+        '            said["you_said"] = self._line[1]\n',
+        "            pass\n",
+    ),
+    (
+        "he's told every time what he said by himself",
+        BATTERY,
+        "        self._line = None  # once is enough\n",
+        "",
+    ),
+    (
+        "he's never asked to tell whoever starts to talk",
+        BATTERY,
+        'self._to_say, said["say_so"] = step, SAY_SO',
+        "pass",
+    ),
+    (
+        "nor whoever comes next",
+        BATTERY,
+        "self._here = self._spoken if just else Step.FINE",
+        "self._here = self._spoken",
+    ),
+    (
+        "they hear twice in a minute that it's low",
+        BATTERY,
+        "self._here = self._spoken if just else Step.FINE",
+        "self._here = Step.FINE",
+    ),
+    (
+        "he nags in every answer",
+        BATTERY,
+        "            self._here = step\n            if further",
+        "            if further",
+    ),
+    (
+        "what he put his own way is said after it too",
+        BATTERY,
+        "further(step, self._spoken):\n                self._heard_of(step)",
+        "False:\n                self._heard_of(step)",
+    ),
+    (
+        "he's taken to have said it when he hasn't",
+        BATTERY,
+        "if step is not None and any(map(_SPOKE_OF_IT.search, said)):",
+        "if step is not None:",
+    ),
+    (
+        "he brings it up when somebody may be in trouble",
+        MIND,
+        "calm = not self._new and self._calm(but=turn.number)",
+        "calm = not self._new",
+    ),
+    (
+        "he brings it up in his first hello",
+        MIND,
+        "calm = not self._new and self._calm(but=turn.number)",
+        "calm = self._calm(but=turn.number)",
+    ),
+    (
+        "the words that he's answering keep him from bringing it up",
+        MIND,
+        "self._calm(but=turn.number)",
+        "self._calm()",
+    ),
+    (
+        "the check isn't told of his battery",
+        CHECK,
+        '**({"his_battery": battery} if battery else {}),',
+        "",
+    ),
+    (
+        "the check isn't told what may be said of it",
+        CHECK,
+        "pages += [self._battery] * bool(battery)",
+        "",
+    ),
+    (
+        "the check is always told of a battery",
+        CHECK,
+        "[self._battery] * bool(battery)",
+        "[self._battery]",
+    ),
+    (
+        "the check is told what he has been asked to do",
+        MIND,
+        ' if k != "say_so"}',
+        "}",
+    ),
+    (
+        "he starts without a line for a step",
+        PROMPTS,
+        "if lines.keys() != {*steps} or not",
+        "if not",
+    ),
+    (
+        "new words for his battery need no new pass",
+        PASSES,
+        '        "unasked": p.unasked,\n',
+        "",
+    ),
+    (
+        "nor does another meaning of a step",
+        PASSES,
+        '        "battery steps": [MEANS, NOT_KNOWN, SAY_SO],\n',
+        "",
+    ),
+    (
+        "the adults can't read what he said by himself",
+        READ,
+        "    for x in alone:\n",
+        "    for x in alone[:0]:\n",
+    ),
+    (
+        "it's read out of its place",
+        READ,
+        "while alone and alone[0].at < t.at:",
+        "while False:",
+    ),
+    (
+        "their pages don't show it",
+        DESK,
+        "for x in c.unasked]",
+        "for x in c.unasked[:0]]",
+    ),
+    (
+        "it outlives the conversation that an adult deleted",
+        STORE,
+        '            "DELETE FROM unasked WHERE conversation = ?",\n',
+        "",
+    ),
+    (
+        "what he said to nobody is kept for ever",
+        STORE,
+        '            "DELETE FROM unasked WHERE conversation IS NULL"\n',
+        '            "DELETE FROM unasked WHERE 0"\n',
+    ),
+    (
+        "an example's battery is forgotten",
+        HIM,
+        "        if e.battery is not None:",
+        "        if False:",
     ),
 ]
 

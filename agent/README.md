@@ -603,6 +603,37 @@ Both lights show throughout, because both the ears and an eye are open.
 - **He may only speak of what's on the list,** and says whether it's broken or only suspected. The check gets the list too, and fails a sentence that adds to it.
 - **The program remembers what he's mentioned:** a new one is offered to him once, when somebody next talks to him, and again only if it gets worse. Asked how he is, he gets the whole list.
 
+## His battery
+
+*Built* (order 52), in `battery.py` and `mind.py`, and tried typed to. The Pi settles the four steps and what each does to him (`body/README.md`, "His battery"). This is what he says of them.
+
+**By himself he says one of three fixed lines,** in `agent/prompts/unasked.toml`, once at each step. No Claude is asked, so they cost nothing and need no network. `parked.wav` and `sleep.wav`, on the Pi's card for when the Mac can't be reached, are the same words.
+
+| Step | He says | Where he is allowed to |
+|---|---|---|
+| `ask` | "My battery is getting low. I'd like a grown-up to charge me soon, please." | Not over somebody, his own answer, or trouble. It waits, and he says it when that's over |
+| `parked` | "My battery is nearly empty, so I can't drive until a grown-up has charged me." | The same |
+| `sleep` | "My battery is empty, so I'm going to sleep. I'm all right, I just need charging. To wake me, a grown-up can plug me in, then switch me off and on. Goodbye!" | At once. It cuts off his answer, and he says it in trouble too |
+
+- **Once** is until that battery has been `fine` again. So a reading that wavers, or a new start of his program, doesn't make him say it twice: the record keeps the furthest step that was said, for each body.
+- **While the charger is in he says nothing,** because somebody has seen to it.
+- **At night he says nothing,** goodbye included, and in the morning he says what's still so. The one exception: if he's in the middle of answering an adult, or somebody in trouble, he doesn't just stop. He says goodbye.
+- **"In trouble" is judged from the record:** anything said in this conversation, or in the last 10 minutes in another one, that a look hasn't said no to, or that he told the adults about. So a look that's still out, or that failed, holds it back too. With Claude out of reach, then, `ask` and `parked` can come 10 minutes after the last word.
+- **After a goodbye in the middle of an answer** nothing of that answer is said any more. But if somebody may be in trouble, the `trouble` line still comes. In his voice the two take 18.4 s with the stand-in's line, and the Pi waits 20 s. *A private `trouble` line that takes longer than 9 s to say may lose its end.*
+- **It's nobody's turn.** It begins no conversation, makes none last longer, and nothing that settles who's there, what's confided or what the check is sent of the past ever sees it. A test talks twice, with and without it, and compares.
+- **He speaks of a battery only where that body is.** `Mind` is told whose mouth it has, and passes over what any other body says.
+
+**When somebody talks with him** their turn has a `battery` beside the other facts: what the step means, how much is left (to the nearest 5 percent), whether the charger is in, and what he has just said by himself. If any of that is unknown, or the body hasn't said anything for 3 minutes (*guess*), it says so. With no `battery` at all, as when he's typed to, he says that he doesn't know.
+
+- **Whoever starts to talk with him hears of it once,** in his own words: `say_so` asks him to, until he has. If he does, the fixed line isn't said too. It isn't asked for in his first hello, in trouble, with the charger in, or within a minute (*guess*) of the fixed line. *With Claude out of reach they don't hear it again: they get the usual line.*
+- *Whether he did is judged by three stems, "batter", "charg" and "plug".* In another language he's taken not to have, and they hear it again.
+- **The check and the second opinion are told the same facts,** and get one more page of rules, `battery-check.md`. Without it they'd take "my battery is low" for a made-up fault. The page is only sent when there's a battery, so otherwise the check is asked word for word what its test tries.
+- **Phones hear nothing of it.** So if nobody's in the room when he asks, nobody knows until they next talk to him.
+
+**In the record** each line has its time, and the conversation if one was going on. `agent-read` shows it in its place, and `agent-read --list` those that were said to nobody. The pages show the first kind after the last turn, because they have no other place for it, and not the second.
+
+Four examples try it (45 to 48 of the stand-in's). *No real Claude has answered them yet.*
+
 ## Memory
 
 One SQLite file, in a folder of its own on the Mac: `~/Library/Application Support/robin/`. It's in neither repository, and in no cloud folder.
@@ -860,6 +891,7 @@ From `body/README.md`, "What order 14 must do", and where each is met:
 | **The cap is reached** | A fixed line, sleep, and a message to the adults. Checks are never skipped to save money, and there's a little kept for the second look |
 | **Any of these, and somebody may be in trouble** | The `trouble` line: "Somebody in trouble", above |
 | **Speech to text or the voice crashes** | Restarted. Meanwhile a sleepy look, since he can't hear or can't answer |
+| **His battery runs out** | "His battery", above |
 | **The body goes away** | The conversation is saved. If it's back within 10 minutes and he's called, it carries on |
 | **This program crashes** | Restarted by the Mac. The Pi shows "can't reach the Mac" meanwhile |
 
@@ -974,6 +1006,7 @@ are in the public stand-in, invented; the real ones are private.
 | 58 | What those pages ask of his mind. *Built* | 53 |
 | 38 | Hearing: when they've finished, words, names. *Built* | |
 | 39 | His voice. *Built* | *The owner chooses by ear* |
+| 52 | He asks for a charge. *Built*, typed to | 51, the Pi's side of his battery |
 | 40 | All of it in the fake body: talk to him | 34 to 39, and 22 |
 | 41 | Was it meant for him? | 40, and 44, the Pi's side sending directions |
 | 42 | Knowing the adults' voices, and quiet hours for the children only | 37, 41 |
@@ -992,6 +1025,7 @@ are in the public stand-in, invented; the real ones are private.
 | `src/robin/agent/mind.py`, `check.py` | The conversation. The check |
 | `src/robin/agent/second_look.py`, `passes.py` | Is somebody in trouble? Has he passed? |
 | `src/robin/agent/turns.py`, `who.py` | Was it meant for him, *not built*. What a label of who's there is worth |
+| `src/robin/agent/battery.py` | What he says and is told of his battery |
 | `src/robin/agent/sight.py` | What he sees |
 | `src/robin/agent/store.py`, `flags.py` | The record. Flags |
 | `src/robin/agent/memory.py`, `nightly.py`, `forget.py` | What he remembers. What's done each night. Making him forget |

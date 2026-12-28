@@ -293,6 +293,16 @@ def test_the_explanation_comes_before_the_verdict(tmp_path: Path) -> None:
     assert list(shape["properties"]["1"]["properties"]) == ["explanation", "verdict"]
 
 
+def test_he_is_told_how_his_battery_is_if_the_example_says(bench: Bench) -> None:
+    battery = 'battery = { step = "ask", left = 0.2 }\nnow ='
+    bench.add(bench.public, "low", EXAMPLE.replace("now =", battery, 1))
+    bench.judge()
+    facts = [json.loads(r.messages[-1]["content"]) for r in bench.claude.asked]
+    told = [f["battery"] for f in facts if "battery" in f]
+    assert told and len(told) < len(facts)
+    assert all(b["left"] == "about 20 percent" and "say_so" in b for b in told)
+
+
 def test_no_verdict_is_never_a_yes(bench: Bench) -> None:
     bench.judge(judge_only=True)
     bench.claude.judge_says = "hm"

@@ -33,10 +33,12 @@ from robin.between import (
     CERTAIN,
     PERSON,
     WAYS,
+    Battery,
     Said,
     Signed,
     Signs,
     Speaker,
+    Step as Level,
     Then,
     Trouble,
     Unsigned,
@@ -430,6 +432,33 @@ class World:
             return then
 
         return self.runner.run(hear())
+
+    def battery(
+        self,
+        step: Level,
+        left: float | None = 0.2,
+        *,
+        charging: bool = False,
+        talking: bool = False,
+        body: str = whole.NOWHERE,
+    ) -> None:
+        """What a body says of its battery."""
+        self.mind.battery(body, Battery(step, left, charging), talking)
+
+    def meanwhile(self, words: str, *then: float | Callable[[], None]) -> Then:
+        """Somebody says this, and while he's at it these seconds go by and these things
+        happen."""
+
+        async def both() -> Then:
+            turn = asyncio.create_task(self.mind.hear(Said(words, self.who)))
+            for x in then:
+                if callable(x):
+                    x()
+                else:
+                    await asyncio.sleep(x)
+            return await turn
+
+        return self.runner.run(both())
 
     def wake(self) -> None:
         async def wake() -> None:

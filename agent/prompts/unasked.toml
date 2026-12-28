@@ -1,0 +1,15 @@
+# What he says of his battery when nobody has asked, once at each step. The names of the
+# steps are those in src/robin/between.py. No Claude is asked, so they can be said when
+# none can be reached, and at the last moment. A person has checked each of them.
+#
+# `parked` and `sleep` are also recorded for the Pi's card, for when the Mac can't be
+# reached: parked.wav and sleep.wav. So each has to be true without the Mac, too, and
+# when one changes, tell the interface's chat (work-orders/MESSAGES.md).
+#
+# He never says that plugging him in is a child's job, and nothing here may sound as if
+# something bad had happened to him. The Pi gives `sleep` 20 s at most,
+# and somebody in trouble has to hear the `trouble` line in that time too.
+
+ask = "My battery is getting low. I'd like a grown-up to charge me soon, please."
+parked = "My battery is nearly empty, so I can't drive until a grown-up has charged me."
+sleep = "My battery is empty, so I'm going to sleep. I'm all right, I just need charging. To wake me, a grown-up can plug me in, then switch me off and on. Goodbye!"
