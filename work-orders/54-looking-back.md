@@ -52,6 +52,15 @@ He finds what he was told however it's asked for: in other words, by person, by 
 
 <!-- The executor records amendments here, and anything a later reader needs. -->
 
+**From the planner, 28 Dec 2026, before it was run:**
+
+- **The owner has agreed to two models being downloaded and tried, and no others:** `BAAI/bge-small-en-v1.5` (MIT, `onnx/model.onnx`, 133 MB, at `5c38ec7c405e`) and `sentence-transformers/all-MiniLM-L6-v2` (Apache 2.0, `onnx/model.onnx`, 90 MB, at `1110a243fdf4`), each with its own list of words, from their makers' own pages on
+  Hugging Face. They run with the `onnxruntime` that's already here. Check what was downloaded against the hash that Hugging Face gives, and then pin it. Only `.onnx` and plain text or JSON, never a file that can run something. At most one is kept, and the other is deleted from this Mac.
+- **The day's size is measured again here,** as order 53 left it: 15,000 letters is provisional. Use talk from the invented year, which reads like the real thing, and say whether more can be kept in mind without his first sentence coming later. It's part of the $4.
+- **Paid runs:** the testing key, as `agent-judge` uses it, each with its limit, and never the owner's real record or home folder.
+- **The record is at version 10 now.** What the search keeps of a memory or a transcript is in the same file, so that it goes with it, and order 72 copies it.
+- **`agent-type`, `agent-read` and the pages must work without the model,** with the words alone: a new Mac may not have it yet.
+
 ## Outcome
 
 <!-- The executor: a short summary, pointing at where the numbers live. -->

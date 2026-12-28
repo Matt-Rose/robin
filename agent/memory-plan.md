@@ -63,6 +63,7 @@ Once a night, nobody waits for it. If the Mac was asleep, it's done at the next 
 ## Kept as it is
 
 - **The record stays one SQLite file on this Mac.** The first idea was markdown files. *But each memory points at the words it came from, and that's how a deletion finds everything. The page can be printed as text for anybody to read.*
+- **A locked copy goes to iCloud Drive each night,** so that he can be put on another Mac (the owner asked for a copy elsewhere, 28 Dec 2026; the rest is proposed). Only finished copies go there, never the record itself. Work order 72.
 - **The checks stay where they are:** on what's said to him and on what he says, outside all of this (decided).
 - **Only adults delete.** Deleting all that's from or about one person has to take their page too.
 - **Nothing that would help an outsider is ever kept.**
@@ -86,6 +87,7 @@ Once a night, nobody waits for it. If the Mac was asleep, it's done at the next 
 | 50 | The mind and the interface as two layers, with a written contract between them | None |
 | 54 | Looking things up by meaning, and in the transcripts | At most $4 |
 | 55 | The dream: the page, and a page for each person | At most $12 |
+| 72 | A copy of his record somewhere else, and getting him back from it | None |
 | Then | One judging of all of him, and only after that do the children meet him | At most $8 |
 | With 42, 46, 56 and 57 | Labels from voices and faces, instead of from what people say | Little |
 

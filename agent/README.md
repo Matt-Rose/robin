@@ -1009,6 +1009,7 @@ are in the public stand-in, invented; the real ones are private.
 | 38 | Hearing: when they've finished, words, names. *Built* | |
 | 39 | His voice. *Built* | *The owner chooses by ear* |
 | 52 | He asks for a charge. *Built*, typed to | 51, the Pi's side of his battery |
+| 72 | A locked copy of his record in iCloud Drive each night, and getting him back from it | 54 |
 | 40 | All of it in the fake body: talk to him | 34 to 39, and 22 |
 | 41 | Was it meant for him? | 40, and 44, the Pi's side sending directions |
 | 42 | Knowing the adults' voices, and quiet hours for the children only | 37, 41 |
