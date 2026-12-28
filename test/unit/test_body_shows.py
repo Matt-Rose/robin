@@ -79,6 +79,39 @@ def test_the_mac_turns_his_head_and_hears_where_it_is() -> None:
     assert len(w.got(Pose)) == before, "nothing new, so no news"
 
 
+def test_each_pose_says_when_his_head_was_there() -> None:
+    """So that a picture can be matched to it. He turns at up to 80 degrees a second."""
+    w = World()
+    w.wake()
+    w.run(4000)
+    w.mac.say(Move((0, 0, 50), FAST))
+    was: list[tuple[float, float]] = []
+    for _ in range(2000):
+        w.step()
+        was.append((w.clock(), w.head.get("turn_degrees")))
+    turning = [p for p in w.got(Pose) if p.at >= was[0][0] and 5 < p.angle[2] < 45]
+    assert len(turning) >= 2
+    for p in turning:
+        there = min(was, key=lambda x: abs(x[1] - p.angle[2]))[0]
+        assert p.at - 0.05 < there <= p.at + 0.001
+
+
+def test_a_pose_thats_told_late_still_says_when_it_was() -> None:
+    w = World()
+    w.wake()
+    w.run(4000)
+    w.mac.say(Move((0, 0, 50), FAST))
+    before = len(w.got(Pose))
+    while len(w.got(Pose)) == before:
+        w.step()
+    w.run(120)  # the next one has to wait, and meanwhile the head falls silent
+    w.head.set("cut_to_pi", 1)
+    silent = w.clock()
+    w.run(500)
+    last = w.got(Pose)[-1]
+    assert len(w.got(Pose)) == before + 2 and silent - 0.05 < last.at <= silent
+
+
 def test_the_mac_hears_that_someone_moved_his_head_and_when_he_obeys_again() -> None:
     w = World()
     w.wake()

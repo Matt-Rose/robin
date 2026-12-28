@@ -16,7 +16,7 @@ from enum import StrEnum
 from types import UnionType
 from typing import Any, ClassVar, NoReturn, TypeAliasType, get_args, get_origin
 
-VERSION = 9
+VERSION = 10
 LONGEST = 1 << 16  # bytes in one message. A picture is sent in pieces
 HEADER = struct.Struct("<BBHIQ")  # kind, version, flags, length, us on the Pi's clock
 
@@ -284,6 +284,7 @@ class Pose:
     """How the head is. Sent when that changes."""
 
     kind: ClassVar[int] = 10
+    at: float  # when it was so, in s on the Pi's clock, as a picture's `taken` is
     angle: Three
     joints: tuple[str, str, str]  # head_link.Joint, in small letters
     trusted: bool  # may the angles be used to say where the camera points?

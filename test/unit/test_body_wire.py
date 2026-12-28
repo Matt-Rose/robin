@@ -115,7 +115,7 @@ EXAMPLES: list[Message] = [
         3,
         300,
     ),
-    Pose((1.5, 0, -20), ("holding", "limp", "moving"), False, True),
+    Pose(1.25, (1.5, 0, -20), ("holding", "limp", "moving"), False, True),
     Look(),
     Look(EyeLook((1, 2, 3), 0.5), movement=Movement.SHIMMERING, mouth=MOUTH),
     Look(blinks=Blinks(2, 0, 1, Eye.LEFT), brows=(-10, 12.5)),

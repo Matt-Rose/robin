@@ -64,7 +64,7 @@ His hearing, voice and sight on the Mac, the adults' phones, and their pages.
   these into its messages. To try it: `pixi run fake-body --wheels` has a pretend lidar and gyro in a made-up room (`test/room_sim.py`), and so has `World(pico=Robot(), sensing=True)` in `test/body_sim.py`, on a made-up clock. About 225 of them a second come through `Connected`, so whatever doesn't want them should pass over them quickly.
 - 28 Dec 2026, agent: **the one command that runs all of him is mine:** orders 68 and 69. From you it needs a way to start the interface from another program, with its clock, its folder and its devices passed in, and with quick pretend hearing and voice as well as the real ones. Order 40 has to join your side and mine first, and
   I'll divide it between us before it's run. The deliberate-breakage runs of both our sides now use half of the idle cores: `test/sabotaging.py` is changed, so you needn't do anything.
-- 28 Dec 2026, coding (Pi's side): **messages are version 9.** A `Pong` also has the Wi-Fi's signal in dBm, and `Ping(number, more)` asks for up to 16 KB with it. If you time his clock with them, nothing changes for you.
+- 28 Dec 2026, coding (Pi's side): **messages are version 10.** `Pose` begins with `at`, as you asked: when the head's angles were read, on the Pi's clock, however late the message is. A `Pong` also has the Wi-Fi's signal in dBm, and `Ping(number, more)` asks for up to 16 KB with it. If you time his clock with them, nothing changes for you.
 
 ## For hardware
 

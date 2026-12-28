@@ -137,7 +137,7 @@ stalled loop has 200 ms at worst. The random runs found this: the first version 
 | `hello`: body, versions, what it has | `welcome`, or why not |
 | `woken`: someone said his name, asleep or awake: direction, score. `asleep`: why | `stay`: seconds. `sleep` |
 | `open`: which signs are confirmed | `eyes`: right, left or none. `still`: which eye |
-| `pose`: the head's angles and joints, whether the angles can be trusted, whether someone has just moved it | `look`: see "The face". `move`: angles and speeds |
+| `pose`: when it was so, the head's angles and joints, whether the angles can be trusted, whether someone has just moved it | `look`: see "The face". `move`: angles and speeds |
 | `speaking`: which sentence, when it started, ended or was stopped, how much was heard, and the delay | `speak`: its number, which moment it answers, and whether his name is in it. The sound, `speak_end`. `hush` |
 | `trouble`: all that's wrong with him, now and since he started ("What's wrong with him"). `no still`: why | |
 | `update`: what the installing program is doing, which versions, why not, which one went in last, and which card it is | `updates`: which versions to leave out, whether it may go in now, and which one it has written down |

@@ -1860,6 +1860,7 @@ SABOTAGE: list[Rule] = [
         "Pong(m.number, now, self.signal)",
         "Pong(m.number, now, None)",
     ),
+    ("a pose says when it was sent", MAIN, "Pose(self._head_at,", "Pose(now,"),
     (
         "what a ping asks for waits for a tick",
         GATE,

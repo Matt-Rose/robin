@@ -572,10 +572,11 @@ class Body:
         nod, roll, turn = s.angle
         a, b, c = (j.name.lower() for j in s.joints)
         trusted = self._link.direction is not None
-        new = Pose((nod, roll, turn), (a, b, c), trusted, self._neck.moved)
+        angle, joints = (nod, roll, turn), (a, b, c)
+        new = Pose(self._head_at, angle, joints, trusted, self._neck.moved)
         if (old := self._pose) and now < self._pose_at + POSE:
             return
-        if old and replace(new, angle=old.angle) == old:
+        if old and replace(new, at=old.at, angle=old.angle) == old:
             by = (abs(x - y) for x, y in zip(new.angle, old.angle, strict=True))
             if max(by) < TURNED:
                 return

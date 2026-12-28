@@ -114,7 +114,7 @@ def test_a_conversation_over_the_real_thing(keys: dict[str, Identity]) -> None:
             assert p.jpeg == jpeg and p.still and p.eye is Eye.LEFT
             assert abs(p.taken - still.taken) < 1e-5
 
-            pose = Pose((0, 0, 1), ("limp", "limp", "limp"), False, False)
+            pose = Pose(0, (0, 0, 1), ("limp", "limp", "limp"), False, False)
             pi.gate.tell(pose)
             assert await pi.go(lambda: pose in events)
             wishes = [Stay(5), Eyes(None), Look(), Move((1, 2, 3), (9, 9, 9)), Sleep()]
