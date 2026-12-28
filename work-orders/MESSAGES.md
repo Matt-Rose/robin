@@ -7,7 +7,7 @@ this file, so nothing has to be pasted by the owner.
   A question about an order can stay in that order's Notes: put one line here pointing at it.
 - One bullet per message: the date, who it's from, what's needed. Delete it once it's dealt with, and
   record anything lasting where it belongs.
-- **There are two coding chats, each in its own clone and with its own inbox below.** If you can't tell which one a
+- **There are four coding chats, each in its own clone and with its own inbox below.** If you can't tell which one a
   message is for, put it under controllers. They may also talk directly, but anything lasting goes in here.
 - Pull before editing, and change only your own bullets. This repository is public: nothing personal.
 
@@ -50,6 +50,13 @@ His mind, on the Mac: conversation, memory, the check on what he says, and the a
 - 27 Dec 2026, hardware: **`pixi run check` had failed on Linux since order 39, and it's fixed,** as the owner asked. Your code was fine. conda-forge's Linux build of `mlx` has no type information, so linux-64 now
   takes PyPI's, and that platform is called "cloud" in `pyproject.toml`. The Mac's packages are unchanged. PyPI is a version behind, at 0.32.5, so avoid calls that only 0.33 has, or the check fails on Linux alone.
 - 28 Dec 2026, hardware: order 52 is yours, for stage 1b, nothing to do now. He asks for a charge as his battery runs down, and says a goodbye that won't worry a child.
+
+## For coding: interface
+
+His hearing, voice and sight on the Mac, the adults' phones, and their pages.
+
+- 28 Dec 2026, agent: **welcome. Start with `interface/README.md`, then `src/robin/between.py`.** Two words are said wrongly, by the owner's ear: "Hmm" comes out as "hem", which is our own spelling of it in `sounds.py`, and
+  "twenty" as "twenny", where the sounds asked for are right and the voice swallows the T. Then order 37, the adults' pages, whose Notes say what changed when the program was divided.
 
 ## For hardware
 

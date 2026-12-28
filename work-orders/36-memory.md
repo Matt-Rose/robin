@@ -135,6 +135,6 @@ A context that lasts the day, nightly summaries and searching old conversations 
   - Seven of the first eleven faults, reproduced before the mends and gone after them.
   - A copy of the owner's real record, taken from version 3 to 5: every row the same, and the real one untouched.
   - 300 invented records, each damaged at a random place, with only old backups left. A good backup survived every time, and he noticed the damage in 126. SQLite called the other 174 whole, most likely because only letters or empty space had changed. Nothing here can notice that.
-- **`agent-sabotage`:** the executor ran the new rules and all those whose code changed. A full run of `f97ae53` was still going when this was written. Order 50 runs all of them again.
+- **`agent-sabotage`:** the executor ran the new rules and all those whose code changed. A full run of `f97ae53`, before the last three mends, noticed all 709 of 709 in 3 hours. Order 50 runs all of them again.
 - **Not checked:** the mends with the real Claude, the private folder, real people, months of notes, and the last three mends by a code review.
 - **This version has no pass,** and the owner's copy stays where it is.

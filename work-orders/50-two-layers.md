@@ -79,4 +79,13 @@ Two packages that never import each other, with one small file between them that
 
 ## Verdict
 
-<!-- The planner: accepted or not, why, and what was checked. -->
+**Accepted, 28 Dec 2026.** The planner read the diff of everything that decides, checks, records, speaks and sends: apart from who hands what to whom, only names and places changed. Checked at `2c753e0`:
+
+- `pixi run check`: PASS, 4,076 passed, 1 skipped. Before order 50 it was 3,885.
+- Both sabotage lists in full: 577 of 577 in 6 min 27 s, and 149 of 149 in 19 s. Three of those break nothing, on purpose, so that's all 723 rules.
+- The two lists beside the old one, by program: none of the 718 is lost, 5 are new, none is in both, and the 11 that were reworded only follow a changed name.
+- His public instructions and the stand-in are untouched, and so is the owner's record.
+
+A code review found one fault, and the planner reproduced and mended it: a worktree under `.claude/worktrees` made `test_layers.py` fail, and so blocked every commit.
+
+**Left for order 53:** the record says once for a whole conversation whether an adult began it. That's right while only the switches tell. Once each line has its own label, that and the notes must go by the line.

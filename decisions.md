@@ -549,3 +549,12 @@ Decided by the owner, 27 Dec 2026: the children don't meet him until he remember
 - **Deleting a note stops any more notes from that conversation,** if they hadn't been taken yet. Otherwise it might be written down again.
 - **A damaged record keeps its newest backup, however old,** even if something in it was deleted since, because it's the last good copy. A full disk keeps none past 14 days.
 - **If the record can't hold a message to the adults, he doesn't start.** It couldn't hold an alert either.
+
+## 37. His mind and the interface are two programs in one
+
+Decided by the owner, 27 Dec 2026: the split, so that two chats can work side by side, and tier 1 for the interface. The rest is work order 50's.
+
+- **One process, with plain calls between the two.** Rejected: two programs with a protocol between them. It would add delay, and ways to fail, and nothing would be safer for it.
+- **Neither imports the other, and a test sees to it.** Good intentions wouldn't last with two chats in a hurry.
+- **The record is the mind's alone.** The adults' pages ask for what they show, so that only one side has to know how it's kept.
+- **The check stays in the mind, and the mouth asks for its signature** at the last moment, so the interface can't be made to say something unchecked.

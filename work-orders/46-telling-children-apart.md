@@ -1,7 +1,7 @@
 # 46 — A trial: can he tell the children apart by voice?
 
 Status: queued
-Component: Agent
+Component: Interface
 Grade: opus
 Size: M
 Requires: 42

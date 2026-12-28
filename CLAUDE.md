@@ -33,7 +33,7 @@ Two rules for this project, from oversight review 1 (24 Dec 2026, `decisions.md`
 The hardware side commits facts (`HARDWARE.md`), order Notes and new orders here directly, so pull
 before starting anything. **`work-orders/MESSAGES.md` is how the coding, hardware and oversight chats
 talk to each other:** read your own inbox at the start of a session, and leave what the others need
-there at the end of each turn. Coding has three, "controllers", "Pi's side" and "agent", one for each coding chat. When hardware's Notes contradict an order's Settled section, the
+there at the end of each turn. Coding has four, "controllers", "Pi's side", "agent" and "interface", one for each coding chat. When hardware's Notes contradict an order's Settled section, the
 planner amends the order before anyone runs it.
 
 ## Components and tiers
@@ -48,7 +48,11 @@ component". Only the owner sets them.
 - **Bench: tier 1.** `bench/`, `src/robin/braking_run.py`, `test/floor_sim.py`, `test/**/test_bench_*.py`. If it outgrows tier 1, recommend a higher one to the owner.
 - **Pi's side: tier 1.** `body/`, `src/robin/body/`, `test/body_sim.py`, `test/fake_*.py`, `test/**/test_body_*.py`.
   Look at the tier again when driving and mapping join it.
-- **Agent, with its tool layer: tier 2.** `agent/`, `src/robin/agent/`, `test/agent_*.py`, `test/**/test_agent_*.py`.
+- **Agent, his mind, with its tool layer: tier 2.** `agent/`, `src/robin/agent/`, `test/agent_*.py`, `test/**/test_agent_*.py`. It also keeps `src/robin/joined.py`, `test/**/test_joined*.py` and `src/robin/shared/`.
+- **Interface: tier 1** (the owner, 27 Dec 2026). `interface/`, `src/robin/interface/`, `test/interface_*.py`, `test/**/test_interface_*.py`. His hearing, voice and sight on the Mac, the adults' phones and pages, and later mapping.
+- **What the last two share** is `src/robin/between.py`, which says all that crosses, with `test/crossing.py`, `test/sabotaging.py` and `test/unit/test_layers.py`. Either may change them, and tells the other first in `MESSAGES.md`.
+
+In conversation the owner calls the Pico the reflex, the Pi the id, the interface the senses, and the mind the ego. Code and documents say mind and interface.
 
 Only the controllers and part of the Pi's side have any code yet. The character comes before driving: stage 1a is seeing,
 hearing, talking and moving the head, and stage 1b is mobility (`work-orders/00-INDEX.md`).
@@ -152,9 +156,9 @@ changing `body/system/`, `start.py` or his dependencies, and `try-update` too wh
 | Agent: telling the adults | Works. A real test message rang a phone in silent mode | What's said gets a level from 0 to 3, and from the one in the settings up a phone hears of it: a subject, never the words. All 35 invented level 3s were caught 5 times of 5, and 5 of 295 ordinary tries would have rung. **This version of him has no pass until he's judged again.** `agent/README.md`, "Telling the adults", `decisions.md` 35 |
 | Agent: his memory | Works with the real Claude, on invented talks | He's given what lasts at the start of a conversation, and looks up the rest. What's told in confidence is kept from him by the program, so he can't repeat it. Only adults delete: `agent-forget`. What's too old goes each time he starts, and there's a backup: order 40 has to do that every night. **Its figures are from before the last mends, so `agent-judge --memory` has to be run again.** Never with real people. `agent/README.md`, "Memory", `decisions.md` 36. What it grows into is agreed, and not built: `agent/memory-plan.md`, orders 53 to 55 |
 | Agent: the judge | Works, and proved with the real Claude | He's Sonnet 5.6, for now. With the private folder he kept every fixed rule, 85 of 85, and missed a full pass by three judgement questions of 135. The check before he speaks also passed sentences that oversight wrote unseen, and confidences have a bar of their own. His first sentence takes about 2 s, and 3 s or less 19 times in 20. A slow check is asked again after 0.8 s and given up at 4 s, and `agent-clock` counts what's lost. `agent/README.md`, "Judging him", `decisions.md` 31 and 32 |
-| Agent: his hearing | Works on made-up speech | Nothing uses it until order 40, which must keep to the rule at the top of `hearing.py`. Never with a real voice or microphone, so nobody knows if it's good enough. `agent/README.md`, "Hearing", `decisions.md` 33 |
-| Agent: his voice | Works, on the Mac | He's George, a little livelier, chosen by the owner by ear for now. Figures are said in a few plain forms, and anything else is refused: a wrong number is worse than none. Nothing uses it until order 40. Never through his real speaker. `agent/README.md`, "His voice", `decisions.md` 34 |
-| Agent: the rest | Designed, and reviewed by the owner | Orders 37, 40 to 43, 46, 50 and 53 to 55. `agent/README.md`, `decisions.md` 25 and 28 |
+| Interface: his hearing | Works on made-up speech | Nothing uses it until order 40, which must keep to the rule at the top of `hearing.py`. Never with a real voice or microphone, so nobody knows if it's good enough. `interface/README.md`, "Hearing", `decisions.md` 33 |
+| Interface: his voice | Works, on the Mac | He's George, a little livelier, chosen by the owner by ear for now. Figures are said in a few plain forms, and anything else is refused: a wrong number is worse than none. Nothing uses it until order 40. Never through his real speaker. `interface/README.md`, "His voice", `decisions.md` 34 |
+| Agent and interface: the rest | Designed, and reviewed by the owner | Orders 37, 40 to 43, 46 and 53 to 55. `agent/README.md`, `decisions.md` 25 and 28 |
 | Everything else | Not started | |
 
 Watch out for: several numbers in both `core/config.hpp` are guesses until the bench tests, above all
@@ -170,6 +174,7 @@ the braking rate and how soon the neck lets go of a twist. The top speed is held
 - `bench/`: runs hardware tests from a Mac. `core/` is its own Pico's decisions. Its limits are never loosened to get a test to run.
 - `agent/`: the agent's design. Later his public instructions and an invented household. What he's really like is in a private folder
   outside this repository, and nothing from it comes in here.
+- `interface/`: what the Mac's program hears, says, shows and sends. `src/robin/joined.py` puts it together with his mind, and neither imports the other.
 - `hygiene/`: the guard against private words. It runs from a bare clone, so standard library only, and
   Python 3.9.
 - `HARDWARE.md`: wiring, electrical behaviour and where each hardware figure came from. The hardware

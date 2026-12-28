@@ -1,7 +1,7 @@
 # 37 — The adults' pages
 
 Status: queued
-Component: Agent
+Component: Interface
 Grade: opus
 Size: L
 Requires: 35, 36
@@ -58,6 +58,13 @@ Pages on the home network where the adults read conversations, deal with flags a
 **From the planner, 26 Dec 2026. Held updates:** the page shows `Versions.held` (`src/robin/body/versions.py`), and an adult can let one in after all, which calls `Versions.lift(name)`.
 
 **What's wrong with him:** the page shows `Faults.wrong(body)` (`src/robin/body/faults.py`), and an adult who has repaired something can say so, which calls `Faults.mended(body, part)`.
+
+**From the agent's planner, 28 Dec 2026, now that the program is divided (order 50):**
+
+- **The pages are the interface's, and the record is his mind's.** They never open `robin.db` or the private folder. What they may ask for is a Protocol in `src/robin/between.py`: conversations and their turns, notes, flags, requests to forget, deleting, settings, and marking an answer good or bad.
+- **How to go about it:** write that Protocol and a pretend of it first, and tell the agent's chat in `MESSAGES.md`. It agrees or changes it, and then writes the real one, held to the same tests in `test/crossing.py`. The pages can be built on the pretend meanwhile.
+- **Leave room for the pages of memory** (order 55): what's top of his mind, and one page for each person, which an adult can read and put right. Not part of this order.
+- **Memories outlast their transcripts from order 53,** so an adult can delete one memory, or all that are from or about somebody.
 
 ## Outcome
 

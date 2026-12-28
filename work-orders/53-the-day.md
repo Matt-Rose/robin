@@ -55,6 +55,8 @@ He has the whole day in mind and not only this conversation, his memories outlas
 
 <!-- The executor records amendments here, and anything a later reader needs. -->
 
+**From the planner, 28 Dec 2026:** the record says once for a whole conversation whether an adult began it (`_begin` in `mind.py`). Keep the label of each turn instead, with how sure it is, and let the notes and quiet hours go by that. The label is `Speaker` in `src/robin/between.py`.
+
 ## Outcome
 
 <!-- The executor: a short summary, pointing at where the numbers live. -->

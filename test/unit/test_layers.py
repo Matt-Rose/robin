@@ -13,7 +13,7 @@ from program import ROBIN, ROOT, everything, imports, named
 
 MIND, INTERFACE, JOINED = "robin.agent", "robin.interface", "robin.joined"
 JOINS = {ROBIN / "joined.py", ROOT / "test/unit/test_joined.py"}
-NOT_OURS = {".pixi", ".git", ".venv", "node_modules", "build", "dist"}
+NOT_OURS = {".pixi", ".git", ".claude", ".venv", "node_modules", "build", "dist"}
 
 
 def _inside(module: str, package: str) -> bool:

@@ -1,7 +1,7 @@
 # 42 — Knowing the adults' voices, and quiet hours
 
 Status: queued
-Component: Agent
+Component: Interface
 Grade: opus
 Size: M
 Requires: 37, 41
