@@ -147,8 +147,28 @@ def test_the_pis_reports(
     r.pi.report(**{name: report})
     r.run(50)
     now = seen(r)
+    if name == "claude" and report == Report.UNKNOWN:
+        colours = {"off"}  # nobody has asked him anything, which isn't a fault
     assert now[light] == colours
     assert all(now[i] == {"green"} for i in (WIFI, MAC, CLAUDE) if i != light)
+
+
+@pytest.mark.parametrize("mac", [Report.TROUBLE, Report.DOWN, Report.UNKNOWN])
+def test_no_news_of_claude_blinks_if_the_mac_is_not_fine(mac: Report) -> None:
+    r = running()
+    r.pi.report(mac=mac, claude=Report.UNKNOWN)
+    r.run(50)
+    assert seen(r)[CLAUDE] == {"red", "off"}
+
+
+def test_no_news_of_claude_blinks_if_the_pi_goes_quiet() -> None:
+    r = running()
+    r.pi.report(claude=Report.UNKNOWN)
+    r.run(1000)
+    assert seen(r)[CLAUDE] == {"off"}
+    r.pi_alive = False
+    r.run(1000)
+    assert seen(r)[CLAUDE] == {"red", "off"}
 
 
 def test_an_old_report_goes_out_of_date() -> None:

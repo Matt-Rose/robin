@@ -138,7 +138,7 @@ there it coasts.
 
 ## Status lights
 
-Eight NeoPixels, battery end first. The first one that isn't green is where the trouble is.
+Eight NeoPixels, battery end first. The first one that's amber or red is where the trouble is.
 
 | | Green | Amber | Red | Other |
 |---|---|---|---|---|
@@ -147,13 +147,15 @@ Eight NeoPixels, battery end first. The first one that isn't green is where the 
 | 3 Sensors and buttons | clear | charging, or recovering | drop, bump, button or silent sensor | |
 | 4 Motors | running | starting up | fault | off: parked or stopped |
 | 5 Pi | messages arriving | back, stop not acknowledged | silent | |
-| 6 Wi-Fi, 7 Mac, 8 Claude | fine | trouble | down | blinking red: no news |
+| 6 Wi-Fi, 7 Mac | fine | trouble | down | blinking red: no news |
+| 8 Claude | fine | trouble | down | off: nobody has talked to him for a while, and the Mac is fine. Blinking red: no news, and the Mac isn't fine or the Pi is silent |
 
 - A stop shows red on the light of whatever caused it, and stays red until it's acknowledged.
 - Lights are worked out after the main loop's real work and sent by the Pico's PIO hardware. They're
   dropped, never waited for.
 - The Pi supplies 6 to 8 with `link.report(wifi=Report.OK, ...)`. Reports expire by themselves: 10 s for
-  Wi-Fi and Mac, 15 minutes for Claude.
+  Wi-Fi and Mac, 15 minutes for Claude. Claude's come only from real calls, so a quiet room has none, and that isn't a
+  fault. If the Mac's program forgot to report him, it would look the same.
 - The battery light goes by voltage, and LiFePO4 voltage barely falls until it's nearly flat, so amber
   comes late. The Pi gets voltage and current in every status message, so it can count charge.
 
@@ -230,7 +232,7 @@ Pi's side. `robot.room = room` puts him in one. Things have names, and may come,
 
 Pins are in `firmware/board.hpp` (proposed, nothing is wired).
 
-- RS485 board's `RSE` pin to GP2. Motor IDs: robot's left 1, right 2. Set each ID with only that motor on the bus, as Waveshare asks.
+- The RS485 chip's direction pin (`RSE` on Waveshare's board) to GP2. Motor IDs: robot's left 1, right 2. Set each ID with only that motor on the bus, as Waveshare asks.
 - Bumper switches: normally closed contacts to ground, so a broken wire reads as a bump.
 - Stop button on GP12: its second contact, normally closed to ground, so a broken wire reads as pressed. Its first contact cuts the
   relay's coil by itself, without the Pico. The charger's pin, GP13, is the other way round: low means plugged in.

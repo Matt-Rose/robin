@@ -55,6 +55,8 @@ void draw_lights(const LightState& s, uint32_t now, Rgb* out) {
   out[kLightWifi] = report(s.wifi);
   out[kLightMac] = report(s.mac);
   out[kLightClaude] = report(s.claude);
+  // His health comes only from real calls, so no news of him, with the Mac fine, means that nobody is talking.
+  if (s.pi_heard && s.mac == Report::Ok && s.claude == Report::Unknown) out[kLightClaude] = kOff;
 }
 
 }  // namespace sc

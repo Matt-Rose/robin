@@ -516,6 +516,10 @@ SABOTAGE: list[Rule] = [
     ("lights: never pulses", LIGHTS, "phase = now % 2000;", "phase = 1000 + 0 * now;"),
     ("lights: forgets the cause", LIGHTS, "s.hazards | s.causes;", "s.hazards;"),
     ("lights: silent Pi ignored", LIGHTS, "!s.pi_heard ? kRed :", ""),
+    ("lights: quiet looks broken", LIGHTS, "s.claude == Report::Unknown)", "false)"),
+    ("lights: quiet hides the Mac", LIGHTS, "s.mac == Report::Ok &&", ""),
+    ("lights: quiet hides the Pi", LIGHTS, "if (s.pi_heard && s.mac", "if (s.mac"),
+    ("lights: Claude never shown", LIGHTS, "&& s.claude == Report::Unknown", ""),
     (
         "lights: motor on wrong light",
         LIGHTS,

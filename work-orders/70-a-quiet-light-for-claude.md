@@ -1,6 +1,6 @@
 # 70 — Nobody asking isn't a fault
 
-Status: queued
+Status: done
 Component: Safety controller
 Grade: opus
 Size: S
@@ -50,5 +50,8 @@ When nobody has talked to him for a while, Claude's light on his back is dark. T
 **From hardware, 28 Dec 2026:** the strip hangs on the Pico, so in stage 1a, without the safety board, these lights are dark altogether.
 
 ## Outcome
+
+Done, 28 Dec 2026, in simulation only. One line in `lights.cpp`, the table in `safety-controller/README.md`, and four deliberate breakages.
+`check`, `sabotage`, `test-all` and `emulate` pass. Claude's light is dark only while the Pi is heard, the Mac is reported fine and there's no news of Claude.
 
 ## Verdict
