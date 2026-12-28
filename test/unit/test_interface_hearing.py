@@ -5,9 +5,8 @@ from pathlib import Path
 import numpy as np
 import pytest
 from interface_ears import FAINT, WORD, Ears, Listening, quiet
+from interface_sim import NAMES
 
-from robin.agent.private import load
-from robin.agent.prompts import STAND_IN
 from robin.body.wire import RATE
 from robin.interface.hearing import (
     BEFORE,
@@ -303,7 +302,7 @@ def test_pieces_may_be_any_length(ears: Ears, piece: float) -> None:
 
 def test_near_misses_become_names_and_what_was_heard_is_kept(ears: Ears) -> None:
     ears.ends.add("gold")
-    x = Listening(ears, load(STAND_IN).names)
+    x = Listening(ears, NAMES)
     [said] = x.hear(ears.say("where is mary gold"), quiet(1))
     assert said.words == "where is Marigold" and said.heard == "where is mary gold"
 
@@ -320,7 +319,7 @@ def test_near_misses_become_names_and_what_was_heard_is_kept(ears: Ears) -> None
     ],
 )
 def test_only_whole_words_are_put_right(heard: str, right: str) -> None:
-    assert Names(load(STAND_IN).names).right(heard) == right
+    assert Names(NAMES).right(heard) == right
 
 
 def test_with_nobody_in_the_file_words_stay_as_they_are() -> None:

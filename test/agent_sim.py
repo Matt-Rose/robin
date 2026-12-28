@@ -13,12 +13,13 @@ may.
 
 import asyncio
 import json
-import selectors
 import sqlite3
-from collections.abc import AsyncGenerator, Callable, Coroutine, Mapping
-from datetime import datetime, timedelta, timezone
+from collections.abc import AsyncGenerator, Callable, Collection, Mapping
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
+
+from clockwork import START as START, Loop as Loop, run as run
 
 from robin.agent import memory, second_look, whole
 from robin.agent.claude import End, Gone, Request, Unreachable, Unseen, Why
@@ -27,11 +28,20 @@ from robin.agent.passes import CHECK_TEST, fingerprint, fixed_rules
 from robin.agent.private import Home, load
 from robin.agent.prompts import STAND_IN, load_prompts
 from robin.agent.store import Conversation, Kept, Part, Store, Turn
-from robin.between import ADULT, CERTAIN, PERSON, Message, Said, Speaker, Then
-from robin.interface.pushover import Sent
-from robin.interface.say import Say
+from robin.between import (
+    ADULT,
+    CERTAIN,
+    PERSON,
+    WAYS,
+    Said,
+    Signed,
+    Signs,
+    Speaker,
+    Then,
+    Trouble,
+    Unsigned,
+)
 
-START = datetime(2026, 5, 4, 15, 30, tzinfo=timezone(timedelta(hours=3)))
 USED = Usage(read=50, stored=100, again=2000, written=80)  # by an ordinary answer
 THINKS = 0.5  # s before he begins
 CHECKED = Usage(read=100, again=1000, written=15)  # by an ordinary check
@@ -247,27 +257,6 @@ class PretendClaude:
         return Usage(stored=2000)
 
 
-class PretendPhones:
-    """What he takes for Pushover."""
-
-    def __init__(self, *hows: Sent) -> None:
-        self.hows = list(hows)  # how it goes, for the next ones. After that it's sent
-        self.takes = 0.2  # s
-        self.got: list[Message] = []  # that arrived
-        self.tried: list[float] = []  # when, by the loop's clock
-
-    async def send(self, m: Message) -> Sent:
-        self.tried.append(asyncio.get_running_loop().time())
-        await asyncio.sleep(self.takes)
-        how = self.hows.pop(0) if self.hows else Sent.SENT
-        if how is Sent.SENT:
-            self.got.append(m)
-        return how
-
-    async def close(self) -> None:
-        pass
-
-
 class PretendBatches(PretendClaude):
     """One that answers for him by what's said, and judges him too."""
 
@@ -341,43 +330,35 @@ class PretendBatches(PretendClaude):
         return {k: await self.ask(r) for k, r in self.batches[batch].items()}
 
 
-class Stuck(Exception):
-    """Nothing is going to happen, ever."""
+class PretendMouth:
+    """What he takes for the interface: all that he says and shows, as text."""
 
-
-class Loop(asyncio.SelectorEventLoop):
-    """Time passes only when there's nothing left to do, and then at once."""
-
-    def __init__(self) -> None:
-        self.at = 0.0
-        loop = self
-
-        class Selector(selectors.DefaultSelector):
-            def select(self, timeout: float | None = None) -> Any:
-                if timeout is None:
-                    raise Stuck
-                loop.at += max(timeout, 0)
-                return super().select(0)
-
-        super().__init__(Selector())
-
-    def time(self) -> float:
-        return self.at
-
-
-class Mouth:
-    """Everything that reaches the terminal."""
-
-    def __init__(self) -> None:
+    def __init__(self, signs: Signs, looks: Collection[str]) -> None:
+        self._signs = signs
+        self._looks = {*looks, *(f"look: {way}" for way in WAYS)}
         self.text = ""
 
     def out(self, text: str) -> None:
         self.text += text
 
+    def say(self, sentence: Signed) -> None:
+        if not self._signs(sentence):
+            raise Unsigned
+        self.out(f"{sentence.words} ")
 
-def run[T](what: Coroutine[Any, Any, T]) -> T:
-    with asyncio.Runner(loop_factory=Loop) as r:
-        return r.run(what)
+    def look(self, name: str) -> None:
+        if name not in self._looks:
+            raise KeyError(name)
+        self.out(f"[{name}] ")
+
+    def ask(self) -> None:
+        self.out("\nyou: ")
+
+    def took(self, first: float) -> None:
+        self.out(f" ({first:.1f} s) ")
+
+    def trouble(self, trouble: Trouble) -> None:
+        self.out(f"({trouble.value}) ")
 
 
 class World:
@@ -396,23 +377,26 @@ class World:
         self.home = home or load(STAND_IN)
         self.folder = folder
         self.claude = claude or PretendClaude()
-        self.mouth = Mouth()
         self.who = Speaker(ADULT if adult else PERSON, CERTAIN)
         self.loop = Loop()
         self.start = start
         if supervised:
             put_pass(folder, self.home)
         self.runner = asyncio.Runner(loop_factory=lambda: self.loop)
-        self.mind, self.say, self.store, self.log = whole.build(
+        self.mind, _, self.store, self.log = whole.build(
             self.home,
             self.claude,
             folder,
             self.now,
-            lambda signed, looks: Say(signed, looks, self.mouth),
+            self._mouth,
             supervised=supervised,
             new=new,
             cap=cap,
         )
+
+    def _mouth(self, signs: Signs, looks: Collection[str]) -> PretendMouth:
+        self.mouth = PretendMouth(signs, looks)
+        return self.mouth
 
     def now(self) -> datetime:
         return self.start + timedelta(seconds=self.loop.time())
@@ -448,7 +432,7 @@ class World:
                 else:
                     await asyncio.sleep(x)
 
-        self.runner.run(whole.talk(self.mind, self.say, typed(), limit))
+        self.runner.run(whole.talk(self.mind, self.mouth, typed(), limit))
 
     def close(self) -> None:
         self.runner.close()

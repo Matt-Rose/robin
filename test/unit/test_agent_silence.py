@@ -119,7 +119,7 @@ class Trial:
         home = dataclasses.replace(home, settings=rich)
         self.w = World(folder, home=home, claude=self.claude, cap=RICH)
         self.heard: list[float] = []
-        self._say, self.w.say.say = self.w.say.say, self._hear
+        self._say, self.w.mouth.say = self.w.mouth.say, self._hear
 
     def _hear(self, sentence: Signed) -> None:
         self.heard.append(self.w.loop.time())

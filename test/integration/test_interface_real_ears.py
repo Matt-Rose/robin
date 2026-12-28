@@ -8,9 +8,8 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+from interface_sim import NAMES
 
-from robin.agent.private import load
-from robin.agent.prompts import STAND_IN
 from robin.body.wire import RATE
 from robin.interface.hearing import MODELS, Hearing, Samples
 from robin.interface.trials.hear import listen, read, same
@@ -27,7 +26,7 @@ pytestmark = pytest.mark.skipif(
 def hearing() -> Hearing:
     from robin.interface.hearing_models import load as load_models
 
-    people = load(STAND_IN).names
+    people = NAMES
     return Hearing(load_models([p.name for p in people]), people)
 
 

@@ -7,15 +7,13 @@ import logging
 import os
 import urllib.parse
 from collections.abc import Iterator
-from datetime import datetime, timedelta
 from pathlib import Path
 
 import httpx2
 import pytest
-from agent_sim import START, Loop, PretendPhones, run
+from clockwork import START, run
+from interface_sim import PretendMind, PretendPhones, Sender
 
-from robin.agent.flags import Flag, Source, Subject
-from robin.agent.store import Store
 from robin.between import INSISTS, Message
 from robin.interface.pushover import (
     LEASE,
@@ -30,51 +28,24 @@ from robin.interface.pushover import (
 from robin.shared.config import BadConfig, Key
 from robin.shared.log import Log
 
-NOW3 = Flag(Source.LOOK, 3, Subject.DANGER)
 WORDS = "Level 3, look now: somebody may be in danger."
 
 
-class Post:
-    """The record, the log, and a clock that goes with the loop's."""
+class Post(Sender):
+    """The pretend mind's, and whoever sends it. The real record is in test_joined."""
 
     def __init__(self, folder: Path) -> None:
-        self.folder = folder
-        self.loop = Loop()
-        self.runner = asyncio.Runner(loop_factory=lambda: self.loop)
-        self.open()
-
-    def open(self) -> None:
-        self.store = Store(self.folder)
-        self.log = Log(self.folder / "agent.log", self.now)
-
-    def close(self) -> None:
-        self.store.close()
-        self.log.close()
-
-    def restart(self) -> None:
-        self.close()
-        self.open()
-
-    def now(self) -> datetime:
-        return START + timedelta(seconds=self.loop.time())
+        super().__init__(PretendMind().post, folder)
+        self.flags = 0
 
     def flag(self) -> None:
-        c = self.store.conversation(self.now(), False, False, "x")
-        turn = self.store.turn(c, self.now(), "there's a fire")
-        self.store.flag(self.now(), turn, NOW3, 2)
+        self.flags += 1
+        self.post.news(self.now(), f"flag {self.flags}", WORDS, INSISTS)
 
-    def run(self, phones: PretendPhones, seconds: float = 0) -> None:
-        """He's awake for that long."""
-
-        async def go() -> None:
-            async with sending(self.store, phones, self.now, self.log):
-                await asyncio.sleep(seconds)
-
-        self.runner.run(go())
-
-    @property
-    def waiting(self) -> list[str]:
-        return list(self.store.waiting(everything=True))
+    def restart(self) -> None:
+        """Another program, with the same things waiting."""
+        self.log.close()
+        self.log = Log(self.folder / "agent.log", self.now)
 
 
 @pytest.fixture
@@ -82,7 +53,6 @@ def post(tmp_path: Path) -> Iterator[Post]:
     post = Post(tmp_path)
     yield post
     post.close()
-    post.runner.close()
 
 
 # ---- until it has gone ----
@@ -103,7 +73,7 @@ def test_one_that_turns_up_later_is_sent_too(post: Post) -> None:
     phones = PretendPhones()
 
     async def go() -> None:
-        async with sending(post.store, phones, post.now, post.log):
+        async with sending(post.post, phones, post.now, post.log):
             await asyncio.sleep(100)
             post.flag()
             await asyncio.sleep(2)
@@ -154,7 +124,7 @@ def test_a_crash_before_its_sent_loses_nothing(post: Post) -> None:
 
 def test_a_crash_while_its_being_sent_loses_nothing(post: Post) -> None:
     post.flag()
-    assert post.store.take(post.now(), LEASE) is not None
+    assert post.post.take(post.now(), LEASE) is not None
     post.restart()  # it never said how that went
     phones = PretendPhones()
     post.run(phones, LEASE + 2)
@@ -163,18 +133,17 @@ def test_a_crash_while_its_being_sent_loses_nothing(post: Post) -> None:
 
 def test_two_programs_dont_both_send_it(post: Post) -> None:
     post.flag()
-    other, one, two = Store(post.folder), PretendPhones(), PretendPhones()
+    one, two = PretendPhones(), PretendPhones()
     one.takes = two.takes = 3
 
     async def go() -> None:
         async with (
-            sending(post.store, one, post.now, post.log),
-            sending(other, two, post.now, post.log),
+            sending(post.post, one, post.now, post.log),
+            sending(post.post, two, post.now, post.log),
         ):
             await asyncio.sleep(2 * LEASE)
 
     post.runner.run(go())
-    other.close()
     assert len(one.got) + len(two.got) == 1
 
 
@@ -191,7 +160,7 @@ def test_he_waits_for_the_last_one_when_he_stops_but_not_for_long(post: Post) ->
 
 
 def test_the_most_serious_goes_first(post: Post) -> None:
-    post.store.news(START, "a", "Something about money.", -1)
+    post.post.news(START, "a", "Something about money.", -1)
     post.flag()
     phones = PretendPhones()
     post.run(phones, 3)
@@ -298,7 +267,7 @@ def test_the_keys_are_shown_nowhere(
     for status in (200, 400, 500):
         service = Service(status)
         post.flag()
-        post.runner.run(send_due(post.store, service.phones, post.now, post.log))
+        post.runner.run(send_due(post.post, service.phones, post.now, post.log))
     said = (post.folder / "agent.log").read_text() + caplog.text + repr(service.phones)
     assert "app-key" not in said and "user-key" not in said
     assert "danger" not in said and said.count(" message ") == 3

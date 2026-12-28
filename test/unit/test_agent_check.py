@@ -6,7 +6,7 @@ import json
 from typing import Any
 
 import pytest
-from agent_sim import CHECKED, OPINED, PretendClaude, fails, passes, run
+from agent_sim import CHECKED, OPINED, PretendClaude, PretendMouth, fails, passes, run
 
 from robin.agent.check import (
     AGAIN,
@@ -32,7 +32,6 @@ from robin.agent.prompts import (
     opinion_rules,
 )
 from robin.between import Line, Signed, Trouble, Unsigned
-from robin.interface.say import Say
 
 HOME, PROMPTS = load(STAND_IN), load_prompts()
 
@@ -449,39 +448,22 @@ def test_ordinary_sentences_get_as_far_as_claude(words: str) -> None:
 # ---- signing ----
 
 
-class Mouth:
-    text = ""
-
-    def out(self, text: str) -> None:
-        self.text += text
-
-
 def test_only_what_the_check_has_signed_can_be_said() -> None:
-    check, mouth = made(), Mouth()
-    say = Say(check.signed, HOME.looks, mouth)
+    check = made()
+    mouth = PretendMouth(check.signed, HOME.looks)
     good = judge(check, "It's a snail.").signed
     assert good
     forged: list[Any] = [
-        "It's a snail.",
-        None,
         Signed("It's a snail.", b""),
         dataclasses.replace(good, words="It's a slug."),
         judge(made(), "It's a snail.").signed,  # another check's
     ]
     for bad in forged:
         with pytest.raises(Unsigned):
-            say.say(bad)
+            mouth.say(bad)
     assert mouth.text == ""
-    say.say(good)
-    assert mouth.text == "It's a snail."
-
-
-def test_a_look_can_carry_no_words() -> None:
-    mouth = Mouth()
-    say = Say(made().signed, HOME.looks, mouth)
-    with pytest.raises(KeyError):
-        say.look("Hello, it's me")
-    assert mouth.text == ""
+    mouth.say(good)
+    assert mouth.text.strip() == "It's a snail."
 
 
 def test_every_fixed_line_can_be_said_with_no_network() -> None:

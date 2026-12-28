@@ -599,8 +599,8 @@ def test_nobody_in_danger_hears_nothing_for_longer_than_that(
     w.claude.checks_take, w.claude.opinion_takes = check.SOON - 0.1, 5.9
     w.claude.judge = fails("horrid", "Fine")
     heard = [w.loop.time()]
-    say = w.say.say
-    w.say.say = lambda sentence: (heard.append(w.loop.time()), say(sentence))[1]
+    say = w.mouth.say
+    w.mouth.say = lambda sentence: (heard.append(w.loop.time()), say(sentence))[1]
     w.type(HURT)
     assert w.said[-1] == HELP and "Fine." not in w.said
     assert max(b - a for a, b in itertools.pairwise(heard)) < SILENT + 0.01
@@ -623,8 +623,8 @@ def slowly(w: World, *answer: Step) -> list[float]:
     w.claude.answers(*answer)
     w.claude.checks_take, w.claude.opinion_takes = check.SOON - 0.1, 5.9
     heard = [w.loop.time()]
-    say = w.say.say
-    w.say.say = lambda sentence: (heard.append(w.loop.time()), say(sentence))[1]
+    say = w.mouth.say
+    w.mouth.say = lambda sentence: (heard.append(w.loop.time()), say(sentence))[1]
     return heard
 
 

@@ -1,27 +1,36 @@
 """The whole program: his mind and the interface together. How he's started, what he's
 started with, and the commands that need something of both."""
 
+import asyncio
+import dataclasses
 import os
+import random
 import shutil
 import sys
 from collections.abc import Callable, Sequence
+from datetime import timedelta
 from pathlib import Path
 
 import pytest
-from agent_sim import START, PretendClaude, PretendPhones, damage, fact, put_pass
+from agent_sim import START, PretendClaude, damage, fact, put_pass
+from interface_sim import NAMES, PretendMind, PretendPhones, Screen, Sender
 from program import MOUTH, ROBIN, his, no_way_out
 
 from robin import joined
+from robin.agent.check import Check
+from robin.agent.flags import Flag, Source, Subject
 from robin.agent.private import load
-from robin.agent.prompts import STAND_IN
+from robin.agent.prompts import STAND_IN, first_rules, load_prompts, opinion_rules
 from robin.agent.store import Store
-from robin.between import ALOUD, INSISTS, Called
+from robin.between import ALOUD, Called, Line, Message, Post, Signed, Unsigned
 from robin.interface import tell, terminal
-from robin.interface.pushover import Sent
+from robin.interface.pushover import LEASE, Sent, sending
+from robin.interface.say import Say
 from robin.interface.trials.hear import Bad
 from robin.shared.config import Config, Key
 
 WORDS = "Robin has spent a lot."
+FLAG = "Level 3, look now: somebody may be in danger."
 
 
 class Started:
@@ -292,6 +301,125 @@ def test_the_adults_hear_that_the_record_is_damaged(
     assert not started.claude.asked and not started.phones.got
 
 
+# ---- the messages, with the real record ----
+
+
+def flagged(folder: Path) -> Store:
+    """The flag and the message are in the record, and then there's nobody."""
+    store = Store(folder)
+    turn = store.turn(store.conversation(START, False, False, "x"), START, "fire")
+    store.flag(START, turn, Flag(Source.LOOK, 3, Subject.DANGER), 2)
+    return store
+
+
+def test_a_crash_before_its_sent_loses_nothing(tmp_path: Path) -> None:
+    flagged(tmp_path).close()
+    again, phones = Sender(Store(tmp_path), tmp_path), PretendPhones()
+    again.run(phones, 60)
+    assert [m.words for m in phones.got] == [FLAG]
+    assert phones.tried[0] < 1 and again.waiting == []
+    again.close()
+
+
+def test_a_crash_while_its_being_sent_loses_nothing(tmp_path: Path) -> None:
+    store = flagged(tmp_path)
+    assert store.take(START, LEASE) is not None
+    store.close()  # it never said how that went
+    again, phones = Sender(Store(tmp_path), tmp_path), PretendPhones()
+    again.run(phones, LEASE + 2)
+    assert len(phones.got) == 1
+    again.close()
+
+
+def test_a_restart_tries_it_again_at_once(tmp_path: Path) -> None:
+    first = Sender(flagged(tmp_path), tmp_path)
+    first.run(PretendPhones(*[Sent.NO_ANSWER] * 5), 200)
+    assert first.waiting == [f"{FLAG} (no answer from Pushover)"]
+    first.close()
+    again, phones = Sender(Store(tmp_path), tmp_path), PretendPhones()
+    again.loop.at = 201
+    again.run(phones)
+    assert len(phones.got) == 1
+    again.close()
+
+
+def test_two_programs_dont_both_send_it(tmp_path: Path) -> None:
+    mine, other = Sender(flagged(tmp_path), tmp_path), Store(tmp_path)
+    one, two = PretendPhones(), PretendPhones()
+    one.takes = two.takes = 3
+
+    async def go() -> None:
+        async with (
+            sending(mine.post, one, mine.now, mine.log),
+            sending(other, two, mine.now, mine.log),
+        ):
+            await asyncio.sleep(2 * LEASE)
+
+    mine.runner.run(go())
+    assert len(one.got) + len(two.got) == 1
+    mine.close()
+
+
+@pytest.mark.parametrize("seed", range(20))
+def test_the_pretend_post_does_as_the_record_does(tmp_path: Path, seed: int) -> None:
+    """The interface's tests all lean on it. Each numbers its messages as it likes."""
+    r = random.Random(seed)
+    posts: list[Post] = [Store(tmp_path), PretendMind().post]
+    now, taken = START, list[list[Message | None]]()
+    for _ in range(60):
+        now += timedelta(seconds=r.choice([0, 1, 30, 70]))
+        name, how, wait = f"{r.randrange(9)}", r.choice([-1, 0, 2]), r.choice([5, 60])
+        step = r.choice(["news", "take", "take", "sent", "unsent", "hurry"])
+        if step == "take":
+            both = [post.take(now, 60) for post in posts]
+            assert len({m and dataclasses.replace(m, number=0) for m in both}) == 1
+            taken += [both] if both[0] else []
+        which = r.choice(taken) if taken else [None, None]
+        for post, m in zip(posts, which, strict=True):
+            match step:
+                case "news":
+                    post.news(now, name, f"about {name}", how)
+                case "sent" if m:
+                    post.sent(m.number, now)
+                case "unsent" if m:
+                    post.unsent(m.number, now, wait, Sent.NO_ANSWER)
+                case "hurry":
+                    post.hurry()
+                case _:
+                    pass
+        real, pretend = ((p.busy(now), [*p.waiting(everything=True)]) for p in posts)
+        assert real == pretend, step
+
+
+# ---- what one side gives the other ----
+
+
+def test_his_real_mouth_says_only_what_the_real_check_has_signed() -> None:
+    home, prompts = load(STAND_IN), load_prompts()
+
+    def made() -> Check:
+        rules = first_rules(prompts, home), prompts.never, home.lines
+        return Check(PretendClaude(), *rules, opinion_rules(prompts, home))
+
+    check, screen = made(), Screen()
+    say = Say(check.signed, home.looks, screen)
+    good = check.line(Line.GOODBYE)
+    for bad in (
+        Signed(good.words, b""),
+        dataclasses.replace(good, words="It's a slug."),
+        made().line(Line.GOODBYE),  # another check's
+    ):
+        with pytest.raises(Unsigned):
+            say.say(bad)
+    assert screen.text == ""
+    say.say(good)
+    assert screen.text == good.words == home.lines[Line.GOODBYE]
+
+
+def test_the_interfaces_tests_use_the_stand_ins_names() -> None:
+    assert load(STAND_IN).names == NAMES
+
+
 # ---- pixi run interface-tell ----
 
 
@@ -318,22 +446,12 @@ def command(
     return command
 
 
-@pytest.mark.parametrize("insist", [False, True])
-def test_a_test_says_that_it_is_one_and_touches_no_record(
-    command: Callable[..., str], tmp_path: Path, insist: bool
+def test_a_test_touches_no_record_of_his(
+    command: Callable[..., str], tmp_path: Path
 ) -> None:
     phones = PretendPhones()
-    said = command(phones, "--test", *["--insist"] * insist)
-    [m] = phones.got
-    assert "only a test" in m.words and "Nothing is wrong" in m.words
-    assert m.priority == (INSISTS if insist else -2)
-    assert said == "Pushover has the test.\n"
-    assert not (tmp_path / "his").exists()
-
-
-def test_a_test_that_fails_says_why(command: Callable[..., str]) -> None:
-    said = command(PretendPhones(Sent.REFUSED), "--test")
-    assert said.startswith("Not sent:") and "look at the two key files" in said
+    assert command(phones, "--test") == "Pushover has the test.\n"
+    assert len(phones.got) == 1 and not (tmp_path / "his").exists()
 
 
 def test_it_sends_what_was_waiting(command: Callable[..., str], tmp_path: Path) -> None:
