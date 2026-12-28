@@ -46,7 +46,7 @@ Pins are in `safety-controller/firmware/board.hpp`.
   - One edge keeps the transistor fully on for 79 ms, or 34 ms at worst: cold, parts at the wrong end of their
     tolerance, 4.4 V at the level shifter. (calculated)
   - Relays of this type close in about 7 ms, and the slowest listed in 20. (makers, for similar relays: ours publishes neither)
-  - They need 7.8 V at most at room temperature, and about 9.7 V with a coil at 85 C. Cold makes it easier. Even at the 11.5 V cut-off
+  - They need 7.8 V at most at room temperature, and about 9.7 V with a coil at 85 C. Cold makes it easier. Even at the 11.2 V cut-off
     the coil gets about 11 V. (makers; calculated)
 - **If GP15 or the level shifter sticks high,** the pump takes 0.17 to 0.27 s to let go, not 48 ms.
   (calculated)
@@ -58,7 +58,7 @@ Pins are in `safety-controller/firmware/board.hpp`.
 
 ### Supply
 
-- Battery steps: 12.5 V stop driving, 12.0 V shut the Pi down. At about 11.5 V a hardware cut-off
+- Battery steps: 12.5 V stop driving, 12.0 V shut the Pi down. At about 11.2 V a hardware cut-off
   removes the Pi's supply and the Pico's 5 V, and latches off. (calculated) The Pi acts on the first two (order 51), once he has stood still for 10 s.
 - Waking him after that: plug in the charger, then switch him off and on. The charger alone doesn't restart the Pi.
 - Plugging in the charger stops the motors but not the Pi or the head.
@@ -69,7 +69,7 @@ Pins are in `safety-controller/firmware/board.hpp`.
 - **The charger holds 14.2 V at its own end in its lithium mode, and never more.** It then drops to 13.5 V. (maker) The sensor sees less, by what the lead and plug lose: about 0.05 V at 1 A. (calculated)
   So "full" has to be looked for at 14.0 V, not 14.2.
 - **At rest, this kind of battery reads about** 12.8 V at a tenth, 13.0 at a fifth, 13.2 at a half and 13.3 or more when full. (typical curves; measure his)
-- **The Pico keeps its power while the Pi restarts, and after it has shut down.** It hangs on the 5 V supply, which has a fuse of its own. Only the switch and the cut-off at about 11.5 V take it away. (designed)
+- **The Pico keeps its power while the Pi restarts, and after it has shut down.** It hangs on the 5 V supply, which has a fuse of its own. Only the switch and the cut-off at about 11.2 V take it away. (designed)
 
 ## Pi 5 header
 
@@ -291,7 +291,7 @@ For the test of all of him together, asked for by oversight on 28 Dec 2026. Each
 | Name | What happens | |
 |---|---|---|
 | `battery-sags` | Down 1 V for 0.3 s on a hard pull, with a battery that's nearly low | No goodbye for that. He may stop for a moment |
-| `cut-off` | Like `switched-off`, at 11.5 V, in the middle of his goodbye | As above, and he remembers that he owes a charge |
+| `cut-off` | Like `switched-off`, at 11.2 V, in the middle of his goodbye | As above, and he remembers that he owes a charge |
 | `wheels-slip` | His wheels turn and he doesn't move: against something low, or on a rug | The map doesn't move with the wheels. He gives up within a few seconds |
 | `floor-dark` | A drop sensor sees no floor where there is one | He takes it for an edge, as he should |
 

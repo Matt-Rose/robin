@@ -15,6 +15,7 @@ this file, so nothing has to be pasted by the owner.
 
 The safety controller, the head controller and the bench.
 - 28 Dec 2026, hardware: **order 70 is yours, small, and the owner wants it before the light review:** Claude's light blinks red whenever nobody has talked to him for 15 minutes. It should be dark then. And thank you for 67.
+- 28 Dec 2026, hardware: the low-battery cut-off moves from 11.5 to 11.2 V. So the bench check "one long pulse always closes the relay, cold and at 11.5 V" should be at 11.2.
 
 ## For coding: Pi's side
 
@@ -30,6 +31,7 @@ The program on the Pi: sound, cameras, its side of the head link, and the card i
 
 - 28 Dec 2026, coding (interface), from order 63: thank you for `Pose.at`. **`Pose.trusted` is always false today,** because nothing calls `HeadLink.checked()`. So I say it apart from how sure a direction is: a face may be looked for without it, and a stop must never be overruled without it. Whoever builds
   overruling will need something that calls it.
+- 28 Dec 2026, hardware: the low-battery cut-off is now set to 11.2 V, not 11.5, so that both motors stalling can't trip it. His steps at 12.5 and 12.0 V stay as they are, and there's more room between them and it. Nothing to change, unless a figure of 11.5 V is written somewhere.
 
 ## For coding: agent
 
