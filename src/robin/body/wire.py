@@ -140,7 +140,22 @@ class Alive:
     kind: ClassVar[int] = 4
 
 
+@dataclass(frozen=True)
+class Ping:
+    """From the Mac, to time the connection. It's answered at once, and that's all."""
+
+    kind: ClassVar[int] = 48
+    number: int
+
+
 # ---- from the Pi ----
+
+
+@dataclass(frozen=True)
+class Pong:
+    kind: ClassVar[int] = 15
+    number: int  # the Ping's
+    at: float  # on the Pi's clock, when it was answered
 
 
 @dataclass(frozen=True)
@@ -507,19 +522,31 @@ class Permit:
 
 type Driving = Drive | Arm | Clear  # passed on to drive.py
 type State = Hello | Alive | Woken | Asleep | Open | NoStill | Trouble | Pose
-type FromPi = State | Speaking | Update | Charge | Wheels
+type FromPi = State | Speaking | Update | Charge | Wheels | Pong
 type Saying = Speak | Voice | SpeakEnd | Hush
 # What the Mac may ask
 type Head = Eyes | Still | Look | Move
 type Wish = Stay | Sleep | Head | Saying | Updates | Counted | Driving | Allow | Claude
-type FromMac = Welcome | Refused | Alive | Wish
+type FromMac = Welcome | Refused | Alive | Ping | Wish
 type Message = FromPi | FromMac | Sound | Chunk | Permit
 
 SOUND, VIDEO, STILL, VOICE = 64, 65, 66, 67
 KINDS: dict[int, Any] = {  # those that are JSON
     c.kind: c
     for c in (
-        *(Hello, Welcome, Refused, Alive, Woken, Asleep, Open, NoStill, Trouble),
+        *(
+            Ping,
+            Pong,
+            Hello,
+            Welcome,
+            Refused,
+            Alive,
+            Woken,
+            Asleep,
+            Open,
+            NoStill,
+            Trouble,
+        ),
         *(Pose, Stay, Sleep, Eyes, Still, Look, Move),
         *(Speaking, Speak, SpeakEnd, Hush, Update, Updates, Charge, Counted),
         *(Wheels, Drive, Arm, Clear, Allow, Claude, Permit),

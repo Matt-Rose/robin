@@ -33,6 +33,8 @@ from robin.body.wire import (
     Message,
     NoStill,
     Open,
+    Ping,
+    Pong,
     Pose,
     Refused,
     Sound,
@@ -47,7 +49,8 @@ from robin.body.wire import (
 )
 
 type Event = (
-    Woken
+    Pong
+    | Woken
     | Asleep
     | Open
     | NoStill
@@ -95,10 +98,10 @@ class Connected:
         self.gone = ""  # why, once it has
         self.seen = 0.0  # `at` of the newest Wheels, for whatever asks him to move
 
-    def say(self, m: Wish) -> None:
+    def say(self, m: Wish | Ping) -> None:
         self._write(Channel.TALK, m)
 
-    def _write(self, channel: Channel, m: Wish | Alive | Welcome) -> None:
+    def _write(self, channel: Channel, m: Wish | Alive | Ping | Welcome) -> None:
         if not self.gone:
             self._lines[channel].write(encode(m))
 
@@ -117,7 +120,7 @@ class Connected:
                     self._add(p)
             case Woken() | Asleep() | Open() | NoStill() | Trouble() | Pose():
                 self._add(m)
-            case Sound() | Speaking() | Update() | Charge():
+            case Sound() | Speaking() | Update() | Charge() | Pong():
                 self._add(m)
             case Wheels():
                 self.seen = m.at

@@ -19,7 +19,9 @@ ASK, STOP = 0.25, 0.10  # of that, by counting. Guesses
 OWED = 1.5  # Ah that have to go back in before he drives again
 REST = 10.0  # s of standing still before a low voltage is believed
 CREEP = 20  # mm/s at a wheel. Slower is standing still
-FULL_MV, FULL_MA = 14_200, 400  # full: at least this, and no more than that going in
+# Full: at least this, and no more than that going in. The charger holds 14.2 V at its
+# own end, and the lead and plug lose a little of it.
+FULL_MV, FULL_MA = 14_000, 400
 RESTED_MV = 13_200  # after hours unseen: at least this means that he was charged. Guess
 SURE = 60.0  # s that either has to last
 BLIND = 600.0  # s without a reading, after which the count means nothing

@@ -142,6 +142,7 @@ stalled loop has 200 ms at worst. The random runs found this: the first version 
 | `update`: what the installing program is doing, which versions, why not, which one went in last, and which card it is | `updates`: which versions to leave out, whether it may go in now, and which one it has written down |
 | `charge`: the step that his battery has come to, how much is left, whether he's plugged in, and what the Mac is to keep for him ("His battery") | `counted`: what it kept, once, when he has just started |
 | `wheels`: what the safety controller says, and why he may not drive ("Driving") | `drive`: speed and turn. `arm`. `clear`: which stop. `allow`: an adult's yes or no. `claude`: for the light on his back |
+| `pong`: the same number, and the time on the Pi's clock | `ping`: a number. It's answered at once, awake or asleep, to time the connection and compare the clocks |
 
 ## Delay: from the end of a sentence to his first word
 
@@ -389,7 +390,7 @@ still is, is the same one. What happens while the Mac is away is told when it's 
 
 - **`Body.battery.may_drive` is the yes or no** for driving. It's asked before arming, and all the while.
 - **A low voltage is believed once he has stood still for 10 s,** because driving pulls it down. Meanwhile he may not drive.
-- **A step is never taken back,** except by a charge: 1.5 Ah have to go in, or he has to be seen to be full (14.2 V or more, and 0.4 A or less, for a minute). What he uses in between is added back. If the battery's sensor is silent, 3 hours on the charger will do. The charger suspends every step.
+- **A step is never taken back,** except by a charge: 1.5 Ah have to go in, or he has to be seen to be full (14.0 V or more, and 0.4 A or less, for a minute). What he uses in between is added back. If the battery's sensor is silent, 3 hours on the charger will do. The charger suspends every step.
 - **A missing reading stops nothing.** The fault list has it.
 - **The Pi remembers nothing, so the Mac keeps the count, and what he still owes.** He won't drive until the Mac has answered, because he may owe a charge from before. The count holds through a restart of the Pi. After he has been
   switched off it's unknown until he's full, because he may have been charged with nobody counting.
@@ -587,7 +588,7 @@ watchdog, and every device. For the bench:
 
 1. Does it start, and how long until he calls the Mac?
 2. Is the head on `/dev/ttyAMA4`, and the safety controller on `/dev/ttyACM0`? If not, set `head` or `safety` in the private folder's `robin.toml`.
-3. `vcgencmd get_config usb_max_current_enable` should say 1.
+3. `vcgencmd get_config usb_max_current_enable` should say 1. `journalctl -u iwd | grep -i driver` should name one that starts with `brcm`, or power saving is still on.
 4. `arecord -l` should list the microphone board and nothing else, with both eyes plugged in.
 5. `sudo sh -c 'echo c > /proc/sysrq-trigger'` crashes Linux on purpose. Does the watchdog restart it?
 6. `sudo touch /left-behind`, restart, and it should be gone.

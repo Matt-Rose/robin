@@ -109,7 +109,7 @@ class Pack:
             if share <= y
         )
         if self.plugged and (share >= 0.999 or self.strong):
-            rest = 14.3
+            rest = 14.15  # the charger holds 14.2 at its end of the lead
         now = rest - OHMS * amps
         first = self._level is Level.UNKNOWN
         self._volts += (now - self._volts) * (1 if first else min(1, passed / 5))
@@ -728,7 +728,7 @@ def test_charged_until_hes_full_he_may_drive_again() -> None:
     assert w.pico
     w.pico.set("charger", 1)
     w.pico.set("battery_ma", -300)  # negative goes in
-    w.pico.set("battery_mv", 14_300)
+    w.pico.set("battery_mv", 14_150)
     w.run(80_000)
     w.pico.set("charger", 0)
     w.pico.set("battery_ma", 700)

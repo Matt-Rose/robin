@@ -407,6 +407,19 @@ def test_a_silent_safety_controller_says_nothing_about_its_parts(
     assert h.wrong == [] and not h.w.wrong
 
 
+def test_a_silent_driving_program_says_nothing_about_any_part_behind_it(
+    driven: Callable[..., House],
+) -> None:
+    h = driven(driving=False)
+    h.pico.set("dead_floor", 2)
+    h.run(3000)
+    [sensor] = h.wrong
+    h.w.driver_stuck = True
+    h.run(20_000)
+    assert {x.part for x in h.wrong} == {"driving program", sensor.part}
+    assert sensor in h.wrong
+
+
 def test_one_that_goes_on_behind_a_silent_board_is_the_same_one(
     driven: Callable[..., House],
 ) -> None:

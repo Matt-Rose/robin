@@ -55,6 +55,8 @@ from robin.body.wire import (
     Message,
     Move,
     NoStill,
+    Ping,
+    Pong,
     Refused,
     Sleep,
     Sound,
@@ -263,6 +265,8 @@ class Gate:
                         return []
                     case Alive():
                         pass
+                    case Ping():
+                        line.send(encode(Pong(m.number, now), now), now)
                     case Stay() | Sleep() | Eyes() | Still() | Look() | Move():
                         found.append(m)
                     case (

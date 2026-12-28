@@ -101,6 +101,8 @@ def test_a_file_is_replaced_whole_and_a_spoilt_one_counts_as_none(
 
 # ---- the check before every restart, on a pretend card ----
 
+LAYER = Path(updater.__file__).parent / "image/layer/robin.d"
+WIFI = LAYER / "customize.overlay/etc/iwd/main.conf"
 KERNEL, OTHER = "6.12.70+rpt-rpi-2712", "6.12.70+rpt-rpi-v8"
 IMAGE = """usr/lib/modules/x/kernel/fs/overlayfs/overlay.ko.xz
 usr/bin/busybox
@@ -126,6 +128,8 @@ def pi(tmp_path: Path) -> Path:
     (boot / "initramfs_2712").write_text(IMAGE)
     (boot / "cmdline.txt").write_text("root=PARTUUID=1-02 rootwait fsck.mode=skip")
     (boot / "config.txt").write_text("usb_max_current_enable=1\n")
+    (root / "etc/iwd").mkdir(parents=True)
+    (root / "etc/iwd/main.conf").write_bytes(WIFI.read_bytes())
     (root / "packages").write_text("libc6\nraspi-firmware\n")
     (root / "audit").write_text("")
     chroot = '#!/bin/sh\ncase $2 in dpkg) cat "$1/audit";; *) cat "$1/packages";; esac'
@@ -173,6 +177,7 @@ def test_every_starting_image_needs_all_that_locks_him(
         ("boot/cmdline.txt", "root=/dev/mmcblk0p2", "cmdline.txt"),
         ("boot/config.txt", "#usb_max_current_enable=1", "config.txt"),
         (f"root/boot/config-{KERNEL}", "# nothing", "can't keep him in"),
+        ("root/etc/iwd/main.conf", "[General]", "would save power"),
     ],
 )
 def test_whatever_would_only_show_on_the_robot_is_found_here(

@@ -37,5 +37,6 @@ else
   cmp "$root/boot/initrd.img-$newest" "$boot/initramfs_2712" || no "an old starting image"
 fi
 grep -q "root=PARTUUID=.*fsck.mode=skip" "$boot/cmdline.txt" || no "cmdline.txt is wrong"
+grep -q "^PowerSaveDisable=brcm" "$root/etc/iwd/main.conf" || no "Wi-Fi would save power"
 grep -q "^usb_max_current_enable=1" "$boot/config.txt" || no "config.txt is wrong"
 exit $bad

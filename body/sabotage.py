@@ -1381,6 +1381,18 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
         "        self._wishes = []\n        self.let_go()",
         "        pass",
     ),
+    (
+        "a ping isn't answered",
+        GATE,
+        "line.send(encode(Pong(m.number, now), now), now)",
+        "pass",
+    ),
+    (
+        "full is more than the charger gives",
+        BATTERY,
+        "FULL_MV, FULL_MA = 14_000",
+        "FULL_MV, FULL_MA = 14_200",
+    ),
 ]
 
 

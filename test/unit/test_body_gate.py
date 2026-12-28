@@ -19,6 +19,8 @@ from robin.body.wire import (
     Eyes,
     NoStill,
     Open,
+    Ping,
+    Pong,
     Pose,
     Sleep,
     Sound,
@@ -357,3 +359,13 @@ def test_only_the_gate_encodes_anything() -> None:
         text = path.read_text()
         if path.name not in ("gate.py", "wire.py", "mac.py", "reins.py"):
             assert "encode" not in text and "gate._" not in text, path
+
+
+def test_a_ping_is_answered_at_once_even_asleep() -> None:
+    w = World()
+    w.run(500)
+    w.mac.say(Ping(7))
+    w.run(60)
+    [pong] = w.got(Pong)
+    assert pong.number == 7 and w.clock() - 0.06 <= pong.at <= w.clock()
+    assert w.body.attention.state is State.ASLEEP

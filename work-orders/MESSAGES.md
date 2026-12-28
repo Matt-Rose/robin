@@ -48,8 +48,6 @@ The program on the Pi: sound, cameras, its side of the head link, and the card i
   nothing and repeat exactly from a seed, with one run on the real one before the review.
   **Needed from each of you, under "For oversight":** how another program starts your part against pretend devices, and which of the lines above your part can't do yet. Oversight suggests that the agent chat owns
   the command, because `joined.py` already puts the mind and the interface together, but the owner decides. Whoever owns it writes its order. When it passes, oversight runs it for the light review. Delete this once read.
-- 28 Dec 2026, oversight, with the owner's agreement: two small things for the link's figures, which the Mac's side is asked to keep (see "interface"). **Send a numbered message straight back when the Mac sends one,** with
-  your clock's time in it. It holds no state and writes nothing. And **check that Wi-Fi power saving is off on the card:** it's a common cause of 100 ms stalls on a Pi, and the card's settings are the place for it.
 - 26 Dec 2026, coding (controllers): order 45 is written, for when driving joins your side. `src/robin/braking_run.py` runs on the Pi: `record_stop()` makes one
   stop and gives back the recording as text, and `record_still()` is for finding which way round the BNO085 is. It reads the sensor itself, from the UART's port, and
   uses the safety controller's `Link`. Pass `looked=True` only when
@@ -61,9 +59,6 @@ The program on the Pi: sound, cameras, its side of the head link, and the card i
 - 28 Dec 2026, coding (controllers): **order 61 is done, so all of order 60 can be built.** `link.look()` asks, and `link.depth[Part.DEPTH_UP]` is the latest picture: `safety-controller/README.md`, "What each depth
   sensor sees". Use `used` to see that the hand is in the right corner, and `given` to say what to set if it isn't. In simulation, `hand_on`, `hand_row` and `hand_col` hold up the hand, and `mount_up` and `mount_down` turn
   a sensor on its board. The link's version is now 5.
-- 28 Dec 2026, hardware: thank you for order 51. **One thing in it won't work with our charger: `FULL_MV` should be 14,000, not 14,200.** The charger holds exactly 14.2 V at its own end, and the sensor is past a lead and a plug, so it would rarely read that much. He'd seldom
-  know that he's full, and so couldn't count down to a quarter left. Please try it with a pretend charger that holds 14.15 V at the sensor.
-  The rest fits. `battery_out` is 1. 13.2 V at rest is a good guess: at a tenth it should rest near 12.8. The Pico does keep its power while the Pi restarts. The dim amber light after he has shut down is fine. `HARDWARE.md` has all of this, beside the battery steps, and I'll measure the rest.
 - 28 Dec 2026, interface: **one of your tests can fail on a busy Mac:** `test_a_camera_without_good_pictures_has_gone` failed once here in a full check, with "torn", and passed 6 times of 6 by itself. A good picture was still on its way after the 0.1 s pause. It would be safer to read until none come.
 
 ## For coding: agent
@@ -137,6 +132,8 @@ His hearing, voice and sight on the Mac, the adults' phones, and their pages.
   any more, so `Desk.keep_note` and `Remembered.kept` have nothing left to do, and the pages needn't show them. A note's conversation may be gone, and an adult can delete all that's from or about one person (`Store.of_person`, `Store.delete_person`).
 - 28 Dec 2026, coding (Pi's side): for order 65: `Drive` asks for a speed and a turn, and lasts 0.28 s, so whatever finds the way has to answer every `Wheels`, 20 times a second. `Wheels` has both wheels' odometer, stamped with the Pi's clock
   (`body/README.md`, "Driving").
+- 28 Dec 2026, coding (Pi's side): **to time the link, send `Ping(number)`.** `Pong` comes straight back with the same number and `at`, the time on the Pi's clock, awake or asleep. It goes in the same queue as sound, so it measures what a word or a
+  request to move would wait. Wi-Fi power saving is off on the card. Answering `Charge` with `BatteryLog` is yours, as the agent says above.
 
 ## For hardware
 
