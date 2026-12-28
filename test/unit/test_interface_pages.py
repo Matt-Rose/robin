@@ -17,7 +17,7 @@ from interface_phone import Phone
 from starlette.routing import Route
 from starlette.types import ASGIApp
 
-from robin.between import Adult, Desk, Fault, Held, Kind, Setting
+from robin.between import Adult, Cant, Desk, Fault, Held, Kind, Setting
 from robin.interface.pages import starting
 from robin.interface.pages.accounts import FRESH, Accounts
 from robin.interface.pages.app import MOST, PUBLIC, as_values, at_home, pages
@@ -616,6 +616,47 @@ def test_a_damaged_record_says_so_and_he_can_still_sign_in(world: World) -> None
     assert "The record is damaged." in text(b.get("/"), 503)
     text(b.post("/request/1/settle", data={"a": "b"}), 409)
     sign_in(world)
+
+
+HOME = {  # each part of the home page: what it asks for, and what it's called there
+    "to_forget": "What he&#39;s been asked to forget",
+    "faults": "What&#39;s wrong with him",
+    "held": "Updates that were held back",
+    "waiting": "Messages that haven&#39;t reached a phone",
+    "spending": "What he has spent",
+    "commissioned": "Whether he may start by himself",
+}
+
+
+@pytest.mark.parametrize("part", HOME)
+def test_what_cant_be_shown_says_so_and_hides_nothing_else(
+    world: World, me: TestClient, monkeypatch: pytest.MonkeyPatch, part: str
+) -> None:
+    def cant() -> Any:
+        raise Cant("There's a line here that can't be read.")
+
+    c, turn = world.house.says(SECRET)
+    world.house.flagged(turn, 3)
+    whole = text(me.get("/"))
+    assert "Can't be shown" not in whole
+    monkeypatch.setattr(world.house.desk, part, cant)
+    page = text(me.get("/"))
+    assert f"{HOME[part]}</strong>: There&#39;s a line here" in page
+    assert "Still to be read" in page and page.count(f"/talk/{c}") == 2
+    assert ("He has spent" in page) == (part != "spending")
+    assert ("start by himself yet" in page) == (part != "commissioned")
+
+
+def test_if_the_conversations_cant_be_shown_it_never_says_there_are_none(
+    world: World, me: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def cant(*_: object) -> Any:
+        raise Cant("The record is damaged.")
+
+    monkeypatch.setattr(world.house.desk, "conversations", cant)
+    page = text(me.get("/"))
+    assert "What&#39;s still to be read</strong>: The record is damaged." in page
+    assert "Nothing has been said" not in page and "He has spent" in page
 
 
 def test_no_word_gets_into_an_error_or_the_log(

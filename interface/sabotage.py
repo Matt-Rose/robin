@@ -850,6 +850,18 @@ SABOTAGE: list[Rule] = [
         "_by(request), await",
     ),
     (
+        "a part of the first page is missing and it doesn't say so",
+        PAGES,
+        "cant[name] = e",
+        "cant[name] = e; cant.pop(name)",
+    ),
+    (
+        "one part of the first page hides the rest",
+        PAGES,
+        "if len(cant) == len(parts):",
+        "if cant:",
+    ),
+    (
         "a child can settle a request",
         PAGES,
         'by = fresh(request, "/")',

@@ -466,17 +466,29 @@ def pages(
     @app.get("/")
     async def _(request: Request, before: int | None = None) -> Response:
         def look(d: Desk) -> dict[str, Any]:
-            return {
-                "talks": d.conversations(before, SOME),
+            parts: dict[str, Callable[[], Any]] = {
                 # However old: otherwise newer ones would push it off the page.
-                "unread": [t for t in d.conversations(None, ALL) if t.unread],
-                "requests": d.to_forget(),
-                "faults": d.faults(),
-                "held": d.held(),
-                "waiting": d.waiting(),
-                "spending": d.spending(),
-                "commissioned": d.commissioned(),
+                "unread": lambda: [t for t in d.conversations(None, ALL) if t.unread],
+                "requests": d.to_forget,
+                "faults": d.faults,
+                "held": d.held,
+                "waiting": d.waiting,
+                "talks": lambda: d.conversations(before, SOME),
+                "spending": d.spending,
+                "commissioned": d.commissioned,
             }
+            # Each by itself, so that one that can't be had hides none of the others. It
+            # has to say so: a part that's only missing would look like nothing to read.
+            found: dict[str, Any] = dict.fromkeys(parts)
+            cant: dict[str, Cant] = {}
+            for name, part in parts.items():
+                try:
+                    found[name] = part()
+                except Cant as e:
+                    cant[name] = e
+            if len(cant) == len(parts):
+                raise cant["unread"]
+            return found | {"cant": {name: str(e) for name, e in cant.items()}}
 
         return show(request, "home", some=SOME, before=before, **await desk(look))
 

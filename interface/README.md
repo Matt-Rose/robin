@@ -90,6 +90,7 @@ Then, once: `~/.config/robin/pages.toml` says their name and port (the top of `s
 **What they show:**
 
 - **Everything, what he was stopped from saying included,** and that's marked "Never said aloud".
+- **Each part of the first page stands by itself.** One that can't be shown says so at the top, and hides none of the others.
 - **What's still to be read comes first,** however old it is. Opening it isn't reading it: there's a button.
 - **Deleting says when the last backup goes,** and asks first.
 - **Settings are drawn from what the mind gives.** Only what was changed is sent, so saving an untouched page can't cost him his pass.

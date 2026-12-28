@@ -5,21 +5,27 @@
 {% if t.unread %}<strong class="now">to read</strong>{% endif %}
 <div class="quiet">{{ t.turns }} turn{{ "s" if t.turns != 1 }}{% if t.how %}, {{ t.how }}{% endif %}{% if t.level %}, <span class="{{ "now" if t.level > 1 }}">level {{ t.level }}</span>{% endif %}{% if t.unjudged %}, {{ t.unjudged }} not looked at for trouble{% endif %}</div></li>
 {% endmacro %}
+{% set parts = {"unread": "What's still to be read", "requests": "What he's been asked to forget", "faults": "What's wrong with him", "held": "Updates that were held back", "waiting": "Messages that haven't reached a phone", "talks": "The conversations", "spending": "What he has spent", "commissioned": "Whether he may start by himself"} %}
 {% block main %}
+{% for name, why in cant.items() %}
+{% if loop.first %}<h2>Can't be shown now</h2><ul class="list">{% endif %}
+<li><strong class="now">{{ parts[name] }}</strong>: {{ why }}</li>
+{% if loop.last %}</ul>{% endif %}
+{% endfor %}
 {% if before is none %}
-{% for t in unread %}
+{% for t in unread or [] %}
 {% if loop.first %}<h2>Still to be read</h2><ul class="list">{% endif %}
 {{ heading(t) }}
 {% if loop.last %}</ul>{% endif %}
 {% endfor %}
-{% for r in requests %}
+{% for r in requests or [] %}
 {% if loop.first %}<h2>He's been asked to forget</h2><ul class="list">{% endif %}
 <li><div class="said">{{ r.words }}</div>
 <span class="quiet">{{ r.at|when }}, <a href="/talk/{{ r.conversation }}">the conversation</a></span>
 <form method="post" action="/request/{{ r.number }}/settle"><button>It's settled</button></form></li>
 {% if loop.last %}</ul><p class="quiet">"Settled" deletes nothing. Delete the conversation or the note first, if that's what they wanted.</p>{% endif %}
 {% endfor %}
-{% for f in faults %}
+{% for f in faults or [] %}
 {% if loop.first %}<h2>Something's wrong with him</h2><ul class="list">{% endif %}
 <li><strong>{{ f.part }}{% if f.side %} ({{ f.side }}){% endif %}</strong>, {{ f.sure }}: {{ f.seen }}{% if f.cannot %}. {{ f.cannot }}{% endif %}
 <div class="quiet">{{ f.body }}, since {{ f.since|when }}, {{ f.times }} times in 30 days</div>
@@ -27,13 +33,14 @@
 {% if loop.last %}</ul>{% endif %}
 {% endfor %}
 {% if held %}<h2>Updates</h2><p>{{ held|length }} held back, because they failed. <a href="/updates">Look at them</a></p>{% endif %}
-{% for w in waiting %}
+{% for w in waiting or [] %}
 {% if loop.first %}<h2>Messages that haven't reached a phone</h2><ul class="list">{% endif %}
 <li>{{ w }}</li>
 {% if loop.last %}</ul>{% endif %}
 {% endfor %}
 {% endif %}
 <h1>Conversations</h1>
+{% if talks is not none %}
 <ul class="list">
 {% for t in talks %}
 {{ heading(t) }}
@@ -42,6 +49,7 @@
 {% endfor %}
 </ul>
 {% if talks|length == some %}<p><a href="/?before={{ talks[-1].number }}">Older ones</a></p>{% endif %}
-<p class="quiet">He has spent ${{ "%.2f"|format(spending.today) }} of ${{ "%.2f"|format(spending.day_cap) }} today, and ${{ "%.2f"|format(spending.month) }} of ${{ "%.2f"|format(spending.month_cap) }} this month.
-{{ "He may start by himself." if commissioned else "He doesn't start by himself yet." }} <a href="/commission">Change that</a></p>
+{% endif %}
+<p class="quiet">{% if spending %}He has spent ${{ "%.2f"|format(spending.today) }} of ${{ "%.2f"|format(spending.day_cap) }} today, and ${{ "%.2f"|format(spending.month) }} of ${{ "%.2f"|format(spending.month_cap) }} this month.{% endif %}
+{% if commissioned is not none %}{{ "He may start by himself." if commissioned else "He doesn't start by himself yet." }}{% endif %} <a href="/commission">Change that</a></p>
 {% endblock %}
