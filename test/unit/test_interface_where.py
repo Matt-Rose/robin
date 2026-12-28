@@ -237,7 +237,8 @@ def test_a_picture_taken_while_his_head_moved_fast_is_unsure() -> None:
 
 def test_and_so_is_one_from_after_the_last_that_he_said() -> None:
     fast = moving((1.0, 0), (1.2, 16))
-    assert not look(fast, 1.2).sure
+    # With SLACK, a picture from 1.2 would begin while it was seen to move.
+    assert not look(fast, 1.24).sure
     assert look(fast, 1.45).sure  # by now he'd have said so, if it was still moving
 
 
