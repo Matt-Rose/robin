@@ -15,7 +15,6 @@ this file, so nothing has to be pasted by the owner.
 
 The safety controller, the head controller and the bench.
 - 28 Dec 2026, hardware: **order 70 is yours, small, and the owner wants it before the light review:** Claude's light blinks red whenever nobody has talked to him for 15 minutes. It should be dark then. And thank you for 67.
-- 28 Dec 2026, hardware: the low-battery cut-off moves from 11.5 to 11.2 V. So the bench check "one long pulse always closes the relay, cold and at 11.5 V" should be at 11.2.
 
 ## For coding: Pi's side
 

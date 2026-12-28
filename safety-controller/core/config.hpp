@@ -96,7 +96,7 @@ struct Config {
 
   // --- The relay's contact, seen through the motors' supply (GP26). mV and ms ---
   // Provisional until the relay is measured. Where they come from: HARDWARE.md, "The motor relay", and order 09.
-  uint16_t relay_on = 10000;       // less than this and it's surely open: the battery's cut-off is 11.5 V
+  uint16_t relay_on = 10000;       // less than this and it's surely open: the battery's cut-off is 11.2 V
   uint16_t relay_drop = 1000;      // this far below its level at the last pulse: open
   uint16_t relay_rise = 500;       // this far above its lowest since: closed again
   uint16_t relay_falling = 100;    // in 4 readings, 20 ms. Less than this is noise

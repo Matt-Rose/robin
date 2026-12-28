@@ -254,7 +254,7 @@ Pins are in `firmware/board.hpp` (proposed, nothing is wired).
 - [ ] Time from relay closing to both motors answering (`arm_timeout`, 2 s)
 - [ ] How fast GP26 falls after the contact opens, with the motors idle: over 7 V/s, or the timing misjudges a healthy relay.
       Under about 15, hardware fits a second bleed resistor
-- [ ] That one long pulse always closes the relay, cold and at 11.5 V
+- [ ] That one long pulse always closes the relay, cold and at 11.2 V
 - [ ] `relay_soonest`, `relay_latest` and `relay_soonest_cut`, from the measured hold
 - [ ] Each drop sensor's reading on flat floor (`baseline_mm`: 40 front, 119 tail, 66 behind the wheels), then on the kinds
       of floor it will meet: thick, thin, shiny and very dark
