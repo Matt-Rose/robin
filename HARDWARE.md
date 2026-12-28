@@ -255,6 +255,50 @@ hardware's choice, not yet built)
   Its edges are in line with his. Expect it within about half a degree, as printed; the zero from standing still takes
   that out. Never on foam tape. (model; the half degree is a judgement)
 
+## What can fail, and what fails together
+
+For the test of all of him together, asked for by oversight on 28 Dec 2026. Each has a name that a test can ask for. Which parts go together follows from the wiring, as designed and not built. **What should happen is hardware's proposal:** whoever owns that part of him decides.
+
+**The six that matter most,** because they're likely, or because several parts go at once and nobody has tried that:
+
+| Name | What goes, all at the same moment | What should happen |
+|---|---|---|
+| `switched-off` | Everything but the Mac, with no warning: in the middle of a word, a drive, or an update. It's how he's always turned off, so it will be the commonest of all | He starts asleep, says nothing by himself, and won't drive until an adult allows it. The Mac ends the conversation and keeps what was said |
+| `5v-dips` | For 0.1 to 1 s: the head, all eight drop sensors, both depth sensors, the battery sensor, the lights on his back, and what holds the motors' relay. **Not the Pi, and not the Pico,** which also gets power from the Pi by USB | He stops, his lights go, so nothing more leaves the Pi. The Pico starts its sensors again, which takes the depth sensors about 2 s each. He goes on only once the stop is acknowledged and he's called |
+| `5v-gone` | The same, for good | He can still speak, and says that he needs an adult. Every one of those parts is silent, and that's **one** fault, not twelve |
+| `usb-gone` | All four sockets: both eyes, the microphones, the speaker and the safety controller's lead. The Pi limits them together. (maker; that they go off together is hardware's reading) | He stops. **He can't hear, see or speak, so only his face and the adults' phones can say so.** One fault, not five |
+| `pi-restarts` | The Pi alone, from low voltage or a hang. The Pico and the head stay on | The wheels stop in 0.2 s. He comes back asleep, and doesn't finish the drive |
+| `wifi-poor` | Nothing goes: 1 message in 20 is over 0.15 s late, and now and then there's silence for 1 to 3 s. Likelier than Wi-Fi that's gone | He drives slowly or not at all, never in jerks, and still finishes a sentence |
+
+**One lead or part.** Those with * can't be noticed by anything he has:
+
+| Name | What goes | |
+|---|---|---|
+| `usb-lead-out` | The safety controller's USB lead, out for a second and back. It may come back under another name than `/dev/ttyACM0` | He finds it again, and doesn't drive on by himself |
+| `drop-sensors-gone` | All eight and the battery sensor: they share one bus. The two depth sensors have another, and go together too | He stops. One fault |
+| `drop-sensor-gone`, `depth-sensor-gone` | One of them | He stops, and says which |
+| `motor-gone` | One motor's data lead | He stops |
+| `motor-fuse` | The motors' supply. The relay closes and nothing comes | He doesn't start, and says so |
+| `microphone-ribbon` | The four microphones, though their board is still there and still sends sound: probably perfect silence (hardware's guess) | He's deaf, and has to know it. Real microphones are never perfectly silent, but the chip's cleaned sound might be: go by the less cleaned channel |
+| `speaker-lead` * | Only the sound. All his devices still look well | Nothing. A person notices |
+| `servo-stalls`, `servo-hot`, `servo-gone` | One neck servo | The others carry on |
+| `neck-rod-off` * | The head hangs to one side, and its servo doesn't know | Nothing. The eyes might tell, one day |
+| `eye-covered`, `eye-frozen` | A hand or a sticker on the lens, or the same picture for ever | He doesn't describe what he can't see |
+| `lidar-stalls`, `gyro-gone` | As in order 62 | He stops finding his way, but every stop still works |
+
+**The battery and the body:**
+
+| Name | What happens | |
+|---|---|---|
+| `battery-sags` | Down 1 V for 0.3 s on a hard pull, with a battery that's nearly low | No goodbye for that. He may stop for a moment |
+| `cut-off` | Like `switched-off`, at 11.5 V, in the middle of his goodbye | As above, and he remembers that he owes a charge |
+| `wheels-slip` | His wheels turn and he doesn't move: against something low, or on a rug | The map doesn't move with the wheels. He gives up within a few seconds |
+| `floor-dark` | A drop sensor sees no floor where there is one | He takes it for an edge, as he should |
+
+**A person did it,** so it's never a fault, and it will happen in the middle of everything: `stop-button`, `charger-in` and `charger-out`, `picked-up`, `head-held`, `someone-in-the-way`.
+
+**Two at once is where mistakes hide.** After each alone, try `switched-off` a second after every other, and `wifi-poor` under all of them.
+
 ## The bench rig
 
 The bench Pico's pins are in `bench/README.md`. This is what they're wired to. (calculated; not built)

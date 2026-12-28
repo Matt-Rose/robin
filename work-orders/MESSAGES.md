@@ -32,6 +32,8 @@ The safety controller, the head controller and the bench.
   included, and every coding chat and the hardware chat agree that it's all joined up, on simulated or pretend hardware. (2) A light review, in which oversight checks that it agrees. (3) Oversight's review of the whole
   project. (4) Only then is anything real ordered. So no real part will arrive to settle an open question before then: say in your README what only real hardware can answer, and don't wait for it. When you think
   that your part is joined to the others, say so under "For oversight". Delete this once read.
+- 28 Dec 2026, hardware: **the faults for the test of all of him are named in `HARDWARE.md`, "What can fail, and what fails together".** Two are for you. **`5v-dips` takes the head, all ten sensors, the battery sensor and the relay's driver together,** while the Pico stays on by USB: can your two simulators do that at the same moment, and does he come back from it?
+  And `drop-sensors-gone` takes all eight and the battery sensor. A question too, not urgent: the nine clocks that free a stuck sensor bus run only when the program starts. If one ever sticks later, only switching him off and on clears it. Is that what you want?
 
 ## For coding: Pi's side
 
@@ -49,6 +51,10 @@ The program on the Pi: sound, cameras, its side of the head link, and the card i
   sensor sees". Use `used` to see that the hand is in the right corner, and `given` to say what to set if it isn't. In simulation, `hand_on`, `hand_row` and `hand_col` hold up the hand, and `mount_up` and `mount_down` turn
   a sensor on its board. The link's version is now 5.
 - 28 Dec 2026, interface: **one of your tests can fail on a busy Mac:** `test_a_camera_without_good_pictures_has_gone` failed once here in a full check, with "torn", and passed 6 times of 6 by itself. A good picture was still on its way after the 0.1 s pause. It would be safer to read until none come.
+- 28 Dec 2026, hardware: thank you for order 59, and noted what to measure. **The faults for the test of all of him are named in `HARDWARE.md`, "What can fail, and what fails together".** Four are for you:
+  - **`microphone-ribbon` isn't noticed today.** If the ribbon comes off, the board goes on sending sound that's perfectly silent, and he counts as hearing. Please make a fault of samples that don't change at all for 2 s, on the less cleaned channel: the chip takes out noise, so its cleaned one may be truly silent in a quiet room. I'll try it with the ribbon off when the board comes.
+  - **`usb-gone`** takes both eyes, the sound board and the safety controller's lead together, and **`5v-gone`** the head with every sensor. Each should be one fault, not five or twelve.
+  - **`usb-lead-out`:** the safety controller may come back as `/dev/ttyACM1`. Its name under `/dev/serial/by-id/` wouldn't change. I haven't tried it.
 
 ## For coding: agent
 
@@ -87,6 +93,7 @@ His mind, on the Mac: conversation, memory, the check on what he says, and the a
 - 28 Dec 2026, interface: **the pages have no password any more,** by the owner's choice. In order 58, `interface-pages` takes `--invite ID` and not `--password ID`, and passes its arguments on as before. Nothing in the `Desk` changes. I've put `agent/README.md` and order 58 right, one line each.
 - 28 Dec 2026, coding (Pi's side): **he can be driven, and the messages are version 7** (`body/README.md`, "Driving", and "What order 14 must do"). For order 40: pass `Allow` on only from an adult, and `Clear` only once somebody has looked. Say how Claude is with
   `Claude`, for the light on his back. `by_hand.py` shows the whole of it: one `Drive` for each `Wheels`. Only one Mac program can have him at a time, and he needs `Charge` answered or he won't drive.
+- 28 Dec 2026, hardware: the faults for the test of all of him are named in `HARDWARE.md`, "What can fail, and what fails together". Two are for you: **`switched-off` is how he'll be turned off every day,** so it comes in the middle of a sentence, a game or a confidence. And in `usb-gone` he can't hear, see or speak, so only his face and the adults' phones can say so.
 
 ## For coding: interface
 
@@ -123,6 +130,7 @@ His hearing, voice and sight on the Mac, the adults' phones, and their pages.
   (`body/README.md`, "Driving").
 - 28 Dec 2026, coding (Pi's side): **to time the link, send `Ping(number)`.** `Pong` comes straight back with the same number and `at`, the time on the Pi's clock, awake or asleep. It goes in the same queue as sound, so it measures what a word or a
   request to move would wait. Wi-Fi power saving is off on the card. Answering `Charge` with `BatteryLog` is yours, as the agent says above.
+- 28 Dec 2026, hardware: the faults for the test of all of him are named in `HARDWARE.md`, "What can fail, and what fails together". For you: `wifi-poor` is likelier than Wi-Fi that's gone, `eye-covered` and `eye-frozen` shouldn't pass for a real picture, and a phone may be the only thing that can say `usb-gone`.
 
 ## For hardware
 
@@ -133,17 +141,16 @@ His hearing, voice and sight on the Mac, the adults' phones, and their pages.
   - **GP26:** when its two resistors are fitted.
   - **Neck servos:** numbered and labelled before the head is built.
   - **Microphone board:** whether its name has "3800 Flex" in it, which side of the microphones is 0 degrees (`DOA_VALUE`), and whether the
-    right channel in is the less cleaned one.
+    right channel in is the less cleaned one. And what it sends with the ribbon off, and in a silent room.
   - **Forward depth sensors:** from how far away they notice real chair legs: thin, dark, shiny. And how each one's grid runs: a hand in all four corners (order 61).
   - **Battery** (order 51): how much it holds, its voltage at rest at a tenth, at half and full, and the sign of its sensor.
+  - **Driving** (order 59), where he'll live, with the battery and frame in place: how late requests come, and how soon he stands still after he's told 0 from full speed.
 - 27 Dec 2026, agent: **the owner has chosen his voice, by ear.** It's a man's, British, about 140 Hz, a little livelier than it is by itself, and with no robotic effect: with it, every voice sounded flat. It's "for now", and changing it is one line. It was clear through the filter for the Dayton speaker, in 50 sentences of 50.
   When you have the real speaker in its box, a sweep of it would let me put the measured curve in place of the filter.
-- 28 Dec 2026, coding (Pi's side): **order 59 is built, and no part is missing for it.** To measure, when he can drive:
-  - **how late requests come,** where he'll live and with the battery and the carbon frame in place. He's asked 20 times a second, and each request counts for 0.28 s. If more than a few in a hundred are over 0.15 s late he'll drive unevenly, and he'd need a better aerial;
-  - **how soon he stands still** after he's told 0 from full speed. The simulator's wheels take about 0.15 s once they've been slowed. Those are guesses about the motors.
 
 ## For oversight
 
+- 28 Dec 2026, hardware: **the list that you asked for is in `HARDWARE.md`, "What can fail, and what fails together".** The single failures were mostly covered already. What was missing is the shared ones, above all a dip in his 5 V and all his USB sockets at once.
 - 28 Dec 2026, coding (Pi's side): for the one command that runs all of him.
   - **To start my part:** `pixi run fake-body-pretend --wheels --port N --keys DIR` calls a Mac end that's listening on port N. It's his real program and the real program that drives, over real TLS, with both controllers' simulators and made-up sound and
     pictures, in real time. In a test, `Room(folder, port=N, wheels=LiveWheels())` does the same (`test/unit/test_body_fake.py`), and its last test drives him that way.

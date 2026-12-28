@@ -32,8 +32,8 @@ The Pi watches its own temperature, supply and Wi-Fi, and says when one isn't ri
 - **They join the list in `symptoms.py` and `faults.py`,** by its rules: a second before it counts, and a person's doings are never faults.
 - **Low voltage comes with the battery's figure,** so that a tired battery and a bad lead can be told apart.
 - **He can say it himself, over his own voice:** a hot or weak body is only news if somebody hears it. The words are the agent's.
-- **The Wi-Fi tool:** a person carries him, or a bare Pi, from room to room and names each. For each it gives the signal, the slowest of 200 round trips to the Mac, and how much video fits. **It says yes or no to driving there:** order 59 forgets a request after 0.4 s,
-  so the slowest round trips decide, and not the average.
+- **The Wi-Fi tool:** a person carries him, or a bare Pi, from room to room and names each. For each it gives the signal, the slowest of 200 round trips to the Mac, and how much video fits. **It says yes or no to driving there:** a request to move counts for only 0.28 s (order 59),
+  so the slowest round trips decide, and not the average. More than a few in a hundred over 0.15 s late, and he'd drive unevenly.
 - **The names of rooms and the results are private.** They go to the private folder on the Mac.
 
 ## Your call
