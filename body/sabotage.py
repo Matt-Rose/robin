@@ -1474,6 +1474,18 @@ SABOTAGE: list[Rule] = [
         "self.shut += not self.out",
         "self.shut += 1",
     ),
+    (
+        "a silent head leaves him out",
+        MAIN,
+        "head = self._link is not None and now - self._head_at <= HEAD",
+        "head = self._link is not None",
+    ),
+    (
+        "lost while he's out, he doesn't show it",
+        MAIN,
+        "if self.attention.state is not State.ASLEEP or self.attention.out:",
+        "if self.attention.state is not State.ASLEEP:",
+    ),
     ("a stop can't keep him in", MAIN, "wants and state is not Safe.STOPPED", "wants"),
     (
         "standing counts as driving",

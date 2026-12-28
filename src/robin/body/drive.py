@@ -7,8 +7,8 @@ that one may stall for as long as the safety controller waits, and so it does no
 slow. He moves only while both of these are fresh:
 
     a Drive from the Mac       from when the Mac last saw his wheels
-    a Permit from the main     he's awake, his eyes are lit, his battery is good, and
-    program                    an adult has allowed it
+    a Permit from the main     he's awake or out, his eyes are lit, his battery is
+    program                    good, and an adult has allowed it
 
 Each lasts LASTS. He slows down in time to be told 0 at its end, and is back at full
 speed as soon as there's another. So a hiccup costs him a little speed, and no more.

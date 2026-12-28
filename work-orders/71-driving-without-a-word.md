@@ -56,6 +56,7 @@ Driving doesn't depend on anybody talking to him. Mapping (65), hide and seek, a
 
 - **"Out" is kept apart from "awake",** and ends when his wheels have stood still for 20 s.
 - **Messages didn't change.** The by-hand tool can send him off without his name too.
+- **Reviewed:** two findings, both fixed. When his head fell silent and came back, he would have driven on. And when he lost the Mac while driving by himself, his face didn't show it.
 - **For his mind, later:** when he may want to go somewhere by himself, and whether quiet hours count, isn't decided here.
 
 ## Verdict

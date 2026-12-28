@@ -208,7 +208,7 @@ class Body:
         if self.gate.connected:
             self._away_until = -math.inf
         else:
-            if self.attention.state is not State.ASLEEP:
+            if self.attention.state is not State.ASLEEP or self.attention.out:
                 self._away_until = now + AWAY
             self.attention.rest("the Mac has gone")
         if self._link is None:
@@ -222,7 +222,7 @@ class Body:
         self._watch_the_battery()
         self._look_at_the_pi(found)
         self.attention.tick(self.showing(Sign.EARS))
-        self._go_out()
+        self._go_out(now)
         self._updating.tick(
             self.attention.state is State.ASLEEP
             and not self.attention.out
@@ -307,12 +307,13 @@ class Body:
             return "he's asleep"
         return "" if self.showing(Sign.EYES) else DARK
 
-    def _go_out(self) -> None:
+    def _go_out(self, now: float) -> None:
         """Somebody needn't have talked to him, if the Mac wants him to go somewhere.
         He only gets his cameras for it here. _permit() still wants his eyes lit."""
         wants, self._wants = self._wants, False
         s = self._safety.status
-        may = self.gate.connected and self._link is not None and not self._against()
+        head = self._link is not None and now - self._head_at <= HEAD
+        may = head and self.gate.connected and not self._against()
         state = s.state if s else Safe.STOPPED
         speed = max(map(abs, s.measured)) if s else 0
         self.attention.wheels(

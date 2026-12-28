@@ -716,6 +716,28 @@ def test_where_he_stands_he_closes_his_eyes_whatever_the_mac_says() -> None:
     assert len(w.got(Picture)) == pictures and Sign.EYES not in w.visible
 
 
+@pytest.mark.parametrize("how", ["cut_to_board", "cut_to_pi", "unplugged"])
+def test_a_head_that_comes_back_doesnt_send_him_on(how: str) -> None:
+    w = out()
+
+    def cut(on: bool) -> None:
+        if how == "unplugged":
+            w.unplugged = on
+        else:
+            w.head.set(how, on)
+
+    cut(True)
+    assert stops(w) <= 800
+    w.run(1500)
+    w.mac.going = None  # or it's a new request, and he may
+    w.run(500)
+    cut(False)
+    x = pico(w).x
+    w.run(3000)
+    assert not w.body.attention.out and Sign.EYES not in w.visible
+    assert pico(w).x == x and not w.wrong
+
+
 @pytest.mark.parametrize("why", ["a no", "sleep", "battery", "the mac", "the head"])
 def test_what_ends_it_closes_his_eyes(why: str) -> None:
     w = out()

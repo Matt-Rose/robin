@@ -5,10 +5,12 @@ from itertools import pairwise
 
 import pytest
 from body_sim import World
+from safety_sim import Robot
 
 from robin.body.face import amber
 from robin.body.neck import TRIES
 from robin.body.wire import (
+    Allow,
     Blinks,
     Eye,
     EyeLook,
@@ -210,6 +212,23 @@ def test_losing_the_mac_in_a_conversation_shows_for_a_while() -> None:
     w.run(7000)
     assert troubles(w) == 6
     w.run(3000)
+    assert not any(map(any, w.head.lights))
+    assert not w.wrong
+
+
+def test_so_does_losing_it_while_he_drives_and_nobody_has_called_him() -> None:
+    w = World(pico=Robot(battery_mv=13_200))
+    w.run(1500)
+    w.mac.say(Allow(True))
+    w.mac.going = 200, 0
+    w.run(200)
+    w.mac.say(Eyes(Eye.RIGHT))
+    w.run(4000)
+    assert w.body.attention.out and not w.names
+    w.net.stalled = w.net.away = True
+    w.run(3000)
+    assert troubles(w) == 6
+    w.run(10_000)
     assert not any(map(any, w.head.lights))
     assert not w.wrong
 
