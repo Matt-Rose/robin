@@ -1,22 +1,20 @@
-"""Who may sign in to the adults' pages, and what with. In a file of its own, for its
-owner only: nothing of the mind's is in it, and nothing that anybody said.
+"""Who may sign in to the adults' pages, and with which passkeys. In a file of its own,
+for its owner only: nothing of the mind's is in it, and nothing that anybody said.
 
     accounts = Accounts(path, clock)
     accounts.sync(desk.adults())            # nobody else can ever have an account
-    accounts.set_password("marigold", "...")
-    person = accounts.check_password("Marigold", "...", client)     # Wrong, or Slow
-    token = accounts.open(person, "iPhone · Safari")    # goes into a cookie
+    secret = accounts.invite("marigold")    # for a new device: it works once
+    token = accounts.open(person)           # goes into a cookie
     accounts.session(token)
 
-It's used in one thread, so a guess is counted and checked in one step, and two at once
-can't both slip through. The file has only hashes: of passwords slow ones (argon2), and
-of tokens quick ones, because those are 256 random bits.
+**There's no password.** The first passkey comes from an invitation, which somebody has
+to make at the Mac. It's used in one thread. Of invitations and cookies the file has
+only hashes, and quick ones will do, because those are 256 random bits.
 
 Much of this follows the sign-in of another project of the owner's.
 """
 
 import hashlib
-import hmac
 import os
 import secrets
 import sqlite3
@@ -26,54 +24,33 @@ from datetime import UTC, datetime, timedelta
 from enum import StrEnum
 from pathlib import Path
 
-from argon2 import PasswordHasher
-from argon2.exceptions import InvalidHashError, VerificationError
-
 from robin.between import Adult
 
 IDLE = timedelta(days=7)  # a session ends when it hasn't been used for this long
 LONGEST_IN = timedelta(days=30)  # and after this, however much it has been used
 FRESH = timedelta(minutes=15)  # what can't be undone needs a sign-in as recent as this
 ASKED = timedelta(minutes=5)  # to answer a passkey's challenge
-
-SHORTEST, LONGEST = 12, 1024  # letters in a password
-
-FREE = 3  # wrong guesses in a row before anybody has to wait
-# Then 1 s, and twice as long each time, up to these. Nobody is ever locked out, or a
-# child could do that to an adult. By then it's 4 guesses an hour.
-MOST = {"person": timedelta(minutes=15), "client": timedelta(hours=1)}
-FORGOTTEN = timedelta(days=1)  # and then one device's wrong guesses don't count
+INVITED = timedelta(minutes=10)  # to scan the code, and add a passkey
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS people (
     id TEXT PRIMARY KEY, name TEXT NOT NULL, handle BLOB NOT NULL UNIQUE,
-    password TEXT, here INTEGER NOT NULL DEFAULT 1);
+    here INTEGER NOT NULL DEFAULT 1);
 CREATE TABLE IF NOT EXISTS passkeys (
     id INTEGER PRIMARY KEY AUTOINCREMENT, person TEXT NOT NULL REFERENCES people,
     credential BLOB NOT NULL UNIQUE, key BLOB NOT NULL, count INTEGER NOT NULL,
     device TEXT NOT NULL, added TEXT NOT NULL, used TEXT);
 CREATE TABLE IF NOT EXISTS sessions (
     token TEXT PRIMARY KEY, person TEXT NOT NULL REFERENCES people,
-    device TEXT NOT NULL, used TEXT NOT NULL, proved TEXT NOT NULL,
+    used TEXT NOT NULL, proved TEXT NOT NULL,
     began TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS challenges (
     challenge TEXT PRIMARY KEY, purpose TEXT NOT NULL, person TEXT,
     until TEXT NOT NULL);
-CREATE TABLE IF NOT EXISTS guesses (
-    whose TEXT PRIMARY KEY, wrong INTEGER NOT NULL, last TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS invitations (
+    person TEXT PRIMARY KEY REFERENCES people, secret TEXT NOT NULL,
+    until TEXT NOT NULL);
 """
-
-
-class Wrong(Exception):
-    """That isn't it. It never says whether it was the name or the password."""
-
-
-class Slow(Exception):
-    """Too many wrong guesses. This one wasn't even looked at."""
-
-    def __init__(self, wait: timedelta) -> None:
-        super().__init__("too many wrong guesses")
-        self.wait = wait
 
 
 class Refused(Exception):
@@ -119,24 +96,8 @@ def digest(token: str | bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
-def _plain(name: str) -> str:
-    return " ".join(name.casefold().split())
-
-
-def wait_after(wrong: int, most: timedelta) -> timedelta:
-    over = wrong - FREE
-    if over < 0:
-        return timedelta(0)
-    return min(timedelta(seconds=2 ** min(over, 20)), most)
-
-
 class Accounts:
-    def __init__(
-        self,
-        path: Path,
-        clock: Callable[[], datetime],
-        hasher: PasswordHasher | None = None,
-    ) -> None:
+    def __init__(self, path: Path, clock: Callable[[], datetime]) -> None:
         path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
         os.close(os.open(path, os.O_RDWR | os.O_CREAT, 0o600))
         self._db = sqlite3.connect(path, isolation_level=None)
@@ -145,10 +106,6 @@ class Accounts:
         self._db.executescript(SCHEMA)
         # In UTC, so that times can be compared as they're written.
         self._now = lambda: clock().astimezone(UTC)
-        self._key = secrets.token_bytes(32)
-        self._hasher = hasher or PasswordHasher()
-        # So that a name that isn't there takes as long as one that is.
-        self._nobody = self._hasher.hash(secrets.token_urlsafe())
 
     def close(self) -> None:
         self._db.close()
@@ -167,12 +124,11 @@ class Accounts:
                     " ON CONFLICT (id) DO UPDATE SET name = excluded.name, here = 1",
                     (a.id, a.name, secrets.token_bytes(32)),
                 )
-            for table in ("sessions", "passkeys"):
+            for table in ("sessions", "passkeys", "invitations"):
                 self._db.execute(
                     f"DELETE FROM {table} WHERE person IN"
                     " (SELECT id FROM people WHERE NOT here)"
                 )
-            self._db.execute("UPDATE people SET password = NULL WHERE NOT here")
 
     def person(self, id: str) -> Person | None:
         row = self._db.execute(
@@ -180,96 +136,40 @@ class Accounts:
         ).fetchone()
         return Person(*row) if row else None
 
-    def _named(self, name: str) -> str | None:
-        """By their name or their id. Nobody, if two of them have it."""
-        rows = self._db.execute("SELECT id, name FROM people WHERE here").fetchall()
-        found = {i for i, n in rows if _plain(name) in (_plain(i), _plain(n))}
-        return found.pop() if len(found) == 1 else None
+    # ---- a new device ----
 
-    # ---- passwords ----
-
-    def set_password(self, person: str, password: str) -> None:
-        """Everybody who's signed in as them is signed out."""
-        if not SHORTEST <= len(password) <= LONGEST:
-            raise Refused(f"A password must have at least {SHORTEST} letters.")
+    def invite(self, person: str) -> str:
+        """What the code at the Mac has in it. An earlier one stops working."""
         if self.person(person) is None:
             raise Refused("There's no adult with that id.")
-        slow = self._hasher.hash(password)
-        with self._db:
-            self._db.execute("BEGIN IMMEDIATE")
-            self._db.execute(
-                "UPDATE people SET password = ? WHERE id = ?", (slow, person)
-            )
-            self._db.execute("DELETE FROM sessions WHERE person = ?", (person,))
-            self._forgive(f"person:{person}")
+        secret, until = secrets.token_urlsafe(32), self._now() + INVITED
+        self._db.execute(
+            "INSERT OR REPLACE INTO invitations VALUES (?, ?, ?)",
+            (person, digest(secret), until.isoformat()),
+        )
+        return secret
 
-    def has_password(self, person: str) -> bool:
+    def invited(self, secret: str) -> Person | None:
+        """Whom it's for, if it still works. It goes on working until `accepted`, so
+        that somebody whose Face ID fails can try again."""
         row = self._db.execute(
-            "SELECT password IS NOT NULL FROM people WHERE id = ?", (person,)
+            "SELECT person, until FROM invitations WHERE secret = ?", (digest(secret),)
         ).fetchone()
-        return bool(row and row[0])
+        if row is None or self._now() > datetime.fromisoformat(row[1]):
+            return None
+        return self.person(row[0])
 
-    def check_password(self, name: str, password: str, client: str) -> Person:
-        """Wrong, or Slow. The guess is counted before it's looked at."""
-        id = self._named(name)
-        # A name that nobody has is slowed down just as one that somebody has.
-        whose = f"person:{id}" if id else f"nobody:{self._hidden(name)}"
-        both = {whose: MOST["person"], f"client:{client}": MOST["client"]}
-        now = self._now()
-        waits = [self._wait(x, most, now) for x, most in both.items()]
-        if (longest := max(waits)) > timedelta(0):
-            raise Slow(longest)
-        for x in both:
-            self._db.execute(
-                "INSERT INTO guesses VALUES (?, 1, ?) ON CONFLICT (whose)"
-                " DO UPDATE SET wrong = wrong + 1, last = excluded.last",
-                (x, now.isoformat()),
-            )
-        row = self._db.execute(
-            "SELECT password FROM people WHERE id = ?", (id,)
-        ).fetchone()
-        slow = row[0] if row else None
-        try:
-            right = len(password) <= LONGEST and self._hasher.verify(
-                slow or self._nobody, password
-            )
-        except VerificationError, InvalidHashError:
-            right = False
-        person = self.person(id) if id else None
-        if not (right and slow and person):
-            raise Wrong
-        for x in both:
-            self._forgive(x)
-        return person
-
-    def _forgive(self, whose: str) -> None:
-        self._db.execute("DELETE FROM guesses WHERE whose = ?", (whose,))
-
-    def _hidden(self, name: str) -> str:
-        """Somebody may type their password where the name goes, so what's kept can't
-        be worked back once the program has stopped."""
-        return hmac.digest(self._key, _plain(name).encode(), "sha256").hex()
-
-    def _wait(self, whose: str, most: timedelta, now: datetime) -> timedelta:
-        row = self._db.execute(
-            "SELECT wrong, last FROM guesses WHERE whose = ?", (whose,)
-        ).fetchone()
-        if row is None:
-            return timedelta(0)
-        wrong, last = row[0], datetime.fromisoformat(row[1])
-        if now - last > FORGOTTEN:
-            self._forgive(whose)
-            return timedelta(0)
-        return last + wait_after(wrong, most) - now
+    def accepted(self, person: Person) -> None:
+        self._db.execute("DELETE FROM invitations WHERE person = ?", (person.id,))
 
     # ---- being signed in ----
 
-    def open(self, person: Person, device: str) -> str:
+    def open(self, person: Person) -> str:
         """The token, for a cookie. It's nowhere else."""
         token, now = secrets.token_urlsafe(32), self._now().isoformat()
         self._db.execute(
-            "INSERT INTO sessions VALUES (?, ?, ?, ?, ?, ?)",
-            (digest(token), person.id, device, now, now, now),
+            "INSERT INTO sessions VALUES (?, ?, ?, ?, ?)",
+            (digest(token), person.id, now, now, now),
         )
         return token
 
@@ -372,14 +272,13 @@ class Accounts:
 
     def remove_passkey(self, session: Session, id: int) -> None:
         """All of their other devices are signed out at once, because a phone may be
-        lost. Which device a session is on can't be told: the lost one may have signed
-        in with the password."""
+        lost, and which device a session is on can't be told: phones share passkeys."""
         person = session.person.id
         mine = [p.id for p in self.passkeys(person)]
         if id not in mine:
             raise Refused("There's no passkey like that.")
-        if len(mine) == 1 and not self.has_password(person):
-            raise Refused("It's your only way in. Set a password first.")
+        if len(mine) == 1:
+            raise Refused("It's your only way in. Add another device first.")
         with self._db:
             self._db.execute("BEGIN IMMEDIATE")
             self._db.execute("DELETE FROM passkeys WHERE id = ?", (id,))

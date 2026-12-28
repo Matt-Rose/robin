@@ -2,6 +2,8 @@
 // carries things between the browser and /…/ask and /…/answer: the checking is done there.
 //   <button data-passkey="/sign-in" data-next="/">      signs in, or proves who it is
 //   <button data-passkey="/me/passkeys" data-new …>     adds one for this device
+//   <button data-passkey="/welcome" data-new data-invited …>     the same, for somebody
+//       who has scanned the code. The invitation is what comes after the # in the address
 // Much of this follows another project of the owner's.
 "use strict";
 
@@ -23,7 +25,7 @@
     });
     if (answer.redirected) { window.location.assign(answer.url); throw new Error("moved"); }
     const data = await answer.json();
-    if (!answer.ok) throw new Error(data.problem);
+    if (!answer.ok) throw Object.assign(new Error("no"), { problem: data.problem });
     return data;
   };
 
@@ -52,20 +54,27 @@
     for (const button of document.querySelectorAll("[data-passkey]")) {
       const where = button.dataset.passkey;
       const isNew = "new" in button.dataset;
+      const invited = "invited" in button.dataset;
       const status = document.querySelector("[data-status]");
+      const invitation = window.location.hash.slice(1);
+      const start = () => {
+        const options = post(`${where}/ask`, invited ? { invitation } : {});
+        options.catch(() => {});
+        return options;
+      };
       // Asked for before the tap: Safari may refuse one that comes too long after it.
-      let options = post(`${where}/ask`);
-      options.catch(() => {});
+      let options = start();
       button.addEventListener("click", async () => {
         status.textContent = "";
         try {
           const answer = await ask(await options, isNew);
-          await post(`${where}/answer`, answer);
-          window.location.assign(button.dataset.next);
+          await post(`${where}/answer`, invited ? { invitation, answer } : answer);
+          window.location.replace(button.dataset.next);
         } catch (e) {
-          status.textContent = e.name === "NotAllowedError" ? "" : "That didn't work. Try again.";
-          options = post(`${where}/ask`);
-          options.catch(() => {});
+          status.textContent = e.name === "NotAllowedError" ? ""  // they closed it
+            : e.name === "InvalidStateError" ? "This device has a passkey already. Sign in with it."
+            : e.problem || "That didn't work. Try again.";
+          options = start();
         }
       });
     }

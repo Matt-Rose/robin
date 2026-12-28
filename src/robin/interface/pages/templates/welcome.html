@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Welcome{% endblock %}
+{% block head %}<script src="/static/passkeys.js" defer></script>{% endblock %}
+{% block main %}
+<h1>Robin, for the adults</h1>
+<p>Add a passkey to this device, and from then on your face or your finger signs you in.</p>
+<p><button class="main" data-passkey="/welcome" data-new data-invited data-next="/">Add this device</button></p>
+<p data-status role="status" class="now"></p>
+{% endblock %}

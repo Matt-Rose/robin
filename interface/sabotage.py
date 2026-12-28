@@ -720,7 +720,6 @@ SABOTAGE: list[Rule] = [
     ),
     # the adults' pages: who gets in
     ("anybody can read the pages", PAGES, "is not None or path in PUBLIC", "or True"),
-    ("another page is open", PAGES, '"/sign-in/ask", ', '"/sign-in/ask", "/notes", '),
     (
         "somebody outside gets in",
         PAGES,
@@ -753,6 +752,19 @@ SABOTAGE: list[Rule] = [
         'httponly=True,\n            samesite="strict",\n        )\n        return',
         'httponly=False,\n            samesite="strict",\n        )\n        return',
     ),
+    (
+        "another page is open",
+        PAGES,
+        '("sign-in", "welcome")',
+        '("sign-in", "welcome", "me")',
+    ),
+    (
+        "anybody can add a passkey",
+        PAGES,
+        "if isinstance(secret, str) else None\n    if person is None:",
+        'if secret == "" else accounts.person("marigold")\n    if person is None:',
+    ),
+    ("an invitation works twice", PAGES, "            a.accepted(person)\n", ""),
     ("words become part of the page", PAGES, "autoescape=True", "autoescape=False"),
     ("a browser keeps the pages", PAGES, '"no-store"', '"max-age=600"'),
     ("an old adult stays in", PAGES, "await who(lambda a: a.sync(adults))", "pass"),
@@ -778,25 +790,25 @@ SABOTAGE: list[Rule] = [
     ("the whole network can ask", STARTING, 'HERE = "127.0.0.1"', 'HERE = "0.0.0.0"'),
     # and what they sign in with
     ("anybody can read the accounts", ACCOUNTS, "0o600", "0o644"),
-    ("guesses aren't counted", ACCOUNTS, "wrong = wrong + 1", "wrong = wrong"),
     (
-        "guesses never have to wait",
+        "an invitation never ends",
         ACCOUNTS,
-        "if (longest := max(waits)) > timedelta(0):",
-        'if (longest := max(waits)) > MOST["client"]:',
+        "if row is None or self._now() > datetime.fromisoformat(row[1]):",
+        "if row is None:",
     ),
     (
-        "one device can guess for ever",
+        "an invitation is in the file",
         ACCOUNTS,
-        ', f"client:{client}": MOST["client"]',
-        "",
+        "(person, digest(secret), until",
+        "(person, secret, until",
     ),
     (
-        "a child can lock an adult out",
+        "an old adult's invitation works",
         ACCOUNTS,
-        '"person": timedelta(minutes=15)',
-        '"person": timedelta(days=15)',
+        '("sessions", "passkeys", "invitations")',
+        '("sessions", "passkeys")',
     ),
+    ("the only way in can be removed", ACCOUNTS, "if len(mine) == 1:", "if False:"),
     (
         "a session never ends",
         ACCOUNTS,
@@ -810,30 +822,12 @@ SABOTAGE: list[Rule] = [
         "(token, person.id",
     ),
     (
-        "a new password signs nobody out",
-        ACCOUNTS,
-        'self._db.execute("DELETE FROM sessions WHERE person = ?", (person,))',
-        "pass",
-    ),
-    (
         "a lost phone stays signed in",
         ACCOUNTS,
         "WHERE person = ? AND token != ?",
         "WHERE person = '' AND ? != ?",
     ),
     ("a session never ends in the end", ACCOUNTS, " or now - began > LONGEST_IN", ""),
-    (
-        "an old adult's password works again",
-        ACCOUNTS,
-        "UPDATE people SET password = NULL WHERE NOT here",
-        "SELECT 1",
-    ),
-    (
-        "a password typed as a name is kept",
-        ACCOUNTS,
-        'hmac.digest(self._key, _plain(name).encode(), "sha256").hex()',
-        "digest(name)",
-    ),
     (
         "a child can say it was read",
         PAGES,
@@ -846,7 +840,6 @@ SABOTAGE: list[Rule] = [
         'by = fresh(request, "/")',
         "by = _by(request)",
     ),
-    ("the only way in can be removed", ACCOUNTS, "len(mine) == 1 and", "False and"),
     (
         "a challenge is for anything",
         ACCOUNTS,

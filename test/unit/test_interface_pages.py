@@ -1,14 +1,13 @@
 """The adults' pages: who gets in, what they see, and what they can do."""
 
 import re
-from collections.abc import Callable, Iterator
+from collections.abc import Iterator
 from dataclasses import replace
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any, cast
 
 import pytest
-from argon2 import PasswordHasher
 from clockwork import START
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -26,8 +25,6 @@ from robin.interface.pages.passkeys import Site
 from robin.shared.log import Log
 
 ORIGIN = "https://robin.example.org"
-QUICK = PasswordHasher(time_cost=1, memory_cost=8, parallelism=1)
-GOOD = "a snail in the garden"
 SECRET = "my tortoise is called Zebulon"
 PHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) Version/26 Safari/604"
 
@@ -44,15 +41,21 @@ class World:
         self.log = Log(self.logged, lambda: self.now)
         first = self.accounts()
         first.sync(self.adults)
-        for a in self.adults:
-            first.set_password(a.id, GOOD)
         first.close()
         self.app = pages(
             lambda: self.house.desk, self.accounts, Site(ORIGIN), self.log, 0
         )
 
     def accounts(self) -> Accounts:
-        return Accounts(self.file, lambda: self.now, QUICK)
+        return Accounts(self.file, lambda: self.now)
+
+    def invite(self, name: str = "marigold") -> str:
+        """As the command at the Mac does, beside the pages."""
+        mac = self.accounts()
+        address = starting.invitation(mac, name, Site(ORIGIN))
+        mac.close()
+        assert address.startswith(f"{ORIGIN}/welcome#")
+        return address.split("#")[1]
 
     def browser(self, client: str = "192.168.1.20", **headers: str) -> TestClient:
         said = {"Origin": ORIGIN, "User-Agent": PHONE} | headers
@@ -73,16 +76,32 @@ def world(tmp_path: Path) -> Iterator[World]:
     w.log.close()
 
 
+def welcome(b: TestClient, phone: Phone, secret: str, **how: Any) -> Response:
+    """Somebody has scanned the code, and pressed the button."""
+    said = {"invitation": secret}
+    asked = b.post("/welcome/ask", json=said)
+    if asked.status_code != 200:
+        return asked
+    answer = phone.create(asked.json(), **how)
+    return b.post("/welcome/answer", json=said | {"answer": answer})
+
+
 def sign_in(world: World, name: str = "marigold") -> TestClient:
     b = world.browser()
-    r = b.post("/sign-in", data={"name": name, "password": GOOD, "next": "/"})
-    assert r.status_code == 303 and r.headers["location"] == "/"
+    text(welcome(b, Phone(ORIGIN), world.invite(name)))
     return b
 
 
 @pytest.fixture
-def me(world: World) -> TestClient:
-    return sign_in(world)
+def phone() -> Phone:
+    return Phone(ORIGIN)
+
+
+@pytest.fixture
+def me(world: World, phone: Phone) -> TestClient:
+    b = world.browser()
+    text(welcome(b, phone, world.invite()))
+    return b
 
 
 def text(r: Response, status: int = 200) -> str:
@@ -110,7 +129,10 @@ def ways(app: FastAPI) -> list[tuple[str, str]]:
 def test_every_page_refuses_somebody_who_isnt_signed_in(world: World) -> None:
     c, turn = world.house.says(SECRET)
     world.house.noted(turn, SECRET)
-    assert PUBLIC == {"/sign-in", "/sign-in/ask", "/sign-in/answer"}
+    assert PUBLIC == {
+        *("/sign-in", "/sign-in/ask", "/sign-in/answer"),
+        *("/welcome", "/welcome/ask", "/welcome/answer"),
+    }
     everything = ways(world.app)
     assert len(everything) > 30 and ("GET", f"/talk/{c}") in everything
     for cookie in ("", "__Host-robin=guessed"):
@@ -135,7 +157,11 @@ def test_a_path_that_isnt_there_is_refused_the_same_way(world: World) -> None:
 
 def test_what_anybody_can_see_says_nothing_about_the_household(world: World) -> None:
     world.house.says(SECRET)
-    page = text(world.browser().get("/sign-in"))
+    world.invite()
+    b = world.browser()
+    page = text(b.get("/sign-in")) + text(b.get("/welcome"))
+    page += b.post("/sign-in/ask", json={}).text
+    page += text(b.post("/welcome/ask", json={"invitation": "guessed"}), 409)
     for word in ("Marigold", "Bertram", "Zebulon", "marigold"):
         assert word not in page
     assert world.browser().get("/static/passkeys.js").status_code == 200
@@ -184,7 +210,7 @@ def test_too_much_at_once_is_refused(me: TestClient) -> None:
 
 
 def test_the_cookie_can_only_go_back_to_these_pages(world: World) -> None:
-    r = world.browser().post("/sign-in", data={"name": "marigold", "password": GOOD})
+    r = welcome(world.browser(), Phone(ORIGIN), world.invite())
     said = r.headers["set-cookie"]
     assert said.startswith("__Host-robin=")
     for x in ("HttpOnly", "Secure", "SameSite=strict", "Path=/"):
@@ -205,20 +231,9 @@ def test_every_answer_says_what_a_browser_may_do_with_it(
     "after", ["https://evil.example", "//evil.example", "/\\evil.example", "/a?b", ""]
 )
 def test_signing_in_never_leads_to_another_site(world: World, after: str) -> None:
-    said = {"name": "marigold", "password": GOOD, "next": after}
-    went(world.browser().post("/sign-in", data=said), "/")
-    assert "evil" not in text(world.browser().get("/sign-in", params={"next": after}))
-
-
-def test_wrong_guesses_are_slowed_down(world: World) -> None:
-    b = world.browser()
-    wrong = {"name": "marigold", "password": "a slug in the garden"}
-    for _ in range(3):
-        assert "isn&#39;t right" in text(b.post("/sign-in", data=wrong), 403)
-    right = wrong | {"password": GOOD}
-    assert "Too many wrong tries" in text(b.post("/sign-in", data=right), 403)
-    world.now += timedelta(seconds=2)
-    went(b.post("/sign-in", data=right), "/")
+    page = text(world.browser().get("/sign-in", params={"next": after}))
+    assert "evil" not in page and 'data-next="/"' in page
+    went(sign_in(world).get("/sign-in", params={"next": after}), "/")
 
 
 def test_whoever_isnt_an_adult_any_more_is_out(world: World, me: TestClient) -> None:
@@ -235,7 +250,7 @@ def test_signing_out(world: World, me: TestClient) -> None:
 
 
 def test_what_matters_needs_a_sign_in_of_a_moment_ago(
-    world: World, me: TestClient
+    world: World, me: TestClient, phone: Phone
 ) -> None:
     c, turn = world.house.says(SECRET)
     note = world.house.noted(turn, SECRET)
@@ -256,7 +271,6 @@ def test_what_matters_needs_a_sign_in_of_a_moment_ago(
         ("/settings", "/settings"),
         ("/commission", "/commission"),
         ("/updates", "/updates"),
-        ("/me/password", "/me"),
         ("/me/passkeys/ask", "/me"),
         ("/me/passkeys/answer", "/me"),
         ("/me/passkeys/1/remove", "/me"),
@@ -265,12 +279,18 @@ def test_what_matters_needs_a_sign_in_of_a_moment_ago(
     d = world.house.desk
     assert c in d.talks and note in d.kept and not d.on and not d.changed
     assert d.talks[c].unread and asked in d.requests
-    text(me.post("/prove", data={"password": "wrong", "next": "/settings"}), 403)
-    went(me.post("/prove", data={"password": GOOD, "next": "/settings"}), "/settings")
+    text(tap(me, phone, "/prove"))
     text(me.get("/settings"))
 
 
 # ---- passkeys ----
+
+HOSTILE: list[dict[str, Any]] = [
+    {"origin": "https://evil.example"},
+    {"site": "evil.example"},
+    {"looked": False},
+    {"handle": b"somebody else"},
+]
 
 
 def add(b: TestClient, phone: Phone, **how: Any) -> Response:
@@ -283,11 +303,43 @@ def tap(b: TestClient, phone: Phone, where: str = "/sign-in", **how: Any) -> Res
     return b.post(f"{where}/answer", json=phone.get(options, **how))
 
 
-@pytest.fixture
-def phone(me: TestClient) -> Phone:
-    p = Phone(ORIGIN)
-    text(add(me, p))
-    return p
+def test_a_code_from_the_mac_lets_a_new_device_in_once(world: World) -> None:
+    secret, b = world.invite(), world.browser()
+    text(welcome(b, Phone(ORIGIN), secret))
+    assert "Marigold" in text(b.get("/me"))
+    other = world.browser()
+    said = text(welcome(other, Phone(ORIGIN), secret), 409)
+    assert "Make a new one at the Mac" in said
+    went(other.get("/"), "/sign-in?next=/")
+
+
+@pytest.mark.parametrize("bad", ["guessed", "", None, 3, ["x"]])
+def test_nobody_gets_in_without_a_code(world: World, bad: object) -> None:
+    b = world.browser()
+    world.invite()
+    text(b.post("/welcome/ask", json={"invitation": bad}), 409)
+    text(b.post("/welcome/answer", json={"invitation": bad, "answer": {}}), 409)
+    went(b.get("/"), "/sign-in?next=/")
+
+
+def test_a_code_alone_isnt_enough(world: World) -> None:
+    """It adds a passkey, and that has to be a good one. Then the code still works."""
+    secret, b = world.invite(), world.browser()
+    for how in HOSTILE[:3]:
+        text(welcome(b, Phone(ORIGIN), secret, **how), 403)
+    for junk in (None, {}, "x", {"id": 3}):
+        text(
+            b.post("/welcome/answer", json={"invitation": secret, "answer": junk}), 403
+        )
+    went(b.get("/"), "/sign-in?next=/")
+    text(welcome(b, Phone(ORIGIN), secret))
+
+
+def test_a_code_for_one_adult_cant_add_a_passkey_for_another(world: World) -> None:
+    b, phone = world.browser(), Phone(ORIGIN)
+    asked = b.post("/welcome/ask", json={"invitation": world.invite("bertram")})
+    said = {"invitation": world.invite(), "answer": phone.create(asked.json())}
+    text(b.post("/welcome/answer", json=said), 403)
 
 
 def test_a_phone_signs_in_with_its_passkey(
@@ -299,17 +351,9 @@ def test_a_phone_signs_in_with_its_passkey(
     assert "Marigold" in text(b.get("/me"))
 
 
-HOSTILE: list[dict[str, Any]] = [
-    {"origin": "https://evil.example"},
-    {"site": "evil.example"},
-    {"looked": False},
-    {"handle": b"somebody else"},
-]
-
-
 @pytest.mark.parametrize("how", HOSTILE, ids=["origin", "name", "no face", "person"])
 def test_a_passkey_for_another_name_or_person_doesnt_work(
-    world: World, phone: Phone, how: dict[str, Any]
+    world: World, me: TestClient, phone: Phone, how: dict[str, Any]
 ) -> None:
     b = world.browser()
     r = tap(b, phone, **how)
@@ -322,10 +366,10 @@ def test_a_passkey_for_another_name_or_person_doesnt_work(
 @pytest.mark.parametrize("how", HOSTILE[:3], ids=["origin", "name", "no face"])
 def test_and_cant_be_added(me: TestClient, how: dict[str, Any]) -> None:
     text(add(me, Phone(ORIGIN), **how), 403)
-    assert "You have none yet" in text(me.get("/me"))
+    assert text(me.get("/me")).count("/remove") == 1
 
 
-def test_an_answer_works_once(world: World, phone: Phone) -> None:
+def test_an_answer_works_once(world: World, me: TestClient, phone: Phone) -> None:
     b = world.browser()
     answer = phone.get(b.post("/sign-in/ask", json={}).json())
     text(b.post("/sign-in/answer", json=answer))
@@ -350,7 +394,12 @@ def test_junk_is_refused(world: World, junk: object) -> None:
 def test_a_lost_phones_passkey_is_removed_and_its_signed_out(
     world: World, me: TestClient, phone: Phone
 ) -> None:
-    lost, by_password = world.browser(), sign_in(world)
+    lost, same = world.browser(), world.browser()
+    text(tap(same, phone))
+    new = Phone(ORIGIN)
+    number = re.findall(r"/me/passkeys/(\d+)/remove", text(me.get("/me")))[0]
+    text(me.post(f"/me/passkeys/{number}/remove", data={"a": "b"}), 409)  # the only one
+    text(add(me, new))
     text(tap(lost, phone))
     text(lost.get("/"))
     number = re.findall(r"/me/passkeys/(\d+)/remove", text(me.get("/me")))[0]
@@ -358,7 +407,7 @@ def test_a_lost_phones_passkey_is_removed_and_its_signed_out(
     text(other.post(f"/me/passkeys/{number}/remove", data={"a": "b"}), 409)
     text(lost.get("/"))
     went(me.post(f"/me/passkeys/{number}/remove", data={"a": "b"}), "/me")
-    for b in (lost, by_password):  # however the phone had signed in
+    for b in (lost, same):
         went(b.get("/"), "/sign-in?next=/")
     text(me.get("/me"))
     text(tap(world.browser(), phone), 403)
@@ -375,15 +424,6 @@ def test_only_their_own_passkey_proves_that_its_still_them(
     went(me.get("/settings"), "/prove?next=/settings")
     text(tap(me, phone, "/prove"))
     text(me.get("/settings"))
-
-
-def test_a_new_password_signs_the_others_out(world: World, me: TestClient) -> None:
-    other = sign_in(world)
-    new = "a slug in the garden"
-    text(me.post("/me/password", data={"new": new, "again": GOOD}), 409)
-    went(me.post("/me/password", data={"new": new, "again": new}), "/me")
-    text(me.get("/me"))
-    went(other.get("/"), "/sign-in?next=/")
 
 
 # ---- what was said ----
@@ -591,11 +631,10 @@ def test_no_word_gets_into_an_error_or_the_log(
     assert SECRET not in text(me.get("/talk/1"), 500)
     new = form(text(me.get("/settings"))) | {"day": "2.00"}
     assert SECRET not in text(me.post("/settings", data=new), 500)
-    wrong = {"name": "Zebulon", "password": "another snail"}
-    world.browser().post("/sign-in", data=wrong)
+    text(world.browser().post("/sign-in/answer", json={"id": "Zebulon"}), 403)
     log = world.logged.read_text()
     assert "RuntimeError" in log and "sign_in good=0" in log.replace("False", "0")
-    for word in ("Zebulon", "zebulon", "snail", "marigold", "192.168"):
+    for word in ("Zebulon", "zebulon", "marigold", "192.168"):
         assert word not in log
 
 
@@ -624,9 +663,7 @@ def test_the_web_server_in_front_says_who_is_asking(world: World) -> None:
     assert asks("8.8.8.8", "192.168.1.20") == 403  # it isn't our server
 
 
-def _start(
-    world: World, folder: Path, *argv: str, ask: Callable[[str], str] = input
-) -> list[int]:
+def _start(world: World, folder: Path, *argv: str) -> list[int]:
     ports: list[int] = []
 
     def desk() -> Desk:
@@ -639,7 +676,7 @@ def _start(
         ports.append(port)
 
     config = folder / "pages.toml"
-    starting.main(desk, now, argv, folder / "pages", config, ask, run)
+    starting.main(desk, now, argv, folder / "pages", config, run)
     return ports
 
 
@@ -667,24 +704,22 @@ def test_a_bad_file_stops_them(world: World, tmp_path: Path, bad: str) -> None:
         _start(world, tmp_path)
 
 
-def test_a_password_is_set_from_the_terminal(
+def test_the_code_from_the_terminal(
     world: World, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    said = iter([GOOD, GOOD, GOOD, "another", "short", "short"])
-
-    def ask(_: str) -> str:
-        return next(said)
-
+    (tmp_path / "pages.toml").write_text(f'origin = "{ORIGIN}"\nport = 8020\n')
     _start(world, tmp_path, "--adults")
     assert capsys.readouterr().out.split() == ["marigold", "bertram"]
-    assert not _start(world, tmp_path, "--password", "marigold", ask=ask)
+    assert not _start(world, tmp_path, "--invite", "marigold")
+    said = capsys.readouterr().out
+    assert "\u2584" in said or "\u2580" in said  # there's a picture
+    secret = re.findall(rf"{ORIGIN}/welcome#(\S+)", said)[0]
     made = Accounts(tmp_path / "pages" / "accounts.db", lambda: world.now)
-    assert made.check_password("marigold", GOOD, "here")
+    person = made.invited(secret)
+    assert person and person.id == "marigold"
     made.close()
-    for _ in range(2):
-        with pytest.raises(SystemExit):
-            _start(world, tmp_path, "--password", "marigold", ask=ask)
-    assert GOOD not in capsys.readouterr().out
+    with pytest.raises(SystemExit):
+        _start(world, tmp_path, "--invite", "zebulon")
 
 
 def test_the_kinds_of_setting_are_all_drawn(world: World, me: TestClient) -> None:

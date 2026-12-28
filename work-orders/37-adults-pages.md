@@ -19,9 +19,9 @@ Pages on the home network where the adults read conversations, deal with flags a
 
 - `agent/README.md`, "The adults can read everything" and "The private folder".
 - **A separate program from him,** with its own start. It may be up when he's down, and the other way round.
-- **A passkey for each adult, and a password in case it fails,** kept only as a slow hash. The owner chose passkeys. TLS.
+- **A passkey for each adult, and no password** (the owner, 28 Dec 2026: "I can just display a QR code from the command line for the initial login and passkey setup and from then on that should be the only auth route"). TLS.
 - **Passkeys need a name with a certificate,** not a bare address. The owner's other project has that on this Mac, through Caddy, and its passkey code can be adapted. Ask the owner where it is. These pages get their own name beside it. **Changing its Caddy settings is the owner's to approve first,** and it must keep working.
-- Wrong guesses are slowed down. No page, picture or count is given without signing in.
+- No page, picture or count is given without signing in.
 - **It can't be reached from outside the home network,** and he can't change anything through it.
 - **The page shows everything,** what the check stopped included, and marks what he never said aloud.
 - Settings are written to the private folder's own files, checked by the same loader first, and the old file is kept.
@@ -43,7 +43,7 @@ Pages on the home network where the adults read conversations, deal with flags a
 - Deleting a conversation says that backups hold it for up to 14 days.
 - "Good" or "bad" beside an answer is kept in the record beside it, where the judge can read it, and goes when the conversation is deleted.
 - `/security-review` has been run on it, and what it found is dealt with.
-- The owner has signed in with a passkey on a phone, and with the password when it's refused.
+- The owner has scanned a code with a phone, and signed in there with a passkey.
 - A test shows that a passkey for one name doesn't work for another, and that an adult can remove a lost phone's.
 - **A switch for `commissioned`,** which says what it means, and refuses while the examples haven't passed or no message has ever reached an adult.
 - `agent/README.md` says what is built and what isn't, `CLAUDE.md`'s status row is right, and `pixi run check` passes.
@@ -77,7 +77,9 @@ Pages on the home network where the adults read conversations, deal with flags a
 - **A security review was run on it, by an agent that hadn't written it, and all that it found is mended.** Removing a lost phone's passkey left it signed in if it had signed in with a password, and "I've read this" and "It's settled" needed no recent sign-in. It found no way past the sign-in.
 - Order 58, and a command in `joined.py` that starts them.
 - The owner approves the change to the other project's web server. Until then they have no name or certificate.
-- The owner signs in on a phone, with a passkey and with a password.
+- The owner signs in on a phone.
+
+**The password went the same day,** as the owner asked. The security review was of the pages as they were with it. What replaced it, the invitation, has been checked only by its own tests and a real Chrome.
 
 ## Outcome
 

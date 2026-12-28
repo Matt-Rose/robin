@@ -33,16 +33,19 @@ from robin.between import Cant, Desk, Desks, Kind, Setting, Value
 from robin.interface.pages.accounts import (
     LONGEST_IN,
     Accounts,
+    Person,
     Refused,
     Session,
-    Slow,
-    Wrong,
 )
 from robin.interface.pages.passkeys import No, Passkeys, Site
 from robin.shared.log import Event, Log
 
 HERE = Path(__file__).parent
-PUBLIC = frozenset(["/sign-in", "/sign-in/ask", "/sign-in/answer"])
+PUBLIC = frozenset(
+    f"/{page}{step}"
+    for page in ("sign-in", "welcome")
+    for step in ("", "/ask", "/answer")
+)
 STATIC = "/static/"  # the look of the pages, and passkeys.js. The same for everybody
 MOST = 64 << 10  # bytes that anybody may send
 SOME = 30  # conversations on a page
@@ -164,6 +167,14 @@ async def _answer(request: Request) -> Mapping[str, Any]:
     if not isinstance(given, dict):
         raise No
     return cast(Mapping[str, Any], given)
+
+
+def _invited(accounts: Accounts, given: Mapping[str, Any]) -> Person:
+    secret = given.get("invitation")
+    person = accounts.invited(secret) if isinstance(secret, str) else None
+    if person is None:
+        raise Refused("That code doesn't work any more. Make a new one at the Mac.")
+    return person
 
 
 def as_values(each: list[Setting], form: Mapping[str, list[str]]) -> dict[str, Value]:
@@ -340,33 +351,7 @@ def pages(
     async def _(request: Request, next: str = "/") -> Response:
         if request.state.session:
             return go(_path(next))
-        return show(request, "sign-in", next=_path(next), said="")
-
-    @app.post("/sign-in")
-    async def _(request: Request) -> Response:
-        form = await _form(request)
-        name, password, after = (
-            form.get(x, [""])[0] for x in ("name", "password", "next")
-        )
-        client = request.client.host if request.client else ""
-        try:
-            token = await who(
-                lambda a: a.open(
-                    a.check_password(name, password, client), device(request)
-                )
-            )
-        except Wrong:
-            log.note(Event.SIGN_IN, good=False)
-            said = "That isn't right."
-        except Slow as e:
-            log.note(Event.SIGN_IN, good=False, wait=e.wait.total_seconds())
-            seconds = int(e.wait.total_seconds()) + 1
-            wait = f"{seconds} s" if seconds < 100 else f"{seconds // 60 + 1} minutes"
-            said = f"Too many wrong tries. Wait {wait}. A passkey works meanwhile."
-        else:
-            log.note(Event.SIGN_IN, good=True)
-            return signed_in(go(_path(after)), token)
-        return show(request, "sign-in", 403, next=_path(after), said=said)
+        return show(request, "sign-in", next=_path(next))
 
     @app.post("/sign-in/ask")
     async def _(request: Request) -> Response:
@@ -377,7 +362,39 @@ def pages(
         answer = await _answer(request)
 
         def check(a: Accounts) -> str:
-            return a.open(Passkeys(a, site).answered(answer), device(request))
+            return a.open(Passkeys(a, site).answered(answer))
+
+        try:
+            token = await who(check)
+        except No:
+            log.note(Event.SIGN_IN, good=False)
+            raise
+        log.note(Event.SIGN_IN, good=True)
+        return signed_in(JSONResponse({}), token)
+
+    # A new device. What comes after the # in the address is the invitation, and a
+    # browser never sends that by itself: passkeys.js puts it in with the rest.
+
+    @app.get("/welcome")
+    async def _(request: Request) -> Response:
+        return show(request, "welcome")
+
+    @app.post("/welcome/ask")
+    async def _(request: Request) -> Response:
+        given = await _answer(request)
+        return JSONResponse(
+            await who(lambda a: Passkeys(a, site).add(_invited(a, given)))
+        )
+
+    @app.post("/welcome/answer")
+    async def _(request: Request) -> Response:
+        given = await _answer(request)
+
+        def check(a: Accounts) -> str:
+            person = _invited(a, given)
+            Passkeys(a, site).added(person, given.get("answer"), device(request))
+            a.accepted(person)
+            return a.open(person)
 
         try:
             token = await who(check)
@@ -397,31 +414,7 @@ def pages(
 
     @app.get("/prove")
     async def _(request: Request, next: str = "/") -> Response:
-        me = _by(request)
-        have = await who(lambda a: bool(a.passkeys(me)))
-        return show(request, "prove", next=_path(next), passkey=have, said="")
-
-    @app.post("/prove")
-    async def _(request: Request) -> Response:
-        form = await _form(request)
-        password, after = (form.get(x, [""])[0] for x in ("password", "next"))
-        session, client = _session(request), request.client
-        me = session.person.id
-
-        def check(a: Accounts) -> None:
-            a.check_password(me, password, client.host if client else "")
-            a.prove(session)
-
-        try:
-            await who(check)
-        except Wrong, Slow:
-            log.note(Event.SIGN_IN, good=False)
-            have = await who(lambda a: bool(a.passkeys(me)))
-            said = "That isn't right, or there have been too many wrong tries."
-            return show(
-                request, "prove", 403, next=_path(after), passkey=have, said=said
-            )
-        return go(_path(after))
+        return show(request, "prove", next=_path(next))
 
     @app.post("/prove/ask")
     async def _(request: Request) -> Response:
@@ -445,22 +438,8 @@ def pages(
     async def _(request: Request) -> Response:
         fresh(request)
         me = _by(request)
-        have, password = await who(lambda a: (a.passkeys(me), a.has_password(me)))
-        return show(request, "me", passkeys=have, password=password)
-
-    @app.post("/me/password")
-    async def _(request: Request) -> Response:
-        fresh(request, "/me")
-        form, person = await _form(request), _session(request).person
-        new, again = (form.get(x, [""])[0] for x in ("new", "again"))
-        if new != again:
-            raise Refused("The two weren't the same. Nothing was changed.")
-
-        def change(a: Accounts) -> str:
-            a.set_password(person.id, new)
-            return a.open(person, device(request))
-
-        return signed_in(go("/me"), await who(change))
+        have = await who(lambda a: a.passkeys(me))
+        return show(request, "me", passkeys=have)
 
     @app.post("/me/passkeys/ask")
     async def _(request: Request) -> Response:

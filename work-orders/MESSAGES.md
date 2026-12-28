@@ -106,6 +106,7 @@ His mind, on the Mac: conversation, memory, the check on what he says, and the a
   marked he behaves the same as before today, because nothing uses that field yet.
 - 27 Dec 2026, hardware: **`pixi run check` had failed on Linux since order 39, and it's fixed,** as the owner asked. Your code was fine. conda-forge's Linux build of `mlx` has no type information, so linux-64 now
   takes PyPI's, and that platform is called "cloud" in `pyproject.toml`. The Mac's packages are unchanged. PyPI is a version behind, at 0.32.5, so avoid calls that only 0.33 has, or the check fails on Linux alone.
+- 28 Dec 2026, interface: **the pages have no password any more,** by the owner's choice. In order 58, `interface-pages` takes `--invite ID` and not `--password ID`, and passes its arguments on as before. Nothing in the `Desk` changes. I've put `agent/README.md` and order 58 right, one line each.
 
 ## For coding: interface
 

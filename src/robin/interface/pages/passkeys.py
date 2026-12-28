@@ -11,7 +11,7 @@ name, everybody has to add theirs again.
 import logging
 from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, cast
 
 from webauthn import (
     generate_authentication_options,
@@ -88,9 +88,11 @@ class Passkeys:
         )
         return options_to_json_dict(options)
 
-    def added(self, person: Person, answer: Mapping[str, Any], device: str) -> None:
+    def added(self, person: Person, answer: object, device: str) -> None:
         try:
-            given = parse_registration_credential_json(dict(answer))
+            if not isinstance(answer, dict):
+                raise No
+            given = parse_registration_credential_json(cast(dict[str, Any], answer))
             challenge = self._challenge(
                 given.response.client_data_json, Purpose.ADD, person.id
             )

@@ -1,7 +1,7 @@
 """The adults' pages with an invented household, to look at: `pixi run fake-pages`.
 
-Open http://localhost:8791 on this Mac, and sign in as marigold, with the password
-"a snail in the garden". Nothing in it is real, and all of it goes when it's stopped.
+Open the address that it prints on this Mac, and add a passkey. Nothing in it is real,
+and all of it goes when it's stopped. Afterwards, delete the passkey for "localhost".
 """
 
 import sys
@@ -17,9 +17,9 @@ from robin.between import Desk, Fault, Held
 from robin.interface.pages.accounts import Accounts
 from robin.interface.pages.app import pages
 from robin.interface.pages.passkeys import Site
+from robin.interface.pages.starting import invitation
 from robin.shared.log import Log
 
-PASSWORD = "a snail in the garden"
 PORT = 8791
 
 
@@ -63,12 +63,11 @@ def main(run: Callable[..., None] = uvicorn.run) -> None:
         file = Path(folder) / "accounts.db"
         first = Accounts(file, now)
         first.sync(house.desk.adults())
-        first.set_password(house.adult, PASSWORD)
-        first.close()
         log = Log(Path(folder) / "pages.log", now)
         port = int(sys.argv[1]) if len(sys.argv) > 1 else PORT
         site = Site(f"http://localhost:{port}")
-        print(f'{site.origin}, as {house.adult}, with "{PASSWORD}"', flush=True)
+        print(invitation(first, house.adult, site), flush=True)
+        first.close()
         app = pages(desk, lambda: Accounts(file, now), site, log)
         run(app, host="127.0.0.1", port=port, access_log=False, log_level="warning")
         log.close()

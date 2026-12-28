@@ -74,17 +74,18 @@ pixi run fake-pages     # with an invented household, on this Mac: http://localh
 
 **They can't be started for real yet.** That needs the mind's half (order 58), whose `joined.py` gives `starting.main` its `Desk`. It also needs a name with a certificate, from the web server that already serves the owner's other project, and changing that is the owner's to approve.
 
-Then, once: `~/.config/robin/pages.toml` says their name and port (the top of `starting.py` has an example), and `--password ID` gives each adult a first password. They sign in with it, and add a passkey for their phone under "Signing in".
+Then, once: `~/.config/robin/pages.toml` says their name and port (the top of `starting.py` has an example). For each adult, and later for each new device, `pixi run interface-pages --invite ID` shows a code in the terminal. They scan it with their phone, press one button, and from then on their face or finger signs them in.
 
 **Who gets in:**
 
-- **Nobody who isn't signed in,** to any page. It's decided in one place, for every path but the three that sign somebody in, so a page that's forgotten is refused. A test tries every path there is.
+- **Nobody who isn't signed in,** to any page. It's decided in one place, for every path but the six that sign somebody in or take an invitation, so a page that's forgotten is refused. A test tries every path there is.
 - **Only an adult of the household,** as the mind names them. Whoever isn't one any more is out within a minute, and what they signed in with is deleted. If his mind can't answer, those that it named last still count.
 - **Only from the home network.** The program answers only this Mac, so everything comes through the web server, which says where it came from. **That server must pass on the address** (Caddy does by default): if it said nothing, or a tunnel on this Mac stood before it, everybody would look as if they were at home. A phone that comes by an IPv6 address that the whole internet can see is refused too, so their name should lead only to the Mac's private IPv4 one.
 - **A passkey** needs a face, a finger or the phone's code each time, and works only for the name that it was made for. If the pages get another name, everybody has to add theirs again.
-- **A password** has at least 12 letters and is kept only as a slow hash. After 3 wrong guesses there's a wait, twice as long each time, up to 15 minutes for one person and an hour for one device. Nobody is locked out for good, and a passkey works meanwhile.
+- **There's no password.** The first passkey comes from an invitation that's made at the Mac: 256 random bits, for one adult, good once and for 10 minutes. A new one ends the one before. **Whoever scans it first gets in as that adult,** so don't leave it on a screen. It's after the `#` of the address, which a browser never sends by itself, so it's in no server's log.
+- **A device that's signed in can add itself** under "Signing in". The last passkey can't be removed there: add another first.
 - **What can't be undone, "I've read this" and "It's settled" included, and settings, need a sign-in of the last 15 minutes.** So a phone that's left on the table can be read, but not used to change much. A sign-in ends after a week without use, and after 30 days in any case.
-- **If a phone is lost,** removing its passkey signs out all of that adult's devices but the one in use, at once, however the phone had signed in. A new password does too.
+- **If a phone is lost,** removing its passkey signs out all of that adult's devices but the one in use, at once. If it was their only one, make an invitation for the new phone first.
 
 **What they show:**
 
@@ -94,7 +95,7 @@ Then, once: `~/.config/robin/pages.toml` says their name and port (the top of `s
 - **Settings are drawn from what the mind gives.** Only what was changed is sent, so saving an untouched page can't cost him his pass.
 - **Nothing that anybody said, no name and no address is in their log,** `pages/pages.log` beside his record, or in an error. `pages/accounts.db` holds who may sign in and nothing of his.
 
-*Tried:* a real Chrome, at a phone's size and with a pretend passkey device, added a passkey, signed out and signed in with it. **Never with a real phone, and never with the real mind.** Safari is known only from its documents.
+*Tried:* a real Chrome, at a phone's size and with a pretend passkey device, used an invitation, signed out and signed in with its passkey. A guessed invitation and a used one were refused. **Never with a real phone, and never with the real mind.** Safari is known only from its documents.
 
 ## Faces
 

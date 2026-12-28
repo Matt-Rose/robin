@@ -353,7 +353,7 @@ Still proposed: the rest, made in work order 14. The design is `agent/README.md`
 - **Rejected: recognising people by face.** Claude won't name anybody in a picture, and doing it here would need the children's faces on file. **Changed on 28 Dec 2026: 38.**
 - **The children's voices will be tried as well as the adults',** the owner's choice. I had proposed only the adults', so that no child's voiceprint would be made. It stays on the Mac, as numbers, and
   a name from a voice unlocks nothing. **The bar was fixed before the trial** (order 46), because children in one family sound alike.
-- **Passkeys, with a password as well.** They need a real name and a certificate, which the owner's other project already has on the home network.
+- **Passkeys, with a password as well** (the password has gone since: 40)**.** They need a real name and a certificate, which the owner's other project already has on the home network.
 - **Supervised experiments with children may come first,** with an adult there throughout. Joining the household waits for the examples, the flags and the pages.
 - **Testing is planned to fit the $100 of API credit a month that comes with the owner's Claude plan,** which can't be saved up and is shared with the owner's other project. That project spent about $100 on testing, mostly
   on the judge. So answers are stored and never paid for twice, the judge is checked only when it changes, and full runs are only for deciding.
@@ -586,12 +586,14 @@ Still proposed: how, below, made in work order 51.
 
 ## 40. How the adults' pages are made
 
-The libraries were approved by the owner, 28 Dec 2026. The rest is proposed, made in work order 37.
+The libraries were approved by the owner, 28 Dec 2026, and having no password was the owner's idea. The rest is proposed, made in work order 37.
 
 - **FastAPI, with pages made on the server and one small script,** which only passkeys need. The owner's other project uses the same, so its sign-in could be adapted and there's one thing to keep up to date and not two.
 - **Every path is refused unless it's on a short public list.** Rejected: marking each page as private, because the one that's forgotten would be open.
 - **A form is safe from other sites because the browser says where it came from,** and the cookie is never sent with a request from elsewhere. Rejected: a secret in each form, which would be a third way to do the same.
-- **Nobody is ever locked out for wrong guesses, only slowed down,** or a child could keep an adult out. Accepted: a child can make an adult's password wait for 15 minutes. A passkey works meanwhile.
+- **No password at all** (the owner, 28 Dec 2026, who overruled the "password in case it fails" of order 37). The first passkey comes from a code on the Mac's own screen, and so does the next one if a phone is lost. That took away guessing, waiting, and a slow hash with its library. Accepted: getting back in needs somebody who can run a command on the Mac.
+- **The invitation is after the `#`,** because a browser doesn't send that part, so no server or log ever has it. It's used up only when a passkey has been added, so that a face that isn't recognised the first time costs nothing.
+- **`segno` draws the code.** It's small, and pure Python with nothing under it.
 - **A passkey's count of its uses isn't checked.** A phone that shares its passkeys with the owner's other devices always says 0, so it proves nothing.
 - **They trust the web server in front about who's asking,** so another program on this Mac could claim to be at home. It would still have to sign in.
 - **An adult is asked again who they are before settings and deletions,** and not before reading. Accepted: whoever holds an unlocked phone that's signed in can read.
@@ -604,6 +606,8 @@ The owner approved trying the models, 28 Dec 2026. Choosing AuraFace, and the re
 - **Only the numbers are kept, and no photo.** Rejected: a copy of the photos beside his record, which would be one more place to forget. Accepted: to use another model, everybody has to be added again.
 - **His program can't add anybody.** Rejected: learning a new face by itself, or keeping up with a child as they grow. A mistake would then feed on itself, and nobody would have been asked.
 - **He's sure or he doesn't know.** Rejected: the closest guess with a low figure, because somebody would end up using it.
+- **The photos come from the library's own files, not through the Photos program,** which can't be asked over SSH and is slow. Accepted: a new version of Photos may lay them out differently, and then the command fails.
+- **Accepted: the bar for strangers isn't shown to be met.** In a second trial 3 in 100 were given a name, and nobody can say how many of those were really family. `interface/README.md`, "Faces".
 - **Accepted: the trial's names were made by another program,** so its errors aren't all visible. Order 57 tests him with people who are really there.
 
 ## 42. How many tests run at once

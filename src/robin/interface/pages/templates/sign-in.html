@@ -4,12 +4,6 @@
 {% block main %}
 <h1>Robin, for the adults</h1>
 <p><button class="main" data-passkey="/sign-in" data-next="{{ next }}">Sign in with Face ID or Touch ID</button></p>
-<p data-status role="status" class="now">{{ said }}</p>
-<h2>Or with a password</h2>
-<form method="post" action="/sign-in">
-<input type="hidden" name="next" value="{{ next }}">
-<label for="name">Name</label><input id="name" name="name" autocomplete="username" autocapitalize="off" required>
-<label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" required>
-<p><button>Sign in</button></p>
-</form>
+<p data-status role="status" class="now"></p>
+<p class="quiet">For a new device, ask for a code at the Mac that he runs on.</p>
 {% endblock %}

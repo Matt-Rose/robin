@@ -715,7 +715,7 @@ Every mistake is in `work-orders/53-the-day.md`, word for word.
 - **From the first version:** `pixi run agent-read` prints any conversation, what the check stopped and what he remembers of it included. `pixi run agent-forget` deletes.
 - **Then pages on the home network** (order 37), over TLS: conversations, flags, requests to forget, deletions, settings and
   spending. The mark "good" or "bad" beside an answer turns it into an example.
-- **Each adult signs in with a passkey,** which is Face ID or Touch ID, and has a password in case that fails. Passkeys are practical: they need a proper name and a certificate rather than a
+- **Each adult signs in with a passkey,** which is Face ID or Touch ID, and there's no password: a code on the Mac's screen lets a new phone in. Passkeys are practical: they need a proper name and a certificate rather than a
   bare address, and the owner's other project already has both on the home network, with nothing open to the internet. These pages get a name of their own beside it.
 - **Settings change there and nowhere else.** The page writes the same private file that the program reads, so there's one copy, and records who changed what.
 - **The pages are a separate program.** If they fail, he carries on. If he fails, they can still be read.

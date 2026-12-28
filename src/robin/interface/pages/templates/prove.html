@@ -3,12 +3,7 @@
 {% block head %}<script src="/static/passkeys.js" defer></script>{% endblock %}
 {% block main %}
 <h1>Is it still you?</h1>
-<p>This page can change things, so it asks if you signed in more than 15 minutes ago.</p>
-{% if passkey %}<p><button class="main" data-passkey="/prove" data-next="{{ next }}">Face ID or Touch ID</button></p>{% endif %}
-<p data-status role="status" class="now">{{ said }}</p>
-<form method="post" action="/prove">
-<input type="hidden" name="next" value="{{ next }}">
-<label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" required>
-<p><button>Go on</button></p>
-</form>
+<p>This can change things, so it asks if you signed in more than 15 minutes ago.</p>
+<p><button class="main" data-passkey="/prove" data-next="{{ next }}">Face ID or Touch ID</button></p>
+<p data-status role="status" class="now"></p>
 {% endblock %}
