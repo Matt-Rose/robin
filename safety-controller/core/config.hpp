@@ -23,7 +23,7 @@ struct DepthCfg {
   float x, y, z;    // mm, robot frame
   float pitch_deg;  // + looks up
   // Zone 0 should come out top-left as the robot sees it. CHECK on the bench: hold a hand
-  // in one corner. The breakout's rotation on its mount decides these.
+  // in each corner in turn. One alone fits two of the eight settings. The breakout's rotation on its mount decides these.
   bool transpose, flip_rows, flip_cols;
   // Which of the sensor's own zones is in this row and column, as the robot sees it. 0, 0 is top left.
   int zone(int row, int col) const {

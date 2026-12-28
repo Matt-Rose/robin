@@ -58,6 +58,7 @@ Done 28 Dec 2026 by one agent on Opus 5.6, in simulation and on an emulated Pico
 - **The four corners settle it:** in simulation, only one of the eight settings fits what's seen.
 - **The loop isn't later for it:** in the emulator, the longest was 8.7 ms unasked and 8.5 asked. That chip is slower than the real one. While he's driving, the same drive gives the same statuses,
   asked or not.
+- **The code review found one fault, fixed:** the instructions said to try one corner, which two of the eight settings fit. It takes all four, or two that are side by side.
 - **Not tried:** a real sensor. The firmware's own part, reading the sensors, hasn't changed.
 
 

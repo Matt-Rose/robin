@@ -93,6 +93,9 @@ def test_it_tells_how_the_sensor_is_really_mounted(how: int) -> None:
         if all(corner_of(turned(p.given, guess)) == c for c, p in seen.items())
     ]
     assert fits == [how]
+    for corner, p in seen.items():  # which is why the instructions ask for all four
+        one = [g for g in range(8) if corner_of(turned(p.given, g)) == corner]
+        assert len(one) == 2 and how in one
     wrong = [c for c, p in seen.items() if corner_of(p.used) != c]
     assert bool(wrong) == (how != 0), "what he uses is wrong until it's set"
 

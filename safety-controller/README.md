@@ -176,8 +176,8 @@ ever stops him or lets him go.
 `config.hpp` has to be told which way up each depth sensor's grid is (`transpose`, `flip_rows`, `flip_cols`). If that's wrong, he takes the floor for an obstacle, or misses one. So
 while he's parked, the Pi can ask to be shown: `link.look()` at 20 Hz, then `link.depth[Part.DEPTH_UP]` and `[Part.DEPTH_DOWN]`. Order 60 makes a check for a person out of it.
 
-- **Each picture comes twice:** `given`, as the sensor had it, and `used`, as he acts on it: row 0 is the top, and column 0 his own left. Hold a hand in one corner. `given` tells what to
-  set, and `used` proves that it's right. Both come through `DepthCfg::zone()`, which is also what looks ahead and what the memory uses.
+- **Each picture comes twice:** `given`, as the sensor had it, and `used`, as he acts on it: row 0 is the top, and column 0 his own left. Hold a hand in **each of the four corners in turn.** `given` tells
+  what to set, and `used` proves that it's right. One corner isn't enough: two of the eight settings fit it, so a wrong one can look right. Both come through `DepthCfg::zone()`, which is also what looks ahead and what the memory uses.
 - **Only while he's parked, and only when asked.** Nothing acts on it, and it can't change a setting.
 - **A sensor that has gone quiet sends nothing,** so its last picture stays in `link.depth`. Watch its `number`, or `status.faults`.
 - **Each picture is eight messages,** a row in each, sent between the statuses. About 9 a second from each sensor. If a row is lost, the whole picture is.
