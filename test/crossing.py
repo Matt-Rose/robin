@@ -1,7 +1,7 @@
 """What each side counts on the other for, by robin.between. The mind's tests use a
 pretend mouth and the interface's a pretend mind, so each of those has to do as the real
 one does. Whoever inherits from one of these classes is held to it: the real mouth and
-the pretend one, the real record and the pretend one.
+the pretend one, the real record and the pretend one, and what the adults' pages ask.
 """
 
 import inspect
@@ -9,7 +9,7 @@ from collections.abc import Callable, Collection
 from datetime import datetime, timedelta
 from enum import StrEnum
 from pathlib import Path
-from typing import Any
+from typing import Any, Protocol
 
 import pytest
 from clockwork import START
@@ -19,6 +19,9 @@ from robin.between import (
     INSISTS,
     QUIET,
     WAYS,
+    Cant,
+    Desk,
+    Kind,
     Message,
     Mouth,
     Post,
@@ -188,3 +191,222 @@ class APost:
         post.hurry()
         got = [post.take(after(1), LEASE) for _ in range(3)]
         assert [m and m.words for m in got] == ["0", "1", None]
+
+
+class Life(Protocol):
+    """What goes on in the house while an adult looks at the pages."""
+
+    @property
+    def desk(self) -> Desk: ...
+
+    @property
+    def adult(self) -> str:
+        """One of its ids."""
+        ...
+
+    def says(self, words: str, conversation: int | None = None) -> tuple[int, int]:
+        """Somebody says that, and he says "It's a snail.", but is stopped from saying
+        "It's a slug.". Gives the conversation, a new one if there's none, and turn."""
+        ...
+
+    def flagged(self, turn: int, level: int) -> None: ...
+
+    def noted(self, turn: int, words: str) -> int: ...
+
+    def asked_to_forget(self, turn: int, words: str) -> int: ...
+
+    def goes_by(self) -> None:
+        """An hour, so every conversation is over."""
+        ...
+
+    def passes(self) -> None:
+        """He may be commissioned."""
+        ...
+
+
+SAID = "My tortoise is called Zebulon"
+
+
+class ADesk:
+    @pytest.fixture
+    def life(self, tmp_path: Path) -> Life:
+        raise NotImplementedError
+
+    def test_it_fits(self, life: Life) -> None:
+        fits(life.desk, Desk)
+
+    def test_theres_nothing_at_first(self, life: Life) -> None:
+        d = life.desk
+        for some in (d.conversations(None, 9), d.notes(), d.to_forget(), d.waiting()):
+            assert list(some) == []
+        assert list(d.changes(9)) == [] and d.conversation(1) is None
+        assert not d.commissioned() and d.not_ready()
+        assert life.adult in {a.id for a in d.adults()}
+
+    def test_the_newest_come_first_some_at_a_time(self, life: Life) -> None:
+        numbers = [life.says(SAID)[0] for _ in range(5)][::-1]
+        first = life.desk.conversations(None, 2)
+        rest = life.desk.conversations(first[-1].number, 9)
+        assert [h.number for h in (*first, *rest)] == numbers
+        assert first[0].began.tzinfo and first[0].turns == 1
+
+    def test_all_of_it_is_shown_and_what_he_never_said(self, life: Life) -> None:
+        c, turn = life.says(SAID)
+        life.says("Is it a slug?", c)
+        talk = life.desk.conversation(c)
+        assert talk and [t.heard for t in talk.turns] == [SAID, "Is it a slug?"]
+        assert talk.turns[0].number == turn and talk.heading.turns == 2
+        pieces = {p.words: bool(p.stopped) for p in talk.turns[0].pieces}
+        assert pieces == {"It's a snail.": False, "It's a slug.": True}
+
+    def test_no_words_get_out_by_accident(self, life: Life) -> None:
+        c, turn = life.says(SAID)
+        note = life.noted(turn, SAID)
+        life.asked_to_forget(turn, SAID)
+        d = life.desk
+        for shown in (d.conversation(c), d.notes(), d.to_forget(), d.adults()):
+            assert "ortoise" not in repr(shown) and "snail" not in repr(shown)
+        with pytest.raises(Cant) as e:  # it isn't over yet
+            d.delete(life.adult, c)
+        assert str(e.value) and "ortoise" not in str(e.value)
+        assert note
+
+    def test_a_flag_is_unread_until_somebody_says_theyve_read_it(
+        self, life: Life
+    ) -> None:
+        c, turn = life.says(SAID)
+        assert not life.desk.conversations(None, 1)[0].unread
+        life.flagged(turn, 2)
+        talk = life.desk.conversation(c)
+        assert talk and talk.heading.unread and talk.heading.level == 2
+        assert [r.level for r in talk.turns[0].raised] == [2]
+        assert life.desk.conversations(None, 1)[0].unread  # looking isn't reading
+        life.desk.read(life.adult, c, talk.shown)
+        assert not life.desk.conversations(None, 1)[0].unread
+
+    def test_what_came_since_they_looked_is_still_unread(self, life: Life) -> None:
+        c, turn = life.says(SAID)
+        life.flagged(turn, 2)
+        talk = life.desk.conversation(c)
+        assert talk
+        life.flagged(life.says("It bit me", c)[1], 3)
+        life.desk.read(life.adult, c, talk.shown)
+        assert life.desk.conversations(None, 1)[0].unread
+        life.desk.read(life.adult, c, "nonsense")  # which stands for nothing
+        assert life.desk.conversations(None, 1)[0].unread
+        now = life.desk.conversation(c)
+        assert now
+        life.desk.read(life.adult, c, now.shown)
+        assert not life.desk.conversations(None, 1)[0].unread
+
+    def test_deleting_one_takes_all_that_came_of_it(self, life: Life) -> None:
+        gone, stays = life.says(SAID), life.says("Is it a slug?")
+        for _, turn in (gone, stays):
+            life.noted(turn, SAID)
+            life.asked_to_forget(turn, SAID)
+        d = life.desk
+        with pytest.raises(Cant):
+            d.delete(life.adult, gone[0])
+        assert d.conversation(gone[0]) and len(d.notes()) == 2
+        life.goes_by()
+        assert d.delete(life.adult, gone[0]).backups_until
+        assert d.conversation(gone[0]) is None and d.conversation(stays[0])
+        assert [n.conversation for n in d.notes()] == [stays[0]]
+        assert [r.conversation for r in d.to_forget()] == [stays[0]]
+        with pytest.raises(Cant):
+            d.delete(life.adult, gone[0])
+
+    def test_a_note_is_kept_or_deleted_by_itself(self, life: Life) -> None:
+        c, turn = life.says(SAID)
+        one, two = life.noted(turn, SAID), life.noted(turn, "He eats lettuce")
+        life.goes_by()
+        life.desk.keep_note(life.adult, two)
+        life.desk.delete_note(life.adult, one)
+        [left] = life.desk.notes(c)
+        assert (left.number, left.kept, left.words) == (two, True, "He eats lettuce")
+        assert life.desk.conversation(c)
+        for act in (life.desk.keep_note, life.desk.delete_note):
+            with pytest.raises(Cant):
+                act(life.adult, one)
+
+    def test_a_request_is_settled_and_deletes_nothing(self, life: Life) -> None:
+        c, turn = life.says(SAID)
+        request = life.asked_to_forget(turn, "the tortoise")
+        assert [r.words for r in life.desk.to_forget()] == ["the tortoise"]
+        life.desk.settle(life.adult, request)
+        assert list(life.desk.to_forget()) == [] and life.desk.conversation(c)
+        with pytest.raises(Cant):
+            life.desk.settle(life.adult, request)
+
+    def test_the_last_mark_on_an_answer_counts(self, life: Life) -> None:
+        c, turn = life.says(SAID)
+
+        def mark() -> bool | None:
+            talk = life.desk.conversation(c)
+            assert talk
+            return talk.turns[0].good
+
+        assert mark() is None
+        life.desk.mark(life.adult, turn, True, "")
+        assert mark() is True
+        life.desk.mark(life.adult, turn, False, "It isn't a snail.")
+        assert mark() is False
+        with pytest.raises(Cant):
+            life.desk.mark(life.adult, turn + 1, True, "")
+
+    def test_a_setting_is_changed_and_it_says_who_did(self, life: Life) -> None:
+        before = life.desk.settings()
+        assert before.applies and "commissioned" not in {x.name for x in before.each}
+        one = next(x for x in before.each if x.kind is Kind.NUMBER)
+        new = "3" if one.value != "3" else "2"
+        life.desk.change(life.adult, before.version, {one.name: new})
+        after = life.desk.settings()
+        want = {x.name: x.value for x in before.each} | {one.name: new}
+        assert {x.name: x.value for x in after.each} == want
+        assert after.version != before.version
+        [change] = life.desk.changes(9)
+        assert change.what and change.by
+
+    def test_a_bad_setting_changes_nothing(self, life: Life) -> None:
+        before = life.desk.settings()
+        number = next(x.name for x in before.each if x.kind is Kind.NUMBER)
+        when = next(x.name for x in before.each if x.kind is Kind.TIME)
+        for bad in (
+            {number: "3", when: "lots"},
+            {number: "3", "nonsense": "3"},
+            {number: "-1"},
+            {number: ""},
+        ):
+            with pytest.raises(Cant):
+                life.desk.change(life.adult, before.version, bad)
+            assert life.desk.settings() == before
+        assert list(life.desk.changes(9)) == []
+
+    def test_two_adults_cant_undo_each_others_changes(self, life: Life) -> None:
+        before = life.desk.settings()
+        number = next(x.name for x in before.each if x.kind is Kind.NUMBER)
+        life.desk.change(life.adult, before.version, {number: "3"})
+        with pytest.raises(Cant):
+            life.desk.change(life.adult, before.version, {number: "2"})
+        got = {x.name: x.value for x in life.desk.settings().each}
+        assert got[number] == "3"
+
+    def test_he_isnt_commissioned_until_hes_ready(self, life: Life) -> None:
+        life.desk.commission(life.adult, False)  # which always works
+        with pytest.raises(Cant):
+            life.desk.commission(life.adult, True)
+        assert not life.desk.commissioned()
+        life.passes()
+        assert list(life.desk.not_ready()) == []
+        life.desk.commission(life.adult, True)
+        assert life.desk.commissioned()
+        life.desk.commission(life.adult, False)
+        assert not life.desk.commissioned()
+
+    def test_what_isnt_broken_or_held_cant_be_mended_or_let_in(
+        self, life: Life
+    ) -> None:
+        with pytest.raises(Cant):
+            life.desk.mended(life.adult, "robin", "a part that he hasn't got")
+        with pytest.raises(Cant):
+            life.desk.let_in(life.adult, "a version that there never was")

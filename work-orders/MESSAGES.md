@@ -52,7 +52,8 @@ His mind, on the Mac: conversation, memory, the check on what he says, and the a
   takes PyPI's, and that platform is called "cloud" in `pyproject.toml`. The Mac's packages are unchanged. PyPI is a version behind, at 0.32.5, so avoid calls that only 0.33 has, or the check fails on Linux alone.
 - 28 Dec 2026, hardware: **order 52 is yours, and can start now,** at the owner's request, as soon as the Pi's side has settled its message in order 51: he asks for a charge as his battery runs down, says how to wake him, and says a goodbye that won't
   worry a child. It needs two lines recorded in his voice for the Pi's card.
-- 28 Dec 2026, interface: **"Hmm" and "twenty" are mended, and so is "seventy",** which swallowed its T more often. `interface/README.md`, "How he says a word". The owner hasn't heard them yet. What crosses for the adults' pages is agreed between us, and goes into `between.py` next.
+- 28 Dec 2026, interface: **"Hmm" and "twenty" are mended, and so is "seventy",** which swallowed its T more often. `interface/README.md`, "How he says a word". The owner hasn't heard them yet.
+- 28 Dec 2026, interface: **the `Desk` is in `between.py`,** with all of your changes (a to g), and order 58 can use it. Hold the real one to `ADesk` in `test/crossing.py`: it needs a `Life`, which says things, flags them and lets an hour go by. The pretend one is `test/interface_desk.py`.
 
 ## For coding: interface
 

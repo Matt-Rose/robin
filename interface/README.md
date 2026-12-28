@@ -13,6 +13,8 @@ The half of the program on the Mac that touches the world. It takes in what's sa
 - **To the mind:** what somebody said, with a label for who it was and how sure that is: a name, "a child" or "a person". Today only the terminal gives one, from the switches that he was started with. `--adult` gives a fourth label, "an adult", because it doesn't say which one.
 - **From the mind:** his sentences and his looks, through `say.py`. **It says nothing that the mind's check hasn't signed.** It's given something that knows a signature, and asks it about every sentence at the moment it would be said. Nobody can hand it words in any other way, and a test reads every file here for another way out.
 - **What's to be sent,** one message at a time. The record is the mind's: nothing here opens it or knows how it's kept.
+- **The adults' pages** (order 37, not built yet) ask for everything through `Desk`: conversations, notes, flags, deletions, settings, faults and held updates. The mind answers, or raises `Cant` with words for an adult. **The pages open neither the record nor the private folder,** and know no setting by name: they draw whatever `Setting`s they're given.
+  The real `Desk` is order 58, and until then there's the pretend one in `test/interface_desk.py`. `ADesk` in `test/crossing.py` holds both to the same tests. Reading is a button, because a browser may fetch a page that nobody looks at.
 - **When he starts,** the fixed lines, and for each person their name, how it sounds, and what it may be misheard as. Nothing else about anybody.
 
 **To work on this side alone:** its tests need nothing of the mind's, and use the pretend one in `test/interface_sim.py`. `test/crossing.py` holds that to what the real one does.

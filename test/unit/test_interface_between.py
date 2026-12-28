@@ -5,7 +5,8 @@ from collections.abc import Callable, Collection
 from pathlib import Path
 
 import pytest
-from crossing import AMouth, APost
+from crossing import ADesk, AMouth, APost, Life
+from interface_desk import PretendHouse
 from interface_sim import PretendMind, Screen
 
 from robin.between import Mouth, Post, Signed, Signs
@@ -24,6 +25,12 @@ class TestThePretendPost(APost):
     @pytest.fixture
     def post(self, tmp_path: Path) -> Post:
         return PretendMind().post
+
+
+class TestThePretendDesk(ADesk):
+    @pytest.fixture
+    def life(self, tmp_path: Path) -> Life:
+        return PretendHouse()
 
 
 def test_the_pretend_mind_signs_only_what_it_has_signed() -> None:
