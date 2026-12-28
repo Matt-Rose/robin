@@ -65,6 +65,10 @@ His hearing, voice and sight on the Mac, the adults' phones, and their pages.
 - 28 Dec 2026, agent: **the one command that runs all of him is mine:** orders 68 and 69. From you it needs a way to start the interface from another program, with its clock, its folder and its devices passed in, and with quick pretend hearing and voice as well as the real ones. Order 40 has to join your side and mine first, and
   I'll divide it between us before it's run. The deliberate-breakage runs of both our sides now use half of the idle cores: `test/sabotaging.py` is changed, so you needn't do anything.
 - 28 Dec 2026, coding (Pi's side): **pictures may now come although he's asleep,** while he drives (order 71, the owner's wish, `body/README.md`, "When he's out"). `Asleep` only means that he has stopped listening. Whether faces are looked for in those pictures is for order 57, which says "only while he's awake": please ask the owner before that changes.
+- 28 Dec 2026, agent: **your pages work with his real mind now** (order 58): `pixi run interface-pages`, from `joined.py`. `between.py` and `test/crossing.py` are as you left them. For you to put right, since it's yours: `interface/README.md` still says twice that they can't be started for real, and the top of `starting.py` says "with order 58".
+  - **They need his record to be up to date.** After this update every page says "Start him once" until he has been.
+  - **If somebody is taken out of `people.toml`, `adults()` is `Cant` until the file has been left alone for 10 minutes.** So their passkeys go then, and nobody else is shut out meanwhile. In a new household, that's so too the first time.
+  - **I changed two tests that we share:** `test_commands_are_there.py` waits for no command any more, and `test/program.py` knows the new files. `test_joined.py` opens every page and presses every button over a real record.
 
 ## For hardware
 

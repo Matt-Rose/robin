@@ -1,6 +1,6 @@
 # 58 — What the adults' pages ask of his mind
 
-Status: queued
+Status: done
 Component: Agent
 Grade: opus
 Size: M
@@ -57,11 +57,36 @@ The real `Desk`, from `src/robin/between.py`: what an adult who has signed in ma
 
 **From the interface's chat, 28 Dec 2026:** `Desk.keep_note` and `Remembered.kept` are gone from `between.py`, the pages and `test/crossing.py`, so they needn't be made. The pages' name and certificate are ready: port 8020, from `~/.config/robin/pages.toml`.
 
-<!-- The executor records amendments here, and anything a later reader needs. -->
+**What has to be true in every case,** which the tests go through (28 Dec 2026):
+
+- The settings file is always wholly the old one or wholly the new one, he can be started with it, and what's said of who changed what agrees with it.
+- A call that's refused has changed nothing.
+- After "off", he's off.
+- Of a conversation that was deleted nothing is left, and nothing of another is gone. Nobody looks at it again or takes notes of it, and no Claude is sent it, except in the conversation that he was in at the time.
+- What wasn't on the page is still to be read.
+
+**Beyond the order, or read in one way of two:**
+
+- **"Never upgrades: every call is `Cant`" and "turning it off always works" contradict each other** for a record of another version. Turning it off wins. The page for it still says `Cant`, because it asks for more than that.
+- **Turning it off may leave no line in "who changed what",** if the record can't be written in for 5 s. Then the kept file's name in `settings-before/` says who and when.
+- **`adults()` looks at when `people.toml` was last changed.** A file that's cut short can be a good one with one adult fewer. So one of them can only go once the file has been left alone for 10 minutes. The record keeps who they were.
+- **"A message has reached an adult" is a fact of its own in the record,** or deleting that conversation would undo it. A record that's brought up to date gets it from the messages that it has.
+- **Two faults in him, found on the way.** While he went back to what no look had judged, words that an adult deleted meanwhile were still sent to Claude. And a flag for a turn that was gone broke that round. `Store.flag` and `mind.py` have both, with tests. A third: the goodbye at the end of a supervised half hour had no place if that conversation was deleted.
+- **Deletions, marks and readings aren't in "who changed what".** That's only for the settings.
+- **The settings that the pages show** leave out `screens`, because it's a list of places and no kind of value in `between.py` fits.
+
+**For order 40:** a later change may cost his pass and leave `commissioned` on, so whatever starts him has to ask for both. And his record is now version 9: the pages say "Start him once" until he has been.
 
 ## Outcome
 
-<!-- The executor: a short summary, pointing at where the numbers live. -->
+The adults' pages work over his real record: `pixi run interface-pages`. `ADesk` passes for the real one and the pretend one, and one test opens every page and presses every button over a real record, with a passkey.
+
+- **He and the pages together, 1,000 random steps:** nothing lost or half done, in any seed tried. Three are in the unit tests (`test/unit/test_agent_desk_while.py`).
+- **A crash at each line of a change:** always the old file or the new one, and the record agrees (`test/desk_crash.py`).
+- **10,000 headings:** far under half a second, and as many queries as for 10 (`test_ten_thousand_conversations_take_no_more_questions_than_ten` prints the time).
+- **What's built** is in `agent/README.md`, "What the pages ask of his mind". Never tried with a real phone or the owner's own record.
+- **Every rule has a breakage that a test notices:** all of the list was run on what was pushed.
+- It cost nothing.
 
 ## Verdict
 
