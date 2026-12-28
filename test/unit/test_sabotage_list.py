@@ -7,6 +7,8 @@ import importlib.util
 from pathlib import Path
 from types import ModuleType
 
+import pytest
+
 ROOT = Path(__file__).parents[2]
 
 
@@ -29,9 +31,13 @@ def test_every_breakage_still_matches_the_code() -> None:
     assert run and Path(__file__).name not in run
 
 
-def test_every_breakage_of_his_mind_matches_it_once() -> None:
-    items: list[tuple[str, str, str, str]] = load(ROOT / "agent/sabotage.py").SABOTAGE
+@pytest.mark.parametrize("side", ["agent", "interface"])
+def test_every_breakage_of_the_program_on_the_mac_matches_it_once(side: str) -> None:
+    items: list[tuple[str, str, str, str]] = load(ROOT / side / "sabotage.py").SABOTAGE
     his = ROOT / "src/robin"
     gone = [n for n, file, old, _ in items if (his / file).read_text().count(old) != 1]
     assert gone == [] and len(items) > 100
-    assert not Path(__file__).match("test_agent_*.py")  # what that one runs
+    assert len({n for n, *_ in items}) == len(items)
+    theirs = {"agent": ("agent/", "shared/", "joined.py"), "interface": ("interface/",)}
+    assert all(file.startswith(theirs[side]) for _, file, *_ in items)
+    assert not Path(__file__).match(f"test_{side}_*.py")  # what that one runs

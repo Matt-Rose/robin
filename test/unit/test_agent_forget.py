@@ -504,6 +504,12 @@ def test_damage_that_sqlite_would_copy_is_damage_too(
     assert not (tmp_path / "copy.db").exists()
 
 
+def test_a_file_thats_nothing_like_a_record_is_damage(tmp_path: Path) -> None:
+    (tmp_path / "robin.db").write_bytes(b"nothing like a record" * 99)
+    with pytest.raises(Damaged):
+        Store(tmp_path)
+
+
 def test_without_any_backup_it_says_so(tmp_path: Path) -> None:
     Store(tmp_path).close()
     damage(tmp_path, "requests")

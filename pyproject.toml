@@ -101,8 +101,9 @@ interface-fetch = "python -m robin.interface.fetch"
 interface-hear = "python -m robin.joined hear"
 interface-made-up = "python -m robin.interface.trials.made_up"
 interface-voices = "python -m robin.interface.trials.voices"  # Mac only
-agent-sabotage = "python agent/sabotage.py"
+agent-sabotage = { cmd = "python agent/sabotage.py", env = { PYTHONPATH = "test" } }
 interface-tell = "python -m robin.joined tell"
+interface-sabotage = { cmd = "python interface/sabotage.py", env = { PYTHONPATH = "test" } }
 
 # The body to talk to (work order 22). This library is big, and nothing else needs it.
 [tool.pixi.feature.fake]
@@ -137,7 +138,7 @@ typeCheckingMode = "strict"
 reportMissingTypeStubs = false
 reportUnknownMemberType = false
 reportUnknownVariableType = false
-include = ["src", "test", "scripts", "safety-controller", "body", "hygiene", "bench", "agent"]
+include = ["src", "test", "scripts", "safety-controller", "body", "hygiene", "bench", "agent", "interface"]
 exclude = ["**/build", ".pixi", "**/node_modules"]
 extraPaths = ["test", "hygiene", "body/system"]
 

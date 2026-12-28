@@ -5,11 +5,11 @@ import io
 import json
 import pickle
 import shutil
-import tomllib
 import zipfile
 from collections.abc import Mapping
 from pathlib import Path
 
+import interface_sim
 import numpy as np
 import pytest
 
@@ -21,7 +21,6 @@ from robin.interface.trials import voices as v
 from robin.interface.trials.phones import missed
 from robin.interface.voice import LIGHT, PLAIN, VOICES, Choice, Samples
 from robin.interface.voice_models import CUT, cuts, split
-from robin.shared.places import ROOT
 
 FRAMES = kokoro.RATE // kokoro.FRAME  # in a second
 NAMES = {"Tuppence": "ˈtʌpəns", "Xanthe": "ˈzænθi"}
@@ -137,9 +136,7 @@ def test_the_sentences_are_what_the_order_asks_for() -> None:
 
 
 def test_their_names_are_from_the_invented_household() -> None:
-    path = ROOT / "agent/stand-in/people.toml"
-    people = tomllib.loads(path.read_text(encoding="utf-8"))
-    assert {x["name"] for x in people["people"]} & set(v.sentences().names)
+    assert {x.name for x in interface_sim.NAMES} & set(v.sentences().names)
 
 
 def make(choice: Choice, through: bool) -> Mapping[str, Samples]:

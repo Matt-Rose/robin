@@ -115,13 +115,14 @@ pixi run interface-fetch    # once: the models that he hears and speaks with, 1.
 pixi run interface-voices   # plays the voices he could have. --files makes them for a phone, --try says which are clear enough
 pixi run interface-hear FOLDER --stand-in  # is his hearing good enough? interface-made-up FOLDER makes speech to try it on
 pixi run agent-sabotage # breaks each rule of his mind; a unit test must notice
+pixi run interface-sabotage  # the same for the interface: hearing, voice, and messages to phones
 pixi run emulate    # runs the real main loop on an emulated Pico. Also needs Node 22.18+
 ```
 
 `arm-none-eabi-gcc` on a Mac: `brew install --cask gcc-arm-embedded`, which is Arm's own build. Not the
 Homebrew formula called `arm-none-eabi-gcc`: that has no C library, and the Pico SDK needs one.
 
-`check` gates every commit. `sabotage` covers the head controller and the bench too, `body-sabotage` the Pi's side, and `agent-sabotage` his mind. Run `sabotage`, `test-all` and
+`check` gates every commit. `sabotage` covers the head controller and the bench too, `body-sabotage` the Pi's side, `agent-sabotage` his mind, and `interface-sabotage` the interface. Run `sabotage`, `test-all` and
 `emulate` too when changing the safety controller, `sabotage` and `emulate-head` when changing the head's, and `sabotage` and `emulate-bench` when changing the bench's. Run `try-card` when
 changing `body/system/`, `start.py` or his dependencies, and `try-update` too when changing `updater.py`, `update.py` or `versions.py`.
 
