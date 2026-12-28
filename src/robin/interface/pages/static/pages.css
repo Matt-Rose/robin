@@ -1,0 +1,24 @@
+:root { color-scheme: light dark; --edge: light-dark(#d5d2ca, #44423d); --quiet: light-dark(#66625a, #a5a097);
+  --page: light-dark(#fbfaf7, #1b1a18); --ink: light-dark(#22201c, #ece9e2); --his: light-dark(#eef3ee, #23302a);
+  --now: light-dark(#a3221a, #ff9a8f); --link: light-dark(#1f5c4d, #8fd0bd); }
+* { box-sizing: border-box; }
+body { margin: 0 auto; max-width: 44rem; padding: 1rem 1rem 4rem; background: var(--page); color: var(--ink);
+  font: 1.05rem/1.5 system-ui, sans-serif; overflow-wrap: anywhere; }
+nav { display: flex; flex-wrap: wrap; gap: .3rem 1.1rem; align-items: center; border-bottom: 1px solid var(--edge); padding-bottom: .6rem; }
+nav form { margin-left: auto; }
+a { color: var(--link); } nav a { padding: .4rem 0; }
+h1 { font-size: 1.5rem; margin: 1.2rem 0 .6rem; } h2 { font-size: 1.1rem; margin: 1.8rem 0 .4rem; }
+ul.list { list-style: none; padding: 0; margin: 0; } ul.list > li { border-bottom: 1px solid var(--edge); padding: .7rem 0; }
+.quiet { color: var(--quiet); font-size: .92rem; } .now { color: var(--now); font-weight: 600; }
+.said { white-space: pre-wrap; margin: .3rem 0; }
+.his { background: var(--his); border-radius: .6rem; padding: .5rem .8rem; margin: .4rem 0; }
+.never { border: 1px dashed var(--now); border-radius: .6rem; padding: .5rem .8rem; margin: .4rem 0; }
+.turn { border-bottom: 1px solid var(--edge); padding: .9rem 0; }
+form.line { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: .4rem 0; }
+label { display: block; font-weight: 600; margin: 1rem 0 .2rem; } label.tick { font-weight: 400; margin: .3rem 0; }
+input, textarea, select, button { font: inherit; color: inherit; border: 1px solid var(--edge); border-radius: .5rem; padding: .5rem .7rem; background: transparent; }
+input:not([type=checkbox]), textarea { width: 100%; } form.line input { flex: 1 1 100%; }
+fieldset { border: 1px solid var(--edge); border-radius: .5rem; margin: 1rem 0; padding: .3rem .8rem .8rem; } legend { font-weight: 600; }
+button { min-height: 2.75rem; cursor: pointer; } button.main { background: var(--link); color: var(--page); border-color: var(--link); }
+button.gone { color: var(--now); border-color: var(--now); }
+:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }

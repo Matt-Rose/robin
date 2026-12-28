@@ -79,6 +79,15 @@ httpx2 = ">=2.18,<3"  # what anthropic is built on
 sherpa-onnx = "==2.0.4"  # speech to text
 espeakng-loader = "==0.2.4"  # guesses how a word is said that no dictionary has. GPL 3, so it's never copied into here
 
+# The adults' pages (order 37), a program apart from him. They're in this feature only so that one environment has it all.
+[tool.pixi.feature.agent.dependencies]
+fastapi = ">=0.165"
+uvicorn = ">=0.54"
+jinja2 = ">=3.1"
+webauthn = ">=3.0.1"  # checks a passkey
+argon2-cffi = ">=25.1"  # a slow hash for passwords
+pillow = ">=13,<14"  # opens photos, for trying to know a face (order 56)
+
 # His voice, on the Mac's graphics chip. The cloud only checks the code, and takes it from PyPI, because conda-forge's
 # Linux builds leave out the type information, and then `typecheck` fails.
 [tool.pixi.feature.agent.target.osx-arm64.dependencies]
@@ -103,6 +112,7 @@ interface-made-up = "python -m robin.interface.trials.made_up"
 interface-voices = "python -m robin.interface.trials.voices"  # Mac only
 agent-sabotage = { cmd = "python agent/sabotage.py", env = { PYTHONPATH = "test" } }
 interface-tell = "python -m robin.joined tell"
+fake-pages = "python test/fake_pages.py"  # the adults' pages, with an invented household
 interface-sabotage = { cmd = "python interface/sabotage.py", env = { PYTHONPATH = "test" } }
 
 # The body to talk to (work order 22). This library is big, and nothing else needs it.

@@ -2,7 +2,7 @@
 
 The half of the program on the Mac that touches the world. It takes in what's said to him, speaks and shows what his mind answers, and sends the adults what his mind tells them. **It doesn't decide what he says, or whom to tell:** that's his mind, `agent/README.md`.
 
-**Status:** he can be typed to. His hearing works on made-up speech (order 38), and his voice is made, george and livelier, chosen by the owner by ear for now (order 39). Nothing uses either yet: order 40 joins them to the rest.
+**Status:** he can be typed to. The adults' pages work with a pretend mind, and wait for the real one (orders 37 and 58). His hearing works on made-up speech (order 38), and his voice is made, george and livelier, chosen by the owner by ear for now (order 39). Nothing uses either yet: order 40 joins them to the rest.
 
 *Guess* marks a number that nobody has measured, and *tried* one from a quick trial.
 
@@ -13,7 +13,7 @@ The half of the program on the Mac that touches the world. It takes in what's sa
 - **To the mind:** what somebody said, with a label for who it was and how sure that is: a name, "a child" or "a person". Today only the terminal gives one, from the switches that he was started with. `--adult` gives a fourth label, "an adult", because it doesn't say which one.
 - **From the mind:** his sentences and his looks, through `say.py`. **It says nothing that the mind's check hasn't signed.** It's given something that knows a signature, and asks it about every sentence at the moment it would be said. Nobody can hand it words in any other way, and a test reads every file here for another way out.
 - **What's to be sent,** one message at a time. The record is the mind's: nothing here opens it or knows how it's kept.
-- **The adults' pages** (order 37, not built yet) ask for everything through `Desk`: conversations, notes, flags, deletions, settings, faults and held updates. The mind answers, or raises `Cant` with words for an adult. **The pages open neither the record nor the private folder,** and know no setting by name: they draw whatever `Setting`s they're given.
+- **The adults' pages** (below) ask for everything through `Desk`: conversations, notes, flags, deletions, settings, faults and held updates. The mind answers, or raises `Cant` with words for an adult. **The pages open neither the record nor the private folder,** and know no setting by name: they draw whatever `Setting`s they're given.
   The real `Desk` is order 58, and until then there's the pretend one in `test/interface_desk.py`. `ADesk` in `test/crossing.py` holds both to the same tests. Reading is a button, because a browser may fetch a page that nobody looks at.
 - **When he starts,** the fixed lines, and for each person their name, how it sounds, and what it may be misheard as. Nothing else about anybody.
 
@@ -28,7 +28,8 @@ The half of the program on the Mac that touches the world. It takes in what's sa
 | `sounds.py`, `figures.py` | How a word is said, and a figure |
 | `lines.py` | The fixed lines, made beforehand |
 | `pushover.py`, `tell.py` | Messages to the adults' phones, and sending them by hand |
-| `fetch.py` | Fetches the models that he hears and speaks with, once |
+| `pages/` | The adults' pages, a program of its own. `app.py` answers a browser, `accounts.py` and `passkeys.py` say who may come in, and `starting.py` starts them |
+| `fetch.py` | Fetches the models that he hears and speaks with, once. `--faces` fetches only those for trying to know a face (order 56) |
 | `trials/` | Not part of him. `hear.py` scores his hearing, and `made_up.py` makes speech for it. `voices.py` tries his voices, with `phones.py` to listen |
 
 | Elsewhere | |
@@ -61,6 +62,38 @@ user key as `~/.config/robin/pushover.user`, the same way. For more than one adu
   He only sends while he's running, and for up to 10 s after the last words. For what's left: `pixi run interface-tell`.
 - **Two programs at once don't both send it. It can come twice in one case:** if he crashes in the moment between Pushover taking it and his writing that down.
 - **He won't start without the two key files,** except as the stand-in, because then nobody could be told.
+
+## The adults' pages
+
+Where the adults read what was said to him, deal with flags and requests, delete, change settings, and mark an answer good or bad. **It's a program apart from him,** so either may be up when the other is down.
+
+```bash
+pixi run fake-pages     # with an invented household, on this Mac: http://localhost:8791
+```
+
+**They can't be started for real yet.** That needs the mind's half (order 58), whose `joined.py` gives `starting.main` its `Desk`. It also needs a name with a certificate, from the web server that already serves the owner's other project, and changing that is the owner's to approve.
+
+Then, once: `~/.config/robin/pages.toml` says their name and port (the top of `starting.py` has an example), and `--password ID` gives each adult a first password. They sign in with it, and add a passkey for their phone under "Signing in".
+
+**Who gets in:**
+
+- **Nobody who isn't signed in,** to any page. It's decided in one place, for every path but the three that sign somebody in, so a page that's forgotten is refused. A test tries every path there is.
+- **Only an adult of the household,** as the mind names them. Whoever isn't one any more is out within a minute, and what they signed in with is deleted. If his mind can't answer, those that it named last still count.
+- **Only from the home network.** The program answers only this Mac, so everything comes through the web server, which says where it came from. **That server must pass on the address** (Caddy does by default): if it said nothing, or a tunnel on this Mac stood before it, everybody would look as if they were at home. A phone that comes by an IPv6 address that the whole internet can see is refused too, so their name should lead only to the Mac's private IPv4 one.
+- **A passkey** needs a face, a finger or the phone's code each time, and works only for the name that it was made for. If the pages get another name, everybody has to add theirs again.
+- **A password** has at least 12 letters and is kept only as a slow hash. After 3 wrong guesses there's a wait, twice as long each time, up to 15 minutes for one person and an hour for one device. Nobody is locked out for good, and a passkey works meanwhile.
+- **What can't be undone, "I've read this" and "It's settled" included, and settings, need a sign-in of the last 15 minutes.** So a phone that's left on the table can be read, but not used to change much. A sign-in ends after a week without use, and after 30 days in any case.
+- **If a phone is lost,** removing its passkey signs out all of that adult's devices but the one in use, at once, however the phone had signed in. A new password does too.
+
+**What they show:**
+
+- **Everything, what he was stopped from saying included,** and that's marked "Never said aloud".
+- **What's still to be read comes first,** however old it is. Opening it isn't reading it: there's a button.
+- **Deleting says when the last backup goes,** and asks first.
+- **Settings are drawn from what the mind gives.** Only what was changed is sent, so saving an untouched page can't cost him his pass.
+- **Nothing that anybody said, no name and no address is in their log,** `pages/pages.log` beside his record, or in an error. `pages/accounts.db` holds who may sign in and nothing of his.
+
+*Tried:* a real Chrome, at a phone's size and with a pretend passkey device, added a passkey, signed out and signed in with it. **Never with a real phone, and never with the real mind.** Safari is known only from its documents.
 
 ## Hearing
 

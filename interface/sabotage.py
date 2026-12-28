@@ -25,6 +25,10 @@ KOKORO = "interface/kokoro.py"
 SPEAKS = "interface/voice_models.py"
 VOICES = "interface/trials/voices.py"
 PHONES = "interface/trials/phones.py"
+ACCOUNTS = "interface/pages/accounts.py"
+KEYS = "interface/pages/passkeys.py"
+PAGES = "interface/pages/app.py"
+STARTING = "interface/pages/starting.py"
 
 # What is broken, the file from src/robin, the original text, and its replacement.
 SABOTAGE: list[Rule] = [
@@ -658,6 +662,160 @@ SABOTAGE: list[Rule] = [
         "SOON, PART = 0.3, 0.5",
     ),
     ("a voice is louder than the next", VOICES, "x * gain", "x"),
+    # the adults' pages: who gets in
+    ("anybody can read the pages", PAGES, "is not None or path in PUBLIC", "or True"),
+    ("another page is open", PAGES, '"/sign-in/ask", ', '"/sign-in/ask", "/notes", '),
+    (
+        "somebody outside gets in",
+        PAGES,
+        'if not at_home(request.client.host if request.client else ""):',
+        "if False:",
+    ),
+    (
+        "another site can press a button",
+        PAGES,
+        'if request.headers.get("origin") != site.origin:',
+        "if False:",
+    ),
+    (
+        "another name for this Mac works",
+        PAGES,
+        'if request.headers.get("host") != site.host:',
+        "if False:",
+    ),
+    ("any amount can be sent", PAGES, "or int(size) > MOST", ""),
+    (
+        "it leads to another site",
+        PAGES,
+        "return text if re.fullmatch(",
+        "return text if re.match(",
+    ),
+    ("an old sign-in will do", PAGES, "    if not session.fresh:", "    if False:"),
+    (
+        "a script can read the cookie",
+        PAGES,
+        'httponly=True,\n            samesite="strict",\n        )\n        return',
+        'httponly=False,\n            samesite="strict",\n        )\n        return',
+    ),
+    ("words become part of the page", PAGES, "autoescape=True", "autoescape=False"),
+    ("a browser keeps the pages", PAGES, '"no-store"', '"max-age=600"'),
+    ("an old adult stays in", PAGES, "await who(lambda a: a.sync(adults))", "pass"),
+    (
+        "an untouched setting is changed",
+        PAGES,
+        "{*ticked} != {*x.value}",
+        "ticked != x.value",
+    ),
+    (
+        "boxes that weren't there are cleared",
+        PAGES,
+        'x.name in form.get("drawn", [])',
+        "True",
+    ),
+    ("one that's to be read is out of sight", PAGES, "if t.unread]", "if False]"),
+    (
+        "anybody says where they are",
+        STARTING,
+        "forwarded_allow_ips=HERE",
+        'forwarded_allow_ips="*"',
+    ),
+    ("the whole network can ask", STARTING, 'HERE = "127.0.0.1"', 'HERE = "0.0.0.0"'),
+    # and what they sign in with
+    ("anybody can read the accounts", ACCOUNTS, "0o600", "0o644"),
+    ("guesses aren't counted", ACCOUNTS, "wrong = wrong + 1", "wrong = wrong"),
+    (
+        "guesses never have to wait",
+        ACCOUNTS,
+        "if (longest := max(waits)) > timedelta(0):",
+        'if (longest := max(waits)) > MOST["client"]:',
+    ),
+    (
+        "one device can guess for ever",
+        ACCOUNTS,
+        ', f"client:{client}": MOST["client"]',
+        "",
+    ),
+    (
+        "a child can lock an adult out",
+        ACCOUNTS,
+        '"person": timedelta(minutes=15)',
+        '"person": timedelta(days=15)',
+    ),
+    (
+        "a session never ends",
+        ACCOUNTS,
+        "or now - used > IDLE",
+        "",
+    ),
+    (
+        "the cookie is in the file",
+        ACCOUNTS,
+        "(digest(token), person.id",
+        "(token, person.id",
+    ),
+    (
+        "a new password signs nobody out",
+        ACCOUNTS,
+        'self._db.execute("DELETE FROM sessions WHERE person = ?", (person,))',
+        "pass",
+    ),
+    (
+        "a lost phone stays signed in",
+        ACCOUNTS,
+        "WHERE person = ? AND token != ?",
+        "WHERE person = '' AND ? != ?",
+    ),
+    ("a session never ends in the end", ACCOUNTS, " or now - began > LONGEST_IN", ""),
+    (
+        "an old adult's password works again",
+        ACCOUNTS,
+        "UPDATE people SET password = NULL WHERE NOT here",
+        "SELECT 1",
+    ),
+    (
+        "a password typed as a name is kept",
+        ACCOUNTS,
+        'hmac.digest(self._key, _plain(name).encode(), "sha256").hex()',
+        "digest(name)",
+    ),
+    (
+        "a child can say it was read",
+        PAGES,
+        'fresh(request, f"/talk/{number}"), await',
+        "_by(request), await",
+    ),
+    (
+        "a child can settle a request",
+        PAGES,
+        'by = fresh(request, "/")',
+        "by = _by(request)",
+    ),
+    ("the only way in can be removed", ACCOUNTS, "len(mine) == 1 and", "False and"),
+    (
+        "a challenge is for anything",
+        ACCOUNTS,
+        "and (row[0], row[1]) == (purpose, person)",
+        "",
+    ),
+    (
+        "a challenge lasts for ever",
+        ACCOUNTS,
+        "and self._now() <= datetime.fromisoformat(row[2])",
+        "",
+    ),
+    (
+        "a passkey needs no challenge",
+        KEYS,
+        "if not self._accounts.answered(challenge, purpose, person):",
+        "if False:",
+    ),
+    ("another's passkey proves it", KEYS, "or (person and person.id != owner.id)", ""),
+    (
+        "a passkey says whose it is",
+        KEYS,
+        "if given.response.user_handle not in (None, owner.handle):",
+        "if False:",
+    ),
 ]
 
 if __name__ == "__main__":

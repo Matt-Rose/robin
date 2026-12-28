@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Settings{% endblock %}
+{% block main %}
+<h1>Settings</h1>
+<form method="post" action="/settings">
+<input type="hidden" name="version" value="{{ settings.version }}">
+{% for s in settings.each %}
+{% if s.kind == Kind.SOME_OF %}
+<fieldset><legend>{{ s.label }}</legend><input type="hidden" name="drawn" value="{{ s.name }}">
+{% for id, shown in s.choices.items() %}<label class="tick"><input type="checkbox" name="{{ s.name }}" value="{{ id }}" {{ "checked" if id in s.value }}> {{ shown }}</label>{% endfor %}
+{% else %}
+<label for="{{ s.name }}">{{ s.label }}</label>
+{% if s.kind == Kind.YES_NO %}<select id="{{ s.name }}" name="{{ s.name }}">{% for x in ("yes", "no") %}<option {{ "selected" if x == s.value }}>{{ x }}</option>{% endfor %}</select>
+{% elif s.kind == Kind.WORD_LIST %}<textarea id="{{ s.name }}" name="{{ s.name }}" rows="{{ s.value|length + 1 }}">
+{{ s.value|join("\n") }}</textarea><div class="quiet">One on each line.</div>
+{% else %}<input id="{{ s.name }}" name="{{ s.name }}" value="{{ s.value }}" {% if s.kind == Kind.TIME %}type="time"{% elif s.kind == Kind.NUMBER %}inputmode="numeric"{% elif s.kind == Kind.MONEY %}inputmode="decimal"{% endif %}>
+{% endif %}
+{% endif %}
+<div class="quiet">{{ s.means }}{% if s.costs_pass %} <span class="now">If you change this, he has to be judged again before a child may talk to him.</span>{% endif %}</div>
+{% if s.kind == Kind.SOME_OF %}</fieldset>{% endif %}
+{% endfor %}
+<p><button class="main">Save</button> <span class="quiet">{{ settings.applies }}</span></p>
+</form>
+{% for c in changes %}
+{% if loop.first %}<h2>Who changed what</h2><ul class="list">{% endif %}
+<li>{{ c.what }} <span class="quiet">{{ c.by }}, {{ c.at|when }}</span></li>
+{% if loop.last %}</ul>{% endif %}
+{% endfor %}
+{% endblock %}

@@ -215,7 +215,11 @@ def test_nothing_of_his_can_delete_anything_or_say_that_its_been_read() -> None:
         "agent/nightly.py": {old},
         "agent/read.py": {"shown"},
         "agent/store.py": set[str](),
+        # The adults' pages ask for it through a Desk. He can't import them.
+        "interface/pages/app.py": {note, "keep_note"},
     }
+    # The pages have a file of their own, of who may sign in.
+    own = "agent/store.py", "interface/pages/accounts.py"
     files = everything("agent", "interface", "shared", "between.py", "joined.py")
     assert only.keys() <= {named(p) for p in files}
     for path in files:
@@ -225,7 +229,7 @@ def test_nothing_of_his_can_delete_anything_or_say_that_its_been_read() -> None:
         assert not used & (deletes | {"shown"}) - only.get(named(path), set()), path
         if named(path) not in ("joined.py", "agent/forget.py"):
             assert "robin.agent.nightly" not in imports(path), path
-        if named(path) != "agent/store.py":
+        if named(path) not in own:
             assert "DELETE" not in path.read_text(), path
 
 

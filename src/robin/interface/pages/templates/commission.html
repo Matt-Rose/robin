@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Starting by himself{% endblock %}
+{% block main %}
+<h1>{{ "He may start by himself" if on else "He doesn't start by himself" }}</h1>
+<p>Until this is on, an adult has to start him each time, and stays with him while a child talks to him. Once it's on, he's part of the household: he's there whenever the Mac is, and anybody can wake him, a child by themselves too.</p>
+{% if on %}
+<form method="post"><button class="gone" name="on" value="no">Turn it off</button></form>
+{% elif why_not %}
+<p>He isn't ready:</p><ul>{% for x in why_not %}<li>{{ x }}</li>{% endfor %}</ul>
+{% else %}
+<form method="post"><button class="main" name="on" value="yes">Let him start by himself</button></form>
+{% endif %}
+{% endblock %}

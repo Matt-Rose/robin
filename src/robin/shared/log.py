@@ -26,6 +26,7 @@ class Event(StrEnum):
     NIGHTLY = "nightly"
     MARKS = "unknown_marks"
     ENDED = "ended"
+    SIGN_IN = "sign_in"  # to the adults' pages
 
 
 class Log:

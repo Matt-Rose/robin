@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Robin{% endblock %}</title>
+<link rel="stylesheet" href="/static/pages.css">
+{% block head %}{% endblock %}
+</head>
+<body>
+{% if me %}
+<nav>
+<a href="/">Conversations</a> <a href="/notes">What he remembers</a> <a href="/settings">Settings</a> <a href="/me">Signing in</a>
+<form method="post" action="/sign-out"><button>Sign out</button></form>
+</nav>
+{% endif %}
+<main>
+{% block main %}{% endblock %}
+</main>
+</body>
+</html>

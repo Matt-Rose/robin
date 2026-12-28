@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Signing in{% endblock %}
+{% block head %}<script src="/static/passkeys.js" defer></script>{% endblock %}
+{% block main %}
+<h1>How you sign in, {{ me.name }}</h1>
+<h2>Passkeys</h2>
+<ul class="list">
+{% for p in passkeys %}
+<li>{{ p.device }} <span class="quiet">added {{ p.added|when }}{% if p.used %}, last used {{ p.used|when }}{% endif %}</span>
+<form method="post" action="/me/passkeys/{{ p.id }}/remove"><button class="gone">Remove it</button></form></li>
+{% else %}
+<li>You have none yet.</li>
+{% endfor %}
+</ul>
+<p><button class="main" data-passkey="/me/passkeys" data-new data-next="/me">Add this device</button></p>
+<p data-status role="status" class="now"></p>
+<p class="quiet">If a phone is lost, remove its passkey here. That signs out all of your devices but this one, at once.</p>
+<h2>{{ "Change your password" if password else "Set a password" }}</h2>
+<form method="post" action="/me/password">
+<label for="new">New password, at least 12 letters</label><input id="new" name="new" type="password" autocomplete="new-password" minlength="12" required>
+<label for="again">Once more</label><input id="again" name="again" type="password" autocomplete="new-password" minlength="12" required>
+<p><button>Change it</button> <span class="quiet">Your other devices are signed out.</span></p>
+</form>
+{% endblock %}

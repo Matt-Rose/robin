@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}Deleted{% endblock %}
+{% block main %}
+<h1>Deleted</h1>
+<p>Backups that were made before this still have it. The last of them goes on {{ gone.backups_until.strftime("%-d %B") }}: they're kept for up to 14 days.</p>
+{% if gone.also %}<p>{{ gone.also }}</p>{% endif %}
+<p><a href="/">Back to the conversations</a></p>
+{% endblock %}

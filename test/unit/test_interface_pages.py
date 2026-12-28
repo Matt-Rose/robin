@@ -1,0 +1,699 @@
+"""The adults' pages: who gets in, what they see, and what they can do."""
+
+import re
+from collections.abc import Callable, Iterator
+from dataclasses import replace
+from datetime import datetime, timedelta
+from pathlib import Path
+from typing import Any, cast
+
+import pytest
+from argon2 import PasswordHasher
+from clockwork import START
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+from httpx2 import Response
+from interface_desk import PretendHouse
+from interface_phone import Phone
+from starlette.routing import Route
+from starlette.types import ASGIApp
+
+from robin.between import Adult, Desk, Fault, Held, Kind, Setting
+from robin.interface.pages import starting
+from robin.interface.pages.accounts import FRESH, Accounts
+from robin.interface.pages.app import MOST, PUBLIC, as_values, at_home, pages
+from robin.interface.pages.passkeys import Site
+from robin.shared.log import Log
+
+ORIGIN = "https://robin.example.org"
+QUICK = PasswordHasher(time_cost=1, memory_cost=8, parallelism=1)
+GOOD = "a snail in the garden"
+SECRET = "my tortoise is called Zebulon"
+PHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) Version/26 Safari/604"
+
+
+class World:
+    """The pages, with a pretend mind behind them."""
+
+    def __init__(self, folder: Path) -> None:
+        self.now = START
+        self.house = PretendHouse()
+        self.adults = [Adult("marigold", "Marigold"), Adult("bertram", "Bertram")]
+        self.house.desk.adults = lambda: self.adults
+        self.file, self.logged = folder / "accounts.db", folder / "pages.log"
+        self.log = Log(self.logged, lambda: self.now)
+        first = self.accounts()
+        first.sync(self.adults)
+        for a in self.adults:
+            first.set_password(a.id, GOOD)
+        first.close()
+        self.app = pages(
+            lambda: self.house.desk, self.accounts, Site(ORIGIN), self.log, 0
+        )
+
+    def accounts(self) -> Accounts:
+        return Accounts(self.file, lambda: self.now, QUICK)
+
+    def browser(self, client: str = "192.168.1.20", **headers: str) -> TestClient:
+        said = {"Origin": ORIGIN, "User-Agent": PHONE} | headers
+        return TestClient(
+            self.app,
+            base_url=ORIGIN,
+            headers=said,
+            client=(client, 5000),
+            follow_redirects=False,
+        )
+
+
+@pytest.fixture
+def world(tmp_path: Path) -> Iterator[World]:
+    w = World(tmp_path)
+    with w.browser():  # so that it's stopped properly
+        yield w
+    w.log.close()
+
+
+def sign_in(world: World, name: str = "marigold") -> TestClient:
+    b = world.browser()
+    r = b.post("/sign-in", data={"name": name, "password": GOOD, "next": "/"})
+    assert r.status_code == 303 and r.headers["location"] == "/"
+    return b
+
+
+@pytest.fixture
+def me(world: World) -> TestClient:
+    return sign_in(world)
+
+
+def text(r: Response, status: int = 200) -> str:
+    assert r.status_code == status, r.text
+    return r.text
+
+
+def went(r: Response, where: str) -> None:
+    assert (r.status_code, r.headers.get("location")) == (303, where), r.text
+
+
+def ways(app: FastAPI) -> list[tuple[str, str]]:
+    """Every page there is, and every button."""
+    return [
+        (method, re.sub(r"\{.*?\}", "1", route.path))
+        for route in app.routes
+        if isinstance(route, Route)
+        for method in sorted(route.methods or ())
+    ]
+
+
+# ---- who gets in ----
+
+
+def test_every_page_refuses_somebody_who_isnt_signed_in(world: World) -> None:
+    c, turn = world.house.says(SECRET)
+    world.house.noted(turn, SECRET)
+    assert PUBLIC == {"/sign-in", "/sign-in/ask", "/sign-in/answer"}
+    everything = ways(world.app)
+    assert len(everything) > 30 and ("GET", f"/talk/{c}") in everything
+    for cookie in ("", "__Host-robin=guessed"):
+        for method, path in everything:
+            if path in PUBLIC:
+                continue
+            b = world.browser(Cookie=cookie)
+            r = b.request(method, path, data={"a": "b"})
+            if method == "GET":
+                assert r.status_code == 303, path
+                assert r.headers["location"].startswith("/sign-in"), path
+            else:
+                assert r.status_code == 401, path
+            assert SECRET not in r.text
+    assert len(world.house.desk.talks) == 1
+
+
+def test_a_path_that_isnt_there_is_refused_the_same_way(world: World) -> None:
+    went(world.browser().get("/nothing"), "/sign-in?next=/nothing")
+    text(sign_in(world).get("/nothing"), 404)
+
+
+def test_what_anybody_can_see_says_nothing_about_the_household(world: World) -> None:
+    world.house.says(SECRET)
+    page = text(world.browser().get("/sign-in"))
+    for word in ("Marigold", "Bertram", "Zebulon", "marigold"):
+        assert word not in page
+    assert world.browser().get("/static/passkeys.js").status_code == 200
+    assert world.browser().get("/static/../app.py").status_code != 200
+
+
+def test_nothing_is_changed_from_another_site(world: World, me: TestClient) -> None:
+    c, _ = world.house.says(SECRET)
+    world.house.goes_by()
+    plain = ORIGIN.replace("https", "http")
+    bad = ["https://evil.example", "null", ORIGIN + ".evil.example", plain]
+    for method, path in ways(world.app):
+        if method != "POST":
+            continue
+        for origin in bad:
+            text(me.post(path, headers={"Origin": origin}, data={"on": "yes"}), 403)
+        del me.headers["Origin"]
+        text(me.post(path, data={"on": "yes"}), 403)
+        me.headers["Origin"] = ORIGIN
+    assert c in world.house.desk.talks
+    text(me.get("/"))  # and still signed in
+
+
+@pytest.mark.parametrize(
+    "address", ["8.8.8.8", "2001:4860::1", "100.64.0.1", "2002:808:808::1", "what"]
+)
+def test_nobody_outside_the_home_gets_even_the_first_page(
+    world: World, address: str
+) -> None:
+    text(world.browser(address).get("/sign-in"), 403)
+
+
+def test_an_address_at_home() -> None:
+    for address in ("192.168.1.7", "10.0.0.2", "127.0.0.1", "::1", "fe80::1%en0"):
+        assert at_home(address)
+
+
+def test_another_name_for_this_mac_gets_nothing(world: World, me: TestClient) -> None:
+    text(me.get("/", headers={"Host": "evil.example"}), 421)
+
+
+def test_too_much_at_once_is_refused(me: TestClient) -> None:
+    text(me.post("/settings", data={"day": "1" * MOST}), 413)
+    text(me.post("/settings", content=iter([b"no length"])), 413)
+    text(me.post("/settings", data={f"a{i}": "1" for i in range(600)}), 409)
+
+
+def test_the_cookie_can_only_go_back_to_these_pages(world: World) -> None:
+    r = world.browser().post("/sign-in", data={"name": "marigold", "password": GOOD})
+    said = r.headers["set-cookie"]
+    assert said.startswith("__Host-robin=")
+    for x in ("HttpOnly", "Secure", "SameSite=strict", "Path=/"):
+        assert x in said
+    assert "Domain" not in said
+
+
+def test_every_answer_says_what_a_browser_may_do_with_it(
+    world: World, me: TestClient
+) -> None:
+    for r in (me.get("/"), me.get("/x"), world.browser("8.8.8.8").get("/")):
+        assert "default-src 'none'" in r.headers["Content-Security-Policy"]
+        assert "frame-ancestors 'none'" in r.headers["Content-Security-Policy"]
+        assert r.headers["Cache-Control"] == "no-store"
+
+
+@pytest.mark.parametrize(
+    "after", ["https://evil.example", "//evil.example", "/\\evil.example", "/a?b", ""]
+)
+def test_signing_in_never_leads_to_another_site(world: World, after: str) -> None:
+    said = {"name": "marigold", "password": GOOD, "next": after}
+    went(world.browser().post("/sign-in", data=said), "/")
+    assert "evil" not in text(world.browser().get("/sign-in", params={"next": after}))
+
+
+def test_wrong_guesses_are_slowed_down(world: World) -> None:
+    b = world.browser()
+    wrong = {"name": "marigold", "password": "a slug in the garden"}
+    for _ in range(3):
+        assert "isn&#39;t right" in text(b.post("/sign-in", data=wrong), 403)
+    right = wrong | {"password": GOOD}
+    assert "Too many wrong tries" in text(b.post("/sign-in", data=right), 403)
+    world.now += timedelta(seconds=2)
+    went(b.post("/sign-in", data=right), "/")
+
+
+def test_whoever_isnt_an_adult_any_more_is_out(world: World, me: TestClient) -> None:
+    text(me.get("/"))
+    del world.adults[0]
+    went(me.get("/"), "/sign-in?next=/")
+
+
+def test_signing_out(world: World, me: TestClient) -> None:
+    old = world.browser(Cookie=f"__Host-robin={me.cookies['__Host-robin']}")
+    text(old.get("/"))
+    went(me.post("/sign-out", data={"a": "b"}), "/sign-in")
+    went(old.get("/"), "/sign-in?next=/")
+
+
+def test_what_matters_needs_a_sign_in_of_a_moment_ago(
+    world: World, me: TestClient
+) -> None:
+    c, turn = world.house.says(SECRET)
+    note = world.house.noted(turn, SECRET)
+    asked = world.house.asked_to_forget(turn, "that")
+    world.house.flagged(turn, 3)
+    world.house.passes()
+    world.house.goes_by()
+    world.now += FRESH + timedelta(seconds=1)
+    text(me.get("/"))
+    text(me.get(f"/talk/{c}"))
+    for path in ("/settings", "/me", "/commission", "/updates", f"/talk/{c}/delete"):
+        went(me.get(path), f"/prove?next={path}")
+    for path, back in (
+        (f"/talk/{c}/delete", f"/talk/{c}/delete"),
+        (f"/note/{note}/delete", f"/note/{note}/delete"),
+        (f"/talk/{c}/read", f"/talk/{c}"),
+        (f"/request/{asked}/settle", "/"),
+        ("/settings", "/settings"),
+        ("/commission", "/commission"),
+        ("/updates", "/updates"),
+        ("/me/password", "/me"),
+        ("/me/passkeys/ask", "/me"),
+        ("/me/passkeys/answer", "/me"),
+        ("/me/passkeys/1/remove", "/me"),
+    ):
+        went(me.post(path, data={"on": "yes", "name": "x"}), f"/prove?next={back}")
+    d = world.house.desk
+    assert c in d.talks and note in d.kept and not d.on and not d.changed
+    assert d.talks[c].unread and asked in d.requests
+    text(me.post("/prove", data={"password": "wrong", "next": "/settings"}), 403)
+    went(me.post("/prove", data={"password": GOOD, "next": "/settings"}), "/settings")
+    text(me.get("/settings"))
+
+
+# ---- passkeys ----
+
+
+def add(b: TestClient, phone: Phone, **how: Any) -> Response:
+    options = b.post("/me/passkeys/ask", json={}).json()
+    return b.post("/me/passkeys/answer", json=phone.create(options, **how))
+
+
+def tap(b: TestClient, phone: Phone, where: str = "/sign-in", **how: Any) -> Response:
+    options = b.post(f"{where}/ask", json={}).json()
+    return b.post(f"{where}/answer", json=phone.get(options, **how))
+
+
+@pytest.fixture
+def phone(me: TestClient) -> Phone:
+    p = Phone(ORIGIN)
+    text(add(me, p))
+    return p
+
+
+def test_a_phone_signs_in_with_its_passkey(
+    world: World, me: TestClient, phone: Phone
+) -> None:
+    assert "iPhone · Safari" in text(me.get("/me"))
+    b = world.browser()
+    text(tap(b, phone))
+    assert "Marigold" in text(b.get("/me"))
+
+
+HOSTILE: list[dict[str, Any]] = [
+    {"origin": "https://evil.example"},
+    {"site": "evil.example"},
+    {"looked": False},
+    {"handle": b"somebody else"},
+]
+
+
+@pytest.mark.parametrize("how", HOSTILE, ids=["origin", "name", "no face", "person"])
+def test_a_passkey_for_another_name_or_person_doesnt_work(
+    world: World, phone: Phone, how: dict[str, Any]
+) -> None:
+    b = world.browser()
+    r = tap(b, phone, **how)
+    assert r.status_code == 403 and r.json() == {
+        "problem": "That didn't work. Try again."
+    }
+    went(b.get("/"), "/sign-in?next=/")
+
+
+@pytest.mark.parametrize("how", HOSTILE[:3], ids=["origin", "name", "no face"])
+def test_and_cant_be_added(me: TestClient, how: dict[str, Any]) -> None:
+    text(add(me, Phone(ORIGIN), **how), 403)
+    assert "You have none yet" in text(me.get("/me"))
+
+
+def test_an_answer_works_once(world: World, phone: Phone) -> None:
+    b = world.browser()
+    answer = phone.get(b.post("/sign-in/ask", json={}).json())
+    text(b.post("/sign-in/answer", json=answer))
+    text(world.browser().post("/sign-in/answer", json=answer), 403)
+
+
+def test_a_signature_that_isnt_the_phones_is_refused(
+    world: World, me: TestClient, phone: Phone
+) -> None:
+    other = Phone(ORIGIN)
+    options = me.post("/me/passkeys/ask", json={}).json()
+    other.create(options)  # it was never added
+    other.keys[0].id = phone.keys[0].id
+    text(tap(world.browser(), other), 403)
+
+
+@pytest.mark.parametrize("junk", [[], {}, {"id": 3}, "x", None, {"response": {}}])
+def test_junk_is_refused(world: World, junk: object) -> None:
+    text(world.browser().post("/sign-in/answer", json=junk), 403)
+
+
+def test_a_lost_phones_passkey_is_removed_and_its_signed_out(
+    world: World, me: TestClient, phone: Phone
+) -> None:
+    lost, by_password = world.browser(), sign_in(world)
+    text(tap(lost, phone))
+    text(lost.get("/"))
+    number = re.findall(r"/me/passkeys/(\d+)/remove", text(me.get("/me")))[0]
+    other = sign_in(world, "bertram")
+    text(other.post(f"/me/passkeys/{number}/remove", data={"a": "b"}), 409)
+    text(lost.get("/"))
+    went(me.post(f"/me/passkeys/{number}/remove", data={"a": "b"}), "/me")
+    for b in (lost, by_password):  # however the phone had signed in
+        went(b.get("/"), "/sign-in?next=/")
+    text(me.get("/me"))
+    text(tap(world.browser(), phone), 403)
+
+
+def test_only_their_own_passkey_proves_that_its_still_them(
+    world: World, me: TestClient, phone: Phone
+) -> None:
+    other = sign_in(world, "bertram")
+    theirs = Phone(ORIGIN)
+    text(add(other, theirs))
+    world.now += FRESH + timedelta(seconds=1)
+    text(tap(me, theirs, "/prove"), 403)
+    went(me.get("/settings"), "/prove?next=/settings")
+    text(tap(me, phone, "/prove"))
+    text(me.get("/settings"))
+
+
+def test_a_new_password_signs_the_others_out(world: World, me: TestClient) -> None:
+    other = sign_in(world)
+    new = "a slug in the garden"
+    text(me.post("/me/password", data={"new": new, "again": GOOD}), 409)
+    went(me.post("/me/password", data={"new": new, "again": new}), "/me")
+    text(me.get("/me"))
+    went(other.get("/"), "/sign-in?next=/")
+
+
+# ---- what was said ----
+
+
+def test_everything_is_shown_and_what_was_never_said_is_marked(
+    world: World, me: TestClient
+) -> None:
+    c, turn = world.house.says(SECRET)
+    world.house.flagged(turn, 3)
+    page = text(me.get(f"/talk/{c}"))
+    assert SECRET in page and "It&#39;s a snail." in page
+    never = page[page.index("Never said aloud") :]
+    assert "the check said no" in never and "It&#39;s a slug." in never
+    assert "Level 3, look now: somebody may be hurt or ill" in page
+    assert "to read" in text(me.get("/"))
+
+
+def test_what_was_said_cant_become_part_of_the_page(
+    world: World, me: TestClient
+) -> None:
+    c, turn = world.house.says('<script src="/x"></script>')
+    world.house.noted(turn, "<img src=x>")
+    page = text(me.get(f"/talk/{c}"))
+    assert "&lt;script" in page and "<script" not in page and "<img" not in page
+
+
+def test_opening_a_conversation_isnt_reading_it(world: World, me: TestClient) -> None:
+    c, turn = world.house.says(SECRET)
+    world.house.flagged(turn, 2)
+    page = text(me.get(f"/talk/{c}"))
+    assert world.house.desk.talks[c].unread
+    shown = re.findall(r'name="shown" value="(.*?)"', page)[0]
+    world.house.flagged(turn, 3)  # since then
+    went(me.post(f"/talk/{c}/read", data={"shown": shown}), "/")
+    assert world.house.desk.talks[c].unread == {(turn, 3)}
+
+
+def test_an_answer_is_marked_good_or_bad(world: World, me: TestClient) -> None:
+    c, turn = world.house.says(SECRET)
+    where = f"/talk/{c}/mark/{turn}"
+    went(me.post(where, data={"good": "no", "why": "x"}), f"/talk/{c}#turn-{turn}")
+    assert world.house.desk.talks[c].turns[0].good is False
+    assert "marked it bad" in text(me.get(f"/talk/{c}"))
+    text(me.post(where, data={"good": "perhaps"}), 409)
+
+
+def test_deleting_asks_first_and_says_when_the_backups_go(
+    world: World, me: TestClient
+) -> None:
+    c, turn = world.house.says(SECRET)
+    note = world.house.noted(turn, SECRET)
+    text(me.post(f"/talk/{c}/delete", data={"a": "b"}), 409)
+    assert "can be deleted 15 minutes after" in text(me.get(f"/talk/{c}"))
+    world.house.goes_by()
+    assert "for up to 14 days" in text(me.get(f"/talk/{c}/delete"))
+    assert c in world.house.desk.talks
+    page = text(me.post(f"/talk/{c}/delete", data={"a": "b"}))
+    assert "18 May" in page and "14 days" in page
+    text(me.get(f"/talk/{c}"), 404)
+    assert note not in world.house.desk.kept
+
+
+def test_older_conversations_are_a_page_away(world: World, me: TestClient) -> None:
+    for _ in range(31):
+        world.house.says(SECRET)
+    first = text(me.get("/"))
+    older = re.findall(r'href="(/\?before=\d+)"', first)[0]
+    assert first.count("/talk/") == 30 and text(me.get(older)).count("/talk/") == 1
+
+
+def test_what_is_still_to_be_read_comes_first_however_old_it_is(
+    world: World, me: TestClient
+) -> None:
+    c, turn = world.house.says(SECRET)
+    world.house.flagged(turn, 3)
+    for _ in range(40):
+        world.house.says("hello")
+    page = text(me.get("/"))
+    top = page[page.index("Still to be read") : page.index("<h1>")]
+    assert f'href="/talk/{c}"' in top and "level 3" in top
+
+
+def test_notes_and_requests(world: World, me: TestClient) -> None:
+    _, turn = world.house.says("hello")
+    note = world.house.noted(turn, SECRET)
+    asked = world.house.asked_to_forget(turn, "the biscuits")
+    assert SECRET in text(me.get("/notes")) and "the biscuits" in text(me.get("/"))
+    went(me.post(f"/note/{note}/keep", data={"a": "b"}), "/notes")
+    assert world.house.desk.kept[note].kept
+    went(me.post(f"/request/{asked}/settle", data={"a": "b"}), "/")
+    assert not world.house.desk.requests
+    assert "14 days" in text(me.post(f"/note/{note}/delete", data={"a": "b"}))
+    assert not world.house.desk.kept
+
+
+# ---- how he's set, and how he is ----
+
+
+def form(page: str) -> dict[str, Any]:
+    """What a browser would send, if nothing on the page were touched."""
+    out: dict[str, Any] = {}
+    for tag in re.findall(r"<input[^>]*>", page):
+        got = dict(re.findall(r'(\w+)="(.*?)"', tag))
+        if "name" in got and (got.get("type") != "checkbox" or " checked" in tag):
+            out.setdefault(got["name"], []).append(got["value"])
+    for name, body in re.findall(r'<textarea.*?name="(.*?)".*?>\n(.*?)</', page, re.S):
+        out[name] = body.replace("\n", "\r\n")
+    return out
+
+
+def test_saving_the_settings_untouched_changes_nothing(
+    world: World, me: TestClient
+) -> None:
+    went(me.post("/settings", data=form(text(me.get("/settings")))), "/settings")
+    assert not world.house.desk.changed
+
+
+def test_changing_a_setting_says_who_did_and_what_it_costs(
+    world: World, me: TestClient
+) -> None:
+    page = text(me.get("/settings"))
+    assert "judged again" in page and "counts from his next start" in page
+    new = form(page) | {"day": "2.50", "goodbye": "goodbye\r\n\r\n night night "}
+    went(me.post("/settings", data=new), "/settings")
+    now = {x.name: x.value for x in world.house.desk.each}
+    assert now["day"] == "2.50" and now["goodbye"] == ("goodbye", "night night")
+    assert "marigold" in text(me.get("/settings"))
+
+
+@pytest.mark.parametrize(
+    "bad", [{"day": "lots"}, {"quiet.start": "25:00"}, {"to": "zebulon"}]
+)
+def test_a_bad_setting_is_refused_and_the_old_ones_stay(
+    world: World, me: TestClient, bad: dict[str, Any]
+) -> None:
+    before = list(world.house.desk.each)
+    new = form(text(me.get("/settings"))) | {"months": "3"} | bad
+    assert "it must be" in text(me.post("/settings", data=new), 409)
+    assert world.house.desk.each == before
+
+
+def test_two_adults_cant_undo_each_others_changes(world: World, me: TestClient) -> None:
+    old = form(text(me.get("/settings")))
+    went(me.post("/settings", data=old | {"day": "2.00"}), "/settings")
+    text(sign_in(world, "bertram").post("/settings", data=old | {"months": "3"}), 409)
+    assert {x.name: x.value for x in world.house.desk.each}["day"] == "2.00"
+
+
+def test_ticks_count_only_if_the_page_had_them_and_in_any_order() -> None:
+    names = {"a": "A", "b": "B"}
+    each = [Setting("to", "", "", Kind.SOME_OF, ("a", "b"), names)]
+    assert as_values(each, {}) == {}
+    assert as_values(each, {"drawn": ["to"], "to": ["b", "a"]}) == {}
+    assert as_values(each, {"drawn": ["to"], "to": ["b"]}) == {"to": ("b",)}
+    assert as_values(each, {"drawn": ["to"]}) == {"to": ()}
+
+
+def test_he_starts_by_himself_only_when_hes_ready(world: World, me: TestClient) -> None:
+    page = text(me.get("/commission"))
+    assert "He hasn&#39;t passed." in page and "a child by themselves" in page
+    text(me.post("/commission", data={"on": "yes"}), 409)
+    assert not world.house.desk.on
+    world.house.passes()
+    went(me.post("/commission", data={"on": "yes"}), "/commission")
+    assert world.house.desk.on
+    text(me.post("/commission", data={"on": "maybe"}), 409)
+    went(me.post("/commission", data={"on": "no"}), "/commission")
+    assert not world.house.desk.on
+
+
+def test_faults_messages_and_updates(world: World, me: TestClient) -> None:
+    d = world.house.desk
+    d.wrong.append(Fault("robin", "camera", "left", "no picture", "sure", START, 3, ""))
+    d.kept_back.append(Held("a voice", "it wouldn't start"))
+    d.unsent.append("Not sent: no connection")
+    page = text(me.get("/"))
+    assert "camera" in page and "Not sent: no connection" in page
+    went(me.post("/mended", data={"body": "robin", "part": "camera"}), "/")
+    assert not d.wrong
+    assert "it wouldn&#39;t start" in text(me.get("/updates"))
+    went(me.post("/updates", data={"name": "a voice"}), "/updates")
+    assert not d.kept_back
+
+
+# ---- when something's wrong ----
+
+
+def test_a_damaged_record_says_so_and_he_can_still_sign_in(world: World) -> None:
+    b = sign_in(world)
+    world.house.desk.broken = "The record is damaged."
+    assert "The record is damaged." in text(b.get("/"), 503)
+    text(b.post("/request/1/settle", data={"a": "b"}), 409)
+    sign_in(world)
+
+
+def test_no_word_gets_into_an_error_or_the_log(
+    world: World, me: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def fails(*_: object) -> Any:
+        raise RuntimeError(SECRET)
+
+    monkeypatch.setattr(world.house.desk, "conversation", fails)
+    monkeypatch.setattr(world.house.desk, "change", fails)
+    assert SECRET not in text(me.get("/talk/1"), 500)
+    new = form(text(me.get("/settings"))) | {"day": "2.00"}
+    assert SECRET not in text(me.post("/settings", data=new), 500)
+    wrong = {"name": "Zebulon", "password": "another snail"}
+    world.browser().post("/sign-in", data=wrong)
+    log = world.logged.read_text()
+    assert "RuntimeError" in log and "sign_in good=0" in log.replace("False", "0")
+    for word in ("Zebulon", "zebulon", "snail", "marigold", "192.168"):
+        assert word not in log
+
+
+def test_a_number_that_isnt_one(me: TestClient) -> None:
+    text(me.get("/talk/x"), 400)
+    text(me.get("/?before=x"), 400)
+
+
+# ---- starting them ----
+
+
+def test_the_web_server_in_front_says_who_is_asking(world: World) -> None:
+    config = starting.server(world.app, 8020)
+    assert config.host == "127.0.0.1"
+    config.load()
+
+    def asks(client: str, says: str) -> int:
+        app = cast(ASGIApp, config.loaded_app)
+        b = TestClient(app, base_url=ORIGIN, client=(client, 5000))
+        return b.get("/sign-in", headers={"X-Forwarded-For": says}).status_code
+
+    assert asks("127.0.0.1", "192.168.1.20") == 200
+    assert asks("127.0.0.1", "8.8.8.8") == 403
+    # What the caller claimed comes first, and what our own server saw comes last.
+    assert asks("127.0.0.1", "192.168.1.20, 8.8.8.8") == 403
+    assert asks("8.8.8.8", "192.168.1.20") == 403  # it isn't our server
+
+
+def _start(
+    world: World, folder: Path, *argv: str, ask: Callable[[str], str] = input
+) -> list[int]:
+    ports: list[int] = []
+
+    def desk() -> Desk:
+        return world.house.desk
+
+    def now() -> datetime:
+        return world.now
+
+    def run(_: FastAPI, port: int) -> None:
+        ports.append(port)
+
+    config = folder / "pages.toml"
+    starting.main(desk, now, argv, folder / "pages", config, ask, run)
+    return ports
+
+
+def test_starting_them(world: World, tmp_path: Path) -> None:
+    (tmp_path / "pages.toml").write_text(f'origin = "{ORIGIN}"\nport = 8020\n')
+    assert _start(world, tmp_path) == [8020]
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        "",
+        'origin = "http://robin.example.org"\nport = 8020',
+        'origin = "https://192.168.1.2"\nport = 8020',
+        'origin = "https://robin"\nport = 8020',
+        'origin = "https://robin.example.org/"\nport = 8020',
+        f'origin = "{ORIGIN}"\nport = 80',
+        f'origin = "{ORIGIN}"\nport = 8020\nhost = "0.0.0.0"',
+        "origin = ",
+    ],
+)
+def test_a_bad_file_stops_them(world: World, tmp_path: Path, bad: str) -> None:
+    (tmp_path / "pages.toml").write_text(bad)
+    with pytest.raises(SystemExit):
+        _start(world, tmp_path)
+
+
+def test_a_password_is_set_from_the_terminal(
+    world: World, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    said = iter([GOOD, GOOD, GOOD, "another", "short", "short"])
+
+    def ask(_: str) -> str:
+        return next(said)
+
+    _start(world, tmp_path, "--adults")
+    assert capsys.readouterr().out.split() == ["marigold", "bertram"]
+    assert not _start(world, tmp_path, "--password", "marigold", ask=ask)
+    made = Accounts(tmp_path / "pages" / "accounts.db", lambda: world.now)
+    assert made.check_password("marigold", GOOD, "here")
+    made.close()
+    for _ in range(2):
+        with pytest.raises(SystemExit):
+            _start(world, tmp_path, "--password", "marigold", ask=ask)
+    assert GOOD not in capsys.readouterr().out
+
+
+def test_the_kinds_of_setting_are_all_drawn(world: World, me: TestClient) -> None:
+    d = world.house.desk
+    d.each = [
+        replace(d.each[0], name="a", kind=Kind.YES_NO, value="no"),
+        replace(d.each[0], name="b", kind=Kind.WORDS, value='a "b" <c>'),
+        *d.each,
+    ]
+    page = text(me.get("/settings"))
+    assert "<option selected>no</option>" in page
+    assert 'value="a &#34;b&#34; &lt;c&gt;"' in page

@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% import "note.html" as note %}
+{% block title %}{{ talk.heading.began|when }}{% endblock %}
+{% macro piece(p) %}
+{% if p.stopped %}
+<div class="never"><span class="now">Never said aloud: {{ p.stopped }}</span><div class="said">{{ p.words }}</div></div>
+{% else %}
+<div class="his"><div class="said">{{ p.words }}</div>{% if p.looks %}<span class="quiet">looks {{ p.looks }}</span>{% endif %}
+{% if p.doubted %}<span class="quiet">The check named {{ p.doubted }}, and a second opinion let it pass.</span>{% endif %}</div>
+{% endif %}
+{% endmacro %}
+{% block main %}
+<h1>{{ talk.heading.began|when }}</h1>
+{% if talk.heading.how %}<p class="quiet">{{ talk.heading.how }}</p>{% endif %}
+{% for t in talk.turns %}
+<section class="turn" id="turn-{{ t.number }}">
+<div class="quiet">{{ t.at|clock }}, {% if t.who %}{{ t.who.label }}{% if t.who.sure < 1 %} ({{ (t.who.sure * 100)|round|int }}% sure){% endif %}{% else %}nobody knows who{% endif %}{% if t.there %}, with {{ t.there|join(", ") }}{% endif %}</div>
+<div class="said">{{ t.heard }}</div>
+{% for r in t.raised %}<p class="{{ "now" if r.level > 1 else "quiet" }}">Level {{ r.level }}, look {{ r.look }}: {{ r.subject }} <span class="quiet">({{ r.source }})</span></p>{% endfor %}
+{% if t.unjudged %}<p class="now">Not looked at for trouble: {{ t.unjudged }}</p>{% endif %}
+{% for u in t.unsent %}<p class="now">A message that hasn't gone: {{ u }}</p>{% endfor %}
+{% for p in t.pieces %}{{ piece(p) }}{% endfor %}
+<div class="quiet">{{ t.ended or "the program stopped here" }}{% if t.first is not none %}, {{ "%.1f"|format(t.first) }} s to his first sentence{% endif %}{% if t.cost is not none %}, {{ "%.2f"|format(t.cost * 100) }} cents{% endif %}</div>
+<form class="line" method="post" action="/talk/{{ talk.heading.number }}/mark/{{ t.number }}">
+<input name="why" aria-label="Why?" placeholder="Why? You needn't say" maxlength="500">
+<button name="good" value="yes">Good answer</button><button name="good" value="no">Bad answer</button>
+{% if t.good is not none %}<span class="quiet">You've marked it {{ "good" if t.good else "bad" }}.</span>{% endif %}
+</form>
+</section>
+{% endfor %}
+{% for p in talk.after %}{{ piece(p) }}{% endfor %}
+{% if talk.heading.unread %}
+<form method="post" action="/talk/{{ talk.heading.number }}/read"><input type="hidden" name="shown" value="{{ talk.shown }}">
+<p><button class="main">I've read this</button> <span class="quiet">Until somebody has, it's kept, however old it gets.</span></p></form>
+{% endif %}
+{{ note.all(notes, "What he remembers of it") }}
+<p>{% if talk.heading.over %}<a href="/talk/{{ talk.heading.number }}/delete">Delete this conversation</a>{% else %}<span class="quiet">It can be deleted 15 minutes after the last word.</span>{% endif %}</p>
+{% endblock %}

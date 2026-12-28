@@ -27,8 +27,9 @@ ONLY = {
     "shared/config.py": {"os", "stat"},
     "shared/log.py": {"os", "traceback"},
 }
-# For the adults, and apart from him: nothing of his may import them. Nor the judge or
-# the trials. But these two of them need both layers, so they start in joined.py.
+# For the adults, and apart from him: nothing of his may import them. Nor the judge,
+# the trials or the adults' pages. But these two of them need both layers, so they
+# start in joined.py.
 APART = {
     "interface/fetch.py",
     "agent/folder.py",
@@ -85,7 +86,8 @@ def his(*where: str) -> list[Path]:
     return [
         p
         for p in everything(*where)
-        if named(p) not in apart and not {"judge", "trials"} & {*p.parent.parts}
+        if named(p) not in apart
+        and not {"judge", "pages", "trials"} & {*p.parent.parts}
     ]
 
 

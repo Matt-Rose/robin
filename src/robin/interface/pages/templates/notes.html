@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% import "note.html" as note %}
+{% block title %}What he remembers{% endblock %}
+{% block main %}
+<h1>What he remembers</h1>
+{% if not notes %}<p>Nothing yet.</p>{% endif %}
+{{ note.all(notes, "The newest first") }}
+{% endblock %}

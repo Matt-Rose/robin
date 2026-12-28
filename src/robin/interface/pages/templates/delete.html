@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}Delete it?{% endblock %}
+{% block main %}
+<h1>Delete {{ what }} {{ number }}?</h1>
+<p>{% if what == "conversation" %}All that was said in it goes, and everything that came of it: notes, flags and requests. What he has repeated in a later conversation stays there.{% else %}Only this note goes. The conversation that it came from stays.{% endif %}</p>
+<p>It can't be undone. Backups hold it for up to 14 days more.</p>
+<form method="post"><button class="gone">Delete it</button> <a href="/">Leave it</a></form>
+{% endblock %}

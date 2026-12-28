@@ -866,7 +866,7 @@ are in the public stand-in, invented; the real ones are private.
 | `src/robin/agent/sight.py` | What he sees |
 | `src/robin/agent/store.py`, `flags.py` | The record. Flags |
 | `src/robin/agent/memory.py`, `nightly.py`, `forget.py` | What he remembers. What's done each night. Making him forget |
-| `src/robin/agent/pages/` | The adults' pages |
+| `src/robin/interface/pages/` | The adults' pages. Built, with a pretend mind (order 37) |
 | `src/robin/agent/judge/` | Runs and scores the examples |
 | `src/robin/agent/whole.py` | Joins them |
 | `src/robin/between.py`, `src/robin/joined.py`, `src/robin/shared/` | What crosses to the interface. What puts the two together. What both use |

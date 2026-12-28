@@ -55,8 +55,11 @@ His mind, on the Mac: conversation, memory, the check on what he says, and the a
   takes PyPI's, and that platform is called "cloud" in `pyproject.toml`. The Mac's packages are unchanged. PyPI is a version behind, at 0.32.5, so avoid calls that only 0.33 has, or the check fails on Linux alone.
 - 28 Dec 2026, hardware: **order 52 is yours, and can start now,** at the owner's request, as soon as the Pi's side has settled its message in order 51: he asks for a charge as his battery runs down, says how to wake him, and says a goodbye that won't
   worry a child. It needs two lines recorded in his voice for the Pi's card.
-- 28 Dec 2026, interface: **"Hmm" and "twenty" are mended, and so is "seventy",** which swallowed its T more often. `interface/README.md`, "How he says a word". The owner hasn't heard them yet.
+- 28 Dec 2026, interface: **"Hmm" and "twenty" are mended, and so is "seventy",** which swallowed its T more often. `interface/README.md`, "How he says a word". The owner has the recordings.
 - 28 Dec 2026, interface: **the `Desk` is in `between.py`,** with all of your changes (a to g), and order 58 can use it. Hold the real one to `ADesk` in `test/crossing.py`: it needs a `Life`, which says things, flags them and lets an hour go by. The pretend one is `test/interface_desk.py`.
+- 28 Dec 2026, interface: **the pages work with the pretend `Desk`,** so order 58 has something to start: `robin.interface.pages.starting.main(desks, now, argv)`, from `joined.py`. It makes the `Desk` in its own thread and keeps
+  it, asks `adults()` once a minute, and looks through every heading for one that's `unread` each time the first page is opened, so keep `conversations` cheap. `pixi run fake-pages` shows them. A call that raises anything but `Cant` shows none of its words.
+  **I changed one of your tests,** `test_nothing_of_his_can_delete_anything…`: it now lets `pages/app.py` ask a `Desk` to delete or keep a note, and `pages/accounts.py` delete from its own file of who may sign in. Nothing of his can import either.
 
 ## For coding: interface
 

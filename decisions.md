@@ -583,3 +583,15 @@ Still proposed: how, below, made in work order 51.
 - **The Mac's silence is respected.** The order plays the recordings only if the Mac can't be reached, and with the Mac there, saying nothing may be right at night. **Accepted:** without the Mac he may say goodbye aloud at night, because the Pi doesn't know the
   quiet hours.
 - **Accepted:** if the Mac loses its file, a flat battery that has sprung back may drive again, until its voltage falls.
+
+## 40. How the adults' pages are made
+
+The libraries were approved by the owner, 28 Dec 2026. The rest is proposed, made in work order 37.
+
+- **FastAPI, with pages made on the server and one small script,** which only passkeys need. The owner's other project uses the same, so its sign-in could be adapted and there's one thing to keep up to date and not two.
+- **Every path is refused unless it's on a short public list.** Rejected: marking each page as private, because the one that's forgotten would be open.
+- **A form is safe from other sites because the browser says where it came from,** and the cookie is never sent with a request from elsewhere. Rejected: a secret in each form, which would be a third way to do the same.
+- **Nobody is ever locked out for wrong guesses, only slowed down,** or a child could keep an adult out. Accepted: a child can make an adult's password wait for 15 minutes. A passkey works meanwhile.
+- **A passkey's count of its uses isn't checked.** A phone that shares its passkeys with the owner's other devices always says 0, so it proves nothing.
+- **They trust the web server in front about who's asking,** so another program on this Mac could claim to be at home. It would still have to sign in.
+- **An adult is asked again who they are before settings and deletions,** and not before reading. Accepted: whoever holds an unlocked phone that's signed in can read.

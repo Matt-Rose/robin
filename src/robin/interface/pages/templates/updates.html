@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Updates{% endblock %}
+{% block main %}
+<h1>Updates that are held back</h1>
+<p>Each of these failed on one of his bodies, so none of them gets it. If you know why, you can let it in after all.</p>
+<ul class="list">
+{% for h in held %}
+<li><strong>{{ h.name }}</strong>: {{ h.why }}
+<form method="post"><input type="hidden" name="name" value="{{ h.name }}"><button>Let it in after all</button></form></li>
+{% else %}
+<li>There are none.</li>
+{% endfor %}
+</ul>
+{% endblock %}
