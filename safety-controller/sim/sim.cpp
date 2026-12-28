@@ -57,6 +57,7 @@ uint8_t crc_table_free(const uint8_t* p, int n) {  // written apart from the cor
 // hand_on: a hand held up close, at hand_mm, in one corner of one depth sensor's view (Part): hand_row and hand_col are 0 or 1,
 // top and left first, as the robot sees it. mount_up, mount_down: how each depth sensor's board is really turned: 1 transposed, 2 rows
 // flipped, 4 columns flipped, added up. -1: as config.hpp says.
+// battery_ma: positive flows out of the battery, negative charges it.
 // The knobs tests can turn, with their normal values.
 #define KNOBS(X) \
   X(edge_on, 0) X(edge_nx, 1) X(edge_ny, 0) X(edge_d, 1e9) \
@@ -72,7 +73,7 @@ uint8_t crc_table_free(const uint8_t* p, int n) {  // written apart from the cor
   X(slip_left, 0) X(slip_right, 0) X(grip_left, 1e9) X(grip_right, 1e9) X(depth_noise, 0) X(dead_floor, -1) X(blind_floor, -1) X(dead_depth, -1) X(hang_main, 0) \
   X(hang_sensors, 0) X(watchdog, 1) X(stall_ms, 0) \
   X(pump_shorted, 0) X(rail_falls, 100) X(sag, 300) X(regen, 300) X(sense, 0) \
-  X(battery_mv, 13200) X(dead_battery, 0) X(only_motor, 0) X(miss_part, -1) X(depth_restarts, 0) \
+  X(battery_mv, 13200) X(battery_ma, 700) X(dead_battery, 0) X(only_motor, 0) X(miss_part, -1) X(depth_restarts, 0) \
   X(hand_on, -1) X(hand_row, 0) X(hand_col, 0) X(hand_mm, 150) X(mount_up, -1) X(mount_down, -1)
 struct Knobs {
 #define X(name, value) double name = value;
@@ -250,7 +251,7 @@ struct Sim {
     if (t >= battery_next && !p.dead_battery) {
       battery_next = t + 200;
       if (!misses(kBatteryPart))
-        battery = {static_cast<uint8_t>(battery.count + 1), static_cast<uint16_t>(p.battery_mv), 700};
+        battery = {static_cast<uint8_t>(battery.count + 1), static_cast<uint16_t>(p.battery_mv), static_cast<int16_t>(p.battery_ma)};
     }
     for (int i = 0; i < kFloor; i++) {
       if (t >= floor_next[i]) {

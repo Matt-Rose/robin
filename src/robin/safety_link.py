@@ -185,7 +185,7 @@ class Status:
     floor_mm: tuple[int, ...]
     battery: Battery
     battery_mv: int  # smoothed over about 5 s
-    battery_ma: int
+    battery_ma: int  # + flows out of the battery, - charges it
     relay_mv: int  # the motors' supply, after the relay's contact
     release_ms: int  # how long the relay last took to let go, 0 = not timed yet
     bad_releases: int  # badly timed, in a row

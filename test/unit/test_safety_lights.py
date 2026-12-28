@@ -193,6 +193,12 @@ def test_a_brief_sag_is_not_a_flat_battery() -> None:
     assert r.lights()[BATTERY] == "green"
 
 
+def test_a_charging_current_reaches_the_pi_as_negative() -> None:
+    r = Robot(battery_ma=-3000)
+    r.run(500)
+    assert r.status.battery_ma == -3000
+
+
 def test_battery_light_does_not_flicker_at_the_threshold() -> None:
     r = Robot(battery_mv=12450)
     r.run(1000)
