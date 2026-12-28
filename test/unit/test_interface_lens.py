@@ -356,9 +356,9 @@ def turned_by_hand(built: float) -> Iterator[Event]:
         # other.
         nod, tilt, turning = angle
         by_hand = nod, tilt, turning + (5 if i % 2 else -5)
-        yield Pose(by_hand, ("limp", "limp", "limp"), False, True)
+        yield Pose(0, by_hand, ("limp", "limp", "limp"), False, True)
         yield from _twice(jpeg.tobytes(), Eye.LEFT)
-        yield Pose(angle, ("holding", "holding", "holding"), False, False)
+        yield Pose(0, angle, ("holding", "holding", "holding"), False, False)
         yield from _twice(jpeg.tobytes(), Eye.LEFT)
 
 

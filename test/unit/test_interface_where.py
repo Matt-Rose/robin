@@ -24,7 +24,7 @@ PLAIN = {
 
 def pose(*angle: float, trusted: bool = False, nod: str = "holding") -> Pose:
     up, tilt, turn = angle or (0, 0, 0)
-    return Pose((up, tilt, turn), (nod, "holding", "holding"), trusted, False)
+    return Pose(0, (up, tilt, turn), (nod, "holding", "holding"), trusted, False)
 
 
 def seen(
