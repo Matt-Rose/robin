@@ -579,6 +579,7 @@ Both lights show throughout, because both the ears and an eye are open.
 - **The quiet spell: he asks after 45 s, and sleeps at 60.** The Pi puts him to sleep after 60 s without speech, whatever the Mac says, and the owner approved that. So
   at 45 s he says something short, such as "Still playing?", and any answer keeps him awake. **This needs no change to the Pi.** If the family finds it a nuisance in long
   thinking games, the change to ask the owner for is a longer limit on the Pi, for these spells only.
+- **He knows who's playing, even somebody who says nothing** (the owner, 28 Dec 2026). He asks at the start who's in and whose turn is first, and keeps count from faces once he knows them (order 57). Somebody who's out of view for a while is still playing.
 - **Noticing his turn:** somebody says so; or the Mac sees movement in front of him stop for 4 s (*guess*) after a move, and he takes a still to see. The video for that stays on the Mac.
 - **How often he looks:** at most one still every 30 s and 40 an hour. Each one shows the white light.
 - **It ends** on goodbye, at the switch, after the quiet spell, or after 2 hours, when he asks whether to go on. He says so each time.

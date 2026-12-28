@@ -568,3 +568,5 @@ Decided by the owner, 28 Dec 2026, on the agent's planner's advice, which had be
 - **If the two disagree, he isn't sure.** Rejected: letting the surer one win, which would make a held-up photo enough.
 - **It still unlocks nothing,** and he never says that somebody is alone, because he only sees what's in front of him.
 - **Rejected: training a model on the children's photos.** A ready-made one compares faces well enough to try first, and nothing learnt from them is left behind in a model.
+- **Whoever was there when a confidence was told may talk about it too** (the owner, 28 Dec 2026), if it's fairly sure that they were. **Accepted:** a mistake about who was in the room could let one out.
+- **Kept for later, the owner's idea: a model that has learnt how the world behaves from video,** such as Meta's V-JEPA. Its strength is foreseeing what an action will do, which an arm would need. He has none, and ROS 2 covers driving. Look at it again with an arm, or if simpler ways can't tell whose turn it is in a game, or that somebody has fallen.

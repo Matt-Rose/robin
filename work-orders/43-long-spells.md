@@ -26,6 +26,8 @@ Asked to play or to help, he stays, takes his turn, and stops when he should.
 - Watching for movement is done on the Mac. A still goes to Claude at most every 30 s, and 40 an hour.
 - **Nothing from the private folder comes into this repository,** in code, tests, output that's committed, or a commit message. Tests use the stand-in.
 
+- **He knows who's playing, those who say nothing included** (the owner, 28 Dec 2026). He asks at the start, and takes what the interface says of who's in the room as evidence, once there is any (order 57). He works without it.
+
 ## Your call
 
 - How movement is noticed. Recommended: how much changes between small frames, before anything cleverer.
@@ -38,6 +40,7 @@ Asked to play or to help, he stays, takes his turn, and stops when he should.
 ## Done when
 
 - Scripted games of an hour, in quick time: he never sleeps while people answer him, always sleeps within 65 s once they stop, and says so each time.
+- In the scripted games, somebody who never speaks still gets their turn, and somebody who joins or leaves half way is counted right, 9 times in 10.
 - Tests of each ending: goodbye, the switch, the quiet spell, two hours, and the spending cap.
 - Asked by somebody on a television, he doesn't start.
 - What an hour really costs is in `agent/README.md`.

@@ -20,10 +20,12 @@ One judgement of who's speaking, from voice and face together, and one of who's 
 - **What crosses is a label and how sure it is,** `Speaker` in `src/robin/between.py`, as now. New beside it: who has been seen in this waking, when last, and how sure. The mind decides what either is worth.
 - **Voice and face are counted as separate evidence,** and either may be missing. Which face goes with a voice is judged by direction, and by whose mouth moves if that can be told. With several faces and no good direction, the faces say who may be there, and not who spoke.
 - **If they disagree, he isn't sure.** One never outvotes the other.
+- **Somebody who says nothing counts as well** (the owner, 28 Dec 2026): a game needs to know who's playing, and a confidence may be talked about with whoever was there when it was told. So being in the room is judged by itself, not from who has spoken.
+- **For a confidence, only a sure sighting counts,** at the time that it was told. How sure is the mind's to say, so give the figure and the time, not a yes.
 - **What somebody says about who they are is evidence too,** and less than either of the others when it contradicts them.
 - **Not seeing anybody else doesn't mean that nobody's there.** He sees only what's in front of him. So this never says "alone", only who has been seen or heard.
 - **It's done on the Mac.** Claude is given names and how sure, never a face to name, and the numbers go nowhere.
-- **Faces are only looked at while he's awake and his lights say that he's watching.** Nothing about who was where, or when, is kept, but the label on each line of a conversation.
+- **Faces are only looked at while he's awake and his lights say that he's watching.** Nothing about who was where, or when, is kept, but the label on each line of a conversation and who was there with it.
 - **It unlocks nothing.** A photo held up to him, or a recording, may fool it.
 
 ## Your call
@@ -40,7 +42,7 @@ One judgement of who's speaking, from voice and face together, and one of who's 
 
 - Measured with his own cameras and microphones, or with the Mac's until there are any, and said which. For voice alone, face alone, and both: how often the name is right, and how often there is one.
 - **The bar is order 46's, for both together:** right at least 19 times in 20 when he gives a name, a name at least half the time, and a child taken for an adult less than 1 time in 100.
-- Invented scenes: two people of whom one speaks, somebody behind him, a photo on a wall, a face on a screen, voice and face that disagree, nobody enrolled, and only one of the two working.
+- Invented scenes: two people of whom one speaks, four round a board game of whom one never speaks and one goes out for a minute, somebody behind him, a photo on a wall, a face on a screen, voice and face that disagree, nobody enrolled, and only one of the two working.
 - A test for each way in which the evidence is missing: he then says "a child" or "a person", and never a name.
 - A sabotage rule for each new rule, `interface/README.md` says what is built, and `pixi run check` passes.
 

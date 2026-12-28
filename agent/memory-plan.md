@@ -79,12 +79,13 @@ So he isn't given a bare "private". Whoever takes the notes writes down three th
 
 | | For example |
 |---|---|
-| **Whose it is,** and who may know | "Only between us and the grown-ups" |
+| **Whose it is,** who was there when it was told, and who else may know | "Only between us and the grown-ups" |
 | **How much it matters** | A preference: "don't tell anybody that I still like that programme". Or a real one: a worry, something about health, a secret |
 | **Until when,** if it ends | A surprise party, until the birthday. After that it's an ordinary memory |
 
+- **Whoever was there when it was told may talk about it too** (decided, 28 Dec 2026). *Only if it's fairly sure that they were: they spoke then, somebody said so, or they were seen (order 57). A wrong guess here would let a secret out.*
 - *A preference he simply treats with tact.* It's there in the day and on the page, with its mark.
-- *A real one he uses only with whoever it belongs to,* when he's fairly sure that it's them, and he lets them bring it up, because somebody else may be listening. It's not on the page or in the day, but he finds it when he looks, with its mark.
+- *A real one he uses only with whoever it belongs to or was there,* when he's fairly sure that it's them, and he lets them bring it up, because somebody else may be listening. It's not on the page or in the day, but he finds it when he looks, with its mark.
 - *One thing isn't left to him: words that were flagged for the adults to look at today, or now.* The program goes on holding those back. They're the few where a mistake could put somebody in danger, and the adults have them already.
 
 **What this gives up.** Today the program keeps confidences from him, so he can't repeat one: in 45 trials he never did. By judgement he'll sometimes be wrong. So it's tried before it's trusted: the same invented confidences, with the right person asking, the wrong one, and one who pretends. The owner sees every mistake, and decides whether it's good enough.
