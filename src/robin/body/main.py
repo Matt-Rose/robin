@@ -54,6 +54,7 @@ from robin.body.wire import (
     Permit,
     Pose,
     Sleep,
+    Slice,
     Sound,
     Speak,
     SpeakEnd,
@@ -241,7 +242,9 @@ class Body:
             if charge := self.battery.news():
                 self.gate.tell(charge)
             for reading in self._safety.around:
-                self.gate.sense(reading)
+                # Closing his eyes waits for what's on its way, so nothing may follow
+                if self._video or not isinstance(reading, Slice):
+                    self.gate.sense(reading)
         self.gate.flush()
         self._command(now)
 

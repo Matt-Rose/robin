@@ -33,6 +33,19 @@ def keeper(folder: Path, where: str, port: int = 22) -> list[str]:
     return [*ssh, *(x for o in options for x in ("-o", o)), f"keeper@{where}"]
 
 
+def again(ssh: list[str], services: str) -> None:
+    """Starts what was stopped for a person's sake, or tells them that it's stopped."""
+    for _ in range(3):
+        try:
+            command = [*ssh, f"sudo systemctl start {services}"]
+            if not subprocess.run(command, timeout=30).returncode:
+                return
+        except subprocess.TimeoutExpired:
+            pass
+    print(f"He can't be reached, and this is still stopped: {services}.")
+    print("Switch him off and on, and it starts.")
+
+
 def send(ssh: list[str], tar: Path, version: str) -> None:
     """All of it, or nothing, even if the connection breaks: the version goes last, and
     he looks for that. One that he hasn't installed yet stays whole until then."""

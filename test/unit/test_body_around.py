@@ -3,12 +3,14 @@ in a made-up room, with both of his programs."""
 
 import math
 from dataclasses import replace
+from pathlib import Path
 
 import pytest
-from body_sim import World
+from body_sim import Net, World
 from room_sim import ROOM
 from safety_sim import Robot
 
+from robin.body.around import Fitted, fitted
 from robin.body.drive import IDLE
 from robin.body.faults import CANNOT, SEEN
 from robin.body.shape import LIDAR, TRACK
@@ -29,6 +31,7 @@ from robin.body.wire import (
     Trouble,
     Wheels,
 )
+from robin.head_link import Sign
 
 
 def willing() -> World:
@@ -274,3 +277,27 @@ def test_without_the_program_that_drives_nobody_knows_how_they_are() -> None:
     w.driver_stuck = True
     w.run(4000)
     assert {"lidar", "gyro"} <= set(w.got(Trouble)[-1].unsure)
+
+
+def test_closing_his_eyes_waits_for_what_the_lidar_said_and_no_more_follows() -> None:
+    w = sensing()
+    w.net = Net(delay=40)  # so something is always on its way
+    w.run(300)
+    assert Sign.EYES in w.body.gate.holding
+    w.mac.say(Eyes(None))
+    w.run(1500)
+    assert Sign.EYES not in w.visible and not w.wrong
+    w.mac.heard.clear()
+    w.run(500)
+    assert not w.got(Slice)
+
+
+@pytest.mark.parametrize("line", ['lidar_front = "90"', "lidar_front = nan"])
+def test_a_wrong_number_costs_him_his_lidar_and_not_his_wheels(
+    line: str, tmp_path: Path
+) -> None:
+    file = tmp_path / "robin.toml"
+    file.write_text(line + "\ngyro_left = 1\n")
+    assert fitted(file) == Fitted(lidar="")
+    file.write_text("gyro_left = 2\nlidar_front = 90\n")
+    assert fitted(file) == Fitted(gyro="", lidar_front=90)

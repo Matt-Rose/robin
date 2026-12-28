@@ -12,6 +12,7 @@ stopped, so nothing else can drive him, and it's started again at the end.
 
 import argparse
 import json
+import os
 import shlex
 import subprocess
 import sys
@@ -26,6 +27,19 @@ LONGEST = 60  # s for one
 
 type Run = Callable[[str], subprocess.CompletedProcess[str]]
 type Ask = Callable[[str], str]
+
+
+def held(ssh: list[str], command: str) -> subprocess.CompletedProcess[str]:
+    """What the Pi reads from here stays open, and silent, for as long as this end is
+    there. When it closes, whatever closed it, he stops."""
+    ours, its = os.pipe()
+    try:
+        return subprocess.run(
+            [*ssh, command], stdin=ours, capture_output=True, text=True, timeout=LONGEST
+        )
+    finally:
+        os.close(its)
+        os.close(ours)
 
 
 def keep(folder: Path, name: str, text: str) -> Path:
@@ -90,9 +104,7 @@ def main() -> int:
     ssh = deploy.keeper(a.keys, a.where or f"{card.read(a.keys).name}.local")
 
     def run(command: str) -> subprocess.CompletedProcess[str]:
-        return subprocess.run(
-            [*ssh, command], capture_output=True, text=True, timeout=LONGEST
-        )
+        return held(ssh, command)
 
     try:
         if run("sudo systemctl stop robin-drive").returncode:
@@ -108,7 +120,7 @@ def main() -> int:
     except KeyboardInterrupt, EOFError:
         print()
     finally:
-        subprocess.run([*ssh, "sudo systemctl start robin-drive"], timeout=LONGEST)
+        deploy.again(ssh, "robin-drive")
     return 0
 
 

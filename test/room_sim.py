@@ -56,6 +56,8 @@ class PretendLidar:
     stalled: bool = False  # its motor can't turn
     broken: bool = False  # it protects itself, and says so
     forgets: int = 0  # questions about its health that it leaves unanswered
+    mumbles: int = 0  # and about its ways to scan
+    drops: int = 0  # whole packets of readings that never arrive
     plain: bool = False  # it has no dense way to scan
     damaged: float = 0  # the share of bytes that arrive wrong
     lost: float = 0  # the share that don't
@@ -131,6 +133,8 @@ class PretendLidar:
                 self.forgets -= 1
             case 0x52 if not scanning:
                 self._answer(0x06, bytes([2 if self.broken else 0, 0, 0]))
+            case 0x84 if self.mumbles:
+                self.mumbles -= 1
             case 0x84 if not scanning:
                 self._configuration(payload)
             case 0x82 if payload == b"\x01\0\0\0\0" and not self.broken:
@@ -185,6 +189,9 @@ class PretendLidar:
         body = struct.pack("<41H", angle, *self._packet)
         check = _xor(body)
         self._fresh, self._packet = False, []
+        if self.drops:
+            self.drops -= 1
+            return
         self._say(bytes([0xA0 | check & 15, 0x50 | check >> 4]) + body)
 
 

@@ -232,6 +232,17 @@ def test_it_wont_build_with_something_missing(folder: Path, gone: str) -> None:
         card.read(folder)
 
 
+@pytest.mark.parametrize("line", ['lidar_front = "90"', "gyro_left = 0"])
+def test_it_wont_build_with_a_setting_that_makes_no_sense(
+    folder: Path, line: str
+) -> None:
+    file, name = folder / "robin.toml", line.split()[0]
+    kept = [x for x in file.read_text().splitlines() if not x.startswith(name)]
+    file.write_text("\n".join([*kept, line]) + "\n")
+    with pytest.raises(card.Refused, match=name):
+        card.read(folder)
+
+
 def test_it_wont_build_with_another_wake_word_file(folder: Path) -> None:
     (folder.parent / "hello_robin.onnx").write_bytes(b"another")
     with pytest.raises(card.Refused, match="hello_robin"):

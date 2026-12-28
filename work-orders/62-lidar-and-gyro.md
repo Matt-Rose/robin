@@ -86,6 +86,7 @@ The Pi reads the lidar and the gyro and passes both to the Mac with good times o
 - **Damaged and lost bytes, a pulled lead, a stalled motor and silence** are each noticed, and none made a wrong reading.
 - **It also has what 59 left:** `pixi run braking` starts each stop on the floor and fetches its recording.
 - **For the owner:** he can't look round with the lidar unless he may drive.
+- **Its review** found seven things, all mended: above all, what was on its way when his eyes closed could still have left, and Ctrl-C on the Mac didn't stop a run that was being recorded.
 - **Hardware:** no part is missing. What to check on the real ones is in the README.
 
 ## Verdict

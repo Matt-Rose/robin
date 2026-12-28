@@ -10,7 +10,7 @@ import math
 import termios
 import tomllib
 from collections.abc import Callable
-from dataclasses import dataclass, fields
+from dataclasses import dataclass, fields, replace
 from pathlib import Path
 
 import serial
@@ -37,7 +37,19 @@ class Fitted:
 def fitted(robin_toml: Path) -> Fitted:
     known = {f.name for f in fields(Fitted)}
     settings = tomllib.loads(robin_toml.read_text())
-    return Fitted(**{k: v for k, v in settings.items() if k in known})
+    his = Fitted(**{k: v for k, v in settings.items() if k in known})
+    # He can drive without them, so a wrong number mustn't end the program that drives.
+    if not is_angle(his.lidar_front):
+        print(f"lidar_front is {his.lidar_front!r}, so he goes without his lidar")
+        his = replace(his, lidar="", lidar_front=0)
+    if his.gyro_left not in (1, -1):
+        print(f"gyro_left is {his.gyro_left!r}, so he goes without his gyro")
+        his = replace(his, gyro="", gyro_left=1)
+    return his
+
+
+def is_angle(x: object) -> bool:
+    return isinstance(x, int | float) and math.isfinite(x)
 
 
 class Reopened:
@@ -89,8 +101,10 @@ class Sensors:
         open_lidar: Callable[[], Port],
         open_gyro: Callable[[], Port],
         wires: Wires,
+        whole: bool = False,
     ) -> None:
-        self._lidar = Lidar(clock, his.lidar_front) if his.lidar else None
+        """`whole`: with what his own struts hide, for wired.py."""
+        self._lidar = Lidar(clock, his.lidar_front, whole) if his.lidar else None
         self._gyro = Turning(wires, clock, his.gyro_left) if his.gyro else None
         self._lidar_port = Reopened(open_lidar, clock)
         self._gyro_port = Reopened(open_gyro, clock)
@@ -122,11 +136,12 @@ def port(path: str, baud: int) -> Port:
         raise OSError(*e.args) from e
 
 
-def real(his: Fitted, clock: Callable[[], float]) -> Sensors:
+def real(his: Fitted, clock: Callable[[], float], whole: bool = False) -> Sensors:
     return Sensors(
         clock,
         his,
         lambda: port(his.lidar, LIDAR_BAUD),
         lambda: port(his.gyro, GYRO_BAUD),
         RealWires(),
+        whole,
     )

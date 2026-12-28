@@ -222,6 +222,9 @@ class Listener:
         while len(self._buffer) >= HEADER.size:
             kind, _, flags, length, _ = HEADER.unpack_from(self._buffer)
             whole = len(self._buffer) >= HEADER.size + length
+            if kind in (LIDAR, GYRO):
+                sign = Sign.EYES if kind == LIDAR else Sign.EARS
+                self._w.need(sign, f"{self._w.ms} ms: the room left without {sign!r}")
             if kind in (SOUND, VIDEO, STILL):
                 self._judge(kind, flags, whole, length)
                 kinds.add(kind)
@@ -718,8 +721,9 @@ class World:
         if data[0] in (LIDAR, GYRO):
             if self.body.attention.state.value != 2:
                 self.wrong.append(f"{self.ms} ms: what's around him, while he's asleep")
-            if data[0] == LIDAR and Sign.EYES not in self.visible:
-                self.wrong.append(f"{self.ms} ms: a room's shape, with dark eyes")
+            sign = Sign.EYES if data[0] == LIDAR else Sign.EARS
+            if sign not in self.body.gate.holding:
+                self.wrong.append(f"{self.ms} ms: the deadman wasn't told of {sign!r}")
         if data[0] not in (SOUND, VIDEO, STILL):
             return
         if self.body.attention.state.value != 2:

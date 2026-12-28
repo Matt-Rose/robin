@@ -25,6 +25,8 @@ from typing import Any
 import write_card
 from machine import CACHE, Machine, debian, layer, private, seed
 
+from robin.body.around import is_angle
+
 ROOT = Path(__file__).resolve().parent.parent.parent
 FOLDER = Path.home() / ".config/robin/card"
 # The last is where his shape is written: shape.py
@@ -99,6 +101,8 @@ def read(folder: Path) -> Private:
         "[A-Z]{2}", p.country
     ):
         raise Refused("robin.toml: the name or the country isn't in the right form.")
+    if not is_angle(p.lidar_front) or p.gyro_left not in (1, -1):
+        raise Refused("robin.toml: lidar_front is in degrees, and gyro_left 1 or -1.")
     if not 8 <= len(p.password) <= 63:
         raise Refused("robin.toml: a Wi-Fi password has 8 to 63 characters.")
     missing = [n for n in needed(p.name) if not (folder / n).is_file()]

@@ -307,16 +307,19 @@ class Gate:
 
     def sense(self, m: Around) -> None:
         """Where things and people are around him is private too. It goes only while
-        he's awake, and the lidar's only while his eyes are lit. Nothing waits: what a
-        slow link has no room for is lost, and never in the way of his hearing."""
+        he's awake, and the lidar's only while his eyes are lit, which they stay until
+        the Mac has it. Nothing waits here: what a slow link has no room for is lost,
+        and never in the way of his hearing."""
         a = self._attention
         if not self.connected or a.state is not State.AWAKE or m.at < a.since:
             return
-        if isinstance(m, Slice) and not self._showing(Sign.EYES):
+        sign = Sign.EYES if isinstance(m, Slice) else Sign.EARS  # lit while he's awake
+        if not self._showing(sign):
             return
         line, data = self._lines[Channel.TALK], encode(m)
         if line.waiting + len(data) <= line.room / 2:
-            line.send(data, self._clock())
+            self.holding |= sign  # first, for the deadman to see
+            line.send(data, self._clock(), sign)
 
     # ---- what needs a light ----
 

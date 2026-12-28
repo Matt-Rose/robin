@@ -114,7 +114,10 @@ class Packets:
     """Finds the packets in what arrives. A damaged or missing one is left out, and so
     is the one before it, whose angles only the next can tell."""
 
-    def __init__(self, front: float = 0, each: float = EACH) -> None:
+    def __init__(
+        self, front: float = 0, each: float = EACH, whole: bool = False
+    ) -> None:
+        self._whole = whole  # his own struts too
         self._front = front  # degrees, clockwise, from its own 0 to his front
         self._each = each  # s
         self._step = 360 * READINGS * each / TURN  # degrees in a packet
@@ -149,21 +152,24 @@ class Packets:
         self, left: float, angle: float, fresh: bool, mm: list[int]
     ) -> Slice | None:
         """`fresh`: it says that its angles don't go on from the last."""
-        last, self._last = self._last, None
-        if last is None or fresh:
+        last = None if fresh else self._last
+        went = (angle - last[1]) % 360 if last else 0
+        if abs(went - self._step) > UNEVEN * self._step:
+            last = None  # one is missing between them, or the angle is wrong
+        if last is None:
             self._steady.begin()
         ended = self._steady.at(left)
         self._last = ended - (READINGS - 1) * self._each, angle, mm
-        if last is None or fresh:
+        if last is None:
             return None
         at, was, readings = last
-        went = (angle - was) % 360
-        if abs(went - self._step) > UNEVEN * self._step:
-            self._steady.begin()
-            return None  # one is missing between them, or the angle is wrong
         start, step = wrap(self._front - was), -went / READINGS
         kept = (
-            HIMSELF if hidden(wrap(start + i * step)) else x if x <= FAR else NOTHING
+            HIMSELF
+            if not self._whole and hidden(wrap(start + i * step))
+            else x
+            if x <= FAR
+            else NOTHING
             for i, x in enumerate(readings)
         )
         return Slice(at, self._each, start, step, tuple(kept))
@@ -176,14 +182,17 @@ class Lidar:
     """Keeps it turning while it's wanted, and still when it isn't. Give it whatever has
     come and send what it says, at every tick."""
 
-    def __init__(self, clock: Callable[[], float], front: float = 0) -> None:
-        self._clock, self._front = clock, front
+    def __init__(
+        self, clock: Callable[[], float], front: float = 0, whole: bool = False
+    ) -> None:
+        self._clock, self._front, self._whole = clock, front, whole
         self._wanted = False
         self._buffer = bytearray()
         self._packets: Packets | None = None
         self._found: list[Slice] = []
         # When it was last told to stop. None: it's been told to scan, or won't listen.
         self._stopped_at: float | None = clock()
+        self._heard = True  # it has answered since, so it did stop
         self._answers = self._works = self._scans = True
         self._quiet = False  # it was told to scan, and nothing good came
         self._steps = self._run()
@@ -198,8 +207,10 @@ class Lidar:
 
     @property
     def turning(self) -> bool:
-        """Or it may be."""
-        return self._stopped_at is None or self._clock() < self._stopped_at + COASTS
+        """Or it may be. If it was scanning, and has said nothing since it was told to
+        stop, it may never have heard that."""
+        stopped = self._stopped_at
+        return stopped is None or not self._heard or self._clock() < stopped + COASTS
 
     def tick(self, came: bytes, wanted: bool) -> tuple[bytes, list[Slice]]:
         self._wanted = wanted
@@ -236,8 +247,8 @@ class Lidar:
         self._quiet = chosen is None
         if chosen and self._wanted:
             mode, each = chosen
-            self._packets = Packets(self._front, each)
-            self._stopped_at = None
+            self._packets = Packets(self._front, each, self._whole)
+            self._stopped_at, self._heard = None, False
             yield scan(mode)
             yield from self._scan()
             self._packets, self._stopped_at = None, self._clock()
@@ -280,6 +291,7 @@ class Lidar:
         self._answers = answer is not None and len(answer) == 3
         if not answer or not self._answers:
             return False
+        self._heard = True  # it doesn't answer while it scans
         self._works = answer[0] != BROKEN
         if not self._works:
             yield RESET
@@ -288,10 +300,11 @@ class Lidar:
 
     def _about(self, what: int, mode: int | None = None) -> Steps[bytes | None]:
         """The answer begins with the question."""
-        answer = yield from self._ask(asks(what, mode), IS_CONF)
-        if answer is None or answer[:4] != struct.pack("<I", what):
-            return None
-        return answer[4:]
+        for _ in range(TRIES):
+            answer = yield from self._ask(asks(what, mode), IS_CONF)
+            if answer and answer[:4] == struct.pack("<I", what):
+                return answer[4:]
+        return None
 
     def _choose(self) -> Steps[tuple[int, float] | None]:
         """The number of the way that's wanted, and how long each reading takes."""

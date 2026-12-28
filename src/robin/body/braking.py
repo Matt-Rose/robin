@@ -8,11 +8,13 @@ prints: body/system/braking.py.
 """
 
 import json
+import select
 import sys
 import time
 import tomllib
 from collections.abc import Callable
 from pathlib import Path
+from typing import TextIO
 
 from robin.body.around import GYRO_BAUD, RealWires, fitted, port
 from robin.body.gyro import STARTS, Wires
@@ -43,6 +45,17 @@ def awake(
     raise NotReady("his gyro says nothing")
 
 
+def attended(sleep: Callable[[float], None], stdin: TextIO) -> Callable[[float], None]:
+    """Whoever started this may have gone, or pressed Ctrl-C: then he stops at once."""
+
+    def watched(seconds: float) -> None:
+        sleep(seconds)
+        if select.select([stdin], [], [], 0)[0] and not stdin.read(1):
+            raise NotReady("nobody is there any more")
+
+    return watched
+
+
 def record(
     what: str,
     looked: bool,
@@ -69,7 +82,7 @@ def main(folder: Path, what: str, looked: bool) -> int:
             port(fitted(folder / "robin.toml").gyro, GYRO_BAUD),
             RealWires(),
             time.monotonic,
-            time.sleep,
+            attended(time.sleep, sys.stdin),
         )
     except (NotReady, OSError) as e:
         print(e, file=sys.stderr)

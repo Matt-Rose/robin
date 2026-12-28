@@ -2,15 +2,17 @@
 against a pretend Pi."""
 
 import json
+import os
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
 from room_sim import PretendGyro
 from safety_sim import Robot
 
-from robin.body.braking import record
-from robin.braking_run import NotReady
+from robin.body.braking import attended, record
+from robin.braking_run import NotReady, Plan, record_stop
 from robin.safety_link import Link
 
 braking = pytest.importorskip("braking")
@@ -76,6 +78,50 @@ def test_with_a_silent_gyro_he_never_sets_off() -> None:
     with pytest.raises(NotReady, match="gyro"):
         f.record(PLAN)
     assert f.robot.travel == 0
+
+
+def test_when_the_mac_goes_he_stops_at_once() -> None:
+    ours, its = os.pipe()
+    f = Floor()
+    with open(ours) as stdin:
+        slept = attended(f.sleep, stdin)
+
+        def hang_up(seconds: float) -> None:
+            nonlocal its
+            if its and f.robot.travel > 50:
+                os.close(its)
+                its = 0
+            slept(seconds)
+
+        plan, link = Plan(**json.loads(PLAN)), Link(f, f.clock, hang_up)
+        f.gyro.set(True)
+        f.gyro.set(False)
+        f.sleep(1)
+        with pytest.raises(NotReady, match="nobody"):
+            record_stop(link, f.gyro, plan, f.clock, hang_up)
+    f.sleep(1)
+    assert 50 < f.robot.travel < 150 and f.robot.speed == 0
+
+
+def test_what_the_pi_reads_from_the_mac_stays_open_until_its_done() -> None:
+    script = "import select, sys; print(select.select([sys.stdin], [], [], 0.3)[0])"
+    assert braking.held([sys.executable, "-c"], script).stdout == "[]\n"
+
+
+def test_if_he_cant_be_reached_somebody_is_told(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    codes = [255, 0, 255, 255, 255]
+
+    def run(command: list[str], timeout: float) -> subprocess.CompletedProcess[str]:
+        del timeout
+        return subprocess.CompletedProcess(command, codes.pop(0))
+
+    monkeypatch.setattr(braking.deploy.subprocess, "run", run)
+    braking.deploy.again(["ssh"], "robin-drive")
+    assert not capsys.readouterr().out and len(codes) == 3
+    braking.deploy.again(["ssh"], "robin-drive")
+    assert "still stopped: robin-drive" in capsys.readouterr().out
 
 
 class Pi:

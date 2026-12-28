@@ -1407,8 +1407,8 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
     (
         "the lidar with dark eyes",
         GATE,
-        "if isinstance(m, Slice) and not",
-        "if 0 and not",
+        "        if not self._showing(sign):\n            return\n",
+        "",
     ),
     ("the lidar crowds out sound", GATE, "<= line.room / 2:", "<= 1 << 30:"),
     ("sensing past its door", GATE, "if isinstance(m, Slice | Gyro):", "if 0:"),
@@ -1437,7 +1437,7 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
         "a gap isn't noticed",
         LIDAR,
         "if abs(went - self._step) > UNEVEN * self._step:",
-        "if 0:",
+        "if last and 0:",
     ),
     (
         "it turns the wrong way",
@@ -1446,7 +1446,7 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
         "wrap(was - self._front), went",
     ),
     ("its front is forgotten", LIDAR, "wrap(self._front - was)", "wrap(-was)"),
-    ("his struts are walls", LIDAR, "if hidden(wrap(start + i * step))", "if 0"),
+    ("his struts are walls", LIDAR, "hidden(wrap(start + i * step))", "0"),
     (
         "late bytes make late times",
         LIDAR,
@@ -1512,7 +1512,7 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
         "self.around.append(m)",
         "pass",
     ),
-    ("he sets off with a silent gyro", BRAKING, "raise NotReady(", "print("),
+    ("he sets off with a silent gyro", BRAKING, 'raise NotReady("his', 'print("his'),
     (
         "an unfinished recording is kept",
         RUNS,
@@ -1521,6 +1521,75 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
     ),
     ("anything typed starts him", RUNS, 'if said.strip() in ("", "l"):', "if 1:"),
     ("a serial port is off", CHECK, "for port in 2 3 4; do", "for port in 4; do"),
+    # what the review of all that found
+    (
+        "the lidar's last word needs no light",
+        GATE,
+        "sign = Sign.EYES if isinstance(m, Slice) else Sign.EARS",
+        "sign = Sign.EARS",
+    ),
+    (
+        "the deadman isn't told of the room",
+        GATE,
+        "            self.holding |= sign  # first",
+        "            pass  # first",
+    ),
+    (
+        "his eyes can't close while it turns",
+        MAIN,
+        "if self._video or not isinstance(reading, Slice):",
+        "if 1:",
+    ),
+    (
+        "a lost answer about its ways is a fault",
+        LIDAR,
+        "for _ in range(TRIES):\n            answer = yield from self._ask(asks",
+        "for _ in range(1):\n            answer = yield from self._ask(asks",
+    ),
+    (
+        "one that heard nothing seems still",
+        LIDAR,
+        "return stopped is None or not self._heard or",
+        "return stopped is None or",
+    ),
+    (
+        "a gap leaves the times wrong",
+        LIDAR,
+        "        if last is None:\n            self._steady.begin()\n",
+        "",
+    ),
+    (
+        "a wrong angle ends the program that drives",
+        AROUND,
+        "if not is_angle(his.lidar_front):",
+        "if 0:",
+    ),
+    ("a gyro may count any way", AROUND, "if his.gyro_left not in (1, -1):", "if 0:"),
+    (
+        "a card with a wrong angle",
+        CARD,
+        "not is_angle(p.lidar_front) or p.gyro_left not in (1, -1)",
+        "p.gyro_left not in (1, -1)",
+    ),
+    (
+        "a card with a gyro that counts wrongly",
+        CARD,
+        "not is_angle(p.lidar_front) or p.gyro_left not in (1, -1)",
+        "not is_angle(p.lidar_front)",
+    ),
+    (
+        "he drives on when the Mac has gone",
+        BRAKING,
+        "and not stdin.read(1)",
+        "and stdin.read(1)",
+    ),
+    ("the Mac seems gone at once", RUNS, "stdin=ours, ", "stdin=-3, "),
+    (
+        "nobody is told that he's still stopped",
+        DEPLOY,
+        "    print(f\"He can't be reached, and",
+        "    (f\"He can't be reached, and",
+    ),
 ]
 
 

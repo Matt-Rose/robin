@@ -207,6 +207,7 @@ def test_a_lead_pulled_out_is_noticed_and_works_again_when_its_back() -> None:
         t.run(20)
         faults.add(t.ours.fault)
         assert tick != 249 or t.ours.fault == "silent"
+        assert tick > 249 or t.ours.turning, "it never heard that it should stop"
     assert faults == {"", "silent"}, "one lead is one fault"
     assert t.run(1000) and not t.ours.fault and worst(t) < 40
 
@@ -220,14 +221,29 @@ def test_one_that_wont_listen_is_known_to_turn_still() -> None:
     assert t.ours.fault == "silent"
 
 
-def test_a_single_answer_lost_is_no_fault() -> None:
+@pytest.mark.parametrize("knob", ["forgets", "mumbles"])
+def test_a_single_answer_lost_is_no_fault(knob: str) -> None:
     t = Table()
     t.run(3000)
-    t.its.forgets = 1
-    for _ in range(40):
+    setattr(t.its, knob, 1)
+    t.wanted = knob == "mumbles"
+    for _ in range(60):
         t.run(100)
         assert not t.ours.fault
-    assert not t.its.forgets
+    assert not getattr(t.its, knob)
+    assert bool(t.found) == t.wanted
+
+
+@pytest.mark.parametrize("many", [4, 7])
+def test_after_a_gap_the_times_are_no_worse_than_at_the_start(many: int) -> None:
+    """One look out, at most: 20 ms, which is 100 mm at the far wall."""
+    t = scanning()
+    t.turns = 2.0
+    t.run(500)
+    for _ in range(5):
+        t.its.drops = many
+        t.run(150)
+        assert t.found and worst(t) < 120
 
 
 def test_another_make_with_no_dense_mode_isnt_believed() -> None:
