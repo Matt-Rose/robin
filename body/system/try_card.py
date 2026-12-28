@@ -197,6 +197,47 @@ def he_cannot_reach_beyond_the_home(c: Card) -> None:
         need(m.run(f"{his} id -Gn").split().count("video") == 1, "no cameras for him")
 
 
+# As the safety controller's port: it notes when each order comes, until it's stopped.
+PORT_OF_THE_PICO = """
+import os, pty, select, time, tty
+master, slave = pty.openpty()
+tty.setraw(slave)
+print(os.ttyname(slave), flush=True)
+at = []
+while not os.path.exists("/tmp/stop"):
+    if select.select([master], [], [], 0.5)[0]:
+        at += [time.monotonic()] * os.read(master, 4096).count(0)
+at = [t for t in at if t > at[-1] - 20]
+print(len(at), round(1000 * max(b - a for a, b in zip(at, at[1:]))))
+"""
+
+
+def the_driving_program_keeps_its_pace(c: Card) -> None:
+    """The safety controller stops him after 200 ms without an order. Both processors
+    have more than enough to do, as greedy as his main program may be."""
+    python = "/opt/robin/.pixi/envs/body/bin/python"
+    greedy = "sudo systemd-run -q --slice=robin.slice --uid=robin -p Nice=-10"
+    with c.machine() as m:
+        m.wait(STARTS)
+        need(m.run("systemctl is-active robin-drive").strip() == "active", "not there")
+        m.run("cat > /tmp/port.py", 10, PORT_OF_THE_PICO.encode())
+        m.run(f"nohup {python} /tmp/port.py > /tmp/said 2>&1 < /dev/null &")
+        m.run("until [ -s /tmp/said ]; do sleep 0.1; done")
+        port = m.run("head -1 /tmp/said").strip()
+        m.run(f"sudo chown robin {port}")
+        line = f's|^safety = .*|safety = "{port}"|'
+        m.run(f"sudo sed -i '{line}' /etc/robin/robin.toml")
+        for _ in range(3):
+            m.run(f"{greedy} {python} -c 'while True: pass'")
+        m.run("sudo systemctl restart robin-drive robin && sleep 30")
+        m.run("touch /tmp/stop; sleep 1")
+        orders, longest = map(int, m.run("tail -1 /tmp/said").split())
+    print(
+        f"    {orders / 20:.0f} orders a second, and at most {longest} ms between two"
+    )
+    need(orders >= 20 * 20 and longest < 150, "too slow for the safety controller")
+
+
 def whatever_is_written_is_gone(c: Card) -> None:
     with c.machine() as m:
         m.wait(STARTS)
@@ -315,6 +356,7 @@ def main() -> int:
         only_the_microphone_board_may_have_sound,
         only_the_macs_key_gets_in,
         he_cannot_reach_beyond_the_home,
+        the_driving_program_keeps_its_pace,
         whatever_is_written_is_gone,
         he_can_switch_the_pi_off_and_nothing_else,
         cuts_without_the_read_only_layer,

@@ -36,11 +36,16 @@ from robin.body.wire import (
     CHUNK,
     SILENCE,
     Alive,
+    Allow,
+    Arm,
     BadMessage,
     Channel,
     Chunk,
+    Claude,
+    Clear,
     Counted,
     Decoder,
+    Drive,
     Eye,
     Eyes,
     FromPi,
@@ -263,6 +268,8 @@ class Gate:
                     case (
                         Speak() | Voice() | SpeakEnd() | Hush() | Updates() | Counted()
                     ):
+                        found.append(m)
+                    case Drive() | Arm() | Clear() | Allow() | Claude():
                         found.append(m)
                     case _:
                         self.hang_up("the Mac sent something that only the Pi may")

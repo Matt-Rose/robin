@@ -46,8 +46,8 @@ component". Only the owner sets them.
 - **Head controller: tier 1.** `head-controller/`, `src/robin/neck_*.py`, `src/robin/head_link.py`,
   `test/neck_sim.py`, `test/head_sim.py`, `test/**/test_neck_*.py`, `test/**/test_head_*.py`.
 - **Bench: tier 1.** `bench/`, `src/robin/braking_run.py`, `test/floor_sim.py`, `test/**/test_bench_*.py`. If it outgrows tier 1, recommend a higher one to the owner.
-- **Pi's side: tier 1.** `body/`, `src/robin/body/`, `test/body_sim.py`, `test/fake_*.py`, `test/**/test_body_*.py`.
-  Look at the tier again when driving and mapping join it.
+- **Pi's side: tier 1.** `body/`, `src/robin/body/`, `test/body_sim.py`, `test/drive_sim.py`, `test/fake_*.py`, `test/**/test_body_*.py`.
+  Look at the tier again when mapping joins it.
 - **Agent, his mind, with its tool layer: tier 2.** `agent/`, `src/robin/agent/`, `test/agent_*.py`, `test/**/test_agent_*.py`. It also keeps `src/robin/joined.py`, `test/**/test_joined*.py` and `src/robin/shared/`.
 - **Interface: tier 1** (the owner, 27 Dec 2026). `interface/`, `src/robin/interface/`, `test/interface_*.py`, `test/**/test_interface_*.py`. His hearing, voice and sight on the Mac, the adults' phones and pages, and later mapping.
 - **What the last two share** is `src/robin/between.py`, which says all that crosses, with `test/crossing.py`, `test/sabotaging.py` and `test/unit/test_layers.py`. Either may change them, and tells the other first in `MESSAGES.md`.
@@ -100,6 +100,7 @@ pixi run emulate-head   # runs that on an emulated board. --sabotage breaks its 
 pixi run body-sabotage  # breaks each rule of the Pi's side; a unit test must notice
 pixi run judge-wake FOLDER --model FILE  # is the wake word good enough? FOLDER is private
 pixi run fake-body  # talk to him, on a Mac. fake-body-pretend needs no microphone or camera
+pixi run drive-by-hand # drives him from the Mac's keyboard. With `fake-body --wheels` it needs no robot
 pixi run card disk4 # builds the Pi's system and writes it to that card. --prepare first, once
 pixi run try-card   # tries the card in an emulator, with 100 power cuts. Needs qemu. 10 minutes
 pixi run try-update # his updates, the same way, with 50 power cuts
@@ -152,6 +153,7 @@ changing `body/system/`, `start.py` or his dependencies, and `try-update` too wh
 | Pi's side: updates | Work in an emulator | Never on a Pi. The agent must answer them with `versions.py`. `body/README.md`, "Updates", `decisions.md` 29 |
 | Pi's side: what's wrong with him | Done in simulation | Every fault that the two boards' simulators can make. What counts as suspected is a guess. `body/README.md`, "What's wrong with him", `decisions.md` 30 |
 | Pi's side: his battery | Done in simulation | He stops driving, then says goodbye and shuts the Pi down. The shares and one voltage are guesses. Order 52 has to answer `charge`. `body/README.md`, "His battery", `decisions.md` 39 |
+| Pi's side: driving | Done in simulation | A program of its own. He stops within 0.5 s of the Mac, the Wi-Fi or either program going quiet. How long a request lasts is a guess, until the Wi-Fi is measured where he'll live. `body/README.md`, "Driving", `decisions.md` 43 |
 | Bench: the tool and its tests | Done in simulation | Never with real instruments. `bench/README.md`, `decisions.md` 24 |
 | Bench: its Pico's firmware | Runs in an emulator | Never on a real board. The debug probe's part has never run. `bench/README.md` |
 | Bench: a motor alone | Done in simulation | It settles the battery's voltage. Never with a real motor. `bench/README.md`, "A motor alone" |

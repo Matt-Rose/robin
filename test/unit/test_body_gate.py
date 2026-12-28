@@ -291,6 +291,7 @@ MACS = {
     "versions.py",
     "faults.py",
     "battery_log.py",
+    "by_hand.py",
 }
 GATE_ONLY = set("fcntl secrets select socket ssl sys termios threading".split())
 SAFETY = "robin.safety_link"  # another serial port, which only leads to the Pico
@@ -299,12 +300,15 @@ ONLY = {
     "eyes.py": {"threading"},
     # It only hands the two libraries over, to those who use them.
     "goodbye.py": {"wave"},
-    "start.py": {
-        *("signal", "sounddevice", "sys", "termios", "tomllib", "usb.core", SAFETY)
-    },
+    "start.py": {*("signal", "sounddevice", "sys", "tomllib", "usb.core")},
     "main.py": {SAFETY},
     "symptoms.py": {SAFETY},
     "battery.py": {SAFETY},
+    # The two programs' own sockets, which can't leave the Pi: see the next test
+    "reins.py": {"socket", SAFETY},
+    "shape.py": {"re"},
+    # Its own program. systemd lets it have no socket but that one
+    "drive.py": {"serial", "signal", "sys", "termios", "tomllib", SAFETY},
     # Files, and not a way out: it reads one and writes one, both on the Pi.
     "update.py": {"re"},
     "v4l2.py": {"contextlib", "errno", "fcntl", "mmap", "os", "select"},
@@ -312,8 +316,8 @@ ONLY = {
     "wake.py": {"livekit.wakeword", "numpy", "threading"},
 }
 OURS = {
-    *"attention battery eyes face gate goodbye main neck sound symptoms".split(),
-    *"update v4l2 voice wake wire".split(),
+    *"attention battery eyes face gate goodbye main neck reins shape".split(),
+    *"sound symptoms update v4l2 voice wake wire".split(),
 }
 FORBIDDEN = {"__import__", "eval", "exec", "compile", "open", "globals", "getattr"}
 
@@ -339,10 +343,17 @@ def test_only_the_gate_can_open_a_connection() -> None:
             assert set(names) <= allowed, f"{path.name} imports {names}"
 
 
+def test_his_two_programs_talk_by_a_socket_that_cant_leave_the_pi() -> None:
+    text = (Path(main.__file__).parent / "reins.py").read_text()
+    assert text.count("socket.socket(") == 1
+    assert "socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM)" in text
+    assert text.count("socket.AF_") == 1
+
+
 def test_only_the_gate_encodes_anything() -> None:
     """Nobody else can make the bytes of a message, or reach the gate's own insides."""
     folder = Path(main.__file__).parent
     for path in folder.glob("*.py"):
         text = path.read_text()
-        if path.name not in ("gate.py", "wire.py", "mac.py"):
+        if path.name not in ("gate.py", "wire.py", "mac.py", "reins.py"):
             assert "encode" not in text and "gate._" not in text, path

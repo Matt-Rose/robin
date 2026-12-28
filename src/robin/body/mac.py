@@ -40,6 +40,7 @@ from robin.body.wire import (
     Trouble,
     Update,
     Welcome,
+    Wheels,
     Wish,
     Woken,
     encode,
@@ -55,6 +56,7 @@ type Event = (
     | Speaking
     | Update
     | Charge
+    | Wheels
     | Sound
     | Picture
 )
@@ -91,6 +93,7 @@ class Connected:
         self._news = asyncio.Event()
         self._pictures = Assembler()
         self.gone = ""  # why, once it has
+        self.seen = 0.0  # `at` of the newest Wheels, for whatever asks him to move
 
     def say(self, m: Wish) -> None:
         self._write(Channel.TALK, m)
@@ -115,6 +118,9 @@ class Connected:
             case Woken() | Asleep() | Open() | NoStill() | Trouble() | Pose():
                 self._add(m)
             case Sound() | Speaking() | Update() | Charge():
+                self._add(m)
+            case Wheels():
+                self.seen = m.at
                 self._add(m)
             case Alive():
                 pass

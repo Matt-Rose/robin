@@ -28,10 +28,12 @@ from pathlib import Path
 from head_sim import Head, cfg
 from safety_sim import Robot
 
+from robin.body.drive import Program
 from robin.body.face import amber
 from robin.body.gate import Identity, Picture
 from robin.body.mac import Assembler
 from robin.body.main import Body, Heard
+from robin.body.reins import Reins
 from robin.body.update import Answer, Found
 from robin.body.voice import MOST
 from robin.body.wire import (
@@ -49,6 +51,7 @@ from robin.body.wire import (
     Charge,
     Counted,
     Decoder,
+    Drive,
     Eye,
     EyeLook,
     Eyes,
@@ -74,10 +77,11 @@ from robin.body.wire import (
     Updates,
     Voice,
     Welcome,
+    Wheels,
     encode,
 )
 from robin.head_link import HeadLink, Rgb, Sign
-from robin.safety_link import Link, decode
+from robin.safety_link import decode
 
 _TRUTH = struct.Struct("<dd")  # inside every made-up sound and picture: when, twice
 
@@ -259,6 +263,15 @@ class SimMac:
         self.updates = Updates((), False, "")  # what it answers
         self.kept: Kept | None = None  # of his battery
         self._pictures = Assembler()
+        self.seen = 0.0  # `at` of the newest Wheels
+        self.going: tuple[float, float] | None = None  # speed and turn, to ask for
+        self.asked = -1.0  # `seen` of its newest request to move
+
+    def drive(self) -> None:
+        if self.going:
+            self.say(Drive(self.seen, *self.going))
+            if any(self.going):
+                self.asked = self.seen
 
     def say(self, m: FromMac) -> None:
         for pipe in self._w.pipes:
@@ -287,6 +300,10 @@ class SimMac:
                     pipe.reply(encode(Counted(self.kept)))
                 else:
                     self.kept = m.kept
+            elif isinstance(m, Wheels):
+                self.heard.append(m)
+                self.seen = m.at
+                self.drive()
             elif isinstance(m, Sound) or not hasattr(m, "picture"):
                 self.heard.append(m)
             elif p := self._pictures.add(m):  # pyright: ignore[reportArgumentType]
@@ -529,7 +546,7 @@ class Port:
 
 
 class PicoPort:
-    """The safety controller's. He may listen, and never says anything to it."""
+    """The safety controller's, on USB."""
 
     def __init__(self, world: World) -> None:
         self._w = world
@@ -543,7 +560,32 @@ class PicoPort:
         return found
 
     def write(self, data: bytes, /) -> None:
-        self._w.wrong.append(f"{self._w.ms} ms: told the safety controller something")
+        w = self._w
+        assert w.pico
+        if w.pico_unplugged:
+            raise OSError("unplugged")
+        order = decode(data[:-1])
+        if order is None or order[4] & 2:
+            w.wrong.append(f"{w.ms} ms: told the safety controller {order}")
+        if not (w.pico.enable or w.pico.ack):  # or else the test itself drives him
+            w.pico.feed(data)
+
+
+class SimPost:
+    """The sockets between his two programs. As on Linux, few packets wait."""
+
+    def __init__(self, mine: deque[bytes], theirs: deque[bytes]) -> None:
+        self._mine, self._theirs = mine, theirs
+        mine.clear()
+
+    def send(self, packet: bytes, /) -> None:
+        if len(self._theirs) < 11:
+            self._theirs.append(packet)
+
+    def read(self) -> list[bytes]:
+        found = list(self._mine)
+        self._mine.clear()
+        return found
 
 
 # ---- all of it ----
@@ -557,7 +599,7 @@ class World:
     left: Counter[int] = field(default_factory=Counter[int])  # whole messages, by kind
     names: list[float] = field(default_factory=list[float])  # when each really ended
     closed: list[float] = field(default_factory=list[float])  # nothing newer may leave
-    pico: Robot | None = None  # what drives it, if anything does, isn't his program
+    pico: Robot | None = None
 
     def __post_init__(self) -> None:
         self.random = random.Random(self.seed)
@@ -577,11 +619,15 @@ class World:
         self.recent: deque[Sound] = deque(maxlen=150)
         self.unplugged = self.pico_unplugged = False
         self.from_pico = bytearray()
+        self.news: deque[bytes] = deque()  # to the main program
+        self.orders: deque[bytes] = deque()  # to the one that drives
+        self.driver_stuck = False
         self.stuck = False  # the loop hangs, but the deadman still runs
         self.visible = Sign(0)
         self._dark_at: int | None = None  # both eyes were lit until then
         self._doubts: list[str] = []
         self._told = Sign(0)  # what the head was last asked to show
+        self.start_driver()
         self.since = dict.fromkeys(Sign, float("inf"))
         self.start()
 
@@ -605,12 +651,19 @@ class World:
             self.speaker,
             self._dial,
             self.job,
-            (lambda: Link(PicoPort(self), self.clock)) if self.pico else None,
+            self._reins if self.pico else None,
             self.clock,
             seed=self.seed,
             power=self.power,
             lines=self.lines,
         )
+
+    def start_driver(self) -> None:
+        post = SimPost(self.orders, self.news)
+        self.driver = Program(lambda: PicoPort(self), post, self.clock)
+
+    def _reins(self) -> Reins:
+        return Reins(SimPost(self.news, self.orders), self.clock)
 
     def _first(self) -> int:
         """Where a new program starts counting commands: anywhere, but repeatably."""
@@ -665,6 +718,8 @@ class World:
         r.pi.feed(data)
         self.from_pico += data
         del self.from_pico[:-4096]  # as Linux does, when nobody reads it
+        if self.ms % 20 == 0 and not self.driver_stuck:
+            self.driver.tick()
 
     def _see(self, signs: Sign) -> None:
         """Eyes that go dark may be blinking, closing or failing, and only time tells. A

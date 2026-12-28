@@ -9,6 +9,7 @@ import random
 import time
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field, replace
+from enum import IntFlag
 from typing import Protocol as Interface
 
 from robin.body.attention import Attention, State
@@ -17,6 +18,8 @@ from robin.body.face import Face, Trouble as Shown
 from robin.body.gate import Deadman, Dial, Gate, Picture
 from robin.body.goodbye import Goodbye, NoPower, Power
 from robin.body.neck import Neck
+from robin.body.reins import LASTS, Reins
+from robin.body.shape import MM
 from robin.body.symptoms import (
     BEHIND_HEAD,
     CHIP,
@@ -32,15 +35,23 @@ from robin.body.symptoms import (
 from robin.body.update import Job, NoJob, Updating
 from robin.body.voice import Mouth, Speaker
 from robin.body.wire import (
+    Allow,
+    Arm,
     Asleep,
+    Claude,
+    Clear,
     Counted,
+    Drive,
+    Driving,
     Eye,
     Eyes,
+    Health,
     Hush,
     Look,
     Move,
     NoStill,
     Open,
+    Permit,
     Pose,
     Sleep,
     Sound,
@@ -51,6 +62,7 @@ from robin.body.wire import (
     Still,
     Updates,
     Voice,
+    Wheels,
     Wish,
     Woken,
 )
@@ -63,7 +75,7 @@ from robin.head_link import (
     State as Head,
     Status,
 )
-from robin.safety_link import Link
+from robin.safety_link import Hazard, State as Safe, Status as Pico
 
 TICK = 0.01  # s
 SOON = 0.002  # s, while a picture waits. See between()
@@ -74,6 +86,8 @@ HEAD = 1.0  # s without the head hearing and answering, before the Mac is told
 AWAY = 10.0  # s to show that he can't reach the Mac
 POSE = 0.2  # s between two messages about where the head is, at least
 TURNED = 0.5  # degrees. Less isn't worth a message
+PERMIT = 0.05  # s between two for drive.py. Each lasts LASTS, in case this one dies
+ROLLING, STANDING = 0.05, 0.5  # s between two messages about his wheels
 STILL = 10.0  # s from asking for a still to giving up
 
 
@@ -110,18 +124,20 @@ class Body:
         speaker: Speaker,
         dial: Dial,
         job: Job | None = None,
-        open_safety: Callable[[], Link] | None = None,
+        open_safety: Callable[[], Reins] | None = None,
         clock: Callable[[], float] = time.monotonic,
         seed: int | None = None,
         starting: float = STARTING,
         power: Power | None = None,
         lines: Mapping[Step, bytes] | None = None,
         battery_out: int = 1,
+        online: Callable[[], bool] = lambda: True,
     ) -> None:
         """`seed` is for blinks and the like, for a test that has to repeat. `starting`:
         for how long nothing is said to be wrong, while the devices are being opened.
         `lines`: recordings of what he says at a step of his battery, for when the Mac
-        can't be reached. `battery_out`: as Battery's `out`."""
+        can't be reached. `battery_out`: as Battery's `out`. `online`: has he
+        joined the Wi-Fi?"""
         self._clock = clock
         self._open_head = open_head
         self._microphones = microphones
@@ -156,6 +172,12 @@ class Body:
         self._away_until = -math.inf
         self._pose: Pose | None = None  # the last that the Mac was told
         self._pose_at = -math.inf
+        self._online = online
+        self._allowed = False  # to drive, by an adult
+        self._orders: list[Driving] = []  # for drive.py, after what may be new above
+        self._waits = ""  # why he may not drive now. "": he may
+        self._permit_at = self._wheels_at = -math.inf
+        self._wheels: Wheels | None = None  # the last that the Mac was told
 
     def showing(self, signs: Sign) -> bool:
         """Can people see all of these lights, at this moment?"""
@@ -196,6 +218,7 @@ class Body:
             self._link is not None and self._link.updating,
         )
         self._look(now, found)
+        self._permit(now)
         self._shown = None
         if (MICROPHONES, "", "gone") in found.there:
             self._shown = Shown.DEAF
@@ -204,6 +227,7 @@ class Body:
         self._symptoms.tick(found, self.gate.connected)
         self._tell()
         self._tell_pose(now)
+        self._tell_wheels(now)
         if self.gate.connected:
             for said in self._mouth.news():
                 self.gate.tell(said)
@@ -234,6 +258,59 @@ class Body:
         )
         if self._goodbye.over:
             self.attention.sleep("battery")
+
+    # ---- his wheels ----
+
+    def _why_not(self) -> str:
+        """Why he may not drive. It's asked all the time that he does, too."""
+        if not self._safety.answers:
+            return "the safety controller doesn't answer"
+        if self._updating.busy:
+            return "an update is going in"
+        if not self.battery.may_drive:
+            return "his battery"
+        if self.attention.state is not State.AWAKE:
+            return "he's asleep"
+        if not self.showing(Sign.EYES):
+            return "his eyes are dark"
+        return "" if self._allowed else "no adult has allowed it"
+
+    def _permit(self, now: float) -> None:
+        was, self._waits = self._waits, self._why_not()
+        orders, self._orders = self._orders, []
+        link = self._safety.link
+        if link is None:
+            return
+        if now >= self._permit_at or self._waits != was:
+            self._send_permit(link, now)
+        for m in orders:
+            link.say(m)
+
+    def _send_permit(self, link: Reins, now: float) -> None:
+        self._permit_at = now + PERMIT
+        reached = self.gate.connected
+        link.say(
+            Permit(
+                0 if self._waits else now + LASTS,
+                Health.OK if reached or self._online() else Health.DOWN,
+                Health.OK if reached else Health.DOWN,
+            )
+        )
+
+    def _tell_wheels(self, now: float) -> None:
+        s = self._safety.status
+        if s is None or not self.gate.connected:
+            self._wheels = None
+            return
+        new, old = _wheels(s, self._safety.at, self._waits), self._wheels
+        if old and _standing(old) == _standing(new):
+            rolling = s.state in (Safe.ARMING, Safe.RUN)
+            pause = ROLLING if rolling else STANDING
+            # Without news from the safety controller there's nothing to tell.
+            if new.at == old.at or now < self._wheels_at + pause:
+                return
+        self._wheels, self._wheels_at = new, now
+        self.gate.tell(new)
 
     # ---- the head ----
 
@@ -366,6 +443,10 @@ class Body:
                 self._updating.hear(m)
             case Counted():
                 self.battery.hear(m)
+            case Allow():
+                self._allowed = m.yes
+            case Drive() | Arm() | Clear() | Claude():
+                self._orders.append(m)
             case Still():
                 if not awake or self._still:
                     why = "another is being taken" if awake else "asleep"
@@ -472,6 +553,39 @@ class Body:
                 return
         self._pose, self._pose_at = new, now
         self.gate.tell(new)
+
+
+def _wheels(s: Pico, at: float, waits: str) -> Wheels:
+    stopped = s.state is Safe.STOPPED
+    needs = ""
+    if stopped and Hazard.RELAY_LOCKED in s.hazards | s.causes:
+        needs = "only switching him off and on clears this"
+    elif stopped and s.blocking:
+        needs = f"this has to go first: {', '.join(_names(s.blocking))}"
+    left, right = s.odometer
+    return Wheels(
+        at,
+        s.state.name.lower(),
+        waits,
+        s.stop_id if stopped else 0,
+        _names(s.causes) if stopped else (),
+        needs,
+        _names(s.limits),
+        (float(s.measured[0]), float(s.measured[1])),
+        (left * MM, right * MM),
+        s.boot,
+        s.clearance_mm,
+        s.battery_mv,
+    )
+
+
+def _names(flags: IntFlag) -> tuple[str, ...]:
+    return tuple((f.name or "").lower().replace("_", " ") for f in flags)
+
+
+def _standing(w: Wheels) -> object:
+    """What the Mac hears of at once."""
+    return w.state, w.waits, w.stop, w.because, w.needs
 
 
 def _still_sign(eye: Eye) -> Sign:

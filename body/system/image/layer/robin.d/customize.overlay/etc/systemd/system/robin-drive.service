@@ -1,0 +1,27 @@
+# The one program that has the safety controller's port. Apart from robin.service, which
+# may stall for as long as that one waits before it stops him.
+[Unit]
+Description=Robin's driving
+StartLimitIntervalSec=0
+
+[Service]
+User=robin
+Slice=robin.slice
+ExecStart=/opt/robin/.pixi/envs/body/bin/python -m robin.body.drive /etc/robin
+WorkingDirectory=/opt/robin
+Environment=PYTHONUNBUFFERED=1
+Restart=always
+RestartSec=1
+TimeoutStopSec=5
+Nice=-15
+LimitCORE=0
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+# It talks to robin.service, and to nobody else.
+RestrictAddressFamilies=AF_UNIX
+RuntimeDirectory=robin-drive
+
+[Install]
+WantedBy=multi-user.target

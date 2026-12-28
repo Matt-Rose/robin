@@ -11,9 +11,10 @@ import random
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
+from robin.body.reins import Reins
 from robin.body.wire import Missed, Seen, Trouble
 from robin.head_link import Cause, Joint, Status as Head
-from robin.safety_link import Battery, Fault, Hazard, Link, Part, State, Status
+from robin.safety_link import Battery, Fault, Hazard, Part, State, Status
 
 LASTS = 1.0  # s that something is wrong before it's a symptom
 MENDED = 5.0  # s that it's right again before it's over. A loose wire comes and goes
@@ -31,6 +32,7 @@ type Symptom = tuple[str, str, str]  # part, side, what's wrong
 DROP, DEPTH, BATTERY = "drop sensor", "depth sensor", "battery sensor"
 MOTOR, RELAY, PROGRAM = "motor", "motor relay", "safety program"
 SAFETY, SERVO, NECK = "safety controller", "neck servo", "neck"
+DRIVER = "driving program"  # on the Pi: drive.py
 HEAD, MICROPHONES, CHIP, EYE = "head", "microphones", "sound chip", "eye"
 
 # What each board's silence says nothing about
@@ -92,14 +94,14 @@ def look_at_neck(s: Head, found: Found) -> None:
 
 
 class Safety:
-    """Listens to the safety controller. It never says a word to it."""
+    """Listens to the safety controller, through drive.py, which has its port."""
 
     def __init__(
-        self, find: Callable[[], Link] | None, clock: Callable[[], float]
+        self, find: Callable[[], Reins] | None, clock: Callable[[], float]
     ) -> None:
         """`find` is None where there's none, such as on a Mac."""
         self._find, self._clock = find, clock
-        self._link: Link | None = None
+        self.link: Reins | None = None
         self._status: Status | None = None
         self._open_at = -math.inf
         self._heard = clock()
@@ -111,6 +113,15 @@ class Safety:
         self._crashed = False
 
     @property
+    def at(self) -> float:
+        """When that came out of the port."""
+        return self.link.at if self.link else 0.0
+
+    @property
+    def answers(self) -> bool:
+        return self._status is not None and self._clock() - self._heard <= SILENT
+
+    @property
     def status(self) -> Status | None:
         """The last that it said, however long ago."""
         return self._status
@@ -120,14 +131,18 @@ class Safety:
             return
         now = self._clock()
         try:
-            if self._link is None and now >= self._open_at:
+            if self.link is None and now >= self._open_at:
                 self._open_at = now + REOPEN
-                self._link = self._find()
+                self.link = self._find()
                 self._before = dict.fromkeys(Part, 0)
-            if self._link and self._link.poll():
-                self._listen(self._link, now)
-        except OSError, ValueError:  # it's gone, or says what this has never heard of
-            self._link = None
+            if self.link and self.link.poll():
+                self._listen(self.link, now)
+        except OSError, ValueError:  # it says what this has never heard of
+            self.link = None
+        if self.link and now - self.link.alive > SILENT:
+            found.there.add((DRIVER, "", "no answer"))
+            found.unsure |= BEHIND_SAFETY | {SAFETY}
+            return
         s = self._status
         if s is None or now - self._heard > SILENT:
             found.unsure |= BEHIND_SAFETY
@@ -140,7 +155,7 @@ class Safety:
             self._crashed = False
             found.again.add(STOPS[Hazard.WATCHDOG])
 
-    def _listen(self, link: Link, now: float) -> None:
+    def _listen(self, link: Reins, now: float) -> None:
         s = link.status
         assert s
         old, self._status, self._heard = self._status, s, now

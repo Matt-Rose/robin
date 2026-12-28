@@ -62,6 +62,7 @@ emulate-head = "python head-controller/emulator/emulate.py"
 bench-firmware = "cmake -B bench/firmware/build -S bench/firmware -G Ninja && cmake --build bench/firmware/build"
 emulate-bench = { cmd = "python bench/emulator/emulate.py", env = { PYTHONPATH = "." } }
 fake-body-pretend = "python test/fake_body.py --pretend"
+drive-by-hand = "python -m robin.body.by_hand"
 judge-wake = "python body/judge.py"
 card = "python body/system/card.py"
 body-deploy = "python body/system/deploy.py"

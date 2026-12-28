@@ -5,6 +5,7 @@ real encrypted connection. Only the devices are different: this Mac's microphone
 speaker and camera, his lights drawn in the terminal, and a key instead of his name.
 
     --pretend            no microphone, speaker or camera: made-up ones
+    --wheels             and a pretend floor to drive on, for `pixi run drive-by-hand`
     --port N --keys DIR  call a Mac end that's already running here, such as the agent,
                          instead of the parrot that lives in this file
 
@@ -31,7 +32,7 @@ from pathlib import Path
 from types import ModuleType
 from typing import Any, TextIO
 
-from body_sim import certificate
+from body_sim import SimPost, certificate
 from fake_cameras import LooseEyes
 from fake_devices import (
     ALLOWED,
@@ -43,10 +44,13 @@ from fake_devices import (
     permission,
 )
 from head_sim import Head
+from safety_sim import Robot
 
+from robin.body.drive import Program
 from robin.body.gate import Dialler, Identity, Picture
 from robin.body.mac import Connected, Event, Mac
 from robin.body.main import Body, run
+from robin.body.reins import Reins
 from robin.body.sound import MAC, Talking
 from robin.body.wake import Ears, LiveKit, Spotter
 from robin.body.wire import (
@@ -125,6 +129,40 @@ class LiveHead:
     @property
     def turned(self) -> float:
         return self._head.get("turn_degrees")
+
+
+class LiveWheels:
+    """The simulated safety controller and floor, and the program that drives, kept up
+    with the clock on the wall. All in the program's own thread."""
+
+    def __init__(self) -> None:
+        self.robot = Robot(battery_mv=13_200)
+        self._done = time.monotonic()
+        news: deque[bytes] = deque()
+        orders: deque[bytes] = deque()
+        self._driver = Program(
+            lambda: self, SimPost(orders, news), clock=time.monotonic
+        )
+        self.reins = Reins(SimPost(news, orders), time.monotonic)
+
+    def read(self, size: int, /) -> bytes:
+        return self.robot.read()
+
+    def write(self, data: bytes, /) -> object:
+        return self.robot.feed(data)
+
+    def catch_up(self) -> None:
+        now = time.monotonic()
+        self._done = max(self._done, now - 2)
+        if (ms := int((now - self._done) * 1000)) >= 20:
+            self.robot.step(ms)
+            self._done += ms / 1000
+            self._driver.tick()
+
+    def where(self) -> str:
+        r = self.robot
+        turned = math.degrees(r.heading)
+        return f"{r.x:.0f} mm ahead, {r.y:.0f} to his left, turned {turned:.0f} degrees"
 
 
 # ---- the Mac's end ----
@@ -394,8 +432,10 @@ class Fake:
         theirs: Path,
         on_name: Callable[[], None] = lambda: None,
         program: Spotter | None = None,
+        wheels: LiveWheels | None = None,
     ) -> None:
         self.head = LiveHead()
+        self.wheels = wheels
         self.sound = sound
         self.key = Key(program)
         self.ears = Ears(sound, self.key)
@@ -406,7 +446,9 @@ class Fake:
         self.over = False
         dial = Dialler("127.0.0.1", mac.port, me, theirs)
         self.body = Body(
-            *(NAME, "fake", self._open, self.ears, camera, sound, dial), starting=1
+            *(NAME, "fake", self._open, self.ears, camera, sound, dial),
+            open_safety=(lambda: wheels.reins) if wheels else None,
+            starting=1,
         )
         self.seen: tuple[list[Rgb], tuple[float, float], float] = (
             self.head.lights,
@@ -442,6 +484,8 @@ class Fake:
     def look(self) -> None:
         """Once in each round of the program's loop."""
         self.head.catch_up()
+        if self.wheels:
+            self.wheels.catch_up()
         self.seen = self.head.lights, self.head.brows, self.head.turned
 
     def states(self) -> str:
@@ -509,6 +553,7 @@ class Screen(threading.Thread):
             "",
             f"  {self._fake.states()}. Head turned {turned:.0f} degrees",
             "",
+            *([f"  {self._fake.wheels.where()}"] if self._fake.wheels else []),
             *(f"  {k}" for k in Fake.KEYS),
             "",
         ]
@@ -640,6 +685,7 @@ def _real() -> tuple[Any, Any] | None:
 def main() -> int:
     p = argparse.ArgumentParser(description="A body to talk to, on a Mac.")
     p.add_argument("--pretend", action="store_true", help="use made-up devices")
+    p.add_argument("--wheels", action="store_true", help="and a pretend floor")
     p.add_argument("--port", type=int, help="call a Mac end that's running here")
     p.add_argument("--keys", type=Path, help="its folder of certificates, with --port")
     p.add_argument("--camera", type=int, default=0, help="which one, from 0")
@@ -673,6 +719,7 @@ def main() -> int:
             mac_id.certificate,
             (lambda: sd.say(0.5, 1.2)) if a.pretend else lambda: None,
             LiveKit(a.wake) if a.wake else None,
+            LiveWheels() if a.wheels else None,
         )
         notes.append("Wear headphones." if not a.pretend else "Everything is made up.")
         try:

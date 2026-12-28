@@ -620,3 +620,17 @@ Suggested by the owner, 28 Dec 2026: half of the cores that nobody is using. Sev
 - **Measured on a crowded Mac, load about 20:** 15 minutes with one at a time, 7½ with four, and the same 4,354 pass. They need about 9 minutes of one core's work.
 - **Accepted: it doesn't look again,** so a run that starts on an idle Mac keeps its share when others join.
 - **Not covered:** the deliberate breakages, which take half of all the cores, or all of them for `sabotage`, however busy the Mac is. Nor the slower tests in `test-all`.
+
+## 43. Driving is a program of its own, and a request fades
+
+Confirmed by the owner, 28 Dec 2026: he drives only with his eyes lit. The process of its own, and all the reasons to stop, are work order 59's.
+Still proposed: the rest, made in that order.
+
+- **This ends "never writes to the safety controller" in 30.** The listening is as it was, but it comes through the program that drives.
+- **A request lasts 0.28 s and he slows down within it,** where the order said 0.4 s and then slow down. Its own limit is to stand still after 0.5 s, and in the simulator stopping takes about 0.3 s from full speed. Something had to give, and it was the guess.
+  **Accepted:** if the Wi-Fi is often 0.15 s late, he'll drive slowly and unevenly. Then the answer is a better connection, not a longer request.
+- **Late to slow down, he loses power.** If the driving program itself was held up, the safety controller goes on with the last speed, up to 0.2 s. Random runs found him still creeping after 0.5 s. Rejected: a shorter request for everybody, for the sake of a rare case.
+- **The two programs talk in packets that may be lost.** Rejected: a stream, which could hold requests back and deliver them all at once, as TCP can.
+- **Pictures don't hold up requests:** they already had a connection of their own, so no third is needed.
+- **His shape is read out of `config.hpp` by the Pi.** Rejected: a second copy with a test that compares them, because the first rule about those numbers is that they're written once.
+- **An adult's yes lasts until the main program restarts,** not until he's switched off. It's the safer of the two, and rare.

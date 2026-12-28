@@ -721,6 +721,23 @@ def test_the_count_is_given_back_after_a_restart() -> None:
     assert w.got(Charge)[-1].left == 0.4 and w.body.battery.may_drive
 
 
+def test_charged_until_hes_full_he_may_drive_again() -> None:
+    w = flat(12_300)
+    w.run(12_000)
+    assert w.got(Charge)[-1].step is Step.PARKED and not w.body.battery.may_drive
+    assert w.pico
+    w.pico.set("charger", 1)
+    w.pico.set("battery_ma", -300)  # negative goes in
+    w.pico.set("battery_mv", 14_300)
+    w.run(80_000)
+    w.pico.set("charger", 0)
+    w.pico.set("battery_ma", 700)
+    w.pico.set("battery_mv", 13_500)
+    w.run(12_000)
+    assert w.body.battery.may_drive
+    assert w.got(Charge)[-1].left == pytest.approx(1, abs=0.01)
+
+
 def test_another_connection_hears_it_again() -> None:
     w = flat(13_200)
     w.run(5000)

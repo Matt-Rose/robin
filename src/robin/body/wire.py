@@ -16,7 +16,7 @@ from enum import StrEnum
 from types import UnionType
 from typing import Any, ClassVar, NoReturn, TypeAliasType, get_args, get_origin
 
-VERSION = 6
+VERSION = 7
 LONGEST = 1 << 16  # bytes in one message. A picture is sent in pieces
 HEADER = struct.Struct("<BBHIQ")  # kind, version, flags, length, us on the Pi's clock
 
@@ -315,6 +315,30 @@ class Charge:
     kept: Kept
 
 
+type Two = tuple[float, float]  # left, right: his own
+
+
+@dataclass(frozen=True)
+class Wheels:
+    """What his wheels do, and why they don't. 20 times a second while the motors have
+    power, and twice while they haven't. To keep him moving, answer each with a Drive.
+    The words are safety_link's, in small letters."""
+
+    kind: ClassVar[int] = 14
+    at: float  # when it was so, in s on the Pi's clock. For `seen`, below
+    state: str
+    waits: str  # why he may not drive now, whatever he's asked. "": he may
+    stop: int  # the number of this stop, for Clear. 0: he isn't stopped
+    because: tuple[str, ...]  # what stopped him
+    needs: str  # what has to happen before Clear can work. "": nothing
+    limits: tuple[str, ...]  # what holds his speed down
+    speed: Two  # mm/s, as his wheels report it
+    odometer: Two  # mm. From anywhere, and afresh when `boot` changes
+    boot: int
+    clear_mm: int  # to the nearest thing ahead of the bumper. 4000: nothing
+    battery_mv: int
+
+
 # ---- from the Mac ----
 
 
@@ -414,13 +438,81 @@ class Counted:
     kept: Kept | None  # None: this body's battery is new to the Mac
 
 
+@dataclass(frozen=True)
+class Drive:
+    """Move like this for a moment. Without another he stops by himself: reins.LASTS.
+    Speed 0 holds him still, and doesn't keep the motors' power on."""
+
+    kind: ClassVar[int] = 43
+    seen: float  # `at` of the newest Wheels that the Mac has. It shows how old this is
+    speed: float  # mm/s, forwards is +
+    turn: float  # rad/s, to his left is +
+
+
+@dataclass(frozen=True)
+class Arm:
+    """Give the motors power, which takes 1 to 1.5 s. A Drive does so too."""
+
+    kind: ClassVar[int] = 44
+    seen: float
+
+
+@dataclass(frozen=True)
+class Clear:
+    """Somebody, or something, has decided that this stop is over. That alone never
+    moves him."""
+
+    kind: ClassVar[int] = 45
+    seen: float
+    stop: int  # as in Wheels
+
+
+@dataclass(frozen=True)
+class Allow:
+    """An adult says that he may drive, until he's switched off, or that he may not.
+    Never sent by a program on its own account."""
+
+    kind: ClassVar[int] = 46
+    yes: bool
+
+
+class Health(StrEnum):
+    OK = "ok"
+    TROUBLE = "trouble"
+    DOWN = "down"
+
+
+@dataclass(frozen=True)
+class Claude:
+    """Whether Claude answers, for the light on his back. From real calls. It goes dark
+    after 15 minutes without another."""
+
+    kind: ClassVar[int] = 47
+    health: Health
+
+
+# ---- between the two programs on the Pi. The gate refuses it from the Mac ----
+
+
+@dataclass(frozen=True)
+class Permit:
+    """The main program says that he may drive, until then. See drive.py."""
+
+    kind: ClassVar[int] = 96
+    until: float  # on the Pi's clock. 0: he may not
+    wifi: Health
+    mac: Health
+
+
+type Driving = Drive | Arm | Clear | Claude  # passed on to drive.py
 type State = Hello | Alive | Woken | Asleep | Open | NoStill | Trouble | Pose
-type FromPi = State | Speaking | Update | Charge
+type FromPi = State | Speaking | Update | Charge | Wheels
 type Saying = Speak | Voice | SpeakEnd | Hush
 # What the Mac may ask
-type Wish = Stay | Sleep | Eyes | Still | Look | Move | Saying | Updates | Counted
+type Head = Eyes | Still | Look | Move
+type Wish = Stay | Sleep | Head | Saying | Updates | Counted | Driving | Allow
 type FromMac = Welcome | Refused | Alive | Wish
-type Message = FromPi | FromMac | Sound | Chunk
+type Message = FromPi | FromMac | Sound | Chunk | Permit
 
 SOUND, VIDEO, STILL, VOICE = 64, 65, 66, 67
 KINDS: dict[int, Any] = {  # those that are JSON
@@ -429,6 +521,7 @@ KINDS: dict[int, Any] = {  # those that are JSON
         *(Hello, Welcome, Refused, Alive, Woken, Asleep, Open, NoStill, Trouble),
         *(Pose, Stay, Sleep, Eyes, Still, Look, Move),
         *(Speaking, Speak, SpeakEnd, Hush, Update, Updates, Charge, Counted),
+        *(Wheels, Drive, Arm, Clear, Allow, Claude, Permit),
     )
 }
 _PICTURE = struct.Struct("<I")  # its number, ahead of the bytes

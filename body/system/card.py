@@ -27,7 +27,11 @@ from machine import CACHE, Machine, debian, layer, private, seed
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 FOLDER = Path.home() / ".config/robin/card"
-PROGRAM = ["src/robin", "body/system", "pyproject.toml", "pixi.lock"]
+# The last is where his shape is written: shape.py
+PROGRAM = [
+    *("src/robin", "body/system", "pyproject.toml", "pixi.lock"),
+    "safety-controller/core/config.hpp",
+]
 DEVICES = "/dev"
 LINES = ["parked", "sleep"]  # what he says without the Mac. Only if there are any
 KEEP = 2  # images. They hold the Wi-Fi password, so only this account may read them
@@ -284,7 +288,7 @@ def install(m: Machine, tar: str) -> None:
     how = "--zstd" if tar.endswith(".zst") else ""
     m.run(
         "cd /opt/robin && (cd src/robin/body && rm mac.py versions.py faults.py"
-        " battery_log.py)"
+        " battery_log.py by_hand.py)"
         " && find body/system -mindepth 1 -maxdepth 1 ! -name updater.py"
         " ! -name check-card -exec rm -r {} +"
         " && pixi install --frozen -e body 2>&1"

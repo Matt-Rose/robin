@@ -3,14 +3,13 @@ takes minutes, so that's in body/system/try_card.py."""
 
 import os
 import plistlib
-import termios
 import tomllib
 from pathlib import Path
 from typing import Any
 
 import pytest
 
-from robin.body.start import plugged, settings
+from robin.body.start import online, settings
 
 ROOT = Path(__file__).resolve().parents[2]
 # The other components' sabotage runs copy only their own folders.
@@ -261,13 +260,13 @@ def test_only_what_the_pi_needs_goes_on_the_card(folder: Path, tmp_path: Path) -
     assert wifi.read_text() == "[Security]\nPassphrase=\\smade up \n"
 
 
-def test_a_board_thats_pulled_out_while_its_opened_is_only_missing() -> None:
-    def pulled(path: str) -> None:
-        raise termios.error(5, "Input/output error")
-
-    with pytest.raises(OSError, match="Input/output"):
-        plugged(pulled, "/dev/ttyACM0")
-    assert plugged(str.upper, "a") == "A"
+def test_he_knows_whether_he_has_joined_the_wifi(tmp_path: Path) -> None:
+    state = tmp_path / "operstate"
+    assert not online(state)
+    state.write_text("dormant\n")
+    assert not online(state)
+    state.write_text("up\n")
+    assert online(state)
 
 
 def test_the_pi_starts_with_the_settings_that_the_card_gives_it(

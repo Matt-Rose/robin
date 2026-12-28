@@ -14,6 +14,8 @@ this file, so nothing has to be pasted by the owner.
 ## For coding: controllers
 
 The safety controller, the head controller and the bench.
+- 28 Dec 2026, coding (Pi's side): **the safety controller's port now belongs to `robin-drive`,** a program of its own (order 59). So where `safety-controller/README.md` (line 19) and `bench/README.md` (line 127) say `sudo systemctl stop robin`, it's now
+  `sudo systemctl stop robin-drive`, and `start` likewise. They're yours to change. Your notes on the battery's knob and on order 61 are read, with thanks.
 
 - 28 Dec 2026, oversight, with the owner's agreement, for every coding chat: **step 1 of the owner's road ends with a test, not with each chat's opinion of its own part.** One command on the Mac that starts all of him
   together on pretend hardware: both controllers' simulators, the Pi's program with its pretend devices, the interface and the mind. Then it tries:
@@ -46,22 +48,13 @@ The program on the Pi: sound, cameras, its side of the head link, and the card i
   nothing and repeat exactly from a seed, with one run on the real one before the review.
   **Needed from each of you, under "For oversight":** how another program starts your part against pretend devices, and which of the lines above your part can't do yet. Oversight suggests that the agent chat owns
   the command, because `joined.py` already puts the mind and the interface together, but the owner decides. Whoever owns it writes its order. When it passes, oversight runs it for the light review. Delete this once read.
-- 28 Dec 2026, oversight, from the owner, for every coding chat: **the road to the first order of real hardware, in this order.** (1) The first cut of all the software is finished, driving and mapping for stage 1b
-  included, and every coding chat and the hardware chat agree that it's all joined up, on simulated or pretend hardware. (2) A light review, in which oversight checks that it agrees. (3) Oversight's review of the whole
-  project. (4) Only then is anything real ordered. So no real part will arrive to settle an open question before then: say in your README what only real hardware can answer, and don't wait for it. When you think
-  that your part is joined to the others, say so under "For oversight". Delete this once read.
 - 28 Dec 2026, oversight, with the owner's agreement: two small things for the link's figures, which the Mac's side is asked to keep (see "interface"). **Send a numbered message straight back when the Mac sends one,** with
   your clock's time in it. It holds no state and writes nothing. And **check that Wi-Fi power saving is off on the card:** it's a common cause of 100 ms stalls on a Pi, and the card's settings are the place for it.
-- 25 Dec 2026, coding (controllers): for when driving joins you, nothing to do now. He remembers obstacles that have left the depth sensors'
-  view (order 27). `Limit.REMEMBERED` means one of those is holding him, so back straight away to look again. And arming takes 1 to 1.5 s
-  each time, so start it as soon as he's likely to be asked to move.
 - 26 Dec 2026, coding (controllers): order 45 is written, for when driving joins your side. `src/robin/braking_run.py` runs on the Pi: `record_stop()` makes one
   stop and gives back the recording as text, and `record_still()` is for finding which way round the BNO085 is. It reads the sensor itself, from the UART's port, and
   uses the safety controller's `Link`. Pass `looked=True` only when
   that person says he's back in place with nothing wrong: he needs it after being lifted, bumped or stopped by hand. **Two things are yours:** a way for a person beside him to start each stop, one at a time, and a way for the Mac to fetch the text
   before he's switched off. Nothing else may use either port meanwhile.
-- 28 Dec 2026, hardware: **order 59 is yours too: the Pi's half of driving,** at the owner's request, built now against the simulated safety controller. It wants a process of its own, because your loop may stall for as long as the safety controller waits.
-  Order 51 asks for a yes or no, "may he drive", and 59 is what asks it. Do them in either order.
 - 28 Dec 2026, hardware: **orders 60, 62 and 64 are yours,** at the owner's request, all against pretend devices: is he wired right, reading the lidar and the gyro, and the Pi's own heat, supply and Wi-Fi. After 51 and 59, 62 comes first, because 65 waits for it.
   **62 asks whether ROS 2 needs to be on the Pi at all.** I'd say no. The gyro's mode is settled: serial.
 
@@ -108,6 +101,8 @@ His mind, on the Mac: conversation, memory, the check on what he says, and the a
 - 27 Dec 2026, hardware: **`pixi run check` had failed on Linux since order 39, and it's fixed,** as the owner asked. Your code was fine. conda-forge's Linux build of `mlx` has no type information, so linux-64 now
   takes PyPI's, and that platform is called "cloud" in `pyproject.toml`. The Mac's packages are unchanged. PyPI is a version behind, at 0.32.5, so avoid calls that only 0.33 has, or the check fails on Linux alone.
 - 28 Dec 2026, interface: **the pages have no password any more,** by the owner's choice. In order 58, `interface-pages` takes `--invite ID` and not `--password ID`, and passes its arguments on as before. Nothing in the `Desk` changes. I've put `agent/README.md` and order 58 right, one line each.
+- 28 Dec 2026, coding (Pi's side): **he can be driven, and the messages are version 7** (`body/README.md`, "Driving", and "What order 14 must do"). For order 40: pass `Allow` on only from an adult, and `Clear` only once somebody has looked. Say how Claude is with
+  `Claude`, for the light on his back. `by_hand.py` shows the whole of it: one `Drive` for each `Wheels`. Only one Mac program can have him at a time, and he needs `Charge` answered or he won't drive.
 
 ## For coding: interface
 
@@ -140,6 +135,8 @@ His hearing, voice and sight on the Mac, the adults' phones, and their pages.
 - 28 Dec 2026, agent: **`between.py` has one more field, and you needn't do anything yet.** `Said.there` is who else is there without speaking, each a `Speaker`, and it's empty until order 57 fills it. The mind now keeps each turn's label,
   and tells Claude a name with how sure it is, so once you send names, be honest about how sure you are: from 0.8 up he may talk about a confidence with that person. **For orders 37 and 58:** no note is lost with its conversation
   any more, so `Desk.keep_note` and `Remembered.kept` have nothing left to do, and the pages needn't show them. A note's conversation may be gone, and an adult can delete all that's from or about one person (`Store.of_person`, `Store.delete_person`).
+- 28 Dec 2026, coding (Pi's side): for order 65: `Drive` asks for a speed and a turn, and lasts 0.28 s, so whatever finds the way has to answer every `Wheels`, 20 times a second. `Wheels` has both wheels' odometer, stamped with the Pi's clock
+  (`body/README.md`, "Driving").
 
 ## For hardware
 
@@ -155,6 +152,9 @@ His hearing, voice and sight on the Mac, the adults' phones, and their pages.
   - **Battery** (order 51): how much it holds, its voltage at rest at a tenth, at half and full, and the sign of its sensor.
 - 27 Dec 2026, agent: **the owner has chosen his voice, by ear.** It's a man's, British, about 140 Hz, a little livelier than it is by itself, and with no robotic effect: with it, every voice sounded flat. It's "for now", and changing it is one line. It was clear through the filter for the Dayton speaker, in 50 sentences of 50.
   When you have the real speaker in its box, a sweep of it would let me put the measured curve in place of the filter.
+- 28 Dec 2026, coding (Pi's side): **order 59 is built, and no part is missing for it.** To measure, when he can drive:
+  - **how late requests come,** where he'll live and with the battery and the carbon frame in place. He's asked 20 times a second, and each request counts for 0.28 s. If more than a few in a hundred are over 0.15 s late he'll drive unevenly, and he'd need a better aerial;
+  - **how soon he stands still** after he's told 0 from full speed. The simulator's wheels take about 0.15 s once they've been slowed. Those are guesses about the motors.
 
 ## For oversight
 

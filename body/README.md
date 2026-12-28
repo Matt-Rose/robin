@@ -1,7 +1,8 @@
 # The body's program: the Pi's side
 
 The program on the body's Raspberry Pi 5. It lets the agent on the Mac hear, speak, see and move the head, and it
-decides when sound and pictures may leave. It can't move the wheels.
+decides when sound and pictures may leave. A second, small program passes on where to drive, and the safety controller
+decides whether the wheels may turn.
 
 **Status: the design is approved, and its core, face, neck the way his voice takes, his ears and the wake word are built, in simulation** (work orders 20 to 23).
 Nothing has run on a Pi.
@@ -17,6 +18,7 @@ Nothing has run on a Pi.
 - **Built, but never on a Pi:** the card (`body/system/`), and the program that starts it all (`start.py`). The card has only started in an
   emulator, with Debian's kernel. His tests pass on Linux too, not only on a Mac.
 - **Built, but never on a Pi:** updates (`body/system/updater.py`, `update.py`, and `versions.py` for the Mac). They've only run in the same emulator.
+- **Built, but only with the simulated safety controller:** driving (`drive.py`), and a way to drive him from the Mac's keyboard.
 - **Not built:** the Mac's side of it all, which is the agent's.
 
 `pixi run check` includes its tests, `pixi run test-all` adds 3,000 random runs, and `pixi run body-sabotage` breaks each rule to see
@@ -32,7 +34,7 @@ that a test notices. *Guess* marks a number that waits for the bench, and *maker
 | Passes on where to turn the head, and handles being grabbed | Chooses where to look |
 | Plays his voice, and stops at once when interrupted | Keeps everything that has to last |
 
-One plain Python program, `src/robin/body/`, with the head link that exists already (`head_link.py`). One loop makes
+One plain Python program, `src/robin/body/`, and a small one beside it that drives ("Driving"). The main one works with the head link that exists already (`head_link.py`). One loop makes
 every decision. Threads only fetch sound and pictures and run the wake word, so nothing slow holds up the
 head's 25 commands a second. The loop reads the head's answers every 10 ms. If it stalls for 120 ms with something on its way
 to the Mac, one more small thread, the deadman, cuts the connection. The program locks the head's port, so a second copy can't start.
@@ -139,6 +141,7 @@ stalled loop has 200 ms at worst. The random runs found this: the first version 
 | `trouble`: all that's wrong with him, now and since he started ("What's wrong with him"). `no still`: why | |
 | `update`: what the installing program is doing, which versions, why not, which one went in last, and which card it is | `updates`: which versions to leave out, whether it may go in now, and which one it has written down |
 | `charge`: the step that his battery has come to, how much is left, whether he's plugged in, and what the Mac is to keep for him ("His battery") | `counted`: what it kept, once, when he has just started |
+| `wheels`: what the safety controller says, and why he may not drive ("Driving") | `drive`: speed and turn. `arm`. `clear`: which stop. `allow`: an adult's yes or no. `claude`: for the light on his back |
 
 ## Delay: from the end of a sentence to his first word
 
@@ -327,7 +330,8 @@ character stays out of this repository:
 | **The head** (no fresh answer, it says it can't hear, or its port gives an error) | No light can be confirmed, so nothing leaves. The Mac is told after 2 s. He can still speak | Asleep until he's called |
 | **A camera** | Its eye closes and the Mac is told. The rest carries on | Found again within 2 s, and opened if asked |
 | **The microphones** | He goes to sleep and can't wake. No voice either: it's the same board. Two still lights | Found again within 2 s |
-| **This program crashes** | Its connections close with it. The board shows its own face within 0.5 s | Restarted within 2 s, asleep |
+| **The program that drives** | The safety controller stops the wheels within 0.2 s. Sound and pictures carry on | He may be asked to drive again |
+| **This program crashes** | He stops driving within 0.5 s. Its connections close with it. The board shows its own face within 0.5 s | Restarted within 2 s, asleep |
 | **This program freezes whole,** deadman and all | The board shows its own face after 0.5 s. A little may leave after the light: "Accepted", under "The gate" | Asleep until he's called |
 | **The Pi hangs** | The same. Its watchdog restarts it within 15 s | As at the start |
 | **The power** | Everything stops. The card was read-only | As at the start |
@@ -349,12 +353,12 @@ it, and how he feels about it, is the agent's.
 | The safety controller | Itself, and whether its program crashed or ran late. Each drop sensor, each depth sensor and the battery sensor: silent. Each motor: silent, an error, or running away. The motors' relay |
 | Its own devices | The microphones (with the speaker), the sound chip, each eye |
 
-- **He only listens to the safety controller.** Its port is opened and read, and nothing is ever written to it. When driving comes, that will be another matter.
+- **What the safety controller says comes through the program that drives.** If that program goes quiet, it's named, and not the safety controller.
 - **It's a fault after 1 s, and over after 5 good seconds.** So one bad reading is nothing, and a loose wire is one fault and not a hundred. For the first 15 s after his program starts he says nothing, because the cameras and the rest are still being opened.
 - **What a person does is never a fault:** the stop button, the charger, a bump, an edge, or a hand on his head.
 - **Not being able to ask isn't a sign of health.** If the safety controller goes quiet, its sensors and motors stay as they were last known. The same goes for its sensors while it knows that one is silent and doesn't say which, as after it starts, for the neck behind a silent head, and for a body that isn't connected.
 - **While he's stopped, the safety controller goes on naming a part until somebody acknowledges the stop.** A sensor comes off the list as soon as its readings are back. A motor can't, because it has no power then.
-- **Stop him before using the safety controller's port for anything else:** `sudo systemctl stop robin`. Only one program can have it: another is refused while he runs, and if the other was first, he reports that the safety controller doesn't answer.
+- **Stop the driving program before using the safety controller's port for anything else:** `sudo systemctl stop robin-drive`. Only one program can have the port. Another is refused while it runs, and if the other was first, he reports that the safety controller doesn't answer.
 - **Parts that share a wire are one fault when they're all silent at once:** the eight drop sensors, both depth sensors, both motors, the three neck servos.
 
 **Suspected** means one of these. The numbers are guesses until there's a real robot.
@@ -383,7 +387,7 @@ still is, is the same one. What happens while the Mac is away is told when it's 
 | `parked` | A tenth left, or `Battery.LOW` | Won't drive until he's charged. Still sees, hears and talks. No update begins, nor before the first reading after a start |
 | `sleep` | `Battery.EMPTY` | Says goodbye, lets his head down, and shuts the Pi down |
 
-- **`Body.battery.may_drive` is the yes or no** for whatever drives him. It's to be asked before arming, and all the while.
+- **`Body.battery.may_drive` is the yes or no** for driving. It's asked before arming, and all the while.
 - **A low voltage is believed once he has stood still for 10 s,** because driving pulls it down. Meanwhile he may not drive.
 - **A step is never taken back,** except by a charge: 1.5 Ah have to go in, or he has to be seen to be full (14.2 V or more, and 0.4 A or less, for a minute). What he uses in between is added back. If the battery's sensor is silent, 3 hours on the charger will do. The charger suspends every step.
 - **A missing reading stops nothing.** The fault list has it.
@@ -396,6 +400,45 @@ still is, is the same one. What happens while the Mac is away is told when it's 
 - **Then the head can't hear the Pi, so it shows its one dim amber light,** until the cut-off or the switch.
 
 **To measure on the real one:** which way round the sensor counts (`battery_out` in `robin.toml`), how much the battery really holds (7.5 Ah here), what it reads at rest at a tenth and at half, and that he can say goodbye and be off before 11.5 V.
+
+## Driving
+
+`drive.py` is a program of its own, `robin-drive.service`. It alone has the safety controller's port, and sends it an order every 20 ms, even while he's parked. The main program may stall for 200 ms, which is just
+what the safety controller stops him for. They talk over two local sockets (`reins.py`), with the messages of `wire.py`.
+
+**He moves only while two things are fresh:** a `Drive` from the Mac, and a `Permit` from the main program, which it renews every 50 ms while all of these hold:
+
+- the safety controller answers, no update is going in, and his battery is good;
+- he's awake, and the head says that his eyes are lit;
+- an adult has allowed it. That's forgotten whenever the main program starts.
+
+**A request lasts 0.28 s** (*guess*), counted from the wheels' message that the Mac had last seen (`seen`), by the Pi's clock. So one that was held up on the way is already old when it comes, and does nothing.
+
+- **He slows down before the end of it,** so that he's told 0 as it runs out. In simulation he then stands still within 0.5 s of the last request that counted. A pause in the Wi-Fi costs him a little speed, and the next request gives it back.
+- **If this program was itself held up,** it may be too late to slow down gently. Then it takes away his motors' power, which brakes hard, and he has to be armed again.
+- **Both wheels slow by the same share,** so he stays on his curve.
+
+**Arming** takes the safety controller 1 to 1.5 s, so the Mac can ask ahead with `Arm`. Asking to move does it too. After 20 s without moving he parks, and 1 s after the permit goes.
+
+**After a stop** nothing starts him again by itself, and nothing asked before it was cleared counts. `Clear` names the stop by its number, and does nothing while the cause is still there: a pressed button has to be let go first, and then
+cleared. A real edge can't be cleared, because overruling isn't offered. A locked relay is told in plain words: only switching him off and on helps.
+
+**`Wheels` tells the Mac** his state, why he may not drive (`waits`), why he stopped, what holds him back, both wheels' speed and odometer, the nearest thing ahead, and the battery. 20 times a second while he's armed, twice a second
+otherwise, and at once when something changes.
+
+**His shape is read from `safety-controller/core/config.hpp`** (`shape.py`), which goes on the card, so that it's still written once.
+
+**The lights on his back** for Wi-Fi, the Mac and Claude are fed from here. Claude's comes from the Mac.
+
+### By hand
+
+    pixi run drive-by-hand        # on the Mac: a small window. It takes the agent's place
+    pixi run fake-body --wheels --port 4747 --keys DIR        # in another terminal: a pretend robot to try it on
+    pixi run drive-by-hand --port 4747 --keys DIR
+
+Say "Hello Robin", press A, and hold an arrow. Letting go stops him, and so does clicking on another window. **A means that an adult is in the room with him.** The keys are the card's, in `~/.config/robin/card`, unless `--keys` says otherwise.
+
+**To measure on the real one:** how late requests come, where he'll live. `seen` in `Drive`, against the clock when it arrives, says so. And how soon he stands still after the last one, because the simulator's motors are only a guess.
 
 ## Privacy: each rule, what enforces it, and its test
 
@@ -531,6 +574,7 @@ The Wi-Fi has changed? Edit `robin.toml` in that folder, and build another card.
 - **Only the Mac's key gets in over SSH.** Nothing else answers from outside, but for finding him by name.
 - **He can't reach the internet.** The same question outside his part of the system gets an answer.
 - **Whatever is written is gone after a restart,** and the card is the same byte for byte after 100 power cuts at random moments.
+- **The driving program keeps its pace** with both processors kept busy. A pretend port notes when each order comes.
 - **Only the microphone board may have sound.** Another USB sound device is silenced, and the board isn't.
 - **Nobody can write to it,** not even the system's own administrator, and not straight to the disk either.
 - **Broken on purpose:** unlocked and without the read-only layer, one start is enough to change the card. It's noticed, and he doesn't run.
@@ -614,6 +658,7 @@ packages, a 665 MB download. It hasn't been run.
 | Sound | Pieces, queues, resampling, unplugging | The board, its echo cancelling, every delay |
 | Wake word | The program, on speech that the Mac makes | Real voices, above all children's |
 | Cameras | Choosing and dropping pictures, stalls, unplugging. The calls to Linux, on a real kernel with a pretend camera | The list under "Seeing" |
+| Driving | All of it, against the safety controller's real decisions, with 3,000 random runs | How late the Wi-Fi is, how soon he stops, the real port |
 | Card and updates | Started in an emulator, with the power cut at random times, idle and in an update | The Pi's own starting, its devices, and how long an update takes there |
 
 ## What order 14 must do
@@ -627,6 +672,8 @@ packages, a 665 MB download. It hasn't been run.
   versions that he didn't come back from. Without the answers, he's never updated ("Updates").
 - Give every `trouble` to `Faults.hear`, and ask `Faults.wrong` for the list whenever he may speak of it. When somebody has repaired a part, `Faults.mended` forgets its past.
 - Give every `charge` to `BatteryLog.hear`, and send back what it returns, if anything. **Without that he never drives.** When the step is `sleep`, he waits up to 8 s for a goodbye to begin, and 20 s at most for all of it.
+- **To drive him,** answer every `wheels` with a `drive` that has its `at` as `seen`. Ask with `arm` a second or two ahead. **Send `allow` only when an adult says so, and `clear` only when somebody has looked.** Never let what he hears decide either. He also needs his eyes open.
+- Say how Claude is, with `claude`, whenever that changes and on each connection.
 - Expect him to have no expression in his eyes unless he's watching.
 - On `woken`, stop whatever he was going to say next. The Pi has already stopped what it had.
 - Send his voice at about the speed of talking: at most 60 s of it may wait ("His voice").
@@ -649,8 +696,12 @@ packages, a 665 MB download. It hasn't been run.
 | `src/robin/body/symptoms.py` | What the Pi can see is wrong, and what it hears from the safety controller |
 | `src/robin/body/faults.py` | The list of what's wrong with him. Only for the Mac |
 | `src/robin/body/main.py` | Joins them |
+| `src/robin/body/drive.py` | The other program: it alone has the safety controller's port |
+| `src/robin/body/reins.py`, `shape.py` | How the two programs talk. His shape, from `config.hpp` |
+| `src/robin/body/by_hand.py` | Drives him from the Mac's keyboard. Only for the Mac |
 | `body/system/` | The card, and what installs updates (`updater.py`) |
 | `body/sabotage.py` | Breaks each rule, to test the tests |
 | `test/fake_cameras.py` | A pretend Linux with his two cameras |
 | `test/body_sim.py` | The fake body for tests: a made-up network, Mac and devices, and a listener on the wire |
+| `test/drive_sim.py` | Random drives, with everything failing at random, and what must never happen |
 | `test/fake_body.py`, `fake_devices.py` | The live one, and a Mac's devices for it |

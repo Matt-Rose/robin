@@ -16,19 +16,25 @@ from robin.body.wire import (
     VERSION,
     VOICE,
     Alive,
+    Allow,
+    Arm,
     Asleep,
     BadMessage,
     Blinks,
     Channel,
     Charge,
     Chunk,
+    Claude,
+    Clear,
     Counted,
     Decoder,
+    Drive,
     Eye,
     EyeLook,
     Eyes,
     FromMac,
     FromPi,
+    Health,
     Held,
     Hello,
     Hush,
@@ -41,6 +47,7 @@ from robin.body.wire import (
     NoStill,
     Open,
     Package,
+    Permit,
     Pose,
     Refused,
     Said,
@@ -59,6 +66,7 @@ from robin.body.wire import (
     Updates,
     Voice,
     Welcome,
+    Wheels,
     Woken,
     WrongVersion,
     encode,
@@ -117,6 +125,16 @@ EXAMPLES: list[Message] = [
     Voice(b"\1\2" * 960),
     SpeakEnd(),
     Hush(),
+    Wheels(
+        *(1.5, "stopped", "his battery", 7, ("bump left", "charger"), "", ("speed",)),
+        *((0.0, -80.0), (1.25, 2e6), 3, 4000, 13200),
+    ),
+    Drive(1.5, 200, -0.5),
+    Arm(1.5),
+    Clear(1.5, 7),
+    Allow(True),
+    Claude(Health.DOWN),
+    Permit(2.5, Health.OK, Health.TROUBLE),
     Sound(b"\1\2" * 320, 12.5),
     Sound(b"", 0, while_speaking=True),
     Sound(b"\1\2", 1, speech=False),
@@ -161,7 +179,8 @@ def pi_takes(m: Message) -> bool:
 
 def test_each_end_takes_what_the_other_may_say_and_nothing_else() -> None:
     """The lists of what to expect are written out by hand, once at each end."""
-    assert kinds(FromPi) | kinds(FromMac) == set(KINDS.values()) | {Voice}
+    ours = {Permit}  # between the two programs on the Pi, and never on the network
+    assert kinds(FromPi) | kinds(FromMac) | ours == set(KINDS.values()) | {Voice}
     for m in EXAMPLES:
         if not isinstance(m, Hello | Welcome | Refused):  # they come first, or never
             assert mac_takes(m) == (type(m) in kinds(FromPi) | {Sound, Chunk}), m

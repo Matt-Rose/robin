@@ -24,6 +24,7 @@ CARD = "../../../body/system/card.py"
 WRITE = "../../../body/system/write_card.py"
 UPDATE, VERSIONS = "update.py", "versions.py"
 SYMPTOMS, FAULTS = "symptoms.py", "faults.py"
+DRIVE = "drive.py"
 BATTERY, GOODBYE, LOG = "battery.py", "goodbye.py", "battery_log.py"
 UPDATER, DEPLOY, CHECK = (
     f"../../../body/system/{x}" for x in ("updater.py", "deploy.py", "check-card")
@@ -1134,6 +1135,198 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
         BATTERY,
         "return self._clock() >= self._waits_until",
         "return True",
+    ),
+    # driving
+    ("a late one will do", DRIVE, "if not 0 <= now - m.seen <= LATE or", "if"),
+    (
+        "needs no permit to move",
+        DRIVE,
+        "min(self._until, self._permit) - now",
+        "self._until - now",
+    ),
+    (
+        "asked without a permit, and it counts later",
+        DRIVE,
+        "<= LATE or now >= self._permit:",
+        "<= LATE:",
+    ),
+    (
+        "asked while stopped, and goes afterwards",
+        DRIVE,
+        "            self._forget()  # nothing asked",
+        "            # nothing asked",
+    ),
+    (
+        "a new port keeps what the old one said",
+        DRIVE,
+        "        self.pico = Protocol(self._clock)\n\n    def _f",
+        "        pass\n\n    def _f",
+    ),
+    (
+        "a request lasts for ever",
+        DRIVE,
+        "self._until = m.seen + LASTS",
+        "self._until = math.inf",
+    ),
+    (
+        "a request lasts too long",
+        DRIVE,
+        "self._until = m.seen + LASTS",
+        "self._until = m.seen + 0.5",
+    ),
+    (
+        "a permit lasts for ever",
+        DRIVE,
+        "min(m.until, now + LASTS)",
+        "math.inf if m.until else 0",
+    ),
+    (
+        "his motors keep their power",
+        DRIVE,
+        "enable=now < self._armed_until",
+        "enable=self._armed_until > 0",
+    ),
+    (
+        "holding still keeps his motors on",
+        DRIVE,
+        "if isinstance(m, Drive) and (m.speed or m.turn):",
+        "if isinstance(m, Drive):",
+    ),
+    (
+        "keeps his power without a permit",
+        DRIVE,
+        "if now - self._permitted > GRACE:",
+        "if False:",
+    ),
+    (
+        "a hiccup takes his power",
+        DRIVE,
+        "if now - self._permitted > GRACE:",
+        "if True:",
+    ),
+    (
+        "doesn't slow down in time",
+        DRIVE,
+        "min(BRAKES * left_over / fastest, 1) if fastest else 0",
+        "1",
+    ),
+    (
+        "held up, and brakes gently",
+        DRIVE,
+        "if held_up and told >",
+        "if False and told >",
+    ),
+    (
+        "held up a little, and loses his power",
+        DRIVE,
+        "(left_over + SPARE)",
+        "(left_over - SPARE)",
+    ),
+    (
+        "clears before the button is let go",
+        DRIVE,
+        "stop == s.stop_id and not s.blocking",
+        "stop == s.stop_id",
+    ),
+    (
+        "clears by itself",
+        DRIVE,
+        "ready = now < until and self._clears(stop)",
+        "ready, stop = True, s.stop_id if s else 0",
+    ),
+    ("an old clear will do", DRIVE, "if 0 <= now - m.seen <= LATE and self", "if self"),
+    (
+        "turns the wrong way",
+        DRIVE,
+        "speed - turn, speed + turn",
+        "speed + turn, speed - turn",
+    ),
+    (
+        "doesn't say that it's alive",
+        DRIVE,
+        "if said or now >= self._told_at + BEAT:",
+        "if said:",
+    ),
+    (
+        "a lost port ends it",
+        DRIVE,
+        "        except OSError, ValueError:",
+        "        except ValueError:",
+    ),
+    ("the light on his back stays green", DRIVE, "mac=REPORTS[m.mac]", "mac=Report.OK"),
+    (
+        "drives in the dark",
+        MAIN,
+        "if not self.showing(Sign.EYES):\n            return",
+        "if False:\n            return",
+    ),
+    (
+        "drives without an adult's word",
+        MAIN,
+        'return "" if self._allowed else',
+        'return "" if True else',
+    ),
+    ("drives on a flat battery", MAIN, "if not self.battery.may_drive:", "if False:"),
+    (
+        "isn't told that he's asleep",
+        MAIN,
+        "if self.attention.state is not State.AWAKE:\n            return",
+        "if False:\n            return",
+    ),
+    (
+        "isn't told of an update",
+        MAIN,
+        'if self._updating.busy:\n            return "an',
+        'if False:\n            return "an',
+    ),
+    (
+        "orders go before the permit",
+        MAIN,
+        "        if now >= self._permit_at or self._waits != was:",
+        "        for m in orders:\n            link.say(m)\n        orders = []\n"
+        "        if now >= self._permit_at or self._waits != was:",
+    ),
+    (
+        "the Mac hears too seldom",
+        MAIN,
+        "ROLLING, STANDING = 0.05, 0.5",
+        "ROLLING, STANDING = 0.2, 0.5",
+    ),
+    (
+        "a stop isn't told at once",
+        MAIN,
+        "return w.state, w.waits, w.stop, w.because, w.needs",
+        "return 0",
+    ),
+    (
+        "a locked relay isn't explained",
+        MAIN,
+        "Hazard.RELAY_LOCKED in s.hazards | s.causes:",
+        "False:",
+    ),
+    (
+        "the Mac's time is this program's",
+        "reins.py",
+        "                self.at = at",
+        "                self.at = self._clock()",
+    ),
+    (
+        "the wrong program is blamed",
+        SYMPTOMS,
+        "now - self.link.alive > SILENT:",
+        "False:",
+    ),
+    (
+        "a socket from before stops him",
+        "reins.py",
+        "        mine.unlink(missing_ok=True)",
+        "        pass",
+    ),
+    (
+        "a key that's let go still moves him",
+        "by_hand.py",
+        "self._held.discard(key)",
+        "pass",
     ),
 ]
 

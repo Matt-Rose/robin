@@ -1,6 +1,7 @@
 """The body to talk to, with pretend devices, in real time and over the real connection:
 that what somebody will try on a Mac works before they sit down at one."""
 
+import asyncio
 import re
 import threading
 import time
@@ -9,11 +10,14 @@ from collections.abc import Callable, Iterator
 from pathlib import Path
 
 import pytest
-from fake_body import NAME, Fake, MacSide, Screen, higher, keys, summary
+from fake_body import NAME, Fake, LiveWheels, MacSide, Screen, higher, keys, summary
 from fake_cameras import LooseEyes
 from fake_devices import LooseSoundCard, PretendSound, PretendVideo, Webcam
 
 from robin.body.attention import State
+from robin.body.battery_log import BatteryLog
+from robin.body.by_hand import Hand, serve
+from robin.body.mac import Mac
 from robin.body.main import run
 from robin.body.sound import MAC, SoundCard
 from robin.body.wake import Spotter
@@ -26,11 +30,19 @@ ROOT = Path(__file__).resolve().parent.parent.parent
 class Room:
     """The fake body, running, and somebody who presses keys and watches."""
 
-    def __init__(self, folder: Path, program: Spotter | None = None) -> None:
+    def __init__(
+        self,
+        folder: Path,
+        program: Spotter | None = None,
+        port: int = 0,
+        wheels: LiveWheels | None = None,
+    ) -> None:
+        """`port`: of a Mac's end that's running already."""
         mac_id, me = keys(folder)
         self.notes: deque[str] = deque()
         self.sd = PretendSound()
-        self.mac = MacSide(mac_id, me.certificate, 0, self.notes.append)
+        answer = None if port else mac_id
+        self.mac = MacSide(answer, me.certificate, port, self.notes.append)
         self.mac.begin()
         self.sound, self.camera = LooseSoundCard(self.sd, MAC), LooseEyes()
         self.fake = Fake(
@@ -41,6 +53,7 @@ class Room:
             mac_id.certificate,
             lambda: self.sd.say(0.2, 0.4),
             program,
+            wheels,
         )
         self.pressed: deque[str] = deque()
         self._thread = threading.Thread(target=run, args=(self.fake.body, self._going))
@@ -254,3 +267,42 @@ def test_keys_are_never_made_inside_the_repository() -> None:
 
 def test_the_voice_has_three_samples_for_each_that_was_heard() -> None:
     assert higher(b"\x03\0\x06\0") == b"\1\0\2\0\3\0\4\0\5\0\6\0"
+
+
+def test_he_can_be_driven_by_hand_over_a_pretend_floor(tmp_path: Path) -> None:
+    """As with `fake-body --wheels` and `drive-by-hand` in two terminals."""
+    mac_id, me = keys(tmp_path)
+    hand = Hand(BatteryLog(tmp_path / "battery.json"))
+    began, over = threading.Event(), threading.Event()
+    ports: list[int] = []
+
+    async def desk() -> None:
+        async with Mac(mac_id, {NAME: me.certificate}, 0, "127.0.0.1") as mac:
+            serving = asyncio.create_task(serve(mac, hand))
+            ports.append(mac.port)
+            began.set()
+            while not over.is_set():
+                await asyncio.sleep(0.01)
+            serving.cancel()
+
+    thread = threading.Thread(target=lambda: asyncio.run(desk()))
+    thread.start()
+    began.wait(5)
+    room = Room(tmp_path, port=ports[0], wheels=LiveWheels())
+    try:
+        assert room.fake.wheels
+        robot = room.fake.wheels.robot
+        room.until(lambda: room.fake.body.gate.connected)
+        room.pressed.append(" ")
+        room.until(lambda: hand.wheels and "allowed" in hand.wheels.waits)
+        hand.press("a")
+        room.until(lambda: hand.wheels and hand.wheels.state == "run")
+        hand.press("Up")
+        room.until(lambda: robot.x > 50)
+        hand.release("Up")
+        room.until(lambda: robot.speed < 1, 1)
+        assert "mm ahead" in room.fake.wheels.where()
+    finally:
+        room.close()
+        over.set()
+        thread.join(3)

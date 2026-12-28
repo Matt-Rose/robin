@@ -9,7 +9,7 @@ missing, never a reason not to start: he shows it, and looks for it again.
 
 import signal
 import sys
-import termios
+import time
 import tomllib
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -20,13 +20,13 @@ from robin.body.eyes import Eyes
 from robin.body.gate import Dialler, Identity
 from robin.body.goodbye import PowerFile, recording
 from robin.body.main import Body, run
+from robin.body.reins import NEWS, ORDERS, Reins, Socket
 from robin.body.sound import BOARD, Chip, SoundCard, chip
 from robin.body.update import Files
 from robin.body.v4l2 import Linux
 from robin.body.wake import Ears, LiveKit
 from robin.body.wire import Step
 from robin.head_link import HeadLink
-from robin.safety_link import Link
 
 
 @dataclass(frozen=True)
@@ -36,7 +36,7 @@ class Settings:
     mac: str  # the Mac's name on the network
     port: int
     head: str  # the head's serial port
-    # The safety controller's. Cards from before order 29 don't name it
+    # The safety controller's, for drive.py. Cards from before order 29 don't name it
     safety: str = "/dev/ttyACM0"
     # 1 if a positive current flows out of the battery, or -1. How its sensor was
     # soldered in decides that
@@ -48,12 +48,12 @@ def settings(folder: Path) -> Settings:
     return Settings(**tomllib.loads((folder / "robin.toml").read_text()))
 
 
-def plugged[T](open_it: Callable[[str], T], path: str) -> T:
-    """Pulled out just as it's opened, a port gives an error that isn't an OSError."""
+def online(state: Path = Path("/sys/class/net/wlan0/operstate")) -> bool:
+    """Has it joined the Wi-Fi? Whether that's any good is another matter."""
     try:
-        return open_it(path)
-    except termios.error as e:
-        raise OSError(*e.args) from e
+        return state.read_text().strip() == "up"
+    except OSError:
+        return False
 
 
 def main(folder: Path, sounddevice: Any, usb: Any, going: Callable[[], bool]) -> None:
@@ -75,10 +75,11 @@ def main(folder: Path, sounddevice: Any, usb: Any, going: Callable[[], bool]) ->
         card,
         dial,
         Files(),
-        lambda: plugged(Link.open, s.safety),
+        lambda: Reins(Socket(NEWS, ORDERS), time.monotonic),
         power=PowerFile(),
         lines={step: recording(folder / f"{step}.wav") for step in Step},
         battery_out=s.battery_out,
+        online=online,
     )
     print(f"{s.name}, program {s.program}, started", flush=True)
     try:
