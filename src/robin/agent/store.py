@@ -23,6 +23,7 @@ from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from enum import IntEnum, StrEnum
 from pathlib import Path
+from typing import Any, cast
 
 from robin.agent.flags import PRIORITY, TODAY, Flag, Source, Subject, told
 from robin.agent.who import SURE
@@ -268,6 +269,27 @@ def _names(name: str, *texts: str) -> bool:
         raise ValueError("no name")
     its = re.compile(rf"(?<!\w){re.escape(plain(name))}(?!\w)")
     return any(its.search(plain(x)) for x in texts)
+
+
+def _answer_names(name: str, answer: str) -> bool:
+    """Is this name in any text of an answer in JSON, however deep? An é or a new line
+    may be written there as an escape, so it's decoded first. One that can't be may have
+    anybody in it, so that's a yes."""
+    try:
+        # Only the values of each object, also if a key is there twice.
+        left: list[Any] = [
+            json.loads(answer, object_pairs_hook=lambda its: [v for _, v in its])
+        ]
+    except ValueError, RecursionError:
+        return True
+    texts: list[str] = []
+    while left:
+        one = left.pop()
+        if isinstance(one, list):
+            left += cast(list[Any], one)
+        elif isinstance(one, str):
+            texts.append(one)
+    return _names(name, *texts)
 
 
 class Sure(StrEnum):
@@ -1147,7 +1169,7 @@ class Store:
             if _names(name, n.words, n.said_by, n.others, n.whose, *n.there, n.held_for)
         ]
         rows = self._db.execute("SELECT conversation, answer FROM note_parts")
-        half_done = {talk for talk, answer in rows if _names(name, answer)}
+        half_done = {talk for talk, answer in rows if _answer_names(name, answer)}
         return notes, sorted({talk for talk, _ in self._turns_of(name)} | half_done)
 
     def _turns_of(self, name: str) -> Sequence[tuple[int, int]]:

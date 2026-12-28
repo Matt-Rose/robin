@@ -795,3 +795,42 @@ def test_a_step_that_stops_half_way_changes_nothing(
     assert [*db.iterdump()] == before
     assert db.execute("PRAGMA user_version").fetchone() == (4,)
     db.close()
+
+
+# ---- what has come so far of taking notes ----
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [
+        '{"notes": [{"fact": "Zoë has a kite."}], "turns": []}',
+        r'{"notes": [{"fact": "Zo\u00eb has a kite."}], "turns": []}',
+        r'{"notes": [{"fact": "Zoe\u0308 has a kite."}], "turns": []}',
+        r'{"notes": [{"fact": "A kite.\nZoe has it."}], "turns": []}',
+        r'{"notes": [{"told_in_front_of": ["Otis", "Zo\u00eb"]}], "turns": []}',
+        r'{"notes": [], "turns": [{"number": 1, "who": "\u005aoe"}]}',
+        r'{"notes": ["\u005aoe"], "notes": []}',  # Python would keep only the last
+        '{"notes": [{"fact": "Som',  # it can't be decoded, so nobody knows
+        "[" * 200_000,
+    ],
+)
+@pytest.mark.parametrize("name", ["Zoe", "zoë"])
+def test_a_person_is_found_in_it_however_their_name_is_written(
+    store: Store, answer: str, name: str
+) -> None:
+    """Or notes that name them would be written after an adult was told they're gone."""
+    c, other = (store.conversation(START, False, "x") for _ in range(2))
+    assert store.keep_part(c, [1], answer)
+    assert store.keep_part(other, [1], '{"notes": [{"fact": "Zoey is six."}]}')
+    assert store.of_person(name) == ([], [c])
+    store.delete_person(name)
+    assert store.kept_parts(c) == [] and store.is_noted(c)
+    assert not store.keep_part(c, [2], answer)
+    assert len(store.kept_parts(other)) == 1 and not store.is_noted(other)
+
+
+def test_only_what_it_says_counts_and_not_its_fields(store: Store) -> None:
+    c = store.conversation(START, False, "x")
+    store.keep_part(c, [1], '{"notes": [{"sure": "told", "lasting": true}], "x": 1}')
+    assert store.of_person("Sure") == store.of_person("True") == ([], [])
+    assert store.of_person("told") == ([], [c])

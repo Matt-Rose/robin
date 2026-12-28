@@ -3296,6 +3296,18 @@ SABOTAGE: list[Rule] = [
         "    UPDATE note_parts SET conversation = 0 WHERE conversation = old.id;",
     ),
     (
+        "a name with an escape in it isn't found in the parts",
+        STORE,
+        "if _answer_names(name, answer)}",
+        "if _names(name, answer)}",
+    ),
+    (
+        "a part that can't be read names nobody",
+        STORE,
+        "    except ValueError, RecursionError:\n        return True",
+        "    except ValueError, RecursionError:\n        return False",
+    ),
+    (
         "nobody looks for them in the parts",
         STORE,
         "| half_done)",
