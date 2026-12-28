@@ -70,7 +70,7 @@ finding screens (order 41).
 
 **From the interface's chat, 28 Dec 2026.**
 
-- **One thing was asked of the Pi's side, and it's coming:** `Pose.at`, when his head was so. The Pi sends that today, and the Mac's end drops it. The maths takes it as a value of its own, so nothing here waits, but order 57 does.
+- **One thing was asked of the Pi's side, and it's there:** `Pose.at`, when his head was so. Pictures are matched to it.
 - **`Pose.trusted` is always false today,** because nothing on the Pi ever says that the head was checked. So it's said beside "sure" and not as part of it.
 - **OpenCV was added to the Mac's environment,** and the assumed macOS raised to 15 for it, with the owner's yes.
 

@@ -940,8 +940,8 @@ SABOTAGE: list[Rule] = [
     (
         "his head crept there",
         WHERE,
-        "start = max(before, after - EVERY)",
-        "start = before",
+        "start = max(old.at, new.at - EVERY)",
+        "start = old.at",
     ),
     (
         "how his head is now, not then",

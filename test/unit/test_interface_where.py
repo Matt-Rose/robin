@@ -22,9 +22,9 @@ PLAIN = {
 }
 
 
-def pose(*angle: float, trusted: bool = False, nod: str = "holding") -> Pose:
+def pose(at: float, *angle: float, trusted: bool = False, nod: str = "holding") -> Pose:
     up, tilt, turn = angle or (0, 0, 0)
-    return Pose(0, (up, tilt, turn), (nod, "holding", "holding"), trusted, False)
+    return Pose(at, (up, tilt, turn), (nod, "holding", "holding"), trusted, False)
 
 
 def seen(
@@ -34,7 +34,7 @@ def seen(
     mm: float = 1e7,
 ) -> Direction:
     head = Head(PLAIN)
-    head.hear(0, pose(*angle))
+    head.hear(pose(0, *angle))
     found = head.where(eye, 1, SIZE, spot, mm)
     assert found
     return found
@@ -189,7 +189,7 @@ def test_anywhere_in_the_picture_and_any_way_his_head_is(
         if not (0 <= spot[0] <= SIZE[0] and 0 <= spot[1] <= SIZE[1]):
             continue
         head = Head(LENSES)
-        head.hear(0, pose(nod, tilt, turn))
+        head.hear(pose(0, nod, tilt, turn))
         d = head.where(eye, 1, SIZE, spot, mm * wrong)
         assert d and d.sure
         up, left = np.radians([d.up, d.left])
@@ -212,7 +212,7 @@ def test_anywhere_in_the_picture_and_any_way_his_head_is(
 def moving(*poses: tuple[float, float]) -> Head:
     head = Head(PLAIN)
     for at, turn in poses:
-        head.hear(at, pose(0, 0, turn))
+        head.hear(pose(at, 0, 0, turn))
     return head
 
 
@@ -262,17 +262,17 @@ def test_before_he_has_said_anything_nobody_knows() -> None:
 @pytest.mark.parametrize("joint", ["fault", "checking"])
 def test_a_joint_that_does_not_answer_makes_him_unsure(joint: str) -> None:
     head = Head(PLAIN)
-    head.hear(0, pose(0, 0, 0, nod=joint))
+    head.hear(pose(0, 0, 0, 0, nod=joint))
     assert not look(head, 1).sure
-    head.hear(2, pose(0, 0, 0))
+    head.hear(pose(2, 0, 0, 0))
     assert look(head, 3).sure
 
 
 def test_whether_his_nod_was_checked_is_said_apart() -> None:
     head = Head(PLAIN)
-    head.hear(0, pose(0, 0, 0))
+    head.hear(pose(0, 0, 0, 0))
     assert look(head, 1).sure and not look(head, 1).checked
-    head.hear(2, pose(0, 0, 0, trusted=True))
+    head.hear(pose(2, 0, 0, 0, trusted=True))
     assert look(head, 3).checked
 
 
@@ -292,12 +292,12 @@ def test_he_only_remembers_the_last_few_seconds() -> None:
 
 def test_an_eye_that_was_never_measured_says_nothing() -> None:
     head = Head({Eye.LEFT: PLAIN[Eye.LEFT]})
-    head.hear(0, pose())
+    head.hear(pose(0))
     assert head.where(Eye.RIGHT, 1, SIZE, MIDDLE) is None
     assert head.where(Eye.LEFT, 1, SIZE, MIDDLE)
 
 
 def test_nor_does_a_picture_of_another_size() -> None:
     head = Head(PLAIN)
-    head.hear(0, pose())
+    head.hear(pose(0))
     assert head.where(Eye.RIGHT, 1, (3840, 2160), MIDDLE) is None

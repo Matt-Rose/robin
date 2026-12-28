@@ -1,7 +1,7 @@
 """Where in the room is something that one of his eyes sees? How would he look at it?
 
     head = Head(lens.load(lens.FOLDER, "robin-1"))
-    head.hear(at, pose)                                 # every Pose, and when it was so
+    head.hear(pose)                                     # every one that comes
     head.where(picture.eye, picture.taken, size, spot, mm=far(...))
     # Direction(left=31.0, up=22.4, look=(9.8, 0, 31.0), sure=True, checked=False)
 
@@ -119,33 +119,33 @@ class Head:
 
     def __init__(self, lenses: Mapping[Eye, Lens]) -> None:
         self._lenses = lenses
-        self._poses: deque[tuple[float, Pose]] = deque()
+        self._poses: deque[Pose] = deque()
 
-    def hear(self, at: float, pose: Pose) -> None:
-        if self._poses and at < self._poses[-1][0]:
+    def hear(self, pose: Pose) -> None:
+        if self._poses and pose.at < self._poses[-1].at:
             self._poses.clear()  # his clock began again
-        self._poses.append((at, pose))
-        while len(self._poses) > 2 and self._poses[1][0] < at - KEPT:
+        self._poses.append(pose)
+        while len(self._poses) > 2 and self._poses[1].at < pose.at - KEPT:
             self._poses.popleft()
 
     def _at(self, t: float) -> Array:
         """A Pose only comes when his head has moved, so until EVERY before the next one
         it was as the last one said."""
-        before, old = self._poses[0]
-        for after, new in self._poses:
-            if after >= t:
-                start = max(before, after - EVERY)
-                part = np.clip((t - start) / max(after - start, 1e-6), 0, 1)
+        old = self._poses[0]
+        for new in self._poses:
+            if new.at >= t:
+                start = max(old.at, new.at - EVERY)
+                part = np.clip((t - start) / max(new.at - start, 1e-6), 0, 1)
                 a, b = np.array(old.angle), np.array(new.angle)
                 return a + (b - a) * part
-            before, old = after, new
+            old = new
         return np.array(old.angle)
 
     def during(self, start: float, end: float) -> Held | None:
         if not self._poses:
             return None
-        last, _ = self._poses[-1]
-        inside = [t for t, _ in self._poses if start < t < end]
+        last = self._poses[-1].at
+        inside = [p.at for p in self._poses if start < p.at < end]
         angles = np.stack([self._at(t) for t in (start, *inside, end)])
         moved = float(np.ptp(angles, axis=0).max())
         if end > last and len(self._poses) > 1:
@@ -153,10 +153,10 @@ class Head:
             speed = np.abs(self._at(last) - self._at(last - LATE)).max() / LATE
             if end - last < EVERY:
                 moved += float(speed) * (end - last)
-        used = [p for t, p in self._poses if t <= start][-1:]
+        used = [p for p in self._poses if p.at <= start][-1:]
         known = bool(used)  # or he hadn't said yet how his head was
-        used += [p for t, p in self._poses if start < t <= end]
-        used = used or [self._poses[0][1]]
+        used += [p for p in self._poses if start < p.at <= end]
+        used = used or [self._poses[0]]
         nod, tilt, turn = self._at((start + end) / 2).tolist()
         return Held(
             (nod, tilt, turn),

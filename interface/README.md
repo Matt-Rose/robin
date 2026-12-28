@@ -181,7 +181,6 @@ So a poor guess of the distance goes over the order's 1 degree in the middle, fo
 - **How far away something is has to be guessed.** His eyes are in front of the point that his head turns about, so for somebody half a metre away it matters by a few degrees. `far` guesses it from the width of the face (*guess*: 140 mm).
 - **A picture is matched to how his head was at that moment.** If it turned by more than 2 degrees (*guess*) in the 0.16 s in which the picture may have been taken (0.1 on the Pi's word, *guess*, and a little on either side), or a joint didn't answer, the direction says that it isn't `sure`. Take the next picture.
 - **`checked` is another matter, and today it's always false.** It's `Pose.trusted`: whether anybody has seen that his nod and tilt are right, because a rod that has come off can't be felt. Nothing on the Pi says so yet. A face doesn't need it. **Overruling a stop does.**
-- **The time of a `Pose` doesn't reach the Mac yet.** The Pi's chat is adding it, as `Pose.at`, and that's what `Head.hear` has to be given.
 - **Not known until he's built:** whether his cameras and head are as drawn, how much the left eye's figures change as it focuses, and how late a picture's time really is.
 
 ## Hearing
