@@ -350,7 +350,7 @@ Still proposed: the rest, made in work order 14. The design is `agent/README.md`
   would take seconds. The check sees the sentences before it instead. **Accepted:** he may stop half way through an answer.
 - **He can't delete, only ask an adult to.** Whoever could talk him into deleting could hide what was said to him.
 - **Not sure who it is means a child,** and only three places may read the guess. What he says aloud is checked for the youngest, whoever is there.
-- **Rejected: recognising people by face.** Claude won't name anybody in a picture, and doing it here would need the children's faces on file.
+- **Rejected: recognising people by face.** Claude won't name anybody in a picture, and doing it here would need the children's faces on file. **Changed on 28 Dec 2026: 38.**
 - **The children's voices will be tried as well as the adults',** the owner's choice. I had proposed only the adults', so that no child's voiceprint would be made. It stays on the Mac, as numbers, and
   a name from a voice unlocks nothing. **The bar was fixed before the trial** (order 46), because children in one family sound alike.
 - **Passkeys, with a password as well.** They need a real name and a certificate, which the owner's other project already has on the home network.
@@ -558,3 +558,13 @@ Decided by the owner, 27 Dec 2026: the split, so that two chats can work side by
 - **Neither imports the other, and a test sees to it.** Good intentions wouldn't last with two chats in a hurry.
 - **The record is the mind's alone.** The adults' pages ask for what they show, so that only one side has to know how it's kept.
 - **The check stays in the mind, and the mouth asks for its signature** at the last moment, so the interface can't be made to say something unchecked.
+
+## 38. Faces as well as voices
+
+Decided by the owner, 28 Dec 2026, on the agent's planner's advice, which had been against it in 25. The bars and the rest are the planner's.
+
+- **Voice and face together say who's speaking, and who's in the room.** Children of one family sound alike, and what he may repeat now rests on knowing who's there (`agent/memory-plan.md`). Two kinds of evidence that fail in different ways are worth much more than one.
+- **Accepted: the household's faces are on file, the children's too.** Only on this Mac, only for somebody who has been told and hasn't said no, and an adult can delete them. The photos aren't sent to anybody, Claude included. Stills that he takes still go to Claude, as before, without names.
+- **If the two disagree, he isn't sure.** Rejected: letting the surer one win, which would make a held-up photo enough.
+- **It still unlocks nothing,** and he never says that somebody is alone, because he only sees what's in front of him.
+- **Rejected: training a model on the children's photos.** A ready-made one compares faces well enough to try first, and nothing learnt from them is left behind in a model.

@@ -52,6 +52,8 @@ Find out whether he can tell the household's children apart by voice well enough
 
 ## Notes
 
+**From the agent's planner, 28 Dec 2026:** faces are added, in orders 56 and 57. So this measures the voice alone. If its bar isn't met, the numbers still count as evidence in 57, which has the same bar for both together. What he may repeat to whom is `agent/memory-plan.md`'s, once order 53 has been accepted.
+
 **Expect it to be hard.** Children in one family sound alike, and voice models are mostly trained on adults.
 
 ## Outcome

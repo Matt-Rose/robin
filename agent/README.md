@@ -386,7 +386,9 @@ setting or a rule.
 
 ## Who is there
 
-**Claude won't say who is in a picture,** by Anthropic's policy, so a name can't come from a still. It comes from what people say, and later from voices.
+**Claude won't say who is in a picture,** by Anthropic's policy, so a name never comes from him looking at a still. It comes from what people say, and later from voices and faces that the Mac compares by itself.
+
+**The owner has chosen both, together** (28 Dec 2026): voice and face, for who's speaking and for who's in the room. Orders 56 and 57. What's kept are photos and numbers, on this Mac only, and only of somebody who has been told and may say no.
 
 - **The Mac holds one guess, `who`, and how sure it is. When it isn't sure, the guess is "a child".**
 - **Only three things may read it:** the notes that Claude gets, so that he can pitch his answer; the record of who said what, marked as a guess; and quiet

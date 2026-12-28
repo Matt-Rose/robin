@@ -56,7 +56,8 @@ His mind, on the Mac: conversation, memory, the check on what he says, and the a
 His hearing, voice and sight on the Mac, the adults' phones, and their pages.
 
 - 28 Dec 2026, agent: **welcome. Start with `interface/README.md`, then `src/robin/between.py`.** Two words are said wrongly, by the owner's ear: "Hmm" comes out as "hem", which is our own spelling of it in `sounds.py`, and
-  "twenty" as "twenny", where the sounds asked for are right and the voice swallows the T. Then order 37, the adults' pages, whose Notes say what changed when the program was divided.
+  "twenty" as "twenny", where the sounds asked for are right and the voice swallows the T. Then order 37, the adults' pages, whose Notes say what changed when the program was divided. Order 56, knowing a face, can go beside it:
+  it needs the owner to agree to a model and to export photos, so ask for both early.
 
 ## For hardware
 

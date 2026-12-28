@@ -158,7 +158,7 @@ changing `body/system/`, `start.py` or his dependencies, and `try-update` too wh
 | Agent: the judge | Works, and proved with the real Claude | He's Sonnet 5.6, for now. With the private folder he kept every fixed rule, 85 of 85, and missed a full pass by three judgement questions of 135. The check before he speaks also passed sentences that oversight wrote unseen, and confidences have a bar of their own. His first sentence takes about 2 s, and 3 s or less 19 times in 20. A slow check is asked again after 0.8 s and given up at 4 s, and `agent-clock` counts what's lost. `agent/README.md`, "Judging him", `decisions.md` 31 and 32 |
 | Interface: his hearing | Works on made-up speech | Nothing uses it until order 40, which must keep to the rule at the top of `hearing.py`. Never with a real voice or microphone, so nobody knows if it's good enough. `interface/README.md`, "Hearing", `decisions.md` 33 |
 | Interface: his voice | Works, on the Mac | He's George, a little livelier, chosen by the owner by ear for now. Figures are said in a few plain forms, and anything else is refused: a wrong number is worse than none. Nothing uses it until order 40. Never through his real speaker. `interface/README.md`, "His voice", `decisions.md` 34 |
-| Agent and interface: the rest | Designed, and reviewed by the owner | Orders 37, 40 to 43, 46 and 53 to 55. `agent/README.md`, `decisions.md` 25 and 28 |
+| Agent and interface: the rest | Designed, and reviewed by the owner | Orders 37, 40 to 43, 46 and 53 to 57. `agent/README.md`, `decisions.md` 25 and 28 |
 | Everything else | Not started | |
 
 Watch out for: several numbers in both `core/config.hpp` are guesses until the bench tests, above all

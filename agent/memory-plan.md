@@ -66,7 +66,7 @@ Once a night, nobody waits for it. If the Mac was asleep, it's done at the next 
 
 ## Who said it
 
-- **Each line of the transcript has a label: a name if it's known, "child" if it's not certain which, "person" if there's no telling** (decided). It comes from the interface, with how sure that is.
+- **Each line of the transcript has a label: a name if it's known, "child" if it's not certain which, "person" if there's no telling** (decided). It comes from the interface, with how sure that is, and from voice and face together once there are both (decided, 28 Dec 2026).
 - **He's told that labels can be wrong,** and to use his judgement (decided).
 - *The label is settled again when the conversation ends,* from all that each voice said, before any memory is made. A whole conversation says much more than "Hello Robin".
 - **How he deals with a doubt about who it is** (decided). If he's entirely sure, he needn't say their name: he uses names only as people do, in a greeting or for emphasis. If he's fairly sure, he says it, so that they can put him right. If he doesn't know, he asks. *Once in a conversation, and an answer that doesn't fit the voice is a reason for care: a child may say that they're somebody else.*
@@ -91,7 +91,7 @@ So he isn't given a bare "private". Whoever takes the notes writes down three th
 
 It changes `decisions.md` 25 and 36, by which a guessed name is never enough to repeat a confidence. Until it has been built and tried, that stays as it is.
 
-**Will voices be good enough?** Probably over a whole conversation, and probably not over two words. Published systems, trained on adults, do much worse with young children, and children of one family sound alike. Only a trial with the real microphones will tell.
+**Will voices be good enough?** That's why faces were added. By themselves, probably over a whole conversation, and probably not over two words. Published systems, trained on adults, do much worse with young children, and children of one family sound alike. Only a trial with the real microphones will tell.
 
 ## Pictures
 
@@ -129,6 +129,6 @@ It changes `decisions.md` 25 and 36, by which a guessed name is never enough to 
 | 54 | Looking things up by meaning, and in the transcripts | At most $4 |
 | 55 | The dream: the page, and a page for each person | At most $12 |
 | Then | One judging of all of him, and only after that do the children meet him | At most $8 |
-| With 42 and 46 | Labels from voices, instead of from what people say | Little |
+| With 42, 46, 56 and 57 | Labels from voices and faces, instead of from what people say | Little |
 
 The owner has added $30 for all of this, once, on top of the month's $50.
