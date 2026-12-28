@@ -461,7 +461,7 @@ class Store:
             for i, c, heard, n, tried in rows
         ]
 
-    # ---- telling the adults: flags.py, and pushover.py sends it ----
+    # ---- telling the adults: flags.py. The interface sends it ----
 
     def flag(self, now: datetime, turn: int, f: Flag, rings: int) -> None:
         """From the level `rings` up, there's a message too. A turn rings once, unless

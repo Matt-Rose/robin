@@ -7,7 +7,7 @@
     models = load(names)        # their files come from `pixi run interface-fetch`
 
 `hearing.py` decides what to do with what they say, and never imports this file, so its
-tests need no models. What each is, and its licence: agent/README.md, "Hearing".
+tests need no models. What each is, and its licence: interface/README.md, "Hearing".
 """
 
 import json

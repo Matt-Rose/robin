@@ -4,7 +4,7 @@
     voice = load_voice(HIS, sounds)     # from the files of `pixi run interface-fetch`
 
 `voice.py` decides what happens to the sound, and never imports this file, so its tests
-need no models. What each is, and its licence: agent/README.md, "His voice".
+need no models. What each is, and its licence: interface/README.md, "His voice".
 """
 
 import ctypes

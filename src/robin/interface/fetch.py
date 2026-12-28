@@ -5,7 +5,8 @@ needs no network for them. About 1.2 GB, into ~/.cache/robin.
     pixi run interface-fetch --trial  # 1.3 GB more, for trying voices: trials/voices.py
 
 Each is one version from its usual home, and is refused unless its SHA-256 is the one
-written here. What each is, and its licence: agent/README.md, "Hearing" and "His voice".
+written here. What each is, and its licence: interface/README.md, "Hearing" and "His
+voice".
 """
 
 import argparse

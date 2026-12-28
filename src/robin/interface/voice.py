@@ -6,7 +6,7 @@
     for piece in saying.pieces: ...             # bytes for `Voice` in robin.body.wire
 
 It decides nothing about what may be said. `say.py` is the only way out, and order 40
-joins the two. Design: agent/README.md, "His voice".
+joins the two. Design: interface/README.md, "His voice".
 """
 
 import re

@@ -16,7 +16,7 @@ with what was said before it, marked `again`. Whoever uses this must therefore
 `hear` blocks for about 0.1 s at each pause, so call it from one thread of its own, not
 from the program's loop. Pieces that come meanwhile can wait: they lose nothing.
 A sound is dropped soon after REJOIN, and never written down. The models themselves are
-in hearing_models.py. Design: agent/README.md, "Hearing".
+in hearing_models.py. Design: interface/README.md, "Hearing".
 """
 
 import re

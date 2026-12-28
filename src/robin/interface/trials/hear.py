@@ -1,4 +1,4 @@
-"""Is his hearing good enough? agent/README.md, "Hearing".
+"""Is his hearing good enough? interface/README.md, "Hearing".
 
     pixi run interface-hear FOLDER              # with the names in the private folder
     pixi run interface-hear FOLDER --stand-in   # with the invented ones

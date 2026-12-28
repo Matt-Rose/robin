@@ -1,4 +1,4 @@
-"""Messages to the adults' phones, by hand. `agent/README.md`, "Telling the adults".
+"""Messages to the adults' phones, by hand. `interface/README.md` has a part on them.
 
     pixi run interface-tell                  # send what's still waiting, now
     pixi run interface-tell --test           # one that says it's a test, silently

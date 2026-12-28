@@ -186,7 +186,8 @@ class Post(Protocol):
         ...
 
     def waiting(self, everything: bool = False) -> Sequence[str]:
-        """..."""
+        """What hasn't been sent, and why, in words for an adult. Only what isn't about
+        anybody, unless all of it is asked for."""
         ...
 
     def news(self, now: datetime, name: str, words: str, priority: int) -> None:

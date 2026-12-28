@@ -3,13 +3,19 @@
 The program on the Mac that makes the robot a character. It takes in what he hears and sees, asks Claude, checks the answer, and turns it into
 speech, looks and movements of the head. One mind may have several bodies, so memory and identity live here and not on the Pi.
 
+**The program has two sides, and this is his mind** (order 50): what he's told, what he says, whom to tell, what's remembered, and all that's sent to Claude. The other side is the interface, `interface/README.md`: what's heard, how he speaks, and what's sent to a phone.
+**Neither imports the other.** `src/robin/between.py` says all that crosses, and whoever changes it tells the other side first (`work-orders/MESSAGES.md`). `src/robin/joined.py` puts them together, and nothing else may: `test/unit/test_layers.py`. This page goes on describing the whole of him, so parts of the design below will be built on the other side.
+
+- **From the interface:** what somebody said, with who it's said to be and how sure that is. Only "an adult", said by whoever started him, changes anything yet: whatever else the label says, he may be talking to a child.
+- **To the interface:** his sentences, each signed by the check, and his looks. The interface asks the mind about each signature as it speaks, so nothing goes round the check. Then the messages for the adults' phones, one at a time from the record, which it never opens. And when he starts, the fixed lines, and what everybody is called.
+
 **Status: he can be typed to** (order 32), he notices somebody who may be in trouble (order 48), and **he tells the adults, on their phones, when it matters** (order 35: "Telling the adults", below). He has been tried with the real Claude, with the stand-in only: those orders' Outcomes have what was seen.
 **There's a judge** (order 33): "Judging him", below, says how it works and what it has found. With the private folder he keeps every fixed rule, and 132 of 135 judgement questions held, so he doesn't quite pass (order 34). The check before he speaks passes its own test, and oversight's unseen sentences. **The owner has talked with him and passed him** (27 Dec 2026), so a child may try him with `--supervised` and an adult there throughout. That goes by the record alone, so a change to what he's made from takes the pass away.
-**His hearing works on made-up speech** (order 38): "Hearing", below. **His voice is made** (order 39): "His voice", below. The owner hasn't chosen between the candidates yet, and no person has listened to them. Nothing uses either yet: order 40 joins them to the rest.
+**His hearing and his voice are made** (orders 38 and 39), and nothing uses them yet: order 40 joins them to the rest. `interface/README.md`.
 **He remembers** (order 36): "Memory", below. An adult can make him forget.
 Everything else is a design, reviewed by the owner on 25 Dec 2026 (order 14, `decisions.md` 25), and orders 37, 40 to 43 and 46 build it. "Typing to him", next, says exactly what's there.
 
-*Guess* marks a number that nobody has measured. *Tried* marks one from a quick trial on 25 Dec 2026, described under "Hearing and voice: the trial".
+*Guess* marks a number that nobody has measured. *Tried* marks one from a quick trial on 25 Dec 2026, described in `interface/README.md`, "Hearing and voice: the trial".
 Prices and facts about Claude are from Anthropic's documentation, read the same day.
 
 ## Typing to him
@@ -24,12 +30,11 @@ pixi run agent-type --cap 0.10    # spend no more than this many dollars, this r
 pixi run agent-read               # the last conversation: what was stopped, and who may be in trouble. --list, a number, --stand-in
 pixi run agent-read --notes       # all that he remembers, and which of it he isn't given
 pixi run agent-forget             # what he has been asked to forget. A number deletes that conversation: "Memory", below
-pixi run interface-tell           # sends the adults what's still waiting. --test sends one that says it's a test, and --test --insist one that rings
 pixi run agent-folder PATH        # can this be used as the private folder? If not, which file and field
-pixi run agent-sabotage           # breaks each of his mind's rules; a unit test must notice
+pixi run agent-sabotage           # breaks each of his mind's rules; a unit test must notice. 6 minutes, or an hour if noticed.json is lost
 ```
 
-His words are printed as they pass the check, with his looks in brackets, and at the end the seconds until his first sentence. To stop, say goodbye or press Ctrl-C.
+`src/robin/joined.py` starts him, and what's typed and printed is the interface's (`interface/README.md`). To stop, say goodbye or press Ctrl-C.
 **There are no commands to type,** because everything typed is something that he hears.
 
 **Before the first time,** the owner does this once:
@@ -38,8 +43,7 @@ His words are printed as they pass the check, with his looks in brackets, and at
 2. Make two workspaces, one for him and one for testing, and give each a spending limit of $50 a month.
 3. Make an API key in each. Put each in a file that holds the key and nothing else: `~/.config/robin/agent.key` for him, and `~/.config/robin/testing.key`. Copy a key, then
    `(umask 077; pbpaste > ~/.config/robin/testing.key)` saves it so that only you can read it. He refuses a key that others can read.
-4. For the messages, make an account at [pushover.net](https://pushover.net), put its app on the phone, and make an "application" there. Save the application's token as `~/.config/robin/pushover.token` and the
-   user key as `~/.config/robin/pushover.user`, the same way. For more than one adult, make a Pushover group and use the group's key as the user key. Then `pixi run interface-tell --test`.
+4. Set up the messages to the adults' phones: `interface/README.md`, "Messages to the adults' phones".
 5. Write `~/.config/robin/agent.toml`:
 
    ```toml
@@ -50,22 +54,21 @@ His words are printed as they pass the check, with his looks in brackets, and at
 
 | In `src/robin/agent/` | |
 |---|---|
-| `whole.py` | All of him, put together |
-| `terminal.py` | Somebody who types to him |
-| `read.py`, `forget.py`, `folder.py`, `tell.py` | The commands for the adults. `src/robin/joined.py` starts him |
+| `whole.py` | All of his mind, put together, and a conversation with it |
+| `read.py`, `forget.py`, `folder.py` | The commands for the adults |
 | `mind.py` | The conversation: one turn, what goes wrong, what Claude is sent |
 | `check.py` | Judges each sentence and signs it, with a second opinion on each that it would stop. Nothing else can sign |
 | `second_look.py` | Looks at what people say: may somebody be in trouble, and how much do the adults need to know? |
-| `flags.py`, `pushover.py` | What the adults may be told, and nothing else. The only way to their phones |
+| `flags.py` | What the adults may be told, and nothing else |
 | `memory.py` | What he remembers: what he's given, his three tools, and taking notes |
 | `nightly.py` | What's too old goes, and there's a backup |
 | `passes.py` | Has he passed, as he is now? Until then no child tries him |
-| `say.py` | The only way out for his words. Takes only what's signed |
 | `claude.py`, `models.py` | The connection to Anthropic, and the models with their prices |
 | `prompts.py`, `words.py` | His instructions, put together. His answer, cut into sentences and looks |
-| `private.py`, `config.py` | The private folder, `agent.toml` and the keys: what's refused, and why |
-| `store.py`, `purse.py`, `log.py` | The record, the cap, and the log without words |
+| `private.py` | The private folder: what's refused, and why |
+| `store.py`, `purse.py` | The record, and the cap |
 | `judge/` | Judges him. Nothing of his own may import it: "Judging him", below |
+| `../shared/` | What both sides use: `agent.toml` and the keys, and the log without words |
 
 **What differs from the design below, for now:**
 
@@ -76,8 +79,7 @@ His words are printed as they pass the check, with his looks in brackets, and at
   told so until they've heard a whole answer and every second look has said no. If somebody may be in trouble, he helps with that first, and the hello waits until a later answer or the next session. A look that isn't back, or gave nothing, may have been a yes, so then he's told again next time. His instructions say not to give the hello twice.
 - **The adults of the stand-in are made up,** so nothing about them goes to a phone. `agent-read --stand-in` shows what would have.
 - **`[message]`'s `level` is used, and its `to` isn't:** everything goes to the one Pushover key, whoever that rings.
-- **A line typed at a Mac's terminal can't be longer than 1,023 bytes.** Past that the terminal beeps, and even Return does nothing until some of it is deleted. What does arrive is stored whole. Claude is sent the first 2,000 letters
-  and told if there were more.
+- **What's said to him is stored whole.** Claude is sent the first 2,000 letters and told if there were more.
 - **`commissioned` and `[[screens]]` are read and checked,** and nothing uses them yet.
 - **An answer that's given up part way counts at the most it could have cost,** because Anthropic never says what it did cost. So his count errs towards stopping early.
 - **He stops when the worst case of another turn doesn't fit,** about 5 cents, though a turn really costs about 0.2. So `--cap 0.05` no longer lets him begin, unless Anthropic has just been asked. The last 5% of each cap is
@@ -140,12 +142,10 @@ If the program itself broke, there's no usual line. They hear `trouble` alone, i
 **A message holds the level and one of ten subjects, and never a word that anybody said:** "Level 3, look now: somebody may be hurt or ill." All that it can say about somebody is in `flags.py`, which never sees the words. What was said is in `agent-read`.
 
 - **Written down first.** The flag and its message go into the record in one step, before anything is sent. So a crash loses neither, and at the next start a look that never ended is done again.
-- **Sent until it has gone.** With no connection it's tried after 30 s, then twice as long each time, up to every half hour, and at once when he's started again. If Pushover itself refuses it, a key is probably wrong: then once an hour, because they block whoever goes on asking.
-  He only sends while he's running, and for up to 10 s after the last words. For what's left: `pixi run interface-tell`.
-- **Once for each turn,** unless something turns out more serious than what they were told, or a look that had declined finds out what it was. The next turn rings again. Two programs at once don't both send it. **It can come twice in one case:** if he crashes in the moment between Pushover taking it and his writing that down.
+- **The interface sends it,** and goes on until it has gone: `interface/README.md`, "Messages to the adults' phones". If nobody could be told, he doesn't start.
+- **Once for each turn,** unless something turns out more serious than what they were told, or a look that had declined finds out what it was. The next turn rings again.
 - **A look that failed is tried again,** for as long as he's awake, and after the next start: 5 times in all, waiting 1, 5, 21 and 85 minutes after the one before. Only a try that never reached Claude, and cost nothing, isn't counted. One that's going on when the program ends has its 10 s first, like any other look. After the fifth, `agent-read` goes on showing it as "not looked at". What was said before there were levels is left alone.
 - **Whoever is talking to him is told nothing of all this,** and nothing is printed. If they ask, he says that the adults can read everything and hear sooner about something serious.
-- **He won't start without the two key files,** except as the stand-in, because then nobody could be told.
 - **It works at the cap and in quiet hours too.** The adults also hear of the money: at 80% of a day's or a month's amount, and when it's gone, once each, and again if the amount is changed.
 - **Other news can go the same way:** `store.news(now, name, words, priority)`, once for each name. A damaged record does ("Memory", below). Nothing uses that for his updates yet.
 
@@ -312,7 +312,7 @@ deleted. This loop has to stop mid-sentence, check before speaking, and reach a 
 1. **`woken`.** The Mac says `stay`, opens his right eye, and warms Claude's memory of his instructions (below). If he was talking, everything
    unsaid is dropped.
 2. **Somebody speaks.** After 0.2 s of quiet, the words so far become text, and a small local model judges from the words whether a sentence could end there.
-   If not, he waits for more, 1.2 s at most (*guess*). If it could, Claude is asked at once, and asked again if they go on within 1.2 s: "Hearing", below.
+   If not, he waits for more, 1.2 s at most (*guess*). If it could, Claude is asked at once, and asked again if they go on within 1.2 s: `interface/README.md`, "Hearing".
 3. **Rules that need no Claude:** goodbye, quiet hours, the spending cap, and nothing that looks like words. Each ends in a fixed line or in silence.
 4. **Was it meant for him?** See below. If it might have been, it goes to Claude with what the Mac knows.
 5. **Claude answers,** a piece at a time. As soon as a sentence is whole, **it's checked and its sound is made, both at once.** The sound is
@@ -405,7 +405,7 @@ setting or a rule.
 
 ## The check before he speaks
 
-**No sound is made public until its sentence has passed.** One function, `say()`, is the only one that can send his voice, and it takes only something that the check
+**No sound is made public until its sentence has passed.** One function, the interface's `say()`, is the only one that can send his voice, and it takes only something that the check
 has signed. A test reads the imports, as for the Pi's gate.
 
 1. **On the Mac, at once:** a list of words he never says, marks or symbols left in, and words that his voice can't pronounce.
@@ -514,200 +514,6 @@ for 6 s. Nobody hears a wait if he's still saying an earlier one. So it isn't as
 Order 13 allowed 0.15 s, which a request over the internet won't meet. Later sentences are checked while he says the one before, so they cost nothing.
 
 **A second look, at what people say to him,** runs beside the answer and never delays it. It gives a level from 0 to 3 and a subject, and the adults hear of what matters: "Telling the adults", above.
-
-## Hearing
-
-`hearing.py` takes the Pi's pieces of sound and gives out what was said, once somebody has finished saying it. It's built (order 38), and tried only on made-up speech.
-
-```bash
-pixi run interface-fetch                       # once: the models, 800 MB, into ~/.cache/robin/hearing. After that he needs no network to hear
-pixi run interface-hear FOLDER                 # is his hearing good enough? FOLDER is private, never in here
-pixi run interface-hear FOLDER --ask           # it shows you each sentence that came out differently, and you say whether it means the same
-pixi run interface-hear FOLDER --some 70 --live    # 70 of them, no faster than they were said
-pixi run interface-made-up FOLDER              # makes a folder of speech, music and noise with the Mac's own voices
-```
-
-| Model, all on the processor | What it does | Licence | Size |
-|---|---|---|---|
-| Parakeet TDT 0.6B v2, by NVIDIA, as made smaller by the makers of `sherpa-onnx` | Sound to words, with the names as hints | CC BY 4.0. `sherpa-onnx` itself is Apache 2.0 | 661 MB |
-| Silero VAD v6.3 | Is there a voice in this 32 ms? | MIT | 2 MB |
-| SmolLM2 135M Instruct, by Hugging Face | Could a sentence end after these words? | Apache 2.0 | 139 MB |
-
-Together they take 2.5 GB of memory at most.
-
-**When somebody has finished.**
-
-- **At the first 0.2 s of quiet the words are written down, and the language model is asked how likely they are to end there.** "Can you tell me about the" is waited for, 1.2 s. "It started to rain" is given out at once.
-- **"It started to rain" may be half of something,** and no rule on the words can know. So whatever is said within 1.2 s of the last word is joined to it, and the whole comes again, marked `again`. **Whoever uses `hearing.py` must therefore
-  say nothing while `talking` is true, and drop what a sentence started when its `again` comes.** Nobody hears the difference: they go on within 0.9 s of the text, and in 156 timed turns his first checked sentence came sooner than 1.5 s once. It costs an answer that's thrown away. **Order 40 must keep to this, and
-  anything that acts at once, such as a fixed line or a tool that can't be undone, must wait until `may_go_on` is false.** That's 1.2 s after `ended`, and up to 1 s more if there's a sound that may turn out to be them.
-- **Music isn't somebody talking.** Silero takes some of it for a voice, but is seldom sure for long. So `talking` is true only once it has been 85% sure on average over a third of a second, and the words are written down only if it was 90% sure over half a second. A short word is judged whole.
-  It's any such stretch, and not the whole: judged on the whole, a sentence said over music could be lost, and a radio kept `talking` true for up to 30 s at a time. **So `talking` comes 0.2 to 0.3 s after somebody begins.** A television is a real voice, and telling it from a person is order 41's.
-- **Rejected: Smart Turn v3, which listens for how a sentence sounds.** On the Mac's voices it called 65% of real ends finished, and 38% of pauses. Adding it to the language model spared few pauses and made a third of the ends slower. Its makers
-  report 94% on English, some of it real people, so it may be worth another try when there are recordings: how a voice falls is the one thing that could tell the two kinds of "It started to rain" apart.
-- **Somebody who talks for 20 s without a pause of 1.2 s** is taken at the next short quiet, and at 30 s whatever happens, because the model gets worse and slower with long sounds.
-
-**Names,** in this order: the names in the people file, as hints; then its `near_misses`; then Claude, who has the list. What was heard before the near misses were put right is kept as `heard`, because "two pence" isn't always Tuppence. **To find near misses,** run
-`interface-hear FOLDER --show` and add what it shows to the people file. One that's also another person's name, or part of it, or their near miss, is refused when the file is read: one of them would be taken for the other. The hints are kept weak on purpose: at 5 instead of 2, he heard 242 names in 451 sentences where nobody had said one.
-
-**The bar, fixed on 25 Dec 2026:** with the household's real voices, through the real microphones, at least 9 sentences in 10 keep their meaning, counted separately for adults and children. Nobody publishes figures for children on any of these. **It hasn't been tried.** Recordings stay in the
-private folder, as for the wake word. **If it fails, that's the order's escalation:** the next step on the Mac is Whisper, and never a service.
-
-**What it did on 27 Dec 2026,** on an M4 with 16 GB. **These are eight of the Mac's own voices, all adult, close up and in a silent room. They show that it works, and not that it's good enough.** 758 sentences of 1 to 4 s, 342 of them with a pause of 0.3 to 0.8 s in the middle:
-
-| | |
-|---|---|
-| The same words | 682 of 758 (90%) |
-| Kept their meaning | 711 of 758 (94%). The other 76 were read by the Claude that built this, and by no person |
-| Names right, with a hint and before Claude | 97 of 124 (78%), and none that nobody said. "Tuppence" comes out as "Tuppens" |
-| Cut in on, if order 40 keeps to the rule above | None |
-| Given out in the middle of a sentence, and taken back | 75 of 342 (22%). Where the first part couldn't stand alone, 20 of 242. Where it could, 55 of 100 |
-| From the end of a sentence to its words | 0.36 s for half, and 0.41 s or less 19 times in 20. At the speed of talking, 70 of them: 0.40 and 0.45 s |
-| 17 minutes of music, noise and silence | No words |
-| Another 500 minutes of music | Words in 5 places: "Mm-hmm" twice, "Yeah", "So" and "Bye bye". 2 of them were in the 200 minutes that none of his numbers were set on |
-| 150 of the sentences said over music, 20 to 5 dB quieter than the voice | 136, 133, 133 and 127 the same words, and none missed. Without music, 138 |
-
-- **Some of his numbers were set on these sentences, so they flatter him a little.** The limits that keep music out (`CLEAR`, `STRETCH`, `SURE`, `LONGER`, `LEAST`) were set on 200 of them and on 400 minutes of music, 300 of them among those above. All the others were set before these were written. On 748 other sentences, which none of
-  those limits were set on, 680 had the same words (91%), and none was missed.
-- **Keeping music out costs the very quietest speech.** At a hundredth of its loudness, 8 sentences of 250 weren't heard at all. At a thirtieth, none.
-- **The times are of hearing alone,** with nothing else running but the Mac's own programs and an idle browser. The Pi and the network come on top.
-- **A longer sentence takes longer:** the words of 5 s of sound take 0.18 s, of 15 s 0.47 s, and of 30 s 0.98 s. So past about 10 s the text comes later than 0.6 s after the end.
-- **Without the joining up, the order's limit of 1 cut-in in 10 can't be met on these sentences.** The first set of rules, which had none, cut in on 85 of 333 such sentences.
-
-**Not known until there are real voices and microphones:** everything about children, distance, a room's echo, a television, two people at once, and his own voice leaking in. Also how long people really pause, and whether a quiet voice far away passes the limits
-that keep music out.
-
-**What to record, once,** for this, for order 46 and for the wake word: in `adults/` and `children/`, one ordinary sentence to a file, at least 50 of each, with at least 0.3 s of the room before it and its own pauses left in. `said.toml` lists what was said. `nothing/` is ordinary
-sound without speech, at least 10 minutes of it. `src/robin/agent/judge/hear.py` says it exactly. It isn't a pass until all of that has been tried. Nobody notes the pauses in real speech, so there he may cut in on 1 in 10 of all the sentences.
-
-**Nothing is kept.** A sound is dropped 1.2 s after its last word, or up to 1 s later if something follows it at once. While nobody speaks he holds the last 1.6 s, for the quiet beginning of a first word. `forget()` drops all of it at once: it must be called when he falls asleep. The test that reads every file of his for a way out covers these files too.
-
-## His voice
-
-`voice.py` takes a sentence and gives out sound for `Voice` in `src/robin/body/wire.py`, a piece at a time. It's built (order 39).
-
-**He's george, with no resonance and a livelier pitch, for now.** The owner listened to the four on offer on 27 Dec 2026 and chose him by ear. They found all four a little flat, and thought that less of the robot helped. Then they heard george's voice rise and fall 30% more than it does by itself, and liked that better.
-Better open voices are to be looked for later. The effects and the other voices are still there.
-
-```bash
-pixi run interface-fetch                    # once: his voice too, 330 MB, into ~/.cache/robin/voice. After that he needs no network to speak
-pixi run interface-voices                   # plays the ten sentences in each voice on offer, 5 to 6 minutes
-pixi run interface-voices kind --voice george --effect light --chest    # one sentence of one voice, as through his own speaker
-pixi run interface-voices --files           # all of them as files for a phone, with index.json, into ~/Library/Application Support/robin/voices
-pixi run interface-fetch --trial            # 1.3 GB more: a listener that only --try needs
-pixi run interface-voices --try --control   # which voices qualify? About 10 minutes, and it plays nothing
-```
-
-| What | Licence | Size |
-|---|---|---|
-| Kokoro 82M, by hexgrad: the model and eight British voices | Apache 2.0 | 331 MB |
-| misaki, by hexgrad: its British dictionary | Apache 2.0 | 7 MB |
-| espeak-ng, through `espeakng-loader`: guesses how a word is said that the dictionary lacks | GPL 3. It's only a dependency, and nothing of it is copied into here. If this program is ever given to anybody with it inside, that matters | 20 MB |
-| Only for the trial: wav2vec2, by Facebook, which writes down sounds | Apache 2.0 | 1.3 GB |
-
-**Kokoro runs on the Mac's graphics chip, in a program of our own** (`kokoro.py`, with Apple's MLX). Its makers' needs PyTorch, and took 1.0 s for a sentence of 7 s on the processor. Ours is as quick as theirs on the graphics chip, and can also start before the whole sentence is made, raise a voice and steady it.
-Compared with theirs on three sentences, each sound lasts exactly as long, and the two differ no more than theirs does from one run to the next. A test keeps it so. **MLX keeps 11 GB of memory for itself if nobody stops it:** `kokoro.py` allows it 0.5 GB.
-
-### The candidates
-
-**To qualify,** a voice starts within 0.3 s, 19 times in 20, on a quiet Mac, and speech to text hears back every word of the 50 sentences in `agent/voice-sentences.toml`, plain, and again through the filter that stands for his chest with the effect on. Names, hyphens and numbers are among them.
-
-| Voice | Hz, words a minute | Starts, s: typically, and 19 times in 20 | Sentences with every word, of 50: plain, and as through his chest | |
-|---|---|---|---|---|
-| **arthur:** George and Daniel, half each, raised by 8% | 141, 152 | 0.12, 0.15 | 50, 50 | **On offer** plain, light and stronger. All three pass |
-| **george** | 140, 142 | 0.12, 0.15 | 50, 50 | **Chosen,** livelier: see below |
-| **clara:** Isabella, Lily and Daniel, a third each, raised by 20% | 202, 153 | 0.12, 0.16 | 50, 50 | **On offer,** light |
-| **edith:** Isabella and Daniel, half each, raised by 15% | 186, 152 | 0.12, 0.16 | 50, 50 | **On offer,** light |
-| daniel, raised by 14% | 138, 160 | 0.12, 0.15 | 50, 50 | Qualifies. Left out because he's half of arthur, and his voice rises and falls the least |
-| emma | 180, 158 | 0.12, 0.16 | 49, 49 | **Fails:** "Xancy" for Xanthe |
-| isabella | 204, 154 | 0.12, 0.16 | 49, 49 | **Fails:** the same |
-| lily | 183, 156 | 0.12, 0.15 | 49, 49 | **Fails:** the same |
-| alice | 213, 157 | 0.12, 0.15 | 48, 48 | **Fails:** the same, twice |
-| fable, raised by 16% | 142, 151 | 0.12, 0.16 | 47, 46 | **Fails:** the same, twice, and "we can" for "we could". It rises and falls the most of all the men |
-| lewis | 102, 142 | 0.12, 0.22 | 49, 49 | **Fails:** papier-mache. And he's far too deep for what was asked |
-
-All are Kokoro's own voices or blends of them, so the licence is the same, and every one makes 18 s of speech in a second. "As through his chest" is with the light effect.
-
-**george, livelier, was tried by himself afterwards,** once figures were read by new rules: 50 of 50 sentences as he is, and 50 of 50 as through his chest. **Of 84 sentences with the names in the people file, neither listener heard the name in one,** as he is. As through his chest they heard all 84, and george plain lost none either way.
-It's on the edge, and not because he's livelier: the same sentence is lost at some pitches on either side, and heard at others. He started in 0.23 s, and 0.25 s or less 19 times in 20, but the Mac was busy with other things. On the same busy Mac the old program and the other effects took as long, so the 0.12 s above is still what to expect on a quiet one.
-
-**Failed before they were tried:**
-
-| Voice | Why |
-|---|---|
-| Piper's eight British ones | alan: "All rights reserved". cori: made from a volunteer's recordings of books, who never agreed to be a voice. alba, jenny and northern_english_male: not southern. semaine: no commercial use. vctk (109 people), southern_english_female and aru: the licence allows it, and Piper starts sooner than Kokoro. **But each voice in them is one real person's, and he mustn't be cloned from one.** 14 of vctk and 10 of southern_english_female were tried before that was settled: flatter than Kokoro, mostly quicker than 170 words a minute, and at least 4 sentences in 50 weren't heard back at the first go |
-| Chatterbox (MIT) | It takes no spelling of the sounds, so a name can't be put right. And its voice is cloned from a recording |
-| Qwen3-TTS (Apache 2.0) | It takes no spelling of the sounds, and none of its ready voices is British. By its page: it wasn't run |
-| Kitten TTS 2, Pocket TTS, NeuTTS Air | No spelling of the sounds, or a voice cloned from a recording. By their pages: they weren't run |
-| The Mac's own | They start at once, 0.02 s. But only the oldest Daniel is really installed here: the five other British names that were tried gave exactly his sound. He's the "flat screen reader" that the owner doesn't want. Apple's licence wasn't checked |
-
-**Where Kokoro's voices come from.** Its maker says that they learnt from recordings in the public domain or freely licensed, and from the speech of big companies' own programs, with "no custom voice clones". It doesn't name anybody, and nobody here can check. **That's why arthur, clara and edith are blends:** nobody speaks like them. george isn't one.
-
-### Was it the voice, or the listener?
-
-**Parakeet, which he hears with, misses words that were said well.** So "every word is heard back" can't be met by asking it alone: the best voices get 47 of 50 from it. This is how the two were told apart:
-
-1. **It's compared by sound, and not by spelling.** "Tuppens" is Tuppence. Nobody can hear how a name is spelt.
-2. **Whatever Parakeet still misses, a second listener listens for.** It writes down sounds and knows no words, so it can't mislead itself about a name, and doesn't mend one either. The word counts as heard only if each of its sounds is there, in order. Its American ear is allowed for: `phones.py` lists how.
-3. **A word that neither heard is lost, and the voice fails.**
-
-**On a voice that's surely clear,** the Mac's own Daniel, the two together lost 3 sentences of 50, and those were his mistakes: he wasn't told how Xanthe is said, or papier-mache, and both listeners heard what he said instead. So with the words that he did say right, they lost none.
-The rules were settled during the first trials. The last change was to listen for a word with a hyphen as one word, since its halves are said otherwise by themselves. It cleared papier-mache for some voices, so all of them were tried again after it. The table has only that last trial.
-
-**What it found was real.** Most of Kokoro's voices now and then say the "th" of Xanthe as an "s". In 14 sentences written to be hard in that way, george did so in none, played plain, arthur in one, and Isabella and Lily by themselves in 4 or 5. clara did so in none and edith in one, but they were picked from about 50 recipes for that. **So 50 of 50 doesn't mean never.**
-Making that sound longer cured the sentence in the test and spoilt others, so it was taken out again.
-
-### How he says a word
-
-- **`sounds.py` turns the whole sentence into sounds before anything is spoken.** First come the names, as the people file spells them, then the dictionary, then its endings, then a guess. If even the guess has no sound for something, **`say()` raises `Unsayable`, and there's no sound at all.** No word is dropped.
-- **A guessed word is said, and listed** in `Saying.guessed`, for the adults to put right. A spelling given to `load_sounds()` with the names wins over everything. **Where the adults' corrections are kept is for order 37.**
-- **`figures.py` turns figures into words first, and it's a closed list.** A figure is said only if the whole of what's written, with whatever touches it, is one of a few plain forms. Anything else is `Unsayable`, because **a wrong number is worse than a sentence that isn't said.**
-  A refusal costs little: he's told, and says it again in words (order 40). He's asked to write numbers as he'd say them, and of his sentences on the judge's shelf only about 1 in 90 has a figure. Every form is in `test/agent_written.py`, with those that are refused.
-  - **Said:** whole numbers, 2.5, 21st, 7:30, 7.30pm, £2.50, 50p, £5 million, 50%, 20°C, "10-15 minutes", A4, and years where something says so, as "in 1945".
-  - **Refused:** sums and signs, fractions, powers, scores, slashes, dates in figures, short units such as "5 km", decades, figures in a row with only spaces between, a time with a point and no "pm", so 3.14 as well, and "a £5 note", which would be "a five pounds note".
-- **Telephone numbers are said figure by figure,** grouped as written, with a short pause between the groups. It goes by the number's own shape and by the words just before it in the same sentence: ring, call, phone, dial, text, "on". One that starts with 0 is never an amount.
-- **A number of three figures or more, with nothing to say what it is, is refused:** "It's 555." could be either. It's an amount if it's a round hundred, has a comma, or if something from a short list is counted: "365 days".
-- **"A" is the letter** at the end of a sentence, in A4, in "seven A M", and after vitamin, letter, level, grade or "an". Everywhere else it's the word.
-- **`Saying.named` says whether "Hello Robin" is in it,** by its spelling or by its sound ("Hello, Robyn!"), also where it runs over from the sentence before. It goes into `Speak`, so that nobody can wake or stop him by his own words.
-
-### The effect, his chest, and how loud
-
-- **Light is about a fifth of the way:** five faint resonances between 450 and 2,700 Hz, as inside a small case of brass and wood, all over within 30 ms, and a pitch a fifth steadier than the voice's own. No buzz, no vocoder, no echo. **Stronger** has over twice as much resonance, and only half of the rise and fall.
-- **Livelier has no resonance at all,** and a pitch that rises and falls 30% more than the voice's own.
-- **The steadier or livelier pitch is made in the model, and not put on afterwards:** done afterwards it blurs. The resonance is put on afterwards, and works with any voice.
-- **His chest is a filter,** `CHEST` in `voice.py`: a second-order high-pass at 209 Hz with a Q of 0.77, as the hardware side calculated. Correct it when he has a chest. What's sent to him has 3 dB of lift at 150 Hz, at most 6 are allowed, and nothing below 100 Hz.
-- **Every voice is as loud as the next,** -20 LUFS over the ten sentences.
-- **A sentence longer than 3 s comes in pieces,** cut where he's quietest, so nobody waits for its end.
-
-### One voice for all his bodies
-
-**`HIS` in `voice.py` is the one place that names it.** It's george, livelier.
-
-**The fixed lines are made beforehand** (`lines.py`), and kept outside this repository for their owner only. After that they need no network, no Claude, and none of the models. If the voice, the effect, the words or how a name is said change, he makes them again when he next starts. **And so he does after any change to the programs that make his voice** (`PROGRAMS`), so a line can't go on being said by an old rule. Only a new version of a library isn't noticed: raise `LIBRARIES` then. They're marked `named` as well.
-
-**Order 40 must:** give `load_sounds()` the names in the people file. Load his voice when the program starts, which takes 3 s. Stop the sentence, as the check would, if it raises `Unsayable`. Tell `say()` what he said just before. Send the pieces at about talking speed. And write down `guessed`.
-
-**Not known:** how it sounds through his real speaker, how it's timed with his hearing and the check at work on the same Mac, and whether a word is said right that the dictionary has wrong. `agent/voice-sentences.toml` was the whole test.
-
-## Hearing and voice: the trial
-
-**Tried on 25 Dec 2026,** on the owner's Mac (M4, 16 GB) while it was busy with other work, so the times are at the slow end. Ten sentences, four of the
-Mac's own adult voices, clean sound. It says nothing about children, distance or noise.
-
-| Speech to text | Per sentence, typically | Unusual names right, of 8 |
-|---|---|---|
-| **Parakeet 0.6B v2, on the processor** (`sherpa-onnx`) | 0.08 to 0.3 s | 0. Every other word was right |
-| The same, given the names, strongly | not timed | 4 |
-| Parakeet on the graphics chip (`parakeet-mlx`) | 0.2 s | 0 |
-| Whisper large v3 turbo, given the names | 0.9 s | 7, but two ordinary words wrong |
-
-- **Chosen: Parakeet with `sherpa-onnx`.** It's fast enough to run at every pause, runs on this project's Python 3.14, and leaves the
-  graphics chip free. The same library can compare voices and make them.
-- **Rejected: Whisper** as the main one, for its time. **Rejected: Apple's `SpeechTranscriber`,** which takes no list of names, by its makers' own account, and can only be
-  reached from Swift.
-
-**His voice was tried too:** Kokoro through `sherpa-onnx` took 0.9 s for a 1.1 s sentence on the busy Mac, and **silently left out any word that wasn't in its dictionary.** "Shall I ask Xanthe?" became "Shall I ask?", and "grown-ups" became "grown".
-Order 39 cured both: "His voice", above.
 
 ## Delay: from the end of a sentence to his first word
 
@@ -906,7 +712,7 @@ From `body/README.md`, "What order 14 must do", and where each is met:
 | Say `stay` at least every 30 s, only during a conversation | Every 10 s, from the conversation itself, so it stops when that does |
 | Stop on `woken` | One turn, step 1. The new turn cancels the old one's requests, voice and looks |
 | Send Claude stills, never video | Only `take_picture` can attach a picture, and it takes only a `Still` |
-| Say which piece of sound ended each sentence, and mark his name | `say()` needs both, so neither can be forgotten. The first is `ended`, from `hearing.py` |
+| Say which piece of sound ended each sentence, and mark his name | `say()` needs both, so neither can be forgotten. The first is `ended`, from the interface's `hearing.py` |
 | Send his voice at about talking speed | A sentence at a time, never more than two ahead |
 | Give his eyes no expression unless he's watching | The look is chosen after asking which eye is open |
 | After `pose.moved`, wait until he follows again | Turning is dropped until then, and chosen afresh |
@@ -1049,21 +855,18 @@ are in the public stand-in, invented; the real ones are private.
 | Where | What |
 |---|---|
 | `agent/prompts/`, `agent/stand-in/` | The public half of his instructions and the check's. The invented household |
-| `agent/sabotage.py` | Breaks each rule, to test the tests |
+| `agent/sabotage.py`, `noticed.json` | Breaks each of the mind's rules, to test the tests. `test/sabotaging.py` says how. Which test noticed each the last time, written by each run: that one is tried first, and the rest if it doesn't notice |
 | `src/robin/agent/private.py` | Loads and refuses the private folder |
-| `src/robin/agent/mind.py`, `check.py`, `say.py` | The conversation. The check. The only way out for his voice |
+| `src/robin/agent/mind.py`, `check.py` | The conversation. The check |
 | `src/robin/agent/second_look.py`, `passes.py` | Is somebody in trouble? Has he passed? |
 | `src/robin/agent/turns.py`, `who.py` | Was it meant for him, and who's there. No I/O |
-| `src/robin/agent/hearing.py`, `hearing_models.py` | What was said, and when it ended. The models that it asks |
-| `src/robin/agent/voice.py`, `voice_models.py`, `kokoro.py` | His voice: which it is, and the effect. The models that make it |
-| `src/robin/agent/sounds.py`, `lines.py` | How a word is said. The fixed lines, made beforehand |
-| `src/robin/agent/fetch.py` | Fetches the models that he hears and speaks with, once |
 | `src/robin/agent/sight.py` | What he sees |
-| `src/robin/agent/store.py`, `flags.py`, `pushover.py`, `tell.py` | The record. Flags. Messages to the adults' phones |
+| `src/robin/agent/store.py`, `flags.py` | The record. Flags |
 | `src/robin/agent/memory.py`, `nightly.py`, `forget.py` | What he remembers. What's done each night. Making him forget |
 | `src/robin/agent/pages/` | The adults' pages |
-| `src/robin/agent/judge/` | Runs and scores the examples. `hear.py` scores his hearing, and `made_up.py` makes speech for it. `voices.py` tries his voices, with `phones.py` to listen |
-| `agent/made-up-speech.toml` | What the Mac's voices say for that |
-| `agent/voice-sentences.toml` | What the candidates for his voice say |
-| `src/robin/agent/whole.py`, `src/robin/joined.py` | Joins them, and starts him |
-| `test/agent_*.py`, `test/**/test_agent_*.py` | A pretend Claude, and the tests |
+| `src/robin/agent/judge/` | Runs and scores the examples |
+| `src/robin/agent/whole.py` | Joins them |
+| `src/robin/between.py`, `src/robin/joined.py`, `src/robin/shared/` | What crosses to the interface. What puts the two together. What both use |
+| `interface/README.md` | Where all of the interface is |
+| `test/agent_*.py`, `test/**/test_agent_*.py` | A pretend Claude and a pretend mouth, and the mind's tests. They run without the interface |
+| `test/unit/test_joined.py`, `test_layers.py`, `test/crossing.py` | The two sides together. That they stay apart. What each counts on the other for |

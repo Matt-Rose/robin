@@ -4,8 +4,8 @@
 
 What has to be sent waits in the record, where the mind writes it before anybody tries
 to send it. This takes one at a time from there and tries until Pushover has it,
-after a restart too. Only here does anything go to a phone. Design: agent/README.md,
-"Telling the adults".
+after a restart too. Only here does anything go to a phone. Design: interface/README.md,
+"Messages to the adults' phones".
 """
 
 import asyncio

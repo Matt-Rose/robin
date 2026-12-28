@@ -1,4 +1,4 @@
-"""Which voice? agent/README.md, "His voice".
+"""Which voice? interface/README.md, "His voice".
 
     pixi run interface-voices           # plays the ten sentences in each voice
     pixi run interface-voices --files   # makes files of them, for a phone

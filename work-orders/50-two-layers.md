@@ -1,6 +1,6 @@
 # 50 — The mind and the interface, as two layers
 
-Status: queued
+Status: done
 Component: Agent
 Grade: opus
 Size: L
@@ -57,11 +57,25 @@ Two packages that never import each other, with one small file between them that
 
 ## Notes
 
-<!-- The executor records amendments here, and anything a later reader needs. -->
+**From the executor, 28 Dec 2026, what I decided that the order didn't:**
+
+- **A fourth label, "an adult".** The order has a name, "a child" and "a person". But `--adult` says that an adult is typing and not which one, and quiet hours go by it. So it crosses as that label, and only that one, given as certain, makes the mind take somebody for an adult. A name makes nobody one yet, as before.
+- **Where things went.** `robin/shared/` has the log, the keys and two small helpers, and imports neither side. `robin/joined.py` starts `agent-type`, `interface-tell` and `interface-hear`, because each needs something of both. `build()` stays in the mind, in `whole.py`, which was `main.py`, and takes a mouth. The judge gives it one of its own, which refuses what isn't signed too.
+- **The interface never sees the check.** It's given something that knows a signature, and asks it when the sentence would be said.
+- **`agent-type` keeps its name,** because it starts the whole of him. The others that moved are `interface-…`, and the old names are gone.
+- **`joined.py`'s own rules are in the mind's sabotage list.** They're tried on `test_joined.py` first, then on the mind's tests.
+- **Sabotage finishes sooner in two ways.** Each rule is tried in a copy where the other side isn't there, on that side's tests. And the test that noticed it last time runs first, from `noticed.json`, which each run writes. If that test doesn't notice, all of that side's tests run, as before. So no rule is tried on fewer. The first full run of the mind's list, with nothing to go by, took 55 minutes, and the next one 6. The interface's took 50 seconds, and then 15.
+- **One rule was missed in that first run,** because its test had gone to `test_joined.py`: a record that can't be read at all. The mind has a test of its own for it now.
+- **Both pretends are held to the real thing by the same tests,** `test/crossing.py`: whatever the interface counts on from the record is asked of the real record and of the pretend one, and the same for his mouth.
+- **The fixed lines would be made again, once,** because a line's file is named after the programs that made it and their imports have changed. Nothing uses them until order 40.
 
 ## Outcome
 
-<!-- The executor: a short summary, pointing at where the numbers live. -->
+**His mind and the interface are two packages that never import each other.** `src/robin/between.py` says all that crosses, `src/robin/joined.py` is the only file that puts them together, and `test/unit/test_layers.py` fails if anything else does. That was broken in eleven ways, and it noticed each.
+
+**Nothing that he does has changed.** The stand-in's fingerprint is the same. A short conversation with the real Claude, as the stand-in and in a home folder of its own, cost 1.1 cents and went as it should. Each side's tests pass in a copy where the other side isn't there. Every rule of both sabotage lists was broken and noticed.
+
+`agent/README.md` and `interface/README.md` each say what's on their side and what crosses. The new component has no tier yet: that's the owner's.
 
 ## Verdict
 

@@ -1,7 +1,7 @@
 """The check before he speaks. Nothing is said until its sentence has passed.
 
     verdict = await check.sentence("Hello.", before=[], heard="hi", earlier=[])
-    verdict.signed          # what say.py takes. None if it mustn't be said
+    verdict.signed          # what his mouth takes. None if it mustn't be said
 
 Only this file can sign. A quick model judges every sentence, and a stronger one gives a
 second opinion on each that the quick one stops. From either, anything but a clear pass

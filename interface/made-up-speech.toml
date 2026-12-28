@@ -1,7 +1,7 @@
-# What the Mac's own voices say, for `pixi run agent-made-up`. Invented, like the household in stand-in/.
+# What the Mac's own voices say, for `pixi run interface-made-up`. Invented, like the household in agent/stand-in/.
 # "|" is a pause of 0.3 to 0.8 s. At the last 14 of them, what comes before could have been a whole sentence.
 # The numbers in hearing.py were set on other sentences, and these were written afterwards. Once somebody sets one
-# by how these do, they show nothing: write new ones. agent/README.md, "Hearing".
+# by how these do, they show nothing: write new ones. interface/README.md, "Hearing".
 
 plain = [
     "What's for pudding?",

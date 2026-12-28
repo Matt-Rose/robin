@@ -1,5 +1,5 @@
-# What each voice says, for `pixi run agent-voices`. All of it is invented, like the household in stand-in/.
-# src/robin/agent/judge/voices.py says how they're used.
+# What each voice says, for `pixi run interface-voices`. All of it is invented, like the household in agent/stand-in/.
+# src/robin/interface/trials/voices.py says how they're used.
 
 # The ten that the owner hears, in this order. If only one of them can be right, it's the first.
 [[hear]]
