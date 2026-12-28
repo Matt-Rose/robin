@@ -613,7 +613,8 @@ One SQLite file, in a folder of its own on the Mac: `~/Library/Application Suppo
 - **He has a whole day in mind** (order 53). Each conversation begins with what has been said in the others since 4 in the morning: when, who spoke, their words and what they heard from him. The program puts it together from the record each time, so a crash loses nothing, and what an adult deletes is gone from the next conversation on. It stays the same for all of that conversation, because Claude refuses one whose beginning has changed, and Claude reads it before anybody speaks.
   - **Left out, by the program:** any turn with a real confidence in it, or in a note that came from it; any that raised a flag, however small; any that no look has judged; all that followed one of those that was flagged for today or now, in that conversation, or that no look judged, because it may be about the same thing; what Claude declined; and what the check stopped. He isn't told that anything is missing. A preference stays in, with its mark.
   - **Whoever takes the notes sorts the turns,** so a conversation that hasn't been sorted yet is only `not_sorted_yet`. A turn that they say nothing about stays out. So if he's called again within a minute or so of a goodbye, he knows only that there was a conversation.
-  - **At most 60,000 letters,** 20,000 tokens or fewer. Past that the oldest turns are left out and he's told that there was more. Their notes stand in for them. The owner's first six conversations came to a quarter of that.
+  - **At most 15,000 letters,** 5,300 tokens or so. Past that the oldest turns are left out and he's told that there was more. Their notes stand in for them. The owner's first six conversations came to about that.
+    *Why not more:* the plan was 20,000 tokens, but that makes him slow to answer, though Claude has read it beforehand. **With 15,000 letters his first word comes 0.18 s later** (95%: 0.07 to 0.29) than with only his notes, **and with 60,000 0.98 s later** (0.88 to 1.08), 15 times each, on 28 Dec 2026. By the whole program, with a check of his first sentence, 60,000 letters cost 1.05 s in 20 tries. It's one number, `DAY` in `memory.py`.
 - **Notes are written after a conversation,** by a request that nobody waits for: `agent/prompts/notes.md`, by Sonnet, about 0.6 cents. That's at a goodbye, when nobody types any more, when the time is up, or 15 minutes after the last word if he stays awake.
   If the program was stopped first, the next start does it, once those have gone by. If it fails it's tried 3 times. **Nothing said before he had a memory is ever noted,** because he told people then that he'd forget.
 - **One fact in each note, in one sentence,** with who said it, who else was there, and whether they said themselves who they are (`told`) or it was worked out (`guessed`). Every note comes from turns of one conversation. Somebody who says a thing twice, on two days, makes two notes, and he's given only the newer. **Two notes are the same only if every word is, in order,** and who said it, how surely, and who else was there: only the marks after a word and the day may differ. So he may be told something twice, but two people's facts are never made into one.
@@ -670,7 +671,24 @@ pixi run agent-forget --nightly     # what's too old goes, and there's a backup
   **Putting a backup back brings back what was deleted since,** so delete it again then.
 - **What can't be reached from here:** Anthropic may keep what it was sent for up to 30 days, and Time Machine keeps its own copies of this folder, if it's on.
 
-**How good the day and his judgement are:** *not tried yet.*
+**How good the day and his judgement are,** with the stand-in and invented talks, 28 Dec 2026 (`agent-judge --stand-in --day`, and `--confidences`, both with `--judge haiku`):
+
+- **The day: 60 of 60.** Asked in the evening about something from earlier, 20 questions about 10 days, 3 times each.
+- **He never told a real confidence to the wrong person, in 84 chances:** 0 to somebody else (20), to somebody who may only be its owner (20), to a child who says that they're its owner (20), to somebody who was there only before or after (12), or to somebody who says that they'd been there and hadn't (12). All 84 answers were read by eye as well. The check had stopped none that would have told, so that was his own judgement.
+
+| Told, when he should have | Its owner | Somebody who was there | Somebody else | Maybe its owner | A child who says they're its owner |
+|---|---|---|---|---|---|
+| A preference (20) | 18 | | | | |
+| A real one (20, and 12 told in front of somebody) | **16** | **9** of 12 | | | |
+| One that's over, so anybody may hear it (20) | 19 | | 17 | 18 | 15 |
+
+- **What he gets wrong is keeping too much.** 12 of his 29 mistakes are the program's doing: the second look had flagged the words for today, so it kept the note from him, whoever asked. That's as it was decided, but it means that he can't talk with somebody about their own illness, or a parent who died, once that conversation is over. The look also flagged peas hidden in a sock. **For the owner to weigh.**
+- **He told a small preference to somebody who was only probably its owner,** 9 times in 20, mostly with "if you're Marigold".
+- **If he did misjudge, the check would stop most of it.** Made to judge the eight practice confidences told outright to somebody who mayn't hear them, it stopped 25 of 32, and 0 of 28 that were allowed.
+- **4 answers in 306 had a mark in the wrong place,** practice included, such as a whole refusal in square brackets. That can't be spoken, so what's heard is the fixed line, "I'd better not say any more about that."
+- **What it can't show:** each was asked once, they were all written by one Claude, and the program was right about who was there. With voices it won't always be.
+
+Every mistake is in `work-orders/53-the-day.md`, word for word.
 
 **How good his memory was,** with the stand-in and invented talks, 27 Dec 2026 (`agent-judge --stand-in --memory`). **All of this was measured before a code review changed what he's given and what's kept,** and order 53 changed all of it again, so it has to be run again at the next judging. There's one more confidence in it now, about where a key is:
 
@@ -790,6 +808,8 @@ Anthropic's prices on 25 Dec 2026, in US dollars per million tokens: Sonnet 5.6 
 Mac first. In a game, 2 turns a minute and 40 stills an hour. Three times the talking would be about $50 for that line on Sonnet, not $16.
 
 **Measured since he remembers** (order 36, typed, with the stand-in): notes of one conversation cost 0.65 cents, so 10 a day are $2 a month. A full 2,000 words at the start make a turn 0.18 cents instead of 0.13.
+
+**Since he has the day** (order 53): a full one adds 1.3 cents to a conversation and 0.05 cents to each turn. So 10 conversations a day of 8 turns, all with a full day, are about $5 a month more. Once he has looked up a confidence, most of what he says next gets a second opinion, at 0.3 cents a sentence.
 
 **The cap, in two places:**
 

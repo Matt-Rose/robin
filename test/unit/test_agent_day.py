@@ -223,14 +223,14 @@ def test_who_spoke_is_who_it_was_after_all(store: Store) -> None:
 
 
 def test_past_its_limit_the_oldest_are_left_out(store: Store) -> None:
-    long = "x" * (memory.PART - 100)
+    long = "x" * (memory.DAY // 20)
     for i in range(50):
         talk(store, f"{i} {long}", at=START + i * timedelta(minutes=1))
     start = begins(store, START + HOUR)
     size = len(json.dumps(start, ensure_ascii=False))
-    assert memory.DAY * 0.9 < size < memory.DAY + 2000
+    assert memory.DAY * 0.9 < size < memory.DAY * 1.1
     said = [int(x.partition(" ")[0]) for x in today(store)]
-    assert said == [*range(50 - len(said), 50)] and 10 < len(said) < 50
+    assert said == [*range(50 - len(said), 50)] and 5 < len(said) < 50
     assert "before_that" in start
     assert "before_that" not in begins(store, START + 9 * HOUR + timedelta(days=1))
 

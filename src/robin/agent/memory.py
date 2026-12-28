@@ -42,7 +42,7 @@ from robin.agent.who import also_there, as_told, was_said, were_there
 from robin.between import PERSON
 
 DAWN = 4  # o'clock. A new day begins then, and what was said before it isn't in mind
-DAY = 60_000  # letters of it. That's at most 20,000 tokens
+DAY = 15_000  # letters of the day. With 60,000 his answers begin 1 s later, not 0.2
 PART = 2000  # letters of what somebody said at once, or he did
 WORDS = 2000  # of notes, at the start of a conversation
 FOUND = 8  # notes, each time that he looks
