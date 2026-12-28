@@ -59,6 +59,8 @@ def say(folder: Path, voice: str, words: str) -> NDArray[np.int16]:
 class Tape:
     """Plays a sound to the ears, on a clock of its own."""
 
+    flat = False
+
     def __init__(self, model: Path, sound: NDArray[np.int16]) -> None:
         self.now = 0.0
         quiet = np.zeros(RATE, np.int16)

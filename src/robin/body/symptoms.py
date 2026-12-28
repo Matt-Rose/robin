@@ -35,6 +35,10 @@ SAFETY, SERVO, NECK = "safety controller", "neck servo", "neck"
 DRIVER = "driving program"  # on the Pi: drive.py, which has these two as well
 LIDAR, GYRO = "lidar", "gyro"
 HEAD, MICROPHONES, CHIP, EYE = "head", "microphones", "sound chip", "eye"
+RIBBON = "microphones' ribbon"  # to the board that they and the speaker are on
+# The Pi's own: health.py. Each is one reading, so that each can be unsure by itself
+HEAT, SPEED, FAN, SUPPLY = "Pi's heat", "Pi's speed", "Pi's fan", "Pi's supply"
+WIFI = "Wi-Fi"
 
 # What each board's silence says nothing about
 BEHIND_HEAD = {SERVO, NECK}

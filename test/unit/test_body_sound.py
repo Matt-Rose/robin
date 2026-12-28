@@ -13,6 +13,7 @@ from fake_devices import PretendSound
 
 from robin.body.sound import (
     BOARD,
+    FLAT,
     MAC,
     Chip,
     SoundCard,
@@ -53,6 +54,27 @@ def test_the_board_is_heard_on_its_left_and_at_the_macs_rate() -> None:
     assert loudness(found[-1].data) == pytest.approx(6000 / 32768 / math.sqrt(2), 0.02)
     age = time.monotonic() - found[-1].taken
     assert PIECE < age < 0.5
+
+
+def test_microphones_whose_ribbon_is_off_are_noticed_and_a_quiet_room_isnt() -> None:
+    sd = PretendSound()
+    sd.cleaned = True  # the chip has cleaned a quiet room down to nothing
+    card = SoundCard(sd, BOARD)
+    heard(card, 10)
+    time.sleep(FLAT + 0.2)
+    assert not card.flat
+    sd.ribbon = False
+    time.sleep(FLAT / 2)
+    assert not card.flat, "not at once"
+    until(lambda: card.flat)
+    assert card.read() is not None, "its board is still there"
+    sd.ribbon = True
+    until(lambda: not card.flat)
+    sd.unplug()
+    until(lambda: card.read() is None)
+    time.sleep(FLAT + 0.1)
+    assert not card.flat, "then the board has gone, and that's another fault"
+    card.close()
 
 
 def test_he_speaks_on_the_left_only() -> None:

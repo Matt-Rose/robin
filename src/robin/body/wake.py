@@ -33,6 +33,8 @@ MOST = 3.0  # s kept, if nobody fetches it
 
 class Card(Interface):
     def read(self) -> list[Sound] | None: ...  # None: it has gone
+    @property
+    def flat(self) -> bool: ...  # it's there, and hears nothing at all
 
 
 class Spotter(Interface):
@@ -183,7 +185,7 @@ class Ears:
             else:
                 speech = told
         if name is None:
-            return Heard(sound, speech, chip=chip)
+            return Heard(sound, speech, chip=chip, flat=self._card.flat)
         ended, score = name
         where = self._chip.direction(ended - 1, ended + BACK) if self._chip else None
-        return Heard(sound, speech, ended, where, score, chip)
+        return Heard(sound, speech, ended, where, score, chip, self._card.flat)

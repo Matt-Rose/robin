@@ -661,3 +661,17 @@ Still proposed: how it's done.
 - **The lidar's angle comes from his own struts,** and a person's box only says which of three ways round it is. A person can't place a box to a degree.
 - **It reads the parts by itself,** with both of his programs stopped, instead of asking them. There's less between the lead and the answer, and it works when they don't start.
 - **Accepted:** it needs lit eyes to try the lidar, so a head that doesn't answer makes the lidar fail too. It says so at the start.
+
+## 46. The Pi's own health, and Wi-Fi that's judged by its slowest answers
+
+Confirmed by the owner, 28 Dec 2026: that this is built before anything is ordered (work order 64).
+Still proposed: how it's done.
+
+- **Files and one question to the firmware, and no `vcgencmd`.** It would be another package, and a program started every second. **Accepted:** `/dev/vcio` can do much more than tell how the Pi is. His program could already use it, through the group that his eyes need, and it asks one thing only.
+- **Each reading is a part of its own,** instead of one part called "Pi". The list can only be unsure of a whole part, so one missing reading would have hidden the rest.
+- **Unsure instead of good when the fan needn't turn.** Rejected: calling it well, because a broken fan would come and go with the heat, and be suspected at most.
+- **The speed of the Wi-Fi's link isn't read,** though the order lists it. It needs another package or a page of low-level code, and says less than the signal and the time to the Mac do.
+- **Parts that go together are found on the Mac, by the list of which ones they are.** Rejected: going by what began in the same second. Each device takes its own time to be missed, and the list already works that way for parts on one wire.
+- **The safety controller is found by what it is, `/dev/robin-safety`,** through a rule on the card. Rejected: `/dev/serial/by-id/`, whose name has the board's own number in it, so a new Pico would need a new card.
+- **The Wi-Fi tool counts late answers,** and doesn't average. It fills the line with as much as his video may have on its way, 32 KB, so it also finds a network that only fails when it's busy. **Accepted:** 10 s in one place says nothing about the evening, when others use it. Do it twice.
+- **A `Pong` can carry up to 16 KB that mean nothing,** for that. It's sent asleep too. It holds no sound, picture or reading, and only our Mac can ask.

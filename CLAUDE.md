@@ -106,6 +106,7 @@ pixi run try-card   # tries the card in an emulator, with 100 power cuts. Needs 
 pixi run try-update # his updates, the same way, with 50 power cuts
 pixi run body-deploy # sends him a new version of his program, without a new card
 pixi run wired      # is every part of him plugged in where we think it is? Somebody beside him does as it asks
+pixi run wifi FOLDER # where is his Wi-Fi good enough to drive? Somebody carries him from room to room. FOLDER is private
 pixi run braking FOLDER --floor A --battery full  # records his stops on the floor, each started by somebody beside him
 pixi run bench list # the hardware tests. `run TEST --pretend` tries one on a pretend bench
 pixi run bench answer FILE NAME=ANSWER  # what the person saw, when a test needs it
@@ -158,6 +159,7 @@ changing `body/system/`, `start.py` or his dependencies, and `try-update` too wh
 | Pi's side: driving | Done in simulation | A program of its own. He stops within 0.5 s of the Mac, the Wi-Fi or either program going quiet. How long a request lasts is a guess, until the Wi-Fi is measured where he'll live. `body/README.md`, "Driving", `decisions.md` 43 |
 | Pi's side: lidar and gyro | Done in simulation | Read by the program that drives, in plain Python: no ROS 2 on the Pi. The lidar only turns while his eyes are at least half open. Never with a real one. `body/README.md`, "What he senses around him", `decisions.md` 44 |
 | Pi's side: is he wired right? | Done in simulation | A person does one thing at a time, and the right part must answer. His motors come last. `body/README.md`, "Is he wired right?", `decisions.md` 45 |
+| Pi's side: the Pi's own health, and his Wi-Fi | Done in simulation | Heat, fan, supply and Wi-Fi join the list of what's wrong with him. What goes together, such as all of USB, is one fault. A tool says where in a home he could drive. Never on a Pi, and the numbers for Wi-Fi are guesses. `body/README.md`, "Is the Pi all right?", `decisions.md` 46 |
 | Bench: the tool and its tests | Done in simulation | Never with real instruments. `bench/README.md`, `decisions.md` 24 |
 | Bench: its Pico's firmware | Runs in an emulator | Never on a real board. The debug probe's part has never run. `bench/README.md` |
 | Bench: a motor alone | Done in simulation | It settles the battery's voltage. Never with a real motor. `bench/README.md`, "A motor alone" |

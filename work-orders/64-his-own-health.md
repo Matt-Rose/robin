@@ -1,6 +1,6 @@
 # 64 — Is the Pi itself all right?
 
-Status: queued
+Status: done
 Component: Pi's side
 Grade: opus
 Size: M
@@ -64,5 +64,13 @@ The Pi watches its own temperature, supply and Wi-Fi, and says when one isn't ri
 - The tool is useful as soon as there's a Pi and a power bank: first bare, and later in his frame, because carbon tubes may weaken Wi-Fi.
 
 ## Outcome
+
+28 Dec 2026, on Opus 5.6. Built, all against a pretend Linux and a made-up network. How it works and what to check on a real Pi: `body/README.md`, "Is the Pi all right?" and "Where is his Wi-Fi good enough?". Why: `decisions.md` 46.
+
+- **Every fault in the table is found, named and ended,** and a missing reading is never taken for a good one.
+- **`pixi run wifi FOLDER`** gives the right answer against the fake body with a good network, one that's late 1 time in 20, and one that breaks.
+- **One change from "Settled":** the speed of the Wi-Fi's link isn't read. The signal and the time to the Mac are.
+- **Hardware's four requests are in it too:** the microphones' ribbon, all of USB and all of 5 V as one fault each, and a name for the safety controller that stays the same.
+- **No right that he shouldn't have was needed.** The firmware answers the group that his eyes need anyway.
 
 ## Verdict

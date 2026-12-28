@@ -6,15 +6,18 @@
 A test that can't fail proves nothing. Add a line here with every new rule.
 """
 
+import json
 import os
 import shutil
 import subprocess
 import sys
 import tempfile
-from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+from cores import side_by_side
+
 ROOT = Path(__file__).resolve().parent.parent
+KEPT = ROOT / "body/noticed.json"  # which test noticed each rule the last time
 GATE, WIRE, MAC = "gate.py", "wire.py", "mac.py"
 ATTENTION, MAIN = "attention.py", "main.py"
 FACE, NECK, MOUTH = "face.py", "neck.py", "voice.py"
@@ -28,14 +31,17 @@ DRIVE = "drive.py"
 LIDAR, GYRO, AROUND = "lidar.py", "gyro.py", "around.py"
 REINS = "reins.py"
 BRAKING, RUNS = "braking.py", "../../../body/system/braking.py"
+HEALTH, WIFI = "health.py", "wifi.py"
 WIRED, WIRES = "wired.py", "../../../body/system/wired.py"
 BATTERY, GOODBYE, LOG = "battery.py", "goodbye.py", "battery_log.py"
 UPDATER, DEPLOY, CHECK = (
     f"../../../body/system/{x}" for x in ("updater.py", "deploy.py", "check-card")
 )
 
-# (what is broken, file from src/robin/body, original text, replacement)
-SABOTAGE: list[tuple[str, str, str, str]] = [
+# what is broken, file from src/robin/body, original text, replacement
+type Rule = tuple[str, str, str, str]
+
+SABOTAGE: list[Rule] = [
     # the gate's four rules
     ("sent while asleep", GATE, "a.state is State.ASLEEP or ", ""),
     ("sent from before his name", GATE, " or taken < a.since:  # 1", ":"),
@@ -404,8 +410,8 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
     (
         "the wrong channel heard",
         SOUND,
-        'np.frombuffer(data, "<i2")[:: self',
-        'np.frombuffer(data, "<i2")[1 :: self',
+        "x = every[:, 0]",
+        "x = every[:, 1]",
     ),
     (
         "speaks on the wrong channel",
@@ -768,7 +774,12 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
         "found.unsure |= BEHIND_HEAD",
         "pass",
     ),
-    ("the chip well when the board's gone", MAIN, "found.unsure.add(CHIP)", "pass"),
+    (
+        "the chip well when the board's gone",
+        MAIN,
+        "found.unsure |= {CHIP, RIBBON}",
+        "pass",
+    ),
     ("no controller listened to", MAIN, "self._safety.look(found)", "pass"),
     (
         "a limp servo's silence missed",
@@ -1388,7 +1399,7 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
     (
         "a ping isn't answered",
         GATE,
-        "line.send(encode(Pong(m.number, now), now), now)",
+        "line.send(encode(pong, now), now)",
         "pass",
     ),
     (
@@ -1598,8 +1609,8 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
     (
         "one that sees no floor is well",
         WIRED,
-        "elif part in DROPS and not",
-        "elif 0 and",
+        "elif part in DROPS and len(read",
+        "elif 0 and len(read",
     ),
     ("one that's silent is well", WIRED, "if looks[-1].faults & 1 << part:", "if 0:"),
     (
@@ -1611,10 +1622,66 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
     (
         "either depth sensor will do",
         WIRED,
-        "elif any(s[0] is not part for s",
+        "elif all(s.best is not part for s in found.values()):",
+        "elif 0:",
+    ),
+    (
+        "one corner shows a swap",
+        WIRED,
+        "elif all(s.best is not part for s",
+        "elif any(s.best is not part for s",
+    ),
+    (
+        "it says well what only the other saw",
+        WIRED,
+        "elif any(s.part is not part for s",
         "elif any(0 for s",
     ),
-    ("a picture may be turned", WIRED, "elif all(s[1] == corner for", "elif all(1 for"),
+    ("an arm hides the hand", WIRED, "wanted if wanted in seen else best", "best"),
+    ("one bad reading is blindness", WIRED, "BLIND = 0.1", "BLIND = 0.0"),
+    (
+        "a floor like an edge is well",
+        WIRED,
+        "Hazard(1 << part) in looks[-1]",
+        "0 and looks[-1]",
+    ),
+    (
+        "he sees the person's legs",
+        WIRED,
+        '"Press Enter when nothing is near him. "',
+        '""',
+    ),
+    ("a box may stand wrongly once", WIRED, "elif slipped:", "elif 1:"),
+    (
+        "a turn to the wrong side counts",
+        WIRED,
+        "if turned < 0 and not slipped:",
+        "if 0:",
+    ),
+    (
+        "a stopped movement tells nothing",
+        WIRED,
+        "if said in WENT:",
+        "if said in WENT and not why:",
+    ),
+    (
+        "an Enter from before is an answer",
+        WIRED,
+        "termios.tcflush(sys.stdin, termios.TCIFLUSH)",
+        "pass",
+    ),
+    (
+        "a stop halfway is left",
+        WIRES,
+        "    try:\n        if subprocess.run([*ssh, f",
+        "    if 1:\n        if subprocess.run([*ssh, f",
+    ),
+    (
+        "a picture may be turned",
+        WIRED,
+        "elif all(s.used == corner for",
+        "elif all(1 for",
+    ),
     ("three corners are enough", WIRED, "if len(found) < len(shown):", "if not found:"),
     ("what to set is wrong", WIRED, "((j, i) if swap else (i, j))", "(i, j)"),
     (
@@ -1649,8 +1716,8 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
     (
         "its angles may run either way",
         WIRED,
-        "if wants and abs(wrap(",
-        "if 0 and abs(wrap(",
+        "elif not wants or abs(wrap(",
+        "elif 1 or abs(wrap(",
     ),
     ("his struts stay hidden", LIDAR, "not self._whole and hidden", "hidden"),
     (
@@ -1666,43 +1733,219 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
         "if 0:",
     ),
     ("his programs stay stopped", WIRES, "deploy.again(ssh, HIS)", "pass"),
+    # is the Pi itself all right?
+    ("it may be as hot as it likes", HEALTH, "HOT, LONG = 80.0", "HOT, LONG = 800.0"),
+    (
+        "one hot moment counts",
+        HEALTH,
+        '"too hot"), _over(r.heat, HOT), LONG',
+        '"too hot"), _over(r.heat, HOT)',
+    ),
+    ("slow from a low supply is heat", HEALTH, " and not said & LOW", ""),
+    ("old flags count", HEALTH, "said & (CAPPED | THROTTLED | TOO_HOT)", "said"),
+    (
+        "only the kernel sees a low supply",
+        HEALTH,
+        "None if said is None else said & LOW",
+        "None",
+    ),
+    (
+        "only the firmware sees a low supply",
+        HEALTH,
+        "for x in (alarm, None",
+        "for x in (None, None",
+    ),
+    ("a refused question is an answer", HEALTH, "if code != _ANSWERED:", "if 0:"),
+    (
+        "another cooler is taken for the fan",
+        HEALTH,
+        "if path.read_text().strip() == name:",
+        "if 1:",
+    ),
+    (
+        "nothing joined is a strong signal",
+        HEALTH,
+        "if -120 < level < 0 else None",
+        "if level > -120 else -40",
+    ),
+    (
+        "an old reading still counts",
+        HEALTH,
+        "if self._clock() - at < OLD else",
+        "if 1 else",
+    ),
+    (
+        "it reads only once",
+        HEALTH,
+        "while not self._over.wait(self._every):",
+        "while 0:",
+    ),
+    (
+        "what can't be read is well",
+        HEALTH,
+        "            found.unsure.add(x[0])",
+        "            pass",
+    ),
+    (
+        "a fan that stands still is well",
+        HEALTH,
+        "gone, still = False, True",
+        "gone = still = False",
+    ),
+    ("a fan that isn't found is well", HEALTH, "gone = warm or None", "gone = None"),
+    (
+        "cooling down mends the fan",
+        HEALTH,
+        "elif wanted:",
+        "elif not wanted:\n            gone = still = False\n        else:",
+    ),
+    (
+        "a tired battery isn't told apart",
+        HEALTH,
+        "r.low and flat is which",
+        "r.low and not which",
+    ),
+    ("one weak moment counts", HEALTH, '"weak"), weak, MINUTE', '"weak"), weak'),
+    (
+        "late answers don't matter",
+        HEALTH,
+        "if trip is not None and trip > SLOW:",
+        "if 0:",
+    ),
+    (
+        "losing the Wi-Fi starts the minute anew",
+        HEALTH,
+        "            found.unsure.add(x[0])",
+        "            found.unsure.add(x[0])\n            self._since.pop(x, None)",
+    ),
+    ("no word about the Pi", MAIN, "        self._look_at_the_pi(found)\n", ""),
+    ("the ribbon isn't looked at", MAIN, "if heard.flat:", "if 0:"),
+    ("he doesn't show that he's deaf", MAIN, ', (RIBBON, "", "flat")}:', "}:"),
+    ("a quiet room is a fault", SOUND, "rough=1)", "rough=0)"),
+    (
+        "a ribbon that's off isn't noticed",
+        SOUND,
+        "time.monotonic() - self._moved > FLAT",
+        "0",
+    ),
+    (
+        "a board that's gone is flat too",
+        SOUND,
+        "return self.here and time.monotonic() - self._moved",
+        "return time.monotonic() - self._moved",
+    ),
+    (
+        "what shares a supply is many faults",
+        FAULTS,
+        "    for g in GROUPS:\n",
+        "    for g in ():\n",
+    ),
+    ("one part is enough for all", FAULTS, "if not g.needs <= {", "if not g.needs & {"),
+    ("what the supply upsets is told too", FAULTS, " and w.part not in g.also", ""),
+    (
+        "a shared fault now and then is broken",
+        FAULTS,
+        "if all(w.sure is Sure.BROKEN for w in same)",
+        "if 1",
+    ),
+    (
+        "a ping may ask for anything",
+        GATE,
+        "min(max(m.more, 0), MORE)",
+        "max(m.more, 0)",
+    ),
+    (
+        "a pong without its signal",
+        GATE,
+        "Pong(m.number, now, self.signal, more)",
+        "Pong(m.number, now, None, more)",
+    ),
+    (
+        "the safety controller by its number",
+        CARD,
+        '"/dev/robin-safety"',
+        '"/dev/ttyACM0"',
+    ),
+    # where is his Wi-Fi good enough?
+    ("the usual answer decides", WIFI, "self.late <= FEW", "self.late <= TRIPS / 2"),
+    ("one late answer is too many", WIFI, "self.late <= FEW", "self.late < 1"),
+    ("a broken line is good", WIFI, "return not self.gone and", "return"),
+    (
+        "answers that never came aren't late",
+        WIFI,
+        "for t in self._took) + missing",
+        "for t in self._took)",
+    ),
+    (
+        "nothing is sent meanwhile",
+        WIFI,
+        "            if self._filling:\n                self._fill()",
+        "            if 0:\n                self._fill()",
+    ),
+    (
+        "rooms may be named in public",
+        WIFI,
+        "if folder.resolve().is_relative_to(ROOT):",
+        "if 0:",
+    ),
+    ("a result isn't kept", WIFI, 'f.write(json.dumps(line) + "\\n")', "pass"),
+    (
+        "a lost connection ends the walk",
+        WIFI,
+        "            while not body.gone:",
+        "            while True:",
+    ),
 ]
 
 
-def attempt(base: Path, item: tuple[str, str, str, str]) -> tuple[str, str, bool]:
-    name, file, old, new = item
+def noticed(copy: Path, tests: list[str]) -> tuple[str, str]:
+    """The first of these tests to fail, or "". If they never ran, why not."""
+    result = subprocess.run(
+        [sys.executable, "-m", "pytest", "-x", "-p", "no:cacheprovider", *tests],
+        cwd=copy,
+        env={**os.environ, "PYTHONPATH": str(copy / "src"), "ROBIN_WORKERS": "2"},
+        capture_output=True,
+        text=True,
+    )
+    if result.returncode == 0:
+        return "", ""
+    for line in result.stdout.splitlines():
+        if line.startswith("FAILED "):
+            name = line.removeprefix("FAILED ").split(" - ")[0].split("[")[0]
+            return name.removeprefix("test/unit/"), ""
+    # An import error isn't a test noticing.
+    last = (result.stdout + result.stderr).strip().splitlines()[-1:]
+    return "", f"exit {result.returncode}, {last}"
+
+
+def ordered(copy: Path, file: str) -> list[str]:
+    """The random runs come last, because they're slow, and the faults before them,
+    unless it's their own rules that are broken."""
+    late = "random", "fake", "tls", *(["faults"] * (file not in (SYMPTOMS, FAULTS)))
+    tests = [f"test/unit/{f.name}" for f in (copy / "test/unit").glob("test_body_*.py")]
+    return sorted(tests, key=lambda f: ([x in f for x in late], "faults" not in f, f))
+
+
+def attempt(base: Path, item: Rule, last: str | None) -> tuple[bool, str]:
+    """Did a test notice? Which, or what went wrong. `last` is the one that noticed the
+    last time, and it's tried first."""
+    _, file, old, new = item
     with tempfile.TemporaryDirectory() as scratch:
         copy = Path(scratch) / "copy"
         shutil.copytree(base, copy)
         target = copy / "src/robin/body" / file
         text = target.read_text()
         if text.count(old) != 1:
-            return name, f"OUT OF DATE: {text.count(old)} times in the code", False
+            return False, f"OUT OF DATE: {text.count(old)} times in the code"
         target.write_text(text.replace(old, new))
-        # The random runs come last, because they're slow, and the faults before them,
-        # unless it's their own rules that are broken.
-        late = (
-            "random",
-            "fake",
-            "tls",
-            *(["faults"] * (file not in (SYMPTOMS, FAULTS))),
-        )
-        tests = [str(f) for f in (copy / "test/unit").glob("test_body_*.py")]
-        tests.sort(key=lambda f: ([x in f for x in late], "faults" not in f, f))
-        here = {"PYTHONPATH": str(copy / "src"), "ROBIN_WORKERS": "2"}
-        result = subprocess.run(
-            [sys.executable, "-m", "pytest", "-x", "-p", "no:cacheprovider", *tests],
-            cwd=copy,
-            env={**os.environ, **here},
-            capture_output=True,
-            text=True,
-        )
-    if result.returncode == 0:
-        return name, "SURVIVED: no test noticed", False
-    failed = [x for x in result.stdout.splitlines() if x.startswith("FAILED")]
-    if not failed:  # an import error isn't a test noticing
-        return name, "BROKEN: the tests never ran", False
-    return name, failed[0].split("::")[1].split(" - ")[0], True
+        if last and (copy / "test/unit" / last.split("::")[0]).exists():
+            again, _ = noticed(copy, [f"test/unit/{last}"])
+            if again:
+                return True, again
+        test, why = noticed(copy, ordered(copy, file))
+    if test:
+        return True, test
+    return False, f"BROKEN: {why}" if why else "SURVIVED: no test noticed"
 
 
 def snapshot(base: Path) -> None:
@@ -1717,20 +1960,27 @@ def snapshot(base: Path) -> None:
 def main() -> int:
     wanted = sys.argv[1] if len(sys.argv) > 1 else ""
     # The first breaks nothing. If the tests fail anyway, the rest means nothing.
-    nothing = ("nothing", GATE, "import ssl", "import ssl")
+    nothing = "nothing", GATE, "import ssl", "import ssl"
     chosen = [nothing, *(s for s in SABOTAGE if wanted in s[0])]
+    last: dict[str, str] = json.loads(KEPT.read_text()) if KEPT.exists() else {}
+    now: dict[str, str] = {}
     good = 0
     with tempfile.TemporaryDirectory() as scratch:
         base = Path(scratch) / "base"
         snapshot(base)
-        with ThreadPoolExecutor(max(1, (os.cpu_count() or 2) // 2)) as pool:
-            answers = pool.map(attempt, [base] * len(chosen), chosen)
-            for item, (name, verdict, ok) in zip(chosen, answers, strict=True):
-                if item is nothing:
-                    ok = verdict.startswith("SURVIVED")
-                    verdict = "as it should be" if ok else f"tests fail: {verdict}"
-                good += ok
-                print(f"{'good' if ok else 'BAD '} {name:34} {verdict}", flush=True)
+        answers = side_by_side(lambda s: attempt(base, s, last.get(s[0])), chosen)
+        for item, (ok, said) in zip(chosen, answers, strict=True):
+            if item is nothing:
+                ok = said.startswith("SURVIVED")
+                said = "as it should be" if ok else f"tests fail: {said}"
+            elif ok:
+                now[item[0]] = said
+            good += ok
+            said = said.split("::")[-1]
+            print(f"{'good' if ok else 'BAD '} {item[0]:34} {said}", flush=True)
+    names = {s[0] for s in SABOTAGE}
+    kept = {k: v for k, v in sorted({**last, **now}.items()) if k in names}
+    KEPT.write_text(json.dumps(kept, indent=1) + "\n")
     print(f"{good} of {len(chosen)} good")
     return 0 if good == len(chosen) else 1
 

@@ -10,6 +10,7 @@ from robin.body import main
 from robin.body.attention import HELD, State
 from robin.body.gate import Picture
 from robin.body.wire import (
+    MORE as MOST,
     STILL,
     VIDEO,
     Asleep,
@@ -294,12 +295,14 @@ MACS = {
     "faults.py",
     "battery_log.py",
     "by_hand.py",
+    "wifi.py",
 }
 GATE_ONLY = set("fcntl secrets select socket ssl sys termios threading".split())
 SAFETY = "robin.safety_link"  # another serial port, which only leads to the Pico
 ONLY = {
     "gate.py": GATE_ONLY,
     "eyes.py": {"threading"},
+    "health.py": {"fcntl", "threading"},
     # It only hands the two libraries over, to those who use them.
     "goodbye.py": {"wave"},
     "start.py": {*("signal", "sounddevice", "sys", "tomllib", "usb.core")},
@@ -330,8 +333,8 @@ ONLY = {
     "wake.py": {"livekit.wakeword", "numpy", "threading"},
 }
 OURS = {
-    *"around attention battery eyes face gate goodbye gyro lidar main neck".split(),
-    *"braking pins reins shape sound symptoms update v4l2 voice wake wire".split(),
+    *"around attention battery eyes face gate goodbye gyro health lidar main".split(),
+    *"neck braking pins reins shape sound symptoms update v4l2 voice wake wire".split(),
     "wired",
 }
 FORBIDDEN = {"__import__", "eval", "exec", "compile", "open", "globals", "getattr"}
@@ -382,3 +385,14 @@ def test_a_ping_is_answered_at_once_even_asleep() -> None:
     [pong] = w.got(Pong)
     assert pong.number == 7 and w.clock() - 0.06 <= pong.at <= w.clock()
     assert w.body.attention.state is State.ASLEEP
+    assert pong.signal == -55 and pong.more == ""
+
+
+@pytest.mark.parametrize(("more", "came"), [(9000, 9000), (10**9, MOST), (-1, 0)])
+def test_a_ping_may_ask_for_more_but_not_for_any_amount(more: int, came: int) -> None:
+    w = World()
+    w.run(500)
+    w.mac.say(Ping(7, more))
+    w.run(60)
+    [pong] = w.got(Pong)
+    assert len(pong.more) == came

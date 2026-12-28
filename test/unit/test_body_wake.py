@@ -26,7 +26,7 @@ class Room:
 
     def __init__(self) -> None:
         self.now = 100.0
-        self.here = True
+        self.here, self.flat = True, False
         self.score = 0.0  # what the wake word program says of the next piece
         self.resets = 0
         self.told: bool | None = True  # the chip: is that speech?

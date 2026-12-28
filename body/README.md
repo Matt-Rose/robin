@@ -354,7 +354,8 @@ it, and how he feels about it, is the agent's.
 |---|---|
 | The head | Itself. Each neck servo (nod, tilt, turn): silent, an error of its own, or a lost limit. The neck too hot |
 | The safety controller | Itself, and whether its program crashed or ran late. Each drop sensor, each depth sensor and the battery sensor: silent. Each motor: silent, an error, or running away. The motors' relay |
-| Its own devices | The microphones (with the speaker), the sound chip, each eye |
+| Its own devices | The microphones (with the speaker), their ribbon, the sound chip, each eye |
+| Its own kernel and firmware | The Pi's heat, speed, fan, supply and Wi-Fi: "Is the Pi all right?" |
 | The driving program | The lidar: silent, an error of its own, or no readings when it should turn. The gyro: silent |
 
 - **What the safety controller says comes through the program that drives.** If that program goes quiet, it's named, and not the safety controller.
@@ -365,6 +366,9 @@ it, and how he feels about it, is the agent's.
 - **Stop the driving program before using the safety controller's port for anything else:** `sudo systemctl stop robin-drive`. Only one program can have the port. Another is refused while it runs, and if the other was first, he reports that the safety controller doesn't answer.
 - **Parts that share a wire are one fault when they're all silent at once:** the eight drop sensors, both depth sensors, both motors, the three neck servos.
 
+- **So are different parts that go together:** everything on his USB sockets (both eyes, the microphones and the safety controller), everything on the 5 V supply (the head and every floor, depth and battery sensor), and the eight drop sensors with the battery sensor, which share a wire. If even one of them still answers, it isn't that, and each is told by itself.
+- **Perfect silence from the microphones for 2 s means that their ribbon is off.** Real ones are never so quiet. It goes by the channel that the chip cleans less, because the other may well be silent in a quiet room. He shows that he's deaf, and can still speak.
+
 **Suspected** means one of these. The numbers are guesses until there's a real robot.
 
 | | |
@@ -372,14 +376,55 @@ it, and how he feels about it, is the agent's.
 | It came and went | Three times in a day |
 | It missed far more readings than its twin on the other side | 1,000 in a day, and 10 times as many as the twin |
 | The relay takes longer or less long to let go than it used to | Its last 5 releases are 25% off its first 20 |
-| Something that may happen once to a healthy part | The neck too hot, one badly timed release of the relay, a crash or a late round of the safety controller's program |
+| Something that may happen once to a healthy part | Weak Wi-Fi, the neck too hot, one badly timed release of the relay, a crash or a late round of the safety controller's program |
 
 A suspicion ends by itself after a day without news. After a repair, `Faults.mended` ends it at once, and the relay is measured afresh.
 
 **A restart of the Pi doesn't lose or repeat anything.** The Pi counts from its own start, with a number for each start, and the Mac adds the counts together. One that was there before the restart and
 still is, is the same one. What happens while the Mac is away is told when it's back, with the times of the last 10, and missed readings are spread over that time. Only what happens while it's away *and* before a restart is lost.
 
-**Not on the list:** a low battery, which is no fault ("His battery"), the Pi's own heat, updates that failed (`Versions.look` tells the owner), and a neck rod that has popped off, which nothing can feel.
+**Not on the list:** a low battery, which is no fault ("His battery"), updates that failed (`Versions.look` tells the owner), and a neck rod that has popped off, which nothing can feel.
+
+## Is the Pi all right?
+
+Too hot, the Pi is slow. With too little voltage it may restart. With weak Wi-Fi he won't drive. Each would look like something else, so each is on the list above under its own name. **Nothing here switches him off or changes what he does:** the Pi protects itself.
+
+| Part | A fault when | Read from |
+|---|---|---|
+| Pi's heat | 80 °C or more for 10 s | `/sys/class/thermal/thermal_zone0/temp` |
+| Pi's speed | The firmware has slowed it, and the supply isn't low | The firmware, through `/dev/vcio` |
+| Pi's fan | It should turn and doesn't, or can't be found at 55 °C or more, for 10 s | `pwmfan` and `pwm-fan` under `/sys/class` |
+| Pi's supply | Too little voltage, once | `rpi_volt` under `/sys/class/hwmon`, and the firmware |
+| Wi-Fi | *Suspected:* -75 dBm or weaker, or 0.15 s to the Mac and back, without one good second in a minute (guesses) | `/proc/net/wireless`, and Linux's own timing of the connection |
+
+- **They're read once a second, in a thread of their own,** by the program that hears and sees. It needs no new package and no new right: the firmware answers the group `video`, which he's in for his eyes. That group may also ask the firmware for other things. His program only ever asks this one.
+- **What can't be read is never taken for good.** Each reading is a part of its own, so one that's missing hides nothing about the others, and a fault stays until it's seen to be over. A fan that needn't turn now can't be judged, so cooling down doesn't mend it.
+- **A low supply says whether his battery is low too.** If it is, charge him first. If it isn't, it's likelier to be a lead or the 5 V converter.
+- **A dip of any length shows,** because the kernel keeps its flag for 2 s. One that restarts the Pi can't be told.
+- **Not a fault of its own: the speed of the Wi-Fi's link.** Linux doesn't tell it without another tool, and the signal and the time to the Mac say what matters.
+
+**To check on a real Pi,** with `python -m robin.body.health` as the user `robin`, which prints each reading, or `None`:
+
+1. Is there one of each? With the fan's lead out, and started that way, is `fan` `None`?
+2. Does `cooling` go up from 0 at 50 °C, and do the turns follow within 10 s?
+3. With a thin USB lead and all of him running, does `low` become `True`?
+4. What's the time to the Mac and back while nothing much is sent? A Mac may wait up to 0.1 s before it confirms a small packet, and then 0.15 s is too close.
+
+## Where is his Wi-Fi good enough?
+
+    pixi run wifi FOLDER
+
+For before anything depends on it. A bare Pi with a power bank will do. Later, do it again with him whole, because his carbon tubes may weaken it. Nothing else may be answering him meanwhile: it takes the Mac's place.
+
+1. Carry him to a place, type its name and press Enter. Leave him still for 10 s.
+2. It says whether he can drive there, the weakest signal, the slowest of 200 answers, how many were late, and how much video fits.
+3. Go to the next place. Only Enter ends it.
+
+- **The slowest answers decide, and not the usual ones.** He's told to move many times a second, and each request counts for only 0.28 s. **Yes** means that at most 6 of 200 took longer than 0.15 s, and that the connection held. An answer that never came is late.
+- **They're timed while as much is sent as his video would,** because that's how he'd drive.
+- **Little video isn't a no.** He'd send fewer pictures. Ten a second take about 25 Mbit/s (guess).
+- **FOLDER is private,** and it refuses one in this repository. Each result is added to `wifi.jsonl` in it before the next is asked for.
+- **If the answer is no,** `HARDWARE.md` has room for a small Wi-Fi bridge on the Pi's Ethernet socket. It isn't designed in, so an early answer helps.
 
 ## His battery
 
@@ -666,7 +711,7 @@ The Wi-Fi has changed? Edit `robin.toml` in that folder, and build another card.
 watchdog, and every device. For the bench:
 
 1. Does it start, and how long until he calls the Mac?
-2. Is the head on `/dev/ttyAMA4`, and the safety controller on `/dev/ttyACM0`? If not, set `head` or `safety` in the private folder's `robin.toml`.
+2. Is the head on `/dev/ttyAMA4`? If not, set `head` in the private folder's `robin.toml`. Is there a `/dev/robin-safety`, and is it still there after the safety controller's lead was out and in again?
 3. `vcgencmd get_config usb_max_current_enable` should say 1. `journalctl -u iwd | grep -i driver` should name one that starts with `brcm`, or power saving is still on.
 4. `arecord -l` should list the microphone board and nothing else, with both eyes plugged in.
 5. `sudo sh -c 'echo c > /proc/sysrq-trigger'` crashes Linux on purpose. Does the watchdog restart it?
@@ -743,6 +788,7 @@ packages, a 665 MB download. It hasn't been run.
 | Cameras | Choosing and dropping pictures, stalls, unplugging. The calls to Linux, on a real kernel with a pretend camera | The list under "Seeing" |
 | Lidar and gyro | All of it, in a made-up room, with pretend ones that speak the makers' formats. Bytes lost and damaged, leads pulled out, a motor that can't turn | The list under "What he senses around him" |
 | How he's wired | Every swap of two drop sensors, and every other fault that order 60 names, with a pretend person who also makes mistakes | The list under "Is he wired right?" |
+| The Pi's own health | Each fault from a pretend Linux, and what a missing reading does. The Wi-Fi tool with delays, losses and a broken connection | The two lists under "Is the Pi all right?", and the numbers for Wi-Fi |
 | Driving | All of it, against the safety controller's real decisions, with 3,000 random runs | How late the Wi-Fi is, how soon he stops, the real port |
 | Card and updates | Started in an emulator, with the power cut at random times, idle and in an update | The Pi's own starting, its devices, and how long an update takes there |
 
@@ -781,6 +827,8 @@ packages, a 665 MB download. It hasn't been run.
 | `src/robin/body/versions.py` | Which versions the Mac holds back. Only for the Mac |
 | `src/robin/body/symptoms.py` | What the Pi can see is wrong, and what it hears from the safety controller |
 | `src/robin/body/faults.py` | The list of what's wrong with him. Only for the Mac |
+| `src/robin/body/health.py` | The Pi's own heat, fan, supply and Wi-Fi |
+| `src/robin/body/wifi.py` | Where is his Wi-Fi good enough? Only for the Mac |
 | `src/robin/body/main.py` | Joins them |
 | `src/robin/body/drive.py` | The other program: it alone has the safety controller's port |
 | `src/robin/body/around.py` | The lidar and the gyro, in the driving program |

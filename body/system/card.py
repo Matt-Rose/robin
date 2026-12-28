@@ -67,7 +67,7 @@ class Private:
     password: str
     wake_sha256: str
     head: str = "/dev/ttyAMA4"  # UART4. A guess, until there's a Pi
-    safety: str = "/dev/ttyACM0"  # the safety controller, on USB. Likewise
+    safety: str = "/dev/robin-safety"  # the safety controller, on USB: 60-robin.rules
     lidar: str = "/dev/ttyAMA2"  # "" for one that has none
     gyro: str = "/dev/ttyAMA3"
     lidar_front: float = 0  # degrees. See around.py, for both

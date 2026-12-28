@@ -49,3 +49,10 @@ def test_what_noticed_last_time_can_be_run_again() -> None:
     kept = json.loads((ROOT / "safety-controller" / "noticed.json").read_text())
     files = {name.split("::")[0] for name in kept.values()}
     assert files and all((ROOT / "test/unit" / f).exists() for f in files), files
+
+
+def test_every_breakage_of_the_pis_side_matches_it_once() -> None:
+    items: list[tuple[str, str, str, str]] = load(ROOT / "body/sabotage.py").SABOTAGE
+    his = ROOT / "src/robin/body"
+    gone = [n for n, file, old, _ in items if (his / file).read_text().count(old) != 1]
+    assert gone == [] and len({n for n, *_ in items}) == len(items) > 400

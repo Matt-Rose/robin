@@ -16,7 +16,7 @@ from enum import StrEnum
 from types import UnionType
 from typing import Any, ClassVar, NoReturn, TypeAliasType, get_args, get_origin
 
-VERSION = 8
+VERSION = 9
 LONGEST = 1 << 16  # bytes in one message. A picture is sent in pieces
 HEADER = struct.Struct("<BBHIQ")  # kind, version, flags, length, us on the Pi's clock
 
@@ -24,6 +24,7 @@ RATE = 16000  # sound to the Mac: samples a second, one channel, 16 bits
 VOICE_RATE = 48000  # his voice, likewise
 PIECE = 0.02  # s of sound in one message
 CHUNK = 16_000  # bytes of a picture in one message. Two must fit in the gate's ROOM
+MORE = CHUNK  # bytes that a Pong may be asked to carry
 ALIVE = 0.5  # s. Each side says something at least this often, on both connections
 SILENCE = 1.5  # s. Longer than this without a word, and the other side has gone
 
@@ -184,6 +185,7 @@ class Ping:
 
     kind: ClassVar[int] = 48
     number: int
+    more: int = 0  # bytes to send back with it, to see how much fits. MORE at most
 
 
 # ---- from the Pi ----
@@ -194,6 +196,8 @@ class Pong:
     kind: ClassVar[int] = 15
     number: int  # the Ping's
     at: float  # on the Pi's clock, when it was answered
+    signal: int | None = None  # dBm of his Wi-Fi, if the Pi can tell
+    more: str = ""  # as long as was asked, and it means nothing
 
 
 @dataclass(frozen=True)

@@ -26,6 +26,7 @@ from robin.body.gate import (
 )
 from robin.body.mac import Connected, Event, Mac
 from robin.body.wire import (
+    VERSION,
     Asleep,
     Decoder,
     Eye,
@@ -194,10 +195,10 @@ def test_another_version_is_told_why_but_only_with_a_certificate(
     keys: dict[str, Identity],
 ) -> None:
     hello = bytearray(encode(Hello("robin-1", "talk", "x", "0")))
-    hello[1] = 9
+    hello[1] = VERSION + 1
     answer = raw(keys, "robin-1", bytes(hello))
     [refused] = Decoder().feed(answer[: answer.index(b"}") + 1])
-    assert isinstance(refused, Refused) and "version 9" in refused.why
+    assert isinstance(refused, Refused) and f"version {VERSION + 1}" in refused.why
     for nobody in (None, "stranger"):
         assert b"version" not in raw(keys, nobody, bytes(hello))
 

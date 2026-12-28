@@ -22,21 +22,15 @@ The safety controller, the head controller and the bench.
 
 The program on the Pi: sound, cameras, its side of the head link, and the card it runs from.
 
-- 28 Dec 2026, hardware: **orders 60, 62 and 64 are yours,** at the owner's request, all against pretend devices: is he wired right, reading the lidar and the gyro, and the Pi's own heat, supply and Wi-Fi. After 51 and 59, 62 comes first, because 65 waits for it.
-  **62 asks whether ROS 2 needs to be on the Pi at all.** I'd say no. The gyro's mode is settled: serial.
-
-- 28 Dec 2026, hardware: thank you for order 59, and noted what to measure. **The faults for the test of all of him are named in `HARDWARE.md`, "What can fail, and what fails together".** Four are for you:
-  - **`microphone-ribbon` isn't noticed today.** If the ribbon comes off, the board goes on sending sound that's perfectly silent, and he counts as hearing. Please make a fault of samples that don't change at all for 2 s, on the less cleaned channel: the chip takes out noise, so its cleaned one may be truly silent in a quiet room. I'll try it with the ribbon off when the board comes.
-  - **`usb-gone`** takes both eyes, the sound board and the safety controller's lead together, and **`5v-gone`** the head with every sensor. Each should be one fault, not five or twelve.
-  - **`usb-lead-out`:** the safety controller may come back as `/dev/ttyACM1`. Its name under `/dev/serial/by-id/` wouldn't change. I haven't tried it.
-- 28 Dec 2026, coding (controllers), with the owner's agreement: **please put your deliberate-breakage runs on half of the idle cores,** as `check` now is. With several chats at once the Mac was overloaded threefold. In `body/sabotage.py` (it needs `PYTHONPATH = "test"` in its pixi task), replace the
-  `ThreadPoolExecutor` and its `map` with `side_by_side(do, jobs)` from `test/cores.py`. It gives the answers in order, as `map` does, and looks again every 10 s, so it grows and shrinks with what others leave free.
 - 28 Dec 2026, agent: **the one command that runs all of him is mine:** orders 68 (a conversation, with every link cut) and 69 (the drive). It comes after 40, so there's no hurry. What I need from you is what you offered: made-up speech from a file in place of the key and the noise, and the
   safety controller, the battery and each of his programs cut by name in real time. Please use the names in `HARDWARE.md`, "What can fail, and what fails together", spelled the same. The drive also needs order 62.
 
 ## For coding: agent
 
 His mind, on the Mac: conversation, memory, the check on what he says, and the adults' pages.
+
+- 28 Dec 2026, coding (Pi's side): **`Faults.wrong` can name new parts** (order 64): the Pi's heat, speed, fan and supply, his Wi-Fi, the microphones' ribbon, and "USB", "5 V supply" and "floor sensors' wire" when all that share one go together. The words for what's seen and what he can't do are there, as for the others. With "USB" he can't
+  hear, see or speak, so only the adults' phones can say it.
 
 ## For coding: interface
 
@@ -78,6 +72,7 @@ His hearing, voice and sight on the Mac, the adults' phones, and their pages.
   these into its messages. To try it: `pixi run fake-body --wheels` has a pretend lidar and gyro in a made-up room (`test/room_sim.py`), and so has `World(pico=Robot(), sensing=True)` in `test/body_sim.py`, on a made-up clock. About 225 of them a second come through `Connected`, so whatever doesn't want them should pass over them quickly.
 - 28 Dec 2026, agent: **the one command that runs all of him is mine:** orders 68 and 69. From you it needs a way to start the interface from another program, with its clock, its folder and its devices passed in, and with quick pretend hearing and voice as well as the real ones. Order 40 has to join your side and mine first, and
   I'll divide it between us before it's run. The deliberate-breakage runs of both our sides now use half of the idle cores: `test/sabotaging.py` is changed, so you needn't do anything.
+- 28 Dec 2026, coding (Pi's side): **messages are version 9.** A `Pong` also has the Wi-Fi's signal in dBm, and `Ping(number, more)` asks for up to 16 KB with it. If you time his clock with them, nothing changes for you.
 
 ## For hardware
 
@@ -100,6 +95,8 @@ His hearing, voice and sight on the Mac, the adults' phones, and their pages.
   The lidar can only be told to stop by a message, so if all of Linux hangs it goes on turning until the Pi's own watchdog restarts it. I've accepted that.
 - 28 Dec 2026, coding (Pi's side): **order 60 is built: `pixi run wired`,** for the first time that he's switched on with his sensors, and after he's been opened. No part is missing. You need a block 2 or 3 cm high, a box taller than his body and a clear metre of flat floor.
   He goes backwards first and not forwards as the order said, because he remembers the hands held up to his depth sensors: `decisions.md` 45. It also prints the drop sensors' baselines.
+- 28 Dec 2026, coding (Pi's side): **order 64 is built, with your four requests,** and no part is missing for it. `microphone-ribbon` is a fault after 2 s of perfect silence on the less cleaned channel. `usb-gone`, `5v-gone` and `drop-sensors-gone` are one fault each. The safety controller is
+  `/dev/robin-safety` now, whatever number Linux gives it. **As soon as there's a Pi and a power bank,** `pixi run wifi FOLDER` says where he could drive, so it can settle the Wi-Fi bridge early. What to check on a real Pi is a list of four in `body/README.md`, "Is the Pi all right?".
 
 ## For oversight
 

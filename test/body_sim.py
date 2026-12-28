@@ -34,6 +34,7 @@ from robin.body.around import Fitted, Sensors
 from robin.body.drive import Program
 from robin.body.face import amber
 from robin.body.gate import Identity, Picture
+from robin.body.health import Reading
 from robin.body.mac import Assembler
 from robin.body.main import Body, Heard
 from robin.body.reins import Reins
@@ -170,6 +171,10 @@ class SimPipe:
             self._w.check_the_gate(data)
             self._waiting += data
             self.sent += len(data)
+
+    @property
+    def trip(self) -> float:
+        return 2 * self._w.net.delay / 1000
 
     def receive(self) -> bytes:
         found = b""
@@ -399,6 +404,7 @@ class SimMicrophones:
         self.here = True
         self.speech = True
         self.chip = True
+        self.flat = False  # its ribbon is off
         self._name: float | None = None
         self._next = 0.0
 
@@ -423,7 +429,7 @@ class SimMicrophones:
             self._next += PIECE
         self._w.recent.extend(pieces)
         if self._name is None or now < self._name:
-            return Heard(pieces, self.speech, chip=self.chip)
+            return Heard(pieces, self.speech, chip=self.chip, flat=self.flat)
         name, self._name = self._w.names[-1], None
         # The real one keeps the last few seconds, and gives what came after his name.
         # This one gives some of what came before it too, to see that it's refused.
@@ -614,6 +620,10 @@ class SimPost:
 # ---- all of it ----
 
 
+# A Pi that's all right, and warm enough for its fan to turn
+WELL = Reading(52.0, False, 1, 3000, False, -55)
+
+
 @dataclass
 class World:
     seed: int = 0
@@ -642,6 +652,7 @@ class World:
         self.lines: dict[Step, bytes] = {}  # his recordings
         self.recent: deque[Sound] = deque(maxlen=150)
         self.unplugged = self.pico_unplugged = False
+        self.pi = WELL  # what its own kernel says
         self.from_pico = bytearray()
         self.news: deque[bytes] = deque()  # to the main program
         self.orders: deque[bytes] = deque()  # to the one that drives
@@ -684,6 +695,7 @@ class World:
             seed=self.seed,
             power=self.power,
             lines=self.lines,
+            health=lambda: self.pi,
         )
 
     def start_driver(self) -> None:

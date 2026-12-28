@@ -19,6 +19,7 @@ from typing import Any
 from robin.body.eyes import Eyes
 from robin.body.gate import Dialler, Identity
 from robin.body.goodbye import PowerFile, recording
+from robin.body.health import Linux as Kernel, Pi
 from robin.body.main import Body, run
 from robin.body.reins import NEWS, ORDERS, Reins, Socket
 from robin.body.sound import BOARD, Chip, SoundCard, chip
@@ -71,6 +72,8 @@ def main(folder: Path, sounddevice: Any, usb: Any, going: Callable[[], bool]) ->
     ears.start()
     eyes = Eyes(Linux())
     dial = Dialler(s.mac, s.port, me, folder / "mac.pem")
+    pi = Pi(Kernel())
+    pi.start()
     body = Body(
         s.name,
         s.program,
@@ -85,12 +88,13 @@ def main(folder: Path, sounddevice: Any, usb: Any, going: Callable[[], bool]) ->
         lines={step: recording(folder / f"{step}.wav") for step in Step},
         battery_out=s.battery_out,
         online=online,
+        health=pi.read,
     )
     print(f"{s.name}, program {s.program}, started", flush=True)
     try:
         run(body, going)
     finally:
-        for device in (ears, board, eyes, card):
+        for device in (ears, board, eyes, card, pi):
             device.close()
 
 

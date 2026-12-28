@@ -54,7 +54,7 @@ lint-cpp = "c++ -std=c++17 -Wall -Wextra -Wconversion -Wno-sign-conversion -Werr
 sabotage = { cmd = "python safety-controller/sabotage.py", env = { PYTHONPATH = "test" } }
 bench = "python -m bench"
 emulate = "python safety-controller/emulator/emulate.py"
-body-sabotage = "python body/sabotage.py"
+body-sabotage = { cmd = "python body/sabotage.py", env = { PYTHONPATH = "test" } }
 firmware = "cmake -B safety-controller/firmware/build -S safety-controller/firmware -G Ninja && cmake --build safety-controller/firmware/build"
 neck-firmware = "cmake -B head-controller/firmware/build -S head-controller/firmware -G Ninja && cmake --build head-controller/firmware/build --target neck_test"
 head-firmware = "cmake -B head-controller/firmware/build -S head-controller/firmware -G Ninja && cmake --build head-controller/firmware/build --target head"
@@ -68,6 +68,8 @@ card = "python body/system/card.py"
 body-deploy = "python body/system/deploy.py"
 braking = "python body/system/braking.py"
 wired = "python body/system/wired.py"
+# Where is his Wi-Fi good enough to drive? FOLDER is private: it has the names of rooms
+wifi = "python -m robin.body.wifi"
 try-card = "python body/system/try_card.py"  # the card in an emulator. Needs qemu, and about 20 minutes
 try-update = "python body/system/try_update.py"  # his updates, the same way
 train-wake = "body/train_wake.sh"

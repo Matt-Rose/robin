@@ -206,6 +206,8 @@ class PretendSound:
         self.unsettled = 0  # how many more times the library can't start
         self.silent = False  # it has gone, but the library doesn't say so
         self.pitch = 800.0  # Hz, of the hum
+        self.ribbon = True  # off: the board sends nothing but zeros
+        self.cleaned = False  # the chip cleans what it hears down to nothing
         self._streams: list[_Stream] = []
         self._started = True
 
@@ -259,8 +261,10 @@ class PretendSound:
         def call(now: float) -> None:
             top = 6000 if self._from <= now < self._until else 20
             wave = array("h", bytes(2 * blocksize * channels))
-            for i in range(blocksize):
-                wave[i * channels] = round(top * math.sin(i * step))
+            for i in range(blocksize if self.ribbon else 0):
+                wave[i * channels] = (
+                    0 if self.cleaned else round(top * math.sin(i * step))
+                )
                 if channels > 1:
                     wave[i * channels + 1] = 20000 * (-1) ** i
             begun = now - blocksize / samplerate - self.LATE

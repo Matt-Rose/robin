@@ -27,6 +27,7 @@ from robin.body.symptoms import (
     DRIVER,
     DROP,
     EYE,
+    FAN,
     GYRO,
     HEAD,
     LIDAR,
@@ -36,8 +37,12 @@ from robin.body.symptoms import (
     NECK,
     PROGRAM,
     RELAY,
+    RIBBON,
     SAFETY,
     SERVO,
+    SPEED,
+    SUPPLY,
+    WIFI,
 )
 from robin.body.wire import Trouble
 from robin.safety_link import Part
@@ -75,9 +80,18 @@ SEEN = {
     "crashed": "it stopped, and was restarted by its watchdog",
     "no readings": "it answers, but sends nothing useful when it's told to turn",
     "late": "one round of its loop took too long",
+    "flat": "its board sends perfect silence, which real microphones never do",
+    "too hot": "it has been at 80 degrees or more for 10 seconds",
+    "slowed": "it has slowed itself down, because of the heat",
+    "doesn't turn": "it should turn now, and doesn't",
+    "low": "it gets too little voltage, and his battery isn't low, so it's likelier to"
+    " be a lead or the 5 V converter",
+    "low, as is the battery": "it gets too little voltage, and his battery is low too,"
+    " so charge him before looking further",
+    "weak": "for a minute its signal was weak, or answers from the Mac came late",
 }
 # These may happen once to a healthy part, so even while they're there it's suspected.
-DOUBTFUL = {"hot", "timing", "crashed", "late"}
+DOUBTFUL = {"hot", "timing", "crashed", "late", "weak"}
 CANNOT = {
     HEAD: "listen, look or move his head: without his lights he stays asleep",
     SERVO: "move his head as he's asked to",
@@ -95,9 +109,54 @@ CANNOT = {
     MOTOR: "drive",
     RELAY: "drive",
     PROGRAM: "drive, until somebody has looked and let him go on",
+    RIBBON: "hear, though he can still speak",
+    SPEED: "keep up: he's slow until it has cooled",
+    FAN: "work hard for long without getting too hot",
+    SUPPLY: "be relied on: the Pi may restart at any moment",
+    WIFI: "drive evenly, or show much of what he sees",
 }
 # Parts that share a wire. All of them silent is one fault, and not one each.
 SHARED = {DROP: 8, DEPTH: 2, MOTOR: 2, SERVO: 3}
+
+
+@dataclass(frozen=True)
+class Group:
+    """Different parts that go together. All of `needs` silent is one fault."""
+
+    name: str
+    needs: frozenset[tuple[str, str]]  # part, side
+    also: frozenset[str]  # parts that say nothing of their own then
+    seen: str
+    cannot: str
+
+
+# HARDWARE.md, "What can fail, and what fails together". The biggest first.
+GROUPS = (
+    Group(
+        "USB",
+        frozenset({(EYE, "left"), (EYE, "right"), (MICROPHONES, ""), (SAFETY, "")}),
+        frozenset({CHIP, RIBBON}),
+        "everything on his four USB sockets went, so it's likelier to be what they"
+        " share: the Pi switches them off together if they take too much",
+        "hear, see, speak or drive",
+    ),
+    Group(
+        "5 V supply",
+        frozenset({(HEAD, ""), (DROP, "all"), (DEPTH, "all"), (BATTERY, "")}),
+        frozenset({RELAY, MOTOR}),
+        "his head and all his floor, depth and battery sensors went, so it's likelier"
+        " to be the 5 V supply that they share",
+        "listen, look, move his head or drive",
+    ),
+    Group(
+        "floor sensors' wire",
+        frozenset({(DROP, "all"), (BATTERY, "")}),
+        frozenset(),
+        "all 8 drop sensors and the battery sensor went, so it's likelier to be the"
+        " wire that they share",
+        "drive, or tell how full his battery is",
+    ),
+)
 
 
 class Sure(StrEnum):
@@ -306,7 +365,25 @@ def _together(found: list[Wrong]) -> list[Wrong]:
                 times=min(w.times for w in same),
             )
             found = [w for w in found if w not in same] + [one]
+    for g in GROUPS:
+        found = _as_one(found, g)
     return found
+
+
+def _as_one(found: list[Wrong], g: Group) -> list[Wrong]:
+    quiet = SEEN["gone"], SEEN["silent"]
+    same = [
+        w
+        for w in found
+        if (w.part, w.side) in g.needs and any(x in w.seen for x in quiet)
+    ]
+    if not g.needs <= {(w.part, w.side) for w in same}:
+        return found
+    # If one of them only comes and goes, then so may what they share.
+    sure = Sure.BROKEN if all(w.sure is Sure.BROKEN for w in same) else Sure.SUSPECTED
+    since, times = min(w.since for w in same), min(w.times for w in same)
+    one = Wrong(g.name, "", g.seen, sure, since, times, g.cannot)
+    return [w for w in found if w not in same and w.part not in g.also] + [one]
 
 
 def _written(b: _Body) -> dict[str, Any]:

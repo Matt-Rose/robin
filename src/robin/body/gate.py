@@ -34,6 +34,7 @@ from robin.body.attention import HELD, Attention, State
 from robin.body.wire import (
     ALIVE,
     CHUNK,
+    MORE,
     SILENCE,
     Alive,
     Allow,
@@ -84,6 +85,7 @@ STUCK = 1.0  # s. Sound or a picture on its way for longer than this is cut off
 # deadman's own pace must fit in the 0.2 s between them.
 STALLED = 0.12
 PACE = 0.02
+_TRIP = 68  # where tcpi_rtt is in Linux's struct tcp_info, in us
 SOON, LATER = 0.5, 2.0  # s before calling the Mac again: the first time, and after that
 GREETING = 5.0  # s for the Mac to answer a new connection
 NOTHING = Sign(0)
@@ -102,6 +104,8 @@ class Pipe(Interface):
     @property
     def gone(self) -> int: ...  # how many of those have reached the Mac
     def send(self, data: bytes, /) -> None: ...
+    @property
+    def trip(self) -> float | None: ...  # s to the Mac and back, if anybody knows
     def receive(self) -> bytes: ...
     def cut(self) -> None: ...  # at once, throwing away whatever hasn't left
 
@@ -202,12 +206,21 @@ class Gate:
         self._flushed = -math.inf
         self.holding = NOTHING
         self.trouble = ""  # why there's no connection
+        self.signal: int | None = None  # dBm of the Wi-Fi, for a Pong
 
     # ---- the connection ----
 
     @property
     def connected(self) -> bool:
         return bool(self._lines) and all(x.welcomed for x in self._lines.values())
+
+    @property
+    def trip(self) -> float | None:
+        """s to the Mac and back, over the slower of the two."""
+        if not self.connected:
+            return None
+        known = [line.pipe.trip for line in self._lines.values()]
+        return max((t for t in known if t is not None), default=None)
 
     @property
     def calling(self) -> bool:
@@ -269,7 +282,9 @@ class Gate:
                     case Alive():
                         pass
                     case Ping():
-                        line.send(encode(Pong(m.number, now), now), now)
+                        more = "x" * min(max(m.more, 0), MORE)
+                        pong = Pong(m.number, now, self.signal, more)
+                        line.send(encode(pong, now), now)
                     case Stay() | Sleep() | Eyes() | Still() | Look() | Move():
                         found.append(m)
                     case (
@@ -548,6 +563,17 @@ class TlsPipe:
             self._close(str(e))
             return self.sent
         return self.sent - len(self._unsent) - n
+
+    @property
+    def trip(self) -> float | None:
+        """As Linux measures it, on what it sends anyway, and smoothed."""
+        if sys.platform != "linux" or self.closed:
+            return None
+        try:
+            info = self._socket.getsockopt(socket.IPPROTO_TCP, socket.TCP_INFO, 104)
+            return struct.unpack_from("<I", info, _TRIP)[0] / 1e6 or None
+        except OSError, struct.error:
+            return None
 
     def _push(self) -> None:
         data = self._out.read()

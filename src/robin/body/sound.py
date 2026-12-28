@@ -23,6 +23,7 @@ from robin.body.wire import PIECE, RATE, VOICE_RATE, Sound
 
 AGAIN = 2.0  # s between tries to open a device that has gone
 SILENT = 1.0  # s without a word from the sound library, and the device has gone
+FLAT = 2.0  # s in which not one sample changed. Real microphones are never so quiet
 
 
 @dataclass(frozen=True)
@@ -30,12 +31,15 @@ class Wiring:
     device: str | None  # part of its name. None: whatever the computer itself uses
     rate: int  # of its microphones: RATE, or a multiple
     channels: int  # each way. Only the first, the left, is used
+    # The one to tell by whether the microphones are there: the chip may well clean the
+    # left one down to nothing in a quiet room. None: there's no such channel
+    rough: int | None = None
 
 
 # The version of the board's own program that runs at 48 kHz. The left channel out is
 # the one that its echo canceller listens to, and the left one in is its cleaned-up
 # sound (maker). The name is from the maker's pages, and waits for the bench.
-BOARD = Wiring("3800 Flex", 48000, 2)
+BOARD = Wiring("3800 Flex", 48000, 2, rough=1)
 MAC = Wiring(None, RATE, 1)
 
 
@@ -83,6 +87,10 @@ class SoundCard:
         self._block = (0.0, 0, 0)
         self._played = 0
         self._called = [0.0, 0.0]  # when the library last called _hear, and _fill
+        self._level, self._moved = (
+            0,
+            0.0,
+        )  # the last rough sample, and when they changed
         self.trouble = ""  # why it couldn't be opened
         self._streams: list[Any] = []
         self._over = threading.Event()
@@ -121,6 +129,7 @@ class SoundCard:
             return
         self.trouble = ""
         self._called = [time.monotonic()] * 2
+        self._moved = time.monotonic()
         self._streams = opened
 
     def _close(self) -> None:
@@ -167,10 +176,20 @@ class SoundCard:
         # It can't be younger than it is long, whatever the library says.
         age = at.currentTime - at.inputBufferAdcTime
         age = age if PIECE <= age < 1 else PIECE
-        x = np.frombuffer(data, "<i2")[:: self._wiring.channels]
+        every = np.frombuffer(data, "<i2").reshape(-1, self._wiring.channels)
+        x = every[:, 0]
+        rough = self._wiring.rough
+        if rough is None or np.any(every[:, rough] != self._level):
+            self._moved = now
+            self._level = 0 if rough is None else int(every[-1, rough])
         taken = now - age - self._thinner.late
         self._pieces.append(Sound(self._thinner.thin(x), taken))
         self._called[0] = now
+
+    @property
+    def flat(self) -> bool:
+        """The board is there, and its microphones aren't: their ribbon is off, say."""
+        return self.here and time.monotonic() - self._moved > FLAT
 
     def read(self) -> list[Sound] | None:
         """What it has heard since the last time. None: it has gone."""

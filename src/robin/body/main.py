@@ -17,6 +17,7 @@ from robin.body.battery import Battery
 from robin.body.face import Face, Trouble as Shown
 from robin.body.gate import Deadman, Dial, Gate, Picture
 from robin.body.goodbye import Goodbye, NoPower, Power
+from robin.body.health import Judge, Reading
 from robin.body.neck import Neck
 from robin.body.reins import LASTS, Reins
 from robin.body.shape import MM
@@ -26,6 +27,7 @@ from robin.body.symptoms import (
     EYE,
     HEAD as HEAD_PART,
     MICROPHONES,
+    RIBBON,
     STARTING,
     Found,
     Safety,
@@ -76,7 +78,7 @@ from robin.head_link import (
     State as Head,
     Status,
 )
-from robin.safety_link import Hazard, State as Safe, Status as Pico
+from robin.safety_link import Battery as Level, Hazard, State as Safe, Status as Pico
 
 TICK = 0.01  # s
 SOON = 0.002  # s, while a picture waits. See between()
@@ -101,6 +103,7 @@ class Heard:
     direction: float | None = None  # where that came from
     score: float = 0
     chip: bool = True  # does the sound chip answer?
+    flat: bool = False  # perfect silence: the board is there, its microphones aren't
 
 
 class Microphones(Interface):
@@ -134,12 +137,13 @@ class Body:
         lines: Mapping[Step, bytes] | None = None,
         battery_out: int = 1,
         online: Callable[[], bool] = lambda: True,
+        health: Callable[[], Reading] | None = None,
     ) -> None:
         """`seed` is for blinks and the like, for a test that has to repeat. `starting`:
         for how long nothing is said to be wrong, while the devices are being opened.
         `lines`: recordings of what he says at a step of his battery, for when the Mac
         can't be reached. `battery_out`: as Battery's `out`. `online`: has he
-        joined the Wi-Fi?"""
+        joined the Wi-Fi? `health`: how the Pi itself is, where there is one."""
         self._clock = clock
         self._open_head = open_head
         self._microphones = microphones
@@ -175,6 +179,7 @@ class Body:
         self._pose: Pose | None = None  # the last that the Mac was told
         self._pose_at = -math.inf
         self._online = online
+        self._health, self._judge = health, Judge(clock)
         self._allowed = False  # to drive, by an adult
         self._claude: Health | None = None
         self._claude_until = 0.0
@@ -212,6 +217,7 @@ class Body:
             look_at_neck(self._status, found)
         self._safety.look(found)
         self._watch_the_battery()
+        self._look_at_the_pi(found)
         self.attention.tick(self.showing(Sign.EARS))
         self._updating.tick(
             self.attention.state is State.ASLEEP
@@ -224,7 +230,7 @@ class Body:
         self._look(now, found)
         self._permit(now)
         self._shown = None
-        if (MICROPHONES, "", "gone") in found.there:
+        if found.there & {(MICROPHONES, "", "gone"), (RIBBON, "", "flat")}:
             self._shown = Shown.DEAF
         elif now < self._away_until:
             self._shown = Shown.AWAY
@@ -247,6 +253,14 @@ class Body:
                     self.gate.sense(reading)
         self.gate.flush()
         self._command(now)
+
+    def _look_at_the_pi(self, found: Found) -> None:
+        if self._health is None:
+            return
+        r, s = self._health(), self._safety.status
+        self.gate.signal = r.signal
+        flat = s is not None and s.battery in (Level.LOW, Level.EMPTY)
+        self._judge.look(r, self.gate.trip, flat or self.battery.low, found)
 
     def _watch_the_battery(self) -> None:
         was = self.battery.low
@@ -401,8 +415,10 @@ class Body:
             self.attention.sleep("microphones")
             self._mouth.hush()  # the speaker is on the same board
             found.there.add((MICROPHONES, "", "gone"))
-            found.unsure.add(CHIP)
+            found.unsure |= {CHIP, RIBBON}
             return
+        if heard.flat:
+            found.there.add((RIBBON, "", "flat"))
         if not heard.chip:
             found.there.add((CHIP, "", "no answer"))
         if self._updating.busy:

@@ -44,7 +44,7 @@ def test_each_eye_is_known_by_what_it_can_do_not_by_its_number() -> None:
     e.pulled = True
     e.linux.plug(e.linux.left, 0)  # the other way round
     e.linux.plug(e.linux.right, 6)
-    until(lambda: not e.missing(), AGAIN + 2)
+    until(lambda: not e.missing())
     e.watch(Eye.LEFT)
     until(e.read)
     assert e.linux.left.streaming and not e.linux.right.streaming
@@ -190,17 +190,17 @@ def test_an_unplugged_camera_is_missed_and_found_again(eyes: LooseEyes) -> None:
     eyes.watch(Eye.RIGHT)
     until(eyes.read)
     eyes.linux.unplug(eyes.linux.right)
-    until(lambda: eyes.missing() == {Eye.RIGHT}, 0.5)
+    until(lambda: eyes.missing() == {Eye.RIGHT})
     assert not eyes.linux.open_files()
     eyes.linux.plug(eyes.linux.right, 8)
-    until(lambda: not eyes.missing(), AGAIN + 0.5)
+    until(lambda: not eyes.missing())
     eyes.read()
     until(eyes.read)  # still wanted, so it's open again
 
 
 def test_one_that_goes_while_nobody_is_watching_is_missed_too(eyes: LooseEyes) -> None:
     eyes.linux.unplug(eyes.linux.left)
-    until(lambda: eyes.missing() == {Eye.LEFT}, AGAIN + 0.5)
+    until(lambda: eyes.missing() == {Eye.LEFT})
 
 
 def test_a_camera_without_good_pictures_has_gone() -> None:

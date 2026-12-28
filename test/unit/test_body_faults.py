@@ -4,6 +4,7 @@ Both boards run their real decisions, his real program listens, and the Mac's re
 memory adds it up. Design: body/README.md, "What's wrong with him"."""
 
 from collections.abc import Callable
+from dataclasses import replace
 from itertools import count
 from pathlib import Path
 
@@ -815,10 +816,10 @@ def test_a_relay_that_gets_slower(memory: Memory) -> None:
 
 def test_all_eight_drop_sensors_are_one_fault(memory: Memory) -> None:
     eight = [Seen(*NAMES[Part(i)], "silent", True, 1, (i,)) for i in range(8)]
-    battery = Seen(*NAMES[Part.BATTERY], "silent", True, 1, (0,))
+    depth = Seen(*NAMES[Part.DEPTH_UP], "silent", True, 1, (0,))
     assert len(memory.hear(*eight[:7])) == 7
-    one, two = memory.hear(*eight, battery)
-    assert (one.part, two.part, two.side) == ("battery sensor", "drop sensor", "all")
+    one, two = memory.hear(*eight, depth)
+    assert (one.part, two.part, two.side) == ("depth sensor", "drop sensor", "all")
     assert two.since == memory.now - 7 and "all 8" in two.seen
 
 
@@ -916,3 +917,70 @@ def test_how_long_the_relay_took_is_told(driven: Callable[..., House]) -> None:
     h.pico.ack = 1
     h.run(2000)
     assert h.w.got(Trouble)[-1].releases == 2
+
+
+# ---- different parts that go together ----
+
+
+def gone(part: str, side: str, what: str, there: bool = True, times: int = 1) -> Seen:
+    return Seen(part, side, what, there, times, (0,) * times)
+
+
+USB = [
+    gone("eye", "left", "gone"),
+    gone("eye", "right", "gone"),
+    gone("microphones", "", "gone"),
+    gone("safety controller", "", "no answer"),
+]
+BUS = [
+    gone(*NAMES[p], "silent")
+    for p in Part
+    if p <= Part.DROP_WHEEL_RIGHT or p is Part.BATTERY
+]
+FIVE = [
+    *BUS,
+    *(gone(*NAMES[p], "silent") for p in (Part.DEPTH_UP, Part.DEPTH_DOWN)),
+    gone("head", "", "no answer"),
+]
+
+
+@pytest.mark.parametrize(
+    ("parts", "name"),
+    [(USB, "USB"), (FIVE, "5 V supply"), (BUS, "floor sensors' wire")],
+)
+def test_what_goes_together_is_one_fault(
+    parts: list[Seen], name: str, memory: Memory
+) -> None:
+    [one] = memory.hear(*parts)
+    assert (one.part, one.sure) == (name, Sure.BROKEN) and one.cannot
+    for i in range(len(parts)):
+        rest = memory.hear(*parts[:i], *parts[i + 1 :], run=str(i))
+        assert name not in {x.part for x in rest}, "without any one it isn't that"
+
+
+def test_what_else_the_same_supply_upsets_isnt_a_fault_of_its_own(
+    memory: Memory,
+) -> None:
+    relay = gone("motor relay", "", "timing")
+    motors = [gone("motor", side, "silent") for side in ("left", "right")]
+    [one] = memory.hear(*FIVE, relay, *motors)
+    assert one.part == "5 V supply"
+    found = memory.hear(*FIVE, gone("eye", "left", "gone"))
+    assert {x.part for x in found} == {"5 V supply", "eye"}, "but that one is"
+
+
+def test_a_supply_that_comes_and_goes_is_suspected(memory: Memory) -> None:
+    [one] = memory.hear(*(replace(x, there=False, times=3, ago=(0, 1, 2)) for x in USB))
+    assert (one.part, one.sure, one.times) == ("USB", Sure.SUSPECTED, 3)
+
+
+def test_everything_on_usb_pulled_from_the_running_program(
+    driven: Callable[..., House],
+) -> None:
+    h = driven()
+    h.w.cameras.gone |= {Eye.LEFT, Eye.RIGHT}
+    h.w.microphones.here = False
+    h.w.pico_unplugged = True
+    h.run(5000)
+    assert [x.part for x in h.wrong] == ["USB"]
+    assert h.wrong[0].cannot == "hear, see, speak or drive"

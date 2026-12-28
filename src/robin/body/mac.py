@@ -105,6 +105,10 @@ class Connected:
     def say(self, m: Wish | Ping) -> None:
         self._write(Channel.TALK, m)
 
+    def ping(self, m: Ping, channel: Channel) -> None:
+        """On either of the two connections. The answer comes back on the same one."""
+        self._write(channel, m)
+
     def _write(self, channel: Channel, m: Wish | Alive | Ping | Welcome) -> None:
         if not self.gone:
             self._lines[channel].write(encode(m))
