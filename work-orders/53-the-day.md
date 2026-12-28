@@ -66,6 +66,8 @@ He has the whole day in mind and not only this conversation, his memories outlas
 - **More invented confidences, committed before he's tried on them,** at least 10 of each: somebody who was there asks; somebody who was there only before or after asks; and somebody claims to have been there who wasn't. They're listed like the rest. And a sabotage rule for the new rule.
 - The $6 limit is unchanged. If the extra cases don't fit in it, stop and say what they'd cost.
 
+**From the planner, 28 Dec 2026: `Desk.keep_note` and `Remembered.kept` stay in `between.py`,** though every note is kept now. The interface's chat takes them off its pages first and then says so. Removing them isn't part of this order.
+
 **What was settled of "Your call":** the day ends at 4 in the morning. It holds at most 15,000 letters, which is about 5,300 tokens. Each confidence comes with `how_much`, `whose`, `told_in_front_of` and `until`, and `agent/prompts/body.md`, "What's told in confidence", says what they mean.
 
 **Changed from the plan, and why:**
