@@ -9,7 +9,7 @@ import re
 import shutil
 import sqlite3
 import sys
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from datetime import timedelta
 from functools import partial
 from html import unescape
@@ -33,7 +33,7 @@ from robin.agent.flags import Flag, Source, Subject
 from robin.agent.private import load
 from robin.agent.prompts import STAND_IN, first_rules, load_prompts, opinion_rules
 from robin.agent.store import Store
-from robin.between import ALOUD, Called, Line, Message, Post, Signed, Unsigned
+from robin.between import ALOUD, Called, Line, Message, Post, Signed, Step, Unsigned
 from robin.interface import tell, terminal
 from robin.interface.pages import starting
 from robin.interface.pushover import LEASE, Sent, sending
@@ -757,3 +757,20 @@ def test_there_are_no_other_commands(monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setattr(sys, "argv", ["joined", *args])
         with pytest.raises(SystemExit, match="type, tell, hear, pages"):
             joined.main()
+
+
+def test_the_two_lines_for_the_pis_card_are_the_minds_own_words(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """`LINES` in body/system/card.py puts files with these names on the card."""
+    given: list[Mapping[str, str]] = []
+
+    def pretend(lines: Mapping[str, str], argv: Sequence[str]) -> str:
+        given.append(lines)
+        return ""
+
+    monkeypatch.setattr("robin.interface.record.main", pretend)
+    with pytest.raises(SystemExit):
+        joined.record([])
+    words = load_prompts().unasked
+    assert given == [{"parked": words[Step.PARKED], "sleep": words[Step.SLEEP]}]

@@ -7,9 +7,10 @@ file may import both, and a test sees to it.
     pixi run agent-type --supervised --met    # the same, for one who has met him
     pixi run agent-type --adult         # an adult is typing, so no quiet hours
 
-To stop him, say goodbye or press Ctrl-C. Three of the interface's commands start here
-as well, because they need something of the mind's: interface-tell needs the record,
-interface-hear needs everybody's name, and interface-pages needs both and the settings.
+To stop him, say goodbye or press Ctrl-C. Four of the interface's commands start here as
+well, because they need something of the mind's: interface-tell needs the record,
+interface-hear needs everybody's name, interface-pages needs both and the settings, and
+interface-record needs the words.
 """
 
 import argparse
@@ -27,10 +28,10 @@ from robin.agent.desk import RealDesk
 from robin.agent.nightly import nightly
 from robin.agent.passes import NotYet
 from robin.agent.private import Home, Refused, load
-from robin.agent.prompts import STAND_IN
+from robin.agent.prompts import STAND_IN, load_prompts
 from robin.agent.store import HOME, Damaged, Store
 from robin.agent.whole import SUPERVISED, build, now, talk
-from robin.between import Called, Post
+from robin.between import Called, Post, Step
 from robin.interface import tell
 from robin.interface.pushover import Pushover, load_phones, sending
 from robin.interface.say import Say
@@ -202,11 +203,20 @@ def pages(argv: Sequence[str]) -> None:
     starting.main(lambda: RealDesk(HOME.expanduser(), private, now), now, argv)
 
 
+def record(argv: Sequence[str]) -> None:
+    from robin.interface import record  # it takes a while
+
+    words = load_prompts().unasked
+    lines = {x.value: words[x] for x in (Step.PARKED, Step.SLEEP)}
+    sys.exit(record.main(lines, argv))
+
+
 COMMANDS: Mapping[str, Callable[[Sequence[str]], None]] = {
     "type": type_to_him,
     "tell": send,
     "hear": hear,
     "pages": pages,
+    "record": record,
 }
 
 

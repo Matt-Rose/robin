@@ -126,6 +126,7 @@ pixi run interface-faces    # whose face he knows. --add ID FOLDER, --remove ID.
 pixi run interface-from-photos LIBRARY OUT --person NAME=ID  # tagged photos to learn from. OUT is private: delete it after
 pixi run interface-lens right  # measures an eye's lens. --chart FILE.pdf first, to print
 pixi run interface-fetch    # once: the models that he hears and speaks with, 1.2 GB
+pixi run interface-record   # his two low-battery lines, for the Pi's card. Again whenever his voice or the words change
 pixi run interface-voices   # plays the voices he could have. --files makes them for a phone, --try says which are clear enough
 pixi run interface-hear FOLDER --stand-in  # is his hearing good enough? interface-made-up FOLDER makes speech to try it on
 pixi run agent-sabotage # breaks each rule of his mind; a unit test must notice

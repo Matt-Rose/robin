@@ -38,6 +38,7 @@ LENS = "interface/lens.py"
 WHERE = "interface/where.py"
 CHART = "interface/chart.py"
 MEASURE = "interface/measure_lens.py"
+RECORD = "interface/record.py"
 COACH = "interface/coaching.py"
 
 # What is broken, the file from src/robin, the original text, and its replacement.
@@ -873,6 +874,30 @@ SABOTAGE: list[Rule] = [
         PAGES,
         "unsure[0] = str(e)",
         "pass",
+    ),
+    (
+        "a recording for the card may wake him",
+        RECORD,
+        "if saying.named:",
+        "if False:",
+    ),
+    (
+        "a recording for the card may be cut off",
+        RECORD,
+        "if len(made[name]) > LONGEST * VOICE_RATE * 2:",
+        "if False:",
+    ),
+    (
+        "a recording is at a rate that the Pi won't play",
+        RECORD,
+        "w.setframerate(VOICE_RATE)",
+        "w.setframerate(24_000)",
+    ),
+    (
+        "anybody on the Mac can read a recording",
+        RECORD,
+        "0o600",
+        "0o644",
     ),
     (
         "a child can settle a request",

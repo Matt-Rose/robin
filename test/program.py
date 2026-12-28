@@ -37,6 +37,7 @@ APART = {
     "interface/enrol.py",
     "interface/fetch.py",
     "interface/measure_lens.py",
+    "interface/record.py",
     "agent/desk.py",
     "agent/folder.py",
     "agent/forget.py",
@@ -49,6 +50,7 @@ APART = {
 STARTED = {
     "joined.py": {
         "robin.interface.pages.starting",
+        "robin.interface.record",
         "robin.interface.tell",
         "robin.interface.trials.hear",
     }

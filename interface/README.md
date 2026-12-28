@@ -363,6 +363,14 @@ Making that sound longer cured the sentence in the test and spoilt others, so it
 
 **The fixed lines are made beforehand** (`lines.py`), and kept outside this repository for their owner only. After that they need no network, no Claude, and none of the models. If the voice, the effect, the words or how a name is said change, he makes them again when he next starts. **And so he does after any change to the programs that make his voice** (`PROGRAMS`), so a line can't go on being said by an old rule. Only a new version of a library isn't noticed: raise `LIBRARIES` then. They're marked `named` as well.
 
+**Two lines are recorded for the Pi's card,** for when his battery runs out and the Mac can't be reached (`record.py`). The words are the mind's, in `agent/prompts/unasked.toml`:
+
+```bash
+pixi run interface-record   # parked.wav and sleep.wav, into ~/.config/robin/card
+```
+
+**Run it again whenever his voice or those words change,** then make him a new card. Nothing notices that they're old. One that would wake him, or that's longer than the 20 s that the Pi gives it, is refused, and then neither is written.
+
 **Order 40 must:** give `load_sounds()` the names in the people file. Load his voice when the program starts, which takes 3 s. Stop the sentence, as the check would, if it raises `Unsayable`. Tell `say()` what he said just before. Send the pieces at about talking speed. And write down `guessed`.
 
 **Not known:** how it sounds through his real speaker, how it's timed with his hearing and the check at work on the same Mac, and whether a word is said right that the dictionary has wrong. `interface/voice-sentences.toml` was the whole test.
