@@ -44,6 +44,7 @@ FORGET = "agent/forget.py"
 REMEMBERS = "agent/judge/memory.py"
 SCENES = "agent/judge/scenes.py"
 DESK = "agent/desk.py"
+PROGRAM = "agent/program.py"
 SETTINGS = "agent/settings.py"
 IN_PLACE = "agent/in_place.py"
 
@@ -3551,8 +3552,14 @@ SABOTAGE: list[Rule] = [
     (
         "a child may sign in",
         DESK,
-        "for p in home.people if p.adult]",
-        "for p in home.people]",
+        "for p in people if p.adult]",
+        "for p in people]",
+    ),
+    (
+        "a mistake in another file keeps an adult who was taken out",
+        DESK,
+        "people = load_people(self._private, {PEOPLE: text})",
+        "people = load(self._private, {PEOPLE: text}).people",
     ),
     # the list
     ("a heading has no level", STORE, "level or 0,", "0,"),
@@ -3720,8 +3727,21 @@ SABOTAGE: list[Rule] = [
     (
         "the pages need all of the folder for the money",
         DESK,
-        "caps = load_settings(self._private)",
-        "caps = load(self._private).settings",
+        "caps = load_caps(self._private)",
+        "c = load(self._private).settings\n            caps = c.day, c.month",
+    ),
+    (
+        "one wrong setting hides the money",
+        PRIVATE,
+        'caps = _caps(_table(folder, SETTINGS, found, {}).part("caps"))',
+        "s = _settings(_table(folder, SETTINGS, found, {}), ())\n"
+        "    caps = s.day, s.month",
+    ),
+    (
+        "a wrong cap is shown as a right one",
+        PRIVATE,
+        "    if found:\n        raise Refused(found)\n    return caps",
+        "    return caps",
     ),
     (
         "today's money is the month's",
@@ -3739,7 +3759,7 @@ SABOTAGE: list[Rule] = [
     (
         "no message need ever have got there",
         DESK,
-        "if not store.reached():",
+        "if store is not None and not store.reached():",
         "if False:",
     ),
     (
@@ -3775,8 +3795,68 @@ SABOTAGE: list[Rule] = [
     (
         "a folder with a mistake shuts the page for turning him off",
         DESK,
-        "            found.append(mistakes(self._private, e.problems))",
+        "            return [mistakes(self._private, e.problems)]",
         "            raise Cant(mistakes(self._private, e.problems)) from None",
+    ),
+    (
+        "a bad record hides whether he's on",
+        DESK,
+        "        return may_start(self._file.read())",
+        "        with self._record():\n            return may_start(self._file.read())",
+    ),
+    (
+        "a bad record shuts the page for turning him off",
+        DESK,
+        "            return [str(e), *self._not_ready(None, {})]",
+        "            raise e",
+    ),
+    (
+        "a bad record is no reason",
+        DESK,
+        "return [str(e), *self._not_ready(None, {})]",
+        "return self._not_ready(None, {})",
+    ),
+    (
+        "a bad record hides the other reasons",
+        DESK,
+        "return [str(e), *self._not_ready(None, {})]",
+        "return [str(e)]",
+    ),
+    (
+        "instructions that aren't there break the page",
+        DESK,
+        "        except OSError, UnicodeError:\n            return [",
+        "        except UnicodeError:\n            return [",
+    ),
+    (
+        "nobody notices that he was updated",
+        DESK,
+        "        if self._updated():\n            # What",
+        "        if False:\n            # What",
+    ),
+    (
+        "a setting is changed by the rules from before an update",
+        DESK,
+        "            if self._updated():\n                raise Cant(UPDATED)",
+        "            pass",
+    ),
+    (
+        "a change in his program is none",
+        PROGRAM,
+        "one = hashlib.sha256(file.read_bytes()).hexdigest()",
+        'one = "" if file.read_bytes() else "empty"',
+    ),
+    (
+        "only some of his program counts",
+        PROGRAM,
+        'package.rglob("*.py")',
+        'package.glob("agent/*.py")',
+    ),
+    (
+        "it doesn't matter where in his program something is",
+        PROGRAM,
+        "{file.relative_to(package).as_posix()!a} ",
+        "",
     ),
     (
         "a mistake elsewhere hides whether he's on",
@@ -3806,8 +3886,22 @@ SABOTAGE: list[Rule] = [
     (
         "the new settings aren't read first",
         SETTINGS,
-        "after = load(folder, {SETTINGS: new.text})",
+        "_, after = load_settings(folder, {SETTINGS: new.text})",
         "after = before",
+    ),
+    (
+        "a mistake in another file stops a change",
+        SETTINGS,
+        "        return load_settings(folder, {SETTINGS: old.text})",
+        "        from robin.agent.private import load\n\n"
+        "        home = load(folder, {SETTINGS: old.text})\n"
+        "        return home.people, home.settings",
+    ),
+    (
+        "the settings of another layout are changed by these rules",
+        PRIVATE,
+        "    new = instead or {}\n    _layout(folder, found, new)\n    people =",
+        "    new = instead or {}\n    people =",
     ),
     (
         "a change isn't written down first",

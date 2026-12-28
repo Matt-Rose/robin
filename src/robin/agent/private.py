@@ -341,6 +341,13 @@ def _screen(s: Table) -> Screen:
     return a
 
 
+def _caps(c: Table) -> tuple[float, float]:
+    day, month = c.number("day", 0, 1000), c.number("month", 0, 10000)
+    if day > month:
+        c.wrong("day", "it's more than the month's")
+    return day, month
+
+
 def _settings(t: Table, people: tuple[Person, ...]) -> Settings:
     commissioned = t.flag("commissioned")
     months = int(t.number("months_kept", 1, 120, whole=True))
@@ -360,9 +367,7 @@ def _settings(t: Table, people: tuple[Person, ...]) -> Settings:
         m.wrong("to", "each must be the id of an adult in people.toml")
     m.end()
     c = t.part("caps")
-    day, month = c.number("day", 0, 1000), c.number("month", 0, 10000)
-    if day > month:
-        c.wrong("day", "it's more than the month's")
+    day, month = _caps(c)
     c.end()
     screens = tuple(_screen(s) for s in t.parts("screens", needed=False))
     t.end()
@@ -415,6 +420,16 @@ def _lines(t: Table) -> dict[Line, str]:
     return lines
 
 
+def _layout(folder: Path, found: list[Problem], instead: Instead) -> None:
+    layout = _table(folder, "layout.toml", found, instead)
+    version = layout.take("version")
+    if version is not None and (type(version) is not int or version != LAYOUT):
+        # Another layout has other fields, so there's no point in reading the rest.
+        layout.wrong("version", f"this program knows only version {LAYOUT}")
+        raise Refused(found)
+    layout.end()
+
+
 def load(folder: Path, instead: Instead | None = None) -> Home:
     """With `instead`, as if those files had that in them: for whoever is about to write
     one, or has read it already."""
@@ -422,13 +437,7 @@ def load(folder: Path, instead: Instead | None = None) -> Home:
     if not folder.is_dir():
         raise Refused([Problem(str(folder), "", "there's no such folder")])
     found: list[Problem] = []
-    layout = _table(folder, "layout.toml", found, new)
-    version = layout.take("version")
-    if version is not None and (type(version) is not int or version != LAYOUT):
-        # Another layout has other fields, so there's no point in reading the rest.
-        layout.wrong("version", f"this program knows only version {LAYOUT}")
-        raise Refused(found)
-    layout.end()
+    _layout(folder, found, new)
     character = _prose(folder, "character.md", found)
     about = _prose(folder, "people.md", found)
     people = _people(_table(folder, PEOPLE, found, new))
@@ -440,11 +449,39 @@ def load(folder: Path, instead: Instead | None = None) -> Home:
     return Home(character, about, people, settings, looks, lines)
 
 
-def load_settings(folder: Path) -> Settings:
-    """Only those, by the same rules, whatever is wrong with the other files. It can't
-    tell whether the ids in `to` are an adult's."""
+# For whoever needs only a part of it. Each goes by the same rules as load(), and says
+# nothing of what's wrong with the rest.
+
+
+def load_people(folder: Path, instead: Instead | None = None) -> tuple[Person, ...]:
+    """Whatever is wrong with the other files, layout.toml included."""
     found: list[Problem] = []
-    settings = _settings(_table(folder, SETTINGS, found, {}), ())
+    people = _people(_table(folder, PEOPLE, found, instead or {}))
     if found:
         raise Refused(found)
-    return settings
+    return people
+
+
+def load_settings(
+    folder: Path, instead: Instead | None = None
+) -> tuple[tuple[Person, ...], Settings]:
+    """And the people, because `to` has to be some of them. The layout too: whoever is
+    about to write the settings has to know that these are its rules."""
+    found: list[Problem] = []
+    new = instead or {}
+    _layout(folder, found, new)
+    people = _people(_table(folder, PEOPLE, found, new))
+    settings = _settings(_table(folder, SETTINGS, found, new), people)
+    if found:
+        raise Refused(found)
+    return people, settings
+
+
+def load_caps(folder: Path) -> tuple[float, float]:
+    """The most that he may spend in a day and in a month, whatever is wrong with the
+    other settings."""
+    found: list[Problem] = []
+    caps = _caps(_table(folder, SETTINGS, found, {}).part("caps"))
+    if found:
+        raise Refused(found)
+    return caps

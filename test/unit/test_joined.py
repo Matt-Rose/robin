@@ -7,9 +7,12 @@ import os
 import random
 import re
 import shutil
+import sqlite3
 import sys
 from collections.abc import Callable, Sequence
 from datetime import timedelta
+from functools import partial
+from html import unescape
 from pathlib import Path
 
 import pytest
@@ -18,12 +21,14 @@ from agent_sim import START, PretendClaude, damage, fact, put_pass
 from desk_sim import RealLife
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from httpx2 import Response
 from interface_phone import Phone
 from interface_sim import NAMES, PretendMind, PretendPhones, Screen, Sender
 from program import MOUTH, ROBIN, his, no_way_out
 
 from robin import joined
 from robin.agent.check import Check
+from robin.agent.desk import SURELY, RealDesk
 from robin.agent.flags import Flag, Source, Subject
 from robin.agent.private import load
 from robin.agent.prompts import STAND_IN, first_rules, load_prompts, opinion_rules
@@ -547,15 +552,65 @@ def test_the_pages_need_to_know_where_his_folder_is_and_a_record(
         the_pages("--adults")
 
 
-def test_every_page_opens_over_his_real_record_and_every_button_works(
+SITE = "https://robin.example.org"
+
+
+class Visit:
+    """An adult who has just signed in with a new passkey, over real pages."""
+
+    def __init__(self, browser: TestClient, invitation: str) -> None:
+        self.browser = browser
+        said = {"invitation": invitation.split("#")[1]}
+        asked = browser.post("/welcome/ask", json=said).json()
+        answer = Phone(SITE).create(asked)
+        browser.post("/welcome/answer", json=said | {"answer": answer})
+
+    def page(self, where: str) -> str:
+        return self._good(self.browser.get(where))
+
+    def press(self, where: str, **data: str) -> str:
+        return self._good(self.browser.post(where, data=data))
+
+    def _good(self, r: Response) -> str:
+        assert r.status_code == 200 and "/sign-in" not in str(r.url), r.text
+        return r.text
+
+
+@pytest.fixture
+def visiting(
     the_pages: Callable[..., RealLife], monkeypatch: pytest.MonkeyPatch
-) -> None:
-    site = "https://robin.example.org"
+) -> Callable[[str, Callable[[Visit], None]], None]:
     conf = Path.home() / ".config/robin/pages.toml"
     conf.parent.mkdir(parents=True)
-    conf.write_text(f'origin = "{site}"\nport = 8020\n')
-    addresses: list[str] = []
-    monkeypatch.setattr(starting, "show", addresses.append)
+    conf.write_text(f'origin = "{SITE}"\nport = 8020\n')
+
+    def visiting(who: str, visit: Callable[[Visit], None]) -> None:
+        addresses: list[str] = []
+        done: list[str] = []
+        monkeypatch.setattr(starting, "show", addresses.append)
+        the_pages("--invite", who)
+
+        def run(server: uvicorn.Server) -> None:
+            app = server.config.app
+            assert isinstance(app, FastAPI)
+            phone = "192.168.1.20", 5000
+            with TestClient(app, SITE, headers={"Origin": SITE}, client=phone) as b:
+                visit(Visit(b, addresses[0]))
+            done.append(who)
+
+        monkeypatch.setattr(uvicorn.Server, "run", run)
+        the_pages()
+        assert done
+
+    return visiting
+
+
+def test_the_pages_open_over_his_real_record_and_what_he_can_do_works(
+    the_pages: Callable[..., RealLife],
+    visiting: Callable[[str, Callable[[Visit], None]], None],
+) -> None:
+    """All but what's wrong with his bodies and the updates, which come with order 40,
+    and the passkeys, which are the pages' own."""
     life = the_pages("--adults")
     c, turn = life.says("My tortoise is called Zebulon")
     life.flagged(turn, 2)
@@ -563,24 +618,9 @@ def test_every_page_opens_over_his_real_record_and_every_button_works(
     request = life.asked_to_forget(turn, "the tortoise")
     life.passes()
     life.goes_by()
-    the_pages("--invite", "marigold")
-    done: list[str] = []
 
-    def visit(b: TestClient) -> None:
-        said = {"invitation": addresses[0].split("#")[1]}
-        answer = Phone(site).create(b.post("/welcome/ask", json=said).json())
-        b.post("/welcome/answer", json=said | {"answer": answer})
-
-        def page(where: str) -> str:
-            r = b.get(where)
-            assert r.status_code == 200 and "/sign-in" not in str(r.url), r.text
-            return r.text
-
-        def press(where: str, **data: str) -> str:
-            r = b.post(where, data=data)
-            assert r.status_code == 200 and "/sign-in" not in str(r.url), r.text
-            return r.text
-
+    def visit(v: Visit) -> None:
+        page, press = v.page, v.press
         for where in ("/", "/notes", "/settings", "/commission", "/updates", "/me"):
             page(where)
         talk = page(f"/talk/{c}")
@@ -597,20 +637,100 @@ def test_every_page_opens_over_his_real_record_and_every_button_works(
         assert 'value="2.50"' in press("/settings", **new)
         press(f"/note/{note}/delete")
         assert "30 days" in press(f"/talk/{c}/delete")
-        done.append("all")
 
-    def run(server: uvicorn.Server) -> None:
-        app = server.config.app
-        assert isinstance(app, FastAPI)
-        phone = "192.168.1.20", 5000
-        with TestClient(app, site, headers={"Origin": site}, client=phone) as b:
-            visit(b)
-
-    monkeypatch.setattr(uvicorn.Server, "run", run)
-    the_pages()
-    assert done and life.desk.conversation(c) is None and not life.desk.notes()
+    visiting("marigold", visit)
+    assert life.desk.conversation(c) is None and not life.desk.notes()
     assert [x.by for x in life.desk.changes(9)] == ["Marigold"] * 2
     assert not life.desk.to_forget() and life.desk.commissioned()
+
+
+def _older(life: RealLife) -> None:
+    db = sqlite3.connect(life.record / "robin.db", autocommit=True)
+    db.execute("PRAGMA user_version = 8")
+    db.close()
+
+
+@pytest.mark.parametrize("bad", ["damaged", "older", "missing", "busy", "good"])
+def test_the_button_that_turns_him_off_is_there_and_works_whatever_the_record_is(
+    the_pages: Callable[..., RealLife],
+    visiting: Callable[[str, Callable[[Visit], None]], None],
+    monkeypatch: pytest.MonkeyPatch,
+    bad: str,
+) -> None:
+    """It's gone bad since that adult signed in."""
+    monkeypatch.setattr(joined, "RealDesk", partial(RealDesk, patience=0.2))
+    life = the_pages("--adults")
+    life.passes()
+    life.desk.commission(life.adult, True)
+    file = life.record / "robin.db"
+    him = sqlite3.connect(file, autocommit=True, check_same_thread=False)
+    reason = {
+        "damaged": "record is damaged",
+        "older": "Start him once",
+        "missing": "never been started",
+        "busy": "record is busy",
+        "good": "Let him start by himself",  # he's ready
+    }[bad]
+
+    def visit(v: Visit) -> None:
+        assert "Turn it off" in v.page("/commission")
+        match bad:
+            case "damaged":
+                life.store.close()
+                file.write_bytes(b"x" * 9000)
+            case "older":
+                _older(life)
+            case "missing":
+                life.store.close()
+                file.unlink()
+            case "busy":
+                him.execute("BEGIN EXCLUSIVE")
+            case _:
+                pass
+        assert "Turn it off" in v.page("/commission")
+        after = unescape(v.press("/commission", on="no"))
+        assert "doesn't start by himself" in after and "Turn it off" not in after
+        assert reason in after
+        assert "commissioned = false" in life.settings.read_text()
+
+    visiting("marigold", visit)
+    him.close()
+
+
+def test_an_adult_who_is_taken_out_is_signed_out(
+    the_pages: Callable[..., RealLife],
+    visiting: Callable[[str, Callable[[Visit], None]], None],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The settings still name him, so the folder has a mistake in it."""
+    monkeypatch.setattr(starting, "pages", partial(starting.pages, again=0))
+    life = the_pages("--adults")
+
+    def visit(v: Visit) -> None:
+        v.page("/")
+        [marigold, _, tuppence] = life.people.read_text().split("[[people]]")[1:]
+        life.people.write_text(f"[[people]]{marigold}[[people]]{tuppence}")
+        life.left_alone(life.people, SURELY - timedelta(minutes=1))
+        v.page("/")
+        life.left_alone(life.people, SURELY)
+        assert "/sign-in" in str(v.browser.get("/").url)
+
+    visiting("bertram", visit)
+
+
+def test_one_wrong_setting_doesnt_take_the_first_page_away(
+    the_pages: Callable[..., RealLife],
+    visiting: Callable[[str, Callable[[Visit], None]], None],
+) -> None:
+    life = the_pages("--adults")
+    c, turn = life.says("My tortoise is called Zebulon")
+    life.flagged(turn, 2)
+    life.set("months_kept = 6", "months_kept = 0")
+
+    def visit(v: Visit) -> None:
+        assert f"/talk/{c}" in v.page("/")
+
+    visiting("marigold", visit)
 
 
 def test_nothing_here_can_send_his_words_out_either() -> None:

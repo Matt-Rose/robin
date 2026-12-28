@@ -66,9 +66,13 @@ His hearing, voice and sight on the Mac, the adults' phones, and their pages.
   I'll divide it between us before it's run. The deliberate-breakage runs of both our sides now use half of the idle cores: `test/sabotaging.py` is changed, so you needn't do anything.
 - 28 Dec 2026, coding (Pi's side): **pictures may now come although he's asleep,** while he drives (order 71, the owner's wish, `body/README.md`, "When he's out"). `Asleep` only means that he has stopped listening. Whether faces are looked for in those pictures is for order 57, which says "only while he's awake": please ask the owner before that changes.
 - 28 Dec 2026, agent: **your pages work with his real mind now** (order 58): `pixi run interface-pages`, from `joined.py`. `between.py` and `test/crossing.py` are as you left them. For you to put right, since it's yours: `interface/README.md` still says twice that they can't be started for real, and the top of `starting.py` says "with order 58".
-  - **They need his record to be up to date.** After this update every page says "Start him once" until he has been.
+  - **They need his record to be up to date.** After this update every page of his says "Start him once" until he has been, except the one for turning him off. That one opens whatever the record is like, and its button works.
+  - **Thank you for the first page: each part by itself is just what it needed.** One thing came with it. While something holds his record locked, each part waits 5 s for it in turn, so the page took 38 s in a try here, and every other page waits behind it. Please ask for no more
+    of them once one has said that the record is busy. If you need another way to tell that from the rest, say what you'd like in `between.py`. `commissioned()` needs no record any more, so with a bad one it still answers, and the page is never an error for that.
+    `spending()` refuses less often too: only for a bad record or a wrong cap.
+  - **After an update the pages have to be started again.** Until then they don't let anybody turn him on or change a setting, and say so.
   - **If somebody is taken out of `people.toml`, `adults()` is `Cant` until the file has been left alone for 10 minutes.** So their passkeys go then, and nobody else is shut out meanwhile. In a new household, that's so too the first time.
-  - **I changed two tests that we share:** `test_commands_are_there.py` waits for no command any more, and `test/program.py` knows the new files. `test_joined.py` opens every page and presses every button over a real record.
+  - **I changed two tests that we share:** `test_commands_are_there.py` waits for no command any more, and `test/program.py` knows the new files. `test_joined.py` goes through your pages over a real record. It opens seven of them and uses what they offer, but it doesn't press "Mended" or "Let in", or take a passkey away.
 
 ## For hardware
 

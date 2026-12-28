@@ -3,6 +3,8 @@ Desk: the record in every state it can be in, and the private folder too."""
 
 import inspect
 import itertools
+import os
+import shutil
 import sqlite3
 import sys
 import time
@@ -18,12 +20,14 @@ from agent_sim import START, damage, put_pass
 from desk_sim import RealLife
 
 from robin.agent import store as store_module
-from robin.agent.desk import KEPT, SURELY, RealDesk
+from robin.agent.desk import KEPT, SURELY, UPDATED, RealDesk
 from robin.agent.flags import NOTED, NOW, TODAY, Flag, Source, Subject
 from robin.agent.judge import main as judge
 from robin.agent.nightly import BACKUPS, nightly
-from robin.agent.private import load
-from robin.agent.settings import SettingsFile
+from robin.agent.private import PEOPLE, SETTINGS, Refused, load
+from robin.agent.program import PACKAGE, STARTED, on_disk
+from robin.agent.prompts import Prompts, load_prompts
+from robin.agent.settings import SettingsFile, Written
 from robin.agent.store import VERSION, Matters, NewNote, Seen, Store, Sure
 from robin.between import Cant, Desk
 
@@ -53,6 +57,9 @@ CALLS: dict[str, Callable[[RealDesk], object]] = {
     "held": lambda d: d.held(),
     "let_in": lambda d: d.let_in("marigold", "x"),
 }
+# They're on the page where he's turned off, so no record can shut them.
+WHATEVER_THE_RECORD = {"commissioned", "not_ready"}
+WITH_A_RECORD = sorted(set(CALLS) - WHATEVER_THE_RECORD)
 
 
 @pytest.fixture
@@ -83,7 +90,7 @@ def test_there_is_a_call_here_for_everything_that_a_desk_does() -> None:
 @pytest.mark.parametrize(
     ("version", "why"), [(VERSION - 1, "Start him once"), (VERSION + 1, "newer")]
 )
-@pytest.mark.parametrize("call", CALLS)
+@pytest.mark.parametrize("call", WITH_A_RECORD)
 def test_a_record_of_another_version_is_left_as_it_is(
     life: RealLife, call: str, version: int, why: str
 ) -> None:
@@ -101,7 +108,7 @@ def test_a_record_of_another_version_is_left_as_it_is(
     assert everything(life.record) | everything(life.private) == before
 
 
-@pytest.mark.parametrize("call", CALLS)
+@pytest.mark.parametrize("call", WITH_A_RECORD)
 def test_with_no_record_it_makes_none(tmp_path: Path, call: str) -> None:
     life = RealLife(tmp_path)
     desk = RealDesk(tmp_path / "nowhere", life.private, life.now)
@@ -158,7 +165,7 @@ def test_a_backup_thats_put_back_while_the_pages_run_is_what_they_show(
 # ---- he's writing to it ----
 
 
-@pytest.mark.parametrize("call", sorted(set(CALLS) - {"commission"}))
+@pytest.mark.parametrize("call", sorted({*WITH_A_RECORD} - {"commission"}))
 def test_it_waits_for_him_only_so_long_and_then_nothing_was_done(
     life: RealLife, call: str
 ) -> None:
@@ -287,6 +294,70 @@ def test_a_number_that_stands_for_nothing_is_only_that(
             call()
 
 
+# ---- what each call needs, and that nothing else can shut it ----
+
+RECORD = "robin.db"
+FOLDER = sorted(  # what he's started with. The rest there is for the judge
+    "layout.toml character.md people.md people.toml settings.toml looks.toml "
+    "lines.toml".split()
+)
+WRITES = {"layout.toml", PEOPLE, SETTINGS}  # those that say what a setting may be
+
+
+def change_one(d: RealDesk) -> None:
+    folder = d._private  # pyright: ignore[reportPrivateUsage]
+    text = (folder / SETTINGS).read_text(errors="replace")
+    d.change("marigold", Written(text).version, {"months_kept": "3"})
+
+
+def turn_off(d: RealDesk) -> None:
+    d.commission("marigold", False)
+
+
+# In a life where each of them can be done.
+NEEDS: dict[str, tuple[Callable[[RealDesk], object], set[str]]] = {
+    name: (call, {RECORD})
+    for name, call in CALLS.items()
+    if name not in ("mended", "let_in")  # nothing can be, until order 40
+} | {
+    "adults": (CALLS["adults"], {RECORD, PEOPLE}),
+    "spending": (CALLS["spending"], {RECORD, SETTINGS}),
+    "settings": (CALLS["settings"], {RECORD, *WRITES}),
+    "change": (change_one, {RECORD, *WRITES}),
+    "commissioned": (CALLS["commissioned"], {SETTINGS}),
+    "not_ready": (CALLS["not_ready"], set()),
+    "commission": (CALLS["commission"], {RECORD, *FOLDER}),
+    "turning him off": (turn_off, {SETTINGS}),
+}
+
+
+@pytest.mark.parametrize("bad", [RECORD, *FOLDER])
+@pytest.mark.parametrize("name", NEEDS)
+def test_a_call_is_refused_only_because_of_what_it_needs(
+    life: RealLife, name: str, bad: str
+) -> None:
+    """The table in agent/README.md, or it's the same kind of fault again: an adult who
+    was taken out stays in, or a page is gone, because of a mistake somewhere else."""
+    call, needs = NEEDS[name]
+    c, turn = life.says(SAID)
+    life.noted(turn, SAID)
+    life.asked_to_forget(turn, SAID)
+    life.passes()
+    life.goes_by()
+    if name == "turning him off":
+        life.set("commissioned = false", "commissioned = true")
+    life.store.close()
+    file = (life.record if bad == RECORD else life.private) / bad
+    file.write_bytes(b"\xff = nothing like it")
+    if bad in needs:
+        with pytest.raises(Cant):
+            call(life.desk)
+    else:
+        call(life.desk)
+    if name == "conversation" and bad != RECORD:
+        assert life.desk.conversation(c)
+
+
 # ---- who may sign in: everybody, or Cant ----
 
 
@@ -341,16 +412,17 @@ NO_ADULTS: list[Callable[[RealLife], object]] = [
     lambda life: life.people.write_text(
         life.people.read_text().replace('"adult"', '"child"')
     ),
-    lambda life: (life.private / "layout.toml").unlink(),
-    lambda life: (life.private / "character.md").unlink(),
-    lambda life: life.settings.write_text("commissioned = false\n"),
+    lambda life: life.people.write_text(life.people.read_text() + "age = 40\n"),
+    lambda life: life.people.write_text(
+        life.people.read_text().replace("tuppence", "marigold")
+    ),
     lambda life: life.private.rename(life.private.with_name("moved")),
     lambda life: life.private.chmod(0),
 ]
 
 
 @pytest.mark.parametrize("spoil", NO_ADULTS)
-def test_a_folder_that_wont_load_says_nothing_of_who_the_adults_are(
+def test_people_that_wont_load_say_nothing_of_who_the_adults_are(
     life: RealLife, spoil: Callable[[RealLife], object]
 ) -> None:
     ids(life)
@@ -381,6 +453,44 @@ def test_somebody_who_was_taken_out_is_out_once_its_been_left_alone(
     life.left_alone(life.people, SURELY)
     assert ids(life) == ["marigold"]
     life.left_alone(life.people, timedelta(0))  # and that's who they are now
+    assert ids(life) == ["marigold"]
+
+
+def gone(file: Path) -> None:
+    file.unlink()
+
+
+def rubbish(file: Path) -> None:
+    file.write_bytes(b"\xff = nothing like it")
+
+
+def shut(file: Path) -> None:
+    file.chmod(0)
+
+
+def cut_short(file: Path) -> None:
+    file.write_text(file.read_text()[: len(file.read_text()) // 2] + "\n[")
+
+
+@pytest.mark.parametrize("file", [None, *(x for x in FOLDER if x != PEOPLE)])
+@pytest.mark.parametrize("spoil", [gone, rubbish, shut, cut_short])
+def test_whoever_was_taken_out_is_out_whatever_is_wrong_with_the_rest(
+    life: RealLife, file: str | None, spoil: Callable[[Path], None]
+) -> None:
+    """The settings still say that he's to be told, which is a mistake by itself."""
+    ids(life)
+    settings = life.settings.read_text()
+    without_bertram(life)
+    life.settings.write_text(settings)
+    assert '"bertram"' in settings
+    with pytest.raises(Refused):
+        load(life.private)
+    if file is not None:
+        spoil(life.private / file)
+    life.left_alone(life.people, SURELY - timedelta(seconds=1))
+    with pytest.raises(Cant, match="left alone"):
+        ids(life)
+    life.left_alone(life.people, SURELY)
     assert ids(life) == ["marigold"]
 
 
@@ -719,10 +829,48 @@ def test_a_note_says_whose_it_is_and_who_may_hear_of_it(life: RealLife) -> None:
 def test_what_he_has_spent_today_and_this_month(life: RealLife) -> None:
     life.store.spend(START, 0.25)
     life.store.spend(START - timedelta(days=1), 0.5)
-    (life.private / "lines.toml").unlink()  # it needs only the settings
     s = life.desk.spending()
     assert (s.today, s.month, s.day_cap, s.month_cap) == (0.25, 0.75, 1.0, 5.0)
-    life.set("day = 1.00", "day = -1")
+
+
+@pytest.mark.parametrize(
+    ("old", "new"),
+    [
+        ("commissioned = false", 'commissioned = "no"'),
+        ("months_kept = 6", "months_kept = 0"),
+        ("months_kept = 6", ""),
+        ("start = 20:00:00", "start = 25"),
+        ("level = 2", "level = 9"),
+        ('to = ["marigold", "bertram"]', 'to = ["nobody"]'),
+        ("[caps]", "[caps]\nyear = 60"),
+        ("left = 40", "left = 4000"),
+    ],
+)
+def test_one_wrong_setting_doesnt_hide_the_money(
+    life: RealLife, old: str, new: str
+) -> None:
+    life.set(old, new)
+    with pytest.raises(Refused):
+        load(life.private)
+    s = life.desk.spending()
+    assert (s.day_cap, s.month_cap) == (1.0, 5.0)
+
+
+@pytest.mark.parametrize(
+    ("old", "new"),
+    [
+        ("day = 1.00", "day = -1"),
+        ("day = 1.00", "day = 6"),  # more than the month's
+        ("day = 1.00", ""),
+        ("month = 5.00", 'month = "5"'),
+        ("month = 5.00", "month = nan"),
+        ("[caps]", "[cups]"),
+        ("[caps]", "caps = 1\n[cups]"),
+        ("[caps]", "[caps"),
+    ],
+)
+def test_a_wrong_cap_is_never_shown(life: RealLife, old: str, new: str) -> None:
+    life.set(old, new)
     with pytest.raises(Cant, match=r"settings\.toml"):
         life.desk.spending()
 
@@ -877,15 +1025,147 @@ def test_settings_that_cant_be_read_at_all_stop_him_anyway(life: RealLife) -> No
             call()
 
 
-def test_the_page_for_it_opens_though_the_folder_has_a_mistake(
-    life: RealLife,
+# What each of those is called when an adult asks what's in the way.
+SAYS = {"older": "Start him once", "damaged": "damaged", "gone": "never been started"}
+
+
+@pytest.mark.parametrize("record", RECORDS)
+@pytest.mark.parametrize("folder", FOLDERS)
+@pytest.mark.parametrize("busy", [False, True])
+@pytest.mark.parametrize("updated", [False, True])
+@pytest.mark.parametrize("on", [False, True])
+def test_the_page_for_it_says_all_that_it_can_find_out(
+    life: RealLife, record: str, folder: str, busy: bool, updated: bool, on: bool
 ) -> None:
-    life.set("commissioned = false", "commissioned = true")
-    (life.private / "lines.toml").unlink()
-    assert life.desk.commissioned()
-    assert "lines.toml" in life.desk.not_ready()[0]
-    with pytest.raises(Cant, match=r"lines\.toml"):
-        life.desk.settings()
+    """And it changes nothing. None of these may start, so there's always a reason."""
+    if on:
+        life.set("commissioned = false", "commissioned = true")
+    life.store.close()
+    RECORDS[record](life)
+    FOLDERS[folder](life)
+    him = raw(life) if record in ("good", "older") and busy else None
+    if him:
+        him.execute("BEGIN EXCLUSIVE")
+    program = life.record if updated else PACKAGE  # there's no program in there
+    desk = RealDesk(life.record, life.private, life.now, patience=0.1, program=program)
+    before = everything(life.record) | everything(life.private)
+    assert desk.commissioned() is on
+    found = list(desk.not_ready())
+    with pytest.raises(Cant):
+        desk.commission(life.adult, True)
+    assert everything(life.record) | everything(life.private) == before
+    known = not him and record not in SAYS
+    wrong = {"a file is missing": "lines.toml", "a setting is bad": "settings.toml"}
+    expected = [
+        *(["busy"] if him else [SAYS[record]] if record in SAYS else []),
+        *(["has been updated"] if updated else []),
+        *([wrong[folder]] if not updated and folder in wrong else []),
+        *(["no pass"] if known and not updated and folder not in wrong else []),
+        *(["ever reached"] if known else []),
+    ]
+    assert expected and len(found) == len(expected)
+    for said, x in zip(found, expected, strict=True):
+        assert x in said
+
+
+def test_what_hes_told_may_be_missing_too(life: RealLife) -> None:
+    life.passes()
+
+    def none() -> Prompts:
+        return load_prompts(life.record)
+
+    desk = RealDesk(life.record, life.private, life.now, none)
+    [why] = desk.not_ready()
+    assert "agent/prompts" in why
+
+
+# ---- the pages have been running since before an update ----
+
+
+def copied(to: Path) -> Path:
+    ignored = shutil.ignore_patterns("__pycache__")
+    return Path(shutil.copytree(PACKAGE, to / "robin", ignore=ignored))
+
+
+def test_the_program_is_the_same_until_one_of_its_own_files_isnt(
+    tmp_path: Path,
+) -> None:
+    program = copied(tmp_path)
+    flags = program / "agent/flags.py"
+    text = flags.read_bytes()
+    assert on_disk(program) == STARTED
+    (program / "notes.txt").write_text("x")
+    (program / "agent/__pycache__").mkdir()
+    (program / "agent/__pycache__/flags.pyc").write_bytes(b"x")
+    os.utime(flags, (0, 0))
+    assert on_disk(program) == STARTED
+
+    def moved() -> None:
+        """To where it's still the next in order."""
+        flags.rename(program / "agent/flags_.py")
+
+    for update in (
+        lambda: flags.write_bytes(text + b"#"),
+        lambda: flags.write_bytes(b""),
+        lambda: flags.chmod(0),
+        flags.unlink,
+        moved,
+        lambda: (program / "agent/new.py").touch(),
+        lambda: shutil.rmtree(program / "shared"),
+    ):
+        update()
+        assert on_disk(program) != STARTED
+        for name in ("flags.py", "flags_.py", "new.py"):
+            (program / "agent" / name).unlink(missing_ok=True)
+        if (program / "shared").exists():
+            flags.write_bytes(text)
+            assert on_disk(program) == STARTED
+
+
+@pytest.mark.parametrize("on", [False, True])
+def test_after_an_update_the_pages_cant_say_that_a_pass_is_his(
+    life: RealLife, tmp_path: Path, on: bool
+) -> None:
+    """They'd ask with the model, the tools and the rest from before it."""
+    life.passes()
+    if on:
+        life.desk.commission(life.adult, True)
+    version = life.desk.settings().version
+    program = copied(tmp_path)
+    d = RealDesk(life.record, life.private, life.now, program=program)
+    assert not d.not_ready()
+    models = program / "agent/models.py"
+    models.write_text(models.read_text().replace("claude-", "claude-next-"))
+    before = everything(life.private)
+    assert list(d.not_ready()) == [UPDATED]
+    for call in (
+        lambda: d.commission(life.adult, True),
+        lambda: d.change(life.adult, version, {"months_kept": "3"}),
+    ):
+        with pytest.raises(Cant, match="Start the pages again"):
+            call()
+    assert everything(life.private) == before and d.commissioned() is on
+    d.commission(life.adult, False)
+    assert not d.commissioned()
+
+
+def test_an_update_at_the_last_moment_counts_too(
+    life: RealLife, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    life.passes()
+    program = copied(tmp_path)
+    d = RealDesk(life.record, life.private, life.now, program=program)
+    assert not d.not_ready()
+    alone = SettingsFile.alone
+
+    def meanwhile(self: SettingsFile, *args: Any, **how: Any) -> Any:
+        (program / "agent/mind.py").write_text("")
+        return alone(self, *args, **how)
+
+    monkeypatch.setattr(SettingsFile, "alone", meanwhile)
+    with pytest.raises(Cant, match="Start the pages again"):
+        d.commission(life.adult, True)
+    assert not d.commissioned() and not d.changes(9)
 
 
 # ---- his bodies, which nobody knows of yet ----

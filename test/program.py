@@ -40,6 +40,7 @@ APART = {
     "agent/folder.py",
     "agent/forget.py",
     "agent/in_place.py",
+    "agent/program.py",
     "agent/read.py",
     "agent/settings.py",
     "interface/tell.py",

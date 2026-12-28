@@ -67,7 +67,7 @@ The real `Desk`, from `src/robin/between.py`: what an adult who has signed in ma
 
 **Beyond the order, or read in one way of two:**
 
-- **"Never upgrades: every call is `Cant`" and "turning it off always works" contradict each other** for a record of another version. Turning it off wins. The page for it still says `Cant`, because it asks for more than that.
+- **"Never upgrades: every call is `Cant`" and "turning it off always works" contradict each other** for a record of another version. Turning it off wins.
 - **Turning it off may leave no line in "who changed what",** if the record can't be written in for 5 s. Then the kept file's name in `settings-before/` says who and when.
 - **`adults()` looks at when `people.toml` was last changed.** A file that's cut short can be a good one with one adult fewer. So one of them can only go once the file has been left alone for 10 minutes. The record keeps who they were.
 - **"A message has reached an adult" is a fact of its own in the record,** or deleting that conversation would undo it. A record that's brought up to date gets it from the messages that it has.
@@ -75,11 +75,29 @@ The real `Desk`, from `src/robin/between.py`: what an adult who has signed in ma
 - **Deletions, marks and readings aren't in "who changed what".** That's only for the settings.
 - **The settings that the pages show** leave out `screens`, because it's a list of places and no kind of value in `between.py` fits.
 
+**Amendments from the planner, after a review of the first round (28 Dec 2026):**
+
+- **An adult who's taken out could stay signed in for ever.** `adults()` loaded the whole folder, so a mistake in any file was `Cant`, and the pages then keep the accounts that they had. Settings that still name that adult are such a mistake. It now goes by `people.toml` alone, with the same rules for that file and the same 10 minutes.
+- **`commissioned()` and `not_ready()` are exceptions to "if the version isn't its own, every call is `Cant`",** as turning it off is. Otherwise the button can't be reached just when the record is bad. The first reads only the settings file. The second gives the record's trouble as a reason, beside whatever else it can find out, and is never empty then.
+- **`spending()` reads only the two caps.** One other wrong setting took the whole first page away, with what was still to be read.
+- **The pages notice that he was updated since they were started,** by a digest of the package's own files, taken when it's loaded. That's a reason in `not_ready()`, and it's asked again inside the change.
+
+**What each call needs, against what it opened.** The table is in `agent/README.md`, "What the pages ask of his mind", and `test_a_call_is_refused_only_because_of_what_it_needs` breaks each file for each call. Looking for more of the same kind found:
+
+- **`settings()` and `change()` needed the whole folder.** Now they need `settings.toml`, `people.toml` and `layout.toml`. So a mistake in his lines or his looks doesn't stop a change.
+- **`changes()` gave ids for names** if there was a mistake in any file. Now only if it's in `people.toml`.
+- **`change()` had the opposite fault:** after an update, the pages would read the new settings with the old loader, though "the same loader" is settled. So it's refused then too.
+- **`settings()`, `faults()`, `held()`, `mended()` and `let_in()` read nothing in the record,** and are `Cant` with a bad one only because that's settled. So they stay so.
+- **`adults()` needs the record only for the 10 minutes,** and is `Cant` without it for the same reason. So while the record is bad, somebody who was taken out stays signed in. All that they can do with him then is see whether he's on and why he isn't ready, and turn him off. Once the record is good again, they're out within a minute of the next page that anybody opens.
+
 **For order 40:** a later change may cost his pass and leave `commissioned` on, so whatever starts him has to ask for both. And his record is now version 9: the pages say "Start him once" until he has been.
 
 ## Outcome
 
-The adults' pages work over his real record: `pixi run interface-pages`. `ADesk` passes for the real one and the pretend one, and one test opens every page and presses every button over a real record, with a passkey.
+The adults' pages work over his real record: `pixi run interface-pages`. `ADesk` passes for the real one and the pretend one.
+
+- **One test goes through the pages over a real record, with a passkey.** It opens the first page, a conversation, the notes, the settings, the one for turning him on, the updates and the adult's own, and reads, marks, settles, changes a setting, turns him on, and deletes a note and a conversation. It doesn't press "Mended" or "Let in", which have nothing to act on before order 40, or take a passkey away, which is the pages' own.
+- **Another turns him off on the page** with a record that's damaged, older, missing or busy.
 
 - **He and the pages together, 1,000 random steps:** nothing lost or half done, in any seed tried. Three are in the unit tests (`test/unit/test_agent_desk_while.py`).
 - **A crash at each line of a change:** always the old file or the new one, and the record agrees (`test/desk_crash.py`).

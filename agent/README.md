@@ -757,13 +757,26 @@ Every mistake is in `work-orders/53-the-day.md`, word for word.
 
 - **The pages and he use one record at the same time.** So each call sees one moment, or changes all that it should. It waits 5 s at most for him, in all, and then says that nothing was done.
 - **They never make a record or bring one up to date.** After an update they say so, until he has been started once. They open it anew for each call, so a backup that's put back shows at once.
+- **Nothing is refused because of a mistake somewhere else.** What each call needs is in the table below, and a test breaks each file in turn.
 - **What goes wrong is said in words of the program's own.** What SQLite says could have somebody's words in it, and what's typed into a setting isn't repeated.
-- **Who may sign in is everybody in `people.toml` who's an adult, or nobody can say.** The pages delete the passkeys of anybody who isn't in the answer, and a file that's only half written can look like a whole one with fewer people. So the record keeps who they were. If one of them is missing, or nobody has asked before, the file has to have been left alone for 10 minutes (*guess*) before it counts. Until then everybody who could sign in still can.
+- **Who may sign in is everybody in `people.toml` who's an adult, or nobody can say.** It goes by that file alone. Otherwise a mistake in another one, such as settings that still name somebody who was taken out, would keep them signed in. The pages delete the passkeys of anybody who isn't in the answer, and a file that's only half written can look like a whole one with fewer people. So the record keeps who they were. If one of them is missing, or nobody has asked before, the file has to have been left alone for 10 minutes (*guess*) before it counts. Until then everybody who could sign in still can.
   *A file that somebody leaves half written for longer than that is believed.* Then a new code lets that adult back in.
 - **What an adult has read is exactly what was on the page:** each flag and each look that had failed. Whatever came in while they read is still to be read.
 - **Deleting says what goes and what stays:** when the last backup goes, whether something was still to be read, whether a message hadn't reached a phone, and that nobody will take notes any more.
 - **He may be awake meanwhile.** What's deleted isn't looked at again, and no flag comes of it. He has it in mind until the conversation that he's in ends, and a question that has already gone to Claude can't be called back.
 - **A mark, good or bad with a reason, is kept beside its turn** and goes with it. `agent-judge --marks` lists them. Turning one into an example is for a person to do, in the private folder.
+
+| Call | What it needs: if that's bad, it's refused |
+|------|------|
+| `adults` | The record, `people.toml` |
+| `spending` | The record, and the two caps in `settings.toml`. No other setting |
+| `settings`, `change` | The record, `settings.toml`, `people.toml` (who may be told), `layout.toml` (whether these are its rules) |
+| `commissioned`, and turning him off | `settings.toml`, and only that it's TOML |
+| `not_ready` | Nothing: whatever is wrong is one of its reasons |
+| Turning him on | All of it: the record, the whole folder, and the program that the pages were started from |
+| Everything else | The record. `changes` says an id if `people.toml` can't give the name |
+
+`settings`, `faults`, `held`, `mended` and `let_in` read nothing in the record. They're refused with a bad one all the same, because the pages show nothing of his over a record that they can't use, except what turning him off needs.
 
 **The settings** are changed in the file itself, a value at a time, so every comment stays:
 
@@ -774,6 +787,7 @@ Every mistake is in `work-orders/53-the-day.md`, word for word.
 - **Not there:** the screens, which are measured in the room, and `commissioned`, which has a page of its own.
 
 **Letting him start by himself** (`commissioned`) needs a pass for him as he is now, and one message that has really reached a phone, ever: it's remembered though that message is deleted. Both are looked at again at the moment of the change.
+**The pages may have been running since before an update.** Then the model and the tools that they'd look for a pass with are the old ones. So they compare the program's own files on the disk with those that they were started from (`program.py`). If anything differs they let nobody turn him on or change a setting, and ask to be started again.
 **Turning it off always works:** with no pass, a mistake in the folder, a locked file, or a record that's busy, damaged, older or gone. If it can't be written in the record, the name of the old file in `settings-before/` says who did it and when. Only a `settings.toml` that isn't TOML at all, or isn't there, is refused, and then he can't start anyway.
 **A later change may cost his pass and leave `commissioned` on.** So whatever starts him by himself (order 40) has to ask for both.
 

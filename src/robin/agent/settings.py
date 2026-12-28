@@ -29,7 +29,14 @@ from uuid import uuid4
 
 from robin.agent.in_place import CantEdit, put, words
 from robin.agent.passes import DOESNT_COUNT
-from robin.agent.private import SETTINGS, Home, Problem, Refused, load
+from robin.agent.private import (
+    SETTINGS,
+    Person,
+    Problem,
+    Refused,
+    Settings,
+    load_settings,
+)
 from robin.agent.store import Store
 from robin.between import Cant, Kind, Setting, Value
 
@@ -146,8 +153,8 @@ class Written:
 # ---- what they are ----
 
 
-def _shown(home: Home, one: One) -> Value:
-    x: object = getattr(home.settings, one.field)
+def _shown(settings: Settings, one: One) -> Value:
+    x: object = getattr(settings, one.field)
     if one.kind is Kind.TIME:
         x = getattr(x, one.path[-1])
     match x:
@@ -161,15 +168,16 @@ def _shown(home: Home, one: One) -> Value:
             return str(x)
 
 
-def each(home: Home) -> Sequence[Setting]:
-    adults = {p.id: p.name for p in home.people if p.adult}
+def each(folder: Path, old: Written) -> Sequence[Setting]:
+    people, settings = read_settings(folder, old)
+    adults = {p.id: p.name for p in people if p.adult}
     return [
         Setting(
             x.name,
             x.label,
             x.means,
             x.kind,
-            _shown(home, x),
+            _shown(settings, x),
             adults if x.kind is Kind.SOME_OF else {},
             costs_pass=x.field not in DOESNT_COUNT,
         )
@@ -191,11 +199,19 @@ def may_start(old: Written) -> bool:
 # ---- a change, as text ----
 
 
-def read_folder(folder: Path, instead: Mapping[str, str]) -> Home:
+@contextmanager
+def plainly(folder: Path) -> Generator[None]:
+    """What's wrong with a file there, as a Cant."""
     try:
-        return load(folder, instead)
+        yield
     except Refused as e:
         raise Cant(mistakes(folder, e.problems)) from None
+
+
+def read_settings(folder: Path, old: Written) -> tuple[Sequence[Person], Settings]:
+    """Whatever is wrong with the files that have nothing to do with them."""
+    with plainly(folder):
+        return load_settings(folder, {SETTINGS: old.text})
 
 
 def mistakes(folder: Path, problems: Sequence[Problem]) -> str:
@@ -213,17 +229,17 @@ def changed(
 ) -> tuple[Written, str]:
     """The file with those in it, which he could be started with, and what that changes,
     in words. Cant, if any of them won't do."""
-    before = read_folder(folder, {SETTINGS: old.text})
+    people, before = read_settings(folder, old)
     given = {_known(name): value for name, value in values.items()}
     new = _put(old, {one.path: _as_toml(one, value) for one, value in given.items()})
     try:
-        after = load(folder, {SETTINGS: new.text})
+        _, after = load_settings(folder, {SETTINGS: new.text})
     except Refused as e:
         raise Cant(_refused(folder, e.problems)) from None
-    names = {p.id: p.name for p in before.people}
+    names = {p.id: p.name for p in people}
 
-    def said(home: Home, one: One) -> str:
-        x = _shown(home, one)
+    def said(settings: Settings, one: One) -> str:
+        x = _shown(settings, one)
         return x if isinstance(x, str) else ", ".join(names.get(i, i) for i in x)
 
     different = [x for x in given if _shown(before, x) != _shown(after, x)]

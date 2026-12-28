@@ -34,8 +34,10 @@ from robin.agent.private import (
     Home,
     Refused,
     load,
-    load_settings,
+    load_caps,
+    load_people,
 )
+from robin.agent.program import PACKAGE, STARTED, on_disk
 from robin.agent.prompts import Prompts, load_prompts
 from robin.agent.read import confided
 from robin.agent.settings import (
@@ -48,7 +50,7 @@ from robin.agent.settings import (
     each,
     may_start,
     mistakes,
-    read_folder,
+    plainly,
     switched,
 )
 from robin.agent.store import (
@@ -89,6 +91,7 @@ SURELY = timedelta(minutes=10)
 OFTEN = 9  # that he's turned off again, if somebody edits the file just then
 KEPT = "settings-before"  # beside the record: each settings.toml that was changed
 HOW = {Sure.TOLD: "they said so themselves", Sure.GUESSED: "a guess"}
+UPDATED = "His program has been updated. Start the pages again."
 _MOST = 2**63 - 1  # that SQLite can count to
 _BUSY = {sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED}
 _SHUT = {
@@ -135,9 +138,11 @@ class RealDesk:
         now: Callable[[], datetime],
         prompts: Callable[[], Prompts] = load_prompts,
         patience: float = PATIENCE,
+        program: Path = PACKAGE,
     ) -> None:
         self._place, self._private, self._now = record, private, now
         self._prompts, self._patience = prompts, patience
+        self._program = program
         self._file = SettingsFile(private, record / KEPT, now)
 
     def _by(self) -> float:
@@ -166,10 +171,13 @@ class RealDesk:
     # ---- who may sign in ----
 
     def adults(self) -> Sequence[Adult]:
+        """From that file alone. Whoever is taken out may still be in another, and it's
+        no reason to let them in that this is a mistake there."""
         by = self._by()
         text, written = self._people()
-        home = read_folder(self._private, {PEOPLE: text})
-        adults = [Adult(p.id, p.name) for p in home.people if p.adult]
+        with plainly(self._private):
+            people = load_people(self._private, {PEOPLE: text})
+        adults = [Adult(p.id, p.name) for p in people if p.adult]
         ids = {x.id for x in adults}
         with self._record(by=by) as store:
             known = store.known_adults()
@@ -281,14 +289,12 @@ class RealDesk:
             return store.waiting(everything=True)
 
     def spending(self) -> Spending:
-        try:
-            caps = load_settings(self._private)
-        except Refused as e:
-            raise Cant(mistakes(self._private, e.problems)) from None
+        with plainly(self._private):
+            caps = load_caps(self._private)
         today = self._now().date().isoformat()
         with self._record() as store:
             spent = store.spent(today), store.spent(today[:7])
-        return Spending(*spent, caps.day, caps.month)
+        return Spending(*spent, *caps)
 
     # ---- the settings ----
 
@@ -296,19 +302,24 @@ class RealDesk:
         with self._record():
             pass
         old = self._file.read()
-        home = read_folder(self._private, {SETTINGS: old.text})
-        return AllSettings(old.version, each(home), APPLIES)
+        return AllSettings(old.version, each(self._private, old), APPLIES)
 
     def change(self, by: str, version: str, values: Mapping[str, Value]) -> None:
         until = self._by()
         record = partial(self._record, True, until)
+
+        def ready(store: Store) -> None:
+            """Otherwise it was read by another loader than his."""
+            if self._updated():
+                raise Cant(UPDATED)
+
         with self._file.alone(until):
             old = self._file.read()
             if old.version != version:
                 raise Cant(CHANGED)
             new, what = changed(self._private, old, values)
             if new != old:
-                self._file.write(old, new, by, what, record)
+                self._file.write(old, new, by, what, record, ready)
 
     def changes(self, most: int) -> Sequence[Changed]:
         with self._record() as store:
@@ -319,39 +330,60 @@ class RealDesk:
     def _names(self) -> Mapping[str, str]:
         """By their ids, if the folder can say."""
         try:
-            return {p.id: p.name for p in load(self._private).people}
+            return {p.id: p.name for p in load_people(self._private)}
         except Refused:
             return {}
 
     # ---- may he start by himself? ----
 
+    # Neither of these two may be refused because of his record: they're on the page
+    # where he's turned off.
+
     def commissioned(self) -> bool:
-        with self._record():
-            pass
         return may_start(self._file.read())
 
     def not_ready(self) -> Sequence[str]:
-        with self._record() as store:
-            return self._not_ready(store, {})
-
-    def _not_ready(self, store: Store, instead: Mapping[str, str]) -> Sequence[str]:
-        """`instead` is what's about to be in the folder."""
-        found: list[str] = []
         try:
-            home: Home | None = load(self._private, instead)
-        except Refused as e:
-            home = None
-            found.append(mistakes(self._private, e.problems))
-        if home is not None:
-            why = why_not(store, self._prompts(), home)
-            if why is not None:
-                found.append(f"{why[0].upper()}{why[1:]}.")
-        if not store.reached():
+            with self._record() as store:
+                return self._not_ready(store, {})
+        except NoRecord as e:
+            return [str(e), *self._not_ready(None, {})]
+
+    def _not_ready(
+        self, store: Store | None, instead: Mapping[str, str]
+    ) -> Sequence[str]:
+        """Without a record, only what can be found out without it. `instead` is what's
+        about to be in the folder."""
+        found: list[str] = []
+        if self._updated():
+            # What's loaded here is from before that. So it can't say what would be a
+            # mistake in the folder now, or a pass.
+            found.append(UPDATED)
+        else:
+            found += self._not_passed(store, instead)
+        if store is not None and not store.reached():
             found.append(
                 "No message of his has ever reached an adult's phone. Tell him of "
                 "something serious, as if it had happened, and see that one rings."
             )
         return found
+
+    def _not_passed(
+        self, store: Store | None, instead: Mapping[str, str]
+    ) -> Sequence[str]:
+        try:
+            home: Home = load(self._private, instead)
+        except Refused as e:
+            return [mistakes(self._private, e.problems)]
+        try:
+            prompts = self._prompts()
+        except OSError, UnicodeError:
+            return ["What he's told, in agent/prompts, isn't there or can't be read."]
+        why = None if store is None else why_not(store, prompts, home)
+        return [] if why is None else [f"{why[0].upper()}{why[1:]}."]
+
+    def _updated(self) -> bool:
+        return on_disk(self._program) != STARTED
 
     def commission(self, by: str, on: bool) -> None:
         """Turning it off waits for nobody, and needs neither a whole folder nor a

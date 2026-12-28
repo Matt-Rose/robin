@@ -230,6 +230,32 @@ def test_a_refusal_says_which_by_its_label_and_not_what_was_typed(
         assert bad not in str(e.value)
 
 
+@pytest.mark.parametrize("file", ["lines.toml", "looks.toml", "character.md"])
+def test_a_mistake_in_a_file_that_isnt_theirs_doesnt_stop_a_change(
+    life: RealLife, file: str
+) -> None:
+    (life.private / file).write_text("")
+    assert life.people.read_text().count("Marigold")
+    change(life, {"months_kept": "9"})
+    assert values(life)["months_kept"] == "9"
+    [x] = life.desk.changes(9)
+    assert x.by == "Marigold"
+
+
+def test_the_settings_of_another_layout_arent_touched(life: RealLife) -> None:
+    """These aren't its rules."""
+    version = life.desk.settings().version
+    before = life.settings.read_bytes()
+    (life.private / "layout.toml").write_text("version = 99\n")
+    for call in (
+        life.desk.settings,
+        lambda: life.desk.change(life.adult, version, {"months_kept": "9"}),
+    ):
+        with pytest.raises(Cant, match=r"layout\.toml"):
+            call()
+    assert life.settings.read_bytes() == before
+
+
 def test_the_same_again_is_no_change(life: RealLife) -> None:
     life.set("day = 1.00", "day = 1")  # however it's written
     before = life.settings.read_bytes()
