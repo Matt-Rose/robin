@@ -34,6 +34,10 @@ SEES = "interface/faces_models.py"
 ENROL = "interface/enrol.py"
 FACE_TRIAL = "interface/trials/faces.py"
 PHOTOS = "interface/trials/from_photos.py"
+LENS = "interface/lens.py"
+WHERE = "interface/where.py"
+CHART = "interface/chart.py"
+MEASURE = "interface/measure_lens.py"
 
 # What is broken, the file from src/robin, the original text, and its replacement.
 SABOTAGE: list[Rule] = [
@@ -875,6 +879,136 @@ SABOTAGE: list[Rule] = [
         KEYS,
         "if given.response.user_handle not in (None, owner.handle):",
         "if False:",
+    ),
+    # where in the room something is, and the lens that says so
+    (
+        "the nod carries the turn",
+        WHERE,
+        "rotation(turn, 0, 1) @ rotation(nod, 0, 2)",
+        "rotation(nod, 0, 2) @ rotation(turn, 0, 1)",
+    ),
+    (
+        "the tilt carries the nod",
+        WHERE,
+        "rotation(nod, 0, 2) @ rotation(tilt, 2, 1)",
+        "rotation(tilt, 2, 1) @ rotation(nod, 0, 2)",
+    ),
+    (
+        "left is right when he tilts",
+        WHERE,
+        "rotation(tilt, 2, 1)",
+        "rotation(tilt, 1, 2)",
+    ),
+    (
+        "left is right when he turns",
+        WHERE,
+        "rotation(turn, 0, 1)",
+        "rotation(turn, 1, 0)",
+    ),
+    ("up is down when he nods", WHERE, "rotation(nod, 0, 2)", "rotation(nod, 2, 0)"),
+    (
+        "his eyes look level",
+        WHERE,
+        "_TIPPED = rotation(TIPPED, 0, 2)",
+        "_TIPPED = np.eye(3)",
+    ),
+    ("his eyes are in his neck", WHERE, "np.array(EYES[eye]) + ", ""),
+    (
+        "he looks from his neck",
+        WHERE,
+        "np.hypot(there[0], there[1])) - now",
+        "np.hypot(there[0], there[1])) - np.radians(TIPPED)",
+    ),
+    (
+        "sure while his head turns fast",
+        WHERE,
+        "held.known and held.turned <= STEADY",
+        "held.known",
+    ),
+    (
+        "sure of a joint that doesn't answer",
+        WHERE,
+        "held.known and held.turned <= STEADY",
+        "held.turned <= STEADY",
+    ),
+    (
+        "sure though he may still be turning",
+        WHERE,
+        "moved += float(speed) * (end - last)",
+        "pass",
+    ),
+    (
+        "his head crept there",
+        WHERE,
+        "start = max(before, after - EVERY)",
+        "start = before",
+    ),
+    (
+        "how his head is now, not then",
+        WHERE,
+        "self._at((start + end) / 2)",
+        "self._at(last)",
+    ),
+    ("a rod that came off isn't said", WHERE, "all(p.trusted for p in used)", "True"),
+    ("a picture's time is exact", WHERE, "taken - SLACK, ", "taken, "),
+    ("a picture of another size will do", WHERE, " or lens.size != size", ""),
+    ("his old clock still counts", WHERE, "self._poses.clear()  #", "pass  #"),
+    ("he remembers it all", WHERE, "while len(self._poses) > 2 and", "while False and"),
+    (
+        "a lens doesn't bend",
+        LENS,
+        "            bent = angle * (1 + s * (a + s * (b + s * (c + s * d))))\n",
+        "            bent = angle\n",
+    ),
+    (
+        "nor does the flatter one",
+        LENS,
+        "x, y = (x0 - across) / k, (y0 - along) / k",
+        "x, y = x0, y0",
+    ),
+    (
+        "a damaged lens is used",
+        LENS,
+        "if not np.isfinite(",
+        "if False and not np.isfinite(",
+    ),
+    (
+        "a lens may lack figures",
+        LENS,
+        "len(self.bend) != (4 if self.curved else 5) or ",
+        "",
+    ),
+    ("a chart that moves counts", CHART, " or moved(seen, last)", ""),
+    (
+        "the same picture counts twice",
+        CHART,
+        " or any(_apart(seen, k) < near for k in self.kept)",
+        "",
+    ),
+    ("a part of the view can be missed", CHART, " and not self.missing", ""),
+    ("bad pictures count too", CHART, "if o <= WORSE * np.median(off)", "if True"),
+    ("a lens is always good", CHART, "error=apart(*halves)[1]", "error=0.0"),
+    ("a poor lens is kept", MEASURE, "if found.error <= GOOD:", "if True:"),
+    ("his eye stays open", MEASURE, "        body.say(Eyes(None))\n", "        pass\n"),
+    (
+        "the other eye will do",
+        MEASURE,
+        "if e.eye is eye and not e.still",
+        "if not e.still",
+    ),
+    ("a hand on his head doesn't matter", MEASURE, " or pose.moved", ""),
+    (
+        "comparing changes the lens",
+        MEASURE,
+        "            return\n        save(path, found)",
+        "        save(path, found)",
+    ),
+    ("others can read a lens", MEASURE, "0o600", "0o644"),
+    (
+        "he hangs up meanwhile",
+        MEASURE,
+        "await asyncio.to_thread(chart.fit, taking.kept, eye)",
+        "chart.fit(taking.kept, eye)",
     ),
 ]
 

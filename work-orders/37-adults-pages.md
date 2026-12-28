@@ -76,7 +76,7 @@ Pages on the home network where the adults read conversations, deal with flags a
 
 - **A security review was run on it, by an agent that hadn't written it, and all that it found is mended.** Removing a lost phone's passkey left it signed in if it had signed in with a password, and "I've read this" and "It's settled" needed no recent sign-in. It found no way past the sign-in.
 - Order 58, and a command in `joined.py` that starts them.
-- The owner approves the change to the other project's web server. Until then they have no name or certificate.
+- ~~The owner approves the change to the other project's web server.~~ Done, 28 Dec 2026: they have a name and a certificate.
 - The owner signs in on a phone.
 
 **The password went the same day,** as the owner asked. The security review was of the pages as they were with it. What replaced it, the invitation, has been checked only by its own tests and a real Chrome.

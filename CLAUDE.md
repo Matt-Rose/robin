@@ -122,6 +122,7 @@ pixi run agent-clock --stand-in  # how soon does he start to answer? Costs a few
 pixi run fake-pages     # the adults' pages, with an invented household
 pixi run interface-faces    # whose face he knows. --add ID FOLDER, --remove ID. Ask the person first
 pixi run interface-from-photos LIBRARY OUT --person NAME=ID  # tagged photos to learn from. OUT is private: delete it after
+pixi run interface-lens right  # measures an eye's lens. --chart FILE.pdf first, to print
 pixi run interface-fetch    # once: the models that he hears and speaks with, 1.2 GB
 pixi run interface-voices   # plays the voices he could have. --files makes them for a phone, --try says which are clear enough
 pixi run interface-hear FOLDER --stand-in  # is his hearing good enough? interface-made-up FOLDER makes speech to try it on
@@ -171,7 +172,8 @@ changing `body/system/`, `start.py` or his dependencies, and `try-update` too wh
 | Interface: his hearing | Works on made-up speech | Nothing uses it until order 40, which must keep to the rule at the top of `hearing.py`. Never with a real voice or microphone, so nobody knows if it's good enough. `interface/README.md`, "Hearing", `decisions.md` 33 |
 | Interface: his voice | Works, on the Mac | He's George, a little livelier, chosen by the owner by ear for now. Figures are said in a few plain forms, and anything else is refused: a wrong number is worse than none. Nothing uses it until order 40. Never through his real speaker. `interface/README.md`, "His voice", `decisions.md` 34 |
 | Interface: knowing a face | Works on photos | It knows the household on their own photos, whose names were mostly a photo program's guesses. Whether it takes a stranger for one of them isn't clear yet. Nothing uses it until order 57. Never with his own cameras. `interface/README.md`, "Faces", `decisions.md` 41 |
-| Interface: the adults' pages | Work with a pretend mind | Reading, deleting, settings, marks, faults, with a passkey, and never a password: `--invite` shows a code for a new phone. They can't be started for real until order 58, and until the owner has approved a name for them in the web server. Never on a real phone. `interface/README.md`, "The adults' pages", `decisions.md` 40 |
+| Interface: where a camera looks | Works with pretend cameras | From a place in a picture, which way in the room, and how his head has to turn. Each lens is measured once with a printed chart. Nothing uses it until orders 41 and 57. Never with a real camera or head. `interface/README.md`, "Where a camera looks", `decisions.md` 47 |
+| Interface: the adults' pages | Work with a pretend mind | Reading, deleting, settings, marks, faults, with a passkey, and never a password: `--invite` shows a code for a new phone. They have a name and a certificate, and can't be started for real until order 58. Never on a real phone. `interface/README.md`, "The adults' pages", `decisions.md` 40 |
 | Agent and interface: the rest | Designed, and reviewed by the owner | Orders 37, 40 to 43, 46 and 53 to 58. `agent/README.md`, `decisions.md` 25 and 28 |
 | Everything else | Not started | |
 

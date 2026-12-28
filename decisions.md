@@ -675,3 +675,17 @@ Still proposed: how it's done.
 - **The safety controller is found by what it is, `/dev/robin-safety`,** through a rule on the card. Rejected: `/dev/serial/by-id/`, whose name has the board's own number in it, so a new Pico would need a new card.
 - **The Wi-Fi tool counts late answers,** and doesn't average. It fills the line with as much as his video may have on its way, 32 KB, so it also finds a network that only fails when it's busy. **Accepted:** 10 s in one place says nothing about the evening, when others use it. Do it twice.
 - **A `Pong` can carry up to 16 KB that mean nothing,** for that. It's sent asleep too. It holds no sound, picture or reading, and only our Mac can ask.
+
+## 47. Where a camera looks: OpenCV measures, and a few lines of ours use it
+
+Asked for by the owner, 28 Dec 2026, as work order 63, which settled the chart and the kinds of lens.
+Still proposed: the rest, made in that order.
+
+- **OpenCV only measures.** What runs all the time is some twenty lines of our own, tried against OpenCV's. So his program needs nothing new, and nothing that could write a picture.
+- **OpenCV comes from PyPI.** Rejected: conda-forge's, which brings all of ffmpeg and 5,000 lines of lock file. It's only in the Mac's environment, never on the Pi. The newest needs macOS 15, so the project now assumes that (the owner, 28 Dec 2026).
+- **A chart whose every part says which part it is.** Rejected: a plain chessboard, which has to be whole in the picture and so never reaches the edges, where the right eye bends most.
+- **It judges itself by measuring twice,** from half of the pictures each. Rejected: how well the corners fit, which looks good even when the chart was too far away or never tilted.
+- **The person turns his head by hand for the check of his head,** though the Mac could. The order says that nothing here moves it.
+- **"Sure" doesn't wait for `Pose.trusted`,** which is said beside it. Nothing ever sets that today, so he'd never have been sure of anything. A rod that came off makes a face seem some degrees away, and that's harmless. A stop may never be overruled without it.
+- **Where his eyes are is in `where.py` and not in `config.hpp`,** as the order advised: only the Mac uses it.
+- **Accepted: the distance is a guess,** from the size of a face, and somebody very near may be a few degrees out.

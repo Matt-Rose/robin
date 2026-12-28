@@ -2,7 +2,7 @@
 
 The half of the program on the Mac that touches the world. It takes in what's said to him, speaks and shows what his mind answers, and sends the adults what his mind tells them. **It doesn't decide what he says, or whom to tell:** that's his mind, `agent/README.md`.
 
-**Status:** he can be typed to. The adults' pages work with a pretend mind, and wait for the real one (orders 37 and 58). He can tell whose face is in a photo, and nothing uses that yet (order 56). His hearing works on made-up speech (order 38), and his voice is made, george and livelier, chosen by the owner by ear for now (order 39). Nothing uses either yet: order 40 joins them to the rest.
+**Status:** he can be typed to. The adults' pages work with a pretend mind, and wait for the real one (orders 37 and 58). He can tell whose face is in a photo (order 56), and which way in the room a place in a picture is (order 63). Nothing uses either yet. His hearing works on made-up speech (order 38), and his voice is made, george and livelier, chosen by the owner by ear for now (order 39). Nothing uses either yet: order 40 joins them to the rest.
 
 *Guess* marks a number that nobody has measured, and *tried* one from a quick trial.
 
@@ -72,7 +72,7 @@ Where the adults read what was said to him, deal with flags and requests, delete
 pixi run fake-pages     # with an invented household, on this Mac: http://localhost:8791
 ```
 
-**They can't be started for real yet.** That needs the mind's half (order 58), whose `joined.py` gives `starting.main` its `Desk`. It also needs a name with a certificate, from the web server that already serves the owner's other project, and changing that is the owner's to approve.
+**They can't be started for real yet.** That needs the mind's half (order 58), whose `joined.py` gives `starting.main` its `Desk`. Their name and certificate are there since 28 Dec 2026, from the web server that already serves the owner's other project. Until then it answers with an error.
 
 Then, once: `~/.config/robin/pages.toml` says their name and port (the top of `starting.py` has an example). For each adult, and later for each new device, `pixi run interface-pages --invite ID` shows a code in the terminal. They scan it with their phone, press one button, and from then on their face or finger signs them in.
 
@@ -150,6 +150,39 @@ pixi run interface-from-photos LIBRARY OUT --person "Marigold Snail=marigold" --
 InsightFace's models are better known, but they're for research only, and so is the finder that comes with AuraFace. That's why YuNet does the finding.
 
 To try it again: `pixi run interface-face-trial FOLDER --child ID`. The top of `trials/faces.py` says what has to be in the folder. The bar is order 56's.
+
+## Where a camera looks
+
+Given a place in a picture from either eye, `where.py` says which way that is from his body, and how his head would have to be to look at it. **Nothing uses it yet:** order 57 does, to match a voice to a face, and order 41, to find screens. It never moves his head.
+
+**Each lens is measured once,** because no two are quite alike and the right one is strongly curved. Taken as flat, it would be over 10 degrees out. It takes about ten minutes for each eye, once he has cameras:
+
+1. `pixi run interface-lens --chart chart.pdf`. Print it on A4 at its real size, and glue it to stiff card. A chart that bends spoils it.
+2. Stop whatever else on the Mac answers him. Run `pixi run interface-lens right`, and say "Hello Robin". His eyes light up as always when he's watching.
+3. Hold the chart still for a second in each part of his view, 30 to 50 cm away, tilted another way each time. It shows which parts are still missing, as he sees them, so **his left is your right.** It needs 20 to 40 pictures. He falls asleep after a minute without speech, so talk, or say his name again.
+4. It says how far out the lens may be. It measures it twice, from half of the pictures each, and compares. If they differ by more than a degree, it asks for more.
+5. The same for `left`, but **at about 1.5 m,** because that eye focuses by itself and its figures change with the distance. Then `pixi run interface-lens left --compare` twice, at about 0.5 m and 3 m: it says how many degrees they differ, and changes nothing.
+6. `pixi run interface-lens right --head`, to check his head. Leave the chart standing about a metre away, and turn his head by hand to eight positions. The chart should seem to stay where it is. What it seems to move by is how far his printed parts are from the drawing.
+
+The lens is kept in `~/.config/robin/lenses/`, one folder for each body. Measure again if a camera is changed, or if the size of its video is: another size gets no answer. No picture is written down.
+
+**How good it is,** *measured* with pretend cameras only, whose lenses were known:
+
+| At worst, in degrees | Middle of the picture | Edges |
+|---|---|---|
+| The order allows | 1 | 3 |
+| The lens alone, found from 20 to 29 pictures | 0.1 | 0.1 |
+| Then 1,500 random places from 0.5 to 4 m away, any way his head goes, with the distance known | 0.1 | 0.1 |
+| The same, with the distance guessed a fifth too near | **1.8** | 2.3 |
+| Or a quarter too far | **1.4** | 2.0 |
+
+So a poor guess of the distance goes over the order's 1 degree in the middle, for somebody about half a metre away.
+
+- **How far away something is has to be guessed.** His eyes are in front of the point that his head turns about, so for somebody half a metre away it matters by a few degrees. `far` guesses it from the width of the face (*guess*: 140 mm).
+- **A picture is matched to how his head was at that moment.** If it turned by more than 2 degrees (*guess*) in the 0.16 s in which the picture may have been taken (0.1 on the Pi's word, *guess*, and a little on either side), or a joint didn't answer, the direction says that it isn't `sure`. Take the next picture.
+- **`checked` is another matter, and today it's always false.** It's `Pose.trusted`: whether anybody has seen that his nod and tilt are right, because a rod that has come off can't be felt. Nothing on the Pi says so yet. A face doesn't need it. **Overruling a stop does.**
+- **The time of a `Pose` doesn't reach the Mac yet.** The Pi's chat is adding it, as `Pose.at`, and that's what `Head.hear` has to be given.
+- **Not known until he's built:** whether his cameras and head are as drawn, how much the left eye's figures change as it focuses, and how late a picture's time really is.
 
 ## Hearing
 

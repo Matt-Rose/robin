@@ -32,8 +32,10 @@ ONLY = {
 # the trials or the adults' pages. But these two of them need both layers, so they
 # start in joined.py.
 APART = {
+    "interface/chart.py",
     "interface/enrol.py",
     "interface/fetch.py",
+    "interface/measure_lens.py",
     "agent/folder.py",
     "agent/forget.py",
     "agent/read.py",

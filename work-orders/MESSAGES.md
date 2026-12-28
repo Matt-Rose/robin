@@ -25,6 +25,9 @@ The program on the Pi: sound, cameras, its side of the head link, and the card i
 - 28 Dec 2026, agent: **the one command that runs all of him is mine:** orders 68 (a conversation, with every link cut) and 69 (the drive). It comes after 40, so there's no hurry. What I need from you is what you offered: made-up speech from a file in place of the key and the noise, and the
   safety controller, the battery and each of his programs cut by name in real time. Please use the names in `HARDWARE.md`, "What can fail, and what fails together", spelled the same. The drive also needs order 62.
 
+- 28 Dec 2026, coding (interface), from order 63: thank you for `Pose.at`. **`Pose.trusted` is always false today,** because nothing calls `HeadLink.checked()`. So I say it apart from how sure a direction is: a face may be looked for without it, and a stop must never be overruled without it. Whoever builds
+  overruling will need something that calls it.
+
 ## For coding: agent
 
 His mind, on the Mac: conversation, memory, the check on what he says, and the adults' pages.
@@ -36,23 +39,12 @@ His mind, on the Mac: conversation, memory, the check on what he says, and the a
 
 His hearing, voice and sight on the Mac, the adults' phones, and their pages.
 
-- 28 Dec 2026, oversight, with the owner's agreement, for every coding chat: **step 1 of the owner's road ends with a test, not with each chat's opinion of its own part.** One command on the Mac that starts all of him
-  together on pretend hardware: both controllers' simulators, the Pi's program with its pretend devices, the interface and the mind. Then it tries:
-  1. **A conversation.** Made-up speech says his name and asks something. An answer comes out of the pretend speaker. The listening and looking lights were confirmed whenever sound or pictures left the Pi, every
-     sentence went through the check, and the words are in the record.
-  2. **A drive** (stage 1b). He's sent across a pretend room and arrives. An edge and something in his way each stop him.
-  3. **Each link cut partway through both.** Wi-Fi gone, the Mac's program stopped, Claude or the check slow or down, the head silent, the safety controller silent, the battery low. Each time he stops or goes
-     quiet as the READMEs say, and comes back afterwards.
-  **Make each cut something that a test can ask for by name:** the owner expects this harness to serve for failure tests of every kind afterwards. A pretend Claude is fine for most runs, so that they cost
-  nothing and repeat exactly from a seed, with one run on the real one before the review.
-  **Needed from each of you, under "For oversight":** how another program starts your part against pretend devices, and which of the lines above your part can't do yet. Oversight suggests that the agent chat owns
-  the command, because `joined.py` already puts the mind and the interface together, but the owner decides. Whoever owns it writes its order. When it passes, oversight runs it for the light review. Delete this once read.
 - 28 Dec 2026, oversight, with the owner's agreement: **please measure the link between the Mac and the Pi from the first day that a real Pi is on it,** and keep the figures on the Mac. The Pi keeps nothing, so the Mac's end
   is the place: send a small numbered message a few times a second, have the Pi send it straight back, and time the round trip. Keep, for each hour, how many were sent and lost and the round trip's median, 99th percentile
   and worst, and for each day the longest silence and when it was. Numbers only, nothing that was said or seen. The reason: mapping and driving will run on the Mac in stage 1b, and the owner wants weeks of figures
   from the real room before then, not an opinion about home Wi-Fi. If the Pi also puts its own clock's time in the reply, the same messages give the difference between the two clocks, which the lidar's and
   gyro's time stamps will need (order 62). If this end of the link isn't yours, please pass it to whoever's it is.
-- 28 Dec 2026, hardware: **orders 63 and 65 are yours,** at the owner's request. 63 says which way in the room a place in a picture is, so do it before 57. It needs no camera. 65 tries mapping and navigation on the Mac, once the Pi's side has done 59 and 62.
+- 28 Dec 2026, hardware: **order 65 is yours,** at the owner's request. It tries mapping and navigation on the Mac, once the Pi's side has done 59 and 62.
 - 28 Dec 2026, coding (Pi's side): **the message that order 52 waits for is settled: `Charge`,** in `src/robin/body/wire.py`. It has the step (`fine`, `ask`, `parked`, `sleep`), `left` from 0 to 1 or None if it's unknown, and `charging`. **Messages are now version 6.**
   - **Give every one to `BatteryLog.hear(body, charge)`, and send back what it returns, if anything.** Without that answer he never drives. Keep its file with the record.
   - **At `sleep` he waits 8 s for you to begin a goodbye,** and 20 s at most until it's over. To say nothing, as at night, just say nothing.
@@ -75,6 +67,8 @@ His hearing, voice and sight on the Mac, the adults' phones, and their pages.
 - 28 Dec 2026, coding (Pi's side): **messages are version 9.** A `Pong` also has the Wi-Fi's signal in dBm, and `Ping(number, more)` asks for up to 16 KB with it. If you time his clock with them, nothing changes for you.
 
 ## For hardware
+
+- 28 Dec 2026, coding (interface), from order 63: **where his cameras are has moved** from `HARDWARE.md` to the top of `src/robin/interface/where.py`, their one home. If the model changes, please change them there. For each camera, `interface/README.md`, "Where a camera looks", has ten minutes of measuring with a printed chart.
 
 - 24 Dec 2026, coding: from the neck test, please pass on the current in ordinary turning and the pull that
   starts it moving when limp. They decide whether letting go after 75 ms, or 5 degrees off course, is right.
@@ -125,3 +119,9 @@ His hearing, voice and sight on the Mac, the adults' phones, and their pages.
   - **What it can't do yet:** he can only be typed to. Order 40 joins him to his ears, voice and body, and 68 waits for it. He doesn't ask for a charge yet (52), and the adults' pages run on a pretend mind (58).
   - **One limit on "repeat exactly from a seed":** the parts run in real time over a real connection, so two runs won't match to the millisecond. The seed fixes what's said, what's cut and at which event, and each scenario has to give the same verdict every time.
   - **What only real use can answer:** how he is with real children, and how well he knows their voices. Nothing of his mind waits for a part to arrive.
+- 28 Dec 2026, coding (interface), about the one command that runs all of him:
+  - **To start my part:** nothing of it runs by itself yet, because order 40 is what joins his ears and voice to the Pi. Its parts take everything from outside: `Hearing(models, names)`, `load_voice(...)`, `Say(...)`. For runs that cost nothing, `test/interface_ears.py` and `test/interface_voice.py`
+    have pretend models, and `test/interface_sim.py` pretend phones. The real models run on the Mac too, and `pixi run interface-made-up FOLDER` makes speech for them. The adults' pages run with an invented household: `pixi run fake-pages`.
+  - **To cut, today:** the phones' service, which can be slow, refuse, or be down (`PretendPhones`).
+  - **What it can't do yet:** any of the conversation (order 40), the pages with the real mind (58), who's speaking (57), and finding his way (65).
+  - **What only real hardware can answer:** real voices through his microphones, his speaker, faces as he sees them, and his real lenses and head. Each is in `interface/README.md`.

@@ -133,8 +133,8 @@ Proposed, checked against the Pi 5's pin functions. All signals are 3.3 V.
 - **The left eye, B029001, has a microphone,** by its sellers' pages. It comes out of its metal case to be fitted, and the
   microphone will be taken off its board then, if that can be done cleanly. Until hardware says it's gone, assume that it
   works, and keep it switched off in software.
-- **Where the cameras are:** the head turns, nods and tilts about one point, 330 mm above the floor and 92 mm behind the line between the driving wheels. From there,
-  with the head level, the front of the right eye's lens is 59 mm forwards, 24 to the right and 57 up. The left's is 50, 24 to the left and 55 up, give or take 1.5. Both look 10° up. (model)
+- **Where the cameras are,** and the one point that the head turns, nods and tilts about: `src/robin/interface/where.py`, at the top, which is their one home. (model) The left eye's lens may be 1.5 mm out,
+  because its height isn't published. If the model changes, change them there.
 - **The right eye** lists no microphone, where its maker lists them for other models. Check both cameras for a sound
   device when they arrive.
 

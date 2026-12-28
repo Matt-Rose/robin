@@ -1,6 +1,6 @@
 # 63 — Where in the room is that?
 
-Status: queued
+Status: done
 Component: Interface
 Grade: opus
 Size: M
@@ -68,6 +68,14 @@ finding screens (order 41).
 
 ## Notes
 
+**From the interface's chat, 28 Dec 2026.**
+
+- **One thing was asked of the Pi's side, and it's coming:** `Pose.at`, when his head was so. The Pi sends that today, and the Mac's end drops it. The maths takes it as a value of its own, so nothing here waits, but order 57 does.
+- **`Pose.trusted` is always false today,** because nothing on the Pi ever says that the head was checked. So it's said beside "sure" and not as part of it.
+- **OpenCV was added to the Mac's environment,** and the assumed macOS raised to 15 for it, with the owner's yes.
+
 ## Outcome
+
+**Built, with pretend cameras.** It's within the order's limits when the distance is known: 0.1 degrees at worst. With the distance guessed a fifth wrong, somebody half a metre away may be 1.8 degrees out in the middle of the picture, where the order allows 1. The figures, and the ten minutes with a real camera, are in `interface/README.md`, "Where a camera looks". Why it's done this way: `decisions.md` 47. The owner's review is still to come.
 
 ## Verdict

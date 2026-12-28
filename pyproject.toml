@@ -13,7 +13,7 @@ packages = ["src/robin"]
 
 [tool.pixi.workspace]
 channels = ["conda-forge"]
-platforms = [{ name = "mac", subdir = "osx-arm64", macos = "14.5" }, { name = "cloud", subdir = "linux-64", glibc = "2.35" }, "linux-aarch64"]  # the versions are for mlx. The last is the Pi 5
+platforms = [{ name = "mac", subdir = "osx-arm64", macos = "15.0" }, { name = "cloud", subdir = "linux-64", glibc = "2.35" }, "linux-aarch64"]  # the versions are for mlx and OpenCV. The last is the Pi 5
 
 # From conda-forge because PyPI's onnxruntime wants a newer macOS than pixi assumes, and because the last two need
 # a C library that Linux doesn't come with.
@@ -86,6 +86,7 @@ anthropic = ">=2.25,<3"
 httpx2 = ">=2.18,<3"  # what anthropic is built on
 sherpa-onnx = "==2.0.4"  # speech to text
 espeakng-loader = "==0.2.4"  # guesses how a word is said that no dictionary has. GPL 3, so it's never copied into here
+opencv-python-headless = ">=5.1.0.95,<6"  # finds the chart that his lenses are measured with (order 63). conda-forge's brings all of ffmpeg
 
 # The adults' pages (order 37), a program apart from him. They're in this feature only so that one environment has it all.
 [tool.pixi.feature.agent.dependencies]
