@@ -4,6 +4,7 @@ Its name must not match the files that sabotage.py runs. There, a breakage has a
 just changed the text that this looks for, so this would take the credit."""
 
 import importlib.util
+import json
 from pathlib import Path
 from types import ModuleType
 
@@ -41,3 +42,10 @@ def test_every_breakage_of_the_program_on_the_mac_matches_it_once(side: str) -> 
     theirs = {"agent": ("agent/", "shared/", "joined.py"), "interface": ("interface/",)}
     assert all(file.startswith(theirs[side]) for _, file, *_ in items)
     assert not Path(__file__).match(f"test_{side}_*.py")  # what that one runs
+
+
+def test_what_noticed_last_time_can_be_run_again() -> None:
+    """It once named tests in a temporary folder, so none was ever tried first."""
+    kept = json.loads((ROOT / "safety-controller" / "noticed.json").read_text())
+    files = {name.split("::")[0] for name in kept.values()}
+    assert files and all((ROOT / "test/unit" / f).exists() for f in files), files

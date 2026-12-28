@@ -619,7 +619,9 @@ Suggested by the owner, 28 Dec 2026: half of the cores that nobody is using. Sev
 - **Side by side, a simulator's compiled file is swapped in whole,** because another test process may be loading it.
 - **Measured on a crowded Mac, load about 20:** 15 minutes with one at a time, 7½ with four, and the same 4,354 pass. They need about 9 minutes of one core's work.
 - **Accepted: it doesn't look again,** so a run that starts on an idle Mac keeps its share when others join.
-- **Not covered:** the deliberate breakages, which take half of all the cores, or all of them for `sabotage`, however busy the Mac is. Nor the slower tests in `test-all`.
+- **The deliberate breakages follow the same rule,** and because they take long, they look again every 10 s (`side_by_side`). `sabotage` does so now. The Pi's side, the agent and the interface have been asked to.
+- **`sabotage` first tries the test that noticed last time,** as the agent's does, and the rest only if that one doesn't. All 427 take 15 minutes of one core's work, against 111.
+- **Not covered:** the slower tests in `test-all`, some of which take every core for a few minutes.
 
 ## 43. Driving is a program of its own, and a request fades
 

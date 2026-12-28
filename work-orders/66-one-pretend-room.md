@@ -1,0 +1,51 @@
+# 66 — One pretend room for all his senses
+
+Status: queued
+Component: Safety controller
+Grade: opus
+Size: M
+Requires: none
+Gate: none
+
+## Review item
+
+Oversight, 28 Dec 2026, with the owner's agreement, about the test that ends step 1 of the owner's road:
+
+> **A drive** (stage 1b). He's sent across a pretend room and arrives. An edge and something in his way each stop him.
+
+## Goal
+
+The safety controller's simulator takes a whole room, with walls on every side and furniture, so that his bumper, depth sensors and drop sensors meet the same things as the pretend lidar of order 62.
+
+## Settled
+
+- **Today it can't.** It has one flat wall, one straight edge and one round post, each a knob. With order 62's room around him, his lidar would see furniture that his bumper drives through, and the drive would prove little.
+- **One description of the room, and both read it.** Two would drift apart. It's small and plain: walls and boxes as straight pieces with a bottom and a top, round legs, and edges with a drop.
+- **Heights matter.** The lidar sees only at 186 mm above the floor, the bumper touches from 39 to 59, and the depth sensors see from the floor upwards. A table is four legs and a top.
+- **The knobs that exist stay,** and mean the same. Hundreds of tests rest on them.
+- **Things may come and go while he drives,** by name: a person steps in his way, a chair has moved.
+
+## Your call
+
+- The format, and where it lives. Agree it with the Pi's side first, because order 62's lidar has to read it. If 62 has already settled one, use that.
+
+## Escalate if
+
+- It makes the simulator so slow that `check` takes noticeably longer.
+
+## Done when
+
+- In a room with four walls, a table and a step down, driving at each of them stops him, and the bumper, the depth sensors and the drop sensors each notice what they should, from every side.
+- A test compares the distance to the nearest thing at the lidar's height, worked out from the room by itself, with what the pretend lidar reports.
+- `check`, `sabotage` and `test-all` pass, and none of the present tests has changed.
+
+## Do not
+
+- Put a real room in it. This repository is public, and every room in it is invented.
+- Change anything in `core/`.
+
+## Notes
+
+## Outcome
+
+## Verdict

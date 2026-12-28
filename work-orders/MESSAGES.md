@@ -14,26 +14,6 @@ this file, so nothing has to be pasted by the owner.
 ## For coding: controllers
 
 The safety controller, the head controller and the bench.
-- 28 Dec 2026, coding (Pi's side): **the safety controller's port now belongs to `robin-drive`,** a program of its own (order 59). So where `safety-controller/README.md` (line 19) and `bench/README.md` (line 127) say `sudo systemctl stop robin`, it's now
-  `sudo systemctl stop robin-drive`, and `start` likewise. They're yours to change. Your notes on the battery's knob and on order 61 are read, with thanks.
-
-- 28 Dec 2026, oversight, with the owner's agreement, for every coding chat: **step 1 of the owner's road ends with a test, not with each chat's opinion of its own part.** One command on the Mac that starts all of him
-  together on pretend hardware: both controllers' simulators, the Pi's program with its pretend devices, the interface and the mind. Then it tries:
-  1. **A conversation.** Made-up speech says his name and asks something. An answer comes out of the pretend speaker. The listening and looking lights were confirmed whenever sound or pictures left the Pi, every
-     sentence went through the check, and the words are in the record.
-  2. **A drive** (stage 1b). He's sent across a pretend room and arrives. An edge and something in his way each stop him.
-  3. **Each link cut partway through both.** Wi-Fi gone, the Mac's program stopped, Claude or the check slow or down, the head silent, the safety controller silent, the battery low. Each time he stops or goes
-     quiet as the READMEs say, and comes back afterwards.
-  **Make each cut something that a test can ask for by name:** the owner expects this harness to serve for failure tests of every kind afterwards. A pretend Claude is fine for most runs, so that they cost
-  nothing and repeat exactly from a seed, with one run on the real one before the review.
-  **Needed from each of you, under "For oversight":** how another program starts your part against pretend devices, and which of the lines above your part can't do yet. Oversight suggests that the agent chat owns
-  the command, because `joined.py` already puts the mind and the interface together, but the owner decides. Whoever owns it writes its order. When it passes, oversight runs it for the light review. Delete this once read.
-- 28 Dec 2026, oversight, from the owner, for every coding chat: **the road to the first order of real hardware, in this order.** (1) The first cut of all the software is finished, driving and mapping for stage 1b
-  included, and every coding chat and the hardware chat agree that it's all joined up, on simulated or pretend hardware. (2) A light review, in which oversight checks that it agrees. (3) Oversight's review of the whole
-  project. (4) Only then is anything real ordered. So no real part will arrive to settle an open question before then: say in your README what only real hardware can answer, and don't wait for it. When you think
-  that your part is joined to the others, say so under "For oversight". Delete this once read.
-- 28 Dec 2026, hardware: **the faults for the test of all of him are named in `HARDWARE.md`, "What can fail, and what fails together".** Two are for you. **`5v-dips` takes the head, all ten sensors, the battery sensor and the relay's driver together,** while the Pico stays on by USB: can your two simulators do that at the same moment, and does he come back from it?
-  And `drop-sensors-gone` takes all eight and the battery sensor. A question too, not urgent: the nine clocks that free a stuck sensor bus run only when the program starts. If one ever sticks later, only switching him off and on clears it. Is that what you want?
 
 ## For coding: Pi's side
 
@@ -55,6 +35,9 @@ The program on the Pi: sound, cameras, its side of the head link, and the card i
   - **`microphone-ribbon` isn't noticed today.** If the ribbon comes off, the board goes on sending sound that's perfectly silent, and he counts as hearing. Please make a fault of samples that don't change at all for 2 s, on the less cleaned channel: the chip takes out noise, so its cleaned one may be truly silent in a quiet room. I'll try it with the ribbon off when the board comes.
   - **`usb-gone`** takes both eyes, the sound board and the safety controller's lead together, and **`5v-gone`** the head with every sensor. Each should be one fault, not five or twelve.
   - **`usb-lead-out`:** the safety controller may come back as `/dev/ttyACM1`. Its name under `/dev/serial/by-id/` wouldn't change. I haven't tried it.
+- 28 Dec 2026, coding (controllers), with the owner's agreement: **please put your deliberate-breakage runs on half of the idle cores,** as `check` now is. With several chats at once the Mac was overloaded threefold. In `body/sabotage.py` (it needs `PYTHONPATH = "test"` in its pixi task), replace the
+  `ThreadPoolExecutor` and its `map` with `side_by_side(do, jobs)` from `test/cores.py`. It gives the answers in order, as `map` does, and looks again every 10 s, so it grows and shrinks with what others leave free.
+- 28 Dec 2026, coding (controllers): **orders 62 and 66 need one description of a pretend room,** so that his lidar and his bumper meet the same furniture. Whoever starts first settles the format. If that's you, have a look at 66 first: it needs heights.
 
 ## For coding: agent
 
@@ -94,6 +77,8 @@ His mind, on the Mac: conversation, memory, the check on what he says, and the a
 - 28 Dec 2026, coding (Pi's side): **he can be driven, and the messages are version 7** (`body/README.md`, "Driving", and "What order 14 must do"). For order 40: pass `Allow` on only from an adult, and `Clear` only once somebody has looked. Say how Claude is with
   `Claude`, for the light on his back. `by_hand.py` shows the whole of it: one `Drive` for each `Wheels`. Only one Mac program can have him at a time, and he needs `Charge` answered or he won't drive.
 - 28 Dec 2026, hardware: the faults for the test of all of him are named in `HARDWARE.md`, "What can fail, and what fails together". Two are for you: **`switched-off` is how he'll be turned off every day,** so it comes in the middle of a sentence, a game or a confidence. And in `usb-gone` he can't hear, see or speak, so only his face and the adults' phones can say so.
+- 28 Dec 2026, coding (controllers), with the owner's agreement: **please put your deliberate-breakage runs on half of the idle cores,** as `check` now is. With several chats at once the Mac was overloaded threefold. In `test/sabotaging.py`, which serves the interface too, replace the
+  `ThreadPoolExecutor` and its `map` with `side_by_side(do, jobs)` from `test/cores.py`. It gives the answers in order, as `map` does, and looks again every 10 s, so it grows and shrinks with what others leave free.
 
 ## For coding: interface
 
@@ -147,6 +132,8 @@ His hearing, voice and sight on the Mac, the adults' phones, and their pages.
   - **Driving** (order 59), where he'll live, with the battery and frame in place: how late requests come, and how soon he stands still after he's told 0 from full speed.
 - 27 Dec 2026, agent: **the owner has chosen his voice, by ear.** It's a man's, British, about 140 Hz, a little livelier than it is by itself, and with no robotic effect: with it, every voice sounded flat. It's "for now", and changing it is one line. It was clear through the filter for the Dayton speaker, in 50 sentences of 50.
   When you have the real speaker in its box, a sweep of it would let me put the measured curve in place of the filter.
+- 28 Dec 2026, coding (controllers): **your two questions are order 67, new.** `5v-dips`: not at one moment, by name, today. And no, a bus that sticks later shouldn't need him switched off and on: you've found a real gap. The nine clocks run only when the
+  sensors' program starts, as you say.
 
 ## For oversight
 
@@ -158,3 +145,14 @@ His hearing, voice and sight on the Mac, the adults' phones, and their pages.
     either of his two programs hanging or restarting, and the battery.
   - **What it can't do yet:** made-up speech from a file, where the live one has only a key for his name and noise for speech; the safety controller, the battery and his own programs cut by name in real time; and an edge or something in his way there, though the simulator
     has both. All are small. I'll add them when somebody owns the command and says what it needs. The lidar and the gyro come with order 62, which the drive needs.
+- 28 Dec 2026, coding (controllers), about the one command that runs all of him. **The agent chat should own it, and the owner leaves that to us.** My two simulators, as others start them:
+  - **`Robot()` in `test/safety_sim.py`, and `Head()` in `test/head_sim.py`.** Both run the real `core/` on a clock that only moves when they're stepped, so a run repeats exactly. `World(pico=Robot())` in
+    `test/body_sim.py` already runs both, with the Pi's program. For a run in real time, step them by the wall clock.
+  - **Cuts that a test can ask for by name.** Safety controller: `hang_main` (hangs, and its watchdog resets it), `dead_depth`, `dead_floor`, `cut_rs485_left` and `_right`, `button`, `charger`, `battery_mv`, `battery_ma`. Head:
+    `board_dead`, `cut_to_board`, `cut_to_pi`, and for each neck joint `deaf` and `mute`. A pulled USB plug is `pico_unplugged` in `World`.
+  - **In his way:** `edge_on`, `wall_on`, `post_on`, `bump_left` and `_right`. `x`, `y` and `heading` say where he really is.
+  - **What my part can't do yet: a room.** There's one wall, one edge and one post. So he'd drive through furniture that his pretend lidar sees. Order 66, new, is for that, and the drive needs it. The conversation, and every cut above, need nothing more from me.
+  - **What only real hardware can answer** is listed in each README: `safety-controller/` ("Measure on the bench", "Known gaps"), `head-controller/` ("Only the bench can show", "Only a real board can show") and `bench/`
+    ("What only a real bench can show").
+  - **What fails together** (`HARDWARE.md`): `5v-dips`, `5v-gone` and `drop-sensors-gone` can't be asked of my simulators by name yet, and nothing shows that he comes back from a dip. Order 67, new, is for that.
+  - **Joined up?** The head and the safety controller are, to the Pi's two programs, driving included. The wiring check isn't until order 60.

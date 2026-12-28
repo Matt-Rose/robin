@@ -51,7 +51,7 @@ typecheck = "pyright"
 lint-cpp = "c++ -std=c++17 -Wall -Wextra -Wconversion -Wno-sign-conversion -Werror -fsyntax-only safety-controller/core/*.cpp head-controller/core/*.cpp bench/core/*.cpp"
 # Slower checks, not part of `check`. Run these when changing the safety controller. `sabotage` covers
 # the head controller too.
-sabotage = "python safety-controller/sabotage.py"
+sabotage = { cmd = "python safety-controller/sabotage.py", env = { PYTHONPATH = "test" } }
 bench = "python -m bench"
 emulate = "python safety-controller/emulator/emulate.py"
 body-sabotage = "python body/sabotage.py"

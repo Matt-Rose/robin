@@ -124,8 +124,8 @@ Pi crashed. `src/robin/braking_run.py` does that and records it on the Pi, one s
 1. Weigh him, and correct `mass_kg` in `config.hpp`.
 2. Choose a flat stretch of floor with a metre clear ahead of him, or behind for reverse, and no stairs or steps near. Nobody in his way.
 3. Make a new folder in `raw/` for the session. Call each floor by a letter. Keep what the letters mean out of this repository, because it's public.
-4. On the Pi, `sudo systemctl stop robin`. His own program listens to the safety controller all the time, and only one program can use that port. When the session is over and
-   the recordings are on the Mac, `sudo systemctl start robin`.
+4. On the Pi, `sudo systemctl stop robin-drive`. That program talks to the safety controller all the time, and only one program can use that port. When the session is over and
+   the recordings are on the Mac, `sudo systemctl start robin-drive`.
 5. Record him standing level, and again with both front wheels on a book, 3 cm or more thick. The maker doesn't say which way round the
    BNO085's axes are, and this finds out. Do it every session. It has to be flat and the right way up.
 
@@ -206,6 +206,15 @@ chip that the emulator runs, so the very program that gets loaded has been tried
 - **It cuts the power a little early:** it reads the voltage as high as resistors 1% out could make it. With the worst of them, a supply set to the very top of a
   profile may be cut off for nothing.
 - **It restarts, with everything off,** if its program hangs, if a debugger halts it, or if its readings stop.
+
+## What only a real bench can show
+
+- **Everything electrical:** noise on the three channels, what a real relay's contact does as it opens and closes, and how the supply's own trip behaves.
+- **How the supply answers over USB.** What it says is taken from other people's drivers for it, which disagree about how it reports a trip.
+- **The debug probe:** it has never been tried at all.
+- **The limits themselves.** They were calculated, and none has been measured.
+- **The motor:** how the pretend one speeds up, brakes and pulls is a guess. Only its messages are its maker's.
+- **The BNO085 on a moving robot:** which way round it is, how it shakes, and how late its readings are.
 
 ## The debug probe
 

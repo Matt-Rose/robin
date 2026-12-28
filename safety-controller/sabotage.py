@@ -5,17 +5,24 @@
 
 A test that can't fail proves nothing. This is how two acknowledgement tests were caught
 passing for the wrong reason (LESSONS.md). Add a line here with every new rule.
+
+The test that noticed last time is run first, by itself, and all of them only if it
+doesn't notice again. Which one it was is in noticed.json. A run writes that, and if
+it's wrong or missing, the run only takes longer.
 """
 
+import json
 import os
 import shutil
 import subprocess
 import sys
 import tempfile
-from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+from cores import side_by_side
+
 ROOT = Path(__file__).resolve().parent.parent
+KEPT = ROOT / "safety-controller" / "noticed.json"
 CORE = "safety-controller/core/controller.cpp"
 LIGHTS = "safety-controller/core/lights.cpp"
 RELAY = "safety-controller/core/relay.cpp"
@@ -51,7 +58,8 @@ BENCH_RUN = "bench/run.py"
 RUN = "src/robin/braking_run.py"
 
 # (what is broken, file, original text, replacement)
-SABOTAGE: list[tuple[str, str, str, str]] = [
+type Rule = tuple[str, str, str, str]
+SABOTAGE: list[Rule] = [
     ("left bump ignored", CORE, "if (in.bump_left) h |= kBumpLeft;", ""),
     ("right bump ignored", CORE, "if (in.bump_right) h |= kBumpRight;", ""),
     ("stop button ignored", CORE, "if (in.stop_button) h |= kStopButton;", ""),
@@ -1973,17 +1981,21 @@ def tests(root: Path, file: str) -> list[str]:
     """A component's own tests, the likeliest first, to be quicker. Not the Pi's: a
     rule here has to be noticed here, and they need files that aren't copied."""
     if file in (FLOOR, RUN):
-        return [str(root / "test/unit/test_bench_floor.py")]
+        return ["test/unit/test_bench_floor.py"]
     if file == MOTOR:
-        return [str(root / "test/unit/test_bench_motor.py")]
+        return ["test/unit/test_bench_motor.py"]
+
+    def found(*names: str) -> list[str]:  # from the root, as pytest will name them
+        unit = root / "test/unit"
+        return [f"test/unit/{f.name}" for n in names for f in sorted(unit.glob(n))]
+
     if file.startswith("bench/"):
-        names = ["test_bench_*.py"]
-        return [str(f) for n in names for f in sorted((root / "test/unit").glob(n))]
+        return found("test_bench_*.py")
     head = ["test_head_*.py", "test_neck_*.py"]
     names = [*head, "test_safety_*.py"]
     if not ("head" in file or "neck" in file):
         names = ["test_safety_*.py", *head]
-    return [str(f) for n in names for f in sorted((root / "test/unit").glob(n))]
+    return found(*names)
 
 
 def snapshot(base: Path) -> None:
@@ -2004,64 +2016,78 @@ def snapshot(base: Path) -> None:
     shutil.copy(ROOT / "pyproject.toml", base)
 
 
-def attempt(base: Path, item: tuple[str, str, str, str]) -> tuple[str, str, bool]:
-    name, file, old, new = item
+def noticed(copy: Path, tests: list[str]) -> tuple[str | None, str]:
+    """The first of these tests to fail, or none. If they never ran, why not."""
+    how = "-x", "-p", "no:cacheprovider"
+    result = subprocess.run(
+        [sys.executable, "-m", "pytest", *how, *tests],
+        cwd=copy,
+        env={**os.environ, "PYTHONPATH": str(copy / "src")},
+        capture_output=True,
+        text=True,
+    )
+    if result.returncode == 0:
+        return None, ""
+    for line in result.stdout.splitlines():
+        if line.startswith("FAILED "):
+            name = line.removeprefix("FAILED ").split(" - ")[0].split("[")[0]
+            return name.removeprefix("test/unit/"), ""
+    # A compile error or an import error isn't a test noticing.
+    last = (result.stdout + result.stderr).strip().splitlines()[-1:]
+    return None, f"exit {result.returncode}, {last}"
+
+
+def attempt(base: Path, item: Rule, last: str | None) -> tuple[bool, str]:
+    """Did a test notice? Which, or what went wrong."""
+    _, file, old, new = item
     with tempfile.TemporaryDirectory() as scratch:
         copy = Path(scratch) / "copy"
         shutil.copytree(base, copy)
         target = copy / file
         text = target.read_text()
         if text.count(old) == 0:
-            return name, "OUT OF DATE: that text is no longer in the code", False
+            return False, "OUT OF DATE: that text is no longer in the code"
         target.write_text(text.replace(old, new, 1))
-        result = subprocess.run(
-            [
-                sys.executable,
-                "-m",
-                "pytest",
-                "-x",
-                "-p",
-                "no:cacheprovider",
-                *tests(copy, file),
-            ],
-            cwd=copy,
-            env={**os.environ, "PYTHONPATH": str(copy / "src")},
-            capture_output=True,
-            text=True,
-        )
-    if result.returncode == 0:
-        return name, "SURVIVED: no test noticed", False
-    failed = [x for x in result.stdout.splitlines() if x.startswith("FAILED")]
-    if not failed:  # a compile error or an import error isn't a test noticing
-        last = (result.stdout + result.stderr).strip().splitlines()[-1:]
-        return name, f"BROKEN: exit {result.returncode}, {last}", False
-    return name, failed[0].split("::")[1].split(" - ")[0], True
+        if last and (copy / "test/unit" / last.split("::")[0]).exists():
+            again, _ = noticed(copy, [f"test/unit/{last}"])
+            if again:
+                return True, again
+        test, why = noticed(copy, tests(copy, file))
+    if test:
+        return True, test
+    return False, f"BROKEN: {why}" if why else "SURVIVED: no test noticed"
 
 
 def main() -> int:
     wanted = sys.argv[1] if len(sys.argv) > 1 else ""
     chosen = [s for s in SABOTAGE if wanted in s[0]]
-    caught = 0
+    # These break nothing. If the tests fail anyway, the rest means nothing.
+    nothing: list[Rule] = [("nothing", file, "", "") for file in (CORE, BENCH)]
+    last: dict[str, str] = json.loads(KEPT.read_text()) if KEPT.exists() else {}
+    now: dict[str, str] = {}
+    broken: list[str] = []
     with tempfile.TemporaryDirectory() as scratch:
         base = Path(scratch) / "base"
         snapshot(base)
-        with ThreadPoolExecutor(os.cpu_count()) as pool:
-            # Breaks nothing. If the tests fail anyway, the rest means nothing.
-            nothing = [
-                pool.submit(attempt, base, ("nothing", file, "", ""))
-                for file in (CORE, BENCH)
-            ]
-            for name, verdict, ok in pool.map(attempt, [base] * len(chosen), chosen):
-                caught += ok
-                print(
-                    f"{'caught ' if ok else 'MISSED '} {name:34} {verdict}", flush=True
-                )
-        broken = [v for _, v, _ in (n.result() for n in nothing) if "SURVIVED" not in v]
-    print(f"{caught} of {len(chosen)} caught")
+        every = [*nothing, *chosen]
+        answers = side_by_side(lambda s: attempt(base, s, last.get(s[0])), every)
+        for item, (ok, said) in zip(every, answers, strict=True):
+            if item in nothing:
+                if "SURVIVED" not in said:
+                    broken.append(said)
+                continue
+            if ok:
+                now[item[0]] = said
+            said = said.split("::")[-1]
+            print(f"{'caught ' if ok else 'MISSED '} {item[0]:34} {said}", flush=True)
+    names = {s[0] for s in SABOTAGE}
+    kept = {k: v for k, v in sorted({**last, **now}.items()) if k in names}
+    KEPT.write_text(json.dumps(kept, indent=1) + "\n")
+    print(f"{len(now)} of {len(chosen)} caught")
     if broken:
         print(f"MEANS NOTHING: the tests fail with nothing broken. {broken}")
         return 1
-    return 0 if caught == len(chosen) else 1
+    return 0 if len(now) == len(chosen) else 1
 
 
 if __name__ == "__main__":
