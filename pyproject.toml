@@ -118,6 +118,7 @@ agent-judge = "python -m robin.agent.judge.main"
 agent-clock = "python -m robin.agent.judge.clock"
 interface-fetch = "python -m robin.interface.fetch"
 interface-faces = "python -m robin.interface.enrol"  # whose face he knows. --add, --remove
+interface-lens = "python -m robin.interface.measure_lens"  # measures an eye's lens, with a printed chart
 interface-face-trial = "python -m robin.interface.trials.faces"
 interface-from-photos = "python -m robin.interface.trials.from_photos"  # tagged photos, from Apple Photos. Mac only
 interface-hear = "python -m robin.joined hear"
