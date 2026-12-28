@@ -26,7 +26,7 @@ talks and moves his head, and doesn't drive. Stage 1b is mobility.
   voices, comes last. The agent's paid testing is spread over three months' API credit: `agent/README.md`, "Testing, on the monthly credit".
   44, on the Pi's side, comes before 41.
 - **1b:** the safety controller, from oversight review 1 and the hardware side. Those are done, and so is 27, the
-  memory of obstacles that came out of 03. 51 (stopping before the battery is flat) and 52 (asking for a charge) wait for driving and a battery.
+  memory of obstacles that came out of 03. 51 (stopping before the battery is flat) and 52 (asking for a charge) are built now, in simulation, to show what the hardware is missing.
 - **Either:** 11, the bench tool, and 30, its Pico's firmware, are done, and have never met real hardware. So are 31, the motor's voltage
   sweep, which settles the battery, and 47, which tests the relay transistor's gate.
   45 measures his braking on the floor. It's written, and is used in stage 1b.
