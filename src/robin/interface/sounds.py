@@ -27,7 +27,8 @@ type Entry = str | Mapping[str, str | None]  # more than one, if it depends on i
 VOWELS = frozenset("AIQWYaiuɑɒɔəɐɛɜɪʊʌᵊ")
 CONSONANTS = frozenset("bdfhjklmnpstvwzðŋɡɹʃʒʤʧθ")
 STRESS = "ˈˌ"
-SOUNDS = VOWELS | CONSONANTS | frozenset(STRESS + "ː")
+HELD = "ʔ"  # the voice stops, and there's no sound of its own. Only in _OWN
+SOUNDS = VOWELS | CONSONANTS | frozenset(STRESS + "ː" + HELD)
 PAUSES = ",.!?;:—…"
 
 
@@ -125,7 +126,12 @@ _LETTERS = {"Z": "zˈɛd"}  # misaki's British dictionary has the American one
 # a family's own are in its folder.
 _OWN: Mapping[str, Entry] = {
     "robin": "ɹˈɒbɪn", "café": "kˈafA", "tv": "tˌiːvˈiː", "ok": "ˌQkˈA",
-    "wi-fi": "wˈIfˌI", "wifi": "wˈIfˌI", "shh": "ʃʃˈə", "hmm": "hˈəm", "mm": "ˈəm",
+    "wi-fi": "wˈIfˌI", "wifi": "wˈIfˌI", "shh": "ʃʃˈə",
+    # A hum has no vowel. With one in it, "hmm" was "hem". Fewer Ms, and he adds one.
+    "hmm": "hmmm", "mm": "mmmm",
+    # He swallowed this T: "twenny". ʔ stops the voice before it. "Ninety" needs none.
+    "twenty": "twˈɛnʔti", "twentieth": "twˈɛnʔtiɪθ",
+    "seventy": "sˈɛvnʔti", "seventieth": "sˈɛvnʔtiɪθ",
     "minus": "mˈInəs", "lego": "lˈɛɡQ", "i": "ˌI", "naive": "nIˈiːv",
     "papier-mache": "pˌapiAmˈaʃA",
 }  # fmt: skip
@@ -137,6 +143,14 @@ _TOKEN = re.compile(rf"{_L}+(?:['-]{_L}+)*'?|[,.!?;:—…–()।]+|-+|\s+|.", 
 def _plain(word: str) -> str:
     """The same for every way of writing it, his and an adult's."""
     return unicodedata.normalize("NFKC", word).lower().replace("’", "'")
+
+
+_HUM = re.compile("(h?)m{2,}")
+
+
+def _hum(word: str) -> str:
+    """It's "hmm", however many Ms somebody writes."""
+    return _HUM.sub(r"\1mm", word) if _HUM.fullmatch(word) else word
 
 
 def _spelt_out(c: str) -> bool:
@@ -295,7 +309,7 @@ class Sounds:
         return None
 
     def _entry(self, word: str, use: tuple[str, str, bool | None]) -> str | None:
-        plain = word.lower()
+        plain = _hum(word.lower())
         bare = "".join(
             x for x in unicodedata.normalize("NFD", plain) if x.isalpha() or x in "'-"
         )

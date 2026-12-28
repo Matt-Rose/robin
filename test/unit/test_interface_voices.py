@@ -98,6 +98,10 @@ def test_which_words_lack_a_sound(heard: str, gone: list[int]) -> None:
     assert missed(["zˈanθi", "ɪz", "hˈɪə"], heard.split()) == gone
 
 
+def test_a_gap_before_a_t_is_no_sound_that_could_be_missed() -> None:
+    assert missed(["twˈɛnʔti", "kˈats"], "t w ɛ n t i k æ t s".split()) == []
+
+
 def test_a_word_is_lost_only_if_neither_listener_heard_it() -> None:
     ears = v.Ears(lambda _: "Xancy is", lambda _: "z æ n θ i ɪ z".split(), KNOWN)
     heard = ears.hear("Xanthe is here.", tone(500, 0.1))

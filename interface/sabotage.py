@@ -337,6 +337,10 @@ SABOTAGE: list[Rule] = [
         'return unicodedata.normalize("NFKC", word).lower()',
         "return word.lower()",
     ),
+    ("hmm is hem", SOUNDS, '"hmm": "hmmm"', '"hmm": "hˈəm"'),
+    ("a long hmm is guessed at", SOUNDS, "if _HUM.fullmatch(word)", "if False"),
+    ("twenty is twenny", SOUNDS, '"twenty": "twˈɛnʔti"', '"twenty": "twˈɛnti"'),
+    ("the gap in twenty is a lost sound", PHONES, "[ˈˌʔ]", "[ˈˌ]"),
     ("psst has no sound", SOUNDS, "& (VOWELS | CONSONANTS)", "& VOWELS"),
     ("the letter a is said as the word", SOUNDS, 'if word == "a":', 'if plain == "a":'),
     # he never says a wrong number

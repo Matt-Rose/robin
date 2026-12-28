@@ -8,7 +8,7 @@ import numpy as np
 import pytest
 
 from robin.body.wire import VOICE_RATE
-from robin.interface.hearing import MODELS
+from robin.interface.hearing import MODELS, Samples
 from robin.interface.kokoro import FRAME, RATE, Kokoro, voice
 from robin.interface.sounds import PAUSES, SOUNDS
 from robin.interface.trials.hear import read, same
@@ -59,6 +59,48 @@ def test_a_word_that_no_dictionary_has_is_guessed_and_said(he: Voice) -> None:
     assert (without.guessed, with_it.guessed) == ((), ("Floomwick",))
     short, long = (len(b"".join(x.pieces)) for x in (without, with_it))
     assert long - short > 0.3 * 2 * VOICE_RATE
+
+
+def _part(model: Kokoro, words: str, sounds: str, wide: float) -> Samples:
+    """Only what he makes of `sounds`, which are somewhere in `words`, and as many
+    seconds more on either side."""
+    maker = KokoroVoice(model, VOICES[HIS.voice], HERE)
+    spelt = load_sounds({}).of(words).sounds
+    at = spelt.index(sounds) + 1  # the first is silence
+    speech = model.plan(spelt, maker.voice, maker.how(HIS.effect.steady))
+    more = round(wide * RATE)
+    start, end = (speech.starts[i] * FRAME for i in (at, at + len(sounds)))
+    return model.sound(speech)[max(0, start - more) : end + more]
+
+
+def _loud(sound: Samples, low: int, high: int, long: int, step: int) -> Samples:
+    """dB between two pitches, a moment at a time."""
+    hz = np.fft.rfftfreq(long, 1 / RATE)
+    moments = np.lib.stride_tricks.sliding_window_view(sound, long)[::step]
+    power = np.abs(np.fft.rfft(moments * np.hanning(long))) ** 2
+    return 10 * np.log10(power[:, (hz >= low) & (hz < high)].sum(axis=1) + 1e-12)
+
+
+@pytest.mark.parametrize("n", [20, 70])
+def test_he_stops_before_the_t_of_twenty(model: Kokoro, n: int) -> None:
+    """Swallowed, it was as little as 6 dB quieter than the word: "twenny"."""
+    for words in ("She has % stickers.", "It took % minutes.", "It's % past eight."):
+        words = words.replace("%", str(n))
+        word = _part(model, words, "ʔt", 0.12)
+        gap = _part(model, words, "ʔt", 0.0)
+        loudest = _loud(word, 80, 9000, 240, 60).max()
+        assert loudest - _loud(gap, 80, 9000, 240, 60).min() > 14, words
+
+
+@pytest.mark.parametrize("word", ["Hmm", "Mm"])
+def test_a_hum_is_only_a_hum(model: Kokoro, word: str) -> None:
+    """A vowel is loud above 600 Hz, and a hum isn't. "Hmm" had 0.1 s of one: "hem"."""
+    for after in (", I'm not sure about that.", ". Let me think.", ", that's good."):
+        sounds = "hmmm" if word == "Hmm" else "mmmm"
+        hum = _part(model, word + after, sounds, 0.0)
+        low, high = (_loud(hum, *x, 960, 240) for x in ((80, 450), (600, 3000)))
+        heard = np.maximum(low, high) > np.maximum(low, high).max() - 13
+        assert (high - low > -10)[heard].sum() * 0.01 <= 0.05, after
 
 
 def test_a_long_sentence_has_no_gap_or_click_where_its_pieces_meet(

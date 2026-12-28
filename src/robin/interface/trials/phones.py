@@ -107,7 +107,7 @@ def _is(ours: str, heard: str) -> bool:
 def missed(words: Sequence[str], heard: Sequence[str]) -> list[int]:
     """`words` are the sounds of each, and `heard` is what came. Which of the words lack
     a sound, or have one that they shouldn't? The "r" that Americans say doesn't count,
-    nor one sound between two words. Two do."""
+    nor one sound between two words. Two do. Nor does ʔ, which is only a gap."""
     came = [
         x.replace("ɚ", "ə").replace("ᵻ", "ɪ")
         for phone in heard
@@ -116,7 +116,7 @@ def missed(words: Sequence[str], heard: Sequence[str]) -> list[int]:
     want = [
         (x, i)
         for i, word in enumerate(words)
-        for x in _OURS.findall(re.sub(r"[^\wː]|[ˈˌ]", "", word))
+        for x in _OURS.findall(re.sub(r"[^\wː]|[ˈˌʔ]", "", word))
     ]
     cost = np.zeros((len(want) + 1, len(came) + 1))
     cost[:, 0], cost[0] = np.arange(len(want) + 1), np.arange(len(came) + 1)

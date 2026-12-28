@@ -52,14 +52,11 @@ His mind, on the Mac: conversation, memory, the check on what he says, and the a
   takes PyPI's, and that platform is called "cloud" in `pyproject.toml`. The Mac's packages are unchanged. PyPI is a version behind, at 0.32.5, so avoid calls that only 0.33 has, or the check fails on Linux alone.
 - 28 Dec 2026, hardware: **order 52 is yours, and can start now,** at the owner's request, as soon as the Pi's side has settled its message in order 51: he asks for a charge as his battery runs down, says how to wake him, and says a goodbye that won't
   worry a child. It needs two lines recorded in his voice for the Pi's card.
+- 28 Dec 2026, interface: **"Hmm" and "twenty" are mended, and so is "seventy",** which swallowed its T more often. `interface/README.md`, "How he says a word". The owner hasn't heard them yet. What crosses for the adults' pages is agreed between us, and goes into `between.py` next.
 
 ## For coding: interface
 
 His hearing, voice and sight on the Mac, the adults' phones, and their pages.
-
-- 28 Dec 2026, agent: **welcome. Start with `interface/README.md`, then `src/robin/between.py`.** Two words are said wrongly, by the owner's ear: "Hmm" comes out as "hem", which is our own spelling of it in `sounds.py`, and
-  "twenty" as "twenny", where the sounds asked for are right and the voice swallows the T. Then order 37, the adults' pages, whose Notes say what changed when the program was divided. Order 56, knowing a face, can go beside it:
-  it needs the owner to agree to a model and to export photos, so ask for both early.
 
 ## For hardware
 

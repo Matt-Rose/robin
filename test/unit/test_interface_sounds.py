@@ -133,10 +133,25 @@ def test_the_letter_a_isnt_the_word() -> None:
     assert sounds.of("the A-cat").sounds == "ði ˈAkˌat"
 
 
-@pytest.mark.parametrize("word", ["Mmm.", "Hmmm.", "Psst!"])
-def test_a_word_with_no_vowel_is_a_word(word: str) -> None:
-    known: dict[str, Entry] = {"mmm": "mm", "hmmm": "hmm", "psst": "pst"}
-    assert Sounds(known, guess).of(word).sounds[:-1] == known[word[:-1].lower()]
+def test_a_word_with_no_vowel_is_a_word() -> None:
+    assert Sounds({"psst": "pst"}, guess).of("Psst!").sounds == "pst!"
+
+
+@pytest.mark.parametrize("word", ["Hmm", "hmm", "HMM", "Hmmm", "hmmmmm", "Mm", "mmmm"])
+def test_a_hum_has_no_vowel_however_its_written(word: str) -> None:
+    """With one, "hmm" is "hem"."""
+    spelt = Sounds(KNOWN, guess).of(f"{word}, the cat.")
+    hum = spelt.sounds.split(",")[0]
+    assert hum == ("hmmm" if word[0] in "Hh" else "mmmm")
+    assert not spelt.guessed
+
+
+@pytest.mark.parametrize("word", ["twenty", "Twentieth", "seventy", "seventieth"])
+def test_the_t_of_twenty_isnt_swallowed(word: str) -> None:
+    """His voice says "twenny" unless it's told to stop before the T. The dictionary
+    says nothing of that."""
+    assert "nʔti" in said(f"{word} cat")
+    assert "nʔti" in said(f"{word}-one")
 
 
 @pytest.mark.parametrize("name", ["Zoe\u0308", "Zoë", "ZOË", "ｚｏë"])

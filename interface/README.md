@@ -205,6 +205,8 @@ Making that sound longer cured the sentence in the test and spoilt others, so it
 ### How he says a word
 
 - **`sounds.py` turns the whole sentence into sounds before anything is spoken.** First come the names, as the people file spells them, then the dictionary, then its endings, then a guess. If even the guess has no sound for something, **`say()` raises `Unsayable`, and there's no sound at all.** No word is dropped.
+- **"Hmm" and "Mm" have no vowel,** since with one they were "hem" and "um". **"Twenty" and "seventy" have a mark, ʔ, that stops his voice before the T,** which he swallowed: "twenny", and "seventy" more often than not. The dictionary's own sounds for them are right, and it's the voice that does it. Both by the owner's ear, 28 Dec 2026, then measured
+  in the sound itself: neither listener notices a swallowed T. "Ninety", "plenty", "winter" and "centre" don't need it. **"Shh" still ends in a vowel, "shuh",** and nobody has looked at that yet.
 - **A guessed word is said, and listed** in `Saying.guessed`, for the adults to put right. A spelling given to `load_sounds()` with the names wins over everything. **Where the adults' corrections are kept is for order 37.**
 - **`figures.py` turns figures into words first, and it's a closed list.** A figure is said only if the whole of what's written, with whatever touches it, is one of a few plain forms. Anything else is `Unsayable`, because **a wrong number is worse than a sentence that isn't said.**
   A refusal costs little: he's told, and says it again in words (order 40). He's asked to write numbers as he'd say them, and of his sentences on the judge's shelf only about 1 in 90 has a figure. Every form is in `test/interface_written.py`, with those that are refused.
