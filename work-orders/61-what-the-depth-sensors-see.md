@@ -1,0 +1,53 @@
+# 61 — Show what each depth sensor sees
+
+Status: queued
+Component: Safety controller
+Grade: opus
+Size: S
+Requires: none
+Gate: none
+
+## Review item
+
+The owner, 28 Dec 2026, about what hardware found that nobody had planned:
+
+> Yes please for order 1-4. […] I'm keen to write anything that can be written now before we order components so that we shake out incompatibilities.
+
+## Goal
+
+While he's parked, the Pi can ask the safety controller for the 64 distances that each forward depth sensor sees. Order 60 needs them to tell which sensor is which, and which way up.
+
+## Settled
+
+- **There's no way to see this today.** The status gives one number for both sensors together, `clearance_mm`. But `config.hpp` needs three answers for each, `transpose`, `flip_rows` and `flip_cols`, and the README's bench list says to find them by
+  holding a hand in one corner. If they're wrong, he takes the floor for an obstacle, or misses one.
+- **The depth sensors are read by the real program,** so it has to say, rather than a test program of its own. What's checked is then what runs.
+- **Only while he's parked,** and only when asked. Nothing about it may slow a loop that's driving.
+- **It says both:** the distances as the sensor gave them, and as the program uses them after turning and flipping. The first gives the answer, and the second proves it.
+- **Nobody acts on it.** It can't change a setting.
+
+## Your call
+
+- A new message, or one sensor's rows spread over several. Recommended: a new kind of message, so that the status doesn't grow.
+
+## Escalate if
+
+- Reading both grids out makes the loop late, even parked.
+
+## Done when
+
+- In simulation, a hand held in each corner of each sensor shows up in that corner, for all eight ways of mounting it.
+- Asked for while he's driving, nothing is sent, and the loop's timing is as before.
+- Its test fails when the rule about parking is broken on purpose. `check`, `sabotage`, `test-all` and `emulate` pass.
+
+## Do not
+
+- Change what the depth sensors do for stopping him.
+
+## Notes
+
+**From hardware, 28 Dec 2026:** the model has both sensors the same way up, but how each sensor's grid runs on its little board hasn't been checked against the maker's drawing. So expect to find out here.
+
+## Outcome
+
+## Verdict

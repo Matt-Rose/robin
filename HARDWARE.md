@@ -80,12 +80,15 @@ Proposed, checked against the Pi 5's pin functions. All signals are 3.3 V.
 - Overlays: `uart2-pi5`, `uart3-pi5`, `uart4-pi5`.
 - **Gyro:** one data wire serves both modes, joined to GPIO 2 and 9. GPIO17 high selects serial, low
   selects I2C; then pulse reset low. Serial gives angles and acceleration but no turn rates. Keep
-  I2C1 off in serial mode, because the gyro drives the line.
+  I2C1 off in serial mode, because the gyro drives the line. **Use serial** (hardware, 28 Dec 2026): mapping needs his heading, which
+  it sends by itself, and this chip's I2C timing is awkward for a Pi. The other lead stays, in case.
+  - It sits 41 mm behind the line between the driving wheels, in the middle, 123 mm up. (model)
 - **Lidar:** stop its motor when the robot is parked.
-  - It sweeps 186 mm above the floor. (maker's drawing, and model)
+  - It sweeps 186 mm above the floor, and its middle is 92 mm behind the line between the driving wheels. (maker's drawing, and model)
   - **His own three struts hide 23 degrees of the circle,** at 72 to 120 mm from its middle. Throw these away: 56 to 64 degrees to his left, 53 to 64 to his right, and 177 to 183, straight behind. Add a degree or two each side. Nothing else of his
     is in its way. (calculated from the model; not built)
-- USB: safety controller, microphones and speaker on the USB 2 ports; one camera on each USB 3 port.
+- USB: safety controller, microphones and speaker on the USB 2 ports; one camera on each USB 3 port. That's all four. If his Wi-Fi is too
+  weak inside the carbon frame, the Ethernet socket is free for a small Wi-Fi bridge. It isn't designed in: order 64's tool says whether it's needed.
 - **Supply:** the Pi isn't fed through its header. A 52Pi EP-0225 board feeds its USB-C socket, and offers 5.15 V at 5 A
   by USB Power Delivery (maker). The Pi should then allow its USB ports 1.6 A by itself, and other owners report
   that it does. **Set `usb_max_current_enable=1` as well:** the supply can give it.
@@ -122,6 +125,8 @@ Proposed, checked against the Pi 5's pin functions. All signals are 3.3 V.
 - **The left eye, B029001, has a microphone,** by its sellers' pages. It comes out of its metal case to be fitted, and the
   microphone will be taken off its board then, if that can be done cleanly. Until hardware says it's gone, assume that it
   works, and keep it switched off in software.
+- **Where the cameras are:** the head turns, nods and tilts about one point, 330 mm above the floor and 92 mm behind the line between the driving wheels. From there,
+  with the head level, the front of the right eye's lens is 59 mm forwards, 24 to the right and 57 up. The left's is 50, 24 to the left and 55 up, give or take 1.5. Both look 10° up. (model)
 - **The right eye** lists no microphone, where its maker lists them for other models. Check both cameras for a sound
   device when they arrive.
 

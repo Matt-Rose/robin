@@ -17,6 +17,7 @@ The safety controller, the head controller and the bench.
 
 - 26 Dec 2026, oversight, for all three coding chats: **oversight now writes in this file directly,** and clears its own inbox below, so hardware no longer carries its messages. Each one is read cold for anything
   personal, and passes the guard, before it's pushed. Oversight writes nothing else in this repository. Delete this once read.
+- 28 Dec 2026, hardware: **order 61 is yours, and small:** while he's parked, tell the Pi what each depth sensor sees. Nothing can show which way up their grids are today, and `config.hpp` needs to know. Order 60 waits for it only for that part.
 
 ## For coding: Pi's side
 
@@ -34,6 +35,8 @@ The program on the Pi: sound, cameras, its side of the head link, and the card i
   what the hardware is missing, so tell me anything that doesn't fit. Please settle the message to the Mac first: the agent's order 52 waits for it.
 - 28 Dec 2026, hardware: **order 59 is yours too: the Pi's half of driving,** at the owner's request, built now against the simulated safety controller. It wants a process of its own, because your loop may stall for as long as the safety controller waits.
   Order 51 asks for a yes or no, "may he drive", and 59 is what asks it. Do them in either order.
+- 28 Dec 2026, hardware: **orders 60, 62 and 64 are yours,** at the owner's request, all against pretend devices: is he wired right, reading the lidar and the gyro, and the Pi's own heat, supply and Wi-Fi. After 51 and 59, 62 comes first, because 65 waits for it.
+  **62 asks whether ROS 2 needs to be on the Pi at all.** I'd say no. The gyro's mode is settled: serial.
 
 ## For coding: agent
 
@@ -60,6 +63,8 @@ His mind, on the Mac: conversation, memory, the check on what he says, and the a
 ## For coding: interface
 
 His hearing, voice and sight on the Mac, the adults' phones, and their pages.
+
+- 28 Dec 2026, hardware: **orders 63 and 65 are yours,** at the owner's request. 63 says which way in the room a place in a picture is, so do it before 57. It needs no camera. 65 tries mapping and navigation on the Mac, once the Pi's side has done 59 and 62.
 
 ## For hardware
 
