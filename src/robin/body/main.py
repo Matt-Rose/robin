@@ -144,7 +144,7 @@ class Body:
         self._told = State.ASLEEP, 0, Sign(0)
         self._safety = Safety(open_safety, clock)
         self._symptoms = Symptoms(clock, starting)
-        self.battery = Battery(clock, battery_out)
+        self.battery = Battery(clock, battery_out, open_safety is not None)
         self._goodbye = Goodbye(power or NoPower(), clock)
         self._lines = lines or {}
         self._was_connected = False
@@ -190,7 +190,7 @@ class Body:
         self._updating.tick(
             self.attention.state is State.ASLEEP
             and not self.gate.holding
-            and (not self.battery.low or self.battery.charging),
+            and self.battery.may_update,
             self.gate.connected,
             self._head_shows() == Show.UPDATING,
             self._link is not None and self._link.updating,
@@ -227,6 +227,7 @@ class Body:
             self.battery.leaving,
             self.gate.connected,
             self._mouth.busy,
+            self._mouth.said,
             all(j is Joint.LIMP for j in joints),
             self._updating.busy,
             lambda: self._mouth.say(self._lines.get(Step.SLEEP, b"")),

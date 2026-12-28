@@ -14,6 +14,7 @@ from safety_sim import Robot
 from robin.body.battery import (
     ASK,
     BLIND,
+    BLINDLY,
     HOLDS,
     OWED,
     REST,
@@ -294,6 +295,36 @@ def test_a_short_charge_isnt_enough(pack: Callable[[float], Pack]) -> None:
     assert p.battery.may_drive
 
 
+def test_what_he_uses_between_two_charges_doesnt_count(
+    pack: Callable[[float], Pack],
+) -> None:
+    p = pack(0.09)
+    p.until(Step.PARKED)
+    p.plugged = True
+    p.run(3600 * OWED / (CHARGER - IDLE) * 0.9)
+    p.plugged = False
+    p.run(3600 * OWED / IDLE)
+    p.plugged = True
+    p.run(600)
+    p.plugged = False
+    p.run(REST + 5)
+    assert not p.battery.may_drive
+
+
+def test_with_a_silent_sensor_time_on_the_charger_counts(
+    pack: Callable[[float], Pack],
+) -> None:
+    p = pack(0.09)
+    p.until(Step.PARKED)
+    p.known, p.plugged = False, True
+    p.run(BLINDLY / 2)
+    assert p.battery.step is Step.PARKED
+    p.run(BLINDLY / 2 + 60)
+    p.plugged = False
+    p.run(REST + 5)
+    assert p.battery.may_drive
+
+
 def test_switched_on_flat_with_the_charger_in_he_stays_up(
     pack: Callable[[float], Pack],
 ) -> None:
@@ -338,6 +369,70 @@ def test_the_sensor_may_be_the_other_way_round(pack: Callable[[float], Pack]) ->
 # ---- what the Mac remembers ----
 
 
+def test_not_for_a_moment_does_he_forget_what_he_owes(
+    pack: Callable[[float], Pack],
+) -> None:
+    """The answer may come between two readings."""
+    p = pack(0.09)
+    p.until(Step.PARKED)
+    p.run(120)
+    p.cycle()
+    p.mac = False
+    p.run(2)
+    m = p.battery.news()
+    assert m and m.asking
+    answer = p.log.hear("r", m)
+    assert answer
+    p.battery.hear(answer)
+    assert not p.battery.may_drive
+    m = p.battery.news()
+    assert m and m.step is Step.PARKED and m.kept.owed == pytest.approx(OWED, abs=0.01)
+
+
+@pytest.mark.parametrize("hours, may", [(0.2, False), (0.8, True), (9, True)])
+def test_a_charge_counts_though_the_mac_wasnt_there(
+    hours: float, may: bool, pack: Callable[[float], Pack]
+) -> None:
+    p = pack(0.09)
+    p.until(Step.PARKED)
+    p.run(120)
+    p.cycle()
+    p.mac, p.plugged = False, True
+    p.run(3600 * hours)
+    p.plugged = False
+    p.run(5)
+    p.mac = True
+    p.run(REST + 5)
+    assert p.battery.may_drive is may
+
+
+def test_full_counts_though_the_mac_wasnt_there(
+    pack: Callable[[float], Pack],
+) -> None:
+    """Even if that took less than he owed."""
+    p = pack(0.09)
+    p.until(Step.PARKED)
+    p.run(120)
+    p.ah = HOLDS - 0.3
+    p.cycle()
+    p.mac, p.plugged = False, True
+    p.run(3600)
+    p.plugged = False
+    p.run(5)
+    p.mac = True
+    p.run(REST + 5)
+    assert p.battery.may_drive
+
+
+def test_no_update_before_the_first_reading() -> None:
+    now = 0.0
+    waits = Battery(lambda: now)
+    alone = Battery(lambda: now, expected=False)  # with no safety controller at all
+    assert not waits.may_update and alone.may_update
+    now = REST + 1  # it doesn't answer, and perhaps the update mends that
+    assert waits.may_update
+
+
 def test_he_wont_drive_until_the_mac_has_said_what_it_remembers(
     pack: Callable[[float], Pack],
 ) -> None:
@@ -372,6 +467,7 @@ def test_switched_off_and_on_he_still_owes_a_charge(
     p.cycle()
     p.run(600)
     assert p.battery.step is Step.PARKED and not p.battery.may_drive
+    assert not p.battery.may_update
     p.plugged = True  # nor does the higher voltage that a charger gives it
     p.run(120)
     p.plugged = False
@@ -468,11 +564,37 @@ def test_he_says_goodbye_and_switches_himself_off() -> None:
     said = w.ms
     while not w.power.asked:
         w.run(10)
-        assert w.ms - said < 1000 * LIMP + 1500
+        assert w.ms - said < 1000 * (BEGIN + LIMP)
     assert not any(w.head.get(f"{n}_torque") for n in ("nod", "roll", "turn"))
     assert w.speaker.heard == 2 * LINE
     assert w.got(Asleep)[-1].why == "battery"
     assert not w.wrong
+
+
+@pytest.mark.parametrize("away", [False, True])
+def test_something_else_that_he_was_saying_isnt_his_goodbye(away: bool) -> None:
+    w = flat()
+    w.lines[Step.SLEEP] = b"\5\6" * VOICE_RATE
+    w.start()
+    w.wake()
+    while w.got(Charge)[-1].step is not Step.SLEEP:
+        if w.ms % 900 == 0 and w.ms > 9000:
+            w.mac.say(Speak(1, None, False))
+            w.mac.say(Voice(LINE[:VOICE_RATE]))
+            w.mac.say(Voice(LINE[:VOICE_RATE]))
+            w.mac.say(SpeakEnd())
+        w.run(100)
+    w.net.away = w.net.stalled = away
+    w.run(5000)
+    if away:
+        assert w.speaker.heard.endswith(w.lines[Step.SLEEP])
+        return
+    assert not w.power.asked  # though he has been quiet for 3 s
+    w.mac.say(Speak(2, None, False))
+    w.mac.say(Voice(b"\3\4" * (VOICE_RATE // 2)))
+    w.mac.say(SpeakEnd())
+    w.run(9000)
+    assert w.power.asked and w.speaker.heard.endswith(b"\3\4" * 100)
 
 
 def test_without_the_mac_he_says_it_himself() -> None:
@@ -563,6 +685,18 @@ def test_no_update_begins_once_hes_low() -> None:
     assert w.pico
     w.pico.set("charger", 1)
     w.run(5000)
+    assert w.job.began
+
+
+def test_an_interrupted_update_isnt_finished_on_a_flat_battery() -> None:
+    """That one doesn't wait for the Mac. Perhaps the battery is what interrupted it."""
+    w = flat()
+    w.job.offer("repair-a")
+    w.run(12_000)
+    assert not w.job.began
+    w = flat(13_200)
+    w.job.offer("repair-a")
+    w.run(15_000)
     assert w.job.began
 
 

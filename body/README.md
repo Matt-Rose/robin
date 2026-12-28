@@ -380,17 +380,17 @@ still is, is the same one. What happens while the Mac is away is told when it's 
 | Step | When | What he does |
 |---|---|---|
 | `ask` | A quarter left, by counting. Or his voltage looked low while he drove, and recovered | Carries on. The Mac asks for a charge |
-| `parked` | A tenth left, or `Battery.LOW` | Won't drive until he's charged. Still sees, hears and talks. No update begins |
+| `parked` | A tenth left, or `Battery.LOW` | Won't drive until he's charged. Still sees, hears and talks. No update begins, nor before the first reading after a start |
 | `sleep` | `Battery.EMPTY` | Says goodbye, lets his head down, and shuts the Pi down |
 
 - **`Body.battery.may_drive` is the yes or no** for whatever drives him. It's to be asked before arming, and all the while.
 - **A low voltage is believed once he has stood still for 10 s,** because driving pulls it down. Meanwhile he may not drive.
-- **A step is never taken back,** except by a charge: 1.5 Ah have to go in, or he has to be seen to be full (14.2 V or more, and 0.4 A or less, for a minute). The charger suspends every step.
+- **A step is never taken back,** except by a charge: 1.5 Ah have to go in, or he has to be seen to be full (14.2 V or more, and 0.4 A or less, for a minute). What he uses in between is added back. If the battery's sensor is silent, 3 hours on the charger will do. The charger suspends every step.
 - **A missing reading stops nothing.** The fault list has it.
 - **The Pi remembers nothing, so the Mac keeps the count, and what he still owes.** He won't drive until the Mac has answered, because he may owe a charge from before. The count holds through a restart of the Pi. After he has been
   switched off it's unknown until he's full, because he may have been charged with nobody counting.
 - **Charged while he was off,** he can't have seen it. So if he owes a charge from before, and stands at 13.2 V or more for a minute, that counts as one.
-- **His goodbye** is the Mac's to say. It has 8 s to begin, and may choose to say nothing. Only if it can't be reached does he play `sleep.wav`, and at the step before, `parked.wav`. Both come from the card's private folder: one channel,
+- **His goodbye** is the Mac's to say. It has 8 s to begin, whatever he was saying before, and may choose to say nothing. Only if it can't be reached does he play `sleep.wav`, and at the step before, `parked.wav`. Both come from the card's private folder: one channel,
   16 bits, 48,000 a second. Without them he goes quietly.
 - **He can't shut the Pi down, only ask.** He makes the file `/run/robin/off`, and `robin-off.path` does that one thing. Plugged in before that, he stays. He never does it while an update is going in.
 - **Then the head can't hear the Pi, so it shows its one dim amber light,** until the cut-off or the switch.

@@ -88,6 +88,8 @@ Done, 28 Dec 2026, in simulation, by Opus in the Pi's side session, where the or
 - **Added: the Mac remembers that he owes a charge,** because switching him off and on makes the Pi forget it. He won't drive until the Mac has answered.
 - **Added: 13.2 V at rest counts as a charge while he was off.** A guess.
 - **The rest that the order names is for others:** stopping the lidar's motor is order 62's, and disarming is order 59's, which asks `may_drive`.
+- **Reviewed:** six findings, all fixed. The worst could have wiped the Mac's note that he owes a charge.
+- **Added: if the battery's sensor is silent, 3 hours on the charger count as a charge,** so that a broken sensor can't strand him.
 - **Nothing is missing in the hardware.** What to measure is in `MESSAGES.md`.
 
 ## Verdict

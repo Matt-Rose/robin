@@ -24,26 +24,31 @@ RESTED_MV = 13_200  # after hours unseen: at least this means that he was charge
 SURE = 60.0  # s that either has to last
 BLIND = 600.0  # s without a reading, after which the count means nothing
 STEADY = 2.0  # s between readings. Longer, and what went in meanwhile isn't counted
+BLINDLY = 3 * 3600.0  # s on the charger that count as OWED, if its sensor is silent
 AGAIN = 60.0  # s until the Mac hears the same again, so that what it keeps is recent
 STEPS = list(Step)
 
 
 class Battery:
-    def __init__(self, clock: Callable[[], float], out: int = 1) -> None:
+    def __init__(
+        self, clock: Callable[[], float], out: int = 1, expected: bool = True
+    ) -> None:
         """`out`: 1 if a positive current means out of the battery, or -1. It depends
-        on how the sensor was soldered in."""
+        on how the sensor was soldered in. `expected`: is there a safety controller to
+        read it, as far as anybody knows?"""
         self._clock, self._out = clock, out
         self.step = Step.FINE
         self.charging = False
         self._status: Status | None = None
         self._asking = True  # what does the Mac remember?
-        self._answer: Kept | None = None  # it, until there's a status to check it by
         self._left: float | None = None  # Ah
         self._used = 0.0  # Ah since the start, to bring an answer up to date
         self._owed = 0.0  # Ah to go in before he may drive
+        self._was_full = False  # seen since the start
         self._unseen = False  # may he have been charged while nobody was counting?
         self._read_at: float | None = None
-        self._moved_at = clock()
+        self._waits_until = clock() + REST if expected else -math.inf
+        self._tick_at = self._moved_at = clock()
         self._pause = False  # low while he was driving. It may only be the driving
         self._full_since = self._high_since = math.inf
         self._told: Charge | None = None
@@ -62,13 +67,25 @@ class Battery:
         return self.step in (Step.PARKED, Step.SLEEP)
 
     @property
+    def may_update(self) -> bool:
+        """It must last until that's done. A low reading is enough to wait, at rest or
+        not. Just after the start there's none, so then he waits for the first one."""
+        if self.charging:
+            return True
+        if self._status is None:
+            return self._clock() >= self._waits_until
+        low = self._status.battery in (Level.LOW, Level.EMPTY)
+        return not (low or self.low)
+
+    @property
     def leaving(self) -> bool:
         return self.step is Step.SLEEP
 
     def hear(self, m: Counted) -> None:
-        if self._asking:
+        if self._asking and self._status:
+            if m.kept:
+                self._remember(m.kept, self._status)
             self._asking = False
-            self._answer = m.kept
 
     def tick(self, status: Status | None) -> None:
         """`status`: the last that the safety controller said, or None if it never has.
@@ -77,9 +94,7 @@ class Battery:
             return
         now = self._clock()
         self._status = status
-        if self._answer:
-            self._remember(self._answer, status)
-            self._answer = None
+        passed, self._tick_at = min(now - self._tick_at, STEADY), now
         plugged = Hazard.CHARGER in status.hazards
         if plugged or self.charging or _moving(status):
             self._moved_at = now
@@ -89,6 +104,8 @@ class Battery:
             if self._read_at is not None:
                 self._count(status, now - self._read_at)
             self._read_at = now
+        elif plugged:
+            self._owed = max(self._owed - OWED * passed / BLINDLY, 0)
         self._look_for_a_charge(status, now)
         if plugged:
             self._pause = False
@@ -108,8 +125,8 @@ class Battery:
         self._used += out
         if self._left is not None:
             self._left = min(max(self._left - out, 0), HOLDS)
-        if self.charging and out < 0:
-            self._owed = max(self._owed + out, 0)
+        if self._owed > 0:
+            self._owed = min(max(self._owed + out, 0), OWED)
 
     def _look_for_a_charge(self, s: Status, now: float) -> None:
         known = s.battery is not Level.UNKNOWN
@@ -121,6 +138,7 @@ class Battery:
             self._full_since = min(self._full_since, now)
         if now - self._full_since >= SURE:
             self._left, self._owed, self._unseen = HOLDS, 0, False
+            self._was_full = True
         rested = now - self._moved_at >= REST
         if not (known and self._unseen and rested and s.battery_mv >= RESTED_MV):
             self._high_since = math.inf
@@ -133,14 +151,21 @@ class Battery:
 
     def _remember(self, kept: Kept, s: Status) -> None:
         """The safety controller only stops when he's switched off or his battery is cut
-        off. If it has been on all along, nobody has charged him unseen."""
+        off. If it has been on all along, nobody has charged him unseen. What went in or
+        out since the start counts too, because the Mac may have been away."""
+        if self._was_full:
+            return
         since = s.uptime_ms / 1000 - kept.uptime
         if s.boot == kept.boot and 0 <= since <= BLIND:
             if self._left is None and kept.left is not None:
                 self._left = min(max(kept.left - self._used, 0), HOLDS)
         else:
             self._unseen = True
-        self._owed = max(self._owed, kept.owed)
+        if kept.owed > 0:
+            since_then = min(max(kept.owed + self._used, 0), OWED)
+            self._owed = max(self._owed, since_then)
+        if self._owed > 0:
+            self.step = _later(self.step, Step.PARKED)
 
     # ---- judging ----
 

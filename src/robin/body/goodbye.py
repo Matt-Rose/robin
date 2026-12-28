@@ -64,7 +64,8 @@ class Goodbye:
     def __init__(self, power: Power, clock: Callable[[], float]) -> None:
         self._power, self._clock = power, clock
         self._since = self._gone_at = math.inf
-        self._heard_at = -math.inf  # when he last made a sound, since then
+        self._talked_at = -math.inf
+        self._said = 0  # sentences before this began
         self._recorded = False
         self.over = False  # he has said it, and sleeps from here on
 
@@ -73,30 +74,31 @@ class Goodbye:
         due: bool,
         connected: bool,
         talking: bool,
+        said: int,
         limp: bool,
         busy: bool,
-        play: Callable[[], bool],
+        play: Callable[[], object],
     ) -> None:
-        """`busy`: his card is being written to. `play` begins the recording, and is
-        False if there's none."""
+        """`said`: how many sentences he has begun, ever. `busy`: his card is being
+        written to. `play` says the recording, if there is one."""
         now = self._clock()
         if not due:
             self._since = self._gone_at = math.inf
-            self._heard_at, self._recorded, self.over = -math.inf, False, False
+            self._recorded = self.over = False
             return
-        self._since = min(self._since, now)
+        if self._since == math.inf:
+            self._since, self._said = now, said
         if talking:
-            self._heard_at = now
-        spoke = self._heard_at > -math.inf
-        if not connected and not spoke and not self._recorded:
+            self._talked_at = now
+        if not (connected or self._recorded) and said == self._said:
             self._recorded = True
             if play():
-                self._heard_at = now
-                return
-            self._heard_at = now - QUIET
+                self._talked_at = now
+        # He may have been in the middle of something else. So the Mac always has its
+        # time to begin.
         waited = now - self._since
-        finished = now - self._heard_at >= QUIET if spoke else waited >= BEGIN
-        if finished or waited >= MOST or self._recorded and not spoke:
+        quiet = now - self._talked_at >= QUIET
+        if quiet and (self._recorded or waited >= BEGIN) or waited >= MOST:
             self.over = True
         if not self.over:
             return

@@ -64,6 +64,7 @@ class Mouth:
         self._played = 0  # the last that the speaker said
         self._news: list[Speaking] = []
         self._from = self._to = -math.inf  # when he last made a sound
+        self.said = 0  # sentences that he has been given, ever
         self._naming = (
             -math.inf,
             -math.inf,
@@ -90,6 +91,7 @@ class Mouth:
         start = self._given + len(self._waiting) // 2
         self._open = _Sentence(number, answers, named, start)
         self._sentences.append(self._open)
+        self.said += 1
 
     def add(self, data: bytes) -> None:
         if self._open is None:  # the rest of something that was stopped
