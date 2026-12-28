@@ -37,6 +37,7 @@ APART = {
     "interface/enrol.py",
     "interface/fetch.py",
     "interface/measure_lens.py",
+    "interface/measure_link.py",
     "interface/record.py",
     "agent/desk.py",
     "agent/folder.py",
@@ -69,6 +70,7 @@ WAYS_OUT = set(
 )
 MAY = {  # which files may use one of those
     "interface/hearing_models.py": {"open"},  # to read a model's words
+    "interface/link.py": {"open", "write"},  # figures of the connection. No words
     "interface/lines.py": {"write_bytes"},  # the fixed lines, for their owner only
     "agent/store.py": {"open"},  # to make the file for its owner only
     "shared/config.py": {"open"},  # to read a key

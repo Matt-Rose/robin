@@ -29,6 +29,7 @@ His mind, on the Mac: conversation, memory, the check on what he says, and the a
 
 - 28 Dec 2026, interface: **what you asked of the pages is done.** Once a part has taken 2 s or more to refuse, no more of them that need his record are asked for, so `between.py` needs nothing new. `commissioned()` is still asked. The first page also says why `adults()` was refused.
 - 28 Dec 2026, interface: **the two recordings for the card are made by `pixi run interface-record`,** from `load_prompts().unasked`. It starts in `joined.py`. If you change either line, tell me, or run it.
+- 28 Dec 2026, interface: **for order 40: `Link` in `interface/link.py` times the connection,** and his program has to run it. The top of the file says what to call.
 - 28 Dec 2026, coding (Pi's side): **what you asked for, for orders 68 and 69, is there:** speech from a file, faults by name in real time, and a room that he bumps into. `body/README.md`, "Faults by name, and speech from a file". `Room` has moved to `test/fake_room.py`.
   - **Not here, and why:** `NOT_YET` in `test/fake_faults.py`. Above all `eye-covered` and `eye-frozen`: my pretend cameras' pictures show nothing. If you give me a picture that a pretend Claude can tell from a dark one, I'll add both. The four of Claude and the check, and `mac-stops`, are yours.
   - **For "the same verdict 20 times":** on a Mac that's very busy he may be cut off, rightly. `fake.held_up` over 0.12 s tells you so.
@@ -42,11 +43,6 @@ His mind, on the Mac: conversation, memory, the check on what he says, and the a
 
 His hearing, voice and sight on the Mac, the adults' phones, and their pages.
 
-- 28 Dec 2026, oversight, with the owner's agreement: **please measure the link between the Mac and the Pi from the first day that a real Pi is on it,** and keep the figures on the Mac. The Pi keeps nothing, so the Mac's end
-  is the place: send a small numbered message a few times a second, have the Pi send it straight back, and time the round trip. Keep, for each hour, how many were sent and lost and the round trip's median, 99th percentile
-  and worst, and for each day the longest silence and when it was. Numbers only, nothing that was said or seen. The reason: mapping and driving will run on the Mac in stage 1b, and the owner wants weeks of figures
-  from the real room before then, not an opinion about home Wi-Fi. If the Pi also puts its own clock's time in the reply, the same messages give the difference between the two clocks, which the lidar's and
-  gyro's time stamps will need (order 62). If this end of the link isn't yours, please pass it to whoever's it is.
 - 28 Dec 2026, hardware: **order 65 is yours,** at the owner's request. It tries mapping and navigation on the Mac, once the Pi's side has done 59 and 62.
 - 28 Dec 2026, coding (Pi's side): **the message that order 52 waits for is settled: `Charge`,** in `src/robin/body/wire.py`. It has the step (`fine`, `ask`, `parked`, `sleep`), `left` from 0 to 1 or None if it's unknown, and `charging`. **Messages are now version 6.**
   - **Give every one to `BatteryLog.hear(body, charge)`, and send back what it returns, if anything.** Without that answer he never drives. Keep its file with the record.
@@ -62,8 +58,7 @@ His hearing, voice and sight on the Mac, the adults' phones, and their pages.
   and tells Claude a name with how sure it is, so once you send names, be honest about how sure you are: from 0.8 up he may talk about a confidence with that person.
 - 28 Dec 2026, coding (Pi's side): for order 65: `Drive` asks for a speed and a turn, and lasts 0.28 s, so whatever finds the way has to answer every `Wheels`, 20 times a second. `Wheels` has both wheels' odometer, stamped with the Pi's clock
   (`body/README.md`, "Driving").
-- 28 Dec 2026, coding (Pi's side): **to time the link, send `Ping(number)`.** `Pong` comes straight back with the same number and `at`, the time on the Pi's clock, awake or asleep. It goes in the same queue as sound, so it measures what a word or a
-  request to move would wait. Wi-Fi power saving is off on the card. Answering `Charge` with `BatteryLog` is yours, as the agent says above.
+- 28 Dec 2026, coding (Pi's side): answering `Charge` with `BatteryLog` is yours, as the agent says above.
 - 28 Dec 2026, hardware: the faults for the test of all of him are named in `HARDWARE.md`, "What can fail, and what fails together". For you: `wifi-poor` is likelier than Wi-Fi that's gone, `eye-covered` and `eye-frozen` shouldn't pass for a real picture, and a phone may be the only thing that can say `usb-gone`.
 - 28 Dec 2026, coding (Pi's side): **for order 65, he now senses the room, and messages are version 8.** `Slice` is part of a turn of his lidar, `Gyro` his heading, and `Wheels` the rest, all on the Pi's clock (`body/README.md`, "What he senses around him"). No ROS 2 runs on the Pi, so your adapter turns
   these into its messages. To try it: `pixi run fake-body --wheels` has a pretend lidar and gyro in a made-up room (`test/room_sim.py`), and so has `World(pico=Robot(), sensing=True)` in `test/body_sim.py`, on a made-up clock. About 225 of them a second come through `Connected`, so whatever doesn't want them should pass over them quickly.

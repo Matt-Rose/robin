@@ -375,6 +375,25 @@ pixi run interface-record   # parked.wav and sleep.wav, into ~/.config/robin/car
 
 **Not known:** how it sounds through his real speaker, how it's timed with his hearing and the check at work on the same Mac, and whether a word is said right that the dictionary has wrong. `interface/voice-sentences.toml` was the whole test.
 
+## The connection, in figures
+
+Mapping and driving will be steered from the Mac in stage 1b. The owner wants weeks of figures from the real rooms before then, so they're kept from the first day that there's a Pi.
+
+```bash
+pixi run interface-link             # what there is so far, day by day
+pixi run interface-link --measure   # measures until Ctrl-C. He does nothing else meanwhile
+```
+
+- **What's sent:** a small numbered message, 4 times a second, which the Pi sends straight back. It waits in the same queue as his voice.
+- **What's kept,** a line for each hour in `~/Library/Application Support/robin/link`, for its owner only: how many were sent, lost and late (over 0.15 s, as `pixi run wifi` counts it), the middle, the 99th in a hundred and the worst, the signal, the breaks, the longest silence and the longest absence. Numbers and times, and nothing that was said or seen.
+- **Lost** means that the connection broke first. Until it does, TCP sends again whatever the Wi-Fi drops, so poor Wi-Fi shows as late and not as lost.
+- **An absence may only mean that he was switched off.** The Mac can't tell.
+- **If this Mac was held up itself,** the report says so, because that looks like a silence.
+- **The two clocks:** `Link.difference()` says how far his is ahead, and by how much that may be wrong, for whatever puts the lidar's and gyro's times beside the Mac's. It isn't kept, since both clocks start again.
+- **If the program is killed,** the hour that it was in is lost.
+
+**Order 40 must** run it in his own program: the top of `link.py` says what to call. Different from `pixi run wifi`, which somebody carries him round for, and which loads the connection as his video would.
+
 ## Hearing and voice: the trial
 
 **Tried on 25 Dec 2026,** on the owner's Mac (M4, 16 GB) while it was busy with other work, so the times are at the slow end. Ten sentences, four of the

@@ -39,6 +39,7 @@ WHERE = "interface/where.py"
 CHART = "interface/chart.py"
 MEASURE = "interface/measure_lens.py"
 RECORD = "interface/record.py"
+LINK = "interface/link.py"
 COACH = "interface/coaching.py"
 
 # What is broken, the file from src/robin, the original text, and its replacement.
@@ -898,6 +899,60 @@ SABOTAGE: list[Rule] = [
         RECORD,
         "0o600",
         "0o644",
+    ),
+    (
+        "what never came back isn't counted",
+        LINK,
+        "self._in.lost += len(self._asked)",
+        "pass",
+    ),
+    (
+        "an old answer counts for a new connection",
+        LINK,
+        "self._asked.clear()",
+        "pass",
+    ),
+    (
+        "the slow answers hide behind the usual ones",
+        LINK,
+        "round(percentile(x.took, 0.99), 4)",
+        "round(median(x.took), 4)",
+    ),
+    (
+        "a silence that ended in a break isn't one",
+        LINK,
+        "        self._in.breaks += 1\n",
+        "        self._in.breaks += 1\n        self._heard = self._clock(), ''\n",
+    ),
+    (
+        "this program's own pause passes for the network's",
+        LINK,
+        "t - self._ticked - EVERY",
+        "0.0",
+    ),
+    (
+        "the clocks are compared by any answer",
+        LINK,
+        "min(self._recent)",
+        "self._recent[-1]",
+    ),
+    (
+        "one hour runs into the next",
+        LINK,
+        "!= self._in.hour",
+        "== ''",
+    ),
+    (
+        "anybody on the Mac can read the link's figures",
+        LINK,
+        "touch(mode=0o600)",
+        "touch(mode=0o644)",
+    ),
+    (
+        "a line that was cut off spoils the rest",
+        LINK,
+        "bad += 1",
+        "raise",
     ),
     (
         "a child can settle a request",
