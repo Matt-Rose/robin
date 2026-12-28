@@ -95,7 +95,8 @@ segno = ">=1.6.6"  # draws the code that a phone scans
 pillow = ">=13,<14"  # opens photos, for trying to know a face (order 56)
 
 # His voice, on the Mac's graphics chip. The cloud only checks the code, and takes it from PyPI, because conda-forge's
-# Linux builds leave out the type information, and then `typecheck` fails.
+# Linux builds leave out the type information, and then `typecheck` fails. PyPI is a version behind, at 0.32.5, so a call that only
+# 0.33 has would fail on the cloud alone.
 [tool.pixi.feature.agent.target.osx-arm64.dependencies]
 mlx = ">=0.32,<0.34"
 

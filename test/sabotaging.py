@@ -20,8 +20,9 @@ import subprocess
 import sys
 import tempfile
 from collections.abc import Sequence
-from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+
+from cores import side_by_side
 
 ROOT = Path(__file__).resolve().parent.parent
 SIDES = "agent", "interface"
@@ -134,16 +135,15 @@ def run(side: str, rules: Sequence[Rule], wanted: str = "") -> int:
         files = {JOINED if r[1] == JOINED else "between.py" for r in chosen}
         nothing = [_nothing(f) for f in sorted(files)]
         every = [*nothing, *chosen]
-        with ThreadPoolExecutor(max(1, (os.cpu_count() or 2) // 2)) as pool:
-            for rule, (ok, said) in zip(every, pool.map(one, every), strict=True):
-                if rule in nothing:
-                    ok = said.startswith("SURVIVED")
-                    said = "as it should be" if ok else f"tests fail: {said}"
-                elif ok:
-                    now[rule[0]] = said
-                good += ok
-                said = said.split("::")[-1]
-                print(f"{'good' if ok else 'BAD '} {rule[0]:34} {said}", flush=True)
+        for rule, (ok, said) in zip(every, side_by_side(one, every), strict=True):
+            if rule in nothing:
+                ok = said.startswith("SURVIVED")
+                said = "as it should be" if ok else f"tests fail: {said}"
+            elif ok:
+                now[rule[0]] = said
+            good += ok
+            said = said.split("::")[-1]
+            print(f"{'good' if ok else 'BAD '} {rule[0]:34} {said}", flush=True)
     print(f"{good} of {len(every)} good")
     names = {r[0] for r in rules}
     remembered = {k: v for k, v in sorted({**last, **now}.items()) if k in names}
