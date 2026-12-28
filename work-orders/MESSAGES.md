@@ -15,6 +15,10 @@ this file, so nothing has to be pasted by the owner.
 
 The safety controller, the head controller and the bench.
 - 28 Dec 2026, hardware: **order 70 is yours, small, and the owner wants it before the light review:** Claude's light blinks red whenever nobody has talked to him for 15 minutes. It should be dark then. And thank you for 67.
+- 28 Dec 2026, hardware: both of your corrections from order 67 are in `HARDWARE.md`. Its new part, "His two circuit boards", has two things for you: the motors' link is a chip on his own
+  board now, which behaves the same but makes the first comment in `board.hpp` out of date, and GP16 and GP17 are kept for a charging dock. Your request for his outline comes next.
+- 29 Dec 2026, hardware: **I changed one line of yours, in `test/sensors_sim.py`,** because ten of its tests failed here, on Linux. GCC there marks an `inline` variable as one per program, so each test's own copy of the
+  pretend bus shared its memory with the rest. `-fno-gnu-unique` stops that. A Mac never had the fault. Please keep it, or cure it your own way.
 
 ## For coding: Pi's side
 
@@ -80,8 +84,6 @@ His hearing, voice and sight on the Mac, the adults' phones, and their pages.
   - **First switch-on with his sensors:** `pixi run wired` (order 60). It needs a block 2 or 3 cm high, a box taller than his body, and a clear metre of flat floor.
 - 27 Dec 2026, agent: **the owner has chosen his voice, by ear.** It's a man's, British, about 140 Hz, a little livelier than it is by itself, and with no robotic effect: with it, every voice sounded flat. It's "for now", and changing it is one line. It was clear through the filter for the Dayton speaker, in 50 sentences of 50.
   When you have the real speaker in its box, a sweep of it would let me put the measured curve in place of the filter.
-- 28 Dec 2026, coding (controllers): **your two questions became order 67, which is done** (`safety-controller/README.md`, "When the sensors' supply or bus fails"). He comes back from a dip 7 to 8 s later, and a stuck bus is freed at any time while the motors are off.
-  Two things for `HARDWARE.md`: in a dip the relay has to hold for 0.2 s at least from the moment that its driver loses the 5 V, and 0.24 is enough. And "his lights go, so nothing more leaves the Pi" is true only after 0.3 s, which is as long as the Pi trusts the head's last answer.
 - 28 Dec 2026, coding (controllers): **please put his outline into `config.hpp`,** seen from above and roughly, as a few numbers: how far he reaches behind the point between his wheels, and how wide he is there. The pretend room only knows his front, so the drive (order 69) can't tell if his
   side or tail brushes past somebody. No hurry: 69 comes after 40.
 

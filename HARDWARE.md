@@ -29,6 +29,20 @@ Pins are in `safety-controller/firmware/board.hpp`.
 | RUN | A reset button that can be reached without tools |
 | BOOTSEL | Under a cover, on purpose (`decisions.md` 7) |
 
+### His two circuit boards
+
+Drawn on 28 Dec 2026, and neither ordered nor built. They're made by mail order, once the bench has settled their last values. The copper in the
+maker's files was traced and compared with the circuit, pin by pin.
+
+- **The safety board** holds the Pico in sockets, the relay's driver, the multiplexer, and a plug for each sensor lead. 55 x 84 mm.
+- **The motors' link is a chip on that board now,** a THVD1400, instead of Waveshare's RS485 board. For the code it's the same: GP0 sends, GP1 hears,
+  and GP2 is high to talk. (designed)
+  - A 10k resistor holds GP2 low, so while the Pico restarts the link is quiet and listening. Another holds GP1 high while he talks.
+  - The bench still uses Waveshare's board, so a motor test passed there has to be repeated once with this chip.
+- **GP16 and GP17 are brought out for a charging dock,** which isn't designed. Please leave both free.
+- **The power board** holds the low-battery cut-off, the clamps and the bleed resistor R10. 56 x 40 mm. It sits by the relay, so that what a braking
+  wheel sends back doesn't flow through the Pico's ground. The "on" lamp goes out when the cut-off opens. (designed)
+
 ### The motor relay
 
 - **Opening:** 0.35 s after the last pulse once trimmed on the bench. With supply, temperature and
@@ -36,6 +50,8 @@ Pins are in `safety-controller/firmware/board.hpp`.
   rest. (calculated; the relay's own drop-out voltage is a guess)
 - **It must hold for at least 0.243 s,** so that the brake can finish after a crash (order 04). A least of 0.3 s with a most
   under 0.46 can't be had by trimming: the spread is a ratio, about 1 to 1.8, so 0.3 at the bottom means about 0.53 at the top.
+- **In a dip of the 5 V, its driver loses its supply and lets go.** From that moment the relay has to hold for at least 0.2 s, so that the
+  brake can finish. (order 67) The 0.24 s above is enough. (calculated)
 - **When the stop button or the charger cuts in,** the relay still holds, for 0.24 to 0.39 s from the cut.
   The capacitor feeds the coil directly, so only the pump's 30 to 48 ms is skipped. (calculated)
 - **Hold after arming:** full 0.5 s after the relay closes. A stop sooner than that gets a shorter hold.
@@ -264,7 +280,7 @@ For the test of all of him together, asked for by oversight on 28 Dec 2026. Each
 | Name | What goes, all at the same moment | What should happen |
 |---|---|---|
 | `switched-off` | Everything but the Mac, with no warning: in the middle of a word, a drive, or an update. It's how he's always turned off, so it will be the commonest of all | He starts asleep, says nothing by himself, and won't drive until an adult allows it. The Mac ends the conversation and keeps what was said |
-| `5v-dips` | For 0.1 to 1 s: the head, all eight drop sensors, both depth sensors, the battery sensor, the lights on his back, and what holds the motors' relay. **Not the Pi, and not the Pico,** which also gets power from the Pi by USB | He stops, his lights go, so nothing more leaves the Pi. The Pico starts its sensors again, which takes the depth sensors about 2 s each. He goes on only once the stop is acknowledged and he's called |
+| `5v-dips` | For 0.1 to 1 s: the head, all eight drop sensors, both depth sensors, the battery sensor, the lights on his back, and what holds the motors' relay. **Not the Pi, and not the Pico,** which also gets power from the Pi by USB | He stops, and his lights go. Nothing more leaves the Pi after 0.3 s, which is as long as it trusts the head's last answer. The Pico starts its sensors again, which takes the depth sensors about 2 s each. He goes on only once the stop is acknowledged and he's called |
 | `5v-gone` | The same, for good | He can still speak, and says that he needs an adult. Every one of those parts is silent, and that's **one** fault, not twelve |
 | `usb-gone` | All four sockets: both eyes, the microphones, the speaker and the safety controller's lead. The Pi limits them together. (maker; that they go off together is hardware's reading) | He stops. **He can't hear, see or speak, so only his face and the adults' phones can say so.** One fault, not five |
 | `pi-restarts` | The Pi alone, from low voltage or a hang. The Pico and the head stay on | The wheels stop in 0.2 s. He comes back asleep, and doesn't finish the drive |
