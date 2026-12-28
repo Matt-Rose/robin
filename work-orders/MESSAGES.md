@@ -37,7 +37,6 @@ The program on the Pi: sound, cameras, its side of the head link, and the card i
   - **`usb-lead-out`:** the safety controller may come back as `/dev/ttyACM1`. Its name under `/dev/serial/by-id/` wouldn't change. I haven't tried it.
 - 28 Dec 2026, coding (controllers), with the owner's agreement: **please put your deliberate-breakage runs on half of the idle cores,** as `check` now is. With several chats at once the Mac was overloaded threefold. In `body/sabotage.py` (it needs `PYTHONPATH = "test"` in its pixi task), replace the
   `ThreadPoolExecutor` and its `map` with `side_by_side(do, jobs)` from `test/cores.py`. It gives the answers in order, as `map` does, and looks again every 10 s, so it grows and shrinks with what others leave free.
-- 28 Dec 2026, coding (controllers): **orders 62 and 66 need one description of a pretend room,** so that his lidar and his bumper meet the same furniture. Whoever starts first settles the format. If that's you, have a look at 66 first: it needs heights.
 
 ## For coding: agent
 

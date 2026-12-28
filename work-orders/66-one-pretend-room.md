@@ -4,7 +4,7 @@ Status: queued
 Component: Safety controller
 Grade: opus
 Size: M
-Requires: none
+Requires: 62
 Gate: none
 
 ## Review item
@@ -23,11 +23,18 @@ The safety controller's simulator takes a whole room, with walls on every side a
 - **One description of the room, and both read it.** Two would drift apart. It's small and plain: walls and boxes as straight pieces with a bottom and a top, round legs, and edges with a drop.
 - **Heights matter.** The lidar sees only at 186 mm above the floor, the bumper touches from 39 to 59, and the depth sensors see from the floor upwards. A table is four legs and a top.
 - **The knobs that exist stay,** and mean the same. Hundreds of tests rest on them.
+- **The format, agreed with the Pi's side, 28 Dec 2026.** `test/room.py`: plain Python that imports nothing of ours, so that anything can read it without starting a simulator.
+  - On one floor plan, in mm. Both sides measure alike already: the point between his wheels, x ahead when his heading is 0, y to the left, and headings in radians, counterclockwise.
+  - A `Wall` is a straight piece, with two ends, a bottom and a top. A `Leg` is upright and round: a middle, a radius, a bottom and a top. A `Step` is an edge of the floor: two ends, and how far down it is on the right of the way from the first to the second.
+    A box is four walls, and a table's top is four thin ones.
+  - A `Room` holds them by name. They can be added, moved and taken away at any moment, so whoever reads it looks again each time.
+  - `room.at(height)` gives the walls and legs that cover that height. The lidar asks for 186 mm (`shape.LIDAR`).
+- **The first room is the Pi's side's `ROOM`,** from `test/room_sim.py`, with heights. This order changes `PretendLidar` and `test_body_around.py` to read it, in the same commit, with the Pi's side's agreement.
 - **Things may come and go while he drives,** by name: a person steps in his way, a chair has moved.
 
 ## Your call
 
-- The format, and where it lives. Agree it with the Pi's side first, because order 62's lidar has to read it. If 62 has already settled one, use that.
+- How the room reaches the simulator, which is C++: `core/` isn't touched, and the simulator is told whenever the room changes.
 
 ## Escalate if
 
