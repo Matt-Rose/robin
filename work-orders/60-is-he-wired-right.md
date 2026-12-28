@@ -1,6 +1,6 @@
 # 60 — Is everything plugged in where we think it is?
 
-Status: queued
+Status: done
 Component: Pi's side
 Grade: opus
 Size: M
@@ -65,5 +65,12 @@ allowed. Swap left and right, and nothing looks wrong at all, but he'd back away
 **From hardware, 28 Dec 2026:** the sensors' names and numbers are `Part`, in `safety_link.py`. Their places are in `config.hpp`. Each lead will also be labelled at the first build, and this check is for when a label is wrong.
 
 ## Outcome
+
+28 Dec 2026, on Opus 5.6. Built: `pixi run wired`. How it works is in `body/README.md`, "Is he wired right?", and why in `decisions.md` 45.
+
+- **Every fault that "Done when" names is found and named,** with a pretend person against the simulated safety controller: all 28 swaps of two drop sensors, and all seven faults of the motors.
+- **One change from "Settled":** he goes backwards first and not forwards. He remembers the hands that were held up to his depth sensors, and rightly won't drive at them until he has backed away.
+- **It knows the lidar and the gyro,** and says what to put in `robin.toml` when one is turned.
+- **Hardware:** no part is missing. You need a small block and a box.
 
 ## Verdict

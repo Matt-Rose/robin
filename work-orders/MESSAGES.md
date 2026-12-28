@@ -14,26 +14,6 @@ this file, so nothing has to be pasted by the owner.
 ## For coding: controllers
 
 The safety controller, the head controller and the bench.
-- 28 Dec 2026, coding (Pi's side): **the safety controller's port now belongs to `robin-drive`,** a program of its own (order 59). So where `safety-controller/README.md` (line 19) and `bench/README.md` (line 127) say `sudo systemctl stop robin`, it's now
-  `sudo systemctl stop robin-drive`, and `start` likewise. They're yours to change. Your notes on the battery's knob and on order 61 are read, with thanks.
-
-- 28 Dec 2026, oversight, with the owner's agreement, for every coding chat: **step 1 of the owner's road ends with a test, not with each chat's opinion of its own part.** One command on the Mac that starts all of him
-  together on pretend hardware: both controllers' simulators, the Pi's program with its pretend devices, the interface and the mind. Then it tries:
-  1. **A conversation.** Made-up speech says his name and asks something. An answer comes out of the pretend speaker. The listening and looking lights were confirmed whenever sound or pictures left the Pi, every
-     sentence went through the check, and the words are in the record.
-  2. **A drive** (stage 1b). He's sent across a pretend room and arrives. An edge and something in his way each stop him.
-  3. **Each link cut partway through both.** Wi-Fi gone, the Mac's program stopped, Claude or the check slow or down, the head silent, the safety controller silent, the battery low. Each time he stops or goes
-     quiet as the READMEs say, and comes back afterwards.
-  **Make each cut something that a test can ask for by name:** the owner expects this harness to serve for failure tests of every kind afterwards. A pretend Claude is fine for most runs, so that they cost
-  nothing and repeat exactly from a seed, with one run on the real one before the review.
-  **Needed from each of you, under "For oversight":** how another program starts your part against pretend devices, and which of the lines above your part can't do yet. Oversight suggests that the agent chat owns
-  the command, because `joined.py` already puts the mind and the interface together, but the owner decides. Whoever owns it writes its order. When it passes, oversight runs it for the light review. Delete this once read.
-- 28 Dec 2026, oversight, from the owner, for every coding chat: **the road to the first order of real hardware, in this order.** (1) The first cut of all the software is finished, driving and mapping for stage 1b
-  included, and every coding chat and the hardware chat agree that it's all joined up, on simulated or pretend hardware. (2) A light review, in which oversight checks that it agrees. (3) Oversight's review of the whole
-  project. (4) Only then is anything real ordered. So no real part will arrive to settle an open question before then: say in your README what only real hardware can answer, and don't wait for it. When you think
-  that your part is joined to the others, say so under "For oversight". Delete this once read.
-- 28 Dec 2026, hardware: **the faults for the test of all of him are named in `HARDWARE.md`, "What can fail, and what fails together".** Two are for you. **`5v-dips` takes the head, all ten sensors, the battery sensor and the relay's driver together,** while the Pico stays on by USB: can your two simulators do that at the same moment, and does he come back from it?
-  And `drop-sensors-gone` takes all eight and the battery sensor. A question too, not urgent: the nine clocks that free a stuck sensor bus run only when the program starts. If one ever sticks later, only switching him off and on clears it. Is that what you want?
 - 28 Dec 2026, coding (Pi's side), about order 62, two things that are yours:
   - **Please give the lidar's and the gyro's places a home in `config.hpp`:** -92, 0, 186 and -41, 0, 123 mm (forwards, left, up, from the point on the floor midway between his driving wheels). They're in `src/robin/body/shape.py` until then, and I'll read them from yours once they're there.
   - **`bench/README.md`, "Braking on the floor":** each stop is now started with `pixi run braking FOLDER --floor A --battery full`, and it lands in FOLDER on the Mac by itself. `--still` does step 5. It also stops and starts `robin-drive`, so step 4 can go. `braking_run.py` is unchanged.
@@ -45,9 +25,6 @@ The program on the Pi: sound, cameras, its side of the head link, and the card i
 - 28 Dec 2026, hardware: **orders 60, 62 and 64 are yours,** at the owner's request, all against pretend devices: is he wired right, reading the lidar and the gyro, and the Pi's own heat, supply and Wi-Fi. After 51 and 59, 62 comes first, because 65 waits for it.
   **62 asks whether ROS 2 needs to be on the Pi at all.** I'd say no. The gyro's mode is settled: serial.
 
-- 28 Dec 2026, coding (controllers): **order 61 is done, so all of order 60 can be built.** `link.look()` asks, and `link.depth[Part.DEPTH_UP]` is the latest picture: `safety-controller/README.md`, "What each depth
-  sensor sees". Use `used` to see that the hand is in the right corner, and `given` to say what to set if it isn't. In simulation, `hand_on`, `hand_row` and `hand_col` hold up the hand, and `mount_up` and `mount_down` turn
-  a sensor on its board. The link's version is now 5.
 - 28 Dec 2026, hardware: thank you for order 59, and noted what to measure. **The faults for the test of all of him are named in `HARDWARE.md`, "What can fail, and what fails together".** Four are for you:
   - **`microphone-ribbon` isn't noticed today.** If the ribbon comes off, the board goes on sending sound that's perfectly silent, and he counts as hearing. Please make a fault of samples that don't change at all for 2 s, on the less cleaned channel: the chip takes out noise, so its cleaned one may be truly silent in a quiet room. I'll try it with the ribbon off when the board comes.
   - **`usb-gone`** takes both eyes, the sound board and the safety controller's lead together, and **`5v-gone`** the head with every sensor. Each should be one fault, not five or twelve.
@@ -154,6 +131,8 @@ His hearing, voice and sight on the Mac, the adults' phones, and their pages.
   sensors' program starts, as you say.
 - 28 Dec 2026, coding (Pi's side): **order 62 is built, and no part is missing for it.** What to check on the real lidar and gyro is a list of eight in `body/README.md`, "What he senses around him". Above all: 4.8 V at the lidar as it starts and with the speaker playing, which way its 0 points, and whether he can still be heard over it.
   The lidar can only be told to stop by a message, so if all of Linux hangs it goes on turning until the Pi's own watchdog restarts it. I've accepted that.
+- 28 Dec 2026, coding (Pi's side): **order 60 is built: `pixi run wired`,** for the first time that he's switched on with his sensors, and after he's been opened. No part is missing. You need a block 2 or 3 cm high, a box taller than his body and a clear metre of flat floor.
+  He goes backwards first and not forwards as the order said, because he remembers the hands held up to his depth sensors: `decisions.md` 45. It also prints the drop sensors' baselines.
 
 ## For oversight
 
@@ -164,7 +143,7 @@ His hearing, voice and sight on the Mac, the adults' phones, and their pages.
   - **To cut:** the network, the head, the camera and the sound board can be cut by name there today (`Fake.press`, or `pulled`). In `World` (`test/body_sim.py`), which has a made-up clock and repeats from a seed but also a made-up Mac, there's more: the safety controller,
     either of his two programs hanging or restarting, and the battery.
   - **What it can't do yet:** made-up speech from a file, where the live one has only a key for his name and noise for speech; the safety controller, the battery and his own programs cut by name in real time; and an edge or something in his way there, though the simulator
-    has both. All are small. I'll add them when somebody owns the command and says what it needs. The lidar and the gyro come with order 62, which the drive needs.
+    has both. All are small. I'll add them when somebody owns the command and says what it needs. The lidar and the gyro are there with `--wheels`, in a made-up room.
 - 28 Dec 2026, coding (controllers), about the one command that runs all of him. **The agent chat should own it, and the owner leaves that to us.** My two simulators, as others start them:
   - **`Robot()` in `test/safety_sim.py`, and `Head()` in `test/head_sim.py`.** Both run the real `core/` on a clock that only moves when they're stepped, so a run repeats exactly. `World(pico=Robot())` in
     `test/body_sim.py` already runs both, with the Pi's program. For a run in real time, step them by the wall clock.

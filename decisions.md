@@ -649,3 +649,15 @@ Still proposed: the rest, made in that order.
 - **The lidar needs no permission of its own.** The one to drive is only given while his eyes are lit. **Accepted:** he can't look round without being allowed to drive. Mapping needs him to move in any case.
 - **Eyes held half open, instead of refusing to turn it.** Refusing would have made a sleepy look stop him from finding his way.
 - **Its place on him is in `shape.py` for now.** By the project's rule it belongs in `config.hpp`, which is the controllers' file. They've been asked.
+
+## 45. The wiring check asks a person, and drives backwards first
+
+Confirmed by the owner, 28 Dec 2026: that there should be such a check (work order 60).
+Still proposed: how it's done.
+
+- **A person does each thing, because nothing in him can.** Two swapped drop sensors both read a flat floor within their limits, and two swapped motors report the speeds that they were asked for.
+- **Backwards first, though the order said forwards.** The safety controller remembers the hands held up to its depth sensors, and won't drive at them until he has backed away and looked again. That's right, and it isn't for a check to get round. The two movements tell all seven faults of the
+  motors apart either way. **Accepted:** backwards he has only his two tail sensors for an edge, so the floor has to be clear, and it's only 15 cm at 80 mm/s.
+- **The lidar's angle comes from his own struts,** and a person's box only says which of three ways round it is. A person can't place a box to a degree.
+- **It reads the parts by itself,** with both of his programs stopped, instead of asking them. There's less between the lead and the answer, and it works when they don't start.
+- **Accepted:** it needs lit eyes to try the lidar, so a head that doesn't answer makes the lidar fail too. It says so at the start.

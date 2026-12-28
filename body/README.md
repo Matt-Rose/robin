@@ -460,13 +460,14 @@ that's all that mapping needs from his body. **Neither stops him,** and he can d
 - **It's told to stop however the driving program ended,** by systemd (`ExecStopPost`), because its motor has no switch of its own. The program also stops it when it starts. **Accepted:** if all of Linux hangs, it turns until the power goes or the watchdog restarts the Pi.
 - **Its "dense" way of scanning is used,** because each packet of 40 readings has a checksum there. In the plain one a reading has only three bits to check it by. A packet that's damaged is left out, with the one before it, whose angles depend on it.
   A second check is that each packet has to begin 28.8 degrees after the last, within 15%.
+- **It counts as turning until it has answered again,** because a stop that never reached it changes nothing. So if its lead comes off while it turns, his eyes stay half open.
 - **Left out:** what his three struts hide, marked as himself (`HIMSELF`). **Nothing came back** (`NOTHING`) is not the same as nothing there: black and shiny things and glass do that too.
 
 **The gyro** is told to use its serial mode by two of the Pi's pins, only if it says nothing by itself, because that starts its heading afresh. Its heading starts anywhere and drifts, so it's for how much he turned, and never for which way is north. After a gap of more than 0.1 s, don't compare across it.
 
 **Times** are the Pi's clock when each reading was taken, to about 2 ms in simulation. Each reading of the lidar has its own, because at full speed he turns nearly 6 degrees during one turn of it. The program looks every 19 ms and not 20, so that it isn't always late by the same.
 
-**Where people are in a room is private.** Both leave through the gate (`Gate.sense`), only while he's awake, and the lidar's only while his eyes are lit. Nothing waits: on a slow link readings are lost before a word is late. Nothing is written down on the Pi.
+**Where people are in a room is private.** Both leave through the gate (`Gate.sense`), only while he's awake, and the lidar's only while his eyes are lit. They stay lit until the Mac has what was on its way, and if it's stuck the connection is cut, as with pictures. Nothing waits for its turn: on a slow link readings are lost before a word is late. Nothing is written down on the Pi.
 
 **For whoever makes the map** (order 65):
 
@@ -474,7 +475,7 @@ that's all that mapping needs from his body. **Neither stops him,** and he can d
 - **They're seen from the lidar's own middle,** which is 92 mm behind the point between his wheels: `shape.LIDAR`. So when he turns on the spot it swings round on a circle.
 - To keep the lidar turning while he stands, send `arm` every few seconds. It also keeps his motors on.
 
-**Settings in the private `robin.toml`,** for how they were built in: `lidar_front`, the degrees clockwise from its own 0 to his front, `gyro_left`, which is -1 if it counts to the right, and `lidar` and `gyro`, their ports. `""` means that he has none, for a body without wheels.
+**Settings in the private `robin.toml`,** for how they were built in: `lidar_front`, the degrees clockwise from its own 0 to his front, `gyro_left`, which is -1 if it counts to the right, and `lidar` and `gyro`, their ports. `""` means that he has none, for a body without wheels. "Is he wired right?" says what the first two should be. If one makes no sense, no card is built with it, and he drives without that sensor.
 
 **To check on the real ones:**
 
@@ -494,6 +495,26 @@ that's all that mapping needs from his body. **Neither stops him,** and he can d
 
 How to do a session is in `bench/README.md`, "Braking on the floor". Each stop is started by somebody beside him who presses Enter, on a laptop or over SSH from a phone, with the other hand on his stop button. It's in FOLDER on the Mac before the next can start.
 Meanwhile `robin-drive` is stopped, so nothing else can drive him, and it's started again at the end.
+
+While he drives, he stops within 0.2 s if the connection to the Mac goes, or if you press Ctrl-C there. If `robin-drive` can't be started again, you're told.
+
+## Is he wired right?
+
+    pixi run wired
+
+For the first time that he's switched on with his sensors, and after he's been opened. It asks for one thing at a time, on a laptop beside him or over SSH from a phone, and sees that the right part answers and no other. It ends with a list of what's right and what isn't.
+You need a small block 2 or 3 cm high, a box taller than his body, and a flat, plain floor with a metre clear. Both of his programs are stopped meanwhile.
+
+- **Why it's needed:** his safety controller knows when a sensor is silent, but not when it's in another one's place. With the left and right ones swapped nothing looks wrong, and he'd back away from an edge to the wrong side.
+- **What it tries:** the 8 drop sensors, both ends of the bumper, the stop button, the charger, all four corners of both depth sensors, the lidar and the gyro.
+- **It says what to change:** the leads to swap, or the values for `config.hpp` or the private `robin.toml`. It changes nothing itself. It also prints what each drop sensor reads over a flat floor, which `config.hpp` wants for `baseline_mm`.
+- **The motors come last, and only if all of that was right.** He goes 15 cm backwards, and then turns a quarter to his left, each time only after you've typed `go` with a hand on his stop button. What you saw him do names the fault. His wheels' own figures can't show it.
+- **Backwards and not forwards,** because he remembers the hands that were held up in front of him, and won't go there until he has backed away and seen that they've gone.
+- **Doing nothing, or the wrong thing, never counts as a pass.** It's asked again, three times, and then it's wrong.
+- **It's no lock.** Nothing refuses to drive because it hasn't been done.
+- **The lidar turns only with his eyes lit,** here too, and never while it waits for you. His struts show which way round it is, to a degree, but they're almost evenly spaced. So you also stand a box in front of him.
+
+**To check on the real ones:** is 15 mm enough for a drop sensor to notice, and a hand 4 cm nearer than the floor enough for the lower depth sensor? Does the box show, or does it need to be nearer?
 
 ## Privacy: each rule, what enforces it, and its test
 
@@ -632,6 +653,7 @@ The Wi-Fi has changed? Edit `robin.toml` in that folder, and build another card.
 - **Whatever is written is gone after a restart,** and the card is the same byte for byte after 100 power cuts at random moments.
 - **The driving program keeps its pace** with both processors kept busy. A pretend port notes when each order comes.
 - **It loses nothing of the lidar's or the gyro's** meanwhile, from two pretend serial ports. When it's killed, the lidar is told to stop.
+- **What a person starts beside him stops when they go.** A closed connection reaches the program, even through `sudo`.
 - **He may use the gyro's two pins,** on the pretend board's own chip of pins.
 - **Only the microphone board may have sound.** Another USB sound device is silenced, and the board isn't.
 - **Nobody can write to it,** not even the system's own administrator, and not straight to the disk either.
@@ -718,6 +740,7 @@ packages, a 665 MB download. It hasn't been run.
 | Wake word | The program, on speech that the Mac makes | Real voices, above all children's |
 | Cameras | Choosing and dropping pictures, stalls, unplugging. The calls to Linux, on a real kernel with a pretend camera | The list under "Seeing" |
 | Lidar and gyro | All of it, in a made-up room, with pretend ones that speak the makers' formats. Bytes lost and damaged, leads pulled out, a motor that can't turn | The list under "What he senses around him" |
+| How he's wired | Every swap of two drop sensors, and every other fault that order 60 names, with a pretend person who also makes mistakes | The list under "Is he wired right?" |
 | Driving | All of it, against the safety controller's real decisions, with 3,000 random runs | How late the Wi-Fi is, how soon he stops, the real port |
 | Card and updates | Started in an emulator, with the power cut at random times, idle and in an update | The Pi's own starting, its devices, and how long an update takes there |
 

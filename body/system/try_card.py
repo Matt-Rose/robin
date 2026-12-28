@@ -382,6 +382,28 @@ def the_driving_program_loses_nothing_that_he_senses(c: Card) -> None:
     need(ended == "stopped", f"the lidar went on turning: {ended}")
 
 
+def what_a_person_starts_stops_when_they_go(c: Card) -> None:
+    """pixi run braking counts on it: through sudo, too. And pixi run wired begins."""
+    python = "sudo -u robin /opt/robin/.pixi/envs/body/bin/python"
+    waits = (
+        "import sys, time; from robin.body.braking import attended;"
+        " s = attended(time.sleep, sys.stdin); t = time.time();"
+        " sys.excepthook = lambda *e: print(round(time.time() - t), e[1]);"
+        " [s(0.02) for _ in range(1000)]"
+    )
+    with c.machine() as m:
+        m.wait(STARTS)
+        there = "cd /opt/robin && "
+        said = m.try_(f"{there}sleep 6 | {python} -c '{waits}'").stdout.decode()
+        m.run("sudo systemctl stop robin robin-drive")
+        begun = m.try_(
+            f"{there}{python} -m robin.body.wired /etc/robin"
+        ).stdout.decode()
+    seconds, _, why = said.partition(" ")
+    need("nobody is there" in why and 3 <= int(seconds) <= 7, said)
+    need("safety controller can't be reached" in begun, begun)
+
+
 def he_may_use_the_gyros_two_pins(c: Card) -> None:
     """On the pretend board's own chip of pins, which Linux handles alike."""
     use = (
@@ -526,6 +548,7 @@ def main() -> int:
         he_cannot_reach_beyond_the_home,
         the_driving_program_keeps_its_pace,
         the_driving_program_loses_nothing_that_he_senses,
+        what_a_person_starts_stops_when_they_go,
         he_may_use_the_gyros_two_pins,
         whatever_is_written_is_gone,
         he_can_switch_the_pi_off_and_nothing_else,

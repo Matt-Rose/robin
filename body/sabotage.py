@@ -28,6 +28,7 @@ DRIVE = "drive.py"
 LIDAR, GYRO, AROUND = "lidar.py", "gyro.py", "around.py"
 REINS = "reins.py"
 BRAKING, RUNS = "braking.py", "../../../body/system/braking.py"
+WIRED, WIRES = "wired.py", "../../../body/system/wired.py"
 BATTERY, GOODBYE, LOG = "battery.py", "goodbye.py", "battery_log.py"
 UPDATER, DEPLOY, CHECK = (
     f"../../../body/system/{x}" for x in ("updater.py", "deploy.py", "check-card")
@@ -1590,6 +1591,81 @@ SABOTAGE: list[tuple[str, str, str, str]] = [
         "    print(f\"He can't be reached, and",
         "    (f\"He can't be reached, and",
     ),
+    # is he wired right?
+    ("a slip counts", WIRED, "if found == only or found and found == before:", "if 1:"),
+    ("a neighbour may answer too", WIRED, "if found == only:\n", "if name in found:\n"),
+    ("any flicker is an answer", WIRED, "elif now - since >= HELD:", "elif 1:"),
+    (
+        "one that sees no floor is well",
+        WIRED,
+        "elif part in DROPS and not",
+        "elif 0 and",
+    ),
+    ("one that's silent is well", WIRED, "if looks[-1].faults & 1 << part:", "if 0:"),
+    (
+        "one that always answers is well",
+        WIRED,
+        "        for name in sorted(self",
+        "        for name in 0 * sorted(self",
+    ),
+    (
+        "either depth sensor will do",
+        WIRED,
+        "elif any(s[0] is not part for s",
+        "elif any(0 for s",
+    ),
+    ("a picture may be turned", WIRED, "elif all(s[1] == corner for", "elif all(1 for"),
+    ("three corners are enough", WIRED, "if len(found) < len(shown):", "if not found:"),
+    ("what to set is wrong", WIRED, "((j, i) if swap else (i, j))", "(i, j)"),
+    (
+        "the motors turn whatever is wrong",
+        WIRED,
+        "        if self.report.wrong:\n",
+        "        if 0:\n",
+    ),
+    ("he sets off without being told to", WIRED, 'if said != "go":', "if 0:"),
+    ("every motor is right", WIRED, "elif why := MOTORS[did]:", 'elif why := "":'),
+    ("he goes on after a stop", WIRED, "if s.state is not State.RUN:", "if 0:"),
+    ("he goes too far", WIRED, "if max(gone) >= mm:", "if max(gone) >= 2 * mm:"),
+    (
+        "the lidar turns in the dark",
+        WIRED,
+        "self._sensors.tick(looks and lit)",
+        "self._sensors.tick(looks)",
+    ),
+    (
+        "it turns while a question waits",
+        WIRED,
+        "while self._sensors.devices.turning and",
+        "while 0 and",
+    ),
+    ("the lidar may point anywhere", WIRED, "elif abs(off) > EXACT:", "elif 0:"),
+    (
+        "the lidar is turned further",
+        WIRED,
+        "right = (front - off) % 360",
+        "right = (front + off) % 360",
+    ),
+    (
+        "its angles may run either way",
+        WIRED,
+        "if wants and abs(wrap(",
+        "if 0 and abs(wrap(",
+    ),
+    ("his struts stay hidden", LIDAR, "not self._whole and hidden", "hidden"),
+    (
+        "the gyro may count either way",
+        WIRED,
+        "            if turned < 0:\n",
+        "            if 0:\n",
+    ),
+    (
+        "it waits for ever",
+        WIRED,
+        "if heard is None and self._clock() > began + GONE:",
+        "if 0:",
+    ),
+    ("his programs stay stopped", WIRES, "deploy.again(ssh, HIS)", "pass"),
 ]
 
 
