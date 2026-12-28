@@ -22,6 +22,7 @@ TwoWire floor_bus{i2c0}, depth_bus{i2c1};
 struct FloorChip : VL53L4CD {
   FloorChip() : VL53L4CD(&floor_bus, -1) {}
   bool reg(uint16_t at, uint8_t* v) { return !VL53L4CD_RdByte(0x52, at, v); }
+  bool word(uint16_t at, uint16_t* v) { return !VL53L4CD_RdWord(0x52, at, v); }
   bool result(uint8_t* r, uint32_t n) { return !VL53L4CD_I2CRead(0x52, VL53L4CD_RESULT_RANGE_STATUS, r, n); }
 };
 FloorChip floor_chip;  // one driver object serves every channel: it holds no state of its own
@@ -33,31 +34,61 @@ DepthChip depth_chip[sc::kDepth];
 VL53L5CX_ResultsData frame;
 
 bool floor_up[sc::kFloor], depth_up[sc::kDepth];
-absolute_time_t retry_at[sc::kFloor], floor_heard[sc::kFloor];
+absolute_time_t retry_at[sc::kFloor], floor_heard[sc::kFloor], floor_sure[sc::kFloor];
+uint16_t floor_timing[sc::kFloor];  // a setting that each was given, to ask whether it still has it
 absolute_time_t depth_retry[sc::kDepth], depth_heard[sc::kDepth];
 volatile int busy_with = -1;  // the part being set up, so the others can't be read
 volatile uint32_t rounds;  // proof that core 1 is still going round
+volatile bool standing = true;  // the motors are off, or being stopped
+
+struct Bus {
+  i2c_inst_t* i2c;
+  uint sda, scl, hz;
+  absolute_time_t answered;  // when anything on it last did
+};
+Bus floors{i2c0, board::kFloorSda, board::kFloorScl, board::kFloorHz, {}};
+Bus depths{i2c1, board::kDepthSda, board::kDepthScl, board::kDepthHz, {}};
+
+bool heard(Bus& b, bool ok) {
+  if (ok) b.answered = get_absolute_time();
+  return ok;
+}
+
+bool longer_than_ms(absolute_time_t since, int64_t ms) {
+  return absolute_time_diff_us(since, get_absolute_time()) > ms * 1000;
+}
 
 // A sensor that lost power mid-byte can hold SDA low for ever. Nine clocks let it finish.
-void open_bus(i2c_inst_t* bus, uint sda, uint scl, uint hz) {
-  gpio_init(sda);
-  gpio_init(scl);
-  gpio_pull_up(sda);
-  gpio_pull_up(scl);
+void open_bus(Bus& b) {
+  gpio_init(b.sda);
+  gpio_init(b.scl);
+  gpio_pull_up(b.sda);
+  gpio_pull_up(b.scl);
   for (int i = 0; i < 9; i++) {
-    gpio_set_dir(scl, GPIO_OUT);  // output latch is 0: drives low
+    gpio_set_dir(b.scl, GPIO_OUT);  // output latch is 0: drives low
     sleep_us(10);
-    gpio_set_dir(scl, GPIO_IN);
+    gpio_set_dir(b.scl, GPIO_IN);
     sleep_us(10);
   }
-  i2c_init(bus, hz);
-  gpio_set_function(sda, GPIO_FUNC_I2C);
-  gpio_set_function(scl, GPIO_FUNC_I2C);
+  if (&b == &floors) {  // only now: the clocks reach a stuck sensor through the channel that's still open
+    gpio_put(board::kMuxReset, false);
+    sleep_us(10);
+    gpio_put(board::kMuxReset, true);
+  }
+  i2c_init(b.i2c, b.hz);
+  gpio_set_function(b.sda, GPIO_FUNC_I2C);
+  gpio_set_function(b.scl, GPIO_FUNC_I2C);
+  b.answered = get_absolute_time();
+}
+
+// Nothing on it has answered for a second. So it's stuck, or has no power, and trying again does no harm.
+void free_if_silent(Bus& b) {
+  if (standing && longer_than_ms(b.answered, 1000)) open_bus(b);
 }
 
 bool select(int channel) {
   const uint8_t mask = static_cast<uint8_t>(1u << channel);
-  return i2c_write_timeout_us(i2c0, board::kMux, &mask, 1, false, 2000) == 1;
+  return heard(floors, i2c_write_timeout_us(i2c0, board::kMux, &mask, 1, false, 2000) == 1);
 }
 
 // ---------------------------------------------------------------- drop sensors
@@ -69,7 +100,8 @@ bool floor_begin(int i) {
   return !floor_chip.VL53L4CD_StopRanging() &&  // still running, if only the Pico was reset
          !floor_chip.VL53L4CD_SensorInit() &&
          !floor_chip.VL53L4CD_SetRangeTiming(20, 0) &&  // 20 ms, continuous
-         !floor_chip.VL53L4CD_StartRanging();
+         !floor_chip.VL53L4CD_StartRanging() &&
+         floor_chip.word(VL53L4CD_RANGE_CONFIG_A, &floor_timing[i]);
 }
 
 // ST's GetResult makes six separate reads, ~4 ms at 100 kHz. This takes the same registers in
@@ -81,12 +113,12 @@ void floor_poll(int i) {
     busy_with = sc::kFloorPart + i;
     floor_up[i] = floor_begin(i);
     busy_with = -1;
-    floor_heard[i] = get_absolute_time();
+    floor_heard[i] = floor_sure[i] = get_absolute_time();
     retry_at[i] = make_timeout_time_ms(1000);
     return;
   }
   // Silent for a second: it may have lost power and forgotten its settings, so start it again.
-  if (absolute_time_diff_us(floor_heard[i], get_absolute_time()) > 1'000'000) floor_up[i] = false;
+  if (longer_than_ms(floor_heard[i], 1000)) floor_up[i] = false;
 
   uint8_t busy = 1, r[15];
   if (!select(i)) return;
@@ -99,6 +131,14 @@ void floor_poll(int i) {
 
   const bool valid = (r[0] & 0x1F) == 9 && r[3] != 0;  // r[3]: SPADs in use, high byte
   const uint16_t mm = static_cast<uint16_t>(r[13] << 8 | r[14]);
+  // Nothing usable for a second: a dark floor, or it lost power so briefly that it never fell silent. One that has
+  // forgotten its settings isn't measuring, and may say for ever that it has something new.
+  if (valid) floor_sure[i] = floor_heard[i];
+  uint16_t timing;
+  if (longer_than_ms(floor_sure[i], 1000) && floor_chip.word(VL53L4CD_RANGE_CONFIG_A, &timing)) {
+    if (timing != floor_timing[i]) floor_up[i] = false;
+    floor_sure[i] = floor_heard[i];  // ask again in a second
+  }
   critical_section_enter_blocking(&lock);
   shared_floor[i].valid = valid;
   shared_floor[i].mm = mm;
@@ -128,7 +168,7 @@ bool depth_begin(int i) {
     ok = !s.vl53l5cx_is_alive(&alive) && alive && !s.vl53l5cx_set_i2c_address(kDepthAddress[i]);
   }
   for (int k = 0; k < sc::kDepth; k++) gpio_put(board::kDepthEnable[k], true);
-  return ok && !s.vl53l5cx_is_alive(&alive) && alive &&
+  return heard(depths, ok) && !s.vl53l5cx_is_alive(&alive) && alive &&
          !s.vl53l5cx_init() &&  // loads ~84 KB: about 2 s at 400 kHz
          !s.vl53l5cx_set_resolution(VL53L5CX_RESOLUTION_8X8) &&
          !s.vl53l5cx_set_ranging_frequency_hz(15) &&  // the most it does at 8x8
@@ -139,7 +179,7 @@ bool depth_begin(int i) {
 void depth_poll(int i) {
   if (!cfg.depth[i].fitted || !depth_up[i]) return;
   uint8_t ready = 0;
-  if (depth_chip[i].vl53l5cx_check_data_ready(&ready) || !ready) return;
+  if (!heard(depths, !depth_chip[i].vl53l5cx_check_data_ready(&ready)) || !ready) return;
   if (depth_chip[i].vl53l5cx_get_ranging_data(&frame)) return;
   depth_heard[i] = get_absolute_time();
   critical_section_enter_blocking(&lock);
@@ -160,7 +200,7 @@ bool battery_reg(uint8_t reg, uint16_t* v) {
   if (i2c_write_timeout_us(i2c0, board::kBattery, &reg, 1, true, 1000) != 1) return false;
   if (i2c_read_timeout_us(i2c0, board::kBattery, b, 2, false, 1000) != 2) return false;
   *v = static_cast<uint16_t>(b[0] << 8 | b[1]);
-  return true;
+  return heard(floors, true);
 }
 
 void battery_poll() {
@@ -175,8 +215,11 @@ void battery_poll() {
          i2c_write_timeout_us(i2c0, board::kBattery, setup, 3, false, 1000) == 3;
     return;
   }
-  uint16_t volts, amps;
-  if (!battery_reg(0x02, &volts) || !battery_reg(0x01, &amps)) { up = false; return; }
+  uint16_t volts, amps, still;
+  if (!battery_reg(0x02, &volts) || !battery_reg(0x01, &amps) || !battery_reg(0x00, &still) || still != 0x6727) {
+    up = false;  // or it lost power for a moment, and has forgotten to average
+    return;
+  }
   critical_section_enter_blocking(&lock);
   shared_battery.mv = static_cast<uint16_t>(volts * 5u / 4);  // 1.25 mV and 1.25 mA a step
   shared_battery.ma = static_cast<int16_t>(static_cast<int16_t>(amps) * 5 / 4);
@@ -189,32 +232,42 @@ void battery_poll() {
 void run() {
   busy_with = -1;  // it may have been stopped part way through
   gpio_init(board::kMuxReset);
-  gpio_set_dir(board::kMuxReset, GPIO_OUT);  // latch is 0: hold it in reset
+  gpio_put(board::kMuxReset, true);  // not in reset yet: see open_bus()
+  gpio_set_dir(board::kMuxReset, GPIO_OUT);
   for (uint pin : board::kDepthEnable) {
     gpio_init(pin);
     gpio_set_dir(pin, GPIO_OUT);
   }
   sleep_ms(1);
-  gpio_put(board::kMuxReset, true);
-  open_bus(i2c0, board::kFloorSda, board::kFloorScl, board::kFloorHz);
-  open_bus(i2c1, board::kDepthSda, board::kDepthScl, board::kDepthHz);
+  open_bus(floors);
+  open_bus(depths);
   for (int i = 0; i < sc::kFloor; i++) { floor_up[i] = false; retry_at[i] = get_absolute_time(); }
   for (int i = 0; i < sc::kDepth; i++) { depth_up[i] = false; depth_retry[i] = get_absolute_time(); }
 
   for (;;) {
     rounds = rounds + 1;
+    free_if_silent(floors);
+    free_if_silent(depths);
     // Restarting a depth sensor takes seconds and starves the drop sensors meanwhile. The robot
     // is stopped by then anyway, for the sensor that failed.
     for (int i = 0; i < sc::kDepth; i++) {
       if (!cfg.depth[i].fitted) continue;
-      if (depth_up[i] && absolute_time_diff_us(depth_heard[i], get_absolute_time()) > 2'000'000)
-        depth_up[i] = false;
+      if (depth_up[i] && longer_than_ms(depth_heard[i], 2000)) depth_up[i] = false;
       if (!depth_up[i] && time_reached(depth_retry[i])) {
         busy_with = sc::kDepthPart + i;
+        const absolute_time_t began = get_absolute_time();
         depth_up[i] = depth_begin(i);
         busy_with = -1;
+        // The rest were kept waiting for so long, which isn't their silence: don't restart them for it. Least of all the
+        // other depth sensor, or the two would go on restarting each other. But no longer than that, or one that's dead and
+        // tried again each second would hide that the rest are silent too.
+        const uint64_t took = static_cast<uint64_t>(absolute_time_diff_us(began, get_absolute_time()));
+        for (auto& last : depth_heard) last = delayed_by_us(last, took);
+        for (int k = 0; k < sc::kFloor; k++) {
+          floor_heard[k] = delayed_by_us(floor_heard[k], took);
+          floor_sure[k] = delayed_by_us(floor_sure[k], took);
+        }
         depth_heard[i] = get_absolute_time();
-        for (auto& heard : floor_heard) heard = depth_heard[i];  // they were kept waiting, not silent: don't restart them
         depth_retry[i] = make_timeout_time_ms(1000);
       }
     }
@@ -234,7 +287,9 @@ void sensors::start() {
 
 int sensors::setting_up() { return busy_with; }
 
-void sensors::restart_if_stuck(uint32_t now_ms) {
+void sensors::tend(bool motors_off, uint32_t now_ms) {
+  standing = motors_off;
+  if (!motors_off) return;
   static uint32_t seen = 0, since = 0;
   if (rounds != seen || now_ms - since > 60'000) {  // moving, or not checked for a while
     seen = rounds;

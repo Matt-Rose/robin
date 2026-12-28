@@ -14,7 +14,8 @@
 namespace {
 
 #define KNOBS(X) X(lose, 0) X(garble, 0) X(cut_to_board, 0) X(cut_to_pi, 0) X(board_dead, 0) X(seed, 1) \
-  X(bus_garble, 0) X(weight, 360) X(stick, 60) X(supply, 0)
+  X(bus_garble, 0) X(weight, 360) X(stick, 60) X(supply, 0) \
+  X(no_5v, 0)  // the head's supply is gone: its board, its lights and its servos. All start afresh when it's back
 
 constexpr double kPerMs = 115200 / 10 / 1000.0;  // bytes
 
@@ -66,6 +67,7 @@ struct Sim {
   uint32_t bus_free_at = 0;
   int collisions = 0;            // the board spoke while something else was on the bus
   uint16_t brow[2]{};
+  bool dark = false;             // it had no power
 
   Sim() {
     const double stop[3] = {62, 45, 135};  // servo degrees. Nod's and roll's are guesses
@@ -124,6 +126,17 @@ struct Sim {
   }
   void step() {
     t++;
+    if (no_5v) {
+      dark = true;
+      memset(lights, 0, sizeof lights);
+      for (Joint& j : joint) j.restart();  // limp
+      bus.clear();
+      to_board.waiting.clear();
+      to_pi.waiting.clear();
+      push();
+      return;
+    }
+    if (dark) { restart({}); dark = false; }
     std::string in = spoil(to_board.step());
     if (cut_to_board) in.clear();
     if (!board_dead) {

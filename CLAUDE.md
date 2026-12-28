@@ -143,7 +143,7 @@ changing `body/system/`, `start.py` or his dependencies, and `try-update` too wh
 | Component | Status | Notes |
 |-----------|--------|-------|
 | Safety controller: decisions | Done in simulation | Every rule tested, and shown to fail when broken. It names the part at fault |
-| Safety controller: firmware | Main loop runs in an emulator | Sensor and battery code has only been compiled |
+| Safety controller: firmware | Main loop runs in an emulator | The sensor program runs on a pretend bus, and never with ST's drivers or a real sensor. He comes back from a dip in his 5 V. `safety-controller/README.md`, `decisions.md` 48 |
 | Safety controller: hardware | None bought | The bench list is in `safety-controller/README.md` |
 | Head controller: neck test | Done in simulation | Firmware only compiled. `head-controller/README.md` |
 | Head controller: decisions | Done in simulation | Link, lights, neck, eyebrows. `head-controller/README.md`, `decisions.md` 12 to 14 and 16 |
@@ -185,7 +185,7 @@ the braking rate and how soon the neck lets go of a twist. The top speed is held
 - `src/robin/`: the Python package, for the Pi and the Mac.
 - `safety-controller/`: the C++. `core/` decides, `firmware/` is the Pico, `sim/` is the simulated
   world, `emulator/` runs the firmware without a Pico.
-- `test/safety_sim.py`: the Python side of the simulator, shared by the tests.
+- `test/safety_sim.py`: the Python side of the simulator, shared by the tests. `test/sensors_sim.py`: the Pico's sensor program by itself. `test/shared_faults.py`: faults that take several parts at once, by `HARDWARE.md`'s names.
 - Left and right are always the robot's own. Distances are mm, speeds mm/s at the wheel's rim.
 - `bench/`: runs hardware tests from a Mac. `core/` is its own Pico's decisions. Its limits are never loosened to get a test to run.
 - `agent/`: the agent's design. Later his public instructions and an invented household. What he's really like is in a private folder

@@ -29,6 +29,7 @@ RELAY = "safety-controller/core/relay.cpp"
 MEMORY = "safety-controller/core/memory.cpp"
 PROTOCOL = "safety-controller/core/protocol.cpp"
 CONFIG = "safety-controller/core/config.hpp"
+SENSORS = "safety-controller/firmware/sensors.cpp"
 LINK = "src/robin/safety_link.py"
 NECK = "head-controller/core/neck_test.cpp"
 SERVO = "head-controller/core/dynamixel.cpp"
@@ -60,6 +61,111 @@ RUN = "src/robin/braking_run.py"
 # (what is broken, file, original text, replacement)
 type Rule = tuple[str, str, str, str]
 SABOTAGE: list[Rule] = [
+    (
+        "sensors: the depth ones starve each other",
+        SENSORS,
+        "last = delayed_by_us(last, took);",
+        "last = last;",
+    ),
+    (
+        "sensors: a dead depth one hides another's silence",
+        SENSORS,
+        "last = delayed_by_us(last, took);",
+        "last = get_absolute_time();",
+    ),
+    (
+        "sensors: a dead depth one hides the drop ones' silence",
+        SENSORS,
+        "floor_heard[k] = delayed_by_us(floor_heard[k], took);",
+        "floor_heard[k] = get_absolute_time();",
+    ),
+    (
+        "sensors: waiting taken for silence",
+        SENSORS,
+        "          floor_heard[k] = delayed_by_us(floor_heard[k], took);\n",
+        "",
+    ),
+    (
+        "5 V: a dip is the relay's fault",
+        CORE,
+        " && charged_for_ < cfg_.relay_full) return;",
+        " && false) return;",
+    ),
+    (
+        "5 V: once it's back, the relay is to blame again",
+        CORE,
+        " && charged_for_ < cfg_.relay_full) return;",
+        " && quiet_ > 2 * cfg_.floor_every) return;",
+    ),
+    (
+        "5 V: drop sensors alone excuse the relay",
+        CORE,
+        "depth_age_[i] = quiet_ = 0;",
+        "depth_age_[i] = 0;",
+    ),
+    (
+        "5 V: depth sensors alone excuse the relay",
+        CORE,
+        "floor_age_[i] = quiet_ = 0;",
+        "floor_age_[i] = 0;",
+    ),
+    (
+        "5 V: a dip excuses the relay for ever",
+        CORE,
+        "Pulsed) charged_for_ = older(",
+        "Pulsed) charged_for_ = std::min(charged_for_, ",
+    ),
+    (
+        "sensors: a stuck bus stays stuck",
+        SENSORS,
+        "  if (standing && longer_than_ms(b.answered, 1000)) open_bus(b);\n",
+        "",
+    ),
+    (
+        "sensors: a bus freed while driving",
+        SENSORS,
+        "if (standing && longer",
+        "if (longer",
+    ),
+    (
+        "sensors: reset before the clocks",
+        SENSORS,
+        "  gpio_put(board::kMuxReset, true);  // not",
+        "  gpio_put(board::kMuxReset, false);  // not",
+    ),
+    ("sensors: a clock too few", SENSORS, "i < 9;", "i < 8;"),
+    (
+        "sensors: freed, but not begun again",
+        SENSORS,
+        "  i2c_init(b.i2c, b.hz);\n",
+        "  if (!rounds) i2c_init(b.i2c, b.hz);\n",
+    ),
+    (
+        "sensors: forgot, and nobody asked",
+        SENSORS,
+        "    if (timing != floor_timing[i]) floor_up[i] = false;\n",
+        "",
+    ),
+    (
+        "sensors: a dark floor starts it again",
+        SENSORS,
+        "if (timing != floor_timing[i]) floor_up",
+        "floor_up",
+    ),
+    ("sensors: the battery's forgets to average", SENSORS, " || still != 0x6727", ""),
+    (
+        "sensors: a silent drop one is left",
+        SENSORS,
+        "  if (longer_than_ms(floor_heard[i], 1000)) floor_up[i] = false;\n",
+        "",
+    ),
+    (
+        "sensors: a silent depth one is left",
+        SENSORS,
+        "longer_than_ms(depth_heard[i], 2000)) depth_up[i] = false;",
+        "false) depth_up[i] = false;",
+    ),
+    ("sensors: a hung start is left", SENSORS, "now_ms - since > 20'000", "false"),
     ("left bump ignored", CORE, "if (in.bump_left) h |= kBumpLeft;", ""),
     ("right bump ignored", CORE, "if (in.bump_right) h |= kBumpRight;", ""),
     ("stop button ignored", CORE, "if (in.stop_button) h |= kStopButton;", ""),
@@ -1982,6 +2088,8 @@ def tests(root: Path, file: str) -> list[str]:
     rule here has to be noticed here, and they need files that aren't copied."""
     if file in (FLOOR, RUN):
         return ["test/unit/test_bench_floor.py"]
+    if file == SENSORS:
+        return ["test/unit/test_safety_sensors.py"]
     if file == MOTOR:
         return ["test/unit/test_bench_motor.py"]
 
@@ -2002,7 +2110,12 @@ def snapshot(base: Path) -> None:
     """One copy at the start, so that editing meanwhile can't change the answers.
     `build` goes too, dates and all. Then only what a sabotage touches is compiled
     again, because the edited file is newer."""
-    skip = shutil.ignore_patterns("firmware", "emulator", "runs", "raw", "__pycache__")
+    rest = shutil.ignore_patterns("emulator", "runs", "raw", "__pycache__")
+
+    def skip(folder: str, names: list[str]) -> set[str]:
+        big = {"build"} if Path(folder).name == "firmware" else set[str]()
+        return rest(folder, names) | big & {*names}
+
     folders = (
         "src",
         "test",

@@ -140,6 +140,8 @@ class Controller {
   uint8_t floor_count_[kFloor] = {}, depth_count_[kDepth] = {};
   bool floor_seen_[kFloor] = {}, depth_seen_[kDepth] = {};
   uint32_t floor_age_[kFloor], depth_age_[kDepth];
+  uint32_t quiet_ = 0;        // ms since any of those last said anything
+  uint32_t charged_for_ = 0;  // ms that the relay has been pulsed since the sensors' supply was last seen to be gone
   uint8_t floor_miss_[kFloor] = {};
   bool floor_bad_[kFloor] = {};
   uint16_t floor_mm_[kFloor] = {};

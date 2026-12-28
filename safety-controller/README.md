@@ -7,7 +7,7 @@ Tested in simulation only. No hardware exists yet.
 |---|---|---|
 | `core/` | Every decision, and every number (`config.hpp`). No hardware code. | C++17 |
 | `firmware/` | Pins, buses, sensors, main loop. No decisions. | C++, Pico SDK |
-| `sim/` | A small physical world around the real `core/`. | C++ |
+| `sim/` | A small physical world around the real `core/`. And, by itself, a pretend sensor bus around the real `firmware/sensors.cpp`. | C++ |
 | `emulator/` | Runs the real main loop on an emulated Pico and checks its pins. | JavaScript, Python |
 | `sabotage.py` | Breaks each rule on purpose, to prove the tests can fail. | Python |
 | `../src/robin/safety_link.py` | The Pi's side of the USB link, and a live readout. | Python |
@@ -183,6 +183,24 @@ while he's parked, the Pi can ask to be shown: `link.look()` at 20 Hz, then `lin
 - **Each picture is eight messages,** a row in each, sent between the statuses. About 9 a second from each sensor. If a row is lost, the whole picture is.
 - **In `given`, a zone is 0 for no echo and 65535 for one that isn't trusted.** The firmware has sorted those out already. Nothing else has been changed.
 
+## When the sensors' supply or bus fails
+
+All ten sensors, the battery's, the lights on his back and the relay's driver share one 5 V supply. The Pico keeps running, because the
+Pi feeds it too. The drop sensors and the battery's also share one bus, and the two depth sensors another.
+
+- **A dip stops him, and he comes back by himself 7 to 8 s later,** ready to be acknowledged. Afterwards the sensors have forgotten their
+  settings, so `firmware/sensors.cpp` starts each again. It also asks one that sees nothing usable for a second whether it still has its settings, because a
+  very short dip may leave it answering, but not measuring. Until then it sees no floor, so he may report drops as well.
+- **One that stays dead doesn't hold up the others.** It's tried again every second, and that time isn't counted as theirs.
+- **The relay isn't blamed.** It lets go sooner than the last pulse would have it, which would otherwise count towards `RELAY_LOCKED`. So a badly timed
+  release says nothing if no drop or depth sensor was heard for 58 ms, two whole rounds, in the last 0.5 s of its pulses or since. The power may be back before it lets go. **It needs to hold for 0.2 s then:** 0.24, the design's least, stops him 24 mm short of an edge
+  that he hadn't seen, and at 0.15 a wheel would go 31 mm over it. (simulated)
+- **A sensor that holds its bus down is freed** by nine clocks, a second after everything on the bus went silent and again every second. Only while the motors are
+  off or being stopped. The clocks come before the multiplexer's reset, because they only reach the sensor through its open channel.
+- **If the 5 V goes while a depth sensor is being set up, it takes up to 30 s.** ST's code waits for an answer for ever, and core 1 is started again after 20.
+- **For tests:** `test/shared_faults.py` begins and ends these on both simulators, by the names in `HARDWARE.md`. `test/sensors_sim.py` is the pretend bus. Its
+  sensors keep to ST's registers as far as this program uses them. How a real one behaves after a dip is a guess, so it's tried both ways.
+
 ## Known gaps
 
 1. **Held at 250 mm/s until braking is measured** (`decisions.md` 3). It needs 52 mm to stop and the
@@ -230,6 +248,7 @@ Pins are in `firmware/board.hpp` (proposed, nothing is wired).
 - [ ] Each drop sensor's reading on flat floor (`baseline_mm`: 40 front, 119 tail, 66 behind the wheels), then on the kinds
       of floor it will meet: thick, thin, shiny and very dark
 - [ ] The caster's trail, before the tail is printed (`caster_trail`, 30.5), and the tail sensors' final place
+- [ ] A dip in the 5 V of 20 ms to 1 s, driving slowly: he stops, and can be cleared within 10 s, with no `RELAY_TIMING`
 - [ ] How often each drop sensor really reports (assumed every 29 ms with eight on the bus). Then set `floor_every`, or healthy sensors seem to miss
       readings
 - [ ] Battery voltage in the status against a meter

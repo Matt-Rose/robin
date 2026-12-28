@@ -175,8 +175,7 @@ int main() {
 
     led(controller.state(), in.now_ms);
     lights_send(controller, in.now_ms);  // after the real work, and only if the loop got this far
-    if (controller.state() == sc::State::Parked || controller.state() == sc::State::Stopped)
-      sensors::restart_if_stuck(in.now_ms);
+    sensors::tend(controller.state() == sc::State::Parked || controller.state() == sc::State::Stopped, in.now_ms);
 
     next = delayed_by_us(next, kTickUs);
     if (absolute_time_diff_us(get_absolute_time(), next) < 0) next = get_absolute_time();  // late: don't bunch up

@@ -95,7 +95,7 @@ void Controller::read_sensors(const Inputs& in, uint32_t dt) {
     if (!is_new) continue;
     floor_seen_[i] = true;
     floor_count_[i] = f.count;
-    floor_age_[i] = 0;
+    floor_age_[i] = quiet_ = 0;
     floor_mm_[i] = f.valid ? f.mm : 0;
     if (!f.valid) {
       if (floor_miss_[i] < 255) floor_miss_[i]++;
@@ -117,7 +117,7 @@ void Controller::read_sensors(const Inputs& in, uint32_t dt) {
     if (!is_new) continue;
     depth_seen_[i] = true;
     depth_count_[i] = d.count;
-    depth_age_[i] = 0;
+    depth_age_[i] = quiet_ = 0;
     fresh[i] = any = unshown_[i] = true;
   }
   if (any) look_ahead(in, fresh);
@@ -245,8 +245,16 @@ void Controller::read_battery(const Inputs& in, uint32_t dt) {
 }
 
 void Controller::read_relay(const Inputs& in, uint32_t dt) {
+  // The sensors share their 5 V with what drives the relay. Two whole rounds without a word from any of them: it's the supply
+  // that has gone, and nothing has charged the relay's hold since. It lets go sooner then than after the last pulse, until it
+  // has been pulsed for long enough again. The supply may be back before it lets go.
+  quiet_ = older(quiet_, dt);
+  if (quiet_ > 2 * cfg_.floor_every) charged_for_ = 0;
+  else if (drive_ == RelayWatch::Drive::Pulsed) charged_for_ = older(charged_for_, dt);
+
   const auto how = relay_.tick(in.relay_mv, dt, drive_, in.stop_button || in.charger);
   if (!cfg_.check_relay || how == RelayWatch::Release::None) return;
+  if (how == RelayWatch::Release::Bad && charged_for_ < cfg_.relay_full) return;
   if (how == RelayWatch::Release::Good) {
     bad_releases_ = 0;
     return;

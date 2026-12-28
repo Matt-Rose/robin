@@ -57,6 +57,9 @@ uint8_t crc_table_free(const uint8_t* p, int n) {  // written apart from the cor
 // hand_on: a hand held up close, at hand_mm, in one corner of one depth sensor's view (Part): hand_row and hand_col are 0 or 1,
 // top and left first, as the robot sees it. mount_up, mount_down: how each depth sensor's board is really turned: 1 transposed, 2 rows
 // flipped, 4 columns flipped, added up. -1: as config.hpp says.
+// no_5v: the 5 V that the sensors, the lights and the relay's driver share is gone. When it's back the sensors have forgotten
+// their settings, and the firmware sets them up again one by one. dead_drops: all eight drop sensors and the battery's, which share
+// a bus. dead_depths: both depth sensors.
 // battery_ma: positive flows out of the battery, negative charges it.
 // The knobs tests can turn, with their normal values.
 #define KNOBS(X) \
@@ -73,7 +76,7 @@ uint8_t crc_table_free(const uint8_t* p, int n) {  // written apart from the cor
   X(slip_left, 0) X(slip_right, 0) X(grip_left, 1e9) X(grip_right, 1e9) X(depth_noise, 0) X(dead_floor, -1) X(blind_floor, -1) X(dead_depth, -1) X(hang_main, 0) \
   X(hang_sensors, 0) X(watchdog, 1) X(stall_ms, 0) \
   X(pump_shorted, 0) X(rail_falls, 100) X(sag, 300) X(regen, 300) X(sense, 0) \
-  X(battery_mv, 13200) X(battery_ma, 700) X(dead_battery, 0) X(only_motor, 0) X(miss_part, -1) X(depth_restarts, 0) \
+  X(no_5v, 0) X(dead_drops, 0) X(dead_depths, 0) X(sleepy, 0) X(battery_mv, 13200) X(battery_ma, 700) X(dead_battery, 0) X(only_motor, 0) X(miss_part, -1) X(depth_restarts, 0) \
   X(hand_on, -1) X(hand_row, 0) X(hand_col, 0) X(hand_mm, 150) X(mount_up, -1) X(mount_down, -1)
 struct Knobs {
 #define X(name, value) double name = value;
@@ -118,6 +121,10 @@ struct Sim {
   int turn[kParts] = {};     // for miss_part
   uint8_t boots = 0;
   double dead_since = -1;    // the depth sensor
+  bool drained = false;              // the relay's hold, by a dip
+  bool forgot[kMotorPart] = {};      // this sensor lost its power, and nobody has set it up since
+  double noticed[kMotorPart] = {};   // when the firmware sees that it's silent
+  int busy_on = -1; double busy_since = 0; bool cut_short = false;  // what's being set up, and whether its power went meanwhile
 
   double rnd() { rng = rng * 1664525u + 1013904223u; return (rng >> 8) / 16777216.0; }
 
@@ -238,6 +245,7 @@ struct Sim {
   bool misses(int part) { return part == p.miss_part && ++turn[part] % 10 == 0; }
   bool is_faulty(const Motor& w) { return p.only_motor == 0 || p.only_motor == w.id; }
   int setting_up() {
+    if (busy_on >= 0) return busy_on;
     const bool ever = p.depth_restarts != 0 && p.dead_depth >= 0;
     if (!ever) { dead_since = -1; return -1; }
     if (dead_since < 0) dead_since = t;
@@ -246,9 +254,46 @@ struct Sim {
     return now ? kDepthPart + static_cast<int>(p.dead_depth) : -1;
   }
 
+  // What firmware/sensors.cpp does about sensors that lost their power, as test/unit/test_safety_sensors.py shows it. True if
+  // it's too busy to read any.
+  bool wake_sensors() {
+    const bool deep = busy_on >= kDepthPart;
+    if (p.no_5v) {
+      for (int i = 0; i < kMotorPart; i++) {
+        if (!forgot[i]) noticed[i] = t + (i < kDepthPart ? 1000 : 2000);
+        forgot[i] = true;
+      }
+      for (auto& q : floor_pipe) q.clear();
+      for (auto& q : depth_pipe) q.clear();
+      cut_short = deep;
+      if (deep && t - busy_since < 20000) return true;  // ST's start-up waits for an answer for ever, until core 1 is started again
+      busy_on = -1;
+      return true;
+    }
+    if (busy_on >= 0 && deep && cut_short) {
+      if (t - busy_since < 20000) return true;
+      cut_short = false;
+      busy_on = -1;
+    }
+    if (busy_on >= 0) {
+      if (t < busy_since + (deep ? 2000 : 250)) return true;
+      forgot[busy_on] = false;
+      busy_on = -1;
+    }
+    forgot[kBatteryPart] = false;
+    for (int k = 0; k < kBatteryPart; k++) {
+      const int i = k < kDepth ? kDepthPart + k : k - kDepth;  // the depth sensors first
+      if (!forgot[i] || t < noticed[i]) continue;
+      busy_on = i;
+      busy_since = t;
+      return true;
+    }
+    return false;
+  }
+
   void sense() {
-    if (p.hang_sensors || t < sensors_ready || setting_up() >= 0) return;
-    if (t >= battery_next && !p.dead_battery) {
+    if (p.hang_sensors || t < sensors_ready || wake_sensors() || setting_up() >= 0) return;
+    if (t >= battery_next && !p.dead_battery && !p.dead_drops) {
       battery_next = t + 200;
       if (!misses(kBatteryPart))
         battery = {static_cast<uint8_t>(battery.count + 1), static_cast<uint16_t>(p.battery_mv), static_cast<int16_t>(p.battery_ma)};
@@ -256,7 +301,8 @@ struct Sim {
     for (int i = 0; i < kFloor; i++) {
       if (t >= floor_next[i]) {
         floor_next[i] = t + p.floor_period;
-        if (cfg.floor[i].fitted && p.dead_floor != i && !misses(kFloorPart + i)) floor_pipe[i].push_back({t + p.floor_lag, read_floor(i)});
+        if (cfg.floor[i].fitted && p.dead_floor != i && !p.dead_drops && !(forgot[i] && p.sleepy) && !misses(kFloorPart + i))
+          floor_pipe[i].push_back({t + p.floor_lag, forgot[i] ? FloorIn{0, false, 0} : read_floor(i)});
       }
       while (!floor_pipe[i].empty() && floor_pipe[i].front().first <= t) {
         const uint8_t n = floor[i].count + 1;
@@ -268,7 +314,7 @@ struct Sim {
     for (int i = 0; i < kDepth; i++) {
       if (t >= depth_next[i]) {
         depth_next[i] = t + p.depth_period;
-        if (cfg.depth[i].fitted && p.dead_depth != i && !misses(kDepthPart + i)) depth_pipe[i].push_back({t + p.depth_lag, read_depth(i)});
+        if (cfg.depth[i].fitted && p.dead_depth != i && !p.dead_depths && !forgot[kDepthPart + i] && !misses(kDepthPart + i)) depth_pipe[i].push_back({t + p.depth_lag, read_depth(i)});
       }
       while (!depth_pipe[i].empty() && depth_pipe[i].front().first <= t) {
         const uint8_t n = depth[i].count + 1;
@@ -284,12 +330,15 @@ struct Sim {
     // Pump: only edges charge it. A pin stuck high or low lets it drain.
     if (pin != last_pin) pump = pin ? std::max(p.pump_hold, p.pump_high) : p.pump_hold;
     last_pin = pin;
-    pump -= 1;
+    pump = p.no_5v ? 0 : pump - 1;  // its level shifter has no power. Whatever charge the pump still has isn't counted on
     const bool driven = (pump > 0 || (p.pump_shorted && pin)) && !p.button && !p.charger;
     const double built = p.hold_builds > 0 ? std::min(1.0, closed_for / p.hold_builds) : 1;
     coil_on = driven ? coil_on + 1 : 0;
-    if (driven) coil_hold = contact || coil_on > p.relay_close ? std::max(1.0, p.relay_hold * built) : 0;
-    else coil_hold -= 1;
+    const double full = contact || coil_on > p.relay_close ? std::max(1.0, p.relay_hold * built) : 0;
+    if (p.no_5v) drained = true;  // and it takes 0.3 s to charge from empty (a guess)
+    if (driven) coil_hold = drained ? std::min(full, std::max(0.0, coil_hold) + full / 300) : full;
+    if (driven && coil_hold >= full) drained = false;
+    if (!driven) coil_hold -= 1;
     contact = coil_hold > 0 || p.relay_welded;
     closed_for = contact ? closed_for + 1 : 0;
     double supply = p.battery_mv;
@@ -392,6 +441,8 @@ struct Sim {
         for (auto& q : floor_pipe) q.clear();
         for (auto& q : depth_pipe) q.clear();
         battery = {};
+        for (auto& f : forgot) f = false;  // sensors_ready is long enough to set them all up
+        busy_on = -1;
         if (p.hang_main != 0) p.hang_main = 0;
         p.stall_ms = 0;
         hung_for = 0;
@@ -420,13 +471,14 @@ struct Sim {
     motor_rx.clear();
     pin = out.relay_pin;
     bad_releases = ctl->bad_releases();
-    draw_lights(ctl->lights(), in.now_ms, lights);
+    if (!p.no_5v) draw_lights(ctl->lights(), in.now_ms, lights);
     on_bus(out.motor_tx);
     pi_out.insert(pi_out.end(), out.pi_tx, out.pi_tx + out.pi_tx_n);
   }
 
   void step() {
     t += 1;
+    if (p.no_5v) memset(lights, 0, sizeof lights);
     sense();
     while (!bus.empty() && bus.front().due <= t) {
       motor_rx.insert(motor_rx.end(), bus.front().bytes.begin(), bus.front().bytes.end());
@@ -556,6 +608,7 @@ double cfg_get(const char* n) {
   if (s == "remember_within") return c.remember_within;
   if (s == "forget_after") return c.forget_after;
   if (s == "tail_x") return c.floor[4].x;
+  if (s == "front_x") return c.floor[0].x;
   if (s == "caster_x") return c.caster_x;
   if (s == "caster_trail") return c.caster_trail;
   if (s == "front_outer_x") return c.floor[0].x;

@@ -8,7 +8,7 @@
 constexpr float kDegrees = 3.14159265f / 180;
 
 void sensors::start() {}
-void sensors::restart_if_stuck(uint32_t) {}
+void sensors::tend(bool, uint32_t) {}
 int sensors::setting_up() { return -1; }
 
 void sensors::latest(sc::FloorIn* floor, sc::DepthIn* depth, sc::BatteryIn& battery) {

@@ -14,9 +14,6 @@ this file, so nothing has to be pasted by the owner.
 ## For coding: controllers
 
 The safety controller, the head controller and the bench.
-- 28 Dec 2026, coding (Pi's side), about order 62, two things that are yours:
-  - **Please give the lidar's and the gyro's places a home in `config.hpp`:** -92, 0, 186 and -41, 0, 123 mm (forwards, left, up, from the point on the floor midway between his driving wheels). They're in `src/robin/body/shape.py` until then, and I'll read them from yours once they're there.
-  - **`bench/README.md`, "Braking on the floor":** each stop is now started with `pixi run braking FOLDER --floor A --battery full`, and it lands in FOLDER on the Mac by itself. `--still` does step 5. It also stops and starts `robin-drive`, so step 4 can go. `braking_run.py` is unchanged.
 - 28 Dec 2026, hardware: **order 70 is yours, small, and the owner wants it before the light review:** Claude's light blinks red whenever nobody has talked to him for 15 minutes. It should be dark then. And thank you for 67.
 
 ## For coding: Pi's side
@@ -25,6 +22,11 @@ The program on the Pi: sound, cameras, its side of the head link, and the card i
 
 - 28 Dec 2026, agent: **the one command that runs all of him is mine:** orders 68 (a conversation, with every link cut) and 69 (the drive). It comes after 40, so there's no hurry. What I need from you is what you offered: made-up speech from a file in place of the key and the noise, and the
   safety controller, the battery and each of his programs cut by name in real time. Please use the names in `HARDWARE.md`, "What can fail, and what fails together", spelled the same. The drive also needs order 62.
+- 28 Dec 2026, coding (controllers), order 67 is done: `test/shared_faults.py` begins and ends `5v-dips`, `5v-gone`, `drop-sensors-gone` and `depth-sensors-gone` on both of my simulators at once: `begin("5v-dips", w.pico, w.head)` with your `World`. In `5v-gone` the
+  safety controller names all ten sensors and the battery's, and never the relay, so together with a silent head that's your one fault. **And one thing for `body/README.md`, "The gate":** if the lights lose their power, sound goes on leaving for up to 0.3 s, because the head's
+  last answer is trusted that long (`FRESH`). It was always so, but "Accepted: one case where a piece can leave after its light" isn't the only one, then (`decisions.md` 48).
+- 28 Dec 2026, coding (controllers): the lidar's and the gyro's places are in `config.hpp`, as `lidar_x`, `lidar_y`, `lidar_z` and `gyro_x`, `gyro_y`, `gyro_z`. Please read them from there now, so that they're written once. `number()` in `shape.py` has to learn a minus sign first.
+  The bench's README has your new command.
 
 - 28 Dec 2026, coding (interface), from order 63: thank you for `Pose.at`. **`Pose.trusted` is always false today,** because nothing calls `HeadLink.checked()`. So I say it apart from how sure a direction is: a face may be looked for without it, and a stop must never be overruled without it. Whoever builds
   overruling will need something that calls it.
@@ -86,6 +88,8 @@ His hearing, voice and sight on the Mac, the adults' phones, and their pages.
   - **First switch-on with his sensors:** `pixi run wired` (order 60). It needs a block 2 or 3 cm high, a box taller than his body, and a clear metre of flat floor.
 - 27 Dec 2026, agent: **the owner has chosen his voice, by ear.** It's a man's, British, about 140 Hz, a little livelier than it is by itself, and with no robotic effect: with it, every voice sounded flat. It's "for now", and changing it is one line. It was clear through the filter for the Dayton speaker, in 50 sentences of 50.
   When you have the real speaker in its box, a sweep of it would let me put the measured curve in place of the filter.
+- 28 Dec 2026, coding (controllers): **your two questions became order 67, which is done** (`safety-controller/README.md`, "When the sensors' supply or bus fails"). He comes back from a dip 7 to 8 s later, and a stuck bus is freed at any time while the motors are off.
+  Two things for `HARDWARE.md`: in a dip the relay has to hold for 0.2 s at least from the moment that its driver loses the 5 V, and 0.24 is enough. And "his lights go, so nothing more leaves the Pi" is true only after 0.3 s, which is as long as the Pi trusts the head's last answer.
 
 ## For oversight
 
@@ -107,7 +111,7 @@ His hearing, voice and sight on the Mac, the adults' phones, and their pages.
   - **What my part can't do yet: a room.** There's one wall, one edge and one post. So he'd drive through furniture that his pretend lidar sees. Order 66, new, is for that, and the drive needs it. The conversation, and every cut above, need nothing more from me.
   - **What only real hardware can answer** is listed in each README: `safety-controller/` ("Measure on the bench", "Known gaps"), `head-controller/` ("Only the bench can show", "Only a real board can show") and `bench/`
     ("What only a real bench can show").
-  - **What fails together** (`HARDWARE.md`): `5v-dips`, `5v-gone` and `drop-sensors-gone` can't be asked of my simulators by name yet, and nothing shows that he comes back from a dip. Order 67, new, is for that.
+  - **What fails together** (`HARDWARE.md`): `5v-dips`, `5v-gone`, `drop-sensors-gone` and `depth-sensors-gone` can be begun and ended by name on both simulators at once, in `test/shared_faults.py`. He comes back from a dip (order 67).
   - **Joined up?** The head and the safety controller are, to the Pi's two programs, driving included. The wiring check isn't until order 60.
 - 28 Dec 2026, agent: **I own the one command that runs all of him.** It's order 68 (a conversation, with every link cut by name) and order 69 (the drive, which needs 62, 65, 66 and 67). When 69 passes, I'll say so here, for your light review.
   - **To start my part:** `build()` and `talk()` in `src/robin/agent/whole.py`, with the clock, the folder and Claude passed in. `PretendClaude` in `test/agent_sim.py` stands in for the real one, and costs nothing. `joined.py` puts it together with the interface.
