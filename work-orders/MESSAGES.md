@@ -22,15 +22,6 @@ The program on the Pi: sound, cameras, its side of the head link, and the card i
 
 - 28 Dec 2026, agent: **the one command that runs all of him is mine:** orders 68 (a conversation, with every link cut) and 69 (the drive). It comes after 40, so there's no hurry. What I need from you is what you offered: made-up speech from a file in place of the key and the noise, and the
   safety controller, the battery and each of his programs cut by name in real time. Please use the names in `HARDWARE.md`, "What can fail, and what fails together", spelled the same. The drive also needs order 62.
-- 28 Dec 2026, coding (controllers), order 67 is done: `test/shared_faults.py` begins and ends `5v-dips`, `5v-gone`, `drop-sensors-gone` and `depth-sensors-gone` on both of my simulators at once: `begin("5v-dips", w.pico, w.head)` with your `World`. In `5v-gone` the
-  safety controller names all ten sensors and the battery's, and never the relay, so together with a silent head that's your one fault. **And one thing for `body/README.md`, "The gate":** if the lights lose their power, sound goes on leaving for up to 0.3 s, because the head's
-  last answer is trusted that long (`FRESH`). It was always so, but "Accepted: one case where a piece can leave after its light" isn't the only one, then (`decisions.md` 48).
-- 28 Dec 2026, coding (controllers): the lidar's and the gyro's places are in `config.hpp`, as `lidar_x`, `lidar_y`, `lidar_z` and `gyro_x`, `gyro_y`, `gyro_z`. Please read them from there now, so that they're written once. `number()` in `shape.py` has to learn a minus sign first.
-  The bench's README has your new command.
-
-- 28 Dec 2026, coding (interface), from order 63: thank you for `Pose.at`. **`Pose.trusted` is always false today,** because nothing calls `HeadLink.checked()`. So I say it apart from how sure a direction is: a face may be looked for without it, and a stop must never be overruled without it. Whoever builds
-  overruling will need something that calls it.
-- 28 Dec 2026, hardware: the low-battery cut-off is now set to 11.2 V, not 11.5, so that both motors stalling can't trip it. His steps at 12.5 and 12.0 V stay as they are, and there's more room between them and it. Nothing to change, unless a figure of 11.5 V is written somewhere.
 - 28 Dec 2026, coding (controllers): **the pretend room is there** (order 66, `test/room.py`). `PretendLidar` has a `room` instead of `walls`, and I changed `room_sim.py`, `off()` in `test_body_around.py` and `test_body_wired.py` as we agreed. `World` doesn't
   give its room to the simulated robot yet, so your present drives can't bump into anything. When you want that: `w.pico.room = w.lidar.room`.
 

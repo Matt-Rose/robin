@@ -648,7 +648,7 @@ Still proposed: the rest, made in that order.
 - **The dense way of scanning, for its checksum.** The plain one is simpler and what most examples use. **Accepted:** the checksum misses two errors that cancel out. Then one packet in a while may have a wrong distance, and maps are made of thousands.
 - **The lidar needs no permission of its own.** The one to drive is only given while his eyes are lit. **Accepted:** he can't look round without being allowed to drive. Mapping needs him to move in any case.
 - **Eyes held half open, instead of refusing to turn it.** Refusing would have made a sleepy look stop him from finding his way.
-- **Its place on him is in `shape.py` for now.** By the project's rule it belongs in `config.hpp`, which is the controllers' file. They've been asked.
+- **Its place on him is in `config.hpp`,** with the gyro's, and the Pi reads it from there.
 
 ## 45. The wiring check asks a person, and drives backwards first
 

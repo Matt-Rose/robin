@@ -10,7 +10,7 @@ TURN = 32768  # of the odometer, once round
 
 
 def number(name: str) -> float:
-    found = re.findall(rf"\b{name} = ([\d.]+)f?[,;]", CONFIG.read_text())
+    found = re.findall(rf"\b{name} = (-?[\d.]+)f?[,;]", CONFIG.read_text())
     if len(found) != 1:
         raise ValueError(f"config.hpp doesn't say {name} once")
     return float(found[0])
@@ -21,6 +21,6 @@ BRAKES = number("decel")  # mm/s for each s
 FASTEST = number("v_forward")  # mm/s. The safety controller holds him to it
 # mm forwards, to his left and up, from the point on the floor midway between his
 # driving wheels. From the model, until he's built (HARDWARE.md, "Pi 5 header").
-LIDAR = -92.0, 0.0, 186.0
-GYRO = -41.0, 0.0, 123.0
+LIDAR = number("lidar_x"), number("lidar_y"), number("lidar_z")
+GYRO = number("gyro_x"), number("gyro_y"), number("gyro_z")
 MM = 2 * math.pi * number("wheel_radius") / TURN  # for each step of the odometer

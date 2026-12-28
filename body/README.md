@@ -98,12 +98,14 @@ If a piece fails, sound and video are dropped, and a still is abandoned and the 
 takes over 1 s, the connection is cut, which throws away whatever the system still held. A crash does the same, because the
 system is told to at the start. Only what the Wi-Fi hardware already has can't be called back: a few packets at most (*guess*).
 
-**Accepted: one case where a piece can leave after its light.** If the whole program is frozen, the deadman included, for about half a
+**Accepted: a case where a piece can leave after its light.** If the whole program is frozen, the deadman included, for about half a
 second while the link is stalled or slow, the system may still deliver what the gate had already let through: at most 8 KB
 of sound, 0.25 s, and 32 KB of pictures, all recorded while the light was on. If the Mac doesn't answer at all, Linux gives
 up after a little over 1 s (from its source, not tried yet). If the link is slow but moving, only the amount is limited, not the
 time. A shorter limit wouldn't beat the light, and would end conversations at every hiccup of the Wi-Fi. If the real Pi
 turns out to freeze like that in ordinary use, lock the program's memory (order 25).
+
+**Accepted: another, if the lights themselves lose power** (order 67). The head's last answer is trusted for 0.3 s, so sound may go on leaving for that long after the lights went dark. The head can't tell the Pi any sooner.
 
 **The deadman's 120 ms:** a confirmation can be 300 ms old already, and the head drops its light after 500 ms without commands. So a
 stalled loop has 200 ms at worst. The random runs found this: the first version waited 300.
@@ -461,7 +463,7 @@ For before anything depends on it. A bare Pi with a power bank will do. Later, d
 - **He can't shut the Pi down, only ask.** He makes the file `/run/robin/off`, and `robin-off.path` does that one thing. Plugged in before that, he stays. He never does it while an update is going in.
 - **Then the head can't hear the Pi, so it shows its one dim amber light,** until the cut-off or the switch.
 
-**To measure on the real one:** which way round the sensor counts (`battery_out` in `robin.toml`), how much the battery really holds (7.5 Ah here), what it reads at rest at a tenth and at half, and that he can say goodbye and be off before 11.5 V.
+**To measure on the real one:** which way round the sensor counts (`battery_out` in `robin.toml`), how much the battery really holds (7.5 Ah here), what it reads at rest at a tenth and at half, and that he can say goodbye and be off before the cut-off at 11.2 V.
 
 ## Driving
 
@@ -582,7 +584,7 @@ You need a small block 2 or 3 cm high, a box taller than his body, and a flat, p
 |---|---|---|
 | No sound leaves before he's woken | The gate, rule 1. The Mac has no message that opens the ears | Random sequences of every message and fault: a listener on the wire counts each piece sent while asleep. It must be none |
 | No picture leaves unless he's awake or out, and he's only out while he drives | The gate, rule 1. The Pi judges it from his wheels | The same, and random drives that begin without his name |
-| Nothing leaves without its light, but for the case accepted under "The gate" | The gate, rules 2 to 4, against the board's real code | The same runs check each piece against what the simulated **lights** showed when it left, not what the Pi believed |
+| Nothing leaves without its light, but for the two cases accepted under "The gate" | The gate, rules 2 to 4, against the board's real code | The same runs check each piece against what the simulated **lights** showed when it left, not what the Pi believed |
 | Nor does what the lidar and the gyro find | The gate, again, for each reading. The lidar only turns while he may drive | The same runs. They watch the pretend lidar's motor against the lights too |
 | There's only one way out | Only `gate.py` may import anything that can open a connection | A test reads every module's imports |
 | Only our Mac | Certificates on both sides | A stranger's certificate, an expired one, none, and another body's name, are each refused |

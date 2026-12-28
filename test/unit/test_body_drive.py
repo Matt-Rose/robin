@@ -16,7 +16,7 @@ import robin.body.drive as drive
 from robin.body.drive import IDLE, Driver, find
 from robin.body.gate import Picture
 from robin.body.reins import MOST, Reins, Socket, orders, tell
-from robin.body.shape import MM, TRACK, number
+from robin.body.shape import GYRO, LIDAR, MM, TRACK, number
 from robin.body.wire import (
     Allow,
     Arm,
@@ -122,6 +122,7 @@ def test_the_safety_controller_still_clips_what_hes_asked() -> None:
 
 def test_the_numbers_of_his_shape_are_the_safety_controllers() -> None:
     assert TRACK == 407 and 32768 * MM == pytest.approx(316.4, abs=0.1)
+    assert LIDAR == (-92, 0, 186) and GYRO == (-41, 0, 123)
     with pytest.raises(ValueError):
         number("nothing")
 

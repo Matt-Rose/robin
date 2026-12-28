@@ -1421,6 +1421,7 @@ SABOTAGE: list[Rule] = [
         "self.state is State.AWAKE and taken >= self.since",
         "self.state is State.AWAKE",
     ),
+    ("behind him is ahead of him", "shape.py", r"(-?[\d.]+)", r"-?([\d.]+)"),
     # out, though nobody has talked to him
     (
         "being out opens his ears",
