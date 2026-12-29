@@ -8,7 +8,7 @@ they had just finished.
 
 import asyncio
 from collections import deque
-from collections.abc import AsyncGenerator, Collection, Sequence
+from collections.abc import AsyncGenerator, Callable, Collection, Sequence
 from contextlib import suppress
 from dataclasses import dataclass
 
@@ -69,6 +69,7 @@ class PretendSenses:
         self._news: asyncio.Queue[News | None] = asyncio.Queue()
         self._lines: deque[_Line] = deque()
         self._signs: Signs = lambda _: False
+        self._rule: Callable[[str], bool] = lambda _: False
         self._looks: set[str] = set()
         self._changed = asyncio.Event()
         self._stays, self._awake_until = False, 0.0
@@ -145,6 +146,9 @@ class PretendSenses:
 
     def let_in(self, name: str) -> None:
         self.allowed.append(name)
+
+    def at_once(self, rule: Callable[[str], bool]) -> None:
+        self._rule = rule
 
     def claude(self, health: Health) -> None:
         self.lights.append(health)
@@ -234,6 +238,9 @@ class PretendSenses:
 
     async def hears(self, words: str, again: bool = False) -> None:
         """What's said while an answer is being heard comes after it."""
+        if self._rule(f"{self._words} {words}" if again else words):
+            self._stop([*self._lines], name=True)
+            self._over = True
         async with asyncio.timeout(300):
             while self._begun and self.busy:
                 await asyncio.sleep(0.01)

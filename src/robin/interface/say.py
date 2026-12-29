@@ -12,6 +12,7 @@ anything that could carry his words, or send a body something to say.
 
 import asyncio
 import math
+import re
 from collections import deque
 from collections.abc import Awaitable, Callable, Collection, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
@@ -107,6 +108,7 @@ class Say:
 
 AHEAD = 2  # sentences that a body may have at once. More would be a lot to take back
 LOST = 3.0  # s after a sentence should have ended, if his body never says that it has
+LATELY = 3.0  # s after a sentence in which his own ears may still give its words
 ANSWERS = 1.0  # s that a body has to say how far it got, when it has been stopped
 AGAIN = 1.0, 60.0  # s before a voice that crashed is started again: at first, at most
 TURN = 30.0  # degrees, for "look: left"
@@ -156,6 +158,10 @@ def _parts(sound: bytes) -> Iterator[bytes]:
     return (sound[i : i + PART] for i in range(0, len(sound), PART))
 
 
+def _plain(words: str) -> str:
+    return " ".join(re.findall(r"[\w']+", words.lower()))
+
+
 def _some(pieces: Iterator[bytes]) -> bytes:
     """The next one with anything in it. b"": there are no more."""
     return next((x for x in pieces if x), b"")
@@ -195,6 +201,8 @@ class Aloud(Mouth):
         self._moved = False  # somebody has turned his head by hand
         self._quiet = 0.0  # when all that his body has been given ought to be over
         self._stopping: float | None = None  # since when his body owes an answer
+        # When each of the last few was over, and its words.
+        self._lately: deque[tuple[float, str]] = deque(maxlen=4)
         self._poked = asyncio.Event()
         self._gone_wrong = asyncio.Event()
         self.ready = asyncio.Event()  # his voice has been well at least once
@@ -291,12 +299,23 @@ class Aloud(Mouth):
 
     def called(self, direction: float | None) -> None:
         """By name. His body has stopped already, but a sentence may be on its way."""
+        self.cut_off()
+        self._direction = direction
+        self.show("listening")
+
+    def cut_off(self) -> None:
+        """Somebody has, and nothing more is heard of any of it."""
         for x in self._unsettled():
             x.by_name = True
         self.hush()
         self.finish()
-        self._direction = direction
-        self.show("listening")
+
+    def says(self, words: str) -> bool:
+        """Are they in what he's saying, or was just now? Then it may have been him."""
+        now = self._clock()
+        said = [w for at, w in self._lately if now - at < LATELY]
+        said += [x.sentence.words for x in self._unsettled() if x.number]
+        return f" {_plain(words)} " in f" {_plain(' '.join(said))} "
 
     def take_back(self) -> None:
         """They went on, so nothing more is heard of the answer. What he says unasked
@@ -388,6 +407,8 @@ class Aloud(Mouth):
             x = self._lines.popleft()
             after = x.after if x.began and heard is not Heard.NOT else None
             self._tell(Spoken(x.answers, x.sentence, heard, x.by_name, after))
+            if x.number:
+                self._lately.append((self._clock(), x.sentence.words))
             if not self._lines and self.over:
                 self._rest()
         if not any(x.number for x in self._lines):

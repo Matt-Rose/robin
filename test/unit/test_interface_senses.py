@@ -277,6 +277,40 @@ def test_whats_said_while_he_answers_waits_until_hes_done(tmp_path: Path) -> Non
     trial(tmp_path, f)
 
 
+def test_what_cuts_him_off_is_heard_at_once(tmp_path: Path) -> None:
+    async def f(t: Trial) -> None:
+        t.talker.answer = lambda s: [LONG, LONG] if "snail" in s.words else []
+        t.senses.at_once(lambda words: words == "goodbye robin")
+        await ask(t)
+        await speaking(t)
+        await t.settle(1)
+        t.ears.ends.add("robin")
+        t.body.hear("goodbye robin")
+        await t.until(lambda: len(t.talker.got(Said)) == 2, 1.5)  # 0.64 s are its words
+        assert kinds(t.talker.news)[-3:] == ["Spoken", "Spoken", "Said"]
+        before = t.seconds()
+        await t.settle(5)
+        assert t.seconds() == before  # not a sound more
+
+    trial(tmp_path, f)
+
+
+def test_his_own_voice_doesnt_cut_him_off(tmp_path: Path) -> None:
+    async def f(t: Trial) -> None:
+        tale = "And then the fox said: Stop it! But the snail went on, and on."
+        t.talker.answer = lambda s: [tale] if "snail" in s.words else []
+        t.senses.at_once(lambda words: words.startswith("stop"))
+        await ask(t)
+        await speaking(t)
+        await t.settle(1)
+        t.ears.ends |= {"it", "now"}
+        t.body.hear("stop it")
+        await t.settle(10)
+        assert t.heard() == [tale]
+
+    trial(tmp_path, f)
+
+
 def test_whats_said_before_he_has_begun_replaces_his_answer(tmp_path: Path) -> None:
     async def f(t: Trial) -> None:
         t.talker.answer = lambda s: [LONG] if "snail" in s.words else ["Yes."]

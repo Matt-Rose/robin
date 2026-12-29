@@ -56,7 +56,9 @@ pixi run fake-mind DIR      # a pretend mind, with the real ears and voice. It s
 
 **Who may speak, and when:**
 
-- **He doesn't begin an answer while somebody is talking.** Once some of it has been heard, he goes on. What's said meanwhile reaches the mind when he has finished, because only his name stops him.
+- **He doesn't begin an answer while somebody is talking.** Once some of it has been heard, he goes on. What's said meanwhile reaches the mind when he has finished.
+- **But the mind's own rule sees every sentence as soon as it's understood** (`at_once`), also while he talks. So a "stop" reaches his wheels then, and not when a story is over. If the rule says so he falls silent as well, as for his name. If the rule itself breaks, his wheels stop, and he goes on speaking.
+- **His own voice may stop his wheels, but not his talking.** Nobody can tell yet whether his microphones hear him, so words that are in what he's saying, or said up to 3 s ago, don't cut him off. For his wheels a stop too many only means that he's asked again. If the Pi has to send silence while he speaks (`body/README.md`, "Hearing"), only his name and his button stop him then.
 - **If they hadn't finished, the answer is taken back:** he stops, and the mind gets all of it as one, marked `again`.
 - **If somebody says something else before he has begun,** that answer is dropped, and he answers the new thing.
 - **His name stops him at once.** The Pi does that by itself, and the mind hears which sentences were heard whole, which in part and which not at all.

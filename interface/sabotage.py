@@ -67,8 +67,8 @@ SABOTAGE: list[Rule] = [
     (
         "aloud: called by name, he goes on",
         SAY,
-        "        self.hush()\n        self.finish()\n        self._direction",
-        "        self.finish()\n        self._direction",
+        "        self.hush()\n        self.finish()\n\n    def says",
+        "        self.finish()\n\n    def says",
     ),
     (
         "aloud: the mind isn't told that it was by name",
@@ -287,6 +287,30 @@ SABOTAGE: list[Rule] = [
         SENSES,
         "self._with_legs(lambda x: x.stopped(Why.CALLED))",
         "pass",
+    ),
+    (
+        "at once: a stop waits until he has said it all",
+        SENSES,
+        "        if self._cuts_off(u.words):\n",
+        "        if not self._voice().busy and self._cuts_off(u.words):\n",
+    ),
+    (
+        "at once: he talks on although he's cut off",
+        SENSES,
+        "            self._voice().cut_off()\n",
+        "            pass\n",
+    ),
+    (
+        "at once: his own voice cuts him off",
+        SENSES,
+        "return cuts and not self._voice().says(words)",
+        "return cuts",
+    ),
+    (
+        "at once: he drives on if the rule breaks",
+        SENSES,
+        "            self._with_legs(lambda x: x.stopped(Why.TOLD))\n",
+        "",
     ),
     ("legs: the end of a conversation stops him", SENSES, " and not self._going:", ":"),
     (

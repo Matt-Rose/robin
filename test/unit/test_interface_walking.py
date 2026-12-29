@@ -84,6 +84,77 @@ def test_his_name_stops_him_before_the_mind_has_heard_a_word(folder: Path) -> No
     walks(folder, f)
 
 
+TALE = "This is a long story about a snail that wouldn't stop, whatever anybody did."
+
+
+@pytest.mark.parametrize("silent", [True, False])
+def test_a_stop_in_the_middle_of_a_long_answer_stops_his_wheels(
+    folder: Path, silent: bool
+) -> None:
+    """It doesn't wait until he has said it all, whether or not he may be cut off."""
+
+    async def f(w: Walks) -> None:
+        def rule(words: str) -> bool:
+            if words != "halt":
+                return False
+            w.walk.legs.stop()
+            return silent
+
+        w.t.senses.at_once(rule)
+        tale = [f"{TALE} {x}" for x in ("One.", "Two.", "Three.", "Four.")]
+        w.t.talker.answer = lambda s: tale if "snail" in s.words else []
+        await w.t.woken()
+        w.t.ears.ends |= {"snail", "halt"}
+        await w.off()
+        w.t.body.hear("tell me about a snail")
+        await w.t.until(w.t.seconds, 20)
+        await w.t.settle(1.5)  # or it would be one sentence with that
+        assert w.rolls.moving
+        w.t.body.hear("halt")
+        await w.t.until(lambda: not w.rolls.moving, 1.5)
+        assert w.walk.went[-1] == Going("the window", False, Why.TOLD)
+        assert await w.stands(10)
+        await w.t.settle(40)
+        assert w.t.heard() == ([] if silent else tale)
+
+    walks(folder, f)
+
+
+def test_his_own_voice_may_stop_his_wheels(folder: Path) -> None:
+    """Nobody can tell whose it was. One too many only means that he's asked again."""
+
+    async def f(w: Walks) -> None:
+        w.t.senses.at_once(lambda words: "stop" in words and w.walk.legs.stop() is None)
+        w.t.talker.answer = lambda s: [TALE] if "snail" in s.words else []
+        await w.t.woken()
+        w.t.ears.ends |= {"snail", "stop"}
+        await w.off()
+        w.t.body.hear("tell me about a snail")
+        await w.t.until(w.t.seconds, 20)
+        await w.t.settle(1.5)  # or it would be one sentence with that
+        w.t.body.hear("stop")
+        await w.t.until(lambda: not w.rolls.moving, 1.5)
+        await w.t.settle(10)
+        assert w.t.heard() == [TALE]
+
+    walks(folder, f)
+
+
+def test_if_the_rule_breaks_he_stands_still_and_goes_on_talking(folder: Path) -> None:
+    async def f(w: Walks) -> None:
+        w.t.senses.at_once(lambda words: bool(1 / 0))
+        w.t.ears.ends.add("on")
+        await w.t.woken()
+        await w.off()
+        w.t.body.hear("go on")
+        await w.t.until(lambda: not w.rolls.moving, 1.5)
+        assert w.t.crashes and w.walk.went[-1].why is Why.TOLD
+        await w.t.settle(10)
+        assert w.t.heard() == ["You said go on."]
+
+    walks(folder, f)
+
+
 def test_the_end_of_a_conversation_doesnt_stop_him(folder: Path) -> None:
     async def f(w: Walks) -> None:
         await w.t.woken()

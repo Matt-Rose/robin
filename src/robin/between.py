@@ -114,7 +114,7 @@ class Spoken:
     answers: int | None  # as it was given to `say`
     sentence: Signed
     heard: Heard
-    by_name: bool = False  # somebody stopped him, by calling him
+    by_name: bool = False  # somebody stopped him, by calling him or as in `at_once`
     # s from the end of the words that it answers to its first sound. None: nothing was
     # heard of it, or it answers nothing.
     after: float | None = None
@@ -312,6 +312,18 @@ class Senses(Protocol):
     def let_in(self, name: str) -> None:
         """An adult says that this package may go in after all, though it's held back.
         If his list of updates can't be read, it does nothing."""
+        ...
+
+    def at_once(self, rule: Callable[[str], bool]) -> None:
+        """`rule` is called with the words of each sentence as soon as they're known,
+        before anything waits, whether or not he's speaking. So it can stop his wheels.
+        True: he's to fall silent too, as if he had been called, and that Said needn't
+        wait for his answer to be over. It comes all the same.
+
+        He goes on speaking if those words are in what he's saying himself just then,
+        because it may be his own voice that was heard. The rule is asked first, so his
+        wheels never depend on that. It has to be quick. If it raises, his wheels are
+        stopped, and he goes on speaking. Until this is called there's no rule."""
         ...
 
     def claude(self, health: Health) -> None:

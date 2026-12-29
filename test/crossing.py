@@ -223,6 +223,30 @@ class ASenses:
 
         self.life(tmp_path, f)
 
+    def test_a_sentence_that_cuts_him_off_doesnt_wait(self, tmp_path: Path) -> None:
+        asked: list[str] = []
+
+        def rule(words: str) -> bool:
+            asked.append(words)
+            return words == "stop"
+
+        async def f(a: Around) -> None:
+            a.senses.at_once(rule)
+            await a.called()
+            await a.says("what is a snail")
+            said = a.news[-1]
+            assert isinstance(said, Said)
+            for words in ("An animal with a shell, and a foot.", "It's slow."):
+                a.mouth.say(a.sign(words), said.number)
+            await a.until(lambda: not a.senses.may_go_on)  # or it's one sentence
+            await a.says("stop")
+            spoken = [x for x in a.news if isinstance(x, Spoken)]
+            assert len(spoken) == 2  # both before that Said
+            assert all(x.by_name and x.heard is not Heard.WHOLE for x in spoken)
+            assert asked == ["what is a snail", "stop"]
+
+        self.life(tmp_path, f)
+
     def test_called_by_name_he_stops(self, tmp_path: Path) -> None:
         async def f(a: Around) -> None:
             await a.called()

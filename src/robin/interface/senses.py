@@ -12,7 +12,8 @@ program can start all of it, and a test can run it in no time.
 **What it does by itself,** whether or not there's a conversation: answers each body's
 updates and battery, keeps the list of what's wrong with them, and times the connection.
 If he has legs (legs.py), whatever a body says of its wheels goes to them, and his name
-stops them before anybody else hears of it.
+stops them before anybody else hears of it. A stop in words goes to the mind's rule
+(`at_once`) as soon as it's understood, also in the middle of an answer.
 
 **What it promises the mind,** about order, is in `Senses.news`. What was heard waits in
 `_later` until all that he was saying has been settled, and then goes on.
@@ -202,6 +203,7 @@ class HisSenses(Senses):
         self._number = 0
         self._still: tuple[wire.Eye, asyncio.Future[bytes | str]] | None = None
         self._mouth: Aloud | None = None
+        self._rule: Callable[[str], bool] = lambda _: False
         self._legs, self._reins = legs, Reins(legs) if legs else None
         self._over = asyncio.Event()
         self._ready = asyncio.Event()
@@ -308,6 +310,9 @@ class HisSenses(Senses):
     def let_in(self, name: str) -> None:
         if self._files.versions:
             self._files.versions.lift(name)
+
+    def at_once(self, rule: Callable[[str], bool]) -> None:
+        self._rule = rule
 
     def claude(self, health: Health) -> None:
         self._health = health
@@ -618,7 +623,19 @@ class HisSenses(Senses):
             self._heard(body, u)
         self._voice().poke()
 
+    def _cuts_off(self, words: str) -> bool:
+        """The mind's rule sees to his wheels itself, whoever's voice it was."""
+        try:
+            cuts = self._rule(words)
+        except Exception as e:
+            self._parts.crashed(e)
+            self._with_legs(lambda x: x.stopped(Why.TOLD))
+            return False
+        return cuts and not self._voice().says(words)
+
     def _heard(self, body: Connected, u: Utterance) -> None:
+        if self._cuts_off(u.words):
+            self._voice().cut_off()
         self._number += 1
         said = Said(
             u.words,
