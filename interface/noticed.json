@@ -296,6 +296,8 @@
  "senses: starts a new list of versions": "test_interface_senses.py::test_versions_that_cant_be_read_are_left_alone",
  "senses: the first stays awake as another is called": "test_interface_senses.py::test_when_another_body_is_called_the_first_has_gone_before_that",
  "senses: the next words come before the end": "test_interface_senses.py::test_nothing_is_heard_of_an_answer_once_they_have_gone_on",
+ "senses: what an adult has repaired stays on the list": "test_interface_senses.py::test_what_an_adult_has_repaired_is_off_the_list_unless_its_still_wrong",
+ "senses: what an adult lets in stays out": "test_interface_senses.py::test_what_an_adult_lets_in_is_no_longer_held_back",
  "seven A M is the word": "test_interface_figures.py::test_whats_written_is_said_as_a_person_would",
  "shows words": "test_interface_hear.py::test_the_program_shows_no_words_unless_its_asked",
  "silence for a sentence": "test_interface_sounds.py::test_what_has_no_sound_is_refused",

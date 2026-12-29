@@ -56,6 +56,8 @@ class PretendSenses:
         self.body, self.awake, self.talking = body, False, False
         self.here = True  # is his body connected?
         self.refuses = ""  # his voice won't say it
+        self.repaired: list[tuple[str, str]] = []  # body and part, by an adult's word
+        self.allowed: list[str] = []  # held packages that may go in after all
         self.voiceless = False
         self.forgets = False  # to say what became of a sentence, which it never should
         self.pictures: list[Still | NoStill] = []
@@ -137,6 +139,12 @@ class PretendSenses:
 
     def wrong(self) -> Sequence[Fault]:
         return [*self.faults]
+
+    def mended(self, body: str, part: str) -> None:
+        self.repaired.append((body, part))
+
+    def let_in(self, name: str) -> None:
+        self.allowed.append(name)
 
     def claude(self, health: Health) -> None:
         self.lights.append(health)

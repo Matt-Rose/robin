@@ -304,6 +304,16 @@ class Senses(Protocol):
         """With all of his bodies, whether or not one has been called."""
         ...
 
+    def mended(self, body: str, part: str) -> None:
+        """An adult says that they've repaired it, as Fault names the two. If it's still
+        wrong, it stays in `wrong`. One that nobody knows of does nothing."""
+        ...
+
+    def let_in(self, name: str) -> None:
+        """An adult says that this package may go in after all, though it's held back.
+        If his list of updates can't be read, it does nothing."""
+        ...
+
     def claude(self, health: Health) -> None:
         """Whenever it changes. The interface repeats it for as long as it has to."""
         ...

@@ -650,6 +650,7 @@ def test_versions_that_cant_be_read_are_left_alone(tmp_path: Path) -> None:
     async def f(t: Trial) -> None:
         t.body.tell(update(Stage.STARTING, "abc"))
         await t.settle(100)
+        t.senses.let_in("snails")
         assert not t.body.told(Updates)
         assert file.read_text() == "{not json"
         assert "updates" in t.mind.post.waiting(True)[0]
@@ -669,6 +670,41 @@ def test_faults_that_cant_be_read_are_put_aside(tmp_path: Path) -> None:
         [old] = tmp_path.glob("faults.json.unreadable-*")
         assert old.read_text() == "[1"
         assert "faults" in t.mind.post.waiting(True)[0]
+
+    trial(tmp_path, f)
+
+
+def test_what_an_adult_has_repaired_is_off_the_list_unless_its_still_wrong(
+    tmp_path: Path,
+) -> None:
+    def camera(times: int, there: bool) -> Trouble:
+        ago = tuple(float(5 * i) for i in range(1, times + 1))
+        seen = Seen("camera", "left", "gone", there, times, ago)
+        return Trouble("run", (seen,), (), (), 60.0, 0, 0)
+
+    async def f(t: Trial) -> None:
+        t.body.tell(camera(3, True))
+        await t.settle(1)
+        t.senses.mended("robin-1", "camera")
+        assert [x.part for x in t.senses.wrong()] == ["camera"]
+        t.body.tell(camera(6, False))  # it has kept coming and going
+        await t.settle(1)
+        assert [x.part for x in t.senses.wrong()] == ["camera"]
+        t.senses.mended("robin-1", "camera")
+        assert t.senses.wrong() == []
+
+    trial(tmp_path, f)
+
+
+def test_what_an_adult_lets_in_is_no_longer_held_back(tmp_path: Path) -> None:
+    async def f(t: Trial) -> None:
+        t.body.tell(update(Stage.TROUBLE, "abc", "it didn't start"))
+        await t.settle(1)
+        assert [x.name for x in t.body.told(Updates)[-1].held] == ["snails"]
+        t.senses.let_in("snails")
+        t.body.tell(update(Stage.FINE))
+        await t.settle(1)
+        assert not t.body.told(Updates)[-1].held
 
     trial(tmp_path, f)
 

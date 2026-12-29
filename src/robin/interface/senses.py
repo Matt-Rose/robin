@@ -302,6 +302,13 @@ class HisSenses(Senses):
             for w in self._files.faults.wrong(name)
         ]
 
+    def mended(self, body: str, part: str) -> None:
+        self._files.faults.mended(body, part)
+
+    def let_in(self, name: str) -> None:
+        if self._files.versions:
+            self._files.versions.lift(name)
+
     def claude(self, health: Health) -> None:
         self._health = health
         self._tell_health()

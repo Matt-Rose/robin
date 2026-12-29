@@ -193,6 +193,17 @@ class ASenses:
 
         self.life(tmp_path, f)
 
+    def test_mending_or_letting_in_what_there_isnt_does_nothing(
+        self, tmp_path: Path
+    ) -> None:
+        async def f(a: Around) -> None:
+            a.senses.mended("a body that he hasn't got", "camera")
+            a.senses.mended("robin-1", "a part that he hasn't got")
+            a.senses.let_in("a package that there never was")
+            assert not a.senses.wrong()
+
+        self.life(tmp_path, f)
+
     def test_if_they_go_on_the_first_answer_isnt_heard(self, tmp_path: Path) -> None:
         async def f(a: Around) -> None:
             await a.called()

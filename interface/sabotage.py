@@ -121,6 +121,18 @@ SABOTAGE: list[Rule] = [
         "Heard.WHOLE",
     ),
     (
+        "senses: what an adult has repaired stays on the list",
+        SENSES,
+        "        self._files.faults.mended(body, part)",
+        "        pass",
+    ),
+    (
+        "senses: what an adult lets in stays out",
+        SENSES,
+        "            self._files.versions.lift(name)",
+        "            pass",
+    ),
+    (
         "senses: the next words come before the end",
         SENSES,
         "            if mouth.busy:\n                return\n            self._later",
