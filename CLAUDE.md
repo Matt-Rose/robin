@@ -74,6 +74,8 @@ wheels may turn. Only the Pico's part exists so far.
 - **Commit times are in UTC,** because a timezone says where someone is. `.claude/settings.json` sets `TZ=UTC` for
   Claude Code. Anywhere else, commit with `TZ=UTC git commit`, and pull with `TZ=UTC git pull --rebase`, because a
   rebase writes the time again. The check above also fails on a commit that isn't in UTC, and says how to mend it.
+- **It's under the GPL, the CERN open hardware licence and CC BY-SA** (`LICENSING.md`). Before copying anything of somebody else's into here, or following it closely,
+  check that its licence allows that, and give it a line there. A new library's licence counts too.
 - **Robin moves among people.** Stops must work on the robot itself, without the Pi, the
   Mac or Wi-Fi. Never weaken one to make a test pass or a demo work.
 - **`safety-controller/core/` is the only place that decides whether the wheels may turn.** Keep

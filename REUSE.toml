@@ -1,0 +1,30 @@
+# Which licence covers which file, for people and for tools: `reuse lint` reads it. LICENSING.md says it in words.
+# When more than one of these matches a file, the last one counts.
+version = 1
+
+[[annotations]]
+path = "**"
+SPDX-FileCopyrightText = "2026 The Robin authors"
+SPDX-License-Identifier = "GPL-3.0-or-later"
+
+[[annotations]]
+path = "**.md"
+SPDX-FileCopyrightText = "2026 The Robin authors"
+SPDX-License-Identifier = "CC-BY-SA-4.0"
+
+# These are read by the program as it runs, so they're part of it.
+[[annotations]]
+path = "agent/prompts/**"
+SPDX-FileCopyrightText = "2026 The Robin authors"
+SPDX-License-Identifier = "GPL-3.0-or-later"
+
+[[annotations]]
+path = ["HARDWARE.md", "hardware/**"]
+SPDX-FileCopyrightText = "2026 The Robin authors"
+SPDX-License-Identifier = "CERN-OHL-S-2.0"
+
+# Follow somebody else's Apache 2.0 program closely. LICENSING.md says whose.
+[[annotations]]
+path = ["src/robin/interface/kokoro.py", "src/robin/interface/trials/phones.py", "interface/way/patient.xml"]
+SPDX-FileCopyrightText = ["2026 The Robin authors", "The authors of the programs that these follow: see LICENSING.md"]
+SPDX-License-Identifier = "GPL-3.0-or-later AND Apache-2.0"

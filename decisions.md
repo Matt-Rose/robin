@@ -852,3 +852,14 @@ Decided by the owner, 29 Dec 2026: no sensor for his tail and sides. The safety 
 - **0.4 A lies between two things:** driving on carpet peaks at 0.35, and on a slippery floor his wheels slide at about 0.5 (`HARDWARE.md`). Rejected: 0.5, my first guess, which might never have tripped there.
 - **Accepted: 0.4 s of pushing first,** with about 25 N in all on an ordinary floor. Any shorter, and a strip in a doorway would stop him.
 - **Accepted: guesses.** It rests on the maker's 0.75 Nm/A and on guesses about the floor. Order 80 measures the first.
+
+## 61. Three licences, so that nobody can close it
+
+Decided by the owner, 30 Dec 2026. The repository had been public with no licence, which gave nobody the right to use it. `LICENSING.md` says which file has which.
+
+- **Code: GPL-3.0-or-later. The hardware design: CERN-OHL-S-2.0. The rest that's written: CC BY-SA 4.0.** Anybody may use it, and nobody may hand on a closed version. Rejected: the AGPL, which would also cover somebody who only runs it as a service.
+- **The words that his mind is given are code,** because the program reads them as it runs.
+- **`HARDWARE.md` is hardware design,** because it holds the wiring. The numbers in `config.hpp` are code.
+- **One file says it for all of them,** `REUSE.toml`, and not a notice at the top of each. Accepted: somebody who copies one file by itself loses its notice.
+- **"The Robin authors", and no name,** because no names go in here.
+- **It settles two older worries.** `espeak-ng` (entry 34) is GPL 3, and so are we. `linuxpy` was turned down partly for being GPL: that reason is gone, and the others stand.
