@@ -130,6 +130,10 @@ Each night he sorts what he has been told, writes a page of what matters now, an
 
 **And then on the same day, because the night's 40 cents had run out** before everybody's page was written. At home that's how it should be: whoever is left keeps the old page until the next night. The run took it for a dream that came to nothing. Now it goes on as he would at home, and says how many people had to wait.
 
+**The year with Opus stopped at $6.63 of $6.74,** after 53 of its 61 mornings, because the next answer could have gone over. The year got dearer as he knew more of everybody: 10 cents a night up to November, and 15 from then on. Nothing was left for the questions a year later, the names or a strict reading. Nothing was tuned after it.
+
+**All the breakages were run at `8e477f6`,** while the year was being bought: 1,110 of 1,111. "Somebody's page stays empty when what was on it is flagged" survived, because the fifth and sixth of those faults, once mended, do the same for that test. What only that line still does is a line written from two memories, of which one is flagged. It has a test now.
+
 **What was settled of the owner's two changes:**
 
 - **What counts** is in `agent/stand-in/year/README.md`, `plans.toml` and `plans-aside.toml`: 8 plans, 4 in each part. In the year that Sonnet dreamt, none of the 8 came off while it was far away, and 4 of 6 were on the page when they were near.
@@ -147,13 +151,17 @@ Each night he sorts what he has been told, writes a page of what matters now, an
 
 **Deviations:**
 
-- **The 64 nights were dreamt before two later changes:** one more sentence for the check of the lines, and the bigger day. Neither can put anything new on a page. Dreaming them again would have cost about $1.50, and that wasn't left.
+- **Sonnet's 64 nights were dreamt before two later changes:** one more sentence for the check of the lines, and the bigger day. Neither can put anything new on a page. Dreaming them again would have cost about $1.50, and that wasn't left.
 - **"Every line leads to a memory that says so" isn't quite reached.** The program holds to the "leads to". That the memory says all of it was read by Opus for 700 lines, and 15 of them said a little more. That was one try at mending, and not two.
 - **An adult's correction can only be replaced by another adult's.** The plan only said that it's a memory too.
 
 ## Outcome
 
-He dreams at night, and has a page of what matters now and one about each person. The figures are in `agent/README.md`, "The dream", for the part that it was tuned on and the part that was kept aside. Both reach 9 in 10 for all three things. **When "found a year later" was measured, only 37 of the 307 notes had their other words,** by a mistake that's mended since. At home every note gets them, so he had less help there than he will have. It wasn't measured again. No line led to a real confidence or to something that nobody had said yet, on 64 mornings.
+He dreams at night, and has a page of what matters now and one about each person. **Opus dreams, and what's far off fades until it's near.** The figures are in `agent/README.md`, "The dream".
+
+**The year with Opus is counted on 53 of its 61 mornings,** because the money ran out. At the top the day after: 14 of 14, and 11 of 11 kept aside. Off a fortnight later: 13 of 14, and 10 of 11. Plans off while they're far away: 3 of 3, and 2 of 3. Back when they're near: 2 of 2, and 2 of 3. What was kept aside isn't clean any more. No line led to a real confidence or to something that nobody had said yet.
+
+**Not measured with Opus's pages:** whether he finds things a year later, whose page comes for a nickname or a name that two people have, and a strict reading of the lines. Those figures are from Sonnet's pages.
 
 An adult reads his pages with `agent-pages` and puts one right with `agent-put-right`. A screen for that is asked of the interface in `MESSAGES.md`. He has 60,000 letters of the day in mind.
 

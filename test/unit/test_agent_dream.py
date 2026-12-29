@@ -675,6 +675,31 @@ def test_whats_back_is_on_every_page_that_its_for(make: Make, how: str) -> None:
     assert {kind for kind, _ in w.claude.dreamt[asked:]} == {"page", "check"}
 
 
+def test_what_shared_a_line_with_something_flagged_is_on_the_page_again(
+    make: Make,
+) -> None:
+    """The whole line is kept from him, though half of it is anybody's to hear."""
+    w = make()
+    kite, _ = tell(w.store, "Otis has a kite.", "Otis plays chess.")
+
+    def together(kind: str, asked: dict[str, Any]) -> Any:
+        found = plainly(kind, asked)
+        if kind == "person":
+            line = "Otis has a kite and plays chess."
+            found["lines"] = [{"line": line, "from": [1, 2]}]
+        return found
+
+    w.claude.dreams = together
+    dreams(w)
+    assert about(w.store, "Otis") == ["Otis has a kite and plays chess."]
+    flag(w.store, kite)
+    assert about(w.store, "Otis") == []
+    w.claude.dreams = plainly
+    w.wait(DAY.total_seconds())
+    dreams(w)
+    assert about(w.store, "Otis", TONIGHT + DAY) == ["Otis plays chess."]
+
+
 def test_then_a_page_that_had_it_is_written_again(make: Make) -> None:
     w = make()
     red, blue = tell(w.store, "Otis likes red.", "Otis likes blue now.")

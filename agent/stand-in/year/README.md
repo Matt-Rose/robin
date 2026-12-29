@@ -44,6 +44,6 @@ For each, three things are counted, and each has to be right on every morning of
 
 What's between isn't counted, because a friend might do either.
 
-`src/robin/agent/judge/events.py` reads all of these, and `pixi run agent-nights --to FOLDER` dreams through the year and counts (`judge/nights.py`). It dreams on the 61 mornings that something is counted on. In between, the Mac slept.
+`src/robin/agent/judge/events.py` reads all of these, and `pixi run agent-nights --to FOLDER` dreams through the year and counts (`judge/nights.py`). It dreams on the 61 mornings that something is counted on, with the money that the real house has: $3 a day. In between, the Mac slept.
 
 **Whose page?** The year has no two people with one name. So `../names/` has three more days in the same household, in the same form, with two Percys, a Connie who's really a Constance, a gran, and a cousin. `cases.toml` says whose page each question should bring, and one where nobody could know, so he has to ask.
