@@ -195,9 +195,11 @@ class Silent:
         self._signed = signed
         self._looks = {*looks, *(f"look: {way}" for way in WAYS)}
 
-    def say(self, sentence: Signed) -> None:
+    def say(self, sentence: Signed, answers: int | None = None) -> None:
         if not self._signed(sentence):
             raise Unsigned
+
+    def hush(self) -> None: ...
 
     def look(self, name: str) -> None:
         if name not in self._looks:

@@ -1,6 +1,6 @@
 # 56 — Knowing a face
 
-Status: queued
+Status: done
 Component: Interface
 Grade: opus
 Size: M
@@ -63,5 +63,7 @@ Given a picture, the Mac says whose faces are in it and how sure it is, or that 
 **Built. On photos it clears the bar for the household, and it isn't clear for strangers.** The figures, and what they don't show, are in `interface/README.md`, "Faces". The model is AuraFace, with YuNet to find the faces: `decisions.md` 41.
 
 ## Verdict
+
+Accepted by the owner, 29 Dec 2026: "I'm happy with the face results." Strangers are tried again in order 57, with real visitors. The owner is asking whether there are better cameras of the same shape, though these would do.
 
 <!-- The planner: accepted or not, why, and what was checked. -->

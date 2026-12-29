@@ -476,10 +476,12 @@ class PretendMouth:
     def out(self, text: str) -> None:
         self.text += text
 
-    def say(self, sentence: Signed) -> None:
+    def say(self, sentence: Signed, answers: int | None = None) -> None:
         if not self._signs(sentence):
             raise Unsigned
         self.out(f"{sentence.words} ")
+
+    def hush(self) -> None: ...
 
     def look(self, name: str) -> None:
         if name not in self._looks:

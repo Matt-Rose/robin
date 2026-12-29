@@ -124,7 +124,7 @@ class Trial:
         self.words: list[tuple[float, str]] = []  # and what it was
         self._say, self.w.mouth.say = self.w.mouth.say, self._hear
 
-    def _hear(self, sentence: Signed) -> None:
+    def _hear(self, sentence: Signed, answers: int | None = None) -> None:
         self.heard.append(self.w.loop.time())
         self.words.append((self.w.loop.time(), sentence.words))
         self._say(sentence)

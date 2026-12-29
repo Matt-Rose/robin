@@ -84,6 +84,13 @@ class AMouth:
             mouth.say(GOOD)
         assert asked == [GOOD] * 3
 
+    def test_it_can_be_told_what_a_sentence_answers(self) -> None:
+        mouth, shown = self.make(lambda s: s == GOOD, [])
+        mouth.say(GOOD, 3)
+        assert GOOD.words in shown()
+        with pytest.raises(Unsigned):
+            mouth.say(Signed("It's a slug.", GOOD.mark), 3)
+
     def test_it_knows_these_looks_and_no_others(self) -> None:
         mouth, shown = self.make(lambda _: False, ["curious"])
         for bad in ("Hello, it's me", "pleased", "look: Hello", "speaker"):
@@ -96,6 +103,7 @@ class AMouth:
 
     def test_the_rest_needs_no_words(self) -> None:
         mouth, _ = self.make(lambda _: False, [])
+        mouth.hush()
         mouth.ask()
         mouth.took(1.5)
         for trouble in Trouble:

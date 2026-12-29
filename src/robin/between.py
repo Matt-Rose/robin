@@ -5,9 +5,10 @@ The interface (robin.interface, interface/README.md) hears, speaks, shows and se
 Neither imports the other, and robin.joined puts them together. They're one program, so
 these are plain values and calls, and nothing here is sent or kept.
 
-    from the interface    Said, with a Speaker
-                          Battery, whenever a body says how its is
+    from the interface    News, from Senses: Woken, Said, Spoken, Gone, Battery, Unwell
+                          what it's asked for: a Still, what's wrong with him
     from the mind         Signed and the names of looks, through a Mouth
+                          whether there's a conversation, and how Claude is
                           Message, through a Post
                           Line and Called, when he starts
     both ways             Desk: what the adults see and do on their pages
@@ -16,7 +17,7 @@ Whoever changes this file tells the other side first: work-orders/MESSAGES.md. I
 imports nothing of either's, and does nothing by itself.
 """
 
-from collections.abc import Callable, Collection, Mapping, Sequence
+from collections.abc import AsyncIterator, Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date, datetime
 from enum import Enum, StrEnum
@@ -48,6 +49,12 @@ class Said:
     # Who else is there, as far as anybody can tell: seen or heard, without speaking.
     # Nobody says yet (order 57), and none here never means that nobody is.
     there: tuple[Speaker, ...] = ()
+    body: str = ""  # which of his bodies heard it. "": it was typed
+    number: int = 0  # another each time, for `Mouth.say`. 0: it was typed
+    # They hadn't finished: this is the one before it and what came after, together. So
+    # drop whatever that one started. None of the answer to it is heard any more.
+    again: bool = False
+    named: bool = False  # his name is in it
 
 
 class Step(StrEnum):
@@ -67,6 +74,65 @@ class Battery:
     step: Step
     left: float | None  # of a full one, 0 to 1. None: nobody knows
     charging: bool  # is the charger plugged in?
+    body: str = ""
+
+
+# ---- what else happens to him: from the interface ----
+
+
+@dataclass(frozen=True)
+class Woken:
+    """Somebody called him by name, whatever he was doing. If he was talking, he has
+    stopped, and nothing that he had still to say is heard."""
+
+    body: str
+
+
+class Went(StrEnum):
+    ASLEEP = "he went to sleep"  # nobody spoke for a while, or the mind said so
+    AWAY = "the connection broke"  # or he was switched off, as he is every day
+
+
+@dataclass(frozen=True)
+class Gone:
+    body: str
+    how: Went
+
+
+class Heard(Enum):
+    WHOLE = 0
+    PARTLY = 1
+    NOT = 2
+    UNKNOWN = 3  # he went away meanwhile
+
+
+@dataclass(frozen=True)
+class Spoken:
+    """What became of one sentence. There's one for each that `Mouth.say` took, in
+    order: also for one that was dropped, hushed, or said while his voice was unwell."""
+
+    answers: int | None  # as it was given to `say`
+    sentence: Signed
+    heard: Heard
+    by_name: bool = False  # somebody stopped him, by calling him
+    # s from the end of the words that it answers to its first sound. None: nothing was
+    # heard of it, or it answers nothing.
+    after: float | None = None
+
+
+class Part(StrEnum):
+    """What the interface does for him with a program that may crash."""
+
+    HEARING = "hearing"
+    VOICE = "voice"
+
+
+@dataclass(frozen=True)
+class Unwell:
+    """It has crashed and is being started again. `well`: it's back."""
+
+    part: Part
+    well: bool
 
 
 class Then(Enum):
@@ -84,7 +150,7 @@ class Then(Enum):
 class Signed:
     """A sentence that may be said. Only the mind's check can make one that counts."""
 
-    words: str
+    words: str = field(repr=False)
     mark: bytes
 
 
@@ -95,6 +161,15 @@ type Signs = Callable[[Signed], bool]
 
 class Unsigned(Exception):
     """Something tried to make him say a sentence that hasn't passed the check."""
+
+
+class Unsayable(ValueError):
+    """There's something in it that his voice has no sound for, or no sure reading, as
+    with some figures. None of it is heard."""
+
+    def __init__(self, word: str) -> None:
+        super().__init__("a word that can't be said")  # which one is private
+        self.word = word  # for the log, and no further
 
 
 WAYS = ("speaker", "left", "right", "up", "down")  # where "look: ..." can send his eyes
@@ -115,8 +190,16 @@ class Mouth(Protocol):
     """The only way out for his words, and it's the interface's. Nothing in it takes
     words but `say`, and that takes only what's signed."""
 
-    def say(self, sentence: Signed) -> None:
-        """Unsigned, if it isn't."""
+    def say(self, sentence: Signed, answers: int | None = None) -> None:
+        """Unsigned, if it isn't. Unsayable, before there's any sound.
+
+        `answers` is the `number` of what it answers. It waits while somebody is in the
+        middle of saying something, and if they turn out to have gone on with that one
+        it's dropped. None: he says it unasked, so it doesn't wait."""
+        ...
+
+    def hush(self) -> None:
+        """He leaves out all that he hasn't said yet, and stops in the middle."""
         ...
 
     def look(self, name: str) -> None:
@@ -124,7 +207,7 @@ class Mouth(Protocol):
         ...
 
     def ask(self) -> None:
-        """It's somebody else's turn."""
+        """That was all of it, so it's somebody else's turn."""
         ...
 
     def took(self, first: float) -> None:
@@ -148,6 +231,84 @@ class Line(StrEnum):
     GOODBYE = "goodbye"
     SLEEP = "sleep"
     TROUBLE = "trouble"  # somebody may need help, and he can't give a real answer
+
+
+# ---- his senses: the mind asks, and the interface answers ----
+
+
+class Health(StrEnum):
+    """How Claude is, for the light on his back. From real calls."""
+
+    OK = "ok"
+    TROUBLE = "trouble"
+    DOWN = "down"
+
+
+@dataclass(frozen=True)
+class Still:
+    """One picture that the mind asked for. Never one from his video. The interface has
+    kept none of it."""
+
+    jpeg: bytes = field(repr=False)
+    left_eye: bool
+
+
+@dataclass(frozen=True)
+class NoStill:
+    why: str  # in plain words. None of them are anybody's
+
+
+type News = Woken | Said | Spoken | Gone | Battery | Unwell
+
+
+class Senses(Protocol):
+    """All that the mind has of his bodies, besides a Mouth. Only one of them has a
+    conversation at a time: the one that was called last."""
+
+    def news(self) -> AsyncIterator[News]:
+        """What happens, in order. It ends after `stop`. Read it without long pauses,
+        also while an answer is on its way: Woken and `again` have to end that.
+
+        **Every Spoken of an answer comes before the next Said,** and before that body's
+        Gone. If another body is called, the first one's Gone comes before that Woken.
+
+        **While nobody reads it, nothing goes on by itself:** then it's as if there was
+        no conversation, and `claude` isn't repeated. The mind may have died."""
+        ...
+
+    @property
+    def talking(self) -> bool:
+        """Is somebody in the middle of saying something?"""
+        ...
+
+    @property
+    def may_go_on(self) -> bool:
+        """Could the last Said still come `again`? Until it can't, do nothing that
+        can't be undone. It lasts for 1.2 to 2.2 s."""
+        ...
+
+    def stays(self, awake: bool) -> None:
+        """Is there a conversation? While there is he's kept awake. Once there isn't,
+        he goes to sleep when he has finished what he's saying."""
+        ...
+
+    async def still(
+        self, left_eye: bool = False, to_read: bool = False
+    ) -> Still | NoStill:
+        """`to_read`: there's something small in it, so it's sent larger."""
+        ...
+
+    def wrong(self) -> Sequence[Fault]:
+        """With all of his bodies, whether or not one has been called."""
+        ...
+
+    def claude(self, health: Health) -> None:
+        """Whenever it changes. The interface repeats it for as long as it has to."""
+        ...
+
+    async def stop(self) -> None:
+        """For good. What he's saying is finished first."""
+        ...
 
 
 # ---- names: from the mind, which reads the private folder ----

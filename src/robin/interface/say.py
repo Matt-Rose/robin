@@ -42,10 +42,13 @@ class Say:
         self._screen = screen or Terminal()
         self._midline = False
 
-    def say(self, sentence: Signed) -> None:
+    def say(self, sentence: Signed, answers: int | None = None) -> None:
         if not isinstance(sentence, Signed) or not self._signed(sentence):  # pyright: ignore[reportUnnecessaryIsInstance]
             raise Unsigned
         self._put(sentence.words)
+
+    def hush(self) -> None:
+        """What's printed is printed."""
 
     def look(self, name: str) -> None:
         self._put(f"[{self._looks[name]}]")

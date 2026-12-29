@@ -13,14 +13,7 @@ two spaces, but for the punctuation round it.
 import re
 import unicodedata
 
-
-class Unsayable(ValueError):
-    """There's something in it that his voice has no sound for, or no sure reading."""
-
-    def __init__(self, word: str) -> None:
-        super().__init__("a word that can't be said")  # which one is private
-        self.word = word
-
+from robin.between import Unsayable
 
 _ONES = (
     "zero one two three four five six seven eight nine ten eleven twelve thirteen "
