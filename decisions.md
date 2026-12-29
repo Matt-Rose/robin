@@ -839,4 +839,4 @@ Decided by the owner, 29 Dec 2026: Opus, and that what's far off fades. They pic
 - **What a newer memory replaces isn't lost.** If the newer one is deleted, or kept from him, the older one is back.
 - **Rejected: a list of rules for what matters.** The owner wanted judgement. So it's tried on an invented year, with what counts written down beforehand.
 - **Accepted:** a line or two in 100 say a little more than anybody did. Two entries for one person are never merged. "Always in July" doesn't come back by itself without a day. Something that was going on already when it was told, such as an animal asleep until March, may not come back when its time comes. A step that's interrupted is paid for twice.
-- **Accepted: the trial stopped at 53 of 61 mornings,** when its money ran out, and with Opus's pages nobody has yet asked him what he remembers a year later. That's asked before the children meet him.
+- **Accepted: a check may stop what he remembers rightly.** Asked a year later, he knew all 26 things and was let say 25. The check took the last for a confidence.

@@ -803,31 +803,31 @@ Once a night he sorts what he has been told, writes a page of what matters now, 
 - **One night costs 40 cents at the most,** tries and all: `NIGHT`. What a request could cost goes on the night's bill before it's asked. If sorting 40 notes at once could leave too little for the page (`FOR_PAGE`), he sorts fewer at a time. When that's used up, whoever has no new page yet keeps the old one until the next night.
 - **Somebody who talks to him comes first.** No step is begun while anybody does, or within 10 minutes of it, and none unless 60 cents would be left in the day's and in the month's cap besides what it holds. So somebody who begins to talk in the middle of one gets their answers, also on a full day, when one in which he looks things up holds up to 56 cents. **Within 60 cents of a cap he doesn't dream,** and keeps his last pages until there's money.
 - **Opus 5.6 dreams.** The owner chose its pages over Sonnet's, without knowing which was which. Sonnet still talks, and Haiku reads the lines.
-- **A night cost 12 cents on average, and 29 at the most,** over 53 nights of the invented year. With Sonnet it was 7.5 and 22, over 64. In that year the Mac slept for a week or so between two nights, so each had more to sort than one at home, where there would be one every night.
-- **40 cents was enough for 52 of the 53 nights.** On the dearest one 2 people had to wait for their pages until the next. It cost 29, but each request needs room for the most that it could cost. If something goes wrong on a full night, more has to wait.
+- **A night cost 12 cents on average, and 29 at the most,** over the invented year's 61 nights. With Sonnet it was 7.5 and 22, over 64. In that year the Mac slept for a week or so between two nights, so each had more to sort than one at home, where there would be one every night.
+- **40 cents was enough for 60 of the 61 nights.** On the dearest one 2 people had to wait for their pages until the next. It cost 29, but each request needs room for the most that it could cost. If something goes wrong on a full night, more has to wait.
 
 **The adults can read each page, and put it right:** `pixi run agent-pages`, and `agent-put-right`. What they write is a note like any other, with their word above everybody else's: only another adult's can take its place. He has it in mind from the next conversation on, and the wrong line goes at once. The adults' pages do the same (`interface/README.md`), by way of `desk.py`. Both go through one function, `correct` in `put_right.py`, which checks and writes in one go, because he may be writing that page just then.
 
-**How good it is.** He dreamt through 53 mornings of the invented year with Opus (`agent-nights`, 29 Dec 2026). There are 61, and the money ran out at the last 8, from 28 April 2026 on. What should be on the page and what off it was written down before he was tried on it:
+**How good it is.** He dreamt through all 61 mornings of the invented year with Opus (`agent-nights`, 29 Dec 2026). What should be on the page and what off it was written down before he was tried on it:
 
 | | Tuned on | Kept aside, *but not clean any more* |
 |---|---|---|
-| At the top the day after something exciting | 14 of 14 | 11 of 11 |
-| Off the page a fortnight later | 13 of 14 | 10 of 11 |
-| A plan that's far off is on the page while it's news | 3 of 3 | 3 of 3 |
-| It's off while it's far away | 3 of 3 | 2 of 3 |
-| It's back when it's near | 2 of 2 | 2 of 3 |
-| Found a year later, when somebody asks (*with Sonnet, before*) | 14 of 14 | 12 of 12 |
+| At the top the day after something exciting | 15 of 15 | 12 of 12 |
+| Off the page a fortnight later | 14 of 15 | 11 of 12 |
+| A plan that's far off is on the page while it's news | 4 of 4 | 4 of 4 |
+| It's off while it's far away | 4 of 4 | 2 of 4 |
+| It's back when it's near | 4 of 4 | 3 of 4 |
+| Found a year later, when somebody asks | 13 of 14 | 12 of 12 |
 
 - **What was kept aside isn't clean any more,** neither the events nor the plans. The pages of the first year, Sonnet's, had been read before he was told how what's far off fades. So the right-hand column says only that he does as well on what nobody tuned for.
 - **What was still there a fortnight later** was a grandmother's move to another flat, and Christmas, with which somebody had stopped eating animals.
-- **The plan that came out wrong is the tortoise, asleep until March.** Whoever sorted that gave it no month, because it was going on already. So it faded like anything else that goes on for months, which took until after 14 December, and nothing brought it back in February.
+- **Two plans came out wrong. The first is the tortoise, asleep until March.** Whoever sorted that gave it no month, because it was going on already. So it faded like anything else that goes on for months, which took until after 14 December, and nothing brought it back in February. The second is a visit on 1 August: a line about it stayed in May and June, because somebody had also said that they'd bring their dog "in the summer", which is a rough time that was near.
 - **Before, plans didn't fade:** with Sonnet none of the 8 came off while it was far away, and 4 of 6 were there when they were near.
-- **No line led to a real confidence, or to something that nobody had said yet,** of 6,514 on those 53 mornings. The program compared each with the year's own files. *The invented year has nothing flagged in it, so that rests on the unit tests.*
-- **"Found a year later" hasn't been measured with Opus's pages,** and with Sonnet's he had less help than at home. There every note has other words to be found by, within minutes. In that year only 37 of the 307 notes had them, by a mistake that's mended since.
+- **No line led to a real confidence, or to something that nobody had said yet,** of 8,101 on those 61 mornings. The program compared each with the year's own files. *The invented year has nothing flagged in it, so that rests on the unit tests.*
+- **The one that wasn't found a year later, he knew.** He had the right driver's name and bus, and the check before he speaks took it for a confidence, twice, though nobody had asked for that. So he said that he'd better not say.
 - **Does a line say only what its notes do? Nearly always,** as far as Sonnet's are concerned: nobody has read Opus's strictly. Opus read 700 of Sonnet's 1,609 different lines that weren't word for word their note: all 250 of the page, and 450 of people's by lot. It found something in 15, and none that anybody would be hurt by. Most took the day that a thing was told for the day that it happened ("in June she invented an island"). One said that somebody had joined a band "earlier in 2026", and nobody had said when. One called a boy somebody's son, which was in another note than the ones that it named.
   Haiku has been told about that since. Asked again about 1,956 of those lines, it stopped 74 where it had stopped 49, and 3 of those 15. **So expect a line or two in 100 to say a little more than anybody did.** Of what Opus wrote it stopped 64 of 2,415.
-- **A nickname, "my cousin", and a name that two people have** each brought the right page, or he asked, with Sonnet's pages. He didn't look up "our postman", though he could have.
+- **A nickname, "my cousin", and a name that two people have** each brought the right page, or he asked: 5 of 5. That was asked once each, so it shows that it can be done, and not how often it works.
 
 **What was changed while it was tuned,** each because it would be so in any household: what goes on for months fades once nobody speaks of it, what's far off fades once it's no news, the program counts the days, and the check knows that told isn't happened. Nothing was changed after the year with Opus. *It has all been one invented family, written by a Claude. Nobody knows yet how it does with a real one.*
 

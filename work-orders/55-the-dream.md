@@ -185,4 +185,4 @@ An adult reads his pages with `agent-pages` and puts one right with `agent-put-r
 - **Checks by the planner:** every check at `44172af`. Every breakage at `12211c2`, 1,114 of 1,114 of his mind and 354 of 354 of the interface. After it only `store.py` and `dream.py` changed, and the executor ran all of theirs again: 239 of 239 and 30 of 30.
 - **The mends change nothing in the year.** The executor ran its 53 mornings again from the kept answers, for nothing: all 549 requests are the same.
 
-**Still open, and none of it holds up order 40:** the last 8 mornings, what he finds a year later on Opus's pages, and whose page a name brings. It costs about $1.15 with the answers that are kept, and waits for the owner's yes. They belong to the last judging of all of him, before a child meets him.
+**Finished on 29 Dec 2026, by the planner, for 89 cents** once the owner had said yes, at `44172af`. The last 8 mornings, the 26 questions a year later and the names are in `agent/README.md`, "The dream". Nothing is left open here. Two things go to the last judging of all of him: the check that took a bus driver for a confidence, and that nobody has read Opus's lines strictly.
