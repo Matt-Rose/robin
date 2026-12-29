@@ -5088,8 +5088,8 @@ SABOTAGE: list[Rule] = [
     (
         "what a deleted memory took the place of stays lost",
         STORE,
-        "UPDATE notes SET instead = NULL WHERE instead = old.id;",
-        "UPDATE notes SET instead = -1 WHERE instead = old.id;",
+        "instead = old.instead\n",
+        "instead = coalesce(old.instead, id)\n",
     ),
     (
         "what's left of somebody unnamed is never sorted again",
@@ -5190,7 +5190,7 @@ SABOTAGE: list[Rule] = [
     (
         "on a busy night he sorts nothing, because so much at once costs too much",
         NIGHT,
-        "new = new[: len(new) // 2]",
+        "new, since = new[: len(new) // 2], new[0].number",
         "break",
     ),
     (
@@ -5398,8 +5398,8 @@ SABOTAGE: list[Rule] = [
     (
         "what was only interrupted is sorted one at a time",
         STORE,
-        'together = some("n.sort_tries < ?", tries, most)',
-        'together = some("n.sort_tries < min(?, 1)", tries, most)',
+        'together = some("n.sort_tries < ? AND n.id >= ?", tries, since, most)',
+        'together = some("n.sort_tries < min(?, 1) AND n.id >= ?", tries, since, most)',
     ),
     (
         "what Claude declined takes the others with it each time",
@@ -5592,8 +5592,8 @@ SABOTAGE: list[Rule] = [
     (
         "he makes up a day in the month that somebody gave",
         DREAM,
-        'one["about_month"] = f"{n.month:%B %Y}"',
-        'one["about_day"] = _date(n.month)',
+        'if n.month is not None:\n        one["about_month"] = f"{n.month:%B %Y}"',
+        'if n.month is not None:\n        one["about_day"] = _date(n.month)',
     ),
     (
         "whoever dreams isn't told how far off it is",
@@ -5603,9 +5603,9 @@ SABOTAGE: list[Rule] = [
     ),
     (
         "a month is over on its first day",
-        DREAM,
-        "ends = begins.replace(day=monthrange(begins.year, begins.month)[1])",
-        "ends = begins",
+        STORE,
+        "date(year, month, monthrange(year, month)[1])",
+        "date(year, month, 1)",
     ),
     (
         "it's in some month, though somebody said the day",
@@ -5624,6 +5624,101 @@ SABOTAGE: list[Rule] = [
         DREAM,
         "years = [str(n.month.year) for n in x.notes if n.month is not None]",
         "years = list[str]()",
+    ),
+    # what the third review found
+    (
+        "a rough time is over with the month that it begins in",
+        STORE,
+        "0 if self.says_month else ROUGHLY - 1",
+        "0",
+    ),
+    (
+        "a month that somebody named lasts for three",
+        STORE,
+        "0 if self.says_month else ROUGHLY - 1",
+        "ROUGHLY - 1",
+    ),
+    (
+        "every month is near for as long as a rough time",
+        STORE,
+        "if n.month is None or (n.last_day or date.min) >= today",
+        "if True",
+    ),
+    (
+        "whoever checks a line isn't told the month that somebody gave",
+        DREAM,
+        "n.month is not None and n.says_month",
+        "False",
+    ),
+    (
+        "a line may say September when all that was said is the autumn",
+        DREAM,
+        "n.month is not None and n.says_month",
+        "n.month is not None",
+    ),
+    (
+        "what was told last waits while he sorts what's older",
+        NIGHT,
+        "new, since = new[: len(new) // 2], new[0].number",
+        "new = new[: len(new) // 2]",
+    ),
+    (
+        "a nickname is lost if the memory has only their first name",
+        DREAM,
+        "forms = [*theirs, *(w for x in theirs for w in _first(x))]",
+        "forms = theirs",
+    ),
+    (
+        "a nickname is anybody's who's a Mr",
+        DREAM,
+        'if w.strip(".").casefold() not in _TITLES',
+        "",
+    ),
+    (
+        "everything older is back when only the newest is flagged",
+        STORE,
+        "WHERE id = ? AND NOT EXISTS",
+        "WHERE id = ? OR 0 AND NOT EXISTS",
+    ),
+    (
+        "what's back is never replaced again",
+        STORE,
+        '" (SELECT value FROM json_each(?)))",\n'
+        "                    [(number, old, its)",
+        """" (SELECT value FROM json_each(?) UNION SELECT n.instead))",\n"""
+        "                    [(number, old, its)",
+    ),
+    (
+        "the oldest is back when one in the middle is deleted",
+        STORE,
+        "instead = old.instead\n",
+        "instead = NULL\n",
+    ),
+    (
+        "what's back after a deletion isn't news",
+        STORE,
+        "SET paged = paged AND old.instead IS NOT NULL, instead",
+        "SET instead",
+    ),
+    (
+        "what's back after a flag isn't news",
+        STORE,
+        "SET back = ?, paged = 0 WHERE",
+        "SET back = ? WHERE",
+    ),
+    (
+        "nor for whomever only the old one is about",
+        STORE,
+        "UPDATE people SET due = 1 WHERE id IN"
+        """"\n                    " (SELECT person FROM note_people WHERE note = ?)""",
+        "UPDATE people SET due = due WHERE id IN"
+        """"\n                    " (SELECT person FROM note_people WHERE note = ?)""",
+    ),
+    (
+        "what's back is news every night",
+        STORE,
+        "[(now, i) for i in those]",
+        "[(0, i) for i in those]",
     ),
     # what the second review found
     (

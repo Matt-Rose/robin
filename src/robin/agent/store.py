@@ -24,6 +24,7 @@ import re
 import sqlite3
 import time
 import unicodedata
+from calendar import month_name, monthrange
 from collections import defaultdict
 from collections.abc import (
     Collection,
@@ -81,7 +82,8 @@ AGO = 3
 AHEAD = 30
 EACH_YEAR = 14  # for one that comes round again
 BEFORE_MONTH = 14  # before the first of a month, if nobody has given a day
-VERSION = 13
+ROUGHLY = 3  # months that it may be in, if nobody has named one: "in the autumn"
+VERSION = 14
 _TABLES = """
 CREATE TABLE conversations (
     id INTEGER PRIMARY KEY, began TEXT NOT NULL, supervised INTEGER NOT NULL,
@@ -390,16 +392,6 @@ CREATE TABLE nights (
     night TEXT PRIMARY KEY, dollars REAL NOT NULL DEFAULT 0,
     tries INTEGER NOT NULL DEFAULT 0, tried TEXT, paged INTEGER NOT NULL DEFAULT 0,
     done INTEGER NOT NULL DEFAULT 0);
-CREATE TRIGGER note_goes BEFORE DELETE ON notes BEGIN
-    UPDATE people SET due = 1, tries = 0 WHERE id IN (
-        SELECT l.person FROM lines l JOIN line_notes x ON x.line = l.id
-        WHERE x.note = old.id UNION SELECT p.person FROM note_people p
-        JOIN notes n ON n.id = p.note WHERE n.instead = old.id);
-    UPDATE notes SET instead = NULL WHERE instead = old.id;
-    DELETE FROM lines WHERE id IN (SELECT line FROM line_notes WHERE note = old.id);
-    DELETE FROM nicknames WHERE note = old.id;
-    DELETE FROM note_people WHERE note = old.id;
-END;
 CREATE TRIGGER line_goes BEFORE DELETE ON lines BEGIN
     DELETE FROM line_notes WHERE line = old.id;
 END;
@@ -420,6 +412,25 @@ END;
     # `month`, such as 2025-09, is when it is if nobody has said on which day. What was
     # sorted before this version has none, and isn't sorted again for it.
     13: "ALTER TABLE notes ADD COLUMN month TEXT;",
+    # A note that goes passes on what took its own place, so that nothing older comes
+    # back beside that. And whatever does come back is news to the page. `back` is what
+    # a night has seen to, of all that came back because the newer one was flagged.
+    # (Version 12 had another trigger of that name.)
+    14: """
+ALTER TABLE notes ADD COLUMN back INTEGER NOT NULL DEFAULT 0;
+DROP TRIGGER IF EXISTS note_goes;
+CREATE TRIGGER note_goes BEFORE DELETE ON notes BEGIN
+    UPDATE people SET due = 1, tries = 0 WHERE id IN (
+        SELECT l.person FROM lines l JOIN line_notes x ON x.line = l.id
+        WHERE x.note = old.id UNION SELECT p.person FROM note_people p
+        JOIN notes n ON n.id = p.note WHERE n.instead = old.id);
+    UPDATE notes SET paged = paged AND old.instead IS NOT NULL, instead = old.instead
+        WHERE instead = old.id;
+    DELETE FROM lines WHERE id IN (SELECT line FROM line_notes WHERE note = old.id);
+    DELETE FROM nicknames WHERE note = old.id;
+    DELETE FROM note_people WHERE note = old.id;
+END;
+""",
 }
 # What SQLite says when it can't make out what's in the file. A full disk isn't one.
 _UNREADABLE = {
@@ -665,9 +676,12 @@ _ANYBODY = f"((n.matters < {Matters.REAL:d} OR n.until < ?) AND NOT {_HELD})"
 # Has a newer one taken its place? Only if he may be given that, or one that took its
 # place in turn. If they're all kept from him, he has the old one again. The one value
 # is today.
-_REPLACED = f"""
-(n.instead IS NOT NULL AND EXISTS (WITH RECURSIVE later(id) AS (SELECT n.instead UNION
+_LATER = """
+WITH RECURSIVE later(id) AS (SELECT n.instead UNION
     SELECT o.instead FROM notes o JOIN later ON o.id = later.id)
+"""
+_REPLACED = f"""
+(n.instead IS NOT NULL AND EXISTS ({_LATER}
     SELECT 1 FROM later JOIN notes n ON n.id = later.id WHERE {_ANYBODY}))
 """
 # Every note behind a line has to be like that, tonight and whenever he's given it: the
@@ -805,6 +819,25 @@ class Note:
     day: date | None = None  # that it's about, says a dream
     yearly: bool = False  # and that comes round each year
     month: date | None = None  # the first of it, if nobody has said which day
+
+    @property
+    def says_month(self) -> bool:
+        """Do its own words say which month that is? Otherwise it was a rough time."""
+        if self.month is None:
+            return False
+        name = month_name[self.month.month]
+        said = rf"\b(?:{name}|{name[:3]}|{name[:4]})\b|\b(?i:this|next|coming) month\b"
+        return bool(re.search(said, self.words))
+
+    @property
+    def last_day(self) -> date | None:
+        """That it can be about. A rough time may be any in three months from that one:
+        nobody knows when "in the autumn" is."""
+        if self.day is not None or self.month is None:
+            return self.day
+        months = self.month.month + (0 if self.says_month else ROUGHLY - 1)
+        year, month = self.month.year + (months - 1) // 12, (months - 1) % 12 + 1
+        return date(year, month, monthrange(year, month)[1])
 
     def confided(self, today: date) -> Matters:
         """How much it still matters. Once it's over, it's a note like any other."""
@@ -1703,19 +1736,22 @@ class Store:
         ).fetchall()
         return any(n < tries or not self._over(now, i) for i, n in rows)
 
-    def to_sort(self, today: date, most: int, tries: int) -> Sequence[Note]:
+    def to_sort(
+        self, today: date, most: int, tries: int, since: int = 0
+    ) -> Sequence[Note]:
         """Notes that no dream has sorted: the newest, and the oldest of those first.
         They go together, unless an answer about them was no use, or there have been
         `tries` that somebody stopped. Then they come one at a time, because Claude may
         have declined just one. `sort_tries` begins at `tries` for those: sort_alone.
-        So a note is tried up to twice as often as that, and then no more."""
+        So a note is tried up to twice as often as that, and then no more. `since` is
+        the number of one: only that and newer ones, and together."""
 
         def some(which: str, *values: int) -> Sequence[Note]:
             sql = f"{_ANYBODY} AND NOT n.sorted AND {which} ORDER BY n.id DESC LIMIT ?"
             return self._notes(sql, today.isoformat(), *values)[::-1]
 
-        together = some("n.sort_tries < ?", tries, most)
-        return together or some("n.sort_tries < ?", 2 * tries, 1)
+        together = some("n.sort_tries < ? AND n.id >= ?", tries, since, most)
+        return together if together or since else some("n.sort_tries < ?", 2 * tries, 1)
 
     def trying_to_sort(self, notes: Collection[int], back: bool = False) -> None:
         """Somebody is about to. `back`: it doesn't count after all."""
@@ -1764,9 +1800,15 @@ class Store:
                     " WHERE id = ?",
                     (day, x.yearly, x.month and f"{x.month:%Y-%m}", number),
                 )
+                # What another of these has replaced already keeps to that one, which
+                # leads here as well. So if one of the later ones is flagged, only what
+                # came just before that is back.
+                its = json.dumps([*x.instead])
                 self._db.executemany(
-                    "UPDATE notes SET instead = ? WHERE id = ?",
-                    [(number, old) for old in x.instead],
+                    "UPDATE notes AS n SET instead = ? WHERE id = ? AND NOT EXISTS"
+                    f" ({_LATER} SELECT 1 FROM later WHERE id IN"
+                    " (SELECT value FROM json_each(?)))",
+                    [(number, old, its) for old in x.instead],
                 )
                 # It matters for as long as what it takes the place of did. Or he'd have
                 # neither at the start of a conversation, until there's a page.
@@ -1843,11 +1885,16 @@ class Store:
             f" AND date(?1, '+{AHEAD} days') OR (n.yearly AND EXISTS (SELECT 1 FROM"
             f" json_each('[0, 1]') y WHERE date((strftime('%Y', ?1)"
             f" + y.value) || strftime('-%m-%d', n.day)) BETWEEN date(?1, '-{AGO} days')"
-            f" AND date(?1, '+{EACH_YEAR} days'))) OR n.month BETWEEN"
-            f" strftime('%Y-%m', ?1) AND strftime('%Y-%m', ?1, '+{BEFORE_MONTH} days'))"
-            " ORDER BY coalesce(n.day, n.month) LIMIT ?3",
-            *(day, day, near),
+            f" AND date(?1, '+{EACH_YEAR} days'))) OR n.month BETWEEN strftime('%Y-%m',"
+            f" ?1, 'start of month', '-{ROUGHLY - 1} months')"
+            f" AND strftime('%Y-%m', ?1, '+{BEFORE_MONTH} days'))"
+            " ORDER BY coalesce(n.day, n.month)",
+            *(day, day),
         )
+        # How long a month lasts depends on what was said.
+        soon = [
+            n for n in soon if n.month is None or (n.last_day or date.min) >= today
+        ][:near]
         some = {n.number: n for n in (*first, *behind, *soon)}
         return Matter(
             sorted(some.values(), key=lambda n: (n.at, n.number)),
@@ -1933,14 +1980,32 @@ class Store:
 
     def try_people_again(self, today: date) -> None:
         """Another night: those that came to nothing have all their tries again. And if
-        something has been kept from him since, whoever's page had it needs a new one,
-        because what it had taken the place of may come back."""
-        self._db.execute(
-            "UPDATE people SET due = 1 WHERE id IN (SELECT l.person FROM lines l"
-            f" WHERE NOT ({_READABLE}))",
-            (today.isoformat(),),
-        )
-        self._db.execute("UPDATE people SET tries = 0 WHERE due")
+        something has been kept from him since, whoever's page had it needs a new one.
+        What it had taken the place of is back, and that's news, to the page of what's
+        going on and to whomever it's about."""
+        day = today.isoformat()
+        with self._at_once():
+            self._db.execute(
+                "UPDATE people SET due = 1 WHERE id IN (SELECT l.person FROM lines l"
+                f" WHERE NOT ({_READABLE}))",
+                (day,),
+            )
+            for was, now in ((0, 1), (1, 0)):
+                which = f"{'NOT' if now else ''} {_REPLACED}"
+                sql = f"SELECT n.id FROM notes n WHERE n.back = ? AND {which}"
+                if now:
+                    sql += " AND n.instead IS NOT NULL"
+                those = [i for (i,) in self._db.execute(sql, (was, day))]
+                self._db.executemany(
+                    "UPDATE notes SET back = ?, paged = 0 WHERE id = ?",
+                    [(now, i) for i in those],
+                )
+                self._db.executemany(
+                    "UPDATE people SET due = 1 WHERE id IN"
+                    " (SELECT person FROM note_people WHERE note = ?)",
+                    [(i,) for i in those],
+                )
+            self._db.execute("UPDATE people SET tries = 0 WHERE due")
 
     # ---- the pages ----
 

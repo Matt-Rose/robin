@@ -189,13 +189,18 @@ def test_the_program_counts_how_old_each_thing_is() -> None:
         (None, date(2026, 9, 1), {"days_ahead": 120, "told_days_ago": 9}),
         (None, date(2026, 5, 1), {}),  # it may be any day now
         (None, date(2026, 4, 1), {"days_ago": 4}),  # since the last of April
+        ("rough", date(2026, 9, 1), {"days_ahead": 120, "told_days_ago": 9}),
+        ("rough", date(2026, 3, 1), {}),  # "in the spring" may be yet to come
+        ("rough", date(2026, 2, 1), {"days_ago": 4}),
     ],
 )
 def test_of_whats_still_to_come_he_counts_how_near_it_is_and_whether_its_news(
-    day: date | None, month: date | None, its: dict[str, int]
+    day: date | str | None, month: date | None, its: dict[str, int]
 ) -> None:
-    [n] = noted("Otis starts at his new school.")
-    n = replace(n, at=START - 9 * DAY, day=day, month=month)
+    said = f"in {month:%B}" if month is not None and day is None else "one day"
+    [n] = noted(f"Otis starts at his new school {said}.")
+    n = replace(n, at=START - 9 * DAY, month=month)
+    n = replace(n, day=day if isinstance(day, date) else None)
     asked = dream.to_page(TONIGHT, [n], [], [], "", "")
     [one] = json.loads(asked.request.messages[0]["content"])["memories"]
     assert {k: x for k, x in one.items() if "days" in k} == its
@@ -588,6 +593,86 @@ def test_and_when_that_is_kept_from_him(store: Store) -> None:
     assert given() == [[green]] * 3  # what's true now is still there
     flag(store, green)
     assert given() == [[red]] * 3
+
+
+def test_then_only_what_came_just_before_it_is_back(store: Store) -> None:
+    """Claude may say of the newest that it takes the place of both."""
+    red, blue, green = tell(store, "Otis likes red.", "Now blue.", "Now green.")
+    each = {
+        red: Sorted(),
+        blue: Sorted(instead=[red]),
+        green: Sorted(instead=[red, blue]),
+    }
+    assert store.sort(TONIGHT, store.notes(), Sorting(each, []))
+
+    def given() -> list[int]:
+        return [n.number for n in store.matter(TONIGHT, 9, 9, 9).notes]
+
+    assert given() == [green]
+    flag(store, green)
+    assert given() == [blue]
+    store.delete_note(blue)
+    assert given() == [red]
+
+
+def test_what_takes_the_place_of_one_thats_back_is_still_true(store: Store) -> None:
+    """Whoever sorted that was never sent the one that's flagged."""
+    red, blue = tell(store, "Otis likes red.", "Now blue.")
+    each = {red: Sorted(), blue: Sorted(instead=[red])}
+    assert store.sort(TONIGHT, store.notes(), Sorting(each, []))
+    flag(store, blue)
+    [green] = tell(store, "Now green.")
+    sent = store.anybody(TONIGHT, [red, green])
+    each = {green: Sorted(instead=[red])}
+    assert store.sort(TONIGHT, sent, Sorting(each, []))
+    assert [n.number for n in store.matter(TONIGHT, 9, 9, 9).notes] == [green]
+
+
+def test_if_one_in_the_middle_is_deleted_the_oldest_stays_replaced(
+    store: Store,
+) -> None:
+    red, blue, green = tell(store, "Otis likes red.", "Now blue.", "Now green.")
+    each = {red: Sorted(), blue: Sorted(instead=[red]), green: Sorted(instead=[blue])}
+    assert store.sort(TONIGHT, store.notes(), Sorting(each, []))
+    assert store.write_page(TONIGHT, store.notes(), [])
+    store.delete_note(blue)
+    assert store.matter(TONIGHT, 9, 9, 9).notes == []
+    store.delete_note(green)
+    assert [n.number for n in store.matter(TONIGHT, 9, 9, 9).notes] == [red]
+
+
+@pytest.mark.parametrize("how", ["flagged", "deleted"])
+def test_whats_back_is_on_every_page_that_its_for(make: Make, how: str) -> None:
+    """Also of somebody whom the newer one wasn't about, and on the page of the day."""
+    w = make()
+    old = "Otis and Priya like red."
+    tell(w.store, old)
+    dreams(w)
+    assert page(w.store) == about(w.store, "Priya") == [old]
+
+    w.wait(DAY.total_seconds())
+    today = TONIGHT + DAY
+    [blue] = tell(w.store, "Otis likes blue now.", at=START)
+    [otis] = [p for p in w.store.people(today) if p.name == "Otis"]
+    [red, _] = w.store.notes()
+    each = Sorting({blue: Sorted(instead=[red.number])}, [(otis, [blue])])
+    assert w.store.sort(today, w.store.notes(), each)
+    dreams(w)
+    assert page(w.store, today) == ["Otis likes blue now."]
+    assert about(w.store, "Priya", today) == []
+    if how == "flagged":
+        flag(w.store, blue)
+    else:
+        w.store.delete_note(blue)
+    w.wait(DAY.total_seconds())
+    dreams(w)
+    today += DAY
+    assert page(w.store, today) == [old]
+    assert about(w.store, "Priya", today) == about(w.store, "Otis", today) == [old]
+    asked = len(w.claude.dreamt)
+    w.wait(DAY.total_seconds())
+    dreams(w)  # and it's news only once
+    assert {kind for kind, _ in w.claude.dreamt[asked:]} == {"page", "check"}
 
 
 def test_then_a_page_that_had_it_is_written_again(make: Make) -> None:
@@ -1123,6 +1208,27 @@ def test_he_sorts_fewer_at_once_if_so_many_would_cost_too_much(
     assert w.store.to_sort(TONIGHT, 99, 9) == [] and w.store.night(TONIGHT).paged
 
 
+def test_what_was_told_last_is_all_sorted_before_what_was_told_before_it(
+    make: Make, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """With more than go together, and too little money to sort them all."""
+    monkeypatch.setattr(night, "NIGHT", 0.34)  # so he sorts 20 at once
+    w = make()
+    w.claude.dreams_cost = Usage(read=2000, written=600)
+    facts = [f"Otis has {n} kites." for n in range(3 * dream.AT_ONCE)]
+    tell(w.store, *facts)
+    dreams(w)
+    sent = [
+        [facts.index(m["fact"]) for m in x["memories"]]
+        for k, x in w.claude.dreamt
+        if k == "sort"
+    ]
+    done = [i for some in sent for i in some]
+    last = [*range(2 * dream.AT_ONCE, 3 * dream.AT_ONCE)]
+    assert len(sent) > 1 and len(sent[0]) < dream.AT_ONCE
+    assert done == last[: len(done)]
+
+
 @pytest.mark.parametrize("who", models.DREAMS.values(), ids=lambda m: m.name)
 def test_theres_room_for_the_fullest_page(who: Model) -> None:
     """The longest prompt there is, and as many notes as he's ever sent."""
@@ -1259,6 +1365,9 @@ def test_whose_word_it_is_has_to_be_in_the_memory_too(
         ("Tuppence calls Winifred Gran.", "Nell", "Tuppence's mum", None),
         ("Tuppence calls Winifred Gran.", "Nell", "Zuri", None),
         ("Winifred is Gran to some.", "Nell", "Tuppence Smith", None),
+        ("Zuri calls Winifred Gran.", "Nell", "Zuri Smith", "Zuri"),
+        ("Zuri calls Winifred Gran.", "Nell", "Auntie Zuri Smith", "Zuri"),
+        ("Mr Quill calls Winifred Gran.", "Nell", "Mr Pym", None),
     ],
 )
 def test_in_whatever_form_claude_gives_that_its_kept_as_it_was_said(
@@ -1268,7 +1377,8 @@ def test_in_whatever_form_claude_gives_that_its_kept_as_it_was_said(
     asked = dream.to_sort(TONIGHT, noted(words, by=by), [], [], "", "")
     text = json.dumps({"people": [one("Winifred", 1, also=also)], "memories": []})
     tup = Somebody(7, "Tuppence", "", [Nickname("Tup", "", 3)])
-    found = dream.as_sorted(asked, text, [tup, Somebody(8, "Zuri", "")])
+    others = Somebody(8, "Zuri Smith", ""), Somebody(9, "Mr Pym", "")
+    found = dream.as_sorted(asked, text, [tup, *others])
     assert found is not None
     [(who, _)] = found.people
     assert [x.only_by for x in who.nicknames] == ([kept] if kept else [])
@@ -1526,6 +1636,54 @@ def test_a_month_brings_it_back_from_two_weeks_before(
     assert store.notes()[0].month == date(2026, 9, 1)
 
 
+@pytest.mark.parametrize(
+    ("words", "last"),
+    [
+        ("Otis moves in September.", date(2026, 9, 30)),
+        ("Otis moves in Sept.", date(2026, 9, 30)),
+        ("Otis moves next month.", date(2026, 9, 30)),
+        ("Otis moves in the autumn.", date(2026, 11, 30)),
+        ("Marigold may move, but she isn't sure when.", date(2026, 11, 30)),
+    ],
+)
+def test_a_rough_time_isnt_over_with_the_month_that_it_begins_in(
+    store: Store, words: str, last: date
+) -> None:
+    [n] = tell(store, words)
+    each = {n: Sorted(month=date(2026, 9, 1))}
+    assert store.sort(TONIGHT, store.notes(), Sorting(each, []))
+    assert store.write_page(TONIGHT, store.notes(), [])
+    assert store.notes()[0].last_day == last
+    assert store.matter(last, 9, 9, 9).notes
+    assert not store.matter(last + DAY, 9, 9, 9).notes
+
+
+def test_and_that_may_be_in_the_next_year() -> None:
+    [n] = noted("Otis moves after Christmas.")
+    assert replace(n, month=date(2026, 12, 1)).last_day == date(2027, 2, 28)
+    assert replace(n, month=date(2026, 11, 1)).last_day == date(2027, 1, 31)
+
+
+@pytest.mark.parametrize(
+    ("words", "sent"),
+    [
+        ("Otis moves next month.", "September 2026"),
+        ("Otis moves in September.", "September 2026"),
+        ("Otis moves in September 2026.", None),  # it says so itself
+        ("Otis moves in autumn.", None),
+    ],
+)
+def test_whoever_checks_a_line_is_told_the_month_only_if_somebody_gave_one(
+    words: str, sent: str | None
+) -> None:
+    """Or a line could say September, when all that anybody said was the autumn."""
+    [n] = noted(words)
+    line = Written("Otis moves.", [replace(n, month=date(2026, 9, 1))])
+    asked = json.loads(dream.to_check(TONIGHT, [line], "").messages[0]["content"])
+    [memory] = asked["lines"][0]["memories"]
+    assert memory.get("about_month") == sent
+
+
 def test_a_line_may_name_the_year_of_a_month_but_no_day_of_it() -> None:
     [n] = noted("Otis moves up in January.")
     d = drafted(
@@ -1542,7 +1700,8 @@ def test_a_record_from_before_there_were_months_is_kept(tmp_path: Path) -> None:
     tell(store, "Otis has a kite.")
     before = store.notes()
     store._db.executescript(  # pyright: ignore[reportPrivateUsage]
-        "ALTER TABLE notes DROP COLUMN month; PRAGMA user_version = 12;"
+        "ALTER TABLE notes DROP COLUMN month; ALTER TABLE notes DROP COLUMN back;"
+        "PRAGMA user_version = 12;"
     )
     store.close()
     store = Store(tmp_path)

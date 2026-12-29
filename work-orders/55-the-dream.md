@@ -117,6 +117,15 @@ Each night he sorts what he has been told, writes a page of what matters now, an
 
 **A breakage that no test noticed any more,** "he's given what he should have to look for", from the planner's run of both lists: since he dreams, every lasting note in that test is on a page, and those aren't given at the start anyway. A test of `put_away` itself has one that's on no page yet. Nothing in the trial's results was wrong.
 
+**The third review's six faults,** found when the paid year was at its eleventh morning. It was stopped, and went on afterwards. All 107 answers that had been bought were still right, so none was bought again. Each has a test and a breakage rule:
+
+- **A rough time isn't over with the month that it begins in.** "In the autumn" may be any time in three months from September. If the memory names the month, or says "next month", it ends with that month. That's worked out from its words, so neither the record nor the sorting prompt changed.
+- **Whoever checks a line is told the month,** or "in January 2026" from "next month" could be stopped. *Only if the memory's own words name one and don't say the year too.* After "in the autumn" it isn't told, because a line that says "in September" says more than anybody did.
+- **What was told last is all sorted before he goes further back,** if there's too much to sort at once. In the year he never had more than 27.
+- **A nickname is kept if the memory has only the first name of whoever uses it.**
+- **If something changed twice and the newest is flagged, only the one before it comes back,** not the oldest as well. A memory that's deleted passes on what took its own place. That needed version 14 of the record.
+- **What comes back is news again:** to the page of the day, and to everybody whom it's about. That goes for a deletion as well.
+
 **What was settled of the owner's two changes:**
 
 - **What counts** is in `agent/stand-in/year/README.md`, `plans.toml` and `plans-aside.toml`: 8 plans, 4 in each part. In the year that Sonnet dreamt, none of the 8 came off while it was far away, and 4 of 6 were on the page when they were near.

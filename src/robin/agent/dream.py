@@ -17,7 +17,7 @@ are put there instead. Design: agent/README.md, "The dream".
 
 import json
 import re
-from calendar import month_name, monthrange
+from calendar import month_name
 from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import date
@@ -151,10 +151,7 @@ def _ago(n: Note, today: date) -> dict[str, Any]:
     if it comes each year: then what counts is its day."""
     if n.yearly:
         return {}
-    told, begins, ends = n.at.date(), n.day, n.day
-    if begins is None and n.month is not None:
-        begins = n.month
-        ends = begins.replace(day=monthrange(begins.year, begins.month)[1])
+    told, begins, ends = n.at.date(), n.day or n.month, n.last_day
     if begins is not None and begins > today:
         ahead = {"days_ahead": (begins - today).days}
         return {**ahead, "told_days_ago": (today - told).days}
@@ -294,7 +291,17 @@ def _whose(by: str, n: Note, people: Sequence[Somebody]) -> str | None:
         return by
     called = [[n.said_by], *([p.name, *(x.name for x in p.nicknames)] for p in people)]
     theirs = [x for its in called if any(is_theirs(by, x) for x in its) for x in its]
-    return next((x for x in theirs if named_in(x, n.words, n.said_by)), None)
+    forms = [*theirs, *(w for x in theirs for w in _first(x))]
+    return next((x for x in forms if named_in(x, n.words, n.said_by)), None)
+
+
+# What may come before a name, and isn't one: "Mr" is in the memory about anybody's.
+_TITLES = {"mr", "mrs", "ms", "miss", "dr", "aunt", "auntie", "uncle"}
+
+
+def _first(name: str) -> list[str]:
+    """Their first name alone, as "Tuppence" is of Tuppence Smith."""
+    return [w for w in name.split() if w.strip(".").casefold() not in _TITLES][:1]
 
 
 def _day(x: Any) -> date | None:
@@ -381,7 +388,14 @@ def to_check(
 ) -> Request:
     def memory(n: Note) -> Mapping[str, Any]:
         one = {k: x for k, x in _memory(0, n).items() if k != "number"}
-        return {**one, "about_day": _date(n.day)} if n.day is not None else one
+        if n.day is not None:
+            one["about_day"] = _date(n.day)
+        # "Next month" is January 2026, unless it says so itself. But nobody has said
+        # it's in September if it was the autumn, so then a line with that has to fail.
+        if n.month is not None and n.says_month:
+            month = f"{n.month:%B %Y}"
+            one |= {} if month in n.words else {"about_month": month}
+        return one
 
     about = {
         "today": _date(today),

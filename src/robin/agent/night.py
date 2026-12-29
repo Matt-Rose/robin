@@ -141,7 +141,14 @@ class Dream:
     async def _sort(self, today: date) -> bool:
         """May it go on? What couldn't be sorted waits for another night. He still has
         it in mind till then, as something new."""
-        while new := self._store.to_sort(today, dream.AT_ONCE, TRIES):
+        since = 0  # none before this one, until those from there on are done
+        while True:
+            new = self._store.to_sort(today, dream.AT_ONCE, TRIES, since)
+            if not new and since:
+                since = 0
+                continue
+            if not new:
+                break
             # Fewer, if there isn't room for so many. The oldest of them first, so that
             # a newer one can still take their place.
             while True:
@@ -154,7 +161,7 @@ class Dream:
                 fits = self._left(today) - at_most(asked.request) >= FOR_PAGE
                 if fits or len(new) == 1:
                     break
-                new = new[: len(new) // 2]
+                new, since = new[: len(new) // 2], new[0].number
             if not fits:
                 break
             if not self._free():
