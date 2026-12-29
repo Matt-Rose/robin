@@ -1,6 +1,6 @@
 # 74 — The Pi passes on what the depth sensors see
 
-Status: queued
+Status: done
 Component: Pi's side
 Grade: opus
 Size: S
@@ -42,6 +42,19 @@ What order 73 gives the Pi reaches the Mac, with the time it was so and where he
 
 ## Notes
 
+**Did it make requests to his wheels later?** No. Eight simulated drives over poor Wi-Fi, each with it and without: how old the requests were changed by 2 ms at most, in the middle and at the worst.
+
+**It goes by the lidar's rule about lights,** though "Settled" doesn't ask for that. It's only sent when the lidar's is, so the effect is the same, and one rule is simpler to keep.
+
+**For 75:** `InFront` in `src/robin/body/wire.py`, and "What he senses around him" in `body/README.md`. One look that says "open" proves nothing about a thin edge.
+
 ## Outcome
+
+29 Dec 2026, on Opus 5.6. Built, in simulation. How it works: `body/README.md`, "What he senses around him".
+
+- **The Mac hears of the edge of a low table before he has stopped for it,** in the right place while he drives. The lidar doesn't see that table at all.
+- **It comes about 15 times a second from each sensor.** It's the first thing to go when the Wi-Fi is poor. The first limit that I chose for that lost all of it at an ordinary delay of 20 ms, and a comparison found that before anything was pushed.
+- **Found while trying it with 73:** the way under a thin table top was called open right up to its edge. 73 now ends "open" at whatever the Pico remembers there.
+- **Never with a real sensor.**
 
 ## Verdict

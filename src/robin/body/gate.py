@@ -54,6 +54,7 @@ from robin.body.wire import (
     Gyro,
     Hello,
     Hush,
+    InFront,
     Look,
     Message,
     Move,
@@ -319,7 +320,7 @@ class Gate:
         """A message that has no sound or picture in it. Lost if the Mac isn't there."""
         if isinstance(m, Sound | Chunk):
             raise TypeError("sound and pictures go through offer()")
-        if isinstance(m, Slice | Gyro):
+        if isinstance(m, Slice | Gyro | InFront):
             raise TypeError("what's around him goes through sense()")
         if self.connected:
             now = self._clock()
@@ -327,19 +328,22 @@ class Gate:
 
     def sense(self, m: Around) -> None:
         """Where things and people are around him is private too. It goes only while
-        he's awake or out, and the lidar's only while his eyes are lit, which they stay
-        until the Mac has it. Nothing waits here: what a slow link has no room for is
-        lost, and never in the way of his hearing."""
+        he's awake or out, and all but the gyro's only while his eyes are lit. They stay
+        lit until the Mac has it. Nothing waits here: what a slow link has no room for
+        is lost, and never in the way of his hearing."""
         a = self._attention
         if not self.connected or not a.may_see(m.at):
             return
         # The gyro says no more than his ears' light does, while that's lit.
-        by_ears = not isinstance(m, Slice) and a.may_hear(m.at)
+        by_ears = isinstance(m, Gyro) and a.may_hear(m.at)
         sign = Sign.EARS if by_ears else Sign.EYES
         if not self._showing(sign):
             return
         line, data = self._lines[Channel.TALK], encode(m)
-        if line.waiting + len(data) <= line.room / 2:
+        # What's in front of him is the first to go: his lidar is what he finds his
+        # way by. With 0.3 here, a delay of 20 ms each way already costs a quarter.
+        share = 0.4 if isinstance(m, InFront) else 0.5
+        if line.waiting + len(data) <= share * line.room:
             self.holding |= sign  # first, for the deadman to see
             line.send(data, self._clock(), sign)
 

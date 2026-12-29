@@ -48,6 +48,7 @@ from robin.body.wire import (
     Driving,
     Eye,
     Eyes,
+    Gyro,
     Health,
     Hush,
     Look,
@@ -57,7 +58,6 @@ from robin.body.wire import (
     Permit,
     Pose,
     Sleep,
-    Slice,
     Sound,
     Speak,
     SpeakEnd,
@@ -255,7 +255,7 @@ class Body:
             for reading in self._safety.around:
                 # Closing his eyes waits for what's on its way, so nothing may follow
                 awake = self.attention.state is State.AWAKE
-                if self._video or awake and not isinstance(reading, Slice):
+                if self._video or awake and isinstance(reading, Gyro):
                     self.gate.sense(reading)
         self.gate.flush()
         self._command(now)

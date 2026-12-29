@@ -11,6 +11,7 @@ from body_sim import World
 from robin.body.gate import Picture
 from robin.body.mac import Assembler, Connected
 from robin.body.wire import (
+    DEPTH,
     HEADER,
     HIMSELF,
     KINDS,
@@ -41,6 +42,7 @@ from robin.body.wire import (
     Held,
     Hello,
     Hush,
+    InFront,
     Kept,
     Look,
     Message,
@@ -77,6 +79,7 @@ from robin.body.wire import (
     WrongVersion,
     encode,
 )
+from robin.safety_link import Column, Place
 
 SIX = (9, 8, 7), (1, 1, 1)
 MOUTH = (*SIX, *SIX, *SIX)
@@ -144,6 +147,16 @@ EXAMPLES: list[Message] = [
     Pong(7, 1234.5),
     Slice(1.5, 0.25, -90.5, -0.75, (0, 1, 12000, HIMSELF)),
     Gyro(1.5, -179.99, 0.01, 12.5, -0.012, 0.0, 1.001),
+    InFront(
+        *(1.5, True),
+        (
+            Column(Place(420, -80, 400), (Place(379, 122, 0), Place(1000, -331, 0))),
+            Column(Place(4000, 0, 40), None),
+            Column(None, (Place(121, 0, 0), Place(1000, 0, 0))),
+            Column(None, None),
+        ),
+    ),
+    InFront(2.5, False, ()),
     Devices("silent", "", True),
     Permit(2.5, Health.OK, Health.TROUBLE, None),
     Permit(2.5, Health.OK, Health.TROUBLE, Health.DOWN),
@@ -158,7 +171,7 @@ EXAMPLES: list[Message] = [
 ]
 
 
-BYTES = {Voice, Slice, Gyro}  # those that aren't JSON
+BYTES = {Voice, Slice, Gyro, InFront}  # those that aren't JSON
 
 
 def message(kind: int, body: object) -> bytes:
@@ -246,6 +259,7 @@ def test_a_stay_that_never_ends_is_refused(seconds: bytes) -> None:
         (Look.kind, asdict(Look()) | {"mouth": [[1, 2, 3]] * 5}),
         (65, b"\0"),  # a picture without its number
         (VOICE, b"\0\0\0"),  # half a sample
+        (DEPTH, b"\0" * 13),  # part of a column
         (Speak.kind, {"number": 1.5, "answers": None}),
     ],
 )

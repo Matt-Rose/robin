@@ -12,6 +12,7 @@ notices if it restarts. What isn't fetched in time is lost, and there's soon ano
 
 import socket
 import struct
+from collections import deque
 from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Protocol as Interface
@@ -23,12 +24,13 @@ from robin.body.wire import (
     Devices,
     Driving,
     Gyro,
+    InFront,
     Message,
     Permit,
     Slice,
     encode,
 )
-from robin.safety_link import Protocol, Status
+from robin.safety_link import Ahead, Part, Protocol, Status
 
 # Each in the folder that systemd makes for that program, and removes with it.
 # s that a Drive or a Permit lasts. He has to stand still 0.5 s after the last one, and
@@ -38,6 +40,7 @@ LASTS = 0.28
 NEWS = Path("/run/robin/news")
 ORDERS = Path("/run/robin-drive/orders")
 WHEN = struct.Struct("<dH")
+LATE = 0.5  # s. What's in front of him is worth nothing after that
 MOST = 1024  # bytes of either kind in one packet. A Mac takes 2,048 in all
 
 
@@ -100,9 +103,24 @@ def orders(post: Post) -> list[Message]:
     return found
 
 
+class PicoClock:
+    """When something was so on the Pi's clock, from the Pico's. What it says may be
+    read late, because drive.py looks only every 19 ms, but never early. So the
+    promptest of the last few sets the time for all."""
+
+    def __init__(self) -> None:
+        self._began: deque[float] = deque(maxlen=50)  # about 1 s of its reports
+
+    def at(self, came: float, uptime_ms: int) -> float:
+        """Long ago, if it has just restarted, until those have been replaced."""
+        self._began.append(came - uptime_ms / 1000)
+        return min(self._began) + uptime_ms / 1000
+
+
 class Reins(Protocol):
     """What the main program has instead of the port: the same status, and orders. And
-    what's around him, which has no more to do with the Pico than that."""
+    what's around him. His lidar and gyro have no more to do with the Pico than that,
+    but his depth sensors are the Pico's."""
 
     def __init__(self, post: Post, clock: Callable[[], float]) -> None:
         super().__init__(clock)
@@ -110,6 +128,8 @@ class Reins(Protocol):
         self.alive = clock()  # when drive.py last said anything
         self.at = 0.0  # when the latest status came out of the port
         self.around: list[Around] = []  # at the last poll
+        self._its_clock = PicoClock()
+        self._looked: dict[Part, Ahead] = {}  # what has been told of self.ahead
         self.devices: Devices | None = None  # not known yet
 
     def poll(self) -> list[Status]:
@@ -121,12 +141,24 @@ class Reins(Protocol):
             if new := self.feed(packet[WHEN.size : WHEN.size + size]):
                 self.at = at
                 found += new
+                for s in new:
+                    self._its_clock.at(at, s.uptime_ms)
+            self._look_ahead(at)
             for m in Decoder().feed(packet[WHEN.size + size :]):
                 if isinstance(m, Slice | Gyro):
                     self.around.append(m)
                 elif isinstance(m, Devices):
                     self.devices = m
         return found
+
+    def _look_ahead(self, came: float) -> None:
+        for sensor, seen in self.ahead.items():
+            if seen is self._looked.get(sensor):
+                continue
+            self._looked[sensor] = seen
+            at = self._its_clock.at(came, seen.uptime_ms)
+            if came - at < LATE:
+                self.around.append(InFront(at, sensor is Part.DEPTH_UP, seen.columns))
 
     def say(self, m: Driving | Permit) -> None:
         self._post.send(encode(m))

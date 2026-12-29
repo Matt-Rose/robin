@@ -1537,8 +1537,13 @@ SABOTAGE: list[Rule] = [
         "        if not self._showing(sign):\n            return\n",
         "",
     ),
-    ("the lidar crowds out sound", GATE, "<= line.room / 2:", "<= 1 << 30:"),
-    ("sensing past its door", GATE, "if isinstance(m, Slice | Gyro):", "if 0:"),
+    ("the lidar crowds out sound", GATE, "<= share * line.room:", "<= 1 << 30:"),
+    (
+        "sensing past its door",
+        GATE,
+        "if isinstance(m, Slice | Gyro | InFront):",
+        "if 0:",
+    ),
     ("the lidar turns uninvited", DRIVE, "now < self._look_until and now -", "now -"),
     ("it outlasts his permission", DRIVE, " and now - self._allowed_at <= GRACE", ""),
     (
@@ -1652,8 +1657,55 @@ SABOTAGE: list[Rule] = [
     (
         "the lidar's last word needs no light",
         GATE,
-        "by_ears = not isinstance(m, Slice) and a.may_hear(m.at)",
+        "by_ears = isinstance(m, Gyro) and a.may_hear(m.at)",
         "by_ears = a.may_hear(m.at)",
+    ),
+    # what's in front of him
+    (
+        "a table needs no light",
+        GATE,
+        "by_ears = isinstance(m, Gyro) and",
+        "by_ears = isinstance(m, Gyro | InFront) and",
+    ),
+    ("a table crowds out the lidar", GATE, "share = 0.4 if", "share = 0.5 if"),
+    ("an ordinary delay hides a table", GATE, "share = 0.4 if", "share = 0.25 if"),
+    (
+        "nobody asks what's in front",
+        DRIVE,
+        "self.pico.tell_ahead = self.looks",
+        "self.pico.tell_ahead = False",
+    ),
+    (
+        "it's asked for all day",
+        DRIVE,
+        "self.pico.tell_ahead = self.looks",
+        "self.pico.tell_ahead = True",
+    ),
+    (
+        "one look is told again and again",
+        REINS,
+        "if seen is self._looked.get(sensor):",
+        "if 0:",
+    ),
+    (
+        "a late read makes a late time",
+        REINS,
+        "return min(self._began) +",
+        "return self._began[-1] +",
+    ),
+    ("an old look seems new", REINS, "if came - at < LATE:", "if 1:"),
+    (
+        "up is down",
+        REINS,
+        "sensor is Part.DEPTH_UP",
+        "sensor is Part.DEPTH_DOWN",
+    ),
+    ("unknown is open", WIRE, "Place(x1, y1, 0)) if x1 else None", "Place(x1, y1, 0))"),
+    (
+        "nothing is a thing",
+        WIRE,
+        "Place(ahead, left, up) if up else None",
+        "Place(ahead, left, up)",
     ),
     (
         "the deadman isn't told of the room",
@@ -1664,7 +1716,7 @@ SABOTAGE: list[Rule] = [
     (
         "his eyes can't close while it turns",
         MAIN,
-        "if self._video or awake and not isinstance(reading, Slice):",
+        "if self._video or awake and isinstance(reading, Gyro):",
         "if 1:",
     ),
     (

@@ -17,10 +17,10 @@ from fake_room import Room
 from robin.body.attention import State
 from robin.body.battery_log import BatteryLog
 from robin.body.by_hand import Hand, serve
-from robin.body.mac import Mac
+from robin.body.mac import Event, Mac
 from robin.body.main import run
 from robin.body.sound import MAC, SoundCard
-from robin.body.wire import Eye
+from robin.body.wire import Eye, InFront, Wish
 from robin.head_link import Sign
 
 ROOT = Path(__file__).resolve().parent.parent.parent
@@ -211,7 +211,15 @@ def test_the_voice_has_three_samples_for_each_that_was_heard() -> None:
 def test_he_can_be_driven_by_hand_over_a_pretend_floor(tmp_path: Path) -> None:
     """As with `fake-body --wheels` and `drive-by-hand` in two terminals."""
     mac_id, me = keys(tmp_path)
-    hand = Hand(BatteryLog(tmp_path / "battery.json"))
+    looks: set[bool] = set()
+
+    class Watching(Hand):
+        def hear(self, body: str, e: Event) -> list[Wish]:
+            if isinstance(e, InFront):
+                looks.add(e.upper)
+            return super().hear(body, e)
+
+    hand = Watching(BatteryLog(tmp_path / "battery.json"))
     began, over = threading.Event(), threading.Event()
     ports: list[int] = []
 
@@ -244,6 +252,7 @@ def test_he_can_be_driven_by_hand_over_a_pretend_floor(tmp_path: Path) -> None:
         assert room.fake.wheels.lidar.turning
         assert (how := room.fake.wheels.reins.devices) and how.turning
         assert not how.lidar and not how.gyro
+        assert looks == {True, False}, "what both depth sensors see gets there too"
     finally:
         room.close()
         over.set()

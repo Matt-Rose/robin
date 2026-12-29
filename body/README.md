@@ -529,10 +529,18 @@ that's all that mapping needs from his body. **Neither stops him,** and he can d
 
 **Where people are in a room is private.** Both leave through the gate (`Gate.sense`), only while he's awake or out, and the lidar's only while his eyes are lit. The gyro's goes by his ears' light, or by his eyes' when he isn't listening. They stay lit until the Mac has what was on its way, and if it's stuck the connection is cut, as with pictures. Nothing waits for its turn: on a slow link readings are lost before a word is late. Nothing is written down on the Pi.
 
+**What's in front of him, up to his own height** (`InFront`, orders 73 and 74). The lidar only knows about 186 mm above the floor. His two depth sensors, which stop him by themselves on the Pico, also see the rest, such as the top of a low table. What each makes of a picture goes to the Mac, up to 15 times a second, for finding the way and never for stopping.
+
+- **It's asked for, and sent, exactly when the lidar turns:** only while he may drive, so with his eyes lit. It goes through the same door (`Gate.sense`). No light is strictly needed, because a few points of furniture don't tell anybody who's there, but one rule for both is simpler and safer.
+- **When the Wi-Fi is poor it's the first to go,** before the lidar's, and nothing of it waits. With an ordinary delay of 20 ms each way almost all of it arrives. At 40 ms none does, and four in ten of the lidar's readings are lost too.
+- **It makes nothing else later.** On eight simulated drives over poor Wi-Fi, how old the requests to his wheels were changed by 2 ms at most.
+- **Its time is the Pi's,** worked out from the Pico's own clock, so it doesn't matter how late the Pi read it. The picture itself was taken some 30 ms before that (*guess*, until the bench).
+- **Open means that both sensors say so.** Where one says nothing, nobody knows. **And one look can miss a thin edge,** in the simulator at least: from more than half a metre away, 3 looks in 4 call the way under a top 15 mm thick open. So anything seen there lately counts for more than any number of them (order 75).
+
 **For whoever makes the map** (order 65):
 
-- `Slice` has 40 distances, with the time and direction of the first and the step to the next. `Gyro` has his heading. In both, left is positive.
-- **They're seen from the lidar's own middle,** which is 92 mm behind the point between his wheels: `shape.LIDAR`. So when he turns on the spot it swings round on a circle.
+- `Slice` has 40 distances, with the time and direction of the first and the step to the next. `Gyro` has his heading. `InFront` has eight columns, each with the nearest thing in it and how far it's open, seen from the point between his wheels. In all of them, left is positive.
+- **The lidar's are seen from its own middle,** which is 92 mm behind the point between his wheels: `shape.LIDAR`. So when he turns on the spot it swings round on a circle.
 - To keep the lidar turning while he stands, send `arm` every few seconds. It also keeps his motors on.
 
 **Settings in the private `robin.toml`,** for how they were built in: `lidar_front`, the degrees clockwise from its own 0 to his front, `gyro_left`, which is -1 if it counts to the right, and `lidar` and `gyro`, their ports. `""` means that he has none, for a body without wheels. "Is he wired right?" says what the first two should be. If one makes no sense, no card is built with it, and he drives without that sensor.

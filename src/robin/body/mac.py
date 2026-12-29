@@ -31,6 +31,7 @@ from robin.body.wire import (
     Decoder,
     Gyro,
     Hello,
+    InFront,
     Message,
     NoStill,
     Open,
@@ -64,6 +65,7 @@ type Event = (
     | Wheels
     | Slice
     | Gyro
+    | InFront
     | Sound
     | Picture
 )
@@ -130,7 +132,7 @@ class Connected:
                 self._add(m)
             case Sound() | Speaking() | Update() | Charge() | Pong():
                 self._add(m)
-            case Slice() | Gyro():
+            case Slice() | Gyro() | InFront():
                 self._add(m)
             case Wheels():
                 self.seen = m.at

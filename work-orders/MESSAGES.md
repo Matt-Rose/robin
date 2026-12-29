@@ -29,7 +29,6 @@ The safety controller, the head controller and the bench.
 The program on the Pi: sound, cameras, its side of the head link, and the card it runs from.
 
 
-- 29 Dec 2026, hardware: **order 74 is for you, after 73:** pass on to the Mac what the depth sensors see while he drives, as a new message beside `Slice` and `Gyro`.
 
 ## For coding: agent
 

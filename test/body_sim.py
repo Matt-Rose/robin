@@ -43,6 +43,7 @@ from robin.body.update import Answer, Found
 from robin.body.voice import MOST
 from robin.body.wire import (
     ALIVE,
+    DEPTH,
     GYRO,
     HEADER,
     LIDAR,
@@ -228,7 +229,7 @@ class Listener:
         while len(self._buffer) >= HEADER.size:
             kind, _, flags, length, _ = HEADER.unpack_from(self._buffer)
             whole = len(self._buffer) >= HEADER.size + length
-            if kind in (LIDAR, GYRO):
+            if kind in (LIDAR, GYRO, DEPTH):
                 by_ears = kind == GYRO and Sign.EARS in self._w.visible
                 sign = Sign.EARS if by_ears else Sign.EYES
                 self._w.need(sign, f"{self._w.ms} ms: the room left without {sign!r}")
@@ -740,10 +741,10 @@ class World:
         return pipe
 
     def check_the_gate(self, data: bytes) -> None:
-        if data[0] in (LIDAR, GYRO):
+        if data[0] in (LIDAR, GYRO, DEPTH):
             if not self.body.attention.looking:
                 self.wrong.append(f"{self.ms} ms: what's around him, while he's asleep")
-            signs = Sign.EYES if data[0] == LIDAR else Sign.EYES | Sign.EARS
+            signs = Sign.EYES | Sign.EARS if data[0] == GYRO else Sign.EYES
             if not signs & self.body.gate.holding:
                 self.wrong.append(f"{self.ms} ms: the deadman wasn't told of {signs!r}")
         if data[0] not in (SOUND, VIDEO, STILL):

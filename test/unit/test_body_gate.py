@@ -309,6 +309,7 @@ ONLY = {
     "main.py": {SAFETY},
     "symptoms.py": {SAFETY},
     "battery.py": {SAFETY},
+    "wire.py": {SAFETY},  # for how it says what's in front of him, and no more
     # The two programs' own sockets, which can't leave the Pi: see the next test
     "reins.py": {"socket", SAFETY},
     "shape.py": {"re"},

@@ -16,7 +16,9 @@ from enum import StrEnum
 from types import UnionType
 from typing import Any, ClassVar, NoReturn, TypeAliasType, get_args, get_origin
 
-VERSION = 10
+from robin.safety_link import Column, Place
+
+VERSION = 11
 LONGEST = 1 << 16  # bytes in one message. A picture is sent in pieces
 HEADER = struct.Struct("<BBHIQ")  # kind, version, flags, length, us on the Pi's clock
 
@@ -159,6 +161,24 @@ class Gyro:
     x: float  # g, with gravity in it. Likewise
     y: float
     z: float
+
+
+@dataclass(frozen=True)
+class InFront:
+    """What one of his two depth sensors makes of what's in front of him, up to 15 times
+    a second. The lidar only knows about 186 mm above the floor, and this about the rest
+    of his height, such as a table's top.
+
+    What each column says is in safety_link.Column. Places are mm from the floor midway
+    between his wheels, as he stood `at` that time.
+
+    A way is open for all of him only where both sensors say so: one looks at the upper
+    part of it and one at the lower. Where neither says anything, nobody knows. And one
+    look can miss a thin edge, so what was seen there lately counts for more."""
+
+    at: float  # s, on the Pi's clock. The picture is some 30 ms older (guess)
+    upper: bool  # the one that looks up, or the one that looks down
+    columns: tuple[Column, ...]  # his own left first
 
 
 # ---- his voice ----
@@ -577,7 +597,7 @@ class Devices:
 
 
 type Driving = Drive | Arm | Clear  # passed on to drive.py
-type Around = Slice | Gyro
+type Around = Slice | Gyro | InFront
 type State = Hello | Alive | Woken | Asleep | Open | NoStill | Trouble | Pose
 type FromPi = Around | State | Speaking | Update | Charge | Wheels | Pong
 type Saying = Speak | Voice | SpeakEnd | Hush
@@ -587,7 +607,7 @@ type Wish = Stay | Sleep | Head | Saying | Updates | Counted | Driving | Allow |
 type FromMac = Welcome | Refused | Alive | Ping | Wish
 type Message = FromPi | FromMac | Sound | Chunk | Permit | Devices
 
-SOUND, VIDEO, STILL, VOICE, LIDAR, GYRO = 64, 65, 66, 67, 68, 69
+SOUND, VIDEO, STILL, VOICE, LIDAR, GYRO, DEPTH = 64, 65, 66, 67, 68, 69, 70
 KINDS: dict[int, Any] = {  # those that are JSON
     c.kind: c
     for c in (
@@ -613,6 +633,9 @@ _PICTURE = struct.Struct("<I")  # its number, ahead of the bytes
 _LAST, _LEFT = 1, 2  # flags of a picture
 _SLICE = struct.Struct("<fff")  # each, start and step, ahead of the distances
 _GYRO = struct.Struct("<6h")  # 0.01 degrees, and thousandths of g
+# The thing's ahead, left and up, then ahead and left of where it's open from and to.
+# Nothing is 0 mm up, and nowhere is open as far as 0 mm: those say None.
+_COLUMN = struct.Struct("<7h")
 _FROM = struct.Struct("<h")  # a voice's direction, in 0.1 degrees, ahead of the sound
 _WHILE_SPEAKING, _ASKED, _SPEECH, _DIRECTED = 1, 2, 4, 8  # flags of sound
 
@@ -643,12 +666,20 @@ def encode(m: Message, now: float = 0) -> bytes:
             kind, now = GYRO, m.at
             angles = (round(100 * x) for x in (m.yaw, m.pitch, m.roll))
             body = _GYRO.pack(*angles, *(round(1000 * x) for x in (m.x, m.y, m.z)))
+        case InFront():
+            kind, now, flags = DEPTH, m.at, int(m.upper)
+            body = b"".join(map(_column, m.columns))
         case _:
             kind = m.kind
             body = json.dumps(asdict(m), allow_nan=False).encode()
     if len(body) > LONGEST:
         raise ValueError(f"{len(body)} bytes is too long for one message")
     return HEADER.pack(kind, VERSION, flags, len(body), round(now * 1e6)) + body
+
+
+def _column(c: Column) -> bytes:
+    start, end = c.open or (Place(0, 0, 0), Place(0, 0, 0))
+    return _COLUMN.pack(*(c.thing or (0, 0, 0)), *start[:2], *end[:2])
 
 
 def _refuse(text: str) -> NoReturn:
@@ -726,6 +757,15 @@ def _parse(kind: int, flags: int, body: bytes, taken: float) -> Message:
         yaw, pitch, roll, x, y, z = _GYRO.unpack(body)
         angles = yaw / 100, pitch / 100, roll / 100
         return Gyro(taken, *angles, x / 1000, y / 1000, z / 1000)
+    if kind == DEPTH:
+        columns = tuple(
+            Column(
+                Place(ahead, left, up) if up else None,
+                (Place(x0, y0, 0), Place(x1, y1, 0)) if x1 else None,
+            )
+            for ahead, left, up, x0, y0, x1, y1 in _COLUMN.iter_unpack(body)
+        )
+        return InFront(taken, bool(flags), columns)
     return _object(KINDS[kind], json.loads(body, parse_constant=_refuse))
 
 

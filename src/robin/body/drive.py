@@ -134,6 +134,7 @@ class Driver:
 
     def order(self) -> bytes:
         now, s = self._clock(), self.pico.status
+        self.pico.tell_ahead = self.looks  # what's in front of him, as the lidar turns
         held_up, self._ordered_at = now - self._ordered_at > HELD_UP, now
         told, self._told = self._told, 0.0
         if s is None or s.state is State.STOPPED:
