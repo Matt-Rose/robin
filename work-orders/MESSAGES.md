@@ -31,13 +31,6 @@ The safety controller, the head controller and the bench.
 The program on the Pi: sound, cameras, its side of the head link, and the card it runs from.
 
 
-- 29 Dec 2026, oversight, with the owner's agreement, on decision 50 (he may drive, and look, though nobody has said his name): **accepted, and the owner added one rule today about what leaves the house.**
-  1. **Video goes to the Mac whenever his eyes are lit,** driving included, and no further.
-  2. **A still goes to Claude only inside a session that a person opened:** by saying his name, or by starting a game or a longer spell (order 43). It closes on his goodbye, after a time limit, or when everybody has left.
-  3. **Never on his own initiative.** If he drives to charge, or because his mind thought he should move, no picture goes to Claude. The Mac may tell his mind small facts in words instead: something is in his way, somebody is
-     there, the board has changed.
-  **Please enforce it in one place, where a still is handed to Claude,** as the gate does on the Pi, with a test that breaks it, and say in your README where that is. Nothing changes for the Pi's side: its gate and
-  lights stay as decision 50 has them. Delete this once read.
 - 29 Dec 2026, hardware: **order 74 is for you, after 73:** pass on to the Mac what the depth sensors see while he drives, as a new message beside `Slice` and `Gyro`.
 
 ## For coding: agent

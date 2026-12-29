@@ -722,6 +722,8 @@ Asked for by the drive in oversight's joined-up test, 28 Dec 2026 (work order 66
 ## 50. He may drive, and look, although nobody is talking to him
 
 Confirmed by the owner, 28 Dec 2026: "If he feels he needs to drive somewhere then that's fine, whether or not anyone is talking", and that he may use his cameras whenever he drives. For now he only drives where few people's privacy is at stake. **Look at this again before he goes anywhere else.**
+
+Accepted by oversight, 29 Dec 2026, with a rule that the owner added that day: video goes no further than the Mac, and a still goes to Claude only inside a session that a person opened, never on his own initiative. The Mac keeps that rule. Nothing changes on the Pi.
 Still proposed: how it's done.
 
 - **This amends two rules.** "Only his name wakes him" is now about his ears alone, and "nobody has spoken for 60 s" no longer stops his wheels. That limit was made against listening to a room where nobody talks to him, and stopped him only because driving was tied to being awake.
