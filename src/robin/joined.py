@@ -25,7 +25,7 @@ from typing import Any
 
 from robin.agent.claude import Anthropic, Claude
 from robin.agent.desk import RealDesk
-from robin.agent.meaning import WrongFile, load as load_meaning
+from robin.agent.meaning import load as load_meaning
 from robin.agent.nightly import nightly
 from robin.agent.passes import NotYet
 from robin.agent.private import Home, Refused, load
@@ -51,7 +51,7 @@ async def _run(
     folder = HOME.expanduser() / ("stand-in" if a.stand_in else "")
     try:
         meaning, wrong = load_meaning(), None
-    except WrongFile as e:  # he does without it, as on a Mac that never had it
+    except Exception as e:  # he does without it, as on a Mac that never had it
         meaning, wrong = None, e
     mind, mouth, store, log = build(
         home,

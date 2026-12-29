@@ -57,7 +57,7 @@ def test_each_text_has_its_own_row_whatever_goes_with_it(
                 out[*at, i] = 1
             return [out]
 
-    monkeypatch.setattr(meaning.ort, "InferenceSession", Session)
+    monkeypatch.setattr("onnxruntime.InferenceSession", Session)
     model = meaning.Model(b"", "\n".join(PIECES))
     texts = ["rat " * n + "nell" for n in range(1, 2 * meaning.AT_ONCE)]
     together = model.of(texts)

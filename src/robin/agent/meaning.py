@@ -18,7 +18,6 @@ from pathlib import Path
 from typing import Any, Protocol, cast
 
 import numpy as np
-import onnxruntime as ort
 from numpy.typing import NDArray
 
 type Rows = NDArray[np.float32]
@@ -50,7 +49,8 @@ class WrongFile(Exception):
 
 
 def load(folder: Path = FOLDER) -> Meaning | None:
-    """None: it isn't on this Mac."""
+    """None: it isn't on this Mac. It may raise whatever there is, if the files can't be
+    read, or if what runs the model is broken. He can do without it, so catch that."""
     files: dict[str, bytes] = {}
     for name, sha256 in SHA256.items():
         try:
@@ -126,6 +126,8 @@ class Model:
     name = NAME
 
     def __init__(self, model: bytes, words: str) -> None:
+        import onnxruntime as ort  # here, so that he starts without it if it's broken
+
         self._known = {w: i for i, w in enumerate(words.splitlines())}
         how = cast(Any, ort.SessionOptions())
         how.intra_op_num_threads = 2

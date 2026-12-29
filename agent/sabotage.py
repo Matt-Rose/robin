@@ -2354,7 +2354,7 @@ SABOTAGE: list[Rule] = [
     (
         "notes are free",
         MIND,
-        "bill.know(most, cost(NOTES, end.usage))",
+        "bill.know(most, cost(request.model, end.usage))",
         "bill.know(most, 0)",
     ),
     (
@@ -4700,8 +4700,8 @@ SABOTAGE: list[Rule] = [
     (
         "a guess at who said a line is a fact",
         MEMORY,
-        '"they_said": t.they[:AROUND]}\n    if t.sure is Sure.GUESSED:',
-        '"they_said": t.they[:AROUND]}\n    if False:',
+        '"they_said": around(t.they, by)}\n    if t.sure is Sure.GUESSED:',
+        '"they_said": around(t.they, by)}\n    if False:',
     ),
     (
         "what he may not have hides what he may",
@@ -4853,8 +4853,8 @@ SABOTAGE: list[Rule] = [
     (
         "he looks by the words alone",
         MEMORY,
-        "if self._meaning is not None and asks:",
-        "if False:",
+        "if model is not None and asks and (",
+        "if False and (",
     ),
     (
         "a model that isn't the right file is loaded",
@@ -4871,14 +4871,68 @@ SABOTAGE: list[Rule] = [
     (
         "a wrong model stops him",
         JOINED,
-        "except WrongFile as e:",
-        "except ZeroDivisionError as e:",
+        "except Exception as e:  # he does without it",
+        "except ZeroDivisionError as e:  # he",
     ),
     (
         "a note that's left out may be in another's words",
         "agent/other_words.py",
         "return found if len(found) == len(notes) else None",
         "return found",
+    ),
+    (
+        "a deleted note's words are in another's meaning",
+        STORE,
+        " AND {_TEXT_OF} = ?",
+        " AND ? = ?4",
+    ),
+    (
+        "two programs write words for one note",
+        STORE,
+        "WHERE ways IS NULL AND id IN",
+        "WHERE id IN",
+    ),
+    (
+        "what only one may hear takes another's place",
+        MEMORY,
+        "same = n.held, n.held_for, _same(n)",
+        "same = _same(n)",
+    ),
+    (
+        "one confidence takes another's place",
+        MEMORY,
+        "return words, n.said_by, n.sure, n.others, confided",
+        "return words, n.said_by, n.sure, n.others, bool(confided)",
+    ),
+    (
+        "the nearest is lost when it was said again",
+        MEMORY,
+        "kept[same] = n  # it stays where the first was",
+        "kept.pop(same, None)\n            kept[same] = n",
+    ),
+    (
+        "a line without what it was found by",
+        MEMORY,
+        "start = min(start, len(text) - AROUND)",
+        "start = 0",
+    ),
+    (
+        "a model that breaks stops him",
+        MEMORY,
+        "except Exception as e:\n            self._meaning = None",
+        "except ZeroDivisionError as e:\n            self._meaning = None",
+    ),
+    (
+        "other words hold as much money as notes",
+        "agent/other_words.py",
+        "replace(NOTES, most=LEAST + EACH * len(notes))",
+        "replace(NOTES)",
+    ),
+    (
+        "other words are written while somebody is talking",
+        MIND,
+        "if self._turn or self._talking or self._goes_on(self._now()):",
+        "if False:",
     ),
 ]
 

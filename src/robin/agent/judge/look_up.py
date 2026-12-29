@@ -36,7 +36,7 @@ from robin.agent.judge.year import (
     load_year,
 )
 from robin.agent.meaning import Meaning, Rows, load
-from robin.agent.memory import FOUND, SAID, Memory, asked_for
+from robin.agent.memory import FOUND, SAID, Memory, around, asked_for, once_each
 from robin.agent.prompts import STAND_IN
 from robin.agent.store import Meant, Note, Passage, Store, Wanted
 
@@ -80,9 +80,9 @@ def look(
     meant = None
     if way.meaning and model is not None:
         meant = Meant(model.name, model.of([w.question or w.words])[0])
-    if not way.words:
-        return store.recall(replace(w, question="", words=""), FOUND, meant=meant), []
-    return store.recall(w, FOUND, meant=meant), store.said(w, SAID)
+    by = w if way.words else replace(w, question="", words="")
+    notes = once_each(store.recall(by, 3 * FOUND, meant=meant))[:FOUND]
+    return notes, store.said(w, SAID) if way.words else []
 
 
 def answered(q: Question, notes: Sequence[Note], said: Sequence[Passage]) -> bool:
@@ -91,7 +91,12 @@ def answered(q: Question, notes: Sequence[Note], said: Sequence[Passage]) -> boo
         return not notes and not said
     texts = [n.words for n in notes]
     if q.kind is Kind.ONLY_SAID:
-        texts = [x for p in said for t, _ in p.turns for x in (t.they, *t.he)]
+        texts = [
+            around(x, p.by)
+            for p in said
+            for t, _ in p.turns
+            for x in (t.they, " ".join(t.he))
+        ]
     return any(a in x for a in q.answers for x in texts)
 
 
@@ -189,7 +194,10 @@ def main(args: Sequence[str] | None = None) -> None:
         sys.exit("\n".join(map(str, [*wrong, *also])))
     ways: Mapping[str, Sequence[str]] = json.loads(WAYS.read_text(encoding="utf-8"))
     calls: Mapping[str, Sequence[Any]] = json.loads(HIS.read_text(encoding="utf-8"))
-    model = load()
+    try:
+        model = load()
+    except Exception as e:
+        sys.exit(f"The model that he looks things up with: {type(e).__name__}: {e}")
     if model is None:
         print("By the words alone, because the model isn't on this Mac: agent-fetch.")
     if a.time:

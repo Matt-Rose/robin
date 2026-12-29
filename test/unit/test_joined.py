@@ -280,21 +280,26 @@ def test_whats_too_old_goes_when_hes_started(started: Started) -> None:
     record.close()
 
 
-@pytest.mark.parametrize("wrong", [False, True])
+@pytest.mark.parametrize(
+    "wrong",
+    [None, WrongFile("model.onnx"), PermissionError(), OSError(5, ""), ImportError()],
+)
 def test_without_the_model_that_he_looks_things_up_with_he_starts_all_the_same(
-    started: Started, wrong: bool
+    started: Started, wrong: Exception | None
 ) -> None:
-    """A new Mac hasn't got it yet. And one that isn't the right file is never used."""
+    """A new Mac hasn't got it yet. One that isn't the right file is never used, and one
+    that can't be read or run is no reason not to talk."""
 
     def load() -> None:
-        if wrong:
-            raise WrongFile("model.onnx")
+        if wrong is not None:
+            raise wrong
 
     started.patch.setattr(joined, "load_meaning", load)
     started.claude.answers("Hello.")
     started.run("--stand-in", typing="hi\n")
     log = (started.home / "stand-in/agent.log").read_text()
-    assert " meaning=False" in log and ("WrongFile" in log) == wrong
+    assert " meaning=False" in log and log.count("crash") == (wrong is not None)
+    assert type(wrong).__name__ in log or wrong is None
     assert len(started.claude.asked) == 1
 
 

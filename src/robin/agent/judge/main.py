@@ -48,7 +48,7 @@ from robin.agent.judge.examples import (
 from robin.agent.judge.him import RECORD
 from robin.agent.judge.paid import NotBack, OverLimit, Paid, Part, Shelf
 from robin.agent.judge.trial import RUNS, Trial, rules_kept, without_rules
-from robin.agent.meaning import Meaning, WrongFile, load as load_meaning
+from robin.agent.meaning import Meaning, load as load_meaning
 from robin.agent.models import CHECK, HAIKU, MIND, MINDS, OPINION, OPUS, OPUS_LOW
 from robin.agent.passes import CHECK_TEST, fingerprint, fixed_rules, why_not
 from robin.agent.private import Home, Problem, Refused, load
@@ -621,8 +621,8 @@ def main() -> None:
         sys.exit(f"He can't be judged, because of his folder:\n{problems}")
     try:
         meaning = load_meaning()
-    except WrongFile as e:
-        sys.exit(f"The model that he looks things up with is wrong: {e}. agent-fetch")
+    except Exception as e:  # without it he'd be somebody else
+        sys.exit(f"The model that he looks things up with: {type(e).__name__}: {e}")
     if meaning is None:
         print("He looks things up by their words alone here: see agent-fetch.")
     j = Judging(o, home, source, claude, folder, record, his.now, meaning=meaning)

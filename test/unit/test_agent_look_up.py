@@ -2,6 +2,7 @@
 what was said. What was told in confidence, flagged or deleted keeps to its rules there
 too. The figures for the invented year are in agent/README.md."""
 
+import asyncio
 import json
 import sqlite3
 from collections import Counter
@@ -10,13 +11,16 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 import pytest
 from agent_sim import START, Letters, World, fact, uses
+from numpy.typing import NDArray
 
 from robin.agent import memory, other_words, store as store_file
 from robin.agent.claude import Call, Unreachable, Why
 from robin.agent.flags import NOTED, TODAY, Flag, Source, Subject
-from robin.agent.mind import REST, WAY_TRIES
+from robin.agent.mind import CARRY_ON, REST, WAY_TRIES
+from robin.agent.models import NOTES
 from robin.agent.store import (
     AT_A_TIME,
     Matters,
@@ -29,7 +33,7 @@ from robin.agent.store import (
     Sure,
     Wanted,
 )
-from robin.between import CERTAIN, PERSON, Speaker, Trouble
+from robin.between import CERTAIN, PERSON, Said, Speaker, Step, Trouble
 
 DAY = timedelta(days=1)
 NELL = Speaker("Nell", CERTAIN)
@@ -454,11 +458,121 @@ def test_what_was_said_fills_up_what_he_can_have_in_mind_too(store: Store) -> No
     }
 
 
-def test_a_long_line_is_cut(store: Store) -> None:
-    talk(store, "wombat " * 200)
-    [passage] = looked(memory.Memory(store, lambda: START), question="wombat")["said"]
+def they_said(store: Store, **asks: str) -> list[str]:
+    m = memory.Memory(store, lambda: START)
+    [passage] = looked(m, None, **asks)["said"]
+    return [line["they_said"] for line in passage["lines"]]
+
+
+HMS = "hm " * 300
+
+
+def test_a_long_line_is_cut_around_what_it_was_found_by(store: Store) -> None:
+    """In what he said himself too. And there's a mark where something was left out."""
+    talk(store, f"{HMS}I saw two wombats today. {HMS}")
+    m = memory.Memory(store, lambda: START)
+    [passage] = looked(m, question="Any wombat?")["said"]
     [line] = passage["lines"]
-    assert len(line["they_said"]) == len(line["you_said"]) == memory.AROUND
+    for text in (line["they_said"], line["you_said"]):
+        assert "I saw two wombats today." in text
+        assert text[0] == text[-1] == "…" and len(text) <= memory.AROUND + 2
+
+
+def test_a_line_that_fits_is_given_whole_and_others_from_their_beginning(
+    store: Store,
+) -> None:
+    talk(store, f"Before. {HMS}", "A wombat.", f"After. {HMS}")
+    before, found, after = they_said(store, question="wombat")
+    assert found == "A wombat."
+    assert before.startswith("Before. hm") and after.startswith("After. hm")
+    assert before[-1] == after[-1] == "…" and "…" not in before[:-1]
+
+
+def test_the_rarest_word_counts_most_for_where_its_cut(store: Store) -> None:
+    for _ in range(9):
+        talk(store, "Nell likes kites.")
+    talk(store, f"Nell, Nell, Nell, kites. {HMS}The quokka. {HMS}Nell.")
+    assert "quokka" in they_said(store, question="kites Nell quokka")[0]
+
+
+def test_whoever_it_has_to_be_about_is_in_what_he_gets(store: Store) -> None:
+    talk(store, f"{HMS}I met Otis. {HMS}")
+    assert "I met Otis." in they_said(store, who="Otis")[0]
+
+
+@pytest.mark.parametrize(
+    ("text", "by"),
+    [
+        ("x" * 999, {"x" * 999: 1.0}),  # one word, and it's longer than what he gets
+        ("rat " * 9999, {"rat": 1.0}),
+        (f"separate {HMS}(rat) {HMS}", {"rat": 1.0}),
+        (f"{HMS}a_rat_{HMS}", {"rat": 1.0}),
+        (f"{HMS}rat", {"rat": 1.0}),
+        (HMS, {}),
+    ],
+)
+def test_wherever_its_cut_its_never_too_long(text: str, by: dict[str, float]) -> None:
+    part = memory.around(text, by)
+    assert part.strip("…") in text and len(part.strip("…")) <= memory.AROUND
+    assert any(w in part for w in by) or not by or len(text) == 999
+
+
+def test_two_words_that_are_near_each_other_are_both_there() -> None:
+    text = f"rat {HMS}bat rat {HMS}bat"
+    assert "bat rat" in memory.around(text, {"rat": 1.0, "bat": 1.0})
+
+
+# ---- the same thing, said more than once ----
+
+
+def test_the_newest_takes_the_place_of_the_nearest(store: Store) -> None:
+    """However many come between them, or he'd lose what answers it best."""
+    old, *_ = remember(store, "Nell has a kite!")
+    ways(store, {old: ["Who has the red toy that flies?"]})
+    remember(store, *(f"Red toy {i}." for i in range(memory.FOUND + 2)))
+    remember(store, *(f"Otis sang song {i}." for i in range(50)))
+    talk(store, "Hm.", at=START - DAY, notes=lambda t: [note("Nell has a kite!", *t)])
+    m = memory.Memory(store, lambda: START)
+    back = looked(m, question="the red toy kite that flies")["found"]
+    assert [n["fact"] for n in back].count("Nell has a kite!") == 1
+    assert back[0]["fact"] == "Nell has a kite!" and len(back) == memory.FOUND
+    assert back[0]["when"] == "3 May 2026"
+
+
+@pytest.mark.parametrize(
+    "other",
+    [
+        {},
+        {"matters": Matters.PREFERENCE, "whose": "Nell's"},
+        {"matters": Matters.REAL, "whose": "Otis's"},
+        {"matters": Matters.REAL, "whose": "Nell's", "there": ("Otis",)},
+        {"matters": Matters.REAL, "whose": "Nell's", "until": date(2027, 1, 1)},
+    ],
+)
+def test_no_confidence_takes_the_place_of_another(
+    store: Store, other: dict[str, Any]
+) -> None:
+    """Or he'd be told that he may tell somebody who may not know."""
+    for how in (REAL, other, REAL):
+        remember(store, "Nell has a kite.", **how)
+    back = looked(memory.Memory(store, lambda: START), question="kite")["found"]
+    marks = [n.get("in_confidence") for n in back]
+    assert len(marks) == 2 and marks[0] != marks[1]
+
+
+def test_what_only_one_may_hear_takes_no_others_place(store: Store) -> None:
+    """Nor does what anybody may hear take its."""
+    remember(store, "Nell has a kite.")
+    [turn] = talk(store, "Ow.", notes=lambda t: [note("Nell has a kite.", *t)])
+    store.flag(START, turn, HURT, rings=2)
+    remember(store, "Nell has a kite.")
+    m, has = memory.Memory(store, lambda: START), memory.Looked()
+    call = Call("1", "recall", {"question": "kite"})
+    back = m.use(call, 1, Counter(), has, alone="Nell")
+    found = json.loads(back["content"])["found"]
+    assert sorted("in_confidence" in n for n in found) == [False, True]
+    assert has.only_for == "Nell"
+    assert len(looked(m, question="kite")["found"]) == 1
 
 
 def test_what_he_may_not_have_hides_nothing_behind_it(store: Store) -> None:
@@ -552,6 +666,16 @@ def test_no_words_are_kept_for_what_an_adult_deletes_meanwhile(store: Store) -> 
     assert [n.number for n in store.without_ways(1, 1)] == [b]
 
 
+def test_two_programs_dont_both_write_words_for_one(store: Store) -> None:
+    """What the first says may be in the words for the others that it was sent with, and
+    they go together. If it went over to others, those would stay when it's deleted."""
+    a, b, c = remember(store, "A clock.", "It's for Xanthe.", "A kite.")
+    ways(store, {a: ["Xanthippe's?"], b: ["Xanthippe?"]})
+    assert not store.give_ways([b, c], {b: ["Hers?"], c: ["Hers too?"]})
+    store.delete_note(b)
+    assert facts(store, "Xanthippe") == facts(store, "Hers") == []
+
+
 # ---- writing the other words ----
 
 
@@ -585,8 +709,8 @@ def test_he_writes_them_by_himself(make: Callable[..., World], tmp_path: Path) -
     s.close()
     w = make()
     w.claude.ways = {"A kite.": ["What flies?"]}
-    w.claude.answers("Hello.")
-    w.talk("Hello.", REST * 2)
+    w.wake()
+    w.wait(REST * 2)
     assert facts(w.store, "what flies") == ["A kite."]
     assert len(w.claude.ways_asked) == 1
 
@@ -651,6 +775,81 @@ def test_an_answer_that_claude_didnt_finish_is_no_use(
     w.claude.ways, w.claude.way_ends = {"A kite.": ["What flies?"]}, Why.DECLINED
     write(w)
     assert facts(w.store, "what flies") == []
+
+
+def test_one_that_was_cut_short_is_no_use_even_if_it_can_be_read(
+    make: Callable[..., World], tmp_path: Path
+) -> None:
+    s = Store(tmp_path)
+    remember(s, "A kite.")
+    s.close()
+    w = make()
+    w.claude.ways, w.claude.way_ends = {"A kite.": ["What flies?"]}, Why.CUT
+    write(w)
+    assert facts(w.store, "what flies") == []
+    assert len(w.claude.ways_asked) == WAY_TRIES
+    assert "how=useless" in w.logged and "how=done" not in w.logged
+
+
+def test_they_hold_little_money_while_theyre_written(
+    make: Callable[..., World], tmp_path: Path
+) -> None:
+    """Somebody may begin to talk meanwhile, and must never hear that it has run out
+    because of this. Notes may write 8,000 tokens, and that's 8 cents."""
+    s = Store(tmp_path)
+    remember(s, *(f"Kite {i}." for i in range(other_words.AT_ONCE)))
+    s.close()
+    w = make()
+    w.claude.notes_take = 30.0
+
+    async def held() -> float:
+        writing = asyncio.create_task(w.mind.learn())
+        await asyncio.sleep(1)
+        much = w.store.spent("")
+        await writing
+        return much
+
+    assert 0 < w.runner.run(held()) < 0.04
+    [asked] = w.claude.ways_asked
+    assert asked.model.name == NOTES.name and asked.model.most < NOTES.most / 3
+
+
+def test_none_are_written_while_somebody_is_talking_to_him(
+    make: Callable[..., World], tmp_path: Path
+) -> None:
+    s = Store(tmp_path)
+    remember(s, "A kite.")
+    s.close()
+    w = make()
+    w.battery(Step.ASK, talking=True)
+    write(w)
+    w.claude.answers("Hello.")
+    w.type("Hello.")
+    write(w)
+    assert w.claude.ways_asked == []
+    w.wait(CARRY_ON.total_seconds() + 1)
+    write(w)
+    assert len(w.claude.ways_asked) == 1
+
+
+def test_and_none_between_two_lots_if_somebody_begins(
+    make: Callable[..., World], tmp_path: Path
+) -> None:
+    s = Store(tmp_path)
+    remember(s, *(f"Kite {i}." for i in range(other_words.AT_ONCE + 1)))
+    s.close()
+    w = make()
+    w.claude.notes_take = 5.0
+    w.claude.answers("Hello.")
+
+    async def both() -> None:
+        writing = asyncio.create_task(w.mind.learn())
+        await asyncio.sleep(1)
+        await w.mind.hear(Said("Hello.", w.who))
+        await writing
+
+    w.runner.run(both())
+    assert len(w.claude.ways_asked) == 1
 
 
 def test_when_claude_cant_be_reached_its_no_try(
@@ -820,6 +1019,71 @@ def test_what_a_note_means_goes_with_it(store: Store) -> None:
     sql = "SELECT id FROM notes WHERE meaning IS NOT NULL OR meant_by IS NOT NULL"
     assert sqlite_of(store).execute(sql).fetchall() == [(c,)]
     assert names(looked(m, question="enlist")) == ["Three wombats."]
+
+
+class Meanwhile(Letters):
+    """While it's at it, an adult does something."""
+
+    def __init__(self, does: Callable[[], object]) -> None:
+        self.does = does
+
+    def of(self, texts: Sequence[str]) -> NDArray[np.float32]:
+        self.does()
+        return super().of(texts)
+
+
+def test_no_meaning_is_kept_of_words_that_went_meanwhile(store: Store) -> None:
+    """The pages are another program. What the deleted note said may be in the words
+    that the model was given for the one beside it."""
+    a, b = remember(store, "One wombat.", "Two wombats.")
+    ways(store, {a: ["Silent?"], b: ["Listen?"]})
+    m = memory.Memory(store, lambda: START, Meanwhile(lambda: store.delete_note(a)))
+    assert m.learn()
+    assert store.without_meaning("letters", 9) == {b: ["Two wombats."]}
+    [(meaning,)] = sqlite_of(store).execute("SELECT meaning FROM notes").fetchall()
+    assert meaning is None
+
+
+def test_nor_of_words_that_are_newer_now(store: Store) -> None:
+    [a] = remember(store, "One wombat.")
+    given = store.without_meaning("letters", 9)
+    ways(store, {a: ["Silent?"]})
+    store.give_meanings("letters", given, {a: Letters().of(["One wombat."])[0]})
+    assert store.without_meaning("letters", 9) == {a: ["Silent?"]}
+
+
+def test_if_the_model_breaks_he_goes_by_the_words(store: Store) -> None:
+    remember(store, "Silent.", "A wombat.")
+    for early in (True, False):  # before it has read them, or only when he looks
+        broke: list[Exception] = []
+
+        def fail(early: bool = early) -> None:
+            if early:
+                raise RuntimeError
+
+        if not early:
+            learnt(store)
+        model = Meanwhile(fail)
+        m = memory.Memory(store, lambda: START, model, broke.append)
+        assert not m.learn()
+        if not early:
+            model.does = lambda: 1 / 0
+        assert names(looked(m, question="wombat")) == ["A wombat."]
+        assert names(looked(m, question="listen")) == []
+        assert len(broke) == 1  # and it isn't tried again
+
+
+def test_other_words_are_written_though_the_model_is_broken(
+    make: Callable[..., World], tmp_path: Path
+) -> None:
+    s = Store(tmp_path)
+    remember(s, "A kite.")
+    s.close()
+    w = make(meaning=Meanwhile(lambda: 1 / 0))
+    w.claude.ways = {"A kite.": ["What flies?"]}
+    write(w)
+    assert facts(w.store, "what flies") == ["A kite."]
+    assert w.logged.count("ZeroDivisionError") == 1
 
 
 def test_what_was_flagged_isnt_found_by_its_meaning_either(store: Store) -> None:

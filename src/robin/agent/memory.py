@@ -54,6 +54,7 @@ WORDS = 2000  # of notes, at the start of a conversation
 FOUND = 8  # notes, each time that he looks
 SAID = 3  # and places in what was said, each with what's around it
 AROUND = 400  # letters of that, of what somebody said, or he did
+BEFORE = 100  # of those, before the first word that it was found by
 AT_A_TIME = 4  # notes, for the model to say what they mean. About 20 ms
 # Confidences that he can have looked up in one conversation. He has them in mind until
 # it's over, and the check is sent all of them with every sentence, so there's a limit.
@@ -102,8 +103,8 @@ TOOLS = (
         "know about somebody or something at home, and what you've been sent doesn't "
         "say. In `found` it gives what comes nearest to your question, the nearest "
         "first: who said each thing, when, and who else was there. In `said` are a few "
-        "lines of what was said then, word for word. The nearest may still have "
-        "nothing to do with it. Up to 2 a turn.",
+        "lines of what was said then, word for word, with a … where it's "
+        "cut. The nearest may still have nothing to do with it. Up to 2 a turn.",
         question={
             **_TEXT,
             "description": "What you want to know, as a whole question that makes "
@@ -200,8 +201,10 @@ class Memory:
         store: Store,
         now: Callable[[], datetime],
         meaning: Meaning | None = None,  # None: he goes by the words alone
+        broke: Callable[[Exception], object] = lambda e: None,  # when that breaks
     ) -> None:
         self._store, self._now, self._meaning = store, now, meaning
+        self._broke = broke
 
     def learn(self) -> bool:
         """Has the model say what a few more of the notes mean, for when he looks. Were
@@ -210,12 +213,26 @@ class Memory:
         if model is None:
             return False
         some = self._store.without_meaning(model.name, AT_A_TIME)
-        rows = model.of([way for ways in some.values() for way in ways])
+        rows = self._means([way for ways in some.values() for way in ways])
+        if rows is None:
+            return False
         means: dict[int, Rows] = {}
         for number, ways in some.items():
             means[number], rows = middle(rows[: len(ways)]), rows[len(ways) :]
-        self._store.give_meanings(model.name, means)
+        self._store.give_meanings(model.name, some, means)
         return bool(some)
+
+    def _means(self, texts: Sequence[str]) -> Rows | None:
+        """None: there's no model. If it breaks, he goes by the words from then on,
+        until he's started again. It's only one of the two ways that he finds things."""
+        if self._meaning is None:
+            return None
+        try:
+            return self._meaning.of(texts)
+        except Exception as e:
+            self._meaning = None
+            self._broke(e)
+            return None
 
     def start(self, conversation: int | None) -> Mapping[str, Any] | None:
         """The message that this conversation begins with: the newest of what lasts, and
@@ -309,17 +326,15 @@ class Memory:
         )
 
     def _recall(self, w: Wanted, turn: int, looked: Looked, alone: str | None) -> str:
-        meant, asks = None, w.question or w.words
-        if self._meaning is not None and asks:
-            meant = Meant(self._meaning.name, self._meaning.of([asks])[0])
+        meant, asks, model = None, w.question or w.words, self._meaning
+        if model is not None and asks and (rows := self._means([asks])) is not None:
+            meant = Meant(model.name, rows[0])
         found = self._store.recall(w, 3 * FOUND, alone, meant)
-        newest = sorted(found, key=lambda n: (n.at, n.number), reverse=True)
-        once = {n.number for n in _different(newest)}
         today = self._now().date()
         given: list[Mapping[str, Any]] = []
         talks: list[Mapping[str, Any]] = []
         room = True
-        for n in [n for n in found if n.number in once][:FOUND]:
+        for n in once_each(found)[:FOUND]:
             one = _given(n, today)
             if (n.held or n.matters is not Matters.NO) and not _in_mind(looked, one):
                 room = False
@@ -333,7 +348,7 @@ class Memory:
         for p in self._store.said(w, SAID):
             lines: list[Mapping[str, Any]] = []
             for t, confided in p.turns:
-                one = _then(t, confided, today)
+                one = _then(t, confided, today, p.by)
                 if one is None:
                     continue
                 if t.matters is not Matters.NO and not _in_mind(looked, one):
@@ -398,14 +413,45 @@ def _line(t: Heard) -> Mapping[str, Any]:
     return {**one, "you_said": " ".join(t.he)[:PART]} if t.he else one
 
 
-def _then(t: Heard, confided: Sequence[Note], today: date) -> Mapping[str, Any] | None:
+def around(text: str, by: Mapping[str, float]) -> str:
+    """As much of it as he gets: where most of what it was found by is, or else the
+    beginning. A "…" is where something was left out."""
+    if len(text) <= AROUND:
+        return text
+    word = r"[^\W_]"
+    every = "|".join(map(re.escape, sorted(by, key=len, reverse=True)))
+    each = re.finditer(f"(?<!{word})(?:{every})(?!{word})", text) if by else ()
+    at = [(m.start(), m.end(), m[0]) for m in each]
+    best, start, last = 0.0, 0, 0
+    there: Counter[str] = Counter()
+    for i, (begins, _, x) in enumerate(at):  # each could be the first that he gets
+        while last < len(at) and at[last][1] <= max(begins - BEFORE, 0) + AROUND:
+            there[at[last][2]] += 1
+            last += 1
+        if last <= i:  # it's too long by itself
+            last = i + 1
+            continue
+        worth = sum(by[y] for y, many in there.items() if many)
+        if worth > best:
+            best, start = worth, max(begins - BEFORE, 0)
+        there[x] -= 1
+    start = min(start, len(text) - AROUND)
+    end = start + AROUND
+    if start and (space := text.find(" ", start, start + BEFORE)) >= 0:
+        start = space + 1
+    return "…" * (start > 0) + text[start:end] + "…" * (end < len(text))
+
+
+def _then(
+    t: Heard, confided: Sequence[Note], today: date, by: Mapping[str, float]
+) -> Mapping[str, Any] | None:
     """One turn of some other day, as he gets it. None: more than one real confidence
     is in it, so nobody can say who may hear it. Their notes can."""
-    one: dict[str, Any] = {"who": t.who, "they_said": t.they[:AROUND]}
+    one: dict[str, Any] = {"who": t.who, "they_said": around(t.they, by)}
     if t.sure is Sure.GUESSED:
         one["sure"] = str(t.sure)
     if t.he:
-        one["you_said"] = " ".join(t.he)[:AROUND]
+        one["you_said"] = around(" ".join(t.he), by)
     if t.matters is Matters.NO:
         return one
     marks = [_mark(n, today) for n in confided if n.matters is t.matters]
@@ -459,6 +505,19 @@ def _different(notes: Iterable[Note]) -> Iterator[Note]:
         if (same := _same(n)) not in given:
             given.add(same)
             yield n
+
+
+def once_each(found: Iterable[Note]) -> Sequence[Note]:
+    """The same for what he looks up, where the nearest comes first: the newest of those
+    that say the same, in the place of the nearest of them. One that's only for whoever
+    said it never takes another's place, nor another its."""
+    kept: dict[object, Note] = {}
+    for n in found:
+        same = n.held, n.held_for, _same(n)
+        was = kept.get(same)
+        if was is None or (n.at, n.number) > (was.at, was.number):
+            kept[same] = n  # it stays where the first was
+    return [*kept.values()]
 
 
 def _same(n: Note) -> object:

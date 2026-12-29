@@ -47,7 +47,7 @@ from robin.agent.memory import (
     asked,
     parts,
 )
-from robin.agent.models import MIND, NOTES, Model, Usage, cost, worst
+from robin.agent.models import MIND, Model, Usage, cost, worst
 from robin.agent.private import Home
 from robin.agent.purse import Bill, Cap, NoRoom, Purse
 from robin.agent.second_look import EARLIER, Look, SecondLook
@@ -201,7 +201,7 @@ class Mind:
         self._purse, self._log, self._now = purse, log, now
         self._second, self._supervised = second, supervised
         self._new, self._model = new, model
-        self._notes, self._memory = notes, Memory(store, now, meaning)
+        self._notes, self._memory = notes, Memory(store, now, meaning, log.crash)
         self._ways = ways
         # What he had in mind when Claude was last warmed. It's in _base by then.
         self._warmed: Mapping[str, Any] | None = None
@@ -600,7 +600,7 @@ class Mind:
         """One part of a conversation, or other words for some notes, and what that
         cost."""
         size = len(json.dumps([request.system, *request.messages]).encode())
-        most = worst(NOTES, size // 2 + 500)
+        most = worst(request.model, size // 2 + 500)
         try:
             with self._purse.hold(most) as bill:
                 bill.begin(most)
@@ -612,7 +612,7 @@ class Mind:
                     return Taken.UNREACHABLE, "", bill.dollars
                 except TimeoutError:
                     return Taken.UNREACHABLE, "", bill.dollars
-                bill.know(most, cost(NOTES, end.usage))
+                bill.know(most, cost(request.model, end.usage))
         except NoRoom:
             return Taken.NO_ROOM, "", 0
         how = Taken.DONE if end.why is Why.DONE else Taken.USELESS
@@ -622,10 +622,13 @@ class Mind:
 
     async def learn(self) -> None:
         """Has other words written for the notes that have none yet, and then what they
-        mean. Until then he finds them by what they say."""
+        mean. Until then he finds them by what they say. Nothing is asked of Claude
+        while somebody is talking to him: they come first, and so does their money."""
         while True:
             while self._memory.learn():
                 await asyncio.sleep(0)  # somebody may be talking to him
+            if self._turn or self._talking or self._goes_on(self._now()):
+                break
             some = self._store.without_ways(other_words.AT_ONCE, WAY_TRIES)
             if not some or not await self._write_ways(some):
                 break

@@ -72,6 +72,15 @@ He finds what he was told however it's asked for: in other words, by person, by 
 - **The record is at version 11.** The first start after this brings an older one up to date.
 - **Money: about $3.62 of $4.** Other words for the year $0.44, him asked from beginning to end $2.28, the day's size $0.89.
 
+**Amendment from the planner, 29 Dec 2026, after a review of `05dfb02`: five faults, all confirmed.** Each has a test, and a sabotage rule.
+
+1. **Something of a deleted note could stay in another's numbers,** if an adult deleted it while the model was reading the words for both. The numbers are now written only if the text is still what the model was given. *More of the same kind:* two programs could each write words for one note, sent with different others, and then deleting one of the first lot left what it said in the rest. Now the second writes nothing. And a passage from a conversation is read in one go, so an adult can't delete half of it in between.
+2. **He didn't start if the model couldn't be read or run,** unless its hash was wrong. Now whatever it is, it's logged and he goes by the words. *More of the same kind:* if it broke later, looking things up failed each time, and no other words were ever written. Now he goes by the words from then on. `agent-judge` and `agent-look-up` stop with a plain message, because without it he'd be somebody else.
+3. **The best find could be lost when it had been said twice.** The newest now takes the place of the nearest before the cut. A confidence never takes the place of another, nor does a note that only one person may hear.
+4. **A passage could come without the words that it was found by.** Now it's cut around the rarest of them. `agent-look-up` counts only what he's really given, which it didn't before, and its figures are the same.
+5. **He could say that his money had run out when it hadn't.** Asking for other words held 9 cents. Now it's for 10 notes at a time, may write 500 tokens and 200 a note, holds 3 cents, and isn't begun while somebody is talking to him. An answer that's cut short is useless, as it was. 18 real requests all fitted, with at most 61% of the limit used (`ways-limit.jsonl`), for $0.11. **So the money is about $3.73 of $4.**
+   **`_write_notes` can do the same at `wake()`, and that isn't fixed.** It holds 8 cents and more until its answer comes, so within about 9 cents of a cap somebody may be told that the money has run out. A smaller limit needs measuring first, because an answer that's cut short 3 times means that he never has notes of that conversation. That's the worse of the two.
+
 ## Outcome
 
 He finds what he was told in other words, by person and by date, and in what was said at the time, on the Mac and with no network.

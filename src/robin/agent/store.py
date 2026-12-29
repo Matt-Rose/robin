@@ -409,6 +409,17 @@ def _days(w: Wanted) -> tuple[str, str]:
     return str(w.since or "0000"), str(w.until or "9999")
 
 
+def _name(w: Wanted) -> str:
+    return " ".join(re.findall(r"\w+", w.who))
+
+
+def _apart(w: Wanted) -> tuple[Sequence[str], Sequence[str]]:
+    """The words that he asks for, and the others that only might be there."""
+    asked = [*dict.fromkeys(telling(w.question))][:ASKED]
+    other = [x for x in dict.fromkeys(telling(w.words)) if x not in asked]
+    return asked, other[:ASKED]
+
+
 def telling(words: str) -> list[str]:
     """Those that say what a sentence is about."""
     return [w for w in re.findall(r"\w+", words.casefold()) if w not in _LITTLE]
@@ -529,6 +540,9 @@ AND ({_MATTERS} < {Matters.REAL:d} OR (SELECT min(NOT {_HELD}) FROM note_turns s
     JOIN notes n ON n.id = s.note
     WHERE s.turn = t.id AND n.matters = {Matters.REAL:d})))
 """
+# What the model is given of a note.
+_TEXT_OF = "iif(ways <> '', ways, words)"
+_MARKS = "\x02", "\x03"  # around a word that was looked for. Nobody types those
 # Has an adult still to read something in this turn? A flag to look at today or sooner,
 # a yes from before there were levels, or something that no look could judge.
 _UNREAD = f"""
@@ -692,6 +706,7 @@ class Passage:
 
     at: datetime
     turns: Sequence[tuple[Heard, Sequence[Note]]]  # each with the confidences in it
+    by: Mapping[str, float]  # the words that it was found by, and what each is worth
 
 
 @dataclass(frozen=True)
@@ -1455,7 +1470,8 @@ class Store:
         ).fetchall()
         alike = _alike(rows, meant)
         newest = [i for i, _ in rows]
-        near = self._near("note_words", "{words said_by ways}", w, newest, alike)
+        words = [*self._words("note_words", "{words said_by ways}", w)]
+        near = self._near("note_words", words, w, newest, alike)
         found: list[Note] = []
         for i in range(0, len(near), AT_A_TIME):
             some = near[i : i + AT_A_TIME]
@@ -1472,13 +1488,21 @@ class Store:
         """The same, in what was said, by its words alone: each turn with the one before
         it and the one after, if he may have those, and there's no real confidence in
         them."""
+        with self._at_once("DEFERRED"):  # an adult may be deleting it just now
+            return self._passages(w, most)
+
+    def _passages(self, w: Wanted, most: int) -> Sequence[Passage]:
         rows = self._db.execute(
             "SELECT id FROM turns WHERE substr(at, 1, 10) BETWEEN ? AND ?"
             " ORDER BY id DESC",
             _days(w),
         )
         newest = [i for (i,) in rows]
-        near = self._near("turn_words", "{who heard said}", w, newest, {})
+        words = [*self._words("turn_words", "{who heard said}", w)]
+        near = self._near("turn_words", words, w, newest, {})
+        worth = {f'"{x}"': much for x, much, _ in words}
+        if name := _name(w):
+            worth = {f'"{name}"': THEIRS, **worth}
         found: list[Passage] = []
         given: set[int] = set()
         for turn, talk in self._may_find(near):
@@ -1503,8 +1527,24 @@ class Store:
                 )
                 for i, _, who, sure, heard, much in new
             ]
-            found.append(Passage(datetime.fromisoformat(new[0][1]), turns))
+            by = self._found_by(turn, worth)
+            found.append(Passage(datetime.fromisoformat(new[0][1]), turns, by))
         return found
+
+    def _found_by(self, turn: int, worth: Mapping[str, float]) -> Mapping[str, float]:
+        """The words in this turn that it was found by, as they're written there."""
+        by: dict[str, float] = {}
+        sql = (
+            "SELECT highlight(turn_words, 1, ?1, ?2) || ' ' ||"
+            " highlight(turn_words, 2, ?1, ?2) FROM turn_words"
+            " WHERE turn_words MATCH ?3 AND rowid = ?4"
+        )
+        for match, much in worth.items():
+            for (text,) in self._db.execute(sql, (*_MARKS, match, turn)):
+                for part in text.split(_MARKS[0])[1:]:
+                    word = part.split(_MARKS[1])[0]
+                    by[word] = max(much, by.get(word, 0))
+        return by
 
     def _may_find(self, near: Sequence[int]) -> Iterator[tuple[int, int]]:
         """Those turns that he may have, each with its conversation."""
@@ -1524,7 +1564,7 @@ class Store:
     def _near(
         self,
         table: str,
-        columns: str,
+        words: Sequence[tuple[str, float, Sequence[int]]],
         w: Wanted,
         newest: Sequence[int],
         alike: Mapping[int, float],
@@ -1532,23 +1572,17 @@ class Store:
         """Those of these numbers that have to do with it, the nearest first, and then
         the newest. The rarer a word is, the more it says. How often it's in one of them
         says nothing: once in a note is as good as in all the ways to ask about it. A
-        name that it's from or about may be in any column, and a word only in these."""
+        name that it's from or about may be in any column."""
         theirs: set[int] = set()
-        if name := " ".join(re.findall(r"\w+", w.who)):
+        if name := _name(w):
             sql = f"SELECT rowid FROM {table} WHERE {table} MATCH ?"
             theirs = {i for (i,) in self._db.execute(sql, (f'"{name}"',))}
-        asked = [*dict.fromkeys(telling(w.question))][:ASKED]
-        other = [x for x in dict.fromkeys(telling(w.words)) if x not in asked][:ASKED]
+        asked, other = _apart(w)
         if not asked and not other and not alike:
             return [i for i in newest if i in theirs or not name]
-        [every] = self._db.execute(f"SELECT count(*) FROM {table}").fetchone()
         much: defaultdict[int, float] = defaultdict(float)
         whole = 0.0  # what it'd come to if everything that's asked for were in it
-        for x in [*asked, *other]:
-            sql = f"SELECT rowid FROM {table} WHERE {table} MATCH ?"
-            has = [i for (i,) in self._db.execute(sql, (f'{columns} : "{x}"',))]
-            rare = math.log(1 + (every - len(has) + 0.5) / (len(has) + 0.5))
-            each = rare if x in asked else rare * OTHER
+        for x, each, has in words:
             whole += each if x in asked or not asked else 0
             for i in has:
                 much[i] += each
@@ -1559,6 +1593,18 @@ class Store:
             if (i in much and much[i] >= enough) or alike.get(i, 0) >= ALIKE
         }
         return sorted(near, key=lambda i: -near[i])
+
+    def _words(
+        self, table: str, columns: str, w: Wanted
+    ) -> Iterator[tuple[str, float, Sequence[int]]]:
+        """Each word that he looks for, what it's worth, and what it's in."""
+        asked, other = _apart(w)
+        [every] = self._db.execute(f"SELECT count(*) FROM {table}").fetchone()
+        for x in [*asked, *other]:
+            sql = f"SELECT rowid FROM {table} WHERE {table} MATCH ?"
+            has = [i for (i,) in self._db.execute(sql, (f'{columns} : "{x}"',))]
+            rare = math.log(1 + (every - len(has) + 0.5) / (len(has) + 0.5))
+            yield x, rare if x in asked else rare * OTHER, has
 
     # ---- other words for them: other_words.py ----
 
@@ -1583,9 +1629,11 @@ class Store:
     ) -> bool:
         """`notes` are all that Claude was asked about together. False: an adult has
         deleted one of them meanwhile, and what it said may be in the words for the
-        others. So nothing is written, and it doesn't count as a try."""
+        others. Or another program has written some for one, and that one belongs with
+        others now. So nothing is written, and it doesn't count as a try."""
         with self._at_once():
-            sql = "SELECT id FROM notes WHERE id IN (SELECT value FROM json_each(?))"
+            sql = "SELECT id FROM notes WHERE ways IS NULL AND id IN"
+            sql += " (SELECT value FROM json_each(?))"
             left = [i for (i,) in self._db.execute(sql, (json.dumps([*notes]),))]
             if len(left) < len(notes):
                 self.trying_ways(left, back=True)
@@ -1603,19 +1651,32 @@ class Store:
         """Those that the model of that name hasn't been given yet, the newest first:
         the ways to ask about each, or if there are none, what it says."""
         rows = self._db.execute(
-            "SELECT id, iif(ways <> '', ways, words) FROM notes"
+            f"SELECT id, {_TEXT_OF} FROM notes"
             " WHERE meant_by IS NOT ? ORDER BY id DESC LIMIT ?",
             (by, most),
         )
         return {i: text.split("\n") for i, text in rows}
 
-    def give_meanings(self, by: str, rows: Mapping[int, NDArray[np.float32]]) -> None:
-        """Each of length 1."""
+    def give_meanings(
+        self,
+        by: str,
+        given: Mapping[int, Sequence[str]],
+        rows: Mapping[int, NDArray[np.float32]],
+    ) -> None:
+        """Each of length 1. `given` is what `without_meaning` gave. If that isn't what
+        there is any more, an adult may have deleted something of it meanwhile. So
+        those numbers are never written, and the model gets the new words next time."""
         with self._at_once():
             self._db.executemany(
-                "UPDATE notes SET meaning = ?, meant_by = ? WHERE id = ?",
+                "UPDATE notes SET meaning = ?, meant_by = ?"
+                f" WHERE id = ? AND {_TEXT_OF} = ?",
                 [
-                    (np.round(x * FULL).astype(np.int8).tobytes(), by, n)
+                    (
+                        np.round(x * FULL).astype(np.int8).tobytes(),
+                        by,
+                        n,
+                        "\n".join(given[n]),
+                    )
                     for n, x in rows.items()
                 ],
             )

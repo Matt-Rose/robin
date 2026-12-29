@@ -2,19 +2,24 @@
 in words that aren't in it. They're only ever searched. Claude writes them, once, when
 the note is new.
 
-    request = asked(some, prompts.other_words)      # up to AT_ONCE notes
+    request = asked(some, prompts.ways)             # up to AT_ONCE notes
     words = answered(some, text)                    # by the note's number, or None
 """
 
 import json
 from collections.abc import Mapping, Sequence
+from dataclasses import replace
 from typing import Any, cast
 
 from robin.agent.claude import Request
 from robin.agent.models import NOTES
 from robin.agent.store import Note
 
-AT_ONCE = 20  # notes, in one question
+AT_ONCE = 10  # notes, in one question
+# Tokens that it may write, thinking included. The most that it could cost is held while
+# it's asked, and somebody may begin to talk meanwhile. It wrote 1,525 at most for 10 of
+# the invented year's notes, and 223 for one. What's cut short is no use.
+LEAST, EACH = 500, 200
 MOST = 8  # ways to ask about one of them
 LONGEST = 150  # letters in each
 WRITING = 120.0  # s. Nobody waits
@@ -49,7 +54,8 @@ def asked(notes: Sequence[Note], prompt: str) -> Request:
         "role": "user",
         "content": json.dumps({"notes": about}, ensure_ascii=False),
     }
-    return Request(NOTES, prompt, (message,), SHAPE, patience=WRITING)
+    model = replace(NOTES, most=LEAST + EACH * len(notes))
+    return Request(model, prompt, (message,), SHAPE, patience=WRITING)
 
 
 def answered(notes: Sequence[Note], text: str) -> Mapping[int, Sequence[str]] | None:
