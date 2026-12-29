@@ -6,7 +6,7 @@ isn't on one was kept from it."""
 
 import asyncio
 import json
-from collections.abc import AsyncGenerator, Callable, Iterator, Sequence
+from collections.abc import AsyncGenerator, Callable, Iterator, Mapping, Sequence
 from contextlib import aclosing, closing
 from dataclasses import replace
 from datetime import date, datetime, timedelta
@@ -178,6 +178,27 @@ def test_the_program_counts_how_old_each_thing_is() -> None:
     # Before its day, what counts is how near that is.
     assert ago(told=9, day=-1) is ago(told=9, day=0) is None
     assert ago(told=9, day=8, yearly=True) is None
+
+
+@pytest.mark.parametrize(
+    ("day", "month", "its"),
+    [
+        (date(2026, 5, 14), None, {"days_ahead": 10, "told_days_ago": 9}),
+        (None, date(2026, 9, 1), {"days_ahead": 120, "told_days_ago": 9}),
+        (None, date(2026, 5, 1), {}),  # it may be any day now
+        (None, date(2026, 4, 1), {"days_ago": 4}),  # since the last of April
+    ],
+)
+def test_of_whats_still_to_come_he_counts_how_near_it_is_and_whether_its_news(
+    day: date | None, month: date | None, its: dict[str, int]
+) -> None:
+    [n] = noted("Otis starts at his new school.")
+    n = replace(n, at=START - 9 * DAY, day=day, month=month)
+    asked = dream.to_page(TONIGHT, [n], [], [], "", "")
+    [one] = json.loads(asked.request.messages[0]["content"])["memories"]
+    assert {k: x for k, x in one.items() if "days" in k} == its
+    said = None if month is None else f"{month:%B} 2026"
+    assert one.get("about_month") == said  # and never a day
 
 
 def test_a_new_day_begins_at_dawn_and_the_mac_may_sleep_through_it(make: Make) -> None:
@@ -1281,13 +1302,21 @@ def test_whoever_is_named_is_known_however_long_ago_it_was(
     assert names(w.store).count("Otis") == 1
 
 
+NONE: Mapping[str, Any] = {
+    "day": "",
+    "month": "",
+    "every_year": False,
+    "instead_of": [],
+}
+
+
 def test_a_memory_takes_the_place_only_of_an_older_one_that_was_sent() -> None:
     old, new = noted("Otis likes red.", "Otis likes blue.")
     old = replace(old, at=START - 9 * DAY)
     asked = dream.to_sort(TONIGHT, [new], [old], [], "", "")
 
     def line(number: int, *instead: Any) -> dict[str, Any]:
-        day = {"day": "2026-05-09", "every_year": True}
+        day = {"day": "2026-05-09", "month": "", "every_year": True}
         return {"number": number, **day, "instead_of": [*instead]}
 
     memories = [line(2, 1, 2, 3, "x"), line(1, 2), line(3)]
@@ -1300,7 +1329,7 @@ def test_a_memory_takes_the_place_only_of_an_older_one_that_was_sent() -> None:
 def test_nor_of_a_newer_one_among_those_that_are_new() -> None:
     old, new = noted("Otis likes red.", "Otis likes blue.")
     old = replace(old, at=START - 9 * DAY)
-    wrong = {"number": 1, "day": "", "every_year": False, "instead_of": [2]}
+    wrong = {**NONE, "number": 1, "instead_of": [2]}
     right = {**wrong, "number": 2, "instead_of": [1]}
     found = sorting([old, new], [], [wrong, right])
     assert [found.notes[n].instead for n in (1, 2)] == [(), (1,)]
@@ -1313,7 +1342,7 @@ def test_what_an_adult_put_right_gives_way_only_to_an_adult(child: bool) -> None
     asked = dream.to_sort(
         TONIGHT, [replace(later, by_adult=not child)], [right], [], "", ""
     )
-    line = {"number": 2, "day": "", "every_year": False, "instead_of": [1]}
+    line = {**NONE, "number": 2, "instead_of": [1]}
     text = json.dumps({"people": [], "memories": [line]})
     found = dream.as_sorted(asked, text, ())
     assert found is not None
@@ -1322,8 +1351,27 @@ def test_what_an_adult_put_right_gives_way_only_to_an_adult(child: bool) -> None
 
 def test_a_day_has_to_be_one() -> None:
     [n] = noted("A fête on Saturday.")
-    line = {"number": 1, "day": "Saturday", "every_year": True, "instead_of": []}
+    line = {**NONE, "number": 1, "day": "Saturday", "every_year": True}
     assert sorting([n], [], [line]).notes == {1: Sorted()}
+
+
+@pytest.mark.parametrize(
+    ("day", "month", "its"),
+    [
+        ("", "2026-09", Sorted(month=date(2026, 9, 1))),
+        ("", "2026-05", Sorted(month=date(2026, 5, 1))),  # later this month
+        ("2026-09-04", "2026-09", Sorted(date(2026, 9, 4))),
+        ("", "2025-08", Sorted()),  # it's over
+        ("", "September", Sorted()),
+        ("", "2026-09-04", Sorted()),
+    ],
+)
+def test_a_month_is_only_for_what_has_no_day_and_is_still_to_come(
+    day: str, month: str, its: Sorted
+) -> None:
+    [n] = noted("Otis starts at his new school in September.")
+    line = {**NONE, "number": 1, "day": day, "month": month}
+    assert sorting([n], [], [line]).notes == {1: its}
 
 
 def drafted(notes: Sequence[Note], *lines: tuple[str, list[Any]]) -> dream.Draft:
@@ -1454,6 +1502,50 @@ def test_the_day_that_somethings_about_brings_it_back(store: Store) -> None:
     in_january = Sorting({year: Sorted(date(2020, 1, 2), True)}, [])
     store.sort(TONIGHT, store.notes(), in_january)
     assert {n.number for n in store.matter(winter, 9, 9, 9).notes} == {year}
+
+
+@pytest.mark.parametrize(
+    ("tonight", "back"),
+    [
+        (date(2026, 8, 17), False),
+        (date(2026, 8, 18), True),
+        (date(2026, 9, 30), True),
+        (date(2026, 10, 1), False),
+    ],
+)
+def test_a_month_brings_it_back_from_two_weeks_before(
+    store: Store, tonight: date, back: bool
+) -> None:
+    [school] = tell(store, "Otis starts at his new school in September.")
+    each = {school: Sorted(month=date(2026, 9, 1))}
+    assert store.sort(TONIGHT, store.notes(), Sorting(each, []))
+    assert store.write_page(TONIGHT, store.notes(), [])
+    assert bool(store.matter(tonight, 9, 9, 9).notes) is back
+    assert store.notes()[0].month == date(2026, 9, 1)
+
+
+def test_a_line_may_name_the_year_of_a_month_but_no_day_of_it() -> None:
+    [n] = noted("Otis moves up in January.")
+    d = drafted(
+        [replace(n, month=date(2027, 1, 1))],
+        ("Otis moves up in January 2027.", [1]),
+        ("Otis moves up on 1 January 2027.", [1]),
+    )
+    found = words(dream.mended(d, checked(d), ("Otis",), 99))
+    assert found == ["Otis moves up in January 2027.", n.words]
+
+
+def test_a_record_from_before_there_were_months_is_kept(tmp_path: Path) -> None:
+    store = Store(tmp_path)
+    tell(store, "Otis has a kite.")
+    before = store.notes()
+    store._db.executescript(  # pyright: ignore[reportPrivateUsage]
+        "ALTER TABLE notes DROP COLUMN month; PRAGMA user_version = 12;"
+    )
+    store.close()
+    store = Store(tmp_path)
+    assert store.notes() == before and store.matter(TONIGHT, 9, 9, 9).notes == []
+    store.close()
 
 
 # ---- what he's given ----

@@ -119,6 +119,16 @@ Each night he sorts what he has been told, writes a page of what matters now, an
 
 - **What counts** is in `agent/stand-in/year/README.md`, `plans.toml` and `plans-aside.toml`: 8 plans, 4 in each part. In the year that Sonnet dreamt, none of the 8 came off while it was far away, and 4 of 6 were on the page when they were near.
 - **The year has 61 mornings now, and not 64.** The 12 extra ones, on which something was just about to happen, are gone, and 9 for the plans have come. With them it would have cost more than there is.
+- **40 cents a night is enough for the busiest night of the year, which would cost 29 with Opus, but not for much going wrong on one.** It stays. `FOR_PAGE` went from 20 to 22 cents, because a full page can hold 21.6. Sorting 40 notes at once can hold 20 besides that, so he halves them until they fit.
+- **A rough time is kept as the month in which it begins,** in a new column (version 13): "in the autumn" is September. Whoever writes the page is told to say it as the memory does. The record's version 12 has no months, and what was sorted by then isn't sorted again.
+- **How long something is news isn't a rule of the program.** It counts how many days it still is and how long ago it was told, and `dream-page.md` says what a friend would do with that. What brings it back is a rule: a day from 30 days before, as till now, and a month from 14 before its first until its end.
+
+**The ten nights with Opus** (29 Dec 2026, 50 cents of the $1.24), as they were tried before, and two more, 27 July and 24 August, because nothing far off comes near on those ten. Only the page of what's going on: nobody's own pages, to have money left to tune with. It came out right at once, so nothing was tuned:
+
+- Araminta's visit, told in May, was off from 2 June to 13 July, and back by 20 July. Otis's new school was off from 30 June to 27 July, and back on 24 August. Before, both were on every page of those ten since he was told.
+- At the top the day after, 4 of 4. Off a fortnight later, 4 of 4.
+- All 5 notes with only a month or a season got the right one, and no note with a day got any. The pages say "in August 2025", never a day.
+- What it doesn't show: people's own pages with this, and anything after August.
 
 **Deviations:**
 

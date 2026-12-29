@@ -188,6 +188,7 @@ def plainly(kind: str, asked: dict[str, Any]) -> dict[str, Any]:
             {
                 "number": m["number"],
                 "day": _on(m["fact"]),
+                "month": f"{START.year}-09" if "in September" in m["fact"] else "",
                 "every_year": "birthday" in m["fact"],
                 "instead_of": [],
             }

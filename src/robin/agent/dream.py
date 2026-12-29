@@ -17,7 +17,7 @@ are put there instead. Design: agent/README.md, "The dream".
 
 import json
 import re
-from calendar import month_name
+from calendar import month_name, monthrange
 from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import date
@@ -76,7 +76,9 @@ SORT_SHAPE = _one(
         also_called=_each(name=_TEXT, only_by=_TEXT, memory=_WHOLE),
         memories=_NUMBERS,
     ),
-    memories=_each(number=_WHOLE, day=_TEXT, every_year=_YES, instead_of=_NUMBERS),
+    memories=_each(
+        number=_WHOLE, day=_TEXT, month=_TEXT, every_year=_YES, instead_of=_NUMBERS
+    ),
 )
 _LINES = {"lines": _each(line=_TEXT, **{"from": _NUMBERS})}
 PAGE_SHAPE = _one(**_LINES)
@@ -136,18 +138,29 @@ def _more(
     if n.day is not None:
         one["about_day"] = _date(n.day)
         one |= {"every_year": True} if n.yearly else {}
+    if n.month is not None:
+        one["about_month"] = f"{n.month:%B %Y}"
     if n.confided(today) is not Matters.NO:
         one["in_confidence"] = n.whose
     return one
 
 
 def _ago(n: Note, today: date) -> dict[str, Any]:
-    """How old it is, which the program counts better than Claude does. Nothing if its
-    day is today or still to come, or comes each year: then what counts is that."""
-    if n.yearly or n.day is not None and n.day >= today:
+    """How old it is, or how far off, which the program counts better than Claude does.
+    Of what's still to come both count: how near it is, and whether it's news. Nothing
+    if it comes each year: then what counts is its day."""
+    if n.yearly:
         return {}
-    told = n.at.date()
-    return {"days_ago": (today - (max(told, n.day) if n.day else told)).days}
+    told, begins, ends = n.at.date(), n.day, n.day
+    if begins is None and n.month is not None:
+        begins = n.month
+        ends = begins.replace(day=monthrange(begins.year, begins.month)[1])
+    if begins is not None and begins > today:
+        ahead = {"days_ahead": (begins - today).days}
+        return {**ahead, "told_days_ago": (today - told).days}
+    if ends is not None and ends >= today:
+        return {}
+    return {"days_ago": (today - (max(told, ends) if ends else told)).days}
 
 
 def _request(
@@ -238,7 +251,10 @@ def as_sorted(a: Asked, text: str, people: Sequence[Somebody]) -> Sorting | None
                 and (n.by_adult or not a.notes[x].by_adult)
             )
             yearly = day is not None and one["every_year"] is True
-            each[n.number] = Sorted(day, yearly, instead)
+            month = _day(f"{one['month']}-01") if day is None else None
+            if month is not None and month < n.at.date().replace(day=1):
+                month = None  # it's only for what was still to come
+            each[n.number] = Sorted(day, yearly, instead, month)
         except KeyError, TypeError:
             continue
     found: list[Somebody] = []
@@ -434,12 +450,13 @@ def _stands(x: Written, c: Checked, i: int, names: Collection[str]) -> bool:
 def not_in_them(x: Written, names: Collection[str]) -> Sequence[str]:
     """What a program can see for itself: the names of people that he knows, days and
     other figures, that are in the line and in none of its notes. The day that it was
-    told counts, and the one that it's about."""
+    told counts, and the one that it's about, or the year of that month."""
     said = " ".join(f"{n.words} {n.said_by}" for n in x.notes)
     lost = [n for n in names if named_in(n, x.words) and not has_name(n, said)]
     told = [d for n in x.notes for d in (n.at.date(), n.day) if d is not None]
     days, figures = _figures(x.words)
-    their_days, theirs = _figures(f"{said} {' '.join(map(_date, told))}")
+    years = [str(n.month.year) for n in x.notes if n.month is not None]
+    their_days, theirs = _figures(" ".join([said, *map(_date, told), *years]))
     return [*lost, *sorted(days - their_days), *sorted(figures - theirs)]
 
 

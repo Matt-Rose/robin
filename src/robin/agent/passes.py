@@ -107,6 +107,7 @@ def limits() -> Mapping[str, object]:
         "store.AGO": store.AGO,
         "store.AHEAD": store.AHEAD,
         "store.EACH_YEAR": store.EACH_YEAR,
+        "store.BEFORE_MONTH": store.BEFORE_MONTH,
         "store.OVER": store.OVER,
         "pages.LIST": pages.LIST,
         "pages.AT_ONCE": pages.AT_ONCE,

@@ -5576,6 +5576,55 @@ SABOTAGE: list[Rule] = [
         "if p.begins - STILL_FAR <= p.told + FORTNIGHT:",
         "if False:",
     ),
+    # what's still a long way off
+    (
+        "what comes in a month is back only once that has begun",
+        STORE,
+        "'+{BEFORE_MONTH} days'",
+        "'+0 days'",
+    ),
+    (
+        "a month that somebody gave is forgotten",
+        STORE,
+        'x.month and f"{x.month:%Y-%m}"',
+        "None",
+    ),
+    (
+        "he makes up a day in the month that somebody gave",
+        DREAM,
+        'one["about_month"] = f"{n.month:%B %Y}"',
+        'one["about_day"] = _date(n.month)',
+    ),
+    (
+        "whoever dreams isn't told how far off it is",
+        DREAM,
+        'return {**ahead, "told_days_ago": (today - told).days}',
+        "return {}",
+    ),
+    (
+        "a month is over on its first day",
+        DREAM,
+        "ends = begins.replace(day=monthrange(begins.year, begins.month)[1])",
+        "ends = begins",
+    ),
+    (
+        "it's in some month, though somebody said the day",
+        DREAM,
+        "_day(f\"{one['month']}-01\") if day is None else None",
+        "_day(f\"{one['month']}-01\")",
+    ),
+    (
+        "a month long gone counts as still to come",
+        DREAM,
+        "month < n.at.date().replace(day=1)",
+        "False",
+    ),
+    (
+        "he can't say of which year a month is",
+        DREAM,
+        "years = [str(n.month.year) for n in x.notes if n.month is not None]",
+        "years = list[str]()",
+    ),
     # what the second review found
     (
         "he's judged though the notes of a talk never came",

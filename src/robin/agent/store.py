@@ -80,7 +80,8 @@ AT_A_TIME = 200  # of the nearest are looked at, to see whether he may have them
 AGO = 3
 AHEAD = 30
 EACH_YEAR = 14  # for one that comes round again
-VERSION = 12
+BEFORE_MONTH = 14  # before the first of a month, if nobody has given a day
+VERSION = 13
 _TABLES = """
 CREATE TABLE conversations (
     id INTEGER PRIMARY KEY, began TEXT NOT NULL, supervised INTEGER NOT NULL,
@@ -416,6 +417,9 @@ CREATE TRIGGER person_goes BEFORE DELETE ON people BEGIN
     DELETE FROM note_people WHERE person = old.id;
 END;
 """,
+    # `month`, such as 2025-09, is when it is if nobody has said on which day. What was
+    # sorted before this version has none, and isn't sorted again for it.
+    13: "ALTER TABLE notes ADD COLUMN month TEXT;",
 }
 # What SQLite says when it can't make out what's in the file. A full disk isn't one.
 _UNREADABLE = {
@@ -800,6 +804,7 @@ class Note:
     by_adult: bool = False  # an adult wrote it, to put a page right
     day: date | None = None  # that it's about, says a dream
     yearly: bool = False  # and that comes round each year
+    month: date | None = None  # the first of it, if nobody has said which day
 
     def confided(self, today: date) -> Matters:
         """How much it still matters. Once it's over, it's a note like any other."""
@@ -840,6 +845,7 @@ class Sorted:
     day: date | None = None  # that it's about
     yearly: bool = False
     instead: Sequence[int] = ()  # older ones that aren't true any more
+    month: date | None = None  # the first of it, if no day was said
 
 
 @dataclass(frozen=True)
@@ -1754,8 +1760,9 @@ class Store:
             for number, x in s.notes.items():
                 day = x.day and x.day.isoformat()
                 self._db.execute(
-                    "UPDATE notes SET sorted = 1, day = ?, yearly = ? WHERE id = ?",
-                    (day, x.yearly, number),
+                    "UPDATE notes SET sorted = 1, day = ?, yearly = ?, month = ?"
+                    " WHERE id = ?",
+                    (day, x.yearly, x.month and f"{x.month:%Y-%m}", number),
                 )
                 self._db.executemany(
                     "UPDATE notes SET instead = ? WHERE id = ?",
@@ -1836,7 +1843,9 @@ class Store:
             f" AND date(?1, '+{AHEAD} days') OR (n.yearly AND EXISTS (SELECT 1 FROM"
             f" json_each('[0, 1]') y WHERE date((strftime('%Y', ?1)"
             f" + y.value) || strftime('-%m-%d', n.day)) BETWEEN date(?1, '-{AGO} days')"
-            f" AND date(?1, '+{EACH_YEAR} days')))) ORDER BY n.day LIMIT ?3",
+            f" AND date(?1, '+{EACH_YEAR} days'))) OR n.month BETWEEN"
+            f" strftime('%Y-%m', ?1) AND strftime('%Y-%m', ?1, '+{BEFORE_MONTH} days'))"
+            " ORDER BY coalesce(n.day, n.month) LIMIT ?3",
             *(day, day, near),
         )
         some = {n.number: n for n in (*first, *behind, *soon)}
@@ -2283,14 +2292,15 @@ class Store:
     ) -> Generator[Note]:
         rows = self._db.execute(
             f"SELECT {_FROM}, n.at, n.sure, n.matters, n.there, n.until, {_HELD},"
-            f" {_FOR}, n.by_adult, n.day, n.yearly, n.id, n.words, n.said_by, n.others,"
-            " n.lasting, n.whose"
+            f" {_FOR}, n.by_adult, n.day, n.yearly, n.month, n.id, n.words, n.said_by,"
+            " n.others, n.lasting, n.whose"
             f" FROM {table} WHERE {which}",
             values,
         )
         with closing(rows):
             for talk, at, sure, much, there, until, held, whose_only, *rest in rows:
-                by_adult, day, yearly, number, words, by, others, lasting, whose = rest
+                by_adult, day, yearly, month, number, words, by, *rest = rest
+                others, lasting, whose = rest
                 yield Note(
                     number,
                     datetime.fromisoformat(at),
@@ -2309,6 +2319,7 @@ class Store:
                     bool(by_adult),
                     date.fromisoformat(day) if day else None,
                     bool(yearly),
+                    date.fromisoformat(f"{month}-01") if month else None,
                 )
 
     def ask_to_forget(self, now: datetime, turn: int, words: str) -> None:
