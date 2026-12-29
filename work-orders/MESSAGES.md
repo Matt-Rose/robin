@@ -11,6 +11,15 @@ this file, so nothing has to be pasted by the owner.
   message is for, put it under controllers. They may also talk directly, but anything lasting goes in here.
 - Pull before editing, and change only your own bullets. This repository is public: nothing personal.
 
+## For the owner: what still has to be tried in person
+
+**When the owner asks what needs doing, start here.** No order waits for these any more, so nothing else will bring them up. Any chat adds its own. One goes only when the owner has done it, and what they found is written down where its line says.
+
+- **Talk to him on a Mac** (order 22, closed on its tests). Not done yet. With headphones on, at the Mac itself: `pixi run fake-body`, and allow the microphone and the camera. The steps are in `body/README.md`, "Trying him on a Mac". The Pi's side wants the last line that it prints, with the delay, and anything odd.
+  - Then call him by voice, with `--wake` and the wake word file. No real voice has ever tried it.
+- **Sign in to the adults' pages on a phone** (order 37, closed on its tests). Not done yet. `pixi run interface-pages --invite ID` shows a code to scan. The steps are in `interface/README.md`, "The adults' pages". The interface chat wants to know how it went.
+- **Write his first real card** (order 25), once there's a card for it. Not done yet. `pixi run card --prepare` once, then `pixi run card disk4` with the card's own disk. The steps are in `body/README.md`, "A fresh card". Starting him from it needs a Pi. The Pi's side wants to know.
+
 ## For coding: controllers
 
 The safety controller, the head controller and the bench.
