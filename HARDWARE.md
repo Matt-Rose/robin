@@ -40,6 +40,9 @@ maker's files was traced and compared with the circuit, pin by pin.
   - A 10k resistor holds GP2 low, so while the Pico restarts the link is quiet and listening. Another holds GP1 high while he talks.
   - The bench still uses Waveshare's board, so a motor test passed there has to be repeated once with this chip.
 - **GP16 and GP17 are brought out for a charging dock,** which isn't designed. Please leave both free.
+- **GP19 is brought out for a tail switch,** as the sixth pin of the tail's plug. Nothing is on it, and nothing is bought: it's there in case the stop for
+  pushing isn't enough on a real floor. (designed) It would work as the bumper's do: normally closed to ground, with the Pico's own pull-up, and two switches
+  in series if there are two. **Until one is fitted the wire is open, which would read as a bump, so please don't read it yet.**
 - **The power board** holds the low-battery cut-off, the clamps and the bleed resistor R10. 56 x 40 mm. It sits by the relay, so that what a braking
   wheel sends back doesn't flow through the Pico's ground. The "on" lamp goes out when the cut-off opens. (designed)
 
@@ -71,6 +74,25 @@ maker's files was traced and compared with the circuit, pin by pin.
   - **A 1 k bleed resistor, R10, now sits across the motor supply,** so that it falls even if the motors draw nothing. With the lamp it
     gives over 7 V/s for up to about 2,000 uF in the motors: 34 V/s at 470 uF, 16 at 1,000. (calculated)
   - What the motors hold isn't published. If the bench shows less than about 15 V/s, a second 1 k goes in parallel.
+
+### What the motors say about pushing
+
+- **Every answer to a speed command carries the motor's current:** bytes 2 and 3, signed, high byte first, where 32767 is 8 A. (maker, read 30 Dec 2026)
+  `parse_motor` passes over them today. Nothing in the wiring changes.
+- **1 A is about 15 N at the wheel's rim,** from the maker's 0.75 Nm per amp and a 50 mm radius. By its rated figures it's 13 to 15. (calculated)
+- **What to expect, for each motor.** (calculated, from guesses about the floor)
+
+| | Current |
+|---|---|
+| Steady on carpet | 0.2 A |
+| Setting off at 500 mm/s2, on top of that | 0.1 A |
+| Slowing down at 1500 mm/s2 | 0.3 A the other way |
+| Up a hard 15 mm edge from standing | 0.7 to 0.8 A |
+| Pushing until the wheels slip: slippery floor, ordinary, grippy (0.4, 0.6 and 0.8 of the weight on them) | 0.5, 0.8, 1.1 A |
+
+- **So a limit over about 0.5 A may never trip on a slippery floor,** because the wheels slip first. And a rug's edge draws as much as a wall does, so only time
+  tells those two apart.
+- **The motor's own stall protection is no help here:** it acts after 5 s, and only if the wheel stands still. (maker)
 
 ### Supply
 
