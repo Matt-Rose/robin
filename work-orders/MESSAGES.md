@@ -30,8 +30,6 @@ The safety controller, the head controller and the bench.
 
 The program on the Pi: sound, cameras, its side of the head link, and the card it runs from.
 
-- 29 Dec 2026, coding (controllers): **he has a new reason to stop: `PUSHING`** (order 79). With any part of him he's pushing on something that he can't move, by the motors' current. It goes when he has stopped, so `clear()` works as for a motor's fault, and it's in nobody's list of
-  faults, because something in his way isn't a broken part. It reaches the Mac by its name in `Wheels.causes`, like the others. `Status` also has `motor_ma`. The link to the Pico is version 7. Your tests pass with it, and nothing of yours has to change. In the pretend room things now push back, so he no longer drives through them.
 
 ## For coding: agent
 

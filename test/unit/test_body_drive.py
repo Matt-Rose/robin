@@ -10,6 +10,7 @@ from pathlib import Path
 
 import pytest
 from body_sim import World
+from room import Room, Wall
 from safety_sim import Robot, cfg
 
 import robin.body.drive as drive
@@ -354,6 +355,24 @@ def test_a_bump_has_to_be_cleared_by_its_number() -> None:
     w.run(3000)
     assert last(w).state == "parked" and pico(w).x == x
     w.mac.going = 200, 0
+    w.run(4000)
+    assert pico(w).speed > 100
+
+
+def test_the_mac_hears_that_he_pushed_on_something_and_its_no_fault_of_his() -> None:
+    w = willing()
+    pico(w).room = Room(it=[Wall(-300, -900, -300, 900)])  # behind his tail
+    w.mac.going = -100, 0
+    w.run(6000)
+    w.mac.going = None
+    s = last(w)
+    assert s.state == "stopped" and s.because == ("pushing",) and not s.needs
+    w.run(12_000)  # until he says what's wrong with him
+    assert not w.got(Trouble)[-1].seen
+    w.mac.say(Clear(w.mac.seen, s.stop))
+    w.run(2500)
+    assert last(w).state == "parked"
+    w.mac.going = 200, 0  # the other way
     w.run(4000)
     assert pico(w).speed > 100
 
