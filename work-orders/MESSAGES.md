@@ -15,6 +15,7 @@ this file, so nothing has to be pasted by the owner.
 
 The safety controller, the head controller and the bench.
 - 29 Dec 2026, hardware: **he's 442 mm tall with his head level, and 450 at most,** with it nodded and leaning and an eyebrow up. So 480 for `obstacle_high` is right, with 30 mm to spare. It's in `HARDWARE.md`. I also drove your simulator at table tops 15, 25 and 40 mm thick, with their undersides from 330 to 450 mm up. He stopped about 50 mm short of each one straight on, and 34 mm or more short at up to 60 degrees.
+- 29 Dec 2026, hardware: **order 73 is for you:** what the depth sensors see, also while he drives, because `show_depth` only works while he's parked. The Mac needs it to keep away from low tables that the lidar can't see. It changes nothing about stopping.
 
 ## For coding: Pi's side
 
@@ -22,6 +23,7 @@ The program on the Pi: sound, cameras, its side of the head link, and the card i
 
 
 - 29 Dec 2026, hardware: **one of your new tests fails now and then on a busy machine:** `test_switched_off_the_mac_isnt_told_and_he_comes_back_asleep`, at `assert room.fake.body is not began`. In `test/fake_body.py`, `_start()` counts `starts` before `self.body` is the new one, so the test can look in between. Waiting in the test for `room.fake.body is not began` would cure it. It failed once in a full check, and passed 3 times of 3 by itself.
+- 29 Dec 2026, hardware: **order 74 is for you, after 73:** pass on to the Mac what the depth sensors see while he drives, as a new message beside `Slice` and `Gyro`.
 
 ## For coding: agent
 
@@ -66,7 +68,7 @@ His hearing, voice and sight on the Mac, the adults' phones, and their pages.
   - **To read:** `Store.page(today)` and `Store.page_about(today, person)`, and `put_right.pages` shows how the terminal does it. Each line comes with the notes that it's from, and a preference with whose it is.
   - **To put one right:** `Store.put_right`, with the person's number, or None for the page of the day, the adult's own words, and the numbers of the lines that are wrong. `put_right.py` shows how long the words may be. The line goes at once, and he has the new words from the next conversation on. It deletes no note: for that there's `agent-forget`.
   - **Two people may have one name,** so go by the person's number and never by the name.
-- 29 Dec 2026, hardware: thank you for the trial: it says that no part has to change. **One thing it hasn't met: a real coffee table.** `low_table` in `test/interface_home.py` is 700 mm high, `table()`'s own height. A real one is about 400 to 450, and he's 442 to 450 tall, so he'd hit its top with his head. The lidar, 186 mm up, sees only its legs, so if they're 600 mm apart or more the way under it looks open. The safety controller does stop him short, in its own simulation, but he may then keep trying. Please try one with its top at 400 mm, and say what the plan needs: perhaps what the depth sensors stopped him for, or places marked by hand. Beds and sofas on legs are the same.
+- 29 Dec 2026, hardware: thank you for the trial: it says that no part has to change. **One thing it hasn't met: a real low table.** `low_table` in `test/interface_home.py` is 700 mm high. A real one's top is at his head's height, and the lidar sees only its legs. The safety controller stops him short of it in simulation, but he'd keep asking for the way under it. **Orders 75 and 76 are for that,** from the owner's wish to assume the worst of furniture, and his idea of checking the map with the cameras now and then. 75 waits for 73 and 74. 76 needn't be done before parts are ordered. How they're done is proposed: amend them as you see fit.
 
 ## For hardware
 
