@@ -40,6 +40,7 @@ CHART = "interface/chart.py"
 MEASURE = "interface/measure_lens.py"
 RECORD = "interface/record.py"
 LINK = "interface/link.py"
+WAY = "interface/way.py"
 COACH = "interface/coaching.py"
 
 # What is broken, the file from src/robin, the original text, and its replacement.
@@ -953,6 +954,48 @@ SABOTAGE: list[Rule] = [
         LINK,
         "bad += 1",
         "raise",
+    ),
+    (
+        "what the gyro says late is lost",
+        WAY,
+        "            by = said - self._used\n",
+        "            by = said - (self._said(was.at) if was else said)\n",
+    ),
+    (
+        "slipping wheels say how far he turned",
+        WAY,
+        "if said is not None and self._used is not None:",
+        "if False:",
+    ),
+    (
+        "a gyro that starts afresh turns him",
+        WAY,
+        "if was is None or not 0 < m.at - was[0] <= GAP:",
+        "if was is None:",
+    ),
+    (
+        "a new odometer moves him",
+        WAY,
+        "was.boot == m.boot",
+        "True",
+    ),
+    (
+        "a whole turn is seen as if he stood",
+        WAY,
+        "then = self._odometry.place(at)",
+        "then = end",
+    ),
+    (
+        "nothing seen counts as himself",
+        WAY,
+        "far[i] = math.inf",
+        "pass",
+    ),
+    (
+        "a turn from long ago is kept",
+        WAY,
+        "if self._odometry.after(self._waiting[0][-1][0]):",
+        "if False:",
     ),
     (
         "a child can settle a request",

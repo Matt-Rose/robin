@@ -1,0 +1,8 @@
+[workspace]
+name = "robin-finding-his-way"
+channels = ["robostack-jazzy", "conda-forge"]
+platforms = ["osx-arm64"]
+[dependencies]
+ros-jazzy-ros-base = "*"
+ros-jazzy-slam-toolbox = "*"
+ros-jazzy-navigation2 = "*"

@@ -27,6 +27,7 @@ from cores import side_by_side
 ROOT = Path(__file__).resolve().parent.parent
 SIDES = "agent", "interface"
 JOINED = "joined.py"
+SHAPE = "safety-controller/core/config.hpp"
 # These take a minute or two each, so when all of a side's tests run, they're the last.
 SLOW = "silence", "trouble", "judge"
 
@@ -98,10 +99,14 @@ def attempt(base: Path, side: str, rule: Rule, last: str | None) -> tuple[bool, 
 def snapshot(base: Path, side: str | None) -> None:
     """One copy at the start, so that editing meanwhile can't change the answers. With
     a side, there's nothing of the other in it."""
-    skip = shutil.ignore_patterns("runs", "__pycache__")
+    # ROS 2 is in interface/way/.pixi, and is 3 GB.
+    skip = shutil.ignore_patterns("runs", "__pycache__", ".pixi")
     for folder in ("src", "test", *SIDES):
         shutil.copytree(ROOT / folder, base / folder, ignore=skip)
     shutil.copy(ROOT / "pyproject.toml", base)
+    # His measurements, which body/shape.py reads.
+    (base / SHAPE).parent.mkdir(parents=True)
+    shutil.copy(ROOT / SHAPE, base / SHAPE)
     if side is None:
         return
     [other] = {*SIDES} - {side}

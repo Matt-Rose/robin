@@ -1,6 +1,6 @@
 # 65 — Can he find his way? A trial, on the Mac
 
-Status: queued
+Status: in progress
 Component: Interface
 Grade: opus
 Size: L
@@ -55,6 +55,13 @@ ROS 2's mapping and navigation run on the owner's Mac, make a map of an invented
 - Loosen a limit of the safety controller so that navigation works better.
 
 ## Notes
+
+**28 Dec 2026, the interface's chat, partway:**
+
+- **Mapping runs natively on the Mac,** and so do Nav2's programs, which have only been started. `slam_toolbox` used 51 MB. An environment of its own, as recommended: ROS 2's Python is 3.12, so it can't share his.
+- **The first map is good,** but with nothing against it yet: the figures are in `interface/README.md`, "Finding his way: the trial".
+- **A fault of ours that only a long walk showed:** the little that he turned between the gyro's last message and the wheels' was dropped each time. It came to 47 degrees and 3.6 m in one walk. Short tests had passed.
+- **Next:** slip, drift, delay and gaps, then Nav2 to the five places, then things that move.
 
 ## Outcome
 

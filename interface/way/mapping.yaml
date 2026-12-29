@@ -1,0 +1,18 @@
+# slam_toolbox, for his lidar and rooms of a home. Anything that isn't here is its default.
+slam_toolbox:
+  ros__parameters:
+    use_sim_time: true
+    mode: mapping
+    odom_frame: odom
+    map_frame: map
+    base_frame: base_link
+    scan_topic: /scan
+    resolution: 0.03
+    max_laser_range: 12.0
+    minimum_time_interval: 0.2
+    minimum_travel_distance: 0.15
+    minimum_travel_heading: 0.15
+    transform_publish_period: 0.05
+    map_update_interval: 2.0
+    scan_queue_size: 5
+    do_loop_closing: true

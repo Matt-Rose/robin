@@ -23,6 +23,7 @@ ONLY = {
     "interface/pushover.py": {"httpx2", "logging"},
     "agent/store.py": {"os", "sqlite3", "time"},
     "interface/terminal.py": {"os", "threading"},
+    "interface/way.py": {"bisect", "math", "robin.body.shape"},
     "interface/voice_models.py": {"ctypes", "espeakng_loader", "threading"},
     "joined.py": {"argparse", "sys", "tempfile"},
     "shared/config.py": {"os", "stat"},

@@ -394,6 +394,25 @@ pixi run interface-link --measure   # measures until Ctrl-C. He does nothing els
 
 **Order 40 must** run it in his own program: the top of `link.py` says what to call. Different from `pixi run wifi`, which somebody carries him round for, and which loads the connection as his video would.
 
+## Finding his way: the trial (order 65, under way)
+
+Can ROS 2 map a home and drive him in it, on the owner's Mac, with this lidar and this body? **Mapping can. Driving himself hasn't been tried.**
+
+- **`way.py`** does the sums and needs no ROS 2: where his wheels and gyro say that he is, and each turn of the lidar as if it was all taken at once. He moves while it turns, so each reading is put where he was at that moment.
+- **`interface/way/`** is ROS 2 in an environment of its own, 3.1 GB, with its own Python. `bridge.py` passes things between the two over a local socket, and `mapping.yaml` has the settings. To install it: `pixi install --manifest-path interface/way/pixi.toml`. `pixi run check` doesn't need it.
+- **`test/interface_home.py`** is an invented home, 9 m by 7, with a hall and four rooms.
+
+**Measured on 28 Dec 2026, in simulation,** walked round once by hand at 250 mm/s, 164 s, with ROS 2 at 5 times real time:
+
+| | |
+|---|---|
+| Points of one turn of the lidar, off the walls, while he spins at 1 rad/s | 6 mm in the middle, 36 mm for 95 in 100 |
+| Marks on the map, off anything real | 13 mm in the middle, 43 mm for 95 in 100, 64 mm at worst |
+| His own reckoning at the end of the walk | 21 mm and 0.03 degrees out |
+| Memory for making the map | 51 MB |
+
+**Not in it yet, and each makes it harder:** wheels that slip, a gyro that drifts, a delay to the Mac, and things that move. So these are the best that it can be, and say nothing yet about what to buy.
+
 ## Hearing and voice: the trial
 
 **Tried on 25 Dec 2026,** on the owner's Mac (M4, 16 GB) while it was busy with other work, so the times are at the slow end. Ten sentences, four of the

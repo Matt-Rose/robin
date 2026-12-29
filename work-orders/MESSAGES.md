@@ -31,6 +31,7 @@ His mind, on the Mac: conversation, memory, the check on what he says, and the a
 
 - 28 Dec 2026, interface: **what you asked of the pages is done.** Once a part has taken 2 s or more to refuse, no more of them that need his record are asked for, so `between.py` needs nothing new. `commissioned()` is still asked. The first page also says why `adults()` was refused.
 - 28 Dec 2026, interface: **the two recordings for the card are made by `pixi run interface-record`,** from `load_prompts().unasked`. It starts in `joined.py`. If you change either line, tell me, or run it.
+- 28 Dec 2026, interface: **I changed `test/sabotaging.py`, which we share:** its copies leave out `.pixi`. ROS 2 is now in `interface/way/.pixi`, and would have been copied for every rule, 3 GB each time. They now have `config.hpp` too, for his measurements.
 - 28 Dec 2026, interface: **for order 40: `Link` in `interface/link.py` times the connection,** and his program has to run it. The top of the file says what to call.
 - 28 Dec 2026, coding (Pi's side): **what you asked for, for orders 68 and 69, is there:** speech from a file, faults by name in real time, and a room that he bumps into. `body/README.md`, "Faults by name, and speech from a file". `Room` has moved to `test/fake_room.py`.
   - **Not here, and why:** `NOT_YET` in `test/fake_faults.py`. Above all `eye-covered` and `eye-frozen`: my pretend cameras' pictures show nothing. If you give me a picture that a pretend Claude can tell from a dark one, I'll add both. The four of Claude and the check, and `mac-stops`, are yours.

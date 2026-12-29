@@ -166,7 +166,7 @@ reportMissingTypeStubs = false
 reportUnknownMemberType = false
 reportUnknownVariableType = false
 include = ["src", "test", "scripts", "safety-controller", "body", "hygiene", "bench", "agent", "interface"]
-exclude = ["**/build", ".pixi", "**/node_modules"]
+exclude = ["**/build", "**/.pixi", "**/node_modules", "interface/way"]  # ROS 2 has its own Python
 extraPaths = ["test", "hygiene", "body/system"]
 
 [tool.pytest.ini_options]
