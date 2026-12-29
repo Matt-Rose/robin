@@ -545,6 +545,29 @@ def is_theirs(called: str, name: str) -> bool:
     return bool(re.search(rf"(?<!\w)(?<!\bof ){its}(?!\w|{after})", _plain(called)))
 
 
+# What may come before a name, and isn't one: "Mr" is in the memory about anybody's.
+_TITLES = frozenset(
+    "mr mrs ms miss dr aunt auntie aunty uncle cousin gran granny grandma grandmother "
+    "nan nana nanny grandad granddad grandpa grandfather great our my the".split()
+)
+
+
+def untitled(name: str) -> list[str]:
+    """The words of it that are a name, as "Jo" is of "Grandma Jo"."""
+    words = name.split()
+    while words and _plain(words[0]).strip(".") in _TITLES:
+        del words[0]
+    return words
+
+
+def may_be(called: str, name: str) -> bool:
+    """Could somebody who's called that be the one with this name? "Zuri" and "Auntie
+    Zuri" could be Zuri Smith. "Zuri Jones" and "Zuri's gran" are somebody else. One of
+    "Zuri and Otis" is enough."""
+    each = [untitled(x) or x.split() for x in re.split(r"[,&]|\band\b", called)]
+    return any(x and all(is_theirs(name, w) for w in x) for x in each)
+
+
 def has_name(name: str, *texts: str) -> bool:
     """Is it there, or all that says anything in it? "Tuppence's gran" is in "her gran"
     if it was Tuppence who said it."""
@@ -799,6 +822,20 @@ class Meant:
     row: NDArray[np.float32]
 
 
+# "In June or July", "from June to the autumn", "this month or next".
+_TIMES = "|".join(rf"{m}|{m[:4]}|{m[:3]}" for m in month_name[1:])
+_ONE = (
+    rf"\b(?:(?:{_TIMES})\b\.?|(?i:spring|summer|autumn|winter|christmas|easter"
+    r"|this month|next month)\b)(?: \d{4})?"
+)
+_ABOUT = "(?:(?:in|by|early|late|maybe|perhaps|the|start|beginning|middle|end|of) )*"
+_ROUGH = re.compile(
+    rf"{_ONE},? or\b|\bor {_ABOUT}{_ONE}|\bthis month (?:and|to) next\b"
+    rf"|{_ONE}(?: ?[-\u2013/] ?|,? (?:and|to|till|until|through|maybe|perhaps) )"
+    rf"{_ABOUT}{_ONE}"
+)
+
+
 @dataclass(frozen=True)
 class Note:
     number: int
@@ -822,11 +859,16 @@ class Note:
 
     @property
     def says_month(self) -> bool:
-        """Do its own words say which month that is? Otherwise it was a rough time."""
-        if self.month is None:
+        """Do its own words say which month that is? Otherwise it was a rough time, and
+        so is "in June or July"."""
+        if self.month is None or _ROUGH.search(self.words):
             return False
         name = month_name[self.month.month]
-        said = rf"\b(?:{name}|{name[:3]}|{name[:4]})\b|\b(?i:this|next|coming) month\b"
+        said = rf"\b(?:{name}|{name[:3]}|{name[:4]})\b"
+        years = self.month.year - self.at.year
+        ahead = 12 * years + self.month.month - self.at.month
+        if ahead in (0, 1):  # or "next month" is about something else
+            said += rf"|\b(?i:{('this', 'next')[ahead]} month)\b"
         return bool(re.search(said, self.words))
 
     @property
@@ -1802,10 +1844,12 @@ class Store:
                 )
                 # What another of these has replaced already keeps to that one, which
                 # leads here as well. So if one of the later ones is flagged, only what
-                # came just before that is back.
+                # came just before that is back. It isn't back itself any more, so it's
+                # news again if this one is flagged too.
                 its = json.dumps([*x.instead])
                 self._db.executemany(
-                    "UPDATE notes AS n SET instead = ? WHERE id = ? AND NOT EXISTS"
+                    "UPDATE notes AS n SET instead = ?, back = 0"
+                    " WHERE id = ? AND NOT EXISTS"
                     f" ({_LATER} SELECT 1 FROM later WHERE id IN"
                     " (SELECT value FROM json_each(?)))",
                     [(number, old, its) for old in x.instead],
@@ -1888,7 +1932,9 @@ class Store:
             f" AND date(?1, '+{EACH_YEAR} days'))) OR n.month BETWEEN strftime('%Y-%m',"
             f" ?1, 'start of month', '-{ROUGHLY - 1} months')"
             f" AND strftime('%Y-%m', ?1, '+{BEFORE_MONTH} days'))"
-            " ORDER BY coalesce(n.day, n.month)",
+            # Exact days first, and the oldest rough times last: those are what's left
+            # out if it's too much.
+            " ORDER BY n.month IS NOT NULL, n.day, n.month DESC",
             *(day, day),
         )
         # How long a month lasts depends on what was said.
@@ -2503,8 +2549,7 @@ class Store:
         """Every note from or about them, as far as it names them, and the numbers of
         the conversations in which they spoke, were seen or were named. What has come so
         far of taking notes counts as well."""
-        sql = "SELECT id, name FROM people UNION SELECT person, name FROM nicknames"
-        known = [i for i, called in self._db.execute(sql) if is_theirs(called, name)]
+        known = [i for i, called in self._called() if is_theirs(called, name)]
         about = self._db.execute(
             "SELECT note FROM note_people WHERE person IN (SELECT value FROM"
             " json_each(?))",
@@ -2522,6 +2567,17 @@ class Store:
         rows = self._db.execute("SELECT conversation, answer FROM note_parts")
         half_done = {talk for talk, answer in rows if _answer_names(name, answer)}
         return notes, sorted({talk for talk, _ in self._turns_of(name)} | half_done)
+
+    def _called(self) -> Sequence[tuple[int, str]]:
+        """Every name and nickname, after the number of whose it is."""
+        sql = "SELECT id, name FROM people UNION SELECT person, name FROM nicknames"
+        return self._db.execute(sql).fetchall()
+
+    def _also_called(self, name: str) -> Sequence[str]:
+        """All the names of everybody who's called that."""
+        every = self._called()
+        known = {i for i, called in every if is_theirs(called, name)}
+        return [called for i, called in every if i in known]
 
     def _turns_of(self, name: str) -> Sequence[tuple[int, int]]:
         """Each turn that names them, that they said, or that they were there for, after
@@ -2544,6 +2600,8 @@ class Store:
         hasn't it in mind any more, and if nobody has taken its notes, nobody will."""
         with self._at_once():
             notes, talks = self.of_person(name)
+            # By every name that they're known by, which goes with their last note.
+            forms = [name, *self._also_called(name)]
             for n in notes:
                 self._delete_note(n.number)
             # Nobody should have written them into a line from other notes, or into a
@@ -2555,10 +2613,13 @@ class Store:
             )
             sql = "SELECT rowid, name, only_by FROM nicknames"
             theirs = self._db.execute(sql).fetchall()
-            sql = "DELETE FROM nicknames WHERE rowid = ?"
-            self._db.executemany(
-                sql, [(i,) for i, *texts in theirs if named_in(name, *texts)]
-            )
+            # If it could be their word or somebody else's, it goes.
+            gone = [
+                (i,)
+                for i, nick, by in theirs
+                if named_in(name, nick, by) or any(may_be(by, x) for x in forms)
+            ]
+            self._db.executemany("DELETE FROM nicknames WHERE rowid = ?", gone)
             sql = "UPDATE turns SET matters = ?, never_found = 1 WHERE id = ?"
             turns = [(Matters.REAL, i) for _, i in self._turns_of(name)]
             self._db.executemany(sql, turns)

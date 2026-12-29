@@ -126,6 +126,14 @@ Each night he sorts what he has been told, writes a page of what matters now, an
 - **If something changed twice and the newest is flagged, only the one before it comes back,** not the oldest as well. A memory that's deleted passes on what took its own place. That needed version 14 of the record.
 - **What comes back is news again:** to the page of the day, and to everybody whom it's about. That goes for a deletion as well.
 
+**The fourth review's five faults,** found when the year had been counted. Each has a test and a breakage rule. *They change nothing that was sent in the year: dreamt again from what's bought, all 549 requests of its 53 mornings are the same, byte for byte. So nothing was bought again.*
+
+- **What's back is news a second time too,** if what replaced it next is flagged before another night has come.
+- **A first name does for a nickname only if it's somebody's own, and nobody else's whom he knows.** "Grandma Jo", "our postman" and "Tuppence's gran" have none that counts, and a memory about Zuri Jones says nothing of Zuri Smith. If in doubt there's no nickname.
+- **Deleting somebody takes every nickname that could be their word:** by each name that he knows them by, and by one word of it. "Zuri" goes with either Zuri. "Zuri Jones" stays when Zuri Smith goes. "Smith" alone goes with Zuri Smith as well, because nobody can tell. *What it can't find is a name that he never connected with them:* if he knows her only as "Zu", she has to be deleted as that too, as with notes.
+- **"Next month" names a month only if it's that one,** counted from when it was said. "In June or July", "from June to the autumn" and "this month or next" are rough times.
+- **Exact days come before rough times,** and of those the oldest are left out first, if more than 30 things are near.
+
 **The year stopped once more, on 14 December,** because the invented house has a cap of $1 a day. He leaves 60 cents of that for whoever talks to him, and that full night cost over 24. Its nights have the real house's caps now, $3 and $40. That changes nothing that's sent. *At home it would only have meant that some pages waited for the next night.*
 
 **And then on the same day, because the night's 40 cents had run out** before everybody's page was written. At home that's how it should be: whoever is left keeps the old page until the next night. The run took it for a dream that came to nothing. Now it goes on as he would at home, and says how many people had to wait.

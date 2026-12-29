@@ -37,6 +37,7 @@ from robin.agent.store import (
     has_name,
     is_theirs,
     named_in,
+    untitled,
 )
 
 AT_ONCE = 40  # new notes, sorted in one go
@@ -286,22 +287,40 @@ def as_sorted(a: Asked, text: str, people: Sequence[Somebody]) -> Sorting | None
 def _whose(by: str, n: Note, people: Sequence[Somebody]) -> str | None:
     """Whose word it is, as that memory has it, so that it's found when they're deleted.
     Claude may give more of their name, or another of those that they have. "": it's
-    everybody's. None: they aren't in it."""
+    everybody's. None: they aren't in it, or it could be somebody else. Losing a
+    nickname is better than a wrong one."""
     if not by or named_in(by, n.words, n.said_by):
         return by
-    called = [[n.said_by], *([p.name, *(x.name for x in p.nicknames)] for p in people)]
-    theirs = [x for its in called if any(is_theirs(by, x) for x in its) for x in its]
-    forms = [*theirs, *(w for x in theirs for w in _first(x))]
-    return next((x for x in forms if named_in(x, n.words, n.said_by)), None)
+    known = [[p.name, *(x.name for x in p.nicknames)] for p in people]
+    who = [its for its in known if any(is_theirs(by, x) for x in its)]
+    if not who and n.said_by and is_theirs(by, n.said_by):
+        who = [[n.said_by]]
+    if len(who) != 1:
+        return None
+    [its] = who
+    others = [other for each in known if each is not its for other in each]
+    for x in (*its, *(w for name in its for w in _given(name))):
+        if any(is_theirs(other, x) for other in others):
+            continue
+        if _alone(x, n.words) or _alone(x, n.said_by):
+            return x
+    return None
 
 
-# What may come before a name, and isn't one: "Mr" is in the memory about anybody's.
-_TITLES = {"mr", "mrs", "ms", "miss", "dr", "aunt", "auntie", "uncle"}
+def _given(name: str) -> list[str]:
+    """Their own given name, as "Tuppence" is of Tuppence Smith. In "Mr Pym", "our
+    postman" and "Tuppence's gran" there's none."""
+    words = untitled(name)
+    whole = len(words) > 1 and all(w[0].isupper() for w in words)
+    return words[:1] if whole and not re.search(r"['\u2019]s?(?!\w)", name) else []
 
 
-def _first(name: str) -> list[str]:
-    """Their first name alone, as "Tuppence" is of Tuppence Smith."""
-    return [w for w in name.split() if w.strip(".").casefold() not in _TITLES][:1]
+def _alone(name: str, text: str) -> bool:
+    """Is that all that it says of their name there? "Zuri Jones" says more than
+    "Zuri"."""
+    its = [*re.finditer(rf"(?<!\w){re.escape(name)}(?!\w)", text)]
+    after = [text[m.end() :][:2] for m in its]
+    return bool(its) and not any(x[:1] in " -" and x[1:].isupper() for x in after)
 
 
 def _day(x: Any) -> date | None:

@@ -5465,8 +5465,8 @@ SABOTAGE: list[Rule] = [
     (
         "a deleted name stays beside a nickname",
         STORE,
-        "sql, [(i,) for i, *texts in theirs if named_in(name, *texts)]",
-        "sql, [(i,) for i, *_ in theirs if False]",
+        "if named_in(name, nick, by) or any(",
+        "if any(",
     ),
     (
         "deleting Tuppence takes all that's known about Tuppence's gran",
@@ -5644,6 +5644,79 @@ SABOTAGE: list[Rule] = [
         "len(due) > may_wait * len(wait)",
         "len(due) > may_wait * len(due)",
     ),
+    # what the fourth review found
+    (
+        "what's back a second time isn't news",
+        STORE,
+        "SET instead = ?, back = 0",
+        "SET instead = ?",
+    ),
+    (
+        "a nickname is the first one's of two whom Claude may mean",
+        DREAM,
+        "if len(who) != 1:",
+        "if not who:",
+    ),
+    (
+        "a first name does though somebody else has it too",
+        DREAM,
+        "if any(is_theirs(other, x) for other in others):",
+        "if False:",
+    ),
+    (
+        "Zuri Smith's nickname comes from a memory about Zuri Jones",
+        DREAM,
+        "bool(its) and not any(",
+        "bool(its) or any(",
+    ),
+    (
+        "the first word of anything is a first name",
+        DREAM,
+        "return words[:1] if whole and not",
+        "return words[:1] if 1 or not",
+    ),
+    (
+        "a nickname outlives whose word it was, if it has only their first name",
+        STORE,
+        " or any(may_be(by, x) for x in forms)",
+        "",
+    ),
+    (
+        "or if it has another of their names",
+        STORE,
+        "forms = [name, *self._also_called(name)]",
+        "forms = [name]",
+    ),
+    (
+        "deleting one Zuri takes what's plainly the other's",
+        STORE,
+        "x and all(is_theirs(name, w)",
+        "x and any(is_theirs(name, w)",
+    ),
+    (
+        "next month is any month",
+        STORE,
+        "if ahead in (0, 1):",
+        "if ahead := 1:",
+    ),
+    (
+        "June or July is over with June",
+        STORE,
+        "if self.month is None or _ROUGH.search(self.words):",
+        "if self.month is None:",
+    ),
+    (
+        "old rough times take the room of tomorrow",
+        STORE,
+        "ORDER BY n.month IS NOT NULL, n.day, n.month DESC",
+        "ORDER BY coalesce(n.day, n.month)",
+    ),
+    (
+        "of the rough times it's the newest that are left out",
+        STORE,
+        "n.day, n.month DESC",
+        "n.day, n.month",
+    ),
     # what the third review found
     (
         "a rough time is over with the month that it begins in",
@@ -5684,14 +5757,14 @@ SABOTAGE: list[Rule] = [
     (
         "a nickname is lost if the memory has only their first name",
         DREAM,
-        "forms = [*theirs, *(w for x in theirs for w in _first(x))]",
-        "forms = theirs",
+        "in (*its, *(w for name in its for w in _given(name))):",
+        "in its:",
     ),
     (
-        "a nickname is anybody's who's a Mr",
+        "a nickname is anybody's who's a grandma",
         DREAM,
-        'if w.strip(".").casefold() not in _TITLES',
-        "",
+        "    words = untitled(name)\n",
+        "    words = name.split()\n",
     ),
     (
         "everything older is back when only the newest is flagged",
@@ -5799,14 +5872,14 @@ SABOTAGE: list[Rule] = [
     (
         "a nickname is lost if Claude gives more of somebody's name",
         DREAM,
-        "if any(is_theirs(by, x) for x in its) for x in its]",
-        "if by in its for x in its]",
+        "if any(is_theirs(by, x) for x in its)]",
+        "if by in its]",
     ),
     (
         "whose word it is may be somebody who's only called after them",
         DREAM,
-        "if any(is_theirs(by, x) for x in its) for x in its]",
-        "if any(x in by for x in its) for x in its]",
+        "if any(is_theirs(by, x) for x in its)]",
+        "if any(x in by for x in its)]",
     ),
     (
         "what was lost on the way is paid for again by the next run",

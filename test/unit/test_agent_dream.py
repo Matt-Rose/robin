@@ -9,7 +9,7 @@ import json
 from collections.abc import AsyncGenerator, Callable, Iterator, Mapping, Sequence
 from contextlib import aclosing, closing
 from dataclasses import replace
-from datetime import date, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from itertools import product
 from pathlib import Path
 from typing import Any
@@ -613,6 +613,35 @@ def test_then_only_what_came_just_before_it_is_back(store: Store) -> None:
     assert given() == [blue]
     store.delete_note(blue)
     assert given() == [red]
+
+
+def test_its_back_a_second_time_too(store: Store) -> None:
+    """If the next one is flagged as well, before another night has seen it."""
+    red, blue = tell(store, "Otis likes red.", "Now blue.")
+    each = {red: Sorted(), blue: Sorted(instead=[red])}
+    otis = [(Somebody(0, "Otis", ""), [red])]
+    assert store.sort(TONIGHT, store.notes(), Sorting(each, otis))
+
+    def a_night() -> tuple[list[int], bool]:
+        """What's new to the page of what's going on, and is Otis's due?"""
+        store.try_people_again(TONIGHT)
+        fresh = store.matter(TONIGHT, 9, 0, 0).notes
+        due = bool(store.due(TONIGHT, 9))
+        assert store.write_page(TONIGHT, fresh, [])
+        for p in store.people(TONIGHT):
+            store.trying_about(p.number)
+            assert store.write_about(TONIGHT, p.number, fresh, [], None)
+        return [n.number for n in fresh], due
+
+    a_night()
+    flag(store, blue)
+    assert a_night() == ([red], True)
+    assert a_night() == ([], False)
+    [green] = tell(store, "Now green.")
+    each = {green: Sorted(instead=[red])}
+    assert store.sort(TONIGHT, store.anybody(TONIGHT, [red, green]), Sorting(each, []))
+    flag(store, green)
+    assert a_night() == ([red], True)
 
 
 def test_what_takes_the_place_of_one_thats_back_is_still_true(store: Store) -> None:
@@ -1263,6 +1292,25 @@ def test_theres_room_for_the_fullest_page(who: Model) -> None:
     assert at_most(r) <= night.FOR_PAGE < night.NIGHT / 1.5
 
 
+# Whose word "Gran" is, in the test of deleting them.
+WHOSE = {
+    "",
+    "Tuppence",
+    "Tuppence Smith",
+    "Tuppence's gran",
+    "Grandma",
+    "Jo",
+    "Jo and Otis",
+    "Pym",
+    "Zuri",
+    "Auntie Zuri",
+    "Zuri Smith",
+    "Zuri Jones",
+    "Zu",
+    "Smith",
+}
+
+
 def noted(*facts: str, by: str = "Nell") -> list[Note]:
     return [
         Note(
@@ -1407,6 +1455,88 @@ def test_in_whatever_form_claude_gives_that_its_kept_as_it_was_said(
     assert found is not None
     [(who, _)] = found.people
     assert [x.only_by for x in who.nicknames] == ([kept] if kept else [])
+
+
+@pytest.mark.parametrize(
+    ("words", "whose", "known", "kept"),
+    [
+        ("Zuri calls Winifred Gran.", "Zuri Smith", ["Zuri Smith"], "Zuri"),
+        ("Zuri calls Winifred Gran.", "Zuri Smith", ["Zuri Smith", "Zuri Jones"], None),
+        ("Zuri calls Winifred Gran.", "Zuri Smith", ["Zuri", "Zuri Smith"], None),
+        ("Zuri Jones calls Winifred Gran.", "Zuri Smith", ["Zuri Smith"], None),
+        ("Zuri-Mae calls Winifred Gran.", "Zuri Smith", ["Zuri Smith"], None),
+        ("Tuppence's mum calls Winifred Gran.", "Tuppence's gran", None, None),
+        ("Grandma calls Winifred Gran.", "Grandma Jo", None, None),
+        ("Jo Pym calls Winifred Gran.", "Grandma Jo", None, None),
+        ("Smith calls Winifred Gran.", "Grandma Smith", None, None),
+        ("In our street Winifred is Gran.", "our postman", None, None),
+        ("Zuri O'Hara calls Winifred Gran.", "Zuri Smith", ["Zuri O'Hara"], None),
+        ("Zuri calls Winifred Gran.", "Mrs Zuri O'Hara", ["Zuri O'Hara"], "Zuri"),
+    ],
+)
+def test_a_first_name_does_only_if_its_theirs_and_nobody_elses(
+    words: str, whose: str, known: Sequence[str] | None, kept: str | None
+) -> None:
+    """A nickname that's lost is better than one that's somebody else's."""
+    also = [{"name": "Gran", "only_by": whose, "memory": 1}]
+    asked = dream.to_sort(TONIGHT, noted(words), [], [], "", "")
+    text = json.dumps({"people": [one("Winifred", 1, also=also)], "memories": []})
+    people = [Somebody(i, x, "") for i, x in enumerate(known or [whose], 5)]
+    found = dream.as_sorted(asked, text, people)
+    assert found is not None
+    [(who, _)] = found.people
+    assert [x.only_by for x in who.nicknames] == ([kept] if kept else [])
+
+
+def test_nor_does_one_do_if_two_are_called_what_claude_says() -> None:
+    also = [{"name": "Love", "only_by": "Gran", "memory": 1}]
+    facts = noted("Winifred calls Otis Love.")
+    asked = dream.to_sort(TONIGHT, facts, [], [], "", "")
+    text = json.dumps({"people": [one("Otis", 1, also=also)], "memories": []})
+    gran = [Nickname("Gran", "", 3)]
+    people = [Somebody(5, "Winifred", "", gran), Somebody(6, "Jo", "", gran)]
+
+    def kept(known: Sequence[Somebody]) -> list[Nickname]:
+        found = dream.as_sorted(asked, text, known)
+        assert found is not None
+        return [x for who, _ in found.people for x in who.nicknames]
+
+    assert kept(people[:1]) == [Nickname("Love", "Winifred", 1)]
+    assert kept(people) == []
+
+
+@pytest.mark.parametrize(
+    ("deleted", "gone"),
+    [
+        ("Zuri Smith", {"Zuri", "Auntie Zuri", "Zuri Smith", "Zu", "Smith"}),
+        ("Zuri Jones", {"Zuri", "Auntie Zuri", "Zuri Jones"}),
+        ("Zu", {"Zuri", "Auntie Zuri", "Zuri Smith", "Zu", "Smith"}),
+        ("Tuppence", {"Tuppence", "Tuppence Smith", "Tuppence's gran"}),
+        ("Tuppence's gran", {"Tuppence's gran"}),
+        ("Grandma Jo", {"Jo", "Grandma", "Jo and Otis"}),
+        ("Jo", {"Jo", "Grandma", "Jo and Otis"}),
+        ("Mr Pym", {"Pym"}),
+        ("Zuri", {x for x in WHOSE if "Zu" in x or x == "Smith"}),
+    ],
+)
+def test_and_by_every_name_that_theyre_known_by(
+    store: Store, deleted: str, gone: set[str]
+) -> None:
+    """The short one could be either Zuri's, so it goes with both. But what's plainly
+    somebody else's stays."""
+    known = ["Zuri Smith", "Zuri Jones", "Grandma Jo", "Tuppence's gran", "Mr Pym"]
+    notes = tell(store, "Winifred is Gran to some.", *(f"{x} sang." for x in known))
+    nick = [Nickname("Gran", x, notes[0]) for x in WHOSE]
+    zu = [Nickname("Zu", "", notes[1])]
+    people = [(Somebody(0, "Winifred", "", nick), notes[:1])] + [
+        (Somebody(0, x, "", zu if x == "Zuri Smith" else []), [n])
+        for x, n in zip(known, notes[1:], strict=True)
+    ]
+    each = {n: Sorted() for n in notes}
+    assert store.sort(TONIGHT, store.notes(), Sorting(each, people))
+    store.delete_person(deleted)
+    [winifred] = [p for p in store.people(TONIGHT) if p.name == "Winifred"]
+    assert {x.only_by for x in winifred.nicknames} == WHOSE - gone
 
 
 def test_deleting_somebody_takes_the_nicknames_that_only_they_use(
@@ -1667,20 +1797,59 @@ def test_a_month_brings_it_back_from_two_weeks_before(
         ("Otis moves in September.", date(2026, 9, 30)),
         ("Otis moves in Sept.", date(2026, 9, 30)),
         ("Otis moves next month.", date(2026, 9, 30)),
+        ("Otis moves next month, and sings in October.", date(2026, 9, 30)),
         ("Otis moves in the autumn.", date(2026, 11, 30)),
         ("Marigold may move, but she isn't sure when.", date(2026, 11, 30)),
+        ("Otis moves this month, and sings in the autumn.", date(2026, 11, 30)),
+        ("Otis moves in September or October.", date(2026, 11, 30)),
+        ("Otis moves in Sept. or so.", date(2026, 11, 30)),
+        ("Otis moves next month or the one after.", date(2026, 11, 30)),
+        ("Otis moves in the summer or in September.", date(2026, 11, 30)),
+        ("Otis is away between September and November.", date(2026, 11, 30)),
+        ("Otis is away from September 2026 to the end of October.", date(2026, 11, 30)),
+        ("Otis is away September-October.", date(2026, 11, 30)),
+        ("Otis is away from next month until Christmas.", date(2026, 11, 30)),
     ],
 )
 def test_a_rough_time_isnt_over_with_the_month_that_it_begins_in(
     store: Store, words: str, last: date
 ) -> None:
-    [n] = tell(store, words)
+    [n] = tell(store, words, at=datetime(2026, 8, 20, 12, tzinfo=UTC))
     each = {n: Sorted(month=date(2026, 9, 1))}
     assert store.sort(TONIGHT, store.notes(), Sorting(each, []))
     assert store.write_page(TONIGHT, store.notes(), [])
     assert store.notes()[0].last_day == last
     assert store.matter(last, 9, 9, 9).notes
     assert not store.matter(last + DAY, 9, 9, 9).notes
+
+
+def test_next_month_is_the_one_after_it_was_said() -> None:
+    [n] = noted("Otis moves next month, and starts school in the autumn.")
+    later = replace(n, at=datetime(2026, 12, 9, 12, tzinfo=UTC))
+    assert not replace(n, month=date(2026, 9, 1)).says_month
+    assert replace(later, month=date(2027, 1, 1)).says_month
+    assert not replace(later, month=date(2026, 12, 1)).says_month
+    this = replace(later, words="Otis moves this month.")
+    assert replace(this, month=date(2026, 12, 1)).says_month
+    assert not replace(this, month=date(2027, 1, 1)).says_month
+
+
+def test_a_day_thats_near_comes_before_any_rough_time(store: Store) -> None:
+    """Or a few old ones would take the room of what's tomorrow."""
+    old, new, fair = tell(store, "In spring.", "In summer.", "A fair.", lasting=False)
+    month = TONIGHT.replace(day=1)
+    each = {
+        old: Sorted(month=(month - DAY).replace(day=1)),
+        new: Sorted(month=month),
+        fair: Sorted(TONIGHT + DAY),
+    }
+    assert store.sort(TONIGHT, store.notes(), Sorting(each, []))
+    assert store.write_page(TONIGHT, store.notes(), [])
+
+    def given(near: int) -> set[int]:
+        return {n.number for n in store.matter(TONIGHT, 0, 0, near).notes}
+
+    assert [given(n) for n in (1, 2, 3)] == [{fair}, {fair, new}, {fair, new, old}]
 
 
 def test_and_that_may_be_in_the_next_year() -> None:
@@ -1694,6 +1863,7 @@ def test_and_that_may_be_in_the_next_year() -> None:
     [
         ("Otis moves next month.", "September 2026"),
         ("Otis moves in September.", "September 2026"),
+        ("Otis moves in September or October.", None),
         ("Otis moves in September 2026.", None),  # it says so itself
         ("Otis moves in autumn.", None),
     ],
@@ -1703,7 +1873,8 @@ def test_whoever_checks_a_line_is_told_the_month_only_if_somebody_gave_one(
 ) -> None:
     """Or a line could say September, when all that anybody said was the autumn."""
     [n] = noted(words)
-    line = Written("Otis moves.", [replace(n, month=date(2026, 9, 1))])
+    n = replace(n, at=datetime(2026, 8, 20, 12, tzinfo=UTC), month=date(2026, 9, 1))
+    line = Written("Otis moves.", [n])
     asked = json.loads(dream.to_check(TONIGHT, [line], "").messages[0]["content"])
     [memory] = asked["lines"][0]["memories"]
     assert memory.get("about_month") == sent
