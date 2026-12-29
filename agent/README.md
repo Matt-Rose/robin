@@ -726,7 +726,7 @@ He finds what he was told however it's asked for (order 54). `recall` takes a qu
 
 Once a night he sorts what he has been told, writes a page of what matters now, and brings the page about each person up to date (order 55, `night.py`, `dream.py`). Nobody waits for it.
 
-1. **He sorts the new notes:** whom each is about, which day it's about and whether that comes round each year, and whether it takes the place of an older one. With them go up to 30 older notes that are near to them by words or meaning.
+1. **He sorts the new notes:** whom each is about, which day it's about and whether that comes round each year, and whether it takes the place of an older one. With them go up to 30 older notes that are near to them by words or meaning, and the 150 people that he heard of last, with everybody else whom the new notes name. When a newer note takes the place of an older one, every page with a line from the old one is written again.
 2. **He writes the page,** at most 1,000 words. It's what's going on now and what's coming, what matters most first.
 3. **He writes the page of everybody that he has heard something new about,** at most 300 words, and who they are to the family in one line.
 
@@ -738,14 +738,15 @@ Once a night he sorts what he has been told, writes a page of what matters now, 
 **No line may say what its notes don't.**
 
 - **Another Claude, Haiku, reads each line against its own notes** and nothing else (`dream-check.md`), and says what's in none of them. The program looks for itself at the names of people that he knows, days and other figures. If a line fails either, the notes' own words are put there instead. If it says what somebody is like, not what they do, it's left out. Without an answer from Haiku there's no page.
-- **A line goes as soon as one of its notes does,** by a rule in the record itself, so whatever deletes a note does it. So do a name and a nickname that no note has any more. That page is written again the next night. If something is flagged later, every line from it is kept from him from then on.
-- **Before anything that Claude wrote is kept, the program looks whether all that he was sent is still there, word for word, and may still be told to anybody.** Otherwise none of it is written down, and it's done again.
+- **A line goes as soon as one of its notes does,** by a rule in the record itself, so whatever deletes a note does it. So do a name and a nickname that no note has any more. "Only Tuppence calls her that" is kept only if the note names Tuppence or is hers, so that it can be found when she's deleted. That page is written again the next night. If something is flagged later, every line from it is kept from him from then on.
+- **Before anything that Claude wrote is kept, the program looks whether all that he was sent is still there, word for word, and may still be told to anybody.** Otherwise none of it is written down, and it's done again. The same goes if an adult has put something right meanwhile, or the page would say the old thing for another day. **What an adult wrote is on the next page whether it has been sorted or not.**
 
 **When, and what if it fails:**
 
 - **It's the night that belongs to a morning,** from 4 o'clock on, while he's awake and nobody has talked to him for 10 minutes, and once the day's notes have been taken. If the Mac was asleep, that's at the next start.
-- **What each step gives is written down at once.** So one that's stopped half way goes on from there, and only the request that was under way is paid for twice.
-- **If the page fails, he keeps the last one,** without what has been deleted since. It's tried again after 30 minutes, 3 times a night at most. So is each person's page, and each note is tried 3 times ever, after which it's only looked up. If Claude can't be reached or there's no money it's tried again every 15 minutes, and that isn't counted, because it cost nothing.
+- **What each step gives is written down at once.** So one that's stopped half way goes on from there, and only the step that was under way is paid for twice. A page and the check of its lines are one step.
+- **If the page fails, he keeps the last one,** without what has been deleted since. It's tried again after 30 minutes, 3 times a night at most. So is each person's page. **An answer that's no use always counts, also when Claude declines and it costs nothing.** If Claude can't be reached or there's no money it's tried again every 15 minutes, and that isn't counted, unless it cost something.
+- **New notes are sorted up to 40 at a time.** If the answer is no use, Claude may have declined just one of them, so from then on each goes by itself, twice more. If somebody only stopped the program, they go together again, and one by one after the third time. After that a note is only looked up.
 - **When he's being judged, a dream that fails stops the run,** or he'd be judged on an older page.
 
 **The money:**
@@ -780,7 +781,7 @@ Once a night he sorts what he has been told, writes a page of what matters now, 
 - **If two people have the name, he gets neither page,** only who each of them is. If what was said doesn't settle it, he asks. For "my cousin" he looks in the list and uses `about_somebody`, which takes about 1.3 s.
 - **Everybody is always in front of him in one line:** a name, and who they are to the family. That's at most 500 words, whoever he heard of last first, and then only how many others there are.
 - **What an adult wrote in the private folder comes first.** He has it in his instructions, and whoever dreams is sent it and told to leave out whatever disagrees.
-- **Deleting somebody takes their page,** every note that's known to be about them though their name isn't in it, and every line on any page that names them.
+- **Deleting somebody takes their page,** every note that's known to be about them though their name isn't in it, and every line and nickname that names them. Whoever is only called after them stays: without Tuppence, "Tuppence's gran" is still Winifred, with all that's known about her.
 
 *Known limits.* If he takes one person for two, or two for one, nothing puts that right by itself: delete the notes that caused it. A name is known only from the first dream after it was said. And a page that he was given in a conversation stays in front of him until that conversation ends, whatever is deleted meanwhile, as with everything else.
 

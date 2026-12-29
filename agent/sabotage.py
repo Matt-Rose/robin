@@ -3402,7 +3402,7 @@ SABOTAGE: list[Rule] = [
     (
         "a name of nothing is everybody",
         STORE,
-        "    if not plain(name):",
+        "    if not _plain(name):",
         "    if False:",
     ),
     # trying him on whole days and confidences
@@ -5110,8 +5110,8 @@ SABOTAGE: list[Rule] = [
         STORE,
         "            if not self.as_they_were(today, sent):\n"
         "                return False\n"
-        "            for number, x in s.notes",
-        "            for number, x in s.notes",
+        "            known = {i for (i,)",
+        "            known = {i for (i,)",
     ),
     (
         "a page is written from what was deleted meanwhile",
@@ -5211,7 +5211,7 @@ SABOTAGE: list[Rule] = [
     (
         "a memory that couldn't be sent has been tried",
         NIGHT,
-        "if how is Taken.LATE or not dollars:\n"
+        "if self._is_no_try(how, dollars):\n"
         "                self._store.trying_to_sort(numbers, back=True)",
         "if False:\n                self._store.trying_to_sort(numbers, back=True)",
     ),
@@ -5278,8 +5278,8 @@ SABOTAGE: list[Rule] = [
     (
         "or by a nickname that nobody has said",
         DREAM,
-        '                and named_in(nick, a.notes[x["memory"]].words)\n',
-        "",
+        'and named_in(nick, (n := a.notes[x["memory"]]).words)',
+        'and (n := a.notes[x["memory"]])',
     ),
     (
         "an older memory takes the place of a newer one",
@@ -5366,6 +5366,108 @@ SABOTAGE: list[Rule] = [
         TRIAL,
         'return await self._attempt.dreams(s.asks[0].at, "1", record)',
         "return record",
+    ),
+    (
+        "what Claude declines for nothing is asked for ever",
+        NIGHT,
+        "never = how in (Taken.NO_ROOM, Taken.UNREACHABLE) and not dollars",
+        "never = not dollars",
+    ),
+    (
+        "a page that's declined for nothing is asked for ever",
+        NIGHT,
+        "if how is not Taken.DONE and not self._is_no_try(how, dollars):",
+        "if how is not Taken.DONE and dollars:",
+    ),
+    (
+        "what was only interrupted is sorted one at a time",
+        STORE,
+        'together = some("n.sort_tries < ?", tries, most)',
+        'together = some("n.sort_tries < min(?, 1)", tries, most)',
+    ),
+    (
+        "what Claude declined takes the others with it each time",
+        NIGHT,
+        "self._store.sort_alone(numbers, TRIES)",
+        "pass",
+    ),
+    (
+        "one memory is sorted for ever",
+        STORE,
+        'some("n.sort_tries < ?", 2 * tries, 1)',
+        'some("n.sort_tries < ?", 200 * tries, 1)',
+    ),
+    (
+        "what a newer memory replaced is still given as new",
+        STORE,
+        "n.lasting AND NOT n.paged AND n.instead IS NULL AND",
+        "n.lasting AND NOT n.paged AND",
+    ),
+    (
+        "somebody's page goes on saying what isn't true any more",
+        STORE,
+        "[(old,) for old in x.instead],",
+        "[],",
+    ),
+    (
+        "what an adult puts right is lost if that page is being written",
+        STORE,
+        'SET due = 0, tries = 0 WHERE id = ? AND due = 2"',
+        'SET due = 0, tries = 0 WHERE id = ?"',
+    ),
+    (
+        "or if it's the page of what's going on",
+        STORE,
+        "if not {i for (i,) in self._db.execute(sql)} <= seen:",
+        "if False:",
+    ),
+    (
+        "what an adult wrote waits to be sorted before it's on the page",
+        STORE,
+        'good = f"(n.sorted OR n.by_adult) AND',
+        'good = f"n.sorted AND',
+    ),
+    (
+        "or on somebody's",
+        STORE,
+        '"(n.sorted OR n.by_adult) AND n.instead IS NULL AND n.id IN"',
+        '"n.sorted AND n.instead IS NULL AND n.id IN"',
+    ),
+    (
+        "a memory is sorted under somebody who went meanwhile",
+        STORE,
+        "if not {who.number for who, _ in s.people if who.number} <= known:",
+        "if False:",
+    ),
+    (
+        "whose word a nickname is may be anything",
+        DREAM,
+        "or named_in(by, n.words, n.said_by)",
+        "or True",
+    ),
+    (
+        "a deleted name stays beside a nickname",
+        STORE,
+        "sql, [(i,) for i, *texts in theirs if named_in(name, *texts)]",
+        "sql, [(i,) for i, *_ in theirs if False]",
+    ),
+    (
+        "deleting Tuppence takes all that's known about Tuppence's gran",
+        STORE,
+        "if _is_theirs(called, name)]",
+        "if named_in(name, called)]",
+    ),
+    (
+        "and leaves what's known about Tuppence Smith",
+        STORE,
+        "if _is_theirs(called, name)]",
+        "if _plain(called) == _plain(name)]",
+    ),
+    (
+        "somebody he hasn't heard of for long becomes two",
+        NIGHT,
+        "return [*people[:KNOWN], *filter(named, people[KNOWN:])]",
+        "return people[:KNOWN]",
     ),
 ]
 

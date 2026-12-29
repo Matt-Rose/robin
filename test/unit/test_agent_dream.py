@@ -409,6 +409,40 @@ def test_deleting_somebody_takes_whats_known_to_be_about_them(store: Store) -> N
     assert [n.number for n in store.notes()] == [tea]
 
 
+@pytest.mark.parametrize("nick", ["Tuppence's gran", "gran of Tuppence"])
+def test_and_leaves_whoever_is_only_called_after_them(store: Store, nick: str) -> None:
+    """That name for her goes. What there is about her doesn't."""
+    gran, gin = tell(store, f"Winifred is the {nick}.", "Winifred likes gin.")
+    names_her = [Nickname(nick, "", gran)]
+    people = [(Somebody(0, "Winifred", "", names_her), [gran, gin])]
+    each = {gran: Sorted(), gin: Sorted()}
+    assert store.sort(TONIGHT, store.notes(), Sorting(each, people))
+    assert [n.number for n in store.of_person("Tuppence")[0]] == [gran]
+    assert store.delete_person("Tuppence") == 1
+    assert [n.number for n in store.notes()] == [gin]
+    [winifred] = store.people(TONIGHT)
+    assert winifred.name == "Winifred" and winifred.nicknames == []
+
+
+def test_whoever_has_no_other_name_loses_that_and_is_sorted_again(store: Store) -> None:
+    its, gin = tell(store, "Tuppence's gran sings.", "She likes gin.")
+    people = [(Somebody(0, "Tuppence's gran", ""), [its, gin])]
+    each = {its: Sorted(), gin: Sorted()}
+    assert store.sort(TONIGHT, store.notes(), Sorting(each, people))
+    assert store.delete_person("Tuppence") == 1
+    assert names(store) == []
+    assert [n.number for n in store.to_sort(TONIGHT, 9, 3)] == [gin]
+
+
+@pytest.mark.parametrize("called", ["Tuppence", "Tuppence Smith", "Auntie tuppence"])
+def test_but_not_whoever_has_the_name_in_theirs(store: Store, called: str) -> None:
+    its, tea = tell(store, f"{called} is seven.", "She likes tea.")
+    people = [(Somebody(0, called, ""), [its, tea])]
+    each = {its: Sorted(), tea: Sorted()}
+    assert store.sort(TONIGHT, store.notes(), Sorting(each, people))
+    assert store.delete_person("Tuppence") == 2 and store.notes() == []
+
+
 def test_a_line_that_names_somebody_goes_with_them(store: Store) -> None:
     """Whoever wrote it had no business to, but it's what the adults are promised."""
     [n] = tell(store, "Nell has a rat.")
@@ -451,6 +485,7 @@ def test_nor_from_what_was_changed_meanwhile(store: Store) -> None:
     assert not store.write_page(TONIGHT, [old], [Written("A cat.", [old])])
     [otis] = store.people(TONIGHT)
     lines = [Written("A cat.", [old])]
+    store.trying_about(otis.number)
     assert not store.write_about(TONIGHT, otis.number, [old], lines, None)
     assert store.write_about(TONIGHT, otis.number, [note], [], None)
 
@@ -510,6 +545,110 @@ def test_what_another_took_the_place_of_comes_back_when_that_goes(store: Store) 
     assert store.due(TONIGHT, 1)
 
 
+def test_nobodys_page_goes_on_saying_what_isnt_true_any_more(store: Store) -> None:
+    """The new one is about Otis alone, and the old one is on Nell's page as well. And
+    he isn't given the old one at the start as something that's new."""
+    [red] = tell(store, "Otis and Nell like red.")
+    notes = store.notes()
+    people = [(Somebody(0, x, ""), [red]) for x in ("Otis", "Nell")]
+    assert store.sort(TONIGHT, notes, Sorting({red: Sorted()}, people))
+    for p in store.people(TONIGHT):
+        store.trying_about(p.number)
+        lines = [Written("Likes red.", notes)]
+        assert store.write_about(TONIGHT, p.number, notes, lines, None)
+    assert store.due(TONIGHT, 1) == []
+    [blue] = tell(store, "Otis likes blue now.")
+    assert [n.number for n in store.lasting(TONIGHT)] == [blue, red]
+    otis = next(p.number for p in store.people(TONIGHT) if p.name == "Otis")
+    each = {blue: Sorted(instead=[red])}
+    people = [(Somebody(otis, "Otis", ""), [blue])]
+    assert store.sort(TONIGHT, store.notes(), Sorting(each, people))
+    assert {p.name for p in store.due(TONIGHT, 1)} == {"Otis", "Nell"}
+    assert [n.number for n in store.lasting(TONIGHT)] == [blue]
+    store.delete_note(blue)
+    assert [n.number for n in store.lasting(TONIGHT)] == [red]
+
+
+# ---- something changes while Claude writes ----
+
+
+@pytest.mark.parametrize(
+    ("kind", "name"),
+    [(k, "Otis") for k in ("page", "check", "person")] + [("page", None)],
+)
+def test_what_an_adult_puts_right_meanwhile_isnt_lost(
+    make: Make, kind: str, name: str | None
+) -> None:
+    """The page that was being written had the old thing on it."""
+    w = make()
+    tell(w.store, "Otis plays the cornet.")
+    right = "Otis plays the trumpet."
+    left = [right]
+
+    def then(this: str, asked: dict[str, Any]) -> Any:
+        if this == kind and left:
+            put_right.put_right(w.store, w.now(), left.pop(), name, [])
+        return plainly(this, asked)
+
+    w.claude.dreams = then
+    dreams(w)
+    assert right not in [*page(w.store), *about(w.store, "Otis")]
+    if name:  # and he has it in mind, until it's on the page
+        [otis] = w.store.people(TONIGHT)
+        since = w.store.put_right_since(TONIGHT, otis.number)
+        assert [n.words for n in since] == [right]
+    if kind != "person":
+        assert page(w.store) == []
+    dreams(w)
+    assert w.store.night(TONIGHT).done
+    assert right in about(w.store, "Otis")
+    assert kind == "person" or right in page(w.store)
+    assert kinds(w).count("page") <= 2 and kinds(w).count("person") <= 2
+
+
+def test_what_an_adult_wrote_needs_no_sorting(make: Make) -> None:
+    """Claude may decline to, and then it'd be on no page, and be waited for."""
+    w = make()
+    tell(w.store, "Otis plays the cornet.")
+    dreams(w)
+    w.wait(DAY.total_seconds())
+    right = "Otis plays the trumpet."
+    put_right.put_right(w.store, w.now(), right, "Otis", [])
+    w.claude.dreams = fails("sort", "")
+    w.claude.dreamt.clear()
+    for _ in range(8):
+        dreams(w, seconds=night.AGAIN.total_seconds() + 1)
+    today = TONIGHT + DAY
+    assert right in page(w.store, today) and right in about(w.store, "Otis", today)
+    assert kinds(w).count("sort") == night.TRIES
+    assert kinds(w).count("page") == kinds(w).count("person") == 1
+
+
+def test_nothing_is_kept_about_somebody_who_went_while_he_sorted(make: Make) -> None:
+    """Their name was only in a memory that he wasn't sent. What he sorted is about
+    somebody all the same, so he looks again."""
+    w = make()
+    [kite] = tell(w.store, "Winifred has a kite.")
+    dreams(w)
+    w.wait(DAY.total_seconds())
+    tell(w.store, "Gran likes gin.")
+    w.claude.dreamt.clear()
+
+    def then(kind: str, asked: dict[str, Any]) -> Any:
+        found = plainly(kind, asked)
+        if kind == "sort" and asked["people"]:
+            [p] = asked["people"]
+            w.store.delete_note(kite)
+            memories = [m["number"] for m in asked["memories"]]
+            found["people"] = [one("", *memories, person=p["person"])]
+        return found
+
+    w.claude.dreams = then
+    dreams(w)
+    assert kinds(w).count("sort") == 2
+    assert names(w.store, TONIGHT + DAY) == ["Gran"]
+
+
 # ---- when it goes wrong ----
 
 
@@ -552,7 +691,7 @@ def test_its_no_try_when_claude_cant_be_reached(make: Make) -> None:
     tell(w.store, "Otis plays chess.")
     for kind in ("sort", "page", "person"):
         w.claude.dreams = fails(kind, Unreachable(Trouble.NETWORK, False))
-        for _ in range(night.TRIES + 2):
+        for _ in range(2 * night.TRIES + 1):
             dreams(w)
             w.wait(night.WAIT.total_seconds() + 1)
     w.claude.dreams = plainly
@@ -632,6 +771,47 @@ def test_a_useless_answer_writes_nothing_and_isnt_asked_for_ever(
     assert w.store.night(TONIGHT).done
     if kind in ("page", "check"):
         assert w.store.page(TONIGHT) is None
+
+
+@pytest.mark.parametrize("kind", ["sort", "page", "person"])
+def test_one_that_claude_declines_for_nothing_isnt_asked_for_ever(
+    make: Make, kind: str
+) -> None:
+    w = make()
+    tell(w.store, "Otis plays chess.", "Nell has a rat.")
+    w.claude.dreams_cost = Usage()
+    w.claude.dreams = fails(kind, "")
+    for _ in range(20):
+        dreams(w, seconds=night.AGAIN.total_seconds() + 1)
+    # Sorted together once, and then each by itself. And there are two people.
+    most = {"sort": 2 * night.TRIES - 1, "page": night.TRIES, "person": 6}
+    assert kinds(w).count(kind) == most[kind]
+    assert w.store.night(TONIGHT).done
+
+
+def test_what_was_only_interrupted_is_sorted_together_again(make: Make) -> None:
+    """One at a time is for what Claude may have declined."""
+    w = make()
+    tell(w.store, *(f"Kite {i} flies." for i in range(dream.AT_ONCE)))
+    w.claude.dreams = fails("sort", RuntimeError("stopped"))
+    for _ in range(night.TRIES + 1):
+        # As if it was another night, with its own money.
+        w.store._db.execute("DELETE FROM nights")  # pyright: ignore[reportPrivateUsage]
+        with pytest.raises(RuntimeError):
+            dreams(w)
+    sent = [len(asked["memories"]) for _, asked in w.claude.dreamt]
+    # After that many it may be one of them after all.
+    assert sent == [*[dream.AT_ONCE] * night.TRIES, 1]
+
+
+def test_and_once_more_is_enough(make: Make) -> None:
+    w = make()
+    tell(w.store, *(f"Kite {i} flies." for i in range(dream.AT_ONCE)))
+    w.claude.dreams = fails("sort", RuntimeError("stopped"), 1)
+    with pytest.raises(RuntimeError):
+        dreams(w)
+    dreams(w)
+    assert kinds(w).count("sort") == 2 and w.store.night(TONIGHT).done
 
 
 @pytest.mark.parametrize("why", [Why.DECLINED, Why.CUT])
@@ -914,6 +1094,55 @@ def test_and_so_does_a_nickname() -> None:
     assert who.nicknames == [Nickname("Connie", "", 1)]
 
 
+@pytest.mark.parametrize(
+    ("words", "by", "whose", "kept"),
+    [
+        ("Tuppence calls Winifred Gran.", "Nell", "Tuppence", True),
+        ("Winifred is my Gran.", "Tuppence", "Tuppence", True),
+        ("Winifred is Gran to all.", "Nell", "", True),
+        ("Winifred is Gran to some.", "Nell", "Tuppence", False),
+    ],
+)
+def test_whose_word_it_is_has_to_be_in_the_memory_too(
+    words: str, by: str, whose: str, kept: bool
+) -> None:
+    """Otherwise there'd be a name in the record that nobody finds when it's deleted."""
+    also = [{"name": "Gran", "only_by": whose, "memory": 1}]
+    found = sorting(noted(words, by=by), [one("Winifred", 1, also=also)])
+    [(who, _)] = found.people
+    assert who.nicknames == [Nickname("Gran", whose, 1)] * kept
+
+
+def test_deleting_somebody_takes_the_nicknames_that_only_they_use(
+    store: Store,
+) -> None:
+    """From a record in which nobody had looked at whose they were."""
+    [n] = tell(store, "Winifred is Gran to some.", by="Nell")
+    nick = [Nickname("Gran", "Tuppence", n), Nickname("Gran", "", n)]
+    people = [(Somebody(0, "Winifred", "", nick), [n])]
+    store.sort(TONIGHT, store.notes(), Sorting({n: Sorted()}, people))
+    assert store.delete_person("Tuppence") == 0
+    [winifred] = store.people(TONIGHT)
+    assert winifred.nicknames == [Nickname("Gran", "", n)]
+
+
+def test_whoever_is_named_is_known_however_long_ago_it_was(
+    make: Make, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Or they'd be two people from then on."""
+    monkeypatch.setattr(night, "KNOWN", 1)
+    w = make()
+    early = START - DAY
+    nick = [("Gran", "")]
+    know(w.store, ("Winifred", "Winifred is Gran to all.", nick), ("Otis", "Otis.", []))
+    know(w.store, ("Nell", "Nell has a rat.", []), ("Bertram", "Bertram hums.", []))
+    tell(w.store, "Otis has a kite.", "Gran likes gin.", by="Priya", at=early)
+    dreams(w)
+    sent = next(asked for kind, asked in w.claude.dreamt if kind == "sort")
+    assert {p["name"] for p in sent["people"]} == {"Bertram", "Otis", "Winifred"}
+    assert names(w.store).count("Otis") == 1
+
+
 def test_a_memory_takes_the_place_only_of_an_older_one_that_was_sent() -> None:
     old, new = noted("Otis likes red.", "Otis likes blue.")
     old = replace(old, at=START - 9 * DAY)
@@ -1147,6 +1376,7 @@ def know(s: Store, *people: Any) -> None:
         assert s.write_page(TONIGHT, sent, [])
         [p] = [p for p in s.people(TONIGHT) if p.number not in _done]
         _done.add(p.number)
+        s.trying_about(p.number)
         assert s.write_about(TONIGHT, p.number, sent, [Written(words, sent)], None)
 
 

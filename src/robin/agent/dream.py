@@ -218,7 +218,8 @@ def _words(x: Any, most: int = LONGEST) -> str:
 def as_sorted(a: Asked, text: str, people: Collection[int]) -> Sorting | None:
     """`people` are the numbers of those that he knows already. None: it isn't an
     answer. A name counts only if a memory has it, so that he never knows anybody by one
-    that nobody has said."""
+    that nobody has said. The same goes for whose word a nickname is. If that isn't in
+    its memory there's no nickname, or "Gran" would be anybody's."""
     whole = _answer(text)
     if whole is None or not {"people", "memories"} <= whole.keys():
         return None
@@ -251,12 +252,16 @@ def as_sorted(a: Asked, text: str, people: Collection[int]) -> Sorting | None:
             if not its or not (known or name):
                 continue
             nicknames = [
-                Nickname(nick, _words(x["only_by"], 60), a.notes[x["memory"]].number)
+                Nickname(nick, by, n.number)
                 for x in _list(one["also_called"])
                 if (nick := _words(x["name"], 60))
                 and x["memory"] in a.new
                 and nick != name
-                and named_in(nick, a.notes[x["memory"]].words)
+                and named_in(nick, (n := a.notes[x["memory"]]).words)
+                and (
+                    not (by := " ".join(str(x["only_by"]).split()))
+                    or named_in(by, n.words, n.said_by)
+                )
             ]
             found.append(Somebody(known, name, "", nicknames))
             about.append([n.number for n in its])

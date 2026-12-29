@@ -6,8 +6,9 @@ writes a page of what's going on now, and brings the page about each person up t
 
 It's the first morning that belongs to a night, so one that the Mac slept through is
 dreamt when he's next started. Each step is in the record as soon as it has come. So
-whatever stops it, the next one goes on from there, and nothing is paid for twice. Until
-there's a new page he has the last one, without what has been deleted since.
+whatever stops it, the next one goes on from there, and only the step that was under way
+is paid for twice. Until there's a new page he has the last one, without what has been
+deleted since.
 
 Somebody who talks to him comes first. No step is begun while anybody does, and none
 unless there'd still be room for their answer. Design: agent/README.md, "The dream".
@@ -25,7 +26,7 @@ from robin.agent.claude import Claude, Request
 from robin.agent.memory import morning
 from robin.agent.models import DREAM, Model
 from robin.agent.purse import Purse
-from robin.agent.store import Note, Somebody, Store
+from robin.agent.store import Note, Somebody, Store, has_name
 from robin.shared.log import Event, Log
 
 NIGHT = 0.40  # $ that one may cost, with all that came to nothing in it
@@ -33,12 +34,12 @@ NIGHT = 0.40  # $ that one may cost, with all that came to nothing in it
 # which he looks things up holds 43 cents, and 56 if Claude hasn't read the day yet.
 SPARE = 0.60
 FOR_PAGE = 0.20  # $ of a night: nothing is sorted unless that's left for the page
-TRIES = 3  # at the page, or at somebody's, in one night, and ever at sorting one note
+TRIES = 3  # at the page, or at somebody's, in one night. At sorting: Store.to_sort
 AGAIN = timedelta(minutes=30)  # after a try that came to nothing
 WAIT = timedelta(minutes=15)  # when Claude can't be reached, or there's no money
 NEW, LAST, NEAR = 60, 40, 30  # notes for the page: see Store.matter
 ABOUT = 80  # and for somebody's, besides those behind the last one
-KNOWN = 150  # people that whoever sorts them is told of
+KNOWN = 150  # people that whoever sorts them is told of, besides those that are named
 
 
 class Step(StrEnum):
@@ -103,6 +104,14 @@ class Dream:
             return True
         return False
 
+    @staticmethod
+    def _is_no_try(how: Taken, dollars: float) -> bool:
+        """Something changed meanwhile, or Claude never heard of it. An answer that's no
+        use is always a try, though Claude may decline for nothing: it'd be asked for
+        ever."""
+        never = how in (Taken.NO_ROOM, Taken.UNREACHABLE) and not dollars
+        return how is Taken.LATE or never
+
     def _left(self, today: date) -> float:
         return NIGHT - self._store.night(today).dollars
 
@@ -132,7 +141,7 @@ class Dream:
         it in mind till then, as something new."""
         while new := self._store.to_sort(today, dream.AT_ONCE, TRIES):
             older = await self._older(today, new)
-            people = self._store.people(today)[:KNOWN]
+            people = self._known(today, new)
             asked = dream.to_sort(
                 today, new, older, people, self._adults, self._prompts.sort, self._model
             )
@@ -150,12 +159,25 @@ class Dream:
                     how = Taken.USELESS
                 elif not self._store.sort(today, [*older, *new], found):
                     how = Taken.LATE
-            if how is Taken.LATE or not dollars:
+            if self._is_no_try(how, dollars):
                 self._store.trying_to_sort(numbers, back=True)
+            elif how is Taken.USELESS:
+                self._store.sort_alone(numbers, TRIES)
             self._note(Step.SORT, how, len(new), dollars)
             if self._stop(how):
                 return False
         return True
+
+    def _known(self, today: date, new: Sequence[Note]) -> Sequence[Somebody]:
+        """Those that he heard of last, and everybody that these name, however long ago
+        that was: whoever isn't in it is taken for somebody new."""
+
+        def named(p: Somebody) -> bool:
+            called = p.name, *(x.name for x in p.nicknames)
+            return any(has_name(x, n.words, n.said_by) for x in called for n in new)
+
+        people = self._store.people(today)
+        return [*people[:KNOWN], *filter(named, people[KNOWN:])]
 
     async def _older(self, today: date, new: Sequence[Note]) -> Sequence[Note]:
         """What's near to them, of what anybody may hear."""
@@ -194,7 +216,7 @@ class Dream:
             today, m.notes, draft.lines, m.passed
         ):
             how = Taken.LATE
-        if dollars and how in (Taken.USELESS, Taken.UNREACHABLE):
+        if how is not Taken.DONE and not self._is_no_try(how, dollars):
             self._store.dream_failed(self._now(), today)
         lines = len(draft.lines) if draft is not None else 0
         self._note(Step.PAGE, how, lines, dollars)
@@ -254,18 +276,18 @@ class Dream:
         last = {
             n.number for x in self._store.page_about(today, who.number) for n in x.notes
         }
+        self._store.trying_about(who.number)
         if not notes:
             self._store.write_about(today, who.number, [], [], None)
             return Taken.NOTHING, 0, 0
         asked = dream.to_person(
             today, who, notes, last, self._adults, self._prompts.person, self._model
         )
-        self._store.trying_about(who.number)
         how, draft, dollars = await self._drafted(today, asked, dream.ABOUT, who.name)
         if draft is not None and not self._store.write_about(
             today, who.number, notes, draft.lines, draft.who
         ):
             how = Taken.LATE
-        if how is Taken.LATE or not dollars:
+        if self._is_no_try(how, dollars):
             self._store.trying_about(who.number, back=True)
         return how, dollars, len(draft.lines) if draft is not None else 0
