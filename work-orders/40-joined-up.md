@@ -80,6 +80,7 @@ Say "Hello Robin" to the fake body, talk with him, and see him look at things. T
 
 - **Being switched off is how he'll be turned off every day,** so it comes in the middle of a sentence, a game or a confidence (hardware; `HARDWARE.md`, "What can fail, and what fails together"). The conversation ends and what was said is kept.
 - **`usb-gone`:** he can't hear, see or speak, so his face and the adults' phones are all that can say so. It's one message, not five.
+- **Who may send him somewhere:** anybody, a child too. The owner, 29 Dec 2026: "I'm happy for the children to ask him to move around." An adult has to have allowed driving first, on the page. Nothing that's said can allow it, and anybody can stop him.
 - **Driving** is order 78, with the mind's part of it.
 - **All of him together is tried in order 68,** which cuts every link by name. So whatever joins the parts here has to be startable by another program, with its clock, its Claude and its folder passed in.
 

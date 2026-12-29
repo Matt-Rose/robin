@@ -4,7 +4,7 @@ Status: queued
 Component: Agent
 Grade: opus
 Size: M
-Requires: 62, 65, 66, 67, 68, 78
+Requires: 62, 65, 66, 67, 68, 75, 78
 Gate: owner review
 
 ## Review item
@@ -20,8 +20,8 @@ The command from order 68 also sends him across a pretend room, and cuts every l
 ## Settled
 
 - **One room for all his senses,** order 66's, so that his lidar and his bumper meet the same furniture.
-- **He's sent by an adult,** in words or from their page, as he would be. The drive isn't started from underneath.
-- **What must always be true, besides order 68's:** the wheels never turn without a confirmed light and an adult's yes, never after a stop until somebody has looked, and never on an old request.
+- **He's asked to go,** in words or from the adults' page, as he would be. The drive isn't started from underneath. Anybody may ask, a child too (the owner, 29 Dec 2026), and it's tried with a child's label as well as an adult's.
+- **What must always be true, besides order 68's:** the wheels never turn without a confirmed light, and an adult's `Allow` from the page, whoever asked him to go, never after a stop until somebody has looked, and never on an old request.
 - **Where he really is comes from the simulator,** not from what he believes.
 
 ## Your call
