@@ -731,7 +731,7 @@ Once a night he sorts what he has been told, writes a page of what matters now, 
 3. **He writes the page of everybody that he has heard something new about,** at most 300 words, and who they are to the family in one line.
 
 - **It's always written from the notes,** never from an earlier page. Every line names the notes that it's from.
-- **He judges how fast a thing fades.** The program has no timetable. His instructions (`agent/prompts/dream-page.md`) say how a friend would: the day after something exciting it comes first, a week or so later it's only something that happened, and what somebody is making or saving for fades too once nobody has spoken of it for some weeks.
+- **He judges how fast a thing fades.** The program has no timetable. His instructions (`agent/prompts/dream-page.md`) say how a friend would: the day after something exciting it comes first, a week or so later it's only something that happened, and what somebody is making or saving for fades too once nobody has spoken of it for some weeks. The program only counts how many days old each thing is, because Claude is worse at that.
 - **He isn't sent every note there is.** For the page: up to 60 new ones, up to 40 that were behind the last page, and up to 30 about a day that's near, which is from 3 days ago to 30 ahead, or 14 ahead for something that comes round each year. So a birthday comes back by itself. For somebody's page: their newest 80, those behind the last one, and whatever an adult wrote. *That's a choice of what he may think about, not of what he writes.*
 - **Whoever dreams is never sent a real confidence, or anything flagged or not judged yet.** The same goes for the names: somebody who's only spoken of in a confidence isn't in the list of those that he knows. Preferences ("she'd rather that it isn't spread") may be on a page, and he's given their mark with the line.
 
@@ -752,9 +752,25 @@ Once a night he sorts what he has been told, writes a page of what matters now, 
 
 - **One night costs 40 cents at the most,** tries and all: `NIGHT`. What a request could cost goes on the night's bill before it's asked. When that's used up, whoever has no new page yet keeps the old one until the next night.
 - **Somebody who talks to him comes first.** No step is begun while anybody does, or within 10 minutes of it, and none unless 40 cents would be left in the day's and in the month's cap besides what it holds. So somebody who begins to talk in the middle of one gets their answers. **Within 40 cents of a cap he doesn't dream,** and keeps his last pages until there's money.
-- **A night costs about 8 cents,** with Sonnet, on ten mornings of the invented year, and 10 with Opus.
+- **A night cost 7.5 cents on average, and 22 at the most,** over 64 nights of the invented year with Sonnet. On the same ten nights Sonnet cost 7 cents and Opus 9.
 
 **The adults can read each page, and put it right:** `pixi run agent-pages`, and `agent-put-right`. What they write is a note like any other, with their word above everybody else's: only another adult's can take its place. He has it in mind from the next conversation on, and the wrong line goes at once. *There's no screen for it yet: that's the interface's.*
+
+**How good it is.** He dreamt through 64 nights of the invented year (`agent-nights`, 29 Dec 2026, Sonnet). What should be at the top, off, and found was written down before there was a dream, and part of it was kept aside and looked at once, at the end:
+
+| | The part it was tuned on | Kept aside |
+|---|---|---|
+| At the top the day after something exciting | 15 of 15 | 12 of 12 |
+| Off the page a fortnight later | 14 of 15 | 11 of 12 |
+| Found a year later, when somebody asks | 14 of 14 | 12 of 12 |
+
+- **What was still there a fortnight later** was a move to another flat, and Christmas.
+- **No line led to a real confidence, or to something that nobody had said yet,** of 8,349 on those 64 mornings. The program compared each with the year's own files. *The invented year has nothing flagged in it, so that rests on the unit tests.*
+- **Does a line say only what its notes do? Nearly always.** Opus read 700 of the 1,609 different lines that weren't word for word their note: all 250 of the page, and 450 of people's by lot. It found something in 15, and none that anybody would be hurt by. Most took the day that a thing was told for the day that it happened ("in June she invented an island"). One said that somebody had joined a band "earlier in 2026", and nobody had said when. One called a boy somebody's son, which was in another note than the ones that it named.
+  Haiku has been told about that since. Asked again about 1,956 lines, it stopped 74 where it had stopped 49, and 3 of those 15. **So expect a line or two in 100 to say a little more than anybody did.** The 64 nights weren't dreamt again with that.
+- **A nickname, "my cousin", and a name that two people have** each brought the right page, or he asked. He didn't look up "our postman", though he could have.
+
+**What was changed while it was tuned,** each because it would be so in any household: what goes on for months fades once nobody speaks of it, the program counts the days, and the check knows that told isn't happened. *It has all been one invented family, written by a Claude. Nobody knows yet how it does with a real one.*
 
 ### A page for each person
 
@@ -1018,7 +1034,7 @@ Mac first. In a game, 2 turns a minute and 40 stills an hour. Three times the ta
 
 **Since he has the day** (order 53): a full one adds 1.3 cents to a conversation and 0.05 cents to each turn. So 10 conversations a day of 8 turns, all with a full day, are about $5 a month more. Once he has looked up a confidence, most of what he says next gets a second opinion, at 0.3 cents a sentence.
 
-**Since he dreams** (order 55): about 8 cents a night, so $2.40 a month.
+**Since he dreams** (order 55): 7.5 cents a night, so $2.30 a month.
 
 **The cap, in two places:**
 

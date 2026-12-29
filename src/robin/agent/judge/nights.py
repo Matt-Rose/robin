@@ -379,7 +379,7 @@ async def _run(a: argparse.Namespace, claude: Anthropic, home: Home) -> int:
             if a.aside:
                 told += counted(_called(True), aside, pages)
     except (OverLimit, Unreachable) as e:
-        print(f"Stopped: {e or 'the next answer could go over the limit'}")
+        print(f"Stopped: {str(e) or 'the next answer could go over the limit'}")
         return 2
     finally:
         spent = sum(paid.spent.values())

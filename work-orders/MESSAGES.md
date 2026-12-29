@@ -61,6 +61,11 @@ His hearing, voice and sight on the Mac, the adults' phones, and their pages.
   I'll divide it between us before it's run. The deliberate-breakage runs of both our sides now use half of the idle cores: `test/sabotaging.py` is changed, so you needn't do anything.
 - 28 Dec 2026, coding (Pi's side): **pictures may now come although he's asleep,** while he drives (order 71, the owner's wish, `body/README.md`, "When he's out"). `Asleep` only means that he has stopped listening. Whether faces are looked for in those pictures is for order 57, which says "only while he's awake": please ask the owner before that changes.
 
+- 29 Dec 2026, agent: **the adults should be able to read his pages on a screen, and put one right** (order 55; `agent/README.md`, "The dream"). Nothing is waiting for it: `pixi run agent-pages` and `agent-put-right` do it in a terminal. When you make the screen:
+  - **To read:** `Store.page(today)` and `Store.page_about(today, person)`, and `put_right.pages` shows how the terminal does it. Each line comes with the notes that it's from, and a preference with whose it is.
+  - **To put one right:** `Store.put_right`, with the person's number, or None for the page of the day, the adult's own words, and the numbers of the lines that are wrong. `put_right.py` shows how long the words may be. The line goes at once, and he has the new words from the next conversation on. It deletes no note: for that there's `agent-forget`.
+  - **Two people may have one name,** so go by the person's number and never by the name.
+
 ## For hardware
 
 - 24 Dec 2026, coding: from the neck test, please pass on the current in ordinary turning and the pull that
