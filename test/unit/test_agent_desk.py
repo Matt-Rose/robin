@@ -325,7 +325,7 @@ def turn_off(d: RealDesk) -> None:
 NEEDS: dict[str, tuple[Callable[[RealDesk], object], set[str]]] = {
     name: (call, {RECORD})
     for name, call in CALLS.items()
-    if name not in ("mended", "let_in", "go", "drove")  # nothing can be, until order 40
+    if name not in ("mended", "let_in", "go", "drove")  # with tests of their own
 } | {
     "adults": (CALLS["adults"], {PEOPLE}),
     "spending": (CALLS["spending"], {RECORD, SETTINGS}),
@@ -1295,34 +1295,23 @@ FAN = Fault("robin-1", "fan", "", "it doesn't turn", "broken", START, 1, "")
 
 def test_what_is_broken_and_what_is_held(life: RealLife) -> None:
     assert list(life.desk.faults()) == [] and list(life.desk.held()) == []
-    life.faults, life.held = [FAN], [Held("linux 7.1", "it failed")]
+    life.faults, life.held = [FAN], [Held("linux", "it failed")]
     assert life.desk.faults() == [FAN] and life.desk.held() == life.held
 
 
-def test_until_he_can_be_told_nothing_is_done_about_it(life: RealLife) -> None:
-    life.faults, life.held = [FAN], [Held("linux 7.1", "it failed")]
-    for ask in (
-        lambda: life.desk.mended(life.adult, "robin-1", "fan"),
-        lambda: life.desk.let_in(life.adult, "linux 7.1"),
-    ):
-        with pytest.raises(Cant, match="nothing was done"):
-            ask()
-    assert life.store.next_repair() is None and not life.desk.changes(9)
-
-
 def test_what_an_adult_has_mended_waits_for_him(life: RealLife) -> None:
-    life.faults, life.held = [FAN], [Held("linux 7.1", "it failed")]
+    life.faults, life.held = [FAN], [Held("linux", "it failed")]
     desk = life.another()
     desk.mended(life.adult, "robin-1", "fan")
-    desk.let_in(life.adult, "linux 7.1")
+    desk.let_in(life.adult, "linux")
     with pytest.raises(Cant, match="isn't on the list"):
         desk.mended(life.adult, "robin-2", "fan")  # his other body's works
     with pytest.raises(Cant, match="held back"):
-        desk.let_in(life.adult, "linux 7.2")
+        desk.let_in(life.adult, "curl")
     whats = [x.what for x in desk.changes(9)]
-    assert whats == ["let in: linux 7.1", "mended: fan"]
+    assert whats == ["let in: linux", "mended: fan"]
     repairs = [life.store.next_repair() for _ in range(3)]
-    assert repairs == [("robin-1", "fan"), (None, "linux 7.1"), None]
+    assert repairs == [("robin-1", "fan"), (None, "linux"), None]
 
 
 # ---- the record is brought up to date, by him ----

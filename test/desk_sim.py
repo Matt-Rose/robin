@@ -46,7 +46,7 @@ class RealLife:
         self.store = Store(self.record)  # he's running
         self.faults: list[Fault] = []
         self.held: list[Held] = []
-        self.desk = self.another(repairs=False)
+        self.desk = self.another()
 
     def now(self) -> datetime:
         return self.time
@@ -56,13 +56,12 @@ class RealLife:
         at = (self.time - since).timestamp()
         os.utime(file, (at, at))
 
-    def another(self, repairs: bool = True) -> RealDesk:
-        """As if from a second program. `repairs`: his takes what's done to a fault."""
+    def another(self) -> RealDesk:
+        """As if from a second program."""
         return RealDesk(
             *(self.record, self.private, self.now),
             faults=lambda: self.faults,
             held=lambda: self.held,
-            repairs=repairs,
         )
 
     def says(self, words: str, conversation: int | None = None) -> tuple[int, int]:

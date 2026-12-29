@@ -181,6 +181,24 @@ def test_the_check_gets_the_whole_list_and_a_page_about_it(tmp_path: Path) -> No
     alone(tmp_path, f)
 
 
+# ---- an adult has done something about it ----
+
+
+def test_what_an_adult_has_done_reaches_his_lists(tmp_path: Path) -> None:
+    async def f(h: Alone) -> None:
+        h.senses.faults = [FAN]
+        h.store.repaired(h.now(), "robin-1", "fan")
+        h.store.repaired(h.now(), None, "linux")
+        h.store.repaired(h.now(), "robin-1", "USB")
+        await asyncio.sleep(2)  # with nobody there
+        assert h.senses.repaired == [("robin-1", "fan"), ("robin-1", "USB")]
+        assert h.senses.allowed == ["linux"]
+        await asyncio.sleep(10)
+        assert len(h.senses.repaired) == 2 and len(h.senses.allowed) == 1
+
+    alone(tmp_path, f)
+
+
 # ---- what he can't say himself ----
 
 

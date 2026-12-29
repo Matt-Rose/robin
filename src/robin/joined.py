@@ -578,7 +578,11 @@ def his_versions(folder: Path) -> Callable[[], Sequence[Held]]:
             some = Versions(folder / "versions.json").held
         except OSError, ValueError, KeyError, TypeError, AttributeError:
             raise Cant("The list of what's held back can't be read.") from None
-        return [Held(f"{x.name} {x.version}", FAILED) for x in some]
+        # The adults let a package in by its name, whichever versions have failed.
+        each: dict[str, list[str]] = {}
+        for x in some:
+            each.setdefault(x.name, []).append(x.version)
+        return [Held(name, f"{', '.join(vs)}. {FAILED}") for name, vs in each.items()]
 
     return held
 

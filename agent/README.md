@@ -1034,7 +1034,7 @@ Every mistake is in `work-orders/53-the-day.md`, word for word.
 **Turning it off always works:** with no pass, a mistake in the folder, a locked file, or a record that's busy, damaged, older or gone. If it can't be written in the record, the name of the old file in `settings-before/` says who did it and when. Only a `settings.toml` that isn't TOML at all, or isn't there, is refused, and then he can't start anyway.
 **A later change may cost his pass and leave `commissioned` on.** So whatever starts him by himself (order 40) has to ask for both.
 
-**What's wrong with his bodies, and the updates that are held back,** come from `faults.json` and `versions.json` beside his record, which his program writes. **Not there yet:** saying on the page that something is mended, or letting an update in. The page's half is there, and so is the record's, but his program can't be told until `Senses` has `mended` and `let_in`. Until then the button says that nothing was done.
+**What's wrong with his bodies, and the updates that are held back,** come from `faults.json` and `versions.json` beside his record, which his program writes. When an adult says that something is repaired, or that an update may go in after all, the page writes that down in his record, and his program takes it from there within a second, or when it next starts. So it's still on the page for a moment, and it stays there if it's still wrong.
 
 ## Anthropic's rules for something that children talk to
 

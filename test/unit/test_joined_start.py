@@ -130,7 +130,8 @@ def test_the_pages_read_his_lists(tmp_path: Path) -> None:
     package = Package("linux", "7.0", "7.1")
     failed = Update(Stage.TROUBLE, "1", (package,), "it failed", "", "a card", 5.0)
     versions.hear("robin-1", failed)
-    assert [x.name for x in held()] == ["linux 7.1"]
+    [linux] = held()
+    assert linux.name == "linux" and linux.why.startswith("7.1. ")
     for file, ask in (("faults.json", faults), ("versions.json", held)):
         (tmp_path / file).write_text("{")
         with pytest.raises(Cant, match="can't be read"):

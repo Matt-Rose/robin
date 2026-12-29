@@ -7,6 +7,7 @@ from datetime import timedelta
 from pathlib import Path
 from typing import Any
 
+import agent_legs
 import pytest
 from agent_legs import LOOKS, PLACES, TAKES, PretendLegs
 from agent_sim import START, uses
@@ -287,6 +288,26 @@ def test_a_word_stops_him_and_nobody_is_asked(tmp_path: Path, words: str) -> Non
         assert h.claude.asked == [] and h.claude.looked == []
         assert h.heard == [SAYS["off"], SAYS["told"]]
         assert h.turn.ended == Ended.HALTED
+
+    goes(tmp_path, f)
+
+
+def test_a_part_that_only_fails_after_a_while_is_told_then(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """One of the programs that find his way may be started again first (order 78)."""
+    monkeypatch.setattr(agent_legs, "LOOKS", 300.0)
+
+    async def f(h: Alone, legs: PretendLegs) -> None:
+        h.claude.answers(uses("go", place=PLANT))
+        h.claude.answers("I'll go.")
+        await h.called()
+        await h.says("go to the plant")
+        await asyncio.sleep(90)
+        assert h.heard[-1] == "I'll go." and legs.to == PLANT
+        legs.stopped(Why.BROKEN)
+        await h.quiet()
+        assert h.heard[-1] == SAYS["broken"]
 
     goes(tmp_path, f)
 

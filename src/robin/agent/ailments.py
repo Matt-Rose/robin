@@ -6,6 +6,7 @@ Pi and the interface have found.
     faults.answered(said)   # what they heard of his answer
     faults.all()            # when somebody asks how he is, and for the check
     faults.for_phones()     # what he can't say himself
+    faults.repaired()       # once a second: has an adult done anything about them?
 
 **A new one is offered to him once,** when somebody next talks with him, and again only
 if it has got worse. Design: agent/README.md, "What he says is wrong with him".
@@ -66,6 +67,16 @@ class HisFaults:
         if said and offered:
             worst = {_key(f): _how_bad(f) for f in offered}
             self._store.mention(self._now(), worst)
+
+    def repaired(self) -> None:
+        """Passes on all that an adult has done about them on the page. What's still
+        wrong stays on the list."""
+        while self._senses and (done := self._store.next_repair()):
+            body, what = done
+            if body is None:
+                self._senses.let_in(what)
+            else:
+                self._senses.mended(body, what)
 
     def for_phones(self) -> Sequence[tuple[str, str]]:
         """A name and the words, for each body that can't hear or can't speak. One

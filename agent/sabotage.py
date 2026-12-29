@@ -6950,22 +6950,16 @@ SABOTAGE: list[Rule] = [
         "            if False:\n",
     ),
     (
-        "an adult is told that it's mended, and he never hears of it",
-        DESK,
-        (
-            "            if (body, part) not in {(f.body, f.part) for f in "
-            "self._faults()}:\n"
-            "                raise Cant(\"That isn't on the list of what's wrong "
-            'with him.")\n'
-            "            if not self._repairs:\n"
-        ),
-        (
-            "            if (body, part) not in {(f.body, f.part) for f in "
-            "self._faults()}:\n"
-            "                raise Cant(\"That isn't on the list of what's wrong "
-            'with him.")\n'
-            "            if False:\n"
-        ),
+        "what an adult has repaired never reaches him",
+        MIND,
+        "                self._faults.repaired()\n",
+        "",
+    ),
+    (
+        "what an adult lets in is taken for a repair",
+        AILMENTS,
+        "            if body is None:\n",
+        "            if False:\n",
     ),
     (
         "who mended it isn't written down",

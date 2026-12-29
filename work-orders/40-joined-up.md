@@ -51,7 +51,7 @@ Say "Hello Robin" to the fake body, talk with him, and see him look at things. T
 ## Do not
 
 - Let a child talk to him, except in a supervised experiment: `agent/README.md`, "How we'll know it's good".
-- Spend more than $5 of testing credit. **And nothing at all until the planner tells you that the owner has said yes** (asked on 29 Dec 2026). Until then build all of it, and try it with a pretend Claude. Only the runs with the real one wait, and you stop there and say so.
+- Spend more than $5 of testing credit. The owner said yes to that on 29 Dec 2026, as the planner told the executor: Notes.
 
 ## Notes
 
@@ -110,6 +110,7 @@ Say "Hello Robin" to the fake body, talk with him, and see him look at things. T
 - **All that can't be undone waits until they can't go on any more:** notes, requests to forget, flags, fixed lines, goodbye. An answer doesn't wait.
 - **The first time in the record is to his first sound** in his body, and to his first whole sentence when he's typed to, as before.
 - **Quiet hours count for everybody in his body,** until he knows voices (order 42).
+- **The owner has said yes to $5,** all runs together, on the testing key (the planner's message of 29 Dec 2026, in place of "nothing at all until…"). In this order: a whole conversation with the real Claude, then the delay beside the interface's own part, then the remedies in "Delay". Only the stand-in, in a folder of its own, and every raw answer is kept outside the repository.
 - **The planner, while it was built:** turning him off on the pages has to stop a running Robin, which the owner has been promised (third piece). Only what one whole `pixi run check` has passed is pushed. The older breakages of every changed file are tried again before the order is done, those that had to be repaired above all.
 - **"Stop" needs him to be listening.** Once nobody has spoken for a minute he sleeps, even on his way, and then his name stops him, or the button, or the page. Up to then a bare "stop" stops his wheels about 0.3 s after the word, on the pretend clock.
 - **`go` keeps the places that there were at the start of a conversation.** A new tool in the middle of one would have Claude read everything again.
@@ -120,7 +121,9 @@ Say "Hello Robin" to the fake body, talk with him, and see him look at things. T
 - **"Hmm" comes 2 s after he has their words,** so about 2.5 s after they finished. The time in the record is still to his answer.
 - **Asking how he is gives him the whole list by a tool,** and otherwise he's told only how many faults there are. So they don't come up in every answer.
 - **The Mac watches the settings' file,** so turning him on again on the pages starts him. Nothing else would, before the next login.
-- **`Senses.mended` and `Senses.let_in` don't exist yet,** so those two buttons say that nothing was done. The record's side is built. The planner has asked the interface chat.
+- **What an adult says is repaired, or lets in, goes through his record,** as `Desk.go` does, to `Senses.mended` and `Senses.let_in` (the interface, `2a0e700`). A group's name, such as "USB", is passed on as the page shows it, and the Pi's side knows those too (`bc0e412`).
+- **`Why.BROKEN` can come up to 90 s after `go`** (the planner, the same day). Nothing here gives up sooner, and a test waits that long.
+- **He goes on sleeping a minute after the last word, on his way too.** The planner has told the owner, and it stays: it's the Pi's own rule, so that he never listens on by mistake.
 - **The judge can judge him in his body,** with `--in-body`. Nobody has paid for that yet, so he has no pass there, and neither `--supervised` nor starting by himself can work until then.
 
 ## Outcome

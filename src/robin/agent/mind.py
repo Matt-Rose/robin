@@ -780,10 +780,12 @@ class Mind:
             await asyncio.sleep(PHONES)
 
     async def _wished(self) -> None:
-        """Has an adult sent him somewhere from the page? And is there anything that he
-        still has to say of it?"""
+        """Has an adult sent him somewhere from the page, repaired something of his, or
+        let in what was held back? And is there anything that he still has to say of
+        where he goes?"""
         while True:
             try:
+                self._faults.repaired()
                 why = self._wheels.wished()
                 if why is not None:
                     self._log.note(Event.WENT, there=False, why=why)
