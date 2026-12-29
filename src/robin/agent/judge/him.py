@@ -370,10 +370,13 @@ async def when_quiet[T](attempt: Callable[[], Awaitable[T]]) -> T:
     return await attempt()
 
 
-async def through_the_night(mind: Mind, store: Store, clock: list[datetime]) -> None:
+async def through_the_night(
+    mind: Mind, store: Store, clock: list[datetime], may_wait: bool = False
+) -> int:
     """He dreams, and tries again what came to nothing, as at home. But there he goes on
     with his last pages if it never comes to anything. In here that's Broke, or he'd be
-    judged by those."""
+    judged by those. `may_wait`: but not if the night's money ran out before everybody's
+    was written. It's how many still have to wait for another night."""
     today = clock[0].date()
     for _ in range(night.TRIES):
         await mind.dream()
@@ -385,11 +388,13 @@ async def through_the_night(mind: Mind, store: Store, clock: list[datetime]) -> 
     if not so_far.done and not gave_up:
         raise Broke("he never finished dreaming")
     ever = 10**6  # tries, so that it's all that there is
-    if gave_up or store.to_sort(today, 1, ever) or store.due(today, ever):
+    due, wait = store.due(today, ever), store.due(today, night.TRIES)
+    if gave_up or store.to_sort(today, 1, ever) or len(due) > may_wait * len(wait):
         raise Broke("a dream of his came to nothing, so he had only his last pages")
+    return len(wait)
 
 
-def all_of_him(folder: Path) -> None:
+def all_of_him(folder: Path, may_wait: bool = False) -> None:
     """He goes on after most of what can go wrong, and only his log says so. An answer
     that isn't on the shelf is no fault: it's bought, and he starts again."""
     for line in (folder / LOG).read_text(encoding="utf-8").splitlines():
@@ -399,6 +404,12 @@ def all_of_him(folder: Path) -> None:
         said = {x.partition("=")[2] for x in facts}
         if said & {*SLOW} and event not in (Event.NOTES, Event.WAYS):
             raise Busy(f"this Mac was too busy ({event})")
+        if (
+            may_wait
+            and event == Event.DREAM
+            and {"step=person", "how=no_room"} < {*facts}
+        ):
+            continue  # through_the_night saw that only that night's money had run out
         for what in said & {*NOT_HIM}:
             raise Broke(f"{NOT_HIM[what]} ({event})")
 

@@ -128,6 +128,8 @@ Each night he sorts what he has been told, writes a page of what matters now, an
 
 **The year stopped once more, on 14 December,** because the invented house has a cap of $1 a day. He leaves 60 cents of that for whoever talks to him, and that full night cost over 24. Its nights have the real house's caps now, $3 and $40. That changes nothing that's sent. *At home it would only have meant that some pages waited for the next night.*
 
+**And then on the same day, because the night's 40 cents had run out** before everybody's page was written. At home that's how it should be: whoever is left keeps the old page until the next night. The run took it for a dream that came to nothing. Now it goes on as he would at home, and says how many people had to wait.
+
 **What was settled of the owner's two changes:**
 
 - **What counts** is in `agent/stand-in/year/README.md`, `plans.toml` and `plans-aside.toml`: 8 plans, 4 in each part. In the year that Sonnet dreamt, none of the 8 came off while it was far away, and 4 of 6 were on the page when they were near.

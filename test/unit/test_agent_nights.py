@@ -26,6 +26,7 @@ from robin.agent.judge.nights import (
 )
 from robin.agent.judge.paid import WAITS, Paid, Shelf
 from robin.agent.judge.year import Talk, Turn
+from robin.agent.models import Usage
 from robin.agent.private import load
 from robin.agent.prompts import STAND_IN, load_prompts
 from robin.agent.store import Matters, NewNote, Store, Sure
@@ -117,6 +118,17 @@ def test_what_was_bought_isnt_bought_again(world: World) -> None:
     assert len(world.claude.dreamt) == asked
 
 
+def test_whoever_theres_no_money_left_for_that_night_waits_for_the_next(
+    world: World,
+) -> None:
+    """As at home. It's no reason to stop, and it says how many."""
+    world.claude.dreams_cost = Usage(read=0, written=7500)  # 15 cents, of 40 a night
+    _, days, _ = world.through()
+    first = days[AFTER.isoformat()]
+    assert first["page"] and first["wait"] == 1 and first["people"][0]["lines"] == []
+    assert world.said[0].endswith("1 waits")
+
+
 @pytest.mark.parametrize("at", ["sort", "page", "person", "check"])
 def test_nor_is_what_a_lost_connection_kept_back(world: World, at: str) -> None:
     """He asks again half an hour later, and that answer is the first. Or the next run
@@ -147,7 +159,11 @@ def only_the_check_is(kind: str, asked: dict[str, Any]) -> Any:
     return "Hm." if kind == "check" else plainly(kind, asked)
 
 
-@pytest.mark.parametrize("dreams", [rubbish, only_the_check_is])
+def only_somebodys_page_is(kind: str, asked: dict[str, Any]) -> Any:
+    return "Hm." if kind == "person" else plainly(kind, asked)
+
+
+@pytest.mark.parametrize("dreams", [rubbish, only_the_check_is, only_somebodys_page_is])
 def test_a_dream_that_comes_to_nothing_stops_it(
     world: World, dreams: Callable[[str, dict[str, Any]], Any]
 ) -> None:

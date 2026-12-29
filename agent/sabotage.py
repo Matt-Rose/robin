@@ -5368,7 +5368,8 @@ SABOTAGE: list[Rule] = [
     (
         "he's judged though a dream came to nothing",
         HIM,
-        "if gave_up or store.to_sort(today, 1, ever) or store.due(today, ever):",
+        "if gave_up or store.to_sort(today, 1, ever) or len(due) > may_wait * "
+        "len(wait):",
         "if False:",
     ),
     (
@@ -5630,6 +5631,18 @@ SABOTAGE: list[Rule] = [
         NIGHTS,
         "settings=replace(self._home.settings, **CAPS)",
         "settings=self._home.settings",
+    ),
+    (
+        "a full night of the invented year stops it",
+        NIGHTS,
+        "clock, may_wait=True)",
+        "clock)",
+    ),
+    (
+        "somebody's page may come to nothing in the invented year",
+        HIM,
+        "len(due) > may_wait * len(wait)",
+        "len(due) > may_wait * len(due)",
     ),
     # what the third review found
     (

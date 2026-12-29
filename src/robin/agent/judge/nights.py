@@ -135,6 +135,7 @@ class Morning:
     day: date
     page: Sequence[str]
     dollars: float
+    wait: int  # people whose page has to wait, because the night's money ran out
 
     def as_json(self, store: Store) -> Mapping[str, Any]:
         def lines(some: Any) -> list[Mapping[str, Any]]:
@@ -145,6 +146,7 @@ class Morning:
         return {
             "day": self.day.isoformat(),
             "dollars": self.dollars,
+            "wait": self.wait,
             "page": lines(page.lines) if page is not None else [],
             "people": [
                 {
@@ -212,18 +214,19 @@ class Nights:
                     raise RuntimeError(f"on {day} a note had other words already")
                 while memory.learn():
                     pass
-                await through_the_night(mind, store, clock)
+                wait = await through_the_night(mind, store, clock, may_wait=True)
                 so_far = store.night(day)
                 page = store.page(day)
                 lines = [x.words for x in page.lines] if page else []
-                one = Morning(day, lines, so_far.dollars)
+                one = Morning(day, lines, so_far.dollars, wait)
                 with out.open("a", encoding="utf-8") as f:
                     f.write(json.dumps(one.as_json(store), ensure_ascii=False) + "\n")
-                self._say(f"{day}  {len(lines):3} lines  {100 * so_far.dollars:5.1f} c")
+                said = f"{day}  {len(lines):3} lines  {100 * so_far.dollars:5.1f} c"
+                self._say(said + (f"  {wait} waits" if wait else ""))
             await mind.close()
             log.close()
             store.close()
-            all_of_him(Path(folder))
+            all_of_him(Path(folder), may_wait=True)
             return (Path(folder) / RECORD).read_bytes()
 
     async def answer(self, record: bytes, at: datetime, a: Asked) -> Conversation:
