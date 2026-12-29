@@ -126,6 +126,8 @@ Say "Hello Robin" to the fake body, talk with him, and see him look at things. T
 - **He goes on sleeping a minute after the last word, on his way too.** The planner has told the owner, and it stays: it's the Pi's own rule, so that he never listens on by mistake.
 - **The judge can judge him in his body,** with `--in-body`. Nobody has paid for that yet, so he has no pass there, and neither `--supervised` nor starting by himself can work until then.
 
+**"Stop" and "goodbye" cut in** (the planner, 29 Dec 2026). In the first whole talk with the real Claude a goodbye waited 27 s for the end of a story. And a "stop" said while he drives and talks waits as well, by reading the code. The interface gives `Senses.at_once(rule)`: the rule gets the words of each sentence as soon as they're known. The mind's rule stops his wheels at once by `wheels.py`'s own words, always. It returns True, and so cuts him off, only for a sentence that's nothing but a stop or a goodbye, and while he only talks not before the owner has agreed.
+
 ## Outcome
 
 <!-- The executor: a short summary, pointing at where the numbers live. -->
