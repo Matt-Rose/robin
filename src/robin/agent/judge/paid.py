@@ -107,15 +107,20 @@ class Want:
 class Again:
     """What he asks for while nobody waits: notes and dreams. If an answer is no use he
     asks the same again, and gets another. So here each has its own place, or he'd get
-    the same one for ever. Make a new one for each start, so that it counts alike."""
+    the same one for ever. A place is taken only once its answer has come: one that was
+    lost on the way is asked for again, and the next run mustn't find a gap and pay for
+    it. Make a new one for each start, so that it counts alike."""
 
     def __init__(self, run: str) -> None:
-        self._run, self._asked = run, Counter[str]()
+        self._run, self._came = run, Counter[str]()
 
     def want(self, part: Part, r: Request) -> Want:
         first = Want(part, r, self._run)
-        self._asked[first.key] += 1
-        return first.nth(self._asked[first.key])
+        return first.nth(self._came[first.key] + 1)
+
+    def came(self, want: Want) -> None:
+        """Its answer is on the shelf, and he's given it."""
+        self._came[replace(want, run=self._run).key] += 1
 
 
 @dataclass(frozen=True)

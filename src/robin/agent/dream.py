@@ -35,6 +35,7 @@ from robin.agent.store import (
     Sure,
     Written,
     has_name,
+    is_theirs,
     named_in,
 )
 
@@ -215,11 +216,11 @@ def _words(x: Any, most: int = LONGEST) -> str:
     return words if len(words) <= most else ""
 
 
-def as_sorted(a: Asked, text: str, people: Collection[int]) -> Sorting | None:
-    """`people` are the numbers of those that he knows already. None: it isn't an
-    answer. A name counts only if a memory has it, so that he never knows anybody by one
-    that nobody has said. The same goes for whose word a nickname is. If that isn't in
-    its memory there's no nickname, or "Gran" would be anybody's."""
+def as_sorted(a: Asked, text: str, people: Sequence[Somebody]) -> Sorting | None:
+    """`people` are those that he knows already. None: it isn't an answer. A name counts
+    only if a memory has it, so that he never knows anybody by one that nobody has said.
+    The same goes for whose word a nickname is. If that isn't in its memory there's no
+    nickname, or "Gran" would be anybody's."""
     whole = _answer(text)
     if whole is None or not {"people", "memories"} <= whole.keys():
         return None
@@ -245,7 +246,8 @@ def as_sorted(a: Asked, text: str, people: Collection[int]) -> Sorting | None:
     for one in _list(whole["people"]):
         try:
             its = [a.notes[i] for i in _numbers(one["memories"], a.new)]
-            known = one["person"] if one["person"] in people else 0
+            known = one["person"]
+            known = known if any(p.number == known for p in people) else 0
             name = _words(one["name"], 60)
             if not any(has_name(name, n.words, n.said_by) for n in its):
                 name = ""
@@ -258,16 +260,25 @@ def as_sorted(a: Asked, text: str, people: Collection[int]) -> Sorting | None:
                 and x["memory"] in a.new
                 and nick != name
                 and named_in(nick, (n := a.notes[x["memory"]]).words)
-                and (
-                    not (by := " ".join(str(x["only_by"]).split()))
-                    or named_in(by, n.words, n.said_by)
-                )
+                and (by := _whose(" ".join(str(x["only_by"]).split()), n, people))
+                is not None
             ]
             found.append(Somebody(known, name, "", nicknames))
             about.append([n.number for n in its])
         except KeyError, TypeError:
             continue
     return Sorting(each, list(zip(found, about, strict=True)))
+
+
+def _whose(by: str, n: Note, people: Sequence[Somebody]) -> str | None:
+    """Whose word it is, as that memory has it, so that it's found when they're deleted.
+    Claude may give more of their name, or another of those that they have. "": it's
+    everybody's. None: they aren't in it."""
+    if not by or named_in(by, n.words, n.said_by):
+        return by
+    called = [[n.said_by], *([p.name, *(x.name for x in p.nicknames)] for p in people)]
+    theirs = [x for its in called if any(is_theirs(by, x) for x in its) for x in its]
+    return next((x for x in theirs if named_in(x, n.words, n.said_by)), None)
 
 
 def _day(x: Any) -> date | None:

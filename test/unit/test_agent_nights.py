@@ -11,6 +11,7 @@ import pytest
 from agent_sim import START, PretendBatches, plainly
 from clockwork import run
 
+from robin.agent.claude import Unreachable
 from robin.agent.judge import nights
 from robin.agent.judge.events import Asked, Event, Plan
 from robin.agent.judge.him import Broke
@@ -22,11 +23,12 @@ from robin.agent.judge.nights import (
     mornings,
     words_of,
 )
-from robin.agent.judge.paid import Paid, Shelf
+from robin.agent.judge.paid import WAITS, Paid, Shelf
 from robin.agent.judge.year import Talk, Turn
 from robin.agent.private import load
 from robin.agent.prompts import STAND_IN, load_prompts
 from robin.agent.store import Matters, NewNote, Store, Sure
+from robin.between import Trouble
 
 HOME, PROMPTS = load(STAND_IN), load_prompts()
 FAIR, AFTER, LATER = date(2025, 9, 6), date(2025, 9, 7), date(2025, 9, 21)
@@ -103,6 +105,28 @@ def test_what_was_bought_isnt_bought_again(world: World) -> None:
     _, again, more = world.through()
     assert paid > 0 and more == 0 and again == days
     assert len(world.claude.dreamt) == asked
+
+
+@pytest.mark.parametrize("at", ["sort", "page", "person", "check"])
+def test_nor_is_what_a_lost_connection_kept_back(world: World, at: str) -> None:
+    """He asks again half an hour later, and that answer is the first. Or the next run
+    would find the first place empty, and pay for it again."""
+    left = [len(WAITS)]
+
+    def lost(kind: str, asked: dict[str, Any]) -> Any:
+        if kind == at and left[0]:
+            left[0] -= 1
+            return Unreachable(Trouble.NETWORK, False)
+        return plainly(kind, asked)
+
+    world.claude.dreams = lost
+    try:
+        world.through()
+    except Broke as e:
+        assert "didn't reach him" in str(e) and at != "check"  # that's asked twice
+    assert not left[0]
+    _, days, paid = world.through()
+    assert len(days) == 2 and paid == 0
 
 
 def rubbish(kind: str, asked: dict[str, Any]) -> Any:

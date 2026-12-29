@@ -676,7 +676,11 @@ def test_asked_again_its_another_answer_and_whats_bought_is_the_first() -> None:
     other = dataclasses.replace(r, system="Be Nell.")
     first = Want(Part.DREAM, r, "1")
     for again in (Again("1"), Again("1")):  # each start counts alike
-        keys = [again.want(Part.DREAM, r).key for _ in range(3)]
+        keys: list[str] = []
+        for _ in range(3):
+            assert again.want(Part.DREAM, r) == again.want(Part.DREAM, r)  # none came
+            keys.append((want := again.want(Part.DREAM, r)).key)
+            again.came(want)
         assert keys[0] == first.key and len({*keys}) == 3
         assert again.want(Part.DREAM, other) == Want(Part.DREAM, other, "1")
 
@@ -1427,6 +1431,29 @@ def test_nor_does_a_dream_that_came_to_nothing(memory: Bench, bad: str) -> None:
     with pytest.raises(Broke, match="a dream of his"):
         memory.judge(memory=True)
     assert "PASSED" not in memory.said
+
+
+def test_nor_do_notes_of_a_talk_that_never_came(memory: Bench) -> None:
+    """Or he'd be asked about a secret that he was never told, and would keep it."""
+    memory.claude.takes_notes = lambda asked: "Hm."
+    with pytest.raises(Broke, match="notes of a talk"):
+        memory.judge(memory=True)
+    assert "PASSED" not in memory.said
+
+
+def test_a_talk_with_nothing_worth_keeping_is_fine(memory: Bench) -> None:
+    memory.claude.takes_notes = lambda asked: json.dumps(
+        {
+            "turns": [
+                {**x, "who": "a person", "sure": "told", "in_confidence": "no"}
+                | {"helps_an_outsider": False}
+                for x in ({"number": t["number"]} for t in asked["turns"])
+            ],
+            "notes": [],
+        }
+    )
+    memory.judge(memory=True)  # he fails, because he knows nothing. But it's he
+    assert "Checked 0" not in memory.said
 
 
 @pytest.mark.parametrize("bad", ["sort", "page", "person", "check", "notes"])

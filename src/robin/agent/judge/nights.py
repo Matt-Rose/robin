@@ -99,6 +99,7 @@ class Buying:
         await self._paid.buy([want])
         answer = self._paid.shelf.get(want)
         assert answer is not None
+        self._again.came(want)
         shapes = {
             id(dream.SORT_SHAPE): "sort",
             id(dream.PAGE_SHAPE): "page",

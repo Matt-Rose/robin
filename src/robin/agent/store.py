@@ -520,7 +520,7 @@ def named_in(name: str, *texts: str) -> bool:
     return any(its.search(_plain(x)) for x in texts)
 
 
-def _is_theirs(called: str, name: str) -> bool:
+def is_theirs(called: str, name: str) -> bool:
     """Is that what somebody with this name is called? "Tuppence Smith" and "Auntie
     Tuppence" are. "Tuppence's gran" is somebody else, and so is "the gran of
     Tuppence"."""
@@ -658,6 +658,14 @@ _FROM = (
 # May anybody hear of it, whoever is there? Not a real confidence, until it's over, and
 # nothing that the program keeps from him. The one value is today.
 _ANYBODY = f"((n.matters < {Matters.REAL:d} OR n.until < ?) AND NOT {_HELD})"
+# Has a newer one taken its place? Only if he may be given that, or one that took its
+# place in turn. If they're all kept from him, he has the old one again. The one value
+# is today.
+_REPLACED = f"""
+(n.instead IS NOT NULL AND EXISTS (WITH RECURSIVE later(id) AS (SELECT n.instead UNION
+    SELECT o.instead FROM notes o JOIN later ON o.id = later.id)
+    SELECT 1 FROM later JOIN notes n ON n.id = later.id WHERE {_ANYBODY}))
+"""
 # Every note behind a line has to be like that, tonight and whenever he's given it: the
 # adults may be told only later to look at what was said.
 _READABLE = f"""
@@ -1639,9 +1647,9 @@ class Store:
         Not a real confidence, until it's over: somebody else may be there. One at a
         time, because there may be years of them. Close it before anything else."""
         return self._each(
-            f"n.lasting AND NOT n.paged AND n.instead IS NULL AND {_ANYBODY}"
+            f"n.lasting AND NOT n.paged AND NOT {_REPLACED} AND {_ANYBODY}"
             f" ORDER BY {_NEWEST}",
-            today.isoformat(),
+            *[today.isoformat()] * 2,
         )
 
     # ---- what a dream does: night.py ----
@@ -1753,6 +1761,13 @@ class Store:
                     "UPDATE notes SET instead = ? WHERE id = ?",
                     [(number, old) for old in x.instead],
                 )
+                # It matters for as long as what it takes the place of did. Or he'd have
+                # neither at the start of a conversation, until there's a page.
+                self._db.executemany(
+                    "UPDATE notes SET lasting = 1 WHERE id = ? AND"
+                    " (SELECT lasting FROM notes WHERE id = ?)",
+                    [(number, old) for old in x.instead],
+                )
                 # Whatever page says the old thing has to be written again, whomever the
                 # new one is about.
                 self._db.executemany(
@@ -1805,30 +1820,31 @@ class Store:
 
     def matter(self, today: date, new: int, last: int, near: int) -> Matter:
         """What there is to write the page from: what's new, what was behind the last
-        one, and what's about a day that's near. No more of each than that. What an
-        adult wrote is always in it, sorted or not."""
-        good = f"(n.sorted OR n.by_adult) AND n.instead IS NULL AND {_ANYBODY}"
+        one, and what's about a day that's near. No more of each than that. But what an
+        adult wrote is always in it, sorted or not, and however much is newer."""
+        good = f"(n.sorted OR n.by_adult) AND NOT {_REPLACED} AND {_ANYBODY}"
         day = today.isoformat()
-        fresh = self._notes(f"NOT n.paged AND {good} ORDER BY {_NEWEST}", day)
+        fresh = self._notes(f"NOT n.paged AND {good} ORDER BY {_NEWEST}", day, day)
+        first = [n for i, n in enumerate(fresh) if i < new or n.by_adult]
         behind = self._notes(
             f"{good} AND n.id IN (SELECT x.note FROM line_notes x JOIN lines l"
             f" ON l.id = x.line WHERE l.person IS NULL) ORDER BY {_NEWEST} LIMIT ?",
-            *(day, last),
+            *(day, day, last),
         )
         soon = self._notes(
             f"{good} AND (n.day BETWEEN date(?1, '-{AGO} days')"
             f" AND date(?1, '+{AHEAD} days') OR (n.yearly AND EXISTS (SELECT 1 FROM"
             f" json_each('[0, 1]') y WHERE date((strftime('%Y', ?1)"
             f" + y.value) || strftime('-%m-%d', n.day)) BETWEEN date(?1, '-{AGO} days')"
-            f" AND date(?1, '+{EACH_YEAR} days')))) ORDER BY n.day LIMIT ?2",
-            *(day, near),
+            f" AND date(?1, '+{EACH_YEAR} days')))) ORDER BY n.day LIMIT ?3",
+            *(day, day, near),
         )
-        some = {n.number: n for n in (*fresh[:new], *behind, *soon)}
+        some = {n.number: n for n in (*first, *behind, *soon)}
         return Matter(
             sorted(some.values(), key=lambda n: (n.at, n.number)),
             {n.number for n in fresh},
             {n.number for n in behind},
-            {n.number for n in fresh[new:]},
+            {n.number for n in fresh} - some.keys(),
         )
 
     def write_page(
@@ -1845,10 +1861,9 @@ class Store:
         with self._at_once():
             if not self.as_they_were(night, sent):
                 return False
-            sql = (
-                "SELECT id FROM notes WHERE by_adult AND NOT paged AND instead IS NULL"
-            )
-            if not {i for (i,) in self._db.execute(sql)} <= seen:
+            sql = f"n.by_adult AND NOT n.paged AND NOT {_REPLACED}"
+            right = self._notes(sql, night.isoformat())
+            if not {n.number for n in right} <= seen:
                 return False
             self._write(None, lines, None)
             sql = "UPDATE notes SET paged = 1 WHERE id = ?"
@@ -1907,8 +1922,15 @@ class Store:
             sql = "UPDATE people SET tries = tries + 1, due = 2 WHERE id = ?"
         self._db.execute(sql, (person,))
 
-    def try_people_again(self) -> None:
-        """Another night: those that came to nothing have all their tries again."""
+    def try_people_again(self, today: date) -> None:
+        """Another night: those that came to nothing have all their tries again. And if
+        something has been kept from him since, whoever's page had it needs a new one,
+        because what it had taken the place of may come back."""
+        self._db.execute(
+            "UPDATE people SET due = 1 WHERE id IN (SELECT l.person FROM lines l"
+            f" WHERE NOT ({_READABLE}))",
+            (today.isoformat(),),
+        )
         self._db.execute("UPDATE people SET tries = 0 WHERE due")
 
     # ---- the pages ----
@@ -1928,11 +1950,11 @@ class Store:
     def put_right_since(self, today: date, person: int) -> Sequence[Note]:
         """What an adult has written of them that no page of theirs has yet."""
         return self._notes(
-            f"n.by_adult AND n.instead IS NULL AND {_ANYBODY} AND n.id IN (SELECT note"
+            f"n.by_adult AND NOT {_REPLACED} AND {_ANYBODY} AND n.id IN (SELECT note"
             " FROM note_people p JOIN people q ON q.id = p.person WHERE q.id = ?"
             " AND q.due) AND n.id NOT IN (SELECT x.note FROM line_notes x JOIN lines l"
             " ON l.id = x.line WHERE l.person = ?) ORDER BY n.id",
-            *(today.isoformat(), person, person),
+            *(today.isoformat(), today.isoformat(), person, person),
         )
 
     def _lines(
@@ -1979,10 +2001,11 @@ class Store:
         """What there is to write their page from, the oldest first: the newest, all
         that was behind the last one, and whatever an adult has written."""
         good = (
-            "(n.sorted OR n.by_adult) AND n.instead IS NULL AND n.id IN"
+            f"(n.sorted OR n.by_adult) AND NOT {_REPLACED} AND n.id IN"
             f" (SELECT note FROM note_people WHERE person = ?) AND {_ANYBODY}"
         )
-        its = person, today.isoformat()
+        day = today.isoformat()
+        its = day, person, day
         new = self._notes(f"{good} ORDER BY {_NEWEST} LIMIT ?", *its, most)
         behind = self._notes(
             f"{good} AND (n.by_adult OR n.id IN (SELECT x.note FROM line_notes x"
@@ -2405,7 +2428,7 @@ class Store:
         the conversations in which they spoke, were seen or were named. What has come so
         far of taking notes counts as well."""
         sql = "SELECT id, name FROM people UNION SELECT person, name FROM nicknames"
-        known = [i for i, called in self._db.execute(sql) if _is_theirs(called, name)]
+        known = [i for i, called in self._db.execute(sql) if is_theirs(called, name)]
         about = self._db.execute(
             "SELECT note FROM note_people WHERE person IN (SELECT value FROM"
             " json_each(?))",

@@ -5023,15 +5023,10 @@ SABOTAGE: list[Rule] = [
     (
         "a talk that he had before may have gone wrong",
         HIM,
-        "                await mind.learn()\n            except Asked:\n"
-        "                pass\n            finally:\n"
-        "                await mind.close()\n"
-        "                log.close()\n                store.close()\n"
-        "            all_of_him(Path(folder))\n",
-        "                await mind.learn()\n            except Asked:\n"
-        "                pass\n            finally:\n"
-        "                await mind.close()\n"
-        "                log.close()\n                store.close()\n",
+        "                store.close()\n            all_of_him(Path(folder))\n"
+        "            if not claude.wanted and not noted:",
+        "                store.close()\n"
+        "            if not claude.wanted and not noted:",
     ),
     (
         "he passes without the model that he looks things up with",
@@ -5409,8 +5404,8 @@ SABOTAGE: list[Rule] = [
     (
         "what a newer memory replaced is still given as new",
         STORE,
-        "n.lasting AND NOT n.paged AND n.instead IS NULL AND",
-        "n.lasting AND NOT n.paged AND",
+        "n.lasting AND NOT n.paged AND NOT {_REPLACED} AND",
+        "n.lasting AND NOT n.paged AND ?1 = ?2 AND",
     ),
     (
         "somebody's page goes on saying what isn't true any more",
@@ -5427,7 +5422,7 @@ SABOTAGE: list[Rule] = [
     (
         "or if it's the page of what's going on",
         STORE,
-        "if not {i for (i,) in self._db.execute(sql)} <= seen:",
+        "if not {n.number for n in right} <= seen:",
         "if False:",
     ),
     (
@@ -5439,8 +5434,8 @@ SABOTAGE: list[Rule] = [
     (
         "or on somebody's",
         STORE,
-        '"(n.sorted OR n.by_adult) AND n.instead IS NULL AND n.id IN"',
-        '"n.sorted AND n.instead IS NULL AND n.id IN"',
+        'f"(n.sorted OR n.by_adult) AND NOT {_REPLACED} AND n.id IN"',
+        'f"n.sorted AND NOT {_REPLACED} AND n.id IN"',
     ),
     (
         "a memory is sorted under somebody who went meanwhile",
@@ -5463,13 +5458,13 @@ SABOTAGE: list[Rule] = [
     (
         "deleting Tuppence takes all that's known about Tuppence's gran",
         STORE,
-        "if _is_theirs(called, name)]",
+        "if is_theirs(called, name)]",
         "if named_in(name, called)]",
     ),
     (
         "and leaves what's known about Tuppence Smith",
         STORE,
-        "if _is_theirs(called, name)]",
+        "if is_theirs(called, name)]",
         "if _plain(called) == _plain(name)]",
     ),
     (
@@ -5493,7 +5488,7 @@ SABOTAGE: list[Rule] = [
     (
         "asked again, he gets the same answer for ever",
         PAID,
-        "return first.nth(self._asked[first.key])",
+        "return first.nth(self._came[first.key] + 1)",
         "return first",
     ),
     (
@@ -5568,6 +5563,84 @@ SABOTAGE: list[Rule] = [
         EVENTS,
         "if p.begins - STILL_FAR <= p.told + FORTNIGHT:",
         "if False:",
+    ),
+    # what the second review found
+    (
+        "he's judged though the notes of a talk never came",
+        HIM,
+        "if not claude.wanted and not noted:",
+        "if False:",
+    ),
+    (
+        "what an adult put right is passed over if much is newer",
+        STORE,
+        "if i < new or n.by_adult]",
+        "if i < new]",
+    ),
+    (
+        "and so is what's about a day that's near",
+        STORE,
+        "{n.number for n in fresh} - some.keys(),",
+        "{n.number for n in fresh[new:]},",
+    ),
+    (
+        "what an adult puts right as a page is begun is lost",
+        NIGHT,
+        "        self._store.trying_about(number)\n"
+        "        if not (found := self._store.people(today, [number])):\n"
+        "            return Taken.LATE, 0, 0\n        [who] = found\n"
+        "        notes = self._store.about(today, number, ABOUT)\n",
+        "        if not (found := self._store.people(today, [number])):\n"
+        "            return Taken.LATE, 0, 0\n        [who] = found\n"
+        "        notes = self._store.about(today, number, ABOUT)\n"
+        "        self._store.trying_about(number)\n",
+    ),
+    (
+        "he knows neither the old thing nor the new, once that's flagged",
+        STORE,
+        "SELECT 1 FROM later JOIN notes n ON n.id = later.id WHERE {_ANYBODY}))",
+        "SELECT 1 FROM later JOIN notes n ON n.id = later.id WHERE ?1 = ?1 OR "
+        "{_ANYBODY}))",
+    ),
+    (
+        "what's true now is forgotten if something in between is flagged",
+        STORE,
+        "SELECT n.instead UNION\n"
+        "    SELECT o.instead FROM notes o JOIN later ON o.id = later.id)",
+        "SELECT n.instead)",
+    ),
+    (
+        "somebody's page stays empty when what was on it is flagged",
+        STORE,
+        '"UPDATE people SET due = 1 WHERE id IN (SELECT l.person FROM lines l"',
+        '"UPDATE people SET due = due WHERE id IN (SELECT l.person FROM lines l"',
+    ),
+    (
+        "he has neither the old thing nor the new until there's a page",
+        STORE,
+        '"UPDATE notes SET lasting = 1 WHERE id = ? AND"',
+        '"UPDATE notes SET lasting = lasting WHERE id = ? AND"',
+    ),
+    (
+        "a nickname is lost if Claude gives more of somebody's name",
+        DREAM,
+        "if any(is_theirs(by, x) for x in its) for x in its]",
+        "if by in its for x in its]",
+    ),
+    (
+        "whose word it is may be somebody who's only called after them",
+        DREAM,
+        "if any(is_theirs(by, x) for x in its) for x in its]",
+        "if any(x in by for x in its) for x in its]",
+    ),
+    (
+        "what was lost on the way is paid for again by the next run",
+        PAID,
+        "        first = Want(part, r, self._run)\n"
+        "        return first.nth(self._came[first.key] + 1)",
+        "        first = Want(part, r, self._run)\n"
+        "        self._came[first.key] += 1\n"
+        "        return first.nth(self._came[first.key])",
     ),
 ]
 

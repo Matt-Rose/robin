@@ -93,7 +93,7 @@ class Dream:
             return  # there will be more to sort
         if so_far == type(so_far)():
             self._store.dreaming(today, 0)
-            self._store.try_people_again()
+            self._store.try_people_again(today)
         if await self._sort(today) and await self._page(today):
             await self._people(today)
 
@@ -153,8 +153,7 @@ class Dream:
             self._store.trying_to_sort(numbers)
             how, text, dollars = await self._ask(today, asked.request)
             if how is Taken.DONE:
-                known = {p.number for p in people}
-                found = dream.as_sorted(asked, text, known)
+                found = dream.as_sorted(asked, text, people)
                 if found is None:
                     how = Taken.USELESS
                 elif not self._store.sort(today, [*older, *new], found):
@@ -260,8 +259,7 @@ class Dream:
         """Whoever he has heard something new of. Those that there's no money for have
         their turn another night, and their last page until then."""
         while due := self._store.due(today, TRIES):
-            who = due[0]
-            how, dollars, lines = await self._person(today, who)
+            how, dollars, lines = await self._person(today, due[0].number)
             self._note(Step.PERSON, how, lines, dollars)
             if how is Taken.LATE:
                 return  # somebody's talking to him, or an adult is deleting things
@@ -271,23 +269,28 @@ class Dream:
                 return
         self._store.dreamt(today)
 
-    async def _person(self, today: date, who: Somebody) -> tuple[Taken, float, int]:
-        notes = self._store.about(today, who.number, ABOUT)
+    async def _person(self, today: date, number: int) -> tuple[Taken, float, int]:
+        # Said before anything is read, or what an adult puts right in between would be
+        # lost: it makes them due again.
+        self._store.trying_about(number)
+        if not (found := self._store.people(today, [number])):
+            return Taken.LATE, 0, 0
+        [who] = found
+        notes = self._store.about(today, number, ABOUT)
         last = {
-            n.number for x in self._store.page_about(today, who.number) for n in x.notes
+            n.number for x in self._store.page_about(today, number) for n in x.notes
         }
-        self._store.trying_about(who.number)
         if not notes:
-            self._store.write_about(today, who.number, [], [], None)
+            self._store.write_about(today, number, [], [], None)
             return Taken.NOTHING, 0, 0
         asked = dream.to_person(
             today, who, notes, last, self._adults, self._prompts.person, self._model
         )
         how, draft, dollars = await self._drafted(today, asked, dream.ABOUT, who.name)
         if draft is not None and not self._store.write_about(
-            today, who.number, notes, draft.lines, draft.who
+            today, number, notes, draft.lines, draft.who
         ):
             how = Taken.LATE
         if self._is_no_try(how, dollars):
-            self._store.trying_about(who.number, back=True)
+            self._store.trying_about(number, back=True)
         return how, dollars, len(draft.lines) if draft is not None else 0

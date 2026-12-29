@@ -7,7 +7,7 @@ isn't on one was kept from it."""
 import asyncio
 import json
 from collections.abc import AsyncGenerator, Callable, Iterator, Sequence
-from contextlib import aclosing
+from contextlib import aclosing, closing
 from dataclasses import replace
 from datetime import date, datetime, timedelta
 from itertools import product
@@ -545,6 +545,58 @@ def test_what_another_took_the_place_of_comes_back_when_that_goes(store: Store) 
     assert store.due(TONIGHT, 1)
 
 
+def test_and_when_that_is_kept_from_him(store: Store) -> None:
+    """Something said beside it is flagged only later. Then he'd know neither."""
+    red, blue, green = tell(store, "Otis likes red.", "Now blue.", "Now green.")
+    each = {red: Sorted(), blue: Sorted(instead=[red]), green: Sorted(instead=[blue])}
+    people = [(Somebody(0, "Otis", ""), [red, blue, green])]
+    assert store.sort(TONIGHT, store.notes(), Sorting(each, people))
+    [otis] = store.people(TONIGHT)
+
+    def given() -> list[list[int]]:
+        with closing(store.lasting(TONIGHT)) as lasts:
+            each = [*lasts], store.matter(TONIGHT, 9, 9, 9).notes
+            each = *each, store.about(TONIGHT, otis.number, 9)
+            return [[n.number for n in some] for some in each]
+
+    assert given() == [[green]] * 3
+    flag(store, blue)
+    assert given() == [[green]] * 3  # what's true now is still there
+    flag(store, green)
+    assert given() == [[red]] * 3
+
+
+def test_then_a_page_that_had_it_is_written_again(make: Make) -> None:
+    w = make()
+    red, blue = tell(w.store, "Otis likes red.", "Otis likes blue now.")
+
+    def instead(kind: str, asked: dict[str, Any]) -> Any:
+        found = plainly(kind, asked)
+        if kind == "sort":
+            found["memories"][1]["instead_of"] = [1]
+        return found
+
+    w.claude.dreams = instead
+    dreams(w)
+    assert about(w.store, "Otis") == ["Otis likes blue now."]
+    flag(w.store, blue)
+    assert about(w.store, "Otis") == []
+    w.wait(DAY.total_seconds())
+    dreams(w)
+    assert about(w.store, "Otis", TONIGHT + DAY) == ["Otis likes red."]
+    assert red
+
+
+def test_what_takes_the_place_of_a_lasting_one_lasts(store: Store) -> None:
+    """Until there's a page it's all that he has of it."""
+    red, _ = tell(store, "Otis likes red.", "Nell has a rat.")
+    [blue] = tell(store, "Otis likes blue now.", lasting=False)
+    each = {n.number: Sorted() for n in store.notes()} | {blue: Sorted(instead=[red])}
+    assert store.sort(TONIGHT, store.notes(), Sorting(each, []))
+    with closing(store.lasting(TONIGHT)) as lasts:
+        assert [n.words for n in lasts] == ["Otis likes blue now.", "Nell has a rat."]
+
+
 def test_nobodys_page_goes_on_saying_what_isnt_true_any_more(store: Store) -> None:
     """The new one is about Otis alone, and the old one is on Nell's page as well. And
     he isn't given the old one at the start as something that's new."""
@@ -604,6 +656,41 @@ def test_what_an_adult_puts_right_meanwhile_isnt_lost(
     assert right in about(w.store, "Otis")
     assert kind == "person" or right in page(w.store)
     assert kinds(w).count("page") <= 2 and kinds(w).count("person") <= 2
+
+
+@pytest.mark.parametrize("kind", ["matter", "about"])
+def test_nor_what_comes_just_as_a_page_is_begun(
+    make: Make, monkeypatch: pytest.MonkeyPatch, kind: str
+) -> None:
+    """It's another program that the adult writes with."""
+    w = make()
+    tell(w.store, "Otis plays the cornet.")
+    right = "Otis plays the trumpet."
+    left, really = [right], getattr(w.store, kind)
+
+    def then(*sent: Any) -> Any:
+        found = really(*sent)
+        if left:
+            put_right.put_right(w.store, w.now(), left.pop(), "Otis", [])
+        return found
+
+    monkeypatch.setattr(w.store, kind, then)
+    dreams(w)
+    dreams(w)
+    assert right in about(w.store, "Otis")
+
+
+def test_nor_when_a_great_deal_was_told_after_it(
+    make: Make, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(night, "NEW", 2)
+    w = make()
+    tell(w.store, "Otis has a kite.")
+    right = "Otis plays the trumpet."
+    put_right.put_right(w.store, START - DAY, right, None, [])
+    tell(w.store, "Nell hums.", "Nell sings.", "Nell paints.", at=START - DAY / 2)
+    dreams(w)
+    assert page(w.store) == [right, "Nell sings.", "Nell paints."]
 
 
 def test_what_an_adult_wrote_needs_no_sorting(make: Make) -> None:
@@ -1020,7 +1107,7 @@ def noted(*facts: str, by: str = "Nell") -> list[Note]:
 def sorting(facts: Sequence[Note], people: Any, memories: Any = ()) -> Sorting:
     asked = dream.to_sort(TONIGHT, facts, [], [], "", "")
     text = json.dumps({"people": people, "memories": [*memories]})
-    found = dream.as_sorted(asked, text, {7})
+    found = dream.as_sorted(asked, text, [Somebody(7, "Zuri", "")])
     assert found is not None
     return found
 
@@ -1111,6 +1198,31 @@ def test_whose_word_it_is_has_to_be_in_the_memory_too(
     found = sorting(noted(words, by=by), [one("Winifred", 1, also=also)])
     [(who, _)] = found.people
     assert who.nicknames == [Nickname("Gran", whose, 1)] * kept
+
+
+@pytest.mark.parametrize(
+    ("words", "by", "whose", "kept"),
+    [
+        ("Tuppence calls Winifred Gran.", "Nell", "Tuppence Smith", "Tuppence"),
+        ("Tuppence calls Winifred Gran.", "Nell", "Tup", "Tuppence"),
+        ("Winifred is my Gran.", "Tuppence", "Tuppence Smith", "Tuppence"),
+        ("Tup calls Winifred Gran.", "Nell", "Tuppence", "Tup"),
+        ("Tuppence calls Winifred Gran.", "Nell", "Tuppence's mum", None),
+        ("Tuppence calls Winifred Gran.", "Nell", "Zuri", None),
+        ("Winifred is Gran to some.", "Nell", "Tuppence Smith", None),
+    ],
+)
+def test_in_whatever_form_claude_gives_that_its_kept_as_it_was_said(
+    words: str, by: str, whose: str, kept: str | None
+) -> None:
+    also = [{"name": "Gran", "only_by": whose, "memory": 1}]
+    asked = dream.to_sort(TONIGHT, noted(words, by=by), [], [], "", "")
+    text = json.dumps({"people": [one("Winifred", 1, also=also)], "memories": []})
+    tup = Somebody(7, "Tuppence", "", [Nickname("Tup", "", 3)])
+    found = dream.as_sorted(asked, text, [tup, Somebody(8, "Zuri", "")])
+    assert found is not None
+    [(who, _)] = found.people
+    assert [x.only_by for x in who.nicknames] == ([kept] if kept else [])
 
 
 def test_deleting_somebody_takes_the_nicknames_that_only_they_use(
@@ -1283,6 +1395,16 @@ def test_who_they_are_is_checked_like_any_line() -> None:
     assert dream.mended(d, checked(d), (), 9).who == d.who
     for bad in ({"missing": "that"}, {"verdict": True}):
         assert dream.mended(d, checked(d, _1=bad), (), 9).who is None
+
+
+def test_what_theres_no_room_for_is_passed_over_unless_its_day_is_near(
+    store: Store,
+) -> None:
+    fete, kite, rat = tell(store, "A fête on 9 May.", "A kite.", "A rat.")
+    each = {n: Sorted() for n in (kite, rat)} | {fete: Sorted(date(2026, 5, 9))}
+    assert store.sort(TONIGHT, store.notes(), Sorting(each, []))
+    m = store.matter(TONIGHT, 1, 9, 9)
+    assert [n.number for n in m.notes] == [fete, rat] and m.passed == {kite}
 
 
 def test_the_day_that_somethings_about_brings_it_back(store: Store) -> None:

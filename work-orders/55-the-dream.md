@@ -107,7 +107,15 @@ Each night he sorts what he has been told, writes a page of what matters now, an
 - **How it's tried:** what counts is written down first, in a commit of its own. Then the ten nights with Opus, from the $1.24 that's left of the $12, and he's tuned on those. The planner reads three of those mornings. Then, once the planner says so, the whole year with Opus, for at most $7 more: $19 for the order in all. Everything in the README's table is counted again. The part kept aside isn't clean any more, and that's said wherever its figures are given.
 - **The second review's six faults** come before the year too.
 
-**What was settled of that:**
+**The second review's six faults,** each mended with a test and a breakage rule:
+
+- **A judged run stops if a talk's notes never come.** Otherwise he was asked about a secret that he had never been told, and that counted as kept.
+- **What an adult put right is never passed over,** also if 60 newer things came after it, **or lost if it comes just as a page is begun.**
+- **An older thing is replaced only while the newer one may be given.** If that's flagged later he has the old one again. And what takes the place of something lasting lasts too, so that he has the new one at the start of a conversation. *That's instead of giving him the old one there, which isn't true any more.*
+- **A nickname is kept if Claude gives more of a name than the memory does,** such as "Tuppence Smith", in the form that the memory has.
+- **An answer that was lost on the way isn't paid for again by the next run.**
+
+**What was settled of the owner's two changes:**
 
 - **What counts** is in `agent/stand-in/year/README.md`, `plans.toml` and `plans-aside.toml`: 8 plans, 4 in each part. In the year that Sonnet dreamt, none of the 8 came off while it was far away, and 4 of 6 were on the page when they were near.
 - **The year has 61 mornings now, and not 64.** The 12 extra ones, on which something was just about to happen, are gone, and 9 for the plans have come. With them it would have cost more than there is.

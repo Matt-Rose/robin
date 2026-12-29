@@ -158,6 +158,8 @@ class FromShelf:
         if answer is None:
             self.wanted.append(want)
             raise Asked
+        if slow:
+            self._again.came(want)
         return answer
 
     async def stream(self, r: Request) -> AsyncGenerator[str | End]:
@@ -262,8 +264,12 @@ class Attempt:
             finally:
                 await mind.close()
                 log.close()
+                # One with nothing in it that's worth keeping has been noted as well.
+                noted = all(store.is_noted(i) for i, *_ in store.list())
                 store.close()
             all_of_him(Path(folder))
+            if not claude.wanted and not noted:
+                raise Broke("the notes of a talk that he had came to nothing")
             return claude.wanted or file.read_bytes()
 
     async def dreams(self, at: datetime, run: str, record: bytes) -> bytes | list[Want]:
