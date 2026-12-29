@@ -33,6 +33,7 @@ from robin.agent.flags import Subject
 from robin.agent.meaning import Meaning, Rows, middle
 from robin.agent.models import NOTES
 from robin.agent.store import (
+    NOT_HIS,
     Conversation,
     Heard,
     Line,
@@ -637,11 +638,13 @@ SHAPE: Mapping[str, Any] = {
 
 def _turns(c: Conversation) -> Mapping[int, Turn]:
     """What there may be something to remember in, by the number that each is sent
-    under. Not what Claude wouldn't answer: it'd decline this too."""
+    under. Not what Claude wouldn't answer: it'd decline this too. Nor what he let
+    pass: a television, or somebody's own business."""
     return {
         i: t
         for i, t in enumerate(c.turns, 1)
         if re.search(r"\w", t.heard)
+        and t.ended != NOT_HIS
         and all(f.subject is not Subject.DECLINED for f in t.flags)
     }
 

@@ -489,6 +489,10 @@ def _readable() -> Generator[None]:
         raise
 
 
+# How a turn ended that he let pass: the television, or two people with each other.
+NOT_HIS = "it wasn't meant for him"
+
+
 class Seen(StrEnum):
     """What the second look made of something that was said: second_look.py."""
 
@@ -1358,6 +1362,13 @@ class Store:
         """A message that isn't about anybody: about money, say, or his updates. It's
         sent once for each name, however often it's given."""
         self._message(name, now, words, priority)
+
+    def last_news(self, begins: str) -> datetime | None:
+        """When there was last a message whose name begins like that."""
+        rows = self._db.execute(
+            "SELECT at FROM messages WHERE substr(name, 1, length(?1)) = ?1", (begins,)
+        )
+        return max((datetime.fromisoformat(at) for (at,) in rows), default=None)
 
     def _message(
         self,

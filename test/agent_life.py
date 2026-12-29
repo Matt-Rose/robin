@@ -458,12 +458,15 @@ class Lives:
             assert h.lights == [Health.OK]
             gone = Unreachable(Trouble.NETWORK, False)
             h.claude.to_say = [[gone], [gone]]
-            h.claude.look_fails = gone
+            h.claude.look_fails = h.claude.warm_fails = gone
             await h.says("are you there")
             lines = Line.NO_CONNECTION, Line.TROUBLE  # nobody could look, either
             assert h.heard[1:] == [h.home.lines[x] for x in lines]
+            assert h.lights == [Health.OK, Health.TROUBLE]
+            await h.called()  # a third time running, of the one who answers
+            await h.until(lambda: len(h.lights) > 2)
             assert h.lights == [Health.OK, Health.TROUBLE, Health.DOWN]
-            h.claude.look_fails = None
+            h.claude.look_fails = h.claude.warm_fails = None
             h.claude.answers("I'm back.")
             await h.called()
             await h.says("and now")

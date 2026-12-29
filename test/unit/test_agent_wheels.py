@@ -268,6 +268,22 @@ def test_he_waits_until_nobody_is_speaking(tmp_path: Path) -> None:
     goes(tmp_path, f)
 
 
+def test_if_they_go_on_hes_told_again_how_it_ended(tmp_path: Path) -> None:
+    async def f(h: Alone, legs: PretendLegs) -> None:
+        h.claude.answers(3.0, "Yes.")
+        h.claude.answers("Yes.")
+        await h.called()
+        legs.go(PLANT)
+        await asyncio.sleep(LOOKS + TAKES + 5)
+        await h.hears("are you there")
+        await h.until(lambda: h.claude.asked)
+        await h.says_more("or not")
+        there = {"to": PLANT, "how": "you're there"}
+        assert [h.sent(i).get("wheels") for i in range(2)] == [there, there]
+
+    goes(tmp_path, f)
+
+
 # ---- what stops him ----
 
 
@@ -418,6 +434,14 @@ def test_whoever_did_it_neednt_be_told(tmp_path: Path, why: Why) -> None:
 
 
 # ---- an adult sends him from the page ----
+
+
+def test_a_wish_waits_for_whichever_program_has_his_legs(tmp_path: Path) -> None:
+    store = Store(tmp_path)
+    store.wish(START, KITCHEN)
+    assert HisWheels(None, store, lambda: START).wished() is None
+    assert store.next_wish() == (START, KITCHEN)
+    store.close()
 
 
 def test_an_adult_sends_him(tmp_path: Path) -> None:

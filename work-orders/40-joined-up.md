@@ -128,6 +128,31 @@ Say "Hello Robin" to the fake body, talk with him, and see him look at things. T
 
 **"Stop" and "goodbye" cut in** (the planner, 29 Dec 2026). In the first whole talk with the real Claude a goodbye waited 27 s for the end of a story. And a "stop" said while he drives and talks waits as well, by reading the code. The interface gives `Senses.at_once(rule)`: the rule gets the words of each sentence as soon as they're known. The mind's rule stops his wheels at once by `wheels.py`'s own words, always. It returns True, and so cuts him off, only for a sentence that's nothing but a stop or a goodbye, and while he only talks not before the owner has agreed.
 
+**An amendment by the planner** (29 Dec 2026), from reading the code of `dcd2acc..913c088`. Sixteen mends, each with a test that fails without it and a breakage in `agent/sabotage.py`:
+
+1. **What he lets pass may still be somebody in trouble.** If the second look says yes to it, or never comes, they hear where to go.
+2. **Turned off by an adult, he owes whoever waits for an answer the same** as when the time is up. The README said that he finishes the answer first. He doesn't, and it says so now.
+3. **His last line was dropped if somebody had called him just before,** because it still had the number of an answer that was too late.
+4. **Two lines had the same name** (`stopped`, `sleep`), so two of the household's were never made beforehand. They go by their words now.
+5. **A picture gave him no more time** once he had said something in the same turn.
+6. **If they go on, what he was told of his battery and his wheels is told again,** because the first answer never was.
+7. **A line about his battery that nobody heard** was given to Claude as said. *Settled here:* when he last tried is kept, or he'd try every minute while his voice is unwell.
+8. **News of a sentence is only believed of that sentence.**
+9. **An adult's wish isn't taken by a program without his legs.**
+10. **A part with two things wrong** came up in every answer.
+11. **"Hmm" only if he was surely meant.** *Settled here:* they've just called him, or said his name, or he answered what was said just before, one person has said all of it as far as anybody knows, and nobody else is there.
+12. **A phone made a sound at midnight.** The first message comes at once. *Settled here:* also at night, because then nobody can talk with him. Those after it come a day apart, and never in quiet hours. After two days without one it's a first one again.
+13. **His light counts each model by itself,** and shows the worst. *Settled here:* a failure counts for 10 minutes (*guess*), or a model that's asked only at night would keep the light on all day.
+14. **What he let pass isn't in his notes,** and so he can't look it up either. It stays in the record.
+15. **The last picture goes** once nobody can carry on with that conversation, and not only when somebody next speaks.
+16. **`Senses.at_once`:** below, and in a commit of its own.
+
+**Another, after the delay was measured** (the planner, 29 Dec 2026). He misses 3.0 s by far: `agent/README.md`, "Delay". The mends come first, then `at_once`, then this:
+
+- **Find why Claude's first sentence comes 0.6 s later in his body** than when he's typed to.
+- **A second try for his answer:** if nothing has come after a set time, the same is asked again, and whichever speaks first counts. Only before the first piece of an answer, and a tool is only ever used from the one that won. Both are paid for, the cancelled one at its worst, and there's no second try without room for it. At most one for each request, and none once Claude has said that it's overloaded or limits him. What goes back next time is the winner's, and his light counts it as one call.
+- **Then 40 exchanges again,** on a quiet Mac, when the planner has arranged one. "Hmm" and Sonnet stay as they are.
+
 ## Outcome
 
 <!-- The executor: a short summary, pointing at where the numbers live. -->

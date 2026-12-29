@@ -3,14 +3,15 @@
 import asyncio
 import json
 from dataclasses import replace
-from datetime import timedelta
+from datetime import time, timedelta
 from pathlib import Path
 
 import pytest
 from agent_sim import START, uses
 from test_agent_living import Alone, alone
 
-from robin.agent.ailments import LASTS, NOTHING, OVER, HisFaults
+from robin.agent.ailments import ANEW, LASTS, NOTHING, OVER, HisFaults
+from robin.agent.private import Quiet
 from robin.agent.prompts import load_prompts
 from robin.agent.store import Store
 from robin.between import ALOUD, Fault
@@ -29,6 +30,7 @@ USB = Fault(
     *(START, 1, GROUPS[0].cannot),
 )
 RULES = load_prompts().faults
+QUIET = Quiet(time(22), time(7))
 
 
 async def told(h: Alone, words: str = "hello") -> dict[str, object]:
@@ -115,6 +117,17 @@ def test_one_that_never_went_away_is_no_news(tmp_path: Path) -> None:
         assert "mention" in await told(h)
         await asyncio.sleep(2 * OVER.total_seconds())
         await h.called()
+        assert "mention" not in await told(h)
+
+    alone(tmp_path, f)
+
+
+def test_a_part_with_two_things_wrong_is_offered_once_too(tmp_path: Path) -> None:
+    async def f(h: Alone) -> None:
+        less = replace(EYE, seen="it's slow", sure=Sure.SUSPECTED, cannot="")
+        h.senses.faults = [EYE, less]
+        await h.called()
+        assert "mention" in await told(h)
         assert "mention" not in await told(h)
 
     alone(tmp_path, f)
@@ -225,6 +238,35 @@ def test_a_phone_hears_what_he_cant_say(tmp_path: Path) -> None:
     alone(tmp_path, f)
 
 
+def test_again_every_day_but_never_at_night(tmp_path: Path) -> None:
+    """The first one comes at once, at whatever time: nobody can talk with him."""
+
+    async def f(h: Alone) -> None:
+        h.senses.faults = [replace(USB, since=h.now())]
+        each: list[int] = []  # how many there have been, an hour later each time
+        for _ in range(60):
+            await asyncio.sleep(3600)
+            each.append(len(messages(h)))
+        assert each[:31] == [1] * 31  # until half past five, on the second morning
+        assert each[33:55] == [2] * 22  # and from half past seven to the next
+        assert each[-1] == 3
+
+    alone(tmp_path, f, start=START.replace(hour=22, minute=30))
+
+
+def test_broken_again_much_later_a_phone_hears_at_once(tmp_path: Path) -> None:
+    async def f(h: Alone) -> None:
+        h.senses.faults = [replace(USB, since=h.now())]
+        await asyncio.sleep(3600)
+        h.senses.faults = []
+        await asyncio.sleep(ANEW.total_seconds())  # at night again
+        h.senses.faults = [replace(USB, since=h.now())]
+        await asyncio.sleep(LASTS.total_seconds() + 61)
+        assert len(messages(h)) == 2
+
+    alone(tmp_path, f, start=START.replace(hour=22, minute=30))
+
+
 def test_only_what_keeps_him_from_hearing_or_speaking(tmp_path: Path) -> None:
     """Whatever he can still say himself, he says."""
     mute = {part for part, x in CANNOT.items() if _rings(tmp_path / part, x)}
@@ -243,7 +285,7 @@ def _rings(folder: Path, cannot: str) -> bool:
             return [replace(USB, cannot=cannot)]
 
     senses: object = _Senses()
-    faults = HisFaults(senses, store, lambda: START + LASTS)  # pyright: ignore[reportArgumentType]
+    faults = HisFaults(senses, store, lambda: START + LASTS, QUIET)  # pyright: ignore[reportArgumentType]
     found = faults.for_phones()
     store.close()
     return bool(found)
@@ -251,6 +293,6 @@ def _rings(folder: Path, cannot: str) -> bool:
 
 def test_nothing_is_wrong_while_hes_typed_to(tmp_path: Path) -> None:
     store = Store(tmp_path)
-    faults = HisFaults(None, store, lambda: START)
+    faults = HisFaults(None, store, lambda: START, QUIET)
     assert faults.told(True) == {} and faults.for_phones() == []
     store.close()

@@ -29,6 +29,7 @@ from collections.abc import AsyncGenerator, Callable, Generator, Sequence
 from contextlib import aclosing, contextmanager
 from dataclasses import asdict, dataclass, replace
 from datetime import UTC, datetime, timedelta
+from functools import partial
 from pathlib import Path
 from typing import Any
 
@@ -43,7 +44,7 @@ from robin.agent.meaning import load as load_meaning
 from robin.agent.mind import Ended
 from robin.agent.models import Usage, cost
 from robin.agent.private import load
-from robin.agent.prompts import STAND_IN, load_prompts
+from robin.agent.prompts import STAND_IN
 from robin.agent.sight import LARGEST
 from robin.agent.store import Store
 from robin.between import Trouble
@@ -55,7 +56,7 @@ from robin.interface.real import real_parts
 from robin.interface.trials.hear import Recording, ends, read, read_list
 from robin.interface.voice import HIS
 from robin.interface.voice_models import load_sounds, load_voice
-from robin.joined import Him, run_him
+from robin.joined import Him, fixed, run_him
 from robin.shared.config import load_config, load_key
 
 BODY = "robin-1"
@@ -198,16 +199,12 @@ class Trial:
     async def run(self, folder: Path, todo: Sequence[Recording]) -> list[Waited]:
         home, ready = load(STAND_IN), asyncio.Event()
         names = {x.name: x.sounds for x in home.names}
-        prompts = load_prompts()
-        fixed = {**home.lines, **prompts.unasked, **prompts.says}
-        lines = self._folder / "lines"
-        made = lines_ready(
-            fixed, names, HIS, lines, lambda: load_voice(HIS, load_sounds(names))
-        )
+        voice = partial(load_voice, HIS, load_sounds(names))
+        made = lines_ready(fixed(home), names, HIS, self._folder / "lines", voice)
         him = Him(
             *(home, self._claude, self._folder, self._now, self._calls.get, [BODY]),
             lambda crashed: real_parts(home.names, HIS, crashed),
-            {x.words: x for x in made.values()},
+            made,
             meaning=load_meaning(),
         )
         running = asyncio.create_task(run_him(him, cap=self._dollars, ready=ready.set))
@@ -276,14 +273,15 @@ class Trial:
     def _parts(
         self, number: int, asked: float | None
     ) -> tuple[float, float, float, float] | None:
-        """From his log, which counts from the end of the words too."""
+        """From his log. It counts his sound from the end of their words, and the rest
+        from when he had them."""
         log = (self._folder / "agent.log").read_text()
         turn = re.search(rf" turn number={number} .*whole=([\d.]+) first=([\d.]+)", log)
         heard = re.search(rf" heard number={number} after=([\d.]+)", log)
         if asked is None or turn is None or heard is None:
             return None
         whole, passed, sound = float(turn[1]), float(turn[2]), float(heard[1])
-        return asked, whole - asked, passed - whole, sound - passed
+        return asked, whole, passed - whole, sound - asked - passed
 
     def _last(self) -> tuple[int, str | None, float | None]:
         """The number of the last turn, how it ended, and s to the answer's sound."""

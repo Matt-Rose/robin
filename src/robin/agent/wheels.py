@@ -57,6 +57,10 @@ NOWHERE = "There's no such place. Only the ones that this tool names."
 SILENT = Why.CALLED, Why.PAGE, Why.BUTTON
 
 
+# How it is, whether he has been told that, and what he still has to say of it himself.
+type Untold = tuple[Mapping[str, str], bool, str]
+
+
 class HisWheels:
     def __init__(self, legs: Legs | None, store: Store, now: Callable[[], datetime]):
         self._legs, self._store, self._now = legs, store, now
@@ -99,8 +103,10 @@ class HisWheels:
     def wished(self) -> Why | None:
         """Does what an adult asked for on the page, if it's still fresh, and nobody has
         stopped him since."""
+        if self._legs is None:
+            return None  # it's for whichever program has them, and stays there
         wish = self._store.next_wish()
-        if self._legs is None or wish is None:
+        if wish is None:
             return None
         at, place = wish
         if at <= self._stopped or self._now() - at > FRESH:
@@ -145,6 +151,18 @@ class HisWheels:
             return {}
         self._told, self.due = True, ""
         return self._last
+
+    @property
+    def untold(self) -> Untold:
+        """What Claude hasn't been told yet, or he said himself."""
+        return self._last, self._told, self.due
+
+    def not_told(self, was: Untold) -> None:
+        """It was for an answer that nobody will hear, because they went on. Unless
+        something has changed since, it's as it was."""
+        last, told, due = was
+        if self._last is last:
+            self._told, self.due = told, due
 
 
 LOOKS = "you're looking round first, to see where you are, and then you'll set off"

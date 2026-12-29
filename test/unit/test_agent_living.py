@@ -11,7 +11,7 @@ import pytest
 from agent_legs import PretendLegs
 from agent_life import STORY, Lived, Lives
 from agent_senses import PretendSenses
-from agent_sim import START, PretendClaude, fails, put_pass, run
+from agent_sim import START, PretendClaude, fails, put_pass, run, uses
 from crossing import Around, ASenses, Happens
 
 from robin.agent import whole
@@ -19,7 +19,7 @@ from robin.agent.battery import AGAIN
 from robin.agent.check import Stop
 from robin.agent.living import live
 from robin.agent.meaning import Meaning
-from robin.agent.mind import Cut
+from robin.agent.mind import CARRY_ON, Cut, Ended
 from robin.agent.passes import NotYet
 from robin.agent.private import Home, load
 from robin.agent.prompts import STAND_IN, load_prompts
@@ -29,6 +29,7 @@ from robin.between import (
     PERSON,
     Battery,
     Health,
+    Heard,
     Line,
     Mouth,
     News,
@@ -36,6 +37,7 @@ from robin.between import (
     Senses,
     Signed,
     Speaker,
+    Spoken,
     Step,
     Unwell,
     Went,
@@ -205,6 +207,138 @@ class TestThePretendSenses(ASenses):
         run(f())
 
 
+# ---- somebody in trouble hears where to go, however he leaves them ----
+
+
+def _troubled(h: Alone) -> str:
+    h.claude.troubled = ("hurt",)
+    return h.home.lines[Line.TROUBLE]
+
+
+@pytest.mark.parametrize("hurt", [True, False])
+def test_what_wasnt_meant_for_him_may_still_be_somebody_in_trouble(
+    tmp_path: Path, hurt: bool
+) -> None:
+    async def f(h: Alone) -> None:
+        trouble = _troubled(h)
+        for _ in range(2):
+            h.claude.answers(uses("let_it_pass"))
+        await h.called()
+        await h.says("she's hurt" if hurt else "shall we have soup")
+        assert h.turn.ended == Ended.PASSED
+        assert h.but_hum == [trouble] * hurt
+        await h.says("the news at six")  # nothing in that, so he doesn't go on about it
+        assert h.but_hum == [trouble] * hurt
+
+    alone(tmp_path, f)
+
+
+@pytest.mark.parametrize("by_name", [False, True])
+def test_turned_off_while_somebody_waits_for_an_answer(
+    tmp_path: Path, by_name: bool
+) -> None:
+    """Also if they had called his name meanwhile. What he hadn't finished then is too
+    late for his mouth, and this isn't."""
+    off = list[bool]()
+
+    async def f(h: Alone) -> None:
+        trouble = _troubled(h)
+        h.claude.answers(5.0, "Oh dear.")
+        await asyncio.sleep(12.5)  # he looks every 15 s
+        await h.called()
+        await h.hears("i am hurt")
+        off.append(True)
+        await asyncio.sleep(1.5)
+        if by_name:
+            await h.called()
+        await h.quiet()
+        assert h.stopped == "" and h.but_hum == [trouble]
+
+    alone(tmp_path, f, leave=lambda: bool(off))
+
+
+def test_turned_off_he_says_goodbye_to_whoever_waited(tmp_path: Path) -> None:
+    off = list[bool]()
+
+    async def f(h: Alone) -> None:
+        h.claude.answers(5.0, "Snails do.")
+        await asyncio.sleep(12.5)
+        await h.called()
+        await h.hears("what is a snail")
+        off.append(True)
+        await h.quiet()
+        assert h.stopped == "" and h.but_hum == [h.home.lines[Line.GOODBYE]]
+
+    alone(tmp_path, f, leave=lambda: bool(off))
+
+
+# ---- what became of each sentence ----
+
+
+def test_news_of_a_sentence_that_he_has_given_up_isnt_of_the_next(
+    tmp_path: Path,
+) -> None:
+    async def f(h: Alone) -> None:
+        h.claude.answers("A snail is an animal.")
+        h.claude.answers("Yes.")
+        await h.called()
+        await h.hears("what is a snail")
+        await h.until(lambda: h.began)
+        h.senses.tells(Spoken(None, Signed("Long ago.", b""), Heard.NOT))
+        await h.quiet()
+        assert [p.stopped for p in h.parts] == [None]
+        await h.says("really")
+        assert h.sent()["your_last_answer"] == "all of it was heard"
+
+    alone(tmp_path, f)
+
+
+def test_if_they_go_on_hes_told_again_what_he_had_said_unasked(tmp_path: Path) -> None:
+    """The first answer never was, so Claude knows nothing of what came with it."""
+
+    async def f(h: Alone) -> None:
+        h.claude.answers(3.0, "Yes.")
+        h.claude.answers("Yes.")
+        await h.called()
+        h.senses.tells(ASKS)
+        await h.quiet()
+        await h.hears("what is a snail")
+        await h.until(lambda: h.claude.asked)
+        await h.says_more("and a slug")
+        said = [h.sent(i)["battery"].get("you_said") for i in range(2)]
+        assert said == [_line(h, Step.ASK)] * 2
+
+    alone(tmp_path, f)
+
+
+# ---- what wasn't meant for him ----
+
+
+def test_what_he_let_pass_is_in_the_record_and_nowhere_else(tmp_path: Path) -> None:
+    """Not in his notes, nor when he looks something up, nor in mind later that day."""
+
+    async def f(h: Alone) -> None:
+        h.claude.answers(uses("let_it_pass"))
+        h.claude.answers("Hello.")
+        await h.called()
+        await h.says("the parsnips are for thursday")
+        await h.says("hello robin")
+        await h.says("goodbye")
+        await asyncio.sleep(CARRY_ON.total_seconds() + 60)
+        assert h.claude.noted and "parsnips" not in str(h.claude.noted)
+        h.claude.answers(uses("recall", words="parsnips thursday"))
+        h.claude.answers("I don't know.")
+        await h.called()
+        await h.says("what was on thursday")
+        assert h.heard[-1] == "I don't know."
+        *before, _, given = h.claude.asked[-1].messages  # the last but one is his own
+        assert "parsnips" not in str([*before, given])
+        first = h.store.read(h.store.list()[0][0])
+        assert first and first.turns[0].heard == "the parsnips are for thursday"
+
+    alone(tmp_path, f)
+
+
 # ---- his voice crashes ----
 
 
@@ -254,6 +388,21 @@ def test_what_nobody_heard_of_his_battery_he_says_again(tmp_path: Path) -> None:
         h.senses.tells(ASKS)
         await asyncio.sleep(10)
         assert len(h.heard) == 1
+
+    alone(tmp_path, f)
+
+
+def test_nor_is_claude_told_that_he_said_it(tmp_path: Path) -> None:
+    async def f(h: Alone) -> None:
+        h.claude.answers("A snail is an animal.")
+        await h.called()
+        h.senses.voiceless = True
+        h.senses.tells(ASKS)
+        await asyncio.sleep(5)
+        h.senses.voiceless = False
+        await h.says("what is a snail")
+        told = h.sent()["battery"]
+        assert "you_said" not in told and "say_so" in told
 
     alone(tmp_path, f)
 

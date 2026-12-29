@@ -8,8 +8,8 @@ import pytest
 from agent_sim import done, run
 
 from robin.agent.claude import End, Request, Unreachable
-from robin.agent.health import LONG, RUNNING, Watched
-from robin.agent.models import MIND, Usage
+from robin.agent.health import AWHILE, LONG, RUNNING, Watched
+from robin.agent.models import CHECK, MIND, Usage
 from robin.between import Health, Trouble
 
 REQUEST = Request(MIND, "", ())
@@ -127,3 +127,20 @@ def test_he_isnt_slow_while_words_come() -> None:
                 await _stream(c)
 
     assert told(Talks(), f) == []
+
+
+def test_a_quick_check_doesnt_hide_that_he_gets_no_answers() -> None:
+    class NoMind(_Claude):
+        async def ask(self, r: Request) -> tuple[str, End]:
+            if r.model == MIND:
+                raise Unreachable(Trouble.NETWORK, False)
+            return "", done("")
+
+    async def f(c: Watched) -> None:
+        for _ in range(RUNNING):
+            await _tries(lambda c: c.ask(REQUEST), c)
+            await c.ask(Request(CHECK, "", ()))
+        await asyncio.sleep(AWHILE + 1)  # nobody has asked it anything since
+        await c.ask(Request(CHECK, "", ()))
+
+    assert told(NoMind(), f) == [Health.TROUBLE, Health.DOWN, Health.OK]

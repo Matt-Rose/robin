@@ -48,6 +48,9 @@ def further(a: Step, b: Step) -> bool:
     return STEPS.index(a) > STEPS.index(b)
 
 
+type Aside = tuple[datetime, str] | None  # what he said unasked, and when
+
+
 class HisBattery:
     def __init__(self, body: str, store: Store, now: Callable[[], datetime]) -> None:
         self.body, self._store, self._now = body, store, now
@@ -61,7 +64,7 @@ class HisBattery:
         ] = {}  # he last spoke of each, fine since or not
         self._here = Step.FINE  # the furthest, and
         self._when_here: dict[Step, datetime] = {}  # when, in this conversation
-        self._line: tuple[datetime, str] | None = None  # what he last said unasked
+        self._line: Aside = None  # what he last said unasked
         self._waits = False  # for that body's next word of it
         self._to_say: Step | None = None  # what Claude was asked to speak of
 
@@ -129,6 +132,12 @@ class HisBattery:
             before = STEPS[STEPS.index(step) - 1]
             self._spoken = before
             self._store.spoke_of(self.body, before)
+        # Nor may Claude think that they know. Only _when stays, or he'd try each minute
+        # for as long as his voice is unwell.
+        self._line = None
+        if self._here is step:
+            self._here = STEPS[STEPS.index(step) - 1]
+        self._when_here.pop(step, None)
 
     # ---- with somebody ----
 
@@ -162,6 +171,16 @@ class HisBattery:
             "charger": "plugged in" if b.charging else "not plugged in",
             **said,
         }
+
+    @property
+    def untold(self) -> Aside:
+        """What he said unasked, until Claude has been told that he did."""
+        return self._line
+
+    def not_told(self, line: Aside) -> None:
+        """It was for an answer that nobody will hear, because they went on. So it's
+        still to be told, unless he has said something since."""
+        self._line = self._line or line
 
     def answered(self, said: Sequence[str]) -> None:
         """They've heard this of his answer, however it ended. If he spoke of it when he

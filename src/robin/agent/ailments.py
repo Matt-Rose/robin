@@ -1,7 +1,7 @@
 """What's wrong with his body, as far as he may speak of it: `Senses.wrong`, which the
 Pi and the interface have found.
 
-    faults = HisFaults(senses, store, now)
+    faults = HisFaults(senses, store, now, quiet)
     faults.told(calm)       # for Claude, in each turn
     faults.answered(said)   # what they heard of his answer
     faults.all()            # when somebody asks how he is, and for the check
@@ -16,6 +16,7 @@ import re
 from collections.abc import Callable, Mapping, Sequence
 from datetime import datetime, timedelta
 
+from robin.agent.private import Quiet
 from robin.agent.store import Store
 from robin.between import Fault, Senses
 
@@ -23,6 +24,9 @@ from robin.between import Fault, Senses
 OVER = timedelta(days=1)
 BROKEN = "broken"  # robin.body.faults.Sure
 LASTS = timedelta(minutes=2)  # before a phone hears of it: a loose plug isn't news
+DAILY = timedelta(days=1)  # and then again, but not at night
+# After so long without a message it isn't "again". A quiet night never makes it that.
+ANEW = timedelta(days=2)
 NOTHING = "Nothing is wrong with you, as far as anybody knows."
 ASK = "use `whats_wrong` for all of it, if somebody asks how you are"
 # He can't tell anybody himself, if one of these is what he can't do.
@@ -35,9 +39,14 @@ def _how_bad(f: Fault) -> int:
 
 class HisFaults:
     def __init__(
-        self, senses: Senses | None, store: Store, now: Callable[[], datetime]
+        self,
+        senses: Senses | None,
+        store: Store,
+        now: Callable[[], datetime],
+        quiet: Quiet,
     ) -> None:
         self._senses, self._store, self._now = senses, store, now
+        self._quiet = quiet
         self._offered: Sequence[Fault] = ()  # with this turn
 
     def _wrong(self) -> Sequence[Fault]:
@@ -65,7 +74,9 @@ class HisFaults:
         come again, whether or not he chose to speak of them."""
         offered, self._offered = self._offered, ()
         if said and offered:
-            worst = {_key(f): _how_bad(f) for f in offered}
+            worst: dict[tuple[str, str, str], int] = {}
+            for f in offered:  # one part may be there twice, with two things wrong
+                worst[_key(f)] = max(_how_bad(f), worst.get(_key(f), 0))
             self._store.mention(self._now(), worst)
 
     def repaired(self) -> None:
@@ -79,9 +90,10 @@ class HisFaults:
                 self._senses.mended(body, what)
 
     def for_phones(self) -> Sequence[tuple[str, str]]:
-        """A name and the words, for each body that can't hear or can't speak. One
-        message a day for each, however many of its parts have gone. Ask every minute:
-        that's also how he knows when something has gone off the list."""
+        """A name and the words, for each body that can't hear or can't speak, however
+        many of its parts have gone: at once, and then every day until it's mended, but
+        those not in quiet hours. Ask every minute: that's also how he knows when
+        something has gone off the list."""
         wrong, now = self._wrong(), self._now()
         self._store.mentioned(now, now - OVER, wrong)  # which of them have gone?
         mute = [
@@ -91,10 +103,15 @@ class HisFaults:
         ]
         found: list[tuple[str, str]] = []
         for body in sorted({f.body for f in mute}):
+            name = f"{body} can't say what's wrong"
+            last = self._store.last_news(name)
+            ago = ANEW if last is None else now - last
+            if ago < DAILY or (ago < ANEW and self._quiet.now(now.time())):
+                continue
             some = sorted((f for f in mute if f.body == body), key=_key)
             says = [f"{_where(f)}: {f.seen}. He can't {f.cannot}" for f in some]
-            name = f"{body} can't say what's wrong {now:%Y-%m-%d}"
-            found.append((name, f"Something is wrong with {body}. {'; '.join(says)}."))
+            words = f"Something is wrong with {body}. {'; '.join(says)}."
+            found.append((f"{name} {now.isoformat()}", words))
         return found
 
     def _plain(self, f: Fault) -> Mapping[str, str]:

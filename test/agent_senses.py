@@ -61,6 +61,7 @@ class PretendSenses:
         self.voiceless = False
         self.forgets = False  # to say what became of a sentence, which it never should
         self.pictures: list[Still | NoStill] = []
+        self.there: tuple[Speaker, ...] = ()  # besides whoever speaks
         self.faults: list[Fault] = []
         self.lights: list[Health] = []
         self.looked: list[str] = []
@@ -252,7 +253,7 @@ class PretendSenses:
         self._may_until = self._asked + GOES_ON
         who = Speaker(PERSON, CERTAIN)
         self._news.put_nowait(
-            Said(self._words, who, (), self.body, self._number, again)
+            Said(self._words, who, self.there, self.body, self._number, again)
         )
 
     def sleeps(self, how: Went = Went.ASLEEP) -> None:

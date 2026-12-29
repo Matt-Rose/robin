@@ -71,6 +71,10 @@ class Sight:
     def closes(self) -> None:
         self._open = False
 
+    @property
+    def has_one(self) -> bool:
+        return self._still is not None
+
     def drops(self) -> None:
         """The conversation is over, so there's no picture any more."""
         self._still, self._said = None, []

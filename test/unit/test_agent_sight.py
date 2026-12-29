@@ -21,7 +21,7 @@ from robin.agent.mind import HUM, Ended
 from robin.agent.models import SIGHT, Usage
 from robin.agent.prompts import load_prompts
 from robin.agent.sight import LOST, MOST, NO_ROOM, NONE, OFTEN, SHUT, SLOW, SPELL, Sight
-from robin.between import NoStill, Still, Trouble, Went
+from robin.between import PERSON, NoStill, Speaker, Still, Trouble, Went
 
 SAYS = load_prompts().says
 LOOK = uses("take_picture", question="What is it?", small_print=False)
@@ -225,6 +225,18 @@ def test_he_gets_the_time_that_looking_takes(tmp_path: Path) -> None:
     alone(tmp_path, f)
 
 
+def test_he_gets_it_too_if_he_has_said_something_first(tmp_path: Path) -> None:
+    async def f(h: Alone) -> None:
+        h.claude.views = [mind.NEXT + 1]
+        h.claude.answers("Oh, a drawing!", LOOK)
+        h.claude.answers("It's a snail.")
+        await h.called()
+        await h.says("look at this")
+        assert h.heard[-1] == "It's a snail."
+
+    alone(tmp_path, f)
+
+
 def test_whoever_looks_declines(tmp_path: Path) -> None:
     async def f(h: Alone) -> None:
         h.claude.views_ends = End(Why.DECLINED, Usage(read=1000))
@@ -256,6 +268,20 @@ def test_he_has_no_eyes_while_hes_typed_to() -> None:
     from robin.agent.memory import TOOLS
 
     assert "take_picture" not in {t["name"] for t in TOOLS}
+
+
+def test_he_forgets_it_once_nobody_can_carry_on(tmp_path: Path) -> None:
+    async def f(h: Alone) -> None:
+        h.claude.answers(LOOK)
+        h.claude.answers("A snail.")
+        await h.called()
+        await h.says("look at this")
+        await asyncio.sleep(mind.CARRY_ON.total_seconds() - 30)
+        assert h.mind.sight.has_one  # they may ask more about it
+        await asyncio.sleep(40)
+        assert not h.mind.sight.has_one
+
+    alone(tmp_path, f)
 
 
 # ---- the rule: agent/README.md, "Taking a picture" ----
@@ -405,6 +431,41 @@ def test_when_hes_slow_he_says_so_once(tmp_path: Path) -> None:
         assert h.turn.first is not None and h.turn.first > 4
         await h.says("really")
         assert h.sent()["your_last_answer"] == "all of it was heard"
+
+    alone(tmp_path, f)
+
+
+def test_not_until_its_sure_that_he_was_meant(tmp_path: Path) -> None:
+    async def f(h: Alone) -> None:
+        async def hums(words: str) -> bool:
+            before = len(h.heard)
+            await h.says(words)
+            return SAYS["hum"] in h.heard[before:]
+
+        await h.called()
+        h.claude.answers(4.0, uses("let_it_pass"))
+        assert await hums("shall we have soup")  # they have only just called him
+        h.claude.answers(4.0, uses("let_it_pass"))
+        assert not await hums("or an egg")
+        h.claude.answers(4.0, "Soup.")
+        assert await hums("what would you have, Robin?")
+        h.claude.answers(4.0, "Nothing.")
+        assert await hums("and after that")  # he has just answered them
+        h.senses.there = (Speaker(PERSON, 0.5),)
+        h.claude.answers(4.0, "Nothing.")
+        assert not await hums("and then")  # it may be for whoever else is there
+
+    alone(tmp_path, f)
+
+
+def test_if_they_go_on_he_was_still_meant(tmp_path: Path) -> None:
+    async def f(h: Alone) -> None:
+        h.claude.answers(4.0, "Yes.")
+        h.claude.answers(4.0, "A snail is an animal.")
+        await h.called()
+        await h.hears("what is")
+        await h.says_more("a snail")
+        assert h.heard == [SAYS["hum"], "A snail is an animal."]
 
     alone(tmp_path, f)
 

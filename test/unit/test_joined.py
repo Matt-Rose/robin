@@ -93,6 +93,13 @@ def started(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Started:
     return Started(tmp_path, monkeypatch)
 
 
+def test_two_lines_of_the_same_name_are_both_his() -> None:
+    home, prompts = load(STAND_IN), load_prompts()
+    assert home.lines.keys() & prompts.says.keys()
+    each = home.lines, prompts.says, prompts.unasked
+    assert joined.fixed(home).keys() == {x for some in each for x in some.values()}
+
+
 def test_the_stand_in_uses_the_testing_key_and_a_record_of_its_own(
     started: Started, capsys: pytest.CaptureFixture[str]
 ) -> None:

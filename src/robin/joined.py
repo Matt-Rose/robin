@@ -446,6 +446,14 @@ def login(argv: Sequence[str]) -> None:
     at_login.main(him, argv)
 
 
+def fixed(home: Home) -> Mapping[str, str]:
+    """All that he says without Claude, by the words. Two of them have the same name:
+    `stopped`, say, for his wheels and for the check."""
+    prompts = load_prompts()
+    some = home.lines, prompts.unasked, prompts.says
+    return {x: x for lines in some for x in lines.values()}
+
+
 async def _live(
     a: argparse.Namespace,
     home: Home,
@@ -464,11 +472,8 @@ async def _live(
         settings |= tomllib.loads((keys / "robin.toml").read_text(encoding="utf-8"))
     name = str(settings["name"])
     names = {x.name: x.sounds for x in home.names}
-    prompts = load_prompts()
-    fixed = {**home.lines, **prompts.unasked, **prompts.says}
-    made = lines_ready(
-        fixed, names, HIS, folder / "lines", lambda: load_voice(HIS, load_sounds(names))
-    )
+    lines, load = folder / "lines", lambda: load_voice(HIS, load_sounds(names))
+    made = lines_ready(fixed(home), names, HIS, lines, load)
     meaning, wrong = _meaning()
 
     def parts(crashed: Callable[[BaseException], None]) -> Parts:
@@ -490,7 +495,7 @@ async def _live(
                 mac.next,
                 [name],
                 parts,
-                {x.words: x for x in made.values()},
+                made,
                 phones,
                 meaning,
                 partial(his_legs, folder),

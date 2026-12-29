@@ -868,7 +868,12 @@ SABOTAGE: list[Rule] = [
         "        self._sent_for_help = False\n        most",
         "        most",
     ),
-    ("trouble when the time is up", MIND, "if self._cut_off is not None:", "if False:"),
+    (
+        "trouble when the time is up",
+        MIND,
+        "if turn is not None:  # they were still waiting for an answer",
+        "if False:",
+    ),
     (
         "trouble when the program breaks",
         MIND,
@@ -6297,21 +6302,21 @@ SABOTAGE: list[Rule] = [
     (
         "he's never down",
         HEALTH,
-        "if trouble in NEVER or self._failed >= RUNNING:",
+        "if self._never or worst >= RUNNING:",
         "if False:",
     ),
     (
         "a bad key is only trouble",
         HEALTH,
-        "if trouble in NEVER or self._failed >= RUNNING:",
-        "if self._failed >= RUNNING:",
+        "if self._never or worst >= RUNNING:",
+        "if worst >= RUNNING:",
     ),
     ("one failure, and he's down", HEALTH, "RUNNING = 3", "RUNNING = 1"),
     (
         "he's in trouble for ever",
         HEALTH,
-        "self._failed = 0 if trouble is None else self._failed + 1",
-        "self._failed += trouble is not None",
+        "self._failed.pop(name, None)",
+        "pass",
     ),
     (
         "his own mistake is claude's",
@@ -6339,7 +6344,7 @@ SABOTAGE: list[Rule] = [
         HEALTH,
         (
             "                    if isinstance(x, End):\n"
-            "                        self._went(None)\n"
+            "                        self._went(r, None)\n"
         ),
         "",
     ),
@@ -6347,19 +6352,25 @@ SABOTAGE: list[Rule] = [
     (
         "asked, and it says nothing",
         HEALTH,
-        ("            answer = await self._claude.ask(r)\n        self._went(None)\n"),
+        (
+            "            answer = await self._claude.ask(r)\n"
+            "        self._went(r, None)\n"
+        ),
         "            answer = await self._claude.ask(r)\n",
     ),
     (
         "warmed, and it says nothing",
         HEALTH,
-        ("            usage = await self._claude.warm(r)\n        self._went(None)\n"),
+        (
+            "            usage = await self._claude.warm(r)\n"
+            "        self._went(r, None)\n"
+        ),
         "            usage = await self._claude.warm(r)\n",
     ),
     (
         "his light is told of every call",
         HEALTH,
-        "        if now is not self._last:\n",
+        "        if health is not self._last:\n",
         "        if True:\n",
     ),
     (
@@ -7010,6 +7021,191 @@ SABOTAGE: list[Rule] = [
         JOINED,
         "        except Cant:\n            return False\n\n    return off",
         "        except Cant:\n            return True\n\n    return off",
+    ),
+    (
+        "what he lets pass hides somebody in trouble",
+        MIND,
+        "                lost = (await self._known(turn))[0] is not Seen.NO\n",
+        "                pass\n",
+    ),
+    (
+        "trouble comes up at everything that he lets pass",
+        MIND,
+        "lost = (await self._known(turn))[0] is not Seen.NO\n",
+        "lost = True\n",
+    ),
+    (
+        "turned off, he only says goodbye to somebody in trouble",
+        MIND,
+        "            await self._last_words(Line.GOODBYE)\n",
+        "            self._line(Line.GOODBYE, None)\n            self._end()\n",
+    ),
+    (
+        "his last words are too late for his mouth",
+        MIND,
+        (
+            "            turn.answers = None  # or his mouth would take it for one "
+            "that's too late\n"
+        ),
+        "",
+    ),
+    (
+        "two lines of the same name, and one is never made",
+        JOINED,
+        "return {x: x for lines in some for x in lines.values()}",
+        "return {x: x for x in {k: v for y in some for k, v in y.items()}.values()}",
+    ),
+    (
+        "a picture leaves him no time if he has said something",
+        MIND,
+        "limit = max(clock(), asked) + NEXT if going_on else by",
+        "limit = clock() + NEXT if going_on else by",
+    ),
+    (
+        "they went on, and Claude never hears what he said of his battery",
+        MIND,
+        "        battery.not_told(line)\n",
+        "",
+    ),
+    (
+        "they went on, and Claude never hears that he's there",
+        MIND,
+        "        self._wheels.not_told(was.wheels)\n",
+        "",
+    ),
+    (
+        "claude is told of a line that nobody heard",
+        BATTERY,
+        "        self._line = None\n        if self._here is step:\n",
+        "        if self._here is step:\n",
+    ),
+    (
+        "nobody heard it, and he thinks that whoever is there did",
+        BATTERY,
+        "            self._here = STEPS[STEPS.index(step) - 1]\n",
+        "            pass\n",
+    ),
+    (
+        "nobody heard it, and he has only just said it",
+        BATTERY,
+        "        self._when_here.pop(step, None)\n",
+        "",
+    ),
+    (
+        "news of an old sentence is taken for the next",
+        MIND,
+        "if not self._out or self._out[0].sentence != what.sentence:",
+        "if not self._out:",
+    ),
+    (
+        "an adult's wish is lost if he has no legs here",
+        WHEELS,
+        (
+            "        if self._legs is None:\n"
+            "            return None  # it's for whichever program has them, and stays "
+            "there\n"
+            "        wish = self._store.next_wish()\n        if wish is None:\n"
+        ),
+        (
+            "        wish = self._store.next_wish()\n"
+            "        if self._legs is None or wish is None:\n"
+        ),
+    ),
+    (
+        "a part with two things wrong comes up in every answer",
+        AILMENTS,
+        "worst[_key(f)] = max(_how_bad(f), worst.get(_key(f), 0))",
+        "worst[_key(f)] = _how_bad(f)",
+    ),
+    (
+        "he hums at talk that isn't for him",
+        MIND,
+        "if self._senses is not None and turn.to_him:",
+        "if self._senses is not None:",
+    ),
+    (
+        "called, he doesn't know that he's meant",
+        MIND,
+        "            self._called\n            or re.search",
+        "            re.search",
+    ),
+    (
+        "called once, he's always meant",
+        MIND,
+        "        self._called = False\n        self._stop_if",
+        "        self._stop_if",
+    ),
+    (
+        "his name in it doesn't mean him",
+        MIND,
+        're.search(r"\\brobin\\b", turn.heard, re.IGNORECASE) is not None',
+        "False",
+    ),
+    (
+        "he has just answered them, and doesn't know that he's meant",
+        MIND,
+        "or (self._answered and turn.all_theirs and not turn.there)",
+        "or False",
+    ),
+    (
+        "he's meant though he let the last one pass",
+        MIND,
+        "or (self._answered and turn.all_theirs and not turn.there)",
+        "or (turn.all_theirs and not turn.there)",
+    ),
+    (
+        "he's meant though others are there",
+        MIND,
+        "or (self._answered and turn.all_theirs and not turn.there)",
+        "or self._answered",
+    ),
+    (
+        "they went on, and he forgets that he was meant",
+        MIND,
+        "turn.to_him = (was is not None and was.to_him) or self._meant_for_him(turn)",
+        "turn.to_him = self._meant_for_him(turn)",
+    ),
+    (
+        "a phone hears every minute that he can't speak",
+        AILMENTS,
+        "if ago < DAILY or (ago",
+        "if (ago",
+    ),
+    (
+        "a phone makes a sound at night",
+        AILMENTS,
+        "(ago < ANEW and self._quiet.now(now.time()))",
+        "False",
+    ),
+    (
+        "newly broken at night, and nobody hears before morning",
+        AILMENTS,
+        "(ago < ANEW and self._quiet.now(now.time()))",
+        "(last and self._quiet.now(now.time()))",
+    ),
+    (
+        "a quick check hides that he gets no answers",
+        HEALTH,
+        "asyncio.get_running_loop().time(), r.model.name",
+        'asyncio.get_running_loop().time(), ""',
+    ),
+    (
+        "a model that nobody asks any more is down for ever",
+        HEALTH,
+        " if now - f[1] < AWHILE}",
+        "}",
+    ),
+    (
+        "what he let pass goes into his notes",
+        MEMORY,
+        "        and t.ended != NOT_HIS\n",
+        "",
+    ),
+    (
+        "he keeps a picture until somebody speaks again",
+        MIND,
+        "if over and self.sight.has_one:",
+        "if False:",
     ),
 ]
 

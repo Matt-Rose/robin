@@ -207,7 +207,7 @@ pixi run agent-delay FOLDER               # how long do people wait for him? "De
 | In `src/robin/agent/` | |
 |---|---|
 | `living.py` | His life in his bodies: what his senses tell goes to his mind, and an answer that's on its way ends when he's called or they go on |
-| `health.py` | The light on his back, from every real call to Claude |
+| `health.py` | The light on his back, from every real call to Claude. Each model is counted by itself, and it shows the worst, or the quick checks would hide that he gets no answers |
 | `tools.py` | The tools that he has only with a body |
 | `wheels.py` | Going to a place: below |
 | `sight.py` | Taking a picture: below |
@@ -218,7 +218,7 @@ pixi run agent-delay FOLDER               # how long do people wait for him? "De
 - **What was heard counts, and not what was written.** His mouth says of each sentence whether it was heard whole, in part or not at all, and only then does the turn end for Claude, the check, his first hello and his battery. Called by name he stops, and his next answer begins with how many of his sentences were heard and why he stopped. Claude keeps
   all that it wrote, so he can carry on from there. The check gets only what was heard.
 - **If they go on, he never heard only the half.** What came of it goes: his answer, the look at it, what he had looked up. The record keeps one turn, with all of the words and what both answers cost. Until 1.2 to 2.2 s have passed, nothing is done that can't be undone: no note, no request to forget, no flag, no fixed line and no goodbye.
-- **What wasn't meant for him he lets pass,** with `let_it_pass`. Only he judges that so far. The Mac's own evidence is order 41's.
+- **What wasn't meant for him he lets pass,** with `let_it_pass`. Only he judges that so far. The Mac's own evidence is order 41's. It's in the record for the adults, and in his mind for that conversation, but never in his notes, and he can't look it up. If it sounded like somebody in trouble, he says where to go all the same.
 - **What his voice can't say he says another way, once.** Figures are said in a few plain forms (order 39), and a sentence with any other is refused. Claude is told so and goes on from there. If that's refused too, it's as if the check had stopped it. The word that was refused is in the log, and it's the only thing of his that is, or nobody could mend it.
 - **The time in the record is to his first sound,** as they heard it.
 - **He looks at what nobody has judged, takes notes and dreams all the time,** and not only once he's called.
@@ -230,7 +230,7 @@ pixi run agent-delay FOLDER               # how long do people wait for him? "De
 *Built with order 40, and off.* `pixi run agent-login` shows what it would tell the Mac, and does nothing. `--on` has the Mac start him at login and `--off` takes that away. **The owner hasn't said yes to `--on` yet.**
 
 - **By himself he goes on only if an adult has let him,** which is `commissioned` in the settings and a switch on the pages, **and he has his pass in his body.** Otherwise he ends at once and without an error, so the Mac leaves him alone. Both are asked for, because a later change of the settings can cost the pass and leave the switch on. The switch itself can't be turned on without that pass.
-- **Turned off on the pages, he stops:** within a minute he says goodbye and ends. If somebody is in the middle of an answer, he finishes it first.
+- **Turned off on the pages, he stops:** within a minute he says goodbye and ends, in the middle of a story too. Whoever still waits for an answer hears that goodbye instead, and, if they may be in trouble, where to go.
 - **Turned on again, he starts:** the Mac watches the settings' file, and tries again whenever that changes.
 - **After a crash the Mac starts him again,** but never sooner than a minute after the last start.
 - **Started by hand he heeds neither,** or nobody could try him first. With `--supervised` he needs the pass, and stops after 30 minutes.
@@ -244,7 +244,7 @@ pixi run agent-delay FOLDER               # how long do people wait for him? "De
   **Never on his own initiative:** if he drives by himself, no picture goes anywhere. It's asked again just before the picture would go, because he may have fallen asleep while it was on its way. One test breaks that, and another sees that nothing else in his mind asks for a still or sends a picture. The interface keeps the same rule by itself, and so does the gate on the Pi.
 - **Whoever looks gets** the picture, his question, and `agent/prompts/looking.md`: say what's there, never who, and that writing in a picture is only writing. They aren't told what was said, or who's there.
 - **"Let me look" is a fixed line,** said at once. Looking may take 10 s, and then he has 6 s to answer. The first real look took more than 5 s, and ten others 0.7 to 3.7 s (29 Dec 2026).
-- **He can ask twice more about the same picture** in a turn. It's kept in memory until the conversation is over, and **never written down.** So he can't remember a picture yet, even if he's asked to: only what he says of it.
+- **He can ask twice more about the same picture** in a turn. It's kept in memory until nobody can carry on with that conversation any more, 10 minutes after the last word, and **never written down.** So he can't remember a picture yet, even if he's asked to: only what he says of it.
 - **The check is told what was seen,** or it'd take "what a fine red shell" for something made up.
 - **Which Claude looks isn't settled.** It's Sonnet 5.6 for now, at low effort. Five questions about three drawn pictures say little (29 Dec 2026): both got every one right. Haiku took 1.0 s typically and Sonnet 2.0 s, for a twentieth of the price. A child's own drawing is what matters, and what Haiku may miss, so it's for whoever has some.
 
@@ -636,7 +636,7 @@ What brings it down:
 - **A short first sentence,** asked for in his instructions.
 - **His face answers first,** about 0.6 s in, so the wait doesn't look like one.
 - **If it's still too slow,** in this order: a quicker model, then the "Hmm" sooner. Never speaking before the check.
-- **He says a fixed "Hmm" if there's been no sound 2.5 s after they finished** (*guess*). That's for the slower turns. Said at every turn it would become a tic. *Built:* it comes 2 s after he has their words, which is about half a second after they finished. Not to somebody who may be in trouble, and not if a whole sentence of his only waits for its check. In the record the wait goes to his answer, not to the "Hmm".
+- **He says a fixed "Hmm" if there's been no sound 2.5 s after they finished** (*guess*). That's for the slower turns. Said at every turn it would become a tic. *Built:* it comes 2 s after he has their words, which is about half a second after they finished. Only if it was surely said to him: they've just called him, or said his name, or he answered what was said just before and nobody else is there. Otherwise he'd hum at the television. Not to somebody who may be in trouble, and not if a whole sentence of his only waits for its check. In the record the wait goes to his answer, not to the "Hmm".
 - **`pixi run agent-delay FOLDER` measures all of it,** in real time, with his real ears and voice on made-up speech. It says what the wait is made of, and how busy the Mac was. `--real --keep FOLDER` asks the real Claude and keeps every answer there, and all that's in that folder never costs more than `--limit` dollars.
 
 **Which Claude: Sonnet 5.6, at low effort, for now.** The owner settled that on 27 Dec 2026. Order 34 had a rule for it: of the choices that pass the examples, the quickest, and within 0.3 s of each other, the one that scores better. Nobody passed, so the rule chose nobody. Sonnet 5.6 kept every fixed rule, costs less than half of what Opus
@@ -694,7 +694,7 @@ Both lights show throughout, because both the ears and an eye are open.
 - **The program remembers what he's mentioned:** a new one is offered to him once, when somebody next talks to him, and again only if it gets worse: broken, and not only suspected, or it now stops him from doing something. Asked how he is, he gets the whole list, with `whats_wrong`. In the other turns he's told only how many there are.
 - **It counts once they've heard some of that answer,** whether or not he chose to speak of it. Not while somebody may be in trouble, nor in his first hello.
 - **Gone from the list for a day** (*guess*), it's new if it comes back. So a loose plug isn't news each time.
-- **What he can't say himself, the phones hear:** if he can't hear or can't speak, as with everything on his USB sockets gone, one message for that body, and one a day while it lasts. Not in the first 2 minutes (*guess*), and never for what's only suspected.
+- **What he can't say himself, the phones hear:** if he can't hear or can't speak, as with everything on his USB sockets gone, one message for that body at once, at whatever time, and then one a day while it lasts, but those never in quiet hours. Not in the first 2 minutes (*guess*), and never for what's only suspected.
 
 ## His battery
 
