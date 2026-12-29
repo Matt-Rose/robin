@@ -66,6 +66,10 @@ Say "Hello Robin" to the fake body, talk with him, and see him look at things. T
 - An answer doesn't begin while somebody talks. Once some of it has been heard he goes on, and what's said meanwhile comes as a `Said` after it. If they say something else before he has begun, that answer is dropped. After `hush()` a fixed line may still be said with the same `answers`.
 - Hold any pretend senses to `ASenses` in `test/crossing.py`. `Trial` in `test/interface_senses.py` has all of it on a pretend clock.
 
+- `interface/README.md`, "All of it together", says how it starts. Left to this order: the one command that starts all of him, and starting it at login. **The launch agent isn't put in place on the owner's Mac without their yes:** build it, try it with the stand-in in a folder of its own, and leave it off.
+- Order 78 gives `HisSenses` one more argument, `legs`. `Going` comes through `legs.tells(mind.went)`.
+- **Its part of the delay,** over 110 made-up sentences on a busy Mac, 29 Dec 2026 (half, 19 in 20, worst): from the end of the words to `Said` 0.58, 0.86 and 1.45 s, where 0.40 was expected; from `say` to the first sound 0.34, 0.42 and 0.48 s, the Pi's program included; both 0.93, 1.23 and 1.76 s. No Wi-Fi, microphone or speaker. **With Claude and the check, that's about 3.0 s typically, so the 3.0 s for 19 in 20 will be missed** unless the remedies in "Delay" help. Measure it on a quiet Mac too.
+
 **Sending him somewhere** (order 78, `Legs` and `Going` in `between.py`):
 
 - One tool, with `places()` as its choices, and what he says on the way, on arriving and on giving up. Anybody may ask. "Stop" is a rule of the program, with no Claude and no label, as soon as the words come.
