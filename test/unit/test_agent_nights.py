@@ -1,5 +1,6 @@
 """The trial of his dreams: is what it counts what he'd really have had?"""
 
+import dataclasses
 import json
 from collections.abc import Callable
 from dataclasses import replace
@@ -55,12 +56,13 @@ TALKS = [
 class World:
     def __init__(self, folder: Path) -> None:
         self.folder, self.claude, self.said = folder, PretendBatches(), list[str]()
+        self.home = HOME
 
     def through(self, limit: float = 9) -> tuple[bytes, dict[str, Any], float]:
         """The record, the mornings, and what was paid."""
         shelf = Shelf(self.folder)
         paid = Paid(shelf, self.claude, lambda: START, limit)
-        n = Nights(HOME, PROMPTS, paid, self.folder, None, say=self.said.append)
+        n = Nights(self.home, PROMPTS, paid, self.folder, None, say=self.said.append)
         try:
             record = run(n.through(TALKS, [AFTER, LATER]))
             spent = sum(paid.spent.values())
@@ -92,6 +94,14 @@ def test_each_morning_has_what_he_had_been_told_by_then(world: World) -> None:
     assert "Bertram bought a kite." in last
     assert days[AFTER.isoformat()]["page"][0]["from"] == first
     assert "Otis" in {p["name"] for p in days[LATER.isoformat()]["people"]}
+
+
+def test_he_has_as_much_money_a_night_as_in_the_real_house(world: World) -> None:
+    """The invented one's cap may leave none to finish a full night, or to begin it."""
+    _, days, _ = world.through()
+    little = dataclasses.replace(HOME.settings, day=0.5, month=0.5)
+    world.home = dataclasses.replace(HOME, settings=little)
+    assert world.through()[1] == days
 
 
 def test_nothing_told_in_confidence_is_sent_or_written(world: World) -> None:

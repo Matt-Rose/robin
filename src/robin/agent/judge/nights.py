@@ -24,7 +24,7 @@ import json
 import sys
 import tempfile
 from collections.abc import AsyncGenerator, Callable, Mapping, Sequence
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from datetime import UTC, date, datetime, time, timedelta
 from pathlib import Path
 from typing import Any
@@ -75,6 +75,7 @@ BY = next(name for name, m in DREAMS.items() if m == DREAM)
 AN_ANSWER = 0.03  # $, of his, with all that goes with it
 PATIENCE = 300.0  # s
 WEEK = timedelta(days=7)
+CAPS = {"day": 3.0, "month": 40.0}  # $, that the owner agreed on for the real house
 
 
 def dawn(day: date) -> datetime:
@@ -182,11 +183,14 @@ class Nights:
         out.write_text("")
         raw.write_text("")
         claude = Buying(self._paid, "1", raw)
+        # The invented house has a dollar a day. He leaves 60 cents for whoever talks to
+        # him, so that's too little to finish a full night.
+        home = replace(self._home, settings=replace(self._home.settings, **CAPS))
         clock = [dawn(days[0])]
         left = [*talks]
         with tempfile.TemporaryDirectory() as folder:
             mind, _, store, log = whole.build(
-                *(self._home, claude, Path(folder), lambda: clock[0], Silent),
+                *(home, claude, Path(folder), lambda: clock[0], Silent),
                 prompts=self._prompts,
                 meaning=self._meaning,
                 dreamer=self._model,

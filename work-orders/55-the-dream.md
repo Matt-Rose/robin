@@ -126,6 +126,8 @@ Each night he sorts what he has been told, writes a page of what matters now, an
 - **If something changed twice and the newest is flagged, only the one before it comes back,** not the oldest as well. A memory that's deleted passes on what took its own place. That needed version 14 of the record.
 - **What comes back is news again:** to the page of the day, and to everybody whom it's about. That goes for a deletion as well.
 
+**The year stopped once more, on 14 December,** because the invented house has a cap of $1 a day. He leaves 60 cents of that for whoever talks to him, and that full night cost over 24. Its nights have the real house's caps now, $3 and $40. That changes nothing that's sent. *At home it would only have meant that some pages waited for the next night.*
+
 **What was settled of the owner's two changes:**
 
 - **What counts** is in `agent/stand-in/year/README.md`, `plans.toml` and `plans-aside.toml`: 8 plans, 4 in each part. In the year that Sonnet dreamt, none of the 8 came off while it was far away, and 4 of 6 were on the page when they were near.

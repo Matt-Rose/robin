@@ -5625,6 +5625,12 @@ SABOTAGE: list[Rule] = [
         "years = [str(n.month.year) for n in x.notes if n.month is not None]",
         "years = list[str]()",
     ),
+    (
+        "a full night of the invented year is never finished",
+        NIGHTS,
+        "settings=replace(self._home.settings, **CAPS)",
+        "settings=self._home.settings",
+    ),
     # what the third review found
     (
         "a rough time is over with the month that it begins in",
