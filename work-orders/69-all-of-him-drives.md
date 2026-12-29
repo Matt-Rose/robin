@@ -4,7 +4,7 @@ Status: queued
 Component: Agent
 Grade: opus
 Size: M
-Requires: 62, 65, 66, 67, 68
+Requires: 62, 65, 66, 67, 68, 78
 Gate: owner review
 
 ## Review item

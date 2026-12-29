@@ -1101,6 +1101,8 @@ are in the public stand-in, invented; the real ones are private.
 
 **He isn't part of the household until the examples pass, flags reach the adults, and the pages work** (orders 33 to 37). Agreed with the owner.
 
+**He isn't version 1.0 until the owner has tried him in person:** talked with him aloud, and signed in to the pages on a real phone. The owner decided on 29 Dec 2026 that this comes after the review that lets parts be ordered, and holds up no order, because it can't change the choice of hardware.
+
 **Before that, a child may try him with an adult,** as an experiment:
 
 - **The adult is there the whole time,** hears all of it, and can stop him: at the keyboard at first, and by the switch later.
@@ -1130,8 +1132,9 @@ are in the public stand-in, invented; the real ones are private.
 | 38 | Hearing: when they've finished, words, names. *Built* | |
 | 39 | His voice. *Built* | *The owner chooses by ear* |
 | 52 | He asks for a charge. *Built*, typed to | 51, the Pi's side of his battery |
-| 72 | A locked copy of his record in iCloud Drive each night, and getting him back from it | 54 |
-| 40 | All of it in the fake body: talk to him | 34 to 39, and 22 |
+| 72 | A copy of his record in iCloud Drive each night, and getting him back from it | 54 |
+| 77 | *The interface's:* his ears, voice and eyes, for his mind to use | 38, 39 |
+| 40 | All of it in the fake body: talk to him | 34 to 39, 55, 77, and 22 |
 | 41 | Was it meant for him? | 40, and 44, the Pi's side sending directions |
 | 42 | Knowing the adults' voices, and quiet hours for the children only | 37, 41 |
 | 46 | A trial: can he tell the children apart by voice? | 42 |
