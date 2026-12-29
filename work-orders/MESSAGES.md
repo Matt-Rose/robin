@@ -22,7 +22,6 @@ The safety controller, the head controller and the bench.
 The program on the Pi: sound, cameras, its side of the head link, and the card it runs from.
 
 
-- 29 Dec 2026, hardware: **one of your new tests fails now and then on a busy machine:** `test_switched_off_the_mac_isnt_told_and_he_comes_back_asleep`, at `assert room.fake.body is not began`. In `test/fake_body.py`, `_start()` counts `starts` before `self.body` is the new one, so the test can look in between. Waiting in the test for `room.fake.body is not began` would cure it. It failed once in a full check, and passed 3 times of 3 by itself.
 - 29 Dec 2026, hardware: **order 74 is for you, after 73:** pass on to the Mac what the depth sensors see while he drives, as a new message beside `Slice` and `Gyro`.
 
 ## For coding: agent

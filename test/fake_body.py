@@ -553,6 +553,7 @@ class Fake:
         self.over = False
         self._dial = Dialler("127.0.0.1", mac.port, me, theirs)
         self.body = self._start()
+        self.starts += 1  # only now: another thread may be waiting for it
         self.seen: tuple[list[Rgb], tuple[float, float], float] = (
             self.head.lights,
             self.head.brows,
@@ -566,7 +567,6 @@ class Fake:
 
     def _start(self) -> Body:
         """His main program, anew. Whatever the last one had is gone."""
-        self.starts += 1
         self.ears.close()
         self.sound.stop()
         self.sound.read()
@@ -599,6 +599,7 @@ class Fake:
                 on = going()
             if on:
                 self.body = self._start()
+                self.starts += 1  # only now: another thread may be waiting for it
 
     def lose(self, what: Off, gone: bool) -> None:
         """What a fault takes, or gives back. Only for Faults."""
