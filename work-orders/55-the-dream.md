@@ -1,6 +1,6 @@
 # 55 — The dream, and the pages
 
-Status: in progress
+Status: done
 Component: Agent
 Grade: opus
 Size: L
@@ -177,4 +177,12 @@ An adult reads his pages with `agent-pages` and puts one right with `agent-put-r
 
 ## Verdict
 
-<!-- The planner: accepted or not, why, and what was checked. -->
+**Accepted, 29 Dec 2026.** Checked by the planner:
+
+- **The figures, counted again from the raw files:** Sonnet's 64 nights and all its lines, and for Opus's year the 53 mornings, 12.2 cents on average and 29.2 at most. Araminta's visit was on 22 of 64 mornings, and is now off from the next morning that was looked at after it was told, until 19 July. The new school was on 11 up to 19 July, and is now off from the end of June to 24 August.
+- **The owner read six mornings and four people's pages,** chose Opus blind, and asked for less of what's far off. That's what the second round did.
+- **Three reviews, and the planner read each round's diff.** The second found six faults and the third five, all real, all mended, each with a test and a breakage. The worst: a nickname could outlive the person whose word it was. The last five mends were read, and not reviewed again.
+- **Checks by the planner:** every check at `44172af`. Every breakage at `12211c2`, 1,114 of 1,114 of his mind and 354 of 354 of the interface. After it only `store.py` and `dream.py` changed, and the executor ran all of theirs again: 239 of 239 and 30 of 30.
+- **The mends change nothing in the year.** The executor ran its 53 mornings again from the kept answers, for nothing: all 549 requests are the same.
+
+**Still open, and none of it holds up order 40:** the last 8 mornings, what he finds a year later on Opus's pages, and whose page a name brings. It costs about $1.15 with the answers that are kept, and waits for the owner's yes. They belong to the last judging of all of him, before a child meets him.

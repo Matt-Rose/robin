@@ -827,3 +827,16 @@ Proposed, made in work order 78. That children may send him is the owner's (29 D
 - **He takes it that he's where he last was,** and checks that by looking. Rejected for now: finding himself anywhere on the map, because two rooms may look alike to a lidar. An adult can show him.
 - **The plan is touched as a picture that's a form's button.** Browsers then send where it was touched, so the page needs no script.
 - **ROS 2 starts with the first trip, and ends 10 minutes after the last.** Rejected: keeping it running for as long as he may drive, for 1 GB of a Mac that has 16.
+
+## 59. He dreams each night, and Opus does it
+
+Decided by the owner, 29 Dec 2026: Opus, and that what's far off fades. They picked between pages by Opus and by Sonnet without knowing whose they were: 7 for Opus, 2 for Sonnet, and one undecided, often by thin margins. The rest was made in work order 55.
+
+- **He's never given what a dream made up.** Each line names the memories that it's from, a program compares names, days and figures, and another Claude reads the rest. What fails is replaced by the memory's own words.
+- **How fast something fades is Claude's to judge, and the counting is the program's:** how long ago, how far ahead. Sonnet kept a plan that was told once in May on 22 mornings. With the days ahead counted for it, Opus left all but one of the six off while they were far away.
+- **40 cents a night at most, and 60 of each cap are left for whoever talks to him.** If it runs out, some people's pages wait for the next night, and the page of the day comes first.
+- **Only an adult replaces what an adult has put right.**
+- **What a newer memory replaces isn't lost.** If the newer one is deleted, or kept from him, the older one is back.
+- **Rejected: a list of rules for what matters.** The owner wanted judgement. So it's tried on an invented year, with what counts written down beforehand.
+- **Accepted:** a line or two in 100 say a little more than anybody did. Two entries for one person are never merged. "Always in July" doesn't come back by itself without a day. Something that was going on already when it was told, such as an animal asleep until March, may not come back when its time comes. A step that's interrupted is paid for twice.
+- **Accepted: the trial stopped at 53 of 61 mornings,** when its money ran out, and with Opus's pages nobody has yet asked him what he remembers a year later. That's asked before the children meet him.
