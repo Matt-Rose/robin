@@ -845,7 +845,7 @@ For the tests of all of him together (orders 68 and 69), and for any other. All 
 - Keep the Mac awake, and be ready to be called: the Mac listens, the Pi connects.
 - Answer every `update` with what `Versions.hear` returns, and tell the owner what `Versions.look` returns: call it every minute or so. What the owner lets in again reaches him within the hour. It keeps the list of
   versions that he didn't come back from. Without the answers, he's never updated ("Updates").
-- Give every `trouble` to `Faults.hear`, and ask `Faults.wrong` for the list whenever he may speak of it. When somebody has repaired a part, `Faults.mended` forgets its past.
+- Give every `trouble` to `Faults.hear`, and ask `Faults.wrong` for the list whenever he may speak of it. When somebody has repaired a part, `Faults.mended` forgets its past. It takes the name that's on the list, also for what several parts share, such as `USB`, and then forgets only what that explains.
 - Give every `charge` to `BatteryLog.hear`, and send back what it returns, if anything. **Without that he never drives.** When the step is `sleep`, he waits up to 8 s for a goodbye to begin, and 20 s at most for all of it.
 - **To drive him,** answer every `wheels` with a `drive` that has its `at` as `seen`. Ask with `arm` a second or two ahead. **Send `allow` only when an adult says so, and `clear` only when somebody has looked.** Never let what he hears decide either. He also needs his eyes open.
 - Expect about 225 small messages a second from his lidar and gyro while he drives, and pass over those that you don't need.

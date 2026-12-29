@@ -976,6 +976,49 @@ def test_a_supply_that_comes_and_goes_is_suspected(memory: Memory) -> None:
     assert one.cannot == "", "he can do it all again"
 
 
+def came_and_went(*parts: Seen, times: int = OFTEN) -> list[Seen]:
+    ago = tuple(range(times))
+    return [replace(x, there=False, times=times, ago=ago) for x in parts]
+
+
+@pytest.mark.parametrize(
+    ("parts", "name"),
+    [
+        ([*USB, gone("sound chip", "", "no answer")], "USB"),
+        ([*FIVE, gone("motor relay", "", "timing")], "5 V supply"),
+        (BUS, "floor sensors' wire"),
+    ],
+)
+def test_somebody_repairs_what_they_share(
+    parts: list[Seen], name: str, memory: Memory
+) -> None:
+    """The adults' page knows it by the name that it has on the list."""
+    assert name in {x.part for x in memory.hear(*came_and_went(*parts))}
+    memory.faults.mended("r", name)
+    assert memory.wrong == []
+    again = came_and_went(*parts, times=OFTEN + 1)
+    assert memory.hear(*again) == [], "once more is no habit"
+
+
+def test_repairing_what_they_share_mends_nothing_else(memory: Memory) -> None:
+    blurred = replace(gone("eye", "left", "error"), there=False, times=OFTEN)
+    stuck = replace(gone("motor relay", "", "stuck"), there=False, times=OFTEN)
+    others = [replace(x, ago=(0, 1, 2)) for x in (blurred, stuck)]
+    memory.hear(*came_and_went(*USB, *FIVE), *others)
+    memory.faults.mended("r", "USB")
+    left = {"5 V supply", "eye", "motor relay"}
+    assert {x.part for x in memory.wrong} == left
+    memory.faults.mended("r", "5 V supply")
+    assert {x.part for x in memory.wrong} == {"eye", "motor relay"}
+
+
+def test_what_they_share_stays_on_the_list_if_its_still_gone(memory: Memory) -> None:
+    memory.hear(*(replace(x, times=3, ago=(0, 1, 2)) for x in USB))
+    memory.faults.mended("r", "USB")  # they thought
+    [one] = memory.wrong
+    assert (one.part, one.sure, one.times) == ("USB", Sure.BROKEN, 1)
+
+
 def test_one_thats_gone_now_isnt_hidden_by_what_all_of_them_did_before(
     memory: Memory,
 ) -> None:

@@ -878,6 +878,24 @@ SABOTAGE: list[Rule] = [
         "k.carried = k.there",
     ),
     ("the unknown mended", FAULTS, " and key[0] not in m.unsure:", ":"),
+    (
+        "what they share is never mended",
+        FAULTS,
+        "or any(g.explains(*key) for g in shared):",
+        "or False:",
+    ),
+    (
+        "a shared repair mends too much",
+        FAULTS,
+        "& self.needs and what in QUIET",
+        "& self.needs",
+    ),
+    (
+        "a shared repair mends half",
+        FAULTS,
+        "bool(by_wire) or (part, what) in self.also",
+        "bool(by_wire)",
+    ),
     ("mended, and still there", FAULTS, "k.there = k.carried = False", "pass"),
     (
         "a suspicion is certain",

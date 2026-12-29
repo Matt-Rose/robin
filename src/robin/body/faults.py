@@ -129,6 +129,13 @@ class Group:
     seen: str
     cannot: str
 
+    def explains(self, part: str, side: str, what: str) -> bool:
+        """Is that its doing? A bad picture isn't, though the eye is on the same USB."""
+        by_wire = {(part, side), (part, "all")} & self.needs and what in QUIET
+        return bool(by_wire) or (part, what) in self.also
+
+
+QUIET = "gone", "no answer", "silent"  # what a part is whose wire or supply has gone
 
 # HARDWARE.md, "What can fail, and what fails together". The biggest first.
 GROUPS = (
@@ -256,13 +263,15 @@ class Faults:
         self._save()
 
     def mended(self, body: str, part: str) -> None:
-        """Somebody has repaired it. Its past says nothing about it any more. If it's
-        still wrong now, it stays on the list."""
+        """Somebody has repaired it: a part, or what several share, by its name in
+        wrong(). Its past says nothing about it any more. If it's still wrong now, it
+        stays on the list."""
         b = self._bodies.get(body)
         if b is None:
             return
+        shared = [g for g in GROUPS if g.name == part]
         for key, k in b.kept.items():
-            if key[0] == part:
+            if key[0] == part or any(g.explains(*key) for g in shared):
                 k.times = [k.began] if k.there else []
         b.misses = [x for x in b.misses if x[1] != part]
         if part == RELAY:
@@ -374,7 +383,7 @@ def _together(found: list[Wrong]) -> list[Wrong]:
 def _as_one(found: list[Wrong], g: Group, sure: Sure) -> list[Wrong]:
     """`sure`: they're all gone now, or they've all come and gone. One that's gone now
     while the others work is a fault of its own."""
-    quiet = SEEN["gone"], SEEN["silent"]
+    quiet = [SEEN[x] for x in QUIET]
     same = [
         w
         for w in found
