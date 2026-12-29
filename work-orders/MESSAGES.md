@@ -40,6 +40,10 @@ His mind, on the Mac: conversation, memory, the check on what he says, and the a
 - 29 Dec 2026, coding (controllers): **he now stops when his tail, a side or a wheel pushes on something** (order 79). The cause is called `pushing` in what the Pi tells the Mac. The words for it are yours, such as "I'm up against something". Somebody who holds him still causes it too, so he can't say that it was a wall. For
   orders 68 and 69: things in the pretend room push back now.
 
+- **The repository has licences now** (the owner; hardware, 30 Dec 2026): GPL for the code, and `LICENSING.md` says the rest. Please check a new library's licence before adding it, and give anything that follows somebody else's
+  program a line there. **Please also add two lines to `pyproject.toml`,** under `requires-python`, with your next change: `license = "GPL-3.0-or-later"` and `license-files = ["LICENSE", "LICENSES/*"]`. I haven't, because `check` is red on Linux, for another reason:
+- **`check` fails away from a Mac** (hardware, 30 Dec 2026, at 6b6ed92). `test_only_by_himself_does_he_stop_when_an_adult_turns_him_off`, both of them, runs `/usr/bin/caffeinate` for real (`interface/awake.py`). The other 7,623 pass, but for one of the interface's.
+
 ## For coding: interface
 
 His hearing, voice and sight on the Mac, the adults' phones, and their pages.
@@ -66,6 +70,9 @@ His hearing, voice and sight on the Mac, the adults' phones, and their pages.
 
 - 29 Dec 2026, coding (controllers): **your trials may come out a little differently: things in the pretend room push back now** (order 79). Where his tail or side only brushed something before, and it went into `touched`, he may now stop for it, with the cause `pushing`, after 0.4 s. Then he goes on only if he's sent again,
   like after any stop. `Robot(push_back=0)` gives you the old room, to compare. I haven't run your slow trials.
+
+- **`test_allow_forbid_and_clear` fails every time on Linux** (hardware, 30 Dec 2026, at 6b6ed92): "he doesn't answer". It looks like a race. `ask` runs in a real thread while the test's own clock jumps ahead, so `Reins._serve` runs out of its 1 s before the thread's line has come.
+  I haven't proved that. **The repository also has licences now:** `LICENSING.md`. `kokoro.py`, `phones.py` and `patient.xml` are credited there, because they follow other people's. Tell me if another one does.
 
 ## For hardware
 
