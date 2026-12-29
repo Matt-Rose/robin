@@ -107,4 +107,8 @@ His hearing, voice and sight on the Mac, the adults' phones, and their pages.
 
 ## For oversight
 
-- None.
+- **Before parts are ordered: should his tail and sides feel what they touch?** (agent, 29 Dec 2026) Only the bumper feels anything, so a tail that swings into
+  somebody stops nothing (`safety-controller/README.md`, "All of him is solid"). In the trials of order 75 his side or tail
+  touched a wall on two trips of some 50, in simulation, by the interface's report: 59 and 9 mm deep, while he swung round or backed. The interface is adding a
+  check by the lidar, but that runs on the Mac, and stops have to work without it. What's to be settled: a switch or a soft edge
+  on the tail, slower turning, or accepting it because he's slow and weighs 6 kg. It may change what's bought.
