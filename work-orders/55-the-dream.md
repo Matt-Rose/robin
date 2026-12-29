@@ -1,6 +1,6 @@
 # 55 — The dream, and the pages
 
-Status: queued
+Status: done
 Component: Agent
 Grade: opus
 Size: L
@@ -67,9 +67,31 @@ Each night he sorts what he has been told, writes a page of what matters now, an
 - **Only one breakage run at a time on this Mac:** each writes 2 GB and more while it's on. If you stop one, remove the folders that it leaves in `$TMPDIR`. Look at `df` first.
 - *Small, while you're there:* five of the agent's tests fail when run as root, because root ignores a file's permissions: four in `test_agent_desk.py`, and `test_a_locked_file_isnt_replaced`. Skip them for root.
 
+**What was settled of "Your call":**
+
+- **Sonnet 5.6 dreams.** On the same ten nights Opus wrote pages that were about as good, and cost a third more. The owner has six mornings and four people of both to compare, without names. It's one line, `DREAM` in `models.py`, and `agent-nights --by` tries the other.
+- **What he's sent:** for the page the newest 60 notes, 40 that were behind the last page and 30 about a day that's near, and for a person their newest 80. So he may leave something out because he never saw it. What he looks up isn't limited by that.
+- **The lengths** are the plan's: 1,000 words for the page, 300 for a person, and 500 for the list of everybody.
+
+**What the planner asked to be told:**
+
+- **Tries and money:** a page is tried 3 times a night, and so is each person's. One night can come to 40 cents at the most, tries and all. Then whoever has no new page keeps the old one.
+- **Near a cap:** within 60 cents of one, and what the step itself may cost, no dream is begun, and he keeps his last pages. It was 40 until the day grew. With 60,000 letters a turn in which he looks things up holds up to 56 cents, so 40 would have cost somebody their answer.
+- **What was tuned,** and why it's true of any household, is in `agent/README.md`, "The dream".
+
+**Deviations:**
+
+- **The 64 nights were dreamt before two later changes:** one more sentence for the check of the lines, and the bigger day. Neither can put anything new on a page. Dreaming them again would have cost about $1.50, and that wasn't left.
+- **"Every line leads to a memory that says so" isn't quite reached.** The program holds to the "leads to". That the memory says all of it was read by Opus for 700 lines, and 15 of them said a little more. That was one try at mending, and not two.
+- **An adult's correction can only be replaced by another adult's.** The plan only said that it's a memory too.
+
 ## Outcome
 
-<!-- The executor: a short summary, pointing at where the numbers live. -->
+He dreams at night, and has a page of what matters now and one about each person. The figures are in `agent/README.md`, "The dream", for the part that it was tuned on and the part that was kept aside. Both reach 9 in 10 for all three things. No line led to a real confidence or to something that nobody had said yet, on 64 mornings.
+
+An adult reads his pages with `agent-pages` and puts one right with `agent-put-right`. A screen for that is asked of the interface in `MESSAGES.md`. He has 60,000 letters of the day in mind.
+
+**Unproven:** a real family, whose talk isn't written by a Claude. A real night, on a Mac that sleeps: that was tried on a made-up clock only. And that nothing flagged gets onto a page rests on unit tests, because the invented year has nothing flagged in it.
 
 ## Verdict
 
