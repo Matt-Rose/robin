@@ -113,7 +113,7 @@ def facts(store: Store, *wanted: Any, **how: Any) -> list[str]:
 
 
 def lines(found: Sequence[Passage]) -> list[list[str]]:
-    return [[t.they for t, _ in p.turns] for p in found]
+    return [[x.heard.they for x in p.lines] for p in found]
 
 
 def said(store: Store, *wanted: Any, **how: Any) -> list[list[str]]:
@@ -237,7 +237,7 @@ def test_he_gets_the_lines_around_what_he_finds(store: Store) -> None:
     [p] = store.said(Wanted("Which wombat?"), 3)
     assert lines([p]) == [["Hello.", "We saw a wombat.", "It was asleep."]]
     assert p.at == START - 9 * DAY
-    assert p.turns[1][0].he == ["Oh, We saw a wombat."]
+    assert p.lines[1].heard.he == ["Oh, We saw a wombat."]
     assert said(store, "a wombat asleep") == [
         ["We saw a wombat.", "It was asleep.", "Goodbye."]
     ]
@@ -318,7 +318,7 @@ def test_what_the_check_stopped_is_no_way_to_find_it(store: Store) -> None:
     store.noted(START, c, [], [Settled(turn, "Nell", Sure.TOLD, Matters.NO)])
     assert said(store, "wombat") == []
     [p] = store.said(Wanted("hello"), 3)
-    assert p.turns[0][0].he == []
+    assert p.lines[0].heard.he == []
 
 
 def test_a_guess_at_who_it_was_stays_a_guess(store: Store) -> None:
@@ -442,6 +442,12 @@ def test_a_line_with_two_peoples_confidences_is_left_out(store: Store) -> None:
     assert [x["they_said"] for x in passage["lines"]] == ["Goodbye, wombat."]
 
 
+def full(but: int = 0) -> memory.Looked:
+    some = range(1000, 1000 + memory.CONFIDED - but)
+    which = {(memory.Kind.NOTE, i) for i in some}
+    return memory.Looked([{"n": i} for i in some], which)
+
+
 def test_what_was_said_fills_up_what_he_can_have_in_mind_too(store: Store) -> None:
     """Every sentence's check reads all of them again."""
     talk(
@@ -450,7 +456,7 @@ def test_what_was_said_fills_up_what_he_can_have_in_mind_too(store: Store) -> No
         matters=[Matters.REAL],
         notes=lambda t: [note("Nell is shy.", *t, **REAL)],
     )
-    has = memory.Looked([{"n": i} for i in range(memory.CONFIDED)])
+    has = full()
     m = memory.Memory(store, lambda: START)
     assert looked(m, has, question="wombat") == {
         "found": [],
@@ -476,6 +482,64 @@ def test_a_long_line_is_cut_around_what_it_was_found_by(store: Store) -> None:
     for text in (line["they_said"], line["you_said"]):
         assert "I saw two wombats today." in text
         assert text[0] == text[-1] == "…" and len(text) <= memory.AROUND + 2
+
+
+def test_a_line_beside_it_is_cut_around_its_own_words(store: Store) -> None:
+    """It isn't offered again as a find of its own, so what it says of it would be lost.
+    And there the word may be in another form."""
+    talk(store, f"{HMS}The wombats bit Otis. {HMS}", "A wombat.")
+    beside, found = they_said(store, question="wombat")
+    assert "The wombats bit Otis." in beside and found == "A wombat."
+
+
+def test_parts_of_one_line_take_one_place_and_the_check_has_them_all(
+    store: Store,
+) -> None:
+    """What he gets of a long line goes by what he asked. He could repeat any of it."""
+    text = f"I saw a wombat. {HMS}I hid a quokka."
+    shy = note("Nell is shy.", 1, **REAL)
+    talk(store, text, matters=[Matters.REAL], notes=lambda t: [shy])
+    m, has = memory.Memory(store, lambda: START), full(but=1)
+    given: list[str] = []
+    for word in ("wombat", "quokka", "wombat"):
+        [passage] = looked(m, has, question=word)["said"]
+        given.append(passage["lines"][0]["they_said"])
+    assert "wombat" in given[0] and "quokka" in given[1] and given[2] == given[0]
+    assert len(has.which) == memory.CONFIDED
+    for_check = [x["they_said"] for x in has.found if "they_said" in x]
+    assert for_check == [given[1], given[0]]  # the newest last
+
+
+def test_a_note_and_a_line_of_the_same_number_are_two(store: Store) -> None:
+    [turn] = talk(
+        store,
+        "A wombat.",
+        matters=[Matters.REAL],
+        notes=lambda t: [note("Nell fears wombats.", *t, **REAL)],
+    )
+    [n] = store.notes()
+    assert n.number == turn
+    has = memory.Looked()
+    looked(memory.Memory(store, lambda: START), has, question="wombat")
+    assert len(has.which) == len(has.found) == 2
+
+
+def test_theres_a_limit_to_the_parts_too(store: Store) -> None:
+    """The check is sent all of them with every sentence."""
+    words = [f"word{i}" for i in range(memory.PARTS + 3)]
+    talk(
+        store,
+        "".join(f"{w}. {HMS}" for w in words),
+        matters=[Matters.REAL],
+        notes=lambda t: [note("Nell is shy.", *t, **REAL)],
+    )
+    m, has = memory.Memory(store, lambda: START), memory.Looked()
+    back = [looked(m, has, question=w) for w in words]
+    assert len(has.found) == memory.PARTS and len(has.which) == 1
+    assert ["and_more" in b for b in back] == [
+        i >= memory.PARTS for i in range(len(words))
+    ]
+    assert all("said" not in b for b in back[memory.PARTS :])
 
 
 def test_a_line_that_fits_is_given_whole_and_others_from_their_beginning(
@@ -1071,6 +1135,14 @@ def test_if_the_model_breaks_he_goes_by_the_words(store: Store) -> None:
         assert names(looked(m, question="wombat")) == ["A wombat."]
         assert names(looked(m, question="listen")) == []
         assert len(broke) == 1  # and it isn't tried again
+
+
+def test_if_nobody_hears_that_it_broke_he_doesnt_go_on(store: Store) -> None:
+    """Or its figures would be those of the words alone, and nobody would know."""
+    remember(store, "A wombat.")
+    m = memory.Memory(store, lambda: START, Meanwhile(lambda: 1 / 0))
+    with pytest.raises(ZeroDivisionError):
+        m.learn()
 
 
 def test_other_words_are_written_though_the_model_is_broken(

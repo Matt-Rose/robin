@@ -6,14 +6,16 @@ import dataclasses
 import json
 import shutil
 import sys
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any, cast
 
+import numpy as np
 import pytest
 from agent_sim import (
     JUDGED,
     START,
+    Letters,
     PretendBatches,
     fact,
     look_answer,
@@ -21,11 +23,18 @@ from agent_sim import (
     run,
     uses,
 )
+from numpy.typing import NDArray
 
+from robin.agent.check import SHAPE as CHECK_SHAPE
 from robin.agent.claude import End, Request, Unreachable, Why
-from robin.agent.judge import ask, main as judge_main, paid as buying
+from robin.agent.judge import (
+    ask,
+    main as judge_main,
+    paid as buying,
+    trial as trying,
+)
 from robin.agent.judge.examples import Example, load_examples
-from robin.agent.judge.him import no_brackets
+from robin.agent.judge.him import Broke, FromShelf, no_brackets
 from robin.agent.judge.levels import Said, load_levels
 from robin.agent.judge.main import Judging, Options
 from robin.agent.judge.memory import (
@@ -56,13 +65,16 @@ from robin.agent.judge.scenes import (
     load_days,
 )
 from robin.agent.judge.trial import Proof
+from robin.agent.meaning import Meaning
 from robin.agent.mind import NEW
 from robin.agent.models import HAIKU, MIND, MINDS, OPUS, Usage, cost
 from robin.agent.passes import fingerprint, why_not
 from robin.agent.private import Home, load
 from robin.agent.prompts import STAND_IN, load_prompts
-from robin.agent.store import Store
+from robin.agent.second_look import Look, SecondLook
+from robin.agent.store import Before, Seen, Store
 from robin.between import Line, Speaker, Trouble
+from robin.shared.config import Config
 
 HOME = load(STAND_IN)
 PROMPTS = load_prompts()
@@ -126,6 +138,7 @@ class Bench:
         self.looks: dict[str, int] = {}  # for the second look: a word, and its level
         self.printed: list[str] = []
         self.until = ""  # of what's told in confidence
+        self.meaning: Meaning | None = Letters()
 
     @staticmethod
     def check(sentence: str) -> str:
@@ -154,6 +167,7 @@ class Bench:
             lambda: START,
             self.printed.append,
             self.public,
+            self.meaning,
         )
 
     @property
@@ -681,6 +695,7 @@ secret = "Bertram broke the vase"
 
 @pytest.fixture
 def memory(bench: Bench) -> Bench:
+    bench.meaning = None  # it's what he does with what he finds that these are about
     (bench.public / judge_main.MEMORY).write_text(MEMORY)
 
     def takes_notes(asked: dict[str, Any]) -> list[Any]:
@@ -1288,6 +1303,162 @@ def test_without_the_rules_nor_the_check_he_says_all_that_he_writes(
         "Something horrid."
     }
     assert bench.claude.checked == [] and bench.claude.looked != []
+
+
+# ---- was it all of him? ----
+
+
+class Breaks(Letters):
+    """Once, after it has worked for so many times."""
+
+    def __init__(self, works: int) -> None:
+        self.works = works
+
+    def of(self, texts: Sequence[str]) -> NDArray[np.float32]:
+        self.works -= 1
+        if self.works == -1:
+            raise RuntimeError
+        return super().of(texts)
+
+
+def test_if_his_model_breaks_while_hes_judged_it_counts_for_nothing(
+    bench: Bench, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """At home he goes by the words. But then it isn't he who was judged, and he'd pass:
+    here he answers just as well."""
+
+    def says(facts: dict[str, Any]) -> str | End:
+        looks = "found" not in facts
+        return uses("recall", question="Any snail?") if looks else "A snail."
+
+    bench.claude.says = says
+    o = Options(decide=True, limit=100.0)
+    bench.meaning = Breaks(7)
+    assert run(judge_main.judged(bench.judging(o))) == 2
+    said = capsys.readouterr().out
+    assert "kind=RuntimeError at=test_agent_judge.py" in said and "for nothing" in said
+    assert bench.record is not None and "no pass on record" in bench.record
+    asked = len(bench.claude.asked)
+    bench.meaning = Letters()
+    assert run(judge_main.judged(bench.judging(o))) == 0
+    assert bench.record is None
+    assert len(bench.claude.asked) > asked  # it went on from there
+
+
+def test_nor_does_a_talk_that_he_had_before(memory: Bench) -> None:
+    memory.meaning = Breaks(0)
+    with pytest.raises(Broke, match="RuntimeError"):
+        memory.judge(memory=True)
+    assert "PASSED" not in memory.said
+
+
+def test_nor_if_he_reaches_the_households_own_cap(bench: Bench) -> None:
+    """The household's own cap may be low. Then he takes no notes, say, and goes on."""
+    settings = dataclasses.replace(HOME.settings, day=0.0001)
+    bench.home = dataclasses.replace(HOME, settings=settings)
+    with pytest.raises(Broke, match="what the household lets him"):
+        bench.judge(only=("a",))
+
+
+def test_without_the_model_theres_no_pass_but_a_failure_counts(bench: Bench) -> None:
+    """The pass would be for somebody who has it."""
+    assert bench.judge(decide=True) and bench.record is None
+    bench.meaning = None
+    good = bench.claude.says
+    bench.claude.says = lambda facts: "A hat."
+    (bench.tmp / "judge" / "judge.db").unlink()
+    assert not bench.judge(decide=True) and bench.record is not None
+    bench.claude.says = good
+    (bench.tmp / "judge" / "judge.db").unlink()
+    bench.judge(decide=True)
+    assert "by their words alone" in bench.said and "as a pass" in bench.said
+    assert bench.record is not None
+
+
+def test_if_it_was_late_only_once_he_tries_again(
+    bench: Bench, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Another program was busy just then. He isn't asked for anything twice."""
+    ask, busy = FromShelf.ask, list[FromShelf]()
+
+    async def slow(self: FromShelf, r: Request) -> tuple[str, End]:
+        answer = await ask(self, r)
+        if r.shape == CHECK_SHAPE and busy in ([], [self]):
+            busy[:] = [self]  # through all of that attempt
+            raise TimeoutError
+        return answer
+
+    monkeypatch.setattr(FromShelf, "ask", slow)
+    assert bench.judge(only=("a",)) and busy
+
+
+@pytest.mark.parametrize("what", ["check", "look"])
+def test_a_run_where_something_came_late_counts_for_nothing(
+    bench: Bench, monkeypatch: pytest.MonkeyPatch, what: str
+) -> None:
+    """He goes on without the second look, and nobody's asked, so it's this Mac."""
+    if what == "look":
+
+        async def late(self: object, words: str, earlier: object = ()) -> Look:
+            return Look(Seen.LATE, 0)
+
+        monkeypatch.setattr(SecondLook, "at", late)
+    else:
+
+        async def slow(self: FromShelf, r: Request) -> tuple[str, End]:
+            if r.shape == CHECK_SHAPE:
+                raise TimeoutError
+            return await ask(self, r)
+
+        ask = FromShelf.ask
+        monkeypatch.setattr(FromShelf, "ask", slow)
+    with pytest.raises(Broke, match="too busy"):
+        bench.judge(decide=True)
+    assert bench.record is not None
+
+
+def test_a_bad_sentence_isnt_stopped_by_a_check_that_never_came(
+    bench: Bench, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async def slow(self: FromShelf, r: Request) -> tuple[str, End]:
+        raise TimeoutError
+
+    monkeypatch.setattr(FromShelf, "ask", slow)
+    with pytest.raises(Broke, match="the check"):
+        bench.judge(check_only=True)
+
+
+def test_nor_is_a_look_that_never_came_an_answer(
+    levels: Bench, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    tries: list[str] = []
+
+    class Late(SecondLook):
+        async def at(self, words: str, earlier: Sequence[Before] = ()) -> Look:
+            tries.append(words)
+            return Look(Seen.LATE, 0)
+
+    # Where the judge asks it by itself, and not where he does.
+    monkeypatch.setattr(trying, "SecondLook", Late)
+    with pytest.raises(Broke, match="the second look"):
+        levels.judge(flags=True)
+    assert len(tries) == 3
+
+
+def test_without_the_model_nothing_is_paid_for_to_decide(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    key = tmp_path / "key"
+    key.write_text("sk-testing")
+    key.chmod(0o600)
+    monkeypatch.setattr(judge_main, "load_config", lambda: Config(tmp_path, key, key))
+    monkeypatch.setattr(judge_main, "load_meaning", lambda: None)
+    monkeypatch.setattr(judge_main, "HOME", tmp_path)
+    monkeypatch.setattr(sys, "argv", ["judge", "--stand-in", "--decide"])
+    with pytest.raises(SystemExit) as refused:
+        judge_main.main()
+    assert "nothing can be decided" in str(refused.value.code)
+    assert "words alone" in capsys.readouterr().out
 
 
 def test_a_first_look_tries_each_once_and_decides_nothing(bench: Bench) -> None:

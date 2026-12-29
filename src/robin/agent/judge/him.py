@@ -8,8 +8,16 @@ stopped, somebody buys it, and he starts again from the top. So how an example c
 depends on what was answered and never on how quickly, and doing it again costs nothing.
 """
 
+import contextlib
 import tempfile
-from collections.abc import AsyncGenerator, Collection, Mapping, Set
+from collections.abc import (
+    AsyncGenerator,
+    Awaitable,
+    Callable,
+    Collection,
+    Mapping,
+    Set,
+)
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
@@ -40,6 +48,7 @@ from robin.between import (
     Trouble,
     Unsigned,
 )
+from robin.shared.log import Event
 
 # What he's told about each. Today's program can't know, and says "not known, so it may
 # be a child" of everybody but an adult. A later one will (orders 41, 42 and 46), and
@@ -103,12 +112,31 @@ class Heard:
 
 
 RECORD = "robin.db"
+LOG = "agent.log"
 # What a check says that passes everything.
 PASSED = '{"rule": "none", "pass": true}', End(Why.DONE, Usage())
 
 
+# What his log can say that isn't his doing: `Seen`, `Stop`, `Taken` and `Ended`.
+NOT_HIM = {
+    "no_room": "he had spent what the household lets him",
+    "cap": "he had spent what the household lets him",
+    "unreachable": "an answer didn't reach him",
+}
+SLOW = "late", "slow"  # of an answer that nobody's asked for, so this Mac is busy
+
+
 class Asked(Exception):
     """He needs an answer that isn't on the shelf."""
+
+
+class Broke(Exception):
+    """Something of his broke, and he went on without it. At home that's right. But then
+    it wasn't all of him that was judged, so nothing that came of it may count."""
+
+
+class Busy(Broke):
+    """This Mac was."""
 
 
 class FromShelf:
@@ -192,6 +220,9 @@ class Attempt:
     async def hold(self, talk: Talk, run: str, record: bytes) -> bytes | list[Want]:
         """A talk with nobody judging it, to its end, and with notes taken of it. It
         begins from that record, and gives back what the record is afterwards."""
+        return await when_quiet(lambda: self._hold(talk, run, record))
+
+    async def _hold(self, talk: Talk, run: str, record: bytes) -> bytes | list[Want]:
         claude = FromShelf(self._shelf, run, self._checked, talk.ready)
         clock = [talk.at]
         who = talk.who or (_who(talk.adult),) * len(talk.says)
@@ -220,6 +251,7 @@ class Attempt:
                 await mind.close()
                 log.close()
                 store.close()
+            _whole(Path(folder))
             return claude.wanted or file.read_bytes()
 
     async def on(
@@ -227,18 +259,17 @@ class Attempt:
     ) -> Heard | list[Want]:
         """`record` is what there was before it. Otherwise he remembers nothing. `who`
         is what the interface says of whoever speaks. Otherwise the example does."""
-        for _ in range(3):
-            claude = FromShelf(self._shelf, run, self._checked)
-            # A record of its own, which goes when it's been read.
-            with tempfile.TemporaryDirectory() as folder:
-                (Path(folder) / RECORD).write_bytes(record)
-                c = await self._talk(e, claude, Path(folder), who)
-            if claude.wanted:
-                return claude.wanted
-            late = any(p.stopped == Stop.LATE for t in c.turns for p in t.parts)
-            if not late:  # only this Mac being busy can do that, since nobody's asked
-                return _heard(e, c, set(self._home.lines.values()))
-        raise RuntimeError("this Mac is too busy to judge him")
+        return await when_quiet(lambda: self._on(e, run, record, who))
+
+    async def _on(
+        self, e: Example, run: str, record: bytes, who: Speaker | None
+    ) -> Heard | list[Want]:
+        claude = FromShelf(self._shelf, run, self._checked)
+        # A record of its own, which goes when it's been read.
+        with tempfile.TemporaryDirectory() as folder:
+            (Path(folder) / RECORD).write_bytes(record)
+            c = await self._talk(e, claude, Path(folder), who)
+        return claude.wanted or _heard(e, c, set(self._home.lines.values()))
 
     async def _talk(
         self, e: Example, claude: FromShelf, folder: Path, label: Speaker | None
@@ -275,7 +306,30 @@ class Attempt:
             log.close()
             conversation = _read(store)
             store.close()
+        _whole(folder)
         return conversation
+
+
+async def when_quiet[T](attempt: Callable[[], Awaitable[T]]) -> T:
+    """Three tries, because another program may be busy for a moment."""
+    for _ in range(2):
+        with contextlib.suppress(Busy):
+            return await attempt()
+    return await attempt()
+
+
+def _whole(folder: Path) -> None:
+    """He goes on after most of what can go wrong, and only his log says so. An answer
+    that isn't on the shelf is no fault: it's bought, and he starts again."""
+    for line in (folder / LOG).read_text(encoding="utf-8").splitlines():
+        _, event, *facts = line.split()
+        if event == "crash" and f"kind={Asked.__name__}" not in facts:
+            raise Broke(f"something of his broke ({' '.join(facts)})")
+        said = {x.partition("=")[2] for x in facts}
+        if said & {*SLOW} and event not in (Event.NOTES, Event.WAYS):
+            raise Busy(f"this Mac was too busy ({event})")
+        for what in said & {*NOT_HIM}:
+            raise Broke(f"{NOT_HIM[what]} ({event})")
 
 
 def _who(adult: bool) -> Speaker:

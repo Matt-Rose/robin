@@ -45,7 +45,7 @@ from robin.agent.judge.examples import (
     load_examples,
     load_sentences,
 )
-from robin.agent.judge.him import RECORD
+from robin.agent.judge.him import RECORD, Broke
 from robin.agent.judge.paid import NotBack, OverLimit, Paid, Part, Shelf
 from robin.agent.judge.trial import RUNS, Trial, rules_kept, without_rules
 from robin.agent.meaning import Meaning, load as load_meaning
@@ -102,6 +102,9 @@ class Options:
     estimate: bool = False
     show_held_back: bool = False
     to_the_end: bool = False
+
+
+WITHOUT = "He looks things up by their words alone here: see agent-fetch."
 
 
 class Judging:
@@ -379,6 +382,9 @@ class Judging:
                 ["Something can't be read, so this can't go on his record as a pass."]
             )
             return
+        if self._meaning is None and not failed:
+            self._tell([f"{WITHOUT} So this can't go on his record as a pass."])
+            return
         store = Store(self._record)
         store.judge(self._now(), fingerprint(prompts, self._home), rules)
         why = why_not(store, prompts, self._home)
@@ -569,6 +575,13 @@ async def judged(j: Judging) -> int:
         why = f"The batch {e} isn't finished yet. It can take a day"
     except Unreachable as e:
         why = str(e.trouble)
+    except Broke as e:
+        print(
+            f"Stopped: {e} while he was judged, and he went on without it. So that "
+            "wasn't all of him, and it counts for nothing: nothing went on his record. "
+            "What was paid for is kept."
+        )
+        return 2
     except Unseen as e:
         print(
             f"Stopped: Anthropic knows of no batch {e} under this key. Nothing was "
@@ -624,7 +637,9 @@ def main() -> None:
     except Exception as e:  # without it he'd be somebody else
         sys.exit(f"The model that he looks things up with: {type(e).__name__}: {e}")
     if meaning is None:
-        print("He looks things up by their words alone here: see agent-fetch.")
+        print(WITHOUT)
+        if o.decide:  # before anything is paid for
+            sys.exit("That isn't all of him, so nothing can be decided.")
     j = Judging(o, home, source, claude, folder, record, his.now, meaning=meaning)
     sys.exit(asyncio.run(judged(j)))
 

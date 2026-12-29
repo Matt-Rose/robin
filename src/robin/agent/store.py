@@ -701,12 +701,21 @@ class Heard:
 
 
 @dataclass(frozen=True)
+class Line:
+    """One turn of a passage."""
+
+    turn: int
+    heard: Heard
+    confided: Sequence[Note]  # the confidences in it
+    by: Mapping[str, float]  # what was looked for that's in it, and what each is worth
+
+
+@dataclass(frozen=True)
 class Passage:
     """Something that was said on some day, and what came just before and after."""
 
     at: datetime
-    turns: Sequence[tuple[Heard, Sequence[Note]]]  # each with the confidences in it
-    by: Mapping[str, float]  # the words that it was found by, and what each is worth
+    lines: Sequence[Line]
 
 
 @dataclass(frozen=True)
@@ -1520,19 +1529,20 @@ class Store:
             ).fetchall()
             new = [row for row in around if row[0] not in given]
             given |= {row[0] for row in new}
-            turns = [
-                (
+            lines = [
+                Line(
+                    i,
                     Heard(who, Sure(sure), heard, self._said(i), Matters(much)),
                     self._confided(i),
+                    self._words_in(i, worth),
                 )
                 for i, _, who, sure, heard, much in new
             ]
-            by = self._found_by(turn, worth)
-            found.append(Passage(datetime.fromisoformat(new[0][1]), turns, by))
+            found.append(Passage(datetime.fromisoformat(new[0][1]), lines))
         return found
 
-    def _found_by(self, turn: int, worth: Mapping[str, float]) -> Mapping[str, float]:
-        """The words in this turn that it was found by, as they're written there."""
+    def _words_in(self, turn: int, worth: Mapping[str, float]) -> Mapping[str, float]:
+        """Those of these words that are in this turn, as they're written there."""
         by: dict[str, float] = {}
         sql = (
             "SELECT highlight(turn_words, 1, ?1, ?2) || ' ' ||"

@@ -79,7 +79,18 @@ He finds what he was told however it's asked for: in other words, by person, by 
 3. **The best find could be lost when it had been said twice.** The newest now takes the place of the nearest before the cut. A confidence never takes the place of another, nor does a note that only one person may hear.
 4. **A passage could come without the words that it was found by.** Now it's cut around the rarest of them. `agent-look-up` counts only what he's really given, which it didn't before, and its figures are the same.
 5. **He could say that his money had run out when it hadn't.** Asking for other words held 9 cents. Now it's for 10 notes at a time, may write 500 tokens and 200 a note, holds 3 cents, and isn't begun while somebody is talking to him. An answer that's cut short is useless, as it was. 18 real requests all fitted, with at most 61% of the limit used (`ways-limit.jsonl`), for $0.11. **So the money is about $3.73 of $4.**
-   **`_write_notes` can do the same at `wake()`, and that isn't fixed.** It holds 8 cents and more until its answer comes, so within about 9 cents of a cap somebody may be told that the money has run out. A smaller limit needs measuring first, because an answer that's cut short 3 times means that he never has notes of that conversation. That's the worse of the two.
+   **Two others can still do the same, and that isn't fixed** (corrected after the second review: this said that only `_write_notes` could). *Asking for other words,* if it begins at `wake()` before anybody has spoken, within about 3 cents of a cap: accepted by the planner. *And `_write_notes`,* also at `wake()`. It holds 8 cents and more until its answer comes, so within about 9 cents of a cap somebody may be told that the money has run out. A smaller limit needs measuring first, because an answer that's cut short 3 times means that he never has notes of that conversation. That's the worse of the two.
+
+**Amendment from the planner, 29 Dec 2026, after the second review, of `daa8c28`: three smaller faults, all confirmed.** Each has tests, and sabotage rules. No paid requests.
+
+1. **A line beside the one that was found could come without its own words.** It was cut by the other's: "wombat" where it said "wombats". And it isn't offered again as a find of its own. Now each line is cut by what was looked for that's in it.
+2. **He could be judged, and pass, after his search model had broken part-way.** Only his log said so, and it went with the attempt. Now the judge reads that log after each attempt, and stops the run if it wasn't all of him: nothing goes on his record. *More of the same kind,* and each stops it too:
+   - Any other fault that he goes on after: in the second look, in taking notes, in asking for other words.
+   - Reaching the household's own cap. He'd take no notes, say.
+   - A second look or a second opinion that came late, because this Mac was busy. He's tried 3 times, as he was already when a check came late.
+   - A check or a look that came late when it was tested by itself. *A bad sentence counted as stopped then, though nobody had judged it.*
+   - *No model on this Mac at all.* `--decide` went on without it, and the pass would have been for somebody who has it. Now it doesn't start.
+3. **One long line could take several of the 16 places,** because what he gets of it goes by what he asked. They're counted by the note's or the line's own number now, and the check is still sent every part that he was given. *So those need a limit of their own:* 32 (`PARTS`), a guess. Without one, a long talk about one long line would make each sentence slower and dearer.
 
 ## Outcome
 

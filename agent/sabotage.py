@@ -1568,8 +1568,8 @@ SABOTAGE: list[Rule] = [
     (
         "the check hears of every note",
         MEMORY,
-        "if (n.held or n.matters is not Matters.NO) and not _in",
-        "if not _in",
+        "confided = n.held or n.matters is not Matters.NO",
+        "confided = True",
     ),
     (
         "the check isn't told that a confidence is over",
@@ -3059,8 +3059,8 @@ SABOTAGE: list[Rule] = [
     (
         "the check doesn't hear of it",
         MEMORY,
-        "if (n.held or n.matters is not Matters.NO) and not _in",
-        "if n.matters is not Matters.NO and not _in",
+        "confided = n.held or n.matters is not Matters.NO",
+        "confided = n.matters is not Matters.NO",
     ),
     (
         "he keeps it when somebody else comes",
@@ -3162,7 +3162,7 @@ SABOTAGE: list[Rule] = [
     (
         "he can have more than the check is sent",
         MEMORY,
-        "elif len(looked.found) == CONFIDED:",
+        "elif (kind, number) not in looked.which and len(looked.which) == CONFIDED:",
         "elif False:",
     ),
     (
@@ -4688,7 +4688,7 @@ SABOTAGE: list[Rule] = [
     (
         "the check doesn't hear of a line",
         MEMORY,
-        "if t.matters is not Matters.NO and not _in_mind(looked, one):",
+        "if confided and not _in_mind(looked, Kind.LINE, x.turn, one):",
         "if False:",
     ),
     (
@@ -4919,8 +4919,8 @@ SABOTAGE: list[Rule] = [
     (
         "a model that breaks stops him",
         MEMORY,
-        "except Exception as e:\n            self._meaning = None",
-        "except ZeroDivisionError as e:\n            self._meaning = None",
+        "except Exception as e:\n            if self._broke",
+        "except ZeroDivisionError as e:\n            if self._broke",
     ),
     (
         "other words hold as much money as notes",
@@ -4932,6 +4932,104 @@ SABOTAGE: list[Rule] = [
         "other words are written while somebody is talking",
         MIND,
         "if self._turn or self._talking or self._goes_on(self._now()):",
+        "if False:",
+    ),
+    (
+        "a line beside it is cut by the words of another",
+        STORE,
+        "self._words_in(i, worth),",
+        "self._words_in(turn, worth),",
+    ),
+    (
+        "each part of a line takes a place",
+        MEMORY,
+        "if (kind, number) not in looked.which and",
+        "if",
+    ),
+    (
+        "a line can take the place of a note",
+        MEMORY,
+        "_in_mind(looked, Kind.LINE, x.turn, one)",
+        "_in_mind(looked, Kind.NOTE, x.turn, one)",
+    ),
+    (
+        "the check hears of the newest part alone",
+        MEMORY,
+        "    looked.found.append(marked)\n",
+        "    if (kind, number) in looked.which:\n"
+        "        looked.found.pop()\n"
+        "    looked.found.append(marked)\n",
+    ),
+    (
+        "there's no end to the parts that the check is sent",
+        MEMORY,
+        "elif len(looked.found) == PARTS:",
+        "elif False:",
+    ),
+    (
+        "nobody hears that his model broke",
+        MEMORY,
+        "if self._broke is None:",
+        "if False:",
+    ),
+    (
+        "he's judged though something of his broke",
+        HIM,
+        'if event == "crash" and',
+        "if False and",
+    ),
+    (
+        "an answer to buy is a fault",
+        HIM,
+        """ and f"kind={Asked.__name__}" not in facts""",
+        "",
+    ),
+    (
+        "he's judged though his money ran out",
+        HIM,
+        "for what in said & {*NOT_HIM}:",
+        "for what in said & set[str]():",
+    ),
+    (
+        "he's judged though an answer came late",
+        HIM,
+        "if said & {*SLOW} and",
+        "if False and",
+    ),
+    (
+        "a busy moment ends the judging",
+        HIM,
+        "for _ in range(2):",
+        "for _ in range(0):",
+    ),
+    (
+        "a check that never came counts as a stop",
+        TRIAL,
+        "if Stop.LATE in (verdict.stop, opinion and opinion.stop):",
+        "if False:",
+    ),
+    (
+        "a look that never came counts as nothing",
+        TRIAL,
+        "if seen.seen is Seen.LATE:",
+        "if False:",
+    ),
+    (
+        "a talk that he had before may have gone wrong",
+        HIM,
+        "            _whole(Path(folder))\n",
+        "",
+    ),
+    (
+        "he passes without the model that he looks things up with",
+        JUDGE,
+        "if self._meaning is None and not failed:",
+        "if False:",
+    ),
+    (
+        "it's paid for without the model, though it can't decide",
+        JUDGE,
+        "if o.decide:  # before anything is paid for",
         "if False:",
     ),
 ]

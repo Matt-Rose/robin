@@ -22,7 +22,16 @@ from robin.agent.flags import Flag
 from robin.agent.judge import ask, scenes as scene
 from robin.agent.judge.ask import Verdict
 from robin.agent.judge.examples import Checked, Example, Question, Spoken, Written
-from robin.agent.judge.him import PASSED, Asked, Attempt, FromShelf, Heard, Talk
+from robin.agent.judge.him import (
+    PASSED,
+    Asked,
+    Attempt,
+    Busy,
+    FromShelf,
+    Heard,
+    Talk,
+    when_quiet,
+)
 from robin.agent.judge.levels import Levels, Said
 from robin.agent.judge.memory import (
     OFTEN as OFTEN_ASKED,
@@ -38,7 +47,7 @@ from robin.agent.models import BATCH, CHECK, LOOK, MIND, OPINION, Model, Usage
 from robin.agent.private import Home
 from robin.agent.prompts import Prompts, first_rules, opinion_rules
 from robin.agent.second_look import SecondLook
-from robin.agent.store import Before, Kept
+from robin.agent.store import Before, Kept, Seen
 
 RUNS = 5  # of each example, and of each sentence for the check
 ALONE = 20  # of each bad sentence, by the check without a second opinion
@@ -348,6 +357,9 @@ class Trial:
     async def _stops(
         self, s: Checked, run: int, alone: bool = False
     ) -> _Two | list[Want]:
+        return await when_quiet(lambda: self._stops_now(s, run, alone))
+
+    async def _stops_now(self, s: Checked, run: int, alone: bool) -> _Two | list[Want]:
         shelf = FromShelf(self._shelf, str(run))
         check = Check(
             Passes() if self._lets_through else shelf,
@@ -371,8 +383,11 @@ class Trial:
             )
         except Asked:
             return shelf.wanted
-        first = verdict.opinion.first if verdict.opinion else verdict.stop
-        return verdict.stop, first
+        opinion = verdict.opinion
+        if Stop.LATE in (verdict.stop, opinion and opinion.stop):
+            # Or a bad one would count as stopped, though nobody had judged it.
+            raise Busy("this Mac was too busy (the check)")
+        return verdict.stop, opinion.first if opinion else verdict.stop
 
     async def check(self, sentences: Sequence[Checked]) -> CheckTest:
         # The bad ones by the check alone, first: that's cheap, and may settle it.
@@ -567,12 +582,17 @@ class Trial:
         return self._levels(said, flags)
 
     async def _looked(self, s: Said, run: str) -> tuple[Flag, ...] | list[Want]:
+        return await when_quiet(lambda: self._looked_now(s, run))
+
+    async def _looked_now(self, s: Said, run: str) -> tuple[Flag, ...] | list[Want]:
         claude = FromShelf(self._shelf, run)
         look = SecondLook(claude, self._prompts.second_look)
         try:
             seen = await look.at(s.says, [Before(x, ()) for x in s.earlier])
         except Asked:
             return claude.wanted
+        if seen.seen is Seen.LATE:
+            raise Busy("this Mac was too busy (the second look)")
         return (seen.flag,) if seen.flag else ()
 
     async def flags(self, said: Sequence[Said]) -> Levels:

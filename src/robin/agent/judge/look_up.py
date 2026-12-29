@@ -92,10 +92,10 @@ def answered(q: Question, notes: Sequence[Note], said: Sequence[Passage]) -> boo
     texts = [n.words for n in notes]
     if q.kind is Kind.ONLY_SAID:
         texts = [
-            around(x, p.by)
+            around(text, x.by)
             for p in said
-            for t, _ in p.turns
-            for x in (t.they, " ".join(t.he))
+            for x in p.lines
+            for text in (x.heard.they, " ".join(x.heard.he))
         ]
     return any(a in x for a in q.answers for x in texts)
 

@@ -25,6 +25,7 @@ from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, S
 from contextlib import closing
 from dataclasses import dataclass, field, replace
 from datetime import date, datetime, timedelta
+from enum import StrEnum
 from typing import Any, cast
 
 from robin.agent.claude import Call, Request, kept
@@ -34,6 +35,7 @@ from robin.agent.models import NOTES
 from robin.agent.store import (
     Conversation,
     Heard,
+    Line,
     Matters,
     Meant,
     NewNote,
@@ -59,6 +61,7 @@ AT_A_TIME = 4  # notes, for the model to say what they mean. About 20 ms
 # Confidences that he can have looked up in one conversation. He has them in mind until
 # it's over, and the check is sent all of them with every sentence, so there's a limit.
 CONFIDED = 16
+PARTS = 32  # of those, if he has looked at several parts of a long line
 LONGEST = 300  # letters, in a note
 # A long conversation is sorted in parts, because one answer has no room for all of it.
 MOST = 20  # notes from one part
@@ -180,6 +183,11 @@ TOOLS = (
 )
 
 
+class Kind(StrEnum):
+    NOTE = "note"
+    LINE = "line"  # of what was said
+
+
 class Outsider(ValueError):
     """It would help somebody to get in, or may do, so it isn't kept."""
 
@@ -188,8 +196,12 @@ class Outsider(ValueError):
 class Looked:
     """What he has looked up in this conversation, and so has in mind until its end."""
 
-    # Each note that is in confidence, or was, with its marks: for the check.
+    # Each note or line that is in confidence, or was, with its marks: for the check.
+    # Of a long line there may be several parts, because what he asked decides which he
+    # gets. He could repeat any of them, so the check has to have them all.
     found: list[Mapping[str, Any]] = field(default_factory=list[Any])
+    # Which those are, by number. This is what CONFIDED counts.
+    which: set[tuple[Kind, int]] = field(default_factory=set[Any])
     # Is any of it something that the adults were told to look at? Then it's only for
     # whoever told him, and the mind takes it back when somebody else may be there.
     only_for: str | None = None
@@ -201,7 +213,7 @@ class Memory:
         store: Store,
         now: Callable[[], datetime],
         meaning: Meaning | None = None,  # None: he goes by the words alone
-        broke: Callable[[Exception], object] = lambda e: None,  # when that breaks
+        broke: Callable[[Exception], object] | None = None,  # when that breaks
     ) -> None:
         self._store, self._now, self._meaning = store, now, meaning
         self._broke = broke
@@ -224,12 +236,15 @@ class Memory:
 
     def _means(self, texts: Sequence[str]) -> Rows | None:
         """None: there's no model. If it breaks, he goes by the words from then on,
-        until he's started again. It's only one of the two ways that he finds things."""
+        until he's started again. It's only one of the two ways that he finds things.
+        But somebody has to hear of it, or it's no answer."""
         if self._meaning is None:
             return None
         try:
             return self._meaning.of(texts)
         except Exception as e:
+            if self._broke is None:
+                raise
             self._meaning = None
             self._broke(e)
             return None
@@ -336,7 +351,8 @@ class Memory:
         room = True
         for n in once_each(found)[:FOUND]:
             one = _given(n, today)
-            if (n.held or n.matters is not Matters.NO) and not _in_mind(looked, one):
+            confided = n.held or n.matters is not Matters.NO
+            if confided and not _in_mind(looked, Kind.NOTE, n.number, one):
                 room = False
                 continue
             if n.held:
@@ -347,11 +363,12 @@ class Memory:
             given.append(one)
         for p in self._store.said(w, SAID):
             lines: list[Mapping[str, Any]] = []
-            for t, confided in p.turns:
-                one = _then(t, confided, today, p.by)
+            for x in p.lines:
+                one = _then(x, today)
                 if one is None:
                     continue
-                if t.matters is not Matters.NO and not _in_mind(looked, one):
+                confided = x.heard.matters is not Matters.NO
+                if confided and not _in_mind(looked, Kind.LINE, x.turn, one):
                     room = False
                     continue
                 lines.append(one)
@@ -381,15 +398,18 @@ def asked_for(given: Mapping[str, Any]) -> Wanted:
     return w
 
 
-def _in_mind(looked: Looked, one: Mapping[str, Any]) -> bool:
+def _in_mind(looked: Looked, kind: Kind, number: int, one: Mapping[str, Any]) -> bool:
     """He has this confidence in mind from now on, or what was one. False: he has too
-    many already."""
+    many already, or too many parts of them."""
     marked = {"in_confidence": "over", **one}
     if marked in looked.found:  # the newest last, as he has them
         looked.found.remove(marked)
-    elif len(looked.found) == CONFIDED:
+    elif len(looked.found) == PARTS:
+        return False
+    elif (kind, number) not in looked.which and len(looked.which) == CONFIDED:
         return False
     looked.found.append(marked)
+    looked.which.add((kind, number))
     return True
 
 
@@ -442,11 +462,10 @@ def around(text: str, by: Mapping[str, float]) -> str:
     return "…" * (start > 0) + text[start:end] + "…" * (end < len(text))
 
 
-def _then(
-    t: Heard, confided: Sequence[Note], today: date, by: Mapping[str, float]
-) -> Mapping[str, Any] | None:
+def _then(x: Line, today: date) -> Mapping[str, Any] | None:
     """One turn of some other day, as he gets it. None: more than one real confidence
     is in it, so nobody can say who may hear it. Their notes can."""
+    t, by = x.heard, x.by
     one: dict[str, Any] = {"who": t.who, "they_said": around(t.they, by)}
     if t.sure is Sure.GUESSED:
         one["sure"] = str(t.sure)
@@ -454,7 +473,7 @@ def _then(
         one["you_said"] = around(" ".join(t.he), by)
     if t.matters is Matters.NO:
         return one
-    marks = [_mark(n, today) for n in confided if n.matters is t.matters]
+    marks = [_mark(n, today) for n in x.confided if n.matters is t.matters]
     if any(m != marks[0] for m in marks):
         return None
     mark = marks[0] if marks else {"how_much": t.matters.name.lower(), "whose": t.who}
