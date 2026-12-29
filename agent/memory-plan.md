@@ -1,6 +1,6 @@
 # What his memory grows into
 
-**Agreed with the owner, 27 Dec 2026. The day, who said it, and what's told in confidence are built** (order 53), so `README.md` has them now, under "Memory" and "Who is there". What's left here is for orders 54 and 55. It came from a talk with the owner. Each point says whose it is: **decided** by the owner, or *proposed* by the agent's planner. The owner has read all of it and likes it, but only what's marked as decided is their own choice.
+**Agreed with the owner, 27 Dec 2026. The day, who said it, and what's told in confidence are built** (order 53), and so is looking things up (order 54). `README.md` has them now, under "Memory" and "Who is there". What's left here is for order 55. It came from a talk with the owner. Each point says whose it is: **decided** by the owner, or *proposed* by the agent's planner. The owner has read all of it and likes it, but only what's marked as decided is their own choice.
 
 ## In short
 
@@ -12,7 +12,7 @@ He has one long day at a time, which is built, and dreams at night. At night he 
 | **Top of mind** | One page, written afresh each night | A day | The newest 2,000 words of his notes |
 | **People** | A page for each person, visitors too, with what lasts about them (decided) | Rewritten when there's something new | Only what an adult has written in the private folder |
 | **Memories** | One fact each, with who said it and when | **For ever, until somebody deletes it, and visitors' too:** some come once a year (decided) | Built |
-| **Transcripts** | Every word, as he heard it | **12 months** (decided) | Kept, but he can't search them |
+| **Transcripts** | Every word, as he heard it | **12 months** (decided) | Built, and he can search them |
 
 **He has all of this before the children first meet him** (decided). They'll remember that day, so he should too.
 
@@ -20,7 +20,7 @@ He has one long day at a time, which is built, and dreams at night. At night he 
 
 Once a night, nobody waits for it. If the Mac was asleep, it's done at the next start.
 
-1. **He sorts the day's new memories.** For each: whom it's about, which date it's about if there is one, other words that somebody might look for it by, and whether it takes the place of an older one.
+1. **He sorts the day's new memories.** For each: whom it's about, which date it's about if there is one, and whether it takes the place of an older one.
 2. **He writes the page,** at most 1,000 words: what's going on now, and what's coming.
 3. **He brings people's pages up to date,** for whoever he has learnt something new about.
 
@@ -45,14 +45,6 @@ Once a night, nobody waits for it. If the Mac was asleep, it's done at the next 
 - *No real confidence is on it,* because it's in front of him whoever is there.
 - *It's written so that the person could read it.* They may well ask, "What do you know about me?" So it says what somebody does and likes, and when that was, and not what he makes of them: "often asks to go first", never "is bossy". A child shouldn't be held to what they were like at six.
 - *The adults can read each one, and put it right.* What they say counts as a memory too, or it'd be lost the next time that the page is written.
-
-## Looking things up
-
-- **By words and by meaning together** (decided: "quite rich and semantic"). "Ballet" should find the dance show. *The part that knows meaning is a small open model on this Mac, of about 100 MB, used as it comes: nothing is trained, and nothing is sent anywhere.* It turns a sentence into a list of numbers, and sentences that mean much the same get similar ones. Those are kept with the memory, and go with it.
-  *There's a simpler way to try beside it:* while he dreams he writes down other words that somebody might look for each memory by. Both are tried on the invented year, and the model stays only if it finds what the words don't.
-- *By person and by date too:* "what did I tell you last summer?"
-- **The transcripts too** (decided). *He gets the few lines around what he finds, never those that are flagged, and those told in confidence with their mark.*
-- **Every memory he's given has its date,** and he's told to use it (decided). What somebody liked two years ago may not be so now. *He speaks of old things as the past, and never brings up by himself something that would embarrass somebody who has grown up since.*
 
 ## Pictures
 

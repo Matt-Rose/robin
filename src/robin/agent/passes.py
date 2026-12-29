@@ -6,10 +6,10 @@ child tries him: `--supervised` is refused, and no switch gets past that.
     why_not(store, prompts, home)    # None: he may. Otherwise, why he mayn't
 
 A pass is tied to everything that his answers depend on: his instructions, the check's,
-the second opinion's, the second look's and those for taking notes, his tools, the
-models and their effort, and all that's read from his folder, except DOESNT_COUNT.
-Change any of it and he's somebody that nobody has judged. Design: agent/README.md, "How
-we'll know it's good".
+the second opinion's, the second look's, those for taking notes and for finding them,
+his tools, the models and their effort, and all that's read from his folder, except
+DOESNT_COUNT. Change any of it and he's somebody that nobody has judged. Design:
+agent/README.md, "How we'll know it's good".
 """
 
 import hashlib
@@ -19,8 +19,10 @@ from dataclasses import asdict
 
 from robin.agent.battery import MEANS, NOT_KNOWN, SAY_SO
 from robin.agent.check import LEFT_OUT, SHAPE as CHECK_SHAPE
+from robin.agent.meaning import SHA256
 from robin.agent.memory import SHAPE as NOTES_SHAPE, TOOLS
 from robin.agent.models import CHECK, LOOK, MIND, NOTES, OPINION
+from robin.agent.other_words import SHAPE as WAYS_SHAPE
 from robin.agent.private import Home
 from robin.agent.prompts import Prompts, check_rules, instructions
 from robin.agent.second_look import SHAPE as LOOK_SHAPE
@@ -67,8 +69,9 @@ def fingerprint(p: Prompts, home: Home) -> str:
         "never": sorted(p.never),
         "second look": p.second_look,
         "notes": p.notes,  # what's in confidence is decided there
+        "looking up": [p.ways, SHA256],
         "tools": TOOLS,
-        "shapes": [CHECK_SHAPE, LOOK_SHAPE, NOTES_SHAPE],
+        "shapes": [CHECK_SHAPE, LOOK_SHAPE, NOTES_SHAPE, WAYS_SHAPE],
         "models": [(m.name, m.effort, m.thinks, m.most) for m in models],
         "home": {**made_from, "settings": counts},
     }

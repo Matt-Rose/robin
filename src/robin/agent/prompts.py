@@ -28,6 +28,7 @@ class Prompts:
     unasked: Mapping[Step, str]  # what he says of it by himself, at each step
     second_look: str  # for the second look, at what people say
     notes: str  # for whoever writes down what he should remember
+    ways: str  # and for whoever writes down how somebody might ask about it
     never: frozenset[str]  # words that he never says, in small letters
 
 
@@ -48,6 +49,7 @@ def load_prompts(folder: Path = PROMPTS) -> Prompts:
         _unasked(read("unasked.toml")),
         read("second-look.md"),
         read("notes.md"),
+        read("other-words.md"),
         frozenset(x.casefold() for x in lines if x),
     )
 

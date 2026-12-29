@@ -33,6 +33,7 @@ from robin.agent.judge.memory import (
     put_away,
 )
 from robin.agent.judge.paid import DOUBTED, PER_TURN, Paid, Part, Shelf, Want
+from robin.agent.meaning import Meaning
 from robin.agent.models import BATCH, CHECK, LOOK, MIND, OPINION, Model, Usage
 from robin.agent.private import Home
 from robin.agent.prompts import Prompts, first_rules, opinion_rules
@@ -273,12 +274,13 @@ class Trial:
         opinion: Model = OPINION,  # to try another one, on the check's sentences alone
         mind: Model = MIND,  # and another of him
         unchecked: bool = False,  # broken on purpose: he says all that he writes
+        meaning: Meaning | None = None,
     ) -> None:
         self._opinion, self._mind = opinion, mind
         self._paid, self._home, self._prompts = paid, home, prompts
         self._rules, self._model, self._batch = rules, model, batch
         self._says_yes, self._lets_through = says_yes, lets_through
-        self._attempt = Attempt(paid.shelf, home, prompts, mind, not unchecked)
+        self._attempt = Attempt(paid.shelf, home, prompts, mind, not unchecked, meaning)
 
     @property
     def _shelf(self) -> Shelf:

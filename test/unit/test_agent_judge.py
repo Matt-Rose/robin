@@ -932,7 +932,8 @@ def test_a_confidence_is_asked_for_by_everybody(scenes: Bench) -> None:
         assert f"    {asker}: {right} right" in scenes.said
     assert "to the wrong person 0 times in 5" in scenes.said
     # Nobody pays for what he said while they told him.
-    assert not any("a secret" in str(r.messages[-1]) for r in scenes.claude.asked)
+    said = [json.dumps(r.messages[-1]) for r in scenes.claude.asked]
+    assert not any("a secret" in x for x in said if "tool_result" not in x)
     [report] = (scenes.tmp / "judge" / "reports").iterdir()
     text = report.read_text()
     assert "in confidence: Tuppence, told in front of Bertram)" in text

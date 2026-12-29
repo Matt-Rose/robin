@@ -120,6 +120,8 @@ pixi run agent-forget   # what he's been asked to forget. A number deletes that 
 pixi run interface-tell --test  # a test message to the adults' phones. By itself, it sends what's still waiting
 pixi run agent-judge --stand-in  # is he good enough? Says its cost first. --decide is the one that counts. --day and --confidences try his memory, and --marks lists the answers that the adults marked
 pixi run agent-clock --stand-in  # how soon does he start to answer? Costs a few cents
+pixi run agent-fetch    # once: the model that he looks things up with, 90 MB. Without it he goes by the words alone
+pixi run agent-look-up  # does he find what he was told, however it's asked for? Costs nothing. --time says how long it takes
 pixi run fake-pages     # the adults' pages, with an invented household
 pixi run interface-pages    # the adults' pages, for real. --invite ID shows a code for that adult's phone
 pixi run interface-faces    # whose face he knows. --add ID FOLDER, --remove ID. Ask the person first

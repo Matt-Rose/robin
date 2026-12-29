@@ -18,18 +18,29 @@ The adults' pages (desk.py) are a program of their own, and he may be writing me
 """
 
 import json
+import math
 import os
 import re
 import sqlite3
 import time
 import unicodedata
-from collections.abc import Collection, Generator, Mapping, Sequence
+from collections import defaultdict
+from collections.abc import (
+    Collection,
+    Generator,
+    Iterator,
+    Mapping,
+    Sequence,
+)
 from contextlib import closing, contextmanager
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from enum import IntEnum, StrEnum
 from pathlib import Path
 from typing import Any, cast
+
+import numpy as np
+from numpy.typing import NDArray
 
 from robin.agent.flags import PRIORITY, TODAY, Flag, Source, Subject, told
 from robin.agent.who import SURE
@@ -51,9 +62,20 @@ HOME = Path("~/Library/Application Support/robin")
 _LITTLE = frozenset(
     "a about all and any are as at be been but by did does for from had has have he "
     "her him his how i if in is it its me of on our she some that the their them there "
-    "they this to us was we were what when where which who why with you your".split()
+    "they this to us was we were what when where which who why with you your "
+    "s t d ll m re ve".split()  # the ends of it's, don't, I'd and so on
 )
-VERSION = 10
+# Looking things up. How much of what's asked for has to be in something, going by how
+# rare each word is, or how nearly it has to mean the same: under both it's only the
+# nearest that there happens to be. The two count for as much as each other.
+NEAR = 0.25
+ALIKE = 0.35
+OTHER = 0.5  # what a word is worth that only might be in it
+THEIRS = 0.5  # and what it adds that it's from or about whoever it should be
+ASKED = 30  # words of what's asked for. A question has no more
+FULL = 127  # a meaning is kept as whole numbers up to this
+AT_A_TIME = 200  # of the nearest are looked at, to see whether he may have them
+VERSION = 11
 _TABLES = """
 CREATE TABLE conversations (
     id INTEGER PRIMARY KEY, began TEXT NOT NULL, supervised INTEGER NOT NULL,
@@ -251,6 +273,69 @@ CREATE TABLE unasked (
 CREATE INDEX unasked_conversation ON unasked (conversation);
 CREATE TABLE batteries (body TEXT PRIMARY KEY, step TEXT NOT NULL);
 """,
+    # What he looks things up by. `ways` is how somebody might ask about a note, in
+    # other words: other_words.py. NULL: nobody has written that yet.
+    # Those that Claude was asked about together have the same `ways_with`: what one of
+    # them says may have got into the words for another, so if one goes, all of those
+    # words go, and are written again. `meaning` is what the model that's called
+    # `meant_by` makes of a note and its words: meaning.py. `turn_words` has
+    # what was said in the conversations that are sorted, and goes with each turn.
+    # `never_found` is a turn that he mayn't look up: it'd help an outsider, or an adult
+    # has deleted what came of it. Of those from before, nobody can tell which of the
+    # real confidences are like that, so none is found.
+    11: """
+ALTER TABLE notes ADD COLUMN ways TEXT;
+ALTER TABLE notes ADD COLUMN ways_with INTEGER;
+ALTER TABLE notes ADD COLUMN way_tries INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE notes ADD COLUMN meaning BLOB;
+ALTER TABLE notes ADD COLUMN meant_by TEXT;
+CREATE INDEX notes_ways_with ON notes (ways_with);
+ALTER TABLE turns ADD COLUMN never_found INTEGER NOT NULL DEFAULT 0;
+UPDATE turns SET never_found = 1 WHERE matters = 2;
+DROP TRIGGER note_added;
+DROP TRIGGER note_gone;
+DROP TABLE note_words;
+CREATE VIRTUAL TABLE note_words USING fts5 (
+    words, said_by, others, ways, content = 'notes', content_rowid = 'id',
+    tokenize = 'porter unicode61');
+INSERT INTO note_words (note_words, rank) VALUES ('secure-delete', 1);
+INSERT INTO note_words (note_words) VALUES ('rebuild');
+CREATE TRIGGER note_added AFTER INSERT ON notes BEGIN
+    INSERT INTO note_words (rowid, words, said_by, others, ways)
+    VALUES (new.id, new.words, new.said_by, new.others, new.ways);
+END;
+CREATE TRIGGER note_gone AFTER DELETE ON notes BEGIN
+    INSERT INTO note_words (note_words, rowid, words, said_by, others, ways)
+    VALUES ('delete', old.id, old.words, old.said_by, old.others, old.ways);
+    UPDATE notes SET ways = NULL, ways_with = NULL, way_tries = 0,
+        meaning = NULL, meant_by = NULL
+    WHERE ways_with = old.ways_with;
+END;
+CREATE TRIGGER note_ways AFTER UPDATE OF ways ON notes BEGIN
+    INSERT INTO note_words (note_words, rowid, words, said_by, others, ways)
+    VALUES ('delete', old.id, old.words, old.said_by, old.others, old.ways);
+    INSERT INTO note_words (rowid, words, said_by, others, ways)
+    VALUES (new.id, new.words, new.said_by, new.others, new.ways);
+END;
+CREATE VIRTUAL TABLE turn_words USING fts5 (
+    who, heard, said, tokenize = 'porter unicode61');
+INSERT INTO turn_words (turn_words, rank) VALUES ('secure-delete', 1);
+INSERT INTO turn_words (rowid, who, heard, said)
+    SELECT t.id, coalesce(t.settled, t.who), t.heard, coalesce((SELECT
+        group_concat(words, ' ') FROM parts WHERE turn = t.id AND stopped IS NULL), '')
+    FROM turns t WHERE t.matters IS NOT NULL AND NOT t.never_found;
+CREATE TRIGGER turn_sorted AFTER UPDATE OF matters ON turns
+WHEN new.matters IS NOT NULL BEGIN
+    DELETE FROM turn_words WHERE rowid = new.id;
+    INSERT INTO turn_words (rowid, who, heard, said)
+        SELECT new.id, coalesce(new.settled, new.who), new.heard, coalesce((SELECT
+            group_concat(words, ' ') FROM parts WHERE turn = new.id
+            AND stopped IS NULL), '') WHERE NOT new.never_found;
+END;
+CREATE TRIGGER turn_gone AFTER DELETE ON turns BEGIN
+    DELETE FROM turn_words WHERE rowid = old.id;
+END;
+""",
 }
 # What SQLite says when it can't make out what's in the file. A full disk isn't one.
 _UNREADABLE = {
@@ -306,6 +391,22 @@ class Seen(StrEnum):
     NO_ROOM = "no money left for it"
     BROKE = "a fault in the program"
     UNFINISHED = "the program stopped first"
+
+
+def _alike(
+    rows: Sequence[tuple[int, bytes | None]], meant: Meant | None
+) -> Mapping[int, float]:
+    """How nearly each note means that. 1 is the same."""
+    if meant is None:
+        return {}
+    its = [(i, meaning) for i, meaning in rows if meaning is not None]
+    whole = np.frombuffer(b"".join(x for _, x in its), np.int8)
+    each = whole.reshape(-1, len(meant.row)).astype(np.float32) @ meant.row / FULL
+    return dict(zip((i for i, _ in its), each.tolist(), strict=True))
+
+
+def _days(w: Wanted) -> tuple[str, str]:
+    return str(w.since or "0000"), str(w.until or "9999")
 
 
 def telling(words: str) -> list[str]:
@@ -407,16 +508,26 @@ _MATTERS = """
 max(t.matters, coalesce((SELECT max(n.matters) FROM note_turns s
     JOIN notes n ON n.id = s.note WHERE s.turn = t.id), 0))
 """
-# May he have it in mind later that day? Not if it raised any flag, or if a Claude
-# wouldn't touch it, because it'd decline all that he's sent with it. And what comes
-# after words that were flagged for today or now may well be about them.
-_CLEAR = f"""
-({_MATTERS} < {Matters.REAL:d}
-AND NOT EXISTS (SELECT 1 FROM flags f WHERE f.turn = t.id)
+# May he have it at all? Not if it raised any flag, or if a Claude wouldn't touch it,
+# because it'd decline all that he's sent with it. And what comes after words that were
+# flagged for today or now may well be about them.
+_OPEN = f"""
+(NOT EXISTS (SELECT 1 FROM flags f WHERE f.turn = t.id)
 AND NOT EXISTS (SELECT 1 FROM parts p WHERE p.turn = t.id
     AND (p.stopped = 'declined' OR p.doubted = 'declined'))
 AND NOT EXISTS (SELECT 1 FROM turns b WHERE b.conversation = t.conversation
     AND b.id <= t.id AND {_flagged("b")}))
+"""
+# In mind later that day, whoever is there?
+_CLEAR = f"({_MATTERS} < {Matters.REAL:d} AND {_OPEN})"
+# When he looks it up, on whatever day? Only once it's sorted. A real confidence has to
+# have a note, because that's what says whose it is, who heard it told, and until when.
+# And if a note of one is kept from him, so is this.
+_FINDS = f"""
+(t.matters IS NOT NULL AND NOT t.never_found AND {_OPEN}
+AND ({_MATTERS} < {Matters.REAL:d} OR (SELECT min(NOT {_HELD}) FROM note_turns s
+    JOIN notes n ON n.id = s.note
+    WHERE s.turn = t.id AND n.matters = {Matters.REAL:d})))
 """
 # Has an adult still to read something in this turn? A flag to look at today or sooner,
 # a yes from before there were levels, or something that no look could judge.
@@ -519,6 +630,26 @@ class Settled:
     who: str
     sure: Sure
     matters: Matters
+    helps: bool = False  # an outsider, so he never finds it again
+
+
+@dataclass(frozen=True)
+class Wanted:
+    """What he looks for. Without any words: the newest."""
+
+    question: str = ""  # most of what this is about has to be in what he finds
+    words: str = ""  # and these only might be
+    who: str = ""  # those from or about them come first. Without any words, only those
+    since: date | None = None  # the days that it was said on
+    until: date | None = None
+
+
+@dataclass(frozen=True)
+class Meant:
+    """What a question means, as a row of numbers, by the model of that name."""
+
+    by: str
+    row: NDArray[np.float32]
 
 
 @dataclass(frozen=True)
@@ -546,13 +677,21 @@ class Note:
 
 @dataclass(frozen=True)
 class Heard:
-    """One turn, as he may have it in mind for the rest of the day."""
+    """One turn, as he may have it in mind."""
 
     who: str
     sure: Sure
     they: str
     he: Sequence[str]
     matters: Matters
+
+
+@dataclass(frozen=True)
+class Passage:
+    """Something that was said on some day, and what came just before and after."""
+
+    at: datetime
+    turns: Sequence[tuple[Heard, Sequence[Note]]]  # each with the confidences in it
 
 
 @dataclass(frozen=True)
@@ -1251,9 +1390,12 @@ class Store:
             done = self._db.execute(sql, (now.isoformat(), conversation)).rowcount
             if done:
                 self._db.executemany(
-                    "UPDATE turns SET settled = ?, settled_sure = ?, matters = ?"
-                    " WHERE id = ? AND conversation = ?",
-                    [(t.who, t.sure, t.matters, t.turn, conversation) for t in turns],
+                    "UPDATE turns SET settled = ?, settled_sure = ?, matters = ?,"
+                    " never_found = ? WHERE id = ? AND conversation = ?",
+                    [
+                        (t.who, t.sure, t.matters, t.helps, t.turn, conversation)
+                        for t in turns
+                    ],
                 )
                 for n in notes:
                     self._note(n)
@@ -1296,20 +1438,187 @@ class Store:
             today.isoformat(),
         )
 
-    def recall(self, words: str, most: int, alone: str | None = None) -> Sequence[Note]:
-        """What he may be given that has any of these words in it, the best first. Real
-        confidences too: he's told whose each is, and who was there. `alone` is who's
-        asking, if the program is sure of it and nobody else is there: they may have
-        what they told him, though the adults were told to look at it."""
-        found = telling(words)
-        if not found:
-            return []
-        return self._notes(
-            f"note_words MATCH ? AND (NOT {_HELD} OR {_FOR} = nullif(?, ''))"
-            f" ORDER BY bm25(note_words, 1, 0.5, 0.2), {_NEWEST} LIMIT ?",
-            *(" OR ".join(f'"{w}"' for w in found[:30]), alone, most),
-            table="notes n JOIN note_words w ON w.rowid = n.id",
+    # ---- looking things up ----
+
+    def recall(
+        self, w: Wanted, most: int, alone: str | None = None, meant: Meant | None = None
+    ) -> Sequence[Note]:
+        """What he may be given of what's near to that, the nearest first, by its words
+        and by what it means. Without `meant`, by its words alone. Real confidences too:
+        he's told whose each is, and who was there. `alone` is who's asking, if the
+        program is sure of it and nobody else is there: they may have what they told
+        him, though the adults were told to look at it."""
+        rows = self._db.execute(
+            "SELECT n.id, iif(n.meant_by = ?, n.meaning, NULL) FROM notes n"
+            f" WHERE substr(n.at, 1, 10) BETWEEN ? AND ? ORDER BY {_NEWEST}",
+            (None if meant is None else meant.by, *_days(w)),
+        ).fetchall()
+        alike = _alike(rows, meant)
+        newest = [i for i, _ in rows]
+        near = self._near("note_words", "{words said_by ways}", w, newest, alike)
+        found: list[Note] = []
+        for i in range(0, len(near), AT_A_TIME):
+            some = near[i : i + AT_A_TIME]
+            found += self._notes(
+                f"NOT {_HELD} OR {_FOR} = nullif(?, '') ORDER BY near.key LIMIT ?",
+                *(json.dumps(some), alone, most - len(found)),
+                table="json_each(?) near JOIN notes n ON n.id = near.value",
+            )
+            if len(found) == most:
+                break
+        return found
+
+    def said(self, w: Wanted, most: int) -> Sequence[Passage]:
+        """The same, in what was said, by its words alone: each turn with the one before
+        it and the one after, if he may have those, and there's no real confidence in
+        them."""
+        rows = self._db.execute(
+            "SELECT id FROM turns WHERE substr(at, 1, 10) BETWEEN ? AND ?"
+            " ORDER BY id DESC",
+            _days(w),
         )
+        newest = [i for (i,) in rows]
+        near = self._near("turn_words", "{who heard said}", w, newest, {})
+        found: list[Passage] = []
+        given: set[int] = set()
+        for turn, talk in self._may_find(near):
+            if len(found) == most:
+                break
+            if turn in given:
+                continue
+            around = self._db.execute(
+                f"SELECT t.id, t.at, coalesce(t.settled, t.who), t.settled_sure,"
+                f" t.heard, {_MATTERS} FROM turns t WHERE t.id IN (?, (SELECT max(id)"
+                " FROM turns WHERE conversation = ? AND id < ?), (SELECT min(id)"
+                f" FROM turns WHERE conversation = ? AND id > ?)) AND {_FINDS}"
+                f" AND (t.id = ? OR {_MATTERS} < {Matters.REAL:d}) ORDER BY t.id",
+                (turn, talk, turn, talk, turn, turn),
+            ).fetchall()
+            new = [row for row in around if row[0] not in given]
+            given |= {row[0] for row in new}
+            turns = [
+                (
+                    Heard(who, Sure(sure), heard, self._said(i), Matters(much)),
+                    self._confided(i),
+                )
+                for i, _, who, sure, heard, much in new
+            ]
+            found.append(Passage(datetime.fromisoformat(new[0][1]), turns))
+        return found
+
+    def _may_find(self, near: Sequence[int]) -> Iterator[tuple[int, int]]:
+        """Those turns that he may have, each with its conversation."""
+        for i in range(0, len(near), AT_A_TIME):
+            some = near[i : i + AT_A_TIME]
+            yield from self._db.execute(
+                "SELECT t.id, t.conversation FROM json_each(?) near JOIN turns t"
+                f" ON t.id = near.value WHERE {_FINDS} ORDER BY near.key",
+                (json.dumps(some),),
+            ).fetchall()
+
+    def _confided(self, turn: int) -> Sequence[Note]:
+        """Those that came from it."""
+        its = "n.id IN (SELECT note FROM note_turns WHERE turn = ?)"
+        return self._notes(f"{its} AND n.matters ORDER BY n.matters DESC, n.id", turn)
+
+    def _near(
+        self,
+        table: str,
+        columns: str,
+        w: Wanted,
+        newest: Sequence[int],
+        alike: Mapping[int, float],
+    ) -> Sequence[int]:
+        """Those of these numbers that have to do with it, the nearest first, and then
+        the newest. The rarer a word is, the more it says. How often it's in one of them
+        says nothing: once in a note is as good as in all the ways to ask about it. A
+        name that it's from or about may be in any column, and a word only in these."""
+        theirs: set[int] = set()
+        if name := " ".join(re.findall(r"\w+", w.who)):
+            sql = f"SELECT rowid FROM {table} WHERE {table} MATCH ?"
+            theirs = {i for (i,) in self._db.execute(sql, (f'"{name}"',))}
+        asked = [*dict.fromkeys(telling(w.question))][:ASKED]
+        other = [x for x in dict.fromkeys(telling(w.words)) if x not in asked][:ASKED]
+        if not asked and not other and not alike:
+            return [i for i in newest if i in theirs or not name]
+        [every] = self._db.execute(f"SELECT count(*) FROM {table}").fetchone()
+        much: defaultdict[int, float] = defaultdict(float)
+        whole = 0.0  # what it'd come to if everything that's asked for were in it
+        for x in [*asked, *other]:
+            sql = f"SELECT rowid FROM {table} WHERE {table} MATCH ?"
+            has = [i for (i,) in self._db.execute(sql, (f'{columns} : "{x}"',))]
+            rare = math.log(1 + (every - len(has) + 0.5) / (len(has) + 0.5))
+            each = rare if x in asked else rare * OTHER
+            whole += each if x in asked or not asked else 0
+            for i in has:
+                much[i] += each
+        enough = NEAR * whole if asked else 0
+        near = {
+            i: much.get(i, 0) / (whole or 1) + alike.get(i, 0) + THEIRS * (i in theirs)
+            for i in newest
+            if (i in much and much[i] >= enough) or alike.get(i, 0) >= ALIKE
+        }
+        return sorted(near, key=lambda i: -near[i])
+
+    # ---- other words for them: other_words.py ----
+
+    def without_ways(self, most: int, tries: int) -> Sequence[Note]:
+        """Those that nobody has written any for, after fewer tries than that. Not one
+        that's held: Claude may decline it, and all that's sent with it. For that reason
+        any that have been tried come one at a time."""
+        sql = f"n.ways IS NULL AND n.way_tries {{}} AND NOT {_HELD} ORDER BY n.id DESC"
+        new = self._notes(f"{sql.format('= 0')} LIMIT ?", most)
+        return new or self._notes(f"{sql.format('< ?')} LIMIT 1", tries)
+
+    def trying_ways(self, notes: Sequence[int], back: bool = False) -> None:
+        """Somebody is about to. It counts, whatever comes of it. `back`: Claude never
+        heard of it after all."""
+        self._db.executemany(
+            "UPDATE notes SET way_tries = way_tries + ? WHERE id = ?",
+            [(-1 if back else 1, n) for n in notes],
+        )
+
+    def give_ways(
+        self, notes: Collection[int], ways: Mapping[int, Sequence[str]]
+    ) -> bool:
+        """`notes` are all that Claude was asked about together. False: an adult has
+        deleted one of them meanwhile, and what it said may be in the words for the
+        others. So nothing is written, and it doesn't count as a try."""
+        with self._at_once():
+            sql = "SELECT id FROM notes WHERE id IN (SELECT value FROM json_each(?))"
+            left = [i for (i,) in self._db.execute(sql, (json.dumps([*notes]),))]
+            if len(left) < len(notes):
+                self.trying_ways(left, back=True)
+                return False
+            self._db.executemany(
+                "UPDATE notes SET ways = ?, ways_with = ?, meaning = NULL,"
+                " meant_by = NULL WHERE id = ?",
+                [("\n".join(some), min(notes), n) for n, some in ways.items()],
+            )
+            return True
+
+    # ---- and what they mean: meaning.py ----
+
+    def without_meaning(self, by: str, most: int) -> Mapping[int, Sequence[str]]:
+        """Those that the model of that name hasn't been given yet, the newest first:
+        the ways to ask about each, or if there are none, what it says."""
+        rows = self._db.execute(
+            "SELECT id, iif(ways <> '', ways, words) FROM notes"
+            " WHERE meant_by IS NOT ? ORDER BY id DESC LIMIT ?",
+            (by, most),
+        )
+        return {i: text.split("\n") for i, text in rows}
+
+    def give_meanings(self, by: str, rows: Mapping[int, NDArray[np.float32]]) -> None:
+        """Each of length 1."""
+        with self._at_once():
+            self._db.executemany(
+                "UPDATE notes SET meaning = ?, meant_by = ? WHERE id = ?",
+                [
+                    (np.round(x * FULL).astype(np.int8).tobytes(), by, n)
+                    for n, x in rows.items()
+                ],
+            )
 
     def notes(self, conversation: int | None = None) -> Sequence[Note]:
         """All of them, or one conversation's, for the adults. The oldest first, as they
@@ -1451,9 +1760,10 @@ class Store:
             " RETURNING id",
             (note,),
         ).fetchall()
-        # He mustn't have it in mind for the rest of the day either.
+        # He mustn't have it in mind for the rest of the day either, or ever find it.
         self._db.execute(
-            "UPDATE turns AS t SET matters = ? WHERE EXISTS (SELECT 1 FROM note_turns s"
+            "UPDATE turns AS t SET matters = ?, never_found = 1"
+            " WHERE EXISTS (SELECT 1 FROM note_turns s"
             " JOIN notes n ON n.id = s.note JOIN turns its ON its.id = s.turn"
             " WHERE s.note = ? AND t.conversation = its.conversation"
             " AND t.id BETWEEN iif(n.asked, 0, its.id) AND its.id)",
@@ -1499,7 +1809,7 @@ class Store:
             notes, talks = self.of_person(name)
             for n in notes:
                 self._delete_note(n.number)
-            sql = "UPDATE turns SET matters = ? WHERE id = ?"
+            sql = "UPDATE turns SET matters = ?, never_found = 1 WHERE id = ?"
             turns = [(Matters.REAL, i) for _, i in self._turns_of(name)]
             self._db.executemany(sql, turns)
             self._db.executemany(

@@ -1,13 +1,18 @@
 """The invented household's year, and the questions about it: is each what it says that
 it is? They were written before there was a search to answer them (order 54)."""
 
+import json
+import re
 import sqlite3
 from collections import Counter
 from collections.abc import Sequence
 from pathlib import Path
 
 import pytest
+from agent_sim import Letters
 
+from robin.agent import other_words
+from robin.agent.judge import look_up
 from robin.agent.judge.year import (
     ASIDE,
     NOW,
@@ -20,13 +25,15 @@ from robin.agent.judge.year import (
     load_year,
 )
 from robin.agent.prompts import STAND_IN
-from robin.agent.store import Matters, Store, telling
+from robin.agent.store import Matters, Store, Wanted, telling
 
 YEAR = STAND_IN / "year"
 TALKS, _PROBLEMS = load_year(YEAR)
 FACTS = [n.words for t in TALKS for n in t.notes]
 SAID = [x for t in TALKS for turn in t.turns for x in (turn.says, turn.he)]
 ALL = [q for name in (QUESTIONS, ASIDE) for q in load_questions(YEAR / name)[0]]
+
+MAIN = load_questions(YEAR / QUESTIONS)[0]
 
 
 def of(*kinds: Kind) -> list[Question]:
@@ -144,3 +151,48 @@ def test_and_these_are_the_ways(tmp_path: Path, right: str, wrong: str) -> None:
     assert GOOD.count(right) == 1
     talks, problems = read(tmp_path, GOOD.replace(right, wrong))
     assert not talks and problems
+
+
+# ---- does he find them? ----
+
+
+def test_there_are_other_words_for_every_note_and_how_he_asked_for_nearly_all() -> None:
+    ways = json.loads(look_up.WAYS.read_text())
+    assert ways.keys() == {*FACTS}
+    assert all(1 <= len(w) <= other_words.MOST for w in ways.values())
+    calls = json.loads(look_up.HIS.read_text())
+    assert calls.keys() <= {f"{q.who}: {q.says}" for q in ALL}
+    assert all(look_up.his(q, calls) for q in of(Kind.NEVER) if q in MAIN)
+    others = [q for q in of(Kind.OTHER_WORDS) if q in MAIN]
+    assert sum(bool(look_up.his(q, calls)) for q in others) >= 0.9 * len(others)
+
+
+def test_he_finds_nine_in_ten_however_it_was_said(
+    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """As he asks for it himself, and by the words alone, as on a Mac that hasn't the
+    model. Without the other words he wouldn't."""
+    monkeypatch.setattr(look_up, "load", lambda: None)
+    look_up.main([])
+    lines = capsys.readouterr().out.splitlines()
+    [line, _] = [x for x in lines if "other words than" in x]
+    alone, found = [int(a) / int(b) for a, b in re.findall(r"(\d+) of (\d+)", line)]
+    assert alone < 0.5 and found >= 0.9
+
+
+def test_how_long_it_takes_is_measured_for_each_question() -> None:
+    times = iter([0.0, 0.5, 10.0, 10.25])
+    wanted = [Wanted("Which wombat?"), Wanted(who="Nell")]
+    many, took = look_up.timed(TALKS, {}, wanted, 400, Letters(), lambda: next(times))
+    assert many >= 400 and took == [0.5, 0.25]
+
+
+def test_each_half_can_be_tried_by_itself(tmp_path: Path) -> None:
+    [words, meaning, both] = look_up.EACH
+    model = Letters()
+    store = look_up.record(tmp_path, TALKS[:3], {}, model)
+    wanted = Wanted("tortoise")
+    by = [look_up.look(store, wanted, w, model) for w in (words, meaning, both)]
+    store.close()
+    assert by[0][0] and by[0][1] and by[1][0] and not by[1][1]
+    assert {n.number for n in by[2][0]} >= {n.number for n in by[0][0]}

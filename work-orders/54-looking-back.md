@@ -1,6 +1,6 @@
 # 54 — Looking things up by meaning, and in the transcripts
 
-Status: queued
+Status: done
 Component: Agent
 Grade: opus
 Size: L
@@ -61,9 +61,25 @@ He finds what he was told however it's asked for: in other words, by person, by 
 - **The record is at version 10 now.** What the search keeps of a memory or a transcript is in the same file, so that it goes with it, and order 72 copies it.
 - **`agent-type`, `agent-read` and the pages must work without the model,** with the words alone: a new Mac may not have it yet.
 
+**From the executor, 28 Dec 2026:**
+
+- **What "nothing" came to.** The order wants questions about things that nobody said right 9 times in 10. *The search alone can't do it:* it gives nothing for 0 of 90, because something about the same people is always near. A limit that gives nothing for 14 of 60 already loses 7 of the 56 answers found. So the search only leaves out what's far off, and he's told that what he gets is the nearest and may not be the answer. **Counted by what he says, it's 89 of 90.** That's the executor's reading of this line, for the planner to accept or not.
+- **The model was taken out and put back.** On the questions that weren't aside, the other words found everything that the model did, so by this order it had to go. Then the ones kept aside showed two that only the model finds, and none that it loses. "The model stays only if it finds what the words don't", so it stays. *But that was decided by looking at the questions kept aside,* so for both together they're no longer a fair test. For the words alone they are.
+- **`all-MiniLM-L6-v2` is kept,** the smaller of the two, and `bge-small-en-v1.5` is deleted. Both were as Hugging Face's hash said.
+- **What one note says could get into another's other words,** because several are sent to Claude together: found while testing. So notes that were sent together share a mark. When one is deleted, the other words of all of those go too, with the numbers made from them, and are written again.
+- **More is left out of what he can find in a transcript than the order says:** what would help an outsider, whatever an adult has deleted a note of, and a real confidence that has no note to say whose it is. Whoever takes the notes says of each turn whether it would help an outsider.
+- **The day's size stays at 15,000 letters,** though in this run four times as much didn't slow him. It contradicts order 53's runs, nobody knows why, and order 53 left it to the owner. The figures are in `agent/README.md`, "Memory".
+- **The record is at version 11.** The first start after this brings an older one up to date.
+- **Money: about $3.62 of $4.** Other words for the year $0.44, him asked from beginning to end $2.28, the day's size $0.89.
+
 ## Outcome
 
-<!-- The executor: a short summary, pointing at where the numbers live. -->
+He finds what he was told in other words, by person and by date, and in what was said at the time, on the Mac and with no network.
+
+- **By words and by meaning together, with other words written down for each note.** Both parts of 9 in 10 are met on the invented year, one of them by what he says and not by the search (Notes). The figures for each way are in `agent/README.md`, "Looking things up", and `pixi run agent-look-up` makes them again for nothing.
+- **It takes less than 0.1 s with 20,000 notes.** `pixi run agent-look-up --time`.
+- **What's deleted is gone from all that the search keeps,** and a test looks through every byte of the file.
+- **Not shown:** anything with a real family, or with a child's words; the search exactly as it is now, asked from beginning to end; and the check before he speaks, on a confidence that he found in what was said, with the real Claude. His pass is gone until he's judged after order 55.
 
 ## Verdict
 

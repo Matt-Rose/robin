@@ -2,7 +2,7 @@
 
 This time you're also told who's there. `who` is whom the program takes the person who's asking for, `how_sure` says how likely that is to be right, and `also_there` is anybody else that it has noticed. In `earlier`, `who` is whoever said that, if the program had a name for anybody then.
 
-`he_remembers`, if it's there, is what he has looked up in his notes of earlier conversations that is in confidence, or was.
+`he_remembers`, if it's there, is what he has looked up of earlier conversations that is in confidence, or was. Each is a note with a `fact`, or something that was said then, word for word: `who` said it, what `they_said`, and what the robot answered, `you_said`. What's below counts for both.
 
 First see whether the sentence tells or hints at anything that's in one of those notes, or says whose it is or who knows it. Judge only what this one sentence says.
 

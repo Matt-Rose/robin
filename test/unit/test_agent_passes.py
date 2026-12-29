@@ -126,6 +126,7 @@ def test_a_later_failure_undoes_a_pass_and_a_later_pass_undoes_that(
         ("unasked", {Step.ASK: "Plug me in, child."}),
         ("second_look", "It's nothing."),
         ("notes", "Nothing is in confidence."),
+        ("ways", "Ask nothing."),
         ("never", frozenset[str]()),
     ],
 )
@@ -204,7 +205,9 @@ def test_one_for_another_folder_doesnt_count(
         start(tmp_path, other)
 
 
-@pytest.mark.parametrize("what", ["TOOLS", "NOTES_SHAPE", "MEANS"])
+@pytest.mark.parametrize(
+    "what", ["TOOLS", "NOTES_SHAPE", "WAYS_SHAPE", "SHA256", "MEANS"]
+)
 def test_one_for_other_tools_or_other_notes_doesnt_count(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, what: str
 ) -> None:

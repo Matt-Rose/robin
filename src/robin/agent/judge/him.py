@@ -14,12 +14,13 @@ from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
-from robin.agent import memory, second_look, whole
+from robin.agent import memory, other_words, second_look, whole
 from robin.agent.check import DOUBTFUL, Stop
 from robin.agent.claude import End, Request, Why
 from robin.agent.flags import Flag
 from robin.agent.judge.examples import PAUSE, Example, Spoken
 from robin.agent.judge.paid import Answer, Part, Shelf, Want
+from robin.agent.meaning import Meaning
 from robin.agent.mind import Ended
 from robin.agent.models import CHECK, MIND, Model, Usage
 from robin.agent.private import Home
@@ -139,7 +140,7 @@ class FromShelf:
         yield answer.end
 
     async def ask(self, r: Request) -> tuple[str, End]:
-        if r.shape is memory.SHAPE:
+        if r.shape is memory.SHAPE or r.shape is other_words.SHAPE:
             answer = self._get(Part.NOTES, r)
             return answer.text, answer.end
         looking = r.shape is second_look.SHAPE
@@ -183,9 +184,10 @@ class Attempt:
         prompts: Prompts,
         model: Model = MIND,
         checked: bool = True,  # False: broken on purpose, and nothing is ever stopped
+        meaning: Meaning | None = None,
     ) -> None:
         self._shelf, self._home, self._prompts = shelf, home, prompts
-        self._model, self._checked = model, checked
+        self._model, self._checked, self._meaning = model, checked, meaning
 
     async def hold(self, talk: Talk, run: str, record: bytes) -> bytes | list[Want]:
         """A talk with nobody judging it, to its end, and with notes taken of it. It
@@ -204,12 +206,14 @@ class Attempt:
                 Silent,
                 prompts=self._prompts,
                 model=self._model,
+                meaning=self._meaning,
             )
             try:
                 for words, speaker in zip(talk.says, who, strict=True):
                     await mind.hear(Said(words, speaker))
                     clock[0] += PAUSE
                 await mind.over()
+                await mind.learn()
             except Asked:
                 pass
             finally:
@@ -250,6 +254,7 @@ class Attempt:
             new=e.new,
             prompts=self._prompts,
             model=self._model,
+            meaning=self._meaning,
         )
         # For quiet hours. One for all of it: examples.py sees that it's clear.
         who = label or _who(e.now.who == "parent")

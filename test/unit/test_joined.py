@@ -30,6 +30,7 @@ from robin import joined
 from robin.agent.check import Check
 from robin.agent.desk import SURELY, RealDesk
 from robin.agent.flags import Flag, Source, Subject
+from robin.agent.meaning import WrongFile
 from robin.agent.private import load
 from robin.agent.prompts import STAND_IN, first_rules, load_prompts, opinion_rules
 from robin.agent.store import Store
@@ -277,6 +278,24 @@ def test_whats_too_old_goes_when_hes_started(started: Started) -> None:
     record = Store(started.home / "stand-in")
     assert [began.month for _, began, *_ in record.list()] == [12]
     record.close()
+
+
+@pytest.mark.parametrize("wrong", [False, True])
+def test_without_the_model_that_he_looks_things_up_with_he_starts_all_the_same(
+    started: Started, wrong: bool
+) -> None:
+    """A new Mac hasn't got it yet. And one that isn't the right file is never used."""
+
+    def load() -> None:
+        if wrong:
+            raise WrongFile("model.onnx")
+
+    started.patch.setattr(joined, "load_meaning", load)
+    started.claude.answers("Hello.")
+    started.run("--stand-in", typing="hi\n")
+    log = (started.home / "stand-in/agent.log").read_text()
+    assert " meaning=False" in log and ("WrongFile" in log) == wrong
+    assert len(started.claude.asked) == 1
 
 
 def test_if_theres_no_backup_he_starts_all_the_same(started: Started) -> None:

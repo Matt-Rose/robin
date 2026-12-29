@@ -299,9 +299,8 @@ def test_if_two_things_are_said_of_one_turn_the_worse_counts(
 ) -> None:
     c, _ = talk(store, "Wombat.")
     whole = store.read(c)
-    each = [
-        {"number": 1, "who": "Nell", "sure": "told", "in_confidence": x} for x in marks
-    ]
+    one = {"number": 1, "who": "Nell", "sure": "told", "helps_an_outsider": False}
+    each = [{**one, "in_confidence": x} for x in marks]
     assert whole is not None
     done = memory.answered([((1,), json.dumps({"notes": [], "turns": each}))], whole)
     assert done is not None

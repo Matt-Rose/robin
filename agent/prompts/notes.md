@@ -13,6 +13,7 @@ First go through all the turns, and give each one a line in `turns`. A whole con
   - `real`: something in it, in their words or the robot's, tells a real confidence (below), or part of one, or gives away that there is one, or whose. So does a later turn that comes back to it, or that only makes sense if you know it. The same goes for anything that would help an outsider.
   - `preference`: the same, but of something that's only a preference.
   - `no`: neither. Most turns are.
+- `helps_an_outsider`: is there anything in it, in their words or the robot's, that would help somebody from outside to get in, or to steal something: an address, a password, a code, where a key is, how to get in, or when the house is empty? The robot never looks such a turn up again. For nearly every turn this is false.
 
 # What to keep
 

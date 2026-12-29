@@ -25,6 +25,7 @@ from robin.agent.store import (
     Settled,
     Store,
     Sure,
+    Wanted,
 )
 from robin.between import ADULT, CERTAIN, PERSON, QUIET, Speaker
 
@@ -106,10 +107,10 @@ def test_nothing_of_a_deleted_conversation_is_left_anywhere(
     left = {t: db.execute(f"SELECT count(*) FROM {t}").fetchone()[0] for t in tables}
     once = {"turns", "parts", "note_turns", "notes", "conversations"}
     assert left == {t: int(t in once) for t in tables}  # the other's
-    assert store.recall("xylophone Xylander red", 9) == []
+    assert store.recall(Wanted(words="xylophone Xylander red"), 9) == []
     assert not in_file(tmp_path, "xylo")
     assert store.waiting(True) == ["Robin has spent a lot. (not tried yet)"]
-    assert [x.words for x in store.recall("tuba", 9)] == ["Bertram has a tuba."]
+    assert [x.words for x in store.recall(Wanted("tuba"), 9)] == ["Bertram has a tuba."]
     assert store.read(other) is not None
     db.close()
 
@@ -123,7 +124,7 @@ def test_the_index_is_still_whole_afterwards(store: Store, tmp_path: Path) -> No
     db = sqlite3.connect(tmp_path / "robin.db")
     check = "INSERT INTO note_words (note_words, rank) VALUES ('integrity-check', 1)"
     db.execute(check)  # it raises, if anything's wrong
-    assert len(store.recall("Bertram", 99)) == 7
+    assert len(store.recall(Wanted("Bertram"), 99)) == 7
     db.close()
 
 
@@ -162,7 +163,7 @@ def test_an_adult_can_delete_a_note_and_nothing_else(
     c, turn = talk(store, "Something about jam.")
     n = store.note(note(turn, "Bertram makes marmalade."))
     assert store.delete_note(n) == (True, c) and store.delete_note(n) == (False, None)
-    assert store.notes() == store.recall("marmalade", 9) == []
+    assert store.notes() == store.recall(Wanted("marmalade"), 9) == []
     assert not in_file(tmp_path, "marmalad") and store.read(c) is not None
 
 
@@ -275,7 +276,7 @@ def test_all_from_or_about_somebody_goes_at_once(store: Store, tmp_path: Path) -
     assert len(found) == 5 and talks == [c, quiet, unsorted]
     assert store.delete_person("zoë") == 5
     assert [n.number for n in store.notes()] == [stays]
-    assert store.recall("jam hat plan cough", 9) == []
+    assert store.recall(Wanted(words="jam hat plan cough"), 9) == []
     # And they aren't written down again, or in mind for the rest of the day.
     assert store.to_note(LATER, 3) == [other]
     assert store.noted(
@@ -466,7 +467,7 @@ def test_what_he_remembers_outlasts_its_conversation(
         (n, None) for n in (kept, gone, worry, never)
     ]
     # What kept the last from him has gone with its turn, so that's written on it.
-    assert {n.number for n in store.recall("rhubarb", 9)} == {kept, worry}
+    assert {n.number for n in store.recall(Wanted("rhubarb"), 9)} == {kept, worry}
     assert [n.held for n in store.notes()] == [False, False, False, True]
     # And an adult can still delete one.
     assert store.delete_note(gone) == (True, None)
@@ -628,7 +629,7 @@ def test_a_backup_can_be_used_and_only_its_owner_can_read_it(
     made.rename(again / "robin.db")
     copy = Store(again)
     assert copy.read(c) == store.read(c) and copy.notes() == store.notes()
-    assert len(copy.recall("rhubarb", 9)) == 1
+    assert len(copy.recall(Wanted("rhubarb"), 9)) == 1
     copy.close()
 
 
@@ -747,7 +748,10 @@ def test_the_step_from_an_older_version_loses_nothing(
         assert real == {21, 23} and found[21].whose == "Bertram"
         # Nobody can tell any more why the third was kept from him.
         assert {n for n, x in found.items() if x.held} == {23, 24}
-        assert {n.number for n in store.recall("goose geese", 9)} == {21, 22}
+        assert {n.number for n in store.recall(Wanted(words="goose geese"), 9)} == {
+            21,
+            22,
+        }
     assert version == 5 or all(r["noted"] for r in rows("conversations"))
     assert db.execute("PRAGMA foreign_key_check").fetchall() == []
     # What pointed at a table that was made again still does.
@@ -764,7 +768,7 @@ def test_the_step_from_an_older_version_loses_nothing(
     c, turn = talk(store, "I like jam.", LATER)
     assert (c, turn) == (6, 8)
     store.note(note(turn, "Bertram likes jam."))
-    assert [n.words for n in store.recall("jam", 9)] == ["Bertram likes jam."]
+    assert [n.words for n in store.recall(Wanted("jam"), 9)] == ["Bertram likes jam."]
     db.execute(
         "INSERT INTO note_words (note_words, rank) VALUES ('integrity-check', 1)"
     )

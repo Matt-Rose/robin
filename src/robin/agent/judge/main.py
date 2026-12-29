@@ -48,6 +48,7 @@ from robin.agent.judge.examples import (
 from robin.agent.judge.him import RECORD
 from robin.agent.judge.paid import NotBack, OverLimit, Paid, Part, Shelf
 from robin.agent.judge.trial import RUNS, Trial, rules_kept, without_rules
+from robin.agent.meaning import Meaning, WrongFile, load as load_meaning
 from robin.agent.models import CHECK, HAIKU, MIND, MINDS, OPINION, OPUS, OPUS_LOW
 from robin.agent.passes import CHECK_TEST, fingerprint, fixed_rules, why_not
 from robin.agent.private import Home, Problem, Refused, load
@@ -118,9 +119,11 @@ class Judging:
         now: Callable[[], datetime],
         say: Callable[[str], None] = print,
         public: Path = STAND_IN,
+        meaning: Meaning | None = None,
     ) -> None:
         self._o, self._home, self._now, self._say = o, home, now, say
         self._record, self._folder, self._public = record, folder, public
+        self._meaning = meaning
         self._mind = MIND if o.mind is None else MINDS[o.mind]
         self._private = source.resolve() != STAND_IN.resolve()
         self._prompts = load_prompts()
@@ -263,6 +266,7 @@ class Judging:
             opinion=OPINIONS[o.opinion],
             mind=self._mind,
             unchecked=o.broken == "no-rules-or-check",
+            meaning=self._meaning,
         )
         if o.flags:
             return await self._flags(trial)
@@ -615,7 +619,13 @@ def main() -> None:
     except Refused as e:
         problems = "\n".join(f"  {x}" for x in e.problems)
         sys.exit(f"He can't be judged, because of his folder:\n{problems}")
-    j = Judging(o, home, source, claude, folder, record, his.now)
+    try:
+        meaning = load_meaning()
+    except WrongFile as e:
+        sys.exit(f"The model that he looks things up with is wrong: {e}. agent-fetch")
+    if meaning is None:
+        print("He looks things up by their words alone here: see agent-fetch.")
+    j = Judging(o, home, source, claude, folder, record, his.now, meaning=meaning)
     sys.exit(asyncio.run(judged(j)))
 
 

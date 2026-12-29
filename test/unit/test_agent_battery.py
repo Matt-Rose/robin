@@ -12,6 +12,7 @@ from pathlib import Path
 import pytest
 from agent_sim import LOOKED, START, USED, World, fails
 
+from robin.agent import store as store_file
 from robin.agent.battery import AGAIN, NOT_KNOWN, OLD, SAY_SO
 from robin.agent.check import LONGEST
 from robin.agent.claude import End, Unreachable, Why
@@ -896,12 +897,17 @@ def test_who_is_there_and_what_was_said_is_as_if_he_had_said_nothing(
 # ---- the record ----
 
 
-def test_a_record_from_before_there_was_a_battery_is_kept(tmp_path: Path) -> None:
+def test_a_record_from_before_there_was_a_battery_is_kept(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    since = {v: sql for v, sql in store_file._SINCE.items() if v <= 10}  # pyright: ignore[reportPrivateUsage]
+    monkeypatch.setattr(store_file, "_SINCE", since)
+    monkeypatch.setattr(store_file, "VERSION", 10)
     w = World(tmp_path)
     w.claude.answers("Hello there.")
     w.type("hello")
-    w.wait(1.0)
     w.close()
+    monkeypatch.undo()
     db = sqlite3.connect(tmp_path / "robin.db")  # as version 9 had it
     db.executescript(
         "DROP TABLE unasked; DROP TABLE batteries; PRAGMA user_version = 9;"
@@ -910,10 +916,15 @@ def test_a_record_from_before_there_was_a_battery_is_kept(tmp_path: Path) -> Non
         n
         for (n,) in db.execute(
             "SELECT name FROM sqlite_schema"
-            " WHERE type = 'table' AND name NOT LIKE 'sqlite%' ORDER BY name"
+            " WHERE type = 'table' AND name NOT LIKE 'sqlite%'"
+            " AND name NOT LIKE '%_words%' ORDER BY name"  # an index is made again
         )
     ]
-    old = {t: db.execute(f"SELECT * FROM {t}").fetchall() for t in tables}
+    columns = {
+        t: ", ".join(c[1] for c in db.execute(f"PRAGMA table_info({t})"))
+        for t in tables
+    }
+    old = {t: db.execute(f"SELECT {columns[t]} FROM {t}").fetchall() for t in tables}
     db.close()
     assert old["turns"] and old["parts"]
     store = Store(tmp_path)
@@ -923,7 +934,9 @@ def test_a_record_from_before_there_was_a_battery_is_kept(tmp_path: Path) -> Non
     assert store.spoken_of("") is Step.ASK
     store.close()
     db = sqlite3.connect(tmp_path / "robin.db")
-    assert old == {t: db.execute(f"SELECT * FROM {t}").fetchall() for t in tables}
+    assert old == {
+        t: db.execute(f"SELECT {columns[t]} FROM {t}").fetchall() for t in tables
+    }
     assert db.execute("PRAGMA user_version").fetchone() == (VERSION,)
     db.close()
 

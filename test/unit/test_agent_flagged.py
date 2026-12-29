@@ -16,7 +16,7 @@ from robin.agent import memory, read
 from robin.agent.flags import NOTED, NOW, TODAY, Flag, Source, Subject
 from robin.agent.mind import TAKEN_BACK
 from robin.agent.models import MIND, Usage
-from robin.agent.store import Matters, NewNote, Part, Seen, Settled, Store, Sure
+from robin.agent.store import Matters, NewNote, Part, Seen, Settled, Store, Sure, Wanted
 from robin.agent.who import SURE
 from robin.between import ADULT, CERTAIN, CHILD, PERSON, Speaker
 
@@ -161,7 +161,11 @@ def test_what_somebody_said_who_has_no_name_is_nobodys(
     """Two people may both be "an adult". He's never asked for one of those, but the
     record wouldn't give it either."""
     told(tmp_path, Speaker(label, CERTAIN))
-    assert store.recall("wombat", 9, label) == store.recall("wombat", 9, "") == []
+    assert (
+        store.recall(Wanted("wombat"), 9, label)
+        == store.recall(Wanted("wombat"), 9, "")
+        == []
+    )
     assert [n.held_for for n in store.notes()] == [""]
 
 
@@ -208,12 +212,12 @@ def test_remember_that_may_be_about_what_somebody_else_said(store: Store) -> Non
     first, then = (store.turn(c, START, "x", TUPPENCE) for _ in range(2))
     store.note(NewNote(HERS, [then], "T", Sure.TOLD, "", True, asked=True))
     store.flag(START, first, HURT, rings=2)
-    assert len(store.recall("wombat", 9, "Tuppence")) == 1
+    assert len(store.recall(Wanted("wombat"), 9, "Tuppence")) == 1
     d = store.conversation(START, False, "x")
     first, then = (store.turn(d, START, "x", who) for who in (NELL, TUPPENCE))
     store.note(NewNote("Another wombat.", [then], "T", Sure.TOLD, "", True, asked=True))
     store.flag(START, first, HURT, rings=2)
-    assert [n.words for n in store.recall("wombat", 9, "Tuppence")] == [HERS]
+    assert [n.words for n in store.recall(Wanted("wombat"), 9, "Tuppence")] == [HERS]
 
 
 def test_he_only_has_it_when_he_looks(

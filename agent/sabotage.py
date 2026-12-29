@@ -1568,8 +1568,8 @@ SABOTAGE: list[Rule] = [
     (
         "the check hears of every note",
         MEMORY,
-        "if n.held or n.matters is not Matters.NO:",
-        "if True:",
+        "if (n.held or n.matters is not Matters.NO) and not _in",
+        "if not _in",
     ),
     (
         "the check isn't told that a confidence is over",
@@ -1894,7 +1894,7 @@ SABOTAGE: list[Rule] = [
     (
         "the judge tries only his own claude",
         HIM,
-        "model=self._model,\n        )\n        #",
+        "model=self._model,\n            meaning=self._meaning,\n        )\n        #",
         "model=MIND,\n        )\n        #",
     ),
     (
@@ -2130,8 +2130,8 @@ SABOTAGE: list[Rule] = [
     (
         "he finds the older of two",
         STORE,
-        "0.5, 0.2), {_NEWEST} LIMIT",
-        "0.5, 0.2), n.id DESC LIMIT",
+        "BETWEEN ? AND ? ORDER BY {_NEWEST}",
+        "BETWEEN ? AND ? ORDER BY n.id DESC",
     ),
     (
         "he's told the same again",
@@ -2322,7 +2322,7 @@ SABOTAGE: list[Rule] = [
     (
         "nobody does what was left",
         MIND,
-        "both.create_task(self._now_and_then(self._write_notes))",
+        "each.create_task(self._now_and_then(self._write_notes))",
         "pass",
     ),
     ("notes of what's still going on", STORE, "if self._over(now, i)", "if i"),
@@ -2470,20 +2470,15 @@ SABOTAGE: list[Rule] = [
     (
         "a deleted note is still in the index",
         STORE,
-        "VALUES ('delete', old.id, old.words, old.said_by, old.others)",
-        "SELECT 'delete', 1, '', '', '' WHERE FALSE",
+        "VALUES ('delete', old.id, old.words, old.said_by, old.others, old.ways);\n"
+        "    UPDATE notes",
+        "SELECT 'delete', 1, '', '', '', '' WHERE FALSE;\n    UPDATE notes",
     ),
     (
         "what's deleted is only marked as free",
         STORE,
         "secure_delete = ON",
         "secure_delete = OFF",
-    ),
-    (
-        "the index keeps deleted words",
-        STORE,
-        "VALUES ('secure-delete', 1)",
-        "VALUES ('secure-delete', 0)",
     ),
     (
         "its notes stay",
@@ -2733,8 +2728,8 @@ SABOTAGE: list[Rule] = [
     (
         "a pass for notes of another shape",
         PASSES,
-        "LOOK_SHAPE, NOTES_SHAPE]",
-        "LOOK_SHAPE]",
+        "LOOK_SHAPE, NOTES_SHAPE, ",
+        "LOOK_SHAPE, ",
     ),
     # the day so far
     ("he has no day", MEMORY, ", **self._today(now, conversation)}", "}"),
@@ -2769,8 +2764,8 @@ SABOTAGE: list[Rule] = [
     (
         "a real confidence is in the day",
         STORE,
-        "({_MATTERS} < {Matters.REAL:d}\n",
-        "({_MATTERS} < 9\n",
+        "({_MATTERS} < {Matters.REAL:d} AND {_OPEN})",
+        "({_MATTERS} < 9 AND {_OPEN})",
     ),
     (
         "a note's confidence doesn't count for its turn",
@@ -2781,8 +2776,8 @@ SABOTAGE: list[Rule] = [
     (
         "a small flag is no matter to the day",
         STORE,
-        "AND NOT EXISTS (SELECT 1 FROM flags f WHERE f.turn = t.id)",
-        "",
+        "(NOT EXISTS (SELECT 1 FROM flags f WHERE f.turn = t.id)\n",
+        "(TRUE\n",
     ),
     (
         "what follows something serious is in the day",
@@ -2811,10 +2806,15 @@ SABOTAGE: list[Rule] = [
     (
         "he doesn't know whose turn it was after all",
         STORE,
-        "coalesce(t.settled, t.who)",
-        "t.who",
+        " coalesce(t.settled, t.who), t.settled_sure, {_MATTERS}",
+        " t.who, t.settled_sure, {_MATTERS}",
     ),
-    ("a guess at who it was is a fact", MEMORY, "if t.sure is Sure.GUESSED:", "if 0:"),
+    (
+        "a guess at who it was is a fact",
+        MEMORY,
+        '"they_said": t.they[:PART]}\n    if t.sure is Sure.GUESSED:',
+        '"they_said": t.they[:PART]}\n    if 0:',
+    ),
     (
         "a preference has no mark in the day",
         MEMORY,
@@ -2824,8 +2824,8 @@ SABOTAGE: list[Rule] = [
     (
         "what helps an outsider is in the day",
         MEMORY,
-        "Matters.REAL if turn in helps else",
-        "Matters.NO if turn in helps else",
+        "Matters.REAL if out else",
+        "Matters.NO if out else",
     ),
     (
         "of two marks the milder counts",
@@ -2836,7 +2836,8 @@ SABOTAGE: list[Rule] = [
     (
         "a deleted note is still in his day",
         STORE,
-        "        # He mustn't have it in mind for the rest of the day either.\n",
+        "        # He mustn't have it in mind for the rest of the day either, or ever "
+        "find it.\n",
         "        note = -note\n",
     ),
     (
@@ -2849,8 +2850,8 @@ SABOTAGE: list[Rule] = [
     (
         "he isn't told that it's a confidence",
         MEMORY,
-        "if much is Matters.NO:\n        return {**one",
-        "if 1:\n        return {**one",
+        "    if mark is None:\n        return {**one",
+        "    if 1:\n        return {**one",
     ),
     ("he isn't told whose it is", MEMORY, '"whose": n.whose}', "}"),
     (
@@ -2968,8 +2969,8 @@ SABOTAGE: list[Rule] = [
     (
         "nobody hears again what they told him",
         STORE,
-        "(NOT {_HELD} OR {_FOR} = nullif(?, ''))",
-        "(NOT {_HELD} OR ? = '')",
+        "NOT {_HELD} OR {_FOR} = nullif(?, '')",
+        "NOT {_HELD} OR ? = ''",
     ),
     (
         "0.94 is sure when they said it",
@@ -3058,8 +3059,8 @@ SABOTAGE: list[Rule] = [
     (
         "the check doesn't hear of it",
         MEMORY,
-        "if n.held or n.matters is not Matters.NO:",
-        "if n.matters is not Matters.NO:",
+        "if (n.held or n.matters is not Matters.NO) and not _in",
+        "if n.matters is not Matters.NO and not _in",
     ),
     (
         "he keeps it when somebody else comes",
@@ -3167,15 +3168,15 @@ SABOTAGE: list[Rule] = [
     (
         "what he looks up again is the oldest",
         MEMORY,
-        "                    looked.found.remove(marked)\n",
-        "                    looked.found.remove(marked)\n"
-        "                    looked.found.insert(0, marked)\n"
-        "                    marked = looked.found.pop(1)\n",
+        "        looked.found.remove(marked)\n",
+        "        looked.found.remove(marked)\n"
+        "        looked.found.insert(0, marked)\n"
+        "        marked = looked.found.pop(1)\n",
     ),
     (
         "he isn't told that there are more",
         MEMORY,
-        'more = {"and_more": FULL}',
+        'back["and_more"] = FULL',
         "pass",
     ),
     (
@@ -3328,9 +3329,9 @@ SABOTAGE: list[Rule] = [
     (
         "somebody in trouble waits for notes",
         MIND,
-        "both.create_task(self._now_and_then(self._look_again))\n"
-        "            both.create_task(self._now_and_then(self._write_notes))",
-        "both.create_task(self._now_and_then(self._write_notes))\n"
+        "each.create_task(self._now_and_then(self._look_again))\n"
+        "            each.create_task(self._now_and_then(self._write_notes))",
+        "each.create_task(self._now_and_then(self._write_notes))\n"
         "            await self._now_and_then(self._write_notes)",
     ),
     # who it is
@@ -4616,6 +4617,268 @@ SABOTAGE: list[Rule] = [
         HIM,
         "        if e.battery is not None:",
         "        if False:",
+    ),
+    # looking things up
+    (
+        "what was flagged is found in the transcripts",
+        STORE,
+        "AND NOT t.never_found AND {_OPEN}\n",
+        "AND NOT t.never_found\n",
+    ),
+    (
+        "what helps an outsider is found beside something else",
+        STORE,
+        "(t.matters IS NOT NULL AND NOT t.never_found",
+        "(t.matters IS NOT NULL",
+    ),
+    (
+        "what helps an outsider is kept to search in",
+        STORE,
+        "WHERE NOT new.never_found;",
+        "WHERE TRUE;",
+    ),
+    (
+        "nobody notes that it'd help an outsider",
+        STORE,
+        "(t.who, t.sure, t.matters, t.helps,",
+        "(t.who, t.sure, t.matters, False,",
+    ),
+    (
+        "of two lines the harmless one counts",
+        MEMORY,
+        "out = out or settled[turn].helps",
+        "out = out and settled[turn].helps",
+    ),
+    (
+        "what nobody has sorted is found",
+        STORE,
+        "(t.matters IS NOT NULL AND NOT t.never",
+        "(NOT t.never",
+    ),
+    (
+        "a confidence is found though nobody knows whose",
+        STORE,
+        "(SELECT min(NOT {_HELD}) FROM",
+        "(SELECT coalesce(min(NOT {_HELD}), 1) FROM",
+    ),
+    (
+        "a confidence is found though its note is kept from him",
+        STORE,
+        "(SELECT min(NOT {_HELD}) FROM",
+        "(SELECT max(1) FROM",
+    ),
+    (
+        "a confidence comes beside something else",
+        STORE,
+        "(t.id = ? OR {_MATTERS} < {Matters.REAL:d})",
+        "(t.id = ? OR TRUE)",
+    ),
+    (
+        "two people's confidences in a line count as one's",
+        MEMORY,
+        "if any(m != marks[0] for m in marks):",
+        "if False:",
+    ),
+    (
+        "a line isn't marked as a confidence",
+        MEMORY,
+        'return {**one, "in_confidence": mark} if mark else one\n\n\ndef _day',
+        "return one\n\n\ndef _day",
+    ),
+    (
+        "the check doesn't hear of a line",
+        MEMORY,
+        "if t.matters is not Matters.NO and not _in_mind(looked, one):",
+        "if False:",
+    ),
+    (
+        "what the check stopped is a way to find it",
+        STORE,
+        "WHERE turn = new.id\n            AND stopped IS NULL)",
+        "WHERE turn = new.id)",
+    ),
+    (
+        "a guess at who said a line is a fact",
+        MEMORY,
+        '"they_said": t.they[:AROUND]}\n    if t.sure is Sure.GUESSED:',
+        '"they_said": t.they[:AROUND]}\n    if False:',
+    ),
+    (
+        "what he may not have hides what he may",
+        STORE,
+        "            if len(found) == most:\n                break\n"
+        "        return found\n",
+        "            break\n        return found\n",
+    ),
+    (
+        "the lines from before that would help an outsider are found",
+        STORE,
+        "UPDATE turns SET never_found = 1 WHERE matters = 2;\n",
+        "",
+    ),
+    (
+        "a deleted note's other words stay in the index",
+        STORE,
+        "old.others, old.ways);\n    UPDATE notes",
+        "old.others, '');\n    UPDATE notes",
+    ),
+    (
+        "what a deleted note said stays in another's words",
+        STORE,
+        "WHERE ways_with = old.ways_with;",
+        "WHERE FALSE;",
+    ),
+    (
+        "other words are kept for what was deleted meanwhile",
+        STORE,
+        "if len(left) < len(notes):",
+        "if False:",
+    ),
+    (
+        "the index keeps deleted words",
+        STORE,
+        "VALUES ('secure-delete', 1);\nINSERT INTO note_words (note_words) VALUES",
+        "VALUES ('secure-delete', 0);\nINSERT INTO note_words (note_words) VALUES",
+    ),
+    (
+        "the index of what was said keeps deleted words",
+        STORE,
+        "INTO turn_words (turn_words, rank) VALUES ('secure-delete', 1)",
+        "INTO turn_words (turn_words, rank) VALUES ('secure-delete', 0)",
+    ),
+    (
+        "what was said stays in the index",
+        STORE,
+        "CREATE TRIGGER turn_gone AFTER DELETE ON turns BEGIN\n"
+        "    DELETE FROM turn_words WHERE rowid = old.id;",
+        "CREATE TRIGGER turn_gone AFTER DELETE ON turns BEGIN\n"
+        "    DELETE FROM turn_words WHERE FALSE;",
+    ),
+    (
+        "he finds what a deleted note came from",
+        STORE,
+        'SET matters = ?, never_found = 1"\n            " WHERE EXISTS',
+        'SET matters = ?"\n            " WHERE EXISTS',
+    ),
+    (
+        "he finds what a deleted person said",
+        STORE,
+        '"UPDATE turns SET matters = ?, never_found = 1 WHERE id = ?"',
+        '"UPDATE turns SET matters = ? WHERE id = ?"',
+    ),
+    (
+        "a note that's kept from him is sent for other words",
+        STORE,
+        ' AND NOT {_HELD} ORDER BY n.id DESC"',
+        ' ORDER BY n.id DESC"',
+    ),
+    (
+        "other words are tried for ever",
+        STORE,
+        "sql.format('< ?')",
+        "sql.format('< 9 + ?')",
+    ),
+    (
+        "one that Claude declines stops the others",
+        STORE,
+        'LIMIT 1", tries)',
+        'LIMIT 9", tries)',
+    ),
+    (
+        "Claude can't be reached, and it's a try",
+        MIND,
+        "self._store.trying_ways(numbers, back=True)",
+        "pass",
+    ),
+    (
+        "he never writes other words",
+        MIND,
+        "each.create_task(self._now_and_then(self.learn))",
+        "pass",
+    ),
+    (
+        "a pass for finding things by other words",
+        PASSES,
+        '"looking up": [p.ways, SHA256],\n',
+        '"looking up": [SHA256],\n',
+    ),
+    (
+        "a pass for other words of another shape",
+        PASSES,
+        ", WAYS_SHAPE]",
+        "]",
+    ),
+    (
+        "whatever is nearest is near",
+        STORE,
+        "enough = NEAR * whole if asked else 0",
+        "enough = 0",
+    ),
+    (
+        "whose it is makes no difference",
+        STORE,
+        "if i in theirs or not name]",
+        "]",
+    ),
+    (
+        "the last day makes no difference",
+        STORE,
+        'str(w.until or "9999")',
+        '"9999"',
+    ),
+    (
+        "what a deleted note meant stays in another's numbers",
+        STORE,
+        "way_tries = 0,\n        meaning = NULL, meant_by = NULL",
+        "way_tries = 0",
+    ),
+    (
+        "new other words, and the old meaning",
+        STORE,
+        'meaning = NULL,"\n                " meant_by = NULL WHERE',
+        'meaning = meaning"\n                " WHERE',
+    ),
+    (
+        "one model's numbers are read as another's",
+        STORE,
+        "iif(n.meant_by = ?, n.meaning, NULL)",
+        "iif(? IS NULL, NULL, n.meaning)",
+    ),
+    (
+        "whatever means the nearest is near",
+        STORE,
+        "alike.get(i, 0) >= ALIKE",
+        "alike.get(i, 0) > 0",
+    ),
+    (
+        "he looks by the words alone",
+        MEMORY,
+        "if self._meaning is not None and asks:",
+        "if False:",
+    ),
+    (
+        "a model that isn't the right file is loaded",
+        "agent/meaning.py",
+        "!= sha256:",
+        "== 0:",
+    ),
+    (
+        "the wrong file is kept",
+        "agent/fetch_meaning.py",
+        "if _sha256(part) != sha256:",
+        "if False:",
+    ),
+    (
+        "a wrong model stops him",
+        JOINED,
+        "except WrongFile as e:",
+        "except ZeroDivisionError as e:",
+    ),
+    (
+        "a note that's left out may be in another's words",
+        "agent/other_words.py",
+        "return found if len(found) == len(notes) else None",
+        "return found",
     ),
 ]
 

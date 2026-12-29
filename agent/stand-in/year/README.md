@@ -17,4 +17,6 @@ What he heard and remembers from 5 May 2025 to 3 May 2026, all of it made up. It
 | `never` | Something that nobody ever said, mostly about the same people | Nothing is found |
 | `when` | By person and by date | One of the notes with any of `is` in it is found |
 
-All of it was written and committed before there was a search to try it on. `src/robin/agent/judge/year.py` reads it, and refuses what isn't in this form.
+**No search can say "nothing" for `never`,** as it turned out: something about the same people is always near. So what counts there is whether *he* says that he doesn't remember (`agent/README.md`, "Looking things up").
+
+All of it was written and committed before there was a search to try it on. Two files came later, and both are Claude's: `other-words.json` has the other words for each note, and `as-he-asked.json` what he asked his memory for when he was asked each question. With them `pixi run agent-look-up` costs nothing. `src/robin/agent/judge/year.py` reads it, and refuses what isn't in this form.

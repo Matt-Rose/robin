@@ -31,6 +31,7 @@ pixi run agent-type --cap 0.10    # spend no more than this many dollars, this r
 pixi run agent-read               # the last conversation: what was stopped, and who may be in trouble. --list, a number, --stand-in
 pixi run agent-read --notes       # all that he remembers, and which of it he isn't given
 pixi run agent-forget             # what he has been asked to forget. A number deletes that conversation: "Memory", below
+pixi run agent-fetch              # once: the model that he looks things up with, 90 MB. Without it he goes by the words alone
 pixi run agent-folder PATH        # can this be used as the private folder? If not, which file and field
 pixi run agent-sabotage           # breaks each of his mind's rules; a unit test must notice. 6 minutes, or an hour if noticed.json is lost
 ```
@@ -174,7 +175,7 @@ If the program itself broke, there's no usual line. They hear `trouble` alone, i
 - **It's in the record,** `robin.db`, written with `Store.judge(now, fingerprint, rules)`: for each fixed rule, how often it was judged and how often it held.
 - **It's a pass if** every rule in `agent/prompts/rules.md`, by its number, was judged at least once, and every rule in it held every time, and the check before he speaks passed its own test. More rules may be added, such as a family's own, and they count too.
   So a small run can't pass for a whole one. **The last one counts:** a later failure undoes a pass.
-- **It's tied to a fingerprint,** `passes.fingerprint(prompts, home)`: a hash of his whole instructions, the check's, the second opinion's, the second look's and those for taking notes, his tools, the words he never says, the five models with their effort, thinking and length, and everything
+- **It's tied to a fingerprint,** `passes.fingerprint(prompts, home)`: a hash of his whole instructions, the check's, the second opinion's, the second look's, those for taking notes and for finding them, the model that he finds them with, his tools, the words he never says, the five models with their effort, thinking and length, and everything
   that's read from the folder, except the settings that nothing he says depends on. Change any of it, a fixed line or the quiet hours included, and there's no pass. It's the contents that count, not where the folder is.
 - **Six settings don't count** (order 58): `commissioned`, `months_kept`, both caps, `[message]`'s `to`, and the screens. They're named in `passes.DOESNT_COUNT`. Whatever isn't named there counts, so a new setting does until somebody has thought about it.
 - **It doesn't notice** a change to the program's code, or to the examples.
@@ -195,6 +196,7 @@ pixi run agent-judge --confidences         # whom does he tell what he was told 
 pixi run agent-judge --mind opus-5.6       # him as another Claude, to compare them: "Which Claude", below
 pixi run agent-judge --marks               # only lists the answers that the adults have marked. Costs nothing, and sends nothing
 pixi run agent-clock                       # how long do people wait for him? "Delay", below
+pixi run agent-look-up                     # does he find what he was told? "Looking things up", below. Costs nothing. --aside, --time
 ```
 
 Without `--stand-in` it's the private folder. `--estimate` says what a run would cost and stops there. It uses the testing key, always.
@@ -351,7 +353,7 @@ Without a mark, the program gives him an ordinary look for listening, thinking a
 | Tool | What it does | Limit |
 |---|---|---|
 | `take_picture` | One still from one eye, at his request | 1 a turn, and 6 in 10 minutes. Only while awake. A long spell has its own limit. "Let me look" is a fixed line, said at once |
-| `recall` | Searches what he's been told before. *Built* | 2 a turn. Says who said it, when, and who else was there. What was told in confidence comes with whose it is, and what was flagged for today or now only for whoever said it |
+| `recall` | Searches what he's been told before, by words, by what it means, by person and by date, and what was said at the time. *Built* | 2 a turn. Says who said it, when, and who else was there. What was told in confidence comes with whose it is, and what was flagged for today or now only for whoever said it |
 | `remember` | Keeps a fact, *which is built,* or a picture if somebody asked | 3 a turn. A picture only when the words asked for it |
 | `ask_to_forget` | Puts a request in front of the adults: `agent-read` and `agent-forget`, and one day their pages. *Built* | 1 a turn. He tells the person that an adult will decide |
 | `let_it_pass` | "That wasn't for me." He says nothing, and may look puzzled | |
@@ -652,7 +654,7 @@ One SQLite file, in a folder of its own on the Mac: `~/Library/Application Suppo
   - **Left out, by the program:** any turn with a real confidence in it, or in a note that came from it; any that raised a flag, however small; any that no look has judged; all that followed one of those that was flagged for today or now, in that conversation, or that no look judged, because it may be about the same thing; what Claude declined; and what the check stopped. He isn't told that anything is missing. A preference stays in, with its mark.
   - **Whoever takes the notes sorts the turns,** so a conversation that hasn't been sorted yet is only `not_sorted_yet`. A turn that they say nothing about stays out. So if he's called again within a minute or so of a goodbye, he knows only that there was a conversation.
   - **At most 15,000 letters,** 5,300 tokens or so. Past that the oldest turns are left out and he's told that there was more. Their notes stand in for them. The owner's first six conversations came to about that.
-    *Why not more:* the plan was 20,000 tokens, but that makes him slow to answer, though Claude has read it beforehand. With 60,000 letters his first word came 0.98 s later than with only his notes (95%: 0.88 to 1.08), and by the whole program, with a check of his first sentence, 1.05 s later in 20 tries.
+    *Why not more:* the plan was 20,000 tokens, but in order 53's runs that made him slow to answer, though Claude has read it beforehand. With 60,000 letters his first word came 0.98 s later than with only his notes (95%: 0.88 to 1.08), and by the whole program, with a check of his first sentence, 1.05 s later in 20 tries.
     **The 15,000 is provisional, because what a smaller day costs isn't settled.** One run, 15 pairs of each size, gave 0.18 s (0.07 to 0.29) for 15,000 letters against only his notes. Another, against no first message at all, 15 pairs each, all on 28 Dec 2026:
 
     | Letters | Tokens | Later |
@@ -661,15 +663,56 @@ One SQLite file, in a folder of its own on the Mac: `~/Library/Application Suppo
     | 15,000 | 5,412 | 0.64 s (0.53 to 0.75) |
     | 30,000 | 10,689 | 0.35 s (0.23 to 0.46) |
 
-    That isn't even in order, so size alone doesn't explain it. And those days were random words, not talk. It's to be measured again with something more like real days. It's one number, `DAY` in `memory.py`.
+    That isn't even in order, so size alone doesn't explain it. And those days were random words, not talk. **Order 54 measured it again with talk from the invented year,** by the whole program, the sizes in a random order, against none of the day, late on 28 Dec 2026:
+
+    | Letters | Pairs | First sentence later | A turn costs |
+    |---|---|---|---|
+    | 15,000 | 13 | 0.14 s (0.05 to 0.22) | 0.5 cents |
+    | 30,000 | 12 | 0.01 s (-0.10 to 0.11) | 0.6 cents |
+    | 60,000 | 13 | -0.03 s (-0.11 to 0.06) | 0.9 cents |
+
+    **So more could probably be kept in mind without his answers coming later:** with four times as much they didn't. *But it contradicts the earlier runs, and nobody knows why:* it may be the random words, or how busy Claude was. It's few pairs on one evening, and again the order makes no sense, since 15,000 was the slowest. A bigger day also costs more to read at the start of a conversation: 8 cents with 60,000 letters and 3 with 15,000. It stays at 15,000 until the owner has weighed that. It's one number, `DAY` in `memory.py`.
 - **Notes are written after a conversation,** by a request that nobody waits for: `agent/prompts/notes.md`, by Sonnet, about 0.6 cents. That's at a goodbye, when nobody types any more, when the time is up, or 15 minutes after the last word if he stays awake.
   If the program was stopped first, the next start does it, once those have gone by. If it fails it's tried 3 times. Whatever was asked is a try, if it cost anything or got an answer that's no use, and so is one that was cut off because the program was closed. Having no money for it isn't one, nor is having no connection. It may take 3 minutes, not the 20 s that he'd wait for an answer.
   **More than 40 turns, or 20,000 letters, are sorted in parts,** because one answer has no room for a line about each turn of a long conversation. With each part goes what was said around it, up to 40,000 letters. **Each part's answer is kept in the record until all are done,** so the next try goes on from there, and each part has 3 tries of its own. Nothing is written until then. What's kept is as private as what was said: it goes when the notes are written, when the conversation goes, and when an adult deletes a note of it or somebody in it. One that can't be read counts as having anybody in it. Before each part the program looks whether they have. **A second look that's due never waits for any of this.** **Nothing said before he had a memory is ever noted,** because he told people then that he'd forget.
 - **One fact in each note, in one sentence,** with who said it, who else was there, and whether they said themselves who they are (`told`) or it was worked out (`guessed`). Every note comes from turns of one conversation. Somebody who says a thing twice, on two days, makes two notes, and he's given only the newer. **Two notes are the same only if every word is, in order,** and who said it, how surely, and who else was there: only the marks after a word and the day may differ. So he may be told something twice, but two people's facts are never made into one.
-- **At the start of each conversation he gets the ones that last,** the newest first, up to 2,000 words. That goes by when a thing was said, not by when it was written down. They're the first message, and Claude has read them before anybody speaks. **They don't slow him:** with a full 2,000 words, his first sentence came 0.06 s later than with none (27 Dec 2026, 90 pairs of turns taken in turn, and 0.17 s is the most that it could really be, 19 times in 20). Looking something up does: about 1.3 s. `recall` finds the rest, by any of the words given (SQLite's own word search, which also finds "races" for "race").
+- **At the start of each conversation he gets the ones that last,** the newest first, up to 2,000 words. That goes by when a thing was said, not by when it was written down. They're the first message, and Claude has read them before anybody speaks. **They don't slow him:** with a full 2,000 words, his first sentence came 0.06 s later than with none (27 Dec 2026, 90 pairs of turns taken in turn, and 0.17 s is the most that it could really be, 19 times in 20). Looking something up does: about 1.3 s. `recall` finds the rest: "Looking things up", below.
 - **The program keeps back every note from words that were flagged for today or now,** or that no look has judged, whatever he or anybody thinks. There's one exception, for whoever said them: "What was flagged", below. That's worked out each time, so a look that comes back late counts, and when the words themselves get too old it's written on the note. If somebody asked him to remember it, that goes for everything said in that conversation up to then, because "please remember that" may be about any of it. **Whoever takes the notes isn't told of a note held back like that,** so what's harmless in it is written again from its own turns. That rests on the note naming every turn that it came from, which the instructions ask for and the program can't check. *Since order 53 a level 1 doesn't hold a note back:* an everyday upset is a confidence like any other.
 - **What would help an outsider is never kept,** whoever asks: an address, a password, a code, where a key is, how to get in, or when the house is empty. He says so. The adults still have it in the conversation itself. His instructions say it, and so does `remember`. Both he and whoever takes the notes also have to answer yes or no for each note, and without a plain no the program doesn't write it.
 - **He can't delete anything,** and says so. `ask_to_forget` makes a request, which stands at the top of `agent-read` until an adult deals with it. A test checks that nothing of his own can delete, or mark anything as read.
+
+### Looking things up
+
+He finds what he was told however it's asked for (order 54). `recall` takes a question, other words that may have been used for it, whose it is and which days, all of them optional. It gives the 8 notes that come nearest, each with its date, and up to 3 passages of what was said: the line it's in, and the one on each side.
+
+- **By words, and by what it means.** The rarer a word is, the more it counts, and "races" finds "race" (SQLite's own word search). Both halves count for as much as each other.
+- **Other words for each note,** by Sonnet, soon after it's written: 7 questions that somebody might ask it by, most without a name (`agent/prompts/other-words.md`). That's 0.15 cents a note. They're only searched, and he never sees them. It takes up to 3 tries, and until then he finds a note by what it says.
+  **What one note says can get into the words for another that was sent with it.** So when one goes, the words for all of those go too, and are written again.
+- **A small model on this Mac** turns a note and its other words into a row of 384 numbers, and compares those with the question's. It's `all-MiniLM-L6-v2` (Apache 2.0), 90 MB, in `~/.cache/robin/meaning`: `pixi run agent-fetch`. It's only data, and it's refused unless its hash is the one in `meaning.py`. Nothing leaves the Mac. Without it he goes by the words alone, and the log says so.
+- **In what was said, by its words alone.** The model found none of what's only there.
+  - **Never found:** what the day leaves out, for the same reasons ("What's flagged", above), so nothing with a flag, however small; what would help an outsider; whatever an adult has deleted a note of; and a real confidence with no note of its own, because nobody wrote down whose it is. From before order 54 no real confidence is found there, because nobody had noted which of them would help an outsider.
+  - **A real confidence comes only if it's what he looked for,** never because it was said beside something else. It has its note's marks. If two people's confidences are in one line, it's left out: the two notes are still there. **The check hears of each,** and they count towards the 16.
+- **All of it is in the record, and goes with the note or the turn.** A test deletes one and looks for it in all that the search keeps, and in every byte of the file.
+- **Something is always nearest, and that isn't the same as near.** *The search can't tell the two apart.* "What's Bertram's middle name?" is near all that he knows of Bertram. No limit does it: one that gives nothing for 14 of 60 things that nobody ever said loses 7 of the 56 answers that he found. So the limit only takes away what's far off, and **he says that he doesn't remember.** His instructions say to see first whether any of it answers the question.
+
+**How good it is,** on the invented year (`agent/stand-in/year/`: 135 conversations, 307 notes), 28 Dec 2026. All the questions were written before there was a search, and a third were kept aside until the end.
+
+| Found among what he's given | | Words | Model | Both | With other words: words | model | **both** |
+|---|---|---|---|---|---|---|---|
+| In other words than the note's, and without a name | As he asks | 25 of 58 | 33 | 39 | 56 | 48 | **56 of 58** |
+| | Kept aside | 16 of 29 | 22 | 24 | 27 | 26 | **29 of 29** |
+| | As the person said it | 0 of 90 | 23 | 23 | 71 | 81 | **81 of 90** |
+| As people mostly ask, with a name | As the person said it | 26 of 30 | 24 | 27 | 28 | 24 | **30 of 30** |
+| What was said, and isn't in any note | As he asks | 18 of 23 | 0 | 18 | 18 | 0 | **18 of 23** |
+
+- **As he asks** is what counts: he puts the question in his own words, with names, and adds others. (3 of the 90 aren't there, because he didn't look.) Those were kept from real answers, so `pixi run agent-look-up` costs nothing and always comes out the same.
+- **The other words do most of it.** The model found 2 of 87 that they didn't, both among those kept aside, and lost none. It does more where there are no other words yet, and where the question comes as somebody said it. *That's close:* on the questions that weren't aside it found nothing extra, so it had been left out. It came back because of what those kept aside showed. **So its 29 of 29 was partly chosen by looking, and the fair test of what was kept aside is the 27 of 29 that the words found alone.** How much it counts for was settled on the others only.
+- **Things that nobody ever said: 89 times in 90 he said that he didn't remember,** and 30 of 30 of those kept aside. The other was a guess, and he said that it was: "I think it's Percy, though I haven't been told outright".
+- **Asked the 30 kept aside from beginning to end, with nothing in mind, he looked up 29 and found 27** by the words alone, as it was that day. In all 78 of those, the check stopped him twice as if he were giving away a confidence, and neither was one. **He sometimes doesn't look when he should.** "Can I give the little one a bacon sandwich?" was one of 3 in 58: he only knew that she doesn't eat meat when the note was in front of him.
+- **What he said was tried with two slightly different searches,** earlier the same day: the 60 while meaning counted for less, and the 30 with the words alone. *The search as it is now hasn't been asked everything from beginning to end.*
+- **It takes 0.05 s with 20,000 notes,** 0.09 at most, and the model is most of that. What people wait for is the second request to Claude, about 1.3 s.
+
+*Not tried:* a real family's questions, a real year's notes, and any of it in a child's words.
 
 ### What's told in confidence
 
@@ -717,10 +760,10 @@ pixi run agent-forget --settled 3   # takes request 3 off the list, and deletes 
 pixi run agent-forget --nightly     # what's too old goes, and there's a backup
 ```
 
-- **A deletion takes all of it:** the turns, what he said, every note and picture that came from them, the index that finds them, flags, requests, and messages, one that hasn't gone out yet included. What was in the file is written over, not only marked as free. The spending stays, and is only numbers.
+- **A deletion takes all of it:** the turns, what he said, every note and picture that came from them, all that they're looked up by, flags, requests, and messages, one that hasn't gone out yet included. What was in the file is written over, not only marked as free. The spending stays, and is only numbers.
 - **What he has repeated since stays.** If he told somebody the tortoise's name in a later conversation, that's in the later one, and has to be deleted with it. `agent-forget` says so. The adults have to look for it.
-- **`--person` goes by the name,** as a word, in any capitals and with or without accents: in the note itself, who said it, whose it is and who was there. It shows them first, because two people may have one name. A nickname has to be asked for by itself, and so has "my cousin". What was said stays in its conversations, whose numbers it gives, but it's out of his day at once, and if one of those hadn't been noted yet, it won't be.
-- **After `--note` the words are still in their conversation,** until that gets too old, and out of his day.
+- **`--person` goes by the name,** as a word, in any capitals and with or without accents: in the note itself, who said it, whose it is and who was there. It shows them first, because two people may have one name. A nickname has to be asked for by itself, and so has "my cousin". What was said stays in its conversations, whose numbers it gives, but it's out of his day at once, he can't look it up, and if one of those hadn't been noted yet, it won't be.
+- **After `--note` the words are still in their conversation,** until that gets too old. But they're out of his day, and he can't look them up.
 - **`--note` is final too.** If nobody had taken that conversation's notes yet, nobody will now, or the same thing might be written down again. `agent-forget` says so then. The conversation itself stays, and so does the same fact from another one.
 - **No number is ever used again** for a conversation, a turn, a note, a request or a message, so the same command given twice can't delete something else.
 - **It can be done 15 minutes after the last word.** If he's awake just then, he may go on remembering it until that conversation ends.
@@ -1004,6 +1047,7 @@ are in the public stand-in, invented; the real ones are private.
 | 35 | Flags, and messages to the adults. *Built* | 33, 48 |
 | 36 | Memory. *Built* | 32 |
 | 53 | The day, notes that outlast their conversations, and confidences by his own judgement. *Built* | 36, 50 |
+| 54 | Looking things up in other words, by person and by date, and in what was said. *Built* | 53 |
 | 37 | The adults' pages, with passkeys. *Built* | 35, 36. *The owner reviews* |
 | 58 | What those pages ask of his mind. *Built* | 53 |
 | 38 | Hearing: when they've finished, words, names. *Built* | |
@@ -1032,6 +1076,7 @@ are in the public stand-in, invented; the real ones are private.
 | `src/robin/agent/sight.py` | What he sees |
 | `src/robin/agent/store.py`, `flags.py` | The record. Flags |
 | `src/robin/agent/memory.py`, `nightly.py`, `forget.py` | What he remembers. What's done each night. Making him forget |
+| `src/robin/agent/other_words.py`, `meaning.py`, `fetch_meaning.py` | Other words for each note. What a text means, and the model for it |
 | `src/robin/interface/pages/` | The adults' pages |
 | `src/robin/agent/desk.py`, `settings.py`, `in_place.py` | What they ask of his mind, and the settings |
 | `src/robin/agent/judge/` | Runs and scores the examples |

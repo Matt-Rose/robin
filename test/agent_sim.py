@@ -14,15 +14,19 @@ may.
 import asyncio
 import json
 import sqlite3
-from collections.abc import AsyncGenerator, Callable, Collection, Mapping
+from collections.abc import AsyncGenerator, Callable, Collection, Mapping, Sequence
 from datetime import datetime, timedelta
 from pathlib import Path
+from string import ascii_lowercase
 from typing import Any
 
+import numpy as np
 from clockwork import START as START, Loop as Loop, run as run
+from numpy.typing import NDArray
 
-from robin.agent import memory, second_look, whole
+from robin.agent import memory, other_words, second_look, whole
 from robin.agent.claude import End, Gone, Request, Unreachable, Unseen, Why
+from robin.agent.meaning import Meaning
 from robin.agent.models import CHECK, MIND, Usage
 from robin.agent.passes import CHECK_TEST, fingerprint, fixed_rules
 from robin.agent.private import Home, load
@@ -178,6 +182,11 @@ class PretendClaude:
         self.note_ends = Why.DONE
         self.notes_cost = NOTED
         self.noted: list[Request] = []
+        # How people might ask about a note, by what it says, or a failure, or a useless
+        # answer. It takes as long as notes do.
+        self.ways: Mapping[str, list[str]] | Exception | str = {}
+        self.way_ends = Why.DONE
+        self.ways_asked: list[Request] = []
         self.closed = 0  # streams that were given up, or read to the end
 
     def answers(self, *steps: Step) -> None:
@@ -209,6 +218,8 @@ class PretendClaude:
             return await self._second_look(asked)
         if r.shape is memory.SHAPE:
             return await self._notes(r)
+        if r.shape is other_words.SHAPE:
+            return await self._ways(r)
         if r.model != CHECK:
             self.opined.append(asked)
             self.opinion_rules.add(r.system)
@@ -237,13 +248,30 @@ class PretendClaude:
             raise this
         asked = json.loads(r.messages[0]["content"])
         turns = [
-            {"number": n, "who": "", "sure": "guessed", "in_confidence": "no"}
+            {
+                **{"number": n, "who": "", "sure": "guessed", "in_confidence": "no"},
+                "helps_an_outsider": False,
+            }
             | self.settles.get(n, {})
             for n in (t["number"] for t in asked["turns"])
         ]
         done = {"turns": turns, "notes": this}
         text = this if isinstance(this, str) else json.dumps(done)
         return text, End(self.note_ends, self.notes_cost)
+
+    async def _ways(self, r: Request) -> tuple[str, End]:
+        self.ways_asked.append(r)
+        await asyncio.sleep(self.notes_take)
+        notes = json.loads(r.messages[0]["content"])["notes"]
+        if isinstance(self.ways, Exception):
+            raise self.ways
+        if isinstance(self.ways, str):
+            return self.ways, End(self.way_ends, NOTED)
+        each = [
+            {"number": n["number"], "asked": self.ways.get(n["fact"], ["Which one?"])}
+            for n in notes
+        ]
+        return json.dumps({"notes": each}), End(self.way_ends, NOTED)
 
     async def _second_look(self, asked: dict[str, Any]) -> tuple[str, End]:
         assert asked.keys() == {"earlier", "heard"}
@@ -381,6 +409,18 @@ class PretendMouth:
         self.out(f"({trouble.value}) ")
 
 
+class Letters:
+    """A pretend model of what a text means: how often each letter is in it. What has
+    the same letters is the same to it, whatever the words are."""
+
+    name = "letters"
+
+    def of(self, texts: Sequence[str]) -> NDArray[np.float32]:
+        rows = [[1e-6, *(t.lower().count(x) for x in ascii_lowercase)] for t in texts]
+        each = np.array(rows, np.float32).reshape(-1, 27)
+        return each / np.linalg.norm(each, axis=1, keepdims=True)
+
+
 class World:
     def __init__(
         self,
@@ -393,6 +433,7 @@ class World:
         new: bool = False,
         cap: float | None = None,
         start: datetime = START,
+        meaning: Meaning | None = None,
     ) -> None:
         self.home = home or load(STAND_IN)
         self.folder = folder
@@ -413,6 +454,7 @@ class World:
             supervised=supervised,
             new=new,
             cap=cap,
+            meaning=meaning,
         )
 
     def _mouth(self, signs: Signs, looks: Collection[str]) -> PretendMouth:

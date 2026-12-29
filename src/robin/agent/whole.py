@@ -15,6 +15,7 @@ from pathlib import Path
 
 from robin.agent.check import Check
 from robin.agent.claude import Claude
+from robin.agent.meaning import Meaning
 from robin.agent.mind import Mind
 from robin.agent.models import MIND, Model
 from robin.agent.passes import NotYet, why_not
@@ -78,6 +79,7 @@ def build(
     prompts: Prompts | None = None,  # only the judge gives him any but his own
     model: Model = MIND,  # and only the judge and the clock another Claude
     body: str = NOWHERE,  # whose mouth that is, by the name that it calls with
+    meaning: Meaning | None = None,  # None: he looks things up by their words alone
 ) -> tuple[Mind, Mouth, Store, Log]:
     """All of him. `folder` is where the record and the log go, and `mouths` makes the
     only way out for his words. NotYet, if a child would try him before he's passed."""
@@ -106,6 +108,7 @@ def build(
         check=check,
         second=SecondLook(claude, prompts.second_look),
         notes=prompts.notes,
+        ways=prompts.ways,
         mouth=mouth,
         store=store,
         purse=Purse(store, clock, home.settings.day, home.settings.month, cap),
@@ -115,5 +118,6 @@ def build(
         new=new,
         model=model,
         body=body,
+        meaning=meaning,
     )
     return mind, mouth, store, log

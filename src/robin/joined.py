@@ -25,6 +25,7 @@ from typing import Any
 
 from robin.agent.claude import Anthropic, Claude
 from robin.agent.desk import RealDesk
+from robin.agent.meaning import WrongFile, load as load_meaning
 from robin.agent.nightly import nightly
 from robin.agent.passes import NotYet
 from robin.agent.private import Home, Refused, load
@@ -48,6 +49,10 @@ async def _run(
     """Why it broke, or "". Without `phones`, what's for the adults is only written
     down."""
     folder = HOME.expanduser() / ("stand-in" if a.stand_in else "")
+    try:
+        meaning, wrong = load_meaning(), None
+    except WrongFile as e:  # he does without it, as on a Mac that never had it
+        meaning, wrong = None, e
     mind, mouth, store, log = build(
         home,
         claude,
@@ -57,6 +62,7 @@ async def _run(
         supervised=a.supervised,
         new=a.supervised and not a.met,
         cap=a.cap,
+        meaning=meaning,
     )
 
     def lost(_: asyncio.AbstractEventLoop, about: dict[str, Any]) -> None:
@@ -64,7 +70,10 @@ async def _run(
         log.crash(about.get("exception") or RuntimeError())
 
     asyncio.get_running_loop().set_exception_handler(lost)
-    log.note(Event.STARTED, stand_in=a.stand_in, supervised=a.supervised, adult=a.adult)
+    how = {"stand_in": a.stand_in, "supervised": a.supervised, "adult": a.adult}
+    log.note(Event.STARTED, **how, meaning=meaning is not None)
+    if wrong is not None:
+        log.crash(wrong)
     done = nightly(store, folder, now(), home.settings.months_kept)
     log.note(Event.NIGHTLY, gone=done.gone, stayed=done.stayed, backups=done.backups)
     for trouble in done.troubles:  # he's no worse for it tonight

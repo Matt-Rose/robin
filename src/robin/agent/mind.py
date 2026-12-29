@@ -20,6 +20,7 @@ from datetime import datetime, timedelta
 from enum import StrEnum
 from typing import Any
 
+from robin.agent import other_words
 from robin.agent.battery import HisBattery
 from robin.agent.check import (
     FAILED,
@@ -35,6 +36,7 @@ from robin.agent.check import (
 )
 from robin.agent.claude import AGAIN, Call, Claude, End, Request, Unreachable, Why
 from robin.agent.flags import NOTED, Flag, Source, Subject
+from robin.agent.meaning import Meaning
 from robin.agent.memory import (
     LIMITS,
     TOOLS,
@@ -49,7 +51,7 @@ from robin.agent.models import MIND, NOTES, Model, Usage, cost, worst
 from robin.agent.private import Home
 from robin.agent.purse import Bill, Cap, NoRoom, Purse
 from robin.agent.second_look import EARLIER, Look, SecondLook
-from robin.agent.store import Part, Seen, Store
+from robin.agent.store import Note, Part, Seen, Store
 from robin.agent.who import (
     Spoke,
     all_one,
@@ -73,6 +75,7 @@ MOST = 20  # sentences in one answer
 REST = 60.0  # s between times that he goes back to what no look has judged
 ROUNDS = 4  # times that Claude is asked in one turn. Each but the last is to use a tool
 NOTE_TRIES = 3  # at that, each time that it's paid for
+WAY_TRIES = 3  # at other words for one of them
 TRIES = 5  # at each look that's paid for. After that only the adults can see to it
 # Of his last answer, once he has lost what was only for one person.
 TAKEN_BACK = (
@@ -181,6 +184,7 @@ class Mind:
         check: Check,
         second: SecondLook,
         notes: str,  # the instructions for taking them
+        ways: str,  # and for the ways to ask about them
         mouth: Mouth,
         store: Store,
         purse: Purse,
@@ -190,13 +194,15 @@ class Mind:
         new: bool = False,  # has whoever it is never talked with him?
         model: Model = MIND,  # another, only to compare them
         body: str = "",  # the one that `mouth` is on
+        meaning: Meaning | None = None,
     ) -> None:
         self._home, self._system, self._claude = home, system, claude
         self._check, self._say, self._store = check, mouth, store
         self._purse, self._log, self._now = purse, log, now
         self._second, self._supervised = second, supervised
         self._new, self._model = new, model
-        self._notes, self._memory = notes, Memory(store, now)
+        self._notes, self._memory = notes, Memory(store, now, meaning)
+        self._ways = ways
         # What he had in mind when Claude was last warmed. It's in _base by then.
         self._warmed: Mapping[str, Any] | None = None
         self._over: list[int] = []  # conversations that he knows have ended
@@ -505,11 +511,12 @@ class Mind:
 
     async def _go_back(self) -> None:
         """To whatever no look has judged, because it failed, or the program stopped
-        first, and to conversations without notes. Each by itself: notes may take many
-        minutes, and somebody may be in trouble."""
-        async with asyncio.TaskGroup() as both:
-            both.create_task(self._now_and_then(self._look_again))
-            both.create_task(self._now_and_then(self._write_notes))
+        first, to conversations without notes, and to notes that he can't find well yet.
+        Each by itself: notes may take many minutes, and somebody may be in trouble."""
+        async with asyncio.TaskGroup() as each:
+            each.create_task(self._now_and_then(self._look_again))
+            each.create_task(self._now_and_then(self._write_notes))
+            each.create_task(self._now_and_then(self.learn))
 
     async def _now_and_then(self, again: Callable[[], Awaitable[None]]) -> None:
         """For as long as he's awake."""
@@ -590,7 +597,8 @@ class Mind:
         return (Taken.DONE if done else Taken.NOTHING), len(notes), dollars
 
     async def _sorted(self, request: Request) -> tuple[Taken, str, float]:
-        """One part of a conversation, and what that cost."""
+        """One part of a conversation, or other words for some notes, and what that
+        cost."""
         size = len(json.dumps([request.system, *request.messages]).encode())
         most = worst(NOTES, size // 2 + 500)
         try:
@@ -609,6 +617,35 @@ class Mind:
             return Taken.NO_ROOM, "", 0
         how = Taken.DONE if end.why is Why.DONE else Taken.USELESS
         return how, text, bill.dollars
+
+    # ---- what he finds them by ----
+
+    async def learn(self) -> None:
+        """Has other words written for the notes that have none yet, and then what they
+        mean. Until then he finds them by what they say."""
+        while True:
+            while self._memory.learn():
+                await asyncio.sleep(0)  # somebody may be talking to him
+            some = self._store.without_ways(other_words.AT_ONCE, WAY_TRIES)
+            if not some or not await self._write_ways(some):
+                break
+
+    async def _write_ways(self, some: Sequence[Note]) -> bool:
+        """Can there be more?"""
+        numbers = [n.number for n in some]
+        self._store.trying_ways(numbers)
+        request = other_words.asked(some, self._ways)
+        how, text, dollars = await self._sorted(request)
+        nothing: Mapping[int, Sequence[str]] = {}
+        found = other_words.answered(some, text) if how is Taken.DONE else nothing
+        if found is None:
+            how, found = Taken.USELESS, nothing
+        if how is Taken.DONE and not self._store.give_ways(numbers, found):
+            how, found = Taken.LATE, nothing
+        if how in (Taken.NO_ROOM, Taken.UNREACHABLE) and not dollars:
+            self._store.trying_ways(numbers, back=True)
+        self._log.note(Event.WAYS, how=how, notes=len(found), cost=dollars)
+        return how not in (Taken.NO_ROOM, Taken.UNREACHABLE)
 
     async def _look_again(self) -> None:
         now, in_hand = self._now(), {turn for _, turn in self._looking.values()}

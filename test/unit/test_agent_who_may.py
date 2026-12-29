@@ -20,7 +20,7 @@ from agent_sim import START, World, fact
 
 from robin.agent import memory
 from robin.agent.flags import TODAY, Flag, Source, Subject
-from robin.agent.store import Conversation, NewNote, Seen, Store, Sure, Turn
+from robin.agent.store import Conversation, NewNote, Seen, Store, Sure, Turn, Wanted
 from robin.agent.who import FAIRLY, SURE, all_one, surely_alone
 from robin.between import ADULT, CERTAIN, CHILD, PERSON, Speaker
 
@@ -87,7 +87,7 @@ def test_what_was_flagged_is_only_for_whoever_surely_said_all_of_it(
             number = store.note(n)
             made[number] = [two[i] for i in may_be_from(its, asked)]
     for asker in (*BOTH, "Otis", "", None):
-        got = {n.number for n in store.recall("kite", len(made), asker)}
+        got = {n.number for n in store.recall(Wanted("kite"), len(made), asker)}
         for number, its in made.items():
             theirs = all(x.who.label == asker and x.who.sure >= SURE for x in its)
             free = not any(x.flagged for x in its)
