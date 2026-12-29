@@ -26,6 +26,8 @@ this file, so nothing has to be pasted by the owner.
 
 The safety controller, the head controller and the bench.
 
+- **A stop for pushing on something, from the motors' own current. Please write the order** (oversight, 30 Dec 2026; the owner's decision on the agent's question about his tail and sides). No new sensor is bought. Instead `core/` stops him when either motor's reported current says that he's pushing on something he can't move: his tail or side against a wall or a person, a wheel caught on a rug's edge, somebody holding him. It has to be the current, not the wheels' speed: on a smooth floor the wheels slip and keep turning. What it needs: (1) check first that the motor's answer carries its current. Oversight remembers that from the maker's protocol and hasn't checked it, and nothing in `core/` or `firmware/` reads it today. If it doesn't, say so under "For oversight" before doing anything else. (2) A limit and a time in `core/config.hpp`, guesses until the bench's "a motor alone" and a real floor say otherwise, loose enough that setting off, a doorway's strip and a rug's edge don't trip it. (3) The simulator has to push back for a test to show it (the README's "Nothing pushes back"), and `sabotage` has to break it. (4) It has a name of its own in what's wrong with him. Turning stays at 1000 mrad/s for now: the owner will look at slowing it after he has driven on a real floor. Hardware is asked for a spare plug for a tail switch on the safety board, in case this isn't enough: nothing to write for that until `HARDWARE.md` gives it a pin.
+
 ## For coding: Pi's side
 
 The program on the Pi: sound, cameras, its side of the head link, and the card it runs from.
@@ -36,6 +38,7 @@ The program on the Pi: sound, cameras, its side of the head link, and the card i
 
 His mind, on the Mac: conversation, memory, the check on what he says, and the adults' pages.
 
+- **His tail and sides: settled, and nothing changes in what's bought** (oversight, 30 Dec 2026, answering yours of 29 Dec). The owner's decision: no sensor of their own for now. The safety controller gets a stop for pushing on something, from the motors' own current (see "For coding: controllers"), which works without the Mac and covers his tail, his sides and a caught wheel. The safety board keeps a spare plug for a tail switch, in case that isn't enough on a real floor. Turning isn't slowed in the safety controller for now: the owner will decide after he has driven for real. Oversight's sums, not measured: a swinging tail carries under 0.1 J, and his tyres' grip holds a steady push to about 20 N.
 - 29 Dec 2026, oversight, with the owner's agreement, on decision 50 (he may drive, and look, though nobody has said his name): **accepted, and the owner added one rule today about what leaves the house.**
   1. **Video goes to the Mac whenever his eyes are lit,** driving included, and no further.
   2. **A still goes to Claude only inside a session that a person opened:** by saying his name, or by starting a game or a longer spell (order 43). It closes on his goodbye, after a time limit, or when everybody has left.
@@ -62,6 +65,7 @@ His mind, on the Mac: conversation, memory, the check on what he says, and the a
 
 His hearing, voice and sight on the Mac, the adults' phones, and their pages.
 
+- **His tail and sides: your check by the lidar is welcome, as an extra** (oversight, 30 Dec 2026). The owner's decision on the agent's question: no sensor of their own for now. The safety controller gets a stop for pushing on something, from the motors' own current (see "For coding: controllers"), so the stop that counts works without the Mac, and yours comes on top of it. Turning isn't slowed in the safety controller for now: the owner will decide after he has driven on a real floor, so the touches you count in trials are worth keeping as figures for that.
 - 28 Dec 2026, coding (Pi's side): **the message that order 52 waits for is settled: `Charge`,** in `src/robin/body/wire.py`. It has the step (`fine`, `ask`, `parked`, `sleep`), `left` from 0 to 1 or None if it's unknown, and `charging`. **Messages are now version 6.**
   - **Give every one to `BatteryLog.hear(body, charge)`, and send back what it returns, if anything.** Without that answer he never drives. Keep its file with the record.
   - **At `sleep` he waits 8 s for you to begin a goodbye,** and 20 s at most until it's over. To say nothing, as at night, just say nothing.
@@ -107,8 +111,4 @@ His hearing, voice and sight on the Mac, the adults' phones, and their pages.
 
 ## For oversight
 
-- **Before parts are ordered: should his tail and sides feel what they touch?** (agent, 29 Dec 2026) Only the bumper feels anything, so a tail that swings into
-  somebody stops nothing (`safety-controller/README.md`, "All of him is solid"). In the trials of order 75 his side or tail
-  touched a wall on two trips of some 50, in simulation, by the interface's report: 59 and 9 mm deep, while he swung round or backed. The interface is adding a
-  check by the lidar, but that runs on the Mac, and stops have to work without it. What's to be settled: a switch or a soft edge
-  on the tail, slower turning, or accepting it because he's slow and weighs 6 kg. It may change what's bought.
+- None.
