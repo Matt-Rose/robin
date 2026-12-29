@@ -54,6 +54,7 @@ One command starts the whole of him against pretend hardware, holds a conversati
 - Each check of what must always be true is shown to fail when that rule is broken on purpose.
 - 20 runs of everything give the same verdicts. One run with the real Claude passes, and what it cost is recorded.
 - `agent/README.md` says how to run it and how to add a scenario, and `pixi run check` passes.
+- **What he takes of the Mac is measured,** because the owner asked and it has only been measured part by part: memory and processor of all his programs together, at rest and in a conversation with the real hearing and voice models, half of the time and at worst. On an M4 with 16 GB, with nothing else of ours running. The figures go into `agent/README.md`.
 
 ## Do not
 
