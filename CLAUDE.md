@@ -158,7 +158,7 @@ changing `body/system/`, `start.py` or his dependencies, and `try-update` too wh
 
 | Component | Status | Notes |
 |-----------|--------|-------|
-| Safety controller: decisions | Done in simulation | Every rule tested, and shown to fail when broken. It names the part at fault, and tells the Pi what's in front of him, for finding the way |
+| Safety controller: decisions | Done in simulation | Every rule tested, and shown to fail when broken. It names the part at fault, and tells the Pi what's in front of him, for finding the way. He stops when he pushes on something with any part of him, by the motors' current. The limit is a guess (`decisions.md` 60) |
 | Safety controller: firmware | Main loop runs in an emulator | The sensor program runs on a pretend bus, and never with ST's drivers or a real sensor. He comes back from a dip in his 5 V. `safety-controller/README.md`, `decisions.md` 48 |
 | Safety controller: hardware | None bought | The bench list is in `safety-controller/README.md` |
 | Head controller: neck test | Done in simulation | Firmware only compiled. `head-controller/README.md` |

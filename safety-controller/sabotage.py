@@ -187,6 +187,43 @@ SABOTAGE: list[Rule] = [
     ),
     ("motor fault ignored", CORE, "if (motor_faulty(m)) h |= kMotorFault;", ""),
     ("runaway ignored", CORE, "h |= kRunaway;", "{}"),
+    ("pushing ignored", CORE, "h |= kPushing;", "{}"),
+    (
+        "pushing: only the left motor is looked at",
+        CORE,
+        "uint32_t& hard = pushing_for_[i];",
+        "if (i == 1) break; uint32_t& hard = pushing_for_[i];",
+    ),
+    (
+        "pushing: only forwards",
+        CORE,
+        "fabsf(motor_[i].amps) > cfg_.push_amps",
+        "motor_[i].amps > cfg_.push_amps",
+    ),
+    (
+        "pushing: at once",
+        CORE,
+        "if (hard > cfg_.push_time)",
+        "if (hard > 0)",
+    ),
+    (
+        "pushing: one easy reading starts it afresh",
+        CORE,
+        "else hard -= std::min(hard, dt);",
+        "else hard = 0;",
+    ),
+    (
+        "pushing: it's never forgotten",
+        CORE,
+        "if (state_ != State::Run) hard = 0;",
+        "if (state_ != State::Run) {}",
+    ),
+    (
+        "pushing: the right motor's current isn't turned round",
+        CORE,
+        "m.amps = sign * r.amps;",
+        "m.amps = r.amps;",
+    ),
     ("late loop ignored", CORE, "if (dt > cfg_.loop_late) h |= kLoopLate;", ""),
     (
         "view: shown while driving",

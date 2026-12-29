@@ -38,6 +38,10 @@ On a Pi, the program that drives him is already using that port, and only one ca
   Only the sensors named in that stop are ignored, and only until they clear; any other still stops
   it. The button, the charger and faults can't be overruled. **Overruling a real edge drives it over
   the edge.** The Pico can't tell a dark floor from a drop; the camera has to.
+- **Pushing on something it can't move** stops it (`PUSHING`), with any part: tail, side, or a wheel that's caught. It shows as a motor
+  that needs over 0.4 A for 0.4 s, which is about 6 N at that tyre. Ordinary driving on carpet peaks at 0.35 A in simulation. Somebody who holds it or leans on
+  it stops it too. Once it has stopped, nothing pushes, so it's cleared like any other stop and may then go either way. Both currents are in the
+  status, `motor_ma`. The numbers are guesses: "Measure on the bench", below.
 - **Depth sensors** slow it rather than stop it: 150 mm/s when the floor ahead ends or can't be
   read, and to a halt 50 mm short of an obstacle over 40 mm tall. It can still turn or back away.
 - **It remembers obstacles** that have left the depth sensors' view, up to 450 mm ahead, and carries them along as the wheels turn. It
@@ -228,10 +232,12 @@ Pi's side. `robot.room = room` puts him in one. Things have names, and may come,
 
 - **What it's made of:** walls, round legs and steps down, with heights. `box()` and `table()` make the usual furniture. Every room is invented, because this repository is public.
 - **The old knobs stay,** `wall_*`, `edge_*` and `post_*`, and he stops at the same places either way.
-- **All of him is solid,** by the outline in `config.hpp`. `robot.touched` says which things any part of him has been in so far, by name, and how many mm deep at worst. He only feels what meets his bumper, so a tail that
-  swings into somebody stops nothing: this is for a test to look at. `robot.hit` is still the bumper alone.
+- **All of him is solid,** by the outline in `config.hpp`. `robot.touched` says which things any part of him has been in so far, by name, and how many mm deep at worst. It's for
+  a test to look at. `robot.hit` is still the bumper alone.
 - **The outline is roomy, and counts from the floor up to `obstacle_high`,** which is what he takes himself to fit under. So something may count as touched that he'd just have missed, by up to 55 mm beside the back of his body.
-- **Nothing pushes back.** He goes on through whatever he touches, as if it weren't there.
+- **What's in the room pushes back,** 5 N for each mm that he's in it (`push_back`), about as soft as a person, and nothing in it ever moves. Only while his motors have
+  power: without it he stays where he is, and doesn't roll away. His tyres never slide sideways. The knobs' own `wall` and `post` don't push back.
+- **How a real motor's current behaves is a guess:** here it's the push that the wheel needs, up to the maker's 2.7 A, and 0.2 A to turn at all, as on carpet.
 - **A thin, level thing can fall between two rows of a depth sensor's zones,** because each row is only looked at along its middle. The real sensor might see it.
 - **A step goes on for ever on its lower side,** between its two ends.
 
@@ -248,6 +254,10 @@ Pi's side. `robot.room = room` puts him in one. Things have names, and may come,
 5. **It can't remember what it never saw.** The depth sensors see about 47 mm either side of the middle at the bumper's face, and
    the bumper reaches 236. On a curve, a chair leg can swing in from outside the view, and only the bumper notices: 89 of the 423
    simulated posts in its way. It also refuses gaps with less than about 30 mm to spare. `forward-depth.md`.
+
+6. **On a very slippery floor his wheels slide before he pushes hard enough to notice** (`PUSHING`). In simulation that's a grip of about 0.2, and he
+   then pushes with about 1 kg. The bumper still stops him, but his tail and sides don't.
+7. **A strip of 12 to 15 mm, taken slower than 80 mm/s, counts as pushing.** It draws as much as a wall, and only the time tells them apart.
 
 ## Wiring this code expects
 
@@ -273,6 +283,8 @@ Pins are in `firmware/board.hpp` (proposed, nothing is wired).
 `bench/` runs four of these: the relay opening, the battery reading, the motors answering and the brake.
 
 - [ ] Braking rate (assumed 1,500 mm/s²), on the floor with his weight on the wheels: `bench/README.md`, "Braking on the floor". Time from brake frame to braking (10 ms): on the bench
+- [ ] The current that the motors report, for `push_amps` and `push_time`: its scale on the bench (order 80), then `motor_ma` on a real floor while he sets
+      off, turns, and crosses the worst rug and doorway. The limit goes well above all of that. Then by hand: hold his tail, and see that he stops
 - [ ] The relay's hold and closing times, and the reboot after a crash: "What depends on the relay", above
 - [ ] Time from relay closing to both motors answering (`arm_timeout`, 2 s)
 - [ ] How fast GP26 falls after the contact opens, with the motors idle: over 7 V/s, or the timing misjudges a healthy relay.

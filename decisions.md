@@ -840,3 +840,15 @@ Decided by the owner, 29 Dec 2026: Opus, and that what's far off fades. They pic
 - **Rejected: a list of rules for what matters.** The owner wanted judgement. So it's tried on an invented year, with what counts written down beforehand.
 - **Accepted:** a line or two in 100 say a little more than anybody did. Two entries for one person are never merged. "Always in July" doesn't come back by itself without a day. Something that was going on already when it was told, such as an animal asleep until March, may not come back when its time comes. A step that's interrupted is paid for twice.
 - **Accepted: a check may stop what he remembers rightly.** Asked a year later, he knew all 26 things and was let say 25. The check took the last for a confidence.
+
+## 60. He feels what he pushes on by his motors' current
+
+Decided by the owner, 29 Dec 2026: no sensor for his tail and sides. The safety controller stops him when a motor works too hard for too long (order 79).
+
+- **By the current, not the speed.** On a smooth floor a blocked wheel slides and goes on turning, so its speed says nothing.
+- **Either direction, and either motor.** So it also notices somebody who holds him or leans on him as he stands. Rejected: only the way he's driving, which would miss a wheel that's dragged back.
+- **The time counts down again while a motor has it easy,** and doesn't start afresh, because the reading is noisy.
+- **One cause for both motors, and both currents in the status.** Which wheel works hardest doesn't say where he's touched. It isn't a broken part, so it's in nobody's list of faults.
+- **0.4 A lies between two things:** driving on carpet peaks at 0.35, and on a slippery floor his wheels slide at about 0.5 (`HARDWARE.md`). Rejected: 0.5, my first guess, which might never have tripped there.
+- **Accepted: 0.4 s of pushing first,** with about 25 N in all on an ordinary floor. Any shorter, and a strip in a doorway would stop him.
+- **Accepted: guesses.** It rests on the maker's 0.75 Nm/A and on guesses about the floor. Order 80 measures the first.

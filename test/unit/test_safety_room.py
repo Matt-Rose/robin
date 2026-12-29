@@ -144,6 +144,7 @@ def test_somebody_who_steps_in_his_way_is_felt_on_the_right_side(
 def test_he_goes_on_feeling_somebody_who_moves_while_he_is_pushed_into_them() -> None:
     room = Room()
     r = put(room, 0, 0)
+    r.set("push_back", 0)  # as deep as that, it would throw him back
     room.put("person", Leg(FRONT + 45, 150, 50))
     r.run(100)
     room.put("person", Leg(10, 150, 50))
@@ -250,6 +251,7 @@ def test_he_goes_on_feeling_a_wall_that_he_has_pushed_into() -> None:
     """It's as thin as paper, so it could slip through the bar."""
     room = Room()
     r = put(room, 0, 0)
+    r.set("push_back", 0)
     room.put("wall", Wall(FRONT - 1, -300, FRONT - 1, 300))
     r.run(100)
     room.put("something else", Leg(2000, 0, 50))
@@ -258,7 +260,7 @@ def test_he_goes_on_feeling_a_wall_that_he_has_pushed_into() -> None:
     assert r.hazards & BUMPER == BUMPER
 
 
-# ---- the rest of him, which feels nothing ----
+# ---- the rest of him: test_safety_pushing.py has what he does when it pushes ----
 
 HALF = cfg("bumper_half_width")
 OUTLINE = [  # how far each part goes behind the axle, and to each side
@@ -298,24 +300,6 @@ def test_how_deep_something_is_in_him() -> None:
     )
     r.run(10)
     assert r.touched == pytest.approx({"tail": 12, "side": 9, "person": 20})
-
-
-def test_his_tail_can_swing_into_somebody_whom_he_does_not_feel() -> None:
-    reach = math.hypot(*OUTLINE[2])
-    room = Room(near=[Leg(0, reach + 40, 50)], far=[Leg(0, -reach - 60, 50)])
-    r = put(room, 0, 0)
-    assert not r.touched
-    r.drive(-100, 100)
-    r.run(20_000, lambda r: abs(r.heading) > 6)
-    assert abs(r.heading) > 6 and not r.causes
-    assert r.touched == {"near": pytest.approx(10, abs=0.5)}
-
-
-def test_backing_into_somebody_is_noticed_only_by_the_room() -> None:
-    r = put(Room(person=[Leg(-OUTLINE[2][0] - 150, 0, 50)]), 0, 0)
-    r.drive(-100)
-    r.run(1600)
-    assert not r.causes and 20 < r.touched["person"] <= 50
 
 
 def test_what_he_bumps_into_is_touched_too_and_not_forgotten() -> None:

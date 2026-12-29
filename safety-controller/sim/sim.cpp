@@ -25,6 +25,7 @@ struct Motor {
   double target = 0;          // rpm as the motor sees it
   bool braking = false, awake = false;
   double boot = 0, turns = 0;
+  double amps = 0;            // that turn it, + forwards
 };
 
 struct Reply { double due; std::vector<uint8_t> bytes; };
@@ -49,6 +50,9 @@ uint8_t crc_table_free(const uint8_t* p, int n) {  // written apart from the cor
 // foot is this high up, so a bar or a shelf. post_fades: nearer than this, its echo can't be trusted.
 // slip: how much further a wheel turns than it carries him, as a fraction. depth_noise: mm, each way, on every zone.
 // grip_left, grip_right: mm/s^2, the most that the floor can change his speed by at that wheel. Past it, the wheel slides.
+// push_back: N for each mm that he's in something of the room's, which it pushes him back with. 0: he goes through it, and so he
+// does while his motors have no power. strip_x, strip_h: a strip across a doorway, that his wheels climb. drag: A that a wheel
+// needs just to turn: about 0.2 on carpet. amps_noise: A, each way, on what a motor reports.
 // dark_from: floor beyond this x returns nothing to any sensor. noise: mm, drop sensors.
 // relay_close: ms from the first pulse to the contact closing. hold_builds: ms after closing until
 // relay_hold is reached, evenly from nothing. hang_main: 1 frozen, 2 pin stuck high, 3 pin stuck low.
@@ -74,7 +78,8 @@ uint8_t crc_table_free(const uint8_t* p, int n) {  // written apart from the cor
   X(pump_hold, 40) X(pump_high, 200) X(relay_close, 0) X(hold_builds, 500) X(relay_welded, 0) X(button, 0) X(charger, 0) \
   X(bump_left, 0) X(bump_right, 0) X(cut_rs485_left, 0) X(cut_rs485_right, 0) \
   X(rs485_noise, 0) X(motor_error, 0) X(motor_mode, 2) X(motor_deaf, 0) \
-  X(slip_left, 0) X(slip_right, 0) X(grip_left, 1e9) X(grip_right, 1e9) X(depth_noise, 0) X(dead_floor, -1) X(blind_floor, -1) X(dead_depth, -1) X(hang_main, 0) \
+  X(slip_left, 0) X(slip_right, 0) X(grip_left, 1e9) X(grip_right, 1e9) X(depth_noise, 0) \
+  X(push_back, 5) X(strip_x, 1e9) X(strip_h, 0) X(drag, 0.2) X(amps_noise, 0.05) X(dead_floor, -1) X(blind_floor, -1) X(dead_depth, -1) X(hang_main, 0) \
   X(hang_sensors, 0) X(watchdog, 1) X(stall_ms, 0) \
   X(pump_shorted, 0) X(rail_falls, 100) X(sag, 300) X(regen, 300) X(sense, 0) \
   X(no_5v, 0) X(dead_drops, 0) X(dead_depths, 0) X(sleepy, 0) X(battery_mv, 13200) X(battery_ma, 700) X(dead_battery, 0) X(only_motor, 0) X(miss_part, -1) X(depth_restarts, 0) \
@@ -154,15 +159,18 @@ struct Sim {
     return {dx * cos(th) + dy * sin(th), dy * cos(th) - dx * sin(th)};
   }
   // Is any of it in this box, in the robot's frame? Then how far he'd have to move to be free of it, back or to a side, from
-  // which y to which it is, and how far he'd have to go forward instead.
-  struct Inside { double deep = 0, low = 1e9, high = -1e9, ahead = 1e9; explicit operator bool() const { return deep > 0; } };
+  // which y to which it is, how far he'd have to go forward instead, or straight back, and the ends of what's in him.
+  struct Inside { double deep = 0, low = 1e9, high = -1e9, ahead = 1e9, behind = 1e9; V a{0, 0}, b{0, 0}; explicit operator bool() const { return deep > 0; } };
   Inside inside(const Piece& p, double back, double front, double half) {
     Inside found;
     const V a = own(p.a), b = own(p.b);
     if (p.radius > 0) {
       const double dx = a.x - std::clamp(a.x, back, front), dy = a.y - std::clamp(a.y, -half, half);
       const double deep = p.radius - hypot(dx, dy);
-      if (deep > 0) found = {deep, a.y, a.y};
+      if (deep > 0) {
+        const V at{std::clamp(a.x, back, front), std::clamp(a.y, -half, half)};
+        found = {deep, a.y, a.y, a.x - back + p.radius, front - a.x + p.radius, at, at};
+      }
       return found;
     }
     double from = 0, to = 1;  // of the way from a to b
@@ -176,7 +184,7 @@ struct Sim {
     if (from >= to) return found;
     const V p0{a.x + from * dx, a.y + from * dy}, p1{a.x + to * dx, a.y + to * dy};
     const double low = std::min(p0.y, p1.y), high = std::max(p0.y, p1.y);
-    return {std::min({front - std::min(p0.x, p1.x), half - low, half + high}), low, high, std::max(p0.x, p1.x) - back};
+    return {std::min({front - std::min(p0.x, p1.x), half - low, half + high}), low, high, std::max(p0.x, p1.x) - back, front - std::min(p0.x, p1.x), p0, p1};
   }
   // How deep it is in any part of him, 0 if it isn't. His outline's boxes are in line, so each may as well begin at his front:
   // then no seam between two of them looks like a way out.
@@ -188,6 +196,45 @@ struct Sim {
                                      {cfg.tail_back, cfg.tail_half_width}})
       if (const Inside in = inside(p, -back, cfg.bumper_front, half)) deep = std::max(deep, std::min(in.deep, in.ahead));
     return deep;
+  }
+  // What the room's things do to each wheel by pushing back: mm/s^2, + forwards. His tyres don't slide sideways, so a push on
+  // his side only turns him, and one wheel is half of him.
+  struct Load { double left = 0, right = 0; };
+  Load pushed_back() {
+    Load load;
+    for (const Piece& it : pieces) {
+      if (in_him(it) == 0) continue;
+      double deepest = 0, fx = 0, turning = 0;
+      for (const auto& [back, half] : {std::pair{cfg.sides_back, cfg.bumper_half_width}, {cfg.body_back, cfg.body_half_width},
+                                       {cfg.tail_back, cfg.tail_half_width}}) {
+        const Inside in = inside(it, -back, cfg.bumper_front, half);
+        const double deep = std::min(in.deep, in.ahead);
+        if (!in || deep <= deepest) continue;
+        deepest = deep;
+        const double force = p.push_back * deep;
+        const double to_right = half - in.low + it.radius, to_left = half + in.high + it.radius;  // for him to be free of it
+        const double side = std::min(to_right, to_left), along = std::min(in.ahead, in.behind);
+        fx = side < along ? 0 : in.ahead < in.behind ? force : -force;
+        // It presses hardest where it's deepest, and evenly less towards its other end. So a wall straightens him up.
+        const auto middle = [&](double at0, double at1, double deep0, double deep1) {
+          const double all = deep0 + deep1;
+          return all > 0 ? (at0 * (2 * deep0 + deep1) + at1 * (deep0 + 2 * deep1)) / (3 * all) : (at0 + at1) / 2;
+        };
+        const auto out = [&](V v) { return side < along ? (to_right < to_left ? half - v.y : half + v.y) : fx > 0 ? v.x + back : cfg.bumper_front - v.x; };
+        turning = side < along ? middle(in.a.x, in.b.x, out(in.a), out(in.b)) * (to_right < to_left ? -force : force)
+                               : -middle(in.a.y, in.b.y, out(in.a), out(in.b)) * fx;
+      }
+      const double each = 1000 / (cfg.mass_kg / 2);  // N to mm/s^2
+      load.left += (fx / 2 - turning / cfg.track) * each;
+      load.right += (fx / 2 + turning / cfg.track) * each;
+    }
+    return load;
+  }
+  // A wheel climbing a strip's edge, with 19 N on it (hardware's guess): what holds it back, mm/s^2.
+  double climbing(int side) {
+    const double r = cfg.wheel_radius, up = r - p.strip_h, reach = sqrt(r * r - up * up), to = p.strip_x - wheel(side).x;
+    if (p.strip_h <= 0 || to <= 0 || to > reach) return 0;
+    return -19 * to / sqrt(r * r - to * to) * 1000 / (cfg.mass_kg / 2);
   }
   // The bumper is pressed by what meets its bar, and stays so while that's still between the bar's face and his wheels.
   void press(bool& left, bool& right) {
@@ -457,7 +504,8 @@ struct Sim {
       if (turn < 0) turn += 1;
       const uint16_t at = static_cast<uint16_t>(turn * 32767);
       if (misses(kMotorPart + w.id - 1)) continue;
-      std::vector<uint8_t> r = {f[0], static_cast<uint8_t>(mode), 0, 0,
+      const auto amps = static_cast<int16_t>(lround(w.side * (w.amps + (rnd() - 0.5) * 2 * p.amps_noise) * 32767 / 8));
+      std::vector<uint8_t> r = {f[0], static_cast<uint8_t>(mode), static_cast<uint8_t>(amps >> 8), static_cast<uint8_t>(amps),
                                 static_cast<uint8_t>(rpm >> 8), static_cast<uint8_t>(rpm),
                                 static_cast<uint8_t>(at >> 8), static_cast<uint8_t>(at),
                                 static_cast<uint8_t>(is_faulty(w) ? p.motor_error : 0), 0};
@@ -468,12 +516,21 @@ struct Sim {
   }
 
   void move() {
+    const Load back = p.push_back > 0 ? pushed_back() : Load{};
+    const double newtons = 0.75 / (cfg.wheel_radius / 1000), each = 1000 / (cfg.mass_kg / 2);  // for each A (maker), and mm/s^2 for each N
     for (auto& w : m) {
       if (!w.awake) w.v -= std::copysign(std::min(fabs(w.v), p.coast / 1000), w.v);
       else if (w.braking) w.v -= std::copysign(std::min(fabs(w.v), p.brake / 1000), w.v);
       else w.v += (w.side * w.target * 2 * M_PI * cfg.wheel_radius / 60 - w.v) / p.track_tau;
-      const double behind = w.v - w.over, grip = (w.id == 1 ? p.grip_left : p.grip_right) / 1000;
-      w.over = fabs(behind) <= grip ? w.v : w.over + std::copysign(grip, behind);
+      const double load = w.awake ? ((w.id == 1 ? back.left : back.right) + climbing(w.id == 1 ? +1 : -1)) / 1000 : 0;
+      const double grip = (w.id == 1 ? p.grip_left : p.grip_right) / 1000, strongest = 2.7 * newtons * each / 1000;  // its stall
+      const double needs = w.v - w.over - load;  // of the floor, to keep up with the wheel
+      const double gets = std::clamp(needs, -std::min(grip, strongest), std::min(grip, strongest));
+      w.over += gets + load;
+      if (gets == needs) w.over = w.v;
+      else if (strongest < grip) w.v = w.over;  // it can't turn any faster than he goes
+      const double works = w.awake ? gets * 1000 / each / newtons + (fabs(w.v) > 1 ? std::copysign(p.drag, w.v) : 0) : 0;
+      w.amps += (works - w.amps) / 20;
       w.turns += w.v * (1 + (w.id == 1 ? p.slip_left : p.slip_right)) / 1000 / (2 * M_PI * cfg.wheel_radius);
     }
     const double v = (m[0].over + m[1].over) / 2, om = (m[1].over - m[0].over) / cfg.track;  // mm/s, rad/s
@@ -721,6 +778,8 @@ double cfg_get(const char* n) {
   if (s == "floor_timeout") return c.floor_timeout;
   if (s == "floor_misses") return c.floor_misses;
   if (s == "motor_timeout") return c.motor_timeout;
+  if (s == "push_amps") return c.push_amps;
+  if (s == "mass_kg") return c.mass_kg;
   if (s == "depth_timeout") return c.depth_timeout;
   if (s == "standoff") return c.standoff;
   if (s == "obstacle_low") return c.obstacle_low;

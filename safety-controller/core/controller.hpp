@@ -37,6 +37,7 @@ enum Hazard : uint32_t {
   kRelayTiming = 1u << 22,  // it let go too soon or too late
   kRelayUnseen = 1u << 23,  // pulsed, and the motors' supply never came up: relay, pump or sense wire
   kRelayLocked = 1u << 24,  // badly timed three times running. Only switching the robot off and on clears it
+  kPushing = 1u << 25,      // a motor works too hard for too long: his tail, a side or a wheel is against something
 };
 // These have a safe way out, so they can be acknowledged while still present.
 constexpr uint32_t kDirectional = kDropAll | kBumpLeft | kBumpRight;
@@ -97,6 +98,7 @@ class Controller {
     bool have_position = false;
     int32_t odometer = 0;  // 32768 per turn, + is forwards
     float speed = 0;       // mm/s, + is forwards
+    float amps = 0;        // + pushes him forwards
   };
 
   void read_link(const Inputs&, uint32_t dt);
@@ -171,6 +173,7 @@ class Controller {
   size_t rx_n_ = 0;
   int asked_ = -1;  // motor the last request went to
   uint32_t runaway_for_ = 0;
+  uint32_t pushing_for_[2] = {};  // goes down again while a motor has it easy, so that one odd reading doesn't start it afresh
 
   RelayWatch relay_;
   RelayWatch::Drive drive_ = RelayWatch::Drive::Off;

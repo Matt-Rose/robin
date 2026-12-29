@@ -30,6 +30,7 @@ bool parse_motor(const uint8_t* f, MotorReply& r) {
   if (crc8_maxim(f, 9) != f[9]) return false;
   r.id = f[0];
   r.mode = f[1];
+  r.amps = static_cast<float>(static_cast<int16_t>((f[2] << 8) | f[3])) * 8 / 32767;  // the maker gives this scale for commands
   r.rpm = static_cast<int16_t>((f[4] << 8) | f[5]);
   r.position = static_cast<uint16_t>((f[6] << 8) | f[7]);
   r.error = f[8];

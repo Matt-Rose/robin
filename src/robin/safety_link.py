@@ -25,7 +25,7 @@ from typing import NamedTuple, Protocol as Interface
 
 import serial
 
-VERSION = 6
+VERSION = 7
 
 
 class State(IntEnum):
@@ -61,6 +61,7 @@ class Hazard(IntFlag):
     RELAY_TIMING = 1 << 22  # it let go too soon or too late
     RELAY_UNSEEN = 1 << 23  # pulsed, and the motors' supply never came up
     RELAY_LOCKED = 1 << 24  # three bad ones running: switch the robot off and on
+    PUSHING = 1 << 25  # with his tail, a side or a wheel, on what he can't move
 
 
 DIRECTIONAL = Hazard(0x3FF)  # drops and bumps: can be acknowledged while still there
@@ -164,7 +165,7 @@ def decode(packet: bytes) -> bytes | None:
     return payload
 
 
-_STATUS = struct.Struct("<BBHIBBIIIBHHhhhhiiBBh8HBHhHHBI13BB")
+_STATUS = struct.Struct("<BBHIBBIIIBHHhhhhiiBBh8HBHhHHBI13BBhh")
 
 
 @dataclass(frozen=True)
@@ -194,6 +195,7 @@ class Status:
     faults: Fault  # now, or at any time since this stop began
     misses: tuple[int, ...]  # by Part, wrapping at 256. Protocol.missed adds them up
     boot: int  # another number after each restart, when the counts begin again
+    motor_ma: tuple[int, int]  # what each motor works with, + pushes him forwards
 
     @classmethod
     def parse(cls, p: bytes) -> Status | None:
@@ -226,6 +228,7 @@ class Status:
             Fault(f[35]),
             f[36:49],
             f[49],
+            f[50:52],
         )
 
     @property

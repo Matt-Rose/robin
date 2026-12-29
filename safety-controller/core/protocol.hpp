@@ -17,13 +17,14 @@ void motor_brake(uint8_t out[kMotorFrame], uint8_t id);
 struct MotorReply {
   uint8_t id, mode, error;
   int16_t rpm;
+  float amps;         // what turns it. Its sign goes with the direction of the push, as rpm's does
   uint16_t position;  // 0..32767 is one turn
 };
 bool parse_motor(const uint8_t in[kMotorFrame], MotorReply& out);
 
 // ---------- Pi link ----------
 // Little-endian payload + CRC-16/CCITT-FALSE, COBS-encoded, ended by a zero byte.
-constexpr uint8_t kLinkVersion = 6;
+constexpr uint8_t kLinkVersion = 7;
 constexpr uint8_t kMsgCommand = 1, kMsgStatus = 2, kMsgDepthRow = 3, kMsgAhead = 4;
 constexpr size_t kMaxPayload = 96;
 constexpr size_t kMaxPacket = kMaxPayload + 5;

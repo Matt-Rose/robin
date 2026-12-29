@@ -214,6 +214,7 @@ void Controller::read_motors(const Inputs& in, uint32_t dt) {
     m.have_position = true;
     m.last = r;
     m.speed = sign * r.rpm * 2 * kPi * cfg_.wheel_radius / 60;
+    m.amps = sign * r.amps;
     m.age = 0;
     answered = true;
     break;
@@ -303,6 +304,14 @@ uint32_t Controller::find_hazards(const Inputs& in, uint32_t dt) {
                         fabsf(motor_[1].speed) > fabsf(right_) + cfg_.runaway_margin};
   runaway_for_ = state_ == State::Run && (fast[0] || fast[1]) ? runaway_for_ + dt : 0;
   if (runaway_for_ > cfg_.runaway_time) h |= kRunaway;
+  // His tail and sides have no sensor. By the current, because on a smooth floor a blocked wheel slides and goes on turning.
+  for (int i = 0; i < 2; i++) {
+    uint32_t& hard = pushing_for_[i];
+    if (state_ != State::Run) hard = 0;
+    else if (fabsf(motor_[i].amps) > cfg_.push_amps) hard = older(hard, dt);
+    else hard -= std::min(hard, dt);
+    if (hard > cfg_.push_time) h |= kPushing;
+  }
 
   // Long after the pulse ended, the contact is still closed, or a motor still answers. It has probably welded.
   if (cfg_.check_relay && relay_.off_for() > cfg_.relay_open &&
@@ -585,7 +594,8 @@ size_t Controller::write_status(uint32_t now, uint8_t* out) {
   u32(faults_ | (state_ == State::Stopped ? blamed_ : 0));
   for (uint8_t m : misses_) u8(m);
   u8(boot_);
-  static_assert(91 <= kMaxPayload, "the status fits");
+  for (const Motor& m : motor_) s16(m.amps * 1000);
+  static_assert(95 <= kMaxPayload, "the status fits");
   return encode_packet(p, n, out);
 }
 

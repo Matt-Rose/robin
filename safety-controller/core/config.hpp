@@ -145,6 +145,11 @@ struct Config {
   // --- Motors ---
   float runaway_margin = 100;   // mm/s above what was asked
   uint32_t runaway_time = 150;  // ms
+  // Either motor working this hard for this long: he's pushing on something that he can't move. GUESSES: order 80 and a
+  // real floor will say. Above what driving on carpet takes, 0.3 A, and below 0.5, where his wheels would slide on a slippery
+  // floor: HARDWARE.md, "What the motors say about pushing". A strip in a doorway takes as much as a wall, but not for so long.
+  float push_amps = 0.4f;
+  uint32_t push_time = 400;     // ms
 };
 
 }  // namespace sc

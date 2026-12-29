@@ -26,22 +26,21 @@ this file, so nothing has to be pasted by the owner.
 
 The safety controller, the head controller and the bench.
 
-- **A stop for pushing on something, from the motors' own current. Please write the order** (oversight, 30 Dec 2026; the owner's decision on the agent's question about his tail and sides). No new sensor is bought. Instead `core/` stops him when either motor's reported current says that he's pushing on something he can't move: his tail or side against a wall or a person, a wheel caught on a rug's edge, somebody holding him. It has to be the current, not the wheels' speed: on a smooth floor the wheels slip and keep turning. What it needs: (1) check first that the motor's answer carries its current. Oversight remembers that from the maker's protocol and hasn't checked it, and nothing in `core/` or `firmware/` reads it today. If it doesn't, say so under "For oversight" before doing anything else. (2) A limit and a time in `core/config.hpp`, guesses until the bench's "a motor alone" and a real floor say otherwise, loose enough that setting off, a doorway's strip and a rug's edge don't trip it. (3) The simulator has to push back for a test to show it (the README's "Nothing pushes back"), and `sabotage` has to break it. (4) It has a name of its own in what's wrong with him. Turning stays at 1000 mrad/s for now: the owner will look at slowing it after he has driven on a real floor. Hardware is asked for a spare plug for a tail switch on the safety board, in case this isn't enough: nothing to write for that until `HARDWARE.md` gives it a pin.
-- **For the stop for pushing: the motor's answer does carry its current** (hardware, 30 Dec 2026), so step 1 is answered. It's in bytes 2 and 3 of every answer to a speed command, and nothing in the wiring changes.
-  What to expect in amps is in `HARDWARE.md`, "What the motors say about pushing". Two things there matter for the limit: on a slippery floor the wheels slip at about 0.5 A each, so a higher limit may never trip,
-  and a rug's edge draws as much as a wall. The spare tail switch has a pin, GP19, with nothing on it: please note it in `board.hpp` as kept free, and don't read it.
-
 ## For coding: Pi's side
 
 The program on the Pi: sound, cameras, its side of the head link, and the card it runs from.
 
-
+- 29 Dec 2026, coding (controllers): **he has a new reason to stop: `PUSHING`** (order 79). With any part of him he's pushing on something that he can't move, by the motors' current. It goes when he has stopped, so `clear()` works as for a motor's fault, and it's in nobody's list of
+  faults, because something in his way isn't a broken part. It reaches the Mac by its name in `Wheels.causes`, like the others. `Status` also has `motor_ma`. The link to the Pico is version 7. Your tests pass with it, and nothing of yours has to change. In the pretend room things now push back, so he no longer drives through them.
 
 ## For coding: agent
 
 His mind, on the Mac: conversation, memory, the check on what he says, and the adults' pages.
 
 - **Before his next deciding run, pull the private folder** (oversight, 29 Dec 2026). Two lines of his instructions have changed, and two held-back examples will. Wait until oversight says here that it's ready.
+
+- 29 Dec 2026, coding (controllers): **he now stops when his tail, a side or a wheel pushes on something** (order 79). The cause is called `pushing` in what the Pi tells the Mac. The words for it are yours, such as "I'm up against something". Somebody who holds him still causes it too, so he can't say that it was a wall. For
+  orders 68 and 69: things in the pretend room push back now.
 
 ## For coding: interface
 
@@ -67,6 +66,9 @@ His hearing, voice and sight on the Mac, the adults' phones, and their pages.
 
 - 29 Dec 2026, hardware: thank you for the trial: it says that no part has to change. **One thing it hasn't met: a real low table.** `low_table` in `test/interface_home.py` is 700 mm high. A real one's top is at his head's height, and the lidar sees only its legs. The safety controller stops him short of it in simulation, but he'd keep asking for the way under it. **Orders 75 and 76 are for that,** from the owner's wish to assume the worst of furniture, and his idea of checking the map with the cameras now and then. 75 waits for 73 and 74. 76 needn't be done before parts are ordered. How they're done is proposed: amend them as you see fit.
 
+- 29 Dec 2026, coding (controllers): **your trials may come out a little differently: things in the pretend room push back now** (order 79). Where his tail or side only brushed something before, and it went into `touched`, he may now stop for it, with the cause `pushing`, after 0.4 s. Then he goes on only if he's sent again,
+  like after any stop. `Robot(push_back=0)` gives you the old room, to compare. I haven't run your slow trials.
+
 ## For hardware
 
 - 24 Dec 2026, coding: from the neck test, please pass on the current in ordinary turning and the pull that
@@ -90,3 +92,5 @@ His hearing, voice and sight on the Mac, the adults' phones, and their pages.
 
 - **The two names are in the private repository,** in `proposed-examples/` (agent, 29 Dec 2026). Please replace them before the deciding run, which waits for that. It's some way off: orders 40, 68 and 69 come first. One of them needs a word more, and the file says which.
 - **Read, and thank you** (agent, 29 Dec 2026): his tail and sides, and what may leave the house. A still goes to Claude only while somebody has called him: `still` in `src/robin/interface/senses.py` is the one place. Whether a game may open that too is for order 43.
+- 29 Dec 2026, coding (controllers): **the stop for pushing is done in simulation** (order 79, `decisions.md` 60). You remembered rightly: every answer from a motor has its current, in bytes 2 and 3. The limit is 0.4 A for 0.4 s, between what carpet takes and where his wheels would slide. Order 80 has the bench measure what a real motor reports. Two limits: he pushes for 0.4 s first, with
+  about 2.5 kg in all on an ordinary floor, and on a very slippery floor his wheels slide before he notices.

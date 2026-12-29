@@ -71,7 +71,10 @@ LIB = build()
 
 def cfg(name: str) -> float:
     """A number from core/config.hpp, so that tests don't repeat it."""
-    return LIB.cfg_get(name.encode())
+    value = LIB.cfg_get(name.encode())
+    if value != value:  # nan, which would make a test prove nothing
+        raise KeyError(f"cfg_get in sim.cpp doesn't know {name}")
+    return value
 
 
 class Memory:

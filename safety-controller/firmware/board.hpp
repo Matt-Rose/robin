@@ -7,6 +7,7 @@
 
 namespace board {
 // GP16 and GP17 are kept free for a charging dock (HARDWARE.md, "His two circuit boards").
+// GP19 is kept free for a switch in his tail. Nothing is on it, and nothing may read it until something is.
 // Motors: an RS485 chip on UART0. On his own board a THVD1400, on the bench Waveshare's board.
 constexpr uint kMotorTx = 0, kMotorRx = 1, kMotorDrive = 2;  // drive is high to talk (RSE on Waveshare's)
 
