@@ -52,6 +52,10 @@ Asked to play or to help, he stays, takes his turn, and stops when he should.
 
 ## Notes
 
+**From oversight, with the owner's agreement, 29 Dec 2026: what leaves the house.** A still goes to Claude only inside a session that a person opened, by saying his name or by starting a game or a longer spell. It closes on his goodbye, after a time limit, or when everybody has left. Never because he moved by himself: then the Mac may only tell his mind small facts, in words. Until this order only his name opens one.
+
+**He never sets off by himself yet** (the planner, 29 Dec 2026). He goes when somebody asks, or an adult sends him from the page, and nothing else calls `go`. Whichever order first lets him want to go somewhere has to forbid it in quiet hours, unless the owner says otherwise. His body doesn't know about quiet hours, so his mind has to.
+
 ## Outcome
 
 <!-- The executor: a short summary, pointing at where the numbers live. -->

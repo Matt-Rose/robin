@@ -64,6 +64,8 @@ One command starts the whole of him against pretend hardware, holds a conversati
 
 ## Notes
 
+**Pictures for the pretend cameras** (the planner, 29 Dec 2026), so that `eye-covered` and `eye-frozen` can be tried: a mid-grey ground, a red square for the right eye and a blue disc for the left, and a row of light and dark blocks along the bottom that counts the frames. Covered is black. Frozen is the same count again. The pretend Claude goes by the colour in the middle.
+
 **What this needs from the others,** asked for in `MESSAGES.md` on 28 Dec 2026. From the Pi's side: made-up speech from a file, and the safety controller, the battery and his own programs cut by name in real time. From the controllers: order 67, for the
 faults that several parts share. The command can be built, and most cuts tried, before either.
 
