@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from robin.agent.flags import NAMES
+from robin.agent.night import Prompts as Dreams
 from robin.agent.private import Home
 from robin.between import WAYS, Step
 from robin.shared.places import ROOT
@@ -29,6 +30,7 @@ class Prompts:
     second_look: str  # for the second look, at what people say
     notes: str  # for whoever writes down what he should remember
     ways: str  # and for whoever writes down how somebody might ask about it
+    dreams: Dreams  # for whoever sorts those at night, and writes and checks his pages
     never: frozenset[str]  # words that he never says, in small letters
 
 
@@ -50,6 +52,12 @@ def load_prompts(folder: Path = PROMPTS) -> Prompts:
         read("second-look.md"),
         read("notes.md"),
         read("other-words.md"),
+        Dreams(
+            read("dream-sort.md"),
+            read("dream-page.md"),
+            read("dream-person.md"),
+            read("dream-check.md"),
+        ),
         frozenset(x.casefold() for x in lines if x),
     )
 

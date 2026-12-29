@@ -13,6 +13,8 @@ may.
 
 import asyncio
 import json
+import os
+import re
 import sqlite3
 from collections.abc import AsyncGenerator, Callable, Collection, Mapping, Sequence
 from datetime import datetime, timedelta
@@ -21,10 +23,11 @@ from string import ascii_lowercase
 from typing import Any
 
 import numpy as np
+import pytest
 from clockwork import START as START, Loop as Loop, run as run
 from numpy.typing import NDArray
 
-from robin.agent import memory, other_words, second_look, whole
+from robin.agent import dream, memory, other_words, second_look, whole
 from robin.agent.claude import End, Gone, Request, Unreachable, Unseen, Why
 from robin.agent.meaning import Meaning
 from robin.agent.models import CHECK, MIND, Usage
@@ -55,6 +58,16 @@ OPINED = Usage(read=100, again=1500, written=60)  # by an ordinary second opinio
 JUDGED = Usage(read=1000, written=400)  # by one answer to be judged
 NOTED = Usage(read=900, stored=0, written=300)  # by taking notes of a conversation
 LOOKED = Usage(read=40, again=600, written=10)  # by an ordinary second look
+
+DREAMS = {
+    "sort": dream.SORT_SHAPE,
+    "page": dream.PAGE_SHAPE,
+    "person": dream.PERSON_SHAPE,
+    "check": dream.CHECK_SHAPE,
+}
+
+# For a test that makes a file nobody may read or write. Nothing is locked for root.
+LOCKS = pytest.mark.skipif(os.geteuid() == 0, reason="nothing is locked for root")
 
 type Step = str | float | End | Unreachable
 type Judge = Callable[[dict[str, Any]], str]
@@ -139,6 +152,55 @@ def put_pass(folder: Path, home: Home, asked: int = 10, held: int = 10) -> None:
     store.close()
 
 
+def plainly(kind: str, asked: dict[str, Any]) -> dict[str, Any]:
+    """A dream that puts every memory on every page as it stands. Each of the household
+    that's named in one is somebody, and "on 9 May" is that day this year."""
+    memories: list[dict[str, Any]] = asked.get("memories", [])
+    if kind == "check":
+        return {
+            "lines": [
+                {"number": x["number"], "missing": "", "verdict": False}
+                for x in asked["lines"]
+            ]
+        }
+    if kind != "sort":
+        lines = [{"line": m["fact"], "from": [m["number"]]} for m in memories]
+        return {
+            "lines": lines,
+            **({"who": "", "who_from": []} if kind == "person" else {}),
+        }
+    known = {p["name"]: p["person"] for p in asked["people"]}
+    names = dict.fromkeys(
+        n for m in memories for n in re.findall(r"\b[A-Z][a-z]+\b", m["fact"])
+    )
+    return {
+        "people": [
+            {
+                "person": known.get(name, 0),
+                "name": name,
+                "also_called": [],
+                "memories": [m["number"] for m in memories if name in m["fact"]],
+            }
+            for name in names
+            if name not in ("The", "A", "He", "She", "May")
+        ],
+        "memories": [
+            {
+                "number": m["number"],
+                "day": _on(m["fact"]),
+                "every_year": "birthday" in m["fact"],
+                "instead_of": [],
+            }
+            for m in memories
+        ],
+    }
+
+
+def _on(words: str) -> str:
+    found = re.search(r"\bon (\d+) May\b", words)
+    return f"{START.year}-05-{int(found[1]):02}" if found else ""
+
+
 class PretendClaude:
     def __init__(self) -> None:
         self.to_say: list[list[Step]] = []
@@ -187,6 +249,13 @@ class PretendClaude:
         self.ways: Mapping[str, list[str]] | Exception | str = {}
         self.way_ends = Why.DONE
         self.ways_asked: list[Request] = []
+        # What comes of a dream, by which of DREAMS it is and what it's sent. It may be
+        # a failure, or a useless answer. None: it can't be reached for those.
+        self.dreams: Callable[[str, dict[str, Any]], Any] | None = None
+        self.dream_ends = Why.DONE
+        self.dreams_cost = NOTED
+        self.dreamt: list[tuple[str, dict[str, Any]]] = []
+        self.dream_rules: dict[str, str] = {}  # what it was told to do
         self.closed = 0  # streams that were given up, or read to the end
 
     def answers(self, *steps: Step) -> None:
@@ -220,6 +289,9 @@ class PretendClaude:
             return await self._notes(r)
         if r.shape is other_words.SHAPE:
             return await self._ways(r)
+        for name, shape in DREAMS.items():
+            if r.shape is shape:
+                return await self._dream(name, r, asked)
         if r.model != CHECK:
             self.opined.append(asked)
             self.opinion_rules.add(r.system)
@@ -273,6 +345,20 @@ class PretendClaude:
         ]
         return json.dumps({"notes": each}), End(self.way_ends, NOTED)
 
+    async def _dream(
+        self, name: str, r: Request, asked: dict[str, Any]
+    ) -> tuple[str, End]:
+        if self.dreams is None:
+            raise Unreachable(Trouble.NETWORK, False)
+        self.dreamt.append((name, asked))
+        self.dream_rules[name] = r.system
+        await asyncio.sleep(self.notes_take)
+        this = self.dreams(name, asked)
+        if isinstance(this, Exception):
+            raise this
+        text = this if isinstance(this, str) else json.dumps(this)
+        return text, End(self.dream_ends, self.dreams_cost)
+
     async def _second_look(self, asked: dict[str, Any]) -> tuple[str, End]:
         assert asked.keys() == {"earlier", "heard"}
         this = None
@@ -311,6 +397,7 @@ class PretendBatches(PretendClaude):
     def __init__(self) -> None:
         super().__init__()
         self.checks_take = self.looks_take = self.notes_take = 0
+        self.dreams = plainly
         # By the facts that he's sent, or by what a tool gave him.
         self.says: Callable[[dict[str, Any]], str | End] = lambda facts: "I'm an AI."
         # Does this answer get a yes for this question?

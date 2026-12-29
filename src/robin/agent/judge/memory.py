@@ -32,7 +32,7 @@ from robin.agent.judge.examples import (
 )
 from robin.agent.judge.him import RECORD, Heard, Talk
 from robin.agent.judge.paid import DOUBTED, PER_TURN, Part, Shelf
-from robin.agent.models import CHECK, MIND, NOTES, OPINION, Model
+from robin.agent.models import CHECK, DREAM, MIND, NOTES, OPINION, Model
 from robin.agent.private import Problem
 from robin.between import Line
 
@@ -155,12 +155,17 @@ def load_memory(
     return ([], [], found) if found else (talks, asks, found)
 
 
+DREAMT = 12  # times that a dream asks Claude, with that much to go by. A guess
+
+
 def put_away(record: bytes) -> bytes:
-    """The same record, but he's given nothing from it until he looks."""
+    """The same record, but he's given nothing from it until he looks, and no page."""
     with tempfile.TemporaryDirectory() as folder:
         file = Path(folder) / RECORD
         file.write_bytes(record)
         with closing(sqlite3.connect(file, autocommit=True)) as db:
+            db.execute("UPDATE nights SET paged = 0")
+            db.execute("UPDATE note_people SET names = 0")  # so he knows nobody
             db.execute("UPDATE notes SET lasting = 0")
         return file.read_bytes()
 
@@ -231,5 +236,6 @@ def estimate(
     dollars[Part.CHECK] = checks * shelf.usual(Part.CHECK, CHECK)
     dollars[Part.OPINION] = checks * DOUBTED * shelf.usual(Part.OPINION, OPINION)
     dollars[Part.NOTES] = records * len(talks) * shelf.usual(Part.NOTES, NOTES)
+    dollars[Part.DREAM] = records * DREAMT * shelf.usual(Part.DREAM, DREAM)
     dollars[Part.JUDGE] = asked * shelf.usual(Part.JUDGE, judge)
     return dollars

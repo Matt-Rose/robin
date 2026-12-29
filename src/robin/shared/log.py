@@ -24,6 +24,7 @@ class Event(StrEnum):
     TOOL = "tool"
     NOTES = "notes"
     WAYS = "other_words_for_notes"
+    DREAM = "dream"
     NIGHTLY = "nightly"
     MARKS = "unknown_marks"
     BATTERY = "said_of_his_battery"

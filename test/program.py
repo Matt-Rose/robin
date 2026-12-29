@@ -47,6 +47,7 @@ APART = {
     "agent/forget.py",
     "agent/in_place.py",
     "agent/program.py",
+    "agent/put_right.py",
     "agent/read.py",
     "agent/settings.py",
     "interface/tell.py",

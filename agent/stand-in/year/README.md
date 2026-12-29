@@ -29,6 +29,6 @@ All of it was written and committed before there was a search to try it on. Two 
 - **`is`** is a pattern that's in any line about it, in small letters or capitals. It's plain and a little wide, so that he can say it in his own way.
 - **`asks`** is what somebody asks a year later, in other words than the memory's, and `answer` is a pattern that's in a right answer. The school concert has none: it's still to come when the year ends, so nobody ever says how it went.
 
-`src/robin/agent/judge/events.py` reads them.
+`src/robin/agent/judge/events.py` reads them, and `pixi run agent-nights --to FOLDER` dreams through the year and counts (`judge/nights.py`). It dreams on the 64 mornings that something is counted on, or was about to happen. In between, the Mac slept. It costs about $5 with Sonnet, and `--first 10` about 80 cents.
 
 **Whose page?** The year has no two people with one name. So `../names/` has three more days in the same household, in the same form, with two Percys, a Connie who's really a Constance, a gran, and a cousin. `cases.toml` says whose page each question should bring, and one where nobody could know, so he has to ask.

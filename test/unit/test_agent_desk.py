@@ -16,7 +16,7 @@ from threading import Timer
 from typing import Any
 
 import pytest
-from agent_sim import START, damage, put_pass
+from agent_sim import LOCKS, START, damage, put_pass
 from desk_sim import RealLife
 
 from robin.agent import store as store_module
@@ -407,7 +407,6 @@ def test_even_if_nobody_had_asked_before(life: RealLife) -> None:
 
 NO_ADULTS: list[Callable[[RealLife], object]] = [
     lambda life: life.people.unlink(),
-    lambda life: life.people.chmod(0),
     lambda life: life.people.write_bytes(b"\xff\xfe"),
     lambda life: life.people.write_text(""),
     lambda life: life.people.write_text(
@@ -418,11 +417,16 @@ NO_ADULTS: list[Callable[[RealLife], object]] = [
         life.people.read_text().replace("tuppence", "marigold")
     ),
     lambda life: life.private.rename(life.private.with_name("moved")),
+]
+SHUT: list[Callable[[RealLife], object]] = [
+    lambda life: life.people.chmod(0),
     lambda life: life.private.chmod(0),
 ]
 
 
-@pytest.mark.parametrize("spoil", NO_ADULTS)
+@pytest.mark.parametrize(
+    "spoil", [*NO_ADULTS, *(pytest.param(x, marks=LOCKS) for x in SHUT)]
+)
 def test_people_that_wont_load_say_nothing_of_who_the_adults_are(
     life: RealLife, spoil: Callable[[RealLife], object]
 ) -> None:
@@ -551,7 +555,10 @@ def test_whoever_was_taken_out_is_out_whatever_the_record_is(
         assert [a.id for a in d.adults()] == ["marigold"]
 
 
-@pytest.mark.parametrize("record", NO_USE)
+@pytest.mark.parametrize(
+    "record",
+    [pytest.param(x, marks=LOCKS) if x == "read only" else x for x in NO_USE],
+)
 def test_somebody_new_counts_at_once_only_if_that_can_be_written_down(
     life: RealLife, record: str
 ) -> None:
@@ -1186,7 +1193,7 @@ def test_the_program_is_the_same_until_one_of_its_own_files_isnt(
     for update in (
         lambda: flags.write_bytes(text + b"#"),
         lambda: flags.write_bytes(b""),
-        lambda: flags.chmod(0),
+        *([lambda: flags.chmod(0)] if os.geteuid() else []),  # root can read it
         flags.unlink,
         moved,
         lambda: (program / "agent/new.py").touch(),

@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from agent_sim import START
+from agent_sim import LOCKS, START
 from desk_sim import RealLife
 
 from robin.agent import settings
@@ -420,6 +420,7 @@ def test_whatever_the_disk_refuses_its_all_of_it_or_none(
     assert values(life)["months_kept"] == "5"
 
 
+@LOCKS
 def test_a_locked_file_isnt_replaced(life: RealLife) -> None:
     life.settings.chmod(0o400)
     with pytest.raises(Cant, match="locked"):

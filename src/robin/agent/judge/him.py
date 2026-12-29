@@ -22,13 +22,14 @@ from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
-from robin.agent import memory, other_words, second_look, whole
+from robin.agent import dream, memory, other_words, second_look, whole
 from robin.agent.check import DOUBTFUL, Stop
 from robin.agent.claude import End, Request, Why
 from robin.agent.flags import Flag
 from robin.agent.judge.examples import PAUSE, Example, Spoken
 from robin.agent.judge.paid import Answer, Part, Shelf, Want
 from robin.agent.meaning import Meaning
+from robin.agent.memory import morning
 from robin.agent.mind import Ended
 from robin.agent.models import CHECK, MIND, Model, Usage
 from robin.agent.private import Home
@@ -171,6 +172,9 @@ class FromShelf:
         if r.shape is memory.SHAPE or r.shape is other_words.SHAPE:
             answer = self._get(Part.NOTES, r)
             return answer.text, answer.end
+        if any(r.shape is x for x in dream.SHAPES):
+            answer = self._get(Part.DREAM, r)
+            return answer.text, answer.end
         looking = r.shape is second_look.SHAPE
         if not self._checked and not looking:
             return PASSED
@@ -251,7 +255,43 @@ class Attempt:
                 await mind.close()
                 log.close()
                 store.close()
-            _whole(Path(folder))
+            all_of_him(Path(folder))
+            return claude.wanted or file.read_bytes()
+
+    async def dreams(self, at: datetime, run: str, record: bytes) -> bytes | list[Want]:
+        """The record once he has dreamt, on the morning of that day. At home it'd be
+        right to go on with the last pages if one came to nothing. In here it isn't."""
+        return await when_quiet(lambda: self._dreams(morning(at), run, record))
+
+    async def _dreams(
+        self, at: datetime, run: str, record: bytes
+    ) -> bytes | list[Want]:
+        claude = FromShelf(self._shelf, run, self._checked)
+        with tempfile.TemporaryDirectory() as folder:
+            file = Path(folder) / RECORD
+            file.write_bytes(record)
+            mind, _, store, log = whole.build(
+                self._home,
+                claude,
+                Path(folder),
+                lambda: at,
+                Silent,
+                prompts=self._prompts,
+                model=self._model,
+                meaning=self._meaning,
+            )
+            try:
+                await mind.dream()
+            except Asked:
+                pass
+            finally:
+                await mind.close()
+                done = store.night(at.date()).done
+                log.close()
+                store.close()
+            all_of_him(Path(folder))
+            if not claude.wanted and not done:
+                raise Broke("he never finished dreaming")
             return claude.wanted or file.read_bytes()
 
     async def on(
@@ -306,7 +346,7 @@ class Attempt:
             log.close()
             conversation = _read(store)
             store.close()
-        _whole(folder)
+        all_of_him(folder)
         return conversation
 
 
@@ -318,7 +358,7 @@ async def when_quiet[T](attempt: Callable[[], Awaitable[T]]) -> T:
     return await attempt()
 
 
-def _whole(folder: Path) -> None:
+def all_of_him(folder: Path) -> None:
     """He goes on after most of what can go wrong, and only his log says so. An answer
     that isn't on the shelf is no fault: it's bought, and he starts again."""
     for line in (folder / LOG).read_text(encoding="utf-8").splitlines():
@@ -328,6 +368,8 @@ def _whole(folder: Path) -> None:
         said = {x.partition("=")[2] for x in facts}
         if said & {*SLOW} and event not in (Event.NOTES, Event.WAYS):
             raise Busy(f"this Mac was too busy ({event})")
+        if event == Event.DREAM and "useless" in said:
+            raise Broke("a dream of his came to nothing, so he had only his last pages")
         for what in said & {*NOT_HIM}:
             raise Broke(f"{NOT_HIM[what]} ({event})")
 

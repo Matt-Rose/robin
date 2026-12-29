@@ -654,7 +654,7 @@ def test_the_days_cap_and_the_months_hold_across_runs(
     make: Callable[..., World],
 ) -> None:
     home = load(STAND_IN)
-    settings = dataclasses.replace(home.settings, day=0.1, month=0.15)
+    settings = dataclasses.replace(home.settings, day=0.11, month=0.165)
     poor = dataclasses.replace(home, settings=settings)
     for start, left in [
         (START, True),

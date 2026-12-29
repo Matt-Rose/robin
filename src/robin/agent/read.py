@@ -31,13 +31,13 @@ from robin.agent.store import (
 from robin.between import CERTAIN
 
 
-def _safe(words: str) -> str:
+def safe(words: str) -> str:
     """Letters that would give the terminal orders, made harmless."""
     return "".join(c if c.isprintable() else " " for c in words)
 
 
 def _part(p: Part) -> str:
-    said = " ".join(x for x in (p.looks and f"[{p.looks}]", _safe(p.words)) if x)
+    said = " ".join(x for x in (p.looks and f"[{p.looks}]", safe(p.words)) if x)
     doubted = f"  (the check named {p.doubted}, and a second opinion let it pass)"
     after = doubted if p.doubted else ""
     return (
@@ -79,7 +79,7 @@ def show(c: Conversation) -> str:
         while alone and alone[0].at < t.at:
             lines += ["", unasked(alone.pop(0))]
         at = f"{t.at.astimezone():%H:%M:%S}"
-        lines += ["", f"{at} heard: {_safe(t.heard)}", f"  ({_speaker(t)})"]
+        lines += ["", f"{at} heard: {safe(t.heard)}", f"  ({_speaker(t)})"]
         lines += _look(t)
         lines += [_part(p) for p in t.parts]
         first = "" if t.first is None else f", {t.first:.1f} s to his first sentence"
@@ -99,13 +99,13 @@ def show(c: Conversation) -> str:
 
 
 def unasked(x: Unasked, when: str = "%H:%M:%S") -> str:
-    return f"{x.at.astimezone():{when}} robin, unasked: {_safe(x.words)}"
+    return f"{x.at.astimezone():{when}} robin, unasked: {safe(x.words)}"
 
 
 def mark(m: Mark) -> str:
     """What an adult thought of his answer."""
-    why = f": {_safe(m.why)}" if m.why else ""
-    return f"marked {'good' if m.good else 'bad'} by {_safe(m.by)}{why}"
+    why = f": {safe(m.why)}" if m.why else ""
+    return f"marked {'good' if m.good else 'bad'} by {safe(m.by)}{why}"
 
 
 def marks(store: Store) -> list[str]:
@@ -118,7 +118,7 @@ def marks(store: Store) -> list[str]:
                 continue
             when = f"{t.at.astimezone():%d %b %Y, %H:%M}"
             lines += [f"conversation {c.id}, {when}: {mark(t.mark)}"]
-            lines += [f"  heard: {_safe(t.heard)}  ({_speaker(t)})"]
+            lines += [f"  heard: {safe(t.heard)}  ({_speaker(t)})"]
             lines += [*map(_part, t.parts), ""]
     return lines
 
@@ -126,35 +126,35 @@ def marks(store: Store) -> list[str]:
 def _speaker(t: Turn) -> str:
     """Whom it was taken for, and who it turned out to be, if that's another."""
     how = "" if t.who.sure >= CERTAIN else f", {t.who.sure:.0%} sure"
-    others = ", ".join(_safe(x.label) for x in t.there)
+    others = ", ".join(safe(x.label) for x in t.there)
     also = f"; {others} there too" if others else ""
     after = ""
     if t.settled and t.settled != t.who.label:
-        after = f"; {_safe(t.settled)}, by the notes ({t.settled_sure})"
-    return f"{_safe(t.who.label)}{how}{also}{after}"
+        after = f"; {safe(t.settled)}, by the notes ({t.settled_sure})"
+    return f"{safe(t.who.label)}{how}{also}{after}"
 
 
 def notes(some: Sequence[Note]) -> list[str]:
     """What he remembers. The numbers are for agent-forget."""
     lines: list[str] = []
     for n in some:
-        about = [f"said by {_safe(n.said_by)} ({n.sure})"]
-        about += [f"also there: {_safe(n.others)}"] * bool(n.others)
+        about = [f"said by {safe(n.said_by)} ({n.sure})"]
+        about += [f"also there: {safe(n.others)}"] * bool(n.others)
         about += [confided(n)] * (n.matters is not Matters.NO)
-        only = f", but for {_safe(n.held_for)} alone" if n.held_for else ""
+        only = f", but for {safe(n.held_for)} alone" if n.held_for else ""
         about += [f"he isn't given it{only}"] * n.held
         source = "" if n.conversation is None else f", conversation {n.conversation}"
         when = f"{n.at.astimezone():%d %b %Y}{source}"
-        lines.append(f"{n.number:5}  {_safe(n.words)}  ({when}; {'; '.join(about)})")
+        lines.append(f"{n.number:5}  {safe(n.words)}  ({when}; {'; '.join(about)})")
     return lines
 
 
 def confided(n: Note) -> str:
     """Whose it is, who was there and until when."""
     much = "in confidence" if n.matters is Matters.REAL else "they'd rather not spread"
-    said = f"{much}: {_safe(n.whose)}"
+    said = f"{much}: {safe(n.whose)}"
     if n.there:
-        said += f", told in front of {_safe(', '.join(n.there))}"
+        said += f", told in front of {safe(', '.join(n.there))}"
     return f"{said}, until {n.until:%d %b %Y}" if n.until is not None else said
 
 
@@ -162,7 +162,7 @@ def requests(store: Store) -> list[str]:
     """What people have asked him to forget, and nobody has settled."""
     return [
         f"Asked to forget, request {r.number}, {r.at.astimezone():%d %b %Y}, "
-        f"conversation {r.conversation}: {_safe(r.words)}"
+        f"conversation {r.conversation}: {safe(r.words)}"
         for r in store.asked_to_forget()
     ]
 

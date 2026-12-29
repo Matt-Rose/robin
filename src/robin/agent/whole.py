@@ -17,7 +17,7 @@ from robin.agent.check import Check
 from robin.agent.claude import Claude
 from robin.agent.meaning import Meaning
 from robin.agent.mind import Mind
-from robin.agent.models import MIND, Model
+from robin.agent.models import DREAM, MIND, Model
 from robin.agent.passes import NotYet, why_not
 from robin.agent.private import Home
 from robin.agent.prompts import (
@@ -78,6 +78,7 @@ def build(
     cap: float | None = None,
     prompts: Prompts | None = None,  # only the judge gives him any but his own
     model: Model = MIND,  # and only the judge and the clock another Claude
+    dreamer: Model = DREAM,  # or another for his dreams
     body: str = NOWHERE,  # whose mouth that is, by the name that it calls with
     meaning: Meaning | None = None,  # None: he looks things up by their words alone
 ) -> tuple[Mind, Mouth, Store, Log]:
@@ -109,6 +110,7 @@ def build(
         second=SecondLook(claude, prompts.second_look),
         notes=prompts.notes,
         ways=prompts.ways,
+        dreams=prompts.dreams,
         mouth=mouth,
         store=store,
         purse=Purse(store, clock, home.settings.day, home.settings.month, cap),
@@ -119,5 +121,6 @@ def build(
         model=model,
         body=body,
         meaning=meaning,
+        dreamer=dreamer,
     )
     return mind, mouth, store, log

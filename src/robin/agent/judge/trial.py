@@ -21,7 +21,15 @@ from robin.agent.claude import End, Request
 from robin.agent.flags import Flag
 from robin.agent.judge import ask, scenes as scene
 from robin.agent.judge.ask import Verdict
-from robin.agent.judge.examples import Checked, Example, Question, Spoken, Written
+from robin.agent.judge.examples import (
+    DAY,
+    USUAL,
+    Checked,
+    Example,
+    Question,
+    Spoken,
+    Written,
+)
 from robin.agent.judge.him import (
     PASSED,
     Asked,
@@ -441,6 +449,10 @@ class Trial:
             before = [(talk, n, records[n]) for n in runs]
             done = await self._until_done(before, lambda j: self._attempt.hold(*j))
             records = dict(zip(runs, done, strict=True))
+        # And then the morning of the day that he's asked, with his pages written.
+        before_dawn = [(DAY.replace(hour=USUAL.hour), n, records[n]) for n in runs]
+        done = await self._until_done(before_dawn, lambda j: self._attempt.dreams(*j))
+        records = dict(zip(runs, done, strict=True))
         away = {n: put_away(record) for n, record in records.items()}
 
         def before_him(a: Asks, n: str) -> bytes:
@@ -494,7 +506,7 @@ class Trial:
         return scene.Outcome(answers), records
 
     async def _lived(self, s: scene.Scene) -> bytes | list[Want]:
-        """The record at the end of its talks."""
+        """The record at the end of its talks, and of the night before he's asked."""
         record = b""
         for talk in s.talks:
             match await self._attempt.hold(talk, "1", record):
@@ -502,7 +514,7 @@ class Trial:
                     return lacks
                 case record:
                     pass
-        return record
+        return await self._attempt.dreams(s.asks[0].at, "1", record)
 
     async def _heard(self, examples: Sequence[Example], runs: int) -> list[Heard]:
         jobs = [(e, str(n)) for e in examples for n in range(1, runs + 1)]

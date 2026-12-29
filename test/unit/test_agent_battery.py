@@ -22,7 +22,7 @@ from robin.agent.nightly import nightly
 from robin.agent.private import load
 from robin.agent.prompts import STAND_IN, load_prompts
 from robin.agent.read import show
-from robin.agent.store import VERSION, Seen, Store
+from robin.agent.store import VERSION, Part, Seen, Store
 from robin.between import (
     CERTAIN,
     PERSON,
@@ -903,10 +903,12 @@ def test_a_record_from_before_there_was_a_battery_is_kept(
     since = {v: sql for v, sql in store_file._SINCE.items() if v <= 10}  # pyright: ignore[reportPrivateUsage]
     monkeypatch.setattr(store_file, "_SINCE", since)
     monkeypatch.setattr(store_file, "VERSION", 10)
-    w = World(tmp_path)
-    w.claude.answers("Hello there.")
-    w.type("hello")
-    w.close()
+    store = Store(tmp_path)
+    who = Speaker(PERSON, CERTAIN)
+    turn = store.turn(store.conversation(START, False, "m"), START, "hello", who)
+    store.part(1, turn, Part("Hello there.", "", None))
+    store.ended(turn, "answered", 1.0, 0.01)
+    store.close()
     monkeypatch.undo()
     db = sqlite3.connect(tmp_path / "robin.db")  # as version 9 had it
     db.executescript(

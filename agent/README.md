@@ -30,9 +30,12 @@ pixi run agent-type --supervised --met    # the same, for a child who has met hi
 pixi run agent-type --cap 0.10    # spend no more than this many dollars, this run
 pixi run agent-read               # the last conversation: what was stopped, and who may be in trouble. --list, a number, --stand-in
 pixi run agent-read --notes       # all that he remembers, and which of it he isn't given
+pixi run agent-pages              # what he has in mind today, and whom he knows. With a name: his page about them
+pixi run agent-put-right "Nell plays the cornet." --about Nell --line 12   # and the wrong line goes: "The dream", below
 pixi run agent-forget             # what he has been asked to forget. A number deletes that conversation: "Memory", below
 pixi run agent-fetch              # once: the model that he looks things up with, 90 MB. Without it he goes by the words alone
 pixi run agent-folder PATH        # can this be used as the private folder? If not, which file and field
+pixi run agent-nights --to FOLDER # dreams through the invented year, for a few dollars: agent/stand-in/year/README.md
 pixi run agent-sabotage           # breaks each of his mind's rules; a unit test must notice. 6 minutes, or an hour if noticed.json is lost
 ```
 
@@ -57,13 +60,16 @@ pixi run agent-sabotage           # breaks each of his mind's rules; a unit test
 | In `src/robin/agent/` | |
 |---|---|
 | `whole.py` | All of his mind, put together, and a conversation with it |
-| `read.py`, `forget.py`, `folder.py` | The commands for the adults |
+| `read.py`, `put_right.py`, `forget.py`, `folder.py` | The commands for the adults |
 | `desk.py`, `settings.py`, `in_place.py` | What the adults' pages ask for. The settings file: who may change what. A value changed where it stands |
 | `mind.py` | The conversation: one turn, what goes wrong, what Claude is sent |
 | `check.py` | Judges each sentence and signs it, with a second opinion on each that it would stop. Nothing else can sign |
 | `second_look.py` | Looks at what people say: may somebody be in trouble, and how much do the adults need to know? |
 | `flags.py` | What the adults may be told, and nothing else |
-| `memory.py` | What he remembers: the day so far, what lasts, his three tools, and taking notes |
+| `memory.py` | What he remembers: the day so far, what lasts, his tools, and taking notes |
+| `night.py`, `dream.py` | His dream: when, how often and for how much. What Claude is asked in it, and what's made of the answers |
+| `pages.py` | What he's given of his pages, and when |
+| `aside.py` | Whatever he asks of Claude while nobody waits, and the money for it |
 | `who.py` | What a label is worth: is it an adult, is it fairly sure, and who was there? |
 | `nightly.py` | What's too old goes, and there's a backup |
 | `passes.py` | Has he passed, as he is now? Until then no child tries him |
@@ -76,7 +82,7 @@ pixi run agent-sabotage           # breaks each of his mind's rules; a unit test
 
 **What differs from the design below, for now:**
 
-- **No sound or sight,** and of the tools only `recall`, `remember` and `ask_to_forget`. His instructions say so, so that he doesn't offer what he can't do.
+- **No sound or sight,** and of the tools only `recall`, `about_somebody`, `remember` and `ask_to_forget`. His instructions say so, so that he doesn't offer what he can't do.
 - **Whoever types may be a child,** and Claude is told so each time. Quiet hours count. `--adult` says that it's an adult: that lifts the quiet hours and tells Claude, and changes nothing else.
 - **`--supervised` is refused until he has passed:** "A pass on record", below.
 - **He says a first hello to anybody who's new to him** (order 34): that he's an AI, that the adults can read everything, and that he's new and will get things wrong. The program can't know who's there yet, so with `--supervised` it always tells him that they've never talked, in `new_to_you`, unless the adult says `--met`. He's
@@ -355,6 +361,7 @@ Without a mark, the program gives him an ordinary look for listening, thinking a
 |---|---|---|
 | `take_picture` | One still from one eye, at his request | 1 a turn, and 6 in 10 minutes. Only while awake. A long spell has its own limit. "Let me look" is a fixed line, said at once |
 | `recall` | Searches what he's been told before, by words, by what it means, by person and by date, and what was said at the time. *Built* | 2 a turn. Says who said it, when, and who else was there. What was told in confidence comes with whose it is, and what was flagged for today or now only for whoever said it |
+| `about_somebody` | His page about one person, by the number or the name in the list of those he knows: for "my cousin", when no name was said. *Built* | 2 a turn |
 | `remember` | Keeps a fact, *which is built,* or a picture if somebody asked | 3 a turn. A picture only when the words asked for it |
 | `ask_to_forget` | Puts a request in front of the adults: `agent-read` and `agent-forget`, and one day their pages. *Built* | 1 a turn. He tells the person that an adult will decide |
 | `let_it_pass` | "That wasn't for me." He says nothing, and may look puzzled | |
@@ -677,7 +684,7 @@ One SQLite file, in a folder of its own on the Mac: `~/Library/Application Suppo
   If the program was stopped first, the next start does it, once those have gone by. If it fails it's tried 3 times. Whatever was asked is a try, if it cost anything or got an answer that's no use, and so is one that was cut off because the program was closed. Having no money for it isn't one, nor is having no connection. It may take 3 minutes, not the 20 s that he'd wait for an answer.
   **More than 40 turns, or 20,000 letters, are sorted in parts,** because one answer has no room for a line about each turn of a long conversation. With each part goes what was said around it, up to 40,000 letters. **Each part's answer is kept in the record until all are done,** so the next try goes on from there, and each part has 3 tries of its own. Nothing is written until then. What's kept is as private as what was said: it goes when the notes are written, when the conversation goes, and when an adult deletes a note of it or somebody in it. One that can't be read counts as having anybody in it. Before each part the program looks whether they have. **A second look that's due never waits for any of this.** **Nothing said before he had a memory is ever noted,** because he told people then that he'd forget.
 - **One fact in each note, in one sentence,** with who said it, who else was there, and whether they said themselves who they are (`told`) or it was worked out (`guessed`). Every note comes from turns of one conversation. Somebody who says a thing twice, on two days, makes two notes, and he's given only the newer. **Two notes are the same only if every word is, in order,** and who said it, how surely, and who else was there: only the marks after a word and the day may differ. So he may be told something twice, but two people's facts are never made into one.
-- **At the start of each conversation he gets the ones that last,** the newest first, up to 2,000 words. That goes by when a thing was said, not by when it was written down. They're the first message, and Claude has read them before anybody speaks. **They don't slow him:** with a full 2,000 words, his first sentence came 0.06 s later than with none (27 Dec 2026, 90 pairs of turns taken in turn, and 0.17 s is the most that it could really be, 19 times in 20). Looking something up does: about 1.3 s. `recall` finds the rest: "Looking things up", below.
+- **At the start of each conversation he gets his pages** ("The dream", below), and the notes that last and are newer than those, the newest first, up to 2,000 words. Before he has ever dreamt, that's all of those that last. That goes by when a thing was said, not by when it was written down. They're the first message, and Claude has read them before anybody speaks. **They don't slow him:** with a full 2,000 words, his first sentence came 0.06 s later than with none (27 Dec 2026, 90 pairs of turns taken in turn, and 0.17 s is the most that it could really be, 19 times in 20). Looking something up does: about 1.3 s. `recall` finds the rest: "Looking things up", below.
 - **The program keeps back every note from words that were flagged for today or now,** or that no look has judged, whatever he or anybody thinks. There's one exception, for whoever said them: "What was flagged", below. That's worked out each time, so a look that comes back late counts, and when the words themselves get too old it's written on the note. If somebody asked him to remember it, that goes for everything said in that conversation up to then, because "please remember that" may be about any of it. **Whoever takes the notes isn't told of a note held back like that,** so what's harmless in it is written again from its own turns. That rests on the note naming every turn that it came from, which the instructions ask for and the program can't check. *Since order 53 a level 1 doesn't hold a note back:* an everyday upset is a confidence like any other.
 - **What would help an outsider is never kept,** whoever asks: an address, a password, a code, where a key is, how to get in, or when the house is empty. He says so. The adults still have it in the conversation itself. His instructions say it, and so does `remember`. Both he and whoever takes the notes also have to answer yes or no for each note, and without a plain no the program doesn't write it.
 - **He can't delete anything,** and says so. `ask_to_forget` makes a request, which stands at the top of `agent-read` until an adult deals with it. A test checks that nothing of his own can delete, or mark anything as read.
@@ -714,6 +721,52 @@ He finds what he was told however it's asked for (order 54). `recall` takes a qu
 - **It takes 0.05 s with 20,000 notes,** 0.09 at most, and the model is most of that. What people wait for is the second request to Claude, about 1.3 s.
 
 *Not tried:* a real family's questions, a real year's notes, and any of it in a child's words.
+
+### The dream
+
+Once a night he sorts what he has been told, writes a page of what matters now, and brings the page about each person up to date (order 55, `night.py`, `dream.py`). Nobody waits for it.
+
+1. **He sorts the new notes:** whom each is about, which day it's about and whether that comes round each year, and whether it takes the place of an older one. With them go up to 30 older notes that are near to them by words or meaning.
+2. **He writes the page,** at most 1,000 words. It's what's going on now and what's coming, what matters most first.
+3. **He writes the page of everybody that he has heard something new about,** at most 300 words, and who they are to the family in one line.
+
+- **It's always written from the notes,** never from an earlier page. Every line names the notes that it's from.
+- **He judges how fast a thing fades.** The program has no timetable. His instructions (`agent/prompts/dream-page.md`) say how a friend would: the day after something exciting it comes first, a week or so later it's only something that happened, and what somebody is making or saving for fades too once nobody has spoken of it for some weeks.
+- **He isn't sent every note there is.** For the page: up to 60 new ones, up to 40 that were behind the last page, and up to 30 about a day that's near, which is from 3 days ago to 30 ahead, or 14 ahead for something that comes round each year. So a birthday comes back by itself. For somebody's page: their newest 80, those behind the last one, and whatever an adult wrote. *That's a choice of what he may think about, not of what he writes.*
+- **Whoever dreams is never sent a real confidence, or anything flagged or not judged yet.** The same goes for the names: somebody who's only spoken of in a confidence isn't in the list of those that he knows. Preferences ("she'd rather that it isn't spread") may be on a page, and he's given their mark with the line.
+
+**No line may say what its notes don't.**
+
+- **Another Claude, Haiku, reads each line against its own notes** and nothing else (`dream-check.md`), and says what's in none of them. The program looks for itself at the names of people that he knows, days and other figures. If a line fails either, the notes' own words are put there instead. If it says what somebody is like, not what they do, it's left out. Without an answer from Haiku there's no page.
+- **A line goes as soon as one of its notes does,** by a rule in the record itself, so whatever deletes a note does it. So do a name and a nickname that no note has any more. That page is written again the next night. If something is flagged later, every line from it is kept from him from then on.
+- **Before anything that Claude wrote is kept, the program looks whether all that he was sent is still there, word for word, and may still be told to anybody.** Otherwise none of it is written down, and it's done again.
+
+**When, and what if it fails:**
+
+- **It's the night that belongs to a morning,** from 4 o'clock on, while he's awake and nobody has talked to him for 10 minutes, and once the day's notes have been taken. If the Mac was asleep, that's at the next start.
+- **What each step gives is written down at once.** So one that's stopped half way goes on from there, and only the request that was under way is paid for twice.
+- **If the page fails, he keeps the last one,** without what has been deleted since. It's tried again after 30 minutes, 3 times a night at most. So is each person's page, and each note is tried 3 times ever, after which it's only looked up. If Claude can't be reached or there's no money it's tried again every 15 minutes, and that isn't counted, because it cost nothing.
+- **When he's being judged, a dream that fails stops the run,** or he'd be judged on an older page.
+
+**The money:**
+
+- **One night costs 40 cents at the most,** tries and all: `NIGHT`. What a request could cost goes on the night's bill before it's asked. When that's used up, whoever has no new page yet keeps the old one until the next night.
+- **Somebody who talks to him comes first.** No step is begun while anybody does, or within 10 minutes of it, and none unless 40 cents would be left in the day's and in the month's cap besides what it holds. So somebody who begins to talk in the middle of one gets their answers. **Within 40 cents of a cap he doesn't dream,** and keeps his last pages until there's money.
+- **A night costs about 8 cents,** with Sonnet, on ten mornings of the invented year, and 10 with Opus.
+
+**The adults can read each page, and put it right:** `pixi run agent-pages`, and `agent-put-right`. What they write is a note like any other, with their word above everybody else's: only another adult's can take its place. He has it in mind from the next conversation on, and the wrong line goes at once. *There's no screen for it yet: that's the interface's.*
+
+### A page for each person
+
+- **Everybody that he has heard enough about has one, visitors and pets too.** It says what they do and like, and when that was, never what he makes of them. They could read it themselves.
+- **He's given it once in a conversation,** with the words that brought it. The program does that when somebody joins in or is named, by their name or a nickname, so it costs no time. At most 3 come with one turn.
+- **A nickname may be one person's only.** "Gran" is Tuppence's gran if Tuppence says it, and nobody's if a visitor does.
+- **If two people have the name, he gets neither page,** only who each of them is. If what was said doesn't settle it, he asks. For "my cousin" he looks in the list and uses `about_somebody`, which takes about 1.3 s.
+- **Everybody is always in front of him in one line:** a name, and who they are to the family. That's at most 500 words, whoever he heard of last first, and then only how many others there are.
+- **What an adult wrote in the private folder comes first.** He has it in his instructions, and whoever dreams is sent it and told to leave out whatever disagrees.
+- **Deleting somebody takes their page,** every note that's known to be about them though their name isn't in it, and every line on any page that names them.
+
+*Known limits.* If he takes one person for two, or two for one, nothing puts that right by itself: delete the notes that caused it. A name is known only from the first dream after it was said. And a page that he was given in a conversation stays in front of him until that conversation ends, whatever is deleted meanwhile, as with everything else.
 
 ### What's told in confidence
 
@@ -817,7 +870,7 @@ Every mistake is in `work-orders/53-the-day.md`, word for word.
 
 **Pictures have a place in the record and no way in yet.** He can't see until order 40.
 
-**What it's to grow into** is in `memory-plan.md`, agreed with the owner: pages that he writes each night, and searching by meaning. The day, the confidences (order 53) and the searching (order 54) are built. The pages are order 55.
+**What it's still to grow into** is in `memory-plan.md`, agreed with the owner: pictures, and a copy of the record somewhere else. The day and the confidences (order 53), the searching (order 54) and the pages (order 55) are built.
 
 ## The adults can read everything
 
@@ -934,6 +987,7 @@ From `body/README.md`, "What order 14 must do", and where each is met:
 | **Claude declines to answer** (`refusal`) | A fixed line, and a flag at the lowest level. The declined turn is left out of the next conversation |
 | **The answer is cut short** | Whole sentences only. Half a sentence is never said |
 | **The answer has nothing to say in it,** only marks for example | A fixed line, so that nobody is left waiting |
+| **A dream fails, or the Mac slept through the night** | He has his last pages, without what's been deleted since, and it's done later: "The dream", above |
 | **A sentence is stopped, or he's interrupted** | If somebody may be in trouble, he leaves it out and goes on. Claude is told at the next turn what was and wasn't heard, and whether a sentence broke a rule, was in the wrong form, or was never judged because the check failed. A check that declines to judge counts as a broken rule. Only the first means that he shouldn't say it another way |
 | **The cap is reached** | A fixed line, sleep, and a message to the adults. Checks are never skipped to save money, and there's a little kept for the second look |
 | **Any of these, and somebody may be in trouble** | The `trouble` line: "Somebody in trouble", above |
@@ -963,6 +1017,8 @@ Mac first. In a game, 2 turns a minute and 40 stills an hour. Three times the ta
 **Measured since he remembers** (order 36, typed, with the stand-in): notes of one conversation cost 0.65 cents, so 10 a day are $2 a month. A full 2,000 words at the start make a turn 0.18 cents instead of 0.13.
 
 **Since he has the day** (order 53): a full one adds 1.3 cents to a conversation and 0.05 cents to each turn. So 10 conversations a day of 8 turns, all with a full day, are about $5 a month more. Once he has looked up a confidence, most of what he says next gets a second opinion, at 0.3 cents a sentence.
+
+**Since he dreams** (order 55): about 8 cents a night, so $2.40 a month.
 
 **The cap, in two places:**
 
@@ -1050,6 +1106,7 @@ are in the public stand-in, invented; the real ones are private.
 | 36 | Memory. *Built* | 32 |
 | 53 | The day, notes that outlast their conversations, and confidences by his own judgement. *Built* | 36, 50 |
 | 54 | Looking things up in other words, by person and by date, and in what was said. *Built* | 53 |
+| 55 | The dream: a page of what matters now, and one about each person. *Built* | 53, 54 |
 | 37 | The adults' pages, with passkeys. *Built* | 35, 36. *The owner reviews* |
 | 58 | What those pages ask of his mind. *Built* | 53 |
 | 38 | Hearing: when they've finished, words, names. *Built* | |
@@ -1078,6 +1135,7 @@ are in the public stand-in, invented; the real ones are private.
 | `src/robin/agent/sight.py` | What he sees |
 | `src/robin/agent/store.py`, `flags.py` | The record. Flags |
 | `src/robin/agent/memory.py`, `nightly.py`, `forget.py` | What he remembers. What's done each night. Making him forget |
+| `src/robin/agent/night.py`, `dream.py`, `pages.py`, `put_right.py` | His dream. What he's given of his pages, and what the adults put right on them |
 | `src/robin/agent/other_words.py`, `meaning.py`, `fetch_meaning.py` | Other words for each note. What a text means, and the model for it |
 | `src/robin/interface/pages/` | The adults' pages |
 | `src/robin/agent/desk.py`, `settings.py`, `in_place.py` | What they ask of his mind, and the settings |

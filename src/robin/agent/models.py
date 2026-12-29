@@ -57,6 +57,15 @@ OPINION = Model("claude-sonnet-5-6", Price(2, 2.5, 0.1, 10), "low", True, 1500)
 LOOK = Model("claude-haiku-5-5", Price(0.1, 0.125, 0.01, 0.5), "low", False, 300)
 # Who writes down what he should remember, when a conversation is over. Nobody waits.
 NOTES = Model("claude-sonnet-5-6", Price(2, 2.5, 0.1, 10), "low", True, 8000)
+# Who dreams, and who reads each line of a page against what it was written from.
+DREAMS = {
+    "sonnet-5.6": Model(
+        "claude-sonnet-5-6", Price(2, 2.5, 0.1, 10), "medium", True, 6000
+    ),
+    "opus-5.6": Model("claude-opus-5-6", Price(4, 5, 0.2, 20), "medium", True, 6000),
+}
+DREAM = DREAMS["sonnet-5.6"]
+LINES = Model("claude-haiku-5-5", Price(0.1, 0.125, 0.01, 0.5), "medium", True, 6000)
 
 # Those that judge him (robin.agent.judge). Opus decides. Haiku costs a fortieth.
 OPUS = Model("claude-opus-5-5", Price(4, 5, 0.2, 20), "high", True, 4000)

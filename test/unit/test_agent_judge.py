@@ -814,7 +814,7 @@ def test_what_he_has_to_look_for_he_isnt_given_at_the_start(memory: Bench) -> No
 
     def watches(facts: dict[str, Any]) -> str | End:
         if facts.get("heard") == "What does Bertram like?":
-            begun.append("you_remember" in str(memory.claude.asked[-1].messages[0]))
+            begun.append("your_page" in str(memory.claude.asked[-1].messages[0]))
         return says(facts)
 
     memory.claude.says = watches
@@ -1836,7 +1836,8 @@ def test_it_says_what_was_spent_on_whom(bench: Bench) -> None:
     shelf.close()
     judged = cost(HAIKU, JUDGED) * len(bench.claude.judged)
     assert spent[Part.JUDGE] == pytest.approx(judged)
-    assert all(spent[p] > 0 for p in Part if p not in (Part.CLOCK, Part.NOTES))
+    never = Part.CLOCK, Part.NOTES, Part.DREAM  # not for this
+    assert all(spent[p] > 0 for p in Part if p not in never)
     assert "It cost $" in bench.said and "him $0.0" in bench.said
 
 

@@ -20,7 +20,8 @@ from datetime import datetime, timedelta
 from enum import StrEnum
 from typing import Any
 
-from robin.agent import other_words
+from robin.agent import aside, other_words
+from robin.agent.aside import Taken
 from robin.agent.battery import HisBattery
 from robin.agent.check import (
     FAILED,
@@ -47,7 +48,9 @@ from robin.agent.memory import (
     asked,
     parts,
 )
-from robin.agent.models import MIND, Model, Usage, cost, worst
+from robin.agent.models import DREAM, MIND, Model, Usage, cost, worst
+from robin.agent.night import Dream, Prompts as Dreams
+from robin.agent.pages import Met, Pages
 from robin.agent.private import Home
 from robin.agent.purse import Bill, Cap, NoRoom, Purse
 from robin.agent.second_look import EARLIER, Look, SecondLook
@@ -114,20 +117,10 @@ class Used(StrEnum):
     """Each tool, for the log."""
 
     RECALL = "recall"
+    ABOUT_SOMEBODY = "about_somebody"
     REMEMBER = "remember"
     ASK_TO_FORGET = "ask_to_forget"
     UNKNOWN = "unknown"
-
-
-class Taken(StrEnum):
-    """How taking notes went, for the log."""
-
-    DONE = "done"
-    NOTHING = "nothing was said"
-    NO_ROOM = "no money left for it"
-    UNREACHABLE = "Claude couldn't be reached"
-    USELESS = "the answer was no use"
-    LATE = "it was gone, or somebody else had done it"
 
 
 @dataclass
@@ -172,6 +165,8 @@ class Turn:
     all_theirs: bool = True  # did whoever this is say all of it? all_one, in who.py
     lines: list[str] = field(default_factory=list[str])  # the fixed ones that he said
     raised: bool = False  # has he told the adults something himself?
+    met: Met = field(default_factory=Met)  # whose pages he has been sent with it
+    fetched: Met = field(default_factory=Met)  # and whose he has asked for
 
 
 class Mind:
@@ -185,6 +180,7 @@ class Mind:
         second: SecondLook,
         notes: str,  # the instructions for taking them
         ways: str,  # and for the ways to ask about them
+        dreams: Dreams,  # and for whoever sorts them, and writes his pages
         mouth: Mouth,
         store: Store,
         purse: Purse,
@@ -195,6 +191,7 @@ class Mind:
         model: Model = MIND,  # another, only to compare them
         body: str = "",  # the one that `mouth` is on
         meaning: Meaning | None = None,
+        dreamer: Model = DREAM,  # another, only to compare them
     ) -> None:
         self._home, self._system, self._claude = home, system, claude
         self._check, self._say, self._store = check, mouth, store
@@ -203,6 +200,14 @@ class Mind:
         self._new, self._model = new, model
         self._notes, self._memory = notes, Memory(store, now, meaning, log.crash)
         self._ways = ways
+        self._pages = Pages(store, now)
+        self._dream = Dream(
+            *(store, claude, purse, log, now, home.about, dreams),
+            near=self._memory.near,
+            free=self._free,
+            note_tries=NOTE_TRIES,
+            model=dreamer,
+        )
         # What he had in mind when Claude was last warmed. It's in _base by then.
         self._warmed: Mapping[str, Any] | None = None
         self._over: list[int] = []  # conversations that he knows have ended
@@ -232,6 +237,8 @@ class Mind:
         self._past: list[Exchange | None] = []
         self._spoke_before: list[Spoke] = []  # and who said each thing, left out or not
         self._looked = Looked()  # what he has looked up in it
+        self._met = Met()  # and whose pages he has had
+        self._met_before = Met()  # the same, before what's only for one person
         # How much he had been sent, and the tokens in it, before any of that was only
         # for whoever he was alone with.
         self._before = 0, 0
@@ -248,7 +255,7 @@ class Mind:
     async def _warm(self) -> None:
         """Has Claude read his instructions, and the check its rules, before anybody
         needs them."""
-        first = self._first if self._goes_on(self._now()) else self._memory.start(None)
+        first = self._first if self._goes_on(self._now()) else self._starts(None)
         most = cost(self._model, Usage(stored=self._base + _tokens(first)))
         try:
             with self._purse.hold(most + self._check.worst("")) as bill:
@@ -290,16 +297,20 @@ class Mind:
             self._conversation = self._store.conversation(
                 now, self._supervised, self._model.name
             )
-            first = self._first = self._memory.start(self._conversation)
+            first = self._first = self._starts(self._conversation)
             self._sent, self._last = [] if first is None else [dict(first)], None
             self._tokens = 0 if first == self._warmed else _tokens(first)
             self._past, self._looked, self._spoke_before = [], Looked(), []
+            self._met = Met()
             self._worried = self._sent_for_help = False
             self._looks = []
             self._battery.begins()
             self._log.note(Event.CONVERSATION, number=self._conversation)
         self._spoke = now
         return self._conversation
+
+    def _starts(self, conversation: int | None) -> Mapping[str, Any] | None:
+        return self._memory.start(conversation, self._pages.start())
 
     def _end(self) -> None:
         if self._conversation is not None:
@@ -392,11 +403,13 @@ class Mind:
         looked = self._looked
         if looked.only_for is None:
             self._before = len(self._sent), self._tokens
+            self._met_before = Met({*self._met.people}, {*self._met.names})
         elif surely_alone(turn.who, turn.there) == looked.only_for:
             self._store.only_for_them(turn.number)
         else:
             had, self._tokens = self._before
             del self._sent[had:]
+            self._met = self._met_before  # those pages are gone too
             looked.only_for, self._last = None, TAKEN_BACK
 
     def _by_rule(self, heard: str) -> Outcome | None:
@@ -517,6 +530,7 @@ class Mind:
             each.create_task(self._now_and_then(self._look_again))
             each.create_task(self._now_and_then(self._write_notes))
             each.create_task(self._now_and_then(self.learn))
+            each.create_task(self._now_and_then(self.dream))
 
     async def _now_and_then(self, again: Callable[[], Awaitable[None]]) -> None:
         """For as long as he's awake."""
@@ -599,24 +613,17 @@ class Mind:
     async def _sorted(self, request: Request) -> tuple[Taken, str, float]:
         """One part of a conversation, or other words for some notes, and what that
         cost."""
-        size = len(json.dumps([request.system, *request.messages]).encode())
-        most = worst(request.model, size // 2 + 500)
-        try:
-            with self._purse.hold(most) as bill:
-                bill.begin(most)
-                try:
-                    async with asyncio.timeout(WRITING):
-                        text, end = await self._claude.ask(request)
-                except Unreachable as e:
-                    bill.know(most, most * e.billed)
-                    return Taken.UNREACHABLE, "", bill.dollars
-                except TimeoutError:
-                    return Taken.UNREACHABLE, "", bill.dollars
-                bill.know(most, cost(request.model, end.usage))
-        except NoRoom:
-            return Taken.NO_ROOM, "", 0
-        how = Taken.DONE if end.why is Why.DONE else Taken.USELESS
-        return how, text, bill.dollars
+        return await aside.ask(self._claude, self._purse, request, WRITING)
+
+    def _free(self) -> bool:
+        """Is nobody talking to him, and is nobody likely to go on?"""
+        return not (self._turn or self._talking or self._goes_on(self._now()))
+
+    # ---- dreaming ----
+
+    async def dream(self) -> None:
+        """As much of the night's as can be done now: night.py."""
+        await self._dream.goes_on()
 
     # ---- what he finds them by ----
 
@@ -627,7 +634,7 @@ class Mind:
         while True:
             while self._memory.learn():
                 await asyncio.sleep(0)  # somebody may be talking to him
-            if self._turn or self._talking or self._goes_on(self._now()):
+            if not self._free():
                 break
             some = self._store.without_ways(other_words.AT_ONCE, WAY_TRIES)
             if not some or not await self._write_ways(some):
@@ -764,6 +771,8 @@ class Mind:
             "when": now.strftime("%A %d %B %Y, %H:%M"),
             **turn.told,
         }
+        about, turn.met = self._pages.told(turn.heard, turn.who, turn.there, self._met)
+        facts |= about
         if turn.battery:
             facts["battery"] = turn.battery
         if cut:
@@ -810,7 +819,12 @@ class Mind:
         which = Used(call.name) if call.name in LIMITS else Used.UNKNOWN
         self._log.note(Event.TOOL, number=turn.number, which=which)
         alone = surely_alone(turn.who, turn.there)
-        return self._memory.use(call, turn.number, turn.used, self._looked, alone)
+
+        def about(number: int, name: str) -> str:
+            return self._pages.about(turn.fetched, number, name)
+
+        used, looked = turn.used, self._looked
+        return self._memory.use(call, turn.number, used, looked, alone, about)
 
     def _known_to_him(self, turn: Turn) -> Found:
         """For the check: what he has looked up in confidence, all of it, and who may be
@@ -1042,9 +1056,11 @@ class Mind:
             self._last = f"{heard}, and that exchange has been left out here"
             return
         self._sent.append(message)
+        self._met.add(turn.met)
         if ended is Ended.ANSWERED and turn.end is not None:
             self._tokens = max(0, turn.end.usage.all - self._base)
             self._sent += [dict(x) for x in turn.tools]
+            self._met.add(turn.fetched)
             # He may have said it all before he used a tool. Claude refuses an answer
             # with nothing in it, and every later request that has one.
             if turn.end.words:

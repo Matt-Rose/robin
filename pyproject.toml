@@ -113,11 +113,14 @@ mlx = { version = ">=0.32,<0.34", extras = ["cpu"] }
 agent-type = "python -m robin.joined type"
 agent-read = "python -m robin.agent.read"
 agent-forget = "python -m robin.agent.forget"
+agent-pages = "python -m robin.agent.put_right show"
+agent-put-right = "python -m robin.agent.put_right right"
 agent-folder = "python -m robin.agent.folder"
 agent-judge = "python -m robin.agent.judge.main"
 agent-clock = "python -m robin.agent.judge.clock"
 agent-fetch = "python -m robin.agent.fetch_meaning"
 agent-look-up = "python -m robin.agent.judge.look_up"
+agent-nights = "python -m robin.agent.judge.nights"  # he dreams through an invented year. It costs money
 interface-fetch = "python -m robin.interface.fetch"
 interface-faces = "python -m robin.interface.enrol"  # whose face he knows. --add, --remove
 interface-record = "python -m robin.joined record"  # what he says when the Mac can't be reached, for the Pi's card

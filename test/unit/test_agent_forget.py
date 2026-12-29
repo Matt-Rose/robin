@@ -222,12 +222,14 @@ def test_no_number_is_ever_given_twice(store: Store, tmp_path: Path) -> None:
 def test_nothing_of_his_can_delete_anything_or_say_that_its_been_read() -> None:
     """Whatever he's talked into, there's no way from him to any of these."""
     note, talk, old = "delete_note", "delete_conversation", "delete_old"
-    deletes = {note, talk, old, "delete_person", "settle_request"}
+    right = "put_right"  # it takes a line off, and is believed before anybody
+    deletes = {note, talk, old, "delete_person", "settle_request", right}
     only = {
         # The adults' pages, and only for them: nothing of his may import it.
         "agent/desk.py": {note, talk, "settle_request", "shown"},
-        "agent/forget.py": deletes - {old},
+        "agent/forget.py": deletes - {old, right},
         "agent/nightly.py": {old},
+        "agent/put_right.py": {right},
         "agent/read.py": {"shown"},
         "agent/store.py": set[str](),
         # The adults' pages ask for it through a Desk. He can't import them.

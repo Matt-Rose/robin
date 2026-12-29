@@ -1,7 +1,7 @@
 """What he remembers: the day so far, and notes, each one fact in a sentence.
 
     memory = Memory(store, now)
-    memory.start(conversation)      # what a conversation begins with, or None
+    memory.start(conversation, pages.start())  # what it begins with, or None
     memory.use(call, turn, used, mind, alone)  # what Claude gets for using one of TOOLS
 
     part = parts(conversation, done)[0]  # those of its turns that aren't sorted yet
@@ -68,7 +68,12 @@ MOST = 20  # notes from one part
 AT_ONCE = 40  # turns, in one part
 SENT = 40_000  # letters that are sent with each: the part, and what's around it
 WRITING = 180.0  # s for each. At 60 tokens a second, 8,000 take 133. Nobody waits
-LIMITS = {"recall": 2, "remember": 3, "ask_to_forget": 1}  # in one turn
+LIMITS = {
+    "recall": 2,
+    "about_somebody": 2,
+    "remember": 3,
+    "ask_to_forget": 1,
+}  # in one turn
 
 
 def _tool(tool: str, about: str, **fields: Mapping[str, Any]) -> Mapping[str, Any]:
@@ -131,6 +136,18 @@ TOOLS = (
             "may have been, such as 2026-05-01. Otherwise empty",
         },
         until={**_TEXT, "description": "And the last day. Otherwise empty"},
+    ),
+    _tool(
+        "about_somebody",
+        "Gives you your page about one of the `people` that you know, if you haven't "
+        "been given it yet. Use it before you answer, when somebody speaks of one "
+        'without a name that the program knew, such as "my cousin", and `people` '
+        "tells you who that is. Up to 2 a turn.",
+        person={
+            "type": "integer",
+            "description": "Their number in `people`, or 0 if you only have a name",
+        },
+        name={**_TEXT, "description": "Their name, if you have no number"},
     ),
     _tool(
         "remember",
@@ -234,6 +251,15 @@ class Memory:
         self._store.give_meanings(model.name, some, means)
         return bool(some)
 
+    def near(self, words: str, most: int) -> Sequence[int]:
+        """Numbers of the notes that are nearest to that, for whoever sorts a new one.
+        Not what's kept from him."""
+        meant, model = None, self._meaning
+        if model is not None and (rows := self._means([words])) is not None:
+            meant = Meant(model.name, rows[0])
+        found = self._store.recall(Wanted(words, words), most, None, meant)
+        return [n.number for n in found]
+
     def _means(self, texts: Sequence[str]) -> Rows | None:
         """None: there's no model. If it breaks, he goes by the words from then on,
         until he's started again. It's only one of the two ways that he finds things.
@@ -249,12 +275,15 @@ class Memory:
             self._broke(e)
             return None
 
-    def start(self, conversation: int | None) -> Mapping[str, Any] | None:
-        """The message that this conversation begins with: the newest of what lasts, and
-        the day so far. None: there's nothing yet. It's the same for as long as those
-        are, so that Claude can have read it beforehand."""
+    def start(
+        self, conversation: int | None, pages: Mapping[str, Any] | None = None
+    ) -> Mapping[str, Any] | None:
+        """The message that this conversation begins with: his pages, what lasts that's
+        newer than those, and the day so far. None: there's nothing yet. It's the same
+        for as long as those are, so that Claude can have read it beforehand."""
         now = self._now()
-        begins = {**self._lasting(now.date()), **self._today(now, conversation)}
+        lasts = self._lasting(now.date())
+        begins = {**(pages or {}), **lasts, **self._today(now, conversation)}
         return kept(json.dumps(begins, ensure_ascii=False)) if begins else None
 
     def _lasting(self, today: date) -> Mapping[str, Any]:
@@ -301,10 +330,12 @@ class Memory:
         used: Counter[str],
         looked: Looked,
         alone: str | None = None,
+        about: Callable[[int, str], str] = lambda number, name: "",
     ) -> Mapping[str, Any]:
         """What Claude gets back. `used` counts what has been used in this turn, and
         `looked` gets what he finds. `alone`: who's asking, if the program is sure of it
-        and nobody else is there."""
+        and nobody else is there. `about` has the page of whoever has that number, or
+        that name."""
         used[call.name] += 1
         limit = LIMITS.get(call.name)
         if limit is None:
@@ -313,7 +344,7 @@ class Memory:
             said, wrong = f"No more than {limit} in one turn. Answer without it.", True
         else:
             try:
-                said, wrong = self._use(call, turn, looked, alone), False
+                said, wrong = self._use(call, turn, looked, alone, about), False
             except KeyError, TypeError, ValueError:
                 said, wrong = (
                     "That wasn't in the right form, so nothing was done.",
@@ -322,7 +353,19 @@ class Memory:
         back = {"type": "tool_result", "tool_use_id": call.id, "content": said}
         return {**back, "is_error": True} if wrong else back
 
-    def _use(self, call: Call, turn: int, looked: Looked, alone: str | None) -> str:
+    def _use(
+        self,
+        call: Call,
+        turn: int,
+        looked: Looked,
+        alone: str | None,
+        about: Callable[[int, str], str],
+    ) -> str:
+        if call.name == "about_somebody":
+            number, name = call.given["person"], call.given["name"]
+            if type(number) is not int or not isinstance(name, str):
+                raise ValueError("neither")
+            return about(number, name.strip())
         if call.name == "recall":
             return self._recall(asked_for(call.given), turn, looked, alone)
         if call.name == "remember":
@@ -473,7 +516,7 @@ def _then(x: Line, today: date) -> Mapping[str, Any] | None:
         one["you_said"] = around(" ".join(t.he), by)
     if t.matters is Matters.NO:
         return one
-    marks = [_mark(n, today) for n in x.confided if n.matters is t.matters]
+    marks = [confidence(n, today) for n in x.confided if n.matters is t.matters]
     if any(m != marks[0] for m in marks):
         return None
     mark = marks[0] if marks else {"how_much": t.matters.name.lower(), "whose": t.who}
@@ -496,13 +539,13 @@ def _given(n: Note, today: date) -> Mapping[str, Any]:
     if n.held:  # whatever anybody made of it, and whoever else heard it
         whose = f"{n.held_for}'s. Nobody else may know."
         return {**one, "in_confidence": {"how_much": "real", "whose": whose}}
-    mark = _mark(n, today)
+    mark = confidence(n, today)
     if mark is None:
         return {**one, "also_there": n.others} if n.others else one
     return {**one, "in_confidence": mark}
 
 
-def _mark(n: Note, today: date) -> Mapping[str, Any] | None:
+def confidence(n: Note, today: date) -> Mapping[str, Any] | None:
     """Whose confidence it is, and who may know. None: it's over, or never was one."""
     much = n.confided(today)
     if much is Matters.NO:

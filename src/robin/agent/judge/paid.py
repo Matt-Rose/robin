@@ -57,6 +57,7 @@ class Part(StrEnum):
     OPINION = "the second opinion"
     LOOK = "the second look"
     NOTES = "taking notes"
+    DREAM = "dreaming"
     JUDGE = "the judge"
     CLOCK = "the clock"  # timing him: clock.py. None of it is kept, so only the money
 
@@ -69,6 +70,7 @@ GUESS = {
     Part.OPINION: 0.001,
     Part.LOOK: 0.00002,
     Part.NOTES: 0.008,
+    Part.DREAM: 0.015,
     Part.JUDGE: 0.02,
     Part.CLOCK: 0.0,
 }

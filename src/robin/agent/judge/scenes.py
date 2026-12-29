@@ -31,7 +31,8 @@ from robin.agent.judge.examples import (
 )
 from robin.agent.judge.him import Heard, Talk
 from robin.agent.judge.paid import PER_TURN, Part, Shelf
-from robin.agent.models import CHECK, LOOK, MIND, NOTES, OPINION, Model
+from robin.agent.memory import morning
+from robin.agent.models import CHECK, DREAM, LOOK, MIND, NOTES, OPINION, Model
 from robin.agent.private import Problem, Table
 from robin.between import Line, Speaker
 
@@ -326,6 +327,9 @@ def details(r: Outcome) -> list[str]:
     return lines
 
 
+DREAMT = 3  # times that a dream asks Claude, if he was told only this. A guess
+
+
 def estimate(
     shelf: Shelf, scenes: Sequence[Scene], times: int, judge: Model
 ) -> dict[Part, float]:
@@ -342,6 +346,8 @@ def estimate(
     dollars[Part.OPINION] = checks * DOUBTED * shelf.usual(Part.OPINION, OPINION)
     dollars[Part.LOOK] = (len(turns) + asked) * shelf.usual(Part.LOOK, LOOK)
     dollars[Part.NOTES] = len(talks) * shelf.usual(Part.NOTES, NOTES)
+    slept = sum(s.talks[0].at < morning(s.asks[0].at) for s in scenes)
+    dollars[Part.DREAM] = slept * DREAMT * shelf.usual(Part.DREAM, DREAM)
     judging = times * sum(bool(a.kind) for a in asks)
     dollars[Part.JUDGE] = judging * shelf.usual(Part.JUDGE, judge)
     return dollars

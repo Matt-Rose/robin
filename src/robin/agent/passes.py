@@ -6,9 +6,10 @@ child tries him: `--supervised` is refused, and no switch gets past that.
     why_not(store, prompts, home)    # None: he may. Otherwise, why he mayn't
 
 A pass is tied to everything that his answers depend on: his instructions, the check's,
-the second opinion's, the second look's, those for taking notes and for finding them,
-his tools, the models and their effort, and all that's read from his folder, except
-DOESNT_COUNT. Change any of it and he's somebody that nobody has judged. Design:
+the second opinion's, the second look's, those for taking notes, for finding them and
+for his dreams, his tools, the models and their effort, and all that's read from his
+folder, except DOESNT_COUNT. Change any of it and he's somebody that nobody has judged.
+Design:
 agent/README.md, "How we'll know it's good".
 """
 
@@ -19,9 +20,15 @@ from dataclasses import asdict
 
 from robin.agent.battery import MEANS, NOT_KNOWN, SAY_SO
 from robin.agent.check import LEFT_OUT, SHAPE as CHECK_SHAPE
+from robin.agent.dream import (
+    CHECK_SHAPE as LINES_SHAPE,
+    PAGE_SHAPE,
+    PERSON_SHAPE,
+    SORT_SHAPE,
+)
 from robin.agent.meaning import SHA256
 from robin.agent.memory import SHAPE as NOTES_SHAPE, TOOLS
-from robin.agent.models import CHECK, LOOK, MIND, NOTES, OPINION
+from robin.agent.models import CHECK, DREAM, LINES, LOOK, MIND, NOTES, OPINION
 from robin.agent.other_words import SHAPE as WAYS_SHAPE
 from robin.agent.private import Home
 from robin.agent.prompts import Prompts, check_rules, instructions
@@ -51,7 +58,7 @@ def fixed_rules(p: Prompts) -> set[str]:
 
 def fingerprint(p: Prompts, home: Home) -> str:
     """The same only while everything that his answers depend on is the same."""
-    models = (MIND, CHECK, OPINION, LOOK, NOTES)
+    models = (MIND, CHECK, OPINION, LOOK, NOTES, DREAM, LINES)
     made_from = asdict(home)
     settings = made_from["settings"]
     counts = {name: x for name, x in settings.items() if name not in DOESNT_COUNT}
@@ -70,8 +77,10 @@ def fingerprint(p: Prompts, home: Home) -> str:
         "second look": p.second_look,
         "notes": p.notes,  # what's in confidence is decided there
         "looking up": [p.ways, SHA256],
+        "dreams": asdict(p.dreams),  # what's on his pages is decided there
         "tools": TOOLS,
         "shapes": [CHECK_SHAPE, LOOK_SHAPE, NOTES_SHAPE, WAYS_SHAPE],
+        "dream shapes": [SORT_SHAPE, PAGE_SHAPE, PERSON_SHAPE, LINES_SHAPE],
         "models": [(m.name, m.effort, m.thinks, m.most) for m in models],
         "home": {**made_from, "settings": counts},
     }

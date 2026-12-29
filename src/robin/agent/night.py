@@ -1,0 +1,269 @@
+"""His dream: each night, once nobody is talking to him, he sorts what he has been told,
+writes a page of what's going on now, and brings the page about each person up to date.
+
+    dream = Dream(store, claude, purse, log, now, home.about, prompts, near, free)
+    await dream.goes_on()       # as far as it can get now. None is left to do: at once
+
+It's the first morning that belongs to a night, so one that the Mac slept through is
+dreamt when he's next started. Each step is in the record as soon as it has come. So
+whatever stops it, the next one goes on from there, and nothing is paid for twice. Until
+there's a new page he has the last one, without what has been deleted since.
+
+Somebody who talks to him comes first. No step is begun while anybody does, and none
+unless there'd still be room for their answer. Design: agent/README.md, "The dream".
+"""
+
+import asyncio
+from collections.abc import Callable, Collection, Sequence
+from dataclasses import dataclass
+from datetime import date, datetime, timedelta
+from enum import StrEnum
+
+from robin.agent import dream
+from robin.agent.aside import Taken, ask, at_most
+from robin.agent.claude import Claude, Request
+from robin.agent.memory import morning
+from robin.agent.models import DREAM, Model
+from robin.agent.purse import Purse
+from robin.agent.store import Note, Somebody, Store
+from robin.shared.log import Event, Log
+
+NIGHT = 0.40  # $ that one may cost, with all that came to nothing in it
+SPARE = 0.40  # $ that's left in each cap besides, for whoever begins to talk
+FOR_PAGE = 0.20  # $ of a night: nothing is sorted unless that's left for the page
+TRIES = 3  # at the page, or at somebody's, in one night, and ever at sorting one note
+AGAIN = timedelta(minutes=30)  # after a try that came to nothing
+WAIT = timedelta(minutes=15)  # when Claude can't be reached, or there's no money
+NEW, LAST, NEAR = 60, 40, 30  # notes for the page: see Store.matter
+ABOUT = 80  # and for somebody's, besides those behind the last one
+KNOWN = 150  # people that whoever sorts them is told of
+
+
+class Step(StrEnum):
+    """For the log."""
+
+    SORT = "sorting what's new"
+    PAGE = "the page"
+    PERSON = "somebody's page"
+
+
+@dataclass(frozen=True)
+class Prompts:
+    sort: str
+    page: str
+    person: str
+    check: str
+
+
+class Dream:
+    def __init__(
+        self,
+        store: Store,
+        claude: Claude,
+        purse: Purse,
+        log: Log,
+        now: Callable[[], datetime],
+        adults_wrote: str,
+        prompts: Prompts,
+        near: Callable[[str, int], Collection[int]],  # numbers of notes near to words
+        free: Callable[[], bool],  # is nobody talking to him?
+        note_tries: int,  # at the notes of one conversation, before it's given up
+        model: Model = DREAM,
+    ) -> None:
+        self._store, self._claude, self._purse = store, claude, purse
+        self._log, self._now, self._adults = log, now, adults_wrote
+        self._prompts, self._near, self._free = prompts, near, free
+        self._note_tries, self._model = note_tries, model
+        self._not_before: datetime | None = None  # none is begun until then
+
+    async def goes_on(self) -> None:
+        """The night that has just been, or what's left of it."""
+        now = self._now()
+        night = morning(now)
+        today = night.date()
+        so_far = self._store.night(today)
+        if so_far.done or not self._free():
+            return
+        if self._not_before is not None and now < self._not_before:
+            return
+        if self._store.still_to_note(now, night, self._note_tries):
+            return  # there will be more to sort
+        if so_far == type(so_far)():
+            self._store.dreaming(today, 0)
+            self._store.try_people_again()
+        if await self._sort(today) and await self._page(today):
+            await self._people(today)
+
+    def _stop(self, how: Taken) -> bool:
+        """Nothing more is begun for a while, if it's likely to end like this again."""
+        if how in (Taken.NO_ROOM, Taken.UNREACHABLE):
+            self._not_before = self._now() + WAIT
+            return True
+        return False
+
+    def _left(self, today: date) -> float:
+        return NIGHT - self._store.night(today).dollars
+
+    async def _ask(self, today: date, r: Request) -> tuple[Taken, str, float]:
+        """What it could cost is on the night's bill while it's asked, so that one that
+        was stopped half way counts too."""
+        most = at_most(r)
+        if most > self._left(today):
+            return Taken.NO_ROOM, "", 0
+        self._store.dreaming(today, most)
+        dollars = most
+        try:
+            how, text, dollars = await ask(
+                self._claude, self._purse, r, dream.WRITING, SPARE
+            )
+        finally:
+            self._store.dreaming(today, dollars - most)
+        return how, text, dollars
+
+    def _note(self, step: Step, how: Taken, many: int, dollars: float) -> None:
+        self._log.note(Event.DREAM, step=step, how=how, notes=many, cost=dollars)
+
+    # ---- sorting ----
+
+    async def _sort(self, today: date) -> bool:
+        """May it go on? What couldn't be sorted waits for another night. He still has
+        it in mind till then, as something new."""
+        while new := self._store.to_sort(today, dream.AT_ONCE, TRIES):
+            older = await self._older(today, new)
+            people = self._store.people(today)[:KNOWN]
+            asked = dream.to_sort(
+                today, new, older, people, self._adults, self._prompts.sort, self._model
+            )
+            if self._left(today) - at_most(asked.request) < FOR_PAGE:
+                break
+            if not self._free():
+                return False
+            numbers = [n.number for n in new]
+            self._store.trying_to_sort(numbers)
+            how, text, dollars = await self._ask(today, asked.request)
+            if how is Taken.DONE:
+                known = {p.number for p in people}
+                found = dream.as_sorted(asked, text, known)
+                if found is None:
+                    how = Taken.USELESS
+                elif not self._store.sort(today, [*older, *new], found):
+                    how = Taken.LATE
+            if how is Taken.LATE or not dollars:
+                self._store.trying_to_sort(numbers, back=True)
+            self._note(Step.SORT, how, len(new), dollars)
+            if self._stop(how):
+                return False
+        return True
+
+    async def _older(self, today: date, new: Sequence[Note]) -> Sequence[Note]:
+        """What's near to them, of what anybody may hear."""
+        each = dream.OLDER // len(new) + 3
+        found: dict[int, None] = {}
+        for n in new:
+            found |= dict.fromkeys(self._near(n.words, each))
+            await asyncio.sleep(0)  # somebody may be talking to him
+        those = [i for i in found if i not in {n.number for n in new}]
+        return self._store.anybody(today, those)[: dream.OLDER]
+
+    # ---- the page ----
+
+    async def _page(self, today: date) -> bool:
+        """Is it written, for this night?"""
+        so_far = self._store.night(today)
+        if so_far.paged:
+            return True
+        if so_far.tries >= TRIES:
+            return True  # he keeps the last one, and the people may still be done
+        if so_far.tried is not None and self._now() - so_far.tried < AGAIN:
+            return False
+        m = self._store.matter(today, NEW, LAST, NEAR)
+        if not m.notes:
+            self._store.write_page(today, [], [], m.passed)
+            self._note(Step.PAGE, Taken.NOTHING, 0, 0)
+            return True
+        asked = dream.to_page(
+            today,
+            *(m.notes, m.new, m.last),
+            *(self._adults, self._prompts.page),
+            self._model,
+        )
+        how, draft, dollars = await self._drafted(today, asked, dream.WORDS)
+        if draft is not None and not self._store.write_page(
+            today, m.notes, draft.lines, m.passed
+        ):
+            how = Taken.LATE
+        if dollars and how in (Taken.USELESS, Taken.UNREACHABLE):
+            self._store.dream_failed(self._now(), today)
+        lines = len(draft.lines) if draft is not None else 0
+        self._note(Step.PAGE, how, lines, dollars)
+        if how is Taken.NO_ROOM and self._purse.room(NIGHT + SPARE):
+            return True  # it's only this night's money that has run out
+        return not self._stop(how) and how is Taken.DONE
+
+    async def _drafted(
+        self, today: date, asked: dream.Asked, words: int, about: str = ""
+    ) -> tuple[Taken, dream.Draft | None, float]:
+        """Written, and each line read against what it's from by another Claude."""
+        if not self._free():
+            return Taken.LATE, None, 0
+        how, text, dollars = await self._ask(today, asked.request)
+        if how is not Taken.DONE:
+            return how, None, dollars
+        draft = dream.drafted(asked, text)
+        if draft is None:
+            return Taken.USELESS, None, dollars
+        if not draft.all:
+            return how, draft, dollars
+        if not self._store.as_they_were(today, [*asked.notes.values()]):
+            return Taken.LATE, None, dollars  # and nobody is sent that again
+        check = dream.to_check(today, draft.all, self._prompts.check)
+        checked = None
+        for _ in range(2):  # it's cheap, and what it's about isn't
+            how, text, more = await self._ask(today, check)
+            dollars += more
+            if how is Taken.DONE:
+                checked = dream.as_checked(draft.all, text)
+            if checked is not None:
+                break
+        if checked is None:
+            return how if how is not Taken.DONE else Taken.USELESS, None, dollars
+        names = {p.name for p in self._store.people(today)} - {about}
+        return how, dream.mended(draft, checked, names, words), dollars
+
+    # ---- everybody's ----
+
+    async def _people(self, today: date) -> None:
+        """Whoever he has heard something new of. Those that there's no money for have
+        their turn another night, and their last page until then."""
+        while due := self._store.due(today, TRIES):
+            who = due[0]
+            how, dollars, lines = await self._person(today, who)
+            self._note(Step.PERSON, how, lines, dollars)
+            if how is Taken.LATE:
+                return  # somebody's talking to him, or an adult is deleting things
+            if how is Taken.NO_ROOM and self._purse.room(NIGHT + SPARE):
+                break  # it's only this night's that has run out
+            if self._stop(how):
+                return
+        self._store.dreamt(today)
+
+    async def _person(self, today: date, who: Somebody) -> tuple[Taken, float, int]:
+        notes = self._store.about(today, who.number, ABOUT)
+        last = {
+            n.number for x in self._store.page_about(today, who.number) for n in x.notes
+        }
+        if not notes:
+            self._store.write_about(today, who.number, [], [], None)
+            return Taken.NOTHING, 0, 0
+        asked = dream.to_person(
+            today, who, notes, last, self._adults, self._prompts.person, self._model
+        )
+        self._store.trying_about(who.number)
+        how, draft, dollars = await self._drafted(today, asked, dream.ABOUT, who.name)
+        if draft is not None and not self._store.write_about(
+            today, who.number, notes, draft.lines, draft.who
+        ):
+            how = Taken.LATE
+        if how is Taken.LATE or not dollars:
+            self._store.trying_about(who.number, back=True)
+        return how, dollars, len(draft.lines) if draft is not None else 0

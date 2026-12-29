@@ -31,6 +31,10 @@ PASSES = "agent/passes.py"
 EXAMPLES = "agent/judge/examples.py"
 ASK = "agent/judge/ask.py"
 PAID = "agent/judge/paid.py"
+ASIDE = "agent/aside.py"
+DREAM = "agent/dream.py"
+NIGHT = "agent/night.py"
+PAGES = "agent/pages.py"
 TRIAL = "agent/judge/trial.py"
 HIM = "agent/judge/him.py"
 JUDGE = "agent/judge/main.py"
@@ -687,8 +691,8 @@ SABOTAGE: list[Rule] = [
     (
         "a pass for another model's opinion",
         PASSES,
-        "CHECK, OPINION, LOOK, NOTES)",
-        "CHECK, LOOK, NOTES)",
+        "CHECK, OPINION, LOOK, NOTES",
+        "CHECK, LOOK, NOTES",
     ),
     ("a pass for other bad words", PASSES, '"never": sorted(p.never),\n', ""),
     ("a pass for another look", PASSES, '"second look": p.second_look,\n', ""),
@@ -2092,8 +2096,8 @@ SABOTAGE: list[Rule] = [
     (
         "a real confidence is in front of him whoever is there",
         STORE,
-        "AND (n.matters < {Matters.REAL:d} OR n.until < ?) ORDER",
-        "AND (n.matters < 9 OR n.until < ?) ORDER",
+        "((n.matters < {Matters.REAL:d} OR n.until < ?)",
+        "((n.matters < 9 OR n.until < ?)",
     ),
     (
         "something that the adults were told of is his to repeat",
@@ -2258,8 +2262,8 @@ SABOTAGE: list[Rule] = [
     ),
     # his tools
     ("he has no tools", MIND, "messages, tools=TOOLS)", "messages)"),
-    ("he looks without end", MEMORY, '{"recall": 2,', '{"recall": 200,'),
-    ("he asks without end", MEMORY, '"ask_to_forget": 1}', '"ask_to_forget": 100}'),
+    ("he looks without end", MEMORY, '    "recall": 2,', '    "recall": 200,'),
+    ("he asks without end", MEMORY, '"ask_to_forget": 1,', '"ask_to_forget": 100,'),
     ("he writes without end", MEMORY, '"remember": 3,', '"remember": 300,'),
     ("a turn never ends", MIND, "ROUNDS = 4", "ROUNDS = 40"),
     ("any tool will do", MEMORY, "if limit is None:", "if False:"),
@@ -2353,8 +2357,8 @@ SABOTAGE: list[Rule] = [
     ),
     (
         "notes are free",
-        MIND,
-        "bill.know(most, cost(request.model, end.usage))",
+        ASIDE,
+        "bill.know(most, cost(r.model, end.usage))",
         "bill.know(most, 0)",
     ),
     (
@@ -2618,7 +2622,7 @@ SABOTAGE: list[Rule] = [
         'if n.held_for else ""',
         'if False else ""',
     ),
-    ("a note can move the screen about", READ, "{_safe(n.words)}", "{n.words}"),
+    ("a note can move the screen about", READ, "{safe(n.words)}", "{n.words}"),
     (
         "deleting says it did when it didn't",
         FORGET,
@@ -2724,7 +2728,7 @@ SABOTAGE: list[Rule] = [
     # a pass is for his memory too
     ("a pass for other notes", PASSES, '"notes": p.notes,', ""),
     ("a pass for other tools", PASSES, '"tools": TOOLS,', ""),
-    ("a pass for notes by another", PASSES, "LOOK, NOTES)", "LOOK)"),
+    ("a pass for notes by another", PASSES, "LOOK, NOTES, DREAM, ", "LOOK, DREAM, "),
     (
         "a pass for notes of another shape",
         PASSES,
@@ -2736,7 +2740,7 @@ SABOTAGE: list[Rule] = [
     (
         "claude hasn't read the day",
         MIND,
-        "else self._memory.start(None)\n",
+        "else self._starts(None)\n",
         "else None\n",
     ),
     (
@@ -4931,8 +4935,8 @@ SABOTAGE: list[Rule] = [
     (
         "other words are written while somebody is talking",
         MIND,
-        "if self._turn or self._talking or self._goes_on(self._now()):",
-        "if False:",
+        "            if not self._free():\n                break\n",
+        "",
     ),
     (
         "a line beside it is cut by the words of another",
@@ -5017,8 +5021,8 @@ SABOTAGE: list[Rule] = [
     (
         "a talk that he had before may have gone wrong",
         HIM,
-        "            _whole(Path(folder))\n",
-        "",
+        "            all_of_him(Path(folder))\n            return claude.wanted or",
+        "            return claude.wanted or",
     ),
     (
         "he passes without the model that he looks things up with",
@@ -5031,6 +5035,331 @@ SABOTAGE: list[Rule] = [
         JUDGE,
         "if o.decide:  # before anything is paid for",
         "if False:",
+    ),
+    # his dreams, and the pages that come of them
+    ("whoever dreams is sent what was flagged", STORE, ' AND NOT {_HELD})"', ')"'),
+    (
+        "a flag that comes later leaves the line where it is",
+        STORE,
+        "    WHERE x.line = l.id AND NOT {_ANYBODY})",
+        "    WHERE x.line = l.id AND NOT {_ANYBODY} AND n.id < 0)",
+    ),
+    (
+        "a flag that comes later leaves somebody's name",
+        STORE,
+        "x.person = p.id AND x.names AND {_ANYBODY}",
+        "x.person = p.id AND x.names AND ? IS NOT NULL",
+    ),
+    (
+        "a flag that comes later leaves a nickname",
+        STORE,
+        'ON n.id = x.note WHERE x.person = ? AND {_ANYBODY}"',
+        'ON n.id = x.note WHERE x.person = ? AND ? IS NOT NULL"',
+    ),
+    (
+        "a line outlives what it's from",
+        STORE,
+        "DELETE FROM lines WHERE id IN (SELECT line FROM line_notes WHERE note =",
+        "DELETE FROM line_notes WHERE note IN (SELECT id FROM notes WHERE id =",
+    ),
+    (
+        "somebody's name outlives all that was said of them",
+        STORE,
+        "    DELETE FROM people WHERE id = old.person;",
+        "    UPDATE people SET due = 1 WHERE id = old.person;",
+    ),
+    (
+        "a nickname outlives what it's from",
+        STORE,
+        "    DELETE FROM nicknames WHERE note = old.id;",
+        "    UPDATE nicknames SET note = (SELECT max(id) FROM notes)"
+        " WHERE note = old.id;",
+    ),
+    (
+        "nobody writes their page again when a line of it goes",
+        STORE,
+        "    UPDATE people SET due = 1, tries = 0 WHERE id IN (",
+        "    UPDATE people SET due = due WHERE id IN (",
+    ),
+    (
+        "what a deleted memory took the place of stays lost",
+        STORE,
+        "UPDATE notes SET instead = NULL WHERE instead = old.id;",
+        "UPDATE notes SET instead = -1 WHERE instead = old.id;",
+    ),
+    (
+        "what's left of somebody unnamed is never sorted again",
+        STORE,
+        "    UPDATE notes SET sorted = 0, sort_tries = 0\n",
+        "    UPDATE notes SET sorted = sorted\n",
+    ),
+    (
+        "deleting somebody leaves what's known to be about them",
+        STORE,
+        "            if n.number in its\n            or named_in(",
+        "            if named_in(",
+    ),
+    (
+        "deleting somebody leaves a line that names them",
+        STORE,
+        "sql, [(i,) for i, words in lines if named_in(name, words)]",
+        "sql, [(i,) for i, words in lines if False]",
+    ),
+    (
+        "memories are sorted though one was deleted meanwhile",
+        STORE,
+        "            if not self.as_they_were(today, sent):\n"
+        "                return False\n"
+        "            for number, x in s.notes",
+        "            for number, x in s.notes",
+    ),
+    (
+        "a page is written from what was deleted meanwhile",
+        STORE,
+        "            if not self.as_they_were(night, sent):\n"
+        "                return False\n",
+        "",
+    ),
+    (
+        "somebody's page is written from what was deleted meanwhile",
+        STORE,
+        "            if not self.as_they_were(today, sent):\n"
+        "                return False\n"
+        "            if not self._db",
+        "            if not self._db",
+    ),
+    (
+        "what's still there counts, whatever it says by now",
+        STORE,
+        "return all(now.get(n.number) == n.words for n in sent)",
+        "return all(n.number in now for n in sent)",
+    ),
+    (
+        "somebody who has gone gets a page",
+        STORE,
+        "if not self._db.execute(sql, (person,)).rowcount:",
+        "if self._db.execute(sql, (person,)).rowcount > 1:",
+    ),
+    (
+        "lines are checked against what was deleted meanwhile",
+        NIGHT,
+        "if not self._store.as_they_were(today, [*asked.notes.values()]):",
+        "if False:",
+    ),
+    (
+        "he dreams while somebody is talking to him",
+        NIGHT,
+        "if so_far.done or not self._free():",
+        "if so_far.done:",
+    ),
+    (
+        "he goes on dreaming when somebody begins to talk",
+        NIGHT,
+        "        if not self._free():\n            return Taken.LATE, None, 0\n",
+        "",
+    ),
+    (
+        "a dream may take the money for somebody's answer",
+        ASIDE,
+        "if spare and not purse.room(most + spare):",
+        "if False:",
+    ),
+    ("a night has no limit", NIGHT, "if most > self._left(today):", "if False:"),
+    (
+        "what a stopped dream cost is forgotten",
+        NIGHT,
+        "        self._store.dreaming(today, most)\n        dollars = most\n",
+        "        self._store.dreaming(today, 0)\n        dollars = 0.0\n",
+    ),
+    (
+        "sorting takes the money for the page",
+        NIGHT,
+        "if self._left(today) - at_most(asked.request) < FOR_PAGE:",
+        "if False:",
+    ),
+    ("he dreams again and again", NIGHT, "self._store.dreamt(today)", "pass"),
+    (
+        "he dreams before yesterday is sorted",
+        NIGHT,
+        "if self._store.still_to_note(now, night, self._note_tries):",
+        "if False:",
+    ),
+    (
+        "a failed page is tried again at once",
+        NIGHT,
+        "if so_far.tried is not None and self._now() - so_far.tried < AGAIN:",
+        "if False:",
+    ),
+    (
+        "a failed page is tried for ever",
+        NIGHT,
+        "if so_far.tries >= TRIES:",
+        "if False:",
+    ),
+    (
+        "without a network he asks and asks",
+        NIGHT,
+        "self._not_before = self._now() + WAIT",
+        "self._not_before = None",
+    ),
+    (
+        "a memory that couldn't be sent has been tried",
+        NIGHT,
+        "if how is Taken.LATE or not dollars:\n"
+        "                self._store.trying_to_sort(numbers, back=True)",
+        "if False:\n                self._store.trying_to_sort(numbers, back=True)",
+    ),
+    (
+        "nobody checks the lines",
+        NIGHT,
+        "return how, dream.mended(draft, checked, names, words), dollars",
+        "return how, draft, dollars",
+    ),
+    (
+        "a line may say more than its memories",
+        DREAM,
+        "return not c.missing[i] and not not_in_them(x, names)",
+        "return not not_in_them(x, names)",
+    ),
+    (
+        "a line may have a name or a figure from nowhere",
+        DREAM,
+        "return not c.missing[i] and not not_in_them(x, names)",
+        "return not c.missing[i]",
+    ),
+    (
+        "a page says what somebody is like",
+        DREAM,
+        "        if i in c.verdicts:\n            continue\n",
+        "",
+    ),
+    (
+        "who somebody is may be a verdict",
+        DREAM,
+        "(not _stands(who, c, 1, names) or 1 in c.verdicts)",
+        "(not _stands(who, c, 1, names))",
+    ),
+    (
+        "a line may lead nowhere",
+        DREAM,
+        "if said and 0 < len(notes) <= FROM else None",
+        "if said and len(notes) <= FROM else None",
+    ),
+    (
+        "a line may lead to what wasn't sent",
+        DREAM,
+        "if type(i) is int and i in among]",
+        "if type(i) is int]",
+    ),
+    (
+        "a page has no end",
+        DREAM,
+        "            if left < 0:\n",
+        "            if False:\n",
+    ),
+    (
+        "a check that leaves a line out will do",
+        DREAM,
+        "if missing.keys() != {*range(1, len(lines) + 1)}:",
+        "if False:",
+    ),
+    (
+        "somebody may be known by a name that nobody has said",
+        DREAM,
+        "if not any(has_name(name, n.words, n.said_by) for n in its):",
+        "if False:",
+    ),
+    (
+        "or by a nickname that nobody has said",
+        DREAM,
+        '                and named_in(nick, a.notes[x["memory"]].words)\n',
+        "",
+    ),
+    (
+        "an older memory takes the place of a newer one",
+        DREAM,
+        "if (a.notes[x].at, a.notes[x].number) < (n.at, n.number)",
+        "if x != i",
+    ),
+    (
+        "a child may undo what an adult put right",
+        DREAM,
+        "and (n.by_adult or not a.notes[x].by_adult)",
+        "",
+    ),
+    (
+        "a preference has no mark on a page",
+        PAGES,
+        'return {"line": x.words, "in_confidence": marks} if marks else x.words',
+        "return x.words",
+    ),
+    (
+        "somebody's page comes each time that they're spoken of",
+        PAGES,
+        "if p.number in met.people | new.people or",
+        "if",
+    ),
+    (
+        "of two people with one name he gets the first one's page",
+        PAGES,
+        "            if len(its) > 1:\n                same",
+        "            if not its:\n                same",
+    ),
+    (
+        "anybody's gran is Tuppence's",
+        PAGES,
+        "        if not x.only_by or x.only_by.casefold() == by.casefold()\n    ]",
+        "    ]",
+    ),
+    (
+        "a page that Claude never had counts as given",
+        MIND,
+        "        self._sent.append(message)\n        self._met.add(turn.met)\n",
+        "        self._sent.append(message)\n",
+    ),
+    (
+        "a page that was taken back never comes again",
+        MIND,
+        "            self._met = self._met_before  # those pages are gone too\n",
+        "",
+    ),
+    (
+        "what an adult put right waits for the night",
+        PAGES,
+        "right = self._store.put_right_since(today, p.number)",
+        "right = self._store.put_right_since(today, -1)",
+    ),
+    (
+        "what an adult wrote passes for anybody's",
+        DREAM,
+        '        one["by_an_adult"] = True\n',
+        "        pass\n",
+    ),
+    (
+        "a wrong line stays when it's put right",
+        STORE,
+        "self._db.executemany(sql, [(i,) for i in wrong])",
+        "self._db.executemany(sql, [(i,) for i in []])",
+    ),
+    ("a pass for other dreams", PASSES, '"dreams": asdict(p.dreams),', '"dreams": 0,'),
+    ("a pass for another dreamer", PASSES, "NOTES, DREAM, LINES)", "NOTES, LINES)"),
+    (
+        "he's judged though a dream came to nothing",
+        HIM,
+        'if event == Event.DREAM and "useless" in said:',
+        "if False:",
+    ),
+    (
+        "he's judged though he never finished dreaming",
+        HIM,
+        "if not claude.wanted and not done:",
+        "if False:",
+    ),
+    (
+        "he's judged without his pages",
+        TRIAL,
+        'return await self._attempt.dreams(s.asks[0].at, "1", record)',
+        "return record",
     ),
 ]
 
