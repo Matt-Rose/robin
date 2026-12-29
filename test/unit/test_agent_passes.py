@@ -4,15 +4,30 @@ rule."""
 import ast
 import dataclasses
 import shutil
+from datetime import timedelta
 from pathlib import Path
+from typing import cast
 
 import pytest
 from agent_sim import START, PretendClaude, put_pass
 from program import everything
 
-from robin.agent import models, passes, whole
+from robin.agent import (
+    dream,
+    meaning,
+    memory,
+    mind,
+    models,
+    night,
+    other_words,
+    pages,
+    passes,
+    store,
+    who,
+    whole,
+)
 from robin.agent.judge.him import Silent
-from robin.agent.passes import CHECK_TEST, NotYet, fingerprint, fixed_rules
+from robin.agent.passes import CHECK_TEST, NotYet, fingerprint, fixed_rules, limits
 from robin.agent.private import load
 from robin.agent.prompts import STAND_IN, load_prompts
 from robin.agent.store import Kept, Store
@@ -115,6 +130,71 @@ def test_a_later_failure_undoes_a_pass_and_a_later_pass_undoes_that(
         start(tmp_path)
     put_pass(tmp_path, HOME)
     start(tmp_path)
+
+
+@pytest.mark.parametrize(
+    "limit",
+    [
+        *("memory.DAY", "memory.WORDS", "memory.PART"),
+        *("memory.FOUND", "memory.SAID", "memory.AROUND", "memory.LIMITS"),
+        *("pages.LIST", "pages.AT_ONCE", "store.ASKED", "store.AHEAD"),
+        *("dream.WORDS", "dream.ABOUT", "dream.OLDER"),
+        *("night.NEW", "night.LAST", "night.NEAR", "night.ABOUT", "night.KNOWN"),
+        *("mind.HEARD", "mind.ROUNDS", "mind.MOST", "mind.CARRY_ON"),
+    ],
+)
+def test_nor_one_for_somebody_who_was_given_more_or_less(
+    monkeypatch: pytest.MonkeyPatch, limit: str
+) -> None:
+    prompts = load_prompts()
+    before = fingerprint(prompts, HOME)
+    module, _, name = limit.partition(".")
+    monkeypatch.setattr(f"robin.agent.{module}.{name}", 7)
+    assert fingerprint(prompts, HOME) != before
+
+
+IN = (mind, memory, store, pages, dream, night, other_words, meaning, who)
+# These don't count: how long something may take, how often it's tried again, how much
+# is done in one go, what a night may cost, how the record is kept, whose phone rings.
+NOT_LIMITS = {
+    *("mind.FIRST", "mind.NEXT", "mind.SILENT", "mind.SOON", "mind.READY"),
+    *("mind.REST", "mind.TRIES", "mind.NOTE_TRIES", "mind.WAY_TRIES"),
+    *("mind.AGAIN", "mind.WRITING"),
+    *("memory.WRITING", "memory.AT_A_TIME"),
+    *("store.VERSION", "store.FULL", "store.AT_A_TIME", "store.PRIORITY"),
+    *("dream.WRITING", "night.NIGHT", "night.SPARE", "night.FOR_PAGE"),
+    *("night.AGAIN", "night.WAIT", "other_words.WRITING", "meaning.AT_ONCE"),
+}
+
+
+def test_somebody_has_decided_about_every_number_that_he_has() -> None:
+    """Is a new one a limit on what he's given? Then it goes into passes.limits, and
+    otherwise in here."""
+    he_has = {
+        f"{module.__name__.rpartition('.')[2]}.{name}"
+        for module in IN
+        for name, x in vars(module).items()
+        if name.isupper() and name[0] != "_" and _is_a_number(x)
+    }
+    assert he_has == limits().keys() | NOT_LIMITS
+    assert not limits().keys() & NOT_LIMITS
+
+
+def _is_a_number(x: object) -> bool:
+    if isinstance(x, dict):
+        return all(map(_is_a_number, cast(dict[object, object], x).values()))
+    return isinstance(x, int | float | timedelta)
+
+
+def test_what_a_night_costs_and_how_long_he_rests_dont(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    prompts = load_prompts()
+    before = fingerprint(prompts, HOME)
+    monkeypatch.setattr(night, "NIGHT", 7.0)
+    monkeypatch.setattr(mind, "REST", 7.0)
+    monkeypatch.setattr(store, "VERSION", 7)
+    assert fingerprint(prompts, HOME) == before
 
 
 @pytest.mark.parametrize(

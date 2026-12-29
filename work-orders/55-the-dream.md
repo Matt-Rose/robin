@@ -79,6 +79,24 @@ Each night he sorts what he has been told, writes a page of what matters now, an
 - **Near a cap:** within 60 cents of one, and what the step itself may cost, no dream is begun, and he keeps his last pages. It was 40 until the day grew. With 60,000 letters a turn in which he looks things up holds up to 56 cents, so 40 would have cost somebody their answer.
 - **What was tuned,** and why it's true of any household, is in `agent/README.md`, "The dream".
 
+**After the planner's review, 29 Dec 2026.** It found ten faults, and two more were added. All are mended, each with a test and a breakage rule:
+
+- **Asked for ever:** an answer that's no use counts as a try, also if it cost nothing. In a judged run each try has an answer of its own.
+- **Lost or left behind:** an adult's correction while that page is being written, an old line on somebody else's page, a replaced note at the start of a conversation, a deleted name beside a nickname, and somebody who hadn't been heard of for long.
+- **Interrupted isn't declined:** only what Claude declined is sorted one at a time.
+- **The judge:** other words for every new note of the year, and no dream of what's only said later that day.
+- **His pass** counts how much he's given, in one place: `passes.limits`.
+
+**Found nearby, and mended too:**
+
+- **Somebody who was deleted while the notes were being sorted** left notes that belonged to nobody. They're sorted again now.
+- **A correction that Claude declines to sort** would have been on no page. What an adult wrote needs no sorting for that.
+- **In a judged run, notes of a talk that were no use** would have stopped the dream for good. He takes them again, as at home.
+- **Deleting Tuppence took all that was known about Winifred,** if she was called "Tuppence's gran". Now only that name for her goes, and what's from Tuppence or names her.
+- **How much he hears of what's said at once** (`HEARD` in `mind.py`), and the other limits there, count for his pass too.
+
+"Found a year later" was measured with less help than he has at home: see the Outcome.
+
 **Deviations:**
 
 - **The 64 nights were dreamt before two later changes:** one more sentence for the check of the lines, and the bigger day. Neither can put anything new on a page. Dreaming them again would have cost about $1.50, and that wasn't left.
@@ -87,7 +105,7 @@ Each night he sorts what he has been told, writes a page of what matters now, an
 
 ## Outcome
 
-He dreams at night, and has a page of what matters now and one about each person. The figures are in `agent/README.md`, "The dream", for the part that it was tuned on and the part that was kept aside. Both reach 9 in 10 for all three things. No line led to a real confidence or to something that nobody had said yet, on 64 mornings.
+He dreams at night, and has a page of what matters now and one about each person. The figures are in `agent/README.md`, "The dream", for the part that it was tuned on and the part that was kept aside. Both reach 9 in 10 for all three things. **When "found a year later" was measured, only 37 of the 307 notes had their other words,** by a mistake that's mended since. At home every note gets them, so he had less help there than he will have. It wasn't measured again. No line led to a real confidence or to something that nobody had said yet, on 64 mornings.
 
 An adult reads his pages with `agent-pages` and puts one right with `agent-put-right`. A screen for that is asked of the interface in `MESSAGES.md`. He has 60,000 letters of the day in mind.
 

@@ -5519,6 +5519,24 @@ SABOTAGE: list[Rule] = [
         "slept = sum(bool(s.around_his_night[0]) for s in scenes)",
         "slept = len(scenes)",
     ),
+    (
+        "a pass for somebody with another day in mind",
+        PASSES,
+        '"limits": limits(),',
+        '"limits": 0,',
+    ),
+    (
+        "a pass for somebody who hears more of what's said to him",
+        PASSES,
+        '        "mind.HEARD": mind.HEARD,\n',
+        "",
+    ),
+    (
+        "nobody has decided about a new limit",
+        NIGHT,
+        "\nKNOWN = ",
+        "\nBRAND_NEW = 7\nKNOWN = ",
+    ),
 ]
 
 if __name__ == "__main__":

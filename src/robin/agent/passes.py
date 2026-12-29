@@ -7,17 +7,29 @@ child tries him: `--supervised` is refused, and no switch gets past that.
 
 A pass is tied to everything that his answers depend on: his instructions, the check's,
 the second opinion's, the second look's, those for taking notes, for finding them and
-for his dreams, his tools, the models and their effort, and all that's read from his
-folder, except DOESNT_COUNT. Change any of it and he's somebody that nobody has judged.
-Design:
-agent/README.md, "How we'll know it's good".
+for his dreams, his tools, the models and their effort, how much of everything he's
+given (limits), and all that's read from his folder, except DOESNT_COUNT. Change any of
+it and he's somebody that nobody has judged. Design: agent/README.md, "How we'll know
+it's good".
 """
 
 import hashlib
 import json
 import re
+from collections.abc import Mapping
 from dataclasses import asdict
 
+from robin.agent import (
+    dream,
+    meaning,
+    memory,
+    mind,
+    night,
+    other_words,
+    pages,
+    store,
+    who,
+)
 from robin.agent.battery import MEANS, NOT_KNOWN, SAY_SO
 from robin.agent.check import LEFT_OUT, SHAPE as CHECK_SHAPE
 from robin.agent.dream import (
@@ -56,6 +68,74 @@ def fixed_rules(p: Prompts) -> set[str]:
     return set(re.findall(r"^(\d+)\. ", p.rules, re.MULTILINE))
 
 
+def limits() -> Mapping[str, object]:
+    """How much he's given: of what's said to him, and of what he remembers, at the
+    start, when he looks something up, and on his pages. By the module and the name of
+    each. A test finds every other number in those modules, and fails until somebody
+    has decided whether it belongs here."""
+    return {
+        "mind.NOTED": mind.NOTED,
+        "mind.LIMITS": mind.LIMITS,
+        "mind.EARLIER": mind.EARLIER,
+        "mind.CARRY_ON": mind.CARRY_ON,
+        "mind.HEARD": mind.HEARD,
+        "mind.MOST": mind.MOST,
+        "mind.ROUNDS": mind.ROUNDS,
+        "memory.DAWN": memory.DAWN,
+        "memory.DAY": memory.DAY,
+        "memory.PART": memory.PART,
+        "memory.WORDS": memory.WORDS,
+        "memory.FOUND": memory.FOUND,
+        "memory.SAID": memory.SAID,
+        "memory.AROUND": memory.AROUND,
+        "memory.BEFORE": memory.BEFORE,
+        "memory.CONFIDED": memory.CONFIDED,
+        "memory.PARTS": memory.PARTS,
+        "memory.LONGEST": memory.LONGEST,
+        "memory.MOST": memory.MOST,
+        "memory.AT_ONCE": memory.AT_ONCE,
+        "memory.SENT": memory.SENT,
+        "memory.LIMITS": memory.LIMITS,
+        "store.TODAY": store.TODAY,
+        "store.SURE": store.SURE,
+        "store.CERTAIN": store.CERTAIN,
+        "store.NEAR": store.NEAR,
+        "store.ALIKE": store.ALIKE,
+        "store.OTHER": store.OTHER,
+        "store.THEIRS": store.THEIRS,
+        "store.ASKED": store.ASKED,
+        "store.AGO": store.AGO,
+        "store.AHEAD": store.AHEAD,
+        "store.EACH_YEAR": store.EACH_YEAR,
+        "store.OVER": store.OVER,
+        "pages.LIST": pages.LIST,
+        "pages.AT_ONCE": pages.AT_ONCE,
+        "dream.AT_ONCE": dream.AT_ONCE,
+        "dream.OLDER": dream.OLDER,
+        "dream.WORDS": dream.WORDS,
+        "dream.ABOUT": dream.ABOUT,
+        "dream.WHO": dream.WHO,
+        "dream.LONGEST": dream.LONGEST,
+        "dream.FROM": dream.FROM,
+        "night.TRIES": night.TRIES,
+        "night.NEW": night.NEW,
+        "night.LAST": night.LAST,
+        "night.NEAR": night.NEAR,
+        "night.ABOUT": night.ABOUT,
+        "night.KNOWN": night.KNOWN,
+        "other_words.AT_ONCE": other_words.AT_ONCE,
+        "other_words.LEAST": other_words.LEAST,
+        "other_words.EACH": other_words.EACH,
+        "other_words.MOST": other_words.MOST,
+        "other_words.LONGEST": other_words.LONGEST,
+        "meaning.SIZE": meaning.SIZE,
+        "meaning.LONGEST": meaning.LONGEST,
+        "who.CERTAIN": who.CERTAIN,
+        "who.FAIRLY": who.FAIRLY,
+        "who.SURE": who.SURE,
+    }
+
+
 def fingerprint(p: Prompts, home: Home) -> str:
     """The same only while everything that his answers depend on is the same."""
     models = (MIND, CHECK, OPINION, LOOK, NOTES, DREAM, LINES)
@@ -81,6 +161,7 @@ def fingerprint(p: Prompts, home: Home) -> str:
         "tools": TOOLS,
         "shapes": [CHECK_SHAPE, LOOK_SHAPE, NOTES_SHAPE, WAYS_SHAPE],
         "dream shapes": [SORT_SHAPE, PAGE_SHAPE, PERSON_SHAPE, LINES_SHAPE],
+        "limits": limits(),
         "models": [(m.name, m.effort, m.thinks, m.most) for m in models],
         "home": {**made_from, "settings": counts},
     }
