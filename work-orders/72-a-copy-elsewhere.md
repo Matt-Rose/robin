@@ -24,16 +24,13 @@ If the Mac is lost, stolen or broken, he can be put on another one with his memo
 - **Never copied: keys, sounds, photos, and the numbers made from voices and faces.** Those stay on this Mac by the owner's decision, and are made again. The private folder has its own repository.
 - **A copy that fails is told to the adults** once it has failed for 3 nights running, by the way that news about money goes, and he carries on.
 - **Getting him back is one command that says what it will do first.** It never overwrites a record: one that's there is moved aside. It works on a Mac where he has never run, and brings an older version up to date as usual.
+- **The copies have no password of their own** (the owner, 29 Dec 2026). If one were lost, nobody could restore him, and that's what the copies are for. The README says that the folder must never be shared.
 - **Nothing about the family is in a file's name.**
 - **Where the folder is belongs in the settings,** and is off until it's set. Tests use a folder of their own, and never the owner's iCloud or his real record.
 
-## To be settled by the owner before this is run
-
-- **Is each copy locked with a password of its own?** Proposed: yes. The program keeps it on this Mac for the nightly copy, and the owner keeps it in their password manager. Without it nobody can read a copy, and nobody can restore him.
-
 ## Your call
 
-- How the copy is locked, if it is. Something well known that's already on the Mac or in conda-forge, never made by hand, and that the owner could open without this program.
+- What the folder is called, and how the files in it are named.
 
 ## Escalate if
 
@@ -43,9 +40,9 @@ If the Mac is lost, stolen or broken, he can be put on another one with his memo
 
 - A test makes a record, copies it while something is being written, loses the record, restores it, and finds everything the same.
 - A test deletes a memory, and finds nothing of it in any copy.
-- Tests: the folder is missing, full, or read-only; the copy is cut short; the password is wrong; there's already a record.
+- Tests: the folder is missing, full, or read-only; the copy is cut short; there's already a record.
 - A sabotage rule for each rule above that a program can break, and a unit test notices each.
-- `agent/README.md` has the steps for a new Mac, in order, for somebody who has lost the old one: what to install, where the password is, which keys to make again. `pixi run check` passes.
+- `agent/README.md` has the steps for a new Mac, in order, for somebody who has lost the old one: what to install, where the copies are, which keys to make again. `pixi run check` passes.
 - The planner restores a stand-in from a real iCloud copy, once, with the owner's yes.
 
 ## Do not
