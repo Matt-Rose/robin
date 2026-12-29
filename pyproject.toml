@@ -179,3 +179,5 @@ extraPaths = ["test", "hygiene", "body/system"]
 addopts = "-q"
 testpaths = ["test"]
 pythonpath = ["test", "hygiene", ".", "body/system"]
+# A test's folder goes as soon as it has passed. Three runs' worth of them filled a Mac.
+tmp_path_retention_policy = "failed"
