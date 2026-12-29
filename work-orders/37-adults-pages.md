@@ -1,6 +1,6 @@
 # 37 — The adults' pages
 
-Status: queued
+Status: done
 Component: Interface
 Grade: opus
 Size: L
@@ -43,7 +43,7 @@ Pages on the home network where the adults read conversations, deal with flags a
 - Deleting a conversation says that backups hold it for up to 14 days.
 - "Good" or "bad" beside an answer is kept in the record beside it, where the judge can read it, and goes when the conversation is deleted.
 - `/security-review` has been run on it, and what it found is dealt with.
-- The owner has scanned a code with a phone, and signed in there with a passkey.
+- ~~The owner has scanned a code with a phone, and signed in there with a passkey.~~ Taken out by the owner, 29 Dec 2026: this order closes on its tests, and the owner tries it on a phone separately.
 - A test shows that a passkey for one name doesn't work for another, and that an adult can remove a lost phone's.
 - **A switch for `commissioned`,** which says what it means, and refuses while the examples haven't passed or no message has ever reached an adult.
 - `agent/README.md` says what is built and what isn't, `CLAUDE.md`'s status row is right, and `pixi run check` passes.
@@ -77,13 +77,17 @@ Pages on the home network where the adults read conversations, deal with flags a
 - **A security review was run on it, by an agent that hadn't written it, and all that it found is mended.** Removing a lost phone's passkey left it signed in if it had signed in with a password, and "I've read this" and "It's settled" needed no recent sign-in. It found no way past the sign-in.
 - Order 58, and a command in `joined.py` that starts them.
 - ~~The owner approves the change to the other project's web server.~~ Done, 28 Dec 2026: they have a name and a certificate.
-- The owner signs in on a phone.
+- The owner signs in on a phone. Not needed to close this order any more (the owner, 29 Dec 2026).
 
 **The password went the same day,** as the owner asked. The security review was of the pages as they were with it. What replaced it, the invitation, has been checked only by its own tests and a real Chrome.
 
 ## Outcome
 
-<!-- The executor: a short summary, pointing at where the numbers live. -->
+**Built, and tried on invented records only.** `interface/README.md`, "The adults' pages", `decisions.md` 40 and 52. It closed on its tests on 29 Dec 2026, as the owner agreed. Still unknown or empty:
+
+- Nobody has signed in on a real phone.
+- The invitation, which replaced the password after the security review, has been checked only by its own tests and a real Chrome.
+- Faults and held updates stay empty until order 40.
 
 ## Verdict
 
