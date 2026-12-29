@@ -97,7 +97,7 @@ def message(*start: int) -> bytes:
 
 ASK, AT_48 = message(1, 0x74), message(1, 0x64, 0, 48)
 BRAKE = message(1, 0x64, 0, 0, 0, 0, 0, 0xFF)
-ANSWER = message(1, 2, 0, 0, 0, 48, 25, 7)
+ANSWER = message(1, 2, 6, 102, 0, 48, 25, 7)  # 0.4 A turns it
 
 
 def line_bytes() -> list[tuple[float, int, int]]:
@@ -369,7 +369,7 @@ def check_motor(seen: Seen) -> None:
     state = heard(seen, MOTOR, TOO_FAST).state
     assert state is not None
     assert (state.motor.rpm, state.motor.mode, state.motor.errors) == (48, 2, 0)
-    assert state.motor.age < 15
+    assert state.motor.age < 15 and state.motor.ma == 400
     recording = heard(seen, TURNS - 50, BRAKED, recording=True).recording
     assert recording is not None
     for kind, starts, what in (

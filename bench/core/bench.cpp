@@ -1,6 +1,7 @@
 #include "bench.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <cstring>
 
 namespace bench {
@@ -87,7 +88,7 @@ void Bench::mind_motor(uint32_t volts_mv) {
     motor_batch_ = cmd_.batch;
     driven_ = held_ = false;
     mode_ = errors_ = 0;
-    rpm_ = 0;
+    rpm_ = ma_ = 0;
   }
   if (!motor_alone()) return;
   if (cmd_.turn == Turn::kBrake) held_ = false;
@@ -123,6 +124,7 @@ void Bench::from_motor(uint32_t now, const uint8_t* b, size_t n) {
     sc::MotorReply r;
     if (!sc::parse_motor(heard_, r) || r.id != kMotorId || r.mode < 1 || r.mode > 3) continue;
     rpm_ = r.rpm;
+    ma_ = static_cast<int16_t>(lroundf(r.amps * 1000));
     mode_ = r.mode;
     errors_ |= r.error;
     // Asked with 0x74, it gives its temperature and then a shorter position.
@@ -188,6 +190,7 @@ size_t Bench::state(uint32_t now_us, uint16_t dropped, uint8_t* out) const {
   w.u8(at_);
   const uint32_t age = last_ - answered_;
   w.u8(mode_ == 0 || age > 255 ? 255 : age);  // ms since it last answered
+  w.u16(static_cast<uint16_t>(ma_));
   return w.send(out);
 }
 

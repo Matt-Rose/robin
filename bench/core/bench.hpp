@@ -63,7 +63,7 @@ enum Output : uint8_t {
   kTimingCheck = 128,  // charges the known capacitor
 };
 
-constexpr uint8_t kVersion = 3;
+constexpr uint8_t kVersion = 4;
 enum Message : uint8_t { kCommand = 0x11, kState = 0x12, kSamples = 0x13, kEvents = 0x14, kProfile = 0x15 };
 enum Flag : uint8_t { kLinkUp = 1, kPower = 2, kPermitted = 4, kButton = 8, kNeedsOff = 16, kOver = 32, kHeld = 64, kPulses = 128 };
 enum Kind : uint8_t { kPulse, kToMotors, kFromMotors };  // GP15's level, and bytes on the motors' line
@@ -129,7 +129,7 @@ class Bench {
   uint32_t sent_ = 0, answered_ = 0;
   Turn last_sent_ = Turn::kNothing;
   uint8_t heard_[sc::kMotorFrame] = {};
-  int16_t rpm_ = 0;
+  int16_t rpm_ = 0, ma_ = 0;  // ma_: the current that it says turns it, + in the direction of rpm_
   uint8_t mode_ = 0, errors_ = 0, at_ = 0;  // mode 0: it hasn't answered in this batch. errors: any, in this batch
 
   uint8_t buf_[sc::kMaxPacket];

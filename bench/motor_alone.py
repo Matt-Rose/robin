@@ -25,12 +25,18 @@ SPEED_LOOP = 2  # the only mode in which it brakes
 class Watched:
     rpm: list[tuple[float, int]] = field(default_factory=list[tuple[float, int]])
     amps: list[tuple[float, float]] = field(default_factory=list[tuple[float, float]])
+    own: list[tuple[float, float]] = field(default_factory=list[tuple[float, float]])
 
     def most_amps(self, until: float = 1e9) -> float:
         return max(a for t, a in self.amps if t <= until)
 
     def steady_amps(self) -> float:
         return round(mean(a for t, a in self.amps if t > STEADY), 3)
+
+    def own_amps(self) -> float:
+        """What the motor itself says, once it's steady. The safety controller goes by
+        this one, to notice that he's pushing on something."""
+        return round(mean(a for t, a in self.own if t > STEADY), 3)
 
     def furthest_from(self, rpm: int) -> float:
         """The worst whole second, as a fraction of the speed asked for."""
@@ -56,7 +62,9 @@ def _watch(rig: Rig, seconds: float, answers: bool = True) -> Watched:
             )
         seen.amps.append((at, amps))
         if answers:
-            seen.rpm.append((at, _motor(rig).rpm))
+            motor = _motor(rig)
+            seen.rpm.append((at, motor.rpm))
+            seen.own.append((at, motor.ma / 1000))
     return seen
 
 
@@ -109,6 +117,7 @@ def runs(run: Run) -> tuple[bool, Measures]:
                     "amps_starting": seen.most_amps(1),
                     "amps_steady": seen.steady_amps(),
                     "amps_most": seen.most_amps(),
+                    "own_amps": seen.own_amps(),
                 }
             for rpm, times in STOPS:
                 stops += [(rpm, _stop_from(run, rpm)) for _ in range(times)]
@@ -180,6 +189,7 @@ def pulls(run: Run) -> tuple[bool, Measures]:
             most = seen.most_amps()
             found[f"{volts} V"] = {
                 "amps_most": most,
+                "own_amps": seen.own_amps(),
                 "errors_so_far": _motor(rig).errors,
             }
             if still_turning > 3:

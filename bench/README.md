@@ -103,6 +103,10 @@ Pico talks to it. The limits are hardware's, from work order 31. Set the supply'
   Mac asks for that too. With channel 0 loose it can't tell the voltage, so 100 rpm is the most then as well.
 - **It can't brake a motor whose cable is out.** At the end of `motor-quiet` the wheel only coasts. Nobody touches it until it has stopped.
 - **The supply says its current six times a second,** so a shorter peak, as it starts, is missed.
+- **`own_amps` is what the motor itself says,** once it's steady. The supply's current is another thing, and much smaller at low speed. The safety controller stops him
+  when he pushes on something by `own_amps` (`PUSHING`), so this is where its scale comes from. **From `motor-pulls`, what an amp is worth in N is the scale's kg x 9.81 / `own_amps`.** 15 is
+  what the maker's figures say, and `push_amps` in `safety-controller/core/config.hpp` was chosen on that. If it's really N, set `push_amps` to 0.4 x 15 / N. Then check it on a real floor: "Measure on the bench" in
+  `safety-controller/README.md`.
 - **Its braking has no weight on the wheel,** so it stays out of `config.hpp`.
 
 ## Braking on the floor
@@ -134,7 +138,7 @@ Pi crashed. `src/robin/braking_run.py` does that and records it on the Pi, one s
 2. Then ten of each at full speed, which is 250 forwards and 100 in reverse:
    - on every kind of floor he'll drive on, with clean wheels and again with dusty ones, battery nearly full
    - on one floor, with clean wheels and the battery nearly empty
-   If he's lifted, bumped or stopped with the button in between, he won't set off again until that person says that they've looked.
+   If he's lifted, held, bumped or stopped with the button in between, he won't set off again until that person says that they've looked.
 3. **Film the first three forwards at full speed on each floor,** in slow motion, with a ruler on the floor beside him and the camera still and square to it. Then
    read where he is in every second frame, from well before he slows until he's still, to half a millimetre. `bench film RECORDING --fps 240 FRAME:MM FRAME:MM ...`
 

@@ -13,12 +13,13 @@ constexpr double kNever = 1e18;
 // it reaches. cord: 1 and its wheel is held by a scale, which pulls newtons. when_quiet: 0 it holds its speed, 1 coasts,
 // 2 brakes. slows: rpm lost each second while braking, slow_after: ms before it starts. wakes_turning: rpm, until it's
 // spoken to. inertia: kg m2. All of its energy goes into the capacitor, which is the unkind guess. trouble: error bits. cable_out: nothing gets through. deaf: it answers, and turns as it did.
+// says: how much of the current that turns it, it reports. Nobody knows yet if it's all.
 struct Alone {
   double alone = 0, per_volt = 11.1, tracks = 1, cord = 0, newtons = 38, when_quiet = 1, slows = 600, slow_after = 3;
-  double stalled_amps = 1.9, wakes_as = 2, wakes_turning = 0, trouble = 0, cable_out = 0, deaf = 0;
+  double stalled_amps = 1.9, wakes_as = 2, wakes_turning = 0, trouble = 0, cable_out = 0, deaf = 0, says = 1;
   double inertia = 7.2e-4;  // so that 200 rpm at 19.0 V would reach 20.7, as hardware worked out: order 31
   double boot = 0, rpm = 0, target = 0, turns = 0, volts = 0, amps = 0, pull = 0, stalled = 0, resting = 0, spoken = 0;
-  double told_to_brake = 0;
+  double told_to_brake = 0, turning = 0;  // turning: A, in its coils
   bool braking = false;
   std::deque<Reply> bus;
 
@@ -26,7 +27,7 @@ struct Alone {
     const std::pair<const char*, double*> all[] = {{"alone", &alone}, {"per_volt", &per_volt}, {"tracks", &tracks}, {"cord", &cord},
         {"newtons", &newtons}, {"when_quiet", &when_quiet}, {"slows", &slows}, {"slow_after", &slow_after}, {"stalled_amps", &stalled_amps},
         {"wakes_as", &wakes_as}, {"wakes_turning", &wakes_turning}, {"trouble", &trouble}, {"cable_out", &cable_out}, {"deaf", &deaf}, {"inertia", &inertia},
-        {"rpm", &rpm}, {"amps", &amps}, {"pull", &pull}, {"motor_volts", &volts}};
+        {"says", &says}, {"rpm", &rpm}, {"amps", &amps}, {"pull", &pull}, {"motor_volts", &volts}};
     for (const auto& [name, at] : all)
       if (n == name) return at;
     return nullptr;
@@ -46,7 +47,8 @@ struct Alone {
     const int16_t v = static_cast<int16_t>(lround(rpm));
     const double turn = turns - floor(turns);
     const uint16_t at = static_cast<uint16_t>(turn * 32767);
-    std::vector<uint8_t> r = {1, static_cast<uint8_t>(wakes_as), 0, 0, static_cast<uint8_t>(v >> 8), static_cast<uint8_t>(v),
+    const auto own = static_cast<int16_t>(lround(turning * says * 32767 / 8));
+    std::vector<uint8_t> r = {1, static_cast<uint8_t>(wakes_as), static_cast<uint8_t>(own >> 8), static_cast<uint8_t>(own), static_cast<uint8_t>(v >> 8), static_cast<uint8_t>(v),
                               static_cast<uint8_t>(ask ? 25 : at >> 8), static_cast<uint8_t>(ask ? static_cast<int>(turn * 255) : at & 255),
                               static_cast<uint8_t>(static_cast<int>(trouble) | (resting > 0 ? 8 : 0)), 0};
     r[9] = crc_table_free(r.data(), 9);
@@ -79,6 +81,9 @@ struct Alone {
     }
     turns += rpm / 60000;
     const double pushing = std::max(0.0, fabs(rpm) - fabs(was)) * 1.2;
+    // The maker's 0.75 Nm for each A, at a rim of 50.35 mm. 0.1 A to turn with nothing on it. It takes a while to build up (a guess).
+    const double needs = !awake() || drag || braking ? 0 : pull > 0 ? std::copysign(pull * 0.05035 / 0.75, target) : rpm != 0 ? std::copysign(0.1, rpm) : 0;
+    turning += (needs - turning) / 300;
     amps = !awake() ? 0.02 : brake && rpm != 0 ? 0 : pull > 0 ? stalled_amps : drag || brake || braking ? 0.05 : 0.05 + fabs(rpm) * 0.0015 + pushing;
   }
 };

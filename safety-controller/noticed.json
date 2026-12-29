@@ -342,6 +342,8 @@
  "motor: fast allowed at 19 V": "test_bench_motor.py::test_above_14_6_volts_it_is_never_asked_for_more_than_100_rpm",
  "motor: fast with no reading": "test_bench_motor.py::test_with_no_reading_it_is_never_asked_for_more_than_100_rpm",
  "motor: held and not noticed": "test_bench_motor.py::test_the_tool_notices_that_the_bench_pico_has_braked_it",
+ "motor: its own current not passed on": "test_bench_motor.py::test_the_motors_own_current_is_recorded_beside_the_scale",
+ "motor: its own current taken before it's steady": "test_bench_motor.py::test_the_motors_own_current_is_recorded_beside_the_scale",
  "motor: passes before anyone has answered": "test_bench_motor.py::test_a_healthy_motor_passes_at_every_voltage",
  "motor: position misread": "test_bench_motor.py::test_where_it_is_does_not_depend_on_how_it_was_asked",
  "motor: power goes before the brake": "test_bench_motor.py::test_a_test_that_breaks_brakes_the_wheel_before_the_power_goes",

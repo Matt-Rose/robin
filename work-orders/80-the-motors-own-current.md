@@ -1,6 +1,6 @@
 # 80 — The bench reads the current that the motor reports
 
-Status: queued
+Status: done
 Component: Bench
 Grade: opus
 Size: S
@@ -40,5 +40,7 @@ From order 79, 29 Dec 2026. Its limit rests on the current that the motors repor
 ## Notes
 
 ## Outcome
+
+Done in simulation, 29 Dec 2026. `motor-runs` and `motor-pulls` record `own_amps` beside the supply's current. It never fails a test: a person works out newtons for each amp from the scale's kg, and `bench/README.md`, "A motor alone", says how to set `push_amps` from that. The bench Pico's messages are version 4, so it needs its new firmware.
 
 ## Verdict

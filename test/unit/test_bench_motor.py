@@ -288,6 +288,28 @@ def test_how_hard_it_pulls_is_for_the_person_to_say() -> None:
     assert sum("scale" in words for words in world.said) == 4
 
 
+@pytest.mark.parametrize("says", [1, 0.5])
+def test_the_motors_own_current_is_recorded_beside_the_scale(says: float) -> None:
+    """Pulling 38 N, by the maker's figures, takes 2.55 A. Is it what the motor says?"""
+    result, _ = run("motor-pulls", motor={"says": says})
+    assert result.passed, "whatever it says: a person works out what an amp is worth"
+    own = result.measures["12.0 V"]["own_amps"]
+    assert own == pytest.approx(says * 38 * 0.05035 / 0.75, abs=0.01)
+
+
+def test_the_motors_own_current_as_it_runs() -> None:
+    result, _ = run("motor-runs")
+    for rpm in "48 rpm", "95 rpm":
+        assert result.measures["12.0 V"][rpm]["own_amps"] == pytest.approx(
+            0.1, abs=0.01
+        )
+
+
+def test_backwards_its_current_is_too(bench: Alone) -> None:
+    bench.drive(-48, 2)
+    assert bench.pico.state and bench.pico.state.motor.ma == pytest.approx(-100, abs=2)
+
+
 def test_a_pull_stops_before_the_motor_shuts_itself_off() -> None:
     result, _ = run("motor-pulls")
     assert result.measures["12.0 V"]["errors_so_far"] == 0

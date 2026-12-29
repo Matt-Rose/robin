@@ -10,7 +10,7 @@ from bench import BenchError
 from bench.supply import Port
 from robin.safety_link import decode, encode
 
-VERSION = 3
+VERSION = 4
 COMMAND, STATE, SAMPLES, EVENTS, PROFILE = 0x11, 0x12, 0x13, 0x14, 0x15
 SAMPLE_US = 100
 
@@ -85,6 +85,7 @@ class Motor:
     errors: int  # every error bit that it has shown, in this batch
     at: int  # where in its turn it is, 0 to 255
     age: int  # ms since it spoke. 255: that or more
+    ma: int  # what it says turns it. Not the supply's current
 
 
 @dataclass(frozen=True)
@@ -179,7 +180,7 @@ class BenchPico:
             raise BenchError(f"the bench Pico speaks version {p[1]}, not {VERSION}")
         if p[0] == STATE:
             _, _, seq, flags, _, batch, _, dropped, _, *motor = struct.unpack(
-                "<BBHBBBBHIhBBBB", p
+                "<BBHBBBBHIhBBBBh", p
             )
             self.state, self.heard = (
                 State(seq, Flag(flags), batch, dropped, Motor(*motor)),

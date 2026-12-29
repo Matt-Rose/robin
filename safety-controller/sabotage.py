@@ -1799,6 +1799,13 @@ SABOTAGE: list[Rule] = [
         "",
     ),
     ("motor: position misread", BENCH, "last_sent_ == Turn::kAsk ?", "false ?"),
+    ("motor: its own current not passed on", BENCH, "r.amps * 1000", "0"),
+    (
+        "motor: its own current taken before it's steady",
+        MOTOR,
+        "for t, a in self.own if t > STEADY",
+        "for t, a in self.own",
+    ),
     ("motor: errors forgotten", BENCH, "errors_ |= r.error;", "errors_ = 0;"),
     (
         "motor: power goes before the brake",
@@ -2160,6 +2167,7 @@ SABOTAGE: list[Rule] = [
         "    if looked:\n",
         "    if True:\n",
     ),
+    ("floor: held once, stuck for good", RUN, " | Hazard.PUSHING", ""),
     (
         "floor: drives off with a bump still there",
         RUN,
