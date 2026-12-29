@@ -17,6 +17,7 @@ from dataclasses import dataclass, field
 from enum import Enum, auto
 from typing import TYPE_CHECKING
 
+from fake_cameras import LooseEyes
 from room import Leg
 from shared_faults import KNOBS
 
@@ -30,6 +31,8 @@ class Off(Enum):
     NETWORK = auto()  # nothing gets through, and nobody is told
     CALM = auto()  # the network gets through, but late, and now and then not at all
     EYES = auto()
+    LENSES = auto()  # both covered
+    NEWS = auto()  # both cameras send one picture again and again
     SOUND = auto()  # microphones and speaker: the board has gone
     RIBBON = auto()  # the microphones only. The board is there
     SPEAKER = auto()  # its lead
@@ -79,6 +82,8 @@ FAULTS: dict[str, Fault] = {
     "depth-sensor-gone": Fault(robot={"dead_depth": 0}),
     "floor-dark": Fault(robot={"blind_floor": 0}),
     "motor-gone": Fault(robot={"cut_rs485_left": 1}),
+    "eye-covered": _off(Off.LENSES),
+    "eye-frozen": _off(Off.NEWS),
     "microphone-ribbon": _off(Off.RIBBON),
     "speaker-lead": _off(Off.SPEAKER),
     "servo-gone": Fault(head={"turn.deaf": 1, "turn.mute": 1}),
@@ -98,8 +103,6 @@ FAULTS: dict[str, Fault] = {
 }
 # In HARDWARE.md or order 68, and not here.
 NOT_YET = {
-    "eye-covered": "the pretend cameras' pictures show nothing that could be covered",
-    "eye-frozen": "the same: nobody could tell one of their pictures from the next",
     "motor-fuse": "the simulator has no fuse",
     "servo-stalls": "try it in test_head_*.py, with the knobs of one servo",
     "servo-hot": "the same",
@@ -149,6 +152,11 @@ class Faults:
             raise ValueError(f"{name} needs the pretend floor: LiveWheels, or --wheels")
         if not self._fake.pretend and f.off & {Off.RIBBON, Off.SPEAKER}:
             raise ValueError(f"{name} needs the pretend sound card")
+        if not isinstance(self._fake.camera, LooseEyes) and f.off & {
+            Off.LENSES,
+            Off.NEWS,
+        }:
+            raise ValueError(f"{name} needs the pretend cameras")
         self._asked.append((name, on))
 
     def off(self, what: Off) -> bool:

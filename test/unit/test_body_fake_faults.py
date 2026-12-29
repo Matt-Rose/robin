@@ -93,6 +93,22 @@ def test_he_knows_that_his_microphones_are_gone_though_their_board_is_there(
     room.fake.faults.end("microphone-ribbon")
 
 
+def test_a_hand_on_his_eyes_or_a_picture_that_stands_still(room: Room) -> None:
+    """What they then see is in test_body_eyes.py. He can't notice either by himself."""
+    both = room.camera.linux.right, room.camera.linux.left
+    room.notes.clear()
+    room.fake.faults.begin("eye-covered")
+    room.until(lambda: all(eye.covered for eye in both))
+    room.fake.faults.begin("eye-frozen")
+    room.until(lambda: all(eye.frozen for eye in both))
+    room.fake.faults.end("eye-covered")
+    room.until(lambda: not any(eye.covered for eye in both))
+    assert all(eye.frozen for eye in both)
+    room.fake.faults.end("eye-frozen")
+    room.until(lambda: not any(eye.frozen for eye in both))
+    assert not room.said("wrong with him")
+
+
 def test_switched_off_the_mac_isnt_told_and_he_comes_back_asleep(room: Room) -> None:
     wheels = room.fake.wheels
     assert wheels

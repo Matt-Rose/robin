@@ -611,6 +611,12 @@ class Fake:
                 self.mac.poor(gone)
             case Off.EYES:
                 self.camera.pulled = gone
+            case Off.LENSES if isinstance(self.camera, LooseEyes):
+                for eye in self.camera.linux.right, self.camera.linux.left:
+                    eye.covered = gone
+            case Off.NEWS if isinstance(self.camera, LooseEyes):
+                for eye in self.camera.linux.right, self.camera.linux.left:
+                    eye.frozen = gone
             case Off.SOUND:
                 self.sound.pulled = gone
             case Off.RIBBON if self.pretend:

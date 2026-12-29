@@ -805,6 +805,10 @@ For the tests of all of him together (orders 68 and 69), and for any other. All 
 - **The names are `HARDWARE.md`'s and order 68's.** `NOT_YET` has those that can't be tried here, and why. New ones are `battery-empty` and
   `main-program-` and `driving-program-`, each with `hangs` or `stops`.
 - **Several may be on at once.** Ending one leaves the others.
+- **His pretend eyes send real JPEGs,** in the sizes of the real ones, which any program can open. On grey, the right eye sees a red square and the left a blue disc, and
+  16 blocks along the bottom, light or dark, count the pictures. `look(jpeg)` in `test/fake_pictures.py` says which it is, also after it was made smaller for Claude.
+  `eye-covered` makes them all black, and `eye-frozen` repeats the first one after it begins, both for both eyes. For one eye, set `covered` or `frozen` on
+  `room.camera.linux.right` or `left`. **Nothing on the Pi notices either,** so he doesn't say that something is wrong with him: it's his mind that mustn't describe what it can't see.
 - **After `switched-off`, `cut-off` and `pi-restarts` the Mac isn't told that he has gone,** as when the power goes. After `main-program-stops` it is, because Linux closes the connection.
 - **What's said comes from a WAV file:** 16 bits, mono, 16,000 a second, as `interface-made-up` makes. `fake-body-pretend --speech FILE` says it after each press of the space bar.
 - **The room is solid:** `LiveWheels(room)` takes any from `test/room.py`, and he bumps into what his lidar sees. So he does in `World`, if he has a lidar.

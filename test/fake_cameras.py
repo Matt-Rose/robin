@@ -2,7 +2,8 @@
 
 `src/robin/body/eyes.py` runs against this unchanged. The layouts are written out again
 here as offsets, from compiling the kernel's own header, so that a mistake in v4l2.py
-isn't made twice. Each picture carries what it really shows: when, and at which size.
+isn't made twice. Each picture is a real one, with a different middle for each eye and a
+count (fake_pictures.py), and a note of when it was really taken, and at which size.
 """
 
 import struct
@@ -11,6 +12,8 @@ import time
 from dataclasses import dataclass, field
 from typing import Any
 
+from fake_pictures import black, picture
+
 from robin.body.eyes import LENSES, Eyes
 from robin.body.v4l2 import Size
 from robin.body.wire import Eye
@@ -18,6 +21,7 @@ from robin.body.wire import Eye
 RIGHT = {(1920, 1080), (2560, 1440), (3840, 2160)}
 LEFT = {(1280, 720), (1920, 1080), (3840, 2160), (4656, 3496)}
 SHOWS = struct.Struct("<dIII")  # when the light fell on it, its size, its number
+HEAVY = 100_000  # bytes
 FRAME = 1 / 30
 AGE = 0.06  # s from the light to the stamp
 GONE = OSError(19, "No such device")
@@ -26,14 +30,23 @@ MJPG = 0x47504A4D
 
 
 def shows(jpeg: bytes) -> tuple[float, Size, int]:
-    when, wide, high, number = SHOWS.unpack_from(jpeg, 2)
+    """By the note beside the picture, which isn't in the picture itself."""
+    when, wide, high, number = SHOWS.unpack_from(jpeg, 6)
     return when, (wide, high), number
+
+
+def _noted(jpeg: bytes, when: float, size: Size, number: int) -> bytes:
+    """With a note of what it shows, as a comment, and as heavy as a real one."""
+    more = min(65_000, HEAVY - len(jpeg))
+    note = SHOWS.pack(when, *size, number) + bytes(max(0, more))
+    return jpeg[:2] + b"\xff\xfe" + (len(note) + 2).to_bytes(2) + note + jpeg[2:]
 
 
 @dataclass
 class PretendCamera:
     able: set[Size]
     can_focus: bool = False
+    middle: str = "grey"  # what it sees there
     # what's wrong with it
     stalled: bool = False
     damaged: bool = False  # flagged so by the kernel
@@ -41,6 +54,8 @@ class PretendCamera:
     smaller: bool = False  # makes another size than it was asked for
     other_clock: bool = False
     ahead: float = 0.0  # s that its stamps are in the future, as Linux's own test one's
+    covered: bool = False  # by a hand or a sticker: all black
+    frozen: bool = False  # the same picture again and again, with a new time on it
     slow: float = 0.05  # s from starting to its first picture
     unsure: int = 0  # how many more times it fails to say what it can do
     # what has happened to it
@@ -49,6 +64,8 @@ class PretendCamera:
     size: Size = (0, 0)
     sizes: list[Size] = field(default_factory=list[Size])  # each time that it started
     asked: int = 0  # how often it was asked what it can do
+    count: int = 0  # of its pictures
+    same: tuple[float, int, bool] | None = None  # while frozen: when, count, covered?
     leftover: float = 0.0  # when its last picture was taken: it hands that over first
 
 
@@ -75,14 +92,13 @@ class _File:
         default_factory=list[tuple[int, float, bool]]
     )
     next: float = 0.0
-    number: int = 0
     last: float = 0.0
 
 
 class PretendLinux:
     def __init__(self) -> None:
-        self.right = PretendCamera(set(RIGHT))
-        self.left = PretendCamera(set(LEFT), can_focus=True)
+        self.right = PretendCamera(set(RIGHT), middle="red")
+        self.left = PretendCamera(set(LEFT), can_focus=True, middle="blue")
         self._lock = threading.RLock()
         self._mark = 0
         self._files: dict[int, _File] = {}
@@ -163,11 +179,14 @@ class PretendLinux:
                 continue
             i = f.free.pop(0)
             when, c.leftover = c.leftover or stamp - AGE, 0.0
-            f.number += 1
             f.last = stamp - AGE
-            shown = SHOWS.pack(when, *c.size, f.number)
-            end = b"" if c.torn else b"\xff\xd9" + bytes(7)
-            f.memory[i].data = b"\xff\xd8" + shown + bytes(100_000) + end
+            c.count = c.count % 65_535 + 1
+            seen_now = when, c.count, c.covered
+            c.same = (c.same or seen_now) if c.frozen else None
+            when, count, dark = c.same or seen_now
+            seen = black(c.size) if dark else picture(c.size, c.middle, count)
+            whole = _noted(seen, when, c.size, count)
+            f.memory[i].data = whole[:-2] if c.torn else whole + bytes(7)
             f.full.append((i, stamp, c.damaged))
 
     def ask(self, file: int, request: int, data: bytearray, /) -> None:

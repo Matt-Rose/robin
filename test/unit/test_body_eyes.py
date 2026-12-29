@@ -6,6 +6,7 @@ from collections.abc import Callable, Iterator
 import pytest
 from body_sim import World
 from fake_cameras import LooseEyes, PretendCamera, PretendLinux, shows
+from fake_pictures import BLOCKS, Look, look, picture
 
 from robin.body.eyes import AGAIN, LENSES, STALL, Finder, whole
 from robin.body.gate import Picture
@@ -80,6 +81,53 @@ def test_video_is_ten_a_second_and_never_looks_younger_than_it_is(
         assert size == (1920, 1080) and p.eye is Eye.RIGHT and not p.still
         assert when - 0.1 < p.taken <= when
         assert p.jpeg.endswith(b"\xff\xd9")  # and not what came after
+
+
+@pytest.mark.parametrize(("eye", "middle"), [(Eye.RIGHT, "red"), (Eye.LEFT, "blue")])
+def test_what_a_pretend_eye_sees_can_be_looked_at(
+    eye: Eye, middle: str, eyes: LooseEyes
+) -> None:
+    """For tests of all of him: which eye it was, and which picture."""
+    eyes.watch(eye)
+    until(eyes.read)
+    first, second = [look(p.jpeg) for p in collect(eyes, 0.4)][:2]
+    assert first.middle == second.middle == middle
+    assert 0 < first.count < second.count
+    eyes.still(eye)
+    found: list[Picture] = []
+    until(lambda: found.extend(p for p in eyes.read() if p.still) or found)
+    assert look(found[0].jpeg).middle == middle
+    assert look(found[0].jpeg).count > second.count
+
+
+@pytest.mark.parametrize("count", [1, 2, 0b1010_1010_1010_1010, 2**BLOCKS - 1])
+def test_the_count_is_in_the_picture(count: int) -> None:
+    for size in LENSES[Eye.LEFT].video, LENSES[Eye.LEFT].still:
+        assert look(picture(size, "blue", count)) == Look("blue", count)
+
+
+def test_a_covered_eye_sees_black_and_a_frozen_one_the_same_again(
+    eyes: LooseEyes,
+) -> None:
+    right = eyes.linux.right
+    eyes.watch(Eye.RIGHT)
+    until(eyes.read)
+
+    def after(seconds: float = 0.4) -> set[Look]:
+        collect(eyes, 0.2)  # what was on its way
+        return {look(p.jpeg) for p in collect(eyes, seconds)}
+
+    right.covered = True
+    assert after() == {Look("black", 0)}
+    right.covered, right.frozen = False, True
+    [same] = after()
+    eyes.still(Eye.RIGHT)
+    found: list[Picture] = []
+    until(lambda: found.extend(p for p in eyes.read() if p.still) or found)
+    assert look(found[0].jpeg) == same and same.middle == "red"
+    assert not eyes.missing(), "nothing that the Pi could notice"
+    right.frozen = False
+    assert len(after()) > 1
 
 
 def test_a_time_in_the_future_is_not_believed(eyes: LooseEyes) -> None:
