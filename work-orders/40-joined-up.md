@@ -59,6 +59,8 @@ Say "Hello Robin" to the fake body, talk with him, and see him look at things. T
 
 **From the Pi's side, 28 Dec 2026 (order 64):** `Faults.wrong` can name more parts now: the Pi's heat, speed, fan and supply, his Wi-Fi, the microphones' ribbon, and "USB", "5 V supply" and "floor sensors' wire" when everything on one of those goes together. The words come with them. With "USB" he can't hear, see or speak, so only the adults' phones can say it.
 
+**From the interface, 28 Dec 2026:** `Link` in `interface/link.py` times the connection, and his program has to run it. The top of that file says what to call.
+
 **From the planner, 26 Dec 2026. His updates depend on this program** (order 26, and `body/README.md`, "Updates"). It's all in `src/robin/body/versions.py`, and used as it stands:
 
 - **Every `Update` from a body is answered straight away** with what `Versions.hear(body.name, update)` returns, in a conversation or not. Without that he never gets a security update.

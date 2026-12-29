@@ -780,3 +780,15 @@ The owner approved trying ROS 2 on 28 Dec 2026. The rest is proposed, made in wo
 - **Accepted: with somebody close behind him in a dead end, he gives up.** Anything else would mean touching them.
 - **Accepted: he goes nowhere when the Mac is more than about 100 ms away.** Longer-lasting requests would carry him further after the Wi-Fi has gone (43).
 - **Learnt: 56 trips of 56 were too few.** The next 52 had a fault that came once in some twenty trips, and then for good. It was the pretend person's, but it could have been his.
+
+## 55. He finds things by their words and by their meaning, and each counts the same
+
+Searching by meaning is the owner's, agreed on 27 Dec 2026, and so is trying two small models for it. How it's done is proposed, made in work order 54. The figures are in `agent/README.md`, "Looking things up".
+
+- **Claude writes other words for each note, once,** and that did more than the model did. For questions that share no telling word with the note, as he asks them, the words found 25 of 58 alone and 56 of 58 with those.
+- **The small model stays, for two questions of 29.** It adds nothing on the questions that all this was made with. On those kept aside, the words found 27 and both together found 29. It's 90 MB, runs on the Mac and costs nothing. *Those kept aside have been looked at now, so they're no clean test any more.*
+- **"I don't remember" is his to say, not the search's.** The search gives what comes nearest, and he judges whether it answers. Of 90 things that nobody ever said, he said so for 89. Rejected: a limit below which nothing is found, set until both parts of the bar were met: it lost true finds.
+- **Notes that were sent to Claude together lose their other words together,** because what one says can get into the words for another. So deleting one costs a few cents, and nothing of it is left.
+- **At home he goes on without the model if it breaks. When he's judged, that stops the run.** The same goes for anything else of his that he quietly does without: a pass is for all of him or it's nothing. **Learnt:** a bad sentence whose check came late had counted as stopped, so a slow Mac could have helped him pass.
+- **How much of the day he has in mind stays at 15,000 letters until the owner has weighed it.** Order 53 found that a bigger day made him about a second slower. Order 54 measured with real talk, and found no such thing up to 60,000. Nobody knows why the two differ.
+- **Accepted: within a few cents of a cap he may say too early that his money has run out,** while other words (3 cents) or notes (8 or more) are being written. Notes are only asked for less money once it's been measured how much they need, because an answer that's cut short three times loses a conversation's notes for good.

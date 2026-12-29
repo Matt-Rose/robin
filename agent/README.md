@@ -14,7 +14,7 @@ speech, looks and movements of the head. One mind may have several bodies, so me
 **His hearing and his voice are made** (orders 38 and 39), and nothing uses them yet: order 40 joins them to the rest. `interface/README.md`.
 **The adults' pages work with his real record** (orders 37 and 58): "What the pages ask of his mind", below.
 **He remembers** (order 36), **and has the whole day in mind** (order 53): "Memory", below. An adult can make him forget.
-Everything else is a design, reviewed by the owner on 25 Dec 2026 (order 14, `decisions.md` 25), and orders 40 to 43, 46 and 54 to 57 build it. "Typing to him", next, says exactly what's there.
+Everything else is a design, reviewed by the owner on 25 Dec 2026 (order 14, `decisions.md` 25), and orders 40 to 43, 46 and 55 to 57 build it. "Typing to him", next, says exactly what's there.
 
 *Guess* marks a number that nobody has measured. *Tried* marks one from a quick trial on 25 Dec 2026, described in `interface/README.md`, "Hearing and voice: the trial".
 Prices and facts about Claude are from Anthropic's documentation, read the same day.
@@ -817,7 +817,7 @@ Every mistake is in `work-orders/53-the-day.md`, word for word.
 
 **Pictures have a place in the record and no way in yet.** He can't see until order 40.
 
-**What it's to grow into** is in `memory-plan.md`, agreed with the owner: pages that he writes each night, and searching by meaning. The day and the confidences are built (order 53). The rest is orders 54 and 55.
+**What it's to grow into** is in `memory-plan.md`, agreed with the owner: pages that he writes each night, and searching by meaning. The day, the confidences (order 53) and the searching (order 54) are built. The pages are order 55.
 
 ## The adults can read everything
 

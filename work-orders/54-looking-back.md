@@ -103,4 +103,17 @@ He finds what he was told in other words, by person and by date, and in what was
 
 ## Verdict
 
-<!-- The planner: accepted or not, why, and what was checked. -->
+**Accepted, 29 Dec 2026, at `5684daf`.** He finds what he was told in other words, by person, by date, and in what was said at the time.
+
+What I checked:
+- **The program:** `check` passes, and every breakage of the mind (985 of 985) and of the interface (284 of 284) is noticed. I ran all of that on the commit that's accepted.
+- **The figures:** I made `agent-look-up`'s again and they're the same: 56 of 58, and 29 of 29 for those kept aside. A search takes 0.07 s at most with 20,262 memories.
+- **What he says:** I read all 90 of his answers about things that nobody ever said. He said that he doesn't remember in 89. The other was "I think it's Percy".
+- **The money,** from the raw files: $3.73 of the $4.
+- **Two code reviews.** The first found five faults and the second three more. All eight are fixed, each with a test and a breakage rule. I read the last fixes myself and didn't have them reviewed a third time.
+
+**I accept two readings of the order.** "Nothing" is counted by what he says and not by what the search gives. And the small model stays, though it only helped with two questions of 29.
+
+**Not accepted as proven:** a real family, or a child's words. In about 3 or 4 of the 30 questions kept aside he was wrong or had no answer: he didn't look, or gave something out of date. The final judging has to ask the search as it is now from beginning to end, and try the check on a confidence that he found in what was said.
+
+**Left as it is:** he may say a little too early that his money has run out (`decisions.md` 55).
