@@ -2751,7 +2751,7 @@ SABOTAGE: list[Rule] = [
     ),
     ("a day never ends", MEMORY, "else dawn - timedelta(days=1)", "else datetime.min"),
     ("a day ends at midnight", MEMORY, "DAWN = 4", "DAWN = 0"),
-    ("a day is as long as it likes", MEMORY, "DAY = 15_000", "DAY = 15_000_000"),
+    ("a day is as long as it likes", MEMORY, "DAY = 60_000", "DAY = 600_000"),
     ("one speech fills the day", MEMORY, "t.they[:PART]", "t.they"),
     (
         "he isn't told that there was more",
@@ -5165,6 +5165,12 @@ SABOTAGE: list[Rule] = [
         "if False:",
     ),
     ("a night has no limit", NIGHT, "if most > self._left(today):", "if False:"),
+    (
+        "a dream leaves too little for somebody who asks on a full day",
+        NIGHT,
+        "SPARE = 0.60",
+        "SPARE = 0.40",
+    ),
     (
         "what a stopped dream cost is forgotten",
         NIGHT,

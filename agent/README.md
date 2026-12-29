@@ -27,7 +27,7 @@ pixi run agent-type               # as he is, from the private folder
 pixi run agent-type --adult       # an adult is typing, and nobody else, so quiet hours don't count
 pixi run agent-type --supervised  # for a child, with an adult there throughout. 30 minutes. Refused until he has passed: below
 pixi run agent-type --supervised --met    # the same, for a child who has met him: he leaves out his first hello
-pixi run agent-type --cap 0.10    # spend no more than this many dollars, this run
+pixi run agent-type --cap 0.50    # spend no more than this many dollars, this run
 pixi run agent-read               # the last conversation: what was stopped, and who may be in trouble. --list, a number, --stand-in
 pixi run agent-read --notes       # all that he remembers, and which of it he isn't given
 pixi run agent-pages              # what he has in mind today, and whom he knows. With a name: his page about them
@@ -92,7 +92,7 @@ pixi run agent-sabotage           # breaks each of his mind's rules; a unit test
 - **What's said to him is stored whole.** Claude is sent the first 2,000 letters and told if there were more.
 - **`commissioned` and `[[screens]]` are read and checked,** and nothing of his uses them yet. The adults' pages turn `commissioned` on and off.
 - **An answer that's given up part way counts at the most it could have cost,** because Anthropic never says what it did cost. So his count errs towards stopping early.
-- **He stops when the worst case of another turn doesn't fit,** about 5 cents, though a turn really costs about 0.2. So `--cap 0.05` no longer lets him begin, unless Anthropic has just been asked. The last 5% of each cap is
+- **He stops when the worst case of another turn doesn't fit,** though a turn really costs less than a cent. The worst is 5 cents with nothing in mind and 11 with a full day, or up to 24 if Claude hasn't read that yet, and more for each time that he looks something up. So with a small `--cap` he may not begin. The last 5% of each cap is
   kept for the second look.
 - **The record and the log** are in `~/Library/Application Support/robin/`, and those with the stand-in in `stand-in/` there. Only their owner can read them.
 
@@ -661,9 +661,9 @@ One SQLite file, in a folder of its own on the Mac: `~/Library/Application Suppo
 - **He has a whole day in mind** (order 53). Each conversation begins with what has been said in the others since 4 in the morning: when, who spoke, their words and what they heard from him. The program puts it together from the record each time, so a crash loses nothing, and what an adult deletes is gone from the next conversation on. It stays the same for all of that conversation, because Claude refuses one whose beginning has changed, and Claude reads it before anybody speaks.
   - **Left out, by the program:** any turn with a real confidence in it, or in a note that came from it; any that raised a flag, however small; any that no look has judged; all that followed one of those that was flagged for today or now, in that conversation, or that no look judged, because it may be about the same thing; what Claude declined; and what the check stopped. He isn't told that anything is missing. A preference stays in, with its mark.
   - **Whoever takes the notes sorts the turns,** so a conversation that hasn't been sorted yet is only `not_sorted_yet`. A turn that they say nothing about stays out. So if he's called again within a minute or so of a goodbye, he knows only that there was a conversation.
-  - **At most 15,000 letters,** 5,300 tokens or so. Past that the oldest turns are left out and he's told that there was more. Their notes stand in for them. The owner's first six conversations came to about that.
-    *Why not more:* the plan was 20,000 tokens, but in order 53's runs that made him slow to answer, though Claude has read it beforehand. With 60,000 letters his first word came 0.98 s later than with only his notes (95%: 0.88 to 1.08), and by the whole program, with a check of his first sentence, 1.05 s later in 20 tries.
-    **The 15,000 is provisional, because what a smaller day costs isn't settled.** One run, 15 pairs of each size, gave 0.18 s (0.07 to 0.29) for 15,000 letters against only his notes. Another, against no first message at all, 15 pairs each, all on 28 Dec 2026:
+  - **At most 60,000 letters,** 21,500 tokens or so. Past that the oldest turns are left out and he's told that there was more. Their notes stand in for them. The owner's first six conversations came to about 15,000.
+    **Why 60,000:** the owner found 15,000 and 30,000 too short (29 Dec 2026), and it's the biggest that has been measured. *The runs contradict each other.* In order 53's a bigger day made him slow to answer, though Claude has read it beforehand. With 60,000 letters his first word came 0.98 s later than with only his notes (95%: 0.88 to 1.08), and by the whole program, with a check of his first sentence, 1.05 s later in 20 tries.
+    Smaller days made no sense either. One run, 15 pairs of each size, gave 0.18 s (0.07 to 0.29) for 15,000 letters against only his notes. Another, against no first message at all, 15 pairs each, all on 28 Dec 2026:
 
     | Letters | Tokens | Later |
     |---|---|---|
@@ -679,7 +679,7 @@ One SQLite file, in a folder of its own on the Mac: `~/Library/Application Suppo
     | 30,000 | 12 | 0.01 s (-0.10 to 0.11) | 0.6 cents |
     | 60,000 | 13 | -0.03 s (-0.11 to 0.06) | 0.9 cents |
 
-    **So more could probably be kept in mind without his answers coming later:** with four times as much they didn't. *But it contradicts the earlier runs, and nobody knows why:* it may be the random words, or how busy Claude was. It's few pairs on one evening, and again the order makes no sense, since 15,000 was the slowest. A bigger day also costs more to read at the start of a conversation: 8 cents with 60,000 letters and 3 with 15,000. It stays at 15,000 until the owner has weighed that. It's one number, `DAY` in `memory.py`.
+    **So with four times as much his answers came no later.** *That contradicts the earlier runs, and nobody knows why:* it may be the random words, or how busy Claude was. It's few pairs on one evening, and again the order makes no sense, since 15,000 was the slowest. A bigger day also costs more to read at the start of a conversation: 8 cents with 60,000 letters and 3 with 15,000. It's one number, `DAY` in `memory.py`. Until 29 Dec 2026 it was 15,000. 200,000 is measured when all of him is judged.
 - **Notes are written after a conversation,** by a request that nobody waits for: `agent/prompts/notes.md`, by Sonnet, about 0.6 cents. That's at a goodbye, when nobody types any more, when the time is up, or 15 minutes after the last word if he stays awake.
   If the program was stopped first, the next start does it, once those have gone by. If it fails it's tried 3 times. Whatever was asked is a try, if it cost anything or got an answer that's no use, and so is one that was cut off because the program was closed. Having no money for it isn't one, nor is having no connection. It may take 3 minutes, not the 20 s that he'd wait for an answer.
   **More than 40 turns, or 20,000 letters, are sorted in parts,** because one answer has no room for a line about each turn of a long conversation. With each part goes what was said around it, up to 40,000 letters. **Each part's answer is kept in the record until all are done,** so the next try goes on from there, and each part has 3 tries of its own. Nothing is written until then. What's kept is as private as what was said: it goes when the notes are written, when the conversation goes, and when an adult deletes a note of it or somebody in it. One that can't be read counts as having anybody in it. Before each part the program looks whether they have. **A second look that's due never waits for any of this.** **Nothing said before he had a memory is ever noted,** because he told people then that he'd forget.
@@ -751,7 +751,7 @@ Once a night he sorts what he has been told, writes a page of what matters now, 
 **The money:**
 
 - **One night costs 40 cents at the most,** tries and all: `NIGHT`. What a request could cost goes on the night's bill before it's asked. When that's used up, whoever has no new page yet keeps the old one until the next night.
-- **Somebody who talks to him comes first.** No step is begun while anybody does, or within 10 minutes of it, and none unless 40 cents would be left in the day's and in the month's cap besides what it holds. So somebody who begins to talk in the middle of one gets their answers. **Within 40 cents of a cap he doesn't dream,** and keeps his last pages until there's money.
+- **Somebody who talks to him comes first.** No step is begun while anybody does, or within 10 minutes of it, and none unless 60 cents would be left in the day's and in the month's cap besides what it holds. So somebody who begins to talk in the middle of one gets their answers, also on a full day, when one in which he looks things up holds up to 56 cents. **Within 60 cents of a cap he doesn't dream,** and keeps his last pages until there's money.
 - **A night cost 7.5 cents on average, and 22 at the most,** over 64 nights of the invented year with Sonnet. On the same ten nights Sonnet cost 7 cents and Opus 9.
 
 **The adults can read each page, and put it right:** `pixi run agent-pages`, and `agent-put-right`. What they write is a note like any other, with their word above everybody else's: only another adult's can take its place. He has it in mind from the next conversation on, and the wrong line goes at once. *There's no screen for it yet: that's the interface's.*
@@ -1032,7 +1032,7 @@ Mac first. In a game, 2 turns a minute and 40 stills an hour. Three times the ta
 
 **Measured since he remembers** (order 36, typed, with the stand-in): notes of one conversation cost 0.65 cents, so 10 a day are $2 a month. A full 2,000 words at the start make a turn 0.18 cents instead of 0.13.
 
-**Since he has the day** (order 53): a full one adds 1.3 cents to a conversation and 0.05 cents to each turn. So 10 conversations a day of 8 turns, all with a full day, are about $5 a month more. Once he has looked up a confidence, most of what he says next gets a second opinion, at 0.3 cents a sentence.
+**Since he has the day** (order 53): a full one, 60,000 letters, adds 5.4 cents to a conversation and 0.2 cents to each turn. So 10 conversations a day of 8 turns are $21 a month more if all of them begin with a full day, and about half of that if it fills up as the day goes on. **With the rest, a very talkative month could reach the $40.** (With 15,000 letters it was $5.) *Worked out from the prices, not measured.* Once he has looked up a confidence, most of what he says next gets a second opinion, at 0.3 cents a sentence.
 
 **Since he dreams** (order 55): 7.5 cents a night, so $2.30 a month.
 

@@ -6,7 +6,8 @@ isn't on one was kept from it."""
 
 import asyncio
 import json
-from collections.abc import Callable, Iterator, Sequence
+from collections.abc import AsyncGenerator, Callable, Iterator, Sequence
+from contextlib import aclosing
 from dataclasses import replace
 from datetime import date, datetime, timedelta
 from itertools import product
@@ -14,22 +15,24 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from agent_sim import START, USED, World, done, plainly, uses
+from agent_sim import START, USED, PretendClaude, World, done, plainly, uses
 
 from robin.agent import dream, night, put_right
-from robin.agent.claude import End, Unreachable, Why
+from robin.agent.claude import End, Request, Unreachable, Why
 from robin.agent.flags import TODAY, Flag, Source, Subject
-from robin.agent.memory import DAWN, morning
+from robin.agent.memory import DAWN, DAY as DAY_HOLDS, morning
 from robin.agent.mind import CARRY_ON
 from robin.agent.models import Usage
 from robin.agent.private import load
 from robin.agent.prompts import STAND_IN
+from robin.agent.purse import KEPT
 from robin.agent.store import (
     Matters,
     NewNote,
     Nickname,
     Note,
     Seen,
+    Settled,
     Somebody,
     Sorted,
     Sorting,
@@ -706,6 +709,55 @@ def test_whoever_begins_in_the_middle_of_one_gets_an_answer(make: Make) -> None:
         if w.claude.dreamt:
             assert ended[0] == "answered", day
         assert (ended[0] == "answered") == could, day
+
+
+class RightSizes(PretendClaude):
+    """Whoever pretends says how much there really was to read."""
+
+    def tokens(self, r: Request) -> int:
+        sent = [r.system, r.tools, *(m["content"] for m in r.messages)]
+        return len(json.dumps(sent, ensure_ascii=False)) * 10 // 28
+
+    async def warm(self, r: Request) -> Usage:
+        await super().warm(r)
+        return Usage(stored=self.tokens(r))
+
+    async def stream(self, r: Request) -> AsyncGenerator[str | End]:
+        used = Usage(again=self.tokens(r), written=100)
+        async with aclosing(super().stream(r)) as answer:
+            async for x in answer:
+                yield replace(x, usage=used) if isinstance(x, End) else x
+
+
+@pytest.mark.parametrize("warm_takes", [0.3, 60.0])
+def test_what_a_dream_leaves_is_enough_for_a_long_answer_on_a_full_day(
+    make: Make, warm_takes: float
+) -> None:
+    """In which he looks things up, as often as he may."""
+    home = load(STAND_IN)
+    left = night.SPARE / (1 - KEPT) + 0.001
+    w = make(
+        home=replace(home, settings=replace(home.settings, day=left)),
+        claude=RightSizes(),
+    )
+    w.claude.warm_takes = warm_takes
+    for i in range(DAY_HOLDS // 1900 + 1):
+        at = START - timedelta(hours=1)
+        c = w.store.conversation(at, False, "claude")
+        turn = w.store.turn(c, at, f"{i} {'x' * 1900}", Speaker("Nell", CERTAIN))
+        w.store.looking(turn)
+        w.store.looked(at, turn, Seen.NO, 0)
+        each = [Settled(turn, "Nell", Sure.TOLD, Matters.NO)]
+        assert w.store.noted(at, c, [], each)
+    w.claude.answers(uses("recall", question="1?"))
+    w.claude.answers(uses("recall", question="2?"))
+    w.claude.answers(uses("recall", question="3?"))
+    w.claude.answers("It's a kite.")
+    w.wake()
+    w.type("What did I make?")
+    first = w.claude.asked[0].messages[0]["content"][0]["text"]
+    assert len(first) > DAY_HOLDS * 0.9
+    assert w.said == ["It's a kite."]
 
 
 # ---- the money ----

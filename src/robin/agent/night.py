@@ -29,7 +29,9 @@ from robin.agent.store import Note, Somebody, Store
 from robin.shared.log import Event, Log
 
 NIGHT = 0.40  # $ that one may cost, with all that came to nothing in it
-SPARE = 0.40  # $ that's left in each cap besides, for whoever begins to talk
+# $ that's left in each cap besides, for whoever begins to talk. On a full day a turn in
+# which he looks things up holds 43 cents, and 56 if Claude hasn't read the day yet.
+SPARE = 0.60
 FOR_PAGE = 0.20  # $ of a night: nothing is sorted unless that's left for the page
 TRIES = 3  # at the page, or at somebody's, in one night, and ever at sorting one note
 AGAIN = timedelta(minutes=30)  # after a try that came to nothing

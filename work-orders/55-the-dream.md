@@ -63,7 +63,7 @@ Each night he sorts what he has been told, writes a page of what matters now, an
 - **The dream of a night is tried again if it fails, so each try costs.** Say how many there are, and what the most is that one night can come to.
 - **What's true at home isn't when he's judged** (`decisions.md` 55). Starting with the last pages after a dream failed is right at home. In a judged run it stops the run.
 - **Whatever writes back later checks that what it was made from is still there, word for word.** An adult may delete a memory while he dreams. Order 54's reviews found that three times, each somewhere else.
-- **`DAY` stays at 15,000** until the owner has decided.
+- **`DAY` goes from 15,000 to 60,000 letters** (amended by the planner on 29 Dec 2026, while this order was running). The owner finds 15,000 and 30,000 too short, would have gone for a couple of hundred thousand, and leaves the figure to our advice. 60,000 is the biggest that has been measured, and order 54 found no delay with it. The planner measures 200,000 in the final judging of all of him. It's a commit of its own, after the judged runs of this order. This took the place of "`DAY` stays at 15,000 until the owner has decided".
 - **Only one breakage run at a time on this Mac:** each writes 2 GB and more while it's on. If you stop one, remove the folders that it leaves in `$TMPDIR`. Look at `df` first.
 - *Small, while you're there:* five of the agent's tests fail when run as root, because root ignores a file's permissions: four in `test_agent_desk.py`, and `test_a_locked_file_isnt_replaced`. Skip them for root.
 

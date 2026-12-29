@@ -65,6 +65,7 @@
  "a deleted note's words are in another's meaning": "test_agent_look_up.py::test_no_meaning_is_kept_of_words_that_went_meanwhile",
  "a deleted talk leaves its notes": "test_agent_commands.py::test_agent_forget",
  "a digit from anywhere is a number": "test_agent_settings.py::test_a_bad_value_leaves_the_old_file_working",
+ "a dream leaves too little for somebody who asks on a full day": "test_agent_dream.py::test_what_a_dream_leaves_is_enough_for_a_long_answer_on_a_full_day",
  "a dream may take the money for somebody's answer": "test_agent_dream.py::test_whoever_begins_in_the_middle_of_one_gets_an_answer",
  "a failed check is a broken rule": "test_agent_mind.py::test_claude_is_told_which_kind_of_stop_it_was",
  "a failed check is news": "test_agent_flags.py::test_a_sentence_in_the_wrong_form_is_no_news",
