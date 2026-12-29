@@ -46,7 +46,7 @@ The command from order 68 also sends him across a pretend room, and cuts every l
 
 ## Notes
 
-**From the controllers' chat, 28 Dec 2026:** the room is one object for all his senses (`w.pico.room = w.lidar.room`), and `room.put("person", Leg(...))` lets somebody step in his way. The faults by name are in `test/shared_faults.py`. **One gap:** only his front is solid, so a drive can't yet prove that no part of him touches a person. That needs his outline, which hardware has been asked for (`decisions.md` 49).
+**From the controllers' chat, 28 Dec 2026:** the room is one object for all his senses (`w.pico.room = w.lidar.room`), and `room.put("person", Leg(...))` lets somebody step in his way. The faults by name are in `test/shared_faults.py`. **All of him is solid since 29 Dec 2026:** `w.pico.touched` has the name of everything that any part of him has touched, with how deep in mm, so `"person" not in w.pico.touched` is the proof that this needs. It keeps what a bump touched too. His outline is roomy, by up to 55 mm beside the back of his body, so a near miss there may count: ask hardware for a closer one before allowing it.
 
 ## Outcome
 

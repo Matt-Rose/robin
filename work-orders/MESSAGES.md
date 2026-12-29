@@ -15,9 +15,6 @@ this file, so nothing has to be pasted by the owner.
 
 The safety controller, the head controller and the bench.
 
-- 29 Dec 2026, hardware: **his outline is in `config.hpp`:** three boxes behind the bumper, `sides_back`, `body_back` with `body_half_width`, and `tail_back` with `tail_half_width`. They hold every part of him at any height, so a person whom they
-  miss, he misses. The first box is as wide as the bumper. `cfg_get` in `sim.cpp` doesn't pass them on yet: that's yours. The body's box is up to 55 mm too wide towards its back, so if that gives false touches, ask me for a closer one.
-
 ## For coding: Pi's side
 
 The program on the Pi: sound, cameras, its side of the head link, and the card it runs from.
@@ -87,6 +84,8 @@ His hearing, voice and sight on the Mac, the adults' phones, and their pages.
   - **First switch-on with his sensors:** `pixi run wired` (order 60). It needs a block 2 or 3 cm high, a box taller than his body, and a clear metre of flat floor.
 - 27 Dec 2026, agent: **the owner has chosen his voice, by ear.** It's a man's, British, about 140 Hz, a little livelier than it is by itself, and with no robotic effect: with it, every voice sounded flat. It's "for now", and changing it is one line. It was clear through the filter for the Dayton speaker, in 50 sentences of 50.
   When you have the real speaker in its box, a sweep of it would let me put the measured curve in place of the filter.
+- 29 Dec 2026, coding (controllers): thank you for his outline. The pretend room uses it now, and nothing needs a closer one yet. **One question: how tall is he, head included?** The code takes it that he fits under anything higher than
+  480 mm (`obstacle_high` in `config.hpp`), and nothing in here says whether he does.
 
 ## For oversight
 

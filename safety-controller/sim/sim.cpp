@@ -6,6 +6,7 @@
 #include <cmath>
 #include <cstring>
 #include <deque>
+#include <map>
 #include <memory>
 #include <string>
 #include <vector>
@@ -116,6 +117,7 @@ struct Sim {
   double overrun = -1e9, worst_wheel = -1e9, worst_caster = -1e9;  // furthest contact past the edge
   double first_seen = -1;    // how far ahead of the bumper the post was when a depth sensor first saw it
   double hit = 0;            // deepest the bumper went into an obstacle
+  std::map<int, double> touched;  // the room's things that any of him has been in, by number, and how deep at worst
   double travel = 0, moving_since_mark = 0;
   int resets = 0;
   int turn[kParts] = {};     // for miss_part
@@ -151,9 +153,9 @@ struct Sim {
     const double dx = w.x - pos.x, dy = w.y - pos.y;
     return {dx * cos(th) + dy * sin(th), dy * cos(th) - dx * sin(th)};
   }
-  // Is any of it in this box, in the robot's frame? Then how far he'd have to move to be free of it, back or to a side, and
-  // from which y to which it is.
-  struct Inside { double deep = 0, low = 1e9, high = -1e9; explicit operator bool() const { return deep > 0; } };
+  // Is any of it in this box, in the robot's frame? Then how far he'd have to move to be free of it, back or to a side, from
+  // which y to which it is, and how far he'd have to go forward instead.
+  struct Inside { double deep = 0, low = 1e9, high = -1e9, ahead = 1e9; explicit operator bool() const { return deep > 0; } };
   Inside inside(const Piece& p, double back, double front, double half) {
     Inside found;
     const V a = own(p.a), b = own(p.b);
@@ -174,7 +176,18 @@ struct Sim {
     if (from >= to) return found;
     const V p0{a.x + from * dx, a.y + from * dy}, p1{a.x + to * dx, a.y + to * dy};
     const double low = std::min(p0.y, p1.y), high = std::max(p0.y, p1.y);
-    return {std::min({front - std::min(p0.x, p1.x), half - low, half + high}), low, high};
+    return {std::min({front - std::min(p0.x, p1.x), half - low, half + high}), low, high, std::max(p0.x, p1.x) - back};
+  }
+  // How deep it is in any part of him, 0 if it isn't. His outline's boxes are in line, so each may as well begin at his front:
+  // then no seam between two of them looks like a way out.
+  double in_him(const Piece& p) {
+    if (p.bottom > cfg.obstacle_high) return 0;  // he takes it that he fits under that
+    if (!inside(p, -cfg.tail_back, cfg.bumper_front, cfg.bumper_half_width)) return 0;
+    double deep = 0;
+    for (const auto& [back, half] : {std::pair{cfg.sides_back, cfg.bumper_half_width}, {cfg.body_back, cfg.body_half_width},
+                                     {cfg.tail_back, cfg.tail_half_width}})
+      if (const Inside in = inside(p, -back, cfg.bumper_front, half)) deep = std::max(deep, std::min(in.deep, in.ahead));
+    return deep;
   }
   // The bumper is pressed by what meets its bar, and stays so while that's still between the bar's face and his wheels.
   void press(bool& left, bool& right) {
@@ -488,6 +501,7 @@ struct Sim {
       overrun = std::max(worst_wheel, worst_caster);
     }
     for (const Piece& it : pieces) {
+      if (const double deep = in_him(it); deep > 0) touched[it.thing] = std::max(touched[it.thing], deep);
       if (it.bottom > cfg.bumper_high || it.top < cfg.bumper_low) continue;
       hit = std::max(hit, inside(it, 0, cfg.bumper_front, cfg.bumper_half_width).deep);
     }
@@ -643,6 +657,7 @@ void sim_room(Sim* s, const double* p, int pieces, const double* e, int steps) {
   }
   for (; steps--; e += 5) s->steps.push_back({{e[0], e[1]}, {e[2], e[3]}, e[4]});
 }
+double sim_touched(Sim* s, int thing) { return s->touched.count(thing) ? s->touched[thing] : 0; }
 void sim_step(Sim* s, int ms) { while (ms--) s->step(); }
 void sim_feed(Sim* s, const uint8_t* b, int n) { s->pi_in.insert(s->pi_in.end(), b, b + n); }
 int sim_read(Sim* s, uint8_t* b, int max) {
@@ -692,6 +707,12 @@ double cfg_get(const char* n) {
   if (s == "v_forward") return c.v_forward;
   if (s == "bumper_front") return c.bumper_front;
   if (s == "bumper_half_width") return c.bumper_half_width;
+  if (s == "sides_back") return c.sides_back;
+  if (s == "body_back") return c.body_back;
+  if (s == "body_half_width") return c.body_half_width;
+  if (s == "tail_back") return c.tail_back;
+  if (s == "tail_half_width") return c.tail_half_width;
+  if (s == "obstacle_high") return c.obstacle_high;
   if (s == "v_creep") return c.v_creep;
   if (s == "v_reverse") return c.v_reverse;
   if (s == "v_recover") return c.v_recover;

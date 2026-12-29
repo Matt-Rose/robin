@@ -44,6 +44,7 @@ def build() -> C.CDLL:
             [C.c_void_p, *[C.POINTER(C.c_double), C.c_int] * 2],
             None,
         ),
+        "sim_touched": ([C.c_void_p, C.c_int], C.c_double),
         "sim_feed": ([C.c_void_p, C.c_char_p, C.c_int], None),
         "sim_read": ([C.c_void_p, C.c_char_p, C.c_int], C.c_int),
         "sim_lights": ([C.c_void_p, C.c_char_p], None),
@@ -185,6 +186,13 @@ class Robot:
         """The latest status the Pi has received."""
         assert self.pi.status is not None, "nothing heard from the Pico yet"
         return self.pi.status
+
+    @property
+    def touched(self) -> dict[str, float]:
+        """The room's things that any part of him has touched so far, and how many mm it
+        went into each at worst. He only feels what meets his bumper."""
+        deep = {n: LIB.sim_touched(self._sim, i) for n, i in self._numbers.items()}
+        return {name: mm for name, mm in deep.items() if mm > 0}
 
     def run(
         self,

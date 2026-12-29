@@ -210,7 +210,10 @@ Pi's side. `robot.room = room` puts him in one. Things have names, and may come,
 
 - **What it's made of:** walls, round legs and steps down, with heights. `box()` and `table()` make the usual furniture. Every room is invented, because this repository is public.
 - **The old knobs stay,** `wall_*`, `edge_*` and `post_*`, and he stops at the same places either way.
-- **He himself is only his bumper and what's behind it, back to his wheels.** So a room doesn't notice if his tail or his head touches something as he turns.
+- **All of him is solid,** by the outline in `config.hpp`. `robot.touched` says which things any part of him has been in so far, by name, and how many mm deep at worst. He only feels what meets his bumper, so a tail that
+  swings into somebody stops nothing: this is for a test to look at. `robot.hit` is still the bumper alone.
+- **The outline is roomy, and counts from the floor up to `obstacle_high`,** which is what he takes himself to fit under. So something may count as touched that he'd just have missed, by up to 55 mm beside the back of his body.
+- **Nothing pushes back.** He goes on through whatever he touches, as if it weren't there.
 - **A thin, level thing can fall between two rows of a depth sensor's zones,** because each row is only looked at along its middle. The real sensor might see it.
 - **A step goes on for ever on its lower side,** between its two ends.
 

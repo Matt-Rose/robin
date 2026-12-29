@@ -60,7 +60,7 @@ def test_he_stops_short_of_a_leg_from_every_side(heading: float) -> None:
     room = Room(leg=[Leg(300, -200, 20)])
     r = drive_at(room, 300, -200, heading, away=900)
     assert r.hit == 0 and 20 < nearest(room, r, 200) < 80
-    assert not r.causes
+    assert not r.causes and not r.touched
 
 
 @pytest.mark.parametrize("ends", [(-500, 500), (500, -500), (-100, 900)])
@@ -74,14 +74,14 @@ def test_he_drives_under_what_is_high_enough() -> None:
     r = put(Room(top=[Wall(600, -500, 600, 500, 520, 550)]), 0, 0)
     r.drive(1000)
     r.run(6000)
-    assert r.x > 1000 and not r.causes
+    assert r.x > 1000 and not r.causes and not r.touched
 
 
 @pytest.mark.parametrize("heading", ROUND)
 def test_and_of_a_box_and_a_table(heading: float) -> None:
     for what in (box(0, 0, 400, 400), table(0, 0, 500, 500)):
         r = drive_at(Room(it=what), 0, 0, heading, away=1200)
-        assert r.hit == 0
+        assert r.hit == 0 and not r.touched
 
 
 @pytest.mark.parametrize("heading", ROUND)
@@ -256,6 +256,85 @@ def test_he_goes_on_feeling_a_wall_that_he_has_pushed_into() -> None:
     r.set("x", 40)
     r.run(100)
     assert r.hazards & BUMPER == BUMPER
+
+
+# ---- the rest of him, which feels nothing ----
+
+HALF = cfg("bumper_half_width")
+OUTLINE = [  # how far each part goes behind the axle, and to each side
+    (cfg("sides_back"), HALF),
+    (cfg("body_back"), cfg("body_half_width")),
+    (cfg("tail_back"), cfg("tail_half_width")),
+]
+
+
+@pytest.mark.parametrize("pose", [(0, 0, 0), (700, -400, 2.2)])
+def test_every_part_of_him_is_solid_and_nothing_else_is(
+    pose: tuple[float, float, float],
+) -> None:
+    x, y, heading = pose
+    c, s = math.cos(heading), math.sin(heading)
+    room = Room()
+    solid: set[str] = set()
+    for a in range(-390, 150, 17):
+        for b in range(-290, 300, 17):
+            room.put(f"{a} {b}", Leg(x + a * c - b * s, y + a * s + b * c, 0.2))
+            if any(-back <= a <= FRONT and abs(b) <= half for back, half in OUTLINE):
+                solid.add(f"{a} {b}")
+    r = Robot(x=x, y=y, heading=heading)
+    r.room = room
+    r.run(10)
+    assert 300 < len(solid) < 700 and set(r.touched) == solid
+
+
+def test_how_deep_something_is_in_him() -> None:
+    back, half = OUTLINE[2]
+    r = Robot()
+    r.room = Room(
+        tail=[Wall(-back + 12, -900, -back + 12, 900)],
+        side=[Wall(-900, half - 9, -back + 60, half - 9)],
+        person=[Leg(-OUTLINE[1][0] - 40, half + 30, 50)],
+        far=[Wall(-back - 1, -900, -back - 1, 900)],
+    )
+    r.run(10)
+    assert r.touched == pytest.approx({"tail": 12, "side": 9, "person": 20})
+
+
+def test_his_tail_can_swing_into_somebody_whom_he_does_not_feel() -> None:
+    reach = math.hypot(*OUTLINE[2])
+    room = Room(near=[Leg(0, reach + 40, 50)], far=[Leg(0, -reach - 60, 50)])
+    r = put(room, 0, 0)
+    assert not r.touched
+    r.drive(-100, 100)
+    r.run(20_000, lambda r: abs(r.heading) > 6)
+    assert abs(r.heading) > 6 and not r.causes
+    assert r.touched == {"near": pytest.approx(10, abs=0.5)}
+
+
+def test_backing_into_somebody_is_noticed_only_by_the_room() -> None:
+    r = put(Room(person=[Leg(-OUTLINE[2][0] - 150, 0, 50)]), 0, 0)
+    r.drive(-100)
+    r.run(1600)
+    assert not r.causes and 20 < r.touched["person"] <= 50
+
+
+def test_what_he_bumps_into_is_touched_too_and_not_forgotten() -> None:
+    room = Room()
+    r = put(room, 0, 0)
+    room.put("person", Leg(FRONT + 45, 0, 50))
+    r.run(50)
+    room.take("person")
+    r.run(50)
+    assert r.hit == pytest.approx(5) and r.touched == {"person": pytest.approx(5)}
+
+
+@pytest.mark.parametrize(("bottom", "top"), [(0, 5), (200, 210), (470, 900)])
+def test_he_is_solid_from_the_floor_up(bottom: float, top: float) -> None:
+    r = Robot()
+    over = cfg("obstacle_high") + 1
+    r.room = Room(it=[Leg(-250, 0, 9, bottom, top)], over=[Leg(-250, 0, 9, over, 900)])
+    r.run(10)
+    assert set(r.touched) == {"it"}
 
 
 # ---- the lidar ----
