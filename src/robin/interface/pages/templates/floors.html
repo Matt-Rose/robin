@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}The plan{% endblock %}
+{% block main %}
+<h1>The plan of the home</h1>
+<ul class="list">
+{% for f in floors %}
+<li><a href="/plan/{{ f|urlencode }}">{{ f }}</a>
+{% if f == here %}<strong>He's on this floor.</strong>{% else %}<form method="post" action="/plan/{{ f|urlencode }}/here"><button>He's on this floor now</button></form>{% endif %}</li>
+{% else %}
+<li>There's no map yet. An adult makes one at the Mac, by steering him round: "How to make a map" in interface/README.md.</li>
+{% endfor %}
+</ul>
+{% endblock %}

@@ -25,6 +25,7 @@ from robin.between import (
     Heading,
     Held,
     Kind,
+    Order,
     Piece,
     Raised,
     Remembered,
@@ -88,6 +89,9 @@ class PretendDesk:
         self.wrong: list[Fault] = []
         self.kept_back: list[Held] = []
         self.unsent: list[str] = []
+        self.places = ["the window", "the plant"]
+        self.sent: list[tuple[str, str]] = []  # who sent him where
+        self.driven: list[tuple[str, Order]] = []
 
     def _ask(self) -> None:
         if self.broken is not None:
@@ -249,6 +253,16 @@ class PretendDesk:
         if len(left) == len(self.wrong):
             raise Cant("Nothing like that is wrong with him.")
         self.wrong = left
+
+    def go(self, by: str, place: str) -> None:
+        self._ask()
+        if place not in self.places:
+            raise Cant("There's no such place.")
+        self.sent.append((by, place))
+
+    def drove(self, by: str, what: Order) -> None:
+        self._ask()
+        self.driven.append((by, what))
 
     def held(self) -> Sequence[Held]:
         self._ask()

@@ -32,7 +32,7 @@ PHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) Version/26 Safar
 class World:
     """The pages, with a pretend mind behind them."""
 
-    def __init__(self, folder: Path) -> None:
+    def __init__(self, folder: Path, record: Path | None = None) -> None:
         self.now = START
         self.house = PretendHouse()
         self.adults = [Adult("marigold", "Marigold"), Adult("bertram", "Bertram")]
@@ -43,7 +43,8 @@ class World:
         first.sync(self.adults)
         first.close()
         self.app = pages(
-            lambda: self.house.desk, self.accounts, Site(ORIGIN), self.log, 0
+            *(lambda: self.house.desk, self.accounts, Site(ORIGIN), self.log, 0),
+            record=record,
         )
 
     def accounts(self) -> Accounts:

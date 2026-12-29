@@ -37,7 +37,10 @@ from robin.body.symptoms import (
 from robin.body.update import Job, NoJob, Updating
 from robin.body.voice import Mouth, Speaker
 from robin.body.wire import (
+    ASLEEP,
     DARK,
+    FORBIDDEN,
+    LOW,
     Allow,
     Arm,
     Asleep,
@@ -296,15 +299,15 @@ class Body:
         if self._updating.busy:
             return "an update is going in"
         if not self.battery.may_drive:
-            return "his battery"
-        return "" if self._allowed else "no adult has allowed it"
+            return LOW
+        return "" if self._allowed else FORBIDDEN
 
     def _why_not(self) -> str:
         """Why he may not drive. It's asked all the time that he does, too."""
         if why := self._against():
             return why
         if not self.attention.looking:
-            return "he's asleep"
+            return ASLEEP
         return "" if self.showing(Sign.EYES) else DARK
 
     def _go_out(self, now: float) -> None:

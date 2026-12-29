@@ -29,7 +29,7 @@ from robin.agent.program import PACKAGE, STARTED, on_disk
 from robin.agent.prompts import Prompts, load_prompts
 from robin.agent.settings import SettingsFile, Written
 from robin.agent.store import VERSION, Matters, NewNote, Seen, Store, Sure
-from robin.between import Cant, Desk
+from robin.between import Cant, Desk, Order
 
 SAID = "My tortoise is called Zebulon"
 # Every call there is.
@@ -56,6 +56,8 @@ CALLS: dict[str, Callable[[RealDesk], object]] = {
     "mended": lambda d: d.mended("marigold", "robin", "x"),
     "held": lambda d: d.held(),
     "let_in": lambda d: d.let_in("marigold", "x"),
+    "go": lambda d: d.go("marigold", "x"),
+    "drove": lambda d: d.drove("marigold", Order.STOP),
 }
 # Two are on the page where he's turned off, so no record can shut them. Nor can one
 # keep somebody signed in who was taken out.
@@ -319,7 +321,7 @@ def turn_off(d: RealDesk) -> None:
 NEEDS: dict[str, tuple[Callable[[RealDesk], object], set[str]]] = {
     name: (call, {RECORD})
     for name, call in CALLS.items()
-    if name not in ("mended", "let_in")  # nothing can be, until order 40
+    if name not in ("mended", "let_in", "go", "drove")  # nothing can be, until order 40
 } | {
     "adults": (CALLS["adults"], {PEOPLE}),
     "spending": (CALLS["spending"], {RECORD, SETTINGS}),

@@ -43,6 +43,7 @@ from robin.between import (
 from robin.body.mac import Connected
 from robin.body.wire import VOICE_RATE, Eye, Look, Stay
 from robin.interface.hearing import Hearing
+from robin.interface.legs import HisLegs
 from robin.interface.lines import Made
 from robin.interface.senses import HisSenses, Parts
 from robin.interface.voice import Saying
@@ -155,7 +156,12 @@ class Talker:
 
 
 class Trial:
-    def __init__(self, folder: Path, made: dict[str, Made] | None = None) -> None:
+    def __init__(
+        self,
+        folder: Path,
+        made: dict[str, Made] | None = None,
+        legs: HisLegs | None = None,
+    ) -> None:
         self.loop = asyncio.get_running_loop()
         self.folder = folder
         self.ears, self.voice, self.mind = Ears(), PretendVoice(), PretendMind()
@@ -180,6 +186,7 @@ class Trial:
             LOOKS,
             made or {},
             self.mind.post,
+            legs,
         )
         self.talker = Talker(self.senses, self.mind)
         self.body = PretendBody(self.ears)
@@ -263,9 +270,10 @@ def trial(
     folder: Path,
     what: Callable[[Trial], Awaitable[None]],
     made: dict[str, Made] | None = None,
+    legs: HisLegs | None = None,
 ) -> None:
     async def all_of_it() -> None:
-        t = Trial(folder, made)
+        t = Trial(folder, made, legs)
         await t.begin()
         await what(t)
         t.alive()

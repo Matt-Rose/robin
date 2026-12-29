@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}The plan{% endblock %}
+{% block main %}
+<h1>{{ floor }}</h1>
+<form method="post" action="/plan/{{ floor|urlencode }}">
+{% if first %}
+<p><strong>{{ "Now touch what he's looking at." if said.what == "here" else "Now touch the opposite corner." }}</strong> <a href="/plan/{{ floor|urlencode }}">Never mind</a></p>
+<input type="hidden" name="what" value="{{ said.what }}"><input type="hidden" name="first" value="{{ first }}">
+{% else %}
+<p>Say what it is, and then touch the plan.</p>
+<p><label><input type="radio" name="what" value="place" checked> A place called</label> <input name="name" maxlength="40" aria-label="its name"></p>
+<p><label><input type="radio" name="what" value="mark"> He may not go here: touch two opposite corners</label></p>
+<p><label><input type="radio" name="what" value="here"> He's standing here: touch where he is, and then what he's looking at</label></p>
+{% endif %}
+<div class="plan"><input type="image" name="at" src="/plan/{{ floor|urlencode }}/picture" width="{{ wide }}" height="{{ high }}" alt="the plan"></div>
+</form>
+<p class="quiet">Mark every step down and the top of every staircase, with half a metre to spare. His lidar can't see them.</p>
+<h2>Places</h2>
+<ol class="list">
+{% for p in places %}
+<li>{{ p }} <form method="post" action="/plan/{{ floor|urlencode }}"><input type="hidden" name="what" value="unname"><input type="hidden" name="name" value="{{ p }}"><button>Take it off</button></form></li>
+{% endfor %}
+</ol>
+<h2>Where he may not go</h2>
+<ol class="list">
+{% for m in marks %}
+<li>{{ m }} <form method="post" action="/plan/{{ floor|urlencode }}"><input type="hidden" name="what" value="unmark"><input type="hidden" name="number" value="{{ loop.index0 }}"><button>Take it off</button></form></li>
+{% endfor %}
+</ol>
+<p class="quiet">Whatever changes here counts from his next trip.</p>
+{% endblock %}

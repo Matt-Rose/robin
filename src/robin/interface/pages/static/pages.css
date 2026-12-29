@@ -22,3 +22,8 @@ fieldset { border: 1px solid var(--edge); border-radius: .5rem; margin: 1rem 0; 
 button { min-height: 2.75rem; cursor: pointer; } button.main { background: var(--link); color: var(--page); border-color: var(--link); }
 button.gone { color: var(--now); border-color: var(--now); }
 :focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
+
+button.big { font-size: 2rem; padding: 1rem 2rem; background: #b00; color: #fff; width: 100%; }
+.big.now { font-size: 1.5rem; }
+.plan { overflow: auto; }
+.plan input { max-width: none; }

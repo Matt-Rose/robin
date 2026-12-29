@@ -25,6 +25,7 @@ The half of the program on the Mac that touches the world. It takes in what's sa
 | `say.py` | The only way out for his words. Takes only what's signed. Printed, or in his own voice through a body |
 | `senses.py`, `real.py` | All of it together, for his mind to use. The real models behind it, each in a thread of its own |
 | `stills.py`, `awake.py` | A picture made small enough for Claude. Keeping the Mac awake |
+| `legs.py`, `navigator.py`, `maps.py`, `mapping.py`, `reins.py`, `way.py` | Finding his way: below |
 | `terminal.py` | Somebody who types to him |
 | `hearing.py`, `hearing_models.py` | What was said, and when it ended. The models that it asks |
 | `voice.py`, `voice_models.py`, `kokoro.py` | His voice: which it is, and the effect. The models that make it |
@@ -463,9 +464,70 @@ pixi run interface-link --measure   # measures until Ctrl-C. He does nothing els
 
 **Order 40 must** run it in his own program: the top of `link.py` says what to call. Different from `pixi run wifi`, which somebody carries him round for, and which loads the connection as his video would.
 
+## Finding his way
+
+**Somebody tells him to go to a place by its name, and he goes there, or says why he can't** (order 78). It works in simulation, with the real ROS 2. Never with a real lidar, floor or home, and his mind doesn't use it until order 40.
+
+| | |
+|---|---|
+| `legs.py` | A trip, from `go` to its end. All that his mind may ask, `Legs` in `between.py` |
+| `navigator.py`, `interface/way/` | ROS 2, which finds the way, in processes of its own |
+| `maps.py` | The maps, one for each floor, with the places and marks on it |
+| `mapping.py` | How an adult makes a map |
+| `reins.py` | Stop, allow and clear, straight from the adults' pages |
+| `pages/plan.py` | The plan on a page, to be touched |
+
+**What a trip is:**
+
+1. He opens an eye, and looks to each side until what his lidar sees fits the map. ROS 2 starts meanwhile, so the first trip takes 15 s to begin, and the next ones about 1 s. ROS 2 ends 10 minutes after the last trip, for the memory: about 1 GB.
+2. He goes. Every message from his wheels is answered with what ROS 2 wants of them, if it's less than 0.3 s old, no faster than he may, and not into a marked place.
+3. It ends, for good. He's told to stand still before anybody hears of it, and only another `go` begins one. **He never sets off again by himself.**
+
+**What ends it, besides being there:** each is a `Why` in `between.py`, and `test_interface_legs.py` has a test for each.
+
+- **His name,** said near any of his bodies, before his mind has heard a word. A word to stop, by the mind's own rule. The page. The button on his back.
+- **He's lost:** for 10 s nothing that he saw fitted the map. After 1.5 s of that he already stands still and looks round.
+- **ROS 2 gave up, died, or says that he's there when he isn't.** It's never simply believed.
+- **His body:** a stop, a flat battery, no permission, or silence for 1.5 s.
+
+**The end of a conversation doesn't stop him.** On the Pi, `sleep` also ends his being out, so it's held back until he's there. His ears shut by themselves meanwhile.
+
+**Where he may not go is marked by an adult.** His lidar looks 186 mm above the floor, so it can't see a step down. ROS 2 plans round the marks as if they were walls, and `legs.py` ends the trip if he'd get into one all the same. **Neither is what keeps him from falling:** that's his drop sensors, on the Pico, always.
+
+**From the page to his wheels** (`/drive`): stop, allow and clear go over a socket that only the owner's account can open, and his program takes nothing else from it. A stop waits for no record and no mind: under 1 s, tested with the record locked. If he doesn't answer, the page says in big letters that he has NOT been told, and to press the button on his back. Who did it is written down afterwards. "Go" is asked of his mind instead, which refuses it until order 40.
+
+**The map stays at home.** It's in `maps/` beside his record, for the owner's account only. Nothing here puts it, or the name of a place, in a log, an error or a `repr`, and what ROS 2 prints is thrown away. His mind is given the names, and never the plan.
+
+### How to make a map
+
+At the Mac, with him switched on and nothing else answering him:
+
+```bash
+pixi install --manifest-path interface/way/pixi.toml    # once: ROS 2, 3.1 GB
+pixi run interface-map ground                           # any name for the floor
+```
+
+1. Wait until it no longer says that the map isn't ready. Press A: he may drive.
+2. Hold an arrow, and steer him slowly through every room and back to where he began. The plan grows in the window. Doors stand as they usually do, and people keep out of his way.
+3. Press S.
+4. On the adults' pages: Driving, then the plan. **Mark every step down and the top of every staircase first,** with half a metre to spare: touch two opposite corners. Then name the places.
+
+**If he's put down somewhere else** while he's off, show him on the plan: touch where he stands, and then what he's looking at. Otherwise he takes it that he's where he last was, looks round for 40 s, and says that he's lost.
+
+### Tried by name
+
+**53 trips of 54 arrived,** on 29 Dec 2026, in the invented home of the trial below, with everything that made it difficult there. Half of the hall was marked, and he never went into it: his middle stayed 242 mm from it or more, and his bumper reaches 237. He touched nothing. Six of them were on a map that `mapping.py` had made. Half of the trips took 50 s or less, and the longest 112 s. On the one that failed, somebody walking in the hall was in his way, and he said so.
+
+    pixi run interface-way map FOLDER      # makes the map with mapping.py's own code
+    pixi run interface-way send FOLDER --surprises --times 2
+
+**Learnt: the trial can outrun ROS 2.** At five times real speed on a busy Mac he took four minutes for a few metres, and gave up once. At twice real speed the same trips took 45 s. So use `--times 2`, or nothing that it says about time counts.
+
+**What it can't do yet:** see the top of a low table, before order 75. Go to his charger by himself. Climb stairs, ever.
+
 ## Finding his way: the trial (order 65)
 
-Can ROS 2 map a home and drive him in it, on the owner's Mac, with this lidar and this body? **Yes, in simulation.** He has never done it with a real lidar, floor or home.
+Can ROS 2 map a home and drive him in it, on the owner's Mac, with this lidar and this body? **Yes, in simulation.** He has never done it with a real lidar, floor or home. What it became is above, "Finding his way".
 
 **Three jobs, and only the first is done once:**
 

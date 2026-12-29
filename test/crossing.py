@@ -539,3 +539,7 @@ class ADesk:
             life.desk.mended(life.adult, "robin", "a part that he hasn't got")
         with pytest.raises(Cant):
             life.desk.let_in(life.adult, "a version that there never was")
+
+    def test_he_cant_be_sent_to_a_place_that_there_isnt(self, life: Life) -> None:
+        with pytest.raises(Cant):
+            life.desk.go(life.adult, "a place that there never was")

@@ -12,18 +12,29 @@ ROBIN = ROOT / "src/robin"
 # change here. Those that could carry his words out, or show them, are for one file.
 HARMLESS = set(
     "asyncio calendar collections collections.abc contextlib dataclasses datetime enum "
-    "functools hashlib hmac json numpy numpy.typing pathlib re secrets statistics "
+    "functools hashlib hmac json math numpy numpy.typing pathlib re secrets statistics "
     "tomllib typing unicodedata robin.body.wire".split()
 )
 ONLY = {
     "agent/claude.py": {"anthropic", "anthropic.types", "httpx2", "logging", "os"},
-    "interface/faces_models.py": {"PIL", "math", "onnxruntime"},
+    "interface/faces_models.py": {"PIL", "onnxruntime"},
     "interface/hearing_models.py": {"onnxruntime", "sherpa_onnx"},
-    "interface/kokoro.py": {"io", "math", "mlx.core", "pickle", "zipfile"},
+    "interface/legs.py": {"robin.body.shape"},
+    "interface/maps.py": {"os", "tempfile"},
+    "interface/navigator.py": {
+        "os",
+        "signal",
+        "socket",
+        "subprocess",
+        "tempfile",
+        "threading",
+    },
+    "interface/kokoro.py": {"io", "mlx.core", "pickle", "zipfile"},
     "interface/pushover.py": {"httpx2", "logging"},
     "agent/meaning.py": {"onnxruntime"},
-    "agent/store.py": {"math", "os", "sqlite3", "time"},
+    "agent/store.py": {"os", "sqlite3", "time"},
     "interface/awake.py": {"os", "subprocess"},
+    "interface/reins.py": {"socket"},
     "interface/real.py": {"concurrent.futures", "robin.interface.say", "time"},
     "interface/senses.py": {
         "robin.body.battery_log",
@@ -33,9 +44,9 @@ ONLY = {
         "robin.body.versions",
         "robin.interface.say",  # to hand the mind its mouth, and never to say anything
     },
-    "interface/stills.py": {"PIL", "io", "math"},
+    "interface/stills.py": {"PIL", "io"},
     "interface/terminal.py": {"os", "threading"},
-    "interface/way.py": {"bisect", "math", "robin.body.shape"},
+    "interface/way.py": {"bisect", "robin.body.shape"},
     "interface/voice_models.py": {"ctypes", "espeakng_loader", "threading"},
     "joined.py": {"argparse", "sys", "tempfile"},
     "shared/config.py": {"os", "stat"},
@@ -50,6 +61,7 @@ APART = {
     "interface/enrol.py",
     "interface/fetch.py",
     "interface/measure_lens.py",
+    "interface/mapping.py",
     "interface/measure_link.py",
     "interface/record.py",
     "agent/desk.py",
@@ -90,6 +102,9 @@ MAY = {  # which files may use one of those
     "interface/hearing_models.py": {"open"},  # to read a model's words
     "interface/link.py": {"open", "write"},  # figures of the connection. No words
     "interface/stills.py": {"open", "save"},  # a picture, in memory. No words
+    "interface/maps.py": {"write"},  # places and marks, for their owner only
+    "interface/navigator.py": {"open", "write_bytes", "write_text"},  # a map, for ROS 2
+    "interface/reins.py": {"write"},  # how he stands, to the adults' pages
     "interface/lines.py": {"write_bytes"},  # the fixed lines, for their owner only
     "agent/store.py": {"open"},  # to make the file for its owner only
     "shared/config.py": {"open"},  # to read a key
@@ -101,6 +116,8 @@ SYSTEM = {
     ("agent/claude.py", "os"): {"environ"},
     ("agent/store.py", "os"): {"open", "close", "O_RDWR", "O_CREAT"},
     ("interface/awake.py", "os"): {"getpid"},
+    ("interface/maps.py", "os"): {"fdopen", "replace"},
+    ("interface/navigator.py", "os"): {"environ", "getpid", "killpg"},
     ("interface/terminal.py", "os"): {"read"},
     ("joined.py", "sys"): {"argv", "exit"},
     ("shared/config.py", "os"): {"fstat", "getuid"},

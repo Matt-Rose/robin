@@ -85,6 +85,8 @@ wheels may turn. Only the Pico's part exists so far.
 - **Nothing is written to the Pi's card, except by an update while the head says that its updating light shows.** At all other times the kernel refuses it,
   and he won't run on a card that isn't locked. Nothing that he hears or sees is ever written to it.
 - **No still goes to Claude unless somebody has called him,** by name, and that conversation is still open (the owner, 29 Dec 2026). `still` in `interface/senses.py` is the one place where a picture reaches his mind.
+- **A map is a plan of somebody's home.** Maps, and the names of places, stay beside his record. None in this repository, a log or an error.
+- **He goes only where he was sent, and after any stop only if he's sent again.** `Allow` and `Clear` come from an adult on the page, and never from words.
 - **`emulator/fake_sensors.cpp` never goes on a robot.** It reports a perfect floor, always.
 
 ## Running it
@@ -131,7 +133,8 @@ pixi run interface-from-photos LIBRARY OUT --person NAME=ID  # tagged photos to 
 pixi run interface-face-far FOLDER  # from how far away does he know a face? --dim: in poor light. FOLDER is private
 pixi run interface-link     # how good has the connection to him been, day by day? --measure keeps the figures, until Ctrl-C
 pixi run interface-lens right  # measures an eye's lens. --chart FILE.pdf first, to print
-pixi run interface-way map FOLDER  # can he find his way? Then drive FOLDER. Needs ROS 2, 3.1 GB: interface/README.md
+pixi run interface-map ground   # an adult steers him round, and he gets a map of that floor. Needs ROS 2, 3.1 GB: interface/README.md
+pixi run interface-way map FOLDER  # can he find his way? In simulation. Then send FOLDER --times 2
 pixi run interface-fetch    # once: the models that he hears and speaks with, 1.2 GB
 pixi run interface-record   # his two low-battery lines, for the Pi's card. Again whenever his voice or the words change
 pixi run interface-voices   # plays the voices he could have. --files makes them for a phone, --try says which are clear enough
@@ -186,7 +189,7 @@ changing `body/system/`, `start.py` or his dependencies, and `try-update` too wh
 | Interface: knowing a face | Works on photos | It knows the household on their own photos, whose names were mostly a photo program's guesses. Shrunk to what his cameras would show, it still names them 8 times in 10 at 2 m or 4 m, by which eye, and 5 in 10 in poor light. Whether it takes a stranger for one of them isn't clear yet. Nothing uses it until order 57. Never with his own cameras. `interface/README.md`, "Faces", `decisions.md` 41 |
 | Interface: where a camera looks | Works with pretend cameras | From a place in a picture, which way in the room, and how his head has to turn. Each lens is measured once with a printed chart. Nothing uses it until orders 41 and 57. Never with a real camera or head. `interface/README.md`, "Where a camera looks", `decisions.md` 47 |
 | Interface: timing the connection | Works with a pretend body | A few times a second, on the Mac: lost, late, silences, breaks and the difference between the two clocks, by the hour. Order 40 has to run it. Until then `interface-link --measure` does. Never with a real Pi or Wi-Fi. `interface/README.md`, "The connection, in figures" |
-| Interface: finding his way | Works in simulation (order 65) | ROS 2 runs on the owner's Mac. It mapped an invented home, and he got to where he was sent 108 times of 108, with slip, drift, gaps, moved chairs and somebody in the way, and touched nothing. It takes doors from 600 mm, and up to about 90 ms each way to the Mac. Nothing uses it yet, and never with a real lidar or floor. `interface/README.md`, "Finding his way: the trial", `decisions.md` 54 |
+| Interface: finding his way | Works in simulation, with the real ROS 2 | He's sent to a place by its name, and arrived 53 times of 54 in an invented home (order 78). His name, a word, the page or his button ends a trip, and he never sets off again by himself. An adult makes the map by steering him, names the places, and marks the stairs, which his lidar can't see. It takes doors from 600 mm, and up to about 90 ms each way to the Mac. His mind doesn't use it until order 40. Never with a real lidar or floor. `interface/README.md`, "Finding his way", `decisions.md` 54 and 58 |
 | Interface: the adults' pages | Work with his real mind, on invented records | Reading, deleting, settings, marks and switching him on, with a passkey, and never a password: `--invite` shows a code for a new phone. Faults and held updates are empty until order 40. They need a record that he has brought up to date, and have to be started again after each update. Never on a real phone. `interface/README.md`, "The adults' pages", `agent/README.md`, "What the pages ask of his mind", `decisions.md` 40 and 52 |
 | Agent and interface: the rest | Designed, and reviewed by the owner | Orders 37, 40 to 43, 46 and 53 to 58. `agent/README.md`, `decisions.md` 25 and 28 |
 | Everything else | Not started | |

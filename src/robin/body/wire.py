@@ -397,6 +397,9 @@ class Charge:
 type Two = tuple[float, float]  # left, right: his own
 
 
+ASLEEP = "he's asleep"  # in Wheels.waits. A Drive that asks him to move is enough
+FORBIDDEN = "no adult has allowed it"
+LOW = "his battery"
 DARK = "his eyes are dark"  # in Wheels.waits: send Eyes, and he can go
 
 

@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Driving{% endblock %}
+{% block main %}
+<h1>Driving</h1>
+<form method="post" action="/drive/stop"><button class="big">STOP</button></form>
+{% if now is none %}
+<p class="big now">He doesn't answer. Nobody can say from here whether he's moving. If he has to stop, press the button on his back.</p>
+{% elif not now.here %}
+<p>He isn't switched on, or can't be reached.</p>
+{% else %}
+<p>{% if now.going %}He's on his way.{% elif now.stop %}<strong class="now">Something has stopped him, and somebody has to look.</strong> {{ now.needs }}{% elif now.allowed %}He may drive, and is standing still.{% else %}He may not drive yet.{% endif %}
+{% if now.last and not now.going %}<span class="quiet">His last trip ended because {{ now.last }}.</span>{% endif %}</p>
+{% if now.stop %}
+<form method="post" action="/drive/clear"><input type="hidden" name="stop" value="{{ now.stop }}">
+<label><input type="checkbox" name="looked" value="yes" required> I've looked. Nothing is in his way, and he isn't at a step.</label>
+<button>He may go on</button></form>
+{% endif %}
+{% if now.allowed %}
+<form method="post" action="/drive/forbid"><button>He may not drive any more</button></form>
+{% else %}
+<form method="post" action="/drive/allow"><button>He may drive</button></form>
+<p class="quiet">That lasts until he's switched off. Then anybody in the room may send him somewhere, children too.</p>
+{% endif %}
+{% endif %}
+{% for w in unwritten %}<p class="now">{{ w }}</p>{% endfor %}
+<h2>Send him</h2>
+{% if no_map %}<p class="now">{{ no_map|capitalize }}.</p>{% endif %}
+{% for p in places %}
+<form method="post" action="/drive/go"><input type="hidden" name="place" value="{{ p }}"><button>{{ p }}</button></form>
+{% else %}
+<p>No places have been named yet.</p>
+{% endfor %}
+<p><a href="/plan">The plan of the home</a>, with its places and where he may not go</p>
+{% endblock %}

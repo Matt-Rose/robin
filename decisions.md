@@ -814,3 +814,16 @@ Proposed, made in work order 77. What crosses was agreed with the agent's planne
 - **No conversation outlives the mind.** The interface keeps him awake only while something still reads its news. So if the mind crashes, his ears close within a minute, and nobody has to notice.
 - **A body is given two sentences at most.** More would sound no better, and there would be more to take back.
 - **Learnt: the pretend voice was too kind.** Its pieces were short, and the real one's are longer than one message may be, so his voice crashed at the first real sentence. The pretend one makes long pieces too now.
+
+## 58. Finding the way is asked for, checked, and ended here, and ROS 2 only advises
+
+Proposed, made in work order 78. That children may send him is the owner's (29 Dec 2026), and so is that only an adult may allow him to drive.
+
+- **One place ends every trip,** whatever the reason, and it stops his wheels before it tells anybody. So a new reason can't forget to.
+- **ROS 2 isn't believed when it says that he's there, or where he is.** It goes on naming a place when he's lost. What his lidar sees has to fit the map, all the way.
+- **A stop from the page goes by a socket to his program,** and not through the record, where a lock could hold it up for 5 s. Even asking who the adults are waits for the record, so a stop is taken from whoever was signed in a moment ago. **Accepted:** somebody who was taken out of the list a minute ago could still stop him. They couldn't allow him to drive.
+- **It says "he has NOT been told" whenever it isn't sure.** Rejected: "stopping...", which looks like success.
+- **Where he may not go is on the planner's map only.** He finds himself on the other, or he'd miss walls that aren't there. A second check, in `legs.py`, ends the trip if the planner leads him into one all the same.
+- **He takes it that he's where he last was,** and checks that by looking. Rejected for now: finding himself anywhere on the map, because two rooms may look alike to a lidar. An adult can show him.
+- **The plan is touched as a picture that's a form's button.** Browsers then send where it was touched, so the page needs no script.
+- **ROS 2 starts with the first trip, and ends 10 minutes after the last.** Rejected: keeping it running for as long as he may drive, for 1 GB of a Mac that has 16.

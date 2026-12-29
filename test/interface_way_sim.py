@@ -47,7 +47,71 @@ RUGS = (  # mm: x from, to, y from, to
 )
 
 
-class Way:
+class Hardly:
+    """The simulated Robin in the home, with all that makes it difficult."""
+
+    def __init__(self, seed: int, hard: Hard = EASY, door: float = DOOR) -> None:
+        self.w = World(seed, pico=Robot(battery_mv=13_200), sensing=True)
+        assert self.w.pico
+        self.w.lidar.room = self.w.pico.room = home(door)
+        self.hard, self.random = hard, random.Random(seed)
+        self.w.net.delay = hard.delay
+        self.w.gyro.pose = self._as_the_gyro_has_it
+        self._gap = math.inf, math.inf  # from when until when, by the clock
+
+    def set_off(self) -> None:
+        """Until he may drive. It takes longer when the Mac is far away."""
+        self.w.run(1200)
+        self.w.mac.say(Allow(True))
+        self.w.mac.going = 0, 0.01
+        told: list[Wheels] = []
+        for _ in range(20):
+            self.w.run(500)
+            told = self.w.got(Wheels)[-1:]
+            if told and told[0].state == "run":
+                break
+            self.w.mac.say(Eyes(Eye.RIGHT))
+        else:
+            raise AssertionError(f"he won't set off: {told}")
+        self.w.run(1000)
+        self.w.mac.heard.clear()
+
+    @property
+    def pose(self) -> tuple[float, float, float]:
+        """Where he really is, in m."""
+        x, y, heading = self.w.pose()
+        return (x + BEGIN[0]) / 1000, (y + BEGIN[1]) / 1000, heading
+
+    def _as_the_gyro_has_it(self) -> tuple[float, float, float]:
+        x, y, heading = self.w.pose()
+        drifted = math.radians(self.hard.drift) * self.w.ms / 60_000
+        return x, y, heading * (1 + self.hard.scale) + drifted
+
+    def make_it_hard(self) -> None:
+        h, now = self.hard, self.w.clock()
+        x, y, _ = self.w.pose()
+        rug = any(a < x < b and c < y < d for a, b, c, d in RUGS)
+        assert self.w.pico
+        self.w.pico.set("slip_left", h.slip if rug else 0)
+        self.w.pico.set("slip_right", h.slip + h.uneven if rug else 0)
+        if h.gap and (now > self._gap[1] or self._gap[0] == math.inf):
+            begins = now + self.random.expovariate(1 / h.every)
+            self._gap = begins, begins + self.random.uniform(0.05, h.gap)
+        self.w.net.stalled = self._gap[0] <= now < self._gap[1]
+
+    def by_hand(self, x: float, y: float) -> bool:
+        """Drive towards there, in mm, as a person would who sees him. There yet?"""
+        px, py, heading = self.pose
+        dx, dy = x / 1000 - px, y / 1000 - py
+        if math.hypot(dx, dy) < 0.08:
+            return True
+        off = math.remainder(math.atan2(dy, dx) - heading, math.tau)
+        speed = 0.0 if abs(off) > 0.5 else FASTEST * math.cos(off)
+        self.w.mac.going = 1000 * speed, max(-0.9, min(0.9, 2 * off))
+        return False
+
+
+class Way(Hardly):
     """`bridge` is called with where to listen, and has to start interface/way/."""
 
     def __init__(
@@ -58,13 +122,7 @@ class Way:
         hard: Hard = EASY,
         door: float = DOOR,
     ) -> None:
-        self.w = World(seed, pico=Robot(battery_mv=13_200), sensing=True)
-        assert self.w.pico
-        self.w.lidar.room = self.w.pico.room = home(door)
-        self.hard, self.random = hard, random.Random(seed)
-        self.w.net.delay = hard.delay
-        self.w.gyro.pose = self._as_the_gyro_has_it
-        self._gap = math.inf, math.inf  # from when until when, by the clock
+        super().__init__(seed, hard, door)
         self.odometry = Odometry()
         self.turns = Turns(self.odometry)
         self.wanted = 0.0, 0.0  # by navigation, m/s and radians a second
@@ -92,53 +150,13 @@ class Way:
         self.line.sendall(json.dumps(what).encode() + b"\n")
         self.line.setblocking(False)
 
-    def set_off(self) -> None:
-        """Until he may drive. It takes longer when the Mac is far away."""
-        self.w.run(1200)
-        self.w.mac.say(Allow(True))
-        self.w.mac.going = 0, 0.01
-        told: list[Wheels] = []
-        for _ in range(20):
-            self.w.run(500)
-            told = self.w.got(Wheels)[-1:]
-            if told and told[0].state == "run":
-                break
-            self.w.mac.say(Eyes(Eye.RIGHT))
-        else:
-            raise AssertionError(f"he won't set off: {told}")
-        self.w.run(1000)
-        self.w.mac.heard.clear()
-
     @property
     def thinks(self) -> Place | None:
         """Where he is on the map, by his own account."""
         return self.on_map.place(self.odometry.newest)
 
-    @property
-    def pose(self) -> tuple[float, float, float]:
-        """Where he really is, in m."""
-        x, y, heading = self.w.pose()
-        return (x + BEGIN[0]) / 1000, (y + BEGIN[1]) / 1000, heading
-
-    def _as_the_gyro_has_it(self) -> tuple[float, float, float]:
-        x, y, heading = self.w.pose()
-        drifted = math.radians(self.hard.drift) * self.w.ms / 60_000
-        return x, y, heading * (1 + self.hard.scale) + drifted
-
-    def _make_it_hard(self) -> None:
-        h, now = self.hard, self.w.clock()
-        x, y, _ = self.w.pose()
-        rug = any(a < x < b and c < y < d for a, b, c, d in RUGS)
-        assert self.w.pico
-        self.w.pico.set("slip_left", h.slip if rug else 0)
-        self.w.pico.set("slip_right", h.slip + h.uneven if rug else 0)
-        if h.gap and (now > self._gap[1] or self._gap[0] == math.inf):
-            begins = now + self.random.expovariate(1 / h.every)
-            self._gap = begins, begins + self.random.uniform(0.05, h.gap)
-        self.w.net.stalled = self._gap[0] <= now < self._gap[1]
-
     def step(self, ms: int = 10) -> None:
-        self._make_it_hard()
+        self.make_it_hard()
         self.w.run(ms)
         heard, self.w.mac.heard = self.w.mac.heard, []
         for m in heard:
@@ -179,6 +197,8 @@ class Way:
                     self.wanted_at = self.w.clock()
                 case {"at": [at, x, y, heading]}:
                     self.on_map.told(Place(at, x, y, heading))
+                case {"ready": _}:
+                    pass  # this one reads the manager's log
                 case {"done": how}:
                     self.done = how
                 case what:
@@ -210,17 +230,6 @@ class Way:
         if self.told and self.told.waits == "his eyes are dark":
             self.w.mac.say(Eyes(Eye.RIGHT))
 
-    def by_hand(self, x: float, y: float) -> bool:
-        """Drive towards there, in mm, as a person would who sees him. There yet?"""
-        px, py, heading = self.pose
-        dx, dy = x / 1000 - px, y / 1000 - py
-        if math.hypot(dx, dy) < 0.08:
-            return True
-        off = math.remainder(math.atan2(dy, dx) - heading, math.tau)
-        speed = 0.0 if abs(off) > 0.5 else FASTEST * math.cos(off)
-        self.w.mac.going = 1000 * speed, max(-0.9, min(0.9, 2 * off))
-        return False
-
 
 class Surprises:
     """What isn't on his map: a chair that somebody has moved, and somebody who walks up
@@ -234,7 +243,7 @@ class Surprises:
     BOXED = 20_000  # ms
     FROM, TO, SIDE = -500.0, 7600.0, 330.0
 
-    def __init__(self, way: Way) -> None:
+    def __init__(self, way: Hardly) -> None:
         self._way, self._x, self._dir = way, self.TO, -1
         self._ms = self._walked = way.w.ms
         self._room = way.w.lidar.room
@@ -280,9 +289,9 @@ class Pace:
     """Keeps a simulation to so many times real time, so that ROS 2 can follow."""
 
     def __init__(self, times: float, clock: Callable[[], float]) -> None:
-        self._times, self._clock = times, clock
+        self.times, self._clock = times, clock
         self._began, self._from = time.monotonic(), clock()
 
     def wait(self) -> None:
-        due = self._began + (self._clock() - self._from) / self._times
+        due = self._began + (self._clock() - self._from) / self.times
         time.sleep(max(0.0, due - time.monotonic()))

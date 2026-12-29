@@ -2,6 +2,7 @@
 
     pixi run interface-way map FOLDER --hard ordinary --seed 1
     pixi run interface-way drive FOLDER --hard ordinary --seed 2 --trips 10
+    pixi run interface-way send FOLDER --hard ordinary --seed 3 --trips 10
 
 `map`: somebody walks him round the invented home, and ROS 2 makes a map of it. FOLDER
 gets the map, what each program said, and how far the map is from the truth.
@@ -10,6 +11,9 @@ gets the map, what each program said, and how far the map is from the truth.
 
 `drive`: he finds his own way on the map that's in FOLDER, from place to place. A trip
 counts if he really is there, whatever he believes.
+
+`send`: the same, but as his mind does it (order 78): `Legs` in between.py is told the
+name of a place, and half of the hall is marked as somewhere that he may not go.
 """
 
 import argparse
@@ -28,13 +32,27 @@ from dataclasses import asdict, replace
 from pathlib import Path
 
 from interface_home import DOOR, PLACES, ROUND, home
-from interface_way_sim import EASY, NASTY, ORDINARY, Hard, Pace, Surprises, Way
+from interface_way_sim import (
+    EASY,
+    NASTY,
+    ORDINARY,
+    Hard,
+    Hardly,
+    Pace,
+    Surprises,
+    Way,
+)
 from room import Leg, Step, Upright
 
-from robin.body.wire import Clear
+from robin.between import Going, Why
+from robin.body.wire import Clear, FromMac, Gyro, Slice, Wheels
+from robin.interface.legs import STEP, HisLegs
+from robin.interface.mapping import Mapper
+from robin.interface.maps import WIDE, Floor, Maps, Mark, Stands
+from robin.interface.navigator import ROS, WAY, Navigator, commands, to_map
 from robin.interface.way import Plan
 
-ROS = Path(__file__).resolve().parents[1] / "interface/way"
+AT = str(ROS / "pixi.toml")
 HARD: Mapping[str, Hard] = {"easy": EASY, "ordinary": ORDINARY, "nasty": NASTY}
 SEEN = 186  # mm. What the lidar can see
 TIMES = 5.0  # as fast as real time
@@ -60,7 +78,7 @@ class Ros:
     def start(self, name: str, *command: str) -> subprocess.Popen[bytes]:
         with (self._folder / f"{name}.log").open("wb") as log:
             started = subprocess.Popen(
-                ["pixi", "run", "--manifest-path", str(ROS / "pixi.toml"), *command],
+                ["pixi", "run", "--manifest-path", AT, *command],
                 env=self._env,
                 stdout=log,
                 stderr=subprocess.STDOUT,
@@ -74,7 +92,7 @@ class Ros:
 
     def do(self, *command: str) -> str:
         done = subprocess.run(
-            ["pixi", "run", "--manifest-path", str(ROS / "pixi.toml"), *command],
+            ["pixi", "run", "--manifest-path", AT, *command],
             env=self._env,
             capture_output=True,
             text=True,
@@ -126,7 +144,7 @@ def together(
     # The name of a socket may only be 104 long.
     with tempfile.TemporaryDirectory(dir="/tmp") as short:
         try:
-            bridge = str(ROS / "bridge.py")
+            bridge = str(WAY / "bridge.py")
             way = Way(
                 seed,
                 Path(short) / "way",
@@ -145,68 +163,54 @@ def void(_: object) -> None:
     pass
 
 
-def activate(ros: Ros, node: str) -> None:
-    for step in "configure", "activate":
-        said = ""
-        for _ in range(4):  # on a busy Mac they may not find each other at once
-            how = "--no-daemon", "--spin-time", "4"
-            said = ros.do("ros2", "lifecycle", "set", *how, node, step)
-            if "successful" in said:
-                break
-        else:
-            raise SystemExit(f"{node} won't {step}: {said[-300:]}")
-
-
 def make_map(
     folder: Path, seed: int, hard: Hard, times: float, door: float
 ) -> dict[str, object]:
-    with together(folder, seed, hard, door) as (ros, way):
-        settings = str(ROS / "mapping.yaml")
-        ros.node(
-            *("slam_toolbox", "async_slam_toolbox_node", "--ros-args"),
-            *("-r", "__node:=slam_toolbox", "--params-file", settings),
-        )
-        pace = Pace(times, way.w.clock)
+    """As `interface-map` does, with somebody who steers well."""
+    sim = Hardly(seed, hard, door)
+    logs = folder / "map"
+    logs.mkdir(parents=True, exist_ok=True)
+    navigator = Navigator(to_map, logs)
+    mapper = Mapper(navigator, sim.w.clock)
+    pace = Pace(1, sim.w.clock)
 
-        def run(steps: int) -> None:
-            for _ in range(steps):
-                way.step()
-                pace.wait()
+    def run(steps: int) -> None:
+        for _ in range(steps):
+            sim.make_it_hard()
+            sim.w.run(10)
+            heard, sim.w.mac.heard = sim.w.mac.heard, []
+            for m in heard:
+                mapper.hear(m)
+            mapper.tick()
+            pace.wait()
 
-        run(100)
-        activate(ros, "/slam_toolbox")
-        pace = Pace(times, way.w.clock)
-        began = way.w.clock()
+    try:
+        sim.set_off()
+        sim.w.mac.going = 0, 0
+        while not mapper.ready:
+            if not navigator.alive or sim.w.clock() > 200:
+                raise SystemExit(f"ROS 2 won't start: {logs}")
+            run(10)
+        pace, began = Pace(times, sim.w.clock), sim.w.clock()
         for place in ROUND:
             for _ in range(15_000):
-                if way.by_hand(*place):
+                if sim.by_hand(*place):
                     break
                 run(1)
             else:
-                raise SystemExit(f"He never got to {place}. He's at {way.pose}.")
-        way.w.mac.going = 0, 0
+                raise SystemExit(f"He never got to {place}. He's at {sim.pose}.")
+        sim.w.mac.going = 0, 0
         run(300)
-        took = way.w.clock() - began
-        x, y, heading = way.pose
-        said = way.odometry.place(way.odometry.newest)
-        assert said
-        saver = ros.node(
-            *("nav2_map_server", "map_saver_cli", "-f", str(folder / "home")),
-            *("--ros-args", "-p", "map_subscribe_transient_local:=true"),
-            *("-p", "save_map_timeout:=15.0"),
-        )
-        end = time.monotonic() + 20
-        while saver.poll() is None and time.monotonic() < end:
-            run(5)
-        ros.do(
-            *("ros2", "service", "call", "/slam_toolbox/serialize_map"),
-            "slam_toolbox/srv/SerializePoseGraph",
-            f"{{filename: '{folder / 'home'}'}}",
-        )
+        stands = mapper.save(folder)
+        x, y, heading = sim.pose
+        assert stands
+    finally:
+        navigator.close()
+        navigator.ended.wait(20)
     return {
-        "seconds": round(took),
-        "own_reckoning_mm": round(1000 * math.hypot(x - said.x, y - said.y)),
-        "own_reckoning_degrees": round(math.degrees(heading - said.heading), 1),
+        "seconds": round(sim.w.clock() - began),
+        "thinks_he_is_off_mm": round(1000 * math.hypot(x - stands.x, y - stands.y)),
+        "and_turned_degrees": round(math.degrees(heading - stands.heading), 1),
         **score(folder / "home.yaml", door),
     }
 
@@ -221,7 +225,7 @@ def drive(
     what: str,
     via: str,
 ) -> dict[str, object]:
-    settings = str(ROS / "finding.yaml")
+    settings = str(WAY / "finding.yaml")
     logs = folder / f"drive-{seed}"
     r = random.Random(seed)
     drawn = [(x / 1000, y / 1000) for x, y in marks(folder / "home.yaml")[0]]
@@ -249,6 +253,12 @@ def drive(
         more = "--ros-args", "--params-file", settings
         yaml = f"yaml_filename:={folder / 'home.yaml'}"
         ros.node("nav2_map_server", "map_server", *more, "-p", yaml)
+        # The planner's map, which has no marks on it here.
+        ros.start(
+            "barred_server",
+            *("ros2", "run", "nav2_map_server", "map_server", *more),
+            *("-r", "__node:=barred_server", "-p", yaml),
+        )
         for package, program in (
             ("nav2_amcl", "amcl"),
             ("nav2_planner", "planner_server"),
@@ -257,7 +267,7 @@ def drive(
             ("nav2_bt_navigator", "bt_navigator"),
             ("nav2_lifecycle_manager", MANAGER),
         ):
-            tree = f"default_nav_to_pose_bt_xml:={ROS / 'patient.xml'}"
+            tree = f"default_nav_to_pose_bt_xml:={WAY / 'patient.xml'}"
             its = ["-p", tree] if program == "bt_navigator" else []
             ros.node(package, program, *more, *its)
         if what == "lose":
@@ -307,6 +317,138 @@ def drive(
         "of": trips,
         "memory_mb": kb // 1024,
         "cores": round(share, 2),
+        "trips": found,
+    }
+
+
+HALL = Mark(((3.6, 0.1), (4.2, 0.1), (4.2, 0.6), (3.6, 0.6)))  # half of its width
+
+
+class Sent:
+    """The simulated Robin, with `HisLegs` and the real ROS 2 at the Mac's end."""
+
+    name = "robin-1"
+
+    def __init__(
+        self, folder: Path, logs: Path, seed: int, hard: Hard, door: float
+    ) -> None:
+        self.sim = Hardly(seed, hard, door)
+        self.maps = Maps(folder / "maps")
+        self.went: list[Going] = []
+        self.finders: list[Navigator] = []
+        self._logs = logs
+
+        def finder(floor: Floor) -> Navigator:
+            self.finders.append(Navigator(lambda line: commands(floor, line), logs))
+            return self.finders[-1]
+
+        def fail(e: BaseException) -> None:
+            raise e
+
+        self.legs = HisLegs(
+            self.maps.floor,
+            finder,
+            self.sim.w.clock,
+            lambda s: void(self.maps.change("ground", stands=s)),
+            fail,
+        )
+        self.legs.tells(self.went.append)
+        self.nearest = math.inf  # to the mark
+        self.w = self.sim.w
+        self.w.run(1200)
+        self.legs.here(self)
+        self.legs.allow(True)
+        self.steps(100)
+
+    def say(self, m: FromMac) -> None:
+        self.w.mac.say(m)
+
+    def steps(self, n: int) -> None:
+        for _ in range(n):
+            self.sim.make_it_hard()
+            self.w.run(10)
+            heard, self.w.mac.heard = self.w.mac.heard, []
+            for m in heard:
+                if isinstance(m, Wheels | Gyro | Slice):
+                    self.legs.hear(m)
+            if self.w.ms % round(1000 * STEP) == 0:
+                self.legs.tick()
+            x, y, _ = self.sim.pose
+            self.nearest = min(self.nearest, HALL.near(x, y))
+
+
+def mapped(folder: Path) -> None:
+    """The map, with its places named and marked, as an adult does it on a page."""
+    ground = folder / "maps/ground"
+    ground.mkdir(parents=True, exist_ok=True)
+    for kind in "yaml", "pgm":
+        (ground / f"home.{kind}").write_bytes((folder / f"home.{kind}").read_bytes())
+    named = {k: (x / 1000, y / 1000) for k, (x, y) in PLACES.items()}
+    Maps(folder / "maps").change(
+        "ground", places=named, marks=[HALL], stands=Stands(0.1, -0.1, 0.1)
+    )
+
+
+def send(
+    folder: Path, seed: int, hard: Hard, times: float, trips: int, surprises: bool
+) -> dict[str, object]:
+    logs = folder / f"send-{seed}"
+    logs.mkdir(parents=True, exist_ok=True)
+    mapped(folder)
+    door = json.loads(next(folder.glob("map-*.json")).read_text())["door"]
+    r = random.Random(seed)
+    s = Sent(folder, logs, seed, hard, door)
+    new = Surprises(s.sim) if surprises else None
+    # ROS 2 takes as long to start however fast the clock runs.
+    pace, robot = Pace(1, s.w.clock), s.w.pico
+    assert robot
+    found: list[dict[str, object]] = []
+    last = ""
+    try:
+        for _ in range(trips):
+            last = r.choice([p for p in PLACES if p != last])
+            began, on_the_way, first = s.w.clock(), 0.0, len(s.went)
+            assert s.legs.go(last) is None, s.legs.cant()
+            while s.legs.going:
+                if new:
+                    new.step()
+                s.steps(1)
+                pace.wait()
+                if not on_the_way and len(s.went) > first:
+                    on_the_way = s.w.clock() - began
+                if s.finders[0].ready and pace.times != times:
+                    pace = Pace(times, s.w.clock)
+            x, y, _ = s.sim.pose
+            tx, ty = PLACES[last]
+            off = math.dist((x, y), (tx / 1000, ty / 1000))
+            why, told = s.went[-1].why, s.legs.told
+            found.append(
+                {
+                    "to": last,
+                    "there": why is None and off < CLOSE,
+                    "why": why and why.name,
+                    "off_mm": round(1000 * off),
+                    "seconds": round(s.w.clock() - began),
+                    "found_himself_after": round(on_the_way, 1),
+                    "because": told.because if told else (),
+                    "nearest_mark_mm": round(1000 * s.nearest),
+                    "touched": {k: round(v) for k, v in robot.touched.items()},
+                }
+            )
+            print(json.dumps(found[-1]), flush=True)
+            if why in (Why.STOPPED, Why.BUTTON):
+                # Somebody looks, and lets him go on.
+                s.legs.clear(s.legs.stop_number)
+            s.steps(100)
+    finally:
+        s.legs.close()
+        for f in s.finders:
+            f.ended.wait(20)
+    return {
+        "there": sum(bool(t["there"]) for t in found),
+        "of": trips,
+        "never_on_the_mark": s.nearest >= WIDE - 0.004,
+        "nearest_mark_mm": round(1000 * s.nearest),
         "trips": found,
     }
 
@@ -497,7 +639,7 @@ def score(file: Path, door: float) -> dict[str, object]:
 
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("what", choices=["map", "drive", "lose"])
+    p.add_argument("what", choices=["map", "drive", "lose", "send"])
     p.add_argument("folder", type=Path)
     p.add_argument("--hard", choices=[*HARD], default="ordinary")
     p.add_argument("--seed", type=int, default=1)
@@ -518,6 +660,8 @@ def main() -> None:
     if a.what == "map":
         found["door"] = a.door
         found |= make_map(folder, a.seed, hard, a.times, a.door)
+    elif a.what == "send":
+        found |= send(folder, a.seed, hard, a.times, a.trips, a.surprises)
     else:
         found |= drive(
             folder, a.seed, hard, a.times, a.trips, a.surprises, a.what, a.via

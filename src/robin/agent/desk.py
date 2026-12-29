@@ -74,6 +74,7 @@ from robin.between import (
     Fault,
     Heading,
     Held,
+    Order,
     Piece,
     Raised,
     Remembered,
@@ -457,6 +458,14 @@ class RealDesk:
     def held(self) -> Sequence[Held]:
         with self._record():
             return []
+
+    def go(self, by: str, place: str) -> None:
+        with self._record():
+            raise Cant("he can't be sent anywhere from here yet")
+
+    def drove(self, by: str, what: Order) -> None:
+        with self._record():
+            raise Cant("it can't be written down yet")
 
     def let_in(self, by: str, name: str) -> None:
         with self._record():

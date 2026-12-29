@@ -39,6 +39,8 @@ WHERE = "interface/where.py"
 CHART = "interface/chart.py"
 MEASURE = "interface/measure_lens.py"
 RECORD = "interface/record.py"
+LEGS, MAPS = "interface/legs.py", "interface/maps.py"
+REINS, NAVIGATOR = "interface/reins.py", "interface/navigator.py"
 SENSES = "interface/senses.py"
 STILLS = "interface/stills.py"
 AWAKE = "interface/awake.py"
@@ -139,8 +141,8 @@ SABOTAGE: list[Rule] = [
     (
         "senses: sleeps before he has said goodbye",
         SENSES,
-        "if self._sleep and self._here and not mouth.busy:",
-        "if self._sleep and self._here:",
+        "if self._sleep and self._here and not mouth.busy and not self._going:",
+        "if self._sleep and self._here and not self._going:",
     ),
     (
         "senses: he's kept awake for nobody",
@@ -159,6 +161,199 @@ SABOTAGE: list[Rule] = [
         SENSES,
         "        self._tell_health(body)\n",
         "",
+    ),
+    (
+        "legs: he goes on after somebody stopped him",
+        LEGS,
+        "        trip, self._trip = self._trip, None\n        assert trip\n",
+        "        trip = self._trip\n        assert trip\n",
+    ),
+    (
+        "legs: a stop waits for the next request to run out",
+        LEGS,
+        "        self._halt()\n        now = self._clock()\n",
+        "        now = self._clock()\n",
+    ),
+    (
+        "legs: the finder isn't told to forget it",
+        LEGS,
+        "self._tell(cancel=True)",
+        "pass",
+    ),
+    (
+        "legs: a stop while he stands isn't told",
+        LEGS,
+        '            self._went(Going("", False, why))',
+        "            pass",
+    ),
+    (
+        "legs: an old wish of the finder counts",
+        LEGS,
+        "fresh = now - self._wanted < FRESH",
+        "fresh = True",
+    ),
+    (
+        "legs: he believes that he's there",
+        LEGS,
+        "if there and p and math.hypot(p.x - x, p.y - y) < CLOSE:",
+        "if there:",
+    ),
+    (
+        "legs: he sets off before he knows where he is",
+        LEGS,
+        "if trip.knows is None or now - trip.knows > DOUBT:",
+        "if trip.knows and now - trip.knows > DOUBT:",
+    ),
+    (
+        "legs: he goes on when he's lost",
+        LEGS,
+        "if trip.knows is None or now - trip.knows > DOUBT:",
+        "if trip.knows is None:",
+    ),
+    (
+        "legs: he never says that he's lost",
+        LEGS,
+        "        if now - trip.knows > LOST:\n            return Why.LOST\n",
+        "",
+    ),
+    (
+        "legs: he drives into a marked place",
+        LEGS,
+        "if self._into_a_mark(speed, turn):",
+        "if False:",
+    ),
+    (
+        "legs: he looks for a mark only where he stands",
+        LEGS,
+        "SOON = 0.6",
+        "SOON = 0.0",
+    ),
+    (
+        "legs: a new mark waits for the next start",
+        LEGS,
+        "(f.folder, f.drawn, f.marks) == (floor.folder, floor.drawn, floor.marks)",
+        "(f.folder, f.drawn) == (floor.folder, floor.drawn)",
+    ),
+    (
+        "legs: as fast as the finder likes",
+        LEGS,
+        "min(most, max(-most, speed))",
+        "speed",
+    ),
+    (
+        "legs: he doesn't notice that his wheels are silent",
+        LEGS,
+        "if self._trip and now - max(self._came, self._trip.began) > SILENT:",
+        "if False:",
+    ),
+    (
+        "legs: he doesn't notice that the finder died",
+        LEGS,
+        "if not self._finder.alive:",
+        "if False:",
+    ),
+    (
+        "legs: a stop can be cleared by any number",
+        LEGS,
+        "or w.stop != stop:",
+        "or False:",
+    ),
+    (
+        "legs: a flat battery is only a broken part",
+        LEGS,
+        "LOW: Why.BATTERY",
+        "ASLEEP: Why.BATTERY",
+    ),
+    (
+        "legs: a place's name is in an error",
+        LEGS,
+        'raise KeyError("there\'s no such place")',
+        "raise KeyError(place)",
+    ),
+    (
+        "legs: his name doesn't stop him",
+        SENSES,
+        "self._with_legs(lambda x: x.stopped(Why.CALLED))",
+        "pass",
+    ),
+    ("legs: the end of a conversation stops him", SENSES, " and not self._going:", ":"),
+    (
+        "legs: if they break, so does all of him",
+        SENSES,
+        "            self._parts.crashed(e)\n            body = legs.body",
+        "            raise\n            body = legs.body",
+    ),
+    (
+        "maps: a floor whose marks can't be read is used without them",
+        MAPS,
+        'raise NoMap("the places and marks of a floor can\'t be read") from None',
+        "return Floor(folder, marks, cell)",
+    ),
+    (
+        "maps: a floor's name leads somewhere else",
+        MAPS,
+        "if not FLOOR.fullmatch(floor):",
+        "if False:",
+    ),
+    (
+        "maps: a place is shown in a repr",
+        MAPS,
+        "places: Mapping[str, Point] = field(repr=False, ",
+        "places: Mapping[str, Point] = field(",
+    ),
+    (
+        "maps: his marks aren't given to the planner",
+        NAVIGATOR,
+        "                barred[j * wide + i] = 0",
+        "                pass",
+    ),
+    (
+        "maps: a program of ROS 2 is left running",
+        NAVIGATOR,
+        "for how in signal.SIGTERM, signal.SIGKILL:",
+        "for how in (signal.SIGTERM,):",
+    ),
+    (
+        "page: a stop waits for his record",
+        PAGES,
+        "        if path != STOP:\n            await sync()",
+        "        await sync()",
+    ),
+    (
+        "page: it looks as if he had been stopped",
+        PAGES,
+        "by, done, now = _by(request), False, None",
+        "by, done, now = _by(request), True, None",
+    ),
+    (
+        "page: a stop is cleared though nobody looked",
+        PAGES,
+        'if form.get("looked") != ["yes"]:',
+        "if False:",
+    ),
+    (
+        "page: nobody hears that it wasn't written down",
+        PAGES,
+        "            unwritten.append(",
+        "            str(",
+    ),
+    (
+        "page: a plan without a recent sign-in",
+        PAGES,
+        "fresh(request)\n        f = await planned(floor)\n        return Response(",
+        "f = await planned(floor)\n        return Response(",
+    ),
+    (
+        "page: a stop is done though no body was there",
+        REINS,
+        "                return self._legs.told is not None",
+        "                return True",
+    ),
+    (
+        "page: anybody on the Mac can reach his wheels",
+        REINS,
+        "        path.parent.chmod(0o700)",
+        "        path.parent.chmod(0o755)",
     ),
     (
         "senses: he isn't kept awake",

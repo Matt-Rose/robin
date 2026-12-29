@@ -29,8 +29,11 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from jinja2 import Environment, FileSystemLoader, StrictUndefined
+from starlette.background import BackgroundTask
 
-from robin.between import Cant, Desk, Desks, Kind, Setting, Value
+from robin.between import Cant, Desk, Desks, Kind, Order, Setting, Value
+from robin.interface.maps import Floor, Maps, NoMap
+from robin.interface.pages import plan
 from robin.interface.pages.accounts import (
     LONGEST_IN,
     Accounts,
@@ -39,6 +42,7 @@ from robin.interface.pages.accounts import (
     Session,
 )
 from robin.interface.pages.passkeys import No, Passkeys, Site
+from robin.interface.reins import Now, Silent, ask
 from robin.shared.log import Event, Log
 
 HERE = Path(__file__).parent
@@ -47,6 +51,7 @@ PUBLIC = frozenset(
     for page in ("sign-in", "welcome")
     for step in ("", "/ask", "/answer")
 )
+STOP = "/drive/stop"  # waits for nothing but whether somebody's signed in
 STATIC = "/static/"  # the look of the pages, and passkeys.js. The same for everybody
 MOST = 64 << 10  # bytes that anybody may send
 SOME = 30  # conversations on a page
@@ -227,6 +232,7 @@ def pages(
     site: Site,
     log: Log,
     again: float = AGAIN,
+    record: Path | None = None,  # its folder: his program answers there, and his maps
 ) -> FastAPI:
     desk, who = Lane(desks), Lane(accounts)
 
@@ -242,6 +248,7 @@ def pages(
     safe = site.origin.startswith("https://")
     cookie = "__Host-robin" if safe else "robin"  # a browser then insists on TLS
     looked = [-again]
+    unwritten: list[str] = []  # what was asked of his wheels, and isn't in the record
     unsure = [""]  # why the mind couldn't say who the adults are, if it couldn't
 
     def show(
@@ -304,7 +311,8 @@ def pages(
                 return problem(request, 413, "That's too much at once.")
         if path.startswith(STATIC):
             return None
-        await sync()
+        if path != STOP:
+            await sync()
         if token := request.cookies.get(cookie):
             request.state.session = await who(lambda a: a.session(token))
         if request.state.session is not None or path in PUBLIC:
@@ -603,6 +611,146 @@ def pages(
         body, part = (form.get(x, [""])[0] for x in ("body", "part"))
         await desk(lambda d: d.mended(_by(request), body, part))
         return go("/")
+
+    # ---- his wheels ----
+
+    def maps() -> Maps:
+        if record is None:
+            raise Cant("these pages weren't told where his maps are")
+        return Maps(record / "maps")
+
+    async def wheels(order: Order | None = None, stop: int = 0) -> tuple[Now, bool]:
+        """Straight to his program. Silent, if it doesn't answer."""
+        if record is None:
+            raise Silent("nobody knows where he is")
+        return await asyncio.to_thread(ask, record, order, stop)
+
+    async def written(by: str, order: Order) -> None:
+        """Afterwards, so that it holds nothing up."""
+        try:
+            await desk(lambda d: d.drove(by, order))
+        except Cant as e:
+            unwritten.append(
+                f"That somebody asked for '{order}' isn't written down: {e}."
+            )
+            del unwritten[:-5]
+
+    async def driving(request: Request, order: Order, stop: int = 0) -> Response:
+        by, done, now = _by(request), False, None
+        try:
+            now, done = await wheels(order, stop)
+        except Silent:
+            pass
+        answer = show(
+            request,
+            "did",
+            200 if done else 503,
+            done=done,
+            answers=now is not None,
+            order=order,
+            Order=Order,
+        )
+        if done:
+            answer.background = BackgroundTask(written, by, order)
+        return answer
+
+    @app.get("/drive")
+    async def _(request: Request) -> Response:
+        now, places, no_map = None, list[str](), ""
+        try:
+            now, _ = await wheels()
+        except Silent:
+            pass
+        try:
+            floor = await asyncio.to_thread(lambda: maps().floor())
+            places = sorted(floor.places) if floor else []
+        except NoMap as e:
+            no_map = str(e)
+        return show(
+            *(request, "drive"),
+            now=now,
+            places=places,
+            no_map=no_map,
+            unwritten=unwritten,
+        )
+
+    @app.post(STOP)
+    async def _(request: Request) -> Response:
+        return await driving(request, Order.STOP)
+
+    @app.post("/drive/allow")
+    async def _(request: Request) -> Response:
+        return await driving(request, Order.ALLOW)
+
+    @app.post("/drive/forbid")
+    async def _(request: Request) -> Response:
+        return await driving(request, Order.FORBID)
+
+    @app.post("/drive/clear")
+    async def _(request: Request) -> Response:
+        form = await _form(request)
+        if form.get("looked") != ["yes"]:
+            raise Refused("Somebody has to have looked first.")
+        number = form.get("stop", [""])[0]
+        if not number.isdecimal():
+            raise Refused("Which stop?")
+        return await driving(request, Order.CLEAR, int(number))
+
+    @app.post("/drive/go")
+    async def _(request: Request) -> Response:
+        place = await _one(request, "place")
+        await desk(lambda d: d.go(_by(request), place))
+        return go("/drive")
+
+    # ---- the plan of the home. Always with a recent sign-in ----
+
+    async def planned(floor: str) -> Floor:
+        try:
+            found = await asyncio.to_thread(lambda: maps().floor(floor))
+        except NoMap as e:
+            raise Refused(str(e)) from None
+        assert found  # it was named
+        return found
+
+    @app.get("/plan")
+    async def _(request: Request) -> Response:
+        fresh(request)
+        m = maps()
+        return show(request, "floors", floors=m.floors(), here=m.here)
+
+    @app.get("/plan/{floor}")
+    async def _(request: Request, floor: str) -> Response:
+        fresh(request)
+        f = await planned(floor)
+        return show(request, "plan", **plan.as_drawn(f), floor=floor, first=None)
+
+    @app.get("/plan/{floor}/picture")
+    async def _(request: Request, floor: str) -> Response:
+        fresh(request)
+        f = await planned(floor)
+        return Response(await asyncio.to_thread(plan.png, f), media_type="image/png")
+
+    @app.post("/plan/{floor}/here")
+    async def _(request: Request, floor: str) -> Response:
+        """He's on that one."""
+        fresh(request)
+        await planned(floor)
+        maps().now_on(floor)
+        return go("/plan")
+
+    @app.post("/plan/{floor}")
+    async def _(request: Request, floor: str) -> Response:
+        """Somebody has touched the plan, or taken something off it."""
+        fresh(request)
+        form, f = await _form(request), await planned(floor)
+        said = {k: v[0] for k, v in form.items()}
+        what, first = plan.change(f, said)
+        if first:
+            return show(
+                request, "plan", **plan.as_drawn(f), floor=floor, first=first, said=said
+            )
+        await asyncio.to_thread(lambda: maps().change(floor, **what))
+        return go(f"/plan/{quote(floor)}")
 
     @app.get("/updates")
     async def _(request: Request) -> Response:

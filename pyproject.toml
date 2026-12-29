@@ -124,6 +124,7 @@ agent-nights = "python -m robin.agent.judge.nights"  # he dreams through an inve
 interface-fetch = "python -m robin.interface.fetch"
 interface-faces = "python -m robin.interface.enrol"  # whose face he knows. --add, --remove
 interface-record = "python -m robin.joined record"  # what he says when the Mac can't be reached, for the Pi's card
+interface-map = "python -m robin.interface.mapping"  # an adult steers him round, and he gets a map of that floor. Needs ROS 2
 interface-way = { cmd = "python test/interface_way_trial.py", env = { PYTHONPATH = "test" } }  # order 65: can he find his way? Needs ROS 2: interface/README.md
 interface-link = "python -m robin.interface.measure_link"  # how good is the connection to him? --measure
 interface-lens = "python -m robin.interface.measure_lens"  # measures an eye's lens, with a printed chart

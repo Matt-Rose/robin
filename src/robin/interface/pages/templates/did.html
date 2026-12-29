@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Driving{% endblock %}
+{% block main %}
+{% if done %}
+<h1>{% if order == Order.STOP %}He's been told to stop{% elif order == Order.ALLOW %}He may drive{% elif order == Order.FORBID %}He may not drive any more{% else %}That stop is over{% endif %}</h1>
+{% elif order in (Order.STOP, Order.FORBID) %}
+<h1 class="big now">He has NOT been told. He {{ "can't be reached" if answers else "doesn't answer" }}.</h1>
+<p class="big now">Press the button on his back.</p>
+<form method="post" action="/drive/stop"><button class="big">STOP</button></form>
+{% else %}
+<h1 class="now">That didn't reach him</h1>
+<p>{% if order == Order.CLEAR and answers %}Perhaps that stop is over already, or there's another.{% else %}He doesn't answer.{% endif %}</p>
+{% endif %}
+<p><a href="/drive">Back</a></p>
+{% endblock %}

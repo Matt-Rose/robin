@@ -1,18 +1,23 @@
 """Between Robin's program and ROS 2, in ROS 2's own Python. It decides nothing: the
 sums are in src/robin/interface/way.py, on the other end of the socket.
 
-    pixi run python bridge.py SOCKET
+    pixi run python bridge.py SOCKET [mapping]
 
 A line of JSON for each thing. To here: clock, odom, lidar, scan, here (where he is on
-the map, about) and goal. From here: go, which is what navigation asks of his wheels, in
-m/s and radians a second; at, where he thinks that he is on the map; and done.
+the map, about), goal, and cancel, which forgets the goal. From here: go, which is what
+navigation asks of his wheels, in m/s and radians a second; at, where he thinks that he
+is on the map; ready, once all of navigation runs; done; and while a map is made, map:
+its size in cells, how wide each is, its left lower corner, and what's in each, as
+ROS 2 has them: rows from the bottom, -1 for unknown and 100 for a wall.
 """
 
+import base64
 import json
 import math
 import socket
 import sys
 import threading
+import time
 
 import rclpy
 from action_msgs.msg import GoalStatus
@@ -23,14 +28,20 @@ from geometry_msgs.msg import (
     TwistStamped,
 )
 from nav2_msgs.action import NavigateToPose
-from nav_msgs.msg import Odometry
+from nav2_msgs.srv import ManageLifecycleNodes
+from nav_msgs.msg import OccupancyGrid, Odometry
 from rclpy.action import ActionClient
 from rclpy.node import Node
 from rclpy.parameter import Parameter
 from rclpy.qos import qos_profile_sensor_data
 from rosgraph_msgs.msg import Clock
 from sensor_msgs.msg import LaserScan
+from std_srvs.srv import Trigger
 from tf2_ros import StaticTransformBroadcaster, TransformBroadcaster
+
+MANAGER = "/lifecycle_manager"
+RESET, STARTUP = 3, 0  # what it can be asked for
+PATIENCE = 20.0  # s that they may take to start, before they're asked again
 
 
 def when(at: float) -> Time:
@@ -39,7 +50,7 @@ def when(at: float) -> Time:
 
 
 class Bridge(Node):
-    def __init__(self, line: socket.socket) -> None:
+    def __init__(self, line: socket.socket, mapping: bool) -> None:
         # The clock is the Pi's, or the pretend one's, and never this computer's.
         pi = Parameter("use_sim_time", Parameter.Type.BOOL, True)
         super().__init__("robin", parameter_overrides=[pi])
@@ -51,8 +62,40 @@ class Bridge(Node):
         self.create_subscription(TwistStamped, "/cmd_vel", self._go, 10)
         self._here = self.create_publisher(PoseWithCovarianceStamped, "/initialpose", 1)
         self.create_subscription(PoseWithCovarianceStamped, "/amcl_pose", self._at, 5)
+        if mapping:
+            self.create_subscription(PoseWithCovarianceStamped, "/pose", self._at, 5)
+            self.create_subscription(OccupancyGrid, "/map", self._map, 1)
         self._to = ActionClient(self, NavigateToPose, "/navigate_to_pose")
-        self._goal = 0
+        self._goal, self._going = 0, None
+        self._active = self.create_client(Trigger, f"{MANAGER}/is_active")
+        self._manage = self.create_client(
+            ManageLifecycleNodes, f"{MANAGER}/manage_nodes"
+        )
+
+    def wait(self) -> None:
+        """Until all of navigation runs. On a busy Mac one of them may answer the
+        manager too late, and it doesn't try again by itself."""
+        since = time.monotonic()
+        while rclpy.ok():
+            time.sleep(0.5)
+            if not self._active.service_is_ready():
+                continue
+            f = self._active.call_async(Trigger.Request())
+            if self._answer(f, 5) and f.result().success:
+                self._say(ready=True)
+                return
+            if time.monotonic() - since > PATIENCE:
+                for command in RESET, STARTUP:
+                    ask = ManageLifecycleNodes.Request(command=command)
+                    self._answer(self._manage.call_async(ask), PATIENCE)
+                since = time.monotonic()
+
+    @staticmethod
+    def _answer(f, seconds: float) -> bool:
+        end = time.monotonic() + seconds
+        while not f.done() and time.monotonic() < end:
+            time.sleep(0.05)
+        return f.done()
 
     def _go(self, m: TwistStamped) -> None:
         self._say(go=[m.twist.linear.x, m.twist.angular.z])
@@ -66,6 +109,12 @@ class Bridge(Node):
         heading = 2 * math.atan2(p.orientation.z, p.orientation.w)
         at = m.header.stamp.sec + m.header.stamp.nanosec / 1e9
         self._say(at=[at, p.position.x, p.position.y, heading])
+
+    def _map(self, m: OccupancyGrid) -> None:
+        i = m.info
+        cells = base64.b64encode(m.data.tobytes()).decode()  # a signed byte for each
+        o = i.origin.position
+        self._say(map=[i.width, i.height, i.resolution, o.x, o.y, cells])
 
     def _set_out(self, x: float, y: float) -> None:
         self._goal += 1
@@ -82,6 +131,10 @@ class Bridge(Node):
 
         def answered(f) -> None:
             if f.result().accepted:
+                if number != self._goal:
+                    f.result().cancel_goal_async()  # meanwhile it was forgotten
+                    return
+                self._going = f.result()
                 f.result().get_result_async().add_done_callback(ended)
             else:
                 self._say(done="refused")
@@ -125,6 +178,11 @@ class Bridge(Node):
                 h.pose.covariance[0] = h.pose.covariance[7] = sure**2
                 h.pose.covariance[35] = 0.1
                 self._here.publish(h)
+            case {"cancel": _}:
+                self._goal += 1
+                if going := self._going:
+                    self._going = None
+                    going.cancel_goal_async()
             case {"goal": [x, y]}:
                 self._set_out(x, y)
             case {"scan": [at, far]}:
@@ -139,16 +197,17 @@ class Bridge(Node):
                 raise ValueError(f"what's {[*m]}?")
 
 
-def main(path: str) -> None:
+def main(path: str, mapping: bool) -> None:
     line = socket.socket(socket.AF_UNIX)
     line.connect(path)
     rclpy.init()
-    bridge = Bridge(line)
+    bridge = Bridge(line, mapping)
     threading.Thread(target=rclpy.spin, args=(bridge,), daemon=True).start()
+    threading.Thread(target=bridge.wait, daemon=True).start()
     with line.makefile("r") as lines:
         for one in lines:
             bridge.hear(json.loads(one))
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    main(sys.argv[1], sys.argv[2:] == ["mapping"])

@@ -133,6 +133,7 @@ def main(
     folder.mkdir(mode=0o700, parents=True, exist_ok=True)
     log = Log(folder / LOG, now)
     try:
-        run(pages(desks, accounts, settings.site, log), settings.port)
+        app = pages(desks, accounts, settings.site, log, record=folder.parent)
+        run(app, settings.port)
     finally:
         log.close()

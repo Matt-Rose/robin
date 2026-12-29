@@ -11,6 +11,8 @@ program can start all of it, and a test can run it in no time.
 
 **What it does by itself,** whether or not there's a conversation: answers each body's
 updates and battery, keeps the list of what's wrong with them, and times the connection.
+If he has legs (legs.py), whatever a body says of its wheels goes to them, and his name
+stops them before anybody else hears of it.
 
 **What it promises the mind,** about order, is in `Senses.news`. What was heard waits in
 `_later` until all that he was saying has been settled, and then goes on.
@@ -23,6 +25,7 @@ import asyncio
 import re
 from collections import deque
 from collections.abc import AsyncGenerator, Awaitable, Callable, Collection, Mapping
+from contextlib import nullcontext
 from dataclasses import dataclass, field, replace
 from datetime import datetime
 from pathlib import Path
@@ -47,6 +50,7 @@ from robin.between import (
     Still,
     Unwell,
     Went,
+    Why,
     Woken,
 )
 from robin.body import wire
@@ -56,8 +60,10 @@ from robin.body.gate import Picture
 from robin.body.mac import Connected
 from robin.body.versions import Versions
 from robin.interface.hearing import Utterance
+from robin.interface.legs import STEP, HisLegs
 from robin.interface.lines import Made
 from robin.interface.link import EVERY, Link
+from robin.interface.reins import Reins
 from robin.interface.say import AGAIN, Aloud, Apart, Speaks
 
 STAY, STAYS = 10.0, 30.0  # s between two, and what each one buys: the most that it can
@@ -170,6 +176,7 @@ class HisSenses(Senses):
         looks: Mapping[str, wire.Look],
         made: Mapping[str, Made],  # his fixed lines, by their words
         post: Post,
+        legs: HisLegs | None = None,
     ) -> None:
         self._parts, self._folder = parts, folder
         self._names, self._looks, self._made = sorted(bodies), looks, made
@@ -195,6 +202,7 @@ class HisSenses(Senses):
         self._number = 0
         self._still: tuple[wire.Eye, asyncio.Future[bytes | str]] | None = None
         self._mouth: Aloud | None = None
+        self._legs, self._reins = legs, Reins(legs) if legs else None
         self._over = asyncio.Event()
         self._ready = asyncio.Event()
 
@@ -317,14 +325,17 @@ class HisSenses(Senses):
         mouth = self._voice()
         for name, words in self._files.lost:
             self._post.news(self._parts.now(), name, words, QUIET)
-        async with asyncio.TaskGroup() as g:
+        page = self._reins.listening(self._folder) if self._reins else nullcontext()
+        async with page, asyncio.TaskGroup() as g:
             tasks = [
                 g.create_task(self._answer(call, g)),
                 g.create_task(self._hear_all()),
                 g.create_task(mouth.run()),
                 g.create_task(self._now_and_then()),
+                g.create_task(self._walk()),
             ]
             await self._over.wait()
+            self._with_legs(HisLegs.close)
             for body in list(self._bodies.values()):
                 if body is self._here:
                     body.say(wire.Sleep())
@@ -357,6 +368,32 @@ class HisSenses(Senses):
         self._speaks = body
         self._voice().here(body)
 
+    # ---- his legs ----
+
+    def _with_legs(self, what: Callable[[HisLegs], None]) -> None:
+        """If they break, he stands still, and all the rest of him goes on."""
+        legs = self._legs
+        if legs is None:
+            return
+        try:
+            what(legs)
+        except Exception as e:
+            self._parts.crashed(e)
+            body = legs.body
+            legs.here(None)
+            legs.here(body)
+
+    async def _walk(self) -> None:
+        while self._legs:
+            self._with_legs(HisLegs.tick)
+            await asyncio.sleep(STEP if self._legs.busy else EVERY)
+
+    @property
+    def _going(self) -> bool:
+        return self._legs is not None and self._legs.going
+
+    # ---- his bodies ----
+
     async def _follow(self, body: Connected) -> None:
         if old := self._bodies.get(body.name):
             self._lost(old)
@@ -364,6 +401,7 @@ class HisSenses(Senses):
         self._links[body.name].here(body.say)
         if self._speaks is None:
             self._mouth_of(body)  # so that he can say something unasked
+        self._with_legs(lambda x: x.here(body) if x.body is None else None)
         self._tell_health(body)
         try:
             async for e in body:
@@ -379,6 +417,9 @@ class HisSenses(Senses):
             self._mouth_of(next(iter(self._bodies.values()), None))
         if body is self._here:
             self._asleep(Went.AWAY)
+        if self._legs and self._legs.body is body:
+            other = next(iter(self._bodies.values()), None)
+            self._with_legs(lambda x: x.here(other))
         self._flush()
 
     async def _now_and_then(self) -> None:
@@ -427,6 +468,9 @@ class HisSenses(Senses):
                 self._woken(body, e)
             case wire.Asleep() if body is self._here:
                 self._asleep(Went.ASLEEP)
+            case wire.Wheels() | wire.Gyro() | wire.Slice():
+                if self._legs and self._legs.body is body:
+                    self._with_legs(lambda x: x.hear(e))
             case wire.Sound() if body is self._here:
                 self._sounds.put_nowait((body, e))
             case wire.Speaking():
@@ -448,9 +492,12 @@ class HisSenses(Senses):
             case Picture() if e.still and body is self._here:
                 self._came(e.eye, e.jpeg)
             case _:
-                pass  # video, and what's around him
+                pass  # video, say
 
     def _woken(self, body: Connected, e: wire.Woken) -> None:
+        # Before anything else, and whoever's name it was.
+        self._with_legs(lambda x: x.stopped(Why.CALLED))
+        self._with_legs(lambda x: x.here(body))
         mouth = self._voice()
         if body is self._here:
             mouth.called(e.direction)
@@ -514,7 +561,9 @@ class HisSenses(Senses):
             self._news.put_nowait(first.said)
             if self._here and first.said.body == self._here.name:
                 mouth.answering(first.said.number, first.ended, first.direction)
-        if self._sleep and self._here and not mouth.busy:
+        # On the Pi a `sleep` ends his being out too, and so would stop him on his way.
+        # Meanwhile his ears shut by themselves, because nobody asks him to stay.
+        if self._sleep and self._here and not mouth.busy and not self._going:
             self._sleep = False
             self._here.say(wire.Sleep())
 

@@ -1,6 +1,6 @@
 # 78 — He finds his way, in the real program
 
-Status: queued
+Status: done
 Component: Interface
 Grade: opus
 Size: L
@@ -123,7 +123,13 @@ The pages are a program of their own. Agreed with the agent's chat, which writes
 
 ## Outcome
 
-<!-- The executor: a short summary, pointing at where the numbers live. -->
+**He goes where he's sent by name, in simulation: 53 trips of 54,** with the real ROS 2, 30 of them with moved chairs and somebody walking. The one that failed said why. He never entered the marked half of the hall, and touched nothing.
+
+- **What a trip is, how to make a map, and the figures:** `interface/README.md`, "Finding his way". Why: `decisions.md` 58.
+- **Added to what crosses,** agreed with the agent's chat: `Going.place` is "" for a stop while he wasn't going anywhere, `Order`, and `go` and `drove` in `Desk`. `RealDesk` refuses both until order 40, and the page says so.
+- **Found on the way:** the Mac's `sleep` also ends his being out, so the end of a conversation would have stopped him. It's held back until he's there.
+- **Left to order 40:** giving `HisSenses` its `legs`, with `navigate` from `navigator.py` and `Maps` beside the record.
+- **Never tried:** the window of `interface-map`, by a person. Its map-making was, with a pretend one steering. And nothing of it with a real body.
 
 ## Verdict
 

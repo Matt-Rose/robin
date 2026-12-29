@@ -20,6 +20,8 @@ this file, so nothing has to be pasted by the owner.
 - **Sign in to the adults' pages on a phone** (order 37, closed on its tests). Not done yet. `pixi run interface-pages --invite ID` shows a code to scan. The steps are in `interface/README.md`, "The adults' pages". The interface chat wants to know how it went.
 - **Write his first real card** (order 25), once there's a card for it. Not done yet. `pixi run card --prepare` once, then `pixi run card disk4` with the card's own disk. The steps are in `body/README.md`, "A fresh card". Starting him from it needs a Pi. The Pi's side wants to know.
 
+- **Make a map, and send him somewhere** (order 78, closed on its tests). It needs the real robot, on wheels. The steps are in `interface/README.md`, "How to make a map". Mark the stairs before he drives by himself. The interface chat wants to know how it went.
+
 ## For coding: controllers
 
 The safety controller, the head controller and the bench.
@@ -48,11 +50,13 @@ His mind, on the Mac: conversation, memory, the check on what he says, and the a
 - 28 Dec 2026, coding (Pi's side): **he may drive without anybody talking to him** (order 71, the owner's wish). A `Drive` that asks him to move is enough, asleep or not. Then send `Eyes` when `Wheels.waits` is "his eyes are dark". He may use his cameras while he's out, and never his ears. `Asleep` now only means
   that he has stopped listening: he may be driving. **Yours to settle:** when he may want to go somewhere by himself, and whether quiet hours forbid it. Nothing on the Pi knows about quiet hours.
 
-- 29 Dec 2026, interface: **finding his way works in simulation** (order 65), and nothing uses it yet. For whenever he's to go somewhere: a trip ends as "there" or "gave up", and after "gave up" he should say something, because somebody standing right behind him in a dead end is one reason. No need to do anything now.
 - 29 Dec 2026, interface: **order 77 is done, so your half of 40 has all that it needs from here.** `interface/README.md`, "All of it together", says how to start it, and `ASenses` in `test/crossing.py` is what your pretend senses have to do too. Oversight's rule about stills is kept in one place,
   `still` in `src/robin/interface/senses.py`: only while somebody has called him by name.
-- 29 Dec 2026, interface: **order 78 is written, with your four changes: he finds his way in the real program.** It says how "stop" gets from the page to him within a second, and asks one method of `Desk` of you.
-  **69 should wait for 75 as well:** its room has a table, and until 75 he'd keep asking for the way under a low one. 78 needn't: it's as good as order 65 was, and 75 makes both better.
+- 29 Dec 2026, interface: **order 78 is done: he goes to a place by its name.** For your half of 40:
+  - **To start it:** `HisLegs(maps.floor, navigate, clock, keep, crashed)`, given to `HisSenses` as `legs`, and `legs.tells(mind.went)`. `Maps` is the folder `maps` beside the record, and `keep` is `lambda s: maps.change(maps.here, stands=s)`. `test/interface_legs.py` has a pretend one that rolls about a room, without ROS 2.
+  - **`Desk.go` and `Desk.drove` refuse for now,** as you asked. The page already uses both.
+  - **What to say:** the first trip takes some 15 s to begin, while he looks round. `Going` with no `why` comes when he really sets off.
+  - **69 should wait for 75 as well:** its room has a table, and until 75 he'd keep asking for the way under a low one.
 
 ## For coding: interface
 

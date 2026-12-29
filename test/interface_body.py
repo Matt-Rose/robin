@@ -4,6 +4,7 @@ network, the lights and the room are left out: test/body_sim.py has those."""
 
 import asyncio
 from collections import deque
+from collections.abc import Callable
 from typing import Any
 
 import numpy as np
@@ -74,6 +75,7 @@ class PretendBody:
         self.stills = True  # his camera works
         self.answers = True  # he says how far he got, when he's stopped
         self._told = State.ASLEEP
+        self.others: Callable[[Message], None] = lambda _: None  # his wheels, say
         self.watching: Eye | None = None
         self._up: deque[Message] = deque()  # on their way, to the Mac and from it
         self.down: deque[Message] = deque()
@@ -152,6 +154,7 @@ class PretendBody:
         if not self.on:
             return
         self.got.append((self._loop.time(), m))
+        self.others(m)
         match m:
             case Stay():
                 self.attention.stay(m.seconds)

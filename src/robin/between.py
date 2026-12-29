@@ -316,6 +316,65 @@ class Senses(Protocol):
 # ---- names: from the mind, which reads the private folder ----
 
 
+# ---- his wheels ----
+
+
+class Why(StrEnum):
+    """Why he isn't going, or didn't arrive. The mind puts it in his own words."""
+
+    NO_MAP = "he has no map of this floor"
+    LOST = "he doesn't know where he is"
+    NOT_ALLOWED = "no adult has said that he may drive"
+    BATTERY = "his battery is too low"
+    STOPPED = "something stopped him, and somebody has to look"
+    IN_THE_WAY = "something was in the way, and he couldn't get round it"
+    TOLD = "somebody told him to stop"
+    CALLED = "somebody called his name"
+    PAGE = "an adult stopped him from the page"
+    BUTTON = "somebody pressed the button on his back"
+    BROKEN = "a part that he needs for driving isn't working"
+
+
+@dataclass(frozen=True)
+class Going:
+    """How it goes. At each change, and never more often."""
+
+    place: str  # one of `places`. "": he was stopped when he wasn't going anywhere
+    there: bool
+    why: Why | None  # None, and not there: he knows where he is, and is on the way
+
+
+class Legs(Protocol):
+    """All that the mind may ask of his wheels. No speeds, and no directions.
+
+    The mind is given one as it's built, and has `went(going)`, which is called for
+    each Going. After a stop, whoever's it was, he goes on only if the mind says `go`
+    again."""
+
+    def places(self) -> Sequence[str]: ...
+
+    def cant(self) -> Why | None:
+        """Why he can't go anywhere now. None: he can."""
+        ...
+
+    def go(self, place: str) -> Why | None:
+        """None: he'll go, and may first have to look round to see where he is.
+        KeyError, if there's no such place. The mind has already decided to. If he was
+        on his way to another place, he no longer is, and nothing is said about it."""
+        ...
+
+    def stop(self) -> None: ...
+
+
+class Order(StrEnum):
+    """What an adult asked of his wheels from the page. It went straight to them."""
+
+    STOP = "stop"
+    ALLOW = "allow"
+    FORBID = "forbid"
+    CLEAR = "clear"
+
+
 @dataclass(frozen=True)
 class Called:
     """What the interface may know of somebody: only what they're called."""
@@ -643,6 +702,16 @@ class Desk(Protocol):
 
     def mended(self, by: str, body: str, part: str) -> None:
         """Somebody has repaired it. His program hears of it when it next looks."""
+        ...
+
+    def go(self, by: str, place: str) -> None:
+        """Send him there. The mind does it when it next looks, if it's still fresh and
+        nobody has stopped him since. Cant, if it isn't one of his places."""
+        ...
+
+    def drove(self, by: str, what: Order) -> None:
+        """Write down who did that. It went straight to his wheels, so this never holds
+        it up. Cant: the page says that it isn't written down."""
         ...
 
     def held(self) -> Sequence[Held]: ...

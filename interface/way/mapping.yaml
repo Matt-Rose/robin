@@ -16,3 +16,9 @@ slam_toolbox:
     map_update_interval: 2.0
     scan_queue_size: 5
     do_loop_closing: true
+lifecycle_manager:
+  ros__parameters:
+    use_sim_time: false
+    autostart: true
+    bond_timeout: 0.0
+    node_names: [slam_toolbox]
