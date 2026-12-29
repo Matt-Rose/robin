@@ -50,6 +50,7 @@ from robin.between import (
     CERTAIN,
     CHILD,
     PERSON,
+    Fault,
     Heading,
     Message,
     Speaker,
@@ -83,7 +84,7 @@ AHEAD = 30
 EACH_YEAR = 14  # for one that comes round again
 BEFORE_MONTH = 14  # before the first of a month, if nobody has given a day
 ROUGHLY = 3  # months that it may be in, if nobody has named one: "in the autumn"
-VERSION = 15
+VERSION = 16
 _TABLES = """
 CREATE TABLE conversations (
     id INTEGER PRIMARY KEY, began TEXT NOT NULL, supervised INTEGER NOT NULL,
@@ -435,6 +436,17 @@ END;
     15: """
 CREATE TABLE wishes (
     id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, place TEXT NOT NULL);
+""",
+    # What's wrong with his bodies that he has been offered to speak of, and how bad it
+    # was then. `seen` is when it was last on the list. And what an adult has done about
+    # such things on the page, until his program has heard of it.
+    16: """
+CREATE TABLE mentioned (
+    body TEXT NOT NULL, part TEXT NOT NULL, side TEXT NOT NULL, bad INTEGER NOT NULL,
+    seen TEXT NOT NULL, PRIMARY KEY (body, part, side));
+CREATE TABLE repairs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, body TEXT,
+    what TEXT NOT NULL);
 """,
 }
 # What SQLite says when it can't make out what's in the file. A full disk isn't one.
@@ -1575,6 +1587,52 @@ class Store:
         number, at, place = row
         self._db.execute("DELETE FROM wishes WHERE id <= ?", (number,))
         return datetime.fromisoformat(at), place
+
+    # ---- what's wrong with his bodies: ailments.py ----
+
+    def mentioned(
+        self, now: datetime, since: datetime, wrong: Sequence[Fault]
+    ) -> Mapping[tuple[str, str, str], int]:
+        """How bad each was when he was last offered it. One that hasn't been on the
+        list since then is forgotten, so it's a new one if it comes back."""
+        keys = [(now.isoformat(), f.body, f.part, f.side) for f in wrong]
+        with self._at_once():
+            self._db.executemany(
+                "UPDATE mentioned SET seen = ?"
+                " WHERE body = ? AND part = ? AND side = ?",
+                keys,
+            )
+            self._db.execute(
+                "DELETE FROM mentioned WHERE unixepoch(seen) < unixepoch(?)",
+                (since.isoformat(),),
+            )
+        rows = self._db.execute("SELECT body, part, side, bad FROM mentioned")
+        return {(body, part, side): bad for body, part, side, bad in rows}
+
+    def mention(self, now: datetime, worst: Mapping[tuple[str, str, str], int]) -> None:
+        self._db.executemany(
+            "INSERT OR REPLACE INTO mentioned (body, part, side, bad, seen)"
+            " VALUES (?, ?, ?, ?, ?)",
+            [(*key, bad, now.isoformat()) for key, bad in worst.items()],
+        )
+
+    def repaired(self, now: datetime, body: str | None, what: str) -> None:
+        """An adult has mended that part of that body or, without a body, let in that
+        version."""
+        self._add(
+            "INSERT INTO repairs (at, body, what) VALUES (?, ?, ?)",
+            *(now.isoformat(), body, what),
+        )
+
+    def next_repair(self) -> tuple[str | None, str] | None:
+        """The oldest, once."""
+        sql = "SELECT id, body, what FROM repairs ORDER BY id LIMIT 1"
+        row = self._db.execute(sql).fetchone()
+        if row is None:
+            return None
+        number, body, what = row
+        self._db.execute("DELETE FROM repairs WHERE id = ?", (number,))
+        return body, what
 
     # ---- the settings: who changed what (settings.py) ----
 

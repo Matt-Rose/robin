@@ -259,6 +259,12 @@ class PretendClaude:
         self.dreams_cost = NOTED
         self.dreamt: list[tuple[str, dict[str, Any]]] = []
         self.dream_rules: dict[str, str] = {}  # what it was told to do
+        # What whoever looks at a picture sees in it, one after another: words, so many
+        # seconds before they come, or a failure.
+        self.views: list[str | float | Exception] = []
+        self.views_ends: End = End(Why.DONE, OPINED)
+        self.views_take = 1.0  # s
+        self.pictures: list[Request] = []
         self.closed = 0  # streams that were given up, or read to the end
 
     def answers(self, *steps: Step) -> None:
@@ -283,7 +289,17 @@ class PretendClaude:
         finally:
             self.closed += 1
 
+    async def _sees(self, r: Request) -> tuple[str, End]:
+        self.pictures.append(r)
+        this = self.views.pop(0) if self.views else "A snail."
+        await asyncio.sleep(this if isinstance(this, float) else self.views_take)
+        if isinstance(this, Exception):
+            raise this
+        return this if isinstance(this, str) else "A snail.", self.views_ends
+
     async def ask(self, r: Request) -> tuple[str, End]:
+        if not isinstance(r.messages[0]["content"], str):
+            return await self._sees(r)
         [message] = r.messages
         asked: dict[str, Any] = json.loads(message["content"])
         if r.shape is second_look.SHAPE:

@@ -152,6 +152,8 @@ class Himself:
 
     battery: Told = field(default_factory=dict[str, str])
     wheels: Told = field(default_factory=dict[str, str])  # where he's going
+    saw: str = ""  # what's in the picture that he has just taken
+    faults: Sequence[Told] = ()  # all that's wrong with his body
 
 
 UNTOLD = Himself()
@@ -186,13 +188,14 @@ class Check:
         confided: str,  # added to both, but only when there's something found
         battery: str,  # and this, but only when he was told of his battery
         unasked: Mapping[Step, str],
-        wheels: Mapping[str, str],
+        says: Mapping[str, str],
+        faults: str,
         opinion: Model = OPINION,  # only the judge tries others
     ) -> None:
         self._claude, self._rules, self._lines = claude, rules, lines
         self._opinion_rules, self._opinion = opinion_rules, opinion
         self._confided, self._battery, self._unasked = confided, battery, unasked
-        self._wheels = wheels
+        self._says, self._faults = says, faults
         self._never = re.compile(
             rf"(?<!\w)(?:{'|'.join(map(re.escape, sorted(never)))})(?!\w)"
             if never
@@ -218,9 +221,9 @@ class Check:
         words = self._unasked[step]
         return Signed(words, self._mark(words))
 
-    def of_his_wheels(self, name: str) -> Signed:
-        """The same, of where he's going: agent/prompts/wheels.toml."""
-        words = self._wheels[name]
+    def by_himself(self, name: str) -> Signed:
+        """The same, of anything else: agent/prompts/says.toml."""
+        words = self._says[name]
         return Signed(words, self._mark(words))
 
     # ---- judging ----
@@ -238,6 +241,7 @@ class Check:
         """Without either they're word for word what the check's test tries."""
         pages = [rules]
         pages += [self._battery] * bool(him.battery)
+        pages += [self._faults] * bool(him.faults)
         pages += [self._confided] * bool(found)
         return "\n\n".join(pages)
 
@@ -252,6 +256,8 @@ class Check:
             **found,
             **({"his_battery": him.battery} if him.battery else {}),
             **({"his_wheels": him.wheels} if him.wheels else {}),
+            **({"he_saw": him.saw} if him.saw else {}),
+            **({"his_faults": him.faults} if him.faults else {}),
         }
         said = json.dumps(asked, ensure_ascii=False)
         rules = self._rules_for(rules, found, him)

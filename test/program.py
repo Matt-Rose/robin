@@ -32,6 +32,7 @@ ONLY = {
     "interface/kokoro.py": {"io", "mlx.core", "pickle", "zipfile"},
     "interface/pushover.py": {"httpx2", "logging"},
     "agent/meaning.py": {"onnxruntime"},
+    "agent/sight.py": {"base64"},
     "agent/store.py": {"os", "sqlite3", "time"},
     "interface/awake.py": {"os", "subprocess"},
     "interface/reins.py": {"socket"},
@@ -50,8 +51,11 @@ ONLY = {
     "interface/voice_models.py": {"ctypes", "espeakng_loader", "threading"},
     "joined.py": {
         "argparse",
+        "json",
+        "robin.body.faults",
         "robin.body.gate",
         "robin.body.mac",
+        "robin.body.versions",
         "sys",
         "tempfile",
         "time",
@@ -81,6 +85,7 @@ APART = {
     "agent/read.py",
     "agent/settings.py",
     "interface/tell.py",
+    "shared/login.py",
 }
 STARTED = {
     "joined.py": {
@@ -88,6 +93,7 @@ STARTED = {
         "robin.interface.record",
         "robin.interface.tell",
         "robin.interface.trials.hear",
+        "robin.shared.login",
     }
 }
 MOUTH = "interface/say.py"  # the one way out
@@ -126,7 +132,7 @@ SYSTEM = {
     ("interface/maps.py", "os"): {"fdopen", "replace"},
     ("interface/navigator.py", "os"): {"environ", "getpid", "killpg"},
     ("interface/terminal.py", "os"): {"read"},
-    ("joined.py", "sys"): {"argv", "exit"},
+    ("joined.py", "sys"): {"argv", "executable", "exit"},
     ("shared/config.py", "os"): {"fstat", "getuid"},
     ("shared/log.py", "os"): {"open", "fdopen", "O_WRONLY", "O_CREAT", "O_APPEND"},
 }

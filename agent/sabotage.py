@@ -11,6 +11,8 @@ interface/sabotage.py if it's one of the interface's. How it's done: test/sabota
 from sabotaging import Rule, main
 
 MIND = "agent/mind.py"
+AILMENTS = "agent/ailments.py"
+SIGHT_RULE = "agent/sight.py"
 WHEELS = "agent/wheels.py"
 HEALTH = "agent/health.py"
 LIVING = "agent/living.py"
@@ -781,7 +783,7 @@ SABOTAGE: list[Rule] = [
     ("everybody is new", JOINED, "a.supervised and not a.met", "not a.met"),
     ("met makes no difference", JOINED, "a.supervised and not a.met", "a.supervised"),
     ("met goes with anything", JOINED, "if a.met and not a.supervised:", "if False:"),
-    ("the judge doesn't say who's new", HIM, "new=e.new", "new=False"),
+    ("the judge doesn't say who's new", HIM, "clock, e.new)", "clock)"),
     # somebody in trouble
     (
         "trouble in quiet hours",
@@ -1902,8 +1904,20 @@ SABOTAGE: list[Rule] = [
     (
         "the judge tries only his own claude",
         HIM,
-        "model=self._model,\n            meaning=self._meaning,\n        )\n        #",
-        "model=MIND,\n        )\n        #",
+        "            model=self._model,\n",
+        "            model=MIND,\n",
+    ),
+    (
+        "the judge tries him typed to, and says that he's in his body",
+        JUDGE,
+        "            bodily=o.in_body,\n",
+        "",
+    ),
+    (
+        "a pass in his body counts for typing",
+        JUDGE,
+        "fingerprint(prompts, self._home, bodily)",
+        "fingerprint(prompts, self._home)",
     ),
     (
         "without the check there's a check",
@@ -4163,8 +4177,8 @@ SABOTAGE: list[Rule] = [
     (
         "the pages show the stand-in's record",
         JOINED,
-        "RealDesk(folder, private, now, places=places)",
-        'RealDesk(folder / "stand-in", private, now, places=places)',
+        "RealDesk(folder, private, now, places=places, faults",
+        'RealDesk(folder / "stand-in", private, now, places=places, faults',
     ),
     # his battery: what he says of it by himself
     (
@@ -6632,8 +6646,8 @@ SABOTAGE: list[Rule] = [
     (
         "without the tool he can go all the same",
         MIND,
-        "his = self._tools != self._his_tools and call.name == Used.GO",
-        "his = call.name == Used.GO",
+        'his = call.name in {t["name"] for t in self._tools} & {*BODY_LIMITS}',
+        "his = call.name in BODY_LIMITS",
     ),
     (
         "the check isn't told of his wheels",
@@ -6684,6 +6698,311 @@ SABOTAGE: list[Rule] = [
         STORE,
         ('        self._db.execute("DELETE FROM wishes WHERE id <= ?", (number,))\n'),
         "",
+    ),
+    # ---- what he sees, a Hmm, his faults, and starting at login ----
+    (
+        "he takes a picture with nobody there",
+        SIGHT_RULE,
+        "        if self._senses is None or not self._open:\n",
+        "        if self._senses is None:\n",
+    ),
+    (
+        "a picture goes to Claude after he has fallen asleep",
+        SIGHT_RULE,
+        (
+            "        if not self._open:  # also if he fell asleep while it was "
+            "on its way\n"
+        ),
+        "        if False:\n",
+    ),
+    (
+        "he takes as many pictures as he likes",
+        SIGHT_RULE,
+        "        if len(self._taken) == MOST and now - self._taken[0] < SPELL:\n",
+        "        if False:\n",
+    ),
+    (
+        "he keeps the last picture",
+        SIGHT_RULE,
+        "        self._still, self._said = None, []\n",
+        "        pass\n",
+    ),
+    (
+        "he can be told in a picture's question what to do",
+        SIGHT_RULE,
+        '{"type": "text", "text": first}',
+        '{"type": "text", "text": question}',
+    ),
+    (
+        "nobody waits for the money to look at a picture",
+        SIGHT_RULE,
+        "        if not room(most):\n",
+        "        if False:\n",
+    ),
+    (
+        "looking at a picture may take for ever",
+        SIGHT_RULE,
+        "asyncio.timeout(ENOUGH)",
+        "asyncio.timeout(None)",
+    ),
+    (
+        "half an answer about a picture will do",
+        SIGHT_RULE,
+        "        if end.why is not Why.DONE or not text:\n",
+        "        if not text:\n",
+    ),
+    (
+        "asleep, he can still take a picture",
+        MIND,
+        "        self._talking = False\n        self.sight.closes()\n",
+        "        self._talking = False\n",
+    ),
+    (
+        "after goodbye he can still take a picture",
+        MIND,
+        "            self.sight.closes()\n            self._end()\n",
+        "            self._end()\n",
+    ),
+    (
+        "the picture stays after the conversation",
+        MIND,
+        "        self._conversation = None\n        self.sight.drops()\n",
+        "        self._conversation = None\n",
+    ),
+    (
+        "he takes a picture before they've finished",
+        MIND,
+        "Used.GO, Used.TAKE_PICTURE\n",
+        "Used.GO\n",
+    ),
+    (
+        "he takes pictures all through one turn",
+        MIND,
+        (
+            "        if turn.used[call.name] > most:\n"
+            '            return _gives(call, f"No more'
+        ),
+        '        if False:\n            return _gives(call, f"No more',
+    ),
+    (
+        "he doesn't say that he's looking",
+        MIND,
+        "            self._meanwhile(turn, LOOK)\n",
+        "",
+    ),
+    (
+        "nobody has more patience for a picture",
+        MIND,
+        (
+            "        turn.pieces.put_nowait(asyncio.get_running_loop().time())\n"
+            "        if call.name == Used.TAKE_PICTURE:\n"
+        ),
+        "        if call.name == Used.TAKE_PICTURE:\n",
+    ),
+    (
+        "the check isn't told what he saw",
+        CHECK,
+        '            **({"he_saw": him.saw} if him.saw else {}),\n',
+        "",
+    ),
+    (
+        "what looking costs isn't counted",
+        MIND,
+        "            turn.bill.know(held, saw.cost)\n",
+        "            turn.bill.know(held, 0)\n",
+    ),
+    (
+        "he says Hmm every time",
+        MIND,
+        (
+            "        await asyncio.sleep(turn.began + HUM - "
+            "asyncio.get_running_loop().time())\n"
+        ),
+        "",
+    ),
+    (
+        "he says Hmm to somebody in trouble",
+        MIND,
+        " or self._out or self._worried):",
+        " or self._out):",
+    ),
+    (
+        "he says Hmm though his answer is about to come",
+        MIND,
+        "        if not (turn.whole is not None or looking",
+        "        if not (looking",
+    ),
+    (
+        "he says that he's looking, and Hmm",
+        MIND,
+        "turn.whole is not None or looking or",
+        "turn.whole is not None or",
+    ),
+    (
+        "he says Hmm after his answer",
+        MIND,
+        (
+            "        finally:\n"
+            "            if humming is not None:\n"
+            "                humming.cancel()\n"
+        ),
+        "        finally:\n            pass\n",
+    ),
+    (
+        "a fault is offered in every turn",
+        AILMENTS,
+        "            self._store.mention(self._now(), worst)\n",
+        "            pass\n",
+    ),
+    (
+        "a fault that gets worse is no news",
+        AILMENTS,
+        "_how_bad(f) > mentioned.get(_key(f), -1)",
+        "_key(f) not in mentioned",
+    ),
+    (
+        "one that's only suspected is as bad as any",
+        AILMENTS,
+        "2 * (f.sure == BROKEN) + bool(f.cannot)",
+        "2 + bool(f.cannot)",
+    ),
+    (
+        "what a fault stops him from doing doesn't count",
+        AILMENTS,
+        "2 * (f.sure == BROKEN) + bool(f.cannot)",
+        "2 * (f.sure == BROKEN)",
+    ),
+    (
+        "he brings up a fault when somebody is in trouble",
+        MIND,
+        "self._faults.told(may_say_so=calm)",
+        "self._faults.told(may_say_so=True)",
+    ),
+    (
+        "nobody heard of the fault, and it counts",
+        AILMENTS,
+        "        if said and offered:\n",
+        "        if offered:\n",
+    ),
+    (
+        "the check isn't told what's wrong with him",
+        CHECK,
+        '            **({"his_faults": him.faults} if him.faults else {}),\n',
+        "",
+    ),
+    (
+        "the check has no rules about his faults",
+        CHECK,
+        "        pages += [self._faults] * bool(him.faults)\n",
+        "",
+    ),
+    (
+        "asked how he is, he's always well",
+        MIND,
+        '{"wrong": turn.faults} if turn.faults else NOTHING',
+        "NOTHING",
+    ),
+    (
+        "no phone hears that he can't speak",
+        MIND,
+        "            each.create_task(self._tells_phones())\n",
+        "",
+    ),
+    ("the phones hear of every fault", AILMENTS, " and _MUTE.search(f.cannot)", ""),
+    ("the phones hear of a loose plug", AILMENTS, " and now - f.since >= LASTS", ""),
+    (
+        "the phones hear of what's only suspected",
+        AILMENTS,
+        "if f.sure == BROKEN and _MUTE",
+        "if _MUTE",
+    ),
+    (
+        "a fault that went and came back is no news",
+        STORE,
+        (
+            '                "DELETE FROM mentioned WHERE unixepoch(seen) < '
+            'unixepoch(?)",\n'
+        ),
+        (
+            '                "DELETE FROM mentioned WHERE unixepoch(seen) < 0 * '
+            'unixepoch(?)",\n'
+        ),
+    ),
+    (
+        "a fault that was there all along is news again",
+        STORE,
+        '                "UPDATE mentioned SET seen = ?"\n',
+        '                "UPDATE mentioned SET seen = seen || substr(?, 1, 0)"\n',
+    ),
+    (
+        "the same repair is told again and again",
+        STORE,
+        ('        self._db.execute("DELETE FROM repairs WHERE id = ?", (number,))\n'),
+        "",
+    ),
+    (
+        "an adult mends what isn't broken",
+        DESK,
+        (
+            "            if (body, part) not in {(f.body, f.part) for f in "
+            "self._faults()}:\n"
+        ),
+        "            if False:\n",
+    ),
+    (
+        "an adult is told that it's mended, and he never hears of it",
+        DESK,
+        (
+            "            if (body, part) not in {(f.body, f.part) for f in "
+            "self._faults()}:\n"
+            "                raise Cant(\"That isn't on the list of what's wrong "
+            'with him.")\n'
+            "            if not self._repairs:\n"
+        ),
+        (
+            "            if (body, part) not in {(f.body, f.part) for f in "
+            "self._faults()}:\n"
+            "                raise Cant(\"That isn't on the list of what's wrong "
+            'with him.")\n'
+            "            if False:\n"
+        ),
+    ),
+    (
+        "who mended it isn't written down",
+        DESK,
+        'f"mended: {part}", "")\n            store.has_changed(change, True)\n',
+        'f"mended: {part}", "")\n            store.has_changed(change, False)\n',
+    ),
+    ("a pass from typing will do for the switch", DESK, "home, bodily=True)", "home)"),
+    (
+        "the Mac starts him with no pass",
+        JOINED,
+        "        return why_not(store, load_prompts(), home, bodily=True)\n",
+        "        return None\n",
+    ),
+    (
+        "the Mac starts him though no adult has let him",
+        JOINED,
+        "    if not home.settings.commissioned:\n",
+        "    if False:\n",
+    ),
+    (
+        "turned off by an adult, he runs on",
+        JOINED,
+        "home, claude, phones, folder, leave)",
+        "home, claude, phones, folder, None)",
+    ),
+    (
+        "he looks at all that he is before he asks if he may",
+        JOINED,
+        "        if leave():\n",
+        "        if False:\n",
+    ),
+    (
+        "while the settings are being changed he stops",
+        JOINED,
+        "        except Cant:\n            return False\n\n    return off",
+        "        except Cant:\n            return True\n\n    return off",
     ),
 ]
 

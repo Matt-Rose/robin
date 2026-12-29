@@ -15,9 +15,12 @@ MIND, INTERFACE, JOINED = "robin.agent", "robin.interface", "robin.joined"
 JOINS = {
     ROBIN / "joined.py",
     ROOT / "test/joined_sim.py",
+    ROOT / "test/joined_delay.py",
     ROOT / "test/unit/test_joined.py",
     ROOT / "test/unit/test_joined_life.py",
+    ROOT / "test/unit/test_joined_start.py",
     ROOT / "test/unit/test_joined_trip.py",
+    ROOT / "test/unit/test_joined_wrong.py",
 }
 NOT_OURS = {".pixi", ".git", ".claude", ".venv", "node_modules", "build", "dist"}
 

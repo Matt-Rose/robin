@@ -435,7 +435,8 @@ def test_his_real_mouth_says_only_what_the_real_check_has_signed() -> None:
 
     def made() -> Check:
         rules = first_rules(prompts, home), prompts.never, home.lines
-        more = prompts.confided, prompts.battery, prompts.unasked, prompts.wheels
+        more = prompts.confided, prompts.battery, prompts.unasked, prompts.says
+        more = *more, prompts.faults
         return Check(PretendClaude(), *rules, opinion_rules(prompts, home), *more)
 
     check, screen = made(), Screen()
@@ -773,13 +774,14 @@ def test_nothing_here_can_send_his_words_out_either() -> None:
     of_his = his("agent", "interface", "shared", "between.py")
     # The desk is for the adults' pages, which start here.
     ours = [*of_his, ROBIN / MOUTH, ROBIN / "agent/desk.py"]
+    ours.append(ROBIN / "agent/settings.py")  # is he still turned on?
     no_way_out(ROBIN / "joined.py", ours)
 
 
 def test_there_are_no_other_commands(monkeypatch: pytest.MonkeyPatch) -> None:
     for args in ([], ["sing"]):
         monkeypatch.setattr(sys, "argv", ["joined", *args])
-        with pytest.raises(SystemExit, match="type, live, tell, hear, pages"):
+        with pytest.raises(SystemExit, match="type, live, login, tell, hear, pages"):
             joined.main()
 
 

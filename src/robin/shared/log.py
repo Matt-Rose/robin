@@ -36,6 +36,8 @@ class Event(StrEnum):
     GONE = "gone"
     UNWELL = "unwell"
     WENT = "went"  # how it goes with his way to a place
+    ASIDE = "said_meanwhile"  # "Hmm", or "Let me look"
+    PICTURE = "picture"
     ENDED = "ended"
     SIGN_IN = "sign_in"  # to the adults' pages
 

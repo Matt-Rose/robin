@@ -63,7 +63,7 @@ class HisWheels:
         self._to = ""  # where he's going
         self._last: Mapping[str, str] = {}  # how it is with that, for Claude
         self._told = True  # has Claude been told that?
-        self.due = ""  # what he has to say of it by himself, by its name in wheels.toml
+        self.due = ""  # what he has to say of it by himself, by its name in says.toml
         self._stopped = now()  # when he last was. Nobody's wish outlives that
 
     def places(self) -> Sequence[str]:

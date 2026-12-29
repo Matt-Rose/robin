@@ -49,7 +49,8 @@ def made(claude: PretendClaude | None = None) -> Check:
         PROMPTS.confided,
         PROMPTS.battery,
         PROMPTS.unasked,
-        PROMPTS.wheels,
+        PROMPTS.says,
+        PROMPTS.faults,
     )
 
 

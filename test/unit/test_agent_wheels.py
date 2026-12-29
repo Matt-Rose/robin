@@ -21,7 +21,7 @@ from robin.agent.store import Store
 from robin.agent.wheels import FRESH, GOES, NOWHERE, WHY, HisWheels
 from robin.between import Cant, Going, Legs, Order, Why
 
-SAYS = load_prompts().wheels
+SAYS = load_prompts().says
 KITCHEN, PLANT = PLACES
 NIGHT = START.replace(hour=23)
 
@@ -248,7 +248,7 @@ def test_he_finishes_his_answer_first(tmp_path: Path) -> None:
         legs.go(PLANT)
         await asyncio.sleep(LOOKS - 2)
         await h.says("tell me a story")
-        assert h.heard == ["It was a dark night.", SAYS["off"]]
+        assert h.but_hum == ["It was a dark night.", SAYS["off"]]
 
     goes(tmp_path, f)
 
@@ -516,12 +516,12 @@ def test_he_doesnt_start_without_a_line_for_each(tmp_path: Path) -> None:
     for file in PROMPTS.iterdir():
         if file.is_file():
             (tmp_path / file.name).write_text(file.read_text())
-    lines = (PROMPTS / "wheels.toml").read_text().splitlines()
+    lines = (PROMPTS / "says.toml").read_text().splitlines()
     [there] = [x for x in lines if x.startswith("there =")]
     for bad in ("", 'there = " "', f'{there}\nmoon = "Hello."'):
         text = "\n".join(bad if x == there else x for x in lines)
-        (tmp_path / "wheels.toml").write_text(text)
-        with pytest.raises(ValueError, match=r"wheels\.toml needs a line"):
+        (tmp_path / "says.toml").write_text(text)
+        with pytest.raises(ValueError, match=r"says\.toml needs a line"):
             load_prompts(tmp_path)
 
 

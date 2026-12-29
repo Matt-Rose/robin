@@ -115,6 +115,13 @@ Say "Hello Robin" to the fake body, talk with him, and see him look at things. T
 - **`go` keeps the places that there were at the start of a conversation.** A new tool in the middle of one would have Claude read everything again.
 - **A request from the page is good for 30 s** (*guess*), and any stop after it ends it. `Desk.go` goes through his record, and the page's stop straight to his program, as before; `Desk.drove` then writes down who did it, in the list of changes.
 - **At night he drives without a word** if an adult sends him.
+- **Another Claude looks at each picture,** and he gets its words. So no picture fills his conversation, and nothing written in one reaches him as if somebody had said it. A still goes to Claude from one file, `sight.py`, which keeps oversight's rule of 29 Dec 2026.
+- **No picture is kept, even if somebody asks him to remember it.** The settled text allows for that, but the adults' pages can't show a picture yet, so they couldn't read all that he keeps. `memory-plan.md` has it as something to grow into.
+- **"Hmm" comes 2 s after he has their words,** so about 2.5 s after they finished. The time in the record is still to his answer.
+- **Asking how he is gives him the whole list by a tool,** and otherwise he's told only how many faults there are. So they don't come up in every answer.
+- **The Mac watches the settings' file,** so turning him on again on the pages starts him. Nothing else would, before the next login.
+- **`Senses.mended` and `Senses.let_in` don't exist yet,** so those two buttons say that nothing was done. The record's side is built. The planner has asked the interface chat.
+- **The judge can judge him in his body,** with `--in-body`. Nobody has paid for that yet, so he has no pass there, and neither `--supervised` nor starting by himself can work until then.
 
 ## Outcome
 

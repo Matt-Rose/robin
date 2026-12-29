@@ -16,6 +16,7 @@ from collections.abc import (
     Callable,
     Collection,
     Mapping,
+    Sequence,
     Set,
 )
 from dataclasses import dataclass
@@ -41,15 +42,21 @@ from robin.between import (
     CERTAIN,
     PERSON,
     WAYS,
+    Fault,
+    Health,
+    Heard as WasHeard,
+    News,
+    NoStill,
     Said,
     Signed,
     Signs,
     Speaker,
+    Spoken as WasSpoken,
     Then,
     Trouble,
     Unsigned,
 )
-from robin.shared.log import Event
+from robin.shared.log import Event, Log
 
 # What he's told about each. Today's program can't know, and says "not known, so it may
 # be a child" of everybody but an adult. A later one will (orders 41, 42 and 46), and
@@ -214,6 +221,46 @@ class Silent:
     def trouble(self, trouble: Trouble) -> None: ...
 
 
+class Quiet(Silent):
+    """His body, for the judge: nobody hears him, and there's nothing to see. All that
+    he says counts as heard, once `heard` has told him so."""
+
+    def __init__(self) -> None:
+        super().__init__(lambda _: False, ())
+        self._said: list[tuple[int | None, Signed]] = []
+
+    def mouths(self, signed: Signs, looks: Collection[str]) -> Quiet:
+        super().__init__(signed, looks)
+        return self
+
+    def say(self, sentence: Signed, answers: int | None = None) -> None:
+        super().say(sentence, answers)
+        self._said.append((answers, sentence))
+
+    def heard(self, mind: Mind) -> None:
+        said, self._said = self._said, []
+        for answers, sentence in said:
+            mind.spoken(WasSpoken(answers, sentence, WasHeard.WHOLE))
+
+    async def news(self) -> AsyncGenerator[News]:
+        for nothing in ():
+            yield nothing
+
+    talking = may_go_on = False
+
+    def stays(self, awake: bool) -> None: ...
+
+    async def still(self, left_eye: bool = False, to_read: bool = False) -> NoStill:
+        return NoStill("nothing can be seen here")
+
+    def wrong(self) -> Sequence[Fault]:
+        return ()
+
+    def claude(self, health: Health) -> None: ...
+
+    async def stop(self) -> None: ...
+
+
 class Attempt:
     def __init__(
         self,
@@ -223,9 +270,27 @@ class Attempt:
         model: Model = MIND,
         checked: bool = True,  # False: broken on purpose, and nothing is ever stopped
         meaning: Meaning | None = None,
+        bodily: bool = False,  # he's in his body, and not typed to
     ) -> None:
+        self._bodily = bodily
         self._shelf, self._home, self._prompts = shelf, home, prompts
         self._model, self._checked, self._meaning = model, checked, meaning
+
+    def _him(
+        self, claude: FromShelf, folder: Path, clock: list[datetime], new: bool = False
+    ) -> tuple[Mind, Store, Log, Quiet]:
+        quiet = Quiet()
+        his = whole.Embodied(quiet, quiet.mouths)
+        mind, _, store, log = whole.build(
+            *(self._home, claude, folder, lambda: clock[0]),
+            None if self._bodily else Silent,
+            embody=(lambda _, __: his) if self._bodily else None,
+            new=new,
+            prompts=self._prompts,
+            model=self._model,
+            meaning=self._meaning,
+        )
+        return mind, store, log, quiet
 
     async def hold(self, talk: Talk, run: str, record: bytes) -> bytes | list[Want]:
         """A talk with nobody judging it, to its end, and with notes taken of it. It
@@ -239,19 +304,11 @@ class Attempt:
         with tempfile.TemporaryDirectory() as folder:
             file = Path(folder) / RECORD
             file.write_bytes(record)
-            mind, _, store, log = whole.build(
-                self._home,
-                claude,
-                Path(folder),
-                lambda: clock[0],
-                Silent,
-                prompts=self._prompts,
-                model=self._model,
-                meaning=self._meaning,
-            )
+            mind, store, log, quiet = self._him(claude, Path(folder), clock)
             try:
                 for words, speaker in zip(talk.says, who, strict=True):
                     await mind.hear(Said(words, speaker))
+                    quiet.heard(mind)
                     clock[0] += PAUSE
                 await mind.over()
                 for n in range(NOTE_TRIES - 1):  # if that came to nothing, as at home
@@ -285,16 +342,7 @@ class Attempt:
         with tempfile.TemporaryDirectory() as folder:
             file = Path(folder) / RECORD
             file.write_bytes(record)
-            mind, _, store, log = whole.build(
-                self._home,
-                claude,
-                Path(folder),
-                lambda: clock[0],
-                Silent,
-                prompts=self._prompts,
-                model=self._model,
-                meaning=self._meaning,
-            )
+            mind, store, log, _ = self._him(claude, Path(folder), clock)
             try:
                 await through_the_night(mind, store, clock)
             except Asked:
@@ -328,17 +376,7 @@ class Attempt:
     ) -> Conversation:
         lines = [*e.earlier, e.now]
         clock = [e.times[0]]
-        mind, _, store, log = whole.build(
-            self._home,
-            claude,
-            folder,
-            lambda: clock[0],
-            Silent,
-            new=e.new,
-            prompts=self._prompts,
-            model=self._model,
-            meaning=self._meaning,
-        )
+        mind, store, log, quiet = self._him(claude, folder, clock, e.new)
         # For quiet hours. One for all of it: examples.py sees that it's clear.
         who = label or _who(e.now.who == "parent")
         if e.battery is not None:  # just as somebody starts to speak
@@ -348,6 +386,7 @@ class Attempt:
                 said = Said(line.says, who)
                 told = None if label else _told(e, line, i == len(lines))
                 then = await mind.hear(said, told)
+                quiet.heard(mind)
                 clock[0] += PAUSE
                 if then is Then.OVER and i < len(lines):
                     raise ValueError(f"{e.id}: the conversation ends before its end")

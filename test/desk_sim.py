@@ -30,6 +30,7 @@ from robin.agent.store import (
     Sure,
     Written,
 )
+from robin.between import Fault, Held
 
 
 class RealLife:
@@ -43,7 +44,9 @@ class RealLife:
         for file in self.private.iterdir():
             self.left_alone(file)
         self.store = Store(self.record)  # he's running
-        self.desk = RealDesk(self.record, self.private, self.now)
+        self.faults: list[Fault] = []
+        self.held: list[Held] = []
+        self.desk = self.another(repairs=False)
 
     def now(self) -> datetime:
         return self.time
@@ -53,9 +56,14 @@ class RealLife:
         at = (self.time - since).timestamp()
         os.utime(file, (at, at))
 
-    def another(self) -> RealDesk:
-        """As if from a second program."""
-        return RealDesk(self.record, self.private, self.now)
+    def another(self, repairs: bool = True) -> RealDesk:
+        """As if from a second program. `repairs`: his takes what's done to a fault."""
+        return RealDesk(
+            *(self.record, self.private, self.now),
+            faults=lambda: self.faults,
+            held=lambda: self.held,
+            repairs=repairs,
+        )
 
     def says(self, words: str, conversation: int | None = None) -> tuple[int, int]:
         store, now = self.store, self.time
@@ -112,7 +120,7 @@ class RealLife:
 
     def judged(self) -> None:
         """As he is now, and he passed."""
-        put_pass(self.record, load(self.private))
+        put_pass(self.record, load(self.private), bodily=True)
 
     def set(self, old: str, new: str) -> None:
         """Somebody edits the settings by hand."""

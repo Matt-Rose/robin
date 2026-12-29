@@ -112,6 +112,8 @@ mlx = { version = ">=0.32,<0.34", extras = ["cpu"] }
 [tool.pixi.feature.agent.tasks]
 agent-type = "python -m robin.joined type"
 agent-live = "python -m robin.joined live"  # all of him, for whichever of his bodies calls: agent/README.md
+agent-delay = "python test/joined_delay.py"  # how long do people wait for him, with his real ears and voice? --real costs money
+agent-login = "python -m robin.joined login"  # has this Mac start him at login. Shows it, unless --on or --off
 agent-read = "python -m robin.agent.read"
 agent-forget = "python -m robin.agent.forget"
 agent-pages = "python -m robin.agent.put_right show"

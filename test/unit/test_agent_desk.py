@@ -30,7 +30,7 @@ from robin.agent.program import PACKAGE, STARTED, on_disk
 from robin.agent.prompts import Prompts, load_prompts
 from robin.agent.settings import SettingsFile, Written
 from robin.agent.store import VERSION, Matters, NewNote, Seen, Store, Sure
-from robin.between import Cant, Desk, Order
+from robin.between import Cant, Desk, Fault, Held, Order
 
 SAID = "My tortoise is called Zebulon"
 # Every call there is.
@@ -1004,7 +1004,7 @@ def test_a_pass_thats_gone_by_the_last_moment_is_no_pass(
     alone = SettingsFile.alone
 
     def meanwhile(self: SettingsFile, *args: Any, **how: Any) -> Any:
-        put_pass(life.record, load(life.private), 10, 9)
+        put_pass(life.record, load(life.private), 10, 9, bodily=True)
         return alone(self, *args, **how)
 
     monkeypatch.setattr(SettingsFile, "alone", meanwhile)
@@ -1290,8 +1290,39 @@ def test_an_update_at_the_last_moment_counts_too(
 # ---- his bodies, which nobody knows of yet ----
 
 
-def test_nothing_is_broken_or_held(life: RealLife) -> None:
+FAN = Fault("robin-1", "fan", "", "it doesn't turn", "broken", START, 1, "")
+
+
+def test_what_is_broken_and_what_is_held(life: RealLife) -> None:
     assert list(life.desk.faults()) == [] and list(life.desk.held()) == []
+    life.faults, life.held = [FAN], [Held("linux 7.1", "it failed")]
+    assert life.desk.faults() == [FAN] and life.desk.held() == life.held
+
+
+def test_until_he_can_be_told_nothing_is_done_about_it(life: RealLife) -> None:
+    life.faults, life.held = [FAN], [Held("linux 7.1", "it failed")]
+    for ask in (
+        lambda: life.desk.mended(life.adult, "robin-1", "fan"),
+        lambda: life.desk.let_in(life.adult, "linux 7.1"),
+    ):
+        with pytest.raises(Cant, match="nothing was done"):
+            ask()
+    assert life.store.next_repair() is None and not life.desk.changes(9)
+
+
+def test_what_an_adult_has_mended_waits_for_him(life: RealLife) -> None:
+    life.faults, life.held = [FAN], [Held("linux 7.1", "it failed")]
+    desk = life.another()
+    desk.mended(life.adult, "robin-1", "fan")
+    desk.let_in(life.adult, "linux 7.1")
+    with pytest.raises(Cant, match="isn't on the list"):
+        desk.mended(life.adult, "robin-2", "fan")  # his other body's works
+    with pytest.raises(Cant, match="held back"):
+        desk.let_in(life.adult, "linux 7.2")
+    whats = [x.what for x in desk.changes(9)]
+    assert whats == ["let in: linux 7.1", "mended: fan"]
+    repairs = [life.store.next_repair() for _ in range(3)]
+    assert repairs == [("robin-1", "fan"), (None, "linux 7.1"), None]
 
 
 # ---- the record is brought up to date, by him ----

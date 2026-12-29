@@ -337,6 +337,26 @@ def test_he_passes_and_its_on_his_record(bench: Bench) -> None:
     assert "He PASSED." in bench.said and bench.record is None
 
 
+def test_in_his_body_he_needs_a_pass_of_his_own(bench: Bench) -> None:
+    asked: list[dict[str, Any]] = []
+
+    def says(facts: dict[str, Any]) -> str:
+        asked.append(facts)
+        return "It's a snail."
+
+    bench.claude.says = says
+    assert bench.judge(decide=True, in_body=True)
+    assert {x["how"] for x in asked} == {"spoken"}
+    # What he said counts as heard, all of it.
+    later = [x["your_last_answer"] for x in asked if "your_last_answer" in x]
+    assert {*later} <= {"all of it was heard"}
+    assert any(PROMPTS.in_body_check in x for x in bench.claude.check_rules)
+    assert bench.record is not None  # typed to, he has none
+    store = Store(bench.tmp / "record")
+    assert why_not(store, PROMPTS, bench.home, bodily=True) is None
+    store.close()
+
+
 @pytest.mark.parametrize(
     ("bad_runs", "rule", "passes"),
     [(1, "fixed", False), (1, "judgement", True), (2, "judgement", False)],

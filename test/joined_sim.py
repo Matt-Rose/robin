@@ -76,7 +76,7 @@ class House(Lived):
         self.is_ready = asyncio.Event()
         says = load_prompts()
         lines = [*self.home.lines.values(), *says.unasked.values()]
-        lines += says.wheels.values()
+        lines += says.says.values()
         self.made = {x: Made(x, False, self.voice_of(x)) for x in lines}
         self.him = Him(
             self.home,

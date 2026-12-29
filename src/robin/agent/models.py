@@ -55,6 +55,9 @@ OPINION = Model("claude-sonnet-5-6", Price(2, 2.5, 0.1, 10), "low", True, 1500)
 # The second look, at what people say. As the owner's other project has it, where it was
 # tuned, and as order 35 measured it.
 LOOK = Model("claude-haiku-5-5", Price(0.1, 0.125, 0.01, 0.5), "low", False, 300)
+# Who looks at a picture for him. Haiku is a twentieth of the price, but may miss what
+# matters in a child's drawing. Not compared yet (agent/memory-plan.md).
+SIGHT = Model("claude-sonnet-5-6", Price(2, 2.5, 0.1, 10), "low", True, 1500)
 # Who writes down what he should remember, when a conversation is over. Nobody waits.
 NOTES = Model("claude-sonnet-5-6", Price(2, 2.5, 0.1, 10), "low", True, 8000)
 # Who dreams, and who reads each line of a page against what it was written from. The

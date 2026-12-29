@@ -125,7 +125,8 @@ def build(
         prompts.confided,
         prompts.battery,
         prompts.unasked,
-        prompts.wheels,
+        prompts.says,
+        prompts.faults,
     )
     mouth = mouths(check.signed, home.looks)
     mind = Mind(
@@ -150,6 +151,7 @@ def build(
         dreamer=dreamer,
         senses=None if his is None else his.senses,
         legs=None if his is None else his.legs,
+        looking=prompts.looking,
         tools=(*TOOLS, *BODY_TOOLS) if bodily else TOOLS,
     )
     return mind, mouth, store, log

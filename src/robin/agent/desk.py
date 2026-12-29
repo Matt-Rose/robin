@@ -146,6 +146,13 @@ DROVE = {
 }
 
 
+# He keeps both lists himself, and there's no way yet to tell him (order 40).
+NOT_TOLD = (
+    "His program can't be told that from here yet, so nothing was done, and it stays "
+    "on the list."
+)
+
+
 class RealDesk:
     def __init__(
         self,
@@ -156,10 +163,15 @@ class RealDesk:
         patience: float = PATIENCE,
         program: Path = PACKAGE,
         places: Callable[[], Collection[str]] = tuple,  # where he can be sent
+        faults: Callable[[], Sequence[Fault]] = tuple,  # his bodies'. Each may be Cant
+        held: Callable[[], Sequence[Held]] = tuple,
+        # Does his program take what an adult has done about either?
+        repairs: bool = False,
     ) -> None:
         self._place, self._private, self._now = record, private, now
         self._prompts, self._patience = prompts, patience
         self._program, self._places = program, places
+        self._faults, self._held, self._repairs = faults, held, repairs
         self._last: set[str] = set()  # who the adults were, the last time that it knew
         self._file = SettingsFile(private, record / KEPT, now)
 
@@ -463,7 +475,8 @@ class RealDesk:
             prompts = self._prompts()
         except OSError, UnicodeError:
             return ["What he's told, in agent/prompts, isn't there or can't be read."]
-        why = None if store is None else why_not(store, prompts, home)
+        # He starts by himself only in his body, so it's that pass that counts.
+        why = None if store is None else why_not(store, prompts, home, bodily=True)
         return [] if why is None else [f"{why[0].upper()}{why[1:]}."]
 
     def commission(self, by: str, on: bool) -> None:
@@ -496,19 +509,26 @@ class RealDesk:
             with record() as store:
                 ready(store)
 
-    # ---- his bodies: with order 40 ----
+    # ---- his bodies ----
 
     def faults(self) -> Sequence[Fault]:
         with self._record():
-            return []
+            return self._faults()
 
     def mended(self, by: str, body: str, part: str) -> None:
-        with self._record():
-            raise Cant("Nothing is known of his bodies yet.")
+        now = self._now()
+        with self._record(changing=True) as store:
+            if (body, part) not in {(f.body, f.part) for f in self._faults()}:
+                raise Cant("That isn't on the list of what's wrong with him.")
+            if not self._repairs:
+                raise Cant(NOT_TOLD)
+            store.repaired(now, body, part)
+            change = store.will_change(now, by, f"mended: {part}", "")
+            store.has_changed(change, True)
 
     def held(self) -> Sequence[Held]:
         with self._record():
-            return []
+            return self._held()
 
     def go(self, by: str, place: str) -> None:
         now = self._now()
@@ -525,8 +545,15 @@ class RealDesk:
             store.has_changed(change, True)
 
     def let_in(self, by: str, name: str) -> None:
-        with self._record():
-            raise Cant("No version is held back.")
+        now = self._now()
+        with self._record(changing=True) as store:
+            if name not in {h.name for h in self._held()}:
+                raise Cant("No version with that name is held back.")
+            if not self._repairs:
+                raise Cant(NOT_TOLD)
+            store.repaired(now, None, name)
+            change = store.will_change(now, by, f"let in: {name}", "")
+            store.has_changed(change, True)
 
 
 def _number(n: int) -> int:

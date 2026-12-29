@@ -15,6 +15,7 @@ from robin.shared.places import ROOT
 
 PROMPTS = ROOT / "agent" / "prompts"
 STAND_IN = ROOT / "agent" / "stand-in"
+LOOK, HUM = "look", "hum"  # in says.toml, besides those for his wheels
 
 
 @dataclass(frozen=True)
@@ -30,7 +31,9 @@ class Prompts:
     battery: str  # for both too, while he's told how his battery is
     in_body_check: str  # for both, always, once he has a body
     unasked: Mapping[Step, str]  # what he says of it by himself, at each step
-    wheels: Mapping[str, str]  # and of where he's going, once he has a body
+    says: Mapping[str, str]  # and what else he says by himself, in a body
+    looking: str  # for whoever looks at a picture for him
+    faults: str  # for the check, while something is wrong with his body
     second_look: str  # for the second look, at what people say
     notes: str  # for whoever writes down what he should remember
     ways: str  # and for whoever writes down how somebody might ask about it
@@ -55,7 +58,9 @@ def load_prompts(folder: Path = PROMPTS) -> Prompts:
         read("battery-check.md"),
         read("in-his-body-check.md"),
         _unasked(read("unasked.toml")),
-        _wheels(read("wheels.toml")),
+        _says(read("says.toml")),
+        read("looking.md"),
+        read("faults-check.md"),
         read("second-look.md"),
         read("notes.md"),
         read("other-words.md"),
@@ -77,11 +82,11 @@ def _unasked(text: str) -> Mapping[Step, str]:
     return {step: lines[step] for step in steps}
 
 
-def _wheels(text: str) -> Mapping[str, str]:
+def _says(text: str) -> Mapping[str, str]:
     lines = tomllib.loads(text)
-    says = {OFF, THERE, *(x.name.lower() for x in Why if x not in SILENT)}
+    says = {LOOK, HUM, OFF, THERE, *(x.name.lower() for x in Why if x not in SILENT)}
     if lines.keys() != says or not all(map(str.strip, lines.values())):
-        raise ValueError(f"wheels.toml needs a line for each of {', '.join(says)}")
+        raise ValueError(f"says.toml needs a line for each of {', '.join(says)}")
     return lines
 
 

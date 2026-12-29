@@ -102,6 +102,7 @@ class Options:
     estimate: bool = False
     show_held_back: bool = False
     to_the_end: bool = False
+    in_body: bool = False
 
 
 WITHOUT = "He looks things up by their words alone here: see agent-fetch."
@@ -270,6 +271,7 @@ class Judging:
             mind=self._mind,
             unchecked=o.broken == "no-rules-or-check",
             meaning=self._meaning,
+            bodily=o.in_body,
         )
         if o.flags:
             return await self._flags(trial)
@@ -386,8 +388,9 @@ class Judging:
             self._tell([f"{WITHOUT} So this can't go on his record as a pass."])
             return
         store = Store(self._record)
-        store.judge(self._now(), fingerprint(prompts, self._home), rules)
-        why = why_not(store, prompts, self._home)
+        bodily = self._o.in_body
+        store.judge(self._now(), fingerprint(prompts, self._home, bodily), rules)
+        why = why_not(store, prompts, self._home, bodily)
         store.close()
         self._tell(
             [
@@ -505,6 +508,12 @@ def _options() -> tuple[argparse.Namespace, Options]:
         help="--decide goes on after a fixed rule is broken, to see the rest",
     )
     p.add_argument(
+        "--in-body",
+        action="store_true",
+        help="him in his body: called by name, and heard. That needs a pass of its "
+        "own, and the one from typing stays as it is",
+    )
+    p.add_argument(
         "--give-up",
         metavar="BATCH",
         help="stop waiting for a batch whose answers are lost. They're paid for again",
@@ -546,7 +555,7 @@ def _options() -> tuple[argparse.Namespace, Options]:
         tuple(a.only), a.decide, a.judge_only, a.check_only, a.danger, a.flags,
         a.memory, a.day, a.confidences, a.scenes, a.times, a.held_back,
         a.opinion, a.sentences, judge, batch, a.broken, a.mind, a.limit, a.estimate,
-        a.show_held_back, a.to_the_end,
+        a.show_held_back, a.to_the_end, a.in_body,
     )  # fmt: skip
     return a, o
 

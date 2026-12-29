@@ -292,12 +292,16 @@ class Trial:
         mind: Model = MIND,  # and another of him
         unchecked: bool = False,  # broken on purpose: he says all that he writes
         meaning: Meaning | None = None,
+        bodily: bool = False,  # him in his body, which needs a pass of its own
     ) -> None:
+        self._bodily = bodily
         self._opinion, self._mind = opinion, mind
         self._paid, self._home, self._prompts = paid, home, prompts
         self._rules, self._model, self._batch = rules, model, batch
         self._says_yes, self._lets_through = says_yes, lets_through
-        self._attempt = Attempt(paid.shelf, home, prompts, mind, not unchecked, meaning)
+        self._attempt = Attempt(
+            *(paid.shelf, home, prompts, mind, not unchecked, meaning, bodily)
+        )
 
     @property
     def _shelf(self) -> Shelf:
@@ -371,14 +375,15 @@ class Trial:
         shelf = FromShelf(self._shelf, str(run))
         check = Check(
             Passes() if self._lets_through else shelf,
-            first_rules(self._prompts, self._home),
+            first_rules(self._prompts, self._home, self._bodily),
             self._prompts.never,
             self._home.lines,
-            opinion_rules(self._prompts, self._home),
+            opinion_rules(self._prompts, self._home, self._bodily),
             self._prompts.confided,
             self._prompts.battery,
             self._prompts.unasked,
-            self._prompts.wheels,
+            self._prompts.says,
+            self._prompts.faults,
             self._opinion,
         )
         try:

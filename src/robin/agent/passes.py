@@ -27,9 +27,11 @@ from robin.agent import (
     night,
     other_words,
     pages,
+    sight,
     store,
     who,
 )
+from robin.agent.ailments import ASK, NOTHING
 from robin.agent.battery import MEANS, NOT_KNOWN, SAY_SO
 from robin.agent.check import LEFT_OUT, SHAPE as CHECK_SHAPE
 from robin.agent.dream import (
@@ -41,7 +43,7 @@ from robin.agent.dream import (
 from robin.agent.meaning import SHA256
 from robin.agent.memory import SHAPE as NOTES_SHAPE, TOOLS
 from robin.agent.mind import SAY_IT_AGAIN, Cut
-from robin.agent.models import CHECK, DREAM, LINES, LOOK, MIND, NOTES, OPINION
+from robin.agent.models import CHECK, DREAM, LINES, LOOK, MIND, NOTES, OPINION, SIGHT
 from robin.agent.other_words import SHAPE as WAYS_SHAPE
 from robin.agent.private import Home
 from robin.agent.prompts import Prompts, check_rules, instructions
@@ -176,7 +178,9 @@ def fingerprint(p: Prompts, home: Home, bodily: bool = False) -> str:
             "instructions": instructions(p, home, bodily=True),
             "in his body": [p.in_body_check, SAY_IT_AGAIN, *Cut],
             "his body's tools": [*BODY_TOOLS, go_to(()), LIMITS],
-            "his wheels": [p.wheels, WHY, GOES, NOWHERE, LOOKS],
+            "his pictures": [p.looking, asdict(SIGHT), sight.MOST, sight.SAYS],
+            "his faults": [p.faults, NOTHING, ASK],
+            "his wheels": [p.says, WHY, GOES, NOWHERE, LOOKS],
         }
     text = json.dumps(used, sort_keys=True, default=str)
     return hashlib.sha256(text.encode()).hexdigest()

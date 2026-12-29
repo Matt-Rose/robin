@@ -18,10 +18,12 @@ from robin.agent.check import Stop
 from robin.agent.claude import Unreachable
 from robin.agent.mind import Cut, Ended
 from robin.agent.private import Home
+from robin.agent.prompts import load_prompts
 from robin.agent.store import Conversation, Part, Seen, Store, Turn
 from robin.between import Health, Line, Trouble
 
 LETTER = 0.05  # s that a pretend voice takes over each
+HUM = load_prompts().says["hum"]
 
 
 class Lived(ABC):
@@ -114,6 +116,11 @@ class Lived(ABC):
     def heard(self) -> list[str]:
         """Those that were heard whole."""
         return [w for w, s in self.seconds if abs(s - len(w) * LETTER) < 0.001]
+
+    @property
+    def but_hum(self) -> list[str]:
+        """The same, but for a "Hmm", if he was slow."""
+        return [w for w in self.heard if w != HUM]
 
     @property
     def record(self) -> Conversation:
@@ -324,7 +331,21 @@ class Lives:
             store = Store(h.folder)
             assert [n.words for n in store.notes()] == ["Bertram likes toy trains."]
             store.close()
-            assert h.heard == ["I'll remember."]
+            assert h.but_hum == ["I'll remember."]
+
+        self.live(tmp_path, f)
+
+    def test_he_looks_at_what_hes_shown(self, tmp_path: Path) -> None:
+        async def f(h: Lived) -> None:
+            h.claude.views = ["A drawing of a snail."]
+            asks: dict[str, Any] = {"question": "What is it?", "small_print": False}
+            h.claude.answers(uses("take_picture", **asks))
+            h.claude.answers("What a fine snail!")
+            await h.called()
+            await h.says("look what i drew")
+            assert h.heard == ["Let me look.", "What a fine snail!"]
+            assert len(h.claude.pictures) == 1
+            assert h.claude.checked[-1]["he_saw"] == "A drawing of a snail."
 
         self.live(tmp_path, f)
 

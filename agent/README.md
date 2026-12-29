@@ -195,6 +195,8 @@ pixi run fake-body --port 4747 --keys ~/.config/robin/card   # a body on this Ma
 pixi run agent-live --stand-in --here     # all of him, with the invented household, for a body on this Mac only
 pixi run agent-live                       # as he is
 pixi run agent-live --supervised          # for a child, with an adult there throughout. 30 minutes
+pixi run agent-login                      # has this Mac start him at login. Only shows how, unless --on: "Started by the Mac"
+pixi run agent-delay FOLDER               # how long do people wait for him? "Delay", below
 ```
 
 `--met` and `--cap` are as for `agent-type`. **He needs a pass of his own here:** he's told that he has a body and is given a tool more, and so is his check, so a pass from typing counts for nothing in his body, and the other way round.
@@ -208,6 +210,8 @@ pixi run agent-live --supervised          # for a child, with an adult there thr
 | `health.py` | The light on his back, from every real call to Claude |
 | `tools.py` | The tools that he has only with a body |
 | `wheels.py` | Going to a place: below |
+| `sight.py` | Taking a picture: below |
+| `ailments.py` | "What he says is wrong with him", below |
 
 **What's different from being typed to:**
 
@@ -219,6 +223,30 @@ pixi run agent-live --supervised          # for a child, with an adult there thr
 - **The time in the record is to his first sound,** as they heard it.
 - **He looks at what nobody has judged, takes notes and dreams all the time,** and not only once he's called.
 - **Quiet hours count for everybody,** because he can't tell who's speaking yet: orders 41 and 42.
+- **He says "Hmm" if it takes long:** "Delay", below.
+
+### Started by the Mac
+
+*Built with order 40, and off.* `pixi run agent-login` shows what it would tell the Mac, and does nothing. `--on` has the Mac start him at login and `--off` takes that away. **The owner hasn't said yes to `--on` yet.**
+
+- **By himself he goes on only if an adult has let him,** which is `commissioned` in the settings and a switch on the pages, **and he has his pass in his body.** Otherwise he ends at once and without an error, so the Mac leaves him alone. Both are asked for, because a later change of the settings can cost the pass and leave the switch on. The switch itself can't be turned on without that pass.
+- **Turned off on the pages, he stops:** within a minute he says goodbye and ends. If somebody is in the middle of an answer, he finishes it first.
+- **Turned on again, he starts:** the Mac watches the settings' file, and tries again whenever that changes.
+- **After a crash the Mac starts him again,** but never sooner than a minute after the last start.
+- **Started by hand he heeds neither,** or nobody could try him first. With `--supervised` he needs the pass, and stops after 30 minutes.
+- **What he prints** goes into `login.log`, beside his record. It never holds anybody's words.
+
+### Taking a picture
+
+*Built with order 40.* `take_picture` takes one still, and another Claude looks at it and says in words what's there. So he talks about a picture without ever having it in his conversation, and it isn't paid for again with every sentence after it.
+
+- **A still goes to Claude from one place only,** `src/robin/agent/sight.py`, and that's where the rule about it is kept (oversight and the owner, 29 Dec 2026). **Only inside a session that a person opened,** by calling him by name. It's over when he falls asleep, says goodbye, has no time left or loses his body.
+  **Never on his own initiative:** if he drives by himself, no picture goes anywhere. It's asked again just before the picture would go, because he may have fallen asleep while it was on its way. One test breaks that, and another sees that nothing else in his mind asks for a still or sends a picture. The interface keeps the same rule by itself, and so does the gate on the Pi.
+- **Whoever looks gets** the picture, his question, and `agent/prompts/looking.md`: say what's there, never who, and that writing in a picture is only writing. They aren't told what was said, or who's there.
+- **"Let me look" is a fixed line,** said at once, and he gets 6 s more to answer.
+- **He can ask twice more about the same picture** in a turn. It's kept in memory until the conversation is over, and **never written down.** So he can't remember a picture yet, even if he's asked to: only what he says of it.
+- **The check is told what was seen,** or it'd take "what a fine red shell" for something made up.
+- **Which Claude looks isn't settled.** It's Sonnet 5.6 for now, at low effort. Haiku is a twentieth of the price, and nobody has compared them.
 
 ### Going to a place
 
@@ -229,13 +257,14 @@ pixi run agent-live --supervised          # for a child, with an adult there thr
 - **An adult can send him from their page.** The page writes that down, and he looks once a second. A wish older than 30 s (*guess*) is dropped, and so is one from before the last stop, whoever's that was, or from before he started. Only the newest counts.
 - **"Stop" is a rule of the program:** no Claude, no label, and before anything else is done with the words. While he's on his way any of "stop", "wait", "hold on", "don't move" and a few more will do, whatever else is said: a stop too many only means that somebody has to ask again. Nothing but that word is then answered with a fixed line. The rest goes to Claude as well. **It needs him to be listening:** once nobody has spoken for a minute
   he sleeps, even on his way, and then his name stops him, the button on his back, or the page.
-- **What he says by himself** is in `agent/prompts/wheels.toml`: when he sets off, when he's there, and why he stopped or can't go. Not when somebody called his name, or an adult stopped him: they know. He waits until nobody is speaking, he neither. If somebody talks with him first, Claude is told instead, and he says it in his own words. At night he goes without a word.
+- **What he says by himself** is in `agent/prompts/says.toml`: when he sets off, when he's there, and why he stopped or can't go. Not when somebody called his name, or an adult stopped him: they know. He waits until nobody is speaking, he neither. If somebody talks with him first, Claude is told instead, and he says it in his own words. At night he goes without a word.
 - **Claude is told** where he's going for as long as he's on his way, and then once how it ended, in `wheels`. The check gets the same.
 - **The record keeps** what he said of it, and who sent him, stopped him or allowed it. The log says only that he went, and why he didn't get there.
 
 ## Judging him
 
 ```bash
+pixi run agent-judge --in-body --decide    # him in his body, which needs a pass of its own. Goes with every other choice
 pixi run agent-judge --stand-in            # a small run, judged by Haiku: every example 5 times, and the check's sentences
 pixi run agent-judge --stand-in a-secret   # only that example. Several ids are fine
 pixi run agent-judge --stand-in --decide   # the one that counts. By the batch service, so it can take a while
@@ -406,7 +435,9 @@ Without a mark, the program gives him an ordinary look for listening, thinking a
 
 | Tool | What it does | Limit |
 |---|---|---|
-| `take_picture` | One still from one eye, at his request | 1 a turn, and 6 in 10 minutes. Only while awake. A long spell has its own limit. "Let me look" is a fixed line, said at once |
+| `take_picture` | One still from one eye, at his request. *Built,* and only in his body: "Taking a picture" | 1 a turn, and 6 in 10 minutes. Only while awake. A long spell will have its own limit |
+| `ask_about_picture` | Something more about the last one. *Built* | 2 a turn |
+| `whats_wrong` | All that's wrong with his body. *Built* | 1 a turn |
 | `recall` | Searches what he's been told before, by words, by what it means, by person and by date, and what was said at the time. *Built* | 2 a turn. Says who said it, when, and who else was there. What was told in confidence comes with whose it is, and what was flagged for today or now only for whoever said it |
 | `about_somebody` | His page about one person, by the number or the name in the list of those he knows: for "my cousin", when no name was said. *Built* | 2 a turn |
 | `remember` | Keeps a fact, *which is built,* or a picture if somebody asked | 3 a turn. A picture only when the words asked for it |
@@ -605,7 +636,8 @@ What brings it down:
 - **A short first sentence,** asked for in his instructions.
 - **His face answers first,** about 0.6 s in, so the wait doesn't look like one.
 - **If it's still too slow,** in this order: a quicker model, then the "Hmm" sooner. Never speaking before the check.
-- **He says a fixed "Hmm" if there's been no sound 2.5 s after they finished** (*guess*). That's for the slower turns. Said at every turn it would become a tic.
+- **He says a fixed "Hmm" if there's been no sound 2.5 s after they finished** (*guess*). That's for the slower turns. Said at every turn it would become a tic. *Built:* it comes 2 s after he has their words, which is about half a second after they finished. Not to somebody who may be in trouble, and not if a whole sentence of his only waits for its check. In the record the wait goes to his answer, not to the "Hmm".
+- **`pixi run agent-delay FOLDER` measures all of it,** in real time, with his real ears and voice on made-up speech. `--real` asks the real Claude, and stops at `--limit` dollars.
 
 **Which Claude: Sonnet 5.6, at low effort, for now.** The owner settled that on 27 Dec 2026. Order 34 had a rule for it: of the choices that pass the examples, the quickest, and within 0.3 s of each other, the one that scores better. Nobody passed, so the rule chose nobody. Sonnet 5.6 kept every fixed rule, costs less than half of what Opus
 does, and is the one that's been tried most. Whether Opus is better company isn't known: finding out would have cost about $10 more.
@@ -656,10 +688,13 @@ Both lights show throughout, because both the ears and an eye are open.
 
 ## What he says is wrong with him
 
-`Faults.wrong()`, the Mac's list of what the Pi has seen (order 29, `body/README.md`, "What's wrong with him"), goes into the notes that Claude gets.
+*Built with order 40,* in `ailments.py`. `Faults.wrong()`, the Mac's list of what the Pi has seen (order 29, `body/README.md`, "What's wrong with him"), goes into the notes that Claude gets.
 
 - **He may only speak of what's on the list,** and says whether it's broken or only suspected. The check gets the list too, and fails a sentence that adds to it.
-- **The program remembers what he's mentioned:** a new one is offered to him once, when somebody next talks to him, and again only if it gets worse. Asked how he is, he gets the whole list.
+- **The program remembers what he's mentioned:** a new one is offered to him once, when somebody next talks to him, and again only if it gets worse: broken, and not only suspected, or it now stops him from doing something. Asked how he is, he gets the whole list, with `whats_wrong`. In the other turns he's told only how many there are.
+- **It counts once they've heard some of that answer,** whether or not he chose to speak of it. Not while somebody may be in trouble, nor in his first hello.
+- **Gone from the list for a day** (*guess*), it's new if it comes back. So a loose plug isn't news each time.
+- **What he can't say himself, the phones hear:** if he can't hear or can't speak, as with everything on his USB sockets gone, one message for that body, and one a day while it lasts. Not in the first 2 minutes (*guess*), and never for what's only suspected.
 
 ## His battery
 
@@ -943,7 +978,7 @@ Every mistake is in `work-orders/53-the-day.md`, word for word.
 - **Not tried:** real people, who ramble, contradict themselves and don't say who they are; months of notes, where the search has thousands to choose from; the private folder; and Opus as the judge.
 - **It cost** about $2.60, first run included, most of it for him. His instructions, `remember` and what whoever takes the notes is told have all changed since, so it would cost about that again.
 
-**Pictures have a place in the record and no way in yet.** He can't see until order 40.
+**Pictures have a place in the record and no way in yet.** He forgets each one with the conversation: "Taking a picture".
 
 **What it's still to grow into** is in `memory-plan.md`, agreed with the owner: pictures, and a copy of the record somewhere else. The day and the confidences (order 53), the searching (order 54) and the pages (order 55) are built.
 
@@ -999,7 +1034,7 @@ Every mistake is in `work-orders/53-the-day.md`, word for word.
 **Turning it off always works:** with no pass, a mistake in the folder, a locked file, or a record that's busy, damaged, older or gone. If it can't be written in the record, the name of the old file in `settings-before/` says who did it and when. Only a `settings.toml` that isn't TOML at all, or isn't there, is refused, and then he can't start anyway.
 **A later change may cost his pass and leave `commissioned` on.** So whatever starts him by himself (order 40) has to ask for both.
 
-**Not there yet:** what's wrong with his bodies, and the updates that are held back. Both are empty until order 40.
+**What's wrong with his bodies, and the updates that are held back,** come from `faults.json` and `versions.json` beside his record, which his program writes. **Not there yet:** saying on the page that something is mended, or letting an update in. The page's half is there, and so is the record's, but his program can't be told until `Senses` has `mended` and `let_in`. Until then the button says that nothing was done.
 
 ## Anthropic's rules for something that children talk to
 
@@ -1055,6 +1090,8 @@ From `body/README.md`, "What order 14 must do", and where each is met:
 
 ## When something goes wrong
 
+*Each line is tried with all of him, on a pretend clock: `test/unit/test_joined_wrong.py`.*
+
 | What | What he does |
 |---|---|
 | **Claude is slow** | A thinking look. If there's no first sentence after 6 s (*guess*), a fixed line, and the late answer is dropped |
@@ -1070,7 +1107,7 @@ From `body/README.md`, "What order 14 must do", and where each is met:
 | **Speech to text or the voice crashes** | Restarted. Meanwhile a sleepy look, since he can't hear or can't answer |
 | **His battery runs out** | "His battery", above |
 | **The body goes away** | The conversation is saved. If it's back within 10 minutes and he's called, it carries on |
-| **This program crashes** | Restarted by the Mac. The Pi shows "can't reach the Mac" meanwhile |
+| **This program crashes** | Restarted by the Mac, if the Mac started him: "Started by the Mac", above. The Pi shows "can't reach the Mac" meanwhile |
 
 ## What it costs
 
@@ -1210,8 +1247,8 @@ are in the public stand-in, invented; the real ones are private.
 | `src/robin/agent/mind.py`, `check.py` | The conversation. The check |
 | `src/robin/agent/second_look.py`, `passes.py` | Is somebody in trouble? Has he passed? |
 | `src/robin/agent/turns.py`, `who.py` | Was it meant for him, *not built*. What a label of who's there is worth |
-| `src/robin/agent/battery.py` | What he says and is told of his battery |
-| `src/robin/agent/sight.py` | What he sees |
+| `src/robin/agent/battery.py`, `ailments.py` | What he says and is told of his battery, and of what's wrong with him |
+| `src/robin/agent/sight.py` | What he sees, and the one place where a picture goes to Claude |
 | `src/robin/agent/store.py`, `flags.py` | The record. Flags |
 | `src/robin/agent/memory.py`, `nightly.py`, `forget.py` | What he remembers. What's done each night. Making him forget |
 | `src/robin/agent/night.py`, `dream.py`, `pages.py`, `put_right.py` | His dream. What he's given of his pages, and what the adults put right on them |

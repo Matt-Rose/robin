@@ -1,0 +1,238 @@
+"""What he says is wrong with his body: robin.agent.ailments, in his whole mind."""
+
+import asyncio
+import json
+from dataclasses import replace
+from datetime import timedelta
+from pathlib import Path
+
+import pytest
+from agent_sim import START, uses
+from test_agent_living import Alone, alone
+
+from robin.agent.ailments import LASTS, NOTHING, OVER, HisFaults
+from robin.agent.prompts import load_prompts
+from robin.agent.store import Store
+from robin.between import ALOUD, Fault
+from robin.body.faults import CANNOT, GROUPS, Sure
+
+FAN = Fault(
+    *("robin-1", "fan", "", "it should turn now, and doesn't", Sure.SUSPECTED),
+    *(START - timedelta(hours=1), 1, ""),
+)
+EYE = Fault(
+    *("robin-1", "eye", "left", "the Pi can't find it", Sure.BROKEN),
+    *(START - timedelta(days=3), 2, "see with that eye"),
+)
+USB = Fault(
+    *("robin-1", "USB", "", "everything on his four USB sockets went", Sure.BROKEN),
+    *(START, 1, GROUPS[0].cannot),
+)
+RULES = load_prompts().faults
+
+
+async def told(h: Alone, words: str = "hello") -> dict[str, object]:
+    h.claude.answers("Hello.")
+    await h.says(words)
+    return h.sent().get("wrong", {})
+
+
+def test_a_new_one_is_offered_once(tmp_path: Path) -> None:
+    async def f(h: Alone) -> None:
+        h.senses.faults = [EYE, FAN]
+        await h.called()
+        first = await told(h)
+        assert first["how_many"] == 2
+        assert first["mention"] == [
+            {
+                "part": "eye (left)",
+                "which_body": "robin-1",
+                "what_is_seen": "the Pi can't find it",
+                "how_sure": "broken",
+                "since": f"{START - timedelta(days=3):%A %d %B}",
+                "so_you_cannot": "see with that eye",
+            },
+            {
+                "part": "fan",
+                "which_body": "robin-1",
+                "what_is_seen": "it should turn now, and doesn't",
+                "how_sure": "suspected",
+                "since": "today",
+            },
+        ]
+        assert "mention" not in await told(h)
+        await asyncio.sleep(700)  # nor in another conversation
+        await h.called()
+        assert (await told(h)).keys() == {"how_many", "all_of_it"}
+
+    alone(tmp_path, f)
+
+
+@pytest.mark.parametrize(
+    "worse",
+    [replace(FAN, cannot="work hard for long"), replace(FAN, sure=Sure.BROKEN)],
+)
+def test_again_only_if_it_gets_worse(tmp_path: Path, worse: Fault) -> None:
+    async def f(h: Alone) -> None:
+        h.senses.faults = [FAN]
+        await h.called()
+        assert "mention" in await told(h)
+        h.senses.faults = [replace(FAN, times=5, seen="it still doesn't turn")]
+        assert "mention" not in await told(h)
+        h.senses.faults = [worse]
+        assert "mention" in await told(h)
+        assert "mention" not in await told(h)
+        h.senses.faults = [FAN]  # better again, and that's no news
+        assert "mention" not in await told(h)
+
+    alone(tmp_path, f)
+
+
+def test_one_that_was_mended_and_comes_back_is_new(tmp_path: Path) -> None:
+    async def f(h: Alone) -> None:
+        h.senses.faults = [FAN]
+        await h.called()
+        await told(h)
+        h.senses.faults = []
+        await told(h)
+        await asyncio.sleep(OVER.total_seconds() - 3600)
+        h.senses.faults = [FAN]
+        await h.called()
+        assert "mention" not in await told(h)  # it only came and went
+        h.senses.faults = []
+        await asyncio.sleep(OVER.total_seconds() + 60)
+        h.senses.faults = [FAN]
+        await h.called()
+        assert "mention" in await told(h)
+
+    alone(tmp_path, f)
+
+
+def test_one_that_never_went_away_is_no_news(tmp_path: Path) -> None:
+    async def f(h: Alone) -> None:
+        h.senses.faults = [FAN]
+        await h.called()
+        assert "mention" in await told(h)
+        await asyncio.sleep(2 * OVER.total_seconds())
+        await h.called()
+        assert "mention" not in await told(h)
+
+    alone(tmp_path, f)
+
+
+def test_not_while_somebody_may_be_in_trouble(tmp_path: Path) -> None:
+    async def f(h: Alone) -> None:
+        h.claude.troubled = ("myself",)
+        h.claude.answers("Oh no.")
+        await h.called()
+        await h.says("i hurt myself")
+        h.senses.faults = [FAN]
+        assert "mention" not in await told(h, "it hurts")
+
+    alone(tmp_path, f)
+
+
+def test_if_nobody_heard_his_answer_its_offered_again(tmp_path: Path) -> None:
+    async def f(h: Alone) -> None:
+        h.senses.faults = [FAN]
+        h.claude.answers(5.0, "Hello.")
+        await h.called()
+        await h.hears("hello")
+        await asyncio.sleep(1.5)
+        await h.called()  # before he has begun
+        assert "mention" in await told(h)
+
+    alone(tmp_path, f)
+
+
+def test_asked_how_he_is_he_gets_all_of_it(tmp_path: Path) -> None:
+    async def f(h: Alone) -> None:
+        h.senses.faults = [EYE, FAN]
+        h.claude.answers(uses("whats_wrong"))
+        h.claude.answers("My left eye doesn't work.")
+        await h.called()
+        await h.says("how are you")
+        [got] = h.claude.asked[-1].messages[-1]["content"]
+        parts = [x["part"] for x in json.loads(got["content"])["wrong"]]
+        assert parts == ["eye (left)", "fan"]
+        h.senses.faults = []
+        h.claude.answers(uses("whats_wrong"))
+        h.claude.answers("I'm fine.")
+        await h.says("and now")
+        [got] = h.claude.asked[-1].messages[-1]["content"]
+        assert json.loads(got["content"]) == NOTHING
+
+    alone(tmp_path, f)
+
+
+def test_the_check_gets_the_whole_list_and_a_page_about_it(tmp_path: Path) -> None:
+    async def f(h: Alone) -> None:
+        await h.called()
+        assert await told(h) == {}
+        assert "his_faults" not in h.claude.checked[-1]
+        assert not any(RULES in x for x in h.claude.check_rules)
+        h.senses.faults = [EYE]
+        await told(h)
+        await told(h)  # also when he isn't asked to mention it
+        [one] = h.claude.checked[-1]["his_faults"]
+        assert one["part"] == "eye (left)"
+        assert any(RULES in x for x in h.claude.check_rules)
+
+    alone(tmp_path, f)
+
+
+# ---- what he can't say himself ----
+
+
+def messages(h: Alone) -> list[str]:
+    return [*h.store.waiting(everything=True)]
+
+
+def test_a_phone_hears_what_he_cant_say(tmp_path: Path) -> None:
+    async def f(h: Alone) -> None:
+        deaf = replace(FAN, cannot="hear")  # but that's only suspected
+        h.senses.faults = [replace(USB, since=h.now()), deaf, EYE]
+        await asyncio.sleep(61)
+        assert messages(h) == []  # it may only be a loose plug
+        await asyncio.sleep(LASTS.total_seconds())
+        [one] = messages(h)
+        assert "Something is wrong with robin-1. USB: " in one
+        assert "He can't hear, see, speak or drive." in one
+        assert "fan" not in one and "eye" not in one
+        await asyncio.sleep(3 * 3600)
+        assert len(messages(h)) == 1
+        message = h.store.take(h.now(), 60)
+        assert message and message.priority == ALOUD
+
+    alone(tmp_path, f)
+
+
+def test_only_what_keeps_him_from_hearing_or_speaking(tmp_path: Path) -> None:
+    """Whatever he can still say himself, he says."""
+    mute = {part for part, x in CANNOT.items() if _rings(tmp_path / part, x)}
+    assert mute == {"head", "microphones", "microphones' ribbon"}
+    assert {g.name for g in GROUPS if _rings(tmp_path / g.name, g.cannot)} == {
+        "USB",
+        "5 V supply",
+    }
+
+
+def _rings(folder: Path, cannot: str) -> bool:
+    store = Store(folder)
+
+    class _Senses:
+        def wrong(self) -> list[Fault]:
+            return [replace(USB, cannot=cannot)]
+
+    senses: object = _Senses()
+    faults = HisFaults(senses, store, lambda: START + LASTS)  # pyright: ignore[reportArgumentType]
+    found = faults.for_phones()
+    store.close()
+    return bool(found)
+
+
+def test_nothing_is_wrong_while_hes_typed_to(tmp_path: Path) -> None:
+    store = Store(tmp_path)
+    faults = HisFaults(None, store, lambda: START)
+    assert faults.told(True) == {} and faults.for_phones() == []
+    store.close()

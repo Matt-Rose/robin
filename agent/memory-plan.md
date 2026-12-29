@@ -20,7 +20,7 @@ He has one long day at a time, which is built, and dreams at night. At night he 
 
 - **Another, smaller context looks at the picture and describes it, and he can ask it more** (decided). So a picture never fills his day.
 - *Which model looks is to be tried, not assumed.* Haiku is quick and cheap, but may miss what matters in a child's drawing. Each question costs a wait, too.
-- *This belongs with orders 40 and 41,* when he can see.
+- **Both are built** (order 40): `README.md`, "Taking a picture". The models haven't been compared yet. No picture is kept after its conversation: the adults' pages can't show one, so they couldn't read all that he keeps.
 
 ## Kept as it is
 

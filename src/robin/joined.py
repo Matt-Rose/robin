@@ -9,6 +9,7 @@ file may import both, and a test sees to it.
 
     pixi run agent-live                 # all of him, in his body: `run_him`, below
     pixi run agent-live --stand-in --port 4848 --keys FOLDER --here    # a fake body
+    pixi run agent-login                # this Mac starts him at login. Off, until --on
 
 To stop him, say goodbye or press Ctrl-C. Four of the interface's commands start here as
 well, because they need something of the mind's: interface-tell needs the record,
@@ -18,6 +19,7 @@ interface-record needs the words.
 
 import argparse
 import asyncio
+import json
 import sys
 import tempfile
 import time
@@ -44,14 +46,17 @@ from robin.agent.living import live
 from robin.agent.meaning import Meaning, load as load_meaning
 from robin.agent.memory import morning
 from robin.agent.nightly import nightly
-from robin.agent.passes import NotYet
-from robin.agent.private import Home, Refused, load
+from robin.agent.passes import NotYet, why_not
+from robin.agent.private import SETTINGS, Home, Refused, load
 from robin.agent.prompts import STAND_IN, load_prompts
+from robin.agent.settings import SettingsFile, may_start
 from robin.agent.store import HOME, Damaged, Store
 from robin.agent.whole import SUPERVISED, Embodied, build, now, talk
-from robin.between import Called, Cant, Post, Step
+from robin.between import Called, Cant, Desk, Fault, Held, Post, Step
+from robin.body.faults import Faults
 from robin.body.gate import Identity
 from robin.body.mac import Connected, Mac
+from robin.body.versions import Versions
 from robin.interface import tell
 from robin.interface.awake import awake
 from robin.interface.legs import HisLegs
@@ -62,6 +67,7 @@ from robin.interface.pushover import Phones, Pushover, load_phones, sending
 from robin.interface.say import Say
 from robin.interface.senses import HisSenses, Parts
 from robin.interface.terminal import typed, typist
+from robin.shared import login as at_login
 from robin.shared.config import BadConfig, load_config, load_key
 from robin.shared.log import Event, Log
 
@@ -362,6 +368,13 @@ def live_with_him(argv: Sequence[str]) -> None:
         help="for a child, with an adult there throughout. He stops after 30 minutes, "
         "and won't start until he has passed every fixed rule in his body",
     )
+    p.add_argument(
+        "--by-itself",
+        action="store_true",
+        help="how this Mac starts him at login. He ends at once unless an adult has "
+        "let him start by himself and he has his pass, and also later, once an adult "
+        "turns him off",
+    )
     p.add_argument("--port", type=int, help="where his bodies call")
     p.add_argument("--keys", type=Path, default=KEYS, help="certificates")
     p.add_argument(
@@ -370,10 +383,67 @@ def live_with_him(argv: Sequence[str]) -> None:
         help="only a body on this Mac, such as fake-body",
     )
     a = _parsed(p, argv)
-    home, claude, phones = _made_from(a.stand_in)
+    if a.by_itself and a.supervised:
+        p.error("--supervised is by hand, with an adult there")
     folder = HOME.expanduser() / ("stand-in" if a.stand_in else "")
+    leave: Callable[[], bool] | None = None
+    if a.by_itself:
+        # With no error, or launchd would start him again and again.
+        try:
+            leave = _turned_off(STAND_IN if a.stand_in else load_config().folder)
+        except BadConfig as e:
+            return at_login.stays(str(e))
+        if leave():
+            return at_login.stays(NOT_LET)
+    home, claude, phones = _made_from(a.stand_in)
+    if a.by_itself and (why := _may_not_begin(folder, home)):
+        return at_login.stays(why)
     with awake():
-        _start(lambda: _live(a, home, claude, phones, folder))
+        _start(lambda: _live(a, home, claude, phones, folder, leave))
+
+
+def _turned_off(private: Path) -> Callable[[], bool]:
+    """Does he no longer start by himself, because an adult has said so? While the
+    settings can't be read, as in the middle of a change, he goes on as he is."""
+
+    def off() -> bool:
+        try:
+            return not may_start(SettingsFile(private, private, now).read())
+        except Cant:
+            return False
+
+    return off
+
+
+NOT_LET = "no adult has let him"
+
+
+def _may_not_begin(folder: Path, home: Home) -> str | None:
+    """By himself. A later change of the settings can cost him his pass and leave him
+    turned on, so both are asked for each time."""
+    if not home.settings.commissioned:
+        return NOT_LET
+    store = Store(folder)
+    try:
+        return why_not(store, load_prompts(), home, bodily=True)
+    finally:
+        store.close()
+
+
+BY_ITSELF = sys.executable, "-m", "robin.joined", "live", "--by-itself"
+
+
+def login(argv: Sequence[str]) -> None:
+    def him() -> dict[str, Any]:
+        try:
+            settings = load_config().folder / SETTINGS
+        except BadConfig as e:
+            sys.exit(f"He can't start: {e}")
+        return at_login.agent(
+            "robin.agent", BY_ITSELF, HOME.expanduser() / "login.log", settings
+        )
+
+    at_login.main(him, argv)
 
 
 async def _live(
@@ -382,6 +452,7 @@ async def _live(
     claude: Claude,
     phones: Pushover | None,
     folder: Path,
+    leave: Callable[[], bool] | None,
 ) -> str:
     from robin.interface.real import real_parts  # it takes a while
     from robin.interface.voice import HIS
@@ -394,7 +465,7 @@ async def _live(
     name = str(settings["name"])
     names = {x.name: x.sounds for x in home.names}
     prompts = load_prompts()
-    fixed = {**home.lines, **prompts.unasked, **prompts.wheels}
+    fixed = {**home.lines, **prompts.unasked, **prompts.says}
     made = lines_ready(
         fixed, names, HIS, folder / "lines", lambda: load_voice(HIS, load_sounds(names))
     )
@@ -424,7 +495,8 @@ async def _live(
                 meaning,
                 partial(his_legs, folder),
             )
-            return await run_him(him, supervised=a.supervised, new=a.new, cap=a.cap)
+            how = {"supervised": a.supervised, "new": a.new, "cap": a.cap}
+            return await run_him(him, **how, leave=leave)
     finally:
         if phones is not None:
             await phones.close()
@@ -477,6 +549,43 @@ def hear(argv: Sequence[str]) -> None:
 # ---- pixi run interface-pages ----
 
 
+def his_faults(folder: Path) -> Callable[[], Sequence[Fault]]:
+    """For the pages, which are a program apart. They only read his list."""
+
+    def faults() -> Sequence[Fault]:
+        file = folder / "faults.json"
+        try:
+            names = [*json.loads(file.read_text())] if file.exists() else []
+            each = Faults(file)
+        except OSError, ValueError, KeyError, TypeError, AttributeError:
+            raise Cant("The list of what's wrong with him can't be read.") from None
+        zone = now().tzinfo
+        return [
+            Fault(
+                *(name, w.part, w.side, w.seen, w.sure.value),
+                *(datetime.fromtimestamp(w.since, zone), w.times, w.cannot),
+            )
+            for name in names
+            for w in each.wrong(name)
+        ]
+
+    return faults
+
+
+def his_versions(folder: Path) -> Callable[[], Sequence[Held]]:
+    def held() -> Sequence[Held]:
+        try:
+            some = Versions(folder / "versions.json").held
+        except OSError, ValueError, KeyError, TypeError, AttributeError:
+            raise Cant("The list of what's held back can't be read.") from None
+        return [Held(f"{x.name} {x.version}", FAILED) for x in some]
+
+    return held
+
+
+FAILED = "One of his bodies couldn't be updated to it, or didn't come back."
+
+
 def pages(argv: Sequence[str]) -> None:
     from robin.interface.pages import starting  # it takes a while
 
@@ -493,7 +602,11 @@ def pages(argv: Sequence[str]) -> None:
             raise Cant(str(e)) from None
         return floor.places if floor else ()
 
-    starting.main(lambda: RealDesk(folder, private, now, places=places), now, argv)
+    def desk() -> Desk:
+        faults, held = his_faults(folder), his_versions(folder)
+        return RealDesk(folder, private, now, places=places, faults=faults, held=held)
+
+    starting.main(desk, now, argv)
 
 
 def record(argv: Sequence[str]) -> None:
@@ -507,6 +620,7 @@ def record(argv: Sequence[str]) -> None:
 COMMANDS: Mapping[str, Callable[[Sequence[str]], None]] = {
     "type": type_to_him,
     "live": live_with_him,
+    "login": login,
     "tell": send,
     "hear": hear,
     "pages": pages,

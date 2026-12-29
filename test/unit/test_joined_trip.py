@@ -21,7 +21,7 @@ from robin.between import Legs, Order, Why
 from robin.interface.maps import Stands
 from robin.interface.reins import ask
 
-SAYS = load_prompts().wheels
+SAYS = load_prompts().says
 WINDOW = "the window"
 
 
