@@ -76,7 +76,9 @@ maker's files was traced and compared with the circuit, pin by pin.
 
 - Battery steps: 12.5 V stop driving, 12.0 V shut the Pi down. At about 11.2 V a hardware cut-off
   removes the Pi's supply and the Pico's 5 V, and latches off. (calculated) The Pi acts on the first two (order 51), once he has stood still for 10 s.
-- Waking him after that: plug in the charger, then switch him off and on. The charger alone doesn't restart the Pi.
+- Waking him after that: plug in the charger, then switch him off for a second or two, and on. The charger alone doesn't restart the Pi.
+  A quicker flick may leave him off; then do it again. While he's off, the switch's spare contact empties the cut-off through a 100 ohm resistor, which is what lets it
+  start again so soon. (calculated)
 - Plugging in the charger stops the motors but not the Pi or the head.
 - **Battery sensor (INA260):** IN+ goes to the main fuse, on the battery's side, and IN- to the joint where the charging socket and the switch meet. So current out of the battery
   reads positive, and `battery_out` is 1. (designed; check the sign the first time it's powered)
@@ -339,5 +341,5 @@ The bench Pico's pins are in `bench/README.md`. This is what they're wired to. (
 - **GP10 to GP14:** 10k from each to the safety Pico's 3.3 V.
 - **GP9, the relay's pulse:** through 1k, not straight to the safety Pico's GP15. It listens just as well, and it can then also drive the pulse
   itself while the safety Pico is held in reset (order 47). The 1k keeps a mistake harmless: if both drive at once, 3.3 mA flows.
-- **Motor alone:** the robot's own RS485 board, on the bench Pico in place of the safety Pico: what it sends on from GP0, what it hears
-  to GP1, and `RSE` to GP2, the same three pins as on the robot. Unplug GP1 and GP5's listening wires first.
+- **Motor alone:** the bench's RS485 board (Waveshare's), on the bench Pico in place of the safety Pico: what it sends on from GP0, what it hears
+  to GP1, and `RSE` to GP2, the same three pins as on the robot, which has a chip of its own for this ("His two circuit boards"). Unplug GP1 and GP5's listening wires first.
