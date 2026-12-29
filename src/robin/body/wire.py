@@ -173,8 +173,9 @@ class InFront:
     between his wheels, as he stood `at` that time.
 
     A way is open for all of him only where both sensors say so: one looks at the upper
-    part of it and one at the lower. Where neither says anything, nobody knows. And one
-    look can miss a thin edge, so what was seen there lately counts for more."""
+    part of it, and one at the lower and the floor. Where one says nothing, nobody
+    knows. And one look can miss a thin edge, so what was seen there lately counts for
+    more."""
 
     at: float  # s, on the Pi's clock. The picture is some 30 ms older (guess)
     upper: bool  # the one that looks up, or the one that looks down

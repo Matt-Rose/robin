@@ -535,7 +535,7 @@ that's all that mapping needs from his body. **Neither stops him,** and he can d
 - **When the Wi-Fi is poor it's the first to go,** before the lidar's, and nothing of it waits. With an ordinary delay of 20 ms each way almost all of it arrives. At 40 ms none does, and four in ten of the lidar's readings are lost too.
 - **It makes nothing else later.** On eight simulated drives over poor Wi-Fi, how old the requests to his wheels were changed by 2 ms at most.
 - **Its time is the Pi's,** worked out from the Pico's own clock, so it doesn't matter how late the Pi read it. The picture itself was taken some 30 ms before that (*guess*, until the bench).
-- **Open means that both sensors say so.** Where one says nothing, nobody knows. **And one look can miss a thin edge,** in the simulator at least: from more than half a metre away, 3 looks in 4 call the way under a top 15 mm thick open. So anything seen there lately counts for more than any number of them (order 75).
+- **Open means that both sensors say so,** and then the lower one has seen a floor all the way, so a step down isn't open either. Where one says nothing, nobody knows. **And one look can miss a thin edge,** in the simulator at least: from more than half a metre away, 3 looks in 4 call the way under a top 15 mm thick open. So anything seen there lately counts for more than any number of them (order 75).
 
 **For whoever makes the map** (order 65):
 

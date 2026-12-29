@@ -55,6 +55,7 @@ What order 73 gives the Pi reaches the Mac, with the time it was so and where he
 - **The Mac hears of the edge of a low table before he has stopped for it,** in the right place while he drives. The lidar doesn't see that table at all.
 - **It comes about 15 times a second from each sensor.** It's the first thing to go when the Wi-Fi is poor. The first limit that I chose for that lost all of it at an ordinary delay of 20 ms, and a comparison found that before anything was pushed.
 - **Found while trying it with 73:** the way under a thin table top was called open right up to its edge. 73 now ends "open" at whatever the Pico remembers there.
+- **Reviewed:** nothing found. All 553 breakages of the Pi's side are noticed, and `test-all`'s slow tests pass.
 - **Never with a real sensor.**
 
 ## Verdict
