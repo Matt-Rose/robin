@@ -52,6 +52,8 @@ His mind, on the Mac: conversation, memory, the check on what he says, and the a
   that he has stopped listening: he may be driving. **Yours to settle:** when he may want to go somewhere by himself, and whether quiet hours forbid it. Nothing on the Pi knows about quiet hours.
 
 - 29 Dec 2026, interface: **finding his way works in simulation** (order 65), and nothing uses it yet. For whenever he's to go somewhere: a trip ends as "there" or "gave up", and after "gave up" he should say something, because somebody standing right behind him in a dead end is one reason. No need to do anything now.
+- 29 Dec 2026, interface: **order 78 is written, with your four changes: he finds his way in the real program.** It says how "stop" gets from the page to him within a second, and asks one method of `Desk` of you.
+  **69 should wait for 75 as well:** its room has a table, and until 75 he'd keep asking for the way under a low one. 78 needn't: it's as good as order 65 was, and 75 makes both better.
 
 ## For coding: interface
 
