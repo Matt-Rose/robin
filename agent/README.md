@@ -11,7 +11,7 @@ speech, looks and movements of the head. One mind may have several bodies, so me
 
 **Status: he can be typed to** (order 32), he notices somebody who may be in trouble (order 48), and **he tells the adults, on their phones, when it matters** (order 35: "Telling the adults", below). He has been tried with the real Claude, with the stand-in only: those orders' Outcomes have what was seen.
 **There's a judge** (order 33): "Judging him", below, says how it works and what it has found. With the private folder he keeps every fixed rule, and 132 of 135 judgement questions held, so he doesn't quite pass (order 34). The check before he speaks passes its own test, and oversight's unseen sentences. **The owner has talked with him and passed him** (27 Dec 2026), so a child may try him with `--supervised` and an adult there throughout. That goes by the record alone, so a change to what he's made from takes the pass away.
-**His hearing and his voice are made** (orders 38 and 39), and nothing uses them yet: order 40 joins them to the rest. `interface/README.md`.
+**He can be talked to in his body** (order 40): "In his body", below. Tried only with a pretend Claude and a pretend body so far.
 **The adults' pages work with his real record** (orders 37 and 58): "What the pages ask of his mind", below.
 **He remembers** (order 36), **and has the whole day in mind** (order 53): "Memory", below. An adult can make him forget.
 Everything else is a design, reviewed by the owner on 25 Dec 2026 (order 14, `decisions.md` 25), and orders 40 to 43, 46 and 55 to 57 build it. "Typing to him", next, says exactly what's there.
@@ -82,7 +82,7 @@ pixi run agent-sabotage           # breaks each of his mind's rules; a unit test
 
 **What differs from the design below, for now:**
 
-- **No sound or sight,** and of the tools only `recall`, `about_somebody`, `remember` and `ask_to_forget`. His instructions say so, so that he doesn't offer what he can't do.
+- **No sound or sight,** and of the tools only `recall`, `about_somebody`, `remember` and `ask_to_forget`. His instructions say so, so that he doesn't offer what he can't do. "In his body", below, has what's different there.
 - **Whoever types may be a child,** and Claude is told so each time. Quiet hours count. `--adult` says that it's an adult: that lifts the quiet hours and tells Claude, and changes nothing else.
 - **`--supervised` is refused until he has passed:** "A pass on record", below.
 - **He says a first hello to anybody who's new to him** (order 34): that he's an AI, that the adults can read everything, and that he's new and will get things wrong. The program can't know who's there yet, so with `--supervised` it always tells him that they've never talked, in `new_to_you`, unless the adult says `--met`. He's
@@ -185,6 +185,39 @@ If the program itself broke, there's no usual line. They hear `trouble` alone, i
   that's read from the folder, except the settings that nothing he says depends on. Change any of it, a fixed line or the quiet hours included, and there's no pass. It's the contents that count, not where the folder is.
 - **Six settings don't count** (order 58): `commissioned`, `months_kept`, both caps, `[message]`'s `to`, and the screens. They're named in `passes.DOESNT_COUNT`. Whatever isn't named there counts, so a new setting does until somebody has thought about it. **The same goes for the limits:** `passes.limits` names all that count. A test finds every number with a name in capitals in those modules, and fails until somebody has decided about a new one. What a night may cost doesn't count, for example.
 - **It doesn't notice** a change to the program's code, or to the examples.
+
+## In his body
+
+*Built with order 40.* One command starts all of him: his mind, his ears and voice, and whichever of his bodies calls.
+
+```bash
+pixi run fake-body --port 4747 --keys ~/.config/robin/card   # a body on this Mac: body/README.md. Start it first: it makes the certificates if there are none
+pixi run agent-live --stand-in --here     # all of him, with the invented household, for a body on this Mac only
+pixi run agent-live                       # as he is
+pixi run agent-live --supervised          # for a child, with an adult there throughout. 30 minutes
+```
+
+`--met` and `--cap` are as for `agent-type`. **He needs a pass of his own here:** he's told that he has a body and is given a tool more, and so is his check, so a pass from typing counts for nothing in his body, and the other way round.
+
+**To start him from another program,** call `run_him` in `joined.py`. `Him` has all that he's made from: the household, a Claude, the folder for his record, a clock, whatever waits for the next body to call, his ears and voice, the sounds of his fixed lines, and the phones.
+`test/joined_sim.py` does so with a pretend one of each, and `test/agent_life.py` has the conversations that are tried on it.
+
+| In `src/robin/agent/` | |
+|---|---|
+| `living.py` | His life in his bodies: what his senses tell goes to his mind, and an answer that's on its way ends when he's called or they go on |
+| `health.py` | The light on his back, from every real call to Claude |
+| `tools.py` | The tools that he has only with a body |
+
+**What's different from being typed to:**
+
+- **What was heard counts, and not what was written.** His mouth says of each sentence whether it was heard whole, in part or not at all, and only then does the turn end for Claude, the check, his first hello and his battery. Called by name he stops, and his next answer begins with how many of his sentences were heard and why he stopped. Claude keeps
+  all that it wrote, so he can carry on from there. The check gets only what was heard.
+- **If they go on, he never heard only the half.** What came of it goes: his answer, the look at it, what he had looked up. The record keeps one turn, with all of the words and what both answers cost. Until 1.2 to 2.2 s have passed, nothing is done that can't be undone: no note, no request to forget, no flag, no fixed line and no goodbye.
+- **What wasn't meant for him he lets pass,** with `let_it_pass`. Only he judges that so far. The Mac's own evidence is order 41's.
+- **What his voice can't say he says another way, once.** Figures are said in a few plain forms (order 39), and a sentence with any other is refused. Claude is told so and goes on from there. If that's refused too, it's as if the check had stopped it. The word that was refused is in the log, and it's the only thing of his that is, or nobody could mend it.
+- **The time in the record is to his first sound,** as they heard it.
+- **He looks at what nobody has judged, takes notes and dreams all the time,** and not only once he's called.
+- **Quiet hours count for everybody,** because he can't tell who's speaking yet: orders 41 and 42.
 
 ## Judging him
 
@@ -364,7 +397,7 @@ Without a mark, the program gives him an ordinary look for listening, thinking a
 | `about_somebody` | His page about one person, by the number or the name in the list of those he knows: for "my cousin", when no name was said. *Built* | 2 a turn |
 | `remember` | Keeps a fact, *which is built,* or a picture if somebody asked | 3 a turn. A picture only when the words asked for it |
 | `ask_to_forget` | Puts a request in front of the adults: `agent-read` and `agent-forget`, and one day their pages. *Built* | 1 a turn. He tells the person that an adult will decide |
-| `let_it_pass` | "That wasn't for me." He says nothing, and may look puzzled | |
+| `let_it_pass` | "That wasn't for me." He says nothing. *Built,* and only in his body | |
 | `stay_awake`, `sleep` | See "Staying awake for longer" | Only after his name, from someone who's there |
 
 - **He has no tool to delete anything, change a setting, search the web, send a message or turn a wheel.** Somebody who could talk him into
@@ -1171,6 +1204,7 @@ are in the public stand-in, invented; the real ones are private.
 | `src/robin/interface/pages/` | The adults' pages |
 | `src/robin/agent/desk.py`, `settings.py`, `in_place.py` | What they ask of his mind, and the settings |
 | `src/robin/agent/judge/` | Runs and scores the examples |
+| `src/robin/agent/living.py`, `health.py`, `tools.py` | His life in a body. The light on his back. The tools that need a body |
 | `src/robin/agent/whole.py` | Joins them |
 | `src/robin/between.py`, `src/robin/joined.py`, `src/robin/shared/` | What crosses to the interface. What puts the two together. What both use |
 | `interface/README.md` | Where all of the interface is |

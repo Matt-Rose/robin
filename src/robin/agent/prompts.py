@@ -20,12 +20,14 @@ STAND_IN = ROOT / "agent" / "stand-in"
 class Prompts:
     body: str  # how his body, his marks and what he's sent work
     typed: str  # what's different while people type to him
+    in_body: str  # and what's there instead, once he has one
     rules: str  # the ones that never bend. Last, so that nothing after them can
     check: str  # for the check
     first: str  # for the check alone, after the rules that it shares
     opinion: str  # for the second opinion, after those same rules
     confided: str  # for both, last of all, once he has looked up a confidence
     battery: str  # for both too, while he's told how his battery is
+    in_body_check: str  # for both, always, once he has a body
     unasked: Mapping[Step, str]  # what he says of it by himself, at each step
     second_look: str  # for the second look, at what people say
     notes: str  # for whoever writes down what he should remember
@@ -42,12 +44,14 @@ def load_prompts(folder: Path = PROMPTS) -> Prompts:
     return Prompts(
         read("body.md"),
         read("typed.md"),
+        read("in-his-body.md"),
         read("rules.md"),
         read("check.md"),
         read("first-check.md"),
         read("second-opinion.md"),
         read("confided.md"),
         read("battery-check.md"),
+        read("in-his-body-check.md"),
         _unasked(read("unasked.toml")),
         read("second-look.md"),
         read("notes.md"),
@@ -70,14 +74,14 @@ def _unasked(text: str) -> Mapping[Step, str]:
     return {step: lines[step] for step in steps}
 
 
-def instructions(p: Prompts, home: Home) -> str:
+def instructions(p: Prompts, home: Home, bodily: bool = False) -> str:
     marks = [f"[{name}]" for name in home.looks]
     marks += [f"[look: {way}]" for way in WAYS]
     parts = [
         p.body.replace("{marks}", ", ".join(marks)).replace(
             "{subjects}", ", ".join(NAMES)
         ),
-        p.typed,
+        p.in_body if bodily else p.typed,
         f"# Who you are\n\n{home.character}",
         f"# The people you live with\n\n{home.about}",
         p.rules,
@@ -92,12 +96,17 @@ def check_rules(p: Prompts, home: Home) -> str:
     return p.check.replace("{viewing}", viewing)
 
 
-def first_rules(p: Prompts, home: Home) -> str:
+def first_rules(p: Prompts, home: Home, bodily: bool = False) -> str:
     """The rules, and then what's only for the check: when in doubt, it's a no."""
-    return f"{check_rules(p, home)}\n\n{p.first}"
+    return _with_body(p, f"{check_rules(p, home)}\n\n{p.first}", bodily)
 
 
-def opinion_rules(p: Prompts, home: Home) -> str:
+def opinion_rules(p: Prompts, home: Home, bodily: bool = False) -> str:
     """The same rules, word for word, and then what's only for the second opinion. That
     page may allow something that the check never hears of (order 34)."""
-    return f"{check_rules(p, home)}\n\n{p.opinion}"
+    return _with_body(p, f"{check_rules(p, home)}\n\n{p.opinion}", bodily)
+
+
+def _with_body(p: Prompts, rules: str, bodily: bool) -> str:
+    """Typed to, they're word for word what he was judged by."""
+    return f"{rules}\n\n{p.in_body_check}" if bodily else rules

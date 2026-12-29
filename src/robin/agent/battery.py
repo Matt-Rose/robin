@@ -62,10 +62,11 @@ class HisBattery:
         self._here = Step.FINE  # the furthest, and
         self._when_here: dict[Step, datetime] = {}  # when, in this conversation
         self._line: tuple[datetime, str] | None = None  # what he last said unasked
+        self._waits = False  # for that body's next word of it
         self._to_say: Step | None = None  # what Claude was asked to speak of
 
     def hear(self, battery: Battery) -> None:
-        self._is, self._at = battery, self._now()
+        self._is, self._at, self._waits = battery, self._now(), False
         if battery.step is Step.FINE:
             self._here, self._to_say = Step.FINE, None
             self._goes_back_to(Step.FINE)
@@ -97,9 +98,9 @@ class HisBattery:
         """What nobody has heard yet. One that goes back is no news. Nor is one that
         comes back at once, though it was fine in between: the plug may be loose."""
         step = self._needs
-        if not further(step, self._spoken) or self._just_said(step, self._when):
+        if self._waits or not further(step, self._spoken):
             return None
-        return step
+        return None if self._just_said(step, self._when) else step
 
     @property
     def leaving(self) -> bool:
@@ -118,6 +119,16 @@ class HisBattery:
         self._spoken = self._here = step
         self._when[step] = self._when_here[step] = now
         self._line = now, words
+
+    def not_heard(self, step: Step) -> None:
+        """Nobody did, of what he said unasked: his voice was unwell, or that body had
+        gone. So he says it again, but not before that body next says how it is, and
+        not soon either, unless it's goodbye."""
+        if self._spoken is step:
+            self._waits = True
+            before = STEPS[STEPS.index(step) - 1]
+            self._spoken = before
+            self._store.spoke_of(self.body, before)
 
     # ---- with somebody ----
 

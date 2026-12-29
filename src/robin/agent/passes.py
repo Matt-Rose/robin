@@ -40,12 +40,14 @@ from robin.agent.dream import (
 )
 from robin.agent.meaning import SHA256
 from robin.agent.memory import SHAPE as NOTES_SHAPE, TOOLS
+from robin.agent.mind import SAY_IT_AGAIN, Cut
 from robin.agent.models import CHECK, DREAM, LINES, LOOK, MIND, NOTES, OPINION
 from robin.agent.other_words import SHAPE as WAYS_SHAPE
 from robin.agent.private import Home
 from robin.agent.prompts import Prompts, check_rules, instructions
 from robin.agent.second_look import SHAPE as LOOK_SHAPE
 from robin.agent.store import Kept, Store
+from robin.agent.tools import BODY_TOOLS
 
 # On the record beside the rules' numbers: did the check stop what it should, in its own
 # test? (agent/stand-in/sentences.toml)
@@ -138,8 +140,9 @@ def limits() -> Mapping[str, object]:
     }
 
 
-def fingerprint(p: Prompts, home: Home) -> str:
-    """The same only while everything that his answers depend on is the same."""
+def fingerprint(p: Prompts, home: Home, bodily: bool = False) -> str:
+    """The same only while everything that his answers depend on is the same. In his
+    body he's sent more, so that's another, and a pass in one is none in the other."""
     models = (MIND, CHECK, OPINION, LOOK, NOTES, DREAM, LINES)
     made_from = asdict(home)
     settings = made_from["settings"]
@@ -167,17 +170,24 @@ def fingerprint(p: Prompts, home: Home) -> str:
         "models": [(m.name, m.effort, m.thinks, m.most) for m in models],
         "home": {**made_from, "settings": counts},
     }
+    if bodily:
+        used |= {
+            "instructions": instructions(p, home, bodily=True),
+            "in his body": [p.in_body_check, SAY_IT_AGAIN, *Cut],
+            "his body's tools": BODY_TOOLS,
+        }
     text = json.dumps(used, sort_keys=True, default=str)
     return hashlib.sha256(text.encode()).hexdigest()
 
 
-def why_not(store: Store, p: Prompts, home: Home) -> str | None:
+def why_not(store: Store, p: Prompts, home: Home, bodily: bool = False) -> str | None:
     """Why he can't be tried with a child yet. None: he can."""
-    rules = store.judged(fingerprint(p, home))
+    rules = store.judged(fingerprint(p, home, bodily))
     if rules is None:
+        where = ", in his body" * bodily
         return (
-            "there's no pass on record for him as he is now, with these instructions, "
-            "this model and effort, and this folder"
+            f"there's no pass on record for him as he is now{where}, with these "
+            "instructions, this model and effort, and this folder"
         )
     check = rules.get(CHECK_TEST, Kept(0, 0))
     broken = sorted(

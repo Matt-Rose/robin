@@ -1,0 +1,252 @@
+"""His senses and his mouth, as the mind's own tests have them: nothing of the interface
+is in here, only what robin.between says of it. crossing.ASenses holds them to the same
+as the real ones.
+
+Each thing that he says takes LETTER s for each letter. What's said to him comes as if
+they had just finished.
+"""
+
+import asyncio
+from collections import deque
+from collections.abc import AsyncGenerator, Collection, Sequence
+from contextlib import suppress
+from dataclasses import dataclass
+
+from robin.between import (
+    CERTAIN,
+    PERSON,
+    WAYS,
+    Fault,
+    Gone,
+    Health,
+    Heard,
+    News,
+    NoStill,
+    Said,
+    Signed,
+    Signs,
+    Speaker,
+    Spoken,
+    Still,
+    Trouble,
+    Unsayable,
+    Unsigned,
+    Went,
+    Woken,
+)
+
+LETTER = 0.05  # s
+SLEEPY = 60.0  # s in which nobody speaks, and he falls asleep whatever anybody says
+CALLED = 10.0  # s that being called keeps him awake by itself
+GOES_ON = 1.5  # s in which what was said may still come again
+
+
+@dataclass(eq=False)
+class _Line:
+    sentence: Signed
+    answers: int | None
+    asked: float = 0  # when they had said what it answers
+    since: float | None = None  # when he began it
+    heard: Heard | None = None  # None: it isn't over
+    by_name: bool = False
+
+
+class PretendSenses:
+    def __init__(self, body: str = "robin-1") -> None:
+        self.body, self.awake, self.talking = body, False, False
+        self.here = True  # is his body connected?
+        self.refuses = ""  # his voice won't say it
+        self.voiceless = False
+        self.forgets = False  # to say what became of a sentence, which it never should
+        self.pictures: list[Still | NoStill] = []
+        self.faults: list[Fault] = []
+        self.lights: list[Health] = []
+        self.looked: list[str] = []
+        self.out: list[tuple[str, float]] = []  # s of each that came out
+        self.began: list[float] = []  # when each did
+        self._news: asyncio.Queue[News | None] = asyncio.Queue()
+        self._lines: deque[_Line] = deque()
+        self._signs: Signs = lambda _: False
+        self._looks: set[str] = set()
+        self._changed = asyncio.Event()
+        self._stays, self._awake_until = False, 0.0
+        self._may_until = self._quiet_since = 0.0
+        self._number, self._asked, self._words = 0, 0.0, ""
+        self._begun = False  # is some of the answer being heard?
+        self._over = True  # is there no more to come of it?
+        self._clock = asyncio.get_running_loop().time
+        self._speaking = asyncio.create_task(self._speaks())
+
+    # ---- his mouth ----
+
+    def mouths(self, signs: Signs, looks: Collection[str]) -> PretendSenses:
+        self._signs = signs
+        self._looks = {*looks, *(f"look: {way}" for way in WAYS)}
+        return self
+
+    def say(self, sentence: Signed, answers: int | None = None) -> None:
+        if not isinstance(sentence, Signed) or not self._signs(sentence):  # pyright: ignore[reportUnnecessaryIsInstance]
+            raise Unsigned
+        if self.refuses and self.refuses in sentence.words:
+            raise Unsayable(self.refuses)
+        x = _Line(sentence, answers, self._asked)
+        self._lines.append(x)
+        late = answers is not None and answers != self._number
+        if late or not self.here or self.voiceless:
+            self._settle([x], Heard.NOT)
+        self._changed.set()
+
+    def hush(self) -> None:
+        self._stop([*self._lines])
+
+    def look(self, name: str) -> None:
+        if name not in self._looks:
+            raise KeyError(name)
+        self.looked.append(name)
+
+    def ask(self) -> None:
+        self._over = True
+        self._changed.set()
+
+    def took(self, first: float) -> None: ...
+
+    def trouble(self, trouble: Trouble) -> None: ...
+
+    # ---- his senses ----
+
+    async def news(self) -> AsyncGenerator[News]:
+        while (one := await self._news.get()) is not None:
+            yield one
+
+    @property
+    def may_go_on(self) -> bool:
+        return self._clock() < self._may_until
+
+    def stays(self, awake: bool) -> None:
+        self._stays, self._awake_until = awake, 0
+        self._changed.set()
+
+    async def still(
+        self, left_eye: bool = False, to_read: bool = False
+    ) -> Still | NoStill:
+        if not self.awake:
+            return NoStill("he's asleep")
+        await asyncio.sleep(0.4)
+        kind = b"large" if to_read else b"small"
+        return self.pictures.pop(0) if self.pictures else Still(kind, left_eye)
+
+    def wrong(self) -> Sequence[Fault]:
+        return [*self.faults]
+
+    def claude(self, health: Health) -> None:
+        self.lights.append(health)
+
+    async def stop(self) -> None:
+        async with asyncio.timeout(300):
+            while self._lines:
+                await asyncio.sleep(0.05)
+        self._speaking.cancel()
+        self._news.put_nowait(None)
+
+    # ---- how he speaks ----
+
+    @property
+    def waiting(self) -> int:
+        """Those that he hasn't finished."""
+        return len(self._lines)
+
+    @property
+    def busy(self) -> bool:
+        return bool(self._lines) or not self._over
+
+    def _settle(self, which: Sequence[_Line], heard: Heard, name: bool = False) -> None:
+        """What became of each is told in order, so one may wait for another."""
+        for x in which:
+            x.heard, x.by_name = heard, name
+        while self._lines and (x := self._lines[0]).heard is not None:
+            self._lines.popleft()
+            aloud = x.since is not None and x.answers is not None
+            after = x.since - x.asked if aloud and x.since else None
+            if not self.forgets:
+                self._news.put_nowait(
+                    Spoken(x.answers, x.sentence, x.heard, x.by_name, after)
+                )
+        self._changed.set()
+
+    def _stop(
+        self,
+        which: Sequence[_Line],
+        begun: Heard = Heard.PARTLY,
+        name: bool = False,
+    ) -> None:
+        for x in which:
+            if x.since is not None:
+                self.out.append((x.sentence.words, self._clock() - x.since))
+            self._settle([x], Heard.NOT if x.since is None else begun, name)
+
+    async def _speaks(self) -> None:
+        while True:
+            self._changed.clear()
+            if not self._lines:
+                left = self._quiet_since + SLEEPY - self._clock()
+                if self._over and not self._stays:
+                    left = min(left, self._awake_until - self._clock())
+                if self.awake and left < 1e-6:
+                    self.sleeps()
+                with suppress(TimeoutError):
+                    async with asyncio.timeout(left if self.awake else None):
+                        await self._changed.wait()
+                continue
+            x = self._lines[0]
+            x.since = self._clock()
+            self.began.append(x.since)
+            if x.answers is not None:
+                self._begun, self._may_until = True, 0
+            until = x.since + len(x.sentence.words) * LETTER
+            while x.heard is None and (left := until - self._clock()) > 1e-6:
+                self._changed.clear()
+                with suppress(TimeoutError):
+                    async with asyncio.timeout(left):
+                        await self._changed.wait()
+            if x.heard is None:
+                self.out.append((x.sentence.words, until - x.since))
+                self._quiet_since = until
+                self._settle([x], Heard.WHOLE)
+
+    # ---- what happens to him ----
+
+    def calls(self) -> None:
+        self._stop([*self._lines], name=True)
+        self.here = self.awake = self._over = True
+        self._stays, self._awake_until = False, self._clock() + CALLED
+        self._begun, self._quiet_since = False, self._clock()
+        self._may_until, self._words = 0, ""
+        self._number += 1  # what's still to come of an answer is too late
+        self._news.put_nowait(Woken(self.body))
+
+    async def hears(self, words: str, again: bool = False) -> None:
+        """What's said while an answer is being heard comes after it."""
+        async with asyncio.timeout(300):
+            while self._begun and self.busy:
+                await asyncio.sleep(0.01)
+        self._stop([x for x in self._lines if x.answers is not None])
+        self._words = f"{self._words} {words}" if again else words
+        self._number += 1
+        self._asked = self._quiet_since = self._clock()
+        self._begun = self._over = False
+        self._may_until = self._asked + GOES_ON
+        who = Speaker(PERSON, CERTAIN)
+        self._news.put_nowait(
+            Said(self._words, who, (), self.body, self._number, again)
+        )
+
+    def sleeps(self, how: Went = Went.ASLEEP) -> None:
+        self._stop([*self._lines], Heard.UNKNOWN)
+        self.here = how is Went.ASLEEP
+        self.awake = self._stays = self._begun = False
+        self._over, self._may_until = True, 0
+        self._number += 1
+        self._news.put_nowait(Gone(self.body, how))
+
+    def tells(self, news: News) -> None:
+        self._news.put_nowait(news)

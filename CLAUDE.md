@@ -119,6 +119,7 @@ pixi run bench stops FOLDER  # his braking rate, from stops recorded on the floo
 pixi run bench-firmware  # builds the bench Pico's. pixi run emulate-bench tries it on an emulated one, and has --sabotage
 pixi run agent-type --stand-in  # type to his mind, with an invented household. Needs a key: agent/README.md
 pixi run agent-type --adult     # an adult is typing, so quiet hours don't count. Otherwise it may be a child
+pixi run agent-live --stand-in --here  # all of him, in his body: start a fake body first. agent/README.md, "In his body"
 pixi run agent-read     # what was said, stopped sentences included. agent-folder PATH checks a private folder
 pixi run agent-forget   # what he's been asked to forget. A number deletes that conversation, and all that came of it. --person NAME: all about them
 pixi run interface-tell --test  # a test message to the adults' phones. By itself, it sends what's still waiting

@@ -159,7 +159,7 @@ IN = (mind, memory, store, pages, dream, night, other_words, meaning, who)
 NOT_LIMITS = {
     *("mind.FIRST", "mind.NEXT", "mind.SILENT", "mind.SOON", "mind.READY"),
     *("mind.REST", "mind.TRIES", "mind.NOTE_TRIES", "mind.WAY_TRIES"),
-    *("mind.AGAIN", "mind.WRITING"),
+    *("mind.AGAIN", "mind.WRITING", "mind.WAIT"),
     *("memory.WRITING", "memory.AT_A_TIME"),
     *("store.VERSION", "store.FULL", "store.AT_A_TIME", "store.PRIORITY"),
     *("dream.WRITING", "night.NIGHT", "night.SPARE", "night.FOR_PAGE"),

@@ -779,7 +779,7 @@ def test_nothing_here_can_send_his_words_out_either() -> None:
 def test_there_are_no_other_commands(monkeypatch: pytest.MonkeyPatch) -> None:
     for args in ([], ["sing"]):
         monkeypatch.setattr(sys, "argv", ["joined", *args])
-        with pytest.raises(SystemExit, match="type, tell, hear, pages"):
+        with pytest.raises(SystemExit, match="type, live, tell, hear, pages"):
             joined.main()
 
 

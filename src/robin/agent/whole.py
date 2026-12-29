@@ -10,12 +10,16 @@ robin.joined gives it the real ones, and the judge gives it a mouth that nobody 
 import asyncio
 from collections.abc import AsyncGenerator, Callable
 from contextlib import aclosing
+from dataclasses import dataclass
 from datetime import datetime
+from functools import partial
 from pathlib import Path
 
 from robin.agent.check import Check
 from robin.agent.claude import Claude
+from robin.agent.health import Watched
 from robin.agent.meaning import Meaning
+from robin.agent.memory import TOOLS
 from robin.agent.mind import Mind
 from robin.agent.models import DREAM, MIND, Model
 from robin.agent.passes import NotYet, why_not
@@ -30,11 +34,23 @@ from robin.agent.prompts import (
 from robin.agent.purse import Purse
 from robin.agent.second_look import SecondLook
 from robin.agent.store import Store
-from robin.between import Mouth, Mouths, Said, Then
-from robin.shared.log import Log
+from robin.agent.tools import BODY_TOOLS
+from robin.between import Health, Mouth, Mouths, Said, Senses, Then
+from robin.shared.log import Event, Log
 
 NOWHERE = ""  # the body that he's in while he's typed to
 SUPERVISED = 30 * 60.0  # s that a child may talk with him at a time
+
+
+@dataclass(frozen=True)
+class Embodied:
+    """What the interface gives him, once there's a record and a log."""
+
+    senses: Senses
+    mouths: Mouths
+
+
+type Embody = Callable[[Store, Log], Embodied]
 
 
 def now() -> datetime:
@@ -71,8 +87,9 @@ def build(
     claude: Claude,
     folder: Path,
     clock: Callable[[], datetime],
-    mouths: Mouths,
+    mouths: Mouths | None,
     *,
+    embody: Embody | None = None,  # instead of `mouths`: he has bodies
     supervised: bool = False,
     new: bool = False,
     cap: float | None = None,
@@ -86,17 +103,24 @@ def build(
     only way out for his words. NotYet, if a child would try him before he's passed."""
     prompts = prompts or load_prompts()
     store = Store(folder)
-    why = why_not(store, prompts, home) if supervised else None
+    bodily = embody is not None
+    why = why_not(store, prompts, home, bodily) if supervised else None
     if why is not None:
         store.close()
         raise NotYet(why)
     log = Log(folder / "agent.log", clock)
+    his = None if embody is None else embody(store, log)
+    if his is not None:
+        mouths = his.mouths
+        claude = Watched(claude, partial(_health, his.senses, log))
+    if mouths is None:
+        raise ValueError("he needs a mouth")
     check = Check(
         claude,
-        first_rules(prompts, home),
+        first_rules(prompts, home, bodily),
         prompts.never,
         home.lines,
-        opinion_rules(prompts, home),
+        opinion_rules(prompts, home, bodily),
         prompts.confided,
         prompts.battery,
         prompts.unasked,
@@ -104,7 +128,7 @@ def build(
     mouth = mouths(check.signed, home.looks)
     mind = Mind(
         home=home,
-        system=instructions(prompts, home),
+        system=instructions(prompts, home, bodily),
         claude=claude,
         check=check,
         second=SecondLook(claude, prompts.second_look),
@@ -122,5 +146,12 @@ def build(
         body=body,
         meaning=meaning,
         dreamer=dreamer,
+        senses=None if his is None else his.senses,
+        tools=(*TOOLS, *BODY_TOOLS) if bodily else TOOLS,
     )
     return mind, mouth, store, log
+
+
+def _health(senses: Senses, log: Log, health: Health) -> None:
+    log.note(Event.HEALTH, health=health)
+    senses.claude(health)

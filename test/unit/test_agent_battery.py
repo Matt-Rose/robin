@@ -13,7 +13,7 @@ import pytest
 from agent_sim import LOOKED, START, USED, World, fails
 
 from robin.agent import store as store_file
-from robin.agent.battery import AGAIN, NOT_KNOWN, OLD, SAY_SO
+from robin.agent.battery import AGAIN, NOT_KNOWN, OLD, SAY_SO, HisBattery
 from robin.agent.check import LONGEST
 from robin.agent.claude import End, Unreachable, Why
 from robin.agent.desk import RealDesk
@@ -995,7 +995,7 @@ def test_it_is_written_down_before_it_is_said(
 ) -> None:
     w = make()
 
-    def breaks(_: Signed) -> None:
+    def breaks(_: Signed, answers: int | None = None) -> None:
         assert [x for _, x in recorded(w)] == [ASK]
         raise Unsigned
 
@@ -1008,3 +1008,17 @@ def test_the_log_has_the_step_and_no_words(make: Callable[..., World]) -> None:
     w = make()
     w.battery(Step.ASK)
     assert "said_of_his_battery step=ask" in w.logged and "charge" not in w.logged
+
+
+def test_what_nobody_heard_waits_for_his_bodys_next_word(tmp_path: Path) -> None:
+    """Or, with his voice crashed, he'd try it again at every moment."""
+    store = Store(tmp_path)
+    his = HisBattery("robin-1", store, lambda: START)
+    empty = Battery(Step.SLEEP, 0.0, False)
+    his.hear(empty)
+    his.says(None, Step.SLEEP, "Goodbye!")
+    his.not_heard(Step.SLEEP)
+    assert his.due is None and not his.leaving
+    his.hear(empty)
+    assert his.due is Step.SLEEP
+    store.close()

@@ -12,7 +12,12 @@ import pytest
 from program import ROBIN, ROOT, everything, imports, named
 
 MIND, INTERFACE, JOINED = "robin.agent", "robin.interface", "robin.joined"
-JOINS = {ROBIN / "joined.py", ROOT / "test/unit/test_joined.py"}
+JOINS = {
+    ROBIN / "joined.py",
+    ROOT / "test/joined_sim.py",
+    ROOT / "test/unit/test_joined.py",
+    ROOT / "test/unit/test_joined_life.py",
+}
 NOT_OURS = {".pixi", ".git", ".claude", ".venv", "node_modules", "build", "dist"}
 
 

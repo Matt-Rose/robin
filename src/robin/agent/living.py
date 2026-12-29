@@ -1,0 +1,133 @@
+"""His life in his bodies. What the interface tells him goes to his mind, and what his
+mind answers goes to his mouth, until he's stopped.
+
+    await live(mind, mouth, senses, limit=None, leave=lambda: False)
+
+The news is read in a task of its own, and he answers in another. So a call by name, or
+somebody who goes on speaking, ends an answer that's still on its way. Design:
+agent/README.md, "One turn".
+"""
+
+import asyncio
+from collections.abc import Callable, Sequence
+
+from robin.agent.mind import Cut, Mind
+from robin.between import (
+    Battery,
+    Gone,
+    Mouth,
+    Said,
+    Senses,
+    Spoken,
+    Then,
+    Unwell,
+    Woken,
+)
+
+LOOK = 15.0  # s between two looks at whether an adult has turned him off
+
+
+async def live(
+    mind: Mind,
+    mouth: Mouth,
+    senses: Senses,
+    limit: float | None = None,  # s, for a child who's trying him
+    leave: Callable[[], bool] | None = None,  # has an adult turned him off?
+) -> None:
+    """Until `senses` stops, or he stops it: because the time is up, or an adult has
+    turned him off. What breaks in his mind ends it too, and is raised."""
+    life = _Life(mind, mouth, senses)
+    try:
+        await mind.begin()
+        async with asyncio.TaskGroup() as g:
+            life.group = g
+            ending = g.create_task(life.ends(limit, leave))
+            await life.reads()
+            ending.cancel()
+    except BaseExceptionGroup as e:
+        raise _first(e) from None
+    finally:
+        await mind.close()
+
+
+def _first(e: BaseException) -> BaseException:
+    while isinstance(e, BaseExceptionGroup):
+        some: Sequence[BaseException] = e.exceptions
+        e = some[0]
+    return e
+
+
+class _Life:
+    def __init__(self, mind: Mind, mouth: Mouth, senses: Senses) -> None:
+        self._mind, self._mouth, self._senses = mind, mouth, senses
+        self.group: asyncio.TaskGroup | None = None
+        self._answering: asyncio.Task[None] | None = None
+        self._awake = False  # is one of his bodies?
+        self._leaving = False  # is he about to stop for good?
+
+    async def reads(self) -> None:
+        async for one in self._senses.news():
+            match one:
+                case Woken():
+                    await self._drop(Cut.CALLED)
+                    self._awake = True
+                    self._mind.comes_to(one.body)
+                    self._senses.stays(True)
+                    await self._mind.wake()
+                case Said():
+                    await self._drop(Cut.THEY_SPOKE)
+                    if self._leaving:
+                        continue
+                    assert self.group is not None
+                    self._answering = self.group.create_task(self._answer(one))
+                case Spoken():
+                    self._mind.spoken(one)
+                case Gone():
+                    await self._drop(Cut.WENT)
+                    self._awake = False
+                    self._mind.gone(one.how)
+                case Battery():
+                    if not self._awake:  # so his mouth is wherever this one is
+                        self._mind.comes_to(one.body)
+                    self._mind.battery(one.body, one, self._senses.talking)
+                case Unwell():
+                    self._mind.unwell(one)
+        await self._drop(Cut.WENT)
+
+    async def _answer(self, said: Said) -> None:
+        then = await self._mind.hear(said)
+        self._mouth.ask()
+        if then is not Then.AWAKE:
+            self._senses.stays(False)
+
+    async def _drop(self, why: Cut) -> None:
+        """No more of the answer that's on its way. What his mouth has already is the
+        interface's to stop, and it has."""
+        task, self._answering = self._answering, None
+        if task is None or task.done():
+            return
+        self._mind.cut(why)
+        task.cancel()
+        await asyncio.wait([task])
+
+    async def ends(self, limit: float | None, leave: Callable[[], bool] | None) -> None:
+        clock = asyncio.get_running_loop().time
+        by = None if limit is None else clock() + limit
+        if by is None and leave is None:
+            return
+        while leave is None or not leave():
+            left = LOOK if by is None else min(LOOK, by - clock())
+            if left <= 0:
+                break
+            await asyncio.sleep(left)
+        up = by is not None and clock() >= by
+        self._leaving = True
+        await self._drop(Cut.WENT)
+        self._mouth.hush()  # or a long story would come first
+        if up:
+            await self._mind.time_is_up()
+        else:
+            await self._mind.goes()
+        self._mouth.ask()
+        self._senses.stays(False)
+        await self._senses.stop()

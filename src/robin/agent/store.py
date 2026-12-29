@@ -1147,12 +1147,36 @@ class Store:
         at = now.isoformat()
         return self._add(sql, conversation, at, heard, who.label, who.sure, others)
 
-    def part(self, conversation: int, turn: int | None, p: Part) -> None:
+    def part(self, conversation: int, turn: int | None, p: Part) -> int:
+        """The number that it gets, for `unheard`."""
         sql = (
             "INSERT INTO parts (conversation, turn, words, looks, stopped, doubted)"
             " VALUES (?, ?, ?, ?, ?, ?)"
         )
-        self._add(sql, conversation, turn, p.words, p.looks, p.stopped, p.doubted)
+        return self._add(
+            sql, conversation, turn, p.words, p.looks, p.stopped, p.doubted
+        )
+
+    def not_said(self, part: int, why: str) -> None:
+        """It was written down before he began, and then nobody heard any of it."""
+        self._db.execute("UPDATE parts SET stopped = ? WHERE id = ?", (why, part))
+
+    def went_on(
+        self, turn: int, heard: str, who: Speaker, there: Sequence[Speaker]
+    ) -> None:
+        """They hadn't finished, and these are all of the words. Nobody has judged
+        them, whatever a look made of the first ones."""
+        others = json.dumps([(x.label, x.sure) for x in there])
+        self._db.execute(
+            "UPDATE turns SET heard = ?, who = ?, sure = ?, there = ?, ended = NULL,"
+            " first = NULL, look = ?, look_tries = 0, look_tried = NULL,"
+            " only_theirs = 0 WHERE id = ?",
+            (heard, who.label, who.sure, others, Seen.UNFINISHED, turn),
+        )
+
+    def began(self, turn: int, after: float) -> None:
+        """s from the end of what they said to his first sound."""
+        self._db.execute("UPDATE turns SET first = ? WHERE id = ?", (after, turn))
 
     def ended(self, turn: int, how: str, first: float | None, cost: float) -> None:
         sql = "UPDATE turns SET ended = ?, first = ?, cost = ? WHERE id = ?"

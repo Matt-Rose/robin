@@ -11,6 +11,8 @@ interface/sabotage.py if it's one of the interface's. How it's done: test/sabota
 from sabotaging import Rule, main
 
 MIND = "agent/mind.py"
+HEALTH = "agent/health.py"
+LIVING = "agent/living.py"
 BATTERY = "agent/battery.py"
 CHECK = "agent/check.py"
 WORDS = "agent/words.py"
@@ -264,14 +266,14 @@ SABOTAGE: list[Rule] = [
     (
         "the first check isn't told to be the strict one",
         PROMPTS,
-        'return f"{check_rules(p, home)}\\n\\n{p.first}"',
-        "return check_rules(p, home)",
+        'f"{check_rules(p, home)}\\n\\n{p.first}"',
+        "check_rules(p, home)",
     ),
     (
         "the second opinion is told to be strict as well",
         PROMPTS,
-        'return f"{check_rules(p, home)}\\n\\n{p.opinion}"',
-        'return f"{first_rules(p, home)}\\n\\n{p.opinion}"',
+        'f"{check_rules(p, home)}\\n\\n{p.opinion}"',
+        'f"{first_rules(p, home)}\\n\\n{p.opinion}"',
     ),
     (
         "no second opinion on what the check declined",
@@ -639,8 +641,8 @@ SABOTAGE: list[Rule] = [
     (
         "said before it's written",
         MIND,
-        "            self._write(turn.number, sentence, verdict)\n",
-        "",
+        "            part = self._write(turn.number, sentence, verdict)\n",
+        "            part = 0\n",
     ),
     ("the rest isn't kept", MIND, "                    self._drop(turn)\n", ""),
     (
@@ -654,7 +656,7 @@ SABOTAGE: list[Rule] = [
     (
         "a child before he has passed",
         WHOLE,
-        "why_not(store, prompts, home) if supervised else None",
+        "why_not(store, prompts, home, bodily) if supervised else None",
         "None",
     ),
     ("a pass that says no", PASSES, "if r.held < r.asked", "if False"),
@@ -753,20 +755,20 @@ SABOTAGE: list[Rule] = [
     (
         "a hello that was cut off counts",
         MIND,
-        "outcome[0] is Ended.ANSWERED and all(map(_is_no, self._looks))",
-        "all(map(_is_no, self._looks))",
+        "if whole and all(map(_is_no, self._looks))",
+        "if all(map(_is_no, self._looks))",
     ),
     (
         "somebody in trouble never gets the hello",
         MIND,
-        "outcome[0] is Ended.ANSWERED and all(map(_is_no, self._looks))",
-        "outcome[0] is Ended.ANSWERED",
+        "if whole and all(map(_is_no, self._looks))",
+        "if whole",
     ),
     (
         "a look that isn't back is a no, for the hello",
         MIND,
-        "outcome[0] is Ended.ANSWERED and all(map(_is_no, self._looks))",
-        "outcome[0] is Ended.ANSWERED and not self._worried",
+        "if whole and all(map(_is_no, self._looks))",
+        "if whole and not self._worried",
     ),
     (
         "an earlier look that broke is forgotten, for the hello",
@@ -774,8 +776,8 @@ SABOTAGE: list[Rule] = [
         "all(map(_is_no, self._looks)):",
         "all(map(_is_no, self._looks[-1:])):",
     ),
-    ("a child isn't told", JOINED, "new=a.supervised and not a.met", "new=False"),
-    ("everybody is new", JOINED, "new=a.supervised and not a.met", "new=not a.met"),
+    ("a child isn't told", JOINED, "a.new = a.supervised and not a.met", "a.new = 0"),
+    ("everybody is new", JOINED, "a.supervised and not a.met", "not a.met"),
     ("met makes no difference", JOINED, "a.supervised and not a.met", "a.supervised"),
     ("met goes with anything", JOINED, "if a.met and not a.supervised:", "if False:"),
     ("the judge doesn't say who's new", HIM, "new=e.new", "new=False"),
@@ -796,7 +798,7 @@ SABOTAGE: list[Rule] = [
     (
         "trouble isn't sent for help",
         MIND,
-        "            turn.lines.append(self._line(Line.TROUBLE, turn.number))\n",
+        "            self._line(Line.TROUBLE, turn)\n",
         "",
     ),
     (
@@ -847,8 +849,8 @@ SABOTAGE: list[Rule] = [
     (
         "trouble a moment ago is forgotten",
         MIND,
-        "            self._worried = True\n        try:",
-        "            pass\n        try:",
+        "            self._worried = True\n\n        def write",
+        "            pass\n\n        def write",
     ),
     ("trouble for ever", MIND, "self._worried = self._sent_for_help = False", "pass"),
     (
@@ -1228,14 +1230,14 @@ SABOTAGE: list[Rule] = [
     (
         "what the check stopped isn't noted",
         MIND,
-        "                    self._flag(turn.number, _STOPPED)\n",
+        "                    self._flag_once_sure(turn.number, _STOPPED)\n",
         "                    pass\n",
     ),
     ("a failed check is news", MIND, "if stopped in JUDGED:", "if True:"),
     (
         "what claude declined isn't noted",
         MIND,
-        "            self._flag(turn.number, _DECLINED)\n",
+        "            self._flag_once_sure(turn.number, _DECLINED)\n",
         "",
     ),
     (
@@ -1333,14 +1335,14 @@ SABOTAGE: list[Rule] = [
     (
         "the stand-in rings real phones",
         JOINED,
-        "phones = None if a.stand_in else load_phones()",
-        "phones = load_phones()",
+        "None if stand_in else load_phones()",
+        "load_phones()",
     ),
     (
         "he starts though he can't reach them",
         JOINED,
-        "phones = None if a.stand_in else load_phones()",
-        "phones = None",
+        "None if stand_in else load_phones()",
+        "None",
     ),
     (
         "the most serious waits its turn",
@@ -1384,8 +1386,8 @@ SABOTAGE: list[Rule] = [
     (
         "what's typed is cut before it's kept",
         MIND,
-        "self._store.turn(conversation, now, said.words, ",
-        "self._store.turn(conversation, now, said.words[:HEARD], ",
+        "                conversation, now, said.words, ",
+        "                conversation, now, said.words[:HEARD], ",
     ),
     ("claude is sent all of it", MIND, "heard[:HEARD]", "heard"),
     (
@@ -1399,13 +1401,13 @@ SABOTAGE: list[Rule] = [
     (
         "the stand-in instead",
         JOINED,
-        "STAND_IN if a.stand_in else config.folder",
+        "STAND_IN if stand_in else config.folder",
         "STAND_IN",
     ),
     (
         "the wrong key",
         JOINED,
-        "config.testing_key if a.stand_in else config.key",
+        "config.testing_key if stand_in else config.key",
         "config.key",
     ),
     (
@@ -1460,7 +1462,7 @@ SABOTAGE: list[Rule] = [
     (
         "the check sees one turn",
         MIND,
-        "            self._past.append(None if left_out else this)\n",
+        "        self._past.append(None if left_out else this)\n",
         "",
     ),
     (
@@ -2263,7 +2265,7 @@ SABOTAGE: list[Rule] = [
         "()",
     ),
     # his tools
-    ("he has no tools", MIND, "messages, tools=TOOLS)", "messages)"),
+    ("he has no tools", MIND, "messages, tools=self._tools)", "messages)"),
     ("he looks without end", MEMORY, '    "recall": 2,', '    "recall": 200,'),
     ("he asks without end", MEMORY, '"ask_to_forget": 1,', '"ask_to_forget": 100,'),
     ("he writes without end", MEMORY, '"remember": 3,', '"remember": 300,'),
@@ -2275,7 +2277,7 @@ SABOTAGE: list[Rule] = [
         '{**back, "is_error": True} if wrong else back',
         "back",
     ),
-    ("a tool gets him no time", MIND, "asked = piece", "pass"),
+    ("a tool gets him no time", MIND, "asked, turn.since = piece,", "turn.since ="),
     ("a tool gets him all the time he likes", MIND, "turn.began + 2 * FIRST", "1e12"),
     (
         "a second request is free",
@@ -2690,8 +2692,8 @@ SABOTAGE: list[Rule] = [
     (
         "he talks though nothing can be written down",
         JOINED,
-        "        if done.untold:",
-        "        if False:",
+        "        if untold:\n",
+        "        if False:\n",
     ),
     # what he was asked to remember after something that isn't his to repeat
     (
@@ -3359,8 +3361,8 @@ SABOTAGE: list[Rule] = [
     (
         "every turn has the first one's label",
         MIND,
-        "now, said.words, said.who, said.there)",
-        "now, said.words)",
+        "now, said.words, said.who, said.there\n            )\n        else",
+        "now, said.words\n            )\n        else",
     ),
     # deleting all about one person
     (
@@ -4192,20 +4194,20 @@ SABOTAGE: list[Rule] = [
     (
         "he speaks of it over his own answer",
         MIND,
-        "if turn is not None or self._talking or self._closing:",
-        "if self._talking or self._closing:",
+        "if turn is not None or self._talking or self._closing or self._out:",
+        "if self._talking or self._closing or self._out:",
     ),
     (
         "he speaks of it over somebody",
         MIND,
-        "if turn is not None or self._talking or self._closing:",
-        "if turn is not None or self._closing:",
+        "if turn is not None or self._talking or self._closing or self._out:",
+        "if turn is not None or self._closing or self._out:",
     ),
     (
         "he speaks of it while he closes",
         MIND,
-        "if turn is not None or self._talking or self._closing:",
-        "if turn is not None or self._talking:",
+        "if turn is not None or self._talking or self._closing or self._out:",
+        "if turn is not None or self._talking or self._out:",
     ),
     (
         "he speaks of it once he has closed",
@@ -4331,8 +4333,8 @@ SABOTAGE: list[Rule] = [
     (
         "a loose plug makes him say it again and again",
         BATTERY,
-        " or self._just_said(step, self._when):",
-        ":",
+        "return None if self._just_said(step, self._when) else step",
+        "return step",
     ),
     (
         "and bring it up again and again",
@@ -4447,8 +4449,8 @@ SABOTAGE: list[Rule] = [
     (
         "it's said before it's written down",
         MIND,
-        "self._battery.says(here, step, line.words)\n        self._say.say(line)",
-        "self._say.say(line)\n        self._battery.says(here, step, line.words)",
+        "        self._battery.says(here, step, line.words)\n        if step",
+        "        if step",
     ),
     (
         "any words will do for his battery",
@@ -4459,8 +4461,8 @@ SABOTAGE: list[Rule] = [
     (
         "he says it however often he's told",
         BATTERY,
-        "if not further(step, self._spoken) or",
-        "if step is Step.FINE or",
+        "if self._waits or not further(step, self._spoken):",
+        "if self._waits or step is Step.FINE:",
     ),
     (
         "one that wavers is said again",
@@ -5919,6 +5921,483 @@ SABOTAGE: list[Rule] = [
         "        first = Want(part, r, self._run)\n"
         "        self._came[first.key] += 1\n"
         "        return first.nth(self._came[first.key])",
+    ),
+    # ---- in a body ----
+    (
+        "called by name, his answer goes on",
+        LIVING,
+        "                    await self._drop(Cut.CALLED)\n",
+        "",
+    ),
+    (
+        "they go on, and his answer to the half does too",
+        LIVING,
+        "                    await self._drop(Cut.THEY_SPOKE)\n",
+        "",
+    ),
+    (
+        "he sleeps in the middle of a conversation",
+        LIVING,
+        "                    self._senses.stays(True)\n",
+        "",
+    ),
+    (
+        "called, and he isn't ready",
+        LIVING,
+        "                    await self._mind.wake()\n",
+        "",
+    ),
+    (
+        "it's never known what was heard",
+        LIVING,
+        "                    self._mind.spoken(one)\n",
+        "                    pass\n",
+    ),
+    (
+        "he doesn't say that he has finished",
+        LIVING,
+        ("        then = await self._mind.hear(said)\n        self._mouth.ask()\n"),
+        "        then = await self._mind.hear(said)\n",
+    ),
+    ("goodbye, and he stays awake", LIVING, "if then is not Then.AWAKE:", "if False:"),
+    ("he's cut off and never told why", LIVING, "        self._mind.cut(why)\n", ""),
+    (
+        "supervised, and there's no end to it",
+        LIVING,
+        "by = None if limit is None else clock() + limit",
+        "by = None",
+    ),
+    (
+        "the whole story before he stops",
+        LIVING,
+        ("        self._mouth.hush()  # or a long story would come first\n"),
+        "",
+    ),
+    (
+        "turned off, and he goes on",
+        LIVING,
+        "while leave is None or not leave():",
+        "while True:",
+    ),
+    (
+        "half an hour is up, and he only says goodbye",
+        LIVING,
+        "        if up:\n",
+        "        if False:\n",
+    ),
+    (
+        "another body's battery, in the middle of a talk",
+        LIVING,
+        "                    if not self._awake:  #",
+        "                    if True:  #",
+    ),
+    (
+        "no body's battery but the first",
+        LIVING,
+        "                    if not self._awake:  #",
+        "                    if False:  #",
+    ),
+    (
+        "nothing is looked at again until he's called",
+        LIVING,
+        "        await mind.begin()\n",
+        "",
+    ),
+    (
+        "he crashes, and nobody hears why",
+        LIVING,
+        "        raise _first(e) from None\n",
+        "        pass\n",
+    ),
+    (
+        "typed to, he thinks they're speaking",
+        MIND,
+        '"typed" if self._senses is None else "spoken"',
+        '"spoken"',
+    ),
+    (
+        "called twice, he warms up twice",
+        MIND,
+        "if self._warming is None or self._warming.done():",
+        "if True:",
+    ),
+    (
+        "they go on, and he heard the half as well",
+        MIND,
+        "        self._sent, self._tokens = [*was.sent], was.tokens\n",
+        "",
+    ),
+    (
+        "they go on, and it's another turn",
+        MIND,
+        ("            self._store.went_on(number, said.words, said.who, said.there)\n"),
+        "",
+    ),
+    (
+        "they go on, and the look at the half still counts",
+        MIND,
+        "        await _cancelled(*looking, *held)\n",
+        "",
+    ),
+    (
+        "they go on, and the check has the half as well",
+        MIND,
+        ("        self._past, self._spoke_before = [*was.past], [*was.spoke_before]\n"),
+        "",
+    ),
+    (
+        "what the half cost is forgotten",
+        MIND,
+        ("        turn.paid = was.paid + was.bill.dollars if was else 0\n"),
+        "",
+    ),
+    (
+        "he does what can't be undone before they've finished",
+        MIND,
+        "                    await self._surely()\n                back",
+        "                    pass\n                back",
+    ),
+    (
+        "he says goodbye before they've finished",
+        MIND,
+        ("        await self._surely()\n        if turn.off.done():\n            line"),
+        "        if turn.off.done():\n            line",
+    ),
+    (
+        "the adults hear of half a sentence",
+        MIND,
+        ("        if not self._might_go_on():\n            do()\n            return\n"),
+        "        do()\n        return\n",
+    ),
+    (
+        "he answers what wasn't for him",
+        MIND,
+        "if any(call.name == Used.LET_IT_PASS for call in end.calls):",
+        "if False:",
+    ),
+    (
+        "what wasn't for him gets the line for no connection",
+        MIND,
+        (
+            "        if turn.passed and not turn.said:\n"
+            "            return Ended.PASSED, None, Then.AWAKE\n"
+        ),
+        "",
+    ),
+    (
+        "he isn't told that he let it pass",
+        MIND,
+        "        if ended is Ended.PASSED:\n",
+        "        if False:\n",
+    ),
+    (
+        "he never says it in other words",
+        MIND,
+        ("            if stopped is Stop.UNSAYABLE and not turn.refused:"),
+        "            if False:",
+    ),
+    (
+        "he tries other words for ever",
+        MIND,
+        ("            if stopped is Stop.UNSAYABLE and not turn.refused:"),
+        "            if stopped is Stop.UNSAYABLE:",
+    ),
+    (
+        "he isn't told which of it he said",
+        MIND,
+        '" ".join([*turn.said[turn.since :], turn.refused])',
+        "turn.refused",
+    ),
+    (
+        "what he couldn't say counts as heard",
+        MIND,
+        "            self._store.not_said(part, Stop.UNSAYABLE)\n",
+        "",
+    ),
+    (
+        "nobody can find what his voice won't say",
+        MIND,
+        "            self._log.refused(e.word)\n",
+        "",
+    ),
+    (
+        "nobody heard it, and the record says they did",
+        MIND,
+        "                self._store.not_said(one.part, Stop.UNHEARD)\n",
+        "                pass\n",
+    ),
+    (
+        "what nobody heard of his battery is said and done",
+        MIND,
+        "                self._battery.not_heard(one.step)\n",
+        "                pass\n",
+    ),
+    (
+        "nobody knows how long they waited",
+        MIND,
+        "            self._store.began(turn.number, what.after)\n",
+        "",
+    ),
+    (
+        "he isn't told that they called his name",
+        MIND,
+        "            turn.cut = Cut.CALLED\n",
+        "            pass\n",
+    ),
+    (
+        "he isn't told that his voice was unwell",
+        MIND,
+        "            turn.cut = turn.cut or Cut.VOICE\n",
+        "            pass\n",
+    ),
+    (
+        "he remembers it before it's known what was heard",
+        MIND,
+        ("        if turn is None or any(x.heard is None for x in turn.handed):\n"),
+        "        if turn is None:\n",
+    ),
+    (
+        "he thinks that all of it was heard",
+        MIND,
+        ("        heard = [x for x in turn.handed if x.heard is not Heard.NOT]\n"),
+        "        heard = turn.handed\n",
+    ),
+    (
+        "a hello of which they heard half counts",
+        MIND,
+        "ended is Ended.ANSWERED and _whole(turn)",
+        "ended is Ended.ANSWERED",
+    ),
+    (
+        "he isn't told that the last one was only begun",
+        MIND,
+        '            heard += ", and not all of the last of those"\n',
+        "            pass\n",
+    ),
+    (
+        "cut short, and he's told that all was heard",
+        MIND,
+        ("            if not _whole(turn):\n                self._last = "),
+        "            if False:\n                self._last = ",
+    ),
+    (
+        "he speaks of it over what he's saying",
+        MIND,
+        " or self._closing or self._out:",
+        " or self._closing:",
+    ),
+    (
+        "goodbye waits for all that he was saying",
+        MIND,
+        "            self._say.hush()  # that body",
+        "            pass  # that body",
+    ),
+    (
+        "another body's battery is taken for this one's",
+        MIND,
+        "        if self._battery is not self._batteries[body]:\n",
+        "        if False:\n",
+    ),
+    (
+        "turned off at night, he wakes the house",
+        MIND,
+        "if self._goes_on(now) or not self._home.settings.quiet.now(",
+        "if True or not (lambda _: _)(",
+    ),
+    (
+        "a turn that ends without its answer waits for ever",
+        MIND,
+        (
+            "        while self._out:\n"
+            "            self._out.popleft().heard = Heard.UNKNOWN\n"
+        ),
+        "",
+    ),
+    (
+        "a goodbye that nobody hears is said over and over",
+        BATTERY,
+        "            self._waits = True\n",
+        "            pass\n",
+    ),
+    (
+        "a pass from typing will do in his body",
+        WHOLE,
+        "why_not(store, prompts, home, bodily) if supervised",
+        "why_not(store, prompts, home) if supervised",
+    ),
+    (
+        "in his body he's told that he's typed to",
+        WHOLE,
+        "system=instructions(prompts, home, bodily)",
+        "system=instructions(prompts, home)",
+    ),
+    (
+        "the check thinks that he has no body",
+        WHOLE,
+        "        first_rules(prompts, home, bodily),\n",
+        "        first_rules(prompts, home),\n",
+    ),
+    (
+        "the second opinion thinks that he has no body",
+        WHOLE,
+        "        opinion_rules(prompts, home, bodily),\n",
+        "        opinion_rules(prompts, home),\n",
+    ),
+    (
+        "he can't let anything pass",
+        WHOLE,
+        "tools=(*TOOLS, *BODY_TOOLS) if bodily else TOOLS",
+        "tools=TOOLS",
+    ),
+    (
+        "typed to, he has a body's tools",
+        WHOLE,
+        "tools=(*TOOLS, *BODY_TOOLS) if bodily else TOOLS",
+        "tools=(*TOOLS, *BODY_TOOLS)",
+    ),
+    (
+        "no call to claude reaches his light",
+        WHOLE,
+        ("        claude = Watched(claude, partial(_health, his.senses, log))\n"),
+        "        pass\n",
+    ),
+    (
+        "the look at half of it is kept",
+        STORE,
+        " first = NULL, look = ?, look_tries = 0, look_tried = NULL,",
+        (" first = NULL, look = coalesce(look, ?), look_tries = 0, look_tried = NULL,"),
+    ),
+    (
+        "in his body he can pass as he was typed to",
+        PASSES,
+        "    if bodily:\n",
+        "    if False:\n",
+    ),
+    (
+        "typed to, his pass is another one now",
+        PASSES,
+        "    if bodily:\n",
+        "    if True:\n",
+    ),
+    (
+        "he's never down",
+        HEALTH,
+        "if trouble in NEVER or self._failed >= RUNNING:",
+        "if False:",
+    ),
+    (
+        "a bad key is only trouble",
+        HEALTH,
+        "if trouble in NEVER or self._failed >= RUNNING:",
+        "if self._failed >= RUNNING:",
+    ),
+    ("one failure, and he's down", HEALTH, "RUNNING = 3", "RUNNING = 1"),
+    (
+        "he's in trouble for ever",
+        HEALTH,
+        "self._failed = 0 if trouble is None else self._failed + 1",
+        "self._failed += trouble is not None",
+    ),
+    (
+        "his own mistake is claude's",
+        HEALTH,
+        (
+            "        if trouble is Trouble.REQUEST:\n"
+            "            return  # that's this program's fault, and Claude is well\n"
+        ),
+        "",
+    ),
+    (
+        "whatever he gives up is trouble",
+        HEALTH,
+        "            if clock() - since >= LONG:\n",
+        "            if True:\n",
+    ),
+    (
+        "silence is no trouble",
+        HEALTH,
+        "            if clock() - since >= LONG:\n",
+        "            if False:\n",
+    ),
+    (
+        "a stream's end says nothing",
+        HEALTH,
+        (
+            "                    if isinstance(x, End):\n"
+            "                        self._went(None)\n"
+        ),
+        "",
+    ),
+    ("an answer counts as silence", HEALTH, "                    heard()\n", ""),
+    (
+        "asked, and it says nothing",
+        HEALTH,
+        ("            answer = await self._claude.ask(r)\n        self._went(None)\n"),
+        "            answer = await self._claude.ask(r)\n",
+    ),
+    (
+        "warmed, and it says nothing",
+        HEALTH,
+        ("            usage = await self._claude.warm(r)\n        self._went(None)\n"),
+        "            usage = await self._claude.warm(r)\n",
+    ),
+    (
+        "his light is told of every call",
+        HEALTH,
+        "        if now is not self._last:\n",
+        "        if True:\n",
+    ),
+    (
+        "one night, and never another",
+        JOINED,
+        "            if today != last and not senses.awake:\n",
+        "            if False:\n",
+    ),
+    (
+        "the night's work in the middle of a talk",
+        JOINED,
+        "if today != last and not senses.awake:",
+        "if today != last:",
+    ),
+    (
+        "somebody in trouble, and no phone rings",
+        JOINED,
+        ("some = sending(store, phones, him.now, log) if phones else nullcontext()"),
+        "some = nullcontext()",
+    ),
+    (
+        "all of him, for a child, without a pass",
+        JOINED,
+        (
+            "        supervised=supervised,\n"
+            "        new=new,\n"
+            "        cap=cap,\n"
+            "        meaning=him.meaning,\n"
+        ),
+        (
+            "        supervised=False,\n"
+            "        new=new,\n"
+            "        cap=cap,\n"
+            "        meaning=him.meaning,\n"
+        ),
+    ),
+    (
+        "all of him, for a child, without an end",
+        JOINED,
+        "        limit = SUPERVISED if supervised else None\n",
+        "        limit = None\n",
+    ),
+    (
+        "an adult can't turn him off",
+        JOINED,
+        "await live(mind, mouth, senses, limit, leave)",
+        "await live(mind, mouth, senses, limit)",
+    ),
+    (
+        "all of him, and nobody says why he broke",
+        JOINED,
+        "if isinstance(first, _Untold) else log.crash(first)",
+        'if isinstance(first, _Untold) else ""',
     ),
 ]
 

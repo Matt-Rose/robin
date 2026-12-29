@@ -48,7 +48,13 @@ ONLY = {
     "interface/terminal.py": {"os", "threading"},
     "interface/way.py": {"bisect", "robin.body.shape"},
     "interface/voice_models.py": {"ctypes", "espeakng_loader", "threading"},
-    "joined.py": {"argparse", "sys", "tempfile"},
+    "joined.py": {
+        "argparse",
+        "robin.body.gate",
+        "robin.body.mac",
+        "sys",
+        "tempfile",
+    },
     "shared/config.py": {"os", "stat"},
     "shared/log.py": {"os", "traceback"},
 }

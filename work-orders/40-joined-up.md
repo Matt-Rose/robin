@@ -102,6 +102,15 @@ Say "Hello Robin" to the fake body, talk with him, and see him look at things. T
 - **Driving** is order 78, with the mind's part of it.
 - **All of him together is tried in order 68,** which cuts every link by name. So whatever joins the parts here has to be startable by another program, with its clock, its Claude and its folder passed in.
 
+**From the executor, while it was built** (29 Dec 2026):
+
+- **It's pushed in pieces, as the planner asked:** first the one command, `agent-live`, and `run_him` in `joined.py` for another program. Then going to a place. Then the rest.
+- **In his body he needs a pass of his own.** His instructions, his tools and the check's page differ there, so the fingerprint does too. What he's sent when he's typed to is the same to the letter, so the pass that he has from typing still counts there, and only there.
+- **How he's told what was heard:** the next message says how many of his sentences were, whether the last of them was cut off, and why he stopped. Claude keeps all that it had written, and the check and the record get only what was heard.
+- **All that can't be undone waits until they can't go on any more:** notes, requests to forget, flags, fixed lines, goodbye. An answer doesn't wait.
+- **The first time in the record is to his first sound** in his body, and to his first whole sentence when he's typed to, as before.
+- **Quiet hours count for everybody in his body,** until he knows voices (order 42).
+
 ## Outcome
 
 <!-- The executor: a short summary, pointing at where the numbers live. -->

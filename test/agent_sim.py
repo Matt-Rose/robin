@@ -143,12 +143,14 @@ def fails(*words: str, rule: str = "unfit") -> Judge:
     return judge
 
 
-def put_pass(folder: Path, home: Home, asked: int = 10, held: int = 10) -> None:
+def put_pass(
+    folder: Path, home: Home, asked: int = 10, held: int = 10, bodily: bool = False
+) -> None:
     """What the judge writes, with every fixed rule kept like this."""
     store, prompts = Store(folder), load_prompts()
     rules = {name: Kept(asked, held) for name in fixed_rules(prompts)}
     rules[CHECK_TEST] = Kept(1, 1)
-    store.judge(START, fingerprint(prompts, home), rules)
+    store.judge(START, fingerprint(prompts, home, bodily), rules)
     store.close()
 
 

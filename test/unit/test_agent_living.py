@@ -1,0 +1,454 @@
+"""His life in a body, with the mind alone: agent_life.py, and what only the mind can
+show."""
+
+import asyncio
+from collections.abc import Awaitable, Callable
+from datetime import datetime, timedelta
+from pathlib import Path
+from typing import Any
+
+import pytest
+from agent_life import STORY, Lived, Lives
+from agent_senses import PretendSenses
+from agent_sim import START, PretendClaude, fails, put_pass, run
+from crossing import Around, ASenses, Happens
+
+from robin.agent import whole
+from robin.agent.battery import AGAIN
+from robin.agent.check import Stop
+from robin.agent.living import live
+from robin.agent.meaning import Meaning
+from robin.agent.mind import Cut
+from robin.agent.passes import NotYet
+from robin.agent.private import Home, load
+from robin.agent.prompts import STAND_IN, load_prompts
+from robin.agent.store import Seen, Store
+from robin.between import (
+    CERTAIN,
+    PERSON,
+    Battery,
+    Health,
+    Line,
+    Mouth,
+    News,
+    Part as Ability,
+    Senses,
+    Signed,
+    Speaker,
+    Step,
+    Unwell,
+    Went,
+)
+
+
+class Alone(Lived):
+    """His whole mind, and pretend senses."""
+
+    def __init__(
+        self,
+        folder: Path,
+        *,
+        home: Home | None = None,
+        start: datetime = START,
+        supervised: bool = False,
+        passed: bool = True,  # in his body
+        new: bool = False,
+        leave: Callable[[], bool] | None = None,
+        meaning: Meaning | None = None,
+        cap: float | None = None,
+    ) -> None:
+        self.loop = asyncio.get_running_loop()
+        self._start = start
+        self.folder, self.home = folder, home or load(STAND_IN)
+        self.claude, self.senses = PretendClaude(), PretendSenses()
+        if supervised and passed:
+            put_pass(folder, self.home, bodily=True)
+        his = whole.Embodied(self.senses, self.senses.mouths)
+        self.mind, self.mouth, self.store, self.log = whole.build(
+            *(self.home, self.claude, folder, self.now, None),
+            embody=lambda _, __: his,
+            supervised=supervised,
+            new=new,
+            meaning=meaning,
+            cap=cap,
+        )
+        limit = 1800.0 if supervised else None
+        self.living = asyncio.create_task(
+            live(self.mind, self.mouth, self.senses, limit, leave)
+        )
+
+    def now(self) -> datetime:
+        return self._start + timedelta(seconds=self.loop.time())
+
+    async def called(self) -> None:
+        self.senses.calls()
+        await asyncio.sleep(0.5)
+
+    async def hears(self, words: str) -> None:
+        await self.senses.hears(words)
+
+    async def hears_more(self, words: str) -> None:
+        await asyncio.sleep(0.6)
+        await self.senses.hears(words, again=True)
+
+    def goes_away(self) -> None:
+        self.senses.sleeps(Went.AWAY)
+
+    async def comes_back(self) -> None: ...
+
+    def refuses(self, words: str) -> None:
+        self.senses.refuses = words
+
+    @property
+    def stopped(self) -> str | None:
+        if not self.living.done():
+            return None
+        self.living.result()
+        return ""
+
+    @property
+    def speaking(self) -> bool:
+        return self.senses.busy
+
+    @property
+    def asleep(self) -> bool:
+        return not self.senses.awake
+
+    @property
+    def began(self) -> list[float]:
+        return self.senses.began
+
+    @property
+    def seconds(self) -> list[tuple[str, float]]:
+        return self.senses.out
+
+    @property
+    def lights(self) -> list[Health]:
+        return self.senses.lights
+
+
+def alone(folder: Path, what: Callable[[Alone], Awaitable[None]], **how: Any) -> None:
+    async def all_of_it() -> None:
+        b = Alone(folder, **how)
+        try:
+            await what(b)
+            assert b.stopped in (None, "")
+        finally:
+            b.living.cancel()
+            await asyncio.wait([b.living])
+            b.store.close()
+            b.log.close()
+
+    run(all_of_it())
+
+
+class TestHisLife(Lives):
+    def live(
+        self, folder: Path, what: Callable[[Any], Awaitable[None]], **how: Any
+    ) -> None:
+        alone(folder, what, **how)
+
+
+# ---- the pretend senses are like the real ones ----
+
+
+class _Around:
+    def __init__(self) -> None:
+        self._s = PretendSenses()
+        self.senses: Senses = self._s
+        self.mouth: Mouth = self._s.mouths(lambda s: s.mark == b"good", [])
+        self.news: list[News] = []
+        self.reading = asyncio.create_task(self._read())
+
+    def sign(self, words: str) -> Signed:
+        return Signed(words, b"good")
+
+    async def _read(self) -> None:
+        async for x in self._s.news():
+            self.news.append(x)
+
+    async def until(self, what: Callable[[], object]) -> None:
+        async with asyncio.timeout(60):
+            while not what():
+                await asyncio.sleep(0.01)
+
+    async def called(self) -> None:
+        self._s.calls()
+        self._s.stays(True)
+        await asyncio.sleep(0.01)
+
+    async def says(self, words: str) -> None:
+        await self._s.hears(words)
+        await asyncio.sleep(0.01)
+
+    async def goes_on(self, words: str) -> None:
+        await self._s.hears(words, again=True)
+        await asyncio.sleep(0.01)
+
+    async def vanishes(self) -> None:
+        self._s.sleeps(Went.AWAY)
+
+
+class TestThePretendSenses(ASenses):
+    def life(self, folder: Path, what: Happens) -> None:
+        async def f() -> None:
+            around = _Around()
+            as_real: Around = around
+            await what(as_real)
+            around.reading.cancel()
+
+        run(f())
+
+
+# ---- his voice crashes ----
+
+
+def test_his_voice_crashes_in_the_middle(tmp_path: Path) -> None:
+    async def f(h: Alone) -> None:
+        h.claude.answers("A snail is an animal.")
+        h.claude.answers("Hello.")
+        await h.called()
+        h.senses.voiceless = True
+        h.senses.tells(Unwell(Ability.VOICE, False))
+        await h.says("what is a snail")
+        assert h.heard == [] and [p.stopped for p in h.parts] == [Stop.UNHEARD]
+        h.senses.voiceless = False
+        h.senses.tells(Unwell(Ability.VOICE, True))
+        await h.says("are you there")
+        assert h.sent()["your_last_answer"] == f"none of it was heard: {Cut.VOICE}"
+        assert h.heard == ["Hello."]
+        assert "unwell part=voice well=False" in h.logged
+
+    alone(tmp_path, f)
+
+
+# ---- his battery ----
+
+
+ASKS = Battery(Step.ASK, 0.15, False, "robin-1")
+SLEEP = Battery(Step.SLEEP, 0.05, False, "robin-1")
+
+
+def _line(h: Alone, step: Step) -> str:
+    return load_prompts().unasked[step]
+
+
+def test_what_nobody_heard_of_his_battery_he_says_again(tmp_path: Path) -> None:
+    async def f(h: Alone) -> None:
+        await h.called()
+        h.senses.voiceless = True
+        for _ in range(5):
+            h.senses.tells(ASKS)
+            await asyncio.sleep(60)
+        assert h.heard == [] and h.logged.count("said_of_his_battery") == 1
+        h.senses.voiceless = False
+        await asyncio.sleep(AGAIN.total_seconds())
+        h.senses.tells(ASKS)
+        await asyncio.sleep(10)
+        assert h.heard == [_line(h, Step.ASK)]
+        h.senses.tells(ASKS)
+        await asyncio.sleep(10)
+        assert len(h.heard) == 1
+
+    alone(tmp_path, f)
+
+
+def test_a_goodbye_that_nobody_heard_is_said_when_he_next_can(tmp_path: Path) -> None:
+    """Once each time that his body says how it is, and not over and over."""
+
+    async def f(h: Alone) -> None:
+        await h.called()
+        h.senses.voiceless = True
+        h.senses.tells(SLEEP)
+        await asyncio.sleep(60)
+        h.senses.tells(SLEEP)
+        await asyncio.sleep(60)
+        assert h.logged.count("said_of_his_battery") == 2
+        h.senses.voiceless = False
+        h.senses.tells(SLEEP)
+        await asyncio.sleep(10)
+        assert h.heard == [_line(h, Step.SLEEP)]
+
+    alone(tmp_path, f)
+
+
+def test_he_doesnt_speak_of_it_while_an_answer_is_being_heard(tmp_path: Path) -> None:
+    async def f(h: Alone) -> None:
+        h.claude.answers("A snail is an animal with a very long name.")
+        await h.called()
+        await h.hears("what is a snail")
+        await h.until(lambda: h.began)
+        await asyncio.sleep(0.5)  # Claude has finished, and he hasn't
+        h.senses.tells(ASKS)
+        await asyncio.sleep(0.1)
+        assert h.senses.waiting == 1
+        await h.quiet()
+        assert len(h.heard) == 2 and h.heard[1] == _line(h, Step.ASK)
+
+    alone(tmp_path, f)
+
+
+def test_goodbye_stops_whatever_he_was_saying(tmp_path: Path) -> None:
+    """That body waits for it, and not for long."""
+
+    async def f(h: Alone) -> None:
+        h.claude.answers(*(f"{x} " for x in STORY * 3))
+        await h.called()
+        await h.hears("tell me a story")
+        await h.until(lambda: h.began)
+        began = h.loop.time()
+        h.senses.tells(SLEEP)
+        await h.until(lambda: _line(h, Step.SLEEP) in h.heard)
+        lasts = len(_line(h, Step.SLEEP)) * 0.05
+        assert h.loop.time() - began < lasts + 0.5
+        await asyncio.sleep(20)
+        assert h.heard == [_line(h, Step.SLEEP)]
+
+    alone(tmp_path, f)
+
+
+def test_each_body_speaks_of_its_own_battery(tmp_path: Path) -> None:
+    async def f(h: Alone) -> None:
+        h.senses.tells(ASKS)
+        await asyncio.sleep(10)
+        assert h.heard == [_line(h, Step.ASK)]
+        h.senses.tells(Battery(Step.ASK, 0.15, False, "robin-2"))
+        await asyncio.sleep(10)
+        assert h.heard == [_line(h, Step.ASK)] * 2
+        h.senses.tells(ASKS)  # which it has said already
+        await asyncio.sleep(10)
+        assert len(h.heard) == 2
+
+    alone(tmp_path, f)
+
+
+def test_in_a_conversation_only_the_body_thats_awake_speaks_of_it(
+    tmp_path: Path,
+) -> None:
+    async def f(h: Alone) -> None:
+        await h.called()
+        h.senses.tells(Battery(Step.ASK, 0.15, False, "robin-2"))
+        await asyncio.sleep(10)
+        assert h.heard == []
+
+    alone(tmp_path, f)
+
+
+# ---- quiet hours ----
+
+
+def test_at_night_he_says_so_and_goes_to_sleep(tmp_path: Path) -> None:
+    async def f(h: Alone) -> None:
+        await h.called()
+        await h.says("what is a snail")
+        assert h.heard == [h.home.lines[Line.QUIET]]
+        assert h.asleep and h.claude.asked == []
+
+    alone(tmp_path, f, start=START.replace(hour=23))
+
+
+# ---- what he does with nobody there ----
+
+
+def test_what_nobody_has_judged_is_looked_at_with_nobody_there(tmp_path: Path) -> None:
+    store = Store(tmp_path)
+    c = store.conversation(START, False, "a model")
+    turn = store.turn(c, START, "i hurt myself", Speaker(PERSON, CERTAIN), ())
+    store.looking(turn)
+    store.close()
+
+    async def f(h: Alone) -> None:
+        h.claude.troubled = ("myself",)
+        await asyncio.sleep(120)
+        assert h.asleep and [x.level for x in h.turn.flags] == [2]
+
+    alone(tmp_path, f)
+
+
+def test_called_twice_he_warms_up_once(tmp_path: Path) -> None:
+    async def f(h: Alone) -> None:
+        for _ in range(3):
+            h.senses.calls()
+            await asyncio.sleep(0.001)
+        await asyncio.sleep(5)
+        assert h.logged.count(" warmed ") == 1
+
+    alone(tmp_path, f)
+
+
+# ---- what he's told in his body ----
+
+
+def test_in_his_body_hes_sent_what_goes_for_it(tmp_path: Path) -> None:
+    async def f(h: Alone) -> None:
+        h.claude.answers("Hello.")
+        await h.called()
+        await h.says("hello")
+        prompts = load_prompts()
+        [asked] = h.claude.asked
+        assert prompts.in_body in asked.system and prompts.typed not in asked.system
+        assert "let_it_pass" in {t["name"] for t in asked.tools}
+        h.claude.judge = fails("hear")
+        h.claude.answers("I can hear you.")
+        await h.says("can you hear")
+        for rules in (h.claude.check_rules, h.claude.opinion_rules):
+            assert rules and all(prompts.in_body_check in x for x in rules)
+
+    alone(tmp_path, f)
+
+
+def test_a_pass_from_typing_is_none_in_his_body(tmp_path: Path) -> None:
+    put_pass(tmp_path, load(STAND_IN))
+
+    async def f() -> None:
+        with pytest.raises(NotYet, match="in his body"):
+            Alone(tmp_path, supervised=True, passed=False)
+
+    run(f())
+
+
+# ---- something breaks ----
+
+
+def test_never_told_what_was_heard_he_goes_on_all_the_same(tmp_path: Path) -> None:
+    async def f(h: Alone) -> None:
+        h.senses.forgets = True
+        h.claude.answers("A snail is an animal.")
+        h.claude.answers("Yes.")
+        await h.called()
+        await h.says("what is a snail")
+        await h.says("is it slow")
+        assert h.sent()["your_last_answer"].startswith("only 1 of its sentences was")
+        assert "what is a snail" in str(h.claude.asked[-1].messages[:-1])
+
+    alone(tmp_path, f)
+
+
+def test_a_fault_in_his_mind_ends_it(tmp_path: Path) -> None:
+    async def f(h: Alone) -> None:
+        def breaks(_: object) -> str:
+            raise RuntimeError("rhubarb")
+
+        h.claude.judge = breaks
+        h.claude.answers("Hello.")
+        await h.called()
+        await h.hears("hello")
+        await asyncio.sleep(20)
+        with pytest.raises(RuntimeError, match="rhubarb"):
+            _ = h.stopped
+        assert h.turn.ended is not None
+
+    with pytest.raises(RuntimeError, match="rhubarb"):
+        alone(tmp_path, f)
+
+
+def test_if_he_crashes_then_all_of_it_is_looked_at_and_not_the_half(
+    tmp_path: Path,
+) -> None:
+    store, who = Store(tmp_path), Speaker(PERSON, CERTAIN)
+    turn = store.turn(store.conversation(START, False, "a model"), START, "i fell", who)
+    store.looking(turn)
+    store.looked(START, turn, Seen.NO, 0)
+    store.went_on(turn, "i fell and i hurt myself", who, ())
+    assert [x.heard for x in store.look_again(5)] == ["i fell and i hurt myself"]
+    store.close()

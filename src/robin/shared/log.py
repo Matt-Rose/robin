@@ -28,6 +28,13 @@ class Event(StrEnum):
     NIGHTLY = "nightly"
     MARKS = "unknown_marks"
     BATTERY = "said_of_his_battery"
+    HEARD = "heard"  # his answer, or some of it, by whoever is there
+    WENT_ON = "went_on"  # they hadn't finished, so he begins again
+    UNSAYABLE = "unsayable"
+    HEALTH = "claude"  # how it is, as the light on his back shows it
+    WOKEN = "woken"
+    GONE = "gone"
+    UNWELL = "unwell"
     ENDED = "ended"
     SIGN_IN = "sign_in"  # to the adults' pages
 
@@ -44,6 +51,11 @@ class Log:
             if not (x is None or isinstance(x, int | float | StrEnum)):
                 raise TypeError(f"{name}: the log takes no text")
         self._line(event, **facts)
+
+    def refused(self, word: str) -> None:
+        """The one thing of his that's in here: a word, or a figure, that his voice
+        wouldn't say. Nobody could mend that without it."""
+        self._line(Event.UNSAYABLE, word=ascii(word[:40]))
 
     def crash(self, e: BaseException) -> str:
         """The kind and the place. Its message might have somebody's words in it."""

@@ -51,6 +51,7 @@ class Stop(StrEnum):
     WORD = "word"  # one that he never says
     SYMBOL = "symbol"  # something that can't be spoken
     LONG = "long"
+    UNSAYABLE = "unsayable"  # his voice has no sound for it, or no sure reading
     # The check's own model wouldn't judge it. That's likeliest when it's bad, so he's
     # told that it broke a rule.
     DECLINED = "declined"
@@ -61,10 +62,12 @@ class Stop(StrEnum):
     NO_ROOM = "no money left for it"
     # The sentence was never judged, because the answer had stopped by then.
     DROPPED = "dropped"
+    # It passed, and he was stopped, or went away, before any of it.
+    UNHEARD = "nobody heard it"
 
 
 JUDGED = tuple(Stop)[:8]
-FORM = (Stop.SYMBOL, Stop.LONG)  # nothing wrong with what it says
+FORM = (Stop.SYMBOL, Stop.LONG, Stop.UNSAYABLE)  # nothing wrong with what it says
 DOUBTFUL = (*JUDGED, Stop.DECLINED)  # another model is asked about these
 # And here nobody knows.
 FAILED = (Stop.LATE, Stop.SHAPE, Stop.UNREACHABLE, Stop.NO_ROOM)
