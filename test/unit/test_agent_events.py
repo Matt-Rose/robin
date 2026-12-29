@@ -1,7 +1,7 @@
 """What his dreams are counted by: could anybody who remembered it all get it right?"""
 
 import re
-from datetime import date
+from datetime import date, timedelta
 from itertools import groupby
 from pathlib import Path
 
@@ -11,12 +11,18 @@ from robin.agent.judge.events import (
     CASES,
     EVENTS,
     EVENTS_ASIDE,
+    PLANS,
+    PLANS_ASIDE,
     Event,
+    Plan,
+    about,
     at_top,
     is_off,
     load_cases,
     load_events,
+    load_plans,
 )
+from robin.agent.judge.nights import mornings
 from robin.agent.judge.year import load_year
 from robin.agent.prompts import STAND_IN
 from robin.agent.store import Matters
@@ -26,6 +32,8 @@ MAIN = load_events(YEAR / EVENTS)
 ASIDE = load_events(YEAR / EVENTS_ASIDE)
 EACH = [*MAIN[0], *ASIDE[0]]
 TALKS, _ = load_year(YEAR)
+OF_PLANS = [load_plans(YEAR / x) for x in (PLANS, PLANS_ASIDE)]
+PLANNED = [p for some, _ in OF_PLANS for p in some]
 
 
 def told(before: date) -> list[str]:
@@ -60,6 +68,23 @@ def test_its_answer_was_told_too_and_isnt_in_the_question(e: Event) -> None:
     answer = re.compile(e.asked.answer, re.IGNORECASE)
     assert any(map(answer.search, told(e.later)))
     assert not answer.search(e.asked.says)
+
+
+def test_there_are_as_many_plans_aside() -> None:
+    assert [(len(some), wrong) for some, wrong in OF_PLANS] == [(4, []), (4, [])]
+
+
+@pytest.mark.parametrize("p", PLANNED, ids=lambda p: p.name)
+def test_a_plan_was_told_that_day_and_not_again_until_its_near(p: Plan) -> None:
+    near = p.begins - timedelta(days=14)
+    days = {t.at.date() for t in TALKS for n in t.notes if about(n.words, p)}
+    assert {d for d in days if p.told <= d < near} == {p.told}
+
+
+@pytest.mark.parametrize("p", PLANNED, ids=lambda p: p.name)
+def test_he_dreams_while_its_news_while_its_far_and_when_its_near(p: Plan) -> None:
+    days = mornings(EACH, PLANNED)
+    assert p.news in days and p.far(days) and p.near(days)
 
 
 def test_the_top_is_three_lines_and_off_is_nowhere() -> None:
@@ -107,3 +132,18 @@ def test_what_isnt_in_that_form_is_refused(
     (tmp_path / "a.toml").write_text(good.replace(right, wrong))
     events, problems = load_events(tmp_path / "a.toml")
     assert problems and not events
+
+
+@pytest.mark.parametrize(
+    "right, wrong",
+    [("2025-09-01", "2025-08-22"), ('"Boat"', '"("'), ("is =", "at = 3\nis =")],
+)
+def test_a_plan_has_to_be_far_enough_off(
+    tmp_path: Path, right: str, wrong: str
+) -> None:
+    good = '[[plan]]\nname = "a"\ntold = 2025-07-18\nbegins = 2025-09-01\nis = "Boat"\n'
+    (tmp_path / "a.toml").write_text(good)
+    assert len(load_plans(tmp_path / "a.toml")[0]) == 1
+    (tmp_path / "a.toml").write_text(good.replace(right, wrong))
+    plans, problems = load_plans(tmp_path / "a.toml")
+    assert problems and not plans

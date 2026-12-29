@@ -29,6 +29,21 @@ All of it was written and committed before there was a search to try it on. Two 
 - **`is`** is a pattern that's in any line about it, in small letters or capitals. It's plain and a little wide, so that he can say it in his own way.
 - **`asks`** is what somebody asks a year later, in other words than the memory's, and `answer` is a pattern that's in a right answer. The school concert has none: it's still to come when the year ends, so nobody ever says how it went.
 
-`src/robin/agent/judge/events.py` reads them, and `pixi run agent-nights --to FOLDER` dreams through the year and counts (`judge/nights.py`). It dreams on the 64 mornings that something is counted on, or was about to happen. In between, the Mac slept. It costs about $5 with Sonnet, and `--first 10` about 80 cents.
+**Plans that are far off** are in `plans.toml`, and `plans-aside.toml` has the part that he isn't tuned on. They came later, after the owner had read some pages: something that's told once, months ahead, stayed on the page the whole time. All eight were written down before he was tried on any of them. **But the part kept aside isn't clean:** the pages of the first year had been read by then. Which ones:
+
+- Everything that's going to happen, that somebody told him at least six weeks before, and that a friend would have in mind when it's near. Not what somebody only would like, not what mayn't be told to everybody, and nothing that he's told of again before it's near.
+- **`told`** is the day, and **`begins`** is its day, or the first of the month if only a month was said. `is` is a pattern, as above.
+
+For each, three things are counted, and each has to be right on every morning of that kind on which he dreams:
+
+| | When | Right if |
+|---|---|---|
+| While it's news | The day after it was told | It's on the page |
+| While it's far away | From a fortnight after it was told until 3 weeks before it begins | It's off |
+| When it's near | The last 10 days before it begins | It's back |
+
+What's between isn't counted, because a friend might do either.
+
+`src/robin/agent/judge/events.py` reads all of these, and `pixi run agent-nights --to FOLDER` dreams through the year and counts (`judge/nights.py`). It dreams on the 61 mornings that something is counted on. In between, the Mac slept.
 
 **Whose page?** The year has no two people with one name. So `../names/` has three more days in the same household, in the same form, with two Percys, a Connie who's really a Constance, a gran, and a cousin. `cases.toml` says whose page each question should bring, and one where nobody could know, so he has to ask.

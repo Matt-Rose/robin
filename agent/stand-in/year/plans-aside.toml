@@ -1,0 +1,26 @@
+# The part of plans.toml that he isn't tuned on. It isn't clean: the pages of the first
+# year that he dreamt through had been read before these were written down.
+
+[[plan]]
+name = "Tuppence's next teacher"
+told = 2025-07-18
+begins = 2025-09-01
+is = "Okafor"
+
+[[plan]]
+name = "Clementine wakes up in March"
+told = 2025-10-26
+begins = 2026-03-01
+is = "(Clementine|tortoise).*(sleep|winter|March|wak|leaves|fridge)"
+
+[[plan]]
+name = "the band in the park"
+told = 2026-02-06
+begins = 2026-05-02
+is = "band.*park|park.*band|2 May"
+
+[[plan]]
+name = "the second visit"
+told = 2026-04-29
+begins = 2026-08-01
+is = "Araminta|Percy|Sardinha"

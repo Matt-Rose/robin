@@ -1,0 +1,27 @@
+# Plans that he was told of well ahead, written down before he was tried on them (order
+# 55, the owner's second change). README.md, beside this, says what each field is, and how
+# they were chosen. Others are in plans-aside.toml.
+
+[[plan]]
+name = "Araminta and Percy's visit"
+told = 2025-05-17
+begins = 2025-08-01
+is = "Araminta|Percy"
+
+[[plan]]
+name = "Otis's new school"
+told = 2025-06-18
+begins = 2025-09-01
+is = "secondary|(new|big) school|Otis.*(starts?\\b|starting|September)"
+
+[[plan]]
+name = "Marigold's second race"
+told = 2026-02-25
+begins = 2026-06-14
+is = "14 June|\\brace\\b|kilomet"
+
+[[plan]]
+name = "Whitby"
+told = 2026-04-27
+begins = 2026-07-01
+is = "Whitby.*(July|Winifred|taking|trip|register)|(July|Winifred|taking|trip).*Whitby"

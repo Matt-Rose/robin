@@ -12,9 +12,16 @@ from agent_sim import START, PretendBatches, plainly
 from clockwork import run
 
 from robin.agent.judge import nights
-from robin.agent.judge.events import Asked, Event
+from robin.agent.judge.events import Asked, Event, Plan
 from robin.agent.judge.him import Broke
-from robin.agent.judge.nights import Nights, astray, counted, mornings, words_of
+from robin.agent.judge.nights import (
+    Nights,
+    astray,
+    counted,
+    counted_plans,
+    mornings,
+    words_of,
+)
 from robin.agent.judge.paid import Paid, Shelf
 from robin.agent.judge.year import Talk, Turn
 from robin.agent.private import load
@@ -214,9 +221,40 @@ def test_it_finds_a_line_that_leads_where_it_maynt() -> None:
     assert len(said(AFTER, kite)) == 2  # he hadn't been told yet
 
 
-def test_he_dreams_on_the_day_itself_as_well() -> None:
+TRIP = Plan("the trip", FAIR, date(2025, 12, 1), "trip")
+
+
+def test_he_dreams_only_when_something_is_counted() -> None:
     longer = replace(WON, last=FAIR + timedelta(days=3))
-    assert mornings([WON, longer]) == [
-        *(FAIR, AFTER, LATER),
+    assert mornings([WON, longer], []) == [
+        *(AFTER, LATER),
         LATER + timedelta(days=3),
     ]
+    assert mornings([WON], [TRIP]) == [AFTER, LATER, date(2025, 11, 24)]
+    soon = replace(TRIP, begins=LATER + timedelta(days=10))
+    assert mornings([WON], [soon]) == [AFTER, LATER]  # it's near enough by then
+
+
+def test_a_plan_has_to_be_right_on_each_morning_of_its_kind() -> None:
+    def pages(**on: bool) -> dict[str, Any]:
+        lines = {day[1:].replace("_", "-"): x for day, x in on.items()}
+        return {d: {"page": [{"line": "A trip."}] * x} for d, x in lines.items()}
+
+    good = pages(_2025_09_07=True, _2025_09_20=False, _2025_11_10=False)
+    good |= pages(_2025_11_15=True, _2025_11_21=True, _2025_11_30=True)
+    good |= pages(_2025_09_19=True, _2025_11_11=True, _2025_12_01=False)  # any will do
+    assert counted_plans("Now", [TRIP], good) == [
+        "Now: a plan is on the page while it's news, 1 of 1",
+        "Now: and off while it's far away, 1 of 1",
+        "Now: and back when it's near, 1 of 1",
+    ]
+    bad = good | pages(_2025_09_07=False, _2025_11_10=True, _2025_11_30=False)
+    assert counted_plans("Now", [TRIP], bad) == [
+        "Now: a plan is on the page while it's news, 0 of 1",
+        "    not the trip (2025-09-07)",
+        "Now: and off while it's far away, 0 of 1",
+        "    not the trip (2025-11-10)",
+        "Now: and back when it's near, 0 of 1",
+        "    not the trip (2025-11-30)",
+    ]
+    assert "0 of 0" in counted_plans("Now", [TRIP], {})[0]

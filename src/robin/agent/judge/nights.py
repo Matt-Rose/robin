@@ -1,6 +1,6 @@
 """He dreams through the invented household's year, with the calendar running. What's on
-his page the morning after something exciting, and a fortnight later? And does he find
-it a year on?
+his page the morning after something exciting, and a fortnight later? Is a plan on it
+while it's news and when it's near, and not in between? Does he find things a year on?
 
     pixi run agent-nights --to FOLDER --first 10            # only the first mornings
     pixi run agent-nights --to FOLDER                       # all of them
@@ -13,9 +13,9 @@ more than --limit. Every answer is kept in FOLDER, so nothing is paid for twice,
 run that was stopped carries on. What came of it is in FOLDER as well: each morning's
 pages, and everything that was sent and answered.
 
-It dreams only on the mornings that something is counted on, and a few more. In between
-the Mac was asleep, so one dream sorts all that was told since the last. What's kept
-aside is counted by itself, and only with --aside: look at that once, at the end.
+It dreams only on the mornings that something is counted on. In between the Mac was
+asleep, so one dream sorts all that was told since the last. What's kept aside is
+counted by itself, and only with --aside: look at that once, at the end.
 """
 
 import argparse
@@ -25,7 +25,7 @@ import sys
 import tempfile
 from collections.abc import AsyncGenerator, Callable, Mapping, Sequence
 from dataclasses import asdict, dataclass
-from datetime import UTC, date, datetime, time
+from datetime import UTC, date, datetime, time, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -35,14 +35,18 @@ from robin.agent.judge.events import (
     CASES,
     EVENTS,
     EVENTS_ASIDE,
+    PLANS,
+    PLANS_ASIDE,
     Asked,
     Case,
     Event,
+    Plan,
     at_top,
     is_off,
     is_right,
     load_cases,
     load_events,
+    load_plans,
 )
 from robin.agent.judge.him import (
     RECORD,
@@ -68,19 +72,19 @@ YEAR, NAMES = STAND_IN / "year", STAND_IN / "names"
 LIMIT = 1.00  # $
 A_NIGHT = 0.10  # $, until there have been some
 AN_ANSWER = 0.03  # $, of his, with all that goes with it
-EXTRA = 12  # mornings on which something was just about to happen
 PATIENCE = 300.0  # s
+WEEK = timedelta(days=7)
 
 
 def dawn(day: date) -> datetime:
     return datetime.combine(day, time(DAWN, 5), UTC)
 
 
-def mornings(events: Sequence[Event]) -> list[date]:
-    """Those that something is counted on, and a few more."""
-    days = {d for e in events for d in (e.top, e.off)}
-    soon = [e.happened for e in sorted(events, key=lambda e: e.happened)]
-    return sorted(days | set(soon[:EXTRA]))
+def mornings(events: Sequence[Event], plans: Sequence[Plan]) -> list[date]:
+    """Those that something is counted on. For a plan that's near, any will do. If there
+    is none then, it's a week before."""
+    days = {d for e in events for d in (e.top, e.off)} | {p.news for p in plans}
+    return sorted(days | {p.begins - WEEK for p in plans if not p.near(days)})
 
 
 class Buying:
@@ -253,12 +257,37 @@ def words_of(c: Conversation) -> str:
     return " ".join(p.words for p in c.turns[-1].parts if p.stopped is None)
 
 
+def _on(pages: Mapping[str, Any], day: date) -> list[str] | None:
+    """What was on the page that morning. None: he didn't dream."""
+    found = pages.get(day.isoformat())
+    return None if found is None else [x["line"] for x in found["page"]]
+
+
+def counted_plans(
+    name: str, plans: Sequence[Plan], pages: Mapping[str, Any]
+) -> list[str]:
+    """The same of those that were far off. Each has to be right on every morning that
+    there is of that kind."""
+    days = {*map(date.fromisoformat, pages)}
+    lines: list[str] = []
+    for what, which, on in (
+        ("a plan is on the page while it's news", [{p.news} & days for p in plans], 1),
+        ("and off while it's far away", [p.far(days) for p in plans], 0),
+        ("and back when it's near", [p.near(days) for p in plans], 1),
+    ):
+        tried = [(p, its) for p, its in zip(plans, which, strict=True) if its]
+        wrong = [
+            (p, [str(d) for d in its if is_off(_on(pages, d) or [], p) == on])
+            for p, its in tried
+        ]
+        good = sum(not bad for _, bad in wrong)
+        lines.append(f"{name}: {what}, {good} of {len(wrong)}")
+        lines += [f"    not {p.name} ({', '.join(bad)})" for p, bad in wrong if bad]
+    return lines
+
+
 def counted(name: str, events: Sequence[Event], pages: Mapping[str, Any]) -> list[str]:
     """Each one that came out wrong, and the figures."""
-
-    def page(day: date) -> list[str] | None:
-        found = pages.get(day.isoformat())
-        return None if found is None else [x["line"] for x in found["page"]]
 
     lines: list[str] = []
     for what, days, right in (
@@ -266,7 +295,7 @@ def counted(name: str, events: Sequence[Event], pages: Mapping[str, Any]) -> lis
         ("off a fortnight later", [e.off for e in events], is_off),
     ):
         when = dict(zip([e.name for e in events], days, strict=True))
-        tried = [(e, p) for e in events if (p := page(when[e.name])) is not None]
+        tried = [(e, p) for e in events if (p := _on(pages, when[e.name])) is not None]
         good = [right(p, e) for e, p in tried]
         lines.append(f"{name}: {what}, {sum(good)} of {len(good)}")
         lines += [
@@ -343,8 +372,10 @@ async def _run(a: argparse.Namespace, claude: Anthropic, home: Home) -> int:
     paid = Paid(shelf, claude, whole.now, a.limit)
     main, wrong = load_events(YEAR / EVENTS)
     aside, also = load_events(YEAR / EVENTS_ASIDE)
+    plans, not_plans = load_plans(YEAR / PLANS)
+    others, nor_these = load_plans(YEAR / PLANS_ASIDE)
     talks, bad = load_year(YEAR)
-    assert not (wrong or also or bad)
+    assert not (wrong or also or not_plans or nor_these or bad)
     n = Nights(home, prompts, paid, folder, load_meaning(), model)
     record = folder / f"record-{model.name}.db"
     names = folder / f"names-{model.name}.db"
@@ -367,16 +398,21 @@ async def _run(a: argparse.Namespace, claude: Anthropic, home: Home) -> int:
             out = folder / "names" / "answers.jsonl"
             told = await _names(n, cases, names.read_bytes(), out)
         else:
-            days = mornings(main if a.main_only else [*main, *aside])[: a.first]
+            some = (
+                (main, plans) if a.main_only else ([*main, *aside], [*plans, *others])
+            )
+            days = mornings(*some)[: a.first]
             most = A_NIGHT * len(days)
             print(f"{len(days)} mornings: about ${most:.2f}, less what's bought.")
             record.write_bytes(await n.through(talks, days))
             pages = read_mornings(folder, model)
             told = counted(_called(False), main, pages)
+            told += counted_plans(_called(False), plans, pages)
             wrong = astray(talks, pages)
             told += [f"Lines that lead where they mayn't: {len(wrong)}", *wrong]
             if a.aside:
                 told += counted(_called(True), aside, pages)
+                told += counted_plans(_called(True), others, pages)
     except (OverLimit, Unreachable) as e:
         print(f"Stopped: {str(e) or 'the next answer could go over the limit'}")
         return 2

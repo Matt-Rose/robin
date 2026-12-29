@@ -32,6 +32,7 @@ EXAMPLES = "agent/judge/examples.py"
 ASK = "agent/judge/ask.py"
 PAID = "agent/judge/paid.py"
 NIGHTS = "agent/judge/nights.py"
+EVENTS = "agent/judge/events.py"
 ASIDE = "agent/aside.py"
 DREAM = "agent/dream.py"
 NIGHT = "agent/night.py"
@@ -5536,6 +5537,37 @@ SABOTAGE: list[Rule] = [
         NIGHT,
         "\nKNOWN = ",
         "\nBRAND_NEW = 7\nKNOWN = ",
+    ),
+    # plans that are far off
+    (
+        "a plan may stay on the page while it's far away",
+        NIGHTS,
+        "is_off(_on(pages, d) or [], p) == on]",
+        "is_off(_on(pages, d) or [], p) and on]",
+    ),
+    (
+        "one good morning is enough for a plan",
+        NIGHTS,
+        "for p, bad in wrong if bad]",
+        "for p, bad in wrong if False]",
+    ),
+    (
+        "nobody looks whether a plan comes back",
+        NIGHTS,
+        "return sorted(days | {p.begins - WEEK for p in plans if not p.near(days)})",
+        "return sorted(days)",
+    ),
+    (
+        "a plan is far away until it begins",
+        EVENTS,
+        "self.told + FORTNIGHT, self.begins - STILL_FAR\n",
+        "self.told + FORTNIGHT, self.begins\n",
+    ),
+    (
+        "a plan for next week counts as far off",
+        EVENTS,
+        "if p.begins - STILL_FAR <= p.told + FORTNIGHT:",
+        "if False:",
     ),
 ]
 

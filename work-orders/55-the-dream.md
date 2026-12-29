@@ -1,6 +1,6 @@
 # 55 — The dream, and the pages
 
-Status: done
+Status: in progress
 Component: Agent
 Grade: opus
 Size: L
@@ -96,6 +96,21 @@ Each night he sorts what he has been told, writes a page of what matters now, an
 - **How much he hears of what's said at once** (`HEARD` in `mind.py`), and the other limits there, count for his pass too.
 
 "Found a year later" was measured with less help than he has at home: see the Outcome.
+
+**Two changes from the owner, 29 Dec 2026,** who has read the samples and liked them. The planner amends the order:
+
+- **Opus 5.6 dreams.** Without knowing which was which, the owner picked Opus for 7 of 10, Sonnet for 2, and couldn't decide on one, often by thin margins. Sonnet still talks, and Haiku still reads the lines. This takes the place of "Sonnet 5.6 dreams" above. If 40 cents a night is too little for a busy night, the planner is told, and it isn't raised here.
+- **A plan that's far off stays on the page much too long.** Otis spoke of his new school once, on 18 June, and it was on 11 of the mornings up to 19 July. Araminta's visit was told once, in May, and was on 22. The counts of what's off a fortnight later didn't look at plans. So:
+  - **Fading:** something that's still weeks or months away belongs on the page while it's news, for some days or a week or so, and then not until it's near, unless somebody speaks of it again.
+  - **Coming back:** "in September" gets no day, so nothing would bring it back. Whoever sorts gives a month, or another rough time, where that's all that was said. The page gets it as just that, never as a made-up day, and it counts as near from about two weeks before. It's a version of the record of its own.
+  - **It has to be true of any household,** not only of these two plans.
+- **How it's tried:** what counts is written down first, in a commit of its own. Then the ten nights with Opus, from the $1.24 that's left of the $12, and he's tuned on those. The planner reads three of those mornings. Then, once the planner says so, the whole year with Opus, for at most $7 more: $19 for the order in all. Everything in the README's table is counted again. The part kept aside isn't clean any more, and that's said wherever its figures are given.
+- **The second review's six faults** come before the year too.
+
+**What was settled of that:**
+
+- **What counts** is in `agent/stand-in/year/README.md`, `plans.toml` and `plans-aside.toml`: 8 plans, 4 in each part. In the year that Sonnet dreamt, none of the 8 came off while it was far away, and 4 of 6 were on the page when they were near.
+- **The year has 61 mornings now, and not 64.** The 12 extra ones, on which something was just about to happen, are gone, and 9 for the plans have come. With them it would have cost more than there is.
 
 **Deviations:**
 
