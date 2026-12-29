@@ -115,6 +115,8 @@ Each night he sorts what he has been told, writes a page of what matters now, an
 - **A nickname is kept if Claude gives more of a name than the memory does,** such as "Tuppence Smith", in the form that the memory has.
 - **An answer that was lost on the way isn't paid for again by the next run.**
 
+**A breakage that no test noticed any more,** "he's given what he should have to look for", from the planner's run of both lists: since he dreams, every lasting note in that test is on a page, and those aren't given at the start anyway. A test of `put_away` itself has one that's on no page yet. Nothing in the trial's results was wrong.
+
 **What was settled of the owner's two changes:**
 
 - **What counts** is in `agent/stand-in/year/README.md`, `plans.toml` and `plans-aside.toml`: 8 plans, 4 in each part. In the year that Sonnet dreamt, none of the 8 came off while it was far away, and 4 of 6 were on the page when they were near.

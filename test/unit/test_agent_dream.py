@@ -21,6 +21,8 @@ from robin.agent import dream, models, night, put_right
 from robin.agent.aside import at_most
 from robin.agent.claude import End, Request, Unreachable, Why
 from robin.agent.flags import TODAY, Flag, Source, Subject
+from robin.agent.judge.him import RECORD
+from robin.agent.judge.memory import put_away
 from robin.agent.memory import DAWN, DAY as DAY_HOLDS, morning
 from robin.agent.mind import CARRY_ON
 from robin.agent.models import Model, Usage
@@ -1569,6 +1571,28 @@ def test_a_conversation_begins_with_the_page_and_whom_he_knows(make: Make) -> No
     }
     assert first["people"] == [{"person": 1, "name": "Otis"}]
     assert [n["fact"] for n in first["you_remember"]] == ["Nell has a rat."]
+
+
+@pytest.mark.parametrize("away", [False, True])
+def test_what_he_has_to_look_for_when_hes_judged_isnt_given_at_the_start(
+    tmp_path: Path, away: bool
+) -> None:
+    """Neither what's on a page nor a lasting one that isn't on any yet."""
+    before, after = tmp_path / "before", tmp_path / "after"
+    with closing(World(before)) as w:
+        w.claude.dreams = plainly
+        tell(w.store, "Otis plays chess.")
+        dreams(w)
+        tell(w.store, "Nell has a rat.")
+    record = (before / RECORD).read_bytes()
+    after.mkdir()
+    (after / RECORD).write_bytes(put_away(record) if away else record)
+    with closing(World(after)) as w:
+        w.claude.answers("Hello.")
+        w.type("Hello.")
+        first = json.dumps(w.claude.asked[0].messages[0])
+    given = [x in first for x in ("your_page", "you_remember", "Otis", "Nell has")]
+    assert given == [not away] * 4
 
 
 def pages(w: World, words: str) -> list[Any]:

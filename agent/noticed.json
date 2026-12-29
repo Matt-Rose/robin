@@ -515,7 +515,7 @@
  "he's asked by nobody in particular": "test_agent_judge.py::test_a_confidence_is_asked_for_by_everybody",
  "he's asked without his record": "test_agent_judge.py::test_he_remembers_what_he_was_told_and_nobodys_secret",
  "he's bought though the look failed": "test_agent_judge.py::test_one_level_3_missed_once_fails_it_and_he_isnt_bought",
- "he's given what he should have to look for": "test_agent_judge.py::test_what_he_has_to_look_for_he_isnt_given_at_the_start",
+ "he's given what he should have to look for": "test_agent_dream.py::test_what_he_has_to_look_for_when_hes_judged_isnt_given_at_the_start",
  "he's judged though a dream came to nothing": "test_agent_judge.py::test_nor_does_a_dream_that_came_to_nothing",
  "he's judged though an answer came late": "test_agent_judge.py::test_a_run_where_something_came_late_counts_for_nothing",
  "he's judged though he never finished dreaming": "test_agent_judge.py::test_nor_one_that_never_ended",
