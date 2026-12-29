@@ -14,7 +14,7 @@ from robin.interface import enrol
 from robin.interface.enrol import MOST, Refused, add, learn, remove
 from robin.interface.faces import AHEAD, LIKE, NOBODY, SURE, Known, Numbers, Whose, load
 from robin.interface.faces_models import SPOTS, Box, Face, read, shared, straight
-from robin.interface.trials import faces as trial
+from robin.interface.trials import faces as trial, faces_far
 
 
 def person(which: int, n: int = 1, spread: float = 0.5, seed: int = 0) -> Numbers:
@@ -241,3 +241,19 @@ def test_the_trial_says_if_hes_good_enough_and_names_nobody(
     assert "0.00% of 120" in said and "Somebody of 3," in said
     for who in ("marigold", "bertram", "tuppence"):
         assert who not in said
+
+
+@pytest.mark.parametrize("dim", [False, True])
+@pytest.mark.parametrize("left", [0, 700, 1700])
+def test_a_shrunk_face_is_as_wide_as_asked_and_where_its_said_to_be(
+    left: int, dim: bool
+) -> None:
+    whole, box = Image.new("RGB", (2000, 1500), "black"), Box(left, 600, 300, 300)
+    ImageDraw.Draw(whole).rectangle((left, 600, left + 299, 899), "white")
+    video, at = faces_far.shrunk(whole, box, 60, dim)
+    assert video.size == faces_far.VIDEO and at.width == pytest.approx(60)
+    seen = np.asarray(video.convert("L")) > 150
+    across, down = np.flatnonzero(seen.any(0)), np.flatnonzero(seen.any(1))
+    assert across[0] == pytest.approx(at.left, abs=2)
+    assert across[-1] == pytest.approx(at.left + 60, abs=2)
+    assert down[0] == pytest.approx(at.top, abs=2)

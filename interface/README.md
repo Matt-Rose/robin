@@ -31,7 +31,7 @@ The half of the program on the Mac that touches the world. It takes in what's sa
 | `faces.py`, `faces_models.py`, `enrol.py` | Whose face it is. The two models that find and measure one. Adding somebody, and removing them |
 | `pages/` | The adults' pages, a program of its own. `app.py` answers a browser, `accounts.py` and `passkeys.py` say who may come in, and `starting.py` starts them |
 | `fetch.py` | Fetches the models that he hears and speaks with, once. `--faces` fetches only those that know a face |
-| `trials/` | Not part of him. `hear.py` scores his hearing, and `made_up.py` makes speech for it. `voices.py` tries his voices, with `phones.py` to listen. `faces.py` tries whether he knows a face |
+| `trials/` | Not part of him. `hear.py` scores his hearing, and `made_up.py` makes speech for it. `voices.py` tries his voices, with `phones.py` to listen. `faces.py` tries whether he knows a face, and `faces_far.py` from how far away |
 
 | Elsewhere | |
 |---|---|
@@ -138,6 +138,26 @@ pixi run interface-faces                            # who is known
 - **The names were a photo program's own guesses,** and hardly any had been checked by a person. So it says that the two agree. The hardest faces may be missing, because nobody had named them.
 - **Photos aren't what he sees.** He looks up from about 40 cm, in poor light, at faces that are turned away. That's order 57, with his own cameras.
 - **1 face in 40 wasn't found at all,** and isn't in the table.
+
+**From how far away?** *Measured* on 29 Dec 2026: 124 of the household's faces and 155 strangers, each shrunk to the size that his video would show. How far that is comes from the makers' angles and a face 140 mm wide (*guess*), so it's calculated.
+
+| Pixels across the face | Right eye | Left eye | Named in good light | Named in poor light |
+|---|---|---|---|---|
+| The whole photo | | | 89 in 100 | |
+| 112 | 1.1 m | 2.1 m | 88 | 79 |
+| 85 | 1.4 m | 2.7 m | 89 | 71 |
+| 60 | 2.1 m | 3.9 m | 82 | 53 |
+| 50 | 2.5 m | 4.7 m | 77 | 37 |
+| 40 | 3.1 m | 5.8 m | 69 | 16 |
+| 30 | 4.1 m | 7.8 m | 55 | 2 |
+| 20 | 6.2 m | 11.6 m | 16 | 0 |
+
+- **He gets quieter with distance, and not wrong.** One wrong name in all of it, and never a child taken for an adult. Strangers were given a name no more often when small: 0 to 3 of 155.
+- **Both eyes will do, and light matters more than pixels.** Beyond about 1.5 m, look with the left. A still has 2 to 2.4 times the video's pixels each way, and so works from further away.
+- **"Poor light" is a made-up one:** soft, moved by a pixel or so, and grainy. And these are photos, taken from a grown-up's height. What he makes of a face from below, in lamplight, is still for order 57.
+- **YuNet is given pictures 1,024 pixels wide,** which is about half of the video's. At full size it found more faces under 40 pixels, but took longer, and those are mostly too small to name. So that hasn't changed.
+
+To try it again: `pixi run interface-face-far FOLDER --child ID`, and `--dim`.
 
 **Photos to learn from** can come straight from an Apple Photos library where people are already tagged. It works over SSH, only ever reads the library, and took 47 s for 2,900 photos. Look at the top of `trials/from_photos.py` for how. Delete what it makes afterwards.
 

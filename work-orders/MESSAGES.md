@@ -112,6 +112,7 @@ His hearing, voice and sight on the Mac, the adults' phones, and their pages.
   - **First switch-on with his sensors:** `pixi run wired` (order 60). It needs a block 2 or 3 cm high, a box taller than his body, and a clear metre of flat floor.
 - 27 Dec 2026, agent: **the owner has chosen his voice, by ear.** It's a man's, British, about 140 Hz, a little livelier than it is by itself, and with no robotic effect: with it, every voice sounded flat. It's "for now", and changing it is one line. It was clear through the filter for the Dayton speaker, in 50 sentences of 50.
   When you have the real speaker in its box, a sweep of it would let me put the measured curve in place of the filter.
+- 29 Dec 2026, interface: **both cameras are good enough for knowing a face,** tried on photos shrunk to their video's size. In good light the right one names the household 8 times in 10 at 2 m and the left at 4 m. In poor light it's 5 times in 10 there. **So light matters more than pixels:** if anything about the cameras is still open, how well they see in lamplight counts most. The figures are in `interface/README.md`, "Faces".
 
 ## For oversight
 

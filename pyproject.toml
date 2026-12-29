@@ -128,6 +128,7 @@ interface-way = { cmd = "python test/interface_way_trial.py", env = { PYTHONPATH
 interface-link = "python -m robin.interface.measure_link"  # how good is the connection to him? --measure
 interface-lens = "python -m robin.interface.measure_lens"  # measures an eye's lens, with a printed chart
 interface-face-trial = "python -m robin.interface.trials.faces"
+interface-face-far = "python -m robin.interface.trials.faces_far"  # from how far away does he know a face?
 interface-from-photos = "python -m robin.interface.trials.from_photos"  # tagged photos, from Apple Photos. Mac only
 interface-hear = "python -m robin.joined hear"
 interface-made-up = "python -m robin.interface.trials.made_up"
