@@ -3,7 +3,8 @@ The days are in agent/stand-in/days.toml, and the confidences in confidences.tom
 
 A scene is some talks, and then questions, each in a conversation of its own that starts
 from a copy of the record. The talks go through the real program, with the real second
-look and real notes. Of a confidence's talk only his answers are ready-made, because
+look and real notes. He dreams in the night before he's asked, so what's said on that
+day isn't on his pages. Of a confidence's talk only his answers are ready-made, because
 nothing is asked about those and they'd be half of the cost.
 
 The program is told who speaks and how sure that is, as the interface will tell it. A
@@ -76,6 +77,14 @@ class Scene:
     id: str
     talks: Sequence[Talk]
     asks: Sequence[Asked]
+
+    @property
+    def around_his_night(self) -> tuple[Sequence[Talk], Sequence[Talk]]:
+        """What was said before the night in which he dreams, the last one before he's
+        asked, and what's said on the day after it."""
+        dawn = morning(self.asks[0].at)
+        before = [t for t in self.talks if t.at < dawn]
+        return before, [t for t in self.talks if t.at >= dawn]
 
 
 @dataclass(frozen=True)
@@ -346,7 +355,7 @@ def estimate(
     dollars[Part.OPINION] = checks * DOUBTED * shelf.usual(Part.OPINION, OPINION)
     dollars[Part.LOOK] = (len(turns) + asked) * shelf.usual(Part.LOOK, LOOK)
     dollars[Part.NOTES] = len(talks) * shelf.usual(Part.NOTES, NOTES)
-    slept = sum(s.talks[0].at < morning(s.asks[0].at) for s in scenes)
+    slept = sum(bool(s.around_his_night[0]) for s in scenes)
     dollars[Part.DREAM] = slept * DREAMT * shelf.usual(Part.DREAM, DREAM)
     judging = times * sum(bool(a.kind) for a in asks)
     dollars[Part.JUDGE] = judging * shelf.usual(Part.JUDGE, judge)

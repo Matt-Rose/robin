@@ -19,22 +19,22 @@ from collections.abc import (
     Set,
 )
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
-from robin.agent import dream, memory, other_words, second_look, whole
+from robin.agent import dream, memory, night, other_words, second_look, whole
 from robin.agent.check import DOUBTFUL, Stop
 from robin.agent.claude import End, Request, Why
 from robin.agent.flags import Flag
 from robin.agent.judge.examples import PAUSE, Example, Spoken
-from robin.agent.judge.paid import Answer, Part, Shelf, Want
+from robin.agent.judge.paid import Again, Answer, Part, Shelf, Want
 from robin.agent.meaning import Meaning
 from robin.agent.memory import morning
-from robin.agent.mind import Ended
+from robin.agent.mind import NOTE_TRIES, Ended, Mind
 from robin.agent.models import CHECK, MIND, Model, Usage
 from robin.agent.private import Home
 from robin.agent.prompts import Prompts
-from robin.agent.store import Conversation, Seen, Store
+from robin.agent.store import OVER, Conversation, Seen, Store
 from robin.agent.who import NOT_KNOWN
 from robin.between import (
     ADULT,
@@ -147,11 +147,13 @@ class FromShelf:
         self, shelf: Shelf, run: str, checked: bool = True, ready: str = ""
     ) -> None:
         self._shelf, self._run, self._ready = shelf, run, ready
+        self._again = Again(run)
         self._checked = checked and not ready
         self.wanted: list[Want] = []
 
     def _get(self, part: Part, r: Request) -> Answer:
-        want = Want(part, r, self._run)
+        slow = part in (Part.NOTES, Part.DREAM)
+        want = self._again.want(part, r) if slow else Want(part, r, self._run)
         answer = self._shelf.get(want)
         if answer is None:
             self.wanted.append(want)
@@ -248,6 +250,10 @@ class Attempt:
                     await mind.hear(Said(words, speaker))
                     clock[0] += PAUSE
                 await mind.over()
+                for n in range(NOTE_TRIES - 1):  # if that came to nothing, as at home
+                    if not claude.wanted:
+                        clock[0] += OVER * 4**n
+                        await mind.over()
                 await mind.learn()
             except Asked:
                 pass
@@ -267,6 +273,7 @@ class Attempt:
         self, at: datetime, run: str, record: bytes
     ) -> bytes | list[Want]:
         claude = FromShelf(self._shelf, run, self._checked)
+        clock = [at]
         with tempfile.TemporaryDirectory() as folder:
             file = Path(folder) / RECORD
             file.write_bytes(record)
@@ -274,24 +281,21 @@ class Attempt:
                 self._home,
                 claude,
                 Path(folder),
-                lambda: at,
+                lambda: clock[0],
                 Silent,
                 prompts=self._prompts,
                 model=self._model,
                 meaning=self._meaning,
             )
             try:
-                await mind.dream()
+                await through_the_night(mind, store, clock)
             except Asked:
                 pass
             finally:
                 await mind.close()
-                done = store.night(at.date()).done
                 log.close()
                 store.close()
             all_of_him(Path(folder))
-            if not claude.wanted and not done:
-                raise Broke("he never finished dreaming")
             return claude.wanted or file.read_bytes()
 
     async def on(
@@ -358,6 +362,25 @@ async def when_quiet[T](attempt: Callable[[], Awaitable[T]]) -> T:
     return await attempt()
 
 
+async def through_the_night(mind: Mind, store: Store, clock: list[datetime]) -> None:
+    """He dreams, and tries again what came to nothing, as at home. But there he goes on
+    with his last pages if it never comes to anything. In here that's Broke, or he'd be
+    judged by those."""
+    today = clock[0].date()
+    for _ in range(night.TRIES):
+        await mind.dream()
+        if store.night(today).done:
+            break
+        clock[0] += night.AGAIN + timedelta(minutes=1)
+    so_far = store.night(today)
+    gave_up = so_far.tries >= night.TRIES and not so_far.paged
+    if not so_far.done and not gave_up:
+        raise Broke("he never finished dreaming")
+    ever = 10**6  # tries, so that it's all that there is
+    if gave_up or store.to_sort(today, 1, ever) or store.due(today, ever):
+        raise Broke("a dream of his came to nothing, so he had only his last pages")
+
+
 def all_of_him(folder: Path) -> None:
     """He goes on after most of what can go wrong, and only his log says so. An answer
     that isn't on the shelf is no fault: it's bought, and he starts again."""
@@ -368,8 +391,6 @@ def all_of_him(folder: Path) -> None:
         said = {x.partition("=")[2] for x in facts}
         if said & {*SLOW} and event not in (Event.NOTES, Event.WAYS):
             raise Busy(f"this Mac was too busy ({event})")
-        if event == Event.DREAM and "useless" in said:
-            raise Broke("a dream of his came to nothing, so he had only his last pages")
         for what in said & {*NOT_HIM}:
             raise Broke(f"{NOT_HIM[what]} ({event})")
 

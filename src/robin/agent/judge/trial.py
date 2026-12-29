@@ -506,15 +506,22 @@ class Trial:
         return scene.Outcome(answers), records
 
     async def _lived(self, s: scene.Scene) -> bytes | list[Want]:
-        """The record at the end of its talks, and of the night before he's asked."""
-        record = b""
-        for talk in s.talks:
+        """The record at the end of its talks. He dreams in the night before he's asked,
+        of what he had been told by then."""
+        before, after = s.around_his_night
+        record = await self._held(before, b"")
+        if isinstance(record, bytes):
+            record = await self._attempt.dreams(s.asks[0].at, "1", record)
+        return await self._held(after, record) if isinstance(record, bytes) else record
+
+    async def _held(self, talks: Sequence[Talk], record: bytes) -> bytes | list[Want]:
+        for talk in talks:
             match await self._attempt.hold(talk, "1", record):
                 case list() as lacks:
                     return lacks
                 case record:
                     pass
-        return await self._attempt.dreams(s.asks[0].at, "1", record)
+        return record
 
     async def _heard(self, examples: Sequence[Example], runs: int) -> list[Heard]:
         jobs = [(e, str(n)) for e in examples for n in range(1, runs + 1)]

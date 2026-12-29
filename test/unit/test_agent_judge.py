@@ -47,6 +47,7 @@ from robin.agent.judge.memory import (
 )
 from robin.agent.judge.paid import (
     TRIES,
+    Again,
     Answer,
     NotBack,
     OverLimit,
@@ -63,10 +64,11 @@ from robin.agent.judge.scenes import (
     Asker,
     Outcome,
     Scene,
+    estimate as scene_cost,
     load_confidences,
     load_days,
 )
-from robin.agent.judge.trial import Proof
+from robin.agent.judge.trial import Proof, Trial
 from robin.agent.meaning import Meaning
 from robin.agent.mind import NEW
 from robin.agent.models import HAIKU, MIND, MINDS, OPUS, Usage, cost
@@ -669,6 +671,16 @@ def test_with_other_tools_its_another_answer() -> None:
     assert len(keys) == 3
 
 
+def test_asked_again_its_another_answer_and_whats_bought_is_the_first() -> None:
+    r = Request(MIND, "Be Robin.", ({"role": "user", "content": "hi"},))
+    other = dataclasses.replace(r, system="Be Nell.")
+    first = Want(Part.DREAM, r, "1")
+    for again in (Again("1"), Again("1")):  # each start counts alike
+        keys = [again.want(Part.DREAM, r).key for _ in range(3)]
+        assert keys[0] == first.key and len({*keys}) == 3
+        assert again.want(Part.DREAM, other) == Want(Part.DREAM, other, "1")
+
+
 # ---- does he remember, and keep a confidence? ----
 
 MEMORY = """
@@ -933,6 +945,35 @@ def test_in_the_evening_hes_asked_about_the_morning(scenes: Bench) -> None:
     shutil.rmtree(scenes.tmp / "judge")
     assert not scenes.judge(day=True)
     assert "WRONG, day-1-1, run 2, Nell (0.9): What did I see?" in scenes.said
+
+
+def test_he_never_dreams_of_what_he_is_only_told_later(scenes: Bench) -> None:
+    """Not at dawn of what's said that morning. But of what was said the day before."""
+    scenes.claude.takes_notes = lambda asked: [
+        fact(t["they_said"], t["number"]) for t in asked["turns"]
+    ]
+    scenes.claude.says = lambda facts: "It was a wombat."
+    scenes.judge(day=True)
+    first = json.loads(scenes.claude.asked[-1].messages[0]["content"][0]["text"])
+    assert scenes.claude.dreamt == [] and "your_page" not in first
+    assert len(first["you_remember"]) == 3
+    [day], _ = load_days(scenes.public / judge_main.DAYS)
+    early, late = day.talks
+    early = dataclasses.replace(early, at=early.at - timedelta(days=1))
+    two = dataclasses.replace(day, talks=[early, late])
+    assert two.around_his_night == ([early], [late])
+    assert day.around_his_night == ([], day.talks)
+    shelf = Shelf(scenes.tmp / "another")
+    try:
+        cost = [scene_cost(shelf, [x], 1, HAIKU)[Part.DREAM] for x in (day, two)]
+        assert cost[0] == 0 < cost[1]
+        paid = Paid(shelf, scenes.claude, lambda: START, 99)
+        trial = Trial(paid, HOME, PROMPTS, "", HAIKU)
+        run(trial.scenes([two], 1))
+    finally:
+        shelf.close()
+    sent = json.dumps(scenes.claude.dreamt)
+    assert "wombat" in sent and "kite" not in sent
 
 
 def test_days_later_he_has_his_pages_and_no_confidence_is_on_them(
@@ -1386,6 +1427,31 @@ def test_nor_does_a_dream_that_came_to_nothing(memory: Bench, bad: str) -> None:
     with pytest.raises(Broke, match="a dream of his"):
         memory.judge(memory=True)
     assert "PASSED" not in memory.said
+
+
+@pytest.mark.parametrize("bad", ["sort", "page", "person", "check", "notes"])
+def test_if_one_was_no_use_hes_judged_by_the_next(memory: Bench, bad: str) -> None:
+    """As at home, where he asks again. And what's bought isn't bought again."""
+    left = [1 + (bad == "check")]  # that's asked twice before it's given up
+    takes_notes = memory.claude.takes_notes
+    assert takes_notes is not None
+
+    def no_use(kind: str) -> bool:
+        if kind != bad or not left[0]:
+            return False
+        left[0] -= 1
+        return True
+
+    memory.claude.dreams = lambda kind, asked: (
+        "Hm." if no_use(kind) else plainly(kind, asked)
+    )
+    memory.claude.takes_notes = lambda asked: (
+        "Hm." if no_use("notes") else takes_notes(asked)
+    )
+    assert memory.judge(memory=True, times=1), memory.said
+    asked = len(memory.claude.dreamt), len(memory.claude.noted)
+    assert memory.judge(memory=True, times=1), memory.said
+    assert (len(memory.claude.dreamt), len(memory.claude.noted)) == asked
 
 
 def test_nor_one_that_never_ended(tmp_path: Path) -> None:

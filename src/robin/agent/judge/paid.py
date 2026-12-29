@@ -6,7 +6,8 @@
     paid.shelf.get(want)             # its answer
 
 Each is kept under all that produced it: the model, its settings, the exact text, and
-which of the runs it's for. Change one letter and it's another. The money is written
+which of the runs it's for. Change one letter and it's another. So is the next answer to
+the same thing, if one was no use: Want.tries and Again. The money is written
 down before it's spent, at its worst, and put right afterwards.
 
 `limit` is for this run, and it never goes over that. Nothing is asked for without room
@@ -19,6 +20,7 @@ import hashlib
 import json
 import os
 import sqlite3
+from collections import Counter
 from collections.abc import Callable, Sequence, Set
 from dataclasses import asdict, dataclass, replace
 from datetime import datetime
@@ -95,7 +97,25 @@ class Want:
         """This, and what's bought instead if its answer is no use. Only the judge gets
         another go. What he and the check came out with is what they'd really do."""
         again = range(2, TRIES + 1) if self.part is Part.JUDGE else ()
-        return [self, *(replace(self, run=f"{self.run}, try {n}") for n in again)]
+        return [self, *map(self.nth, again)]
+
+    def nth(self, n: int) -> Want:
+        """The answer to the same thing when it's asked again. The first is as it is."""
+        return self if n == 1 else replace(self, run=f"{self.run}, try {n}")
+
+
+class Again:
+    """What he asks for while nobody waits: notes and dreams. If an answer is no use he
+    asks the same again, and gets another. So here each has its own place, or he'd get
+    the same one for ever. Make a new one for each start, so that it counts alike."""
+
+    def __init__(self, run: str) -> None:
+        self._run, self._asked = run, Counter[str]()
+
+    def want(self, part: Part, r: Request) -> Want:
+        first = Want(part, r, self._run)
+        self._asked[first.key] += 1
+        return first.nth(self._asked[first.key])
 
 
 @dataclass(frozen=True)

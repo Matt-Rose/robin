@@ -11,6 +11,7 @@ import pytest
 from agent_sim import START, PretendBatches, plainly
 from clockwork import run
 
+from robin.agent.judge import nights
 from robin.agent.judge.events import Asked, Event
 from robin.agent.judge.him import Broke
 from robin.agent.judge.nights import Nights, astray, counted, mornings, words_of
@@ -18,7 +19,7 @@ from robin.agent.judge.paid import Paid, Shelf
 from robin.agent.judge.year import Talk, Turn
 from robin.agent.private import load
 from robin.agent.prompts import STAND_IN, load_prompts
-from robin.agent.store import Matters, NewNote, Sure
+from robin.agent.store import Matters, NewNote, Store, Sure
 
 HOME, PROMPTS = load(STAND_IN), load_prompts()
 FAIR, AFTER, LATER = date(2025, 9, 6), date(2025, 9, 7), date(2025, 9, 21)
@@ -112,6 +113,55 @@ def test_a_dream_that_comes_to_nothing_stops_it(
     """At home he'd go on with his last page. Here it would be counted as his."""
     world.claude.dreams = dreams
     with pytest.raises((Broke, RuntimeError)):
+        world.through()
+
+
+@pytest.mark.parametrize("bad", ["sort", "page", "person", "check"])
+def test_one_thats_no_use_is_asked_again_and_that_goes_on_the_shelf_too(
+    world: World, bad: str
+) -> None:
+    """Or the run would get the same one each time, and never come to its end."""
+    left = [1 + (bad == "check")]  # that's asked twice before it's given up
+
+    def once(kind: str, asked: dict[str, Any]) -> Any:
+        if kind == bad and left[0]:
+            left[0] -= 1
+            return "Hm."
+        return plainly(kind, asked)
+
+    world.claude.dreams = once
+    _, days, paid = world.through()
+    assert days[AFTER.isoformat()]["page"] and paid
+    asked = len(world.claude.dreamt)
+    _, again, more = world.through()
+    assert again == days and more == 0 and len(world.claude.dreamt) == asked
+
+
+def test_each_note_has_other_words_from_the_morning_that_its_there(
+    world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """At home he has them within a minute. Without them he finds less."""
+    ways = {t.notes[0].words: ["What was it?"] for t in TALKS}
+    (world.folder / "other-words.json").write_text(json.dumps(ways))
+    monkeypatch.setattr(nights, "YEAR", world.folder)
+    record, _, _ = world.through()
+    (world.folder / "after").mkdir()
+    (world.folder / "after" / "robin.db").write_bytes(record)
+    store = Store(world.folder / "after")
+    try:
+        assert len(store.notes()) == 3 and store.without_ways(9, 9) == []
+    finally:
+        store.close()
+
+
+def test_it_stops_if_they_dont_get_them(
+    world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def refuses(*_: object) -> bool:
+        return False
+
+    monkeypatch.setattr(Store, "give_ways", refuses)
+    with pytest.raises(RuntimeError, match="other words"):
         world.through()
 
 

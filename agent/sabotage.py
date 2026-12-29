@@ -31,6 +31,7 @@ PASSES = "agent/passes.py"
 EXAMPLES = "agent/judge/examples.py"
 ASK = "agent/judge/ask.py"
 PAID = "agent/judge/paid.py"
+NIGHTS = "agent/judge/nights.py"
 ASIDE = "agent/aside.py"
 DREAM = "agent/dream.py"
 NIGHT = "agent/night.py"
@@ -5021,8 +5022,15 @@ SABOTAGE: list[Rule] = [
     (
         "a talk that he had before may have gone wrong",
         HIM,
-        "            all_of_him(Path(folder))\n            return claude.wanted or",
-        "            return claude.wanted or",
+        "                await mind.learn()\n            except Asked:\n"
+        "                pass\n            finally:\n"
+        "                await mind.close()\n"
+        "                log.close()\n                store.close()\n"
+        "            all_of_him(Path(folder))\n",
+        "                await mind.learn()\n            except Asked:\n"
+        "                pass\n            finally:\n"
+        "                await mind.close()\n"
+        "                log.close()\n                store.close()\n",
     ),
     (
         "he passes without the model that he looks things up with",
@@ -5352,20 +5360,20 @@ SABOTAGE: list[Rule] = [
     (
         "he's judged though a dream came to nothing",
         HIM,
-        'if event == Event.DREAM and "useless" in said:',
+        "if gave_up or store.to_sort(today, 1, ever) or store.due(today, ever):",
         "if False:",
     ),
     (
         "he's judged though he never finished dreaming",
         HIM,
-        "if not claude.wanted and not done:",
+        "if not so_far.done and not gave_up:",
         "if False:",
     ),
     (
         "he's judged without his pages",
         TRIAL,
-        'return await self._attempt.dreams(s.asks[0].at, "1", record)',
-        "return record",
+        'record = await self._attempt.dreams(s.asks[0].at, "1", record)',
+        "pass",
     ),
     (
         "what Claude declines for nothing is asked for ever",
@@ -5468,6 +5476,48 @@ SABOTAGE: list[Rule] = [
         NIGHT,
         "return [*people[:KNOWN], *filter(named, people[KNOWN:])]",
         "return people[:KNOWN]",
+    ),
+    (
+        "only the first notes of the invented year have other words",
+        NIGHTS,
+        "for n in store.without_ways(len(store.notes()), 1)",
+        "for n in store.notes()",
+    ),
+    (
+        "nobody notices that the invented year's notes got no other words",
+        NIGHTS,
+        "if not store.give_ways(some.keys(), some):",
+        "if store.give_ways(some.keys(), some) and False:",
+    ),
+    (
+        "asked again, he gets the same answer for ever",
+        PAID,
+        "return first.nth(self._asked[first.key])",
+        "return first",
+    ),
+    (
+        "and in the invented year",
+        NIGHTS,
+        "want = self._again.want(Part.DREAM, r)",
+        'want = Again("1").want(Part.DREAM, r)',
+    ),
+    (
+        "a judged run never gets past notes that were no use",
+        HIM,
+        "if not claude.wanted:\n                        clock[0]",
+        "if False:\n                        clock[0]",
+    ),
+    (
+        "he dreams of what he's only told later that day",
+        SCENES,
+        "before = [t for t in self.talks if t.at < dawn]",
+        "before = [*self.talks]",
+    ),
+    (
+        "the estimate has a dream in it that he doesn't have",
+        SCENES,
+        "slept = sum(bool(s.around_his_night[0]) for s in scenes)",
+        "slept = len(scenes)",
     ),
 ]
 

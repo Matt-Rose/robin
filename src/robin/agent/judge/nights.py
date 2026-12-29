@@ -25,11 +25,11 @@ import sys
 import tempfile
 from collections.abc import AsyncGenerator, Callable, Mapping, Sequence
 from dataclasses import asdict, dataclass
-from datetime import UTC, date, datetime, time, timedelta
+from datetime import UTC, date, datetime, time
 from pathlib import Path
 from typing import Any
 
-from robin.agent import dream, night, whole
+from robin.agent import dream, whole
 from robin.agent.claude import Anthropic, Claude, End, Request, Unreachable
 from robin.agent.judge.events import (
     CASES,
@@ -50,9 +50,10 @@ from robin.agent.judge.him import (
     FromShelf,
     Silent,
     all_of_him,
+    through_the_night,
     when_quiet,
 )
-from robin.agent.judge.paid import OverLimit, Paid, Part, Shelf, Want
+from robin.agent.judge.paid import Again, OverLimit, Paid, Part, Shelf
 from robin.agent.judge.year import Talk, live, load_year
 from robin.agent.meaning import Meaning, load as load_meaning
 from robin.agent.memory import DAWN, Memory
@@ -86,11 +87,11 @@ class Buying:
     """What he takes for Claude while he dreams. All of it is kept, and written down."""
 
     def __init__(self, paid: Paid, run: str, file: Path) -> None:
-        self._paid, self._run, self._file = paid, run, file
+        self._paid, self._again, self._file = paid, Again(run), file
         self.when = ""
 
     async def ask(self, r: Request) -> tuple[str, End]:
-        want = Want(Part.DREAM, r, self._run)
+        want = self._again.want(Part.DREAM, r)
         await self._paid.buy([want])
         answer = self._paid.shelf.get(want)
         assert answer is not None
@@ -191,20 +192,18 @@ class Nights:
                 new = [t for t in left if t.at < clock[0]]
                 left = left[len(new) :]
                 live(store, new)
+                # Only what's new: none of them gets any if one has some already.
                 some = {
-                    n.number: ways[n.words] for n in store.notes() if n.words in ways
+                    n.number: ways[n.words]
+                    for n in store.without_ways(len(store.notes()), 1)
+                    if n.words in ways
                 }
-                store.give_ways(some.keys(), some)
+                if not store.give_ways(some.keys(), some):
+                    raise RuntimeError(f"on {day} a note had other words already")
                 while memory.learn():
                     pass
-                for _ in range(night.TRIES):
-                    await mind.dream()
-                    if store.night(day).done:
-                        break
-                    clock[0] += night.AGAIN + timedelta(minutes=1)
+                await through_the_night(mind, store, clock)
                 so_far = store.night(day)
-                if not so_far.done:
-                    raise RuntimeError(f"the night before {day} never ended")
                 page = store.page(day)
                 lines = [x.words for x in page.lines] if page else []
                 one = Morning(day, lines, so_far.dollars)

@@ -747,7 +747,7 @@ Once a night he sorts what he has been told, writes a page of what matters now, 
 - **What each step gives is written down at once.** So one that's stopped half way goes on from there, and only the step that was under way is paid for twice. A page and the check of its lines are one step.
 - **If the page fails, he keeps the last one,** without what has been deleted since. It's tried again after 30 minutes, 3 times a night at most. So is each person's page. **An answer that's no use always counts, also when Claude declines and it costs nothing.** If Claude can't be reached or there's no money it's tried again every 15 minutes, and that isn't counted, unless it cost something.
 - **New notes are sorted up to 40 at a time.** If the answer is no use, Claude may have declined just one of them, so from then on each goes by itself, twice more. If somebody only stopped the program, they go together again, and one by one after the third time. After that a note is only looked up.
-- **When he's being judged, a dream that fails stops the run,** or he'd be judged on an older page.
+- **When he's being judged he tries again too,** and each answer is kept, so another run gets the same ones in the same order. If it comes to nothing after all those tries, that stops the run, or he'd be judged on an older page. He dreams in the night before he's asked, and only of what he had been told by then.
 
 **The money:**
 
@@ -765,6 +765,7 @@ Once a night he sorts what he has been told, writes a page of what matters now, 
 | Off the page a fortnight later | 14 of 15 | 11 of 12 |
 | Found a year later, when somebody asks | 14 of 14 | 12 of 12 |
 
+- **"Found a year later" was measured with less help than he has at home.** There every note has other words to be found by, within minutes. In that year only the 37 notes from before the first morning had them, of 307, by a mistake that's mended since. It wasn't measured again.
 - **What was still there a fortnight later** was a move to another flat, and Christmas.
 - **No line led to a real confidence, or to something that nobody had said yet,** of 8,349 on those 64 mornings. The program compared each with the year's own files. *The invented year has nothing flagged in it, so that rests on the unit tests.*
 - **Does a line say only what its notes do? Nearly always.** Opus read 700 of the 1,609 different lines that weren't word for word their note: all 250 of the page, and 450 of people's by lot. It found something in 15, and none that anybody would be hurt by. Most took the day that a thing was told for the day that it happened ("in June she invented an island"). One said that somebody had joined a band "earlier in 2026", and nobody had said when. One called a boy somebody's son, which was in another note than the ones that it named.
