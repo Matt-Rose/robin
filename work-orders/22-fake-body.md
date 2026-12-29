@@ -1,6 +1,6 @@
 # 22 — A body to talk to, on a Mac
 
-Status: queued
+Status: done
 Component: Pi's side
 Grade: opus
 Size: M
@@ -34,7 +34,8 @@ order 14 and the owner can try him before any hardware arrives.
 
 ## Done when
 
-- It runs on the owner's Mac: press the key, see the blue lights, speak, hear it back, and see the eyes open.
+- With pretend devices, shown by its tests: press the key, the blue lights come on, speech goes in, it comes back, and the eyes open.
+  *Changed on 29 Dec 2026, from "It runs on the owner's Mac": see the Notes.*
 - It prints the delay that this side adds, measured as the design says.
 - Pulling the network, the head or a camera, each by a key, does what the design's table says.
 - `body/README.md` says how to run it.
@@ -46,8 +47,11 @@ order 14 and the owner can try him before any hardware arrives.
 
 ## Notes
 
-**Built, and still queued for one thing:** nobody has talked to it through a real microphone and camera, so the first "Done when" line
-isn't met, nor the delay on real devices. It needs the owner at the Mac: `body/README.md`, "Trying him on a Mac".
+**It closes on its tests** (the owner, 29 Dec 2026, passed on by the interface chat). The owner will still try it live, but doesn't expect that to
+change a hardware choice, and those are what the big review depends on.
+
+**Still unknown until somebody has:** the delay on real devices, and whether a Mac's real microphone, speaker and camera work with it at all.
+How to try it: `body/README.md`, "Trying him on a Mac". If that finds a fault, it gets an order of its own.
 
 **It can be any Mac with an Apple chip,** not only the one that he'll live with. A fresh clone was tried on 28 Dec 2026, with pretend devices: it installs, starts and answers.
 
@@ -56,7 +60,11 @@ isn't met, nor the delay on real devices. It needs the owner at the Mac: `body/R
 
 ## Outcome
 
-<!-- The executor: a short summary, pointing at where the numbers live. -->
+Closed 29 Dec 2026, on Opus 5.6. Built, and works with pretend devices: `pixi run fake-body-pretend`. **Never with real ones.**
+
+- **Waking, talking, answering, and pulling the network, the head, a camera or the sound** are in `test/unit/test_body_fake.py`.
+- **It prints the delay that this side adds.** With pretend devices that says nothing about real ones.
+- **It has grown since,** for later orders: wheels and a lidar, faults by name, and speech from a file. `body/README.md`, "Trying him on a Mac".
 
 ## Verdict
 

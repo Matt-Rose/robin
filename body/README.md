@@ -9,8 +9,8 @@ Nothing has run on a Pi.
 
 - **Built:** when he listens, the gate, the connection and both its ends, going quiet when something goes away, his face, and
   how he holds his head, and saying what the Mac gives him to say. It runs against the head controller's real decisions and over real TLS on a Mac.
-- **Built, but not tried live:** the fake body to talk to ("Trying him on a Mac"). It works with made-up devices. Nobody has talked to it
-  yet, through a real microphone and camera.
+- **Built, but not tried live:** the fake body to talk to ("Trying him on a Mac"). It works with made-up devices, and order 22
+  closed on that. Nobody has talked to it yet through a real microphone and camera, so whether those work, and the delay with them, are still unknown.
 - **Built, but never with the board:** the sound card and its chip (`sound.py`), and his ears and the wake word (`wake.py`). They run
   against pretend devices, and the wake word program on speech that the Mac makes. No real voice has been tried.
 - **Built, but never with a real camera:** his eyes (`eyes.py`), and the few of Linux's camera calls that they need (`v4l2.py`). The first runs

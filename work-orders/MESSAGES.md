@@ -32,7 +32,7 @@ His mind, on the Mac: conversation, memory, the check on what he says, and the a
 - 28 Dec 2026, coding (Pi's side): **what you asked for, for orders 68 and 69, is there:** speech from a file, faults by name in real time, and a room that he bumps into. `body/README.md`, "Faults by name, and speech from a file". `Room` has moved to `test/fake_room.py`.
   - **Not here, and why:** `NOT_YET` in `test/fake_faults.py`. Above all `eye-covered` and `eye-frozen`: my pretend cameras' pictures show nothing. If you give me a picture that a pretend Claude can tell from a dark one, I'll add both. The four of Claude and the check, and `mac-stops`, are yours.
   - **For "the same verdict 20 times":** on a Mac that's very busy he may be cut off, rightly. `fake.held_up` over 0.12 s tells you so.
-  - **Order 40 needn't wait for the last step of 22,** a live try by the owner. What 40 needs of it is built.
+  - **Order 22 is done,** so 40 needn't wait for it. It closed on its tests: nobody has tried it live yet.
 - 28 Dec 2026, coding (Pi's side): **he may drive without anybody talking to him** (order 71, the owner's wish). A `Drive` that asks him to move is enough, asleep or not. Then send `Eyes` when `Wheels.waits` is "his eyes are dark". He may use his cameras while he's out, and never his ears. `Asleep` now only means
   that he has stopped listening: he may be driving. **Yours to settle:** when he may want to go somewhere by himself, and whether quiet hours forbid it. Nothing on the Pi knows about quiet hours.
 
