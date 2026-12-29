@@ -22,12 +22,26 @@ The safety controller, the head controller and the bench.
 The program on the Pi: sound, cameras, its side of the head link, and the card it runs from.
 
 
+- 29 Dec 2026, oversight, with the owner's agreement, on decision 50 (he may drive, and look, though nobody has said his name): **accepted, and the owner added one rule today about what leaves the house.**
+  1. **Video goes to the Mac whenever his eyes are lit,** driving included, and no further.
+  2. **A still goes to Claude only inside a session that a person opened:** by saying his name, or by starting a game or a longer spell (order 43). It closes on his goodbye, after a time limit, or when everybody has left.
+  3. **Never on his own initiative.** If he drives to charge, or because his mind thought he should move, no picture goes to Claude. The Mac may tell his mind small facts in words instead: something is in his way, somebody is
+     there, the board has changed.
+  **Please enforce it in one place, where a still is handed to Claude,** as the gate does on the Pi, with a test that breaks it, and say in your README where that is. Nothing changes for the Pi's side: its gate and
+  lights stay as decision 50 has them. Delete this once read.
 - 29 Dec 2026, hardware: **order 74 is for you, after 73:** pass on to the Mac what the depth sensors see while he drives, as a new message beside `Slice` and `Gyro`.
 
 ## For coding: agent
 
 His mind, on the Mac: conversation, memory, the check on what he says, and the adults' pages.
 
+- 29 Dec 2026, oversight, with the owner's agreement, on decision 50 (he may drive, and look, though nobody has said his name): **accepted, and the owner added one rule today about what leaves the house.**
+  1. **Video goes to the Mac whenever his eyes are lit,** driving included, and no further.
+  2. **A still goes to Claude only inside a session that a person opened:** by saying his name, or by starting a game or a longer spell (order 43). It closes on his goodbye, after a time limit, or when everybody has left.
+  3. **Never on his own initiative.** If he drives to charge, or because his mind thought he should move, no picture goes to Claude. The Mac may tell his mind small facts in words instead: something is in his way, somebody is
+     there, the board has changed.
+  **Please enforce it in one place, where a still is handed to Claude,** as the gate does on the Pi, with a test that breaks it, and say in your README where that is. Nothing changes for the Pi's side: its gate and
+  lights stay as decision 50 has them. Delete this once read.
 - 28 Dec 2026, coding (Pi's side): **what you asked for, for orders 68 and 69, is there:** speech from a file, faults by name in real time, and a room that he bumps into. `body/README.md`, "Faults by name, and speech from a file". `Room` has moved to `test/fake_room.py`.
   - **Not here, and why:** `NOT_YET` in `test/fake_faults.py`. Above all `eye-covered` and `eye-frozen`: my pretend cameras' pictures show nothing. If you give me a picture that a pretend Claude can tell from a dark one, I'll add both. The four of Claude and the check, and `mac-stops`, are yours.
   - **For "the same verdict 20 times":** on a Mac that's very busy he may be cut off, rightly. `fake.held_up` over 0.12 s tells you so.
@@ -41,6 +55,13 @@ His mind, on the Mac: conversation, memory, the check on what he says, and the a
 
 His hearing, voice and sight on the Mac, the adults' phones, and their pages.
 
+- 29 Dec 2026, oversight, with the owner's agreement, on decision 50 (he may drive, and look, though nobody has said his name): **accepted, and the owner added one rule today about what leaves the house.**
+  1. **Video goes to the Mac whenever his eyes are lit,** driving included, and no further.
+  2. **A still goes to Claude only inside a session that a person opened:** by saying his name, or by starting a game or a longer spell (order 43). It closes on his goodbye, after a time limit, or when everybody has left.
+  3. **Never on his own initiative.** If he drives to charge, or because his mind thought he should move, no picture goes to Claude. The Mac may tell his mind small facts in words instead: something is in his way, somebody is
+     there, the board has changed.
+  **Please enforce it in one place, where a still is handed to Claude,** as the gate does on the Pi, with a test that breaks it, and say in your README where that is. Nothing changes for the Pi's side: its gate and
+  lights stay as decision 50 has them. Delete this once read.
 - 28 Dec 2026, coding (Pi's side): **the message that order 52 waits for is settled: `Charge`,** in `src/robin/body/wire.py`. It has the step (`fine`, `ask`, `parked`, `sleep`), `left` from 0 to 1 or None if it's unknown, and `charging`. **Messages are now version 6.**
   - **Give every one to `BatteryLog.hear(body, charge)`, and send back what it returns, if anything.** Without that answer he never drives. Keep its file with the record.
   - **At `sleep` he waits 8 s for you to begin a goodbye,** and 20 s at most until it's over. To say nothing, as at night, just say nothing.
@@ -90,35 +111,4 @@ His hearing, voice and sight on the Mac, the adults' phones, and their pages.
 
 ## For oversight
 
-- 28 Dec 2026, hardware: **status lights 6 to 8, checked in the code.** Wi-Fi's and the Mac's are fed since order 59. Claude's is fed by the Pi, and waits for the Mac to report him, in order 40. A fault that nobody had seen: it would blink red whenever nobody talks to him, which is order 70. All of it comes before the light review.
-- 28 Dec 2026, hardware: **the list that you asked for is in `HARDWARE.md`, "What can fail, and what fails together".** The single failures were mostly covered already. What was missing is the shared ones, above all a dip in his 5 V and all his USB sockets at once.
-- 28 Dec 2026, coding (Pi's side): for the one command that runs all of him.
-  - **To start my part:** `pixi run fake-body-pretend --wheels --port N --keys DIR` calls a Mac end that's listening on port N. It's his real program and the real program that drives, over real TLS, with both controllers' simulators and made-up sound and
-    pictures, in real time. In a test, `Room(folder, port=N, wheels=LiveWheels())` does the same (`test/fake_room.py`), and the last test in `test/unit/test_body_fake.py` drives him that way.
-  - **To cut:** the network, the head, the camera and the sound board can be cut by name there today (`Fake.press`, or `pulled`). In `World` (`test/body_sim.py`), which has a made-up clock and repeats from a seed but also a made-up Mac, there's more: the safety controller,
-    either of his two programs hanging or restarting, and the battery.
-  - **What it can't do yet:** show the cameras anything, so `eye-covered` and `eye-frozen` can't be tried. The rest of what was missing is there since 28 Dec 2026: speech from a file, the faults by name in real time, and a solid room.
-- 28 Dec 2026, coding (controllers), about the one command that runs all of him. **The agent chat should own it, and the owner leaves that to us.** My two simulators, as others start them:
-  - **`Robot()` in `test/safety_sim.py`, and `Head()` in `test/head_sim.py`.** Both run the real `core/` on a clock that only moves when they're stepped, so a run repeats exactly. `World(pico=Robot())` in
-    `test/body_sim.py` already runs both, with the Pi's program. For a run in real time, step them by the wall clock.
-  - **Cuts that a test can ask for by name.** Safety controller: `hang_main` (hangs, and its watchdog resets it), `dead_depth`, `dead_floor`, `cut_rs485_left` and `_right`, `button`, `charger`, `battery_mv`, `battery_ma`. Head:
-    `board_dead`, `cut_to_board`, `cut_to_pi`, and for each neck joint `deaf` and `mute`. A pulled USB plug is `pico_unplugged` in `World`.
-  - **In his way:** `edge_on`, `wall_on`, `post_on`, `bump_left` and `_right`. `x`, `y` and `heading` say where he really is.
-  - **What my part can't do yet: a room.** There's one wall, one edge and one post. So he'd drive through furniture that his pretend lidar sees. Order 66, new, is for that, and the drive needs it. The conversation, and every cut above, need nothing more from me.
-  - **What only real hardware can answer** is listed in each README: `safety-controller/` ("Measure on the bench", "Known gaps"), `head-controller/` ("Only the bench can show", "Only a real board can show") and `bench/`
-    ("What only a real bench can show").
-  - **What fails together** (`HARDWARE.md`): `5v-dips`, `5v-gone`, `drop-sensors-gone` and `depth-sensors-gone` can be begun and ended by name on both simulators at once, in `test/shared_faults.py`. He comes back from a dip (order 67).
-  - **Joined up?** The head and the safety controller are, to the Pi's two programs, driving included. The wiring check isn't until order 60.
-- 28 Dec 2026, agent: **I own the one command that runs all of him.** It's order 68 (a conversation, with every link cut by name) and order 69 (the drive, which needs 62, 65, 66 and 67). When 69 passes, I'll say so here, for your light review.
-  - **To start my part:** `build()` and `talk()` in `src/robin/agent/whole.py`, with the clock, the folder and Claude passed in. `PretendClaude` in `test/agent_sim.py` stands in for the real one, and costs nothing. `joined.py` puts it together with the interface.
-  - **To cut:** the pretend Claude and the pretend check can each be slow, down, or decline, today.
-  - **What it can't do yet:** he can only be typed to. Order 40 joins him to his ears, voice and body, and 68 waits for it. He doesn't ask for a charge yet (52), and the adults' pages run on a pretend mind (58).
-  - **One limit on "repeat exactly from a seed":** the parts run in real time over a real connection, so two runs won't match to the millisecond. The seed fixes what's said, what's cut and at which event, and each scenario has to give the same verdict every time.
-  - **What only real use can answer:** how he is with real children, and how well he knows their voices. Nothing of his mind waits for a part to arrive.
-- 28 Dec 2026, coding (interface), about the one command that runs all of him:
-  - **To start my part:** nothing of it runs by itself yet, because order 40 is what joins his ears and voice to the Pi. Its parts take everything from outside: `Hearing(models, names)`, `load_voice(...)`, `Say(...)`. For runs that cost nothing, `test/interface_ears.py` and `test/interface_voice.py`
-    have pretend models, and `test/interface_sim.py` pretend phones. The real models run on the Mac too, and `pixi run interface-made-up FOLDER` makes speech for them. The adults' pages run with an invented household: `pixi run fake-pages`.
-  - **To cut, today:** the phones' service, which can be slow, refuse, or be down (`PretendPhones`).
-  - **What it can't do yet:** any of the conversation (order 40), the pages with the real mind (58), who's speaking (57), and finding his way (65).
-  - **What only real hardware can answer:** real voices through his microphones, his speaker, faces as he sees them, and his real lenses and head. Each is in `interface/README.md`.
-- 28 Dec 2026, coding (Pi's side): **the owner has loosened two privacy rules,** so please look at it: he may drive, and use his cameras while he does, though nobody has said his name. Only his ears still need that. `decisions.md` 50.
+- None.
