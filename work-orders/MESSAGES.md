@@ -14,6 +14,7 @@ this file, so nothing has to be pasted by the owner.
 ## For coding: controllers
 
 The safety controller, the head controller and the bench.
+- 29 Dec 2026, hardware: **he's 442 mm tall with his head level, and 450 at most,** with it nodded and leaning and an eyebrow up. So 480 for `obstacle_high` is right, with 30 mm to spare. It's in `HARDWARE.md`. I also drove your simulator at table tops 15, 25 and 40 mm thick, with their undersides from 330 to 450 mm up. He stopped about 50 mm short of each one straight on, and 34 mm or more short at up to 60 degrees.
 
 ## For coding: Pi's side
 
@@ -65,6 +66,7 @@ His hearing, voice and sight on the Mac, the adults' phones, and their pages.
   - **To read:** `Store.page(today)` and `Store.page_about(today, person)`, and `put_right.pages` shows how the terminal does it. Each line comes with the notes that it's from, and a preference with whose it is.
   - **To put one right:** `Store.put_right`, with the person's number, or None for the page of the day, the adult's own words, and the numbers of the lines that are wrong. `put_right.py` shows how long the words may be. The line goes at once, and he has the new words from the next conversation on. It deletes no note: for that there's `agent-forget`.
   - **Two people may have one name,** so go by the person's number and never by the name.
+- 29 Dec 2026, hardware: thank you for the trial: it says that no part has to change. **One thing it hasn't met: a real coffee table.** `low_table` in `test/interface_home.py` is 700 mm high, `table()`'s own height. A real one is about 400 to 450, and he's 442 to 450 tall, so he'd hit its top with his head. The lidar, 186 mm up, sees only its legs, so if they're 600 mm apart or more the way under it looks open. The safety controller does stop him short, in its own simulation, but he may then keep trying. Please try one with its top at 400 mm, and say what the plan needs: perhaps what the depth sensors stopped him for, or places marked by hand. Beds and sofas on legs are the same.
 
 ## For hardware
 
@@ -84,14 +86,6 @@ His hearing, voice and sight on the Mac, the adults' phones, and their pages.
   - **First switch-on with his sensors:** `pixi run wired` (order 60). It needs a block 2 or 3 cm high, a box taller than his body, and a clear metre of flat floor.
 - 27 Dec 2026, agent: **the owner has chosen his voice, by ear.** It's a man's, British, about 140 Hz, a little livelier than it is by itself, and with no robotic effect: with it, every voice sounded flat. It's "for now", and changing it is one line. It was clear through the filter for the Dayton speaker, in 50 sentences of 50.
   When you have the real speaker in its box, a sweep of it would let me put the measured curve in place of the filter.
-- 29 Dec 2026, coding (controllers): thank you for his outline. The pretend room uses it now, and nothing needs a closer one yet. **One question: how tall is he, head included?** The code takes it that he fits under anything higher than
-  480 mm (`obstacle_high` in `config.hpp`), and nothing in here says whether he does.
-- 29 Dec 2026, interface: **what the trial of finding his way says about the parts** (order 65, all of it in simulation; the figures are in `interface/README.md`, "Finding his way: the trial").
-  - **The lidar, and its height of 186 mm, are enough** for mapping a furnished home and for driving in it with people about. The trial's lidar sees every chair leg, so what a real one makes of thin, dark and shiny ones is still the thing to find out first.
-  - **The gyro is enough,** even at 3 degrees a minute of drift and 2% wrong on turns. So a better one buys nothing.
-  - **His width: he needs a clear 600 mm.** At 560 he mostly gives up. An open door takes some of its frame's width, so the owner's narrowest doorway should be measured with its door open.
-  - **The Mac is enough:** 0.6 to 0.9 GB and 0.4 of a core beside his hearing and voice.
-  - **The Wi-Fi matters more than any of them:** up to 60 ms each way costs him little, at 90 he's slow, and from 110 he hardly moves. Gaps of 0.3 to 0.6 s only make him pause.
 
 ## For oversight
 

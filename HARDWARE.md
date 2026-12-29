@@ -263,6 +263,8 @@ hardware's choice, not yet built)
   all of him, wires and a swivelling caster included. Turning on the spot, the furthest point is a corner of his tail, about 350 mm
   from the middle of the axle; his bumper's ends are at about 250. The caster and the stop button are still to be measured,
   and a longer tail changes `tail_back`. (model)
+- **Height:** 442 mm from the floor with his head level, and 450 at most, with it nodded and leaning and an eyebrow up. The top
+  is his head's shell, about 70 mm behind the axle, and an eyebrow when he nods. So `obstacle_high`, 480, has 30 mm to spare. (model)
 - **Tail drop sensors:** 319 mm behind the axle, landing at 343 (order 01). The 3D model matches since 25 Dec, with the
   tail's rear corners 3 mm longer and its turning sweep unchanged. **Measure the caster's trail before printing the tail.**
   Planned to go back 25 mm in all once the real caster is measured, which needs corners about 18 mm
