@@ -46,6 +46,8 @@ WHO = 20  # and in who they are. It's asked for 12
 LONGEST = 500  # letters in a line
 FROM = 12  # notes behind one line
 WRITING = 240.0  # s for each. Nobody waits
+# Each limit below leaves room to think. In 30 nights nothing took half of it, but with
+# 80 tokens a line for the check, one answer was cut short, and so were all its tries.
 
 _TEXT = {"type": "string"}
 _YES = {"type": "boolean"}
@@ -136,6 +138,15 @@ def _more(
     if n.confided(today) is not Matters.NO:
         one["in_confidence"] = n.whose
     return one
+
+
+def _ago(n: Note, today: date) -> dict[str, Any]:
+    """How old it is, which the program counts better than Claude does. Nothing if its
+    day is today or still to come, or comes each year: then what counts is that."""
+    if n.yearly or n.day is not None and n.day >= today:
+        return {}
+    told = n.at.date()
+    return {"days_ago": (today - (max(told, n.day) if n.day else told)).days}
 
 
 def _request(
@@ -279,7 +290,9 @@ def to_page(
     about = {
         "today": _date(today),
         "adults_wrote": adults_wrote,
-        "memories": [_more(i, n, today, new, last) for i, n in each.items()],
+        "memories": [
+            _more(i, n, today, new, last) | _ago(n, today) for i, n in each.items()
+        ],
     }
     return Asked(_request(model, prompt, about, PAGE_SHAPE), each, today=today)
 
@@ -300,7 +313,7 @@ def to_person(
         "adults_wrote": adults_wrote,
         "memories": [_more(i, n, today, (), last) for i, n in each.items()],
     }
-    model = replace(model, most=min(model.most, 2500))
+    model = replace(model, most=min(model.most, 5000))
     return Asked(_request(model, prompt, about, PERSON_SHAPE), each, today=today)
 
 
@@ -345,7 +358,7 @@ def to_check(
             for i, x in enumerate(lines, 1)
         ],
     }
-    model = replace(model, most=min(model.most, 500 + 80 * len(lines)))
+    model = replace(model, most=min(model.most, 2000 + 200 * len(lines)))
     return _request(model, prompt, about, CHECK_SHAPE)
 
 

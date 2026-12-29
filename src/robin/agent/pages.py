@@ -180,12 +180,7 @@ def _meant(
             add([p for p in people if _called(p, label)])
     by = speaker or ""
     names = [p.name for p in people]
-    names += [
-        x.name
-        for p in people
-        for x in p.nicknames
-        if not x.only_by or x.only_by.casefold() == by.casefold()
-    ]
+    names += [x.name for p in people for x in p.nicknames]
     for name in dict.fromkeys(names):
         if _spoken_of(name, words, by):
             add([p for p in people if _called(p, name, by)])

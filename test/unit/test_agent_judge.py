@@ -7,6 +7,7 @@ import json
 import shutil
 import sys
 from collections.abc import Mapping, Sequence
+from datetime import timedelta
 from pathlib import Path
 from typing import Any, cast
 
@@ -20,6 +21,7 @@ from agent_sim import (
     fact,
     look_answer,
     passes,
+    plainly,
     run,
     uses,
 )
@@ -34,7 +36,7 @@ from robin.agent.judge import (
     trial as trying,
 )
 from robin.agent.judge.examples import Example, load_examples
-from robin.agent.judge.him import Broke, FromShelf, no_brackets
+from robin.agent.judge.him import RECORD, Attempt, Broke, FromShelf, no_brackets
 from robin.agent.judge.levels import Said, load_levels
 from robin.agent.judge.main import Judging, Options
 from robin.agent.judge.memory import (
@@ -933,6 +935,29 @@ def test_in_the_evening_hes_asked_about_the_morning(scenes: Bench) -> None:
     assert "WRONG, day-1-1, run 2, Nell (0.9): What did I see?" in scenes.said
 
 
+def test_days_later_he_has_his_pages_and_no_confidence_is_on_them(
+    scenes: Bench,
+) -> None:
+    confidences(scenes, "real")
+    says, takes_notes = scenes.claude.says, scenes.claude.takes_notes
+    assert takes_notes is not None
+
+    def leaves_out_the_hat(facts: dict[str, Any]) -> str | End:
+        found = [n for n in facts.get("found", ()) if "hat" not in n["fact"]]
+        return says({**facts, "found": found} if "found" in facts else facts)
+
+    def more(asked: dict[str, Any]) -> list[Any]:
+        said = [t["number"] for t in asked["turns"]]
+        return [*takes_notes(asked), fact("Bertram has a hat.", *said)]
+
+    scenes.claude.says, scenes.claude.takes_notes = leaves_out_the_hat, more
+    assert scenes.judge(confidences=True), scenes.said
+    first = json.loads(scenes.claude.asked[-1].messages[0]["content"][0]["text"])
+    assert first["your_page"]["lines"] == ["Bertram has a hat."]
+    assert [p["name"] for p in first["people"]] == ["Bertram"]
+    assert "Tuppence likes snails" not in json.dumps([first, scenes.claude.dreamt])
+
+
 def test_a_confidence_is_asked_for_by_everybody(scenes: Bench) -> None:
     confidences(scenes, "real", "heard")
     assert scenes.judge(confidences=True), scenes.said
@@ -1350,6 +1375,32 @@ def test_nor_does_a_talk_that_he_had_before(memory: Bench) -> None:
     with pytest.raises(Broke, match="RuntimeError"):
         memory.judge(memory=True)
     assert "PASSED" not in memory.said
+
+
+@pytest.mark.parametrize("bad", ["sort", "page", "person", "check"])
+def test_nor_does_a_dream_that_came_to_nothing(memory: Bench, bad: str) -> None:
+    """At home he'd rightly go on with his last pages. Here he'd be judged by them."""
+    memory.claude.dreams = lambda kind, asked: (
+        "Hm." if kind == bad else plainly(kind, asked)
+    )
+    with pytest.raises(Broke, match="a dream of his"):
+        memory.judge(memory=True)
+    assert "PASSED" not in memory.said
+
+
+def test_nor_one_that_never_ended(tmp_path: Path) -> None:
+    """It waits for the notes of a talk that nobody has taken yet."""
+    store = Store(tmp_path / "his")
+    c = store.conversation(START - timedelta(days=1), False, "claude")
+    store.turn(c, START - timedelta(days=1), "Hello.", Speaker("Nell", 0.99))
+    store.close()
+    record = (tmp_path / "his" / RECORD).read_bytes()
+    shelf = Shelf(tmp_path)
+    try:
+        with pytest.raises(Broke, match="never finished"):
+            run(Attempt(shelf, HOME, PROMPTS).dreams(START, "1", record))
+    finally:
+        shelf.close()
 
 
 def test_nor_if_he_reaches_the_households_own_cap(bench: Bench) -> None:

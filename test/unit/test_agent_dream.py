@@ -161,6 +161,21 @@ def test_the_page_goes_by_the_memories_and_never_by_the_page_before(make: Make) 
     assert how == [("Otis plays chess.", None, True), ("Otis has a cold.", True, None)]
 
 
+def test_the_program_counts_how_old_each_thing_is() -> None:
+    def ago(told: int, day: int | None = None, yearly: bool = False) -> int | None:
+        about = None if day is None else TONIGHT - day * DAY
+        [n] = noted("Otis won.")
+        n = replace(n, at=START - told * DAY, day=about, yearly=yearly)
+        asked = dream.to_page(TONIGHT, [n], [], [], "", "")
+        [one] = json.loads(asked.request.messages[0]["content"])["memories"]
+        return one.get("days_ago")
+
+    assert ago(told=9) == ago(told=30, day=9) == ago(told=9, day=11) == 9
+    # Before its day, what counts is how near that is.
+    assert ago(told=9, day=-1) is ago(told=9, day=0) is None
+    assert ago(told=9, day=8, yearly=True) is None
+
+
 def test_a_new_day_begins_at_dawn_and_the_mac_may_sleep_through_it(make: Make) -> None:
     w = make(start=START.replace(hour=DAWN - 1))
     tell(w.store, "A kite.")
@@ -427,9 +442,14 @@ def test_nor_from_what_was_changed_meanwhile(store: Store) -> None:
     [n] = tell(store, "Otis has a kite.")
     [note] = [x for x in store.notes() if x.number == n]
     old = replace(note, words="Otis has a cat.")
-    assert not store.sort(TONIGHT, [old], Sorting({n: Sorted()}, []))
+    sorting = Sorting({n: Sorted()}, [(Somebody(0, "Otis", ""), [n])])
+    assert not store.sort(TONIGHT, [old], sorting)
+    assert store.sort(TONIGHT, [note], sorting)
     assert not store.write_page(TONIGHT, [old], [Written("A cat.", [old])])
-    assert not store.write_about(TONIGHT, 1, [old], [Written("A cat.", [old])], None)
+    [otis] = store.people(TONIGHT)
+    lines = [Written("A cat.", [old])]
+    assert not store.write_about(TONIGHT, otis.number, [old], lines, None)
+    assert store.write_about(TONIGHT, otis.number, [note], [], None)
 
 
 def test_nor_about_somebody_who_went_meanwhile(store: Store) -> None:
@@ -557,6 +577,10 @@ def test_after_a_failed_night_he_has_the_last_pages(make: Make) -> None:
     tell(w.store, "Nell has a rat.", at=w.now() - timedelta(hours=20))
     w.store.delete_note(kite)
     w.claude.dreams = fails("page", "nonsense")
+    dreams(w)
+    w.wait(night.AGAIN.total_seconds() / 2)
+    dreams(w)
+    assert kinds(w).count("page") == 2  # not at once
     for _ in range(night.TRIES + 3):
         dreams(w)
         w.wait(night.AGAIN.total_seconds() + 1)
@@ -703,13 +727,15 @@ def test_one_night_never_costs_more_than_that(make: Make) -> None:
     rich = replace(home, settings=replace(home.settings, day=99, month=99))
     w = make(home=rich)
     for i in range(130):
-        name = f"Kite{chr(65 + i // 26)}{chr(97 + i % 26)}"
+        name = f"Kit{chr(97 + i // 26)}{chr(97 + i % 26)}"
         tell(w.store, f"{name} flies over the hill, and has a tail with {i} bows.")
+    w.claude.dreams_cost = Usage(read=3000, written=2500)
     for _ in range(12):
         dreams(w, seconds=night.AGAIN.total_seconds() + 1)
     n = w.store.night(TONIGHT)
     assert n.done and n.paged and 0 < n.dollars <= night.NIGHT
     assert w.store.spent("") <= night.NIGHT
+    assert w.store.due(TONIGHT, night.TRIES)  # they have their turn another night
 
 
 def test_what_was_stopped_half_way_counts_at_its_worst(make: Make) -> None:
@@ -776,6 +802,31 @@ def one(name: str, *memories: int, person: int = 0, also: Any = ()) -> dict[str,
     }
 
 
+def test_each_page_is_checked_before_hes_given_it(make: Make) -> None:
+    w = make()
+    tell(w.store, "Otis has a kite.")
+
+    def makes_up(kind: str, asked: dict[str, Any]) -> Any:
+        found = plainly(kind, asked)
+        if kind in ("page", "person"):
+            found["lines"][0]["line"] = "Otis has a kite, and loves it."
+        if kind == "check":
+            found["lines"][0]["missing"] = "that he loves it"
+        return found
+
+    w.claude.dreams = makes_up
+    dreams(w)
+    assert page(w.store) == about(w.store, "Otis") == ["Otis has a kite."]
+
+
+def test_the_check_has_room_to_think() -> None:
+    """It's an answer of about 30 tokens a line, and once 1,060 weren't enough for 7."""
+    notes = noted("A kite.")
+    for many in (1, 7, 20):
+        r = dream.to_check(TONIGHT, [Written("A kite.", notes)] * many, "")
+        assert r.model.most >= 2000 + 150 * many
+
+
 def test_a_name_counts_only_if_a_memory_has_it() -> None:
     facts = noted("Otis plays chess.", "My gran likes gin.", "He won.", by="Tuppence")
     found = sorting(
@@ -825,6 +876,15 @@ def test_a_memory_takes_the_place_only_of_an_older_one_that_was_sent() -> None:
     found = dream.as_sorted(asked, text, ())
     assert found is not None
     assert found.notes == {2: Sorted(date(2026, 5, 9), True, (1,))}
+
+
+def test_nor_of_a_newer_one_among_those_that_are_new() -> None:
+    old, new = noted("Otis likes red.", "Otis likes blue.")
+    old = replace(old, at=START - 9 * DAY)
+    wrong = {"number": 1, "day": "", "every_year": False, "instead_of": [2]}
+    right = {**wrong, "number": 2, "instead_of": [1]}
+    found = sorting([old, new], [], [wrong, right])
+    assert [found.notes[n].instead for n in (1, 2)] == [(), (1,)]
 
 
 @pytest.mark.parametrize("child", [True, False])

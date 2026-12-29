@@ -20,6 +20,11 @@ from robin.between import Step
 
 HOME = load(STAND_IN)
 RULES = fixed_rules(load_prompts())
+DREAMS = load_prompts().dreams
+OTHER_DREAMS = [
+    dataclasses.replace(DREAMS, **{f.name: "Make it up."})
+    for f in dataclasses.fields(DREAMS)
+]
 
 
 def start(folder: Path, made_from: Path = STAND_IN, supervised: bool = True) -> None:
@@ -128,6 +133,7 @@ def test_a_later_failure_undoes_a_pass_and_a_later_pass_undoes_that(
         ("notes", "Nothing is in confidence."),
         ("ways", "Ask nothing."),
         ("never", frozenset[str]()),
+        *(("dreams", x) for x in OTHER_DREAMS),
     ],
 )
 def test_one_for_other_instructions_doesnt_count(
@@ -169,6 +175,8 @@ def test_a_paragraph_that_moves_from_one_to_another_counts(a: str, b: str) -> No
         ("OPINION", {"name": "claude-opus-5-6"}),
         ("LOOK", {"thinks": True}),
         ("NOTES", {"effort": "high"}),
+        ("DREAM", {"name": "claude-opus-5-6"}),
+        ("LINES", {"name": "claude-sonnet-5-6"}),
     ],
 )
 def test_one_for_another_model_or_effort_doesnt_count(
