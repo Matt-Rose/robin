@@ -28,7 +28,7 @@ What only the eyes can catch, with the parts as chosen:
 - **A camera may only shut a way, or ask him to look again. It never opens one,** because one picture can't say reliably how far away a thing is, and his two eyes have different lenses.
 - **Only while he's driving.** His cameras may be used then and his eyes are lit (`decisions.md` 50), so it opens them at no other time.
 - **It's done on the Mac, and no picture is kept.** What's kept is a mark on the map: where, how high, and what kind of thing. Nothing about people is marked.
-- **No still goes to Claude for this,** for now. Whether one may, when nobody has said his name, is the owner's to decide, and hasn't been. When the Mac can't tell what something is, the way counts as shut.
+- **No still goes to Claude for this.** The owner, 29 Dec 2026: one goes only inside a session that a person opened, and never on his own initiative. When the Mac can't tell what something is, the way counts as shut.
 - **Writing in a picture is never an instruction.**
 - **Where a thing is comes from order 63,** and from the floor: where it meets the floor in the picture says how far away it is.
 
