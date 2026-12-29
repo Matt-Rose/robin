@@ -15,7 +15,7 @@ wrong line off at once.
 
 import argparse
 import sys
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from datetime import datetime
 
 from robin.agent.memory import LONGEST, morning
@@ -69,14 +69,43 @@ def pages(store: Store, now: datetime, name: str | None) -> list[str]:
     ]
 
 
+class Wrong(ValueError):
+    """That can't be put right. It says why, and never with anybody's words in it."""
+
+
+def correct(
+    store: Store,
+    now: datetime,
+    person: int | None,
+    words: str,
+    wrong: Collection[int],
+) -> int:
+    """The number of the new note, or Wrong. Only within store.at_once(True): a dream
+    may be writing that page, and its lines have other numbers each time."""
+    today = morning(now).date()
+    words = " ".join(words.split())
+    if not words or len(words) > LONGEST:
+        raise Wrong(f"Write how it really is, in no more than {LONGEST} letters.")
+    if person is None:
+        page = store.page(today)
+        here = page.lines if page is not None else []
+    elif store.people(today, [person]):
+        here = store.page_about(today, person)
+    else:
+        raise Wrong("He knows nobody with that number any more.")
+    if not {*wrong} <= {x.number for x in here}:
+        raise Wrong(
+            "That line isn't on the page any more: he may have written it again. "
+            "Nothing was done. Look at the page as it is now."
+        )
+    return store.put_right(now, person, words, wrong)
+
+
 def put_right(
     store: Store, now: datetime, words: str, name: str | None, wrong: Sequence[int]
 ) -> str:
     """What was done, or it exits, and nothing was."""
     today = morning(now).date()
-    words = " ".join(words.split())
-    if not words or len(words) > LONGEST:
-        sys.exit(f"Write how it really is, in no more than {LONGEST} letters.")
     person = None
     if name is not None:
         those = _called(store.people(today), name)
@@ -86,13 +115,11 @@ def put_right(
             each = "; ".join(f"{p.number}. {_who(p)}" for p in those)
             sys.exit(f"Which of them? Give the number with --about. {each}")
         person = those[0].number
-    page = store.page(today)
-    here = page.lines if page is not None and person is None else []
-    if person is not None:
-        here = store.page_about(today, person)
-    if not {*wrong} <= {x.number for x in here}:
-        sys.exit("That page has no such line. See agent-pages.")
-    number = store.put_right(now, person, words, wrong)
+    try:
+        with store.at_once(True):
+            number = correct(store, now, person, words, wrong)
+    except Wrong as e:
+        sys.exit(str(e))
     return f"He knows it from now on. It's note {number}, and he'll go by it tonight."
 
 

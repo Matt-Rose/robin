@@ -543,6 +543,40 @@ class Remembered:
 
 
 @dataclass(frozen=True)
+class Known:
+    """Somebody that he has heard of. Two people may have one name, so go by the
+    number."""
+
+    number: int
+    name: str = field(repr=False)
+    who: str = field(repr=False)  # to the household. "": nobody has said
+    nicknames: Sequence[str] = field(repr=False)
+
+
+@dataclass(frozen=True)
+class PageLine:
+    number: int
+    words: str = field(repr=False)
+    notes: Sequence[int]  # the numbers of those that it's written from
+    # Whose wish it is that it isn't spread, and who was there. "": nobody's.
+    confidence: str = field(repr=False)
+
+
+@dataclass(frozen=True)
+class HisPage:
+    """What he has in mind before anybody says a word: of what's going on, or of one
+    person. He writes it at night, from his notes."""
+
+    about: Known | None  # None: what's going on
+    night: date | None  # that it was written for. None: never, or it's about somebody
+    lines: Sequence[PageLine]
+    # What an adult has written of them that isn't on the page yet. He knows it already.
+    # For what's going on it's always empty: the record can't say.
+    new: Sequence[str] = field(repr=False)
+    longest: int  # letters, in what an adult may write
+
+
+@dataclass(frozen=True)
 class ToForget:
     """Somebody has asked him to forget something. Only an adult can see to it."""
 
@@ -664,6 +698,22 @@ class Desk(Protocol):
         ...
 
     def delete_note(self, by: str, note: int) -> Deleted: ...
+
+    def known(self) -> Sequence[Known]:
+        """Everybody that he knows. Whoever he heard of last comes first."""
+        ...
+
+    def his_page(self, person: int | None) -> HisPage | None:
+        """About them, or what's going on. None: he knows nobody with that number."""
+        ...
+
+    def correct(
+        self, by: str, person: int | None, words: str, wrong: Collection[int]
+    ) -> None:
+        """How it really is, for that page. He goes by it from the next conversation
+        on, and those lines of it go at once. No note is deleted. Cant, and nothing is
+        done, if one of them isn't on it any more."""
+        ...
 
     def to_forget(self) -> Sequence[ToForget]: ...
 

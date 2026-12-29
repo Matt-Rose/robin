@@ -1373,6 +1373,24 @@ SABOTAGE: list[Rule] = [
         "turned = there.heading - then.heading",
         "turned = 0.0",
     ),
+    (
+        "their words are lost if he has written the page again",
+        PAGES,
+        "putting_right(request, person, words, str(e))",
+        'putting_right(request, person, "", str(e))',
+    ),
+    (
+        "a phone left on the table can put a page right",
+        PAGES,
+        "        by, form = fresh(request), await _form(request)\n        words",
+        "        by, form = _by(request), await _form(request)\n        words",
+    ),
+    (
+        "the wrong line stays",
+        PAGES,
+        "d.correct(by, person, words, wrong)",
+        "d.correct(by, person, words, set())",
+    ),
     ("he's never lost", WAY, "self.fits(scan, place) >= KNOWS", "True"),
     (
         "seeing nothing means that he's lost",

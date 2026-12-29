@@ -16,9 +16,20 @@ from agent_sim import START, put_pass
 from robin.agent.check import Stop
 from robin.agent.desk import RealDesk
 from robin.agent.flags import TODAY, Flag, Source, Subject
+from robin.agent.memory import morning
 from robin.agent.private import PEOPLE, SETTINGS, load
 from robin.agent.prompts import STAND_IN
-from robin.agent.store import NewNote, Part, Seen, Store, Sure
+from robin.agent.store import (
+    NewNote,
+    Part,
+    Seen,
+    Somebody,
+    Sorted,
+    Sorting,
+    Store,
+    Sure,
+    Written,
+)
 
 
 class RealLife:
@@ -67,6 +78,24 @@ class RealLife:
     def asked_to_forget(self, turn: int, words: str) -> int:
         self.store.ask_to_forget(self.time, turn, words)
         return self.store.asked_to_forget()[-1].number
+
+    def dreams(self, note: int, words: str, about: str | None = None) -> int:
+        store, today = self.store, morning(self.time).date()
+        [its] = [n for n in store.notes() if n.number == note]
+        new = Written(words, [its])
+        if about is None:
+            page = store.page(today)
+            lines = [*page.lines, new] if page else [new]
+            assert store.write_page(today, store.notes(), lines)
+            return 0
+        those = [p for p in store.people(today) if p.name == about]
+        who = those[0] if those else Somebody(0, about, "")
+        assert store.sort(today, [its], Sorting({note: Sorted()}, [(who, [note])]))
+        [who] = [p for p in store.people(today) if p.name == about]
+        store.trying_about(who.number)
+        lines = [*store.page_about(today, who.number), new]
+        assert store.write_about(today, who.number, [its], lines, None)
+        return who.number
 
     def goes_by(self) -> None:
         self.time += timedelta(hours=1)

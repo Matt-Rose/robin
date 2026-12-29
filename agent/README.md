@@ -758,7 +758,7 @@ Once a night he sorts what he has been told, writes a page of what matters now, 
 - **A night cost 12 cents on average, and 29 at the most,** over 53 nights of the invented year. With Sonnet it was 7.5 and 22, over 64. In that year the Mac slept for a week or so between two nights, so each had more to sort than one at home, where there would be one every night.
 - **40 cents was enough for 52 of the 53 nights.** On the dearest one 2 people had to wait for their pages until the next. It cost 29, but each request needs room for the most that it could cost. If something goes wrong on a full night, more has to wait.
 
-**The adults can read each page, and put it right:** `pixi run agent-pages`, and `agent-put-right`. What they write is a note like any other, with their word above everybody else's: only another adult's can take its place. He has it in mind from the next conversation on, and the wrong line goes at once. *There's no screen for it yet: that's the interface's.*
+**The adults can read each page, and put it right:** `pixi run agent-pages`, and `agent-put-right`. What they write is a note like any other, with their word above everybody else's: only another adult's can take its place. He has it in mind from the next conversation on, and the wrong line goes at once. The adults' pages do the same (`interface/README.md`), by way of `desk.py`. Both go through one function, `correct` in `put_right.py`, which checks and writes in one go, because he may be writing that page just then.
 
 **How good it is.** He dreamt through 53 mornings of the invented year with Opus (`agent-nights`, 29 Dec 2026). There are 61, and the money ran out at the last 8, from 28 April 2026 on. What should be on the page and what off it was written down before he was tried on it:
 
@@ -923,6 +923,7 @@ Every mistake is in `work-orders/53-the-day.md`, word for word.
 - **What an adult has read is exactly what was on the page:** each flag and each look that had failed. Whatever came in while they read is still to be read.
 - **Deleting says what goes and what stays:** when the last backup goes, whether something was still to be read, whether a message hadn't reached a phone, and that nobody will take notes any more.
 - **He may be awake meanwhile.** What's deleted isn't looked at again, and no flag comes of it. He has it in mind until the conversation that he's in ends, and a question that has already gone to Claude can't be called back.
+- **His pages can be read, and put right.** In the list of who changed what it only says that they put a page right. *For the page of what's going on he can't say which corrections aren't on it yet:* the record only knows that for somebody's page.
 - **A mark, good or bad with a reason, is kept beside its turn** and goes with it. `agent-judge --marks` lists them. Turning one into an example is for a person to do, in the private folder.
 
 | Call | What it needs: if that's bad, it's refused |

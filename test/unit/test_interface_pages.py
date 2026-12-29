@@ -269,6 +269,8 @@ def test_what_matters_needs_a_sign_in_of_a_moment_ago(
         (f"/note/{note}/delete", f"/note/{note}/delete"),
         (f"/talk/{c}/read", f"/talk/{c}"),
         (f"/request/{asked}/settle", "/"),
+        ("/knows/correct", "/knows/correct"),
+        ("/knows/3/correct", "/knows/3/correct"),
         ("/settings", "/settings"),
         ("/commission", "/commission"),
         ("/updates", "/updates"),
@@ -517,6 +519,92 @@ def test_notes_and_requests(world: World, me: TestClient) -> None:
     assert not world.house.desk.requests
     assert "14 days" in text(me.post(f"/note/{note}/delete", data={"a": "b"}))
     assert not world.house.desk.remembered
+
+
+# ---- what he has in mind ----
+
+
+def dreamt(world: World) -> tuple[int, int, int]:
+    """Two lines about Tuppence, and one of what's going on. Gives her number, and those
+    of her lines."""
+    note = world.house.noted(world.house.says("hello")[1], SECRET)
+    world.house.dreams(note, "<b>Zebulon</b> is asleep.")
+    for words in ("She has a snail.", "She likes lettuce."):
+        who = world.house.dreams(note, words, "Tuppence")
+    snail, lettuce = world.house.desk.lines[who]
+    return who, snail.number, lettuce.number
+
+
+def test_before_his_first_night_there_is_nothing(world: World, me: TestClient) -> None:
+    assert "never written one" in text(me.get("/knows"))
+    text(me.get("/knows/7"), 404)
+    text(me.get("/knows/7/correct"), 404)
+
+
+def test_his_pages_can_be_read_and_where_each_line_is_from(
+    world: World, me: TestClient
+) -> None:
+    who, *_ = dreamt(world)
+    page = text(me.get("/knows"))
+    assert "&lt;b&gt;Zebulon" in page and f'href="/knows/{who}">Tuppence' in page
+    [note] = world.house.desk.remembered
+    assert f'href="/notes#note-{note}"' in page
+    assert f'id="note-{note}"' in text(me.get("/notes"))
+    hers = text(me.get(f"/knows/{who}"))
+    assert "She has a snail." in hers and "Zebulon" not in hers
+
+
+def test_whose_wish_it_is_that_a_line_isnt_spread_is_beside_it(
+    world: World, me: TestClient
+) -> None:
+    who, *_ = dreamt(world)
+    lines = world.house.desk.lines[who]
+    lines[0] = replace(lines[0], confidence="they'd rather not spread: Tuppence")
+    for path in (f"/knows/{who}", f"/knows/{who}/correct"):
+        assert "rather not spread: Tuppence" in text(me.get(path))
+
+
+def test_a_line_is_put_right(world: World, me: TestClient) -> None:
+    who, snail, _ = dreamt(world)
+    path = f"/knows/{who}/correct"
+    assert f'value="{snail}"' in text(me.get(path))
+    new = "Tuppence has a tortoise."
+    done = text(me.post(path, data={"words": new, "wrong": [snail]}))
+    assert "He knows it now" in done and f'href="/knows/{who}"' in done
+    hers = text(me.get(f"/knows/{who}"))
+    assert "She has a snail." not in hers and "She likes lettuce." in hers
+    assert "Put right since" in hers and new in hers
+    [change] = world.house.desk.changed
+    assert change.by == "marigold" and "tortoise" not in change.what
+
+
+def test_so_is_what_is_going_on_without_taking_a_line_off(
+    world: World, me: TestClient
+) -> None:
+    dreamt(world)
+    text(me.post("/knows/correct", data={"words": "The fair is on Friday."}))
+    assert "Zebulon" in text(me.get("/knows"))
+    assert "The fair is on Friday." in text(me.get("/notes"))
+
+
+def test_if_he_has_written_it_again_meanwhile_their_words_arent_lost(
+    world: World, me: TestClient
+) -> None:
+    who, snail, lettuce = dreamt(world)
+    path, new = f"/knows/{who}/correct", "Tuppence has <a tortoise>."
+    del world.house.desk.lines[who][0]
+    page = text(me.post(path, data={"words": new, "wrong": [snail]}), 409)
+    assert "isn&#39;t on the page any more" in page
+    assert "Tuppence has &lt;a tortoise&gt;." in page
+    assert f'value="{lettuce}"' in page and f'value="{snail}"' not in page
+    assert not world.house.desk.changed
+
+
+@pytest.mark.parametrize("wrong", ["x", "-1", "1" * 30, "\u0661"])
+def test_a_line_is_a_number(world: World, me: TestClient, wrong: str) -> None:
+    dreamt(world)
+    text(me.post("/knows/correct", data={"words": "It rains.", "wrong": wrong}), 409)
+    assert not world.house.desk.changed
 
 
 # ---- how he's set, and how he is ----

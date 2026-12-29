@@ -7,9 +7,9 @@ file. test/crossing.py holds it to what the real one does.
 """
 
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, field, replace
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 
 from clockwork import START
 
@@ -24,8 +24,11 @@ from robin.between import (
     Fault,
     Heading,
     Held,
+    HisPage,
     Kind,
+    Known,
     Order,
+    PageLine,
     Piece,
     Raised,
     Remembered,
@@ -47,6 +50,7 @@ FITS = {
     Kind.TIME: r"([01]\d|2[0-3]):[0-5]\d",
 }
 NOW = "A change counts from his next start."
+LONGEST = 300
 
 
 def _settings() -> list[Setting]:
@@ -81,6 +85,11 @@ class PretendDesk:
         self.talks: dict[int, _Talk] = {}
         self.remembered: dict[int, Remembered] = {}
         self.requests: dict[int, ToForget] = {}
+        self.people: dict[int, Known] = {}
+        self.night: date | None = None
+        # By whose page they're on. 0: what's going on.
+        self.lines: dict[int, list[PageLine]] = {}
+        self.new: dict[int, list[str]] = {}
         self.each = _settings()
         self.version = 1
         self.changed: list[Changed] = []
@@ -178,6 +187,41 @@ class PretendDesk:
         self._ask()
         del self.remembered[self._note(note).number]
         return Deleted((self.now + BACKUPS).date())
+
+    # ---- his pages ----
+
+    def known(self) -> Sequence[Known]:
+        self._ask()
+        return list(self.people.values())
+
+    def his_page(self, person: int | None) -> HisPage | None:
+        self._ask()
+        if person is not None and person not in self.people:
+            return None
+        n = person or 0
+        about = self.people.get(n)
+        night = None if about else self.night
+        new = list(self.new.get(n, [])) if about else []
+        return HisPage(about, night, list(self.lines.get(n, [])), new, LONGEST)
+
+    def correct(
+        self, by: str, person: int | None, words: str, wrong: Collection[int]
+    ) -> None:
+        page, words = self.his_page(person), " ".join(words.split())
+        if page is None:
+            raise Cant("He knows nobody with that number.")
+        if not words or len(words) > LONGEST:
+            raise Cant(f"Write how it really is, in no more than {LONGEST} letters.")
+        if not {*wrong} <= {x.number for x in page.lines}:
+            raise Cant("That line isn't on the page any more.")
+        n = person or 0
+        self.lines[n] = [x for x in page.lines if x.number not in wrong]
+        self.new.setdefault(n, []).append(words)
+        number = max(self.remembered, default=0) + 1000
+        self.remembered[number] = Remembered(
+            number, self.now, words, "an adult, in writing", "", "", "", False, None
+        )
+        self.changed.insert(0, Changed(self.now, by, "one of his pages"))
 
     def to_forget(self) -> Sequence[ToForget]:
         self._ask()
@@ -345,6 +389,17 @@ class PretendHouse:
         n, (c, _) = self._next(), self.desk._turn(turn)  # pyright: ignore[reportPrivateUsage]
         self.desk.requests[n] = ToForget(n, self.desk.now, words, c)
         return n
+
+    def dreams(self, note: int, words: str, about: str | None = None) -> int:
+        d, who = self.desk, 0
+        if about is None:
+            d.night = d.now.date()
+        else:
+            those = [n for n, p in d.people.items() if p.name == about]
+            who = those[0] if those else self._next()
+            d.people.setdefault(who, Known(who, about, "", ()))
+        d.lines.setdefault(who, []).append(PageLine(self._next(), words, (note,), ""))
+        return who
 
     def goes_by(self) -> None:
         self.desk.now += timedelta(hours=1)

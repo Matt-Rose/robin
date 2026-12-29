@@ -17,15 +17,16 @@ import os
 import re
 import sqlite3
 import time
-from collections.abc import Callable, Generator, Mapping, Sequence
+from collections.abc import Callable, Collection, Generator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import replace
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from functools import partial
 from pathlib import Path
 
 from robin.agent.flags import TODAY, WHEN, Flag, Source, Subject
 from robin.agent.forget import SAID_STAYS, untaken_now
+from robin.agent.memory import LONGEST, morning
 from robin.agent.nightly import STILL, last_backup_goes
 from robin.agent.passes import why_not
 from robin.agent.private import (
@@ -39,6 +40,7 @@ from robin.agent.private import (
 )
 from robin.agent.program import PACKAGE, STARTED, on_disk
 from robin.agent.prompts import Prompts, load_prompts
+from robin.agent.put_right import Wrong, correct
 from robin.agent.read import confided
 from robin.agent.settings import (
     APPLIES,
@@ -60,9 +62,11 @@ from robin.agent.store import (
     OtherVersion,
     Part,
     Seen,
+    Somebody,
     Store,
     Sure,
     Turn,
+    Written,
 )
 from robin.between import (
     Adult,
@@ -74,7 +78,10 @@ from robin.between import (
     Fault,
     Heading,
     Held,
+    HisPage,
+    Known,
     Order,
+    PageLine,
     Piece,
     Raised,
     Remembered,
@@ -303,6 +310,40 @@ class RealDesk:
         also = [] if untaken is None else [untaken_now(untaken)]
         return Deleted(last_backup_goes(now), " ".join([*also, SAID_STAYS, STILL]))
 
+    # ---- his pages ----
+
+    def known(self) -> Sequence[Known]:
+        with self._record() as store:
+            return [_known(p) for p in store.people(self._today())]
+
+    def his_page(self, person: int | None) -> HisPage | None:
+        today = self._today()
+        with self._record() as store:
+            if person is None:
+                page = store.page(today)
+                lines = page.lines if page else ()
+                return HisPage(None, page and page.night, _lines(lines), (), LONGEST)
+            n = _number(person)
+            for p in store.people(today, [n]):
+                new = [x.words for x in store.put_right_since(today, n)]
+                lines = _lines(store.page_about(today, n))
+                return HisPage(_known(p), None, lines, new, LONGEST)
+        return None
+
+    def correct(
+        self, by: str, person: int | None, words: str, wrong: Collection[int]
+    ) -> None:
+        now, who = self._now(), None if person is None else _number(person)
+        with self._record(changing=True) as store:
+            try:
+                correct(store, now, who, words, wrong)
+            except Wrong as e:
+                raise Cant(str(e)) from None
+            store.has_changed(store.will_change(now, by, "put a page right", ""), True)
+
+    def _today(self) -> date:
+        return morning(self._now()).date()
+
     def to_forget(self) -> Sequence[ToForget]:
         with self._record() as store:
             asked = store.asked_to_forget()
@@ -526,6 +567,20 @@ def _remembered(n: Note) -> Remembered:
         n.held,
         n.conversation,
     )
+
+
+def _known(p: Somebody) -> Known:
+    return Known(p.number, p.name, p.who, [x.name for x in p.nicknames])
+
+
+def _lines(some: Sequence[Written]) -> Sequence[PageLine]:
+    def spread(x: Written) -> str:
+        return "; ".join(confided(n) for n in x.notes if n.matters is not Matters.NO)
+
+    return [
+        PageLine(x.number, x.words, [n.number for n in x.notes], spread(x))
+        for x in some
+    ]
 
 
 # What `shown` holds: each turn with something for an adult to read, with what its look

@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% set title = page.about.name if page.about else "What he has in mind" %}
+{% block title %}{{ title }}{% endblock %}
+{% block main %}
+<h1>{{ title }}</h1>
+{% if page.about %}
+{% if page.about.who %}<p>{{ page.about.who }}</p>{% endif %}
+{% if page.about.nicknames %}<p class="quiet">Also called {{ page.about.nicknames|join(", ") }}</p>{% endif %}
+<p class="quiet">He has this in mind when he hears their name. He writes it at night, from <a href="/notes">what he remembers</a>.</p>
+{% else %}
+<p class="quiet">He begins every conversation with this in mind. He writes it at night, from <a href="/notes">what he remembers</a>.{% if page.night %} This one is for {{ page.night|day }}.{% endif %}</p>
+{% endif %}
+{% for x in page.lines %}
+{% if loop.first %}<ul class="list">{% endif %}
+<li><div class="said">{{ x.words }}</div>
+{% if x.confidence %}<div class="now">Careful: {{ x.confidence }}</div>{% endif %}
+<div class="quiet">From {{ "note" if x.notes|length == 1 else "notes" }} {% for n in x.notes %}<a href="/notes#note-{{ n }}">{{ n }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</div></li>
+{% if loop.last %}</ul>{% endif %}
+{% else %}
+<p>{% if page.about or page.night %}Nothing is on this page.{% else %}He has never written one.{% endif %}</p>
+{% endfor %}
+{% for x in page.new %}
+{% if loop.first %}<h2>Put right since</h2><p class="quiet">He goes by these already. The next page is written with them.</p><ul class="list">{% endif %}
+<li><div class="said">{{ x }}</div></li>
+{% if loop.last %}</ul>{% endif %}
+{% endfor %}
+<p><a href="/knows/{% if page.about %}{{ page.about.number }}/{% endif %}correct">Put something right</a></p>
+{% if page.about %}<p><a href="/knows">What he has in mind</a></p>{% endif %}
+{% for p in people %}
+{% if loop.first %}<h2>Whom he knows</h2><ul class="list">{% endif %}
+<li><a href="/knows/{{ p.number }}">{{ p.name }}</a>{% if p.who %} <span class="quiet">{{ p.who }}</span>{% endif %}</li>
+{% if loop.last %}</ul>{% endif %}
+{% endfor %}
+{% endblock %}

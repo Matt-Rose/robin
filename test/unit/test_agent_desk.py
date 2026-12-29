@@ -10,6 +10,7 @@ import sys
 import time
 from collections.abc import Callable
 from contextlib import nullcontext, suppress
+from dataclasses import replace
 from datetime import timedelta
 from pathlib import Path
 from threading import Timer
@@ -42,6 +43,9 @@ CALLS: dict[str, Callable[[RealDesk], object]] = {
     "mark": lambda d: d.mark("marigold", 1, True, ""),
     "notes": lambda d: d.notes(),
     "delete_note": lambda d: d.delete_note("marigold", 1),
+    "known": lambda d: d.known(),
+    "his_page": lambda d: d.his_page(None),
+    "correct": lambda d: d.correct("marigold", None, "It rains.", []),
     "to_forget": lambda d: d.to_forget(),
     "settle": lambda d: d.settle("marigold", 1),
     "waiting": lambda d: d.waiting(),
@@ -1315,3 +1319,31 @@ def test_one_from_before_there_were_pages_keeps_that_a_message_got_there(
         store = Store(folder)
         assert store.reached() == (sent is not None)
         store.close()
+
+
+# ---- his pages ----
+
+
+def test_a_line_says_whose_wish_it_is_that_it_isnt_spread(life: RealLife) -> None:
+    _, turn = life.says(SAID)
+    words = "Tuppence would like a tortoise."
+    wish = NewNote(words, [turn], "Tuppence", Sure.TOLD, "", True)
+    wish = replace(wish, matters=Matters.PREFERENCE, whose="Tuppence")
+    who = life.dreams(life.store.note(wish), words, "Tuppence")
+    life.dreams(life.noted(turn, SAID), SAID)
+    page, now = life.desk.his_page(who), life.desk.his_page(None)
+    assert page and "not spread: Tuppence" in page.lines[0].confidence
+    assert now and [x.confidence for x in now.lines] == [""]
+
+
+def test_he_may_be_writing_that_page_just_then(life: RealLife) -> None:
+    """So its lines have other numbers now."""
+    note = life.noted(life.says(SAID)[1], "Tuppence has a snail.")
+    who = life.dreams(note, "She has a snail.", "Tuppence")
+    before = life.desk.his_page(who)
+    life.dreams(note, "She likes snails.", "Tuppence")
+    now = life.desk.his_page(who)
+    assert before and now and before.lines[0] != now.lines[0]
+    with pytest.raises(Cant, match="any more"):
+        life.desk.correct(life.adult, who, "She doesn't.", [before.lines[0].number])
+    assert life.desk.his_page(who) == now

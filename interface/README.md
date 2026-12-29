@@ -147,6 +147,8 @@ Then, once: `~/.config/robin/pages.toml` says their name and port (the top of `s
 - **Each part of the first page stands by itself.** One that can't be shown says so at the top, and hides none of the others. Once his record has been slow to refuse, the rest that need it aren't asked for: each would wait 5 s.
 - **What's still to be read comes first,** however old it is. Opening it isn't reading it: there's a button.
 - **Deleting says when the last backup goes,** and asks first.
+- **What he has in mind** (`/knows`): his page of what's going on, whom he knows, and his page about each of them. Each line links to the notes that it's from, and says so if somebody would rather that it wasn't spread.
+- **An adult can put a page right.** They tick the lines that are wrong and write how it really is. The lines go at once, and he goes by the new words from the next conversation on. No note is deleted. It needs a recent sign-in, because he believes an adult's word before anybody else's. If he has written the page again meanwhile nothing is done, and their words are still in the form.
 - **Settings are drawn from what the mind gives.** Only what was changed is sent, so saving an untouched page can't cost him his pass.
 - **Nothing that anybody said, no name and no address is in their log,** `pages/pages.log` beside his record, or in an error. `pages/accounts.db` holds who may sign in and nothing of his.
 

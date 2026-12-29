@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Put it right{% endblock %}
+{% block main %}
+<h1>Put right {% if page.about %}what he knows of {{ page.about.name }}{% else %}what he has in mind{% endif %}</h1>
+{% if why %}<p class="now">{{ why }}</p>{% endif %}
+<form method="post">
+{% for x in page.lines %}
+{% if loop.first %}<fieldset><legend>Which lines are wrong?</legend>{% endif %}
+<label class="tick"><input type="checkbox" name="wrong" value="{{ x.number }}"> {{ x.words }}</label>
+{% if x.confidence %}<div class="now">Careful: {{ x.confidence }}</div>{% endif %}
+{% if loop.last %}<div class="quiet">They go at once. Tick none if something is only missing.</div></fieldset>{% endif %}
+{% endfor %}
+<label for="words">How is it really?</label>
+<textarea id="words" name="words" rows="3" maxlength="{{ page.longest }}" required>
+{{ words }}</textarea>
+<div class="quiet">In a sentence, with names in it: "Nell plays the cornet", not "she plays it". He believes this before what anybody else has told him, and may repeat it to anybody.</div>
+<p><button class="main">Put it right</button> <a href="/knows{% if page.about %}/{{ page.about.number }}{% endif %}">Leave it</a></p>
+</form>
+<p class="quiet">This deletes nothing that he remembers. If he should forget something, <a href="/notes">delete the note</a>: the line goes with it.</p>
+{% endblock %}

@@ -50,7 +50,7 @@ NIGHTLY = "agent/nightly.py"
 FORGET = "agent/forget.py"
 REMEMBERS = "agent/judge/memory.py"
 SCENES = "agent/judge/scenes.py"
-DESK = "agent/desk.py"
+DESK, RIGHT = "agent/desk.py", "agent/put_right.py"
 PROGRAM = "agent/program.py"
 SETTINGS = "agent/settings.py"
 IN_PLACE = "agent/in_place.py"
@@ -3489,6 +3489,36 @@ SABOTAGE: list[Rule] = [
         STORE,
         "        if as_it_is is None:\n            self._bring_up_to_date()",
         "        if True:\n            self._bring_up_to_date()",
+    ),
+    (
+        "a line of another page is taken off",
+        RIGHT,
+        "    if not {*wrong} <= {x.number for x in here}:\n",
+        "    if False:\n",
+    ),
+    (
+        "an adult may write a whole book",
+        RIGHT,
+        "if not words or len(words) > LONGEST:",
+        "if not words:",
+    ),
+    (
+        "a page is put right about nobody",
+        RIGHT,
+        "    elif store.people(today, [person]):\n",
+        "    elif True:\n",
+    ),
+    (
+        "nobody can see who put a page right",
+        DESK,
+        'store.has_changed(store.will_change(now, by, "put a page right", ""), True)',
+        "pass",
+    ),
+    (
+        "nobody can see that a line isn't to be spread",
+        DESK,
+        "for n in x.notes if n.matters is not Matters.NO)",
+        "for n in x.notes if n.matters is Matters.NO)",
     ),
     ("the pages wait for ever", DESK, "PATIENCE = 5.0", "PATIENCE = 50.0"),
     (

@@ -1,7 +1,7 @@
 {% macro all(notes, title) %}
 {% for n in notes %}
 {% if loop.first %}<h2>{{ title }}</h2><ul class="list">{% endif %}
-<li><div class="said">{{ n.words }}</div>
+<li id="note-{{ n.number }}"><div class="said">{{ n.words }}</div>
 <div class="quiet">{{ n.at|when }}, said by {{ n.said_by }} ({{ n.sure }}){% if n.others %}, with {{ n.others }}{% endif %}{% if n.conversation is not none %}, <a href="/talk/{{ n.conversation }}">the conversation</a>{% endif %}</div>
 {% if n.confidence %}<div class="now">In confidence: {{ n.confidence }}</div>{% endif %}
 {% if n.withheld %}<div class="quiet">He isn't given this one.</div>{% endif %}

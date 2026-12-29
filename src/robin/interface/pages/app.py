@@ -17,7 +17,7 @@ import re
 from collections.abc import AsyncGenerator, Awaitable, Callable, Mapping
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
-from datetime import datetime
+from datetime import date, datetime
 from ipaddress import ip_address, ip_network
 from pathlib import Path
 from time import monotonic
@@ -54,6 +54,7 @@ PUBLIC = frozenset(
 STOP = "/drive/stop"  # waits for nothing but whether somebody's signed in
 STATIC = "/static/"  # the look of the pages, and passkeys.js. The same for everybody
 MOST = 64 << 10  # bytes that anybody may send
+NOBODY = "He knows nobody with that number."
 SOME = 30  # conversations on a page
 SLOW = 2.0  # s. A refusal that took longer waited for his record, and so would the next
 ALL = 10_000  # and the most that are looked through for one that's still to be read
@@ -209,6 +210,10 @@ def _when(t: datetime) -> str:
     return f"{t.astimezone():%a %-d %b %Y, %H:%M}"
 
 
+def _day(on: date) -> str:
+    return f"{on:%A %-d %B}"
+
+
 def _clock(t: datetime) -> str:
     return f"{t.astimezone():%H:%M}"
 
@@ -222,7 +227,7 @@ def _templates() -> Environment:
         lstrip_blocks=True,
     )
     filters: dict[str, Any] = env.filters
-    filters |= {"when": _when, "clock": _clock}
+    filters |= {"when": _when, "clock": _clock, "day": _day}
     return env
 
 
@@ -564,6 +569,61 @@ def pages(
         by = fresh(request)
         gone = await desk(lambda d: d.delete_note(by, number))
         return show(request, "deleted", gone=gone)
+
+    # ---- what he has in mind ----
+
+    @app.get("/knows")
+    async def _(request: Request) -> Response:
+        page, people = await desk(lambda d: (d.his_page(None), d.known()))
+        return show(request, "knows", page=page, people=people)
+
+    async def putting_right(
+        request: Request, person: int | None, words: str = "", why: str = ""
+    ) -> Response:
+        page = await desk(lambda d: d.his_page(person))
+        if page is None:
+            return problem(request, 404, NOBODY)
+        return show(request, "correct", page=page, words=words, why=why)
+
+    async def put_it_right(request: Request, person: int | None) -> Response:
+        by, form = fresh(request), await _form(request)
+        words = form.get("words", [""])[0]
+        lines = form.get("wrong", [])
+        if not all(re.fullmatch("[0-9]{1,18}", x) for x in lines):
+            raise Refused("Which lines are wrong?")
+        wrong = {int(x) for x in lines}
+        try:
+            await desk(lambda d: d.correct(by, person, words, wrong))
+        except Cant as e:  # they needn't write it all again
+            answer = await putting_right(request, person, words, str(e))
+            answer.status_code = max(answer.status_code, 409)
+            return answer
+        return show(request, "corrected", person=person)
+
+    @app.get("/knows/correct")
+    async def _(request: Request) -> Response:
+        fresh(request)
+        return await putting_right(request, None)
+
+    @app.post("/knows/correct")
+    async def _(request: Request) -> Response:
+        return await put_it_right(request, None)
+
+    @app.get("/knows/{number}")
+    async def _(request: Request, number: int) -> Response:
+        page = await desk(lambda d: d.his_page(number))
+        if page is None:
+            return problem(request, 404, NOBODY)
+        return show(request, "knows", page=page, people=[])
+
+    @app.get("/knows/{number}/correct")
+    async def _(request: Request, number: int) -> Response:
+        fresh(request)
+        return await putting_right(request, number)
+
+    @app.post("/knows/{number}/correct")
+    async def _(request: Request, number: int) -> Response:
+        return await put_it_right(request, number)
 
     @app.post("/request/{number}/settle")
     async def _(request: Request, number: int) -> Response:

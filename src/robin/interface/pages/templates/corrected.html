@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}Put right{% endblock %}
+{% block main %}
+<h1>He knows it now</h1>
+<p>He goes by it from the next conversation on, and the next page is written with it. It's among <a href="/notes">what he remembers</a>, where you can delete it.</p>
+<p><a href="/knows{% if person is not none %}/{{ person }}{% endif %}">Back to the page</a></p>
+{% endblock %}

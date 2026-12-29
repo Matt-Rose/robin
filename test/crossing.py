@@ -346,6 +346,12 @@ class Life(Protocol):
 
     def asked_to_forget(self, turn: int, words: str) -> int: ...
 
+    def dreams(self, note: int, words: str, about: str | None = None) -> int:
+        """In the night he writes that line on the page of what's going on, or on the
+        page about somebody of that name, from that note. Gives the person's number, or
+        0. He may write several in one night."""
+        ...
+
     def goes_by(self) -> None:
         """An hour, so every conversation is over."""
         ...
@@ -356,6 +362,7 @@ class Life(Protocol):
 
 
 SAID = "My tortoise is called Zebulon"
+HERS = "Tuppence has a tortoise called Zebulon."
 
 
 class ADesk:
@@ -457,6 +464,73 @@ class ADesk:
         assert life.desk.conversation(c)
         with pytest.raises(Cant):
             life.desk.delete_note(life.adult, one)
+
+    def test_his_pages_are_empty_at_first(self, life: Life) -> None:
+        page = life.desk.his_page(None)
+        assert page and page.about is page.night is None
+        assert not page.lines and not page.new
+        assert list(life.desk.known()) == [] and life.desk.his_page(1) is None
+
+    def test_his_pages_can_be_read(self, life: Life) -> None:
+        note = life.noted(life.says(SAID)[1], HERS)
+        assert life.dreams(note, "Tuppence has a tortoise.") == 0
+        who = life.dreams(note, "She has a tortoise.", "Tuppence")
+        [known] = life.desk.known()
+        assert (known.number, known.name) == (who, "Tuppence")
+        now, hers = life.desk.his_page(None), life.desk.his_page(who)
+        assert now and hers and hers.about == known and now.night
+        assert [(x.words, list(x.notes)) for x in now.lines] == [
+            ("Tuppence has a tortoise.", [note])
+        ]
+        assert [x.words for x in hers.lines] == ["She has a tortoise."]
+        for shown in (known, now, hers):
+            assert "ortoise" not in repr(shown) and "Tuppence" not in repr(shown)
+
+    def test_a_page_is_put_right_and_the_wrong_line_goes(self, life: Life) -> None:
+        note = life.noted(life.says(SAID)[1], HERS)
+        who = life.dreams(note, "She has a snail.", "Tuppence")
+        life.dreams(note, "It's called Zebulon.", "Tuppence")
+        d = life.desk
+        page = d.his_page(who)
+        assert page
+        snail, name = page.lines
+        d.correct(life.adult, who, "Tuppence has a tortoise.", [snail.number])
+        page = d.his_page(who)
+        assert page and [x.number for x in page.lines] == [name.number]
+        assert list(page.new) == ["Tuppence has a tortoise."]
+        assert len(d.notes()) == 2  # nothing is deleted, and he remembers this too
+        [change] = d.changes(9)
+        assert "ortoise" not in change.what and change.by
+
+    @pytest.mark.parametrize("words", ["", "  \n ", "long"])
+    def test_what_cant_be_put_right_changes_nothing(
+        self, life: Life, words: str
+    ) -> None:
+        note = life.noted(life.says(SAID)[1], HERS)
+        life.dreams(note, "Tuppence has a snail.")
+        d = life.desk
+        page = d.his_page(None)
+        assert page
+        [line], good = page.lines, "Tuppence has a tortoise."
+        words = "x" * (page.longest + 1) if words == "long" else words
+        for person, said, wrong in (
+            (None, words, [line.number]),
+            (None, good, [line.number, line.number + 99]),
+            (999, good, []),
+        ):
+            with pytest.raises(Cant):
+                d.correct(life.adult, person, said, wrong)
+        assert d.his_page(None) == page
+        assert len(d.notes()) == 1 and list(d.changes(9)) == []
+
+    def test_a_line_of_another_page_cant_be_taken_off(self, life: Life) -> None:
+        note = life.noted(life.says(SAID)[1], HERS)
+        who = life.dreams(note, "She has a snail.", "Tuppence")
+        hers = life.desk.his_page(who)
+        assert hers
+        with pytest.raises(Cant):
+            life.desk.correct(life.adult, None, "It rains.", [hers.lines[0].number])
+        assert life.desk.his_page(who) == hers
 
     def test_a_request_is_settled_and_deletes_nothing(self, life: Life) -> None:
         c, turn = life.says(SAID)
