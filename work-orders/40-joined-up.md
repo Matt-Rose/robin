@@ -59,6 +59,18 @@ Say "Hello Robin" to the fake body, talk with him, and see him look at things. T
 
 **The owner's own try of him isn't needed to close this** (the owner, 29 Dec 2026). It comes before version 1.0, and after the review that lets parts be ordered, because it can't change the choice of hardware: `agent/README.md`, "How we'll know it's good".
 
+**From the interface, 29 Dec 2026, about order 77, which this builds on:**
+
+- `HisSenses(parts, folder, bodies, looks, made, post)` in `src/robin/interface/senses.py` is `Senses`. `senses.mouth(signs, looks)` gives the one mouth, `senses.run(mac.next)` runs until `senses.stop()`, and `await senses.ready()` waits until he can hear and speak. `real_parts(called, HIS, log.crash)` in `interface/real.py` makes the real models. `made` is the fixed lines by their words, so that they work when his voice has crashed.
+- **Read `news()` in a task of its own, and answer in another.** After 10 s without coming back for the next one, it's as if `stays(False)` had been said.
+- An answer doesn't begin while somebody talks. Once some of it has been heard he goes on, and what's said meanwhile comes as a `Said` after it. If they say something else before he has begun, that answer is dropped. After `hush()` a fixed line may still be said with the same `answers`.
+- Hold any pretend senses to `ASenses` in `test/crossing.py`. `Trial` in `test/interface_senses.py` has all of it on a pretend clock.
+
+**Sending him somewhere** (order 78, `Legs` and `Going` in `between.py`):
+
+- One tool, with `places()` as its choices, and what he says on the way, on arriving and on giving up. Anybody may ask. "Stop" is a rule of the program, with no Claude and no label, as soon as the words come.
+- **`Desk.go` and `Desk.drove` only refuse until this order builds them.** `go` raises `Cant` for a place that isn't in `places()`, and otherwise writes the request down. The mind looks about once a second, drops one that's older than 30 s (*guess*) or from before the last stop, and otherwise calls `Legs.go`. `Going.place` is "" for a stop while he wasn't going anywhere, so that every stop is heard of. `drove` writes down who pressed stop, allow, forbid or clear, once it has happened.
+
 **What went to order 77:** the connection's figures, his updates, and keeping the list of what's wrong with him.
 
 **What he hears can come again** (order 38; the rule is at the top of `hearing.py`). A sentence is given out as soon as it could be whole. If they go on, it comes again with the rest, marked `again`. So:
