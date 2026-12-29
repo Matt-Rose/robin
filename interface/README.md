@@ -394,24 +394,64 @@ pixi run interface-link --measure   # measures until Ctrl-C. He does nothing els
 
 **Order 40 must** run it in his own program: the top of `link.py` says what to call. Different from `pixi run wifi`, which somebody carries him round for, and which loads the connection as his video would.
 
-## Finding his way: the trial (order 65, under way)
+## Finding his way: the trial (order 65)
 
-Can ROS 2 map a home and drive him in it, on the owner's Mac, with this lidar and this body? **Mapping can. Driving himself hasn't been tried.**
+Can ROS 2 map a home and drive him in it, on the owner's Mac, with this lidar and this body? **Yes, in simulation.** He has never done it with a real lidar, floor or home.
 
-- **`way.py`** does the sums and needs no ROS 2: where his wheels and gyro say that he is, and each turn of the lidar as if it was all taken at once. He moves while it turns, so each reading is put where he was at that moment.
-- **`interface/way/`** is ROS 2 in an environment of its own, 3.1 GB, with its own Python. `bridge.py` passes things between the two over a local socket, and `mapping.yaml` has the settings. To install it: `pixi install --manifest-path interface/way/pixi.toml`. `pixi run check` doesn't need it.
-- **`test/interface_home.py`** is an invented home, 9 m by 7, with a hall and four rooms.
+**Three jobs, and only the first is done once:**
 
-**Measured on 28 Dec 2026, in simulation,** walked round once by hand at 250 mm/s, 164 s, with ROS 2 at 5 times real time:
+1. **Mapping.** Somebody walks him round, and `slam_toolbox` draws a plan of the walls and furniture.
+2. **Knowing where he is on it.** His wheels and gyro say how he moved, which drifts, and what his lidar sees is matched to the plan, which corrects that. Nav2's `amcl` does it, 10 cm or 6 degrees at a time, and `OnTheMap` in `way.py` fills in between.
+3. **Going somewhere.** Nav2 chooses a way on the plan, and steers along it round whatever the lidar sees now that isn't on the plan. It only asks: the safety controller still decides whether the wheels turn.
+
+**What's there:**
+
+- **`way.py`** does the sums and needs no ROS 2: where his wheels and gyro say that he is, each turn of the lidar as if it was all taken at once, where he is on the map at any moment, and whether he's lost.
+- **`interface/way/`** is ROS 2 in an environment of its own, 3.1 GB, with its own Python. `bridge.py` passes things between the two over a local socket. `mapping.yaml` and `finding.yaml` are its settings, and `patient.xml` says what he does when he can't get on. To install it: `pixi install --manifest-path interface/way/pixi.toml`. `pixi run check` doesn't need it.
+- **`test/interface_home.py`** is an invented home, 9 m by 7, with a hall and four rooms, and `test/interface_way_trial.py` tries him in it:
+
+```bash
+pixi run interface-way map FOLDER                         # walks him round once. A minute
+pixi run interface-way drive FOLDER --surprises --seed 2  # ten trips, on the map in FOLDER
+pixi run interface-way lose FOLDER                        # can he tell that he's lost?
+```
+
+**What it was tried with, unless it says otherwise,** which is what the order asked for: wheels that turn 5% too far on rugs, one of them 3% more than the other; a gyro that drifts 1 degree a minute and is 1% wrong on turns; 30 ms each way to the Mac, and gaps of up to 0.3 s; 780 mm doors. On the trips, two chairs had been moved since the map was made, and somebody walked up and down the hall.
+
+**Measured on 29 Dec 2026,** with ROS 2 at 3 or 4 times real time:
 
 | | |
 |---|---|
-| Points of one turn of the lidar, off the walls, while he spins at 1 rad/s | 6 mm in the middle, 36 mm for 95 in 100 |
-| Marks on the map, off anything real | 13 mm in the middle, 43 mm for 95 in 100, 64 mm at worst |
-| His own reckoning at the end of the walk | 21 mm and 0.03 degrees out |
-| Memory for making the map | 51 MB |
+| **Trips where he got there,** to within 0.3 m | **108 of 108,** at least 18 to each of five places. Each began where the last one ended. He ended 170 mm off at worst |
+| What any part of him touched on those trips | Nothing |
+| Time for a trip | 47 s for half, and up to 156 s with somebody in the way |
+| Marks on the map, off anything real | 10 mm in the middle, 30 mm for 95 in 100, 50 mm at worst. With nothing against him, no better |
+| His own reckoning at the end of the walk round | 340 mm and 5 degrees out. The map had put it right |
+| Twice as hard: 10% and 6% slip, 3 degrees a minute, 2%, 60 ms, gaps of 0.6 s | 7 trips of 7, and the map as good |
+| Doors | 700 mm: 6 of 6. 650: 7 of 7. **600: 13 of 13. 560: 2 of 7.** At 530 he can't be driven through by hand either |
+| Delay to the Mac, each way | 60 ms: 6 of 6. **90 ms: 9 of 11, and slowly.** From 110 ms he hardly moves, and at 140 he doesn't set off |
+| Navigation's share of the Mac, at real speed | 0.6 GB, 0.9 at most, and 0.4 of a core. Making the map: 51 MB |
+| His hearing beside it | The words 0.38 s after a sentence for half, and 0.49 s for 19 in 20. Alone: 0.38 and 0.42 |
+| His voice beside it | The first sound after 0.22 s for half, and 0.36 s at worst. Alone: 0.23 and 0.29 |
 
-**Not in it yet, and each makes it harder:** wheels that slip, a gyro that drifts, a delay to the Mac, and things that move. So these are the best that it can be, and say nothing yet about what to buy.
+The map is laid over the home as well as it goes before it's measured, because where it has its zero says nothing about how good it is.
+
+**The delay isn't navigation's limit but his own.** Each request to his wheels lasts 0.28 s, so that he stops when the Mac goes quiet. **So the 0.3 s of delay in the order can't work, and shouldn't.** Gaps that long do: he pauses, and goes on.
+
+**What went wrong most, and what was done:**
+
+- **He stood still for good after somebody had stood close to him.** The safety controller remembers them, and won't go there until he has backed off and seen that they've gone (`decisions.md` 22). So `patient.xml` waits 3 s, then backs off 30 cm, by turns, 12 times at most.
+- **He thought that he was somewhere else, and nothing in ROS 2 said so.** Told wrongly where he was by 14 degrees, he settled on a place inside a wall. Now `Plan.knows` compares what he sees with the map. In 90 tries with a wrong idea of it: where 88% or more of it fitted he was at most 110 mm out, and from 190 mm out it was 85% or less.
+- **After 20 s of standing still he isn't out any more,** so his lidar stops and he loses his place. While he waits he looks a little to each side every 8 s.
+- **One of ROS 2's programs answered too late when the Mac was busy, and it doesn't try again by itself.** The trial asks it to.
+- **Somebody right behind him in a dead end, who waits for him to move, keeps him there.** He won't touch them, there's no room to turn, and after a minute or two he gives up. He should then say something: `done` is "gave up", for order 40.
+
+**What the trial can't say:**
+
+- Its lidar sees every chair leg. Thin, dark, shiny and glass things are for a real one.
+- The doors were bare openings, and the floor was flat, without thresholds. A real door that stands open takes some of its frame's width.
+- Somebody told him roughly where he was at the start, to about 10 cm and 6 degrees. Starting from his charger would do the same.
+- One home, invented, on one floor, and one walk round it.
 
 ## Hearing and voice: the trial
 

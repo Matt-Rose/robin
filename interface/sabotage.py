@@ -956,6 +956,25 @@ SABOTAGE: list[Rule] = [
         "raise",
     ),
     (
+        "where he was counts as where he is",
+        WAY,
+        "if own := self._own.place(on_map.at):",
+        "if own := self._own.place(self._own.newest):",
+    ),
+    (
+        "the map lies as he did when he began",
+        WAY,
+        "turned = there.heading - then.heading",
+        "turned = 0.0",
+    ),
+    ("he's never lost", WAY, "self.fits(scan, place) >= KNOWS", "True"),
+    (
+        "seeing nothing means that he's lost",
+        WAY,
+        "if far is None or far == math.inf:\n                continue",
+        "if far is None or far == math.inf:\n                far = 9.0",
+    ),
+    (
         "what the gyro says late is lost",
         WAY,
         "            by = said - self._used\n",

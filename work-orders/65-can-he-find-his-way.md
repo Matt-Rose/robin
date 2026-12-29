@@ -1,6 +1,6 @@
 # 65 — Can he find his way? A trial, on the Mac
 
-Status: in progress
+Status: done
 Component: Interface
 Grade: opus
 Size: L
@@ -63,6 +63,17 @@ ROS 2's mapping and navigation run on the owner's Mac, make a map of an invented
 - **A fault of ours that only a long walk showed:** the little that he turned between the gyro's last message and the wheels' was dropped each time. It came to 47 degrees and 3.6 m in one walk. Short tests had passed.
 - **Next:** slip, drift, delay and gaps, then Nav2 to the five places, then things that move.
 
+**29 Dec 2026:** all of that is done, and is in the outcome. The trips didn't begin at random places, but each where the last one ended.
+
 ## Outcome
+
+**He can find his way, in simulation.** 108 trips of 108 to the five places, 18 at least to each, with everything above except the delay, and no part of him touched anything. 95 in 100 of the map's marks are within 30 mm of the truth, and the worst is 50 mm out.
+
+- **The longest delay is about 90 ms each way,** and not 0.3 s: his own requests last 0.28 s, so that he stops when the Mac goes quiet. Gaps of 0.3 s are fine.
+- **The narrowest door is 600 mm.** At 560 he mostly gives up.
+- **The Mac is enough:** 0.6 to 0.9 GB and 0.4 of a core, and his hearing and voice are hardly slower beside it.
+- **What went wrong most:** he stood still for good after somebody had stood close, because the safety controller remembered them. Now he backs off and looks again.
+
+The figures, and what the trial can't say, are in `interface/README.md`, "Finding his way: the trial". Why it's done this way: `decisions.md` 54. The owner's review is still to come.
 
 ## Verdict

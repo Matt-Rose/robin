@@ -9,7 +9,7 @@ Times are the Pi's.
 import math
 from bisect import bisect_right
 from collections import deque
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 
 from robin.body.shape import LIDAR, TRACK
@@ -17,6 +17,8 @@ from robin.body.wire import HIMSELF, NOTHING, Gyro, Slice, Wheels
 
 BEAMS = 500  # in a scan. The lidar takes that many in a turn
 GAP = 0.1  # s between two of the gyro's. Over a longer one it may have started afresh
+FITS = 0.05  # m. What he sees may be this far from what's on the map, or twice that
+KNOWS = 0.87  # the share of what he sees that fits, when he's where he thinks he is
 KEPT = 2.0  # s of where he was, for readings that come late
 
 
@@ -202,3 +204,68 @@ def eye(place: Place) -> tuple[float, float]:
     ahead, left = LIDAR[0] / 1000, LIDAR[1] / 1000
     cos, sin = math.cos(place.heading), math.sin(place.heading)
     return place.x + ahead * cos - left * sin, place.y + ahead * sin + left * cos
+
+
+class OnTheMap:
+    """Where he is on a map, at any moment. ROS 2 says it now and then, about a moment
+    that has passed, and his own reckoning says how he has moved since."""
+
+    def __init__(self, reckoning: Odometry) -> None:
+        self._own = reckoning
+        self._from: tuple[Place, Place] | None = None  # the same moment, by each
+
+    def told(self, on_map: Place) -> None:
+        if own := self._own.place(on_map.at):
+            self._from = on_map, own
+
+    def place(self, at: float) -> Place | None:
+        own = self._own.place(at)
+        if not own or not self._from:
+            return None
+        there, then = self._from
+        turned = there.heading - then.heading
+        c, s = math.cos(turned), math.sin(turned)
+        x, y = own.x - then.x, own.y - then.y
+        return Place(
+            at, there.x + x * c - y * s, there.y + x * s + y * c, own.heading + turned
+        )
+
+
+class Plan:
+    """What's drawn on a map, to see whether he's where he thinks he is. ROS 2 doesn't
+    say when he's lost: it goes on naming a place."""
+
+    def __init__(self, marks: Iterable[tuple[float, float]]) -> None:
+        """`marks`: in m, the middle of each cell with something in it."""
+        self._near = {
+            (i + a, j + b)
+            for i, j in (self._cell(x, y) for x, y in marks)
+            for a in (-1, 0, 1)
+            for b in (-1, 0, 1)
+        }
+
+    @staticmethod
+    def _cell(x: float, y: float) -> tuple[int, int]:
+        return round(x / FITS), round(y / FITS)
+
+    def knows(self, scan: Scan | None, place: Place | None) -> bool:
+        """Is he where he thinks he is? Tried 90 times with a wrong idea of it: at 0.88
+        or more he was at most 110 mm out, and from 190 mm out it was 0.85 or less.
+        Somebody close by covers a lot, so once isn't enough to call him lost."""
+        if scan is None or place is None:
+            return False
+        return self.fits(scan, place) >= KNOWS
+
+    def fits(self, scan: Scan, place: Place) -> float:
+        """The share of what he sees that's on the map, if he's there. People and moved
+        chairs aren't on it, so it's never quite 1."""
+        x, y = eye(place)
+        seen = found = 0
+        for i, far in enumerate(scan.far):
+            if far is None or far == math.inf:
+                continue
+            a = place.heading - math.pi + i * math.tau / len(scan.far)
+            seen += 1
+            at = self._cell(x + far * math.cos(a), y + far * math.sin(a))
+            found += at in self._near
+        return found / seen if seen else 0.0

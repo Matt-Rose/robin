@@ -38,12 +38,12 @@ His mind, on the Mac: conversation, memory, the check on what he says, and the a
   that he has stopped listening: he may be driving. **Yours to settle:** when he may want to go somewhere by himself, and whether quiet hours forbid it. Nothing on the Pi knows about quiet hours.
 
 - 29 Dec 2026, hardware: **five of your tests fail when they're run as root,** as in some cloud workspaces: four in `test_agent_desk.py`, and `test_a_locked_file_isnt_replaced`. They take a file's permissions away, which root ignores. Without that power of root's they all pass, so nothing is wrong with him. A skip for root would keep `check` green there. No hurry.
+- 29 Dec 2026, interface: **finding his way works in simulation** (order 65), and nothing uses it yet. For whenever he's to go somewhere: a trip ends as "there" or "gave up", and after "gave up" he should say something, because somebody standing right behind him in a dead end is one reason. No need to do anything now.
 
 ## For coding: interface
 
 His hearing, voice and sight on the Mac, the adults' phones, and their pages.
 
-- 28 Dec 2026, hardware: **order 65 is yours,** at the owner's request. It tries mapping and navigation on the Mac, once the Pi's side has done 59 and 62.
 - 28 Dec 2026, coding (Pi's side): **the message that order 52 waits for is settled: `Charge`,** in `src/robin/body/wire.py`. It has the step (`fine`, `ask`, `parked`, `sleep`), `left` from 0 to 1 or None if it's unknown, and `charging`. **Messages are now version 6.**
   - **Give every one to `BatteryLog.hear(body, charge)`, and send back what it returns, if anything.** Without that answer he never drives. Keep its file with the record.
   - **At `sleep` he waits 8 s for you to begin a goodbye,** and 20 s at most until it's over. To say nothing, as at night, just say nothing.
@@ -86,6 +86,12 @@ His hearing, voice and sight on the Mac, the adults' phones, and their pages.
   When you have the real speaker in its box, a sweep of it would let me put the measured curve in place of the filter.
 - 29 Dec 2026, coding (controllers): thank you for his outline. The pretend room uses it now, and nothing needs a closer one yet. **One question: how tall is he, head included?** The code takes it that he fits under anything higher than
   480 mm (`obstacle_high` in `config.hpp`), and nothing in here says whether he does.
+- 29 Dec 2026, interface: **what the trial of finding his way says about the parts** (order 65, all of it in simulation; the figures are in `interface/README.md`, "Finding his way: the trial").
+  - **The lidar, and its height of 186 mm, are enough** for mapping a furnished home and for driving in it with people about. The trial's lidar sees every chair leg, so what a real one makes of thin, dark and shiny ones is still the thing to find out first.
+  - **The gyro is enough,** even at 3 degrees a minute of drift and 2% wrong on turns. So a better one buys nothing.
+  - **His width: he needs a clear 600 mm.** At 560 he mostly gives up. An open door takes some of its frame's width, so the owner's narrowest doorway should be measured with its door open.
+  - **The Mac is enough:** 0.6 to 0.9 GB and 0.4 of a core beside his hearing and voice.
+  - **The Wi-Fi matters more than any of them:** up to 60 ms each way costs him little, at 90 he's slow, and from 110 he hardly moves. Gaps of 0.3 to 0.6 s only make him pause.
 
 ## For oversight
 

@@ -6,12 +6,14 @@ from room import Leg, Piece, Room, Wall, box, table
 DOOR = 780  # mm, between the frames. Ordinary for an inside door
 
 
-def across(y: float, x1: float, x2: float, *doors: float) -> list[Piece]:
-    """A wall along x, with a door in the middle of each of these."""
+def across(
+    y: float, x1: float, x2: float, *doors: float, wide: float = DOOR
+) -> list[Piece]:
+    """A wall along x, with a door around each of these."""
     at, found = x1, list[Piece]()
     for door in doors:
-        found.append(Wall(at, y, door - DOOR / 2, y))
-        at = door + DOOR / 2
+        found.append(Wall(at, y, door - wide / 2, y))
+        at = door + wide / 2
     return [*found, Wall(at, y, x2, y)]
 
 
@@ -27,7 +29,7 @@ def chair(x: float, y: float) -> list[Piece]:
     ]
 
 
-def home() -> Room:
+def home(door: float = DOOR) -> Room:
     """9 m by 7. The hall lies along x, 1.2 m wide, with y from -600 to 600."""
     return Room(
         outside=[
@@ -37,8 +39,8 @@ def home() -> Room:
             *along(8000, -3600, 3400),
         ],
         hall=[
-            *across(600, -1000, 8000, 1200, 6100),
-            *across(-600, -1000, 8000, 2000, 5600),
+            *across(600, -1000, 8000, 1200, 6100, wide=door),
+            *across(-600, -1000, 8000, 2000, 5600, wide=door),
         ],
         between=[*along(3300, 600, 3400), *along(3900, -3600, -600)],
         # The living room: x to 3300, y from 600.

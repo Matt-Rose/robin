@@ -6,7 +6,17 @@ import pytest
 
 from robin.body.shape import LIDAR, TRACK
 from robin.body.wire import HIMSELF, NOTHING, Gyro, Slice, Wheels
-from robin.interface.way import BEAMS, KEPT, Odometry, Scan, Turns
+from robin.interface.way import (
+    BEAMS,
+    KEPT,
+    Odometry,
+    OnTheMap,
+    Place,
+    Plan,
+    Scan,
+    Turns,
+    eye,
+)
 
 TURN = 1.0  # rad/s
 STEP = 360 / BEAMS
@@ -185,3 +195,79 @@ def test_a_turn_waits_for_the_wheels_and_a_stale_one_goes() -> None:
         t.add(s)
     o.wheels(wheels(7, 0, 0))
     assert [round(x.at, 1) for x in t.ready()] == [6.6, 6.7]
+
+
+# ---- on a map ----
+
+
+def test_where_he_is_on_the_map_goes_on_between_two_answers() -> None:
+    """He drives 1 m a second along his own x, which is the map's y."""
+    o = Odometry()
+    m = OnTheMap(o)
+    for i in range(21):
+        o.wheels(wheels(i / 20, 50 * i, 50 * i))
+    assert m.place(1) is None  # nobody has said yet
+    # The answer is about half a second ago.
+    m.told(Place(0.5, 3, 4, math.pi / 2))
+    p = m.place(1)
+    assert p and (p.x, p.y, p.heading) == pytest.approx((3, 4.5, math.pi / 2))
+
+
+def test_an_answer_about_long_ago_changes_nothing() -> None:
+    o = Odometry()
+    m = OnTheMap(o)
+    for i in range(round(3 * KEPT * 20)):
+        o.wheels(wheels(i / 20, 0, 0))
+    m.told(Place(0.1, 3, 4, 0))
+    assert m.place(o.newest) is None
+
+
+def room() -> Plan:
+    """4 m by 3, with nothing in it. He may be anywhere."""
+    x = [i / 40 for i in range(161)]
+    y = [i / 40 for i in range(121)]
+    return Plan(
+        [(a, b) for a in x for b in (0, 3)] + [(a, b) for a in (0, 4) for b in y]
+    )
+
+
+def seen_from(place: Place) -> Scan:
+    """What his lidar sees in that room."""
+    x, y = eye(place)
+    far: list[float | None] = []
+    for i in range(BEAMS):
+        a = place.heading - math.pi + i * math.tau / BEAMS
+        c, s = math.cos(a), math.sin(a)
+        far.append(
+            min(
+                ((4 if c > 0 else 0) - x) / c if abs(c) > 1e-9 else math.inf,
+                ((3 if s > 0 else 0) - y) / s if abs(s) > 1e-9 else math.inf,
+            )
+        )
+    return Scan(place.at, tuple(far))
+
+
+def test_he_can_tell_that_hes_lost() -> None:
+    really = Place(0, 1.2, 1, 0.4)
+    scan = seen_from(really)
+    assert room().fits(scan, really) > 0.99
+    assert room().knows(scan, really)
+    assert not room().knows(scan, Place(0, 1.6, 1.3, 0.4))
+    assert not room().knows(scan, Place(0, 1.2, 1, 0.8))
+
+
+def test_somebody_beside_him_doesnt_make_him_lost() -> None:
+    """They cover 30 degrees of what he sees."""
+    really = Place(0, 1.2, 1, 0.4)
+    far = list(seen_from(really).far)
+    far[100 : 100 + BEAMS // 12] = [0.5] * (BEAMS // 12)
+    assert room().knows(Scan(0, tuple(far)), really)
+
+
+def test_what_he_doesnt_see_says_nothing() -> None:
+    really = Place(0, 1.2, 1, 0.4)
+    far = list(seen_from(really).far)
+    far[:200] = [None] * 100 + [math.inf] * 100
+    assert room().fits(Scan(0, tuple(far)), really) > 0.99
+    assert not room().knows(Scan(0, (None,) * BEAMS), really)
+    assert not room().knows(None, really) and not room().knows(seen_from(really), None)

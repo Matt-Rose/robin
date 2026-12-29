@@ -769,3 +769,14 @@ The owner asked on 28 Dec 2026 for him to ask for a charge now, typed to. How he
 - **At night he goes without a word,** unless he's in the middle of answering an adult or somebody in trouble.
 - **Whether he has mentioned it is judged by a few plain words.** Loose ones were tried first, and "whisk the batter" counted. A miss costs one repeat, a false match the message.
 - **Accepted: the phones hear nothing.** If nobody is in the room when he asks, nobody knows until they next talk to him, or see the light on his tail.
+
+## 54. He finds his way with ROS 2 on the Mac, and says himself when he's lost
+
+The owner approved trying ROS 2 on 28 Dec 2026. The rest is proposed, made in work order 65. The figures are in `interface/README.md`, "Finding his way: the trial".
+
+- **ROS 2 keeps an environment of its own,** because its Python is 3.12 and his is 3.14. One small program passes things between the two, so nothing else of his knows about ROS 2, and `check` doesn't need its 3.1 GB.
+- **He backs off when he can't get on, and never turns on the spot for it.** ROS 2's own way does both. Backing off is what makes the safety controller look again (22), and his tail swings out when he turns. Rejected: loosening what the safety controller remembers.
+- **Whether he's lost is judged by how much of what he sees is on the map.** ROS 2's own measure of how sure it is was no help: it was sure, and inside a wall.
+- **Accepted: with somebody close behind him in a dead end, he gives up.** Anything else would mean touching them.
+- **Accepted: he goes nowhere when the Mac is more than about 100 ms away.** Longer-lasting requests would carry him further after the Wi-Fi has gone (43).
+- **Learnt: 56 trips of 56 were too few.** The next 52 had a fault that came once in some twenty trips, and then for good. It was the pretend person's, but it could have been his.
