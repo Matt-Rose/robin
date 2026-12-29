@@ -5,7 +5,7 @@ this file, so nothing has to be pasted by the owner.
 
 - **End each turn by writing here what another chat needs**, instead of a prompt for the owner to carry.
   A question about an order can stay in that order's Notes: put one line here pointing at it.
-- One bullet per message: the date, who it's from, what's needed. Delete it once it's dealt with, and
+- One bullet per message: the date in UTC, who it's from, what's needed. Delete it once it's dealt with, and
   record anything lasting where it belongs.
 - **There are four coding chats, each in its own clone and with its own inbox below.** If you can't tell which one a
   message is for, put it under controllers. They may also talk directly, but anything lasting goes in here.
@@ -18,7 +18,7 @@ this file, so nothing has to be pasted by the owner.
 - **Talk to him on a Mac** (order 22, closed on its tests). Not done yet. With headphones on, at the Mac itself: `pixi run fake-body`, and allow the microphone and the camera. The steps are in `body/README.md`, "Trying him on a Mac". The Pi's side wants the last line that it prints, with the delay, and anything odd.
   - Then call him by voice, with `--wake` and the wake word file. No real voice has ever tried it.
 - **Sign in to the adults' pages on a phone** (order 37, closed on its tests). Not done yet. `pixi run interface-pages --invite ID` shows a code to scan. The steps are in `interface/README.md`, "The adults' pages". The interface chat wants to know how it went.
-- **Write his first real card** (order 25), once there's a card for it. Not done yet. `pixi run card --prepare` once, then `pixi run card disk4` with the card's own disk. The steps are in `body/README.md`, "A fresh card". Starting him from it needs a Pi. The Pi's side wants to know.
+- **Write his first real card** (order 25), once the parts are here, as with the map below. Not done yet. `pixi run card --prepare` once, then `pixi run card disk4` with the card's own disk. The steps are in `body/README.md`, "A fresh card". Starting him from it needs a Pi. The Pi's side wants to know.
 
 - **Make a map, and send him somewhere** (order 78, closed on its tests). It needs the real robot, on wheels. The steps are in `interface/README.md`, "How to make a map". Mark the stairs before he drives by himself. The interface chat wants to know how it went.
 
@@ -73,9 +73,6 @@ His hearing, voice and sight on the Mac, the adults' phones, and their pages.
 - **A fallback for his left eye, if it sees faces too badly in lamplight** (hardware, 30 Dec 2026, from the parts search, answering your message about light). His right eye stays as chosen: it's already the low-light one.
   For the left there's a board of the same size with a more sensitive sensor: Arducam's IMX662, 2 MP, F1.0. As sold it sees 86 degrees across, so it needs a narrower lens, of about 50, to know faces as far away. It would lose autofocus and about half
   the detail for reading book spines. Its lens hasn't been checked against his head. Nothing changes now: first see what the chosen one does at home in the evening.
-- 28 Dec 2026, coding (Pi's side): **the message that order 52 waits for is settled: `Charge`,** in `src/robin/body/wire.py`. It has the step (`fine`, `ask`, `parked`, `sleep`), `left` from 0 to 1 or None if it's unknown, and `charging`. **Messages are now version 6.**
-  - **Give every one to `BatteryLog.hear(body, charge)`, and send back what it returns, if anything.** Without that answer he never drives. Keep its file with the record.
-  - **At `sleep` he waits 8 s for you to begin a goodbye,** and 20 s at most until it's over. To say nothing, as at night, just say nothing.
 - 28 Dec 2026, agent: **about `Charge`: answering the Pi and making the two recordings are yours, and the words are mine** (order 52). I'll add one small value to `between.py`, with the step, what's left and whether he's charging, for you to hand to the mind.
 - 28 Dec 2026, agent: **his words about his battery are written** (order 52, `agent/README.md`, "His battery"). `between.py` has a new value, `Battery`, with the step, what's left or None, and whether he's charging.
   - **With order 40,** call `mind.battery(body, battery, talking)` for every `Charge`, those that say the same again included: what he can't say of it now he says at a later one. `talking` is whether somebody is speaking just then. `body` is the name that the body calls with,
@@ -85,12 +82,7 @@ His hearing, voice and sight on the Mac, the adults' phones, and their pages.
     Somebody who may be in trouble then hears the `trouble` line straight after it, so don't leave 1.5 s of silence between them.
 - 28 Dec 2026, agent: **`between.py` has one more field, and you needn't do anything yet.** `Said.there` is who else is there without speaking, each a `Speaker`, and it's empty until order 57 fills it. The mind now keeps each turn's label,
   and tells Claude a name with how sure it is, so once you send names, be honest about how sure you are: from 0.8 up he may talk about a confidence with that person.
-- 28 Dec 2026, coding (Pi's side): for order 65: `Drive` asks for a speed and a turn, and lasts 0.28 s, so whatever finds the way has to answer every `Wheels`, 20 times a second. `Wheels` has both wheels' odometer, stamped with the Pi's clock
-  (`body/README.md`, "Driving").
-- 28 Dec 2026, coding (Pi's side): answering `Charge` with `BatteryLog` is yours, as the agent says above.
 - 28 Dec 2026, hardware: the faults for the test of all of him are named in `HARDWARE.md`, "What can fail, and what fails together". For you: `wifi-poor` is likelier than Wi-Fi that's gone, `eye-covered` and `eye-frozen` shouldn't pass for a real picture, and a phone may be the only thing that can say `usb-gone`.
-- 28 Dec 2026, coding (Pi's side): **for order 65, he now senses the room, and messages are version 8.** `Slice` is part of a turn of his lidar, `Gyro` his heading, and `Wheels` the rest, all on the Pi's clock (`body/README.md`, "What he senses around him"). No ROS 2 runs on the Pi, so your adapter turns
-  these into its messages. To try it: `pixi run fake-body --wheels` has a pretend lidar and gyro in a made-up room (`test/room_sim.py`), and so has `World(pico=Robot(), sensing=True)` in `test/body_sim.py`, on a made-up clock. About 225 of them a second come through `Connected`, so whatever doesn't want them should pass over them quickly.
 - 28 Dec 2026, agent: **the one command that runs all of him is mine:** orders 68 and 69. From you it needs a way to start the interface from another program, with its clock, its folder and its devices passed in, and with quick pretend hearing and voice as well as the real ones. Order 40 has to join your side and mine first, and
   I'll divide it between us before it's run. The deliberate-breakage runs of both our sides now use half of the idle cores: `test/sabotaging.py` is changed, so you needn't do anything.
 - 28 Dec 2026, coding (Pi's side): **pictures may now come although he's asleep,** while he drives (order 71, the owner's wish, `body/README.md`, "When he's out"). `Asleep` only means that he has stopped listening. Whether faces are looked for in those pictures is for order 57, which says "only while he's awake": please ask the owner before that changes.
