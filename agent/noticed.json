@@ -185,7 +185,6 @@
  "a near miss of two people": "test_agent_private.py::test_the_file_and_the_field_are_named",
  "a new start makes him say it twice": "test_agent_battery.py::test_a_new_start_does_not_make_him_say_it_twice",
  "a newer record is opened": "test_agent_commands.py::test_a_record_from_a_newer_program_is_left_alone",
- "a nickname is anybody's who's a Mr": "test_agent_dream.py::test_in_whatever_form_claude_gives_that_its_kept_as_it_was_said",
  "a nickname is anybody's who's a grandma": "test_agent_dream.py::test_a_first_name_does_only_if_its_theirs_and_nobody_elses",
  "a nickname is lost if Claude gives more of somebody's name": "test_agent_dream.py::test_in_whatever_form_claude_gives_that_its_kept_as_it_was_said",
  "a nickname is lost if the memory has only their first name": "test_agent_dream.py::test_in_whatever_form_claude_gives_that_its_kept_as_it_was_said",
