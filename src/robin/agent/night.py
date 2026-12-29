@@ -33,7 +33,9 @@ NIGHT = 0.40  # $ that one may cost, with all that came to nothing in it
 # $ that's left in each cap besides, for whoever begins to talk. On a full day a turn in
 # which he looks things up holds 43 cents, and 56 if Claude hasn't read the day yet.
 SPARE = 0.60
-FOR_PAGE = 0.20  # $ of a night: nothing is sorted unless that's left for the page
+# $ of a night: nothing is sorted unless that's left for the page. With 130 long notes
+# Opus could take 21.6 cents.
+FOR_PAGE = 0.22
 TRIES = 3  # at the page, or at somebody's, in one night. At sorting: Store.to_sort
 AGAIN = timedelta(minutes=30)  # after a try that came to nothing
 WAIT = timedelta(minutes=15)  # when Claude can't be reached, or there's no money
@@ -140,12 +142,20 @@ class Dream:
         """May it go on? What couldn't be sorted waits for another night. He still has
         it in mind till then, as something new."""
         while new := self._store.to_sort(today, dream.AT_ONCE, TRIES):
-            older = await self._older(today, new)
-            people = self._known(today, new)
-            asked = dream.to_sort(
-                today, new, older, people, self._adults, self._prompts.sort, self._model
-            )
-            if self._left(today) - at_most(asked.request) < FOR_PAGE:
+            # Fewer, if there isn't room for so many. The oldest of them first, so that
+            # a newer one can still take their place.
+            while True:
+                older = await self._older(today, new)
+                people = self._known(today, new)
+                asked = dream.to_sort(
+                    *(today, new, older, people),
+                    *(self._adults, self._prompts.sort, self._model),
+                )
+                fits = self._left(today) - at_most(asked.request) >= FOR_PAGE
+                if fits or len(new) == 1:
+                    break
+                new = new[: len(new) // 2]
+            if not fits:
                 break
             if not self._free():
                 return False

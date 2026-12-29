@@ -17,14 +17,15 @@ from typing import Any
 import pytest
 from agent_sim import START, USED, PretendClaude, World, done, plainly, uses
 
-from robin.agent import dream, night, put_right
+from robin.agent import dream, models, night, put_right
+from robin.agent.aside import at_most
 from robin.agent.claude import End, Request, Unreachable, Why
 from robin.agent.flags import TODAY, Flag, Source, Subject
 from robin.agent.memory import DAWN, DAY as DAY_HOLDS, morning
 from robin.agent.mind import CARRY_ON
-from robin.agent.models import Usage
+from robin.agent.models import Model, Usage
 from robin.agent.private import load
-from robin.agent.prompts import STAND_IN
+from robin.agent.prompts import STAND_IN, load_prompts
 from robin.agent.purse import KEPT
 from robin.agent.store import (
     Matters,
@@ -879,7 +880,7 @@ def test_one_that_claude_declines_for_nothing_isnt_asked_for_ever(
 def test_what_was_only_interrupted_is_sorted_together_again(make: Make) -> None:
     """One at a time is for what Claude may have declined."""
     w = make()
-    tell(w.store, *(f"Kite {i} flies." for i in range(dream.AT_ONCE)))
+    tell(w.store, *(f"Kite {i} flies." for i in range(5)))
     w.claude.dreams = fails("sort", RuntimeError("stopped"))
     for _ in range(night.TRIES + 1):
         # As if it was another night, with its own money.
@@ -888,12 +889,12 @@ def test_what_was_only_interrupted_is_sorted_together_again(make: Make) -> None:
             dreams(w)
     sent = [len(asked["memories"]) for _, asked in w.claude.dreamt]
     # After that many it may be one of them after all.
-    assert sent == [*[dream.AT_ONCE] * night.TRIES, 1]
+    assert sent == [*[5] * night.TRIES, 1]
 
 
 def test_and_once_more_is_enough(make: Make) -> None:
     w = make()
-    tell(w.store, *(f"Kite {i} flies." for i in range(dream.AT_ONCE)))
+    tell(w.store, *(f"Kite {i} flies." for i in range(5)))
     w.claude.dreams = fails("sort", RuntimeError("stopped"), 1)
     with pytest.raises(RuntimeError):
         dreams(w)
@@ -1073,7 +1074,7 @@ def test_a_page_still_gets_written_when_theres_much_to_sort(make: Make) -> None:
     dreams(w)
     assert w.store.night(TONIGHT).paged
     left = w.store.to_sort(TONIGHT, 999, 1)
-    assert left and max(n.number for n in left) < 400  # the newest came first
+    assert left and max(n.number for n in left) <= 460  # the newest came first
     w.claude.answers("Hello.")
     w.type("Hello.")  # and what's left is in mind as before
     first = json.loads(w.claude.asked[0].messages[0]["content"][0]["text"])
@@ -1081,6 +1082,31 @@ def test_a_page_still_gets_written_when_theres_much_to_sort(make: Make) -> None:
 
 
 # ---- what's in the answers ----
+
+
+def test_he_sorts_fewer_at_once_if_so_many_would_cost_too_much(
+    make: Make, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Or they'd never be sorted at all: the next night is no cheaper."""
+    monkeypatch.setattr(night, "NIGHT", 0.34)  # 40 could take 14 cents
+    w = make()
+    facts = [f"Otis has {n} kites." for n in range(dream.AT_ONCE)]
+    tell(w.store, *facts)
+    dreams(w)
+    sent = [
+        [m["fact"] for m in x["memories"]] for k, x in w.claude.dreamt if k == "sort"
+    ]
+    assert len(sent) > 1 and [f for some in sent for f in some] == facts
+    assert w.store.to_sort(TONIGHT, 99, 9) == [] and w.store.night(TONIGHT).paged
+
+
+@pytest.mark.parametrize("who", models.DREAMS.values(), ids=lambda m: m.name)
+def test_theres_room_for_the_fullest_page(who: Model) -> None:
+    """The longest prompt there is, and as many notes as he's ever sent."""
+    prompt = load_prompts().dreams.page
+    notes = noted(*["Somebody did this or that. " * 5] * (night.NEW + night.LAST + 30))
+    r = dream.to_page(TONIGHT, notes, (), (), "He is nine. " * 100, prompt, who).request
+    assert at_most(r) <= night.FOR_PAGE < night.NIGHT / 1.5
 
 
 def noted(*facts: str, by: str = "Nell") -> list[Note]:

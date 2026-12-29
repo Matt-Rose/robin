@@ -255,7 +255,7 @@ def test_a_paragraph_that_moves_from_one_to_another_counts(a: str, b: str) -> No
         ("OPINION", {"name": "claude-opus-5-6"}),
         ("LOOK", {"thinks": True}),
         ("NOTES", {"effort": "high"}),
-        ("DREAM", {"name": "claude-opus-5-6"}),
+        ("DREAM", {"name": "claude-sonnet-5-6"}),
         ("LINES", {"name": "claude-sonnet-5-6"}),
     ],
 )

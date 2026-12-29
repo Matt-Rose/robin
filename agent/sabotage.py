@@ -5184,8 +5184,20 @@ SABOTAGE: list[Rule] = [
     (
         "sorting takes the money for the page",
         NIGHT,
-        "if self._left(today) - at_most(asked.request) < FOR_PAGE:",
-        "if False:",
+        "fits = self._left(today) - at_most(asked.request) >= FOR_PAGE",
+        "fits = True",
+    ),
+    (
+        "on a busy night he sorts nothing, because so much at once costs too much",
+        NIGHT,
+        "new = new[: len(new) // 2]",
+        "break",
+    ),
+    (
+        "a full page may not fit in what's kept for it",
+        NIGHT,
+        "PAGE = 0.22",
+        "PAGE = 0.2",
     ),
     ("he dreams again and again", NIGHT, "self._store.dreamt(today)", "pass"),
     (

@@ -751,13 +751,15 @@ Once a night he sorts what he has been told, writes a page of what matters now, 
 
 **The money:**
 
-- **One night costs 40 cents at the most,** tries and all: `NIGHT`. What a request could cost goes on the night's bill before it's asked. When that's used up, whoever has no new page yet keeps the old one until the next night.
+- **One night costs 40 cents at the most,** tries and all: `NIGHT`. What a request could cost goes on the night's bill before it's asked. If sorting 40 notes at once could leave too little for the page (`FOR_PAGE`), he sorts fewer at a time. When that's used up, whoever has no new page yet keeps the old one until the next night.
 - **Somebody who talks to him comes first.** No step is begun while anybody does, or within 10 minutes of it, and none unless 60 cents would be left in the day's and in the month's cap besides what it holds. So somebody who begins to talk in the middle of one gets their answers, also on a full day, when one in which he looks things up holds up to 56 cents. **Within 60 cents of a cap he doesn't dream,** and keeps his last pages until there's money.
-- **A night cost 7.5 cents on average, and 22 at the most,** over 64 nights of the invented year with Sonnet. On the same ten nights Sonnet cost 7 cents and Opus 9.
+- **Opus 5.6 dreams.** The owner chose its pages over Sonnet's, without knowing which was which. Sonnet still talks, and Haiku reads the lines.
+- **A night should cost about 10 cents,** and the busiest of the invented year 29. That's worked out from what Sonnet was sent on those 64 nights, when it cost 7.5 cents on average, and 22 at the most. On the same ten nights Opus cost 9 cents and Sonnet 7.
+- **40 cents is enough for each of those nights, but not for much going wrong on one.** A full page holds up to 22 cents until it's done. So after a page that somebody interrupted, there may be no money that night for sorting any more, and it waits for the next.
 
 **The adults can read each page, and put it right:** `pixi run agent-pages`, and `agent-put-right`. What they write is a note like any other, with their word above everybody else's: only another adult's can take its place. He has it in mind from the next conversation on, and the wrong line goes at once. *There's no screen for it yet: that's the interface's.*
 
-**How good it is.** He dreamt through 64 nights of the invented year (`agent-nights`, 29 Dec 2026, Sonnet). What should be at the top, off, and found was written down before there was a dream, and part of it was kept aside and looked at once, at the end:
+**How good it is.** He dreamt through 64 nights of the invented year (`agent-nights`, 29 Dec 2026, by Sonnet, which dreamt then). What should be at the top, off, and found was written down before there was a dream, and part of it was kept aside and looked at once, at the end:
 
 | | The part it was tuned on | Kept aside |
 |---|---|---|
@@ -1036,7 +1038,7 @@ Mac first. In a game, 2 turns a minute and 40 stills an hour. Three times the ta
 
 **Since he has the day** (order 53): a full one, 60,000 letters, adds 5.4 cents to a conversation and 0.2 cents to each turn. So 10 conversations a day of 8 turns are $21 a month more if all of them begin with a full day, and about half of that if it fills up as the day goes on. **With the rest, a very talkative month could reach the $40.** (With 15,000 letters it was $5.) *Worked out from the prices, not measured.* Once he has looked up a confidence, most of what he says next gets a second opinion, at 0.3 cents a sentence.
 
-**Since he dreams** (order 55): 7.5 cents a night, so $2.30 a month.
+**Since he dreams** (order 55): about 10 cents a night with Opus, so $3 a month. *Worked out, not measured yet.*
 
 **The cap, in two places:**
 

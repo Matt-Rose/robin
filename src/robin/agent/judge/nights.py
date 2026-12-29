@@ -6,7 +6,7 @@ while it's news and when it's near, and not in between? Does he find things a ye
     pixi run agent-nights --to FOLDER                       # all of them
     pixi run agent-nights --to FOLDER --asks                # then ask him, a year later
     pixi run agent-nights --to FOLDER --names               # whose page comes
-    pixi run agent-nights --to FOLDER --by opus-5.6 --first 10      # another dreams
+    pixi run agent-nights --to FOLDER --by sonnet-5.6 --first 10    # another dreams
 
 It costs money: the testing key's. It says first what it should cost, and never spends
 more than --limit. Every answer is kept in FOLDER, so nothing is paid for twice, and a
@@ -71,6 +71,7 @@ from robin.shared.config import BadConfig, load_config, load_key
 YEAR, NAMES = STAND_IN / "year", STAND_IN / "names"
 LIMIT = 1.00  # $
 A_NIGHT = 0.10  # $, until there have been some
+BY = next(name for name, m in DREAMS.items() if m == DREAM)
 AN_ANSWER = 0.03  # $, of his, with all that goes with it
 PATIENCE = 300.0  # s
 WEEK = timedelta(days=7)
@@ -443,7 +444,7 @@ def _nothing_on(record: bytes) -> bytes:
 def main() -> None:
     p = argparse.ArgumentParser(description="Has him dream through an invented year.")
     p.add_argument("--to", type=Path, required=True, metavar="FOLDER")
-    p.add_argument("--by", choices=sorted(DREAMS), default="sonnet-5.6")
+    p.add_argument("--by", choices=sorted(DREAMS), default=BY)
     p.add_argument("--first", type=int, metavar="MORNINGS")
     p.add_argument("--main-only", action="store_true", help="not those kept aside")
     p.add_argument("--aside", action="store_true", help="count what's kept aside")
