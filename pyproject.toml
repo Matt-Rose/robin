@@ -2,6 +2,8 @@
 name = "robin"
 version = "0.1.0"
 requires-python = ">=3.14"
+license = "GPL-3.0-or-later"
+license-files = ["LICENSE", "LICENSES/*"]
 dependencies = ["livekit-wakeword==2.2.0", "numpy", "pyserial", "pyusb", "sounddevice"]
 
 [build-system]

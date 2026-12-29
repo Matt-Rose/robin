@@ -3,6 +3,7 @@ robin.joined."""
 
 import shutil
 from collections.abc import Callable
+from contextlib import nullcontext
 from pathlib import Path
 from typing import Any
 
@@ -103,7 +104,7 @@ def test_only_by_himself_does_he_stop_when_an_adult_turns_him_off(
     monkeypatch.setattr(joined, "STAND_IN", private)
     monkeypatch.setattr(joined, "_made_from", made)
     monkeypatch.setattr(joined, "_live", live)
-    joined.live_with_him(["--stand-in", *["--by-itself"] * by_itself])
+    joined.live_with_him(["--stand-in", *["--by-itself"] * by_itself], nullcontext)
     [leave] = leaves
     if not by_itself:
         assert leave is None

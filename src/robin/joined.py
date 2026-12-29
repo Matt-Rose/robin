@@ -33,7 +33,12 @@ from collections.abc import (
     Mapping,
     Sequence,
 )
-from contextlib import contextmanager, nullcontext, suppress
+from contextlib import (
+    AbstractContextManager,
+    contextmanager,
+    nullcontext,
+    suppress,
+)
 from dataclasses import dataclass, field
 from datetime import datetime
 from functools import partial
@@ -358,7 +363,10 @@ PORT = 4747
 MAPS = "maps"  # in the folder where his record is
 
 
-def live_with_him(argv: Sequence[str]) -> None:
+def live_with_him(
+    argv: Sequence[str],
+    stays_awake: Callable[[], AbstractContextManager[None]] = awake,
+) -> None:
     p = argparse.ArgumentParser(
         "agent-live", description="All of him, for whichever of his bodies calls."
     )
@@ -398,7 +406,7 @@ def live_with_him(argv: Sequence[str]) -> None:
     home, claude, phones = _made_from(a.stand_in)
     if a.by_itself and (why := _may_not_begin(folder, home)):
         return at_login.stays(why)
-    with awake():
+    with stays_awake():
         _start(lambda: _live(a, home, claude, phones, folder, leave))
 
 
