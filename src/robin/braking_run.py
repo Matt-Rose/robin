@@ -166,10 +166,10 @@ def ready(
 ) -> None:
     """Powers the motors. By itself, the only stop that it clears is the one that the
     last run ended with. If a person has looked, it also clears what they may have done
-    in moving him, once that's over. Anything else is a fault."""
+    in moving or holding him, once that's over. Anything else is a fault."""
     mine = Hazard.LINK_LOST
     if looked:
-        mine |= DIRECTIONAL | Hazard.STOP_BUTTON
+        mine |= DIRECTIONAL | Hazard.STOP_BUTTON | Hazard.PUSHING
     until = clock() + READY
     while clock() < until:
         link.poll()

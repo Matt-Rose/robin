@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pytest
 from floor_sim import Sensor, World
+from room import Leg, Room
 from safety_sim import Robot
 
 from bench import BenchError
@@ -21,8 +22,8 @@ from bench.floor import (
     answer,
     measure,
 )
-from robin.braking_run import NotReady, Plan, Reading, Readings, record_stop
-from robin.safety_link import State
+from robin.braking_run import NotReady, Plan, Reading, Readings, ready, record_stop
+from robin.safety_link import Hazard, State
 
 FAST = Plan(250, "A", "full", simulated=True)
 BACK = Plan(-100, "A", "full", simulated=True)
@@ -204,6 +205,22 @@ def test_after_he_is_lifted_a_person_has_to_have_looked() -> None:
     w.robot.set("bump_left", 0)
     w.sleep(0.5)
     with pytest.raises(NotReady, match="another reason"):
+        w.stop(FAST)
+    record_stop(w.link, w.sensor, FAST, w.clock, w.sleep, looked=True)
+    assert w.robot.travel > 500, "he drove again"
+
+
+def test_after_somebody_held_him_too() -> None:
+    w = world()
+    w.stop(FAST)
+    ready(w.link, w.clock, w.sleep)
+    w.robot.room = Room(hand=[Leg(w.robot.x - 350, w.robot.y, 30)])  # against his tail
+    for _ in range(50):
+        w.link.drive(0, 0)
+        w.sleep(0.02)
+    assert w.robot.causes == Hazard.PUSHING
+    w.robot.room = None
+    with pytest.raises(NotReady, match="another reason: PUSHING"):
         w.stop(FAST)
     record_stop(w.link, w.sensor, FAST, w.clock, w.sleep, looked=True)
     assert w.robot.travel > 500, "he drove again"
