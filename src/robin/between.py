@@ -193,9 +193,11 @@ class Mouth(Protocol):
     def say(self, sentence: Signed, answers: int | None = None) -> None:
         """Unsigned, if it isn't. Unsayable, before there's any sound.
 
-        `answers` is the `number` of what it answers. It waits while somebody is in the
-        middle of saying something, and if they turn out to have gone on with that one
-        it's dropped. None: he says it unasked, so it doesn't wait."""
+        `answers` is the `number` of what it answers. An answer doesn't begin while
+        somebody is in the middle of saying something, and if they turn out to have
+        gone on with that one it's dropped. Once some of it has been heard he goes on,
+        and what's said meanwhile comes as a Said after it. An answer to anything but
+        the last Said is dropped too. None: he says it unasked, so it doesn't wait."""
         ...
 
     def hush(self) -> None:

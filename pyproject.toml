@@ -148,6 +148,7 @@ py-opencv = { version = "*", build = "headless*" }
 
 [tool.pixi.feature.fake.tasks]
 fake-body = "python test/fake_body.py"
+fake-mind = "python test/fake_mind.py"  # a pretend mind with his real ears and voice, for fake-body to talk to
 
 [tool.pixi.environments]
 default = { features = ["dev", "agent"], solve-group = "default" }

@@ -2,7 +2,7 @@
 
 The half of the program on the Mac that touches the world. It takes in what's said to him, speaks and shows what his mind answers, and sends the adults what his mind tells them. **It doesn't decide what he says, or whom to tell:** that's his mind, `agent/README.md`.
 
-**Status:** he can be typed to. The adults' pages work with a pretend mind, and wait for the real one (orders 37 and 58). He can tell whose face is in a photo (order 56), and which way in the room a place in a picture is (order 63). Nothing uses either yet. His hearing works on made-up speech (order 38), and his voice is made, george and livelier, chosen by the owner by ear for now (order 39). Nothing uses either yet: order 40 joins them to the rest.
+**Status:** he can be typed to, and the adults' pages work. **His hearing, his voice and his eyes are joined up for his mind to use** (order 77), and talk with a pretend mind. The real one joins them in order 40. He can also tell whose face is in a photo (56), which way in the room a place in a picture is (63), and find his way in simulation (65): nothing uses those yet. Nothing here has met a real body, a real voice or a real microphone.
 
 *Guess* marks a number that nobody has measured, and *tried* one from a quick trial.
 
@@ -12,6 +12,7 @@ The half of the program on the Mac that touches the world. It takes in what's sa
 
 - **To the mind:** what somebody said, with a label for who it was and how sure that is: a name, "a child" or "a person". Today only the terminal gives one, from the switches that he was started with. `--adult` gives a fourth label, "an adult", because it doesn't say which one.
 - **From the mind:** his sentences and his looks, through `say.py`. **It says nothing that the mind's check hasn't signed.** It's given something that knows a signature, and asks it about every sentence at the moment it would be said. Nobody can hand it words in any other way, and a test reads every file here for another way out.
+- **What happens to him,** in order, through `Senses.news`: he was called, what was said, what became of each sentence of his, and that he has gone. Below, "All of it together".
 - **What's to be sent,** one message at a time. The record is the mind's: nothing here opens it or knows how it's kept.
 - **The adults' pages** (below) ask for everything through `Desk`: conversations, notes, flags, deletions, settings, faults and held updates. The mind answers, or raises `Cant` with words for an adult. **The pages open neither the record nor the private folder,** and know no setting by name: they draw whatever `Setting`s they're given.
   The real `Desk` is `agent/desk.py`, and the tests here use the pretend one in `test/interface_desk.py`. `ADesk` in `test/crossing.py` holds both to the same tests. Reading is a button, because a browser may fetch a page that nobody looks at.
@@ -21,7 +22,9 @@ The half of the program on the Mac that touches the world. It takes in what's sa
 
 | In `src/robin/interface/` | |
 |---|---|
-| `say.py` | The only way out for his words. Takes only what's signed. In this version they're printed |
+| `say.py` | The only way out for his words. Takes only what's signed. Printed, or in his own voice through a body |
+| `senses.py`, `real.py` | All of it together, for his mind to use. The real models behind it, each in a thread of its own |
+| `stills.py`, `awake.py` | A picture made small enough for Claude. Keeping the Mac awake |
 | `terminal.py` | Somebody who types to him |
 | `hearing.py`, `hearing_models.py` | What was said, and when it ended. The models that it asks |
 | `voice.py`, `voice_models.py`, `kokoro.py` | His voice: which it is, and the effect. The models that make it |
@@ -39,6 +42,52 @@ The half of the program on the Mac that touches the world. It takes in what's sa
 | `interface/sabotage.py` | Breaks each rule here on purpose, and a unit test must notice: `pixi run interface-sabotage`, under a minute. `noticed.json` beside it is written by each run |
 | `src/robin/shared/` | What both sides use: `agent.toml` and the keys, and the log without words |
 | `test/interface_*.py`, `test/**/test_interface_*.py` | A pretend mind, pretend models, and the tests |
+
+## All of it together
+
+`senses.py` is what `Senses` in `between.py` says, over a body's real connection. His mind reads `news()`, says things through the one mouth, and asks for a still. Everything else goes on by itself.
+
+```bash
+pixi run fake-mind DIR      # a pretend mind, with the real ears and voice. It says what to type in another terminal, for fake-body
+```
+
+**To start it from another program,** as orders 40 and 68 do: `HisSenses` takes its clock, its folder, its models and its bodies from outside, and `real_parts` in `real.py` makes the real ones. `test/interface_senses.py` starts it with pretend ones, on a pretend clock.
+
+**Who may speak, and when:**
+
+- **He doesn't begin an answer while somebody is talking.** Once some of it has been heard, he goes on. What's said meanwhile reaches the mind when he has finished, because only his name stops him.
+- **If they hadn't finished, the answer is taken back:** he stops, and the mind gets all of it as one, marked `again`.
+- **If somebody says something else before he has begun,** that answer is dropped, and he answers the new thing.
+- **His name stops him at once.** The Pi does that by itself, and the mind hears which sentences were heard whole, which in part and which not at all.
+- **At most two sentences are with a body at a time,** so little has to be taken back.
+
+**What he does by himself,** in a conversation or not:
+
+| | |
+|---|---|
+| Stays awake | `Stay` every 10 s, only while the mind says that there's a conversation **and still reads the news.** If the mind has died, he falls asleep |
+| How Claude is | To every body, when it changes, when one calls, and every 9 minutes. Not once the mind has stopped reading: a dead mind is no sign that Claude is well |
+| Updates | Each is answered at once. What the adults should hear goes to their phones, silently |
+| Battery, faults, the connection | Each `Charge` is answered and passed on, each `Trouble` goes on the list, and the connection is timed |
+
+- **If the list of versions can't be read, it's left as it is and no update is answered,** because an empty list would let in again what once stopped him. The adults are told, and somebody has to look at `versions.json`. A list of faults, or his battery's notes, is put aside and begun again.
+- **His hearing or his voice crashes:** it's started again after a second, then after twice as long each time, up to a minute. He looks sleepy meanwhile, whatever else he'd show, and the mind is told. The fixed lines still work without his voice.
+- **A body that never says how a sentence ended holds nothing up:** 3 s after it should have, it counts as unknown.
+
+**Pictures.** A still is taken only when the mind asks, **and only while he's awake because somebody said his name.** So none goes to Claude when he drives by himself. That's `still` in `senses.py`, the only place where a picture crosses, and video is dropped where it arrives. A still is made
+smaller first, to the 1,568 tokens that every model takes (about 1460 × 820), or up to 4,784 if there's something to read in it. Whatever the camera wrote beside the picture is left out, and nothing is kept.
+
+**His own part of the delay is about 0.9 s,** and Claude's comes between its two halves. Measured on 29 Dec 2026 over 110 made-up sentences, with his real ears and voice, a real encrypted connection and the Pi's real program, on a Mac that four other programs kept busy:
+
+| | half of them | 19 in 20 | worst |
+|---|---|---|---|
+| from the end of their words until the mind has them | 0.58 s | 0.86 s | 1.45 s |
+| from a checked sentence to its first sound | 0.34 s | 0.42 s | 0.48 s |
+| together | 0.93 s | 1.23 s | 1.76 s |
+
+Most of the first is waiting to be sure that they've finished. `pixi run fake-mind DIR --measure FOLDER` does it again. Never with the Wi-Fi, a real microphone or a real speaker.
+
+**Tried in 3,000 random runs,** with bodies that come and go, people who talk at any moment, and crashes: nothing unsigned was heard, no `stay` was sent outside a conversation, no picture from his video crossed, and every sentence got its answer, in order. `test-all` does them again.
 
 ## Somebody who types
 

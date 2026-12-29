@@ -39,14 +39,225 @@ WHERE = "interface/where.py"
 CHART = "interface/chart.py"
 MEASURE = "interface/measure_lens.py"
 RECORD = "interface/record.py"
+SENSES = "interface/senses.py"
+STILLS = "interface/stills.py"
+AWAKE = "interface/awake.py"
 LINK = "interface/link.py"
 WAY = "interface/way.py"
 COACH = "interface/coaching.py"
 
 # What is broken, the file from src/robin, the original text, and its replacement.
 SABOTAGE: list[Rule] = [
+    # his senses together: what the mind may count on
+    (
+        "aloud: says what isn't signed",
+        SAY,
+        "raise Unsigned\n        line",
+        "pass\n        line",
+    ),
+    ("aloud: an older answer is said", SAY, "or stale or", "or"),
+    (
+        "aloud: talks over people",
+        SAY,
+        "if x.answers is not None and not self.begun and self._talking():",
+        "if False:",
+    ),
+    (
+        "aloud: called by name, he goes on",
+        SAY,
+        "        self.hush()\n        self.finish()\n        self._direction",
+        "        self.finish()\n        self._direction",
+    ),
+    (
+        "aloud: the mind isn't told that it was by name",
+        SAY,
+        "x.by_name = True",
+        "x.by_name = False",
+    ),
+    (
+        "aloud: they went on, and he does too",
+        SAY,
+        "        if self.begun:\n            self.hush()\n",
+        "",
+    ),
+    (
+        "aloud: he waits for ever for a body",
+        SAY,
+        "if not given_up and not lost:",
+        "if True:",
+    ),
+    (
+        "aloud: one that's too long for a message",
+        SAY,
+        "for part in _parts(piece):",
+        "for part in [piece]:",
+    ),
+    ("aloud: a body gets all of it at once", SAY, "< AHEAD", "< 99"),
+    (
+        "aloud: a sentence that crashed counts as heard",
+        SAY,
+        "Heard.PARTLY if x.cut else Heard.WHOLE",
+        "Heard.WHOLE",
+    ),
+    (
+        "aloud: his voice never comes back",
+        SAY,
+        "            self._gone_wrong.set()\n",
+        "",
+    ),
+    ("aloud: he looks well while he isn't", SAY, "self._body.say(SLEEPY)", "pass"),
+    (
+        "aloud: turns a head that somebody holds",
+        SAY,
+        "elif name in LOOKING and not self._moved:",
+        "elif name in LOOKING:",
+    ),
+    (
+        "aloud: one that he had when he went away counts",
+        SAY,
+        "Heard.UNKNOWN if x.number else Heard.NOT",
+        "Heard.WHOLE",
+    ),
+    (
+        "senses: the next words come before the end",
+        SENSES,
+        "            if mouth.busy:\n                return\n            self._later",
+        "            self._later",
+    ),
+    (
+        "senses: people are cut short in an answer",
+        SENSES,
+        "if first.said.again or not mouth.begun:",
+        "if True:",
+    ),
+    (
+        "senses: goes on after they went on",
+        SENSES,
+        "if first.said.again or not mouth.begun:",
+        "if not mouth.begun:",
+    ),
+    (
+        "senses: sleeps before he has said goodbye",
+        SENSES,
+        "if self._sleep and self._here and not mouth.busy:",
+        "if self._sleep and self._here:",
+    ),
+    (
+        "senses: he's kept awake for nobody",
+        SENSES,
+        "if self._stays and not self._attended:",
+        "if False:",
+    ),
+    (
+        "senses: says that Claude is well when nobody knows",
+        SENSES,
+        "if self._health is None or not self._attended:",
+        "if self._health is None:",
+    ),
+    (
+        "senses: a new body isn't told how Claude is",
+        SENSES,
+        "        self._tell_health(body)\n",
+        "",
+    ),
+    (
+        "senses: he isn't kept awake",
+        SENSES,
+        "if self._stays and clock - self._stayed >= STAY:",
+        "if False:",
+    ),
+    (
+        "senses: a picture from his video",
+        SENSES,
+        "if e.still and body is self._here:",
+        "if body is self._here:",
+    ),
+    (
+        "senses: hears with one that isn't awake",
+        SENSES,
+        "        if body is not self._here:\n            return",
+        "        if False:\n            return",
+    ),
+    (
+        "senses: the first stays awake as another is called",
+        SENSES,
+        "self._here.say(wire.Sleep())\n                self._asleep",
+        "self._asleep",
+    ),
+    (
+        "senses: one that goes takes his mouth along",
+        SENSES,
+        "if self._speaks is body:",
+        "if True:",
+    ),
+    (
+        "senses: an update isn't answered",
+        SENSES,
+        "body.say(self._files.versions.hear(body.name, e))",
+        "self._files.versions.hear(body.name, e)",
+    ),
+    (
+        "senses: starts a new list of versions",
+        SENSES,
+        "        versions = None\n",
+        '        versions = Versions(folder / "new.json", clock)\n',
+    ),
+    (
+        "senses: nobody hears about his updates",
+        SENSES,
+        "for words in self._files.versions.look():",
+        "for words in list[str]():",
+    ),
+    (
+        "senses: loses the old list of faults",
+        SENSES,
+        'path.replace(path.with_name(f"{file}.unreadable-{stamp}"))',
+        "path.unlink()",
+    ),
+    (
+        "senses: his battery isn't answered",
+        SENSES,
+        "            body.say(answer)\n",
+        "            pass\n",
+    ),
+    (
+        "senses: he stops in the middle of a sentence",
+        SENSES,
+        "while self._voice().busy and self._parts.clock() < until:",
+        "while False:",
+    ),
+    (
+        "senses: his hearing isn't started again",
+        SENSES,
+        "wait = min(2 * wait, most)\n                while not",
+        "return\n                while not",
+    ),
+    (
+        "senses: a goodbye comes out of another body",
+        SENSES,
+        "if self._here is None and not self._voice().busy:",
+        "if False:",
+    ),
+    (
+        "stills: what the camera wrote goes along",
+        STILLS,
+        'small.save(out, "JPEG", quality=QUALITY)',
+        'small.save(out, "JPEG", quality=QUALITY, exif=picture.getexif())',
+    ),
+    (
+        "stills: costs more than it need",
+        STILLS,
+        "TO_READ if to_read else USUAL",
+        "TO_READ",
+    ),
+    ("awake: goes to sleep all the same", AWAKE, '"-i", "-w"', '"-w"'),
     # only what the check has signed is said
-    ("says anything", SAY, "or not self._signed(sentence)", ""),
+    (
+        "says anything",
+        SAY,
+        "raise Unsigned\n        self._put",
+        "pass\n        self._put",
+    ),
     (
         "a look can be any words",
         SAY,

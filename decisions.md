@@ -804,3 +804,13 @@ Asked for by order 73, from the owner's question about furniture that comes and 
 - **"Not known" isn't "shut", and it's said differently.** Whoever finds the way has to choose what to do about it, and can go and look.
 - **Beyond a metre nothing is called open,** because a zone is about 100 mm high there. **Accepted:** nearer than that, a thin top can still hide in one picture. Ending `open` where he remembers something helps close to, and the rest is for the Mac, which can keep what it was told.
 - **Accepted: what's just above 480 mm isn't called open either,** if it could reach lower than its zone says. He may go round something that he'd just have fitted under.
+
+## 57. His mind hears of everything in one order, and he finishes what people are already hearing
+
+Proposed, made in work order 77. What crosses was agreed with the agent's planner.
+
+- **One line of news, in order,** and not a call for each kind of thing. Whatever became of an answer comes before the next words do, so the mind never has to guess how much of it was heard.
+- **Once people hear an answer, only his name stops it.** What else is said meanwhile waits. Rejected: stopping for any voice, because a television or two children talking to each other would cut him off all day. **Accepted:** somebody who says "no, I meant" without his name has to wait for him.
+- **No conversation outlives the mind.** The interface keeps him awake only while something still reads its news. So if the mind crashes, his ears close within a minute, and nobody has to notice.
+- **A body is given two sentences at most.** More would sound no better, and there would be more to take back.
+- **Learnt: the pretend voice was too kind.** Its pieces were short, and the real one's are longer than one message may be, so his voice crashed at the first real sentence. The pretend one makes long pieces too now.

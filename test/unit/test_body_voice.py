@@ -4,7 +4,8 @@ import math
 from array import array
 
 import pytest
-from body_sim import SimSpeaker, World
+from body_sim import World
+from speaker_sim import SimSpeaker
 
 from robin.body.attention import State
 from robin.body.voice import FULL, MOST, READY, Mouth, loudness

@@ -4,7 +4,7 @@ Status: queued
 Component: Interface
 Grade: opus
 Size: L
-Requires: 40, 65
+Requires: 65, 77
 Gate: none
 
 ## Review item

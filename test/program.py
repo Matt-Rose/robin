@@ -23,6 +23,17 @@ ONLY = {
     "interface/pushover.py": {"httpx2", "logging"},
     "agent/meaning.py": {"onnxruntime"},
     "agent/store.py": {"math", "os", "sqlite3", "time"},
+    "interface/awake.py": {"os", "subprocess"},
+    "interface/real.py": {"concurrent.futures", "robin.interface.say", "time"},
+    "interface/senses.py": {
+        "robin.body.battery_log",
+        "robin.body.faults",
+        "robin.body.gate",
+        "robin.body.mac",
+        "robin.body.versions",
+        "robin.interface.say",  # to hand the mind its mouth, and never to say anything
+    },
+    "interface/stills.py": {"PIL", "io", "math"},
     "interface/terminal.py": {"os", "threading"},
     "interface/way.py": {"bisect", "math", "robin.body.shape"},
     "interface/voice_models.py": {"ctypes", "espeakng_loader", "threading"},
@@ -72,9 +83,13 @@ WAYS_OUT = set(
     "connect_write_pipe tofile save savez savez_compressed savetxt memmap dump "
     "write_wave".split()
 )
+# What has a body say something. They're harmless in themselves, but only his mouth may
+# make one, because it alone asks whether a sentence is signed.
+SPEECH = {"Speak", "Voice", "SpeakEnd"}
 MAY = {  # which files may use one of those
     "interface/hearing_models.py": {"open"},  # to read a model's words
     "interface/link.py": {"open", "write"},  # figures of the connection. No words
+    "interface/stills.py": {"open", "save"},  # a picture, in memory. No words
     "interface/lines.py": {"write_bytes"},  # the fixed lines, for their owner only
     "agent/store.py": {"open"},  # to make the file for its owner only
     "shared/config.py": {"open"},  # to read a key
@@ -85,6 +100,7 @@ MAY = {  # which files may use one of those
 SYSTEM = {
     ("agent/claude.py", "os"): {"environ"},
     ("agent/store.py", "os"): {"open", "close", "O_RDWR", "O_CREAT"},
+    ("interface/awake.py", "os"): {"getpid"},
     ("interface/terminal.py", "os"): {"read"},
     ("joined.py", "sys"): {"argv", "exit"},
     ("shared/config.py", "os"): {"fstat", "getuid"},
@@ -158,6 +174,8 @@ def no_way_out(path: Path, ours: Collection[Path]) -> None:
         match node:
             case ast.ImportFrom():
                 assert "Terminal" not in {a.name for a in node.names}
+                if node.module == "robin.body.wire":
+                    assert not SPEECH & {a.name for a in node.names}, name
                 assert node.module not in ("os", "sys")
             case ast.Name():
                 assert node.id not in FORBIDDEN, f"{name}:{node.lineno}"
@@ -165,6 +183,8 @@ def no_way_out(path: Path, ours: Collection[Path]) -> None:
                 where = f"{name}:{node.lineno}"
                 assert node.attr not in WAYS_OUT - may, where
                 match node.value:
+                    case ast.Name(id="wire"):
+                        assert node.attr not in SPEECH, where
                     case ast.Name(id="os" | "sys" as module):
                         assert node.attr in SYSTEM[name, module], where
                     case _:

@@ -1,0 +1,580 @@
+"""His ears, voice and eyes, for his mind to use: what `Senses` in between.py says.
+
+    senses = HisSenses(parts, files, bodies, looks, made, post)
+    mouth = senses.mouth(signed, names)         # what the mind says things through
+    async with asyncio.TaskGroup() as g:
+        g.create_task(senses.run(mac.next))     # until senses.stop()
+        async for news in senses.news(): ...    # the mind
+
+Everything comes from outside: the clock, the folder, the models, the bodies. So another
+program can start all of it, and a test can run it in no time.
+
+**What it does by itself,** whether or not there's a conversation: answers each body's
+updates and battery, keeps the list of what's wrong with them, and times the connection.
+
+**What it promises the mind,** about order, is in `Senses.news`. What was heard waits in
+`_later` until all that he was saying has been settled, and then goes on.
+
+It decides nothing about what's said. No sound and no picture is written down, and the
+only picture that leaves here is a still that the mind asked for: video is dropped.
+"""
+
+import asyncio
+import re
+from collections import deque
+from collections.abc import AsyncGenerator, Awaitable, Callable, Collection, Mapping
+from dataclasses import dataclass, field, replace
+from datetime import datetime
+from pathlib import Path
+from typing import Protocol
+
+from robin.between import (
+    PERSON,
+    QUIET,
+    Battery,
+    Fault,
+    Gone,
+    Health,
+    News,
+    NoStill,
+    Part,
+    Post,
+    Said,
+    Senses,
+    Signs,
+    Speaker,
+    Step,
+    Still,
+    Unwell,
+    Went,
+    Woken,
+)
+from robin.body import wire
+from robin.body.battery_log import BatteryLog
+from robin.body.faults import Faults
+from robin.body.gate import Picture
+from robin.body.mac import Connected
+from robin.body.versions import Versions
+from robin.interface.hearing import Utterance
+from robin.interface.lines import Made
+from robin.interface.link import EVERY, Link
+from robin.interface.say import AGAIN, Aloud, Apart, Speaks
+
+STAY, STAYS = 10.0, 30.0  # s between two, and what each one buys: the most that it can
+HEALTHY = 540.0  # s between two of Claude's health. A body believes one for 15 minutes
+LOOK = 60.0  # s between two looks at his updates
+PATIENCE = 10.0  # s that the mind may take over one piece of news
+LONGEST = 30.0  # s that `stop` waits for him to finish
+STILL = 8.0  # s that a picture may take
+NAME = re.compile(r"\brob[iy]n\b", re.IGNORECASE)
+
+
+class Hears(Protocol):
+    """robin.interface.hearing.Hearing, or a pretend one."""
+
+    @property
+    def talking(self) -> bool: ...
+    @property
+    def may_go_on(self) -> bool: ...
+    def hear(self, piece: wire.Sound) -> list[Utterance]: ...
+    def forget(self) -> None: ...
+
+
+@dataclass(frozen=True)
+class Parts:
+    """What may crash, or take a while, and how it's done."""
+
+    ears: Callable[[], Hears]  # makes one. It takes seconds
+    voice: Callable[[], Speaks]
+    shrink: Callable[[bytes, bool], bytes]  # a still, and whether it's to be read
+    apart_ears: Apart  # each in a thread of its own
+    apart_voice: Apart
+    apart_eyes: Apart
+    clock: Callable[[], float]  # s, from anywhere. It never goes back
+    now: Callable[[], datetime]
+    crashed: Callable[[BaseException], None]  # for the log
+
+
+@dataclass
+class _Files:
+    """What's kept beside the record. A list of versions that can't be read is left as
+    it is, and no update is answered: an empty one would let in again what stopped him.
+    Of the others only a history is lost."""
+
+    versions: Versions | None
+    faults: Faults
+    battery: BatteryLog
+    lost: list[tuple[str, str]] = field(default_factory=list[tuple[str, str]])
+
+
+def _open(folder: Path, now: Callable[[], datetime]) -> _Files:
+    def clock() -> float:
+        return now().timestamp()
+
+    lost: list[tuple[str, str]] = []
+
+    def again[T](file: str, make: Callable[[Path], T], what: str) -> T:
+        path = folder / file
+        try:
+            return make(path)
+        except Exception:  # whatever is in it, it's no use
+            stamp = f"{now():%Y-%m-%d-%H%M%S}"
+            path.replace(path.with_name(f"{file}.unreadable-{stamp}"))
+            lost.append((f"{file} unreadable {stamp}", what))
+            return make(path)
+
+    try:
+        versions = Versions(folder / "versions.json", clock)
+    except Exception:
+        versions = None
+        lost.append(
+            (
+                f"versions.json unreadable {now():%Y-%m-%d}",
+                "Robin's list of updates can't be read, so none are installed until "
+                "somebody has looked at versions.json beside his record.",
+            )
+        )
+    return _Files(
+        versions,
+        again(
+            "faults.json",
+            lambda p: Faults(p, clock),
+            "Robin's list of past faults couldn't be read, so he has begun a new one. "
+            "What's wrong with him now is still known.",
+        ),
+        again(
+            "battery.json",
+            BatteryLog,
+            "Robin's notes about his battery couldn't be read. He has to be charged "
+            "before he knows how much is left.",
+        ),
+        lost,
+    )
+
+
+@dataclass
+class _Heard:
+    """Words that the mind hasn't been given yet."""
+
+    said: Said
+    ended: float
+    direction: float | None
+
+
+class HisSenses(Senses):
+    def __init__(
+        self,
+        parts: Parts,
+        folder: Path,  # where the record is
+        bodies: Collection[str],  # all that may call
+        looks: Mapping[str, wire.Look],
+        made: Mapping[str, Made],  # his fixed lines, by their words
+        post: Post,
+    ) -> None:
+        self._parts, self._folder = parts, folder
+        self._names, self._looks, self._made = sorted(bodies), looks, made
+        self._post = post
+        self._files = _open(folder, parts.now)
+        self._links = {
+            n: Link(n, folder / "link", parts.clock, parts.now) for n in self._names
+        }
+        self._bodies: dict[str, Connected] = {}  # those that are connected
+        self._here: Connected | None = None  # the one that's awake
+        self._speaks: Connected | None = None  # the one that he speaks through
+        self._news: asyncio.Queue[News | None] = asyncio.Queue()
+        self._later: deque[_Heard | Gone] = deque()
+        self._waits, self._left = False, float("-inf")  # the mind, for news
+        self._stays = self._sleep = False  # a conversation, and one that's just over
+        self._stayed = self._told_health = float("-inf")
+        self._health: Health | None = None
+        self._ears: Hears | None = None
+        self._sounds: asyncio.Queue[tuple[Connected, wire.Sound] | None] = (
+            asyncio.Queue()
+        )
+        self._ears_talking = self._ears_go_on = False
+        self._number = 0
+        self._still: tuple[wire.Eye, asyncio.Future[bytes | str]] | None = None
+        self._mouth: Aloud | None = None
+        self._over = asyncio.Event()
+        self._ready = asyncio.Event()
+
+    # ---- for the mind ----
+
+    def mouth(self, signed: Signs, looks: Collection[str]) -> Aloud:
+        """His one way out. `looks` are the names of those that he was started with."""
+        missing = {*looks} - {*self._looks}
+        if missing or self._mouth is not None:
+            raise ValueError("those aren't his looks" if missing else "he has a mouth")
+        p = self._parts
+        self._mouth = Aloud(
+            signed,
+            self._looks,
+            p.voice,
+            self._made,
+            p.apart_voice,
+            p.clock,
+            lambda: self.talking,
+            self._news.put_nowait,
+            lambda: asyncio.get_running_loop().call_soon(self._flush) and None,
+            p.crashed,
+        )
+        return self._mouth
+
+    async def news(self) -> AsyncGenerator[News]:
+        try:
+            while True:
+                self._waits = True
+                one = await self._news.get()
+                self._waits, self._left = False, self._parts.clock()
+                if one is None:
+                    return
+                yield one
+        finally:
+            self._waits, self._left = False, float("-inf")
+
+    @property
+    def talking(self) -> bool:
+        return self._ears_talking
+
+    @property
+    def may_go_on(self) -> bool:
+        return self._ears_go_on
+
+    def stays(self, awake: bool) -> None:
+        if self._here is None:
+            return
+        self._stays, self._sleep = awake, not awake
+        if awake:
+            self._stay()
+        self._flush()
+
+    async def still(
+        self, left_eye: bool = False, to_read: bool = False
+    ) -> Still | NoStill:
+        body, eye = self._here, wire.Eye.LEFT if left_eye else wire.Eye.RIGHT
+        if body is None:
+            return NoStill("he's asleep")
+        if self._still is not None:
+            return NoStill("he's taking another one")
+        came: asyncio.Future[bytes | str] = asyncio.get_running_loop().create_future()
+        self._still = eye, came
+        body.say(wire.Still(eye))
+        try:
+            async with asyncio.timeout(STILL):
+                got = await came
+        except TimeoutError:
+            return NoStill("it took too long")
+        finally:
+            self._still = None
+        if isinstance(got, str):
+            return NoStill(got)
+        try:
+            small = await self._parts.apart_eyes(
+                lambda: self._parts.shrink(got, to_read)
+            )
+        except Exception as e:
+            self._parts.crashed(e)
+            return NoStill("the picture was damaged")
+        return Still(small, left_eye)
+
+    def wrong(self) -> list[Fault]:
+        zone = self._parts.now().tzinfo
+        return [
+            Fault(
+                name,
+                w.part,
+                w.side,
+                w.seen,
+                w.sure.value,
+                datetime.fromtimestamp(w.since, zone),
+                w.times,
+                w.cannot,
+            )
+            for name in self._names
+            for w in self._files.faults.wrong(name)
+        ]
+
+    def claude(self, health: Health) -> None:
+        self._health = health
+        self._tell_health()
+
+    async def stop(self) -> None:
+        """What he's saying is finished first, if that's ever to be."""
+        until = self._parts.clock() + LONGEST
+        while self._voice().busy and self._parts.clock() < until:
+            await asyncio.sleep(EVERY)
+        self._over.set()
+
+    @property
+    def awake(self) -> bool:
+        """Is one of his bodies?"""
+        return self._here is not None
+
+    # ---- running ----
+
+    async def run(self, call: Callable[[], Awaitable[Connected]]) -> None:
+        """`call` waits for the next body to call in. Until `stop`."""
+        mouth = self._voice()
+        for name, words in self._files.lost:
+            self._post.news(self._parts.now(), name, words, QUIET)
+        async with asyncio.TaskGroup() as g:
+            tasks = [
+                g.create_task(self._answer(call, g)),
+                g.create_task(self._hear_all()),
+                g.create_task(mouth.run()),
+                g.create_task(self._now_and_then()),
+            ]
+            await self._over.wait()
+            for body in list(self._bodies.values()):
+                if body is self._here:
+                    body.say(wire.Sleep())
+                body.close("he's stopping")
+            for t in tasks:
+                t.cancel()
+        for link in self._links.values():
+            link.close()
+        self._news.put_nowait(None)
+
+    async def ready(self) -> None:
+        """Until he can hear and speak."""
+        await self._ready.wait()
+        await self._voice().ready.wait()
+
+    def _voice(self) -> Aloud:
+        if self._mouth is None:
+            raise RuntimeError("he has no mouth yet")
+        return self._mouth
+
+    async def _answer(
+        self, call: Callable[[], Awaitable[Connected]], g: asyncio.TaskGroup
+    ) -> None:
+        while True:
+            body = await call()
+            if body.name in self._links:
+                g.create_task(self._follow(body))
+
+    def _mouth_of(self, body: Connected | None) -> None:
+        self._speaks = body
+        self._voice().here(body)
+
+    async def _follow(self, body: Connected) -> None:
+        if old := self._bodies.get(body.name):
+            self._lost(old)
+        self._bodies[body.name] = body
+        self._links[body.name].here(body.say)
+        if self._speaks is None:
+            self._mouth_of(body)  # so that he can say something unasked
+        self._tell_health(body)
+        try:
+            async for e in body:
+                self._happens(body, e)
+        finally:
+            if self._bodies.get(body.name) is body:
+                self._lost(body)
+
+    def _lost(self, body: Connected) -> None:
+        del self._bodies[body.name]
+        self._links[body.name].gone()
+        if self._speaks is body:
+            self._mouth_of(next(iter(self._bodies.values()), None))
+        if body is self._here:
+            self._asleep(Went.AWAY)
+        self._flush()
+
+    async def _now_and_then(self) -> None:
+        look = 0.0
+        while True:
+            clock = self._parts.clock()
+            for link in self._links.values():
+                link.tick()
+            self._voice().tick()
+            if self._stays and not self._attended:
+                self.stays(False)  # the mind may have died
+            if self._stays and clock - self._stayed >= STAY:
+                self._stay()
+            if clock - self._told_health >= HEALTHY:
+                self._tell_health()
+            if clock >= look and self._files.versions:
+                look = clock + LOOK
+                for words in self._files.versions.look():
+                    self._post.news(self._parts.now(), words, words, QUIET)
+            self._flush()
+            await asyncio.sleep(EVERY)
+
+    @property
+    def _attended(self) -> bool:
+        """Is anybody reading the news?"""
+        return self._waits or self._parts.clock() - self._left < PATIENCE
+
+    def _stay(self) -> None:
+        if self._here and self._attended:
+            self._here.say(wire.Stay(STAYS))
+            self._stayed = self._parts.clock()
+
+    def _tell_health(self, only: Connected | None = None) -> None:
+        if self._health is None or not self._attended:
+            return
+        for body in [only] if only else self._bodies.values():
+            body.say(wire.Claude(wire.Health(self._health.value)))
+        if only is None:
+            self._told_health = self._parts.clock()
+
+    # ---- what a body says ----
+
+    def _happens(self, body: Connected, e: object) -> None:
+        match e:
+            case wire.Woken():
+                self._woken(body, e)
+            case wire.Asleep() if body is self._here:
+                self._asleep(Went.ASLEEP)
+            case wire.Sound() if body is self._here:
+                self._sounds.put_nowait((body, e))
+            case wire.Speaking():
+                self._voice().speaking(e)
+                self._flush()
+            case wire.Pose() if body is self._here:
+                self._voice().moved(e.moved)
+            case wire.NoStill() if body is self._here:
+                self._came(e.eye, e.why)
+            case wire.Trouble():
+                self._files.faults.hear(body.name, e)
+            case wire.Update():
+                if self._files.versions:
+                    body.say(self._files.versions.hear(body.name, e))
+            case wire.Charge():
+                self._charge(body, e)
+            case wire.Pong():
+                self._links[body.name].hear(e)
+            case Picture() if e.still and body is self._here:
+                self._came(e.eye, e.jpeg)
+            case _:
+                pass  # video, and what's around him
+
+    def _woken(self, body: Connected, e: wire.Woken) -> None:
+        mouth = self._voice()
+        if body is self._here:
+            mouth.called(e.direction)
+        else:
+            if self._here:
+                self._here.say(wire.Sleep())
+                self._asleep(Went.ASLEEP)
+            self._mouth_of(None)  # that settles what he was saying, so Gone goes first
+            self._flush()
+            self._mouth_of(body)
+            self._here = body
+            self._stays = self._sleep = False
+            self._sounds.put_nowait(None)
+            body.say(wire.Eyes(wire.Eye.RIGHT))
+            mouth.called(e.direction)
+        self._news.put_nowait(Woken(body.name))
+        self._flush()
+
+    def _asleep(self, how: Went) -> None:
+        if self._here is None:
+            return
+        body, self._here = self._here, None
+        self._stays = self._sleep = False
+        self._sounds.put_nowait(None)
+        if self._still:
+            self._came(self._still[0], "he fell asleep")
+        self._voice().finish()
+        self._later.append(Gone(body.name, how))
+        self._flush()
+
+    def _came(self, eye: str, what: bytes | str) -> None:
+        if self._still and self._still[0] == eye and not self._still[1].done():
+            self._still[1].set_result(what)
+
+    def _charge(self, body: Connected, e: wire.Charge) -> None:
+        if answer := self._files.battery.hear(body.name, e):
+            body.say(answer)
+        if self._here is None and not self._voice().busy:
+            self._mouth_of(body)  # what the mind says about it is for whoever is there
+        step = Step(e.step.value)
+        self._news.put_nowait(Battery(step, e.left, e.charging, body.name))
+
+    # ---- in order ----
+
+    def _flush(self) -> None:
+        """Whatever may go to the mind now, does."""
+        mouth = self._voice()
+        while self._later:
+            first = self._later[0]
+            if isinstance(first, _Heard):
+                if first.said.again or not mouth.begun:
+                    mouth.take_back()
+                elif not mouth.over:
+                    return  # he's in the middle of an answer that people are hearing
+            if mouth.busy:
+                return
+            self._later.popleft()
+            if isinstance(first, Gone):
+                self._news.put_nowait(first)
+                continue
+            self._news.put_nowait(first.said)
+            if self._here and first.said.body == self._here.name:
+                mouth.answering(first.said.number, first.ended, first.direction)
+        if self._sleep and self._here and not mouth.busy:
+            self._sleep = False
+            self._here.say(wire.Sleep())
+
+    # ---- hearing ----
+
+    async def _hear_all(self) -> None:
+        apart = self._parts.apart_ears
+        wait, most = AGAIN
+        told = False
+        while True:
+            try:
+                self._ears = ears = await apart(self._parts.ears)
+                self._ready.set()
+                if told:
+                    self._voice().sleepy(Part.HEARING, False)
+                    self._news.put_nowait(Unwell(Part.HEARING, well=True))
+                    told = False
+                while True:
+                    await self._hear(ears)
+                    wait, _ = AGAIN
+            except Exception as e:
+                self._parts.crashed(e)
+                self._ears_talking = self._ears_go_on = False
+                if not told:
+                    self._voice().sleepy(Part.HEARING, True)
+                    self._news.put_nowait(Unwell(Part.HEARING, well=False))
+                    told = True
+                await asyncio.sleep(wait)
+                wait = min(2 * wait, most)
+                while not self._sounds.empty():
+                    self._sounds.get_nowait()
+
+    async def _hear(self, ears: Hears) -> None:
+        one = await self._sounds.get()
+        if one is None:
+            await self._parts.apart_ears(ears.forget)
+            self._ears_talking = self._ears_go_on = False
+            return
+        body, piece = one
+        said: list[Utterance] = await self._parts.apart_ears(lambda: ears.hear(piece))
+        if body is not self._here:
+            return  # he has gone meanwhile, and what he heard with him
+        self._ears_talking, self._ears_go_on = ears.talking, ears.may_go_on
+        for u in said:
+            self._heard(body, u)
+        self._voice().poke()
+
+    def _heard(self, body: Connected, u: Utterance) -> None:
+        self._number += 1
+        said = Said(
+            u.words,
+            Speaker(PERSON, 1.0),
+            body=body.name,
+            number=self._number,
+            again=u.again,
+            named=bool(NAME.search(u.words)),
+        )
+        last = self._later[-1] if self._later else None
+        if u.again and isinstance(last, _Heard):  # the mind never had the first half
+            self._later.pop()
+            said = replace(said, again=last.said.again)
+        self._later.append(_Heard(said, u.ended, u.direction))
+        self._flush()

@@ -49,6 +49,8 @@ His mind, on the Mac: conversation, memory, the check on what he says, and the a
   that he has stopped listening: he may be driving. **Yours to settle:** when he may want to go somewhere by himself, and whether quiet hours forbid it. Nothing on the Pi knows about quiet hours.
 
 - 29 Dec 2026, interface: **finding his way works in simulation** (order 65), and nothing uses it yet. For whenever he's to go somewhere: a trip ends as "there" or "gave up", and after "gave up" he should say something, because somebody standing right behind him in a dead end is one reason. No need to do anything now.
+- 29 Dec 2026, interface: **order 77 is done, so your half of 40 has all that it needs from here.** `interface/README.md`, "All of it together", says how to start it, and `ASenses` in `test/crossing.py` is what your pretend senses have to do too. Oversight's rule about stills is kept in one place,
+  `still` in `src/robin/interface/senses.py`: only while somebody has called him by name.
 - 29 Dec 2026, interface: **order 78 is written, with your four changes: he finds his way in the real program.** It says how "stop" gets from the page to him within a second, and asks one method of `Desk` of you.
   **69 should wait for 75 as well:** its room has a table, and until 75 he'd keep asking for the way under a low one. 78 needn't: it's as good as order 65 was, and 75 makes both better.
 
@@ -56,13 +58,6 @@ His mind, on the Mac: conversation, memory, the check on what he says, and the a
 
 His hearing, voice and sight on the Mac, the adults' phones, and their pages.
 
-- 29 Dec 2026, oversight, with the owner's agreement, on decision 50 (he may drive, and look, though nobody has said his name): **accepted, and the owner added one rule today about what leaves the house.**
-  1. **Video goes to the Mac whenever his eyes are lit,** driving included, and no further.
-  2. **A still goes to Claude only inside a session that a person opened:** by saying his name, or by starting a game or a longer spell (order 43). It closes on his goodbye, after a time limit, or when everybody has left.
-  3. **Never on his own initiative.** If he drives to charge, or because his mind thought he should move, no picture goes to Claude. The Mac may tell his mind small facts in words instead: something is in his way, somebody is
-     there, the board has changed.
-  **Please enforce it in one place, where a still is handed to Claude,** as the gate does on the Pi, with a test that breaks it, and say in your README where that is. Nothing changes for the Pi's side: its gate and
-  lights stay as decision 50 has them. Delete this once read.
 - 28 Dec 2026, coding (Pi's side): **the message that order 52 waits for is settled: `Charge`,** in `src/robin/body/wire.py`. It has the step (`fine`, `ask`, `parked`, `sleep`), `left` from 0 to 1 or None if it's unknown, and `charging`. **Messages are now version 6.**
   - **Give every one to `BatteryLog.hear(body, charge)`, and send back what it returns, if anything.** Without that answer he never drives. Keep its file with the record.
   - **At `sleep` he waits 8 s for you to begin a goodbye,** and 20 s at most until it's over. To say nothing, as at night, just say nothing.

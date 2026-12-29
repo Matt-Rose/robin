@@ -5,7 +5,7 @@ the pretend one, the real record and the pretend one, and what the adults' pages
 """
 
 import inspect
-from collections.abc import Callable, Collection
+from collections.abc import Awaitable, Callable, Collection
 from datetime import datetime, timedelta
 from enum import StrEnum
 from pathlib import Path
@@ -21,14 +21,24 @@ from robin.between import (
     WAYS,
     Cant,
     Desk,
+    Gone,
+    Heard,
     Kind,
     Message,
     Mouth,
+    News,
+    NoStill,
     Post,
+    Said,
+    Senses,
     Signed,
     Signs,
+    Spoken,
+    Still,
     Trouble,
     Unsigned,
+    Went,
+    Woken,
 )
 
 
@@ -119,6 +129,119 @@ class Why(StrEnum):
 
 def after(seconds: float) -> datetime:
     return START + timedelta(seconds=seconds)
+
+
+class Around(Protocol):
+    """One of his bodies and the people around it, for ASenses. Each of these waits
+    until it has happened, and `news` is all that `Senses.news` has given so far. He's
+    kept awake from the moment that he's called."""
+
+    senses: Senses
+    mouth: Mouth
+    news: list[News]
+
+    def sign(self, words: str) -> Signed: ...
+    async def called(self) -> None: ...
+    async def says(self, words: str) -> None: ...  # until it's in `news`
+    async def goes_on(self, words: str) -> None: ...  # straight after that
+    async def vanishes(self) -> None: ...
+    async def until(self, what: Callable[[], object]) -> None: ...
+
+
+type Happens = Callable[[Around], Awaitable[None]]
+
+
+class ASenses:
+    """`life` runs it with one body that has just connected, and nobody has called."""
+
+    def life(self, folder: Path, what: Happens) -> None:
+        raise NotImplementedError
+
+    def test_a_conversation_goes_in_order(self, tmp_path: Path) -> None:
+        async def f(a: Around) -> None:
+            fits(a.senses, Senses)
+            await a.called()
+            await a.says("what is a snail")
+            [_, said] = a.news
+            assert isinstance(said, Said) and said.number and not said.again
+            assert said.words == "what is a snail" and said.body
+            first, second = a.sign("An animal."), a.sign("It has a shell.")
+            a.mouth.say(first, said.number)
+            a.mouth.say(second, said.number)
+            a.mouth.ask()
+            await a.until(lambda: len(a.news) == 4)
+            spoken = [x for x in a.news if isinstance(x, Spoken)]
+            assert [x.sentence for x in spoken] == [first, second]
+            for x in spoken:
+                assert (x.answers, x.heard) == (said.number, Heard.WHOLE)
+                assert x.after is not None and x.after > 0
+            a.senses.stays(False)
+            await a.until(lambda: a.news[-1] == Gone(said.body, Went.ASLEEP))
+
+        self.life(tmp_path, f)
+
+    def test_if_they_go_on_the_first_answer_isnt_heard(self, tmp_path: Path) -> None:
+        async def f(a: Around) -> None:
+            await a.called()
+            await a.says("what is a snail")
+            assert a.senses.may_go_on
+            first = a.news[-1]
+            assert isinstance(first, Said)
+            await a.goes_on("and a slug")
+            second = a.news[-1]
+            assert isinstance(second, Said) and second.again
+            assert second.number != first.number
+            assert second.words == "what is a snail and a slug"
+            a.mouth.say(a.sign("An animal."), first.number)
+            await a.until(lambda: isinstance(a.news[-1], Spoken))
+            late = a.news[-1]
+            assert isinstance(late, Spoken) and late.heard is Heard.NOT
+
+        self.life(tmp_path, f)
+
+    def test_called_by_name_he_stops(self, tmp_path: Path) -> None:
+        async def f(a: Around) -> None:
+            await a.called()
+            await a.says("what is a snail")
+            said = a.news[-1]
+            assert isinstance(said, Said)
+            for words in ("An animal with a shell, and a foot.", "It's slow."):
+                a.mouth.say(a.sign(words), said.number)
+            await a.called()
+            await a.until(lambda: sum(isinstance(x, Spoken) for x in a.news) == 2)
+            spoken = [x for x in a.news if isinstance(x, Spoken)]
+            assert all(x.by_name and x.heard is not Heard.WHOLE for x in spoken)
+            assert sum(isinstance(x, Woken) for x in a.news) == 2
+
+        self.life(tmp_path, f)
+
+    def test_he_goes_away_in_the_middle(self, tmp_path: Path) -> None:
+        async def f(a: Around) -> None:
+            await a.called()
+            await a.says("what is a snail")
+            said = a.news[-1]
+            assert isinstance(said, Said)
+            a.mouth.say(a.sign("An animal."), said.number)
+            await a.vanishes()
+            await a.until(lambda: isinstance(a.news[-1], Gone))
+            assert a.news[-1] == Gone(said.body, Went.AWAY)
+            assert isinstance(a.news[-2], Spoken)
+            assert isinstance(await a.senses.still(), NoStill)
+            a.mouth.say(a.sign("Hello?"))
+            await a.until(lambda: isinstance(a.news[-1], Spoken))
+            last = a.news[-1]
+            assert isinstance(last, Spoken) and last.heard is Heard.NOT
+
+        self.life(tmp_path, f)
+
+    def test_a_still_only_while_hes_awake(self, tmp_path: Path) -> None:
+        async def f(a: Around) -> None:
+            assert isinstance(await a.senses.still(), NoStill)
+            await a.called()
+            got = await a.senses.still(left_eye=True)
+            assert isinstance(got, Still) and got.left_eye and got.jpeg
+
+        self.life(tmp_path, f)
 
 
 class APost:

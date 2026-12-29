@@ -1,6 +1,6 @@
 # 77 — His ears, voice and eyes, for his mind to use
 
-Status: queued
+Status: done
 Component: Interface
 Grade: opus
 Size: L
@@ -86,7 +86,13 @@ This is what the mind needs. The names are the interface's to choose, and the pl
 
 ## Outcome
 
-<!-- The executor: a short summary, pointing at where the numbers live. -->
+**His ears, voice and eyes are one thing that any mind can use,** if it keeps to `between.py`. With the pretend mind, the Pi's real program and a real encrypted connection, he was called, heard a sentence, answered it, and stopped when he was called by name in the middle.
+
+- **What it does, who may speak when, and what it cost:** `interface/README.md`, "All of it together". Why: `decisions.md` 57.
+- **To use it:** `HisSenses` in `senses.py`, with `real_parts` from `real.py`. `test/interface_senses.py` runs it on a pretend clock, and `ASenses` in `test/crossing.py` is what any pretend senses have to do as well.
+- **3,000 random runs** found one fault, a body that never says that a sentence has ended. It's mended. The real voice found another, at its first sentence.
+- **Left to order 40:** the command that starts all of him, and starting it at login. That's a launch agent of macOS, and putting one in place needs the owner's yes.
+- **Never with** a real body, a real microphone or a person's voice.
 
 ## Verdict
 

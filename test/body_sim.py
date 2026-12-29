@@ -22,7 +22,7 @@ import subprocess
 import sys
 from bisect import bisect_right
 from collections import Counter, deque
-from collections.abc import Callable, Iterable
+from collections.abc import Iterable
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass, field, replace
 from pathlib import Path
@@ -30,6 +30,7 @@ from pathlib import Path
 from head_sim import Head, cfg
 from room_sim import Pose, PretendGyro, PretendLidar
 from safety_sim import Robot
+from speaker_sim import SimSpeaker
 
 from robin.body.around import Fitted, Sensors
 from robin.body.drive import Program
@@ -506,43 +507,6 @@ class SimCameras:
         ready = [p for at, p in self.coming if at <= now]
         self.coming = [(at, p) for at, p in self.coming if at > now]
         return [p for p in ready if p.eye not in self.gone]
-
-
-class SimSpeaker:
-    """Plays what it's given at the right pace. People hear it `late` seconds later."""
-
-    def __init__(self, clock: Callable[[], float], late: float = 0.04) -> None:
-        self._clock = clock
-        self._late = late
-        self.here = True
-        self.heard = b""  # all that it was ever given, less what was stopped
-        self._runs: list[tuple[float, int]] = []  # when each unbroken part begins
-
-    def play(self, data: bytes, /) -> None:
-        now = self._clock()
-        start = now + self._late
-        if self._runs and self._end() > start:
-            at, n = self._runs.pop()
-            self._runs.append((at, n + len(data) // 2))
-        else:
-            self._runs.append((start, len(data) // 2))
-        self.heard += data
-
-    def _end(self) -> float:
-        at, n = self._runs[-1]
-        return at + n / VOICE_RATE
-
-    def _count(self) -> int:
-        since = [(self._clock() - at, n) for at, n in self._runs]
-        return sum(min(max(round(s * VOICE_RATE), 0), n) for s, n in since)
-
-    def played(self) -> int | None:
-        return self._count() if self.here else None
-
-    def stop(self) -> None:
-        unheard = sum(n for _, n in self._runs) - self._count()
-        self.heard = self.heard[: len(self.heard) - 2 * unheard]
-        self._runs.clear()
 
 
 class Port:
