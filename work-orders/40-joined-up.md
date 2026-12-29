@@ -51,7 +51,7 @@ Say "Hello Robin" to the fake body, talk with him, and see him look at things. T
 ## Do not
 
 - Let a child talk to him, except in a supervised experiment: `agent/README.md`, "How we'll know it's good".
-- Spend more than $5 of testing credit.
+- Spend more than $5 of testing credit. **And nothing at all until the planner tells you that the owner has said yes** (asked on 29 Dec 2026). Until then build all of it, and try it with a pretend Claude. Only the runs with the real one wait, and you stop there and say so.
 
 ## Notes
 
@@ -68,6 +68,8 @@ Say "Hello Robin" to the fake body, talk with him, and see him look at things. T
 
 - `interface/README.md`, "All of it together", says how it starts. Left to this order: the one command that starts all of him, and starting it at login. **The launch agent isn't put in place on the owner's Mac without their yes:** build it, try it with the stand-in in a folder of its own, and leave it off.
 - Order 78 gives `HisSenses` one more argument, `legs`. `Going` comes through `legs.tells(mind.went)`.
+- `HisLegs(maps.floor, navigate, clock, keep, crashed)` makes the legs. `maps` is `Maps(<the record's folder>/maps)`, and `keep` is `lambda s: maps.change(maps.here, stands=s)`. `test/interface_legs.py` has a pretend body and finder with no ROS 2, and `test_interface_walking.py` joins them to `HisSenses`.
+- **His first trip takes some 15 s to begin,** while he looks round. So he says something first. `Going` with no `why` comes when he really sets off.
 - **Its part of the delay,** over 110 made-up sentences on a busy Mac, 29 Dec 2026 (half, 19 in 20, worst): from the end of the words to `Said` 0.58, 0.86 and 1.45 s, where 0.40 was expected; from `say` to the first sound 0.34, 0.42 and 0.48 s, the Pi's program included; both 0.93, 1.23 and 1.76 s. No Wi-Fi, microphone or speaker. **With Claude and the check, that's about 3.0 s typically, so the 3.0 s for 19 in 20 will be missed** unless the remedies in "Delay" help. Measure it on a quiet Mac too.
 
 **Sending him somewhere** (order 78, `Legs` and `Going` in `between.py`):
