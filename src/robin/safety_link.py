@@ -267,8 +267,8 @@ class Column:
     # The nearest thing that he'd stop for, 40 to 480 mm above the floor.
     thing: Place | None
     # From here to there, along the middle of the column, the sensor looked at all of
-    # its heights and saw nothing, and he remembers nothing there. `up` is 0. None: not
-    # known, which isn't "shut".
+    # its heights and saw nothing, and he remembers nothing there. DEPTH_DOWN also saw a
+    # floor all the way. `up` is 0. None: not known, which isn't "shut".
     #
     # ONE OF THESE PROVES NOTHING. What's thinner than a tenth of its distance, such as
     # a table's top, can fall between two rows of zones. So a `thing` seen there lately

@@ -306,9 +306,22 @@ SABOTAGE: list[Rule] = [
     (
         "ahead: unseen floor is open",
         AHEAD,
-        "if (uz < 0 && c.x - c.z / uz * ux < cfg.tell_within) it.open = false;",
+        "if (raw == 0 && c.x - c.z / uz * ux < cfg.tell_within) it.open = false;",
         "",
     ),
+    (
+        "ahead: a step down is open",
+        AHEAD,
+        "(raw == 0 || z < -cfg.edge_depth)",
+        "raw == 0",
+    ),
+    (
+        "ahead: open past the last floor",
+        AHEAD,
+        "it.to = fminf(it.to, floor_to);",
+        "",
+    ),
+    ("ahead: a rug shuts the way", AHEAD, "kRug = 20;", "kRug = 0;"),
     ("ahead: his bumper is a thing", AHEAD, "x < cfg.bumper_front + 15 &&", "false &&"),
     ("ahead: open past a thing", AHEAD, "it.to = fminf(it.to, x);", ""),
     (

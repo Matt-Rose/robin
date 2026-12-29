@@ -180,6 +180,24 @@ def test_it_isnt_open_over_a_floor_that_it_cant_see() -> None:
     assert all(is_open(c, 500) for c in found[UP]), "which never looks at the floor"
 
 
+@pytest.mark.parametrize("drop", [100, 180, 400, 3000])
+@pytest.mark.parametrize("edge", [250, 400, 600, 800])
+def test_it_isnt_open_over_a_step_down(edge: int, drop: int) -> None:
+    """Whether the lower floor sends an echo back or is too far down."""
+    step = Step(edge, -2000, edge, 2000, drop)
+    for c in told(asking(Room(step=[step])))[DOWN]:
+        assert not c.open or c.open[1].ahead <= edge
+        assert c.open or drop == 3000, "it's open as far as it saw the floor"
+
+
+def test_a_rug_or_a_rough_reading_doesnt_shut_the_floor() -> None:
+    rug = asking(rug_on=1, rug_x0=300, rug_x1=900, rug_h=10)
+    assert all(is_open(c, WITHIN) for c in told(rug)[DOWN])
+    rough = asking(depth_noise=20)
+    for _ in range(30):
+        assert all(is_open(c, WITHIN) for cs in told(rough, 70).values() for c in cs)
+
+
 def test_a_thing_close_to_the_sensor_isnt_lost() -> None:
     r = asking(hand_on=UP, hand_mm=27)  # level with his axle: 0 ahead
     assert all(c.thing and c.open is None for c in told(r)[UP][:3])

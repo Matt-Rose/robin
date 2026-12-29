@@ -194,10 +194,11 @@ above the floor, so these two are what knows about a table's top. **Nothing here
   - `thing`: the nearest obstacle in it, and how high. An obstacle is what he'd stop for, so 40 to 480 mm high.
   - `open`: from where to where nothing stands, at all the heights that this sensor covers there. It's None if that isn't known, which doesn't mean that it's shut.
 - **`DEPTH_UP` covers from about 140 mm up to 480, and `DEPTH_DOWN` from there down to 40.** So a place is only open for all of him where both say so.
-- **`open` begins about 380 mm ahead for `DEPTH_UP`,** because nearer than that it can't see as high as 480, and about 120 for the other. It ends at 1000 (`tell_within`), or sooner: at a thing, at something that might
+- **`open` begins about 380 mm ahead for `DEPTH_UP`,** because nearer than that it can't see as high as 480, and about 120 for the other. It ends at 1000 (`tell_within`), or sooner: where the floor ends, at a thing, at something that might
   reach into those heights, and at anything that he still remembers there.
 - **One `open` proves nothing about a thin top.** What's thinner than a tenth of its distance can fall between two rows of zones. In the simulator, 3 pictures in 4 call a top of 15 mm open from beyond 500 mm, about half from 385 to
   500, and at 3 heights of 40 none of them shows it from beyond 385. So a `thing` seen lately has to outweigh any number of `open`s. He still stopped 36 mm or more short of every one. The simulator is harsh here: see "The pretend room".
+- **Over a step down it ends at the last floor that `DEPTH_DOWN` saw,** whether or not the lower floor sends an echo back. So `open` from that one also says that there's a floor.
 - **A column isn't open if any of it can't be trusted:** an unsure echo, or no echo where the floor should be, as over a dark floor.
 - **One message for each new picture,** so 15 a second from each sensor, with the time on the Pico's clock. It's sent 5 to 30 ms after the picture came, and never in the tick that took one in, which is the longest kind. One that's too late
   is dropped. A sensor that has gone quiet sends nothing, so watch `number`.

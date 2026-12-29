@@ -53,5 +53,6 @@ Done, 29 Dec 2026, in simulation only. `safety-controller/README.md`, "What's in
 - **How he drives hasn't changed:** the same six random runs, with and without it, agree in every status, place and speed.
 - **The longest loop hasn't grown:** 8.5 ms in the emulator both ways, whose chip is slower than the real one.
 - **What 75 has to know:** one `open` proves nothing about a thin top. The Pi's chat found it called open straight through a table that he stood at, so `open` now also ends at what he remembers.
+- **The code review found two faults, both mended with tests:** a step down whose lower floor sends an echo was called open, and a thin rug or a rough reading cut `open` short.
 
 ## Verdict
