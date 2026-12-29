@@ -1,6 +1,7 @@
 // The decisions. Pure logic: give tick() what the hardware saw, and it says what to do.
 // Called every 5 ms from the firmware's main loop, and from the simulator.
 #pragma once
+#include "ahead.hpp"
 #include "config.hpp"
 #include "lights.hpp"
 #include "memory.hpp"
@@ -115,6 +116,7 @@ class Controller {
   void set_speeds(uint32_t dt);
   size_t write_status(uint32_t now, uint8_t* out);
   size_t write_depth_row(const Inputs&, uint8_t* out);
+  size_t write_ahead(const Inputs&, uint8_t* out);
 
   const Config cfg_;
   State state_ = State::Parked;
@@ -188,6 +190,7 @@ class Controller {
   DepthIn showing_{};
   int showing_from_ = 0;  // the sensor
   int next_row_ = 8;      // 8: none under way
+  bool untold_[kDepth] = {};  // it has a picture that ahead.hpp hasn't described to the Pi
 };
 
 }  // namespace sc

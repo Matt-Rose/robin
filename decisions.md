@@ -794,3 +794,13 @@ Searching by meaning is the owner's, agreed on 27 Dec 2026, and so is trying two
 - **At home he goes on without the model if it breaks. When he's judged, that stops the run.** The same goes for anything else of his that he quietly does without: a pass is for all of him or it's nothing. **Learnt:** a bad sentence whose check came late had counted as stopped, so a slow Mac could have helped him pass.
 - **He has up to 60,000 letters of the day in mind** (the owner, 29 Dec 2026, who found 15,000 and 30,000 too short and left the figure to us). It's the biggest that has been measured. Order 53 found that a bigger day made him about a second slower. Order 54 measured with real talk, and found no such thing up to 60,000. Nobody knows why the two differ.
 - **Accepted: within a few cents of a cap he may say too early that his money has run out,** while other words (3 cents) or notes (8 or more) are being written. Notes are only asked for less money once it's been measured how much they need, because an answer that's cut short three times loses a conversation's notes for good.
+
+## 56. What's in front of him is told in points, not pictures
+
+Asked for by order 73, from the owner's question about furniture that comes and goes, 29 Dec 2026. All of it is proposed.
+
+- **Eight columns from each sensor, each with its nearest obstacle and how far it's open.** Rejected: whole pictures, which the Pi would have to read by rules of its own, and those could drift from the ones that stop him.
+- **It's worked out apart from what stops him,** in a file of its own that nothing else reads, though that repeats a little. So a change made for finding the way can't change a stop.
+- **"Not known" isn't "shut", and it's said differently.** Whoever finds the way has to choose what to do about it, and can go and look.
+- **Beyond a metre nothing is called open,** because a zone is about 100 mm high there. **Accepted:** nearer than that, a thin top can still hide in one picture. Ending `open` where he remembers something helps close to, and the rest is for the Mac, which can keep what it was told.
+- **Accepted: what's just above 480 mm isn't called open either,** if it could reach lower than its zone says. He may go round something that he'd just have fitted under.

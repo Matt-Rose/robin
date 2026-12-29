@@ -131,6 +131,7 @@ struct Config {
   float obstacle_low = 40, obstacle_high = 480;
   float standoff = 50;        // stop this far short of an obstacle
   float approach_decel = 500;
+  float tell_within = 1000;   // ahead of the axle. Further off he doesn't tell the Pi that it's open: a zone is 100 mm high there. Only told
   float edge_depth = 50;      // floor this far below expected counts as missing
   float edge_range = 350;     // ahead of the bumper
   // Remembered obstacles, mm. Chosen in simulation: forward-depth.md

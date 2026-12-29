@@ -63,10 +63,11 @@ void Controller::tick(const Inputs& in, Outputs& out) {
   if (status_in_ >= 20) {
     status_in_ = 0;
     out.pi_tx_n = write_status(in.now_ms, out.pi_tx);
-  } else if (state_ == State::Parked && cmd_.show_depth && link_age_ <= cfg_.link_timeout) {
-    out.pi_tx_n = write_depth_row(in, out.pi_tx);
   } else {
-    next_row_ = 8;
+    const bool linked = link_age_ <= cfg_.link_timeout, show = linked && cmd_.show_depth && state_ == State::Parked;
+    if (!show) next_row_ = 8;
+    if (linked && cmd_.tell_ahead) out.pi_tx_n = write_ahead(in, out.pi_tx);
+    if (show && out.pi_tx_n == 0) out.pi_tx_n = write_depth_row(in, out.pi_tx);
   }
 }
 
@@ -118,7 +119,7 @@ void Controller::read_sensors(const Inputs& in, uint32_t dt) {
     depth_seen_[i] = true;
     depth_count_[i] = d.count;
     depth_age_[i] = quiet_ = 0;
-    fresh[i] = any = unshown_[i] = true;
+    fresh[i] = any = unshown_[i] = untold_[i] = true;
   }
   if (any) look_ahead(in, fresh);
 }
@@ -511,6 +512,39 @@ size_t Controller::write_depth_row(const Inputs& in, uint8_t* out) {
   }
   next_row_++;
   return encode_packet(p, sizeof p, out);
+}
+
+// One message for each new picture, if there's a moment for it before the next one comes. Never in a tick that has just taken
+// a picture in, which is the longest kind.
+size_t Controller::write_ahead(const Inputs& in, uint8_t* out) {
+  int s = -1;
+  for (int i = 0; i < kDepth; i++) {
+    if (depth_age_[i] == 0) return 0;
+    if (depth_age_[i] > cfg_.depth_every) untold_[i] = false;  // too late to be news
+    if (untold_[i] && (s < 0 || depth_age_[i] > depth_age_[s])) s = i;
+  }
+  if (s < 0) return 0;
+  untold_[s] = false;
+  const Ahead a = describe(cfg_, s, in.depth[s].mm, memory_);
+  uint8_t p[kMaxPayload];
+  size_t n = 0;
+  const auto u8 = [&](uint32_t v) { p[n++] = v & 0xFF; };
+  const auto s16 = [&](float v) { const auto i = static_cast<uint16_t>(static_cast<int16_t>(lroundf(v))); u8(i); u8(i >> 8u); };
+  u8(kMsgAhead);
+  u8(kLinkVersion);
+  u8(static_cast<uint8_t>(kDepthPart + s));
+  u8(in.depth[s].count);
+  const uint32_t when = in.now_ms - depth_age_[s];
+  for (int i = 0; i < 4; i++) u8(when >> 8 * i);
+  s16(cfg_.depth[s].x);
+  s16(cfg_.depth[s].y);
+  s16(a.from);
+  for (const Ahead::Column& c : a.column) {  // no obstacle is 0 high, and nothing is open as far as 0, so those mean none
+    for (const float v : {c.x, c.y, c.z}) s16(c.thing ? v : 0);
+    for (const float v : {c.to, c.to_y}) s16(c.open ? v : 0);
+  }
+  static_assert(14 + 8 * 10 <= kMaxPayload, "it fits");
+  return encode_packet(p, n, out);
 }
 
 size_t Controller::write_status(uint32_t now, uint8_t* out) {

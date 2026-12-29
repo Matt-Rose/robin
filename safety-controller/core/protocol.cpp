@@ -96,6 +96,7 @@ bool CommandReader::push(uint8_t byte, Command& out) {
   out.enable = d[4] & 1;
   out.overrule = d[4] & 2;
   out.show_depth = d[4] & 4;
+  out.tell_ahead = d[4] & 8;
   out.ack = d[5];
   out.health = d[10];
   out.left = static_cast<int16_t>(d[6] | (d[7] << 8));

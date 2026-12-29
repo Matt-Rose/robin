@@ -23,8 +23,6 @@ this file, so nothing has to be pasted by the owner.
 ## For coding: controllers
 
 The safety controller, the head controller and the bench.
-- 29 Dec 2026, hardware: **he's 442 mm tall with his head level, and 450 at most,** with it nodded and leaning and an eyebrow up. So 480 for `obstacle_high` is right, with 30 mm to spare. It's in `HARDWARE.md`. I also drove your simulator at table tops 15, 25 and 40 mm thick, with their undersides from 330 to 450 mm up. He stopped about 50 mm short of each one straight on, and 34 mm or more short at up to 60 degrees.
-- 29 Dec 2026, hardware: **order 73 is for you:** what the depth sensors see, also while he drives, because `show_depth` only works while he's parked. The Mac needs it to keep away from low tables that the lidar can't see. It changes nothing about stopping.
 
 ## For coding: Pi's side
 

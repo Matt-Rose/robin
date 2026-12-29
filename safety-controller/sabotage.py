@@ -25,6 +25,7 @@ ROOT = Path(__file__).resolve().parent.parent
 KEPT = ROOT / "safety-controller" / "noticed.json"
 CORE = "safety-controller/core/controller.cpp"
 LIGHTS = "safety-controller/core/lights.cpp"
+AHEAD = "safety-controller/core/ahead.cpp"
 RELAY = "safety-controller/core/relay.cpp"
 MEMORY = "safety-controller/core/memory.cpp"
 PROTOCOL = "safety-controller/core/protocol.cpp"
@@ -272,6 +273,67 @@ SABOTAGE: list[Rule] = [
         "d[0] == 3 and d[1] == VERSION",
         "d[0] == 3",
     ),
+    ("ahead: another version's", LINK, "p[0] != 4 or p[1] != VERSION", "p[0] != 4"),
+    ("ahead: told unasked", CORE, "if (linked && cmd_.tell_ahead)", "if (linked)"),
+    (
+        "ahead: told to a Pi that has gone",
+        CORE,
+        "if (linked && cmd_.tell_ahead)",
+        "if (cmd_.tell_ahead)",
+    ),
+    (
+        "ahead: never while driving",
+        CORE,
+        "if (linked && cmd_.tell_ahead)",
+        "if (show && cmd_.tell_ahead)",
+    ),
+    ("ahead: told in a full tick", CORE, "if (depth_age_[i] == 0) return 0;", ""),
+    (
+        "ahead: old news told",
+        CORE,
+        "if (depth_age_[i] > cfg_.depth_every) untold_[i] = false;",
+        "",
+    ),
+    ("ahead: told twice", CORE, "untold_[s] = false;", ""),
+    ("ahead: wrong time", CORE, "in.now_ms - depth_age_[s];", "in.now_ms;"),
+    (
+        "ahead: the pictures starve",
+        CORE,
+        "if (show && out.pi_tx_n == 0)",
+        "if (show && !cmd_.tell_ahead)",
+    ),
+    ("ahead: untrusted is open", AHEAD, "it.open = false; continue; }", "continue; }"),
+    (
+        "ahead: unseen floor is open",
+        AHEAD,
+        "if (uz < 0 && c.x - c.z / uz * ux < cfg.tell_within) it.open = false;",
+        "",
+    ),
+    ("ahead: his bumper is a thing", AHEAD, "x < cfg.bumper_front + 15 &&", "false &&"),
+    ("ahead: open past a thing", AHEAD, "it.to = fminf(it.to, x);", ""),
+    (
+        "ahead: open as if things fill no more than a line",
+        AHEAD,
+        "kHalfZone = 0.0491f",
+        "kHalfZone = 0",
+    ),
+    ("ahead: not the nearest", AHEAD, "if (!it.thing || x < it.x)", ""),
+    (
+        "ahead: open nearer than it sees",
+        AHEAD,
+        "out.from = fmaxf(out.from, from);",
+        "out.from = cfg.bumper_front;",
+    ),
+    ("ahead: upside down", AHEAD, "mm[c.zone(row, col)]", "mm[c.zone(7 - row, col)]"),
+    ("ahead: mounting ignored", AHEAD, "mm[c.zone(row, col)]", "mm[row * 8 + col]"),
+    (
+        "ahead: what he remembers is open",
+        AHEAD,
+        "fminf(cfg.tell_within, memory.first_along(c.x, c.y, slope[col] * cp, "
+        "cfg.remember_same, kHalfZone))",
+        "cfg.tell_within",
+    ),
+    ("ahead: too far", CONFIG, "tell_within = 1000;", "tell_within = 3000;"),
     ("welded relay ignored", CORE, "    h |= kRelayStuck;", "    {}"),
     (
         "unreadable floor accepted",

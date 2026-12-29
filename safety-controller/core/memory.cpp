@@ -127,6 +127,13 @@ Memory::Room Memory::room(float v, float w) const {
   return room;
 }
 
+float Memory::first_along(float x, float y, float slope, float beside, float widens) const {
+  float first = kFar;
+  for (const Seen& o : seen_)
+    if (o.used && fabsf(o.at.y - y - (o.at.x - x) * slope) <= beside + widens * (o.at.x - x)) first = fminf(first, o.at.x);
+  return first;
+}
+
 int Memory::count() const {
   int n = 0;
   for (const Seen& o : seen_) n += o.used;

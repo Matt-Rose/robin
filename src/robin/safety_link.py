@@ -5,6 +5,8 @@
     link.status                  # latest Status, or None
     link.look()                  # if parked: ask what the depth sensors see. 20 Hz
     link.depth                   # latest Picture from each, by Part
+    link.tell_ahead = True       # ask what's in front of him, driving or parked
+    link.ahead                   # latest Ahead from each depth sensor, by Part
 
 The Pico stops the robot if this goes quiet for 200 ms. That covers a crashed Pi, NOT
 lost Wi-Fi: whatever calls drive() must itself stop calling it when the Mac goes quiet.
@@ -19,11 +21,11 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from enum import IntEnum, IntFlag
-from typing import Protocol as Interface
+from typing import NamedTuple, Protocol as Interface
 
 import serial
 
-VERSION = 5
+VERSION = 6
 
 
 class State(IntEnum):
@@ -249,6 +251,66 @@ class Picture:
     used: Grid  # as the safety controller uses it: row 0 the top, column 0 his own left
 
 
+class Place(NamedTuple):
+    """mm, from the point on the floor midway between his driving wheels. His bumper's
+    face is 88 ahead of that."""
+
+    ahead: int
+    left: int
+    up: int
+
+
+@dataclass(frozen=True)
+class Column:
+    """One of eight, about 5.5 degrees wide, of what a depth sensor sees."""
+
+    # The nearest thing that he'd stop for, 40 to 480 mm above the floor.
+    thing: Place | None
+    # From here to there, along the middle of the column, the sensor looked at all of
+    # its heights and saw nothing, and he remembers nothing there. `up` is 0. None: not
+    # known, which isn't "shut".
+    #
+    # ONE OF THESE PROVES NOTHING. What's thinner than a tenth of its distance, such as
+    # a table's top, can fall between two rows of zones. So a `thing` seen there lately
+    # outweighs any number of these.
+    open: tuple[Place, Place] | None
+
+
+@dataclass(frozen=True)
+class Ahead:
+    """What one depth sensor's picture says, for finding the way. Never for stopping:
+    the Pico does that by itself.
+
+    DEPTH_UP looks from about 140 mm above the floor to 480, and DEPTH_DOWN from there
+    down to 40. So a place is open for all of him only where both say so."""
+
+    part: Part
+    number: int  # another for each new picture, wrapping at 256
+    uptime_ms: int  # when the Pico got it, as in Status. It was taken a little sooner
+    columns: tuple[Column, ...]  # 8, his own left first
+
+    @classmethod
+    def parse(cls, p: bytes) -> Ahead | None:
+        if len(p) != _AHEAD.size or p[0] != 4 or p[1] != VERSION:
+            return None
+        part, number, uptime, x0, y0, start, *rest = _AHEAD.unpack(p)[2:]
+        columns: list[Column] = []
+        for x, y, z, end, end_y in zip(*[iter(rest)] * 5, strict=True):
+            at = round(y0 + (end_y - y0) * (start - x0) / (end - x0)) if end else 0
+            columns.append(
+                Column(
+                    Place(x, y, z) if z else None,
+                    (Place(start, at, 0), Place(end, end_y, 0)) if end else None,
+                )
+            )
+        return cls(Part(part), number, uptime, tuple(columns))
+
+
+# Its last 40: for each column the thing, or zeros, and how far it's open, or zeros.
+# Before them, where the sensor is, and from where on anything can be open.
+_AHEAD = struct.Struct("<BBBBI3h40h")
+
+
 def _clip(speed: int) -> int:
     return max(-32000, min(32000, int(speed)))
 
@@ -269,6 +331,10 @@ class Protocol:
         # its number, or status.faults.
         self.depth: dict[Part, Picture] = {}
         self._rows: list[tuple[int, ...]] = []  # of the picture that's arriving
+        # Ask what's in front of him, with every command. The answers don't change how
+        # he drives. Like the pictures, the last one stays when a sensor goes quiet.
+        self.tell_ahead = False
+        self.ahead: dict[Part, Ahead] = {}
         self._clock = clock
         self._reports: dict[str, tuple[Report, float]] = {}
         self._seq = 0
@@ -303,7 +369,7 @@ class Protocol:
                 1,
                 VERSION,
                 self._seq,
-                enable | overrule << 1 | show_depth << 2,
+                enable | overrule << 1 | show_depth << 2 | self.tell_ahead << 3,
                 ack,
                 _clip(left),
                 _clip(right),
@@ -323,6 +389,8 @@ class Protocol:
                 self._add_misses(s)
                 self.status = s
                 found.append(s)
+            elif a := Ahead.parse(d):
+                self.ahead[a.part] = a
             elif len(d) == _ROW.size and d[0] == 3 and d[1] == VERSION:
                 self._add_row(_ROW.unpack(d))
         return found

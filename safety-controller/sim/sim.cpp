@@ -723,6 +723,8 @@ double cfg_get(const char* n) {
   if (s == "motor_timeout") return c.motor_timeout;
   if (s == "depth_timeout") return c.depth_timeout;
   if (s == "standoff") return c.standoff;
+  if (s == "obstacle_low") return c.obstacle_low;
+  if (s == "tell_within") return c.tell_within;
   if (s == "remember_within") return c.remember_within;
   if (s == "forget_after") return c.forget_after;
   if (s == "tail_x") return c.floor[4].x;

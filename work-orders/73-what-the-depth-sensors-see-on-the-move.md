@@ -1,6 +1,6 @@
 # 73 — What the depth sensors see, also while he drives
 
-Status: queued
+Status: done
 Component: Safety controller
 Grade: opus
 Size: S
@@ -45,5 +45,13 @@ The Pi can be told what's in front of him, and how high it is, while he drives. 
 ## Notes
 
 ## Outcome
+
+Done, 29 Dec 2026, in simulation only. `safety-controller/README.md`, "What's in front of him", and `decisions.md` 56.
+
+- **What's sent:** for each of eight columns of each sensor, the nearest obstacle with its height, and from where to where it's open. One message for each picture, parked or driving, and only when the Pi asks.
+- **A table with its top at 400 mm** is told more than 200 mm before he's near it, before he has begun to slow for it. The height is within 50 mm, also for tops at 200, 330 and 450.
+- **How he drives hasn't changed:** the same six random runs, with and without it, agree in every status, place and speed.
+- **The longest loop hasn't grown:** 8.5 ms in the emulator both ways, whose chip is slower than the real one.
+- **What 75 has to know:** one `open` proves nothing about a thin top. The Pi's chat found it called open straight through a table that he stood at, so `open` now also ends at what he remembers.
 
 ## Verdict

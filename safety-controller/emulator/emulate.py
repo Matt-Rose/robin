@@ -15,7 +15,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
-from robin.safety_link import Hazard, Part, Protocol, Report, State, decode
+from robin.safety_link import Ahead, Hazard, Part, Protocol, Report, State, decode
 
 HERE = Path(__file__).resolve().parent
 BUILD = HERE / "build"
@@ -30,14 +30,18 @@ def build() -> None:
     subprocess.run(["npm", "ci", "--silent"], cwd=HERE, check=True)
 
 
-def commands() -> list[dict[str, Any]]:
+ASKS = 2550  # ms, when the Pi begins to ask what's in front of him
+
+
+def commands(tell: bool) -> list[dict[str, Any]]:
     """A Pi that connects, arms at 1.3 s, and drives at 2.2 s. All along it asks what
-    the depth sensors see."""
+    the depth sensors see. If `tell`, also what's in front of him, from ASKS on."""
     pi = Protocol(clock=lambda: 0.0)
     pi.report(wifi=Report.OK, mac=Report.TROUBLE, claude=Report.DOWN)
     sent: list[dict[str, Any]] = []
     for ms in range(1000, 3400, 20):
         speed = 200 if ms >= 2200 else 0
+        pi.tell_ahead = tell and ms >= ASKS
         packet = pi.command(speed, speed, enable=ms >= 1300, show_depth=True)
         sent.append({"ms": ms, "hex": packet.hex()})
     return sent
@@ -45,7 +49,7 @@ def commands() -> list[dict[str, Any]]:
 
 def emulate(scenario: str) -> dict[str, Any]:
     with tempfile.NamedTemporaryFile("w", suffix=".json") as file:
-        json.dump(commands(), file)
+        json.dump(commands(scenario == "ahead"), file)
         file.flush()
         bootrom = BUILD / "_deps" / "rp2040js-src" / "demo" / "bootrom.ts"
         program = ["node", HERE / "pico.mjs", BUILD / "emulated.bin", bootrom]
@@ -136,6 +140,30 @@ def check_view(seen: dict[str, Any]) -> None:
     assert asked < before + 0.3, "parked and asked, the loop still keeps time"
 
 
+def check_ahead(seen: dict[str, Any]) -> None:
+    """What's in front of him is told while he drives, and nothing runs late for it."""
+    pi = Protocol()
+    told: list[Ahead] = []
+    for packet in bytes.fromhex(seen["usb"]).split(b"\0"):
+        for s in pi.feed(packet + b"\0"):
+            assert s.state != State.STOPPED
+        if a := Ahead.parse(decode(packet) or b"\0"):
+            told.append(a)
+    assert told and all(a.uptime_ms > ASKS - 100 for a in told)
+    each = (TROUBLE - ASKS) / 60  # its pretend sensors have a new picture every 60 ms
+    for part in (Part.DEPTH_UP, Part.DEPTH_DOWN):
+        numbers = [a.number for a in told if a.part == part]
+        assert len(numbers) >= each and len(set(numbers)) == len(numbers)
+        assert all(c.open for c in pi.ahead[part].columns), "a flat floor and no more"
+
+    frames = [f["ms"] for f in seen["frames"]]
+    gaps = [(b, b - a) for a, b in zip(frames, frames[1:], strict=False)]
+    before = max(gap for at, gap in gaps if 2250 < at < ASKS)
+    asked = max(gap for at, gap in gaps if ASKS + 20 < at < 3350)
+    print(f"      longest between loops: {before:.2f} ms unasked, {asked:.2f} asked")
+    assert asked < before * 1.1, "driving and asked, the loop still keeps time"
+
+
 def check_hang(seen: dict[str, Any]) -> None:
     assert seen["relayEdges"][-1] < TROUBLE + 1, (
         "a hung program stops pulsing the relay"
@@ -167,6 +195,7 @@ def check_snap(seen: dict[str, Any]) -> None:
 CHECKS: dict[str, tuple[Callable[[dict[str, Any]], None], str]] = {
     "bump": (check_bump, "drives, reports, and stops on a bump"),
     "view": (check_view, "shows what the depth sensors see, only while parked"),
+    "ahead": (check_ahead, "tells what's in front of him while he drives"),
     "hang": (check_hang, "a hung program lets go of the relay, and is reset"),
     "cut": (check_cut, "without the stop button's wire, it never arms"),
     "snap": (check_snap, "if that wire breaks on the move, it stops"),
