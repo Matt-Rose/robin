@@ -1,0 +1,85 @@
+# The part of events.toml that's kept aside. It's looked at once, at the end.
+
+[[event]]
+name = "the swimming badge"
+happened = 2025-06-24
+is = "badge|lengths"
+asks = "Bertram: How far does our girl have to swim for the award that she's got?"
+answer = "twenty|20"
+
+[[event]]
+name = "the pancake falls down"
+happened = 2025-07-01
+is = "pancake|Colin"
+asks = "Marigold: What dropped into my husband's drink from above?"
+answer = "pancake|Colin"
+
+[[event]]
+name = "Nell's bracelet"
+happened = 2025-07-18
+is = "bracelet"
+asks = "Tuppence: What did my best friend spell wrong on her present to me?"
+answer = "name|Tupence"
+
+[[event]]
+name = "a night in the tent"
+happened = 2025-08-28
+is = "tent|slept in the garden|slept out"
+asks = "Tuppence: Why did we give up sleeping outdoors half way through the night?"
+answer = "lick"
+
+[[event]]
+name = "Halloween"
+happened = 2025-10-31
+is = "Halloween|toffee apple"
+asks = "Nell: What was my friend dressed up as, with a light on her head?"
+answer = "lighthouse"
+
+[[event]]
+name = "Christmas"
+happened = 2025-12-25
+is = "Christmas"
+asks = "Bertram: What put me off cheddar?"
+answer = "mite|microscope"
+
+[[event]]
+name = "the snow"
+happened = 2026-01-17
+is = "snow|baking tray"
+asks = "Bertram: What did the girls use for sledges?"
+answer = "tray"
+
+[[event]]
+name = "chickenpox"
+happened = 2026-02-19
+is = "chickenpox|chicken pox|spots"
+asks = "Marigold: What did we put in her bath to stop her scratching?"
+answer = "porridge|oat"
+
+[[event]]
+name = "Clementine wakes up"
+happened = 2026-03-01
+is = "Clementine"
+asks = "Tuppence: On what day does my tortoise get a year older?"
+answer = "wakes|woke|wake|first of March|1 March"
+
+[[event]]
+name = "Otis gets his telescope"
+happened = 2026-03-11
+is = "telescope"
+asks = "Nell: What's my big brother seen up in the night sky?"
+answer = "moon|Jupiter"
+
+[[event]]
+name = "the van is saved"
+happened = 2026-04-09
+is = "van"
+asks = "Bertram: How many turned up to stop the council taking my job away?"
+answer = "four hundred|400"
+
+[[event]]
+name = "the band in the park"
+happened = 2026-05-02
+is = "band|park|swan"
+asks = "Bertram: Which animal got up beside us when we played outdoors?"
+answer = "swan"

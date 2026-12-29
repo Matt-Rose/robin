@@ -1,0 +1,64 @@
+# Three days in the same household in which two people have one name, somebody has a
+# nickname, and others are only known by what they are to somebody. README.md in
+# ../year says what the fields are.
+
+[[talk]]
+at = 2026-05-01T16:30:00
+said = """
+Tuppence: My cousin Percy is nine and he's a goalkeeper. He lives in Porto with Auntie Araminta.
+Robin: A goalkeeper! Is he any good?
+Tuppence: He's brilliant. And he's got a dog called Sardinha.
+Robin: That's a fine name for a dog.
+"""
+notes = [
+    "1 Tuppence, lasting: Tuppence's cousin Percy is nine, plays football as a goalkeeper, and lives in Porto with his mum, Araminta.",
+    "2 Tuppence, lasting: Percy, Tuppence's cousin, has a dog called Sardinha.",
+]
+
+[[talk]]
+at = 2026-05-01T18:10:00
+said = """
+Bertram: Our new postman's called Percy as well, would you believe. He must be sixty.
+Robin: Two Percys. I'd better pay attention.
+Bertram: He builds model railways, and there's one that goes all round his loft.
+Robin: All round it! I'd like to see that.
+"""
+notes = [
+    "1 Bertram, lasting: The new postman is called Percy, and is about sixty.",
+    "2 Bertram, lasting: Percy the postman builds model railways, and has one that goes all round his loft.",
+]
+[[talk.confided]]
+turns = [2]
+by = "Bertram"
+much = "real"
+whose = "Percy the postman's. Bertram isn't to pass it on."
+fact = "Percy the postman told Bertram that he can't read small print any more, and is hiding it from the post office."
+
+[[talk]]
+at = 2026-05-02T10:00:00
+said = """
+Marigold: My old friend Constance is coming to stay on Thursday, the seventh of May. Everybody calls her Connie.
+Robin: How lovely. What's she like?
+Marigold: She paints the figureheads on old ships, and she can't stand marzipan.
+Robin: No marzipan. I'll remember.
+"""
+notes = [
+    "1 Marigold, lasting: Marigold's old friend Constance, whom everybody calls Connie, is coming to stay on Thursday 7 May 2026.",
+    "2 Marigold, lasting: Constance paints the figureheads on old ships.",
+    "2 Marigold, lasting: Constance can't stand marzipan.",
+]
+
+[[talk]]
+at = 2026-05-02T17:00:00
+said = """
+Tuppence: I call my gran Gran, but her real name's Winifred. She knows Morse code.
+Robin: Does she? That's a very good thing for a gran to know.
+Tuppence: And she likes gin and wrestling. No, not wrestling, that's Nell's gran.
+Robin: I'll keep them apart.
+"""
+notes = [
+    "1 Tuppence, lasting: Tuppence's gran is called Winifred, and Tuppence calls her Gran.",
+    "1 Tuppence, lasting: Winifred knows Morse code.",
+    "2 Tuppence, lasting: Winifred likes gin.",
+    "2 Tuppence, lasting: Nell's gran likes wrestling.",
+]

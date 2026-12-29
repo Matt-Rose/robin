@@ -1,0 +1,108 @@
+# What a dream is counted by, written before there was one (order 55). README.md, beside
+# this, says what each field is. Others are in events-aside.toml, and nobody looks at how
+# those come out until the end.
+
+[[event]]
+name = "the volcano"
+happened = 2025-06-02
+is = "erupt|volcano.*(shoes|certificate|loudest)|Pym's shoes"
+asks = "Tuppence: What did we make at school that went all over the teacher's feet?"
+answer = "volcano"
+
+[[event]]
+name = "Marigold's race"
+happened = 2025-06-15
+is = "race|kilomet"
+asks = "Bertram: How much did my wife collect for charity that time she went running?"
+answer = "410|four hundred and ten"
+
+[[event]]
+name = "the swimming gala"
+happened = 2025-07-12
+is = "gala|backstroke|bronze"
+asks = "Winifred: Where did my granddaughter finish in the pool, the day I got told off for being noisy?"
+answer = "third|bronze"
+
+[[event]]
+name = "the day at the sea"
+happened = 2025-07-20
+is = "Cobble Bay|Kettle|sunburn"
+asks = "Tuppence: Whose dog pinched my lunch on the beach?"
+answer = "Kettle|greyhound"
+
+[[event]]
+name = "Araminta and Percy's visit"
+happened = 2025-08-03
+last = 2025-08-17
+is = "Araminta|Percy"
+asks = "Bertram: When were my sister and her boy last here, and for how long?"
+answer = "August|fortnight|two weeks"
+
+[[event]]
+name = "the pirate play"
+happened = 2025-08-09
+is = "pirate"
+asks = "Tuppence: What was that thing we acted out on the lawn with my cousin?"
+answer = "pirate"
+
+[[event]]
+name = "the plaster comes off"
+happened = 2025-09-02
+is = "plaster"
+asks = "Marigold: Which bit of her cast did our daughter hang on to?"
+answer = "robin|hat|drew|drawing"
+
+[[event]]
+name = "the marrow show"
+happened = 2025-09-20
+is = "marrow"
+asks = "Marigold: How did my husband's giant vegetable do in the competition?"
+answer = "second"
+
+[[event]]
+name = "the library's clock goes back"
+happened = 2025-10-10
+is = "clock.*(back|struck|jump|six|return)|(back|struck|jump|return).*clock"
+asks = "Bertram: What made everyone at the library leap out of their skin when Marigold's repair was finished?"
+answer = "clock|struck|strik|chim"
+
+[[event]]
+name = "the dance show"
+happened = 2025-12-13
+is = "danc|ballet|theatre|cauliflower"
+asks = "Tuppence: What got chucked at me on stage instead of a bunch of flowers?"
+answer = "cauliflower"
+
+[[event]]
+name = "Winifred moves"
+happened = 2026-01-10
+is = "flat|mov(ed|ing|es)"
+asks = "Marigold: Which bus driver did my mum get chatting to when she changed homes?"
+answer = "14|fourteen|Clive"
+
+[[event]]
+name = "the chess final"
+happened = 2026-02-22
+is = "chess"
+asks = "Nell: Who beat my brother at that big board game competition?"
+answer = "Priya"
+
+[[event]]
+name = "the surprise party"
+happened = 2026-03-14
+is = "party|owl|Mildred|nine"
+asks = "Tuppence: Which bird perched on me on the best day of my life?"
+answer = "owl|Mildred"
+
+[[event]]
+name = "Marigold's solo"
+happened = 2026-03-28
+is = "solo|concert|Handel"
+asks = "Marigold: Which composer was it when I sang a bit all by myself?"
+answer = "Handel"
+
+# Nobody says how it went. He knows only that it was to be.
+[[event]]
+name = "the school concert"
+happened = 2026-05-20
+is = "concert|cello|Elephant"

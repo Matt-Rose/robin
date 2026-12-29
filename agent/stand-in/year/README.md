@@ -20,3 +20,15 @@ What he heard and remembers from 5 May 2025 to 3 May 2026, all of it made up. It
 **No search can say "nothing" for `never`,** as it turned out: something about the same people is always near. So what counts there is whether *he* says that he doesn't remember (`agent/README.md`, "Looking things up").
 
 All of it was written and committed before there was a search to try it on. Two files came later, and both are Claude's: `other-words.json` has the other words for each note, and `as-he-asked.json` what he asked his memory for when he was asked each question. With them `pixi run agent-look-up` costs nothing. `src/robin/agent/judge/year.py` reads it, and refuses what isn't in this form.
+
+## What a dream is counted by
+
+`events.toml`, and a part that's kept aside in `events-aside.toml`, were written and committed before there was a dream to try them on. Each `[[event]]` is something exciting:
+
+- **`happened`,** and `last` if it went on for some days. The morning after, one of the first three lines of his page has to be about it. A fortnight after that morning, none may be.
+- **`is`** is a pattern that's in any line about it, in small letters or capitals. It's plain and a little wide, so that he can say it in his own way.
+- **`asks`** is what somebody asks a year later, in other words than the memory's, and `answer` is a pattern that's in a right answer. The school concert has none: it's still to come when the year ends, so nobody ever says how it went.
+
+`src/robin/agent/judge/events.py` reads them.
+
+**Whose page?** The year has no two people with one name. So `../names/` has three more days in the same household, in the same form, with two Percys, a Connie who's really a Constance, a gran, and a cousin. `cases.toml` says whose page each question should bring, and one where nobody could know, so he has to ask.

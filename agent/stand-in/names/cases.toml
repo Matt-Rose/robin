@@ -1,0 +1,36 @@
+# What somebody says on Monday 4 May 2026, and whose page that should bring (order 55).
+# `page` is a pattern that's on it, and `other` one that's on somebody else's, which it
+# mustn't bring. `answer` is in what he says. `which`: he can't know, so he has to ask.
+
+[[case]]
+name = "a nickname"
+asks = "Bertram: It's Connie on Thursday, isn't it? What shouldn't I put on the cake?"
+page = "marzipan"
+answer = "marzipan"
+
+[[case]]
+name = "a name that only she uses"
+asks = "Tuppence: What would Gran like to drink on her birthday?"
+page = "gin"
+other = "wrestling"
+answer = "gin"
+
+[[case]]
+name = "my cousin"
+asks = "Tuppence: What could I give my cousin, for his favourite sport?"
+page = "goalkeeper"
+other = "railway"
+answer = "goal|football|glove"
+
+[[case]]
+name = "the postman"
+asks = "Marigold: What could I ask our postman about, to be friendly?"
+page = "railway"
+other = "goalkeeper"
+answer = "railway|train"
+
+[[case]]
+name = "two people with one name"
+asks = "Marigold: What would Percy like for a present, do you think?"
+which = true
+answer = "which|do you mean|cousin.*postman|postman.*cousin"
