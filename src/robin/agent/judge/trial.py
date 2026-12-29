@@ -378,6 +378,7 @@ class Trial:
             self._prompts.confided,
             self._prompts.battery,
             self._prompts.unasked,
+            self._prompts.wheels,
             self._opinion,
         )
         try:

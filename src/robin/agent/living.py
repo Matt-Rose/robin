@@ -75,6 +75,7 @@ class _Life:
                     self._senses.stays(True)
                     await self._mind.wake()
                 case Said():
+                    self._mind.obeys(one)
                     await self._drop(Cut.THEY_SPOKE)
                     if self._leaving:
                         continue

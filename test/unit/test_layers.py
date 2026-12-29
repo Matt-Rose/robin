@@ -17,6 +17,7 @@ JOINS = {
     ROOT / "test/joined_sim.py",
     ROOT / "test/unit/test_joined.py",
     ROOT / "test/unit/test_joined_life.py",
+    ROOT / "test/unit/test_joined_trip.py",
 }
 NOT_OURS = {".pixi", ".git", ".claude", ".venv", "node_modules", "build", "dist"}
 

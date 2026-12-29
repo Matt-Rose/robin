@@ -1,0 +1,150 @@
+"""Where he goes: to a place, when somebody asks him to or an adult sends him from their
+page. What the tool `go` gives him, the words that stop him, and what he says of it by
+himself.
+
+    wheels = HisWheels(legs, store, now)
+    if wheels.stopped_by("Stop!"): ...          # he has, before this returns
+    wheels.go("the kitchen")                    # what Claude gets for the tool
+    wheels.went(going)                          # each time that something changes
+    wheels.wished()                             # once a second: has an adult sent him?
+
+Anybody may ask, a child too, and anybody can stop him. Whether he may drive at all is
+an adult's to say, on their page, and it's the body that keeps to it. Design:
+agent/README.md, "Going to a place".
+"""
+
+import re
+from collections.abc import Callable, Mapping, Sequence
+from datetime import datetime, timedelta
+
+from robin.agent.store import Store
+from robin.between import Going, Legs, Why
+
+FRESH = timedelta(seconds=30)  # an adult's request is good for this long. A guess
+OFF, THERE = "off", "there"  # besides those of Why
+# These stop him whatever else is said with them, while he's on his way. One too many
+# only means that he has to be asked again.
+_STOP = re.compile(
+    r"\b(?:stop|halt|freeze|whoa|wait|hold on|stand still|stay (?:there|here|put)|"
+    r"(?:don't|do not) (?:move|go|come)|no further|not so (?:fast|close))\b"
+)
+# And with nothing but these there's nothing to answer.
+_ONLY = re.compile(
+    r"(?:\W|\b(?:robin|no|now|right|please|there|here|stop|halt|freeze|whoa|wait|hold|"
+    r"on|stand|still|stay|put|don't|do|not|move|moving|driving|going|go|come|it|oi|hey)\b)+"
+)
+WHY = {
+    Why.NO_MAP: "you've no map of this floor, so you don't know any places on it. An "
+    "adult makes one",
+    Why.LOST: "you don't know where you are. An adult can show you on their page",
+    Why.NOT_ALLOWED: "no adult has allowed you to drive. They do that on their page",
+    Why.BATTERY: "your battery is too low for driving",
+    Why.STOPPED: "something stopped you, and an adult has to look before you may go on",
+    Why.IN_THE_WAY: "something was in the way, and you couldn't get round it",
+    Why.TOLD: "somebody told you to stop",
+    Why.CALLED: "somebody called your name, so you stopped to listen",
+    Why.PAGE: "an adult stopped you from their page",
+    Why.BUTTON: "somebody pressed the button on your back",
+    Why.BROKEN: "a part that you need for driving isn't working",
+}
+GOES = (
+    "You'll go. It may take a quarter of a minute before you set off, because you look "
+    "round first to see where you are. Say in a few words that you will. The program "
+    "says when you set off and when you're there, so don't say that you are."
+)
+NOWHERE = "There's no such place. Only the ones that this tool names."
+# He says nothing by himself of these: whoever did it knows.
+SILENT = Why.CALLED, Why.PAGE, Why.BUTTON
+
+
+class HisWheels:
+    def __init__(self, legs: Legs | None, store: Store, now: Callable[[], datetime]):
+        self._legs, self._store, self._now = legs, store, now
+        self._to = ""  # where he's going
+        self._last: Mapping[str, str] = {}  # how it is with that, for Claude
+        self._told = True  # has Claude been told that?
+        self.due = ""  # what he has to say of it by himself, by its name in wheels.toml
+        self._stopped = now()  # when he last was. Nobody's wish outlives that
+
+    def places(self) -> Sequence[str]:
+        return self._legs.places() if self._legs else ()
+
+    # ---- when somebody asks him ----
+
+    def go(self, place: str) -> str:
+        """What Claude gets for it."""
+        assert self._legs
+        try:
+            why = self._legs.go(place)
+        except KeyError:
+            return NOWHERE
+        if why is not None:
+            return f"You can't: {WHY[why]}."
+        self._sets_off(place)
+        return GOES
+
+    def stopped_by(self, words: str) -> tuple[bool, bool]:
+        """The program's own rule, for whoever says it: no Claude, and no label. Did
+        that stop him, and was it all that they said?"""
+        plain = words.casefold().replace("’", "'")
+        if self._legs is None or not _STOP.search(plain):
+            return False, False
+        going, only = bool(self._to), _ONLY.fullmatch(plain) is not None
+        if going or only:
+            self._legs.stop()  # and then an adult's wish has gone too
+        return going, only
+
+    # ---- when an adult sends him ----
+
+    def wished(self) -> Why | None:
+        """Does what an adult asked for on the page, if it's still fresh, and nobody has
+        stopped him since."""
+        wish = self._store.next_wish()
+        if self._legs is None or wish is None:
+            return None
+        at, place = wish
+        if at <= self._stopped or self._now() - at > FRESH:
+            return None
+        try:
+            why = self._legs.go(place)
+        except KeyError:  # it has gone from the map since
+            return None
+        if why is None:
+            self._sets_off(place)
+        else:
+            self._is(place, WHY[why], why.name.lower())
+        return why
+
+    # ---- how it goes ----
+
+    def _sets_off(self, place: str) -> None:
+        self._to = place
+        self._last, self._told, self.due = {"to": place, "how": LOOKS}, True, ""
+
+    def _is(self, place: str, how: str, due: str) -> None:
+        self._last, self._told, self.due = {"to": place, "how": how}, False, due
+
+    def went(self, going: Going) -> None:
+        if going.why is not None:
+            self._to, self._stopped = "", self._now()
+            if going.place:
+                due = "" if going.why in SILENT else going.why.name.lower()
+                how = f"you didn't get there: {WHY[going.why]}"
+                self._is(going.place, how, due)
+        elif going.there:
+            self._to = ""
+            self._is(going.place, "you're there", THERE)
+        else:
+            self._to = going.place
+            self._is(going.place, "you're on your way", OFF)
+
+    def told(self) -> Mapping[str, str]:
+        """How it is, for the next answer: while he's on his way, and once after that.
+        Then he says it himself, if it matters."""
+        if self._told and not self._to:
+            return {}
+        self._told, self.due = True, ""
+        return self._last
+
+
+LOOKS = "you're looking round first, to see where you are, and then you'll set off"

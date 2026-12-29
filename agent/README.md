@@ -207,6 +207,7 @@ pixi run agent-live --supervised          # for a child, with an adult there thr
 | `living.py` | His life in his bodies: what his senses tell goes to his mind, and an answer that's on its way ends when he's called or they go on |
 | `health.py` | The light on his back, from every real call to Claude |
 | `tools.py` | The tools that he has only with a body |
+| `wheels.py` | Going to a place: below |
 
 **What's different from being typed to:**
 
@@ -218,6 +219,19 @@ pixi run agent-live --supervised          # for a child, with an adult there thr
 - **The time in the record is to his first sound,** as they heard it.
 - **He looks at what nobody has judged, takes notes and dreams all the time,** and not only once he's called.
 - **Quiet hours count for everybody,** because he can't tell who's speaking yet: orders 41 and 42.
+
+### Going to a place
+
+*Built with order 40.* He goes to the places that the adults have named on the map: `interface/README.md`, "Finding his way". How he gets there, and what makes him stop, is the interface's and his body's.
+
+- **Anybody may ask him, a child too** (the owner, 29 Dec 2026). An adult has to have allowed driving first, on their page, and nothing that's said can allow it: his body refuses until then.
+- **The tool `go` has the places as its only choices.** They're those at the start of the conversation: another tool in the middle of one would have Claude read everything again. With no map there's no such tool. It counts as something that can't be undone, so he waits until they can't go on any more.
+- **An adult can send him from their page.** The page writes that down, and he looks once a second. A wish older than 30 s (*guess*) is dropped, and so is one from before the last stop, whoever's that was, or from before he started. Only the newest counts.
+- **"Stop" is a rule of the program:** no Claude, no label, and before anything else is done with the words. While he's on his way any of "stop", "wait", "hold on", "don't move" and a few more will do, whatever else is said: a stop too many only means that somebody has to ask again. Nothing but that word is then answered with a fixed line. The rest goes to Claude as well. **It needs him to be listening:** once nobody has spoken for a minute
+  he sleeps, even on his way, and then his name stops him, the button on his back, or the page.
+- **What he says by himself** is in `agent/prompts/wheels.toml`: when he sets off, when he's there, and why he stopped or can't go. Not when somebody called his name, or an adult stopped him: they know. He waits until nobody is speaking, he neither. If somebody talks with him first, Claude is told instead, and he says it in his own words. At night he goes without a word.
+- **Claude is told** where he's going for as long as he's on his way, and then once how it ended, in `wheels`. The check gets the same.
+- **The record keeps** what he said of it, and who sent him, stopped him or allowed it. The log says only that he went, and why he didn't get there.
 
 ## Judging him
 
@@ -397,14 +411,15 @@ Without a mark, the program gives him an ordinary look for listening, thinking a
 | `about_somebody` | His page about one person, by the number or the name in the list of those he knows: for "my cousin", when no name was said. *Built* | 2 a turn |
 | `remember` | Keeps a fact, *which is built,* or a picture if somebody asked | 3 a turn. A picture only when the words asked for it |
 | `ask_to_forget` | Puts a request in front of the adults: `agent-read` and `agent-forget`, and one day their pages. *Built* | 1 a turn. He tells the person that an adult will decide |
+| `go` | Drives to a place by its name. *Built,* and only in his body: "Going to a place" | 1 a turn |
 | `let_it_pass` | "That wasn't for me." He says nothing. *Built,* and only in his body | |
 | `stay_awake`, `sleep` | See "Staying awake for longer" | Only after his name, from someone who's there |
 
-- **He has no tool to delete anything, change a setting, search the web, send a message or turn a wheel.** Somebody who could talk him into
+- **He has no tool to delete anything, change a setting, search the web, send a message or turn a wheel.** `go` only names a place. Somebody who could talk him into
   deleting could hide what was said to him. *The order suggested `forget`; this is instead of it.*
 - **The program enforces the limits,** not his instructions. A call over the limit gets an answer that says so.
 - **Claude is asked 4 times in one turn at most.** Each time needs room under the cap for its own worst case. While he looks something up he looks as if he's thinking, and he gets 6 s more for his first sentence, once. If somebody may be in trouble, he still never leaves them with nothing for more than 8 s.
-- **Stage 1b** adds driving as a separate set of tools, offered only when the program itself can see the person who asked.
+- **`go` was to be offered only when the program can see whoever asked.** The owner settled otherwise on 29 Dec 2026: anybody may ask, once an adult has allowed driving.
 
 ## Was it meant for him?
 
@@ -1204,7 +1219,7 @@ are in the public stand-in, invented; the real ones are private.
 | `src/robin/interface/pages/` | The adults' pages |
 | `src/robin/agent/desk.py`, `settings.py`, `in_place.py` | What they ask of his mind, and the settings |
 | `src/robin/agent/judge/` | Runs and scores the examples |
-| `src/robin/agent/living.py`, `health.py`, `tools.py` | His life in a body. The light on his back. The tools that need a body |
+| `src/robin/agent/living.py`, `health.py`, `tools.py`, `wheels.py` | His life in a body. The light on his back. The tools that need a body. Going to a place |
 | `src/robin/agent/whole.py` | Joins them |
 | `src/robin/between.py`, `src/robin/joined.py`, `src/robin/shared/` | What crosses to the interface. What puts the two together. What both use |
 | `interface/README.md` | Where all of the interface is |

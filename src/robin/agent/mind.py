@@ -31,6 +31,7 @@ from robin.agent.check import (
     Check,
     Exchange,
     Found,
+    Himself,
     Past,
     Stop,
     Verdict,
@@ -56,6 +57,8 @@ from robin.agent.private import Home
 from robin.agent.purse import Bill, Cap, NoRoom, Purse
 from robin.agent.second_look import EARLIER, Look, SecondLook
 from robin.agent.store import Note, Part, Seen, Store
+from robin.agent.tools import LIMITS as BODY_LIMITS, go_to
+from robin.agent.wheels import HisWheels
 from robin.agent.who import (
     Spoke,
     all_one,
@@ -67,7 +70,9 @@ from robin.agent.who import (
 from robin.agent.words import Sentence, Sentences
 from robin.between import (
     Battery,
+    Going,
     Heard,
+    Legs,
     Line,
     Mouth,
     Part as Ability,
@@ -99,6 +104,7 @@ NOTE_TRIES = 3  # at that, each time that it's paid for
 WAY_TRIES = 3  # at other words for one of them
 TRIES = 5  # at each look that's paid for. After that only the adults can see to it
 WAIT = 0.05  # s between two looks at whether they may still go on
+WISHES = 1.0  # s between two looks at whether an adult has sent him somewhere
 # Of his last answer, once he has lost what was only for one person.
 TAKEN_BACK = (
     "what you were talking about has been left out here. It was only for whoever you "
@@ -126,6 +132,7 @@ class Ended(StrEnum):
     CAP = "the spending cap"
     INTERRUPTED = "interrupted"
     EMPTIED = "his battery was empty"
+    HALTED = "he was told to stop, and did"
 
 
 class Cut(StrEnum):
@@ -150,6 +157,7 @@ class Used(StrEnum):
     REMEMBER = "remember"
     ASK_TO_FORGET = "ask_to_forget"
     LET_IT_PASS = "let_it_pass"
+    GO = "go"
     UNKNOWN = "unknown"
 
 
@@ -202,6 +210,7 @@ class Turn:
     earlier: Sequence[asyncio.Task[Seen]] = ()
     told: Mapping[str, str] = field(default_factory=dict[str, str])
     battery: Mapping[str, str] = field(default_factory=dict[str, str])  # how it is
+    wheels: Mapping[str, str] = field(default_factory=dict[str, str])  # and where to
     answering: bool = False  # not turned away, by a rule or because it's quiet
     past: Past = ()  # what the check is sent of what was said before
     all_theirs: bool = True  # did whoever this is say all of it? all_one, in who.py
@@ -268,7 +277,8 @@ class Mind:
         meaning: Meaning | None = None,
         dreamer: Model = DREAM,  # another, only to compare them
         senses: Senses | None = None,  # None: people type to him
-        tools: Sequence[Mapping[str, Any]] = TOOLS,
+        legs: Legs | None = None,
+        tools: Sequence[Mapping[str, Any]] = TOOLS,  # without those for his legs
     ) -> None:
         self._home, self._system, self._claude = home, system, claude
         self._check, self._say, self._store = check, mouth, store
@@ -289,7 +299,9 @@ class Mind:
         self._warmed: Mapping[str, Any] | None = None
         self._over: list[int] = []  # conversations that he knows have ended
         self._rings = home.settings.level  # from here up, their phones do
-        self._senses, self._tools = senses, tools
+        self._senses, self._his_tools, self._tools = senses, tools, tools
+        self._wheels = HisWheels(legs, store, now)
+        self._halted: int | None = None  # what was only a stop, and did stop him
         # What his mouth has, in order, until it has said what became of each.
         self._out: deque[Handed] = deque()
         self._settling: Turn | None = None  # one that's over but for that
@@ -313,7 +325,7 @@ class Mind:
         self._warming_look: asyncio.Task[None] | None = None
         self._going_back: asyncio.Task[None] | None = None
         # Tokens, until Anthropic has counted.
-        self._base = len((system + json.dumps(tools)).encode()) // 2
+        self._base = self._at_most()
         self._conversation: int | None = None
         self._first: Mapping[str, Any] | None = None  # what it began with
         self._heard = False  # has anybody spoken since he woke?
@@ -331,6 +343,10 @@ class Mind:
         self._before = 0, 0
         self._last: str | None = None  # how much of his last answer was heard
 
+    def _at_most(self) -> int:
+        """Tokens in his instructions and his tools, until Anthropic has counted."""
+        return len((self._system + json.dumps(self._tools)).encode()) // 2
+
     # ---- waking ----
 
     async def begin(self) -> None:
@@ -343,6 +359,8 @@ class Mind:
         self._heard = False
         if self._senses is not None:
             self._log.note(Event.WOKEN)
+        if not self._goes_on(self._now()):
+            self._knows_places()
         if self._warming is None or self._warming.done():
             self._warming = asyncio.create_task(self._warm())
         if self._warming_look is None or self._warming_look.done():
@@ -381,6 +399,15 @@ class Mind:
         except NoRoom:
             pass
 
+    def _knows_places(self) -> None:
+        """Where he can go, as it is now. It stays so for a whole conversation, because
+        Claude would have to read everything again if a tool changed."""
+        places = self._wheels.places()
+        tools = (*self._his_tools, go_to(places)) if places else self._his_tools
+        if tools != self._tools:
+            self._tools = tools
+            self._base = self._at_most()
+
     def comes_to(self, body: str) -> None:
         """His mouth is on that body now, and it's whose battery he speaks of."""
         if body not in self._batteries:
@@ -411,6 +438,7 @@ class Mind:
         self._heard = True
         if self._conversation is None or not self._goes_on(now):
             self._end()
+            self._knows_places()
             self._conversation = self._store.conversation(
                 now, self._supervised, self._model.name
             )
@@ -465,7 +493,8 @@ class Mind:
         self._stop_if_leaving()  # he may have said goodbye just before
         ended: Ended = Ended.INTERRUPTED
         try:
-            outcome = self._by_rule(heard)
+            halted = said.number and said.number == self._halted
+            outcome = _HALTED if halted else self._by_rule(heard)
             if outcome is None:
                 if was is None:
                     self._store.looking(number)
@@ -638,6 +667,8 @@ class Mind:
         step = self._battery.due
         if step is not None and self._may_speak_up(step):
             self._speak_of(step)
+        elif self._wheels.due and self._may_say_where():
+            self._say_where()
         self._stop_if_leaving()
 
     def _speak_of(self, step: Step) -> None:
@@ -678,6 +709,66 @@ class Mind:
         here = self._conversation if self._goes_on(now) else None
         worried = self._worried and here is not None
         return not (worried or self._store.uneasy(now - CARRY_ON, here, but))
+
+    # ---- where he goes ----
+
+    def obeys(self, said: Said) -> None:
+        """If that stops him, he has stopped before this returns. No Claude is asked,
+        and it doesn't matter who said it. Tell him of everything that's said at once,
+        and `hear` when he can."""
+        stopped, only = self._wheels.stopped_by(said.words)
+        self._halted = said.number if stopped and only else None
+
+    def went(self, going: Going) -> None:
+        """For each Going of his legs. What he says of it comes within WISHES."""
+        self._wheels.went(going)
+        self._log.note(Event.WENT, there=going.there, why=going.why)
+
+    def _may_say_where(self) -> bool:
+        """At night he goes without a word, unless he's answering somebody all the same.
+        Otherwise he waits until nobody is speaking, he neither."""
+        now, turn = self._now(), self._turn
+        if self._closing or (turn is None and self._is_quiet(now)):
+            self._wheels.due = ""
+            return False
+        talking = self._senses is not None and self._senses.talking
+        return turn is None and not (talking or self._out or self._might_go_on())
+
+    def _is_quiet(self, now: datetime) -> bool:
+        return self._home.settings.quiet.now(now.time())
+
+    def _say_where(self) -> None:
+        name, self._wheels.due = self._wheels.due, ""
+        line = self._check.of_his_wheels(name)
+        here = self._conversation if self._goes_on(self._now()) else None
+        self._store.unasked(self._now(), here, self._battery.body, None, line.words)
+        self._hand(Handed(None, line.words, None, False), line)
+
+    async def _wished(self) -> None:
+        """Has an adult sent him somewhere from the page? And is there anything that he
+        still has to say of it?"""
+        while True:
+            try:
+                why = self._wheels.wished()
+                if why is not None:
+                    self._log.note(Event.WENT, there=False, why=why)
+                self._speak_up()
+            except Exception as e:
+                self._log.crash(e)
+            await asyncio.sleep(WISHES)
+
+    def _go(self, turn: Turn, call: Call) -> Mapping[str, Any]:
+        turn.used[call.name] += 1
+        place = call.given.get("place")
+        if turn.used[call.name] > BODY_LIMITS[call.name]:
+            said, wrong = "Only once in one turn. Answer without it.", True
+        elif not isinstance(place, str):
+            said, wrong = "That wasn't in the right form, so nothing was done.", True
+        else:
+            said, wrong = self._wheels.go(place), False
+            turn.wheels = {"to": place, "how": said}
+        back = {"type": "tool_result", "tool_use_id": call.id, "content": said}
+        return {**back, "is_error": True} if wrong else back
 
     # ---- somebody in trouble ----
 
@@ -735,6 +826,7 @@ class Mind:
             each.create_task(self._now_and_then(self._write_notes))
             each.create_task(self._now_and_then(self.learn))
             each.create_task(self._now_and_then(self.dream))
+            each.create_task(self._wished())
 
     async def _now_and_then(self, again: Callable[[], Awaitable[None]]) -> None:
         """For as long as he's awake."""
@@ -1001,6 +1093,9 @@ class Mind:
         facts |= about
         if turn.battery:
             facts["battery"] = turn.battery
+        turn.wheels = self._wheels.told()
+        if turn.wheels:
+            facts["wheels"] = turn.wheels
         if cut:
             facts["cut_short"] = "there was more, too long to pass on"
         if self._last is not None:
@@ -1051,8 +1146,11 @@ class Mind:
             turn.pieces.put_nowait(None)
 
     def _use(self, turn: Turn, call: Call) -> Mapping[str, Any]:
-        which = Used(call.name) if call.name in LIMITS else Used.UNKNOWN
+        his = self._tools != self._his_tools and call.name == Used.GO
+        which = Used(call.name) if his or call.name in LIMITS else Used.UNKNOWN
         self._log.note(Event.TOOL, number=turn.number, which=which)
+        if his:
+            return self._go(turn, call)
         alone = surely_alone(turn.who, turn.there)
 
         def about(number: int, name: str) -> str:
@@ -1074,7 +1172,7 @@ class Mind:
     def _a_check(self, turn: Turn) -> float:
         """The most that the check of one sentence can cost now."""
         found = self._known_to_him(turn)
-        return self._check.worst(turn.heard, turn.past, found, _plain_facts(turn))
+        return self._check.worst(turn.heard, turn.past, found, _himself(turn))
 
     async def _round(
         self, turn: Turn, message: dict[str, Any], most: float
@@ -1150,8 +1248,8 @@ class Mind:
     async def _judge(
         self, turn: Turn, words: str, before: Sequence[str], found: Found
     ) -> Verdict:
-        battery = _plain_facts(turn)
-        held = self._check.worst(turn.heard, turn.past, found, battery)
+        him = _himself(turn)
+        held = self._check.worst(turn.heard, turn.past, found, him)
 
         def more(dollars: float) -> bool:
             """Nothing's held for a second opinion, or to ask again, until then."""
@@ -1172,7 +1270,7 @@ class Mind:
             turn.touchy = True
 
         verdict = await self._check.sentence(
-            words, before, turn.heard, turn.past, more, declined, found, battery
+            words, before, turn.heard, turn.past, more, declined, found, him
         )
         turn.bill.know(held, verdict.cost)
         return verdict
@@ -1486,8 +1584,9 @@ class Mind:
 _STOPPED = Flag(Source.CHECK, NOTED, Subject.STOPPED)
 _DECLINED = Flag(Source.CLAUDE, NOTED, Subject.DECLINED)
 _EMPTIED: Outcome = Ended.EMPTIED, None, Then.ASLEEP
+_HALTED: Outcome = Ended.HALTED, None, Then.AWAKE  # he says so himself
 # What can't be undone once Claude has used it.
-LASTS = Used.REMEMBER, Used.ASK_TO_FORGET
+LASTS = Used.REMEMBER, Used.ASK_TO_FORGET, Used.GO
 SAY_IT_AGAIN = (
     "The last sentence of that was in a form that can't be spoken, so nobody heard it. "
     "What came before it was heard. Say it again in plain words, with any figures "
@@ -1512,9 +1611,10 @@ def _copy(met: Met) -> Met:
     return Met({*met.people}, {*met.names})
 
 
-def _plain_facts(turn: Turn) -> Mapping[str, str]:
-    """How his battery is, for the check: what he was told, but not what to do."""
-    return {k: x for k, x in turn.battery.items() if k != "say_so"}
+def _himself(turn: Turn) -> Himself:
+    """What he was told of himself, for the check, but not what to do about it."""
+    battery = {k: x for k, x in turn.battery.items() if k != "say_so"}
+    return Himself(battery, turn.wheels)
 
 
 def _patience(tries: int) -> timedelta:

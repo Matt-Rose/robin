@@ -83,7 +83,7 @@ AHEAD = 30
 EACH_YEAR = 14  # for one that comes round again
 BEFORE_MONTH = 14  # before the first of a month, if nobody has given a day
 ROUGHLY = 3  # months that it may be in, if nobody has named one: "in the autumn"
-VERSION = 14
+VERSION = 15
 _TABLES = """
 CREATE TABLE conversations (
     id INTEGER PRIMARY KEY, began TEXT NOT NULL, supervised INTEGER NOT NULL,
@@ -430,6 +430,11 @@ CREATE TRIGGER note_goes BEFORE DELETE ON notes BEGIN
     DELETE FROM nicknames WHERE note = old.id;
     DELETE FROM note_people WHERE note = old.id;
 END;
+""",
+    # Where an adult has asked him to go, on the page, until his program has seen it.
+    15: """
+CREATE TABLE wishes (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, place TEXT NOT NULL);
 """,
 }
 # What SQLite says when it can't make out what's in the file. A full disk isn't one.
@@ -1261,20 +1266,27 @@ class Store:
         values = *values, Subject.UNJUDGED.name
         return self._db.execute(sql, values).fetchone() is not None
 
-    # ---- what he says unasked: battery.py ----
+    # ---- what he says unasked: battery.py and wheels.py ----
 
     def unasked(
-        self, now: datetime, conversation: int | None, body: str, step: Step, words: str
+        self,
+        now: datetime,
+        conversation: int | None,
+        body: str,
+        step: Step | None,
+        words: str,
     ) -> None:
-        """Written down before it's said, with the step that it's about. It's nobody's
-        turn, so nothing that goes by who spoke, or when, ever sees it."""
+        """Written down before it's said, with the step of his battery that it's about,
+        if it is. It's nobody's turn, so nothing that goes by who spoke, or when, ever
+        sees it."""
         with self._at_once():
             self._add(
                 "INSERT INTO unasked (at, conversation, body, words)"
                 " VALUES (?, (SELECT id FROM conversations WHERE id = ?), ?, ?)",
                 *(now.isoformat(), conversation, body, words),
             )
-            self.spoke_of(body, step)
+            if step is not None:
+                self.spoke_of(body, step)
 
     def spoke_of(self, body: str, step: Step) -> None:
         """The furthest step of that body's battery that people have heard of since it
@@ -1546,6 +1558,23 @@ class Store:
             "SELECT DISTINCT t.conversation FROM marks m JOIN turns t ON t.id = m.turn"
         )
         return [i for (i,) in self._db.execute(f"{sql} ORDER BY t.conversation")]
+
+    # ---- where an adult has sent him, from the page: wheels.py ----
+
+    def wish(self, now: datetime, place: str) -> None:
+        self._add(
+            "INSERT INTO wishes (at, place) VALUES (?, ?)", now.isoformat(), place
+        )
+
+    def next_wish(self) -> tuple[datetime, str] | None:
+        """The newest, once. Those before it are gone too."""
+        sql = "SELECT id, at, place FROM wishes ORDER BY id DESC LIMIT 1"
+        row = self._db.execute(sql).fetchone()
+        if row is None:
+            return None
+        number, at, place = row
+        self._db.execute("DELETE FROM wishes WHERE id <= ?", (number,))
+        return datetime.fromisoformat(at), place
 
     # ---- the settings: who changed what (settings.py) ----
 

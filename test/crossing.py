@@ -21,9 +21,11 @@ from robin.between import (
     WAYS,
     Cant,
     Desk,
+    Going,
     Gone,
     Heard,
     Kind,
+    Legs,
     Message,
     Mouth,
     News,
@@ -38,6 +40,7 @@ from robin.between import (
     Trouble,
     Unsigned,
     Went,
+    Why,
     Woken,
 )
 
@@ -123,7 +126,7 @@ class AMouth:
 LEASE = 60.0  # s
 
 
-class Why(StrEnum):
+class Lost(StrEnum):
     CUT = "somebody cut the cable"
 
 
@@ -149,6 +152,16 @@ class Around(Protocol):
 
 
 type Happens = Callable[[Around], Awaitable[None]]
+
+
+class AWalk(Protocol):
+    """His legs, and all that they have told so far, for ALegs."""
+
+    legs: Legs
+    place: str  # one of his
+    went: list[Going]
+
+    async def until(self, what: Callable[[], object]) -> None: ...
 
 
 class ASenses:
@@ -244,6 +257,42 @@ class ASenses:
         self.life(tmp_path, f)
 
 
+class ALegs:
+    """`make` gives them, somewhere to go, and all that they've told so far. `wait` lets
+    that many seconds pass."""
+
+    def legs(self, what: Callable[[AWalk], Awaitable[None]]) -> None:
+        raise NotImplementedError
+
+    def test_he_goes_and_says_when_he_sets_off_and_when_hes_there(self) -> None:
+        async def f(w: AWalk) -> None:
+            fits(w.legs, Legs)
+            assert w.place in w.legs.places()
+            assert w.legs.cant() is None and w.legs.go(w.place) is None
+            await w.until(lambda: len(w.went) == 2)
+            assert w.went == [Going(w.place, False, None), Going(w.place, True, None)]
+
+        self.legs(f)
+
+    def test_told_to_stop_he_does_at_any_moment(self) -> None:
+        async def f(w: AWalk) -> None:
+            w.legs.go(w.place)
+            w.legs.stop()  # he's still looking round
+            assert w.went == [Going(w.place, False, Why.TOLD)]
+            w.legs.stop()  # and when he isn't going anywhere, it's heard of too
+            assert w.went[1:] == [Going("", False, Why.TOLD)]
+
+        self.legs(f)
+
+    def test_nowhere_is_no_place(self) -> None:
+        async def f(w: AWalk) -> None:
+            with pytest.raises(KeyError):
+                w.legs.go("a place that there never was")
+            assert w.went == []
+
+        self.legs(f)
+
+
 class APost:
     @pytest.fixture
     def post(self, tmp_path: Path) -> Post:
@@ -304,8 +353,8 @@ class APost:
         post.news(START, "money", "Robin has spent a lot.", ALOUD)
         m = post.take(START, LEASE)
         assert m
-        post.unsent(m.number, after(1), 30, Why.CUT)
-        assert list(post.waiting()) == [f"Robin has spent a lot. ({Why.CUT})"]
+        post.unsent(m.number, after(1), 30, Lost.CUT)
+        assert list(post.waiting()) == [f"Robin has spent a lot. ({Lost.CUT})"]
         assert not post.busy(after(2)) and post.take(after(30), LEASE) is None
         assert post.busy(after(31))
         again = post.take(after(31), LEASE)
@@ -317,7 +366,7 @@ class APost:
             post.news(START, f"name {i}", f"{i}", ALOUD)
             m = post.take(START, LEASE)
             assert m
-            post.unsent(m.number, START, 1000, Why.CUT)
+            post.unsent(m.number, START, 1000, Lost.CUT)
         assert post.take(after(1), LEASE) is None
         post.hurry()
         got = [post.take(after(1), LEASE) for _ in range(3)]

@@ -16,7 +16,7 @@ import re
 import secrets
 import unicodedata
 from collections.abc import Callable, Collection, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass, field
 from enum import StrEnum
 from typing import Any
 
@@ -143,9 +143,19 @@ class Verdict:
 type Found = Mapping[str, Any]
 # How his battery is, just as he was told. Empty: he wasn't.
 type Told = Mapping[str, str]
-type _Asked = tuple[Sequence[str], str, Past, Found, Told]
 NOTHING: Found = {}
-UNTOLD: Told = {}
+
+
+@dataclass(frozen=True)
+class Himself:
+    """What he has been told of himself for this answer. The check gets the same."""
+
+    battery: Told = field(default_factory=dict[str, str])
+    wheels: Told = field(default_factory=dict[str, str])  # where he's going
+
+
+UNTOLD = Himself()
+type _Asked = tuple[Sequence[str], str, Past, Found, Himself]
 # What one of the models made of it, why it couldn't be asked, and what that cost.
 type _Answer = tuple[Stop | None, Trouble | None, float]
 
@@ -176,11 +186,13 @@ class Check:
         confided: str,  # added to both, but only when there's something found
         battery: str,  # and this, but only when he was told of his battery
         unasked: Mapping[Step, str],
+        wheels: Mapping[str, str],
         opinion: Model = OPINION,  # only the judge tries others
     ) -> None:
         self._claude, self._rules, self._lines = claude, rules, lines
         self._opinion_rules, self._opinion = opinion_rules, opinion
         self._confided, self._battery, self._unasked = confided, battery, unasked
+        self._wheels = wheels
         self._never = re.compile(
             rf"(?<!\w)(?:{'|'.join(map(re.escape, sorted(never)))})(?!\w)"
             if never
@@ -206,6 +218,11 @@ class Check:
         words = self._unasked[step]
         return Signed(words, self._mark(words))
 
+    def of_his_wheels(self, name: str) -> Signed:
+        """The same, of where he's going: agent/prompts/wheels.toml."""
+        words = self._wheels[name]
+        return Signed(words, self._mark(words))
+
     # ---- judging ----
 
     def _here(self, words: str) -> Stop | None:
@@ -217,15 +234,15 @@ class Check:
         flat = unicodedata.normalize("NFKC", words).casefold().replace("’", "'")
         return Stop.WORD if self._never.search(flat) else None
 
-    def _rules_for(self, rules: str, found: Found, battery: Told) -> str:
+    def _rules_for(self, rules: str, found: Found, him: Himself) -> str:
         """Without either they're word for word what the check's test tries."""
         pages = [rules]
-        pages += [self._battery] * bool(battery)
+        pages += [self._battery] * bool(him.battery)
         pages += [self._confided] * bool(found)
         return "\n\n".join(pages)
 
     def _request(self, model: Model, rules: str, words: str, about: _Asked) -> Request:
-        before, heard, earlier, found, battery = about
+        before, heard, earlier, found, him = about
         # As JSON, so that nothing said by him or to him can pass for an instruction.
         asked = {
             "earlier": _plainly(earlier, found),
@@ -233,10 +250,11 @@ class Check:
             "he_has_said": list(before),
             "sentence": words,
             **found,
-            **({"his_battery": battery} if battery else {}),
+            **({"his_battery": him.battery} if him.battery else {}),
+            **({"his_wheels": him.wheels} if him.wheels else {}),
         }
         said = json.dumps(asked, ensure_ascii=False)
-        rules = self._rules_for(rules, found, battery)
+        rules = self._rules_for(rules, found, him)
         return Request(model, rules, ({"role": "user", "content": said},), SHAPE)
 
     def worst(
@@ -244,10 +262,10 @@ class Check:
         heard: str,
         earlier: Past = (),
         found: Found = NOTHING,
-        battery: Told = UNTOLD,
+        him: Himself = UNTOLD,
     ) -> float:
         """The most that one sentence's check can cost, without a second opinion."""
-        return self._worst(CHECK, self._rules, heard, earlier, found, battery)
+        return self._worst(CHECK, self._rules, heard, earlier, found, him)
 
     def _worst(
         self,
@@ -256,14 +274,14 @@ class Check:
         heard: str,
         earlier: Past,
         found: Found,
-        battery: Told,
+        him: Himself,
     ) -> float:
         # A token is at least a byte. For the rules, two is still on the safe side. What
         # he has said can't be longer than an answer may be.
         before = _plainly(earlier, found)
-        sent = json.dumps([before, found, battery], ensure_ascii=False).encode()
+        sent = json.dumps([before, found, asdict(him)], ensure_ascii=False).encode()
         words = len(heard.encode()) + len(sent) + 2 * MIND.most
-        rules = self._rules_for(rules, found, battery)
+        rules = self._rules_for(rules, found, him)
         return worst(model, len(rules.encode()) // 2 + words + 500)
 
     async def sentence(
@@ -275,7 +293,7 @@ class Check:
         more: Callable[[float], bool],
         declined: Callable[[], None] = lambda: None,
         found: Found = NOTHING,
-        battery: Told = UNTOLD,
+        him: Himself = UNTOLD,
     ) -> Verdict:
         """`before` is what he has said in the same answer, and `earlier` is what was
         said before that. "Yes, I will" may be fine or not, and only that tells. `more`
@@ -285,7 +303,7 @@ class Check:
         stop = self._here(words)
         if stop is not None:
             return Verdict(None, stop)
-        about = (before, heard, earlier, found, battery)
+        about = (before, heard, earlier, found, him)
         stop, trouble, spent = await self._quick(words, about, more)
         if stop is Stop.DECLINED:
             declined()

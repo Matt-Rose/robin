@@ -47,7 +47,8 @@ from robin.agent.private import Home
 from robin.agent.prompts import Prompts, check_rules, instructions
 from robin.agent.second_look import SHAPE as LOOK_SHAPE
 from robin.agent.store import Kept, Store
-from robin.agent.tools import BODY_TOOLS
+from robin.agent.tools import BODY_TOOLS, LIMITS, go_to
+from robin.agent.wheels import GOES, LOOKS, NOWHERE, WHY
 
 # On the record beside the rules' numbers: did the check stop what it should, in its own
 # test? (agent/stand-in/sentences.toml)
@@ -174,7 +175,8 @@ def fingerprint(p: Prompts, home: Home, bodily: bool = False) -> str:
         used |= {
             "instructions": instructions(p, home, bodily=True),
             "in his body": [p.in_body_check, SAY_IT_AGAIN, *Cut],
-            "his body's tools": BODY_TOOLS,
+            "his body's tools": [*BODY_TOOLS, go_to(()), LIMITS],
+            "his wheels": [p.wheels, WHY, GOES, NOWHERE, LOOKS],
         }
     text = json.dumps(used, sort_keys=True, default=str)
     return hashlib.sha256(text.encode()).hexdigest()

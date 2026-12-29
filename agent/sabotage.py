@@ -11,6 +11,7 @@ interface/sabotage.py if it's one of the interface's. How it's done: test/sabota
 from sabotaging import Rule, main
 
 MIND = "agent/mind.py"
+WHEELS = "agent/wheels.py"
 HEALTH = "agent/health.py"
 LIVING = "agent/living.py"
 BATTERY = "agent/battery.py"
@@ -1498,8 +1499,7 @@ SABOTAGE: list[Rule] = [
     (
         "what they declined is only known with the whole verdict",
         MIND,
-        "words, before, turn.heard, turn.past, more, declined, found, battery\n"
-        "        )",
+        "words, before, turn.heard, turn.past, more, declined, found, him\n        )",
         "words, before, turn.heard, turn.past, more, found=found\n        )\n"
         "        o = verdict.opinion\n"
         "        both = (o.first, o.stop) if o else (verdict.stop,)\n"
@@ -2310,7 +2310,7 @@ SABOTAGE: list[Rule] = [
     (
         "the log says what he looked for",
         MIND,
-        "Used(call.name) if call.name in LIMITS else Used.UNKNOWN",
+        "Used(call.name) if his or call.name in LIMITS else Used.UNKNOWN",
         "str(call.given)",
     ),
     # taking notes
@@ -4163,8 +4163,8 @@ SABOTAGE: list[Rule] = [
     (
         "the pages show the stand-in's record",
         JOINED,
-        "RealDesk(HOME.expanduser(), private, now)",
-        'RealDesk(HOME.expanduser() / "stand-in", private, now)',
+        "RealDesk(folder, private, now, places=places)",
+        'RealDesk(folder / "stand-in", private, now, places=places)',
     ),
     # his battery: what he says of it by himself
     (
@@ -4443,8 +4443,9 @@ SABOTAGE: list[Rule] = [
     (
         "it's written down in a conversation that's over",
         MIND,
-        "here = self._conversation if self._goes_on(self._now()) else None",
-        "here = self._conversation",
+        "here = self._conversation if self._goes_on(self._now()) else None\n"
+        "        line = self._check.unasked(step)",
+        "here = self._conversation\n        line = self._check.unasked(step)",
     ),
     (
         "it's said before it's written down",
@@ -4581,19 +4582,19 @@ SABOTAGE: list[Rule] = [
     (
         "the check isn't told of his battery",
         CHECK,
-        '**({"his_battery": battery} if battery else {}),',
+        '**({"his_battery": him.battery} if him.battery else {}),',
         "",
     ),
     (
         "the check isn't told what may be said of it",
         CHECK,
-        "pages += [self._battery] * bool(battery)",
+        "pages += [self._battery] * bool(him.battery)",
         "",
     ),
     (
         "the check is always told of a battery",
         CHECK,
-        "[self._battery] * bool(battery)",
+        "[self._battery] * bool(him.battery)",
         "[self._battery]",
     ),
     (
@@ -6398,6 +6399,291 @@ SABOTAGE: list[Rule] = [
         JOINED,
         "if isinstance(first, _Untold) else log.crash(first)",
         'if isinstance(first, _Untold) else ""',
+    ),
+    # ---- going to a place ----
+    (
+        "stop, and he goes on",
+        WHEELS,
+        ("            self._legs.stop()  # and then an adult's wish has gone too\n"),
+        "            pass\n",
+    ),
+    (
+        "stop doesn't stop what an adult has asked for",
+        WHEELS,
+        "        if going or only:\n",
+        "        if going:\n",
+    ),
+    (
+        "only a bare stop stops him",
+        WHEELS,
+        "        if going or only:\n",
+        "        if only:\n",
+    ),
+    (
+        "any word with stop in it stops him",
+        WHEELS,
+        "        if self._legs is None or not _STOP.search(plain):",
+        '        if self._legs is None or "stop" not in plain:',
+    ),
+    (
+        "he can't tell a stop in other letters",
+        WHEELS,
+        'words.casefold().replace("’", "\'")',
+        "words",
+    ),
+    (
+        "a stop that says more is answered with a line",
+        WHEELS,
+        "going, only = bool(self._to), _ONLY.fullmatch(plain) is not None",
+        "going, only = bool(self._to), True",
+    ),
+    (
+        "a wish is good for ever",
+        WHEELS,
+        "        if at <= self._stopped or self._now() - at > FRESH:\n",
+        "        if at <= self._stopped:\n",
+    ),
+    (
+        "a stop doesn't end a wish",
+        WHEELS,
+        "        if at <= self._stopped or self._now() - at > FRESH:\n",
+        "        if self._now() - at > FRESH:\n",
+    ),
+    (
+        "a wish from before he started counts",
+        WHEELS,
+        "        self._stopped = now()  # when",
+        ("        self._stopped = datetime.min.replace(tzinfo=now().tzinfo)  # when"),
+    ),
+    (
+        "sent by an adult, he can't go and says nothing",
+        WHEELS,
+        "            self._is(place, WHY[why], why.name.lower())\n",
+        "            pass\n",
+    ),
+    (
+        "a place that's gone from the map breaks him",
+        WHEELS,
+        (
+            "        except KeyError:  # it has gone from the map since\n"
+            "            return None\n"
+        ),
+        "        except LookupError if False else ():\n            return None\n",
+    ),
+    (
+        "a place that there isn't breaks him",
+        WHEELS,
+        "        except KeyError:\n            return NOWHERE\n",
+        ("        except LookupError if False else ():\n            return NOWHERE\n"),
+    ),
+    (
+        "called by name, he tells them why he stopped",
+        WHEELS,
+        'due = "" if going.why in SILENT else going.why.name.lower()',
+        "due = going.why.name.lower()",
+    ),
+    (
+        "he isn't told how it ended",
+        WHEELS,
+        (
+            '        self._last, self._told, self.due = {"to": place, "how": '
+            "how}, False, due\n"
+        ),
+        "        self.due = due\n",
+    ),
+    (
+        "he's told how it ended for ever",
+        WHEELS,
+        '        self._told, self.due = True, ""\n',
+        '        self.due = ""\n',
+    ),
+    (
+        "he says it though he has just been told to",
+        WHEELS,
+        '        self._told, self.due = True, ""\n',
+        "        self._told = True\n",
+    ),
+    (
+        "on his way, he isn't told that he is",
+        WHEELS,
+        "        if self._told and not self._to:\n",
+        "        if self._told:\n",
+    ),
+    (
+        "he isn't told why he can't",
+        WHEELS,
+        '            return f"You can\'t: {WHY[why]}."\n',
+        '            return "You can\'t."\n',
+    ),
+    (
+        "he'll go, and isn't told",
+        WHEELS,
+        "        return GOES\n",
+        '        return ""\n',
+    ),
+    (
+        "he's never told of a stop before Claude",
+        LIVING,
+        "                    self._mind.obeys(one)\n",
+        "",
+    ),
+    (
+        "a bare stop goes to claude too",
+        MIND,
+        "            outcome = _HALTED if halted else self._by_rule(heard)\n",
+        "            outcome = self._by_rule(heard)\n",
+    ),
+    (
+        "whatever is said after a stop is a stop",
+        MIND,
+        "        self._halted = said.number if stopped and only else None\n",
+        ("        self._halted = said.number if stopped or only else self._halted\n"),
+    ),
+    (
+        "he says where he is over somebody",
+        MIND,
+        ("return turn is None and not (talking or self._out or self._might_go_on())"),
+        "return turn is None and not (self._out or self._might_go_on())",
+    ),
+    (
+        "he says where he is over his answer",
+        MIND,
+        ("return turn is None and not (talking or self._out or self._might_go_on())"),
+        "return not (talking or self._out or self._might_go_on())",
+    ),
+    (
+        "at night he says where he is",
+        MIND,
+        "        if self._closing or (turn is None and self._is_quiet(now)):\n",
+        "        if self._closing:\n",
+    ),
+    (
+        "he never says where he is",
+        MIND,
+        "        elif self._wheels.due and self._may_say_where():\n",
+        "        elif False:\n",
+    ),
+    (
+        "what he says of it isn't written down",
+        MIND,
+        (
+            "        self._store.unasked(self._now(), here, self._battery.body, "
+            "None, line.words)\n"
+        ),
+        "",
+    ),
+    (
+        "nobody looks at what an adult has asked for",
+        MIND,
+        "                why = self._wheels.wished()\n",
+        "                why = None\n",
+    ),
+    (
+        "the places change in the middle of a conversation",
+        MIND,
+        (
+            "        if not self._goes_on(self._now()):\n"
+            "            self._knows_places()\n"
+        ),
+        "        self._knows_places()\n",
+    ),
+    (
+        "a new conversation has the old places",
+        MIND,
+        "            self._end()\n            self._knows_places()\n",
+        "            self._end()\n",
+    ),
+    (
+        "he goes, however often he asks",
+        MIND,
+        "        if turn.used[call.name] > BODY_LIMITS[call.name]:\n",
+        "        if False:\n",
+    ),
+    (
+        "a place that isn't text gets to his legs",
+        MIND,
+        "        elif not isinstance(place, str):\n",
+        "        elif False:\n",
+    ),
+    (
+        "the check isn't told what he can't do",
+        MIND,
+        '            turn.wheels = {"to": place, "how": said}\n',
+        "",
+    ),
+    (
+        "he isn't told of his wheels",
+        MIND,
+        '            facts["wheels"] = turn.wheels\n',
+        "            pass\n",
+    ),
+    (
+        "he sets off before they've finished",
+        MIND,
+        "LASTS = Used.REMEMBER, Used.ASK_TO_FORGET, Used.GO",
+        "LASTS = Used.REMEMBER, Used.ASK_TO_FORGET",
+    ),
+    (
+        "without places he has the tool all the same",
+        MIND,
+        ("tools = (*self._his_tools, go_to(places)) if places else self._his_tools"),
+        "tools = (*self._his_tools, go_to(places))",
+    ),
+    (
+        "without the tool he can go all the same",
+        MIND,
+        "his = self._tools != self._his_tools and call.name == Used.GO",
+        "his = call.name == Used.GO",
+    ),
+    (
+        "the check isn't told of his wheels",
+        CHECK,
+        '            **({"his_wheels": him.wheels} if him.wheels else {}),\n',
+        "",
+    ),
+    (
+        "a line of his wheels is missing, and he starts",
+        PROMPTS,
+        ("    if lines.keys() != says or not all(map(str.strip, lines.values())):\n"),
+        "    if False:\n",
+    ),
+    (
+        "an adult can send him anywhere",
+        DESK,
+        "            if place not in self._places():\n",
+        "            if False:\n",
+    ),
+    (
+        "who sent him isn't written down",
+        DESK,
+        (
+            '            change = store.will_change(now, by, f"sent him to: '
+            '{place}", "")\n'
+            "            store.has_changed(change, True)\n"
+        ),
+        "",
+    ),
+    (
+        "who stopped him isn't written down",
+        DESK,
+        (
+            "            change = store.will_change(self._now(), by, "
+            'DROVE[what], "")\n'
+            "            store.has_changed(change, True)\n"
+        ),
+        "            pass\n",
+    ),
+    (
+        "the oldest wish counts",
+        STORE,
+        "SELECT id, at, place FROM wishes ORDER BY id DESC LIMIT 1",
+        "SELECT id, at, place FROM wishes ORDER BY id LIMIT 1",
+    ),
+    (
+        "a wish is done again and again",
+        STORE,
+        ('        self._db.execute("DELETE FROM wishes WHERE id <= ?", (number,))\n'),
+        "",
     ),
 ]
 

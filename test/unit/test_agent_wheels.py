@@ -1,0 +1,529 @@
+"""Going to a place: when somebody asks him to, when an adult sends him from the page,
+what stops him, and what he says of it. robin.agent.wheels, in his whole mind."""
+
+import asyncio
+from collections.abc import Awaitable, Callable
+from datetime import timedelta
+from pathlib import Path
+from typing import Any
+
+import pytest
+from agent_legs import LOOKS, PLACES, TAKES, PretendLegs
+from agent_sim import START, uses
+from clockwork import run
+from crossing import ALegs, AWalk
+from test_agent_living import Alone, alone
+
+from robin.agent.desk import RealDesk
+from robin.agent.mind import CARRY_ON, Ended
+from robin.agent.prompts import PROMPTS, STAND_IN, load_prompts
+from robin.agent.store import Store
+from robin.agent.wheels import FRESH, GOES, NOWHERE, WHY, HisWheels
+from robin.between import Cant, Going, Legs, Order, Why
+
+SAYS = load_prompts().wheels
+KITCHEN, PLANT = PLACES
+NIGHT = START.replace(hour=23)
+
+
+def goes(
+    folder: Path,
+    what: Callable[[Alone, PretendLegs], Awaitable[None]],
+    **how: Any,
+) -> None:
+    alone(folder, lambda h: what(h, h.legs), with_legs=True, **how)
+
+
+def desk(folder: Path, now: Callable[[], Any], *places: str) -> RealDesk:
+    return RealDesk(folder, STAND_IN, now, places=lambda: places or PLACES)
+
+
+# ---- the pretend legs are like the real ones ----
+
+
+class _AWalk:
+    def __init__(self) -> None:
+        self._legs = PretendLegs()
+        self.legs: Legs = self._legs
+        self.place, self.went = KITCHEN, list[Going]()
+        self._legs.tells(self.went.append)
+
+    async def until(self, what: Callable[[], object]) -> None:
+        async with asyncio.timeout(60):
+            while not what():
+                await asyncio.sleep(0.01)
+
+
+class TestThePretendLegs(ALegs):
+    def legs(self, what: Callable[[AWalk], Awaitable[None]]) -> None:
+        async def f() -> None:
+            walk: AWalk = _AWalk()
+            await what(walk)
+
+        run(f())
+
+
+# ---- somebody asks him ----
+
+
+def test_he_goes_and_says_so_himself(tmp_path: Path) -> None:
+    async def f(h: Alone, legs: PretendLegs) -> None:
+        h.claude.answers(uses("go", place=KITCHEN))
+        h.claude.answers("Right, off I go.")
+        await h.called()
+        await h.says("robin go to the kitchen")
+        assert legs.asked == [KITCHEN] and h.heard == ["Right, off I go."]
+        [got] = h.claude.asked[-1].messages[-1]["content"]
+        assert got["content"] == GOES and "is_error" not in got
+        await asyncio.sleep(LOOKS)
+        assert h.heard[1:] == [SAYS["off"]]
+        await asyncio.sleep(TAKES + 2)
+        assert h.heard[2:] == [SAYS["there"]]
+        # It's nobody's turn, and it's in the record all the same.
+        assert [x.words for x in h.record.unasked] == [SAYS["off"], SAYS["there"]]
+        assert "kitchen" not in h.logged and h.logged.count(" went ") == 2
+
+    goes(tmp_path, f)
+
+
+def test_the_places_are_the_tools_only_choices(tmp_path: Path) -> None:
+    async def f(h: Alone, legs: PretendLegs) -> None:
+        for _ in range(3):
+            h.claude.answers("Hello.")
+        await h.called()
+        await h.says("hello")
+
+        def choices() -> list[str]:
+            [tool] = [t for t in h.claude.asked[-1].tools if t["name"] == "go"]
+            return tool["input_schema"]["properties"]["place"]["enum"]
+
+        assert choices() == [*PLACES]
+        assert h.claude.warmed[-1].tools == h.claude.asked[-1].tools
+        legs.each.append("the window")  # an adult has named another
+        await h.called()
+        await h.says("hello")
+        assert choices() == [*PLACES]  # Claude would have to read everything again
+        spoke = h.loop.time()
+        await asyncio.sleep(CARRY_ON.total_seconds() - 10)
+        await h.called()  # it would still be the same conversation
+        await asyncio.sleep(15)
+        assert h.loop.time() - spoke < 700
+        await h.says("hello")  # but now it isn't
+        assert choices() == [*PLACES, "the window"]
+
+    goes(tmp_path, f)
+
+
+@pytest.mark.parametrize("why", [None, "no legs"])
+def test_with_nowhere_to_go_there_is_no_such_tool(
+    tmp_path: Path, why: str | None
+) -> None:
+    async def f(h: Alone) -> None:
+        h.legs.each = []
+        h.claude.answers(uses("go", place=KITCHEN))
+        h.claude.answers("I can't.")
+        await h.called()
+        await h.says("go to the kitchen")
+        assert "go" not in {t["name"] for t in h.claude.asked[-1].tools}
+        [got] = h.claude.asked[-1].messages[-1]["content"]
+        assert got["is_error"] and h.legs.asked == []
+
+    alone(tmp_path, f, with_legs=why is None)
+
+
+@pytest.mark.parametrize("why", Why)
+def test_if_he_cant_hes_told_why(tmp_path: Path, why: Why) -> None:
+    async def f(h: Alone, legs: PretendLegs) -> None:
+        legs.why = why
+        h.claude.answers(uses("go", place=KITCHEN))
+        h.claude.answers("I can't just now.")
+        await h.called()
+        await h.says("go to the kitchen")
+        [got] = h.claude.asked[-1].messages[-1]["content"]
+        assert got["content"] == f"You can't: {WHY[why]}."
+        # The check has to know that it's true.
+        told = h.claude.checked[-1]["his_wheels"]
+        assert told == {"to": KITCHEN, "how": got["content"]}
+        await asyncio.sleep(60)
+        assert h.heard == ["I can't just now."]
+
+    goes(tmp_path, f)
+
+
+@pytest.mark.parametrize(
+    ("given", "says"),
+    [
+        ({"place": "the moon"}, NOWHERE),
+        ({"place": 3}, "right form"),
+        ({}, "right form"),
+    ],
+)
+def test_a_bad_place_is_no_place(
+    tmp_path: Path, given: dict[str, Any], says: str
+) -> None:
+    async def f(h: Alone, legs: PretendLegs) -> None:
+        h.claude.answers(uses("go", **given))
+        h.claude.answers("I don't know that place.")
+        await h.called()
+        await h.says("go to the moon")
+        [got] = h.claude.asked[-1].messages[-1]["content"]
+        assert says in got["content"] and legs.asked == []
+
+    goes(tmp_path, f)
+
+
+def test_once_in_a_turn(tmp_path: Path) -> None:
+    async def f(h: Alone, legs: PretendLegs) -> None:
+        h.claude.answers(uses("go", place=KITCHEN))
+        h.claude.answers(uses("go", place=PLANT))
+        h.claude.answers("One at a time.")
+        await h.called()
+        await h.says("go to the kitchen and the plant")
+        assert legs.asked == [KITCHEN]
+        assert h.claude.asked[-1].messages[-1]["content"][0]["is_error"]
+
+    goes(tmp_path, f)
+
+
+def test_he_doesnt_set_off_until_theyve_finished(tmp_path: Path) -> None:
+    async def f(h: Alone, legs: PretendLegs) -> None:
+        h.claude.answers(uses("go", place=KITCHEN))
+        h.claude.answers("I'll stay.")
+        await h.called()
+        await h.hears("go to the kitchen")
+        await h.says_more("is what i said to the cat")
+        assert legs.asked == [] and h.heard == ["I'll stay."]
+
+    goes(tmp_path, f)
+
+
+# ---- what he's told of it ----
+
+
+def test_hes_told_where_hes_going_and_then_once_how_it_ended(tmp_path: Path) -> None:
+    async def f(h: Alone, legs: PretendLegs) -> None:
+        for _ in range(5):
+            h.claude.answers("Yes.")
+        await h.called()
+        await h.says("hello")
+        assert "wheels" not in h.sent()
+        assert "his_wheels" not in h.claude.checked[-1]
+        legs.go(PLANT)
+        await asyncio.sleep(LOOKS + 1)
+        await h.says("are you going")
+        assert h.sent()["wheels"] == {"to": PLANT, "how": "you're on your way"}
+        assert h.claude.checked[-1]["his_wheels"] == h.sent()["wheels"]
+        await h.says("still")
+        assert h.sent()["wheels"]["how"] == "you're on your way"
+        await asyncio.sleep(TAKES)
+        await h.says("are you there")
+        assert h.sent()["wheels"] == {"to": PLANT, "how": "you're there"}
+        await h.says("good")
+        assert "wheels" not in h.sent()
+
+    goes(tmp_path, f)
+
+
+def test_while_somebody_talks_with_him_he_tells_them_in_his_own_words(
+    tmp_path: Path,
+) -> None:
+    async def f(h: Alone, legs: PretendLegs) -> None:
+        h.claude.answers("Something's in my way.")
+        await h.called()
+        legs.go(PLANT)
+        await asyncio.sleep(LOOKS + 2)
+        await h.hears("how is it going")
+        legs.stopped(Why.IN_THE_WAY)
+        await h.quiet()
+        assert h.sent()["wheels"]["how"].endswith(WHY[Why.IN_THE_WAY])
+        assert h.heard == [SAYS["off"], "Something's in my way."]
+
+    goes(tmp_path, f)
+
+
+def test_he_finishes_his_answer_first(tmp_path: Path) -> None:
+    async def f(h: Alone, legs: PretendLegs) -> None:
+        h.claude.answers(4.0, "It was a dark night.")
+        await h.called()
+        legs.go(PLANT)
+        await asyncio.sleep(LOOKS - 2)
+        await h.says("tell me a story")
+        assert h.heard == ["It was a dark night.", SAYS["off"]]
+
+    goes(tmp_path, f)
+
+
+def test_he_waits_until_nobody_is_speaking(tmp_path: Path) -> None:
+    async def f(h: Alone, legs: PretendLegs) -> None:
+        await h.called()
+        h.senses.talking = True
+        legs.go(PLANT)
+        await asyncio.sleep(LOOKS + 5)
+        assert h.heard == []
+        h.senses.talking = False
+        await asyncio.sleep(3)
+        assert h.heard == [SAYS["off"]]
+
+    goes(tmp_path, f)
+
+
+# ---- what stops him ----
+
+
+@pytest.mark.parametrize(
+    "words",
+    ["stop", "Robin, stop!", "wait there", "don't move", "Whoa", "stand still please"],
+)
+def test_a_word_stops_him_and_nobody_is_asked(tmp_path: Path, words: str) -> None:
+    async def f(h: Alone, legs: PretendLegs) -> None:
+        await h.called()
+        legs.go(PLANT)
+        await asyncio.sleep(LOOKS + 3)
+        said = h.loop.time()
+        await h.senses.hears(words)
+        await asyncio.sleep(0.001)
+        assert legs.to == "" and h.loop.time() - said < 0.01
+        await h.quiet()
+        assert h.claude.asked == [] and h.claude.looked == []
+        assert h.heard == [SAYS["off"], SAYS["told"]]
+        assert h.turn.ended == Ended.HALTED
+
+    goes(tmp_path, f)
+
+
+def test_at_night_it_stops_him_too(tmp_path: Path) -> None:
+    async def f(h: Alone, legs: PretendLegs) -> None:
+        await h.called()
+        legs.go(PLANT)
+        await asyncio.sleep(LOOKS + 3)
+        await h.says("stop")
+        assert legs.to == "" and h.heard == []
+
+    goes(tmp_path, f, start=NIGHT)
+
+
+def test_what_else_they_say_is_answered(tmp_path: Path) -> None:
+    async def f(h: Alone, legs: PretendLegs) -> None:
+        h.claude.answers("Right. A snail is an animal.")
+        await h.called()
+        legs.go(PLANT)
+        await asyncio.sleep(LOOKS + 3)
+        await h.says("stop and tell me what a snail is")
+        assert legs.to == "" and h.sent()["wheels"]["how"].endswith(WHY[Why.TOLD])
+        assert SAYS["told"] not in h.heard  # he has been told, and it's his to say
+
+    goes(tmp_path, f)
+
+
+def test_he_stops_in_the_middle_of_an_answer(tmp_path: Path) -> None:
+    async def f(h: Alone, legs: PretendLegs) -> None:
+        h.claude.answers(5.0, "A long story.")
+        await h.called()
+        legs.go(PLANT)
+        await asyncio.sleep(LOOKS + 3)
+        await h.hears("tell me a story")
+        await asyncio.sleep(2)
+        await h.says("stop")
+        assert legs.to == "" and h.heard == [SAYS["off"], SAYS["told"]]
+
+    goes(tmp_path, f)
+
+
+def test_standing_still_its_a_word_like_any_other(tmp_path: Path) -> None:
+    async def f(h: Alone, legs: PretendLegs) -> None:
+        h.claude.answers("All right.")
+        await h.called()
+        await h.says("stop")
+        assert h.heard == ["All right."]
+
+    goes(tmp_path, f)
+
+
+class _Legs(PretendLegs):
+    def __init__(self) -> None:
+        super().__init__()
+        self.stops = 0
+
+    def go(self, place: str) -> Why | None:
+        return None
+
+    def stop(self) -> None:
+        self.stops += 1
+
+
+@pytest.mark.parametrize(
+    ("words", "going", "still"),
+    [
+        ("Stop", (True, True), (False, True)),
+        ("ROBIN, STOP! Stop right there!", (True, True), (False, True)),
+        ("hold on, please", (True, True), (False, True)),
+        ("Don’t come here", (True, True), (False, True)),
+        ("no, stay there, Nell is asleep", (True, False), (False, False)),
+        ("why do buses stop here", (True, False), (False, False)),
+        ("stopping is hard", (False, False), (False, False)),
+        ("go on", (False, False), (False, False)),
+        ("no", (False, False), (False, False)),
+        ("", (False, False), (False, False)),
+    ],
+)
+def test_which_words_stop_him(
+    tmp_path: Path, words: str, going: tuple[bool, bool], still: tuple[bool, bool]
+) -> None:
+    store, legs = Store(tmp_path), _Legs()
+    wheels = HisWheels(legs, store, lambda: START)
+    assert wheels.stopped_by(words) == still
+    # Anything that only says stop reaches his legs, whether or not he's going.
+    assert legs.stops == still[1]
+    wheels.go(KITCHEN)
+    assert wheels.stopped_by(words) == going
+    assert legs.stops == still[1] + going[0]
+    store.close()
+
+
+@pytest.mark.parametrize("why", [Why.CALLED, Why.PAGE, Why.BUTTON])
+def test_whoever_did_it_neednt_be_told(tmp_path: Path, why: Why) -> None:
+    async def f(h: Alone, legs: PretendLegs) -> None:
+        h.claude.answers("Yes?")
+        legs.go(PLANT)
+        await asyncio.sleep(LOOKS + 3)
+        legs.stopped(why)
+        await asyncio.sleep(20)
+        assert h.heard == [SAYS["off"]] and " crash " not in h.logged
+        await h.called()
+        await h.says("why did you stop")
+        assert h.sent()["wheels"]["how"].endswith(WHY[why])
+
+    goes(tmp_path, f)
+
+
+# ---- an adult sends him from the page ----
+
+
+def test_an_adult_sends_him(tmp_path: Path) -> None:
+    async def f(h: Alone, legs: PretendLegs) -> None:
+        await asyncio.sleep(1)
+        d = desk(tmp_path, h.now)
+        d.go("marigold", PLANT)
+        d.go("marigold", KITCHEN)  # which was better
+        await asyncio.sleep(1.5)
+        assert legs.asked == [KITCHEN]
+        await asyncio.sleep(LOOKS + TAKES + 5)
+        assert h.heard == [SAYS["off"], SAYS["there"]]
+        assert legs.asked == [KITCHEN]
+        assert [x.what for x in d.changes(9)] == [
+            f"sent him to: {KITCHEN}",
+            f"sent him to: {PLANT}",
+        ]
+
+    goes(tmp_path, f)
+
+
+def test_at_night_he_goes_without_a_word(tmp_path: Path) -> None:
+    async def f(h: Alone, legs: PretendLegs) -> None:
+        await asyncio.sleep(1)
+        desk(tmp_path, h.now).go("marigold", PLANT)
+        await asyncio.sleep(LOOKS + TAKES + 5)
+        assert legs.asked == [PLANT] and legs.to == "" and h.heard == []
+
+    goes(tmp_path, f, start=NIGHT)
+
+
+def test_if_he_cant_go_he_says_why(tmp_path: Path) -> None:
+    async def f(h: Alone, legs: PretendLegs) -> None:
+        legs.why = Why.BATTERY
+        await asyncio.sleep(1)
+        desk(tmp_path, h.now).go("marigold", PLANT)
+        await asyncio.sleep(10)
+        assert h.heard == [SAYS["battery"]]
+
+    goes(tmp_path, f)
+
+
+@pytest.mark.parametrize("since", [timedelta(seconds=1), FRESH - timedelta(seconds=2)])
+def test_a_stop_ends_a_wish_that_came_before_it(
+    tmp_path: Path, since: timedelta
+) -> None:
+    async def f(h: Alone, legs: PretendLegs) -> None:
+        await asyncio.sleep(60)
+        d = desk(tmp_path, lambda: h.now() - since)
+        legs.stopped(Why.PAGE)
+        d.go("marigold", PLANT)
+        await asyncio.sleep(5)
+        assert legs.asked == []
+
+    goes(tmp_path, f)
+
+
+@pytest.mark.parametrize("late", [True, False])
+def test_one_thats_too_old_is_dropped(tmp_path: Path, late: bool) -> None:
+    old = FRESH + timedelta(seconds=2 if late else -2)
+
+    async def f(h: Alone, legs: PretendLegs) -> None:
+        await asyncio.sleep(60)
+        desk(tmp_path, lambda: h.now() - old).go("marigold", PLANT)
+        await asyncio.sleep(1.5)
+        assert legs.asked == ([] if late else [PLANT])
+
+    goes(tmp_path, f)
+
+
+def test_one_from_before_he_started_is_dropped(tmp_path: Path) -> None:
+    Store(tmp_path).close()
+    desk(tmp_path, lambda: START - timedelta(seconds=1)).go("marigold", PLANT)
+
+    async def f(h: Alone, legs: PretendLegs) -> None:
+        await asyncio.sleep(5)
+        assert legs.asked == []
+
+    goes(tmp_path, f)
+
+
+def test_a_place_thats_gone_from_the_map_since(tmp_path: Path) -> None:
+    async def f(h: Alone, legs: PretendLegs) -> None:
+        await asyncio.sleep(1)
+        desk(tmp_path, h.now, "the attic").go("marigold", "the attic")
+        await asyncio.sleep(5)
+        assert legs.asked == [] and h.heard == [] and "crash" not in h.logged
+
+    goes(tmp_path, f)
+
+
+def test_only_to_a_place_on_his_map(tmp_path: Path) -> None:
+    Store(tmp_path).close()
+    d = desk(tmp_path, lambda: START)
+    with pytest.raises(Cant, match="no such place"):
+        d.go("marigold", "the moon")
+    assert list(d.changes(9)) == []
+
+
+def test_who_stopped_him_or_let_him_drive_is_written_down(tmp_path: Path) -> None:
+    Store(tmp_path).close()
+    d = desk(tmp_path, lambda: START)
+    for order in Order:
+        d.drove("marigold", order)
+    assert [x.what for x in d.changes(9)][::-1] == [
+        "stopped him",
+        "allowed him to drive",
+        "forbade him to drive",
+        "had a look, and let him go on after a stop",
+    ]
+
+
+# ---- his lines ----
+
+
+def test_he_doesnt_start_without_a_line_for_each(tmp_path: Path) -> None:
+    for file in PROMPTS.iterdir():
+        if file.is_file():
+            (tmp_path / file.name).write_text(file.read_text())
+    lines = (PROMPTS / "wheels.toml").read_text().splitlines()
+    [there] = [x for x in lines if x.startswith("there =")]
+    for bad in ("", 'there = " "', f'{there}\nmoon = "Hello."'):
+        text = "\n".join(bad if x == there else x for x in lines)
+        (tmp_path / "wheels.toml").write_text(text)
+        with pytest.raises(ValueError, match=r"wheels\.toml needs a line"):
+            load_prompts(tmp_path)
+
+
+def test_every_reason_has_words_for_him() -> None:
+    assert WHY.keys() == {*Why}

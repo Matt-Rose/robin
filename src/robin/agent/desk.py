@@ -137,6 +137,15 @@ def _why(e: Exception) -> str:
     return "Something went wrong with his record, so nothing was done."
 
 
+# What the list of changes says of each.
+DROVE = {
+    Order.STOP: "stopped him",
+    Order.ALLOW: "allowed him to drive",
+    Order.FORBID: "forbade him to drive",
+    Order.CLEAR: "had a look, and let him go on after a stop",
+}
+
+
 class RealDesk:
     def __init__(
         self,
@@ -146,10 +155,11 @@ class RealDesk:
         prompts: Callable[[], Prompts] = load_prompts,
         patience: float = PATIENCE,
         program: Path = PACKAGE,
+        places: Callable[[], Collection[str]] = tuple,  # where he can be sent
     ) -> None:
         self._place, self._private, self._now = record, private, now
         self._prompts, self._patience = prompts, patience
-        self._program = program
+        self._program, self._places = program, places
         self._last: set[str] = set()  # who the adults were, the last time that it knew
         self._file = SettingsFile(private, record / KEPT, now)
 
@@ -501,12 +511,18 @@ class RealDesk:
             return []
 
     def go(self, by: str, place: str) -> None:
-        with self._record():
-            raise Cant("he can't be sent anywhere from here yet")
+        now = self._now()
+        with self._record(changing=True) as store:
+            if place not in self._places():
+                raise Cant("There's no such place on his map.")
+            store.wish(now, place)
+            change = store.will_change(now, by, f"sent him to: {place}", "")
+            store.has_changed(change, True)
 
     def drove(self, by: str, what: Order) -> None:
-        with self._record():
-            raise Cant("it can't be written down yet")
+        with self._record(changing=True) as store:
+            change = store.will_change(self._now(), by, DROVE[what], "")
+            store.has_changed(change, True)
 
     def let_in(self, by: str, name: str) -> None:
         with self._record():

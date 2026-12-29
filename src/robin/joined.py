@@ -20,6 +20,7 @@ import argparse
 import asyncio
 import sys
 import tempfile
+import time
 import tomllib
 from collections.abc import (
     Awaitable,
@@ -48,12 +49,15 @@ from robin.agent.private import Home, Refused, load
 from robin.agent.prompts import STAND_IN, load_prompts
 from robin.agent.store import HOME, Damaged, Store
 from robin.agent.whole import SUPERVISED, Embodied, build, now, talk
-from robin.between import Called, Post, Step
+from robin.between import Called, Cant, Post, Step
 from robin.body.gate import Identity
 from robin.body.mac import Connected, Mac
 from robin.interface import tell
 from robin.interface.awake import awake
+from robin.interface.legs import HisLegs
 from robin.interface.lines import Made, ready as lines_ready
+from robin.interface.maps import Maps, NoMap, Stands
+from robin.interface.navigator import navigate
 from robin.interface.pushover import Phones, Pushover, load_phones, sending
 from robin.interface.say import Say
 from robin.interface.senses import HisSenses, Parts
@@ -230,6 +234,7 @@ class Him:
     made: Mapping[str, Made] = field(default_factory=dict[str, Made])  # by their words
     phones: Phones | None = None  # None: what's for the adults is only written down
     meaning: Meaning | None = None  # None: he looks things up by their words alone
+    legs: Callable[[Callable[[BaseException], None]], HisLegs] | None = None
 
 
 class _Untold(Exception):
@@ -248,7 +253,7 @@ async def run_him(
 ) -> str:
     """All of him, until his time is up, an adult turns him off, or this is cancelled.
     Why he broke, or ""."""
-    held: list[HisSenses] = []
+    held: list[tuple[HisSenses, HisLegs | None]] = []
 
     def embody(store: Store, log: Log) -> Embodied:
         def crashed(e: BaseException) -> None:
@@ -256,9 +261,10 @@ async def run_him(
 
         looks = him.home.looks
         parts = him.parts(crashed)
-        senses = HisSenses(parts, him.folder, him.bodies, looks, him.made, store)
-        held.append(senses)
-        return Embodied(senses, senses.mouth)
+        legs = him.legs(crashed) if him.legs else None
+        senses = HisSenses(parts, him.folder, him.bodies, looks, him.made, store, legs)
+        held.append((senses, legs))
+        return Embodied(senses, senses.mouth, legs)
 
     mind, mouth, store, log = build(
         him.home,
@@ -272,7 +278,9 @@ async def run_him(
         cap=cap,
         meaning=him.meaning,
     )
-    [senses] = held
+    [(senses, legs)] = held
+    if legs is not None:
+        legs.tells(mind.went)
     _quietly(log)
     how = {"supervised": supervised, "meaning": him.meaning is not None}
     log.note(Event.STARTED, **how)
@@ -328,8 +336,20 @@ def _first(e: Exception) -> Exception:
     return e
 
 
+def his_legs(folder: Path, crashed: Callable[[BaseException], None]) -> HisLegs:
+    """With the maps beside his record, and ROS 2, which starts with his first trip."""
+    maps = Maps(folder / MAPS)
+
+    def keep(stands: Stands) -> None:
+        if (here := maps.here) is not None:
+            maps.change(here, stands=stands)
+
+    return HisLegs(maps.floor, navigate, time.monotonic, keep, crashed)
+
+
 KEYS = Path("~/.config/robin/card")  # his bodies' certificates, and this Mac's
 PORT = 4747
+MAPS = "maps"  # in the folder where his record is
 
 
 def live_with_him(argv: Sequence[str]) -> None:
@@ -373,8 +393,8 @@ async def _live(
         settings |= tomllib.loads((keys / "robin.toml").read_text(encoding="utf-8"))
     name = str(settings["name"])
     names = {x.name: x.sounds for x in home.names}
-    words = load_prompts().unasked
-    fixed = {**home.lines, **words}
+    prompts = load_prompts()
+    fixed = {**home.lines, **prompts.unasked, **prompts.wheels}
     made = lines_ready(
         fixed, names, HIS, folder / "lines", lambda: load_voice(HIS, load_sounds(names))
     )
@@ -402,6 +422,7 @@ async def _live(
                 {x.words: x for x in made.values()},
                 phones,
                 meaning,
+                partial(his_legs, folder),
             )
             return await run_him(him, supervised=a.supervised, new=a.new, cap=a.cap)
     finally:
@@ -463,7 +484,16 @@ def pages(argv: Sequence[str]) -> None:
         private = load_config().folder
     except BadConfig as e:
         sys.exit(f"The pages can't start: {e}")
-    starting.main(lambda: RealDesk(HOME.expanduser(), private, now), now, argv)
+    folder = HOME.expanduser()
+
+    def places() -> Collection[str]:
+        try:
+            floor = Maps(folder / MAPS).floor()
+        except NoMap as e:
+            raise Cant(str(e)) from None
+        return floor.places if floor else ()
+
+    starting.main(lambda: RealDesk(folder, private, now, places=places), now, argv)
 
 
 def record(argv: Sequence[str]) -> None:

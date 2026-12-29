@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from agent_legs import PretendLegs
 from agent_life import STORY, Lived, Lives
 from agent_senses import PretendSenses
 from agent_sim import START, PretendClaude, fails, put_pass, run
@@ -56,6 +57,7 @@ class Alone(Lived):
         leave: Callable[[], bool] | None = None,
         meaning: Meaning | None = None,
         cap: float | None = None,
+        with_legs: bool = False,
     ) -> None:
         self.loop = asyncio.get_running_loop()
         self._start = start
@@ -63,7 +65,9 @@ class Alone(Lived):
         self.claude, self.senses = PretendClaude(), PretendSenses()
         if supervised and passed:
             put_pass(folder, self.home, bodily=True)
-        his = whole.Embodied(self.senses, self.senses.mouths)
+        self.legs = PretendLegs()
+        legs = self.legs if with_legs else None
+        his = whole.Embodied(self.senses, self.senses.mouths, legs)
         self.mind, self.mouth, self.store, self.log = whole.build(
             *(self.home, self.claude, folder, self.now, None),
             embody=lambda _, __: his,
@@ -72,6 +76,7 @@ class Alone(Lived):
             meaning=meaning,
             cap=cap,
         )
+        self.legs.tells(self.mind.went)
         limit = 1800.0 if supervised else None
         self.living = asyncio.create_task(
             live(self.mind, self.mouth, self.senses, limit, leave)

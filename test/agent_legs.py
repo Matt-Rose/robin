@@ -1,0 +1,62 @@
+"""His legs, as the mind's own tests have them. crossing.ALegs holds them to the same as
+the real ones. He looks round for LOOKS s, and each trip takes TAKES s after that."""
+
+import asyncio
+from collections.abc import Callable, Sequence
+
+from robin.between import Going, Why
+
+LOOKS, TAKES = 15.0, 20.0
+PLACES = "the kitchen", "the plant"
+
+
+class PretendLegs:
+    def __init__(self, places: Sequence[str] = PLACES) -> None:
+        self.each = [*places]
+        self.why: Why | None = None  # he can't go anywhere
+        self.to = ""
+        self.asked: list[str] = []
+        self._tell: Callable[[Going], None] = lambda _: None
+        self._trip: asyncio.Task[None] | None = None
+
+    def tells(self, went: Callable[[Going], None]) -> None:
+        self._tell = went
+
+    def places(self) -> Sequence[str]:
+        return [*self.each]
+
+    def cant(self) -> Why | None:
+        return self.why
+
+    def go(self, place: str) -> Why | None:
+        if place not in self.each:
+            raise KeyError("there's no such place")
+        if self.why is not None:
+            return self.why
+        self.asked.append(place)
+        self._drop()
+        self.to = place
+        self._trip = asyncio.create_task(self._goes(place))
+        return None
+
+    def _drop(self) -> None:
+        if self._trip:
+            self._trip.cancel()
+        self._trip, self.to = None, ""
+
+    async def _goes(self, place: str) -> None:
+        await asyncio.sleep(LOOKS)
+        self._tell(Going(place, False, None))
+        await asyncio.sleep(TAKES)
+        self.to = ""
+        self._tell(Going(place, True, None))
+
+    def stop(self) -> None:
+        self.stopped(Why.TOLD)
+
+    def stopped(self, why: Why) -> None:
+        """Whoever's it was."""
+        to = self.to
+        self._drop()
+        if to or why is not Why.CALLED:
+            self._tell(Going(to, False, why))

@@ -159,7 +159,9 @@ IN = (mind, memory, store, pages, dream, night, other_words, meaning, who)
 NOT_LIMITS = {
     *("mind.FIRST", "mind.NEXT", "mind.SILENT", "mind.SOON", "mind.READY"),
     *("mind.REST", "mind.TRIES", "mind.NOTE_TRIES", "mind.WAY_TRIES"),
-    *("mind.AGAIN", "mind.WRITING", "mind.WAIT"),
+    *("mind.AGAIN", "mind.WRITING", "mind.WAIT", "mind.WISHES"),
+    # Only in his body, whose own fingerprint has it.
+    "mind.BODY_LIMITS",
     *("memory.WRITING", "memory.AT_A_TIME"),
     *("store.VERSION", "store.FULL", "store.AT_A_TIME", "store.PRIORITY"),
     *("dream.WRITING", "night.NIGHT", "night.SPARE", "night.FOR_PAGE"),

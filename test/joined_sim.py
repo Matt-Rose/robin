@@ -23,6 +23,7 @@ from agent_sim import PretendClaude, put_pass
 from clockwork import START, run
 from interface_body import PretendBody
 from interface_ears import Ears
+from interface_legs import Walk
 from interface_senses import SLOW, PretendVoice
 from interface_sim import PretendPhones
 
@@ -58,6 +59,7 @@ class House(Lived):
         start: datetime = START,
         meaning: Meaning | None = None,
         phones: PretendPhones | None = None,
+        walk: Walk | None = None,  # whose body it is that rolls
         passed: bool = True,  # in his body, if he's supervised
         **how: Any,  # for run_him
     ) -> None:
@@ -72,7 +74,9 @@ class House(Lived):
         self.calls: asyncio.Queue[Connected] = asyncio.Queue()
         self.phones, self.how = phones, how
         self.is_ready = asyncio.Event()
-        lines = [*self.home.lines.values(), *load_prompts().unasked.values()]
+        says = load_prompts()
+        lines = [*self.home.lines.values(), *says.unasked.values()]
+        lines += says.wheels.values()
         self.made = {x: Made(x, False, self.voice_of(x)) for x in lines}
         self.him = Him(
             self.home,
@@ -85,10 +89,13 @@ class House(Lived):
             self.made,
             phones,
             meaning,
+            (lambda _: walk.legs) if walk else None,
         )
         if passed and how.get("supervised"):
             put_pass(folder, self.home, bodily=True)
         self.body = PretendBody(self.ears)
+        self._walk = walk
+        self._rolling = asyncio.create_task(self._rolls(walk)) if walk else None
         self.running: asyncio.Task[str] | None = None
         self._bodies = 0
 
@@ -122,6 +129,14 @@ class House(Lived):
 
         return one
 
+    async def _rolls(self, walk: Walk) -> None:
+        self.body.others = walk.body.say
+        while True:
+            walk.body.t = self.body.clock()
+            for m in walk.body.step():
+                self.body.tell(m)
+            await asyncio.sleep(0.01)
+
     # ---- what happens ----
 
     async def begins(self) -> None:
@@ -135,6 +150,8 @@ class House(Lived):
     async def ends(self) -> str:
         """Somebody presses Ctrl-C, unless he has stopped already."""
         assert self.running
+        if self._rolling:
+            self._rolling.cancel()
         if self.stopped is None:
             self.running.cancel()
             await asyncio.wait([self.running])

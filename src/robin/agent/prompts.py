@@ -9,7 +9,8 @@ from pathlib import Path
 from robin.agent.flags import NAMES
 from robin.agent.night import Prompts as Dreams
 from robin.agent.private import Home
-from robin.between import WAYS, Step
+from robin.agent.wheels import OFF, SILENT, THERE
+from robin.between import WAYS, Step, Why
 from robin.shared.places import ROOT
 
 PROMPTS = ROOT / "agent" / "prompts"
@@ -29,6 +30,7 @@ class Prompts:
     battery: str  # for both too, while he's told how his battery is
     in_body_check: str  # for both, always, once he has a body
     unasked: Mapping[Step, str]  # what he says of it by himself, at each step
+    wheels: Mapping[str, str]  # and of where he's going, once he has a body
     second_look: str  # for the second look, at what people say
     notes: str  # for whoever writes down what he should remember
     ways: str  # and for whoever writes down how somebody might ask about it
@@ -53,6 +55,7 @@ def load_prompts(folder: Path = PROMPTS) -> Prompts:
         read("battery-check.md"),
         read("in-his-body-check.md"),
         _unasked(read("unasked.toml")),
+        _wheels(read("wheels.toml")),
         read("second-look.md"),
         read("notes.md"),
         read("other-words.md"),
@@ -72,6 +75,14 @@ def _unasked(text: str) -> Mapping[Step, str]:
     if lines.keys() != {*steps} or not all(map(str.strip, lines.values())):
         raise ValueError(f"unasked.toml needs a line for each of {', '.join(steps)}")
     return {step: lines[step] for step in steps}
+
+
+def _wheels(text: str) -> Mapping[str, str]:
+    lines = tomllib.loads(text)
+    says = {OFF, THERE, *(x.name.lower() for x in Why if x not in SILENT)}
+    if lines.keys() != says or not all(map(str.strip, lines.values())):
+        raise ValueError(f"wheels.toml needs a line for each of {', '.join(says)}")
+    return lines
 
 
 def instructions(p: Prompts, home: Home, bodily: bool = False) -> str:

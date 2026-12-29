@@ -110,6 +110,11 @@ Say "Hello Robin" to the fake body, talk with him, and see him look at things. T
 - **All that can't be undone waits until they can't go on any more:** notes, requests to forget, flags, fixed lines, goodbye. An answer doesn't wait.
 - **The first time in the record is to his first sound** in his body, and to his first whole sentence when he's typed to, as before.
 - **Quiet hours count for everybody in his body,** until he knows voices (order 42).
+- **The planner, while it was built:** turning him off on the pages has to stop a running Robin, which the owner has been promised (third piece). Only what one whole `pixi run check` has passed is pushed. The older breakages of every changed file are tried again before the order is done, those that had to be repaired above all.
+- **"Stop" needs him to be listening.** Once nobody has spoken for a minute he sleeps, even on his way, and then his name stops him, or the button, or the page. Up to then a bare "stop" stops his wheels about 0.3 s after the word, on the pretend clock.
+- **`go` keeps the places that there were at the start of a conversation.** A new tool in the middle of one would have Claude read everything again.
+- **A request from the page is good for 30 s** (*guess*), and any stop after it ends it. `Desk.go` goes through his record, and the page's stop straight to his program, as before; `Desk.drove` then writes down who did it, in the list of changes.
+- **At night he drives without a word** if an adult sends him.
 
 ## Outcome
 

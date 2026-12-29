@@ -35,7 +35,7 @@ from robin.agent.purse import Purse
 from robin.agent.second_look import SecondLook
 from robin.agent.store import Store
 from robin.agent.tools import BODY_TOOLS
-from robin.between import Health, Mouth, Mouths, Said, Senses, Then
+from robin.between import Health, Legs, Mouth, Mouths, Said, Senses, Then
 from robin.shared.log import Event, Log
 
 NOWHERE = ""  # the body that he's in while he's typed to
@@ -48,6 +48,7 @@ class Embodied:
 
     senses: Senses
     mouths: Mouths
+    legs: Legs | None = None  # whoever makes them has `Mind.went` hear of each Going
 
 
 type Embody = Callable[[Store, Log], Embodied]
@@ -124,6 +125,7 @@ def build(
         prompts.confided,
         prompts.battery,
         prompts.unasked,
+        prompts.wheels,
     )
     mouth = mouths(check.signed, home.looks)
     mind = Mind(
@@ -147,6 +149,7 @@ def build(
         meaning=meaning,
         dreamer=dreamer,
         senses=None if his is None else his.senses,
+        legs=None if his is None else his.legs,
         tools=(*TOOLS, *BODY_TOOLS) if bodily else TOOLS,
     )
     return mind, mouth, store, log

@@ -54,6 +54,7 @@ ONLY = {
         "robin.body.mac",
         "sys",
         "tempfile",
+        "time",
     },
     "shared/config.py": {"os", "stat"},
     "shared/log.py": {"os", "traceback"},

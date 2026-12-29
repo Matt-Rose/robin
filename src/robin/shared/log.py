@@ -35,6 +35,7 @@ class Event(StrEnum):
     WOKEN = "woken"
     GONE = "gone"
     UNWELL = "unwell"
+    WENT = "went"  # how it goes with his way to a place
     ENDED = "ended"
     SIGN_IN = "sign_in"  # to the adults' pages
 
