@@ -58,7 +58,7 @@ from robin.agent.private import Home
 from robin.agent.prompts import HUM as HUM_NAME, LOOK
 from robin.agent.purse import Bill, Cap, NoRoom, Purse
 from robin.agent.second_look import EARLIER, Look, SecondLook
-from robin.agent.sight import Sight
+from robin.agent.sight import ENOUGH, Sight
 from robin.agent.store import Note, Part, Seen, Store
 from robin.agent.tools import LIMITS as BODY_LIMITS, go_to
 from robin.agent.wheels import HisWheels
@@ -225,6 +225,7 @@ class Turn:
     faults: Sequence[Mapping[str, str]] = ()  # all that's wrong with his body
     wrong: Mapping[str, object] = field(default_factory=dict[str, object])
     saw: str = ""  # in a picture that he took for it
+    longer: float = 0  # s that people wait for him besides, because he looks at one
     answering: bool = False  # not turned away, by a rule or because it's quiet
     past: Past = ()  # what the check is sent of what was said before
     all_theirs: bool = True  # did whoever this is say all of it? all_one, in who.py
@@ -834,8 +835,9 @@ class Mind:
             return _gives(call, f"No more than {most} in one turn.", True)
         if not isinstance(question, str):
             return _gives(call, NOT_RIGHT, True)
-        # They get more time to wait, as when he looks something up.
-        turn.pieces.put_nowait(asyncio.get_running_loop().time())
+        # More time, as when he looks something up, and all that looking may take.
+        turn.longer = ENOUGH
+        turn.pieces.put_nowait(asyncio.get_running_loop().time() + ENOUGH)
         if call.name == Used.TAKE_PICTURE:
             self._meanwhile(turn, LOOK)
             to_read = call.given.get("small_print") is True
@@ -1391,7 +1393,7 @@ class Mind:
         while True:
             going_on = turn.said or turn.left_out
             # Looking something up gets him more time, but not for ever.
-            by = min(asked + FIRST, turn.began + 2 * FIRST)
+            by = min(asked + FIRST, turn.began + 2 * FIRST + turn.longer)
             limit = clock() + NEXT if going_on else by
             coming = asyncio.create_task(turn.pieces.get())
             in_time = await self._in_time(turn, coming, heard, limit)

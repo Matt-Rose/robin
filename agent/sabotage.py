@@ -6794,7 +6794,8 @@ SABOTAGE: list[Rule] = [
         "nobody has more patience for a picture",
         MIND,
         (
-            "        turn.pieces.put_nowait(asyncio.get_running_loop().time())\n"
+            "        turn.pieces.put_nowait(asyncio.get_running_loop().time() + "
+            "ENOUGH)\n"
             "        if call.name == Used.TAKE_PICTURE:\n"
         ),
         "        if call.name == Used.TAKE_PICTURE:\n",
@@ -6948,6 +6949,18 @@ SABOTAGE: list[Rule] = [
             "self._faults()}:\n"
         ),
         "            if False:\n",
+    ),
+    (
+        "he gives up while a picture is still looked at",
+        MIND,
+        "get_running_loop().time() + ENOUGH)",
+        "get_running_loop().time())",
+    ),
+    (
+        "a picture leaves him no time to answer",
+        MIND,
+        "2 * FIRST + turn.longer)",
+        "2 * FIRST)",
     ),
     (
         "what an adult has repaired never reaches him",

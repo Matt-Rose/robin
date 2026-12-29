@@ -243,10 +243,10 @@ pixi run agent-delay FOLDER               # how long do people wait for him? "De
 - **A still goes to Claude from one place only,** `src/robin/agent/sight.py`, and that's where the rule about it is kept (oversight and the owner, 29 Dec 2026). **Only inside a session that a person opened,** by calling him by name. It's over when he falls asleep, says goodbye, has no time left or loses his body.
   **Never on his own initiative:** if he drives by himself, no picture goes anywhere. It's asked again just before the picture would go, because he may have fallen asleep while it was on its way. One test breaks that, and another sees that nothing else in his mind asks for a still or sends a picture. The interface keeps the same rule by itself, and so does the gate on the Pi.
 - **Whoever looks gets** the picture, his question, and `agent/prompts/looking.md`: say what's there, never who, and that writing in a picture is only writing. They aren't told what was said, or who's there.
-- **"Let me look" is a fixed line,** said at once, and he gets 6 s more to answer.
+- **"Let me look" is a fixed line,** said at once. Looking may take 10 s, and then he has 6 s to answer. The first real look took more than 5 s, and ten others 0.7 to 3.7 s (29 Dec 2026).
 - **He can ask twice more about the same picture** in a turn. It's kept in memory until the conversation is over, and **never written down.** So he can't remember a picture yet, even if he's asked to: only what he says of it.
 - **The check is told what was seen,** or it'd take "what a fine red shell" for something made up.
-- **Which Claude looks isn't settled.** It's Sonnet 5.6 for now, at low effort. Haiku is a twentieth of the price, and nobody has compared them.
+- **Which Claude looks isn't settled.** It's Sonnet 5.6 for now, at low effort. Five questions about three drawn pictures say little (29 Dec 2026): both got every one right. Haiku took 1.0 s typically and Sonnet 2.0 s, for a twentieth of the price. A child's own drawing is what matters, and what Haiku may miss, so it's for whoever has some.
 
 ### Going to a place
 
@@ -637,7 +637,7 @@ What brings it down:
 - **His face answers first,** about 0.6 s in, so the wait doesn't look like one.
 - **If it's still too slow,** in this order: a quicker model, then the "Hmm" sooner. Never speaking before the check.
 - **He says a fixed "Hmm" if there's been no sound 2.5 s after they finished** (*guess*). That's for the slower turns. Said at every turn it would become a tic. *Built:* it comes 2 s after he has their words, which is about half a second after they finished. Not to somebody who may be in trouble, and not if a whole sentence of his only waits for its check. In the record the wait goes to his answer, not to the "Hmm".
-- **`pixi run agent-delay FOLDER` measures all of it,** in real time, with his real ears and voice on made-up speech. `--real` asks the real Claude, and stops at `--limit` dollars.
+- **`pixi run agent-delay FOLDER` measures all of it,** in real time, with his real ears and voice on made-up speech. It says what the wait is made of, and how busy the Mac was. `--real --keep FOLDER` asks the real Claude and keeps every answer there, and all that's in that folder never costs more than `--limit` dollars.
 
 **Which Claude: Sonnet 5.6, at low effort, for now.** The owner settled that on 27 Dec 2026. Order 34 had a rule for it: of the choices that pass the examples, the quickest, and within 0.3 s of each other, the one that scores better. Nobody passed, so the rule chose nobody. Sonnet 5.6 kept every fixed rule, costs less than half of what Opus
 does, and is the one that's been tried most. Whether Opus is better company isn't known: finding out would have cost about $10 more.

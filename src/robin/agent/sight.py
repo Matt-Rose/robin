@@ -30,7 +30,7 @@ from robin.agent.models import SIGHT, cost, worst
 from robin.between import NoStill, Senses, Still
 
 SPELL, MOST = timedelta(minutes=10), 6  # pictures in so long
-ENOUGH = 5.0  # s that looking at one may take. A guess
+ENOUGH = 10.0  # s that looking at one may take. Most take 2, but once 5 wasn't enough
 LARGEST = 4784  # tokens in one: interface/stills.py makes it no larger
 SHUT = (
     "You may only take a picture while somebody who has called you is talking with you."

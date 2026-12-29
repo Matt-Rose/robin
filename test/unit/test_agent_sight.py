@@ -213,6 +213,18 @@ def test_nobody_could_look_at_it(tmp_path: Path, happens: Any, says: str) -> Non
     alone(tmp_path, f)
 
 
+def test_he_gets_the_time_that_looking_takes(tmp_path: Path) -> None:
+    async def f(h: Alone) -> None:
+        h.claude.views = [sight.ENOUGH - 1]
+        h.claude.answers(mind.FIRST - 2, LOOK)
+        h.claude.answers(mind.FIRST - 2, "It's a snail.")
+        await h.called()
+        await h.says("look at this")
+        assert h.heard[-1] == "It's a snail."
+
+    alone(tmp_path, f)
+
+
 def test_whoever_looks_declines(tmp_path: Path) -> None:
     async def f(h: Alone) -> None:
         h.claude.views_ends = End(Why.DECLINED, Usage(read=1000))
