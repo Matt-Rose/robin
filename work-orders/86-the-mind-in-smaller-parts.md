@@ -17,8 +17,9 @@ What silences him, and who may be in trouble, are two parts by themselves, each 
 
 ## Settled
 
-- **No change in what he does, says, asks of Claude or writes down.** The fingerprint of a pass stays the same to the letter.
+- **No change in what he does, says, asks of Claude or writes down,** but for `cut_off` below, where a guess may have been wrong. The fingerprint of a pass stays the same to the letter.
 - **First what silences him** (about 130 lines): the list, the goodbyes, what's made of a sentence at once, and what still holds when they go on with it. It needs his wheels, the goodbyes and the answer in progress, and gives back whether he was halted or silenced.
+- **`Said.cut_off` replaces what's guessed about it now,** in a commit of its own after the first part, once the interface has it. True: the rule said yes to all of the words, and it wasn't his own voice. It doesn't say that there was anything to silence, so that's still asked here: "goodbye" to a silent Robin gets an answer. "Stop." and then "I'm hurt" is never silence.
 - **Then who may be in trouble** (about 250 lines), a commit of its own. Its one rule, `still_to_hear`, is in `src/robin/agent/trouble.py` already, so the rest goes there: the looks, whether anybody is worried, whether they've been told where to go, and whose answer was cut off. It answers one question, "should he say it?", and the mind says the line. It owns what goes back when they go on with a sentence, and when a look is written down.
 - **The breakages are the proof,** with the random runs of `test/agent_random.py`. Each breakage for these rules is moved with its rule and still noticed. None is dropped.
 - **Before orders 81 and 68,** so that they build on it.

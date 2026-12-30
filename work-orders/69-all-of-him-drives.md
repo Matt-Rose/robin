@@ -39,7 +39,9 @@ The command from order 68 also sends him across a pretend room, and cuts every l
 - Every cut in order 68 is tried partway through a drive as well, with `usb-lead-out`, `drop-sensors-gone`, `motor-gone`, `lidar-stalls`, `gyro-gone`, `wheels-slip`, `picked-up` and `stop-button`. `wifi-poor` is tried under all of them.
 - One run of the whole command with the real Claude passes. `pixi run check` passes, and "For oversight" says that it's ready.
 - **The same figures as order 68's for the Mac, while he drives and talks:** memory and processor of all his programs together, half of the time and at worst.
-- **He drives with the Wi-Fi as it was measured** on 30 Dec 2026: nothing passes for 0.6 to 2.3 s, about every 17 s. A request to his wheels lasts 0.28 s, so he stands still each time. He still arrives, touches nothing and doesn't take it for a broken part. How much longer a trip takes is written down.
+- **He drives with the Wi-Fi as it was measured** on 30 Dec 2026: nothing passes for 0.6 to 2.3 s, about every 17 s. A request to his wheels lasts 0.28 s, so he stands still each time. He never touches anything, and never takes it for a broken part.
+  - **Up to about 0.95 s** he goes on and arrives. How much longer a trip takes is written down.
+  - **Over about 1 s** the trip is over, because the Pi hangs up, closes his eyes and parks (measured by the interface, 30 Dec 2026, order 90). He says so once, when the connection is back, and goes when he's asked again. How many trips of 5 m end that way with this Mac's Wi-Fi is written down: the owner should know it.
 - **"Stop" said while he drives and talks:** his wheels are told at once, and not when he has finished his sentence or his story. How long it takes from the end of the word is measured. Found by reading, 29 Dec 2026: what's said while he speaks waited until he had finished.
 
 ## Do not

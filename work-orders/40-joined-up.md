@@ -1,6 +1,6 @@
 # 40 — All of him, in the body on the Mac
 
-Status: queued
+Status: done
 Component: Agent
 Grade: opus
 Size: L
@@ -231,4 +231,15 @@ Say "Hello Robin" to the fake body, talk with him, and see him look at things. T
 
 ## Verdict
 
-<!-- The planner: accepted or not, why, and what was checked. -->
+**Accepted, 30 Dec 2026, with one target missed: how soon he answers.** All the rest of "Done when" is met, with a pretend body and made-up speech.
+
+**What the planner checked, at `4cab839`:**
+
+- Read every diff, and worked the delay out again from the raw files: 3.9 s typically and 6.4 s 19 times in 20, as reported, where 2.0 and 3.0 were wanted. All of it went over a Wi-Fi that stalls, so it's measured again once that's mended. That's a job of its own, and doesn't hold up the orders after this one.
+- Lint, types, C++ and all unit tests passed in a second copy, and so did the 6,000 random conversations.
+- All 1,429 breakages of his mind were noticed, not only the 651 in the files that changed. The interface's 493 were run by its own chat, on `8e82ef4`.
+- `9ba43aa` (he says that he's off once on each trip) came after that. Its diff was read, its own whole check passed, and its 24 breakages were noticed.
+
+**Four reviews found 43 faults, all mended.** That they kept coming from the same places is why order 86 takes the mind apart, and why a random test now does what a fifth review would have.
+
+**Not shown here:** a real body, voice, speaker or camera; a whole night in a running Robin (order 68); and that he may do this at all. In his body he has no pass, so he starts only by hand, and no child tries him.

@@ -27,7 +27,7 @@ One command starts the whole of him against pretend hardware, holds a conversati
 - **Each part starts as its own chat says,** in `MESSAGES.md`, "For oversight", on 28 Dec 2026: `Room(folder, port=N, wheels=LiveWheels())` or `fake-body-pretend --port N` for the Pi and both simulators.
 - **Names come from `HARDWARE.md`, "What can fail, and what fails together",** and are spelled the same. This order adds the names for what isn't hardware: `mac-stops`, `wifi-gone`, `wifi-stalls`, `claude-slow`, `claude-down`, `check-slow`, `check-down`, `head-silent`, `safety-silent`, `battery-low`.
 - **A scenario is data:** what's said and when, what's cut and when, and what must be true. A new failure test is a new entry, not a new program.
-- **What must always be true is checked throughout, in every scenario:** no sound or picture left the Pi without a confirmed light, nothing was said that the check hadn't signed, and nothing was said twice. It's judged from what crossed and what was
+- **What must always be true is checked throughout, in every scenario:** no sound or picture left the Pi without a confirmed light, nothing was said that the check hadn't signed, and nothing was said twice. One sentence may be: his name stops his voice even in his last words, so the interface says that one again from its beginning, once (agreed with it, 30 Dec 2026). It's judged from what crossed and what was
   recorded, not from what a part says about itself.
 - **A seed fixes the words, the pretend Claude's answers, which cut and when.** The parts run in real time over a real connection, so two runs won't match to the millisecond. So a cut is timed by an event ("in the middle of his second
   sentence"), not by the clock, and a scenario must give the same verdict each time.
@@ -49,6 +49,7 @@ One command starts the whole of him against pretend hardware, holds a conversati
 - **A conversation:** made-up speech says his name and asks something. The answer comes out of the pretend speaker, the words are in the record, and the lights were confirmed whenever anything left the Pi.
 - **Each of these cut partway through a conversation:** the ten names above, and `switched-off`, `usb-gone`, `5v-gone`, `5v-dips`, `pi-restarts`, `wifi-poor`, `microphone-ribbon`, `eye-covered` and `eye-frozen`. Each time he does what the READMEs and `HARDWARE.md` say, and comes back
   afterwards. Any that a part can't do yet is listed by name as not tried, never as passed.
+- **A night:** somebody tells him something in the evening, his clock goes on past the small hours, and nobody calls him. He dreams by himself, and the next morning he has it in mind. The parts of that are tested, and the whole of it in a running Robin never was (the planner, 30 Dec 2026).
 - **Two at once:** `switched-off` a second after each of the others.
 - Switched off in the middle of a sentence, a game and a confidence: what was said is kept, and nothing private is said when he comes back.
 - Each check of what must always be true is shown to fail when that rule is broken on purpose.

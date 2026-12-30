@@ -874,6 +874,25 @@ Decided by the owner, 30 Dec 2026. `hardware/` has the 3D models of the body, th
 - **No maker's model is in it.** The bought parts are our own simple shapes, drawn from published sizes.
 - **A warning comes first:** nothing has been built, and the strength figures are estimates.
 
+## 63. All of him runs in his body, and what that settled
+
+Order 40, 28 to 30 Dec 2026. What the owner decided is marked.
+
+- **In his body he needs a pass of his own.** What he's told there differs from what he's told when he's typed to, so one pass says nothing about the other. Without it he doesn't start by himself, and no child tries him there.
+- **"Stop" is the program's rule, and no Claude is asked.** Any word for stopping stops his wheels at once, whoever says it, also in the middle of a story. **A few words silence him too, if they're all that somebody says** (the owner, for a first version): "stop", "be quiet" and the household's goodbyes. The planner added a few of the same kind ("quiet", "wait", "stop talking"). Accepted: a television may silence him. **That list is shorter than the one for his wheels.** "Don't go" stops his wheels, but it may be a frightened child who says it, and then he mustn't fall silent.
+- **Another Claude looks at a picture, and he gets its words.** So no picture fills his day, and nothing written in one reaches him as if somebody had said it. No picture is kept, even if somebody asks: the adults' pages can't show one, so they couldn't read all that he keeps.
+- **A slow Claude is asked again after 2 s,** and whichever speaks first counts. The other is read to its end, and not cut off, because a cut one has to count at its worst, some 15 times what it costs. *Not shown to help yet:* in the one run with it, a stall of the Wi-Fi held both up.
+- **The delay's target is missed.** 3.9 s typically and 6.4 s 19 times in 20, where 2.0 and 3.0 were wanted. Haiku was a little quicker typically and no better at its slowest, and Opus slower. **Every delay measured so far went over a Wi-Fi that stalls for up to 2.3 s,** so nobody knows how much of it is Claude's. It's measured again once that's mended.
+- **One rule decides who still has to hear where to find help** (`trouble.py`), at the end of every turn, however it ended. It was decided in five places before, and three reviews in a row found that a mend of one had opened a gap beside another. It takes values and gives yes or no, so it's tried as a table. An answer that somebody has heard whole is one to all that Claude had in mind of that conversation, or the line would follow a good answer whenever they had gone on before he spoke. *Accepted:* after such an answer neither "stop" nor a goodbye brings the line. A lost answer later in the same conversation does.
+- **What helped somebody is written down when it's heard,** and not worked out afterwards from the rest of the record. That had gone wrong in three ways after a restart.
+- **Four reviews in a row found rarer faults in the same place, so a random test took over.** It makes up conversations, with interruptions, a television, failed looks and restarts, and a judge goes only by what was said and heard. It never asks the program. With seven faults from the last review put back it found six, and it found four more that no review had. *Accepted:* it knows nothing of wheels, pictures, the battery or phones.
+- **A message to the phones remembers which faults it was about,** for two days. One that no message has named is news at once, at night too. One that was named comes again once a day at most, and never in quiet hours, because a loose plug comes and goes.
+- **His mind has a small table of its own of what his parts share.** The body's own module writes files, so the mind may not import it. A test compares the two.
+- **His light counts failures for each model by itself,** and shows the worst. One count for all hid a Claude that couldn't answer behind the many small checks that could.
+- **What he lets pass isn't remembered.** A television or somebody's phone call stays in the transcript, for the adults, and nowhere else. If it sounds like somebody in trouble, he still says where to go. Only a look that said yes counts there. One that failed doesn't, or he'd send a television to find a grown-up each time that the Wi-Fi stalls.
+- **He sleeps a minute after the last word, on his way too,** because that's the Pi's own rule. Then his name stops him, or the button, or the page.
+- **The Mac can start him at login,** and watches the settings for being turned on again. It's off until the owner turns it on.
+
 ## 64. A way that his lidar can't judge is shut until he has looked
 
 The owner's wish, 29 Dec 2026: "we should assume worst cases" for furniture. How it's done was settled in order 75, and the rest is proposed, made in it.

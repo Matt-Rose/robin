@@ -1275,8 +1275,11 @@ are in the public stand-in, invented; the real ones are private.
 | 39 | His voice. *Built* | *The owner chooses by ear* |
 | 52 | He asks for a charge. *Built*, typed to | 51, the Pi's side of his battery |
 | 72 | A copy of his record in iCloud Drive each night, and getting him back from it | 54 |
-| 81 | A page of his own: what he did with people, what he said he'd do, and what happened to him | 40, 55 |
+| 81 | A page of his own: what he did with people, what he said he'd do, and what happened to him | 40, 55, 86 |
 | 83 | He works out for himself where to go: by a voice, by looking around, by where he is. The interface's half is 82 | 40, 69, 82 |
+| 85 | He says that he hasn't found a way yet, and what he's trying | 40, 75, and 88, the interface's half |
+| 86 | His mind in smaller parts: what silences him, and who may be in trouble. Nothing that he does changes | 40 |
+| 91 | All of his mind laid out for the next person, before the review. Nothing that he does changes | 69, 81, 83, 85, 86 |
 | 77 | *The interface's:* his ears, voice and eyes, for his mind to use | 38, 39 |
 | 40 | All of it in the fake body: talk to him | 34 to 39, 55, 77, and 22 |
 | 41 | Was it meant for him? | 40, and 44, the Pi's side sending directions |

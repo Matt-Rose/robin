@@ -4,7 +4,7 @@ Status: queued
 Component: Agent
 Grade: opus
 Size: S
-Requires: 40, 75, and the interface's half
+Requires: 40, 75, 88
 Gate: none
 
 ## Review item
@@ -17,7 +17,7 @@ Whoever sent him, or is near him, hears that he hasn't found a way yet and what 
 
 ## Settled
 
-- **The interface sends facts and no words** (agreed with it, 30 Dec 2026): on his way, no way seen and what he's trying now, a way again. Only at a change. "No way" counts after two failed tries.
+- **The interface sends facts and no words** (agreed with it, 30 Dec 2026): on his way, no way seen and what he's trying now, a way again. Only at a change. "No way" counts after two failed tries. It's `search` in `Going` (order 88): what he's trying, for how long, and what's ahead if his sensors say. One plain `Going` always comes first, so he's off before he sees no way, and the last one of a trip has no `search`. Each thing he tries comes at once the first time, and then at most every 30 s: the same one again means that he's still at it.
 - **Claude says it, and decides whether to.** He's told the facts, that he may say nothing, and that he may ask somebody to move something. No fixed line.
 - **At most one call in 20 s, and at most 6 on one trip.** What changed in between comes with the next. The figures are guesses. They bound what a search costs, about 10 cents.
 - **Also when nobody is talking with him,** because somebody sent him. It doesn't open his ears: he listens only when he's called, as always.
