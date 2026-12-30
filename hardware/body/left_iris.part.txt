@@ -1,0 +1,11 @@
+partdown 3
+part "Left eye iris" {
+  material "PETG"
+  color "#ffc46b"
+  made by print(walls: 2, infill: 100, multicolor: true, piece: "left eye middle")
+  // The diffuser that glows. It's drawn as it looks when lit: print it in the head's beige, or in clear, in one go with its dark middle
+  // why: its edge sits behind the bezel's lip, so it can't be pulled out. A drop of glue stops it rattling
+  sketch iris_plan on xy(4.8 mm) { iris = circle(d: 32.2 mm) - circle(d: 20.4 mm) }
+  iris = extrude(iris_plan, 0.8 mm)
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [0, 1, 0])
+}

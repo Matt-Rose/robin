@@ -1,0 +1,20 @@
+partdown 3
+part "Bearing cap" {
+  material "PETG"
+  color "#034638"
+  made by print(walls: 4, infill: 35)
+  or made by print(process: "SLS"), material "PA12"
+  param stop_angle: angle = 135 deg in 125..150 deg "Turn before the stop"
+  // Holds the bearing down if someone lifts the robot by its head
+  sketch plan on xy { outline = circle(d: 84 mm) - circle(d: 60 mm) }
+  cap = extrude(plan, 2.5 mm)
+  // why: these two stops keep a twisted head from winding up its cables. Past them they take the twist, not the servo's gears
+  sketch stops_plan on cap.top {
+    block = rect(8 mm, 5 mm, center: [0, 36.5 mm], corner: 0.8 mm)
+    stops = turn(block, stop_angle + 13.5 deg) + turn(block, -stop_angle - 13.5 deg)
+  }
+  stops = extrude(stops_plan, 4 mm)
+  screws = hole(cap.top, at: ring(center: [0, 0], d: 75 mm, count: 3, start: 30 deg), d: 3.4 mm)
+  frame print_bed = place(origin: [0, 0, 0], z: [0, 0, 1])
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [0, 1, 0])
+}

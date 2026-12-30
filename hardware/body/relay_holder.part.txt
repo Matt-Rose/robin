@@ -1,0 +1,31 @@
+partdown 3
+part "Motor relay and branch fuses" {
+  color "#565a5e"
+  mass 80 g
+  bought
+  designation "12 V 30/40 A mini relay with diode, in 12 Volt Planet holder P00709, 45.7 x 34.5 x 60 mm, with three blade fuses of 5 A, 5 A and 7.5 A"
+  // rough: which way the 60 mm runs isn't stated. It's taken as the length, with the relay and fuses in a row, since a like holder is listed as 60 long, 34 wide and 54 high. So measure it before printing the panel
+  sketch plan on xy { body = rect(60 mm, 34.5 mm, center: [0, 17.25 mm], corner: 2 mm) }
+  body = extrude(plan, 45.7 mm)
+  // The terminals sit up inside, so the wires leave from below
+  sketch socket_plan on body.bottom { socket = rect(54 mm, 28 mm, center: [0, -17 mm], corner: 1 mm) }
+  sockets = cut(socket_plan, depth: 14 mm)
+  // rough: the bracket's place is a guess. It stands against the panel, and its 5.3 mm slot takes the M4 screw with a washer
+  sketch tab_plan on xz { tab = rect(14 mm, 20 mm, center: [8 mm, 44 mm], corner: 3 mm) - slot(from: [8 mm, 46.5 mm], to: [8 mm, 49.5 mm], width: 5.3 mm) }
+  tab = extrude(tab_plan, 3 mm, down: true)
+  // The relay is a standard 28 mm cube, with three fuses beside it. why: it's drawn standing fully on top, the tallest it could be
+  sketch relay_plan on body.top { relay = rect(28 mm, 28 mm, center: [-15 mm, 18.5 mm], corner: 2 mm) }
+  relay = extrude(relay_plan, 25 mm)
+  soft_relay = chamfer(edges(relay.end, relay.sides), 1 mm)
+  sketch fuse_1_plan on body.top { fuse = rect(5 mm, 19 mm, center: [4.5 mm, 19 mm], corner: 1 mm) }
+  fuse_1 = extrude(fuse_1_plan, 10 mm)
+  sketch fuse_2_plan on body.top { fuse = rect(5 mm, 19 mm, center: [14 mm, 19 mm], corner: 1 mm) }
+  fuse_2 = extrude(fuse_2_plan, 10 mm)
+  sketch fuse_3_plan on body.top { fuse = rect(5 mm, 19 mm, center: [23.5 mm, 19 mm], corner: 1 mm) }
+  fuse_3 = extrude(fuse_3_plan, 10 mm)
+  color relay "#7b8794"
+  color fuse_1 "#c98a4a"
+  color fuse_2 "#c98a4a"
+  color fuse_3 "#8a5a3c"
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [0, 1, 0])
+}

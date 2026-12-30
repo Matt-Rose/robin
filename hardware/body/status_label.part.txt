@@ -1,0 +1,26 @@
+partdown 3
+part "Status light lettering" {
+  material "PETG"
+  color "#4F2C1D"
+  made by print(walls: 3, infill: 100, multicolor: true, piece: "status lights")
+  param face: length = 15 mm "The housing's face, from the tube's middle"
+  param inlay: length = 0.6 mm in 0.4..0.8 mm "Depth of the lettering"
+  // Prints in one go with the housing, flush with its face. The shapes match the housing's pockets
+  sketch numbers_plan on xy(face) {
+    n1 = text("1", height: 3 mm, font: bold, at: [4.35 mm, -24 mm], align: center)
+    n2 = text("2", height: 3 mm, font: bold, at: [4.35 mm, -17.6 mm], align: center)
+    n3 = text("3", height: 3 mm, font: bold, at: [4.35 mm, -11.2 mm], align: center)
+    n4 = text("4", height: 3 mm, font: bold, at: [4.35 mm, -4.8 mm], align: center)
+    n5 = text("5", height: 3 mm, font: bold, at: [4.35 mm, 1.6 mm], align: center)
+    n6 = text("6", height: 3 mm, font: bold, at: [4.35 mm, 8 mm], align: center)
+    n7 = text("7", height: 3 mm, font: bold, at: [4.35 mm, 14.4 mm], align: center)
+    n8 = text("8", height: 3 mm, font: bold, at: [4.35 mm, 20.8 mm], align: center)
+  }
+  numbers = extrude(numbers_plan, inlay, down: true)
+  sketch words_plan on xy(face) {
+    on_word = text("ON", height: 2.8 mm, font: bold, at: [-4.7 mm, -31.5 mm], align: center)
+    motor_word = text("MOT", height: 2.6 mm, font: bold, at: [4.3 mm, -31.5 mm], align: center)
+  }
+  words = extrude(words_plan, inlay, down: true)
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [0, 1, 0])
+}

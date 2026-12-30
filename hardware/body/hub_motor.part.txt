@@ -1,0 +1,31 @@
+partdown 3
+part "Hub motor wheel" {
+  color "#6a6f75"
+  mass 600 g
+  bought
+  designation "Waveshare DDSM115, 765 g with its fixed end"
+  // Simple shapes built to the maker's 3D file
+  // The motor's mounting face is at the origin, and the wheel lies toward +X
+  param wheel_d: length = 100.7 mm "Wheel diameter"
+  param wheel_w: length = 43 mm "Tyre width"
+  param stand_off: length = 15 mm "Mounting face to tyre"
+  sketch tyre_plan on yz(stand_off) { tyre = circle(d: wheel_d) }
+  tyre = extrude(tyre_plan, wheel_w)
+  shoulders = fillet(edges(tyre.start + tyre.end, tyre.sides), 6 mm)
+  // The ring of holes that softens the solid tyre
+  sketch tyre_holes_plan on tyre.end { holes = repeat(circle(d: 4 mm), at: ring(center: [0, 0], d: 77 mm, count: 30)) }
+  tyre_holes = cut(tyre_holes_plan)
+  // The outer cover's dome, and its three screws
+  sketch cover_plan on tyre.end { cover = circle(d: 40 mm) }
+  cover = extrude(cover_plan, 7.5 mm)
+  cover_edge = fillet(edges(cover.end, cover.sides), 4 mm)
+  cover_screws = hole(cover.end, at: ring(center: [0, 0], d: 21 mm, count: 3), d: 6 mm, depth: 2.8 mm)
+  sketch tread_plan on xz { grooves = repeat(rect(1.6 mm, 4 mm), at: [[stand_off + 11.5 mm, wheel_d / 2], [stand_off + 21.5 mm, wheel_d / 2], [stand_off + 31.5 mm, wheel_d / 2]]) }
+  tread = cut(tread_plan, axis: x)
+  color cover "#565a5e"
+  // Room for the fixed end, which the wheel turns around
+  sketch bore_far on yz(stand_off + 30 mm) { bore = circle(d: 21.4 mm) }
+  axle_bore = cut(bore_far, depth: 31 mm)
+  frame axle = place(origin: [0, 0, 0], z: [1, 0, 0], x: [0, 1, 0])
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [0, 1, 0])
+}

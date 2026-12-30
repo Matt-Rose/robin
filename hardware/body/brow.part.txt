@@ -1,0 +1,19 @@
+partdown 3
+part "Eyebrow" {
+  material "PLA"
+  color "#E0A83A"
+  made by print(walls: 4, infill: 100)
+  or made by print(process: "SLS"), material "PA12"
+  // A tapered bar that gives the head its expressions
+  sketch plan on xy { outline = polygon([[-15 mm, -3.4 mm], [16 mm, -2.2 mm], [18 mm, 1.6 mm], [0, 4.6 mm], [-16 mm, 3 mm]], corner: 1.6 mm) + circle(d: 9.5 mm) }
+  bar = extrude(plan, 4 mm)
+  soft = chamfer(edges(bar.top, bar.sides), 1 mm)
+  // why: the servo's gear housing is too wide for the hole in the face, so this neck reaches in to its shaft
+  sketch neck_plan on xy(0.5 mm) { neck = circle(d: 7.6 mm) }
+  neck = extrude(neck_plan, 5.4 mm, down: true)
+  shaft_hole = hole(neck.end, at: [0, 0], d: 4.9 mm, depth: 4.2 mm)
+  // Prints with its front on the bed, so the neck needs no support
+  frame print_bed = place(origin: [0, 0, 4 mm], z: [0, 0, -1])
+  frame shaft = place(origin: [0, 0, 0], z: [0, 0, -1], x: [0, 1, 0])
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [0, 1, 0])
+}

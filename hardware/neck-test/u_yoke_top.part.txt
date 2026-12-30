@@ -1,0 +1,20 @@
+partdown 3
+part "Universal joint yoke" {
+  color "#b8bdc3"
+  mass 14 g
+  bought
+  designation ""
+  // One half of a small steel universal joint, centered on its cross
+  sketch body_plan on xy(-17 mm) { body = circle(d: 16 mm) }
+  body = extrude(body_plan, 7 mm)
+  sketch ears_plan on xy(-10.5 mm) { ears = circle(d: 16 mm) - rect(9.4 mm, 20 mm) }
+  ears = extrude(ears_plan, 15 mm)
+  sketch ear_shape on yz { keep_in = slot(from: [0, -30 mm], to: [0, 0], width: 8.4 mm) + rect(20 mm, 7.4 mm, center: [0, -13.6 mm]) }
+  rounded = cut(ear_shape, outside: true)
+  bore = hole(body.bottom, at: [0, 0], d: 6 mm)
+  sketch pin_plan on yz { pin = circle(d: 4 mm) }
+  pin_holes = cut(pin_plan)
+  frame pivot = place(origin: [0, 0, 0], z: [1, 0, 0], x: [0, 1, 0])
+  frame pivot_up = place(origin: [0, 0, 0], z: [-1, 0, 0], x: [0, 1, 0])
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [0, 1, 0])
+}

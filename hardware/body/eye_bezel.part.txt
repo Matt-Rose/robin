@@ -1,0 +1,24 @@
+partdown 3
+part "Eye bezel" {
+  material "PETG"
+  color "#4F2C1D"
+  made by print(walls: 4, infill: 60)
+  or made by print(process: "SLS"), material "PA12"
+  // A porthole rim that hides the camera's board. Both eyes use the same one
+  // why: two brass screws hold it to the face from the front, so small fingers can't pull it off, and it comes off first to free the lenses
+  sketch flange_plan on xy { flange = circle(d: 44 mm) }
+  flange = extrude(flange_plan, 3 mm)
+  sketch body_plan on xy { body = circle(d: 34.8 mm) }
+  body = extrude(body_plan, 6.5 mm)
+  soft_rim = chamfer(edges(flange.end, flange.sides), 0.8 mm)
+  soft_front = chamfer(edges(body.end, body.sides), 0.6 mm)
+  // The light ring and the iris drop in from behind, and the face traps them there
+  sketch pocket_plan on xy { pocket = circle(d: 32.6 mm) }
+  pocket = cut(pocket_plan, both: true, depth: 11.2 mm)
+  opening = hole(body.end, at: [0, 0], d: 30 mm)
+  screws = hole(flange.end, at: [[-19.3 mm, 0], [19.3 mm, 0]], d: 2.3 mm, countersink_d: 4 mm)
+  frame print_bed = place(origin: [0, 0, 0], z: [0, 0, 1])
+  frame screw_1 = place(origin: [-19.3 mm, 0, 3 mm], z: [0, 0, 1], x: [1, 0, 0])
+  frame screw_2 = place(origin: [19.3 mm, 0, 3 mm], z: [0, 0, 1], x: [1, 0, 0])
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [0, 1, 0])
+}

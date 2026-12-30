@@ -1,0 +1,15 @@
+partdown 3
+part "Carbon tube" {
+  material "Carbon fiber tube" (density: 0.00155 g/mm3)
+  color "#5b5f65"
+  made by saw
+  or made by saw, material "6061-T6"
+  designation "Carbon tube 12 x 10 mm, {length:mm} mm long"
+  param length: length = 288 mm in 100..400 mm "Length"
+  param outer: length = 12 mm "Outside diameter"
+  param wall: length = 1 mm "Wall"
+  // The plain round tube
+  sketch section on xy { ring = circle(d: outer) - circle(d: outer - 2 * wall) }
+  tube = extrude(section, length)
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [0, 1, 0])
+}

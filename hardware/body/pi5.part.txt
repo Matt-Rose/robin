@@ -1,0 +1,35 @@
+partdown 3
+part "Raspberry Pi 5" {
+  color "#4f8a6c"
+  mass 50 g
+  bought
+  designation "Raspberry Pi 5, 8 GB, with active cooler"
+  // The board lies on its back, components toward +Z
+  sketch board_plan on xy { board = rect(85 mm, 56 mm, corner: 3 mm) }
+  board = extrude(board_plan, 1.6 mm)
+  sketch jacks_plan on board.end { usb = rect(17.5 mm, 13.2 mm, center: [36 mm, 19 mm]) + rect(17.5 mm, 13.2 mm, center: [36 mm, 1 mm]) }
+  usb = extrude(jacks_plan, 14 mm)
+  sketch net_plan on board.end { net = rect(21 mm, 16 mm, center: [34.5 mm, -18 mm]) }
+  net = extrude(net_plan, 13 mm)
+  sketch cooler_plan on board.end { cooler = rect(56 mm, 42 mm, center: [-9 mm, -3 mm], corner: 2 mm) }
+  cooler = extrude(cooler_plan, 11 mm)
+  sketch fin_plan on cooler.end { fins = repeat(rect(2 mm, 38 mm), at: row(from: [-32 mm, -3 mm], to: [-20 mm, -3 mm], count: 4)) }
+  fins = cut(fin_plan, depth: 7 mm)
+  sketch fan_plan on cooler.end { fan = circle(d: 28 mm, center: [2 mm, -3 mm]) }
+  fan = cut(fan_plan, depth: 3 mm)
+  sketch pins_plan on board.end { pins = rect(51 mm, 5 mm, center: [-10 mm, 24.5 mm]) }
+  pins = extrude(pins_plan, 8.5 mm)
+  // The memory card's slot, on the back at the end away from the USB sockets. The card is meant to stand out by about 2.5 mm
+  // rough: the maker's drawing doesn't place the slot, so measure the real board
+  sketch slot_plan on xy { slot = rect(14 mm, 12 mm, center: [-35.5 mm, 0]) }
+  card_slot = extrude(slot_plan, 1.4 mm, down: true)
+  sketch card_plan on xy(-0.2 mm) { card = rect(15 mm, 11 mm, center: [-37.5 mm, 0], corner: 0.8 mm) }
+  memory_card = extrude(card_plan, 1 mm, down: true)
+  color usb "#c4c8cc"
+  color card_slot "#b0b6bc"
+  color memory_card "#c9463d"
+  color net "#c4c8cc"
+  color cooler "#b0b6bc"
+  color pins "#565a5e"
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [0, 1, 0])
+}

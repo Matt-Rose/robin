@@ -1,0 +1,12 @@
+partdown 3
+part "Tail lettering" {
+  material "PETG"
+  color "#DBC8B6"
+  made by print(walls: 5, infill: 100, multicolor: true, piece: "tail")
+  // Prints in one go with the tail, flush with its back. The shapes match the tail's pockets
+  // why: 0.8 mm deep is two lines of plastic, since this wall prints upright
+  frame back = place(origin: [0, 42 mm, 0], z: [0, 1, 0], x: [-1, 0, 0])
+  sketch label_plan on back { label = text("14.6 V LiFePO4", height: 4.5 mm, font: bold, at: [43.4 mm, 5 mm], align: center) }
+  label = extrude(label_plan, 0.8 mm, down: true)
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [0, 1, 0])
+}

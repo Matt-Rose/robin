@@ -1,0 +1,29 @@
+partdown 3
+part "Pushrod" {
+  material "PETG"
+  color "#DBC8B6"
+  made by print(walls: 4, infill: 100)
+  or made by print(process: "SLS"), material "PA12"
+  param reach: length = 40 mm in 30..60 mm "Ball to ball"
+  param lip: length = 1.5 mm in 0.5..2.2 mm "Snap depth past the ball's middle"
+  // Plain rod with a slotted snap socket at the top, meant to let go if the head is grabbed
+  sketch half on xz { rod = polygon([[0, 4.6 mm], [2.6 mm, 4.6 mm], [2.6 mm, reach - 11 mm], [5.6 mm, reach - 7.5 mm], [5.6 mm, reach + lip], [0, reach + lip]]) }
+  rod = revolve(half, axis: y)
+  // Split ring at the foot snaps over the servo arm's ball from the side
+  sketch foot_plan on yz(-1.5 mm) { ring = circle(d: 11.6 mm) }
+  foot = extrude(foot_plan, 3 mm)
+  sketch cups on xz { low = path([0, -4.1 mm], arc([0, 4.1 mm], through: [4.1 mm, 0])) }
+  low_cup = cut(cups, axis: y)
+  sketch cups_high on xz { high = path([0, reach - 4.1 mm], arc([0, reach + 4.1 mm], through: [4.1 mm, reach])) }
+  high_cup = cut(cups_high, axis: y)
+  // Slots let the socket and the ring spring open
+  sketch slots_a on xz { top_slot = rect(1.2 mm, 10 mm, center: [0, reach]) }
+  slot_a = cut(slots_a)
+  sketch slots_b on yz { slot = rect(1.2 mm, 10 mm, center: [0, reach]) + rect(1.2 mm, 6 mm, center: [0, -5 mm]) }
+  slot_b = cut(slots_b)
+  frame low = place(origin: [0, 0, 0], z: [0, 0, 1], x: [0, 1, 0])
+  frame high = place(origin: [0, 0, reach], z: [0, 0, 1], x: [0, 1, 0])
+  // Stands on its cup, which gives it the most to stand on
+  frame print_bed = place(origin: [0, 0, reach + lip], z: [0, 0, -1])
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [0, 1, 0])
+}

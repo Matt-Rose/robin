@@ -1,0 +1,12 @@
+partdown 3
+part "3 mm LED" {
+  color "#7fae6f"
+  mass 0.3 g
+  bought
+  designation "3 mm diffused LED with a resistor for 12 V"
+  // Pushed into its hole from the front. The rim of its lens is at the origin
+  sketch lens_plan on xy(-4 mm) { lens = circle(d: 2.95 mm) }
+  lens = extrude(lens_plan, 5.4 mm)
+  dome = fillet(edges(lens.end, lens.sides), 1.2 mm)
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [0, 1, 0])
+}

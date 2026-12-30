@@ -1,0 +1,29 @@
+partdown 3
+part "Stop button" {
+  color "#d64a3a"
+  mass 25 g
+  bought
+  designation "RS PRO 745-2442 latching emergency stop button, 16 mm hole, 24 mm red head, 2 x (1NO + 1NC), 2.8 mm terminals"
+  // The panel's outer face is at the origin, and the button faces +Z
+  // The heights, the hole and its tab are the maker's. rough: the widths behind the panel are scaled off the maker's drawing
+  sketch collar_plan on xy { collar = circle(d: 18 mm) }
+  collar = extrude(collar_plan, 4 mm)
+  sketch cap_plan on collar.end { cap = circle(d: 24 mm) }
+  cap = extrude(cap_plan, 14 mm)
+  soft = fillet(edges(cap.end, cap.sides), 3 mm)
+  // A groove runs down the body for the tab in the panel's hole
+  sketch body_plan on xy { body = circle(d: 15.8 mm) - rect(1.9 mm, 2 mm, center: [0, 8 mm]) }
+  body = extrude(body_plan, 17.5 mm, down: true)
+  sketch nut_plan on xy(-4.75 mm) { nut = circle(d: 18.5 mm) }
+  nut = extrude(nut_plan, 8 mm, down: true)
+  sketch block_plan on xy(-17 mm) { block = rect(17.8 mm, 17.8 mm, corner: 1 mm) }
+  block = extrude(block_plan, 15.7 mm, down: true)
+  sketch pin_plan on xy(-32.6 mm) { pins = repeat(rect(2.8 mm, 0.8 mm), at: [[-4 mm, -4 mm], [4 mm, -4 mm], [-4 mm, 4 mm], [4 mm, 4 mm], [-4 mm, 0], [4 mm, 0]]) }
+  pins = extrude(pin_plan, 8.4 mm, down: true)
+  color collar.sides "#e2b93b"
+  color body.sides "#6a6f75"
+  color block.sides "#6a6f75"
+  color nut.sides "#b8bdc3"
+  color pins.sides "#c9b27a"
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [0, 1, 0])
+}

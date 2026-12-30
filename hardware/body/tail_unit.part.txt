@@ -1,0 +1,90 @@
+partdown 3
+part "Tail unit" {
+  material "PETG"
+  color "#4F2C1D"
+  made by print(walls: 5, infill: 50, multicolor: true, piece: "tail")
+  or made by print(process: "SLS"), material "PA12"
+  param panel: length = 4 mm in 3..5 mm "Control panel thickness"
+  param wall: length = 3 mm in 2.4..4 mm "Hood walls"
+  // The rear bumper and the controls in one bolt-on part. It shares the rear corner's axes
+  // A hood, open toward the front of the robot, that shields the backs of the controls
+  sketch hood_plan on xz(-42 mm) { hood = polygon([[-68 mm, -1 mm], [21 mm, -1 mm], [21 mm, 49 mm], [-46 mm, 49 mm], [-68 mm, 27 mm]], corner: [0, 0, 0, 3 mm, 3 mm]) }
+  hood = extrude(hood_plan, 26 mm)
+  // The stop button's slope, turned up and back so that a hand can hit it from above or from behind
+  sketch slope_plan on yz(18 mm) { slope = polygon([[48.5 mm, -1 mm], [48.5 mm, 7.15 mm], [16 mm, 45.87 mm], [16 mm, -1 mm]]) }
+  slope = extrude(slope_plan, 50 mm)
+  sketch shoulder_plan on xz { gone = polygon([[69 mm, 26 mm], [69 mm, 52 mm], [43 mm, 52 mm]]) }
+  shoulder = cut(shoulder_plan)
+  hollow = shell(open: hood.side(hood.edge[0]) + slope.side(slope.edge[3]) + hood.end + slope.side(slope.edge[2]), wall: wall, except: [[hood.start, panel], [slope.side(slope.edge[1]), panel + 0.7 mm]])
+  // The bumper: one filled block, with no loop to lift him by. The controls all stand inside its rim
+  sketch base_plan on xy(-21 mm) {
+    whole = path([-38 mm, 2 mm], line([38 mm, 2 mm]), line([52 mm, 16 mm]), line([74 mm, 16 mm]), line([74 mm, 50 mm]), line([63 mm, 57.5 mm]), arc([-63 mm, 57.5 mm], through: [0, 65.2 mm]), line([-74 mm, 50 mm]), line([-74 mm, 16 mm]), line([-52 mm, 16 mm]))
+    outline = round(whole, 4 mm) - circle(r: 26 mm, center: [0, -3.4 mm])
+  }
+  base = extrude(base_plan, 21 mm)
+  // why: the caster's cut-out keeps a square edge, because a bevel there would leave almost nothing beside the two front screw heads
+  soft_foot = chamfer(edges(base.bottom, base.sides, convex, straight), 1.5 mm)
+  // The rear corner's flange slides in here from the front, over an 8 mm tongue
+  sketch notch_plan on xy(0.01 mm) { notch = rect(73 mm, 45 mm, center: [0, 15 mm]) + rect(80 mm, 14.5 mm, center: [0, -1.25 mm]) }
+  notch = cut(notch_plan, depth: 13.01 mm)
+  // why: a pull on the rim starts to tear the part from these inside corners
+  notch_root = fillet(edges(notch.floor, notch.walls, concave), 2 mm)
+  // Two ribs hold the hood's roof up. Their feet slope, since nothing is under them when they print
+  sketch rib_plan on yz(-17 mm) { rib = polygon([[39 mm, -0.5 mm], [39 mm, 47 mm], [16 mm, 47 mm], [16 mm, 24 mm], [38 mm, 1.5 mm]]) }
+  rib_1 = extrude(rib_plan, 3 mm)
+  // why: these two carry a hard press on the stop button down to the bumper block, either side of its fixing nut
+  sketch prop_plan on yz(28 mm) { prop = polygon([[48 mm, -0.5 mm], [48 mm, 4.6 mm], [16.5 mm, 42.2 mm], [16.5 mm, 21.5 mm], [38.5 mm, -0.5 mm]]) }
+  prop_1 = extrude(prop_plan, 4.4 mm)
+  sketch prop_plan_2 on yz(52 mm) { prop = polygon([[48 mm, -0.5 mm], [48 mm, 4.6 mm], [16.5 mm, 42.2 mm], [16.5 mm, 21.5 mm], [38.5 mm, -0.5 mm]]) }
+  prop_2 = extrude(prop_plan_2, 3.5 mm)
+  // Four M4 x 12 screws go up from underneath into the rear corner. why: their heads stand 2 mm proud, since a deeper recess leaves too little plastic over them
+  mounts = hole(base.bottom, at: [[-29 mm, 9 mm, -21 mm], [29 mm, 9 mm, -21 mm], [-27 mm, 30 mm, -21 mm], [27 mm, 30 mm, -21 mm]], d: 4.5 mm, depth: 10 mm, counterbore_d: 8 mm, counterbore_depth: 2 mm)
+  // The on/off switch stands in a slot in the upright face, with its flip-up guard. why: closed, the guard is behind him and low enough to hide in the rear tube's shadow from the lidar, and he runs with it closed
+  param switch_z: length = 31 mm in 30..33 mm "Switch height"
+  param guard_w: length = 21 mm in 17..22 mm "Guard slot width"
+  sketch bay_plan on xz(-39 mm) { bay = rect(28 mm, 50.48 mm, center: [0, 25.26 mm]) }
+  bay = extrude(bay_plan, 23 mm)
+  // why: the bay is open to the front, so the switch goes in from inside and its wires need no hole
+  sketch bay_room_plan on xz(-12 mm) { room = rect(20.8 mm, 49.45 mm, center: [0, 23.725 mm]) }
+  bay_room = cut(bay_room_plan, depth: 23 mm)
+  sketch guard_slot_plan on xz(-39 mm) { slot = rect(guard_w, 62 mm, center: [0, 32 mm]) }
+  guard_slot = cut(guard_slot_plan, depth: 4 mm)
+  // why: a shove on the guard bends the face forward, and this wedge stiffens its foot
+  sketch foot_plan on yz(-20 mm) { foot = polygon([[38.9 mm, -0.5 mm], [51.5 mm, -0.5 mm], [44 mm, 5.2 mm], [38.9 mm, 5.2 mm]]) }
+  foot = extrude(foot_plan, 39 mm)
+  // Two gussets do the same higher up, and shield the guard's sides
+  sketch gusset_plan on yz(12.5 mm) { gusset = polygon([[41 mm, -0.5 mm], [60 mm, -0.5 mm], [59 mm, 0.6 mm], [52 mm, 5 mm], [47 mm, 14 mm], [43.5 mm, 30 mm], [41 mm, 30 mm]]) }
+  gusset_1 = extrude(gusset_plan, 6 mm)
+  sketch gusset_plan_2 on yz(-18.5 mm) { gusset = polygon([[41 mm, -0.5 mm], [60 mm, -0.5 mm], [59 mm, 0.6 mm], [52 mm, 5 mm], [47 mm, 14 mm], [43.5 mm, 30 mm], [41 mm, 30 mm]]) }
+  gusset_2 = extrude(gusset_plan_2, 6 mm)
+  frame switch_seat = place(origin: [0, 39 mm, switch_z], z: [0, 1, 0], x: [0, 0, 1])
+  param switch_hole_d: length = 13 mm in 12..13.5 mm "Switch hole"
+  sketch switch_plan on switch_seat { switch = circle(d: switch_hole_d) }
+  switch_hole = cut(switch_plan, depth: 6 mm)
+  sketch panel_holes_plan on xz(-37 mm) {
+    socket_way = circle(d: 24 mm, center: [-34 mm, 28 mm])
+    socket_screws = repeat(circle(d: 3.2 mm), at: [[-24.5 mm, 40 mm], [-43.5 mm, 16 mm]])
+  }
+  panel_holes = cut(panel_holes_plan, depth: 5.5 mm)
+  // The stop button. why: its nut takes a panel of up to 5 mm, and it sits high on the slope so that its body, 41 mm deep, clears the bumper block. A small tab at the top of the hole fits the groove in the button, so twisting its head to reset it can't turn the whole button
+  frame button_seat = place(origin: [42 mm, 28.429 mm, 31.064 mm], z: [0, 0.76604, 0.64279], x: [0, -0.64279, 0.76604])
+  sketch button_plan on button_seat { button = circle(d: 16.4 mm) - rect(2 mm, 1.6 mm, center: [8.15 mm, 0]) }
+  button_hole = cut(button_plan, both: true, depth: 16 mm)
+  frame socket_seat = place(origin: [-34 mm, 42 mm, 28 mm], z: [0, 1, 0], x: [0, 0, 1])
+  // why: the battery takes only this charger, and other chargers have the same plug
+  // A second color fills these letters, so any change here has to be made in the lettering part too
+  sketch label_plan on hood.start { label = text("14.6 V LiFePO4", height: 4.5 mm, font: bold, at: [43.4 mm, 5 mm], align: center) }
+  label = cut(label_plan, depth: 0.8 mm)
+  // why: the two rear drop sensors sit exactly where the safety code expects them, far enough back that they see an edge before the caster reaches it. They sit up inside wells, 11 mm behind the foot
+  wells = hole(base.bottom, at: [[-60 mm, 41 mm, -21 mm], [60 mm, 41 mm, -21 mm]], d: 23.5 mm, depth: 12.62 mm)
+  // why: the solder on the pins stands up behind each board, so without these grooves it would rock
+  sketch solder_plan on xy(-6.8 mm) { grooves = repeat(rect(17.4 mm, 2.8 mm, corner: 1 mm), at: [[-60 mm, 35.4 mm], [60 mm, 35.4 mm]]) }
+  solder_grooves = cut(solder_plan, depth: 1.6 mm)
+  well_screws = hole(base.bottom, at: [[-66.4 mm, 44.3 mm, -21 mm], [-53.6 mm, 44.3 mm, -21 mm], [53.6 mm, 44.3 mm, -21 mm], [66.4 mm, 44.3 mm, -21 mm]], d: 1.6 mm, depth: 18.5 mm)
+  // Their leads come up inside the hood
+  sketch lead_plan on xy(2 mm) { leads = repeat(rect(9 mm, 4.5 mm, corner: 1 mm), at: [[-60 mm, 32.4 mm], [60 mm, 32.4 mm]]) }
+  lead_ways = cut(lead_plan, depth: 11 mm)
+  frame mount_seats = axis(mounts, at: base.bottom)
+  frame print_bed = place(origin: [0, 34 mm, -21 mm], z: [0, 0, 1])
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [0, 1, 0])
+}

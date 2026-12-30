@@ -1,0 +1,18 @@
+partdown 3
+part "Battery" {
+  color "#5f7f9e"
+  mass 1000 g
+  bought
+  designation "LiFePO4 battery, 12.8 V 7.5 Ah, 151 x 65 x 93.5 mm, built-in protection"
+  // A sealed brick with two flat terminals
+  sketch plan on xy { outline = rect(151 mm, 65 mm, corner: 3 mm) }
+  case = extrude(plan, 93.5 mm)
+  soft = chamfer(edges(case.top, case.sides), 1.5 mm)
+  sketch label_plan on case.front { label = rect(110 mm, 56 mm, center: [0, 46 mm], corner: 3 mm) }
+  label = cut(label_plan, depth: 0.4 mm)
+  color label.floor "#dfe5ea"
+  sketch terminal_plan on case.top { terminals = repeat(rect(0.8 mm, 6.3 mm), at: [[-66 mm, 20 mm], [66 mm, 20 mm]]) }
+  terminals = extrude(terminal_plan, 5.5 mm)
+  color terminals "#c9b27a"
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [0, 1, 0])
+}

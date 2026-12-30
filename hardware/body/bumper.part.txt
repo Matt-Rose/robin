@@ -1,0 +1,68 @@
+partdown 3
+part "Front bumper" {
+  material "PETG"
+  color "#4F2C1D"
+  made by print(walls: 6, infill: 60)
+  or made by print(process: "SLS"), material "PA12"
+  param travel: length = 5.5 mm in 3..6 mm "Travel at each arm"
+  param end: length = 236 mm in 200..240 mm "Half the bar's length"
+  param half: count = 0 in 0..1 "Right half or left half"
+  // A floating bar ahead of both wheels, across their full width, meant to stop the drive when it is pushed
+  sketch bar_plan on xy(-8 mm) { bar = stroke([-end, -6 mm], arc([end, -6 mm], through: [0, -14 mm]), width: 12 mm) + repeat(rect(24 mm, 19 mm, corner: 3 mm), at: [[-212 mm, -7.55 mm], [-150 mm, -10.77 mm], [150 mm, -10.77 mm], [212 mm, -7.55 mm]]) }
+  bar = extrude(bar_plan, 16 mm)
+  soft = chamfer(edges(bar.top + bar.bottom, bar.sides), 1.5 mm)
+  // A deeper middle between the arms, since a corner hit bends it most
+  sketch beam_plan on xy(-8 mm) { beam = rect(200 mm, 22 mm, center: [0, -8.5 mm], corner: 3 mm) }
+  beam = extrude(beam_plan, 16 mm)
+  // Deeper still where the two halves lap over each other
+  sketch lap_plan on xy(-15 mm) { lap = rect(104 mm, 27 mm, center: [0, -6 mm], corner: 2 mm) }
+  lap = extrude(lap_plan, 27 mm)
+  // Flat arms whose sloped tails press the switches in passing, so a hard hit can't crush them
+  let half_arm = [[62 mm, -12 mm], [78 mm, -12 mm], [78 mm, 88 mm], [74.5 mm, 91.5 mm], [65.5 mm, 91.5 mm], [62 mm, 88 mm]]
+  sketch arm_plan on xy(-6.8 mm) {
+    arm = polygon(half_arm)
+    arms = arm + mirror(arm, across: y)
+  }
+  arms = extrude(arm_plan, 7 mm)
+  // why: each arm is held by one pin in a fore-aft slot, so a hit near one end turns the bar instead of jamming it
+  sketch slot_plan on xy(-6.8 mm) { slots = repeat(slot(from: [0, 67.5 mm - travel], to: [0, 67.5 mm], width: 7 mm), at: [[-70 mm, 0], [70 mm, 0]]) }
+  slots = cut(slot_plan)
+  // Ribs stiffen the arms if the robot tips onto the bar
+  sketch rib_plan on xy(-1 mm) { ribs = repeat(rect(6 mm, 50 mm, corner: 1 mm), at: [[-70 mm, 18 mm], [70 mm, 18 mm]]) }
+  ribs = extrude(rib_plan, 8 mm)
+  // why: a corner hit bends the bar about its arms, so a brace runs out toward each end and another in toward the joint
+  sketch brace_plan on xy(-6.8 mm) {
+    outer = stroke([74 mm, 38 mm], line([168 mm, -6 mm]), width: 9 mm)
+    inner = stroke([67 mm, 38 mm], line([34 mm, -3 mm]), width: 9 mm)
+    post = rect(16 mm, 40 mm, center: [70 mm, 19 mm])
+    braces = outer + inner + post + mirror(outer, across: y) + mirror(inner, across: y) + mirror(post, across: y)
+  }
+  braces = extrude(brace_plan, 14.8 mm)
+  // Pegs that center the return springs
+  sketch peg_plan on xz(-91.5 mm) { pegs = repeat(circle(d: 3.6 mm), at: [[-70 mm, -3.3 mm], [70 mm, -3.3 mm]]) }
+  pegs = extrude(peg_plan, 5 mm, down: true)
+  // Recesses that hold the four drop sensors flush, with pilots and a way up for their wires
+  sketch seat_plan on xy(-5.18 mm) { seats = repeat(rect(18.6 mm, 13.5 mm, corner: 1 mm), at: [[-212 mm, -8.1 mm], [-150 mm, -11.32 mm], [150 mm, -11.32 mm], [212 mm, -8.1 mm]]) }
+  sensor_seats = cut(seat_plan, depth: 2.82 mm)
+  // why: the solder on the pins stands up behind the board, so without this groove it would rock
+  sketch solder_plan on xy(-3.6 mm) { grooves = repeat(rect(17.4 mm, 2.8 mm, corner: 1 mm), at: [[-212 mm, -13.15 mm], [-150 mm, -16.37 mm], [150 mm, -16.37 mm], [212 mm, -13.15 mm]]) }
+  solder_grooves = cut(solder_plan, depth: 1.6 mm)
+  sensor_screws = hole(sensor_seats.start, at: [[-218.4 mm, -4.25 mm, -5.18 mm], [-205.6 mm, -4.25 mm, -5.18 mm], [-156.4 mm, -7.47 mm, -5.18 mm], [-143.6 mm, -7.47 mm, -5.18 mm], [143.6 mm, -7.47 mm, -5.18 mm], [156.4 mm, -7.47 mm, -5.18 mm], [205.6 mm, -4.25 mm, -5.18 mm], [218.4 mm, -4.25 mm, -5.18 mm]], d: 1.6 mm, depth: 6 mm)
+  sketch wire_plan on xy(8 mm) { ways = repeat(slot(from: [-4 mm, 0], to: [4 mm, 0], width: 3.5 mm), at: [[-212 mm, -10.55 mm], [-150 mm, -13.77 mm], [150 mm, -13.77 mm], [212 mm, -10.55 mm]]) }
+  wire_ways = cut(wire_plan, depth: 13.8 mm)
+  // Two M4 bolts come up from below into heat-set inserts in the upper half
+  sketch bolts_plan on xy(0) { bolts = repeat(circle(d: 4.5 mm), at: [[-16 mm, -8.5 mm], [16 mm, -8.5 mm]]) }
+  lap_bolts = cut(bolts_plan, depth: 16 mm)
+  sketch heads_plan on xy(-8 mm) { heads = repeat(circle(d: 8 mm), at: [[-16 mm, -8.5 mm], [16 mm, -8.5 mm]]) }
+  lap_heads = cut(heads_plan, depth: 8 mm)
+  sketch inserts_plan on xy(12 mm) { inserts = repeat(circle(d: 5.6 mm), at: [[-16 mm, -8.5 mm], [16 mm, -8.5 mm]]) }
+  lap_inserts = cut(inserts_plan, depth: 12.5 mm)
+  // why: the bar is made in two halves, so that it fits a 256 mm printer. The right one laps under the left one
+  sketch other_half on xz { gone = polygon([[[-26.15 mm, 26.15 mm][half], 0], [[25.85 mm, -25.85 mm][half], 0], [[25.85 mm, -25.85 mm][half], [-40 mm, 40 mm][half]], [[300 mm, -300 mm][half], [-40 mm, 40 mm][half]], [[300 mm, -300 mm][half], [40 mm, -40 mm][half]], [[-26.15 mm, 26.15 mm][half], [40 mm, -40 mm][half]]]) }
+  halved = cut(other_half)
+  frame print_bed = place(origin: [[-100 mm, 100 mm][half], -12 mm, 8 mm], z: [0, 0, 1], x: [0.88295, [0.46947, -0.46947][half], 0])
+  frame bolt_right = place(origin: [-16 mm, -8.5 mm, -8 mm], z: [0, 0, -1], x: [1, 0, 0])
+  frame bolt_left = place(origin: [16 mm, -8.5 mm, -8 mm], z: [0, 0, -1], x: [1, 0, 0])
+  frame pivot = place(origin: [0, 67.6 mm, 0], z: [0, 0, 1], x: [0, 1, 0])
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [0, 1, 0])
+}

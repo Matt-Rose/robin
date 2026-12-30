@@ -1,0 +1,19 @@
+partdown 3
+part "Dummy servo" {
+  material "PETG"
+  color "#8f959b"
+  made by print(walls: 4, infill: 30)
+  // Stands in for a neck servo during the test: same case and screw holes, with a horn that locks at any angle
+  sketch body_plan on xy(-26 mm) { body = rect(20 mm, 34 mm, center: [0, -7.5 mm], corner: 1.5 mm) }
+  body = extrude(body_plan, 23 mm)
+  // The horn sits in here and rubs on the floor when its bolt is tight
+  sketch recess_plan on body.top { recess = circle(d: 16.6 mm) }
+  recess = cut(recess_plan, depth: 4 mm)
+  // 16 x 30 mm apart, as in the maker's drawing
+  case_screws = hole(body.top, at: [[-8 mm, -22.5 mm], [8 mm, -22.5 mm], [-8 mm, 7.5 mm], [8 mm, 7.5 mm]], d: 1.7 mm, depth: 7 mm)
+  // An M3 x 20 bolt goes in from behind
+  bolt_way = hole(body.bottom, at: [0, 0], d: 3.4 mm, counterbore_d: 6.6 mm, counterbore_depth: 5.5 mm)
+  frame bolt_seat = place(origin: [0, 0, -20.5 mm], z: [0, 0, -1], x: [0, 1, 0])
+  frame print_bed = place(origin: [0, 0, -26 mm], z: [0, 0, 1])
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [0, 1, 0])
+}

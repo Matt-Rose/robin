@@ -1,0 +1,31 @@
+partdown 3
+part "Power lid" {
+  material "PETG"
+  color "#034638"
+  made by print(walls: 3, infill: 15)
+  or made by print(process: "SLS"), material "PA12"
+  param wall: length = 1.8 mm "Wall"
+  param tall: length = 71.2 mm "Height"
+  // The upper half of the rear cover lifts off after two screws, to reach every fuse and the relay
+  sketch plan on xy { outside = rect(102 mm, 37.7 mm, center: [0, 18.85 mm], corner: [0, 0, 5 mm, 5 mm]) }
+  lid = extrude(plan, tall)
+  sketch hollow_plan on xy { inside = rect(102 mm - 2 * wall, 37.7 mm, center: [0, 18.85 mm - wall], corner: [0, 0, 3.2 mm, 3.2 mm]) }
+  hollow = cut(hollow_plan, depth: tall - 2 mm, from: 2 mm - tall)
+  // A lip laps over the guard's back wall, with 0.2 mm to spare
+  sketch bridge_plan on xy { bridge = rect(84 mm, 2.2 mm, center: [0, 38 mm]) }
+  bridge = extrude(bridge_plan, 4 mm)
+  sketch lip_plan on xy(-5 mm) { lap = rect(84 mm, 1.4 mm, center: [0, 38.6 mm]) }
+  lap = extrude(lip_plan, 9 mm)
+  soft_lap = chamfer(edges(lap.top, lap.back), 1 mm)
+  soft_top = chamfer(edges(lid.top, lid.sides, convex), 1.2 mm)
+  // Two M3 thumb screws go into the panel's ears
+  screws = hole(lid.top, at: [[-44.5 mm, 5 mm], [44.5 mm, 5 mm]], d: 3.4 mm)
+  // Warm air leaves through the back, since a solid top is meant to keep dropped metal out
+  sketch vent_plan on xz { vents = repeat(slot(from: [0, 28 mm], to: [0, 60 mm], width: 3 mm), at: row(from: [-40 mm, 0], to: [40 mm, 0], count: 11)) }
+  vents = cut(vent_plan, depth: 10 mm, from: 32 mm)
+  // why: the cable ways are open below, so the lid lifts straight off with every cable still in place
+  sketch cable_plan on yz { ways = polygon([[-2 mm, -3 mm], [22 mm, -3 mm], [22 mm, 36 mm], [19 mm, 39 mm], [-2 mm, 39 mm]]) }
+  cable_ways = cut(cable_plan)
+  frame print_bed = place(origin: [0, 20 mm, 71.2 mm], z: [0, 0, -1])
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [0, 1, 0])
+}

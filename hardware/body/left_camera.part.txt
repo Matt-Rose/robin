@@ -1,0 +1,23 @@
+partdown 3
+part "Left eye camera" {
+  color "#2a2d31"
+  mass 12 g
+  bought
+  designation "Arducam 16MP autofocus USB camera, B029001, taken out of its case: 38 x 38 mm board, 60 degrees across, JST ZH 4-pin plug on the back"
+  // The front of the lens is at the origin, facing +Z, with the socket at the bottom. The board, its holes and the lens and socket places are from Arducam's drawing
+  // rough: the lens's height isn't published, so 6.5 mm is a guess from photos. Measure it before printing the face
+  param lens_h: length = 6.5 mm in 5..8 mm "Height of the lens above the board"
+  sketch board_plan on xy(-lens_h - 1.6 mm) { board = rect(38 mm, 38 mm, corner: 1 mm) - repeat(circle(d: 2.6 mm), at: [[-17 mm, -17 mm], [17 mm, -17 mm], [-17 mm, 17 mm], [17 mm, 17 mm]]) - repeat(circle(d: 2.8 mm), at: [[-14 mm, -14 mm], [14 mm, -14 mm], [-14 mm, 14 mm], [14 mm, 14 mm]]) }
+  board = extrude(board_plan, 1.6 mm)
+  sketch module_plan on board.end { module = rect(8.9 mm, 8.9 mm, corner: 0.6 mm) }
+  module = extrude(module_plan, lens_h - 0.6 mm)
+  sketch barrel_plan on module.end { barrel = circle(d: 6.4 mm) }
+  barrel = extrude(barrel_plan, 0.6 mm)
+  lens = hole(barrel.end, at: [0, 0], d: 3.6 mm, depth: 0.4 mm)
+  sketch socket_plan on xy(-lens_h - 1.6 mm) { socket = rect(7.5 mm, 3.8 mm, center: [-6.98 mm, -13.6 mm]) }
+  socket = extrude(socket_plan, 4.5 mm, down: true)
+  color module "#9a9489"
+  color lens.floor "#7f95c9"
+  color socket "#e8e4d8"
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [0, 1, 0])
+}

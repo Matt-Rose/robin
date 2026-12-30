@@ -1,0 +1,16 @@
+partdown 3
+part "Switch-off resistor" {
+  color "#5b8fa8"
+  mass 1 g
+  bought
+  designation "100 ohm 2 W metal film resistor, at the on/off switch"
+  // Empties the low-battery cut-off through the switch's lower contact whenever he is off. Cover it and both leads with heat-shrink sleeve
+  // rough: 11 x 4.5 mm is typical of a 2 W film resistor. Check the real one
+  sketch body_plan on yz(-5.5 mm) { body = circle(d: 4.5 mm) }
+  body = extrude(body_plan, 11 mm)
+  soft = fillet(edges(body.end, body.sides), 0.8 mm)
+  sketch lead_plan on yz(-8.5 mm) { lead = circle(d: 0.8 mm) }
+  leads = extrude(lead_plan, 17 mm)
+  color leads "#c9ccd0"
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

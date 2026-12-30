@@ -1,0 +1,15 @@
+partdown 3
+part "Bumper pin" {
+  color "#b8bdc3"
+  mass 5 g
+  bought
+  designation "M4 x 25 cap screw with a 6 mm spacer, 7.8 mm long"
+  // The origin is at the middle of the spacer, and the screw comes up from below
+  sketch sleeve_plan on xy(-3.9 mm) { sleeve = circle(d: 6 mm) }
+  sleeve = extrude(sleeve_plan, 7.8 mm)
+  sketch rod_plan on xy(-11.5 mm) { rod = circle(d: 3.4 mm) }
+  rod = extrude(rod_plan, 23 mm)
+  sketch head_plan on xy(-15.4 mm) { head = circle(d: 7 mm) }
+  head = extrude(head_plan, 4 mm)
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [0, 1, 0])
+}

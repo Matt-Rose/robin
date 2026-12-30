@@ -1,0 +1,13 @@
+partdown 3
+part "Motor cables" {
+  color "#b9914f"
+  mass 23.7 g
+  bought
+  designation "Hub motor cables, taken as 6 mm"
+  // rough: cable diameters are assumed, and the runs are drawn at rest, since real wires flex
+  // Relay to the left wheel, in through the corner's channel
+  motor_l = tube(along: spline([[-30.00 mm, 62.00 mm, 56.80 mm], [-28.83 mm, 62.50 mm, 48.51 mm], [-24.19 mm, 64.19 mm, 41.73 mm], [-17.10 mm, 66.12 mm, 37.61 mm], [-8.91 mm, 67.54 mm, 36.08 mm], [-0.45 mm, 68.11 mm, 36.04 mm], [7.99 mm, 67.70 mm, 36.71 mm], [16.25 mm, 66.28 mm, 38.01 mm], [24.16 mm, 63.92 mm, 39.91 mm], [31.59 mm, 60.65 mm, 42.37 mm], [38.45 mm, 56.57 mm, 45.23 mm], [44.62 mm, 51.66 mm, 48.34 mm], [51.63 mm, 41.48 mm, 51.94 mm], [63.90 mm, 38.94 mm, 49.74 mm], [76.77 mm, 38.88 mm, 50.06 mm], [84.74 mm, 28.93 mm, 49.98 mm], [88.01 mm, 16.14 mm, 50.00 mm], [88.05 mm, 2.97 mm, 49.99 mm], [87.92 mm, -10.22 mm, 50.10 mm], [90.93 mm, -22.97 mm, 48.74 mm], [91.97 mm, -36.00 mm, 47.80 mm], [92.63 mm, -49.05 mm, 48.22 mm], [100.57 mm, -59.27 mm, 46.90 mm], [110.37 mm, -67.90 mm, 46.08 mm], [121.65 mm, -74.75 mm, 46.08 mm], [130.13 mm, -83.54 mm, 42.21 mm], [138.82 mm, -88.01 mm, 34.00 mm], [151.79 mm, -89.20 mm, 34.00 mm], [165.00 mm, -89.20 mm, 34.00 mm]]), d: 6 mm)
+  // Relay to the right wheel
+  motor_r = tube(along: spline([[-20.00 mm, 50.00 mm, 56.80 mm], [-20.31 mm, 50.03 mm, 48.55 mm], [-23.82 mm, 50.99 mm, 41.35 mm], [-30.59 mm, 53.26 mm, 37.40 mm], [-38.70 mm, 53.86 mm, 36.91 mm], [-46.34 mm, 51.86 mm, 39.14 mm], [-51.97 mm, 48.99 mm, 44.15 mm], [-54.67 mm, 43.68 mm, 49.80 mm], [-60.98 mm, 39.64 mm, 52.69 mm], [-69.16 mm, 39.50 mm, 52.44 mm], [-76.75 mm, 36.81 mm, 52.13 mm], [-85.07 mm, 27.15 mm, 51.54 mm], [-88.08 mm, 14.62 mm, 50.15 mm], [-87.97 mm, 1.62 mm, 49.95 mm], [-88.22 mm, -11.36 mm, 50.01 mm], [-91.07 mm, -23.98 mm, 48.66 mm], [-91.79 mm, -36.89 mm, 47.86 mm], [-93.20 mm, -49.69 mm, 48.15 mm], [-100.89 mm, -59.96 mm, 46.84 mm], [-111.03 mm, -68.06 mm, 46.05 mm], [-121.78 mm, -75.35 mm, 45.82 mm], [-130.00 mm, -83.45 mm, 40.52 mm], [-139.17 mm, -88.14 mm, 33.38 mm], [-151.98 mm, -89.20 mm, 34.00 mm], [-165.00 mm, -89.20 mm, 34.00 mm]]), d: 6 mm)
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [0, 1, 0])
+}

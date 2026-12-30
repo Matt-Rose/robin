@@ -1,0 +1,19 @@
+partdown 3
+part "Main fuse" {
+  color "#565a5e"
+  mass 20 g
+  bought
+  designation "Standard blade fuse holder, 36 x 15 x 36 mm with terminals, 5.4 mm fixing hole, with a 10 A fuse"
+  // Lies on its side, with the terminals toward the battery lead and the fuse facing the open space
+  sketch plan on xz { body = rect(24 mm, 36 mm, center: [12 mm, 18 mm], corner: 2 mm) }
+  body = extrude(plan, 15 mm, down: true)
+  // rough: the hole's place and the way the fuse sits are a guess
+  fixing = hole(body.end, at: [-18 mm, 18 mm], d: 5.4 mm)
+  sketch terminal_plan on yz(23 mm) { terminals = repeat(rect(0.8 mm, 6.3 mm), at: [[7.5 mm, 9 mm], [7.5 mm, 27 mm]]) }
+  terminals = extrude(terminal_plan, 13 mm)
+  sketch fuse_plan on yz(1 mm) { fuse = rect(5 mm, 19 mm, center: [7.5 mm, 18 mm], corner: 1 mm) }
+  fuse = extrude(fuse_plan, 9 mm, down: true)
+  color terminals "#c9b27a"
+  color fuse "#d64a3a"
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [0, 1, 0])
+}

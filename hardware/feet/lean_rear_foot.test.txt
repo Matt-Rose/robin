@@ -1,0 +1,44 @@
+{
+ "title": "Lean on the rear foot",
+ "format": "5.159",
+ "target": 3,
+ "body": "rear_foot",
+ "inputs": [
+  "rear_foot.height",
+  "rear_foot.pad_out",
+  "rear_foot.ball_r",
+  "rear_foot.plate"
+ ],
+ "partMaterial": "PETG",
+ "madeFor": {
+  "loads": "source=d1lqz8qj2166136261;axis=z;parts=2cbay,1,0 3nab4,6,0 8gput,1,0 8s7wo,1,1 a1ezj,1,0 ahlyx,18,4 dm4tu,1,0 emtji,2,0 gzsf5,2,0 ln2pe,12,0 q7pe1,9,3 qls5a,6,2 s36ng,1,0 siwhw,2,0 z3jdq,1,1 zmblt,1,1;8s7wo:contact=-34,34,-10,10 -25.2,55.4,-10,10 2.5,100,71,100;ahlyx:contact=-34,34,-32.5,-30.5,23.5,25.5,-25.5,-23.5,30.5,32.5 -25.2,55.4,6.4,6.4,27.6,27.6,16.4,16.4,38.4,38.4 2.5,100,97.8,97.8,100,100,100,100,100,100;q7pe1:contact=-34,34,-17.3,-6.3,4.7,-4.7,6.3,17.3 -25.2,55.4,0.5,19.1,19.1,13.1,31.7,31.7 2.5,100,2.5,2.5,2.5,3.5,3.5,3.5;qls5a:contact=-34,34,-34,1.2,-2.6,34 -25.2,55.4,-25.2,-25.2,-10.7,-9.9 2.5,100,59.2,59.9,100,100;z3jdq:contact=-34,34,-34,34 -25.2,55.4,-25.2,41.1 2.5,100,86,100;zmblt:contact=-34,34,-34,34 -25.2,55.4,-5.5,46.2 2.5,100,95.8,100;z3jdq:material=PETG;zmblt:material=PETG;rear_foot.height @ rear_foot.height:mm1:100=100;rear_foot.pad_out @ rear_foot.pad_out:mm1:2.5=2.5;rear_foot.ball_r @ rear_foot.ball_r:mm1:28=28;rear_foot.plate @ rear_foot.plate:mm1:13=13;q7pe1:layout=1450,220.3,0,-192.4,1.8,68,80.6,97.5;#=l77ghn",
+  "touches": "0=1;0:z3jdq=1;0:zmblt=0.34;1=1;1:q7pe1=1",
+  "strength": "formed=",
+  "answer": "source=d1lqz8qj2166136261;axis=z;solid=3666130850;strength=1741464460;up=[0,0,1];asked=2613763445;seconds=58"
+ },
+ "partBox": [
+  [-34.02,-25.25,2.5],
+  [34.02,55.36,100]
+ ],
+ "partUp": [0,0,1],
+ "down": [0,0,-1],
+ "loadDuration": 0,
+ "clamps": [
+  {
+   "name": "Bolted top",
+   "faces": [
+    "top_face flat [0,0,1] from [-34.01,-25.08,100] to [34,24.94,100] 0t7z-lpm3-76-@jmcy"
+   ]
+  }
+ ],
+ "forces": [
+  {
+   "name": "Floor at the heel",
+   "faces": [
+    "pad_seats flat [0,0,-1] from [4.3,18.7,3.5] to [17.7,32.1,3.5] 0t7z-xghk-79-5p6o-c4k6-@44s3"
+   ],
+   "force": ["40 N",0,"100 N"],
+   "supports": false
+  }
+ ]
+}

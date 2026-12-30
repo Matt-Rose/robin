@@ -1,0 +1,31 @@
+partdown 3
+part "Head shell" {
+  material "PETG"
+  color "#DBC8B6"
+  made by print(walls: 3, infill: 15)
+  or made by print(process: "SLS"), material "PA12"
+  // The faceted back of the head
+  sketch seam_outline on xz(22 mm) { outline = polygon([[35.36 mm, -6 mm], [62.4 mm, 38 mm], [56.16 mm, 88 mm], [29.12 mm, 112 mm], [-29.12 mm, 112 mm], [-56.16 mm, 88 mm], [-62.4 mm, 38 mm], [-35.36 mm, -6 mm]]) }
+  sketch back_outline on xz(-50 mm) { outline = polygon([[21.216 mm, 14.8 mm], [37.44 mm, 41.2 mm], [33.696 mm, 71.2 mm], [17.472 mm, 85.6 mm], [-17.472 mm, 85.6 mm], [-33.696 mm, 71.2 mm], [-37.44 mm, 41.2 mm], [-21.216 mm, 14.8 mm]]) }
+  shell = loft([back_outline, seam_outline])
+  soft_back = chamfer(edges(shell.start, shell.sides), 2 mm)
+  sketch inner_back on xz(-47.8 mm) { outline = polygon([[20.58 mm, 15.96444 mm], [36.2685 mm, 41.49307 mm], [32.6059 mm, 70.84047 mm], [17.096 mm, 84.60667 mm], [-17.096 mm, 84.60667 mm], [-32.6059 mm, 70.84047 mm], [-36.2685 mm, 41.49307 mm], [-20.58 mm, 15.96444 mm]]) }
+  sketch inner_seam on xz(23 mm) { outline = polygon([[34.2918 mm, -4.2 mm], [60.4658 mm, 38.39085 mm], [54.3835 mm, 87.12714 mm], [28.3881 mm, 110.2 mm], [-28.3881 mm, 110.2 mm], [-54.3835 mm, 87.12714 mm], [-60.4658 mm, 38.39085 mm], [-34.2918 mm, -4.2 mm]]) }
+  hollow = cut(loft: [inner_back, inner_seam])
+  // Ledges that the head chassis screws down onto
+  sketch ledge_plan on xy(12 mm) { ledges = rect(24 mm, 8.5 mm, center: [-43 mm, -13.75 mm]) + rect(24 mm, 9 mm, center: [45 mm, -8.5 mm]) }
+  ledges = extrude(ledge_plan, 7.8 mm)
+  // The ridge that the face's hook catches behind
+  sketch ridge_plan on yz(-13 mm) { ridge = polygon([[-16.4 mm, 102.9 mm], [-13.2 mm, 102.9 mm], [-13.2 mm, 115 mm], [-16.4 mm, 115 mm]]) }
+  ridge = extrude(ridge_plan, 26 mm)
+  trimmed = cut(loft: [back_outline, seam_outline], outside: true)
+  ledge_screws = hole(ledges.top, at: [[-35.5 mm, -14 mm], [36 mm, -8.5 mm]], thread: "M3", depth: 6 mm)
+  // An open underside lets the neck tilt
+  sketch neck_plan on xy(-20 mm) { neck = rect(66 mm, 80 mm, center: [0, 0], corner: 8 mm) }
+  neck_gap = cut(neck_plan, both: true, depth: 70 mm)
+  // Cooling slots at the back
+  sketch vent_plan on shell.start { vents = repeat(slot(from: [-12 mm, 0], to: [12 mm, 0], width: 3 mm), at: row(from: [0, 40 mm], to: [0, 64 mm], count: 4)) }
+  vents = cut(vent_plan, depth: 6 mm)
+  frame print_bed = place(origin: [0, 50 mm, 46 mm], z: [0, 1, 0])
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [0, 1, 0])
+}

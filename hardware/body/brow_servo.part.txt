@@ -1,0 +1,18 @@
+partdown 3
+part "Brow servo" {
+  color "#6f8fb0"
+  mass 13.4 g
+  bought
+  designation "MG90D metal gear micro servo, 22.8 x 12.2 x 28.5 mm, about 90 degrees of travel"
+  // The shaft tip is at the origin, facing +Z
+  // rough: 28.5 mm is taken as the height to the top of the round gear housing, with the shaft 4 mm above it, as on other MG90 servos. The ears, 32.2 mm across with holes 27.8 mm apart, are typical too, so measure one before printing the chassis
+  sketch body_plan on xy(-32.5 mm) { body = rect(22.8 mm, 12.2 mm, center: [5.5 mm, 0], corner: 0.8 mm) }
+  body = extrude(body_plan, 22.8 mm)
+  sketch ears_plan on xy(-14 mm) { ears = rect(32.2 mm, 12.2 mm, center: [5.5 mm, 0], corner: 1 mm) - repeat(circle(d: 2.2 mm), at: [[-8.4 mm, 0], [19.4 mm, 0]]) }
+  ears = extrude(ears_plan, 2.5 mm)
+  sketch gear_plan on body.end { housing = circle(d: 11.8 mm) + circle(d: 6 mm, center: [7 mm, 0]) }
+  housing = extrude(gear_plan, 5.7 mm)
+  sketch shaft_plan on housing.end { shaft = circle(d: 4.8 mm) }
+  shaft = extrude(shaft_plan, 4 mm)
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [0, 1, 0])
+}

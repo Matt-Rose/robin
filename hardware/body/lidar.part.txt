@@ -1,0 +1,22 @@
+partdown 3
+part "Lidar" {
+  color "#5a5e63"
+  mass 110 g
+  bought
+  designation "Slamtec RPLIDAR C1 360 degree lidar, 55.6 x 55.6 x 41.3 mm"
+  // Sizes from the maker's drawing. The underside is at the origin, and the laser sweeps 29.8 mm above it
+  sketch base_plan on xy { base = rect(55.6 mm, 55.6 mm, corner: 8 mm) }
+  base = extrude(base_plan, 23.1 mm)
+  base_soft = chamfer(edges(base.top, base.sides), 1 mm)
+  // The window goes all the way round the cap
+  sketch cap_plan on base.top { cap = circle(d: 50 mm) }
+  cap = extrude(cap_plan, 18.2 mm)
+  cap_soft = chamfer(edges(cap.end, cap.sides), 2 mm)
+  color cap "#70474c"
+  // The lead comes out of the middle of the back
+  sketch lead_plan on xz(-27 mm) { lead = rect(9 mm, 5 mm, center: [0, 4 mm], corner: 1 mm) }
+  lead = extrude(lead_plan, 5 mm, down: true)
+  // M2.5 threads. Screws must not go in more than 4 mm
+  screws = hole(base.bottom, at: [[-21.5 mm, -21.5 mm], [21.5 mm, -21.5 mm], [-21.5 mm, 21.5 mm], [21.5 mm, 21.5 mm]], thread: "M2.5", depth: 4 mm)
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [0, 1, 0])
+}

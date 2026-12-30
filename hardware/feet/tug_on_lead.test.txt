@@ -1,0 +1,57 @@
+{
+ "title": "Tug on the lead",
+ "format": "5.159",
+ "target": 3,
+ "body": "rear_panel",
+ "inputs": [
+  "rear_panel.panel",
+  "rear_panel.deep"
+ ],
+ "partMaterial": "PETG",
+ "madeFor": {
+  "loads": "source=d1lqz8qj2166136261;axis=z;parts=2cbay,1,1 3nab4,6,0 667r7,1,1 8gput,1,1 8s7wo,1,1 a1ezj,1,1 ahlyx,18,4 dm4tu,1,1 emtji,2,0 gzsf5,2,0 ln2pe,12,0 q7pe1,9,0 qls5a,6,0 s36ng,1,0 siwhw,2,0 z3jdq,1,1;2cbay:contact=-44,44,-34,-8 4,42,16.6,42 -25.5,47.5,7,38;667r7:contact=-44,44,-34,34 4,42,4,42 -25.5,47.5,-25.5,-14.6;8gput:contact=-44,44,-39.5,39.5 4,42,4,16 -25.5,47.5,0.2,47.5;8s7wo:contact=-44,44,-10,10 4,42,4,9.3 -25.5,47.5,-25.5,-0.6;a1ezj:contact=-44,44,-38.5,28.8 4,42,41.4,42 -25.5,47.5,-5.1,39.7;ahlyx:contact=-44,44,-32.5,-30.5,23.5,25.5,-25.5,-23.5,30.5,32.5 4,42,5.5,5.5,26.5,26.5,12.5,12.5,33.5,33.5 -25.5,47.5,-25.5,-25.5,-21,-21,-8,-8,-5,-5;dm4tu:contact=-44,44,13.4,32.6 4,42,5.4,42 -25.5,47.5,5.8,39.2;z3jdq:contact=-44,44,-39.5,39.5 4,42,4,37 -25.5,47.5,-24.2,-0.2;z3jdq:material=PETG;ahlyx:material=304 stainless;rear_panel.panel @ rear_panel.panel:mm1:4.6=4.6;rear_panel.deep @ rear_panel.deep:mm1:38=38;a1ezj:layout=3010,0,-4.8,41.7,17.3,88,38,73;2cbay:layout=911,0,-21,31.3,22.5,88,38,73;#=aky0yc",
+  "touches": "0=1;0:z3jdq=1;0:ahlyx=1;1=1;1:z3jdq=1;1:ahlyx=1;2=1;2:z3jdq=1;3=1;3:a1ezj=0.38;3:2cbay=1",
+  "strength": "formed=",
+  "answer": "source=d1lqz8qj2166136261;axis=z;solid=1469698553;strength=2765584096;up=[0,0.198,0.98];asked=2527014294;seconds=28",
+  "edges": "4swst4=x -21~-21 -33~-9 middle min:-33 max:-9,y 75~75 37.4~42 near max:42 max:42,z 22.5~22.5 10.5~34.5 middle min:10.5 max:34.5"
+ },
+ "partBox": [
+  [-44,4,-25.5],
+  [44,42,47.5]
+ ],
+ "partUp": [0,0.198,0.98],
+ "down": [0,-0.198,-0.98],
+ "loadDuration": 0,
+ "clamps": [
+  {
+   "name": "Left rear screw",
+   "faces": [
+    "mounts flat [0,0,-1] from [23,26,-24] to [31,34,-24] 0t7z-s0yb-53-9ro2-@7wir"
+   ]
+  },
+  {
+   "name": "Right rear screw",
+   "faces": [
+    "mounts flat [0,0,-1] from [-31,26,-24] to [-23,34,-24] 0t7z-m3x4-53-z7j1-@e1ay"
+   ]
+  },
+  {
+   "name": "Flange above the plate",
+   "faces": [
+    "flange_slot flat [0,0,1] from [-36.4,4,-13.4] to [36.4,35.9,-13.4] 0t7z-lpm3-68-@1lg6"
+   ],
+   "rests": true
+  }
+ ],
+ "forces": [
+  {
+   "name": "Tug",
+   "faces": [
+    "controls hole [0,1,0] from [-33,37.4,10.5] to [-9,42,34.5] 0t7z-08bi-60-9nq0-l5j2-@hl5d"
+   ],
+   "through": ["-21 mm","75 mm","22.5 mm"],
+   "force": [0,"80 N","-40 N"],
+   "supports": false
+  }
+ ]
+}

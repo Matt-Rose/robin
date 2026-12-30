@@ -1,0 +1,20 @@
+partdown 3
+part "Test leg foot" {
+  material "PETG"
+  color "#4F2C1D"
+  made by print(walls: 4, infill: 30)
+  param lean: angle = 36.17 deg in 0..50 deg "Leg's lean"
+  // The leg slides into this sleeve and stands on its floor
+  frame leg = place(origin: [0, 0, 7.9 mm], z: [-sin(lean), 0, cos(lean)], x: [cos(lean), 0, sin(lean)])
+  sketch pad_plan on xy { pad = rect(30 mm, 52 mm, center: [0, 0], corner: 6 mm) }
+  pad = extrude(pad_plan, 5 mm)
+  sketch sleeve_plan on leg { sleeve = circle(d: 20 mm) }
+  sleeve = extrude(sleeve_plan, 40 mm, from: -14 mm)
+  flat_foot = cut(below: xy)
+  frame mouth = place(origin: [-26 mm * sin(lean), 0, 7.9 mm + 26 mm * cos(lean)], z: [-sin(lean), 0, cos(lean)], x: [cos(lean), 0, sin(lean)])
+  sketch bore_plan on mouth { bore = circle(d: 12.4 mm) }
+  bore = cut(bore_plan, depth: 26 mm)
+  screws = hole(pad.top, at: [[0, -18 mm], [0, 18 mm]], d: 4.4 mm, countersink_d: 8.4 mm)
+  frame print_bed = place(origin: [0, 0, 0], z: [0, 0, 1])
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

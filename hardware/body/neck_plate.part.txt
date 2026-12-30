@@ -1,0 +1,78 @@
+partdown 3
+part "Neck plate" {
+  material "PETG"
+  color "#034638"
+  made by print(walls: 4, infill: 35)
+  or made by print(process: "SLS"), material "PA12"
+  param tube_d: length = 12.1 mm in 12..12.6 mm "Tube bores"
+  param bearing_d: length = 65.1 mm in 65..65.6 mm "Bearing seat"
+  // A rounded triangle that echoes the frame
+  sketch plan on xy { outline = polygon([[0, 92 mm], [-79.67434 mm, -46 mm], [79.67434 mm, -46 mm]], corner: 26 mm) }
+  plate = extrude(plan, 12 mm)
+  soft_top = chamfer(edges(plate.top, plate.sides), 2.5 mm)
+  // Sleeves for the three struts, on their own angles
+  frame strut_0 = place(origin: [40.26621 mm, -23.27031 mm, 3.15599 mm], z: [0.51103, -0.29505, -0.80733])
+  sketch sleeve_plan_0 on strut_0 { sleeve = circle(d: 21 mm) }
+  sleeve_0 = extrude(sleeve_plan_0, 40 mm)
+  // Slit along its whole grip and pinched by two M3 bolts, so the thin tube is squeezed all round. The slit also shows whether the tube has gone right in
+  // why: the two front ears face back, clear of the neck cables that run under these sleeves
+  frame pinch_0 = place(origin: [40.2662 mm, -23.2703 mm, 3.15599 mm], z: [0.74009, -0.32666, 0.58785], x: [0.51103, -0.29505, -0.80733])
+  sketch ear_plan_0 on pinch_0 { ear = polygon([[3.5 mm, 7 mm], [37.5 mm, 7 mm], [37.5 mm, 17 mm], [12.5 mm, 17 mm]], corner: [0, 0, 2 mm, 2 mm]) }
+  ear_0 = extrude(ear_plan_0, 13 mm, both: true)
+  sleeve_rim_0 = chamfer(edges(sleeve_0.end, sleeve_0.sides), 1.5 mm)
+  frame strut_1 = place(origin: [-40.26621 mm, -23.27031 mm, 3.15599 mm], z: [-0.51103, -0.29505, -0.80733])
+  sketch sleeve_plan_1 on strut_1 { sleeve = circle(d: 21 mm) }
+  sleeve_1 = extrude(sleeve_plan_1, 40 mm)
+  frame pinch_1 = place(origin: [-40.2662 mm, -23.2703 mm, 3.15599 mm], z: [0.74009, 0.32666, -0.58785], x: [-0.51103, -0.29505, -0.80733])
+  sketch ear_plan_1 on pinch_1 { ear = polygon([[3.5 mm, 7 mm], [37.5 mm, 7 mm], [37.5 mm, 17 mm], [12.5 mm, 17 mm]], corner: [0, 0, 2 mm, 2 mm]) }
+  ear_1 = extrude(ear_plan_1, 13 mm, both: true)
+  sleeve_rim_1 = chamfer(edges(sleeve_1.end, sleeve_1.sides), 1.5 mm)
+  frame strut_2 = place(origin: [0, 47.29986 mm, 3.81537 mm], z: [0, 0.71664, -0.69744])
+  sketch sleeve_plan_2 on strut_2 { sleeve = circle(d: 21 mm) }
+  sleeve_2 = extrude(sleeve_plan_2, 40 mm)
+  frame pinch_2 = place(origin: [0, 47.2999 mm, 3.81537 mm], z: [-1, 0, 0], x: [0, 0.71664, -0.69744])
+  sketch ear_plan_2 on pinch_2 { ear = polygon([[3.5 mm, 7 mm], [37.5 mm, 7 mm], [37.5 mm, 17 mm], [12.5 mm, 17 mm]], corner: [0, 0, 2 mm, 2 mm]) }
+  ear_2 = extrude(ear_plan_2, 13 mm, both: true)
+  sleeve_rim_2 = chamfer(edges(sleeve_2.end, sleeve_2.sides), 1.5 mm)
+  // The turntable bearing drops in from above
+  sketch bearing_plan on xy(12 mm) { seat = circle(d: bearing_d) }
+  bearing_seat = cut(bearing_plan, depth: 7 mm)
+  sketch bore_plan on xy(6 mm) { bore = circle(d: 57 mm) - rect(24 mm, 80 mm) }
+  cable_ways = cut(bore_plan, depth: 12 mm)
+  sketch web_plan on xy(6 mm) { web = circle(d: 57 mm) & rect(25 mm, 80 mm) }
+  web_top = cut(web_plan, depth: 4 mm)
+  horn_hole = hole(plate.bottom, at: [0, 0], d: 16.6 mm)
+  // Four M2 x 6 countersunk screws go down into the servo's case, with their heads flush, since the turning coupling runs just above
+  // The servo's holes are 16 x 30 mm apart in the maker's drawing
+  servo_screws = hole(web_top.floor, at: [[-8 mm, -22.5 mm], [8 mm, -22.5 mm], [-8 mm, 7.5 mm], [8 mm, 7.5 mm]], d: 2.2 mm, countersink_d: 4 mm)
+  sketch bore_plan_0 on sleeve_0.end at [60.70758 mm, -35.07237 mm, -29.13738 mm] { bore = circle(d: tube_d) }
+  strut_socket_0 = cut(bore_plan_0, depth: 32 mm)
+  sketch slit_plan_0 on pinch_0 { slit = polygon([[8 mm, 0], [41 mm, 0], [41 mm, 20 mm], [8 mm, 20 mm]]) }
+  slit_0 = cut(slit_plan_0, both: true, depth: 2 mm)
+  pinch_holes_0 = hole(ear_0.end, at: [[59.8711 mm, -19.2113 mm, -8.21333 mm], [67.0256 mm, -23.342 mm, -19.516 mm]], d: 3.4 mm)
+  sketch nut_plan_0 on pinch_0 { nuts = repeat(ngon(6, across: 5.7 mm), at: [[18 mm, 12.8 mm], [32 mm, 12.8 mm]]) }
+  nut_traps_0 = cut(nut_plan_0, from: 3.8 mm, depth: 4 mm)
+  sketch bore_plan_1 on sleeve_1.end at [-60.70758 mm, -35.07237 mm, -29.13738 mm] { bore = circle(d: tube_d) }
+  strut_socket_1 = cut(bore_plan_1, depth: 32 mm)
+  sketch slit_plan_1 on pinch_1 { slit = polygon([[8 mm, 0], [41 mm, 0], [41 mm, 20 mm], [8 mm, 20 mm]]) }
+  slit_1 = cut(slit_plan_1, both: true, depth: 2 mm)
+  pinch_holes_1 = hole(ear_1.end, at: [[-50.25 mm, -14.9647 mm, -15.8553 mm], [-57.4045 mm, -19.0955 mm, -27.158 mm]], d: 3.4 mm)
+  sketch nut_plan_1 on pinch_1 { nuts = repeat(ngon(6, across: 5.7 mm), at: [[18 mm, 12.8 mm], [32 mm, 12.8 mm]]) }
+  nut_traps_1 = cut(nut_plan_1, from: 3.8 mm, depth: 4 mm)
+  sketch bore_plan_2 on sleeve_2.end at [0, 75.96562 mm, -24.0822 mm] { bore = circle(d: tube_d) }
+  strut_socket_2 = cut(bore_plan_2, depth: 32 mm)
+  sketch slit_plan_2 on pinch_2 { slit = polygon([[8 mm, 0], [41 mm, 0], [41 mm, 20 mm], [8 mm, 20 mm]]) }
+  slit_2 = cut(slit_plan_2, both: true, depth: 2 mm)
+  pinch_holes_2 = hole(ear_2.end, at: [[-6.5 mm, 51.2722 mm, -17.9116 mm], [-6.5 mm, 61.3051 mm, -27.6758 mm]], d: 3.4 mm)
+  sketch nut_plan_2 on pinch_2 { nuts = repeat(ngon(6, across: 5.7 mm), at: [[18 mm, 12.8 mm], [32 mm, 12.8 mm]]) }
+  nut_traps_2 = cut(nut_plan_2, from: 3.8 mm, depth: 4 mm)
+  cap_screws = hole(plate.top, at: ring(center: [0, 0], d: 75 mm, count: 3, start: 30 deg), thread: "M3", depth: 6 mm)
+  // Pilots for the microphone cradle on the front edge
+  frame front_edge = place(origin: [0, -46 mm, 6.5 mm], z: [0, -1, 0], x: [1, 0, 0])
+  mic_screws = hole(front_edge, at: [[-36.6 mm, -2.7 mm], [36.6 mm, -2.7 mm]], d: 2 mm, depth: 8 mm)
+  frame pinch_seats_0 = axis(pinch_holes_0, at: ear_0.end)
+  frame pinch_seats_1 = axis(pinch_holes_1, at: ear_1.end)
+  frame pinch_seats_2 = axis(pinch_holes_2, at: ear_2.end)
+  frame print_bed = place(origin: [0, 0, 12 mm], z: [0, 0, 1])
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [0, 1, 0])
+}

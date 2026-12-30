@@ -1,0 +1,1 @@
+{"views": [{"name": "Exploded", "explode": 0.5}, {"name": "Turning coupling", "look": "right", "section": {"axis": "x", "at": 0.5}}, {"name": "See inside", "ghost": true}]}

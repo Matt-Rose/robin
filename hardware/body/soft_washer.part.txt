@@ -1,0 +1,12 @@
+partdown 3
+part "Soft washer" {
+  color "#b9b4ac"
+  mass 0.1 g
+  bought
+  designation "Silicone washer for M3, 6 mm across, {thick:mm} thick"
+  param thick: length = 1.5 mm in 1..2 mm "Thickness"
+  // why: keeps the turning servo's whirr out of the microphones, so tighten the screw only until this just grips
+  sketch plan on xy { ring = circle(d: 6 mm) - circle(d: 3 mm) }
+  ring = extrude(plan, thick)
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

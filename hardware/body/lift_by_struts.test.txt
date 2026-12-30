@@ -1,0 +1,76 @@
+{
+ "title": "Lift by the struts",
+ "format": "5.159",
+ "target": 3,
+ "body": "left_corner_upper",
+ "inputs": [
+  "left_strut.xmin",
+  "left_strut.ymin",
+  "left_strut.zmin",
+  "neck.xmin",
+  "neck.ymin",
+  "neck.zmin",
+  "battery.xmin",
+  "battery.ymin",
+  "battery.zmin",
+  "tail.xmin",
+  "tail.ymin",
+  "tail.zmin"
+ ],
+ "partMaterial": "PETG",
+ "madeFor": {
+  "loads": "source=d1y5rugg2166136261;axis=z;parts=050wi,2,0 067zc,1,0 07xmx,1,0 0cvvo,2,0 0d7ja,1,0 0dkl5,1,0 1835i,1,0 1bm51,1,0 1s17s,6,0 27dh8,2,1 2a1i5,1,1 2cbay,1,0 3nab4,6,0 4h9r5,3,0 4hbff,2,0 4okvh,1,0 5b668,1,0 5r3gk,1,0 5xz2e,2,0 63a54,1,0 6ds0k,2,0 6gcxo,1,0 6ox9x,2,0 70tmk,2,0 765xh,4,0 783p1,1,0 7cvfj,1,0 7jqwh,1,0 82706,4,0 8gput,1,0 8s7wo,1,0 9bszf,1,0 9iam7,1,1 9wqfw,1,0 aczpt,2,0 ahlyx,20,5 apdnq,8,0 b8521,1,0 bd6ca,1,0 bm7uc,1,0 bwsd6,1,0 c3lsr,1,0 c7lge,1,0 d2pu1,1,0 d4yg8,1,0 di3o2,1,0 dm4tu,1,0 e4vct,1,0 e4wtc,1,0 emtji,1,0 exz6g,2,0 f5e18,1,0 gpyc6,2,0 gzsf5,2,1 h342j,1,0 is2ir,1,0 itxwq,1,0 jsptb,1,0 jwo85,1,0 k8dlt,1,0 kzfqp,1,0 l85x0,2,0 l8zwa,1,0 lhtmq,2,0 ln2pe,12,2 m9hei,1,0 n36hp,1,0 n36pu,1,0 n3bv7,1,0 nm8el,1,0 o7ek3,1,0 ojlhd,1,0 ossq0,4,0 owvgn,1,0 pao51,1,0 pc7qd,1,0 piock,2,0 pkr69,1,0 q17m5,1,0 q9q92,1,0 qdcoz,1,0 qls5a,6,3 qnn25,2,0 qwlxf,1,0 r58vp,1,0 rfz6d,1,0 rvfg0,1,0 s36ng,1,0 stak5,1,0 taaaw,1,0 talwn,2,0 tkqhw,1,0 tmntj,1,0 tta38,1,0 ufssm,2,0 uopez,1,0 uzcx9,2,1 vg1zg,1,0 vlhmr,1,0 w3bpc,2,0 w68oq,1,0 wtuf1,1,0 wwflx,1,0 y43ew,1,0 yzfjg,1,0 z1n65,4,0 z3jdq,1,0 z5lwx,2,0 z7b99,2,1;27dh8:contact=-52,18,-52,-18.8 -19,52.2,52,52.2 0.3,48.5,0.3,10.8;2a1i5:contact=-52,18,-52,-36.8 -19,52.2,-13.2,52.2 0.3,48.5,0.3,48.5;9iam7:contact=-52,18,-52,18 -19,52.2,-19,52.2 0.3,48.5,0.3,48.5;ahlyx:contact=-52,18,-45.5,-45.5,-34.6,-13.7,-9.5,-38.5,-38.5,-27.6,-6.7,-2.5 -19,52.2,-16,-15.5,8.5,27.1,39,-9,-8.5,15.5,34.1,46 0.3,48.5,0.3,0.3,0.3,0.3,0.3,12,12,12,12,12;gzsf5:contact=-52,18,-52,18 -19,52.2,-19,52.2 0.3,48.5,0.3,0.3;ln2pe:contact=-52,18,-23.5,-15.8,-8.1,-0.5 -19,52.2,0.3,7,16.7,23.4 0.3,48.5,28.7,39.7,34.2,45.2;qls5a:contact=-52,18,-52,-52,-52,-16,-4.4,-1 -19,52.2,-7.8,3.3,10,7.8,52.2,52.2 0.3,48.5,0.3,0.3,9.3,7.8,8,48.5;uzcx9:contact=-52,18,-52,18 -19,52.2,-19,27.4 0.3,48.5,0.3,12.8;z7b99:contact=-52,18,-52,18 -19,52.2,13.2,52.2 0.3,48.5,0.3,0.3;ahlyx:material=304 stainless;2a1i5:material=PETG;left_strut.xmin @ left_strut.xmin:mm1:39.6108=39.6108;left_strut.ymin @ left_strut.ymin:mm1:-92.07366=-92.07366;left_strut.zmin @ left_strut.zmin:mm1:77.01102=77.01102;neck.xmin @ neck.xmin:mm1:-71.12098=-71.12098;neck.ymin @ neck.ymin:mm1:-46=-46;neck.zmin @ neck.zmin:mm1:215.5518=215.5518;battery.xmin @ battery.xmin:mm1:-75.5=-75.5;battery.ymin @ battery.ymin:mm1:-32.5=-32.5;battery.zmin @ battery.zmin:mm1:32=32;tail.xmin @ tail.xmin:mm1:-74=-74;tail.ymin @ tail.ymin:mm1:188.7208=188.7208;tail.zmin @ tail.zmin:mm1:100.1089=100.1089;b8521:layout=10600,0,-160,316.4,14.8,70,71.2,48.2;qls5a:layout=17300,112.4,-160,103,44.1,70,71.2,48.2;stak5:layout=14900,0,-160,94,-1.1,70,71.2,48.2;s36ng:layout=18200,0,-160,142.9,149.4,70,71.2,48.2;9iam7:layout=153000,0,-160,139.2,18.3,70,71.2,48.2;#=bhxycp",
+  "touches": "0=1;0:ahlyx=1;0:9iam7=1;1=1;1:ahlyx=1;1:2a1i5=1;1:9iam7=1;2=1;2:ahlyx=1;2:9iam7=1;3=1;3:ahlyx=1;3:9iam7=1;4=1;4:ahlyx=1;4:9iam7=1;5=1;5:qls5a=1;5:9iam7=1",
+  "strength": "formed=",
+  "answer": "source=djyt51k2166136261;axis=z;solid=3855699509;strength=1832413360;up=[0,0.198,0.98];asked=2061559848;seconds=9"
+ },
+ "partBox": [
+  [-52,-19,0.25],
+  [17.99,52.18,48.48]
+ ],
+ "partUp": [0,0.198,0.98],
+ "down": [0,-0.198,-0.98],
+ "loadDuration": 0,
+ "clamps": [
+  {
+   "name": "Bolt 1",
+   "faces": [
+    "bolts flat [0,0,1] from [-45.99,-15.99,8] to [-38.01,-8.01,8] 0t7z-mxic-54-oen5-htt8-@3x0m"
+   ]
+  },
+  {
+   "name": "Bolt 2",
+   "faces": [
+    "bolts flat [0,0,1] from [-45.99,8.01,8] to [-38.01,15.99,8] 0t7z-8sm5-54-erjy-w94c-@j49b"
+   ]
+  },
+  {
+   "name": "Bolt 3",
+   "faces": [
+    "bolts flat [0,0,1] from [-14.24,38.46,8] to [-6.24,46.46,8] 0t7z-koni-53-erjy-oen5-@frxw"
+   ]
+  },
+  {
+   "name": "Bolt 4",
+   "faces": [
+    "bolts flat [0,0,1] from [-35.13,26.65,8] to [-27.13,34.65,8] 0t7z-u0ro-53-oen5-h0yv-@2vv9"
+   ]
+  },
+  {
+   "name": "Bolt 5",
+   "faces": [
+    "bolts flat [0,0,1] from [-9.99,-16.49,8] to [-2.01,-8.51,8] 0t7z-6prf-53-w94c-oen5-@ameq"
+   ]
+  }
+ ],
+ "forces": [
+  {
+   "name": "Strut",
+   "faces": [
+    "strut_socket hole [0.51,-0.45,-0.73] from [-32.79,3.6,10.54] to [-5.02,29.64,43.64] 0t7z-lpm3-133-@v43k"
+   ],
+   "through": ["-38.84 mm","34.13 mm","55.7 mm"],
+   "force": [0,"14.8 N","73 N"]
+  }
+ ]
+}

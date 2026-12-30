@@ -1,0 +1,45 @@
+{
+ "title": "Neck twist",
+ "format": "5.159",
+ "target": 3,
+ "body": "coupling",
+ "inputs": [
+  "1 N m",
+  "coupling.leaf"
+ ],
+ "partMaterial": "PETG",
+ "madeFor": {
+  "loads": "source=d1lxx3uy2166136261;axis=z;parts=067zc,1,1 3j4rs,1,0 3oq8b,2,0 4h9r5,1,1 82706,4,0 9bszf,1,1 e4wtc,1,1 gpyc6,2,0 kg11u,1,0 l85x0,1,0 l8zwa,1,0 ln2pe,6,0 loxqt,3,0 n36hp,1,1 o7ek3,1,0 qls5a,3,0 qnn25,2,0 qwgj1,2,0 s36ng,1,1 skv43,2,0 talwn,2,0;067zc:contact=-12.588,12.6,-12.588,12.6 -11.1,12.597,-11.1,12.597 0,12.9,2,9;4h9r5:contact=-12.588,12.6,-10,10 -11.1,12.597,-11.1,9.5 0,12.9,0,0;9bszf:contact=-12.588,12.6,-12.588,12.6 -11.1,12.597,-11.1,12.597 0,12.9,0.4,2;e4wtc:contact=-12.588,12.6,-12.588,12.6 -11.1,12.597,-11.1,12.597 0,12.9,2.1,12.9;n36hp:contact=-12.588,12.6,-12.588,12.6 -11.1,12.597,-11.1,12.597 0,12.9,9,12.9;s36ng:contact=-12.588,12.6,-12.588,12.6 -11.1,12.597,-11.1,12.597 0,12.9,0,9;s36ng:material=PETG;n36hp:material=PETG;e4wtc:material=PETG;1 N m @  @ 1000=1000;coupling.leaf @ coupling.leaf:mm1:1 @ coupling.leaf=1;s36ng:layout=18200,0,0,18.1,-14.2,25.2,23.7,12.9;9bszf:layout=2810,0,0,0,1.2,25.2,23.7,12.9;4h9r5:layout=884,0,0,-7.5,-13,25.2,23.7,12.9;#=1uu5zmf",
+  "touches": "0=1;0:s36ng=0.74;0:067zc=0.7;0:n36hp=0.45;0:e4wtc=0.94;1=1;1:s36ng=1;1:9bszf=1;1:4h9r5=0.96",
+  "strength": "formed=",
+  "answer": "source=d1lxx3uy2166136261;axis=z;solid=2877751046;strength=1258629611;up=[0,0,1];asked=1593444714;seconds=67"
+ },
+ "partBox": [
+  [-12.6,-11.1,0],
+  [12.6,12.6,12.9]
+ ],
+ "partUp": [0,0,1],
+ "down": [0,0,-1],
+ "loadDuration": 0,
+ "clamps": [
+  {
+   "name": "Neck's post",
+   "faces": [
+    "socket flat [0.71,-0.71,0] from [-9.65,0.6,0] to [-1.31,8.94,12.5] 0t7z-o4ff-130-xo06-@o2bw",
+    "socket flat [-0.71,0.71,0] from [1.31,-8.94,0] to [9.65,-0.6,12.5] 0t7z-s0yb-130-wr7a-@xix5",
+    "socket flat [-0.71,-0.71,0] from [5.52,0.6,4.6] to [8.73,3.82,12.5] 0t7z-e7qj-141-uxnc-tsly-@rre3",
+    "socket flat [0.71,0.71,0] from [-8.73,-8.94,4.6] to [-0.39,-0.6,12.5] 0t7z-lpm3-134-@tl82"
+   ]
+  }
+ ],
+ "forces": [
+  {
+   "name": "Hard twist",
+   "faces": [
+    "body flat [0,0,-1] from [-11.6,-11.1,0] to [11.6,11.6,0] 0t7z-lpm3-69-@rkz7"
+   ],
+   "torque": [0,0,"1000 N·mm"],
+   "supports": false
+  }
+ ]
+}

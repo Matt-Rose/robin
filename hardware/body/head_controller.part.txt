@@ -1,0 +1,18 @@
+partdown 3
+part "Head controller" {
+  color "#3f7a8c"
+  mass 4 g
+  bought
+  designation "Waveshare RP2350-Zero, about 23.5 x 18 mm, not yet measured. Runs the neck and brow servos, the eye rings and the mouth"
+  // Lies in its cradle with its USB-C socket toward the back of the head, which only needs reaching with the shell off
+  // rough: the size is from memory, and 8 mm is allowed above the cradle for the board and its wires
+  sketch board_plan on xy { board = rect(18 mm, 23.5 mm, corner: 1 mm) }
+  board = extrude(board_plan, 1 mm)
+  sketch usb_plan on board.end { usb = rect(9 mm, 7.3 mm, center: [0, 8.6 mm], corner: 0.8 mm) }
+  usb = extrude(usb_plan, 3.2 mm)
+  sketch chip_plan on board.end { chip = rect(7 mm, 7 mm, center: [0, -2 mm], corner: 0.3 mm) + rect(3 mm, 4 mm, center: [-5 mm, -9 mm]) + rect(3 mm, 4 mm, center: [5 mm, -9 mm]) }
+  chip = extrude(chip_plan, 1.2 mm)
+  color usb.end "#c4c8cc"
+  color chip.end "#565a5e"
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [0, 1, 0])
+}

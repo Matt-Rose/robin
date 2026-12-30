@@ -1,0 +1,15 @@
+partdown 2
+part "Rear panel lettering" {
+  material "PETG"
+  color "#DBC8B6"
+  made by print(walls: 6, infill: 100, multicolor: true, piece: "rear_panel")
+  // Prints in one go with the rear panel, flush with its face. The shapes match the panel's pockets
+  frame outside = place(origin: [0, 42, 0], z: [0, 1, 0], x: [-1, 0, 0])
+  sketch label_plan on outside {
+    off = text("OFF", height: 4.5, font: bold, at: [-23, 35.2], align: center)
+    on_word = text("ON", height: 4.5, font: bold, at: [-23, 4.5], align: center)
+    limit = text("14.6 V MAX", height: 4.5, font: bold, at: [21, -5], align: center)
+  }
+  label = extrude(label_plan, 0.6, down: true)
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [0, 1, 0])
+}

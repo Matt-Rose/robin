@@ -1,0 +1,12 @@
+partdown 3
+part "Ball stud" {
+  color "#b8bdc3"
+  mass 3 g
+  bought
+  designation "Steel ball stud, 8 mm ball, M3"
+  param stem: length = 10 mm in 8..18 mm "Ball to seat"
+  // The ball is at the origin, and its stud points up
+  sketch half on xz { ball = path([0, -4 mm], arc([0, 4 mm], through: [4 mm, 0])) + rect(1.6 mm, stem - 2 mm, center: [0.8 mm, stem / 2 + 1 mm]) }
+  stud = revolve(half, axis: y)
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [0, 1, 0])
+}

@@ -1,0 +1,30 @@
+partdown 3
+part "Microphone grille" {
+  material "PLA"
+  color "#E0A83A"
+  made by print(walls: 4, infill: 60)
+  or made by print(process: "SLS"), material "PA12"
+  param front: length = 2.5 mm in 2.2..3 mm "Front thickness"
+  param window: length = 9 mm in 8..10 mm "Window height"
+  // A gold surround with a cloth window, like an old wireless set. It caps the cradle, and matches the eyebrows and nameplate
+  sketch plan on xy(front) { cap = rect(124.4 mm, 17.8 mm, corner: 5.4 mm) }
+  cap = extrude(plan, front + 3 mm, down: true)
+  soft = chamfer(edges(cap.top, cap.sides), 1 mm)
+  // Its skirt goes 3 mm over the cradle, with 0.2 mm to spare all round
+  sketch skirt_plan on xy { inside = rect(122 mm, 15.4 mm, corner: 4.2 mm) }
+  skirt = cut(skirt_plan, depth: 3 mm)
+  // The cloth is glued into this shallow step, so that the cradle's rim pinches it and nothing can buzz
+  sketch step_plan on xy { step = rect(113 mm, 14.6 mm, corner: 1 mm) }
+  cloth_step = cut(step_plan, both: true, depth: 1 mm)
+  // why: the bars stand midway between the microphones, and hide the board's screws
+  sketch window_plan on cap.top { opening = slot(from: [-48.5 mm, 0], to: [48.5 mm, 0], width: window) - repeat(rect(1.6 mm, 20 mm), at: [[-33 mm, 0], [0, 0], [33 mm, 0]]) }
+  opening = cut(window_plan)
+  // A fine line round the window
+  sketch line_plan on cap.top { line = slot(from: [-48.5 mm, 0], to: [48.5 mm, 0], width: window + 4.2 mm) - slot(from: [-48.5 mm, 0], to: [48.5 mm, 0], width: window + 2.6 mm) }
+  line = cut(line_plan, depth: 0.5 mm)
+  screws = hole(cap.top, at: [[-58.3 mm, 0], [58.3 mm, 0]], d: 2.3 mm, countersink_d: 4 mm)
+  frame print_bed = place(origin: [0, 0, front], z: [0, 0, -1])
+  frame screw_1 = place(origin: [-58.3 mm, 0, front], z: [0, 0, 1], x: [1, 0, 0])
+  frame screw_2 = place(origin: [58.3 mm, 0, front], z: [0, 0, 1], x: [1, 0, 0])
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [0, 1, 0])
+}

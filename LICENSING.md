@@ -6,7 +6,7 @@ a changed version, or a robot made from it, has to pass on its source under the 
 | What | Files | Licence |
 |---|---|---|
 | **The program:** code, tests, settings, and the words that his mind is given | Everything that isn't below, `agent/prompts/` included | GNU General Public License, version 3 or any later version (GPL-3.0-or-later) |
-| **The hardware design:** wiring, and later any board layouts and 3D models | `HARDWARE.md`, and `hardware/` if there ever is one | CERN Open Hardware Licence version 2, strongly reciprocal (CERN-OHL-S-2.0) |
+| **The hardware design:** wiring and 3D models, and later the board layouts | `HARDWARE.md` and `hardware/` | CERN Open Hardware Licence version 2, strongly reciprocal (CERN-OHL-S-2.0) |
 | **Everything else that's written:** plans, reasons, instructions, work orders | Every other `.md` file | Creative Commons Attribution-ShareAlike 4.0 (CC-BY-SA-4.0) |
 
 The licences are in `LICENSES/`. `REUSE.toml` says the same as this table for programs to read, and wins if they

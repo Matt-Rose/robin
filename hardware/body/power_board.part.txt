@@ -1,0 +1,28 @@
+partdown 3
+part "Power board" {
+  color "#2f7a5c"
+  mass 38 g
+  bought
+  designation "Robin power board v1, 56 x 40 mm: the low-battery cut-off, two clamps and the motors' bleed resistor"
+  // Cuts off a flat battery, and absorbs what a braking wheel sends back. Its parts face the lid, and its terminals point down
+  sketch board_plan on xz { board = rect(56 mm, 40 mm, corner: 2 mm) }
+  board = extrude(board_plan, 1.6 mm, down: true)
+  screws = hole(board.end, at: [[-24.8 mm, -16.8 mm], [24.8 mm, -16.8 mm], [-24.8 mm, 16.8 mm], [24.8 mm, 16.8 mm]], d: 2.7 mm)
+  sketch terminal_plan on xz(-1.6 mm) { terminals = rect(25.4 mm, 9.8 mm, center: [8.3 mm, -14.9 mm]) }
+  terminals = extrude(terminal_plan, 11 mm, down: true)
+  // The big transistor lies down. Its tab is live, so its screw is nylon
+  sketch switch_plan on xz(-1.6 mm) { transistor = rect(10.2 mm, 15.5 mm, center: [13.5 mm, 5.2 mm]) }
+  transistor = extrude(switch_plan, 4.6 mm, down: true)
+  sketch clamp_plan on xz(-1.6 mm) { clamps = repeat(rect(9.5 mm, 5.3 mm), at: [[-2.2 mm, -5.2 mm], [-2.2 mm, 0.7 mm]]) }
+  clamps = extrude(clamp_plan, 5.4 mm, down: true)
+  sketch capacitor_plan on xz(-1.6 mm) { capacitors = repeat(circle(d: 5 mm), at: [[17.8 mm, 15.8 mm], [11.6 mm, 15.8 mm]]) }
+  capacitors = extrude(capacitor_plan, 11.5 mm, down: true)
+  sketch lamp_plan on xz(-1.6 mm) { lamps = rect(9.9 mm, 5.8 mm, center: [-11.6 mm, -15.4 mm]) }
+  lamps = extrude(lamp_plan, 7 mm, down: true)
+  color terminals "#6fae7c"
+  color transistor "#565a5e"
+  color clamps "#565a5e"
+  color capacitors "#565a5e"
+  color lamps "#efe6d2"
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [0, 1, 0])
+}

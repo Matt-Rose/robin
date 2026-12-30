@@ -1,0 +1,17 @@
+partdown 3
+part "M4 bolt" {
+  material "304 stainless"
+  color "#b8bdc3"
+  bought
+  designation "ISO 4762 M4 x {length:mm}"
+  param length: length = 16 mm in 8..30 mm "Length"
+  param sunk: length = 5 mm in 0..8 mm "How far its seat lies below the face"
+  // Socket head bolt; its seat is at the origin and its shank points down
+  sketch head_plan on xy { head = circle(d: 7 mm) }
+  head = extrude(head_plan, 4 mm)
+  sketch shank_plan on xy { shank = circle(d: 4 mm) }
+  shank = extrude(shank_plan, length, down: true)
+  socket = hole(head.end, at: [0, 0], d: 3.2 mm, depth: 2 mm)
+  frame seat = place(origin: [0, 0, sunk], z: [0, 0, 1])
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [0, 1, 0])
+}

@@ -1,0 +1,53 @@
+{
+ "title": "Lean on a front foot",
+ "format": "5.159",
+ "target": 3,
+ "body": "left_foot",
+ "inputs": [
+  "left_foot.axle_z",
+  "left_foot.pad_out",
+  "left_foot.ball_r"
+ ],
+ "partMaterial": "PETG",
+ "madeFor": {
+  "loads": "source=d1lqz8qj2166136261;axis=z;parts=2cbay,1,0 3nab4,6,3 667r7,1,0 8gput,1,0 8s7wo,1,0 a1ezj,1,0 ahlyx,18,0 dm4tu,1,0 emtji,2,1 gzsf5,2,1 ln2pe,12,0 q7pe1,9,3 qls5a,6,0 s36ng,1,0 siwhw,1,0 z3jdq,1,0 zmblt,1,0;3nab4:contact=0,62.1,0,0,0,4.5,4.5,4.5 -48.4,19,-9.2,-5,3.7,-2.2,2,10.7 2.5,69.4,41.8,44.4,54.3,48.9,51.5,61.4;emtji:contact=0,62.1,0,11 -48.4,19,-28.2,19 2.5,69.4,60.5,69.4;gzsf5:contact=0,62.1,0,11 -48.4,19,-21.2,19 2.5,69.4,28.4,69.4;q7pe1:contact=0,62.1,16.7,24.7,32.7,29.3,37.3,45.3 -48.4,19,-31.8,-31.8,-18.1,-19.2,-19.2,-5.5 2.5,69.4,2.5,2.5,2.5,3.5,3.5,3.5;gzsf5:material=PETG;3nab4:material=304 stainless;left_foot.axle_z @ left_foot.axle_z:mm1:50.4=50.4;left_foot.pad_out @ left_foot.pad_out:mm1:2.5=2.5;left_foot.ball_r @ left_foot.ball_r:mm1:24=24;q7pe1:layout=1450,220.3,-167,84.8,1.8,62.1,67.4,66.9;#=1vlkls5",
+  "touches": "0=1;0:gzsf5=1;0:3nab4=0.29;1=1;1:gzsf5=1;2=1;2:q7pe1=1",
+  "strength": "formed=",
+  "answer": "source=d1lqz8qj2166136261;axis=z;solid=1912230990;strength=479109983;up=[0,0,1];asked=2951583728;seconds=51"
+ },
+ "partBox": [
+  [0,-48.43,2.5],
+  [62.11,19.01,69.41]
+ ],
+ "partUp": [0,0,1],
+ "down": [0,0,-1],
+ "loadDuration": 0,
+ "clamps": [
+  {
+   "name": "Motor socket",
+   "faces": [
+    "plug convex [1,0,0] from [0,-9.16,40.95] to [11,9.45,51.83] 0t7z-o4ff-114-xn3t-@0vls",
+    "plug convex [1,0,0] from [0,-5.91,57.78] to [11,2.58,59.85] 0t7z-bt4j-106-zqn9-@0vls",
+    "plug flat [0,-0.95,0.32] from [0,-9.16,48.09] to [11,-5.91,57.78] 0t7z-lpm3-105-@mtvr",
+    "plug flat [0,0.75,0.66] from [0,2.58,51.83] to [11,9.34,59.49] 0t7z-lpm3-133-@h5gb"
+   ]
+  },
+  {
+   "name": "Cable slot",
+   "faces": [
+    "fin flat [0,-0.98,-0.2] from [0.3,-1.96,31.62] to [11.35,-0.03,41.16] 0t7z-lpm3-99-@yqgk",
+    "fin flat [0,0.98,0.2] from [0.3,5.39,33.11] to [12.08,7.32,42.64] 0t7z-lpm3-93-@vrlx"
+   ]
+  }
+ ],
+ "forces": [
+  {
+   "name": "Floor at the toe",
+   "faces": [
+    "pad_seats flat [0,0,-1] from [32.3,-32.2,3.5] to [45.7,-18.8,3.5] 0t7z-e7qj-79-nyfo-yndv-@44s3"
+   ],
+   "force": [0,"40 N","100 N"],
+   "supports": false
+  }
+ ]
+}

@@ -1,0 +1,71 @@
+partdown 3
+part "Battery and electronics tray" {
+  material "PETG"
+  color "#DBC8B6"
+  made by print(walls: 4, infill: 35)
+  or made by print(process: "SLS"), material "PA12"
+  param thick: length = 4 mm in 3..6 mm "Floor"
+  param foam_room: length = 2 mm in 0..3 mm "Room for foam round the battery"
+  // The floor, hung from the base tubes 28 mm above the ground
+  sketch plan on xy { outline = polygon([[-86 mm, -109 mm], [86 mm, -109 mm], [98 mm, -50 mm], [98 mm, 26 mm], [90 mm, 78 mm], [-90 mm, 78 mm], [-98 mm, 26 mm], [-98 mm, -50 mm]], corner: 10 mm) }
+  floor = extrude(plan, thick)
+  sketch rim_plan on floor.top {
+    edge = outline()
+    ring = edge - offset(edge, -3 mm)
+  }
+  rim = extrude(rim_plan, 8 mm)
+  soft_keel = chamfer(edges(floor.bottom, floor.sides), 2 mm)
+  // Front posts reach the front tube, and hold the bumper's pins
+  sketch front_posts_plan on floor.top { posts = repeat(rect(30 mm, 34 mm, corner: 3 mm), at: [[-70 mm, -92.4 mm], [70 mm, -92.4 mm]]) }
+  front_posts = extrude(front_posts_plan, 31.75 mm)
+  // Rear posts reach the rising side tubes
+  sketch left_post_plan on floor.top { post = rect(18 mm, 34 mm, center: [72.03463 mm, 60 mm], corner: 3 mm, turn: 119.99357 deg) }
+  left_post = extrude(left_post_plan, 66 mm)
+  sketch right_post_plan on floor.top { post = rect(18 mm, 34 mm, center: [-72.03463 mm, 60 mm], corner: 3 mm, turn: -119.99357 deg) }
+  right_post = extrude(right_post_plan, 66 mm)
+  frame left_top = place(origin: [72.03463 mm, 60.0495 mm, 66.54283 mm], z: [0, 0.19802, -0.9802], x: [-0.49242, 0.85312, 0.17235])
+  sketch left_trim_plan on left_top { trim = rect(70 mm, 70 mm) }
+  left_trim = cut(left_trim_plan, depth: 30 mm)
+  frame right_top = place(origin: [-72.03463 mm, 60.0495 mm, 66.54283 mm], z: [0, 0.19802, -0.9802], x: [0.49242, 0.85312, 0.17235])
+  sketch right_trim_plan on right_top { trim = rect(70 mm, 70 mm) }
+  right_trim = cut(right_trim_plan, depth: 30 mm)
+  front_groove = cut(along: [[-100 mm, -92.4 mm, 36 mm], [100 mm, -92.4 mm, 36 mm]], d: 12.1 mm)
+  left_groove = cut(along: [[86.8073 mm, 34.40635 mm, 61.61744 mm], [57.26196 mm, 85.59365 mm, 71.95831 mm]], d: 12.1 mm)
+  right_groove = cut(along: [[-86.8073 mm, 34.40635 mm, 61.61744 mm], [-57.26196 mm, 85.59365 mm, 71.95831 mm]], d: 12.1 mm)
+  // Wide pockets let the bumper's arms slide and swing without touching the sides
+  sketch pocket_plan on xz(130 mm) { pockets = repeat(rect(22 mm, 7.8 mm), at: [[-70 mm, 16 mm], [70 mm, 16 mm]]) }
+  bumper_pockets = cut(pocket_plan, depth: 62 mm)
+  // The bumper's pins screw in from below
+  pin_holes = hole(floor.bottom, at: [[-70 mm, 92.4 mm], [70 mm, 92.4 mm]], d: 3.5 mm, depth: 28 mm, counterbore_d: 8 mm, counterbore_depth: 4.6 mm)
+  // Walls that the return springs push against, with a dimple for each
+  sketch spring_wall_plan on floor.top { walls = repeat(rect(12 mm, 3.4 mm, corner: 1 mm), at: [[-70 mm, -51.8 mm], [70 mm, -51.8 mm]]) }
+  spring_walls = extrude(spring_wall_plan, 16 mm)
+  spring_dimples = hole(spring_walls.front, at: [[-70 mm, 16 mm], [70 mm, 16 mm]], d: 6.8 mm, depth: 1 mm)
+  // Pads under the two bumper switches
+  sketch switch_pad_plan on floor.top { pads = repeat(rect(10.4 mm, 17 mm, corner: 1 mm), at: [[-55.5 mm, -59 mm], [55.5 mm, -59 mm]]) }
+  switch_pads = extrude(switch_pad_plan, 9 mm)
+  switch_screws = hole(switch_pads.top, at: [[57 mm, -63.25 mm], [57 mm, -53.75 mm], [-57 mm, -63.25 mm], [-57 mm, -53.75 mm]], d: 1.7 mm, depth: 7 mm)
+  front_inserts = hole(front_posts.top, at: [[-70 mm, -104.4 mm], [-70 mm, -80.4 mm], [70 mm, -104.4 mm], [70 mm, -80.4 mm]], d: 4.2 mm, depth: 8 mm)
+  frame left_screw_seat = place(origin: [72.03463 mm, 60.0495 mm, 66.54283 mm], z: [0, -0.19802, 0.9802], x: [-0.49242, 0.85312, 0.17235])
+  left_inserts = hole(left_screw_seat, at: [[0, -12 mm], [0, 12 mm]], d: 4.2 mm, depth: 8 mm)
+  frame right_screw_seat = place(origin: [-72.03463 mm, 60.0495 mm, 66.54283 mm], z: [0, -0.19802, 0.9802], x: [0.49242, 0.85312, 0.17235])
+  right_inserts = hole(right_screw_seat, at: [[0, -12 mm], [0, 12 mm]], d: 4.2 mm, depth: 8 mm)
+  // A low fence keeps the battery from sliding. why: it leaves room all round for stick-on foam strips, which hold batteries of slightly different sizes snugly
+  sketch fence_plan on floor.top { fence = rect(155 mm + 2 * foam_room, 69 mm + 2 * foam_room, corner: 2 mm) - rect(151 mm + 2 * foam_room, 65 mm + 2 * foam_room) - rect(120 mm, 90 mm) - rect(170 mm, 40 mm) }
+  fence = extrude(fence_plan, 10 mm)
+  arch_screws = hole(floor.bottom, at: [[-88 mm, -10 mm], [-88 mm, 10 mm], [88 mm, -10 mm], [88 mm, 10 mm]], d: 3.4 mm)
+  // The electronics carrier and the power panel are screwed on from below
+  carrier_screws = hole(floor.bottom, at: [[-69 mm, 46 mm], [0, 46 mm], [69 mm, 46 mm]], d: 3.4 mm)
+  panel_screws = hole(floor.bottom, at: [[-44 mm, -42 mm], [44 mm, -42 mm]], d: 3.4 mm)
+  // Cooling and drain holes outside the battery's footprint
+  sketch vent_plan on floor.bottom { vents = repeat(circle(d: 6 mm), at: grid(center: [0, 62 mm], count: [11, 3], step: [10 mm, 9 mm])) - rect(8 mm, 18 mm, center: [-50 mm, 57 mm]) }
+  vents = cut(vent_plan, depth: 4 mm)
+  // A way up from underneath for a finger and thumb, to pull the computer's memory card straight down
+  // why: it stops short of the bumper switch's pad, and swallows the vents that it would have clipped
+  sketch card_way_plan on xy { card_way = polygon([[-60 mm, -49 mm], [-49.5 mm, -49 mm], [-49.5 mm, -66 mm], [-26 mm, -66 mm], [-26 mm, -35 mm], [-60 mm, -35 mm]], corner: [4 mm, 2 mm, 5 mm, 5 mm, 5 mm, 4 mm]) }
+  card_way = cut(card_way_plan)
+  sketch rear_vent_plan on floor.bottom { vents = repeat(circle(d: 6 mm), at: grid(center: [0, -60 mm], count: [9, 3], step: [10 mm, 9 mm])) }
+  rear_vents = cut(rear_vent_plan, depth: 4 mm)
+  frame print_bed = place(floor.bottom, at: [0, 0])
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [0, 1, 0])
+}

@@ -1,0 +1,21 @@
+partdown 3
+part "Tilt arm" {
+  material "PETG"
+  color "#034638"
+  made by print(walls: 4, infill: 100)
+  or made by print(process: "SLS"), material "PA12"
+  param reach: length = 14.5 mm in 12..30 mm "Arm length"
+  param reach_out: length = 10 mm in 8..18 mm "Ball ahead of the horn"
+  // The arm that turns with the servo's horn and pushes the rod
+  // why: 18 mm across, so the four screw heads sit flat and have a proper wall beside them
+  sketch plan on xy { outline = circle(d: 18 mm) + slot(from: [0, 0], to: [0, reach], width: 9 mm) }
+  arm = extrude(plan, 4 mm)
+  soft = chamfer(edges(arm.top, arm.sides), 0.8 mm)
+  horn_screws = hole(arm.top, at: ring(center: [0, 0], d: 12 mm, count: 4), d: 2.2 mm)
+  // The ball stud screws straight into the plastic
+  stud_hole = hole(arm.top, at: [0, reach], thread: "M3")
+  frame shaft = place(origin: [0, 0, 0], z: [0, 0, -1], x: [0, 1, 0])
+  frame ball_seat = place(origin: [0, reach, reach_out], z: [0, 0, -1], x: [0, 1, 0])
+  frame print_bed = place(origin: [0, 0, 0], z: [0, 0, 1])
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [0, 1, 0])
+}

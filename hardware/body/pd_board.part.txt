@@ -1,0 +1,24 @@
+partdown 3
+part "Raspberry Pi power board" {
+  color "#565a5e"
+  mass 40 g
+  bought
+  designation "52Pi EP-0225 PD power board for Raspberry Pi 5, 9-24 V in, 5.15 V 5 A USB-C out"
+  // rough: its size is a guess, but its kit has M2.5 pillars, so the holes should match the Raspberry Pi's
+  sketch plan on xy { board = rect(85 mm, 56 mm, corner: 3 mm) }
+  board = extrude(plan, 1.6 mm)
+  screws = hole(board.end, at: [[-39 mm, -24.5 mm], [19 mm, -24.5 mm], [-39 mm, 24.5 mm], [19 mm, 24.5 mm]], d: 2.7 mm)
+  // rough: the places of the parts on the board are a guess too
+  sketch coil_plan on board.end { coils = rect(13 mm, 13 mm, center: [0, 8 mm], corner: 2 mm) + rect(13 mm, 13 mm, center: [0, -9 mm], corner: 2 mm) }
+  coils = extrude(coil_plan, 7 mm)
+  sketch port_plan on board.end { ports = rect(9 mm, 7.5 mm, center: [-24 mm, 24.5 mm]) + rect(9 mm, 7.5 mm, center: [-8 mm, 24.5 mm]) }
+  ports = extrude(port_plan, 3.4 mm)
+  sketch jack_plan on board.end { jack = rect(12 mm, 7 mm, center: [36 mm, -14 mm]) }
+  jack = extrude(jack_plan, 5 mm)
+  sketch button_plan on board.end { button = circle(d: 6 mm, center: [34 mm, 14 mm]) }
+  button = extrude(button_plan, 4 mm)
+  color coils "#8d9399"
+  color ports "#c4c8cc"
+  color button "#d9b23b"
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [0, 1, 0])
+}

@@ -1,0 +1,18 @@
+partdown 3
+part "Gyro" {
+  color "#4f8a6c"
+  mass 2.5 g
+  bought
+  designation "Adafruit 4754, BNO085 motion sensor, 25.6 x 22.7 x 4.6 mm"
+  // rough: the hole places are taken from similar boards
+  sketch board_plan on xy { board = rect(25.6 mm, 22.7 mm, corner: 2.5 mm) }
+  board = extrude(board_plan, 1.6 mm)
+  sketch chip_plan on board.end { chip = rect(5.2 mm, 3.8 mm) }
+  chip = extrude(chip_plan, 1.2 mm)
+  sketch plug_plan on board.end { plugs = repeat(rect(4.6 mm, 6 mm), at: [[-10.4 mm, 0], [10.4 mm, 0]]) }
+  plugs = extrude(plug_plan, 3 mm)
+  color chip "#565a5e"
+  color plugs "#e8e4d8"
+  screws = hole(board.end, at: [[-10.2 mm, 8.8 mm], [10.2 mm, 8.8 mm], [-10.2 mm, -8.8 mm], [10.2 mm, -8.8 mm]], d: 2.5 mm)
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [0, 1, 0])
+}

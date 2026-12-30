@@ -1,0 +1,22 @@
+partdown 3
+part "Hub motor fixed end" {
+  color "#b8bdc3"
+  mass 165 g
+  bought
+  designation "Part of the hub motor"
+  // The mounting face is at the origin: a 19 mm end that stands 15 mm out of the wheel
+  sketch end_plan on yz(0) {
+    round_end = circle(d: 19 mm)
+    flats = polygon([[0, 16 mm], [15 mm, -9.98 mm], [15 mm, -16 mm], [-15 mm, -16 mm], [-15 mm, -9.98 mm]])
+    outline = round_end & flats
+  }
+  fixed_end = extrude(end_plan, 16 mm)
+  // Its underside is flat for 8 mm, with the notch that the cables leave by
+  sketch under_plan on yz(8 mm) { under = rect(20 mm, 4 mm, center: [0, -10 mm]) + rect(6.5 mm, 8 mm, center: [0, -6 mm]) }
+  underside = cut(under_plan, depth: 9 mm)
+  middle = hole(fixed_end.start, at: [0, 0], d: 11.6 mm, depth: 10 mm)
+  threads = hole(fixed_end.start, at: [[0, 7.6 mm], [6.582 mm, -3.8 mm], [-6.582 mm, -3.8 mm]], thread: "M2.5", depth: 7.5 mm)
+  sketch axle_plan on yz(15 mm) { axle = circle(d: 14 mm) }
+  axle = extrude(axle_plan, 28 mm)
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [0, 1, 0])
+}

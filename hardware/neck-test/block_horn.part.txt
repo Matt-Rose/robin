@@ -1,0 +1,17 @@
+partdown 3
+part "Dummy horn" {
+  material "PETG"
+  color "#c4c8cc"
+  made by print(walls: 4, infill: 100)
+  // The dummy servo's horn. Its face is at the origin, as on the real one
+  sketch disc_plan on xy(-7 mm) { disc = circle(d: 16 mm) }
+  disc = extrude(disc_plan, 7 mm)
+  // Holds the M3 nut, which goes in from the face
+  sketch nut_plan on disc.top { nut = ngon(6, across: 5.7 mm) }
+  nut_pocket = cut(nut_plan, depth: 2.7 mm)
+  bolt_way = hole(disc.bottom, at: [0, 0], d: 3.4 mm)
+  // rough: four screws on a 12 mm circle, as for the real horn
+  horn_screws = hole(disc.top, at: ring(center: [0, 0], d: 12 mm, count: 4, start: 45 deg), d: 1.7 mm, depth: 5 mm)
+  frame print_bed = place(origin: [0, 0, -7 mm], z: [0, 0, 1])
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [0, 1, 0])
+}

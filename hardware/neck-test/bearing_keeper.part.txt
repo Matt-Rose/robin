@@ -1,0 +1,13 @@
+partdown 3
+part "Bearing keeper" {
+  material "PETG"
+  color "#DBC8B6"
+  made by print(walls: 4, infill: 100)
+  or made by print(process: "SLS"), material "PA12"
+  // Screws up under the turning stage and grips the bearing's inner ring, so the head can't lift out
+  sketch plan on xy { outline = circle(d: 53 mm) - circle(d: 41 mm) }
+  ring_body = extrude(plan, 1.6 mm)
+  screws = hole(ring_body.bottom, at: ring(center: [0, 0], d: 45.4 mm, count: 3, start: -30 deg), d: 2.2 mm, countersink_d: 4 mm)
+  frame print_bed = place(origin: [0, 0, 1.6 mm], z: [0, 0, -1])
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [0, 1, 0])
+}

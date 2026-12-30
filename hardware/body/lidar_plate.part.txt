@@ -1,0 +1,17 @@
+partdown 3
+part "Lidar plate" {
+  material "PETG"
+  color "#034638"
+  made by print(walls: 4, infill: 50)
+  or made by print(process: "SLS"), material "PA12"
+  // Screws to the lidar first. One edge then hooks under a lip on the battery strap and two M3 screws hold the other, so the lidar comes off without the strap
+  sketch plan on xy { plate = rect(62.5 mm, 55 mm, center: [-6.75 mm, 0], corner: 3 mm) }
+  plate = extrude(plan, 5 mm)
+  sketch tongue_plan on xy { tongue = rect(6 mm, 54 mm, center: [23.8 mm, 0], corner: 1 mm) }
+  tongue = extrude(tongue_plan, 2.2 mm)
+  // why: M2.5 x 6 screws through the 2.2 mm left here go 3.8 mm into the lidar, whose limit is 4 mm
+  lidar_screws = hole(plate.bottom, at: [[-21.5 mm, 21.5 mm], [21.5 mm, 21.5 mm], [-21.5 mm, -21.5 mm], [21.5 mm, -21.5 mm]], d: 2.8 mm, counterbore_d: 5.2 mm, counterbore_depth: 2.8 mm)
+  fixing_screws = hole(plate.top, at: [[-33 mm, -18 mm], [-33 mm, 18 mm]], d: 3.4 mm)
+  frame print_bed = place(origin: [0, 0, 0], z: [0, 0, 1])
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [0, 1, 0])
+}

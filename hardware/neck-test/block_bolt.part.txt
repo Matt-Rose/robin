@@ -1,0 +1,16 @@
+partdown 3
+part "Horn bolt" {
+  material "304 stainless"
+  color "#b8bdc3"
+  bought
+  designation "M3 x 20 cap screw, with a nut"
+  // The head's underside is at the origin
+  sketch head_plan on xy { head = circle(d: 5.5 mm) }
+  head = extrude(head_plan, 3 mm)
+  sketch shank_plan on xy { shank = circle(d: 3 mm) }
+  shank = extrude(shank_plan, 20 mm, down: true)
+  socket = hole(head.end, at: [0, 0], d: 2.6 mm, depth: 1.5 mm)
+  sketch nut_plan on xy(-17.9 mm) { nut = ngon(6, across: 5.5 mm) }
+  nut = extrude(nut_plan, 2.4 mm, down: true)
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [0, 1, 0])
+}

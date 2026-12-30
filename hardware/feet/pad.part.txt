@@ -1,0 +1,12 @@
+partdown 2
+part "Grip pad" {
+  material "Polyurethane" (density: 0.0011 g/mm3)
+  color "#c9ccd0"
+  bought
+  designation "Clear polyurethane stick-on pad, 12.7 mm across, 3.5 mm high, non-marking"
+  // Its stuck face is at the origin, against the foot
+  sketch plan on xy { pad = circle(d: 12.7) }
+  pad = extrude(plan, 3.5)
+  soft = fillet(edges(pad.end, pad.sides), 0.8)
+  frame o = place(origin: [0, 0, 1], z: [0, 0, 1], x: [1, 0, 0])
+}

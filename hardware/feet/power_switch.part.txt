@@ -1,0 +1,25 @@
+partdown 2
+part "On/off switch" {
+  color "#c9ccd0"
+  mass 40 g
+  bought
+  designation "Durite 0-658-02 toggle switch, nickel-plated brass lever, 10 A at 28 V DC, 13 mm hole"
+  // The panel's outer face is at the origin, and the lever faces +Z. It is drawn on, leaning toward -X, away from the guard's hinge. why: a guard of this kind pushes the lever away from its hinge as it shuts, so that side is wired as on
+  // rough: 33.4 x 19.2 mm and 63 mm overall are published. How the 63 mm splits between lever, thread, body and blades is a guess
+  param panel: length = 4 in 1..6 "Panel it is fixed through"
+  sketch thread_plan on xy(-panel) { thread = circle(d: 11.8) }
+  thread = extrude(thread_plan, 11)
+  sketch nut_plan on xy(1.6) { nut = ngon(6, across: 14) }
+  nut = extrude(nut_plan, 2.4)
+  sketch body_plan on xy(-panel) { body = rect(33.4, 19.2, corner: 1) }
+  body = extrude(body_plan, 21, down: true)
+  frame pivot = place(origin: [0, 0, 11 - panel - 1], z: [-0.20791, 0, 0.97815], x: [0.97815, 0, 0.20791])
+  sketch lever_plan on pivot { lever = circle(d: 4.6) }
+  lever = extrude(lever_plan, 20.4, draft: -2.5 deg)
+  lever_soft = fillet(edges(lever.end, lever.sides), 2)
+  sketch blade_plan on body.end { blades = repeat(rect(0.8, 6.3), at: [[-11, -4.8], [0, -4.8], [11, -4.8], [-11, 4.8], [0, 4.8], [11, 4.8]]) }
+  blades = extrude(blade_plan, 11)
+  color body "#5f6368"
+  color blades "#c9b27a"
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

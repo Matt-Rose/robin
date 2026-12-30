@@ -1,0 +1,17 @@
+partdown 3
+part "Current sensor" {
+  color "#565a78"
+  mass 5 g
+  bought
+  designation "INA260 current and voltage sensor board"
+  // rough: the 23 mm square and its hole places are a guess
+  sketch plan on xz { board = rect(23 mm, 23 mm, corner: 2 mm) }
+  board = extrude(plan, 1.6 mm, down: true)
+  screws = hole(board.end, at: [[-8.9 mm, -8.9 mm], [8.9 mm, -8.9 mm], [-8.9 mm, 8.9 mm], [8.9 mm, 8.9 mm]], d: 2.5 mm)
+  sketch block_plan on board.end { block = rect(10 mm, 8 mm, center: [0, 7 mm]) }
+  terminal_block = extrude(block_plan, 9 mm)
+  sketch chip_plan on board.end { chip = rect(5 mm, 6.4 mm, center: [0, -2 mm]) }
+  chip = extrude(chip_plan, 1.2 mm)
+  color terminal_block "#5a8fc0"
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [0, 1, 0])
+}

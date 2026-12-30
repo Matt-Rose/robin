@@ -1,0 +1,17 @@
+partdown 3
+part "Board screw" {
+  material "304 stainless"
+  color "#b8bdc3"
+  bought
+  designation "M2.5 x 8 pan head screw for plastic"
+  // The shank is drawn at the width of its pilot hole, since the thread cuts into the plastic
+  // The underside of the head is at the origin, and the shank points down
+  sketch head_plan on xy { head = circle(d: 5 mm) }
+  head = extrude(head_plan, 1.8 mm)
+  rim = chamfer(edges(head.end, head.sides), 0.5 mm)
+  sketch shank_plan on xy { shank = circle(d: 2.1 mm) }
+  shank = extrude(shank_plan, 8 mm, down: true)
+  sketch socket_plan on head.end { socket = rect(2.6 mm, 0.7 mm) + rect(0.7 mm, 2.6 mm) }
+  socket = cut(socket_plan, depth: 0.9 mm)
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

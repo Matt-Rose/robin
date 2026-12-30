@@ -1,0 +1,19 @@
+partdown 3
+part "Common negative stud" {
+  color "#c9b27a"
+  mass 9 g
+  bought
+  designation "M4 x 25 countersunk brass or stainless screw with nuts, and M4 ring terminals for seven wires"
+  // Every negative wire in the robot meets here, so motor current stays out of the sensors' ground wires
+  sketch rod_plan on xz(-0.2 mm) { rod = circle(d: 3.9 mm) }
+  rod = extrude(rod_plan, 20 mm, down: true)
+  // rough: seven stacked ring terminals between two nuts
+  sketch nut_plan on xz(-0.2 mm) { nut = ngon(6, across: 7 mm) }
+  low_nut = extrude(nut_plan, 3.2 mm, down: true)
+  sketch ring_plan on xz(-3.4 mm) { rings = circle(d: 8.4 mm) }
+  rings = extrude(ring_plan, 6.5 mm, down: true)
+  sketch cap_plan on xz(-9.9 mm) { nut = ngon(6, across: 7 mm) }
+  top_nut = extrude(cap_plan, 3.2 mm, down: true)
+  color rings "#b8bdc3"
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [0, 1, 0])
+}

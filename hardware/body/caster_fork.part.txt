@@ -1,0 +1,24 @@
+partdown 3
+part "Caster fork" {
+  color "#b8bdc3"
+  mass 190 g
+  bought
+  designation "Swivel caster, 75 mm soft wheel, M10 bolt hole, 100 mm high, 68 mm swivel radius"
+  param trail: length = 30.5 mm in 20..36 mm "Trail"
+  // The swivel head; its top face is at the origin
+  // rough: the head's size, and its 13 mm depth to the nut, are a guess
+  sketch head_plan on xy(-7 mm) { head = circle(d: 44 mm) }
+  head = extrude(head_plan, 7 mm)
+  head_soft = chamfer(edges(head.start, head.sides), 2 mm)
+  sketch crown_plan on xy(-13 mm) { crown = slot(from: [0, 0], to: [0, trail], width: 40 mm) }
+  crown = extrude(crown_plan, 7 mm)
+  sketch leg_plan on yz(-17 mm) { leg = polygon([[-16 mm, -8 mm], [trail + 18 mm, -8 mm], [trail + 9 mm, -70 mm], [trail - 9 mm, -70 mm]], corner: 6 mm) }
+  right_leg = extrude(leg_plan, 3 mm)
+  left_leg = mirror(right_leg, across: yz)
+  sketch axle_plan on yz(-19 mm) { axle = circle(d: 9 mm, center: [trail, -62.5 mm]) }
+  axle = extrude(axle_plan, 38 mm)
+  bolt_hole = hole(head.end, at: [0, 0], d: 10.4 mm, depth: 14 mm)
+  frame swivel = place(origin: [0, 0, 0], z: [0, 0, 1], x: [0, 1, 0])
+  frame axle_mid = place(origin: [0, trail, -62.5 mm], z: [1, 0, 0], x: [0, 1, 0])
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [0, 1, 0])
+}

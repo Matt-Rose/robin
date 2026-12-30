@@ -1,0 +1,14 @@
+partdown 3
+part "Turntable bearing" {
+  color "#b8bdc3"
+  mass 52 g
+  bought
+  designation "Thin section bearing 6810-2RS, 50 x 65 x 7 mm"
+  // Outer and inner rings with their seal between
+  sketch ring_plan on xy { outline = circle(d: 65 mm) - circle(d: 50 mm) }
+  rings = extrude(ring_plan, 7 mm)
+  sketch seal_plan on rings.top { seal = circle(d: 61 mm) - circle(d: 54 mm) }
+  seal = cut(seal_plan, depth: 0.6 mm)
+  color seal.floor "#d9793a"
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [0, 1, 0])
+}

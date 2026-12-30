@@ -1,0 +1,68 @@
+partdown 3
+part "Chest panel" {
+  material "PETG"
+  color "#DBC8B6"
+  made by print(walls: 3, infill: 15)
+  or made by print(process: "SLS"), material "PA12"
+  param thick: length = 3 mm in 2..4 mm "Thickness"
+  param bolt_circle: length = 50.2 mm in 48..52 mm "Circle through the speaker's four screws"
+  // The front cover leans back in the plane of the two front struts and clips onto the tubes
+  sketch plan on xy(7 mm) {
+    panel = polygon([[-84 mm, 12 mm], [84 mm, 12 mm], [106 mm, 58 mm], [94 mm, 97 mm], [-94 mm, 97 mm], [-106 mm, 58 mm]], corner: 5 mm)
+    ears = repeat(rect(34 mm, 14 mm, corner: 3 mm), at: [[-103.43761 mm, 80 mm], [103.43761 mm, 80 mm]])
+    feet = repeat(rect(16 mm, 22 mm, corner: 3 mm), at: [[-34 mm, 7 mm], [34 mm, 7 mm]])
+    outline = panel + ears + feet
+  }
+  panel = extrude(plan, thick)
+  soft = chamfer(edges(panel.top, panel.sides), 1.2 mm)
+  // Speaker holes
+  sketch grille_plan on panel.top { grille = repeat(circle(d: 3.4 mm), at: spread(circle(d: 38 mm, center: [0, 38 mm]), step: 6 mm, stagger: true, margin: 1.7 mm)) }
+  grille = cut(grille_plan, depth: thick)
+  // The speaker screws to this square frame from behind, so nothing shows in front
+  sketch ring_plan on xy(7.5 mm) { ring = rect(45.6 mm, 45.6 mm, center: [0, 38 mm], corner: 3 mm) - circle(d: 40.4 mm, center: [0, 38 mm]) }
+  speaker_ring = extrude(ring_plan, 4.1 mm, down: true)
+  // why: the speaker's rubber edge stands 2 mm proud and moves 2 mm, so the grille is thinned to leave 5 mm in all
+  sketch pocket_plan on xy(8.4 mm) { pocket = circle(d: 40.4 mm, center: [0, 38 mm]) }
+  pocket = cut(pocket_plan, depth: 1.6 mm)
+  let diagonal = bolt_circle * 0.35355
+  speaker_screws = hole(speaker_ring.end, at: [[diagonal, 38 mm + diagonal, 3.4 mm], [-diagonal, 38 mm + diagonal, 3.4 mm], [diagonal, 38 mm - diagonal, 3.4 mm], [-diagonal, 38 mm - diagonal, 3.4 mm]], d: 2.5 mm, depth: 4.9 mm)
+  // Five posts hold the speaker's box
+  sketch box_post_plan on xy(7.5 mm) { posts = repeat(circle(d: 6 mm), at: [[-30 mm, 18 mm], [-30 mm, 58 mm], [36 mm, 67.5 mm], [90 mm, 67.5 mm], [82 mm, 17.5 mm]]) }
+  box_posts = extrude(box_post_plan, 4.5 mm, down: true)
+  box_screws = hole(box_posts.end, at: [[-30 mm, 18 mm, 3 mm], [-30 mm, 58 mm, 3 mm], [36 mm, 67.5 mm, 3 mm], [90 mm, 67.5 mm, 3 mm], [82 mm, 17.5 mm, 3 mm]], d: 2.1 mm, depth: 5.5 mm)
+  // Two small screws hold the nameplate on his left, like a badge
+  name_screws = hole(panel.top, at: [[39 mm, 80 mm], [81 mm, 80 mm]], d: 2.4 mm)
+  // Both depth sensors sit high, so the lower one sees over the bumper
+  // The upward one looks square out of the panel, which leans back 20 degrees
+  sketch upper_window on panel.top { window = rect(15 mm, 11 mm, center: [-14 mm, 84 mm], corner: 2 mm) }
+  upper_opening = cut(upper_window, depth: thick)
+  sketch up_post_plan on xy(7.5 mm) { posts = repeat(circle(d: 6 mm), at: [[-20.8 mm, 90.8 mm], [-7.2 mm, 90.8 mm]]) + circle(d: 5 mm, center: [-14 mm, 76.5 mm]) }
+  up_posts = extrude(up_post_plan, 3.7 mm, down: true)
+  // why: the holes stop at the panel, since going deeper left a thin wall beside the window
+  up_screws = hole(up_posts.end, at: [[-20.8 mm, 90.8 mm, 3.8 mm], [-7.2 mm, 90.8 mm, 3.8 mm]], d: 2.1 mm, depth: 3.2 mm)
+  // The downward one sits on a 40 degree wedge behind a taller window
+  sketch lower_window on panel.top { window = rect(22 mm, 21.8 mm, center: [14 mm, 78.1 mm]) }
+  lower_opening = cut(lower_window, depth: thick)
+  // Its sill slopes, so that the sensor still sees as far down, and the speaker's box has something to seal against
+  sketch sill_plan on yz(25 mm) { sill = polygon([[62.5 mm, 10.1 mm], [67.3 mm, 6.9 mm], [70 mm, 6.9 mm], [70 mm, 10.1 mm]]) }
+  sill = cut(sill_plan, depth: 22 mm)
+  sketch wedge_plan on yz(3 mm) { wedge = polygon([[72.9947 mm, -6.9835 mm], [75.0547 mm, -9.4323 mm], [95.3027 mm, 7.6 mm], [90.3316 mm, 7.6 mm]]) }
+  wedge = extrude(wedge_plan, 22 mm)
+  frame wedge_seat = place(origin: [14 mm, 81.0300 mm, -0.2244 mm], z: [0, -0.643723, 0.765259], x: [1, 0, 0])
+  down_screws = hole(wedge_seat, at: [[-6.8 mm, 6.8 mm], [6.8 mm, 6.8 mm]], d: 2.1 mm, depth: 3.2 mm)
+  // Snap clips on the front tube
+  frame right_strut = place(origin: [-112.43761 mm, 80 mm, 0], z: [0.51103, 0.85956, 0], x: [0, 0, 1])
+  frame left_strut = place(origin: [112.43761 mm, 80 mm, 0], z: [-0.51103, 0.85956, 0], x: [0, 0, 1])
+  sketch right_clip_plan on right_strut { clip = circle(d: 18 mm) - circle(d: 12.1 mm) - rect(9 mm, 10 mm, center: [-7 mm, 0]) }
+  right_clip = extrude(right_clip_plan, 12 mm, both: true)
+  sketch left_clip_plan on left_strut { clip = circle(d: 18 mm) - circle(d: 12.1 mm) - rect(9 mm, 10 mm, center: [-7 mm, 0]) }
+  left_clip = extrude(left_clip_plan, 12 mm, both: true)
+  frame right_foot = place(origin: [-34 mm, 0, 0], z: [1, 0, 0], x: [0, 0, 1])
+  frame left_foot = place(origin: [34 mm, 0, 0], z: [1, 0, 0], x: [0, 0, 1])
+  sketch right_foot_plan on right_foot { clip = circle(d: 18 mm) - circle(d: 12.1 mm) - rect(9 mm, 10 mm, center: [-7 mm, 0]) }
+  right_foot_clip = extrude(right_foot_plan, 14 mm, both: true)
+  sketch left_foot_plan on left_foot { clip = circle(d: 18 mm) - circle(d: 12.1 mm) - rect(9 mm, 10 mm, center: [-7 mm, 0]) }
+  left_foot_clip = extrude(left_foot_plan, 14 mm, both: true)
+  frame print_bed = place(origin: [0, 50 mm, 10 mm], z: [0, 0, 1])
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [0, 1, 0])
+}

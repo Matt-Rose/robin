@@ -1,0 +1,62 @@
+{
+ "title": "Tail pull, corner",
+ "format": "5.159",
+ "target": 3,
+ "body": "rear_corner_low",
+ "inputs": [
+  "tail.xmin",
+  "tail.ymin",
+  "tail.zmin",
+  "left_side_tube.xmin",
+  "left_side_tube.ymin",
+  "left_side_tube.zmin",
+  "right_side_tube.xmin",
+  "right_side_tube.ymin",
+  "right_side_tube.zmin",
+  "battery.xmin",
+  "battery.ymin",
+  "battery.zmin"
+ ],
+ "partMaterial": "PETG",
+ "madeFor": {
+  "loads": "source=d1y5rugg2166136261;axis=z;parts=050wi,2,0 067zc,1,0 07xmx,1,0 0cvvo,2,0 0d7ja,1,0 0dkl5,1,0 1835i,1,0 1bm51,1,0 1s17s,6,0 27dh8,2,0 2a1i5,1,0 2cbay,1,0 3nab4,6,0 4h9r5,3,0 4hbff,2,0 4okvh,1,0 5b668,1,0 5r3gk,1,0 5xz2e,2,0 63a54,1,0 6ds0k,2,0 6gcxo,1,0 6ox9x,2,0 70tmk,2,0 765xh,4,0 783p1,1,0 7cvfj,1,0 7jqwh,1,0 82706,4,0 8gput,1,1 8s7wo,1,1 9bszf,1,0 9iam7,1,1 9wqfw,1,0 aczpt,2,0 ahlyx,20,8 apdnq,8,0 b8521,1,1 bd6ca,1,0 bm7uc,1,0 bwsd6,1,0 c3lsr,1,0 c7lge,1,0 d2pu1,1,0 d4yg8,1,0 di3o2,1,0 dm4tu,1,0 e4vct,1,0 e4wtc,1,0 emtji,2,0 exz6g,2,0 f5e18,1,0 gpyc6,2,0 gzsf5,2,0 h342j,1,0 is2ir,1,0 itxwq,1,0 jsptb,1,0 jwo85,1,0 k8dlt,1,0 kzfqp,1,0 l85x0,2,0 l8zwa,1,0 lhtmq,2,0 ln2pe,12,0 m9hei,1,0 n36hp,1,0 n36pu,1,1 n3bv7,1,0 nm8el,1,0 o7ek3,1,0 ojlhd,1,0 ossq0,4,0 owvgn,1,0 pao51,1,0 pc7qd,1,1 piock,2,0 pkr69,1,0 q17m5,1,0 q9q92,1,0 qdcoz,1,0 qls5a,6,2 qnn25,2,0 qwlxf,1,0 r58vp,1,0 rfz6d,1,1 rvfg0,1,0 s36ng,1,0 stak5,1,0 taaaw,1,0 talwn,2,0 tkqhw,1,0 tmntj,1,0 tta38,1,0 ufssm,2,0 uopez,1,0 uzcx9,2,0 vg1zg,1,0 vlhmr,1,0 w3bpc,2,0 w68oq,1,0 wtuf1,1,0 wwflx,1,0 y43ew,1,0 yzfjg,1,0 z1n65,4,0 z5lwx,2,0 z7b99,2,0;8gput:contact=-39.5,39.5,-39.5,39.5 -52.2,37,-52.2,16 -24.2,-0.3,-0.3,-0.3;8s7wo:contact=-39.5,39.5,-10,10 -52.2,37,-19.5,9.3 -24.2,-0.3,-24.2,-0.6;9iam7:contact=-39.5,39.5,-39.5,39.5 -52.2,37,-52.2,37 -24.2,-0.3,-24.2,-0.3;ahlyx:contact=-39.5,39.5,-34.6,-32.5,-30.5,-13.7,6.7,23.5,25.5,27.6,-27.6,-25.5,-23.5,-6.7,13.7,30.5,32.5,34.6 -52.2,37,-46,-46,-34.1,-34.1,5.5,5.5,26.5,26.5,-39,-39,-27.1,-27.1,12.5,12.5,33.5,33.5 -24.2,-0.3,-23,-23,-23,-23,-8,-8,-8,-8,-7,-7,-7,-7,-0.3,-0.3,-0.3,-0.3;b8521:contact=-39.5,39.5,-39.5,39.5 -52.2,37,2,37 -24.2,-0.3,-21,-0.3;n36pu:contact=-39.5,39.5,-39.5,39.5 -52.2,37,-52.2,20.5 -24.2,-0.3,-24.2,-0.3;pc7qd:contact=-39.5,39.5,-22,22 -52.2,37,-39.4,37 -24.2,-0.3,-24.2,-15.2;qls5a:contact=-39.5,39.5,-39.5,1.2,-2.6,39.5 -52.2,37,-52.2,-52.2,-11.2,-10.4 -24.2,-0.3,-8,-6.4,-0.3,-0.3;rfz6d:contact=-39.5,39.5,30,39.5 -52.2,37,-10.7,37 -24.2,-0.3,-4.5,-0.3;qls5a:material=Carbon fiber tube;tail.xmin @ tail.xmin:mm1:-74=-74;tail.ymin @ tail.ymin:mm1:188.7208=188.7208;tail.zmin @ tail.zmin:mm1:100.1089=100.1089;left_side_tube.xmin @ left_side_tube.xmin:mm1:2.879815=2.879815;left_side_tube.ymin @ left_side_tube.ymin:mm1:-81.86029=-81.86029;left_side_tube.zmin @ left_side_tube.zmin:mm1:60.84736=60.84736;right_side_tube.xmin @ right_side_tube.xmin:mm1:-157.3155=-157.3155;right_side_tube.ymin @ right_side_tube.ymin:mm1:-81.87409=-81.87409;right_side_tube.zmin @ right_side_tube.zmin:mm1:60.93287=60.93287;battery.xmin @ battery.xmin:mm1:-75.5=-75.5;battery.ymin @ battery.ymin:mm1:-32.5=-32.5;battery.zmin @ battery.zmin:mm1:32=32;ahlyx:layout=2690,169.1,0,-174.9,-1.9,79,89.2,23.9;b8521:layout=10600,0,0,33.6,14.7,79,89.2,23.9;qls5a:layout=17300,112.4,0,-179.8,44.1,79,89.2,23.9;stak5:layout=14900,0,0,-188.8,-1.1,79,89.2,23.9;n36pu:layout=45800,0,16.1,-116,1.6,79,89.2,23.9;9iam7:layout=153000,0,0,-143.6,18.3,79,89.2,23.9;#=aslfjx",
+  "touches": "0=1;0:qls5a=0.96;0:n36pu=1;0:9iam7=1;1=1;1:qls5a=0.97;1:n36pu=1;1:9iam7=1;2=1;2:ahlyx=0.69;2:b8521=1;2:n36pu=0.44;2:9iam7=1",
+  "strength": "formed=",
+  "answer": "source=djyt51k2166136261;axis=z;solid=866515437;strength=1961098402;up=[0,0.198,0.98];asked=46030119;seconds=10",
+  "edges": "mvodz8=none"
+ },
+ "partBox": [
+  [-39.53,-52.18,-24.16],
+  [39.51,37,-0.25]
+ ],
+ "partUp": [0,0.198,0.98],
+ "down": [0,-0.198,-0.98],
+ "loadDuration": 0,
+ "clamps": [
+  {
+   "name": "Left tube",
+   "faces": [
+    "left_groove concave [0.49,-0.87,0] from [1.63,-48.24,-6.05] to [30.87,-9.21,-0.25] 0t7z-lpm3-62-@qa2x"
+   ]
+  },
+  {
+   "name": "Right tube",
+   "faces": [
+    "right_groove concave [-0.49,-0.87,0] from [-30.87,-48.24,-6.05] to [-1.63,-9.21,-0.25] 0t7z-lpm3-62-@7zi6"
+   ]
+  }
+ ],
+ "forces": [
+  {
+   "name": "Tail",
+   "faces": [
+    "tail_inserts hole [0,0,1] from [-31.8,6.2,-13] to [-26.2,11.8,-3] 0t7z-lbb2-314-m8et-7muh-@6xiy",
+    "tail_inserts hole [0,0,1] from [26.2,6.2,-13] to [31.8,11.8,-3] 0t7z-xpmj-314-iypm-8m1y-@owlt",
+    "tail_inserts hole [0,0,1] from [-29.8,27.2,-13] to [-24.2,32.8,-3] 0t7z-eikz-314-8m1y-iypm-@htx8",
+    "tail_inserts hole [0,0,1] from [24.2,27.2,-13] to [29.8,32.8,-3] 0t7z-seke-314-7muh-m8et-@3xj7"
+   ],
+   "through": [0,"58 mm","-21 mm"],
+   "force": [0,"29.5 N","146 N"]
+  }
+ ]
+}

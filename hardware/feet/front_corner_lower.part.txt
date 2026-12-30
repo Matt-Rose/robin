@@ -1,0 +1,56 @@
+partdown 2
+part "Front corner, lower half" {
+  material "PETG"
+  color "#034638"
+  made by print(walls: 6, infill: 60)
+  or made by print(process: "SLS"), material "PA12"
+  param tube_d: length = 12.1 in 12..12.6 "Tube groove"
+  param motor_x: length = 7 in 5..12 "Where the motor's end sits, sideways"
+  param grip: length = 11 in 6..12 "Depth of the motor's socket"
+  param boss_d: length = 38 in 34..44 "Motor boss"
+  // The clamp body under the two base tubes
+  sketch plan on xy {
+    along_front = rect(56, 38, center: [-24, 0], corner: 6)
+    along_side = polygon([[16.10159, 9.10981], [-9.50437, 54.36835], [-41.70755, 36.14872], [-16.10159, -9.10981]], corner: 6)
+    outline = round(along_front + along_side + circle(r: 18), 5)
+  }
+  body = extrude(plan, 14, down: true)
+  soft_foot = chamfer(edges(body.bottom, body.sides), 2.5)
+  // Carries the hub motor under the clamp. The maker's 3D file sets every size here
+  sketch boss_plan on yz(-14) { boss = circle(d: boss_d, center: [-2.69307, -13.33069]) }
+  motor_boss = extrude(boss_plan, motor_x + grip + 14)
+  // Spreads the wheel's knocks into the clamp body
+  boss_root = fillet(edges(motor_boss, body.bottom, concave), 4)
+  // A 0.5 mm gap stays between the halves so that the bolts squeeze the tubes
+  squeeze_gap = cut(above: xy(-0.25))
+  front_groove = cut(along: [[-14, 0, 0], [-60, 0, 0]], d: tube_d)
+  side_groove = cut(along: [[-6.89391, 12.18499, 0], [-30.53018, 53.9621, 0]], d: tube_d)
+  // Heat-set inserts for the five clamp bolts
+  inserts = hole(xy, at: [[-42, -12], [-42, 12], [-10.23746, 42.46404], [-31.12601, 30.6459], [-6, -12.5]], d: 5.6, depth: 10)
+  // A deep socket for the motor's 19 mm end, so that its walls and not just the screws take the wheel's knocks
+  frame boss_face = place(origin: [motor_x + grip, -2.69307, -13.33069], z: [1, 0, 0], x: [0, 1, 0])
+  sketch seat_plan on boss_face {
+    round_end = circle(d: 19.3)
+    // The motor's two flats are 8 mm from its axis, and stop it turning
+    flats = polygon([[0, 16.3], [15, -9.68], [15, -16], [-15, -16], [-15, -9.68]])
+    seat = round_end & flats
+  }
+  motor_seat = cut(seat_plan, depth: grip)
+  // An open slot for the cables, which leave through a notch in the underside of the motor's end, so no plug has to pass a hole
+  sketch slot_plan on boss_face { cables = rect(8, 30, center: [0, -20]) }
+  cable_slot = cut(slot_plan, depth: grip)
+  sketch cable_plan on boss_face { cable = rect(8, 12, center: [0, -boss_d / 2]) }
+  cable_way = cut(cable_plan, depth: motor_x + grip + 16)
+  // Three M2.5 x 12 screws go outward into the motor, two from under the clamp and one from the open tube groove
+  sketch screws_plan on boss_face { screws = repeat(circle(d: 2.9), at: [[0, 7.6], [6.582, -3.8], [-6.582, -3.8]]) }
+  motor_screws = cut(screws_plan, depth: grip + 8)
+  sketch heads_plan on boss_face { heads = repeat(circle(d: 6.6), at: [[6.582, -3.8], [-6.582, -3.8], [0, 7.6]]) + rect(6.6, 20, center: [0, 17.6]) }
+  screw_ways = cut(heads_plan, from: grip + 7, depth: motor_x + 9)
+  frame print_bed = place(origin: [-24, 0, -0.25], z: [0, 0, 1])
+  frame motor_end = place(origin: [motor_x, -2.69307, -13.33069], z: [0, 0, 1], x: [0, 1, 0])
+  frame motor_axle = place(origin: [motor_x, -2.69307, -13.33069], z: [1, 0, 0], x: [0, 1, 0])
+  frame screw_top = place(origin: [motor_x - 7, -2.69307, -5.73069], z: [-1, 0, 0], x: [0, 0, 1])
+  frame screw_front = place(origin: [motor_x - 7, -9.27507, -17.13069], z: [-1, 0, 0], x: [0, 0, 1])
+  frame screw_back = place(origin: [motor_x - 7, 3.88893, -17.13069], z: [-1, 0, 0], x: [0, 0, 1])
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [0, 1, 0])
+}

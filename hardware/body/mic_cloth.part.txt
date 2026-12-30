@@ -1,0 +1,11 @@
+partdown 3
+part "Speaker cloth" {
+  color "#4F2C1D"
+  mass 0.5 g
+  bought
+  designation "Acoustically transparent speaker cloth, dark brown, cut to 112 x 14 mm"
+  // Thin stretched cloth that lets sound straight through
+  sketch plan on xy { cloth = rect(112.4 mm, 14 mm, corner: 1 mm) }
+  cloth = extrude(plan, 0.5 mm)
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [0, 1, 0])
+}

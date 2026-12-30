@@ -1,0 +1,11 @@
+partdown 3
+part "Base board" {
+  material "Birch plywood" (density: 0.00068 g/mm3)
+  color "#dfc08a"
+  bought
+  designation "Any flat board, about 300 x 300 x 18 mm"
+  // Clamp it to the bench before pulling on the head
+  sketch plan on xy { board = rect(300 mm, 300 mm, center: [0, 35 mm], corner: 4 mm) }
+  board = extrude(plan, 18 mm, down: true)
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [0, 1, 0])
+}

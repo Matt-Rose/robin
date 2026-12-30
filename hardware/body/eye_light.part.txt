@@ -1,0 +1,15 @@
+partdown 3
+part "Eye light" {
+  color "#3f5a78"
+  mass 3 g
+  bought
+  designation "8-LED WS2812B ring, 32 mm outside, 18 mm inside, about 3.5 mm thick with its LEDs"
+  // Drops into the back of the bezel, with its LEDs facing forward, and the face holds it there. The lens passes through it
+  // rough: the 3.5 mm thickness is an estimate
+  sketch ring_plan on xy(-3.5 mm) { ring = circle(d: 32 mm) - circle(d: 18 mm) }
+  ring = extrude(ring_plan, 1.6 mm)
+  sketch led_plan on xy(-2 mm) { leds = repeat(rect(5 mm, 5 mm), at: [[11.55 mm, 4.78 mm], [4.78 mm, 11.55 mm], [-4.78 mm, 11.55 mm], [-11.55 mm, 4.78 mm], [-11.55 mm, -4.78 mm], [-4.78 mm, -11.55 mm], [4.78 mm, -11.55 mm], [11.55 mm, -4.78 mm]]) }
+  leds = extrude(led_plan, 2 mm)
+  color leds.end "#f2ead2"
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [0, 1, 0])
+}

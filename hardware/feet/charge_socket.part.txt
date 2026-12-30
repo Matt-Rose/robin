@@ -1,0 +1,25 @@
+partdown 2
+part "Charging socket" {
+  color "#8f959b"
+  mass 30 g
+  bought
+  designation "4-pin female XLR D-size chassis socket, Neutrik NC4FD-LX, 10 A a contact"
+  // The panel's outer face is at the origin, and the plug comes in from +Z
+  sketch flange_plan on xy { flange = rect(26, 31, corner: 2) }
+  flange = extrude(flange_plan, 2)
+  sketch ring_plan on flange.end { ring = circle(d: 23) }
+  ring = extrude(ring_plan, 2)
+  // 25.4 mm deep behind the panel, solder cups included, in the maker's drawing
+  sketch barrel_plan on xy(0.5) { barrel = circle(d: 23.4) }
+  barrel = extrude(barrel_plan, 19.9, down: true)
+  sketch mouth_plan on ring.end { mouth = circle(d: 19) }
+  mouth = cut(mouth_plan, depth: 16)
+  // Recessed contacts
+  contacts = hole(mouth.floor, at: ring(center: [0, 0], d: 11.2, count: 4, start: 45 deg), d: 2.6, depth: 6)
+  sketch cup_plan on barrel.end { cups = repeat(circle(d: 3.4), at: ring(center: [0, 0], d: 11.2, count: 4, start: 45 deg)) }
+  cups = extrude(cup_plan, 6)
+  color cups "#c9b27a"
+  screws = hole(flange.end, at: [[-9.5, 12], [9.5, -12]], d: 3.2)
+  color mouth "#565a5e"
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [0, 1, 0])
+}

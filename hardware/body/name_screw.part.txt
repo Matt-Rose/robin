@@ -1,0 +1,15 @@
+partdown 3
+part "Nameplate screw" {
+  material "Brass"
+  color "#c9a14a"
+  bought
+  designation "Brass M2 x 8 slotted countersunk screw with a nut"
+  // The top of the head is at the origin, and the shank points down
+  sketch profile on xz { turned = polygon([[0, 0], [1.9 mm, 0], [1 mm, -0.95 mm], [1 mm, -8 mm], [0, -8 mm]]) }
+  screw = revolve(profile, axis: y)
+  sketch slot_plan on xy(0.5 mm) { slot = rect(5 mm, 0.5 mm) }
+  slot = cut(slot_plan, depth: 1 mm)
+  sketch nut_plan on xy(-5.1 mm) { nut = polygon([[2.309 mm, 0.0], [1.155 mm, 2.0 mm], [-1.155 mm, 2.0 mm], [-2.309 mm, 0.0], [-1.155 mm, -2.0 mm], [1.155 mm, -2.0 mm]]) }
+  nut = extrude(nut_plan, 1.6 mm, down: true)
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [0, 1, 0])
+}

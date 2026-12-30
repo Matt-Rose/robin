@@ -1,0 +1,57 @@
+partdown 3
+part "Safety controller cover" {
+  material "PETG"
+  color "#DBC8B6"
+  made by print(walls: 3, infill: 25)
+  or made by print(process: "SLS"), material "PA12"
+  param tall: length = 24 mm in 22..27 mm "Height above the board's underside"
+  param wall: length = 1.6 mm "Walls and roof"
+  // A lid that drops over the board and stays below the lidar's scan; its roof is solid, to keep spills and dropped metal out
+  sketch plan on xy(-2.5 mm) { outline = rect(55.8 mm + 2 * wall, 84.8 mm + 2 * wall, center: [2.5 mm, -6 mm], corner: 3 mm) }
+  lid = extrude(plan, tall + 2.5 mm)
+  sketch room_plan on xy(tall - wall) { room = rect(55.8 mm, 84.8 mm, center: [2.5 mm, -6 mm], corner: 1.5 mm) }
+  room = cut(room_plan, depth: tall + 4 mm)
+  // Room for the strap's posts below the board
+  sketch post_plan on xy(0) { post_room = repeat(circle(d: 6.2 mm), at: [[-23 mm, -46 mm], [28 mm, -46 mm], [-23 mm, 34 mm], [28 mm, 34 mm]]) }
+  post_room = cut(post_plan, depth: 4 mm)
+  // Four M2 x 12 screws go down these tubes and hold the cover and the board to the strap's posts
+  sketch tube_plan on xy(1.7 mm) { tubes = repeat(circle(d: 6.6 mm), at: [[-23 mm, -46 mm], [28 mm, -46 mm], [-23 mm, 34 mm], [28 mm, 34 mm]]) }
+  tubes = extrude(tube_plan, tall - 2.7 mm)
+  // One corner is lower, to stay clear of the left strut
+  sketch dip_plan on xy(tall + 1 mm) { dip = rect(14 mm, 16 mm, center: [28 mm, -45 mm]) }
+  dip = cut(dip_plan, depth: 11 mm)
+  sketch dip_roof_plan on xy(tall - 11.6 mm) { dip_roof = rect(12.7 mm, 14.6 mm, center: [25.75 mm, -42.7 mm], corner: [0, 0, 0, 2 mm]) }
+  dip_roof = extrude(dip_roof_plan, wall)
+  sketch dip_wall_plan on xy(tall - 11.6 mm) { dip_walls = rect(1.6 mm, 14.6 mm, center: [20.2 mm, -42.7 mm]) + rect(12.7 mm, 1.6 mm, center: [25.75 mm, -36.2 mm]) }
+  dip_walls = extrude(dip_wall_plan, 11.6 mm)
+  soft_top = chamfer(edges(lid.top, lid.sides, convex), 1 mm)
+  screws = hole(lid.top, at: [[-23 mm, -46 mm], [28 mm, -46 mm], [-23 mm, 34 mm], [28 mm, 34 mm]], d: 2.3 mm, counterbore_d: 4.4 mm, counterbore_depth: tall - 5.2 mm)
+  // The back wall has the Pico's USB opening, a slot for the reset button, and a way out for the drop sensors' leads
+  // why: every opening but the USB's is open below, so the cover lifts off with the plugs in place
+  sketch back_plan on xz(-35 mm) { ways = rect(13 mm, 9 mm, center: [-12.6 mm, 14.9 mm], corner: 1.5 mm) + rect(5.4 mm, 11 mm, center: [-14.2 mm, 2.8 mm], corner: [0, 0, 2 mm, 2 mm]) + rect(18 mm, 21.5 mm, center: [8.7 mm, 8.25 mm], corner: [0, 0, 2 mm, 2 mm]) }
+  back_ways = cut(back_plan, depth: 4 mm)
+  // One long way along the outer side and one along the front, for the plugs
+  sketch side_plan on yz(33 mm) { side_way = rect(72.04 mm, 12.4 mm, center: [-5.18 mm, 3.7 mm], corner: [0, 0, 1.5 mm, 1.5 mm]) }
+  side_way = cut(side_plan, depth: 4 mm)
+  sketch front_plan on xz(51 mm) { front_way = rect(38 mm, 10.2 mm, center: [-0.9 mm, 2.6 mm], corner: [0, 0, 1.5 mm, 1.5 mm]) }
+  front_way = cut(front_plan, depth: 4 mm)
+  // Warm air leaves through slots high in the outer, front and inner walls, and comes in low on the side beside the lidar
+  sketch outer_vent_plan on yz(33 mm) { outer_vents = repeat(slot(from: [0, 13.5 mm], to: [0, 19 mm], width: 2.4 mm), at: row(from: [-31 mm, 0], to: [24 mm, 0], count: 12)) }
+  outer_vents = cut(outer_vent_plan, depth: 4 mm)
+  sketch front_vent_plan on xz(51 mm) { front_vents = repeat(slot(from: [0, 11.5 mm], to: [0, 19 mm], width: 2.4 mm), at: row(from: [-15 mm, 0], to: [15 mm, 0], count: 7)) }
+  front_vents = cut(front_vent_plan, depth: 4 mm)
+  sketch inner_vent_plan on yz(-24 mm) { inner_vents = repeat(slot(from: [0, 3 mm], to: [0, 11 mm], width: 2.4 mm), at: row(from: [-36 mm, 0], to: [24 mm, 0], count: 13)) }
+  inner_vents = cut(inner_vent_plan, depth: 4 mm)
+  // Each plug's name is sunk into the roof beside it. The roof prints face down, so the letters come out crisp
+  sketch name_plan on xy(tall) {
+    lights = text("LIGHTS", height: 4 mm, font: bold, at: [27 mm, 23.9 mm], align: right)
+    tail = text("TAIL", height: 4 mm, font: bold, at: [27 mm, 12.9 mm], align: right)
+    batt = text("BATT", height: 4 mm, font: bold, at: [27 mm, 0.9 mm], align: right)
+    motors = text("MOTORS", height: 4 mm, font: bold, at: [27 mm, -9.1 mm], align: right)
+    volts = text("5 V", height: 4 mm, font: bold, at: [27 mm, -19.1 mm], align: right)
+    relay = text("RELAY", height: 4 mm, font: bold, at: [27 mm, -33.9 mm], align: right)
+  }
+  names = cut(name_plan, depth: 0.4 mm)
+  frame print_bed = place(lid.top, at: [0, 0])
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [0, 1, 0])
+}

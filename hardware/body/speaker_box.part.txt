@@ -1,0 +1,54 @@
+partdown 3
+part "Speaker box" {
+  material "PETG"
+  color "#DBC8B6"
+  made by print(walls: 5, infill: 100)
+  or made by print(process: "SLS"), material "PA12"
+  // Closes off the back of the speaker, so that he can sound lower. It screws to five posts behind the chest panel, over a thin foam seal
+  // why: it spreads to his left, in front of the power board, because the computer's fan is on his right and needs the air
+  // A square part goes round the speaker's rim, and a round one behind it round its basket, which has to pass under the gyro's shelf
+  sketch tub_plan on xy(6.5 mm) { tub = rect(51 mm, 51 mm, center: [0, 38 mm], corner: 5 mm) }
+  tub = extrude(tub_plan, 10.7 mm, down: true)
+  sketch barrel_plan on xy(0 mm) { barrel = circle(d: 43.8 mm, center: [0, 38 mm]) }
+  barrel = extrude(barrel_plan, 12.4 mm, down: true)
+  sketch cone_plan on xy(-12.4 mm) { cone = circle(d: 43.8 mm, center: [0, 38 mm]) }
+  cone = extrude(cone_plan, 5.5 mm, down: true, draft: 44 deg)
+  // One flat back, so that it prints open side up without support under it
+  sketch middle_plan on xy(6.5 mm) { middle = polygon([[-18 mm, 13 mm], [26.4 mm, 13 mm], [26.4 mm, 57.6 mm], [-8.5 mm, 57.6 mm], [-18 mm, 48.1 mm]], corner: 3 mm) }
+  middle = extrude(middle_plan, 29.5 mm, down: true)
+  sketch side_plan on xy(6.5 mm) { side = polygon([[15 mm, 13 mm], [56 mm, 13 mm], [62 mm, 22 mm], [85 mm, 22 mm], [94 mm, 45 mm], [96 mm, 62 mm], [27 mm, 62 mm], [15 mm, 57.6 mm]], corner: 2 mm) }
+  side = extrude(side_plan, 29.5 mm, down: true)
+  // Inside
+  sketch tub_room on xy(6.5 mm) { room = rect(47.2 mm, 47.2 mm, center: [0, 38 mm], corner: 3 mm) }
+  tub_in = cut(tub_room, depth: 9.1 mm)
+  sketch barrel_room on xy(0 mm) { room = circle(d: 41 mm, center: [0, 38 mm]) }
+  barrel_in = cut(barrel_room, depth: 11.9 mm)
+  sketch cone_room on xy(-11.8 mm) { room = circle(d: 41 mm, center: [0, 38 mm]) }
+  cone_in = cut(cone_room, depth: 4.8 mm, draft: 44 deg)
+  sketch middle_room on xy(6.5 mm) { room = polygon([[-16 mm, 15 mm], [24.4 mm, 15 mm], [24.4 mm, 55.8 mm], [-7.75 mm, 55.8 mm], [-16 mm, 47.55 mm]], corner: 1.5 mm) }
+  middle_in = cut(middle_room, depth: 27.5 mm)
+  sketch side_room on xy(6.5 mm) { room = polygon([[15 mm, 15 mm], [54.9 mm, 15 mm], [60.9 mm, 24 mm], [83.6 mm, 24 mm], [92 mm, 45.4 mm], [93.7 mm, 60 mm], [27.4 mm, 60 mm], [15 mm, 55.5 mm]], corner: 1 mm) }
+  side_in = cut(side_room, depth: 27.5 mm)
+  // A shallow dent leaves room for the power board's two tall coils
+  // rough: where the coils are is a guess, so check it on the real board
+  sketch pad_plan on xy(-21.5 mm) { pad = rect(41 mm, 26 mm, center: [44.5 mm, 39 mm]) }
+  pad = extrude(pad_plan, 2.7 mm)
+  sketch dent_plan on xy(-20.8 mm) { dent = rect(37 mm, 22 mm, center: [44.5 mm, 39 mm], corner: 2 mm) }
+  dent = cut(dent_plan, depth: 3.2 mm)
+  // The magnet reaches through here, into a small cup that is glued on from behind
+  // why: a separate cup keeps the box's back flat for printing, and only the cup changes if the real magnet is longer or wider
+  sketch magnet_way on xy(-20 mm) { way = circle(d: 31.4 mm, center: [0, 38 mm]) }
+  magnet_hole = cut(magnet_way, depth: 4 mm)
+  // Ears for five M2.5 screws, from behind
+  sketch ear_plan on xy(3 mm) {
+    ears = slot(from: [-30 mm, 18 mm], to: [-22 mm, 18 mm], width: 8 mm) + slot(from: [-30 mm, 58 mm], to: [-22 mm, 58 mm], width: 8 mm) + slot(from: [36 mm, 67.5 mm], to: [36 mm, 62 mm], width: 8 mm) + slot(from: [90 mm, 67.5 mm], to: [90 mm, 62 mm], width: 8 mm) + slot(from: [82 mm, 17.5 mm], to: [82 mm, 25 mm], width: 8 mm)
+    keep = ears - rect(49.4 mm, 49.4 mm, center: [0, 38 mm], corner: 4.2 mm) - rect(42 mm, 33 mm, center: [3.9 mm, 30.8 mm]) - rect(70 mm, 37.4 mm, center: [61 mm, 42.3 mm])
+  }
+  ears = extrude(ear_plan.keep, 2.4 mm, down: true)
+  ear_screws = hole(ears.start, at: [[-30 mm, 18 mm], [-30 mm, 58 mm], [36 mm, 67.5 mm], [90 mm, 67.5 mm], [82 mm, 17.5 mm]], d: 2.8 mm)
+  // The speaker's lead comes out here. Seal it with a dab of glue
+  frame lead_out = place(origin: [-10 mm, 13 mm, -12 mm], z: [0, -1, 0], x: [1, 0, 0])
+  lead_hole = hole(lead_out, at: [[0, 0]], d: 2.8 mm, depth: 4 mm)
+  frame print_bed = place(origin: [35 mm, 38 mm, -23 mm], z: [0, 0, -1])
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [0, 1, 0])
+}

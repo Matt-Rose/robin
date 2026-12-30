@@ -1,0 +1,64 @@
+partdown 3
+part "Face" {
+  material "PETG"
+  color "#DBC8B6"
+  made by print(walls: 3, infill: 15)
+  or made by print(process: "SLS"), material "PA12"
+  param eye_d: length = 29 mm in 26..30 mm "Openings behind the eyes"
+  // The faceted front of the head, which comes off so it can be restyled
+  sketch front_outline on xz(50 mm) { outline = polygon([[29.7024 mm, 2.96 mm], [52.416 mm, 39.92 mm], [47.1744 mm, 81.92 mm], [24.4608 mm, 102.08 mm], [-24.4608 mm, 102.08 mm], [-47.1744 mm, 81.92 mm], [-52.416 mm, 39.92 mm], [-29.7024 mm, 2.96 mm]]) }
+  sketch seam_outline on xz(22 mm) { outline = polygon([[35.36 mm, -6 mm], [62.4 mm, 38 mm], [56.16 mm, 88 mm], [29.12 mm, 112 mm], [-29.12 mm, 112 mm], [-56.16 mm, 88 mm], [-62.4 mm, 38 mm], [-35.36 mm, -6 mm]]) }
+  face = loft([seam_outline, front_outline])
+  soft_front = chamfer(edges(face.end, face.sides), 2 mm)
+  sketch inner_front on xz(47.4 mm) { outline = polygon([[29.1595 mm, 3.928 mm], [51.4089 mm, 40.13256 mm], [46.2323 mm, 81.61171 mm], [24.1615 mm, 101.20114 mm], [-24.1615 mm, 101.20114 mm], [-46.2323 mm, 81.61171 mm], [-51.4089 mm, 40.13256 mm], [-29.1595 mm, 3.928 mm]]) }
+  sketch inner_seam on xz(21 mm) { outline = polygon([[34.2918 mm, -4.2 mm], [60.4658 mm, 38.39085 mm], [54.3835 mm, 87.12714 mm], [28.3881 mm, 110.2 mm], [-28.3881 mm, 110.2 mm], [-54.3835 mm, 87.12714 mm], [-60.4658 mm, 38.39085 mm], [-34.2918 mm, -4.2 mm]]) }
+  hollow = cut(loft: [inner_seam, inner_front])
+  // Openings for the eyes and the brow shafts
+  eye_holes = hole(face.end, at: [[-23.5 mm, 56 mm], [23.5 mm, 56 mm]], d: eye_d)
+  brow_holes = hole(face.end, at: [[-22.5 mm, 89 mm], [22.5 mm, 89 mm]], d: 8.6 mm)
+  // Posts for the two brass screws that hold each eye's bezel on from the front
+  sketch bezel_posts_plan on xz(47.8 mm) { posts = repeat(circle(d: 5 mm), at: [[-42.8 mm, 56 mm], [-4.2 mm, 56 mm], [4.2 mm, 56 mm], [42.8 mm, 56 mm]]) }
+  bezel_posts = extrude(bezel_posts_plan, 3.2 mm, down: true)
+  sketch bezel_screws_plan on xz(47.4 mm) { pilots = repeat(circle(d: 1.7 mm), at: [[-42.8 mm, 56 mm], [-4.2 mm, 56 mm], [4.2 mm, 56 mm], [42.8 mm, 56 mm]]) }
+  bezel_screws = cut(bezel_screws_plan, both: true, depth: 6 mm)
+  // why: the left eye's camera is short, so it screws straight to the face, leaning back 10 degrees toward people's faces. Four M2 x 5 screws go in from behind
+  frame camera_seat = place(origin: [23.5 mm, -43.5 mm, 53.97 mm], z: [0, -0.98481, 0.17365], x: [1, 0, 0])
+  sketch upper_posts_plan on camera_seat { posts = repeat(circle(d: 5.4 mm), at: [[-14 mm, 14 mm], [14 mm, 14 mm]]) }
+  upper_posts = extrude(upper_posts_plan, 7.4 mm)
+  sketch lower_posts_plan on camera_seat { posts = repeat(circle(d: 5.4 mm), at: [[-14 mm, -14 mm], [14 mm, -14 mm]]) }
+  lower_posts = extrude(lower_posts_plan, 2.8 mm)
+  sketch camera_screws_plan on camera_seat { pilots = repeat(circle(d: 1.7 mm), at: [[-14 mm, -14 mm], [14 mm, -14 mm], [-14 mm, 14 mm], [14 mm, 14 mm]]) }
+  camera_screws = cut(camera_screws_plan, both: true, depth: 6.6 mm)
+  // why: the mouth is cut from inside, so the front stays smooth and it shows only when the lights behind it are on
+  param mouth_skin: length = 0.8 mm in 0.4..1.2 mm "Skin left over the mouth"
+  sketch mouth_plan on xz(50 mm - mouth_skin - 1 mm) { mouth = slot(from: [-20 mm, 25.5 mm], to: [20 mm, 25.5 mm], width: 6 mm) }
+  mouth = cut(mouth_plan, both: true, depth: 2 mm)
+  // A light box behind the mouth. It spreads the light, keeps it out of the eyes, and the LED stick sits on its back edge
+  sketch box_plan on xz(47.8 mm) { box = rect(54.6 mm, 13.7 mm, center: [0, 25.5 mm], corner: 1.5 mm) + repeat(circle(d: 5.4 mm), at: [[-15 mm, 32.8 mm], [15 mm, 18.2 mm]]) - rect(50.4 mm, 7.2 mm, center: [0, 25.5 mm], corner: 1 mm) }
+  light_box = extrude(box_plan, 6.2 mm, down: true)
+  sketch rim_plan on xz(41.8 mm) { rim = rect(54.6 mm, 13.7 mm, center: [0, 25.5 mm], corner: 1.5 mm) + repeat(circle(d: 5.4 mm), at: [[-15 mm, 32.8 mm], [15 mm, 18.2 mm]]) - rect(51.7 mm, 10.8 mm, center: [0, 25.5 mm]) }
+  box_rim = extrude(rim_plan, 1.7 mm, down: true)
+  // Two M2 screws with 7 mm washers clamp the stick by its edges
+  sketch stick_screws_plan on xz(42 mm) { pilots = repeat(circle(d: 1.7 mm), at: [[-15 mm, 32.8 mm], [15 mm, 18.2 mm]]) }
+  stick_screws = cut(stick_screws_plan, both: true, depth: 9 mm)
+  // A lip that slides into the back shell and lines the seam up
+  sketch lip_outer on xz(26 mm) { outline = polygon([[33.858 mm, -3.51 mm], [59.6989 mm, 38.53885 mm], [53.6923 mm, 86.66861 mm], [28.0349 mm, 109.44143 mm], [-28.0349 mm, 109.44143 mm], [-53.6923 mm, 86.66861 mm], [-59.6989 mm, 38.53885 mm], [-33.858 mm, -3.51 mm]]) }
+  sketch lip_end on xz(18.5 mm) { outline = polygon([[33.3965 mm, -2.83889 mm], [58.8764 mm, 38.6224 mm], [52.9461 mm, 86.14075 mm], [27.6795 mm, 108.56667 mm], [-27.6795 mm, 108.56667 mm], [-52.9461 mm, 86.14075 mm], [-58.8764 mm, 38.6224 mm], [-33.3965 mm, -2.83889 mm]]) }
+  lip = loft([lip_end, lip_outer])
+  sketch lip_inner on xz(28 mm) { outline = polygon([[33.2829 mm, -2.5 mm], [58.639 mm, 38.75998 mm], [52.7057 mm, 86.30277 mm], [27.6968 mm, 108.5 mm], [-27.6968 mm, 108.5 mm], [-52.7057 mm, 86.30277 mm], [-58.639 mm, 38.75998 mm], [-33.2829 mm, -2.5 mm]]) }
+  sketch lip_inner_end on xz(17 mm) { outline = polygon([[32.3007 mm, -1.05556 mm], [56.9057 mm, 38.9822 mm], [51.1457 mm, 85.1361 mm], [26.8879 mm, 106.66667 mm], [-26.8879 mm, 106.66667 mm], [-51.1457 mm, 85.1361 mm], [-56.9057 mm, 38.9822 mm], [-32.3007 mm, -1.05556 mm]]) }
+  lip_hollow = cut(loft: [lip_inner_end, lip_inner])
+  // A hook at the top drops in behind a ridge in the back shell. It goes in with the chin held forward
+  sketch hook_plan on yz(-10 mm) { hook = polygon([[-30 mm, 100 mm], [-9.4 mm, 100 mm], [-9.4 mm, 105 mm], [-12.4 mm, 105 mm], [-12.4 mm, 102.5 mm], [-21 mm, 102.5 mm], [-21 mm, 108.6 mm], [-30 mm, 106.2 mm]]) }
+  hook = extrude(hook_plan, 20 mm)
+  // Two tabs inside the chin, held up to the head's floor by an M3 screw each. The screws show only from below
+  sketch tab_plan on yz(-32.5 mm) { tabs = polygon([[-48.6 mm, 8 mm], [-48.6 mm, 19.8 mm], [-26 mm, 19.8 mm], [-26 mm, 16.2 mm], [-36 mm, 16.2 mm]]) }
+  right_tab = extrude(tab_plan, 10.5 mm)
+  left_tab = mirror(right_tab, across: yz)
+  tab_screws = hole(right_tab.top, at: [[-27.2 mm, -31 mm, 19.8 mm], [27.2 mm, -31 mm, 19.8 mm]], d: 3.4 mm, depth: 14 mm)
+  // Clears the neck, and leaves the two chin screws in reach from below
+  sketch neck_plan on xy(-20 mm) { neck = rect(62 mm, 41 mm, center: [0, -14.5 mm], corner: 5 mm) }
+  neck_gap = cut(neck_plan, both: true, depth: 56 mm)
+  frame print_bed = place(origin: [0, -50 mm, 50 mm], z: [0, -1, 0])
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [0, 1, 0])
+}

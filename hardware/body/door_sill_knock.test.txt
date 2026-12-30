@@ -1,0 +1,63 @@
+{
+ "title": "Door sill knock",
+ "format": "5.159",
+ "target": 3,
+ "body": "left_corner_lower",
+ "inputs": [
+  "left_wheel.xmin",
+  "left_wheel.ymin",
+  "left_wheel.zmin",
+  "left_stub.xmin",
+  "left_stub.ymin",
+  "left_stub.zmin",
+  "front_tube.xmin",
+  "front_tube.ymin",
+  "front_tube.zmin",
+  "left_side_tube.xmin",
+  "left_side_tube.ymin",
+  "left_side_tube.zmin",
+  "battery.xmin",
+  "battery.ymin",
+  "battery.zmin"
+ ],
+ "partMaterial": "PETG",
+ "madeFor": {
+  "loads": "source=d1y5rugg2166136261;axis=z;parts=050wi,2,0 067zc,1,0 07xmx,1,0 0cvvo,2,1 0d7ja,1,0 0dkl5,1,0 1835i,1,0 1bm51,1,0 1s17s,6,0 27dh8,2,1 2a1i5,1,1 2cbay,1,0 3nab4,6,3 4h9r5,3,0 4hbff,2,0 4okvh,1,0 5b668,1,0 5r3gk,1,0 5xz2e,2,0 63a54,1,0 6ds0k,2,0 6gcxo,1,0 6ox9x,2,0 70tmk,2,0 765xh,4,0 783p1,1,0 7cvfj,1,0 7jqwh,1,0 82706,4,0 8gput,1,0 8s7wo,1,0 9bszf,1,0 9iam7,1,1 9wqfw,1,0 aczpt,2,0 ahlyx,20,5 apdnq,8,0 b8521,1,0 bd6ca,1,0 bm7uc,1,0 bwsd6,1,0 c3lsr,1,0 c7lge,1,0 d2pu1,1,0 d4yg8,1,0 di3o2,1,0 dm4tu,1,0 e4vct,1,0 e4wtc,1,0 emtji,2,1 exz6g,2,0 f5e18,1,0 gpyc6,2,0 gzsf5,1,0 h342j,1,0 is2ir,1,0 itxwq,1,1 jsptb,1,0 jwo85,1,0 k8dlt,1,0 kzfqp,1,0 l85x0,2,0 l8zwa,1,0 lhtmq,2,0 ln2pe,12,0 m9hei,1,0 n36hp,1,0 n36pu,1,0 n3bv7,1,0 nm8el,1,0 o7ek3,1,0 ojlhd,1,0 ossq0,4,0 owvgn,1,0 pao51,1,0 pc7qd,1,0 piock,2,0 pkr69,1,0 q17m5,1,0 q9q92,1,0 qdcoz,1,0 qls5a,6,2 qnn25,2,0 qwlxf,1,0 r58vp,1,0 rfz6d,1,0 rvfg0,1,0 s36ng,1,0 stak5,1,0 taaaw,1,0 talwn,2,0 tkqhw,1,0 tmntj,1,0 tta38,1,0 ufssm,2,0 uopez,1,0 uzcx9,2,1 vg1zg,1,0 vlhmr,1,0 w3bpc,2,0 w68oq,1,0 wtuf1,1,0 wwflx,1,0 y43ew,1,0 yzfjg,1,0 z1n65,4,0 z3jdq,1,0 z5lwx,2,0 z7b99,2,1;0cvvo:contact=-52,18,7,18 -21.7,52.2,-12.2,6.8 -31.9,-0.3,-22.8,-3.8;27dh8:contact=-52,18,-52,-18.8 -21.7,52.2,52,52.2 -31.9,-0.3,-0.3,-0.3;2a1i5:contact=-52,18,-52,-36.8 -21.7,52.2,-13.2,52.2 -31.9,-0.3,-12.5,-0.3;3nab4:contact=-52,18,-3,-3,-3,11.5,11.5,11.5 -21.7,52.2,-12.3,-5.7,0.9,-6.3,0.3,6.9 -31.9,-0.3,-20.1,-20.1,-8.7,-14.1,-14.1,-2.7;9iam7:contact=-52,18,-52,18 -21.7,52.2,-21.7,52.2 -31.9,-0.3,-31.9,-0.3;ahlyx:contact=-52,18,-45.5,-45.5,-34.6,-13.7,-9.5,-38.5,-38.5,-27.6,-6.7,-2.5 -21.7,52.2,-16,-15.5,8.5,27.1,39,-9,-8.5,15.5,34.1,46 -31.9,-0.3,-8,-8,-8,-8,-8,-0.3,-0.3,-0.3,-0.3,-0.3;emtji:contact=-52,18,-52,18 -21.7,52.2,-19,52.2 -31.9,-0.3,-0.3,-0.3;itxwq:contact=-52,18,-52,5.2 -21.7,52.2,-6.6,52.2 -31.9,-0.3,-31.9,-6.9;qls5a:contact=-52,18,-52,-52,-16,-1 -21.7,52.2,-7.8,10,7.8,52.2 -31.9,-0.3,-8,-7.8,-0.3,-0.3;uzcx9:contact=-52,18,-52,18 -21.7,52.2,-21.7,27.4 -31.9,-0.3,-31.9,-0.3;z7b99:contact=-52,18,-52,18 -21.7,52.2,13.2,52.2 -31.9,-0.3,-15.9,-0.3;qls5a:material=Carbon fiber tube;2a1i5:material=PETG;uzcx9:material=PETG;z7b99:material=PETG;left_wheel.xmin @ left_wheel.xmin:mm1:182=182;left_wheel.ymin @ left_wheel.ymin:mm1:-142.747=-142.747;left_wheel.zmin @ left_wheel.zmin:mm1:0.05000292=0.05000292;left_stub.xmin @ left_stub.xmin:mm1:167=167;left_stub.ymin @ left_stub.ymin:mm1:-101.6156=-101.6156;left_stub.zmin @ left_stub.zmin:mm1:40.90032=40.90032;front_tube.xmin @ front_tube.xmin:mm1:-144=-144;front_tube.ymin @ front_tube.ymin:mm1:-98.39843=-98.39843;front_tube.zmin @ front_tube.zmin:mm1:58.06888=58.06888;left_side_tube.xmin @ left_side_tube.xmin:mm1:2.879815=2.879815;left_side_tube.ymin @ left_side_tube.ymin:mm1:-81.86029=-81.86029;left_side_tube.zmin @ left_side_tube.zmin:mm1:60.84736=60.84736;battery.xmin @ battery.xmin:mm1:-75.5=-75.5;battery.ymin @ battery.ymin:mm1:-32.5=-32.5;battery.zmin @ battery.zmin:mm1:32=32;0cvvo:layout=1630,188.5,-160,-2.7,-13.3,70,73.9,31.7;6ox9x:layout=20300,207.3,-160,-2.7,-13.3,70,73.9,31.7;3nab4:layout=522,164.4,-160,-2.7,-13.3,70,73.9,31.7;qls5a:layout=17300,112.4,-160,103,44.1,70,73.9,31.7;stak5:layout=14900,0,-160,94,-1.1,70,73.9,31.7;uzcx9:layout=61200,105.3,-160,-32.5,-12,70,73.9,31.7;9iam7:layout=153000,0,-160,139.2,18.3,70,73.9,31.7;#=1rncw1",
+  "touches": "0=1;0:qls5a=0.98;0:2a1i5=0.45;0:uzcx9=0.58;0:9iam7=1;1=1;1:qls5a=0.97;1:z7b99=0.72;1:9iam7=1;2=1;2:0cvvo=0.96;2:3nab4=0.44;2:uzcx9=1;2:9iam7=0.96",
+  "strength": "formed=",
+  "answer": "source=djyt51k2166136261;axis=z;solid=3862182368;strength=866428341;up=[0,0.198,0.98];asked=1278950341;seconds=20"
+ },
+ "partBox": [
+  [-52,-21.68,-31.9],
+  [18,52.19,-0.25]
+ ],
+ "partUp": [0,0.198,0.98],
+ "down": [0,-0.198,-0.98],
+ "loadDuration": 0,
+ "clamps": [
+  {
+   "name": "Front tube",
+   "faces": [
+    "front_groove concave [-1,0,0] from [-52,-6.04,-6.05] to [-14,6.04,-0.25] 0t7z-lpm3-149-@90r5"
+   ]
+  },
+  {
+   "name": "Side tube",
+   "faces": [
+    "side_groove concave [-0.49,0.87,0] from [-30.87,9.21,-6.05] to [-1.63,48.24,-0.25] 0t7z-lpm3-62-@o5xj"
+   ]
+  }
+ ],
+ "forces": [
+  {
+   "name": "Wheel",
+   "faces": [
+    "motor_seat flat [1,0,0] from [7,-12.33,-26.33] to [7,6.95,-3.68] 0t7z-lpm3-64-@q3om",
+    "motor_seat concave [-1,0,0] from [7,1.31,-22.11] to [18,6.95,-13.73] 0t7z-b6gb-127-ee1g-69p4-@2r7n",
+    "motor_seat concave [-1,0,0] from [7,-12.33,-22.11] to [18,-6.69,-13.73] 0t7z-kx01-127-1hwm-69p4-@2r7n"
+   ],
+   "through": ["43.5 mm","-2.69 mm","-13.33 mm"],
+   "force": [0,"115 N","52 N"]
+  }
+ ]
+}

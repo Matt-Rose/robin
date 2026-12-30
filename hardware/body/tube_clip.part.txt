@@ -1,0 +1,15 @@
+partdown 3
+part "Tube clip" {
+  material "PETG"
+  color "#034638"
+  made by print(walls: 4, infill: 35)
+  or made by print(process: "SLS"), material "PA12"
+  // The cap that clamps a tray post onto a tube, which runs along Y
+  sketch block_plan on xy(0.25 mm) { block = rect(34 mm, 18 mm, corner: 3 mm) }
+  block = extrude(block_plan, 11 mm)
+  soft = chamfer(edges(block.top, block.sides), 2 mm)
+  groove = cut(along: [[0, -20 mm, 0], [0, 20 mm, 0]], d: 12.1 mm)
+  screws = hole(block.top, at: [[-12 mm, 0], [12 mm, 0]], d: 3.4 mm, counterbore_d: 6.2 mm, counterbore_depth: 3.5 mm)
+  frame print_bed = place(origin: [0, 0, 11.25 mm], z: [0, 0, 1])
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [0, 1, 0])
+}

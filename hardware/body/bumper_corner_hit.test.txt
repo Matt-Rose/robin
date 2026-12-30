@@ -1,0 +1,67 @@
+{
+ "title": "Bumper corner hit",
+ "format": "5.160",
+ "target": 3,
+ "body": "bumper_left",
+ "inputs": [
+  "bumper.xmin",
+  "bumper.ymin",
+  "bumper.zmin",
+  "pin_1.xmin",
+  "pin_1.ymin",
+  "pin_1.zmin",
+  "pin_2.xmin",
+  "pin_2.ymin",
+  "pin_2.zmin",
+  "lap_bolt_1.xmin",
+  "lap_bolt_1.ymin",
+  "lap_bolt_1.zmin",
+  "left_wheel.xmin",
+  "left_wheel.ymin",
+  "left_wheel.zmin"
+ ],
+ "partMaterial": "PETG",
+ "madeFor": {
+  "loads": "source=d1y5rugg2166136261;axis=z;parts=050wi,2,1 067zc,1,0 07xmx,1,0 0cvvo,2,1 0d7ja,1,0 0dkl5,1,1 1835i,1,0 1bm51,1,0 1s17s,6,0 27dh8,2,0 2a1i5,1,1 2cbay,1,0 3nab4,6,3 4h9r5,3,0 4hbff,2,0 4okvh,1,0 5b668,1,0 5r3gk,1,0 5xz2e,2,0 63a54,1,0 6ds0k,2,0 6gcxo,1,0 6ox9x,2,1 70tmk,2,0 765xh,4,0 783p1,1,0 7cvfj,1,0 7jqwh,1,0 82706,4,0 8gput,1,0 8s7wo,1,0 9bszf,1,0 9iam7,1,1 9wqfw,1,0 aczpt,2,1 ahlyx,20,5 apdnq,8,2 b8521,1,0 bd6ca,1,0 bm7uc,1,0 bwsd6,1,0 c3lsr,1,0 c7lge,1,0 d2pu1,1,0 d4yg8,1,0 di3o2,1,0 dm4tu,1,0 e4vct,1,0 e4wtc,1,0 emtji,2,1 exz6g,2,0 f5e18,1,0 gpyc6,2,0 gzsf5,2,1 h342j,1,0 is2ir,1,1 itxwq,1,1 jsptb,1,0 jwo85,1,0 k8dlt,1,0 kzfqp,1,0 l85x0,2,0 l8zwa,1,0 lhtmq,2,0 ln2pe,12,0 m9hei,1,0 n36hp,1,0 n36pu,1,0 n3bv7,1,0 nm8el,1,0 o7ek3,1,0 ojlhd,1,0 ossq0,4,0 owvgn,1,0 pao51,1,0 pc7qd,1,0 piock,2,0 pkr69,1,0 q17m5,1,0 q9q92,1,0 qdcoz,1,0 qls5a,6,3 qnn25,2,0 qwlxf,1,0 r58vp,1,0 rfz6d,1,0 rvfg0,1,1 s36ng,1,0 stak5,1,0 taaaw,1,0 talwn,2,0 tkqhw,1,0 tmntj,1,0 tta38,1,0 ufssm,2,0 uopez,1,0 uzcx9,1,1 vg1zg,1,0 vlhmr,1,0 w3bpc,2,0 w68oq,1,1 wtuf1,1,0 wwflx,1,0 y43ew,1,0 yzfjg,1,0 z1n65,4,0 z3jdq,1,0 z5lwx,2,1 z7b99,2,1;050wi:contact=-25.9,236.4,51,64.3 -20.3,96.5,91.5,96.5 -15,12,-6.3,0.1;0cvvo:contact=-25.9,236.4,167,210 -20.3,96.5,56.4,78.8 -15,12,-8.1,12;0dkl5:contact=-25.9,236.4,-25.9,46.2 -20.3,96.5,75.2,96.5 -15,12,-6.4,12;2a1i5:contact=-25.9,236.4,-25.9,123.2 -20.3,96.5,55.1,96.5 -15,12,5.1,12;3nab4:contact=-25.9,236.4,157,157,157,171.5,171.5,171.5 -20.3,96.5,58.4,62.6,71.3,65.4,69.6,78.3 -15,12,-5.5,-2.9,7,1.6,4.2,12;6ox9x:contact=-25.9,236.4,182,232.5 -20.3,96.5,8.3,96.5 -15,12,-15,12;9iam7:contact=-25.9,236.4,-25.9,213.5 -20.3,96.5,21.4,96.5 -15,12,-4.6,12;aczpt:contact=-25.9,236.4,67,73 -20.3,96.5,91.6,96.5 -15,12,-6.3,-0.3;ahlyx:contact=-25.9,236.4,-19.5,12.5,114.5,114.5,150.5,-12.5,19.5,121.5,121.5,157.5 -20.3,96.5,-12,-12,49.5,50,73.6,-5,-5,60.4,60.9,84.4 -15,12,-12,-12,5.7,5.8,10.5,8,8,12,12,12;apdnq:contact=-25.9,236.4,141.1,203.1,158.9,220.9 -20.3,96.5,-17.7,-14.5,-5,-1.7 -15,12,-7.2,-7.2,-5.2,-5.2;emtji:contact=-25.9,236.4,108,178 -20.3,96.5,39.4,96.5 -15,12,12,12;gzsf5:contact=-25.9,236.4,108,178 -20.3,96.5,46.4,96.5 -15,12,-15,12;is2ir:contact=-25.9,236.4,-25.9,74 -20.3,96.5,96.5,96.5 -15,12,-15,12;itxwq:contact=-25.9,236.4,-25.9,165.2 -20.3,96.5,67.7,96.5 -15,12,-15,9.7;qls5a:contact=-25.9,236.4,-25.9,-25.9,1.2,-2.6,144,159 -20.3,96.5,60.6,77.1,78,74.6,96.5,96.5 -15,12,9.7,11.9,12,12,12,12;rvfg0:contact=-25.9,236.4,-25.9,98 -20.3,96.5,50.6,96.5 -15,12,-15,12;uzcx9:contact=-25.9,236.4,-25.9,25.9 -20.3,96.5,-20.3,96.5 -15,12,-15,12;w68oq:contact=-25.9,236.4,106.3,216.8 -20.3,96.5,-15.3,25.1 -15,12,-2.4,12;z5lwx:contact=-25.9,236.4,66.5,73.5 -20.3,96.5,64.1,71.1 -15,12,-15,8.2;z7b99:contact=-25.9,236.4,92.2,232.3 -20.3,96.5,80.6,96.5 -15,12,3.8,12;ahlyx:material=304 stainless;bumper.xmin @ bumper.xmin:mm1:-236.4063=-236.4063;bumper.ymin @ bumper.ymin:mm1:-180.27=-180.27;bumper.zmin @ bumper.zmin:mm1:32.3=32.3;pin_1.xmin @ pin_1.xmin:mm1:-73.5=-73.5;pin_1.ymin @ pin_1.ymin:mm1:-95.9=-95.9;pin_1.zmin @ pin_1.zmin:mm1:28.6=28.6;pin_2.xmin @ pin_2.xmin:mm1:66.5=66.5;pin_2.ymin @ pin_2.ymin:mm1:-95.9=-95.9;pin_2.zmin @ pin_2.zmin:mm1:28.6=28.6;lap_bolt_1.xmin @ lap_bolt_1.xmin:mm1:-19.5=-19.5;lap_bolt_1.ymin @ lap_bolt_1.ymin:mm1:-172=-172;lap_bolt_1.zmin @ lap_bolt_1.zmin:mm1:35.3=35.3;left_wheel.xmin @ left_wheel.xmin:mm1:182=182;left_wheel.ymin @ left_wheel.ymin:mm1:-142.747=-142.747;left_wheel.zmin @ left_wheel.zmin:mm1:0.05000292=0.05000292;6ox9x:layout=20300,207.3,0,67.6,3.1,262.3,116.8,27;ahlyx:layout=2690,169.1,0,173.8,36.2,262.3,116.8,27;rvfg0:layout=36700,0,0,144.3,15.5,262.3,116.8,27;uzcx9:layout=0,0,0,0,0,262.3,116.8,27;z5lwx:layout=376,70,0,67.6,-5.2,262.3,116.8,27;9iam7:layout=153000,0,0,200.4,62.2,262.3,116.8,27;w68oq:layout=4460,0,161.6,4.9,4.9,262.3,116.8,27;#=t0osx2",
+  "touches": "0=1;0:ahlyx=0.79;0:uzcx9=1;1=1;1:w68oq=1;2=1;2:rvfg0=1;2:9iam7=1",
+  "strength": "formed=",
+  "answer": "source=d1oexydb2166136261;axis=z;solid=2848309560;strength=866428341;up=[0,0,1];asked=633339989;seconds=46",
+  "edges": "iua7mm=none"
+ },
+ "partBox": [
+  [-25.85,-20.27,-15],
+  [236.41,96.5,12]
+ ],
+ "partUp": [0,0,1],
+ "down": [0,0,-1],
+ "loadDuration": 0,
+ "clamps": [
+  {
+   "name": "Joint bolts",
+   "faces": [
+    "lap_inserts hole [0,0,-1] from [-18.8,-11.3,0] to [-13.2,-5.7,12] 0t7z-m3x4-314-slfz-@n1vm",
+    "lap_inserts hole [0,0,-1] from [13.2,-11.3,0] to [18.8,-5.7,12] 0t7z-s0yb-314-fitm-@s6b5"
+   ]
+  }
+ ],
+ "forces": [
+  {
+   "name": "Hit beside wheel",
+   "faces": [
+    "bar convex [0,0,1] from [162,-16.24,-6.5] to [200.01,-14.27,6.5] 0t7z-672j-100-jjve-hze7-@m9y3"
+   ],
+   "spot": ["172.01 mm","-15.75 mm",0],
+   "force": [0,"60 N",0],
+   "supports": false
+  },
+  {
+   "name": "Arm pin",
+   "faces": [
+    "slots concave [0,0,-1] from [66.5,58.5,-6.8] to [73.5,62,0.2] 0t7z-m3x4-157-zs9w-@wvoc"
+   ],
+   "spot": ["68.99 mm","58.67 mm","-3.3 mm"],
+   "force": [0,"-103.7 N",0],
+   "supports": false
+  }
+ ]
+}

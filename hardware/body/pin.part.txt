@@ -1,0 +1,12 @@
+partdown 3
+part "Steel pin" {
+  material "304 stainless"
+  color "#b8bdc3"
+  bought
+  designation "Dowel pin 6 x {length:mm} mm"
+  param length: length = 20 mm "Length"
+  // Joins the universal joint to the post and to the head
+  sketch section on xy { rod = circle(d: 6 mm) }
+  rod = extrude(section, length)
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [0, 1, 0])
+}

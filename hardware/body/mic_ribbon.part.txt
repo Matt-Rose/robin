@@ -1,0 +1,54 @@
+partdown 3
+part "Microphone ribbon" {
+  color "#e6ddc8"
+  mass 2 g
+  bought
+  designation "24-way 0.5 mm flat ribbon, 200 mm, supplied with the reSpeaker Flex"
+  // rough: drawn 193 mm long between its two sockets. It lies along the front side of the right strut, edge-on to the lidar
+  frame fold_0 = place(origin: [-0.000, -50.300 mm, 248.000 mm], z: [-0.00000, -1.00000, 0.00000], x: [0.00000, 0.00000, -1.00000])
+  sketch strip_plan_0 on fold_0 { strip = polygon([[-5.300 mm, -6.250 mm], [-0.650 mm, -6.250 mm], [11.850 mm, 6.250 mm], [-5.300 mm, 6.250 mm]]) }
+  strip_0 = extrude(strip_plan_0, 0.15 mm, both: true)
+  frame fold_1 = place(origin: [-7.000 mm, -50.300 mm, 242.200 mm], z: [0.00000, -1.00000, -0.00000], x: [-1.00000, 0.00000, 0.00000])
+  sketch strip_plan_1 on fold_1 { strip = polygon([[-0.550 mm, -6.250 mm], [6.800 mm, -6.250 mm], [6.800 mm, 6.250 mm], [-13.050 mm, 6.250 mm]]) }
+  strip_1 = extrude(strip_plan_1, 0.15 mm, both: true)
+  frame fold_2 = place(origin: [-28.299 mm, -44.260 mm, 242.200 mm], z: [-0.38914, -0.92118, 0.00000], x: [-0.92118, 0.38914, 0.00000])
+  sketch strip_plan_2 on fold_2 { strip = polygon([[-15.322 mm, -6.250 mm], [15.322 mm, -6.250 mm], [15.322 mm, 6.250 mm], [-15.322 mm, 6.250 mm]]) }
+  strip_2 = extrude(strip_plan_2, 0.15 mm, both: true)
+  frame fold_3 = place(origin: [-43.917 mm, -38.981 mm, 239.100 mm], z: [0.50000, -0.86603, 0.00000], x: [-0.38196, -0.22052, -0.89748])
+  sketch strip_plan_3 on fold_3 { strip = polygon([[-8.871 mm, -2.813 mm], [2.716 mm, -6.194 mm], [3.907 mm, 6.073 mm], [2.249 mm, 2.933 mm]]) }
+  strip_3 = extrude(strip_plan_3, 0.15 mm, both: true)
+  frame fold_4 = place(origin: [-49.984 mm, -42.484 mm, 228.500 mm], z: [0.50000, -0.86603, -0.00000], x: [-0.51104, -0.29505, -0.80733])
+  sketch strip_plan_4 on fold_4 { strip = polygon([[-8.543 mm, -6.250 mm], [9.090 mm, -6.250 mm], [9.090 mm, 6.250 mm], [-9.636 mm, 6.250 mm]]) }
+  strip_4 = extrude(strip_plan_4, 0.15 mm, both: true)
+  frame fold_5 = place(origin: [-59.071 mm, -45.017 mm, 216.000 mm], z: [0.28618, -0.91437, -0.28641], x: [-0.65518, 0.03138, -0.75482])
+  sketch strip_plan_5 on fold_5 { strip = polygon([[-6.424 mm, -6.250 mm], [6.424 mm, -6.250 mm], [6.424 mm, 6.250 mm], [-6.424 mm, 6.250 mm]]) }
+  strip_5 = extrude(strip_plan_5, 0.15 mm, both: true)
+  frame fold_6 = place(origin: [-74.505 mm, -51.907 mm, 193.000 mm], z: [0.51356, -0.85778, 0.02172], x: [-0.49740, -0.31824, -0.80704])
+  sketch strip_plan_6 on fold_6 { strip = polygon([[-22.104 mm, -6.250 mm], [4 mm, -6.250 mm], [4 mm, 6.250 mm], [-22.104 mm, 6.250 mm]]) }
+  strip_6 = extrude(strip_plan_6, 0.15 mm, both: true)
+  // From here it turns and drops into the socket. rough: a real one takes this as one soft twist
+  frame turn_0 = place(origin: [-75.997 mm, -52.862 mm, 190.579 mm], z: [-0.49740, -0.31824, -0.80704], x: [0.69918, 0.40366, -0.59010])
+  sketch band_0 on turn_0 { band = rect(12.4 mm, 0.24 mm) }
+  frame turn_1 = place(origin: [-78.400 mm, -55.200 mm, 185.000 mm], z: [-0.28981, -0.22026, -0.93139], x: [0.84615, 0.39581, -0.35689])
+  sketch band_1 on turn_1 { band = rect(12.4 mm, 0.24 mm) }
+  frame turn_2 = place(origin: [-79.600 mm, -55.600 mm, 179.000 mm], z: [-0.07970, 0.03188, -0.99631], x: [0.95231, 0.29777, -0.06666])
+  sketch band_2 on turn_2 { band = rect(12.4 mm, 0.24 mm) }
+  frame turn_3 = place(origin: [-79.400 mm, -54.800 mm, 172.500 mm], z: [0.11243, 0.19487, -0.97436], x: [0.97904, 0.14589, 0.14214])
+  sketch band_3 on turn_3 { band = rect(12.4 mm, 0.24 mm) }
+  frame turn_4 = place(origin: [-78.100 mm, -53.000 mm, 166.000 mm], z: [0.23859, 0.30016, -0.92357], x: [0.96787, 0.00422, 0.25141])
+  sketch band_4 on turn_4 { band = rect(12.4 mm, 0.24 mm) }
+  frame turn_5 = place(origin: [-76.300 mm, -50.900 mm, 160.500 mm], z: [0.31469, 0.36237, -0.87731], x: [0.94881, -0.09377, 0.30160])
+  sketch band_5 on turn_5 { band = rect(12.4 mm, 0.24 mm) }
+  frame turn_6 = place(origin: [-74.800 mm, -49.200 mm, 156.800 mm], z: [0.26866, 0.53733, -0.79944], x: [0.96323, -0.14987, 0.22298])
+  sketch band_6 on turn_6 { band = rect(12.4 mm, 0.24 mm) }
+  frame turn_7 = place(origin: [-74.250 mm, -46.800 mm, 154.400 mm], z: [0.08131, 0.84269, -0.53222], x: [0.99669, -0.06875, 0.04342])
+  sketch band_7 on turn_7 { band = rect(12.4 mm, 0.24 mm) }
+  frame turn_8 = place(origin: [-74.250 mm, -43.500 mm, 153.200 mm], z: [0.00000, 0.98578, -0.16803], x: [1.00000, 0.00000, 0.00000])
+  sketch band_8 on turn_8 { band = rect(12.4 mm, 0.24 mm) }
+  frame turn_9 = place(origin: [-74.250 mm, -38.000 mm, 152.900 mm], z: [0.00000, 0.99975, -0.02255], x: [1.00000, 0.00000, 0.00000])
+  sketch band_9 on turn_9 { band = rect(12.4 mm, 0.24 mm) }
+  frame turn_10 = place(origin: [-74.250 mm, -30.200 mm, 152.900 mm], z: [0.00000, 1.00000, 0.00000], x: [1.00000, 0.00000, 0.00000])
+  sketch band_10 on turn_10 { band = rect(12.4 mm, 0.24 mm) }
+  strip_7 = loft([band_0, band_1, band_2, band_3, band_4, band_5, band_6, band_7, band_8, band_9, band_10])
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [0, 1, 0])
+}

@@ -1,0 +1,11 @@
+partdown 3
+part "Right bumper sensor wires" {
+  color "#5f9a92"
+  mass 2.1 g
+  bought
+  designation "4-wire 28 AWG ribbon with JST-SH plugs"
+  // Two leads come up through the bar and lie along its brace, held by cable ties; past the brace they hang free, so the bumper can move
+  outer_sensor = tube(along: [[-215.60 mm, -10.55 mm, -1.50 mm], [-207.00 mm, -10.55 mm, 10.60 mm], [-186.00 mm, -9.20 mm, 10.60 mm], [-153.56 mm, 2.50 mm, 10.60 mm], [-108.26 mm, 23.70 mm, 10.60 mm]], d: 3 mm, bend: 7 mm)
+  inner_sensor = tube(along: [[-153.60 mm, -13.77 mm, -1.50 mm], [-145.00 mm, -13.77 mm, 10.60 mm], [-135.00 mm, -12.97 mm, 10.60 mm], [-126.87 mm, 11.57 mm, 10.60 mm], [-106.94 mm, 20.90 mm, 10.60 mm]], d: 3 mm, bend: 7 mm)
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [0, 1, 0])
+}

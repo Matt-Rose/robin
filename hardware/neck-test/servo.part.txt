@@ -1,0 +1,17 @@
+partdown 3
+part "Neck servo" {
+  color "#5a5e63"
+  mass 18 g
+  bought
+  designation "Dynamixel XL330-M288-T"
+  // Sizes from the maker's drawing. The output horn is at the origin, facing +Z. Its screws may go 3 mm deep at most
+  sketch body_plan on xy(-26 mm) { body = rect(20 mm, 34 mm, center: [0, -7.5 mm], corner: 1.5 mm) }
+  body = extrude(body_plan, 23 mm)
+  soft = chamfer(edges(body.top, body.sides), 0.8 mm)
+  sketch horn_plan on body.top { horn = circle(d: 16 mm) }
+  horn = extrude(horn_plan, 3 mm)
+  horn_screws = hole(horn.end, at: ring(center: [0, 0], d: 12 mm, count: 4), d: 1.6 mm, depth: 2 mm)
+  case_screws = hole(body.top, at: [[-8 mm, -22.5 mm], [8 mm, -22.5 mm], [-8 mm, 7.5 mm], [8 mm, 7.5 mm]], d: 2 mm, depth: 2 mm)
+  color horn "#c4c8cc"
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [0, 1, 0])
+}

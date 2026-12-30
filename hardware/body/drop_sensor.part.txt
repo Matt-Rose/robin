@@ -1,0 +1,16 @@
+partdown 3
+part "Drop sensor" {
+  color "#4f8a6c"
+  mass 1 g
+  bought
+  designation "Pololu 3692 VL53L4CD time-of-flight carrier, 17.8 x 12.7 mm"
+  // A small board that looks out along +Z
+  // Sizes from the maker's drawing. The chip is at the origin, a little off the board's middle
+  sketch board_plan on xy(-1.02 mm) { board = rect(17.8 mm, 12.7 mm, center: [0, -0.55 mm], corner: 1 mm) }
+  board = extrude(board_plan, 1.02 mm)
+  sketch chip_plan on board.end { chip = rect(4.4 mm, 2.4 mm, corner: 0.3 mm) }
+  chip = extrude(chip_plan, 1 mm)
+  color chip "#565a5e"
+  screws = hole(board.end, at: [[-6.4 mm, 3.3 mm], [6.4 mm, 3.3 mm]], d: 2.2 mm)
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [0, 1, 0])
+}

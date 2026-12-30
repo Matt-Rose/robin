@@ -1,0 +1,22 @@
+partdown 3
+part "Audio board tray" {
+  material "PETG"
+  color "#034638"
+  made by print(walls: 3, infill: 25)
+  or made by print(process: "SLS"), material "PA12"
+  // The hole places are from the maker's 3D file of the board
+  param hole_x: length = 62.5 mm in 30..70 mm "Hole spacing, sideways"
+  param hole_y: length = 44.2 mm in 30..60 mm "Hole spacing, front to back"
+  // why: the board has plugs along both its long edges, so those face front and back, clear of the lidar. The tray then reaches 28 mm past the strap, with a rib along each edge to stiffen it
+  sketch plan on xy { plate = rect(69.6 mm, 51.4 mm, corner: 3 mm) - rect(18 mm, 30 mm, center: [-18.5 mm, 0], corner: 3 mm) }
+  plate = extrude(plan, 3 mm)
+  sketch rib_plan on plate.end { ribs = repeat(rect(62.5 mm, 3 mm), at: [[0, -22.1 mm], [0, 22.1 mm]]) }
+  ribs = extrude(rib_plan, 2.4 mm)
+  sketch post_plan on plate.end { posts = repeat(circle(d: 7 mm), at: [[-hole_x / 2, -hole_y / 2], [hole_x / 2, -hole_y / 2], [-hole_x / 2, hole_y / 2], [hole_x / 2, hole_y / 2]]) }
+  posts = extrude(post_plan, 5 mm)
+  board_screws = hole(posts.end, at: [[-hole_x / 2, -hole_y / 2], [hole_x / 2, -hole_y / 2], [-hole_x / 2, hole_y / 2], [hole_x / 2, hole_y / 2]], d: 2.6 mm, depth: 7 mm)
+  // Two M3 screws go down into the battery strap before the board goes on
+  strap_screws = hole(plate.top, at: [[13.25 mm, -8 mm], [13.25 mm, 16 mm]], d: 3.4 mm)
+  frame print_bed = place(origin: [0, 0, 0], z: [0, 0, 1])
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [0, 1, 0])
+}

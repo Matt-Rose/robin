@@ -1,0 +1,44 @@
+partdown 3
+part "Wheel drop sensor arm" {
+  material "PETG"
+  color "#034638"
+  made by print(walls: 6, infill: 60)
+  or made by print(process: "SLS"), material "PA12"
+  param tube_d: length = 12.1 mm in 12..12.6 mm "Tube groove"
+  param grip: length = 36 mm in 28..36 mm "Length of the clamp along the tube"
+  param root: length = 19 mm in 14..22 mm "Arm width at the clamp"
+  param tip: length = 14 mm in 12..16 mm "Arm width at the sensor"
+  param thick: length = 13 mm in 10..14 mm "Arm thickness"
+  // Clamps under a side tube, and holds a drop sensor behind the drive wheel, for reversing. The tube runs along Y
+  sketch plan on xy(-0.25 mm) {
+    clamp = rect(36 mm, grip, corner: 5 mm)
+    arm = polygon([[0.24621 * root, 0.43518 * root], [-0.24621 * root, -0.43518 * root], [81.556 mm - 0.24621 * tip, -49.362 mm - 0.43518 * tip], [81.556 mm + 0.24621 * tip, -49.362 mm + 0.43518 * tip]])
+    outline = round(clamp + arm, 6 mm)
+  }
+  arm = extrude(plan, thick - 0.25 mm, down: true)
+  soft_foot = chamfer(edges(arm.end, arm.sides), 1.5 mm)
+  // The end is level, so that the sensor looks straight down although the tube slopes
+  frame look = place(origin: [81.556 mm, -49.362 mm, -13.872 mm], z: [-0.09751, -0.17235, -0.9802], x: [0.87035, -0.49242, 0])
+  sketch pad_plan on look { pad = rect(25 mm, 20 mm, corner: 4 mm) }
+  pad = extrude(pad_plan, 15.5 mm, down: true)
+  flat_top = cut(above: xy(-0.25 mm))
+  groove = cut(along: [[0, -40 mm, 0], [0, 40 mm, 0]], d: tube_d)
+  // Four M3 screws come down through the cap into heat-set inserts
+  inserts = hole(arm.start, at: [[-12.5 mm, -12 mm], [12.5 mm, -12 mm], [-12.5 mm, 12 mm], [12.5 mm, 12 mm]], d: 4.2 mm, depth: 8 mm)
+  // why: the sensor sits 1.8 mm inside its recess, so a knock hits plastic first
+  sketch seat_plan on look { seat = rect(18.6 mm, 13.5 mm, center: [0, -0.55 mm], corner: 1 mm) }
+  sensor_seat = cut(seat_plan, depth: 2.82 mm)
+  // why: the solder on the pins stands up behind the board, so without this groove it would rock
+  sketch solder_plan on look { groove = rect(17.4 mm, 2.8 mm, center: [0, -5.6 mm], corner: 1 mm) }
+  solder_groove = cut(solder_plan, depth: 4.4 mm)
+  // why: the end tilts, so without this a film was left over one corner and the sensor couldn't sit down
+  seat_way_in = cut(seat_plan, both: true, depth: 2 mm)
+  sketch pilot_plan on look { pilots = repeat(circle(d: 1.6 mm), at: [[-6.4 mm, 3.3 mm], [6.4 mm, 3.3 mm]]) }
+  sensor_screws = cut(pilot_plan, depth: 9.4 mm)
+  // The lead goes up through this slot and back along the top of the arm
+  sketch lead_plan on look { lead = slot(from: [-4 mm, -3 mm], to: [4 mm, -3 mm], width: 3.6 mm) }
+  lead_way = cut(lead_plan, depth: 30 mm)
+  frame sensor = place(origin: [81.732 mm, -49.052 mm, -12.108 mm], z: [-0.09751, -0.17235, -0.9802], x: [-0.48267, -0.85312, 0.19802])
+  frame print_bed = place(origin: [30 mm, -18 mm, -0.25 mm], z: [0, 0, 1])
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [0, 1, 0])
+}

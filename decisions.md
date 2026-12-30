@@ -864,3 +864,12 @@ Decided by the owner, 30 Dec 2026. The repository had been public with no licenc
 - **One file says it for all of them,** `REUSE.toml`, and not a notice at the top of each. Accepted: somebody who copies one file by itself loses its notice.
 - **"The Robin authors", and no name,** because no names go in here.
 - **It settles two older worries.** `espeak-ng` (entry 34) is GPL 3, and so are we. `linuxpy` was turned down partly for being GPL: that reason is gone, and the others stand.
+
+## 62. His body is public too, but not his circuit boards yet
+
+Decided by the owner, 30 Dec 2026. `hardware/` has the 3D models of the body, the feet and the neck test.
+
+- **The text is the source, with STEP files beside it,** because only one program opens the text. The STEP files are renewed only now and then, to keep the repository small.
+- **The boards wait for their review.** Somebody could order one straight from the files.
+- **No maker's model is in it.** The bought parts are our own simple shapes, drawn from published sizes.
+- **A warning comes first:** nothing has been built, and the strength figures are estimates.

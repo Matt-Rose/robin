@@ -1,0 +1,19 @@
+partdown 3
+part "Right eye middle" {
+  material "PETG"
+  color "#4F2C1D"
+  made by print(walls: 3, infill: 100, multicolor: true, piece: "right eye middle")
+  // A dark collar round the lens, which keeps the ring's light out of the camera's picture
+  // why: it sits 0.9 mm behind the bezel's rim, so the 125 degree view clears it right into the corners
+  sketch collar_plan on xy(3.8 mm) { collar = circle(d: 20.4 mm) }
+  collar = extrude(collar_plan, 1.8 mm)
+  sketch rim_plan on xy(4 mm) { rim = circle(d: 22.6 mm) }
+  rim = extrude(rim_plan, 0.8 mm)
+  // The bore leans 10 degrees, like the camera, so the leaning side goes up
+  frame lean = place(origin: [0, 0, 4.8 mm], z: [0, 0.17365, 0.98481], x: [1, 0, 0])
+  sketch bore_plan on lean { bore = circle(d: 17.8 mm) }
+  bore = cut(bore_plan, both: true, depth: 14 mm)
+  // Prints with its front on the bed, so both colors start on the first layer
+  frame print_bed = place(origin: [0, 0, 5.6 mm], z: [0, 0, -1])
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [0, 1, 0])
+}

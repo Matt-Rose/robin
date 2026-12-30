@@ -1,0 +1,16 @@
+partdown 3
+part "Motor screw" {
+  material "304 stainless"
+  color "#b8bdc3"
+  bought
+  designation "ISO 4762 M2.5 x 12, with a 6 mm washer"
+  // The washer's underside is at the origin, and the shank points down
+  sketch washer_plan on xy { washer = circle(d: 6 mm) }
+  washer = extrude(washer_plan, 0.5 mm)
+  sketch head_plan on xy(0.4 mm) { head = circle(d: 4.5 mm) }
+  head = extrude(head_plan, 2.6 mm)
+  sketch shank_plan on xy(0.5 mm) { shank = circle(d: 2 mm) }
+  shank = extrude(shank_plan, 12 mm, down: true)
+  socket = hole(head.end, at: [0, 0], d: 2.2 mm, depth: 1.2 mm)
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [0, 1, 0])
+}

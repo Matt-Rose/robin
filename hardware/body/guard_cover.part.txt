@@ -1,0 +1,20 @@
+partdown 3
+part "Switch guard, cover" {
+  color "#d64a3a"
+  mass 6 g
+  bought
+  designation "Durite 0-603-03 red switch guard, spring loaded"
+  // rough: 20 x 50 x 30 mm closed is a guess, like the base
+  param tall: length = 30 mm in 24..34 mm "Height when closed"
+  sketch side_plan on xz(-10 mm) { side = polygon([[25 mm, 2 mm], [25 mm, 8 mm], [14 mm, tall], [-20 mm, tall], [-25 mm, tall - 9 mm], [-25 mm, 2 mm]], corner: [1 mm, 3 mm, 4 mm, 5 mm, 3 mm, 1 mm]) }
+  cover = extrude(side_plan, 20 mm)
+  sketch room_plan on xz(8.6 mm) { room = polygon([[27 mm, 0], [27 mm, 6.6 mm], [23.4 mm, 6.6 mm], [12.8 mm, tall - 1.5 mm], [-19.3 mm, tall - 1.5 mm], [-23.5 mm, tall - 9.4 mm], [-23.5 mm, 0]]) }
+  room = cut(room_plan, depth: 17.2 mm)
+  // The roof stops short of the hinge, so it clears the base when open
+  sketch heel_plan on xz(8.6 mm) { heel = rect(6 mm, 14 mm, center: [26.8 mm, 7 mm]) }
+  heel = cut(heel_plan, depth: 17.2 mm)
+  sketch pin_plan on xz(-9 mm) { pin = circle(d: 1.8 mm, center: [21 mm, 5 mm]) }
+  pin = extrude(pin_plan, 18 mm)
+  frame hinge = place(origin: [21 mm, 0, 5 mm], z: [0, 1, 0], x: [1, 0, 0])
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

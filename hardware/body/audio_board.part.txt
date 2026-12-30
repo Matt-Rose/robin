@@ -1,0 +1,47 @@
+partdown 3
+part "Audio board" {
+  color "#4f8a6c"
+  mass 25 g
+  bought
+  designation "reSpeaker Flex XVF3800 core board, 70.5 x 52.2 mm: cancels his own voice, drives the speaker, plugs into the Pi by USB"
+  // Every size and place is from the maker's 3D file, except the ribbon socket's height
+  // The ribbon and the speaker plug in at the front edge, and the USB-C lead at the back
+  sketch board_plan on xy { board = rect(70.5 mm, 52.2 mm, corner: 1 mm) }
+  board = extrude(board_plan, 1.5 mm)
+  // rough: the file leaves the ribbon socket's height out, so 2 mm is a guess
+  sketch ribbon_socket_plan on board.end { ribbon_socket = rect(17.5 mm, 5.3 mm, center: [0, -23.4 mm]) }
+  ribbon_socket = extrude(ribbon_socket_plan, 2 mm)
+  // Its plug goes in from above
+  sketch speaker_plan on board.end { speaker_socket = rect(6 mm, 4.7 mm, center: [20.88 mm, -23.1 mm]) }
+  speaker_socket = extrude(speaker_plan, 6.1 mm)
+  sketch usb_plan on board.end { usb = rect(8.9 mm, 7.8 mm, center: [1.31 mm, 23.54 mm]) }
+  usb = extrude(usb_plan, 3.4 mm)
+  // Not used: the headphone jack, a second USB socket, two buttons and some pins
+  sketch jack_plan on board.end { jack = rect(6 mm, 14.6 mm, center: [-22.5 mm, 20.8 mm]) }
+  jack = extrude(jack_plan, 5.3 mm)
+  sketch usb_pins_plan on board.end { usb_pins = rect(12 mm, 8.6 mm, center: [20.64 mm, 21.54 mm]) }
+  usb_pins = extrude(usb_pins_plan, 5.7 mm)
+  sketch button_plan on board.end { buttons = repeat(rect(5.5 mm, 4 mm), at: [[-7.45 mm, 23.8 mm], [-14.05 mm, 23.8 mm]]) }
+  buttons = extrude(button_plan, 1.2 mm)
+  sketch pin_plan on board.end { pins = rect(2.5 mm, 10.2 mm, center: [-12.23 mm, -0.71 mm]) }
+  pins = extrude(pin_plan, 9.1 mm)
+  // Two tall capacitors, a coil and the two main chips
+  sketch can_plan on board.end { cans = repeat(circle(d: 6.6 mm), at: [[25.21 mm, -11.8 mm], [12.15 mm, -11.8 mm]]) }
+  cans = extrude(can_plan, 7.8 mm)
+  sketch chip_plan on board.end { chips = rect(6.6 mm, 7.2 mm, center: [-30.37 mm, -13.9 mm]) + rect(7 mm, 7 mm, center: [9.4 mm, 2.7 mm]) + rect(5 mm, 5 mm, center: [-9.9 mm, 13.2 mm]) }
+  chips = extrude(chip_plan, 1.4 mm)
+  // Solder and pins underneath
+  sketch under_plan on xy { under = rect(53 mm, 50 mm, corner: 1 mm) }
+  under = extrude(under_plan, 1.6 mm, down: true)
+  color chips "#565a5e"
+  color cans "#b8bdc3"
+  color under "#565a5e"
+  color ribbon_socket "#e8e4d8"
+  color speaker_socket "#e8e4d8"
+  color usb "#b8bdc3"
+  color jack "#565a5e"
+  color usb_pins "#e8e4d8"
+  color pins "#565a5e"
+  screws = hole(board.end, at: [[-31.25 mm, -22.1 mm], [31.25 mm, -22.1 mm], [-31.25 mm, 22.1 mm], [31.25 mm, 22.1 mm]], d: 3.3 mm)
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [0, 1, 0])
+}

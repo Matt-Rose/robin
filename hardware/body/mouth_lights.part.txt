@@ -1,0 +1,14 @@
+partdown 3
+part "Mouth lights" {
+  color "#3f4a5a"
+  mass 2.6 g
+  bought
+  designation "NeoPixel Stick, 8 x 5050 RGB LEDs, 51.1 x 10.2 mm"
+  // The board's front is at the origin, and its eight LEDs face +Z
+  sketch board_plan on xy(-1.6 mm) { board = rect(51.1 mm, 10.2 mm) }
+  board = extrude(board_plan, 1.6 mm)
+  sketch leds_plan on xy(0) { leds = repeat(rect(5 mm, 5 mm, corner: 0.4 mm), at: row(from: [-22.4 mm, 0], to: [22.4 mm, 0], count: 8)) }
+  leds = extrude(leds_plan, 1.6 mm)
+  color leds "#ffd9a0"
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [0, 1, 0])
+}

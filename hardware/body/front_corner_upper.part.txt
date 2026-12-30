@@ -1,0 +1,42 @@
+partdown 3
+part "Front corner, upper half" {
+  material "PETG"
+  color "#034638"
+  made by print(walls: 6, infill: 60)
+  or made by print(process: "SLS"), material "PA12"
+  param tube_d: length = 12.1 mm in 12..12.6 mm "Tube bores"
+  // The clamp body over the two base tubes
+  sketch plan on xy {
+    along_front = rect(56 mm, 38 mm, center: [-24 mm, 0], corner: 6 mm)
+    along_side = polygon([[16.10159 mm, 9.10981 mm], [-9.50437 mm, 54.36835 mm], [-41.70755 mm, 36.14872 mm], [-16.10159 mm, -9.10981 mm]], corner: 6 mm)
+    outline = round(along_front + along_side + circle(r: 18 mm), 5 mm)
+  }
+  body = extrude(plan, 13 mm)
+  soft_top = chamfer(edges(body.top, body.sides), 3 mm)
+  bolts = hole(body.top, at: [[-42 mm, -12 mm], [-42 mm, 12 mm], [-10.23746 mm, 42.46404 mm], [-31.12601 mm, 30.6459 mm], [-6 mm, -12.5 mm]], d: 4.5 mm, counterbore_d: 8 mm, counterbore_depth: 5 mm)
+  // The sleeve that holds the leaning strut
+  frame strut_start = place(origin: [-3.06621 mm, 2.69446 mm, 4.39753 mm], z: [-0.51103, 0.44908, 0.73292])
+  sketch sleeve_plan on strut_start { sleeve = circle(d: 21 mm) }
+  sleeve = extrude(sleeve_plan, 48 mm)
+  // Slit along its whole grip and pinched by two M3 bolts, so the thin tube is squeezed all round. The slit also shows whether the tube has gone right in
+  frame pinch = place(origin: [-3.06621 mm, 2.69446 mm, 4.39753 mm], z: [0.66011, 0.75117, 0], x: [-0.51103, 0.44908, 0.73292])
+  sketch ear_plan on pinch { ear = polygon([[10.5 mm, 7 mm], [45.5 mm, 7 mm], [45.5 mm, 17 mm], [19.5 mm, 17 mm]], corner: [0, 0, 2 mm, 2 mm]) }
+  ear = extrude(ear_plan, 13 mm, both: true)
+  // Spreads the strut's pull into the clamp body
+  sleeve_root = fillet(edges(sleeve, body.top, concave), 6 mm)
+  sleeve_rim = chamfer(edges(sleeve.end, sleeve.sides), 1.5 mm)
+  squeeze_gap = cut(below: xy(0.25 mm))
+  front_groove = cut(along: [[-14 mm, 0, 0], [-60 mm, 0, 0]], d: tube_d)
+  side_groove = cut(along: [[-6.89391 mm, 12.18499 mm, 0], [-30.53018 mm, 53.9621 mm, 0]], d: tube_d)
+  sketch strut_bore on sleeve.end at [-27.59585 mm, 24.25016 mm, 39.57775 mm] { bore = circle(d: tube_d) }
+  strut_socket = cut(strut_bore, depth: 34 mm)
+  sketch slit_plan on pinch { slit = polygon([[14 mm, 0], [49 mm, 0], [49 mm, 20 mm], [14 mm, 20 mm]]) }
+  slit = cut(slit_plan, both: true, depth: 2 mm)
+  pinch_holes = hole(ear.end, at: [[-4.50426 mm, 12.6113 mm, 31.4286 mm], [-12.1697 mm, 19.3476 mm, 42.4224 mm]], d: 3.4 mm)
+  sketch nut_plan on pinch { nuts = repeat(ngon(6, across: 5.7 mm), at: [[25 mm, 12.8 mm], [40 mm, 12.8 mm]]) }
+  nut_traps = cut(nut_plan, from: 3.8 mm, depth: 4 mm)
+  frame bolt_seats = axis(bolts, at: body.top)
+  frame pinch_seats = axis(pinch_holes, at: ear.end)
+  frame print_bed = place(origin: [-24 mm, 0, 0.25 mm], z: [0, 0, -1])
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [0, 1, 0])
+}

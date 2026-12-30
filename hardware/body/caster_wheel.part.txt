@@ -1,0 +1,19 @@
+partdown 3
+part "Caster wheel" {
+  color "#6a6f75"
+  mass 90 g
+  bought
+  designation ""
+  // A soft 75 mm wheel
+  sketch tyre_plan on yz(-12 mm) { ring = circle(d: 75 mm) - circle(d: 9.4 mm) }
+  tyre = extrude(tyre_plan, 24 mm)
+  shoulders = fillet(edges(near: [12 mm, 0, 37.5 mm]) + edges(near: [-12 mm, 0, 37.5 mm]), 5 mm)
+  sketch hub_plan on tyre.end { hub = circle(d: 50 mm) - circle(d: 20 mm) }
+  hub_left = cut(hub_plan, depth: 4 mm)
+  sketch hub_plan_right on tyre.start { hub = circle(d: 50 mm) - circle(d: 20 mm) }
+  hub_right = cut(hub_plan_right, depth: 4 mm)
+  color hub_left.floor "#e6e2d8"
+  color hub_right.floor "#e6e2d8"
+  frame axle = place(origin: [0, 0, 0], z: [1, 0, 0], x: [0, 1, 0])
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [0, 1, 0])
+}

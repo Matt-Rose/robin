@@ -1,0 +1,17 @@
+partdown 3
+part "Universal joint cross" {
+  color "#b8bdc3"
+  mass 4 g
+  bought
+  designation ""
+  // The cross that joins both yokes
+  sketch block_plan on xy(-4 mm) { block = rect(8 mm, 8 mm, corner: 1 mm) }
+  block = extrude(block_plan, 8 mm)
+  sketch pin_x_plan on yz(-7.6 mm) { pin = circle(d: 3.9 mm) }
+  pin_x = extrude(pin_x_plan, 15.2 mm)
+  sketch pin_y_plan on xz(-7.6 mm) { pin = circle(d: 3.9 mm) }
+  pin_y = extrude(pin_y_plan, 15.2 mm)
+  frame pitch_axis = place(origin: [0, 0, 0], z: [-1, 0, 0], x: [0, 1, 0])
+  frame roll_axis = place(origin: [0, 0, 0], z: [0, 1, 0], x: [1, 0, 0])
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [0, 1, 0])
+}

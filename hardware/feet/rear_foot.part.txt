@@ -1,0 +1,47 @@
+partdown 2
+part "Rear foot" {
+  material "PETG"
+  color "#4F2C1D"
+  made by print(walls: 6, infill: 50)
+  or made by print(process: "SLS"), material "PA12"
+  param height: length = 100 in 98..102 "Height, as the caster"
+  param pad_out: length = 2.5 in 1.5..4 "Pad below the sole"
+  param ball_r: length = 28 in 26..30 "Ball radius"
+  // Hangs on the caster's bolt. The bolt's axis is at the origin, the floor is at z = 0 and the robot's back is toward +Y
+  let ball_y = 19
+  // why: the ball is cut off where its side leans 45 degrees, so it prints on its own flat with no supports
+  let ball_z = pad_out + ball_r * 0.707
+  // A point near the ball: the way round from straight behind, the angle down from the top, and the height off the ball
+  let near_ball = formula(way, down, off, is: [(ball_r + off) * sin(down) * sin(way), ball_y + (ball_r + off) * sin(down) * cos(way), ball_z + (ball_r + off) * cos(down)])
+  // One toe: a tendon, two knuckles, and a talon that digs into the ball
+  let toe = formula(way, is: group([
+    limb([[0, 6, 66], near_ball(way * 0.8, 15 deg, 7), near_ball(way, 36 deg, 4), near_ball(way, 53 deg, 1.7), near_ball(way, 69 deg, 3.6), near_ball(way, 84 deg, 1.6)], d: [15, 13, 13.6, 9.4, 12.6, 11], blend: 1.2),
+    limb([near_ball(way, 82 deg, 2.8), near_ball(way, 97 deg, 3.9), near_ball(way, 112 deg, 2.5), near_ball(way, 125 deg, -0.2)], d: [7, 7, 5, 1.8], blend: 0.3)
+  ], blend: 0.8))
+  claw = sculpt([
+    ball([0, ball_y, ball_z], d: 2 * ball_r),
+    group([
+      // The leg flares up into the plate that meets the caster's mount
+      limb([[0, 0, 101], [0, 0, 88], [0, 2, 74], [0, 7, 60], [0, 12, 46]], d: [[68, 50, 6], [68, 50, 6], [64, 47, 6], [44, 39, 8], [30, 30, 16]], blend: 4),
+      toe(-62 deg), toe(0 deg), toe(62 deg), toe(180 deg)
+    ], blend: 3)
+  ], blend: 0.6, detail: 0.4)
+  top_face = cut(above: xy(height))
+  sole = cut(below: xy(pad_out))
+  // A window from front to back, for a 17 mm spanner on the nut. why: its roof slopes in at the sides, so it prints with no supports
+  param plate: length = 13 in 11..15 "Plastic under the caster's bolt"
+  sketch window_plan on xz { window = polygon([[-12, height - plate], [12, height - plate], [20, height - plate - 8], [20, height - plate - 13], [0, 62], [-20, height - plate - 13], [-20, height - plate - 8]], corner: [1.5, 1.5, 4, 5, 4, 5, 4]) }
+  window = cut(window_plan)
+  bolt_hole = hole(top_face.floor, at: [0, 0], d: 10.4, depth: 20)
+  // why: two shallow steps under the hole let the roof print as plain bridges, first one way and then the other, with no supports
+  sketch step_1_plan on xy(height - plate + 0.3) { step_1 = rect(23.8, 10.4) }
+  step_1 = cut(step_1_plan, depth: 0.4)
+  sketch step_2_plan on xy(height - plate + 0.6) { step_2 = rect(10.4, 10.4) }
+  step_2 = cut(step_2_plan, depth: 0.6)
+  // Shallow seats keep the stick-on pads from creeping sideways
+  pad_seats = hole(sole.floor, at: [[11, -6.4 - ball_y], [-11, -6.4 - ball_y], [0, 12.2 - ball_y]], d: 13.4, depth: 1)
+  frame pads = axis(pad_seats, at: sole.floor)
+  frame top_seat = place(origin: [0, 0, height], z: [0, 0, 1], x: [0, 1, 0])
+  frame print_bed = place(origin: [0, ball_y, pad_out], z: [0, 0, 1])
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [0, 1, 0])
+}

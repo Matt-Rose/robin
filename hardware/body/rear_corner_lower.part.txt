@@ -1,0 +1,38 @@
+partdown 3
+part "Rear corner, lower half" {
+  material "PETG"
+  color "#034638"
+  // why: printed solid, since a pull on the tail bends this half between the tubes
+  made by print(walls: 6, infill: 100)
+  or made by print(process: "SLS"), material "PA12"
+  param tube_d: length = 12.1 mm in 12..12.6 mm "Tube groove"
+  // The clamp body under the two side tubes
+  sketch plan on xy {
+    left_arm = polygon([[16.10159 mm, 9.10981 mm], [41.70755 mm, -36.14872 mm], [9.50437 mm, -54.36835 mm], [-16.10159 mm, -9.10981 mm]], corner: 6 mm)
+    right_arm = polygon([[16.10159 mm, -9.10981 mm], [-9.50437 mm, -54.36835 mm], [-41.70755 mm, -36.14872 mm], [-16.10159 mm, 9.10981 mm]], corner: 6 mm)
+    outline = round(left_arm + right_arm + circle(r: 22 mm) + rect(72 mm, 35 mm, center: [0, 19.5 mm], corner: 5 mm), 2.4 mm)
+  }
+  body = extrude(plan, 13 mm, down: true)
+  soft_foot = chamfer(edges(body.bottom, body.sides), 2.5 mm)
+  // A level boss for the caster, since the tubes rise toward the tail
+  frame caster_seat = place(origin: [0, -3.9604 mm, -19.60396 mm], z: [0, 0.19802, 0.9802])
+  sketch caster_plan on caster_seat { boss = circle(d: 46 mm) }
+  caster_boss = extrude(caster_plan, 20 mm)
+  squeeze_gap = cut(above: xy(-0.25 mm))
+  left_groove = cut(along: [[6.89391 mm, -12.18499 mm, 0], [30.53018 mm, -53.9621 mm, 0]], d: tube_d)
+  right_groove = cut(along: [[-6.89391 mm, -12.18499 mm, 0], [-30.53018 mm, -53.9621 mm, 0]], d: tube_d)
+  // The caster's M10 bolt goes down through here, and the upper half traps its head
+  frame stem = place(origin: [0, 0, 0], z: [0, -0.19802, -0.9802])
+  sketch stem_plan on stem { bore = circle(d: 10.4 mm) }
+  stem_bore = cut(stem_plan, both: true, depth: 60 mm)
+  frame nut_top = place(origin: [0, 0.19802 mm, 0.9802 mm], z: [0, 0.19802, 0.9802])
+  sketch nut_plan on nut_top { head = ngon(6, across: 17.3 mm) }
+  head_pocket = cut(nut_plan, depth: 10 mm)
+  // why: the pocket tilts, so without this a thin flap was left over its back edge and the bolt's head couldn't go in
+  head_way_in = cut(nut_plan, both: true, depth: 4 mm)
+  inserts = hole(xy, at: [[31.12601 mm, -30.6459 mm], [10.23746 mm, -42.46404 mm], [-31.12601 mm, -30.6459 mm], [-10.23746 mm, -42.46404 mm]], d: 5.6 mm, depth: 10 mm)
+  // The tail unit slides on from behind, under this flange, and four M4 screws come up through it into these inserts
+  tail_inserts = hole(body.bottom, at: [[-29 mm, 9 mm, -13 mm], [29 mm, 9 mm, -13 mm], [-27 mm, 30 mm, -13 mm], [27 mm, 30 mm, -13 mm]], d: 5.6 mm, depth: 10 mm)
+  frame print_bed = place(origin: [0, 0, -0.25 mm], z: [0, 0, 1])
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [0, 1, 0])
+}

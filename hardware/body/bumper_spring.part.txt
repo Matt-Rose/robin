@@ -1,0 +1,10 @@
+partdown 3
+part "Bumper spring" {
+  color "#c4c8cc"
+  mass 1 g
+  bought
+  designation "Compression spring, 6 mm outside, 20 mm free, about 0.5 N/mm"
+  param fitted: length = 15 mm in 9..20 mm "Fitted length"
+  coil = tube(along: helix(d: 5.4 mm, pitch: (fitted - 0.6 mm) / 7, turns: 7), d: 0.6 mm)
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [0, 1, 0])
+}

@@ -1,0 +1,17 @@
+partdown 3
+part "Switch guard, base" {
+  color "#b23a30"
+  mass 4 g
+  bought
+  designation "Part of the Durite 0-603-03 switch guard"
+  // rough: the maker gives no sizes. These are typical of such guards, so measure the real one, open and closed, before printing the tail
+  // The switch clamps it to the panel. The hinge is toward +X
+  sketch plate_plan on xy { plate = rect(45.4 mm, 17 mm, center: [0.2 mm, 0], corner: 2 mm) - circle(d: 12.2 mm) }
+  plate = extrude(plate_plan, 1.6 mm)
+  sketch ear_plan on xz(-7 mm) { ear = polygon([[17 mm, 0], [21.2 mm, 0], [21.2 mm, 2.2 mm], [23.4 mm, 4.4 mm], [23.4 mm, 6.2 mm], [22.2 mm, 7.4 mm], [19.8 mm, 7.4 mm], [18.6 mm, 6.2 mm]]) }
+  ear = extrude(ear_plan, 1.5 mm)
+  other_ear = mirror(ear, across: xz)
+  pin_holes = cut(along: [[21 mm, -12 mm, 5 mm], [21 mm, 12 mm, 5 mm]], d: 2 mm)
+  frame hinge = place(origin: [21 mm, 0, 5 mm], z: [0, 1, 0], x: [1, 0, 0])
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

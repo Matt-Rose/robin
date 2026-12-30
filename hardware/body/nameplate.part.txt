@@ -1,0 +1,22 @@
+partdown 3
+part "Nameplate" {
+  material "PLA"
+  color "#E0A83A"
+  made by print(walls: 3, infill: 100)
+  or made by machine, material "Brass"
+  param wide: length = 52 mm in 46..60 mm "Width"
+  param tall: length = 17 mm in 15..20 mm "Height"
+  param thick: length = 2 mm in 1.6..3 mm "Thickness"
+  // A brass-style plate with scooped corners. Its back is at the origin, and it faces up
+  sketch plan on xy { plate = rect(wide, tall) - repeat(circle(r: 2.6 mm), at: [[-wide / 2, -tall / 2], [wide / 2, -tall / 2], [-wide / 2, tall / 2], [wide / 2, tall / 2]]) }
+  plate = extrude(plan, thick)
+  // His name stands up from the plate, so it catches the light
+  sketch lettering on xy(thick - 0.2 mm) { name = text("Robin", height: 7.6 mm, font: serif, at: [0, -3.8 mm], align: center) }
+  letters = extrude(lettering, 1 mm)
+  // A thin raised line above and below
+  sketch line_plan on xy(thick - 0.2 mm) { lines = repeat(rect(36 mm, 0.9 mm), at: [[0, -6.7 mm], [0, 6.7 mm]]) }
+  lines = extrude(line_plan, 0.8 mm)
+  // Two countersunk M2 screws
+  screws = hole(plate.end, at: [[-21 mm, 0], [21 mm, 0]], d: 2.4 mm, countersink_d: 4.2 mm)
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [0, 1, 0])
+}

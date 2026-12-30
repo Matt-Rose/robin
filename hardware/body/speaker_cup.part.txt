@@ -1,0 +1,16 @@
+partdown 3
+part "Speaker cup" {
+  material "PETG"
+  color "#DBC8B6"
+  made by print(walls: 5, infill: 100)
+  or made by print(process: "SLS"), material "PA12"
+  // Closes the hole behind the speaker's magnet. Glue it to the back of the speaker's box, all the way round
+  sketch lip_plan on xy(-23 mm) { lip = circle(d: 35 mm, center: [0, 38 mm]) }
+  lip = extrude(lip_plan, 4.7 mm, down: true)
+  sketch spigot_plan on xy(-23 mm) { spigot = circle(d: 31 mm, center: [0, 38 mm]) }
+  spigot = extrude(spigot_plan, 1.4 mm)
+  sketch room_plan on xy(-21.6 mm) { room = circle(d: 28.8 mm, center: [0, 38 mm]) }
+  room = cut(room_plan, depth: 4.5 mm)
+  frame print_bed = place(origin: [0, 38 mm, -27.7 mm], z: [0, 0, -1])
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [0, 1, 0])
+}

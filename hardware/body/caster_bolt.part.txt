@@ -1,0 +1,20 @@
+partdown 3
+part "Caster bolt" {
+  material "304 stainless"
+  color "#b8bdc3"
+  bought
+  designation "DIN 933 M10 x 40 hex bolt, with a washer and a nyloc nut"
+  // Goes down through the rear corner before its upper half goes on, which traps the head. The nut goes on inside the fork
+  // The caster's top face is at the origin
+  // rough: the length suits the guessed 13 mm depth of the caster's head
+  param head_seat: length = 11 mm "Plastic under the head"
+  sketch head_plan on xy(head_seat) { head = ngon(6, across: 17 mm) }
+  head = extrude(head_plan, 6.4 mm)
+  sketch shank_plan on xy(head_seat) { shank = circle(d: 10 mm) }
+  shank = extrude(shank_plan, 40 mm, down: true)
+  sketch washer_plan on xy(-13 mm) { washer = circle(d: 20 mm) }
+  washer = extrude(washer_plan, 2 mm, down: true)
+  sketch nut_plan on xy(-15 mm) { nut = ngon(6, across: 17 mm) }
+  nut = extrude(nut_plan, 10 mm, down: true)
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [0, 1, 0])
+}

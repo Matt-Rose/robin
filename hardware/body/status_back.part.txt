@@ -1,0 +1,12 @@
+partdown 3
+part "Status light back" {
+  material "PETG"
+  color "#DBC8B6"
+  made by print(walls: 3, infill: 100)
+  or made by print(process: "SLS"), material "PA12"
+  // why: carbon fiber conducts, so this strip keeps the light board and its solder joints off the tube
+  sketch plan on xz(-25.6 mm) { back = rect(10.2 mm, 2.5 mm, center: [0, 5.95 mm]) + rect(1 mm, 3 mm, center: [-4.6 mm, 6.8 mm]) + rect(1 mm, 3 mm, center: [4.6 mm, 6.8 mm]) - circle(d: 12.2 mm) }
+  back = extrude(plan, 51.2 mm)
+  frame print_bed = place(origin: [0, 0, 4.7 mm], z: [0, 0, 1])
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [0, 1, 0])
+}

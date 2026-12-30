@@ -1,0 +1,15 @@
+partdown 3
+part "5 V servo supply" {
+  color "#5a7fa8"
+  mass 21 g
+  bought
+  designation "Hobbywing UBEC 5 A V2 Air, 2-8S, 50 x 17 x 10 mm, set to 5 V"
+  // Rests on the panel's two pads
+  sketch plan on xz { case = rect(50 mm, 17 mm, corner: 2 mm) }
+  case = extrude(plan, 10 mm, down: true)
+  soft = chamfer(edges(case.end, case.sides), 1 mm)
+  sketch label_plan on case.end { label = rect(30 mm, 11 mm) }
+  label = cut(label_plan, depth: 0.3 mm)
+  color label.floor "#dfe5ea"
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [0, 1, 0])
+}

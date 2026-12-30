@@ -1,0 +1,56 @@
+partdown 3
+part "Safety controller" {
+  color "#2f7a5c"
+  mass 55 g
+  bought
+  designation "Robin safety board v1, 55 x 84 mm, with a Pico 2 and an Adafruit PCA9548 multiplexer"
+  // Reads the bumper, the drop sensors and the stop button, and has to keep pulsing for the motors to have power
+  sketch board_plan on xy { board = rect(55 mm, 84 mm, center: [2.5 mm, -6 mm], corner: 2 mm) }
+  board = extrude(board_plan, 1.6 mm)
+  screws = hole(board.end, at: [[-23 mm, -46 mm], [28 mm, -46 mm], [-23 mm, 34 mm], [28 mm, 34 mm]], d: 2.2 mm)
+  // The Pico 2 stands in sockets, so it can be swapped
+  sketch socket_plan on board.end { sockets = repeat(rect(2.5 mm, 51 mm), at: [[-21.5 mm, 1 mm], [-3.7 mm, 1 mm]]) }
+  sockets = extrude(socket_plan, 11 mm)
+  sketch pico_plan on xy(12.6 mm) { pico = rect(21 mm, 51 mm, center: [-12.6 mm, 1 mm], corner: 1 mm) }
+  pico = extrude(pico_plan, 1 mm)
+  sketch pico_parts_plan on xy(13.6 mm) { parts = rect(8 mm, 6 mm, center: [-12.6 mm, 24.8 mm]) + rect(7 mm, 7 mm, center: [-12.6 mm, -1 mm]) }
+  pico_parts = extrude(pico_parts_plan, 2.6 mm)
+  // The multiplexer stands on its five pins and two spacers. The drop sensors plug into its long sides
+  sketch mux_legs_plan on board.end { legs = rect(12.7 mm, 2.5 mm, center: [8.7 mm, -3.1 mm]) + repeat(circle(d: 4.6 mm), at: [[1.1 mm, 32.5 mm], [16.4 mm, 32.5 mm]]) }
+  mux_legs = extrude(mux_legs_plan, 11 mm)
+  sketch mux_plan on xy(12.6 mm) { mux = rect(20.3 mm, 40.6 mm, center: [8.7 mm, 14.7 mm], corner: 1 mm) }
+  mux = extrude(mux_plan, 1.6 mm)
+  // rough: the places of its plugs along the sides are a guess
+  sketch mux_plug_plan on xy(14.2 mm) { mux_plugs = repeat(rect(5 mm, 6.2 mm), at: [[1.4 mm, 3 mm], [1.4 mm, 10.5 mm], [1.4 mm, 18 mm], [1.4 mm, 25.5 mm], [16 mm, 3 mm], [16 mm, 10.5 mm], [16 mm, 18 mm], [16 mm, 25.5 mm]]) }
+  mux_plugs = extrude(mux_plug_plan, 3.2 mm)
+  // The relay's holding capacitor lies down, on a bead of silicone
+  sketch capacitor_plan on xz(9.6 mm) { capacitor = circle(d: 12.5 mm, center: [6 mm, 7.8 mm]) }
+  capacitor = extrude(capacitor_plan, 25.3 mm)
+  // Sockets for the plugs. Outer side, from the back: lights, tail (its sixth pin is spare, for a tail switch), battery sensor, motors, 5 V, relay
+  sketch signal_plan on board.end { signals = rect(7.6 mm, 7.9 mm, center: [26.2 mm, 26.4 mm]) + rect(7.6 mm, 13.9 mm, center: [26.2 mm, 14.8 mm]) + rect(7.6 mm, 9.9 mm, center: [26.2 mm, 2.2 mm]) + rect(7.6 mm, 7.9 mm, center: [26.2 mm, -7.4 mm]) }
+  signals = extrude(signal_plan, 4.8 mm)
+  sketch power_plan on board.end { power = rect(11.5 mm, 9.9 mm, center: [24.25 mm, -17.1 mm]) + rect(11.5 mm, 17.4 mm, center: [24.25 mm, -31.9 mm]) }
+  power = extrude(power_plan, 7 mm)
+  // Front: the two forward depth sensors, then the bumper
+  sketch front_plan on board.end { fronts = rect(11.9 mm, 7.6 mm, center: [-13 mm, -44.2 mm]) + rect(11.9 mm, 7.6 mm, center: [0.1 mm, -44.2 mm]) + rect(9.9 mm, 7.6 mm, center: [12.2 mm, -44.2 mm]) }
+  fronts = extrude(front_plan, 4.8 mm)
+  // The reset button reaches through the cover's back wall
+  sketch reset_plan on board.end { reset = rect(6.5 mm, 5 mm, center: [-14.2 mm, 33.3 mm]) }
+  reset = extrude(reset_plan, 7 mm)
+  // rough: the button's height above the board
+  sketch reset_pin_plan on xz(-35.8 mm) { pin = circle(d: 3.5 mm, center: [-14.2 mm, 5.4 mm]) }
+  reset_pin = extrude(reset_pin_plan, 3.3 mm, down: true)
+  color sockets "#565a5e"
+  color pico "#5f9e63"
+  color pico_parts "#c4c8cc"
+  color mux_legs "#565a5e"
+  color mux "#7a5ea8"
+  color mux_plugs "#565a5e"
+  color capacitor "#565a5e"
+  color signals "#efe6d2"
+  color power "#efe6d2"
+  color fronts "#efe6d2"
+  color reset "#565a5e"
+  color reset_pin "#565a5e"
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [0, 1, 0])
+}

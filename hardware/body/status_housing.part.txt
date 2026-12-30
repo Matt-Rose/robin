@@ -1,0 +1,66 @@
+partdown 3
+part "Status light housing" {
+  material "PETG"
+  color "#DBC8B6"
+  made by print(walls: 3, infill: 25, multicolor: true, piece: "status lights")
+  or made by print(process: "SLS"), material "PA12"
+  param half_width: length = 6.4 mm in 6..6.6 mm "Half its width behind the lidar's strut"
+  param face: length = 15 mm "Face, from the tube's middle"
+  param skin: length = 0.8 mm in 0.4..1.2 mm "Skin over the lights"
+  // Clips onto the back of the rear strut, which runs along Y with its upper end at +Y. +Z faces the person behind the robot, and +X is their right
+  // why: this middle part stays inside the strut's own shadow from the lidar, so it must not get wider than the tube looks from there
+  sketch middle_plan on xz(-30 mm) { middle = polygon([[-half_width + 0.2 mm, 4.6 mm], [half_width - 0.2 mm, 4.6 mm], [half_width, 7 mm], [half_width, face], [-half_width, face], [-half_width, 7 mm]], corner: [0, 0, 0, 0.6 mm, 0.6 mm, 0]) }
+  middle = extrude(middle_plan, 58 mm)
+  // Snap clips above and below the scan
+  sketch low_clip_plan on xz(28 mm) { clip = circle(d: 19 mm) + rect(19 mm, face, center: [0, face / 2], corner: [0, 0, 2 mm, 2 mm]) - circle(d: 12.1 mm) - rect(9.4 mm, 12 mm, center: [0, -8 mm]) }
+  low_clip = extrude(low_clip_plan, 11.5 mm)
+  sketch high_clip_plan on xz(-39 mm) { clip = circle(d: 19 mm) + rect(19 mm, 9 mm, center: [0, 4.5 mm]) + rect(2 * half_width, face - 2 mm, center: [0, face / 2 - 1 mm]) - circle(d: 12.1 mm) - rect(9.4 mm, 12 mm, center: [0, -8 mm]) }
+  high_clip = extrude(high_clip_plan, 10 mm)
+  tube_room = cut(along: [[0, -39.6 mm, 0], [0, 40 mm, 0]], d: 12.1 mm)
+  // why: two cheeks straddle the rear corner's pinch ear, so the housing can't turn, and one small screw into that ear stops it from sliding. The tube needs no hole
+  sketch cheek_plan on yz(6.8 mm) { cheek = polygon([[-39 mm, 15 mm], [-48.6 mm, 15 mm], [-48.6 mm, 10 mm], [-47 mm, 8.8 mm], [-39 mm, 8.8 mm]], corner: [0, 1.5 mm, 1.5 mm, 1 mm, 0]) }
+  cheek = extrude(cheek_plan, 2.7 mm)
+  other_cheek = mirror(cheek, across: yz)
+  // An M2 x 6 screw
+  cheek_hole = hole(cheek.end, at: [9.5 mm, -45.3 mm, 13.4 mm], d: 2.3 mm, depth: 3 mm)
+  // The light strip drops in from the tube's side, and its face rests on these ledges
+  sketch strip_plan on xy(10 mm) { strip = rect(10.5 mm, 51.6 mm) }
+  strip_room = cut(strip_plan, depth: 9 mm)
+  // why: a wall between neighbors keeps one light from spilling into the next, and the thin skin hides them until they are lit
+  sketch cell_plan on xy(face - skin) { cells = repeat(rect(5.8 mm, 5.4 mm, corner: 0.6 mm), at: row(from: [0, -22.4 mm], to: [0, 22.4 mm], count: 8)) }
+  cells = cut(cell_plan, depth: face - skin - 9.6 mm)
+  // The two plain lights sit apart from the strip, lower down
+  sketch lamp_plan on xy(face) { lamps = repeat(circle(d: 3.1 mm), at: [[-4.7 mm, -34.6 mm], [4.7 mm, -34.6 mm]]) }
+  lamps = cut(lamp_plan, depth: 4 mm)
+  sketch lead_room_plan on xy(13.2 mm) { lead_room = rect(15 mm, 9 mm, center: [0, -33.2 mm], corner: 1 mm) }
+  lead_room = cut(lead_room_plan, depth: 3.6 mm)
+  sketch channel_plan on xy(12 mm) { channel = rect(5 mm, 6 mm, center: [0, -27.4 mm]) }
+  channel = cut(channel_plan, depth: 4.4 mm)
+  // The wires leave to the side, clear of the pinch ear
+  sketch exit_plan on yz(-10 mm) { exit = rect(5 mm, 4.4 mm, center: [-33.2 mm, 11.5 mm], corner: 1 mm) }
+  exit = cut(exit_plan, both: true, depth: 8 mm)
+  // Numbers beside the lights: 1 battery, 2 safety controller, 3 sensors, 4 motors, 5 Pi, 6 Wi-Fi, 7 Mac, 8 Claude
+  // why: a second color fills these, so any change here has to be made in the lettering part too
+  param inlay: length = 0.6 mm in 0.4..0.8 mm "Depth of the lettering"
+  sketch numbers_plan on xy(face) {
+    n1 = text("1", height: 3 mm, font: bold, at: [4.35 mm, -24 mm], align: center)
+    n2 = text("2", height: 3 mm, font: bold, at: [4.35 mm, -17.6 mm], align: center)
+    n3 = text("3", height: 3 mm, font: bold, at: [4.35 mm, -11.2 mm], align: center)
+    n4 = text("4", height: 3 mm, font: bold, at: [4.35 mm, -4.8 mm], align: center)
+    n5 = text("5", height: 3 mm, font: bold, at: [4.35 mm, 1.6 mm], align: center)
+    n6 = text("6", height: 3 mm, font: bold, at: [4.35 mm, 8 mm], align: center)
+    n7 = text("7", height: 3 mm, font: bold, at: [4.35 mm, 14.4 mm], align: center)
+    n8 = text("8", height: 3 mm, font: bold, at: [4.35 mm, 20.8 mm], align: center)
+  }
+  numbers = cut(numbers_plan, depth: inlay)
+  sketch words_plan on xy(face) {
+    on_word = text("ON", height: 2.8 mm, font: bold, at: [-4.7 mm, -31.5 mm], align: center)
+    motor_word = text("MOT", height: 2.6 mm, font: bold, at: [4.3 mm, -31.5 mm], align: center)
+  }
+  words = cut(words_plan, depth: inlay)
+  frame strip_seat = place(origin: [0, 0, 10 mm], z: [0, 0, 1], x: [-1, 0, 0])
+  frame on_seat = place(origin: [-4.7 mm, -34.6 mm, 15.2 mm], z: [0, 0, 1])
+  frame motor_seat = place(origin: [4.7 mm, -34.6 mm, 15.2 mm], z: [0, 0, 1])
+  frame print_bed = place(origin: [0, 0, face], z: [0, 0, -1])
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [0, 1, 0])
+}

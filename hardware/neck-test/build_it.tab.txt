@@ -1,0 +1,486 @@
+{
+ "title": "Build it",
+ "about": "Print it, put it together and run the tests",
+ "show": "build",
+ "buy": [
+  {
+   "name": "{material} filament",
+   "parts": [
+    "neck_plate.part",
+    "yaw_stage.part",
+    "head_chassis.part",
+    "turn_coupling.part",
+    "bearing_cap.part",
+    "bearing_keeper.part",
+    "servo_arm.part",
+    "pushrod.part",
+    "servo_block.part",
+    "block_horn.part",
+    "test_foot.part"
+   ],
+   "note": "About {parts.mass as mass}, for: {parts}",
+   "inputs": [
+    "material = PETG"
+   ]
+  },
+  {
+   "name": "M2 x 6 countersunk self-tapping screws",
+   "note": "Seven: four hold the turning servo and three the bearing keeper",
+   "count": 7
+  },
+  {
+   "name": "M2 x 6 pan head self-tapping screws",
+   "note": "Come with the servo. Four for each horn: the coupling and two arms. Four for each dummy servo's case",
+   "count": 20
+  },
+  {
+   "name": "M3 x 8 cap screws",
+   "note": "For the bearing cap",
+   "count": 3
+  },
+  {
+   "name": "M3 heat-set inserts",
+   "note": "One in the neck and one in the head, for the grub screws",
+   "count": 2
+  },
+  {
+   "name": "M3 x 8 grub screws, cup point",
+   "count": 2
+  },
+  {
+   "name": "Wood screws, 4 x 16 mm",
+   "count": 6
+  },
+  {
+   "name": "Retaining compound, such as Loctite 638",
+   "note": "Steel to steel only. It fixes the pins in the universal joint",
+   "count": 1
+  },
+  {
+   "name": "Luggage scale",
+   "note": "One that reads to 10 g",
+   "count": 1
+  },
+  {
+   "name": "Coins and strong tape",
+   "note": "To bring the head up to 350 g"
+  }
+ ],
+ "tools": [
+  "Fine-toothed hacksaw",
+  "Flat needle file",
+  "PH0 screwdriver",
+  "1.5, 2 and 2.5 mm hex keys",
+  "Soldering iron, for the inserts",
+  "2.5 mm drill bit, to clear the M3 holes",
+  "Two clamps",
+  "Dust mask",
+  "Bench supply with a current limit"
+ ],
+ "inputs": [],
+ "making": [
+  {
+   "parts": [
+    "tube.part"
+   ],
+   "inputs": [
+    "method = Saw"
+   ],
+   "steps": [
+    {
+     "title": "Cut the three legs",
+     "note": "Use what's left of the second carbon tube.\nWear a mask, wet the cut and wipe up the dust: it's bad for lungs and it conducts.\nTape round the tube first so the end doesn't split.",
+     "do": {
+      "tool": "hacksaw",
+      "on": "tube.ends",
+      "in": "miter_box"
+     }
+    }
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "title": "File a flat on each steel pin",
+   "note": "About 1 mm deep and 8 mm long, starting 2 mm from one end.\nThe grub screws bear on these flats, so the pins can't spin or pull out.",
+   "show": [
+    "low_pin",
+    "high_pin"
+   ]
+  },
+  {
+   "title": "Fix the pins in the universal joint",
+   "note": "Clean both, then retaining compound on the plain ends.\nTurn both flats to face the same way as in the picture: the lower one to the head's right, the upper one to the back.\nKeep it out of the joint's cross. Leave overnight.",
+   "moves": [
+    {
+     "on": "low_yoke"
+    },
+    {
+     "add": "cross",
+     "on": "low_yoke",
+     "from": "+z",
+     "by": "press"
+    },
+    {
+     "add": "high_yoke",
+     "on": "cross",
+     "from": "+z",
+     "by": "press"
+    },
+    {
+     "add": "low_pin",
+     "on": "low_yoke",
+     "from": "-z",
+     "by": "press"
+    },
+    {
+     "add": "high_pin",
+     "on": "high_yoke",
+     "from": "+z",
+     "by": "press"
+    }
+   ]
+  },
+  {
+   "title": "Put the bearing on the neck",
+   "note": "The cap goes on first, stops facing up, because the bearing traps it.\nThen the bearing, then the keeper with three M2 countersunk screws.\nFit the neck's insert now too.",
+   "moves": [
+    {
+     "on": "stage"
+    },
+    {
+     "add": "cap",
+     "on": "stage",
+     "from": "-z"
+    },
+    {
+     "add": "turntable",
+     "on": "stage",
+     "from": "-z",
+     "by": "press"
+    },
+    {
+     "add": "keeper",
+     "on": "turntable",
+     "from": "-z",
+     "by": "screw",
+     "with": "screwdriver"
+    }
+   ]
+  },
+  {
+   "title": "Set the servo to its middle",
+   "note": "Do this with nothing screwed to it, and again for the nod and roll tests.\nWire it as the repository's HARDWARE.md says, with one switch that cuts the servo and the board.\nSupply: 5.0 V, limited to 1.5 A, over-voltage trip at 6 V.\nRun robin.neck_test with \"centre\". It moves 5 degrees each way, then goes limp.",
+   "show": [
+    "servo"
+   ]
+  },
+  {
+   "title": "Screw the turning servo to the neck plate",
+   "note": "From below, with its horn up through the hole.\nFour M2 countersunk screws, heads flush: the coupling runs just above them.\nDon't turn the horn: it's in the middle of its travel.",
+   "moves": [
+    {
+     "on": "neck"
+    },
+    {
+     "add": "servo",
+     "on": "neck",
+     "from": "-z",
+     "by": "screw",
+     "with": "screwdriver"
+    }
+   ]
+  },
+  {
+   "title": "Screw the coupling to its horn",
+   "note": "Its flat sides face the front and the front right.\nFour of the servo's own screws, down in the corners of the socket.\nIf the horn's holes are an eighth of a turn out, stop: it's one number to change in the program.",
+   "moves": [
+    {
+     "add": "coupling",
+     "on": "servo",
+     "from": "+z",
+     "by": "screw",
+     "with": "screwdriver"
+    }
+   ]
+  },
+  {
+   "title": "Lower the neck in",
+   "note": "Cable opening to the front, small lug to the back. It goes on one way only.\nPress it straight down until the bearing sits in the plate. If it won't go by hand, don't force it: find where it catches.\nThen three M3 x 8 screws through the cap.\nWith the servo limp, the neck and horn should turn as one, with no play.",
+   "moves": [
+    {
+     "add": "stage",
+     "on": "coupling",
+     "from": "+z",
+     "by": "press"
+    }
+   ]
+  },
+  {
+   "title": "Stand it on its legs",
+   "note": "Pinch each leg in the plate, push the feet on, then screw them to the board.\nThis also tests the strut clamps: try to pull and twist a leg out.\nClamp the board to the bench.",
+   "moves": [
+    {
+     "add": "left_leg",
+     "on": "neck",
+     "from": [
+      0.51103,
+      -0.29505,
+      -0.80733
+     ]
+    },
+    {
+     "add": "right_leg",
+     "on": "neck",
+     "from": [
+      -0.51103,
+      -0.29505,
+      -0.80733
+     ]
+    },
+    {
+     "add": "rear_leg",
+     "on": "neck",
+     "from": [
+      0,
+      0.71664,
+      -0.69744
+     ]
+    },
+    {
+     "add": "left_top_pinch",
+     "on": "neck",
+     "from": [
+      0.74009,
+      -0.32666,
+      0.58785
+     ],
+     "by": "screw",
+     "with": "hex_key"
+    },
+    {
+     "add": "right_top_pinch",
+     "on": "neck",
+     "from": [
+      0.74009,
+      0.32666,
+      -0.58785
+     ],
+     "by": "screw",
+     "with": "hex_key"
+    },
+    {
+     "add": "rear_top_pinch",
+     "on": "neck",
+     "from": "-x",
+     "by": "screw",
+     "with": "hex_key"
+    },
+    {
+     "add": "left_foot",
+     "on": "left_leg",
+     "from": [
+      0.51103,
+      -0.29505,
+      -0.80733
+     ]
+    },
+    {
+     "add": "right_foot",
+     "on": "right_leg",
+     "from": [
+      -0.51103,
+      -0.29505,
+      -0.80733
+     ]
+    },
+    {
+     "add": "rear_foot",
+     "on": "rear_leg",
+     "from": [
+      0,
+      0.71664,
+      -0.69744
+     ]
+    },
+    {
+     "add": "board",
+     "on": "left_foot",
+     "from": "-z"
+    }
+   ]
+  },
+  {
+   "title": "Put the dummy servos together",
+   "note": "Nut into the horn's face, horn into the case, bolt from behind.\nLoose, the horn turns by hand. Tight, it holds.",
+   "moves": [
+    {
+     "add": "nod_horn",
+     "on": "nod_block",
+     "from": "+x"
+    },
+    {
+     "add": "nod_bolt",
+     "on": "nod_block",
+     "from": "-x",
+     "by": "screw",
+     "with": "hex_key"
+    },
+    {
+     "add": "roll_horn",
+     "on": "roll_block",
+     "from": "-y"
+    },
+    {
+     "add": "roll_bolt",
+     "on": "roll_block",
+     "from": "+y",
+     "by": "screw",
+     "with": "hex_key"
+    }
+   ]
+  },
+  {
+   "title": "Fit them and the rods in the head",
+   "note": "Four M2 screws each. Screw a ball stud into each arm, then screw the arms to the horns.\nSnap a rod's ring end on each ball and let it hang. The nod rod, at the back, has the deeper cup.\nFit the head's insert now too.",
+   "moves": [
+    {
+     "add": "nod_arm_ball",
+     "on": "nod_arm",
+     "from": "+x",
+     "by": "screw",
+     "with": "hand"
+    },
+    {
+     "add": "roll_arm_ball",
+     "on": "roll_arm",
+     "from": "-y",
+     "by": "screw",
+     "with": "hand"
+    },
+    {
+     "add": "nod_block",
+     "on": "chassis",
+     "from": "-x",
+     "by": "screw",
+     "with": "screwdriver"
+    },
+    {
+     "add": "roll_block",
+     "on": "chassis",
+     "from": "+y",
+     "by": "screw",
+     "with": "screwdriver"
+    },
+    {
+     "add": "nod_arm",
+     "on": "nod_horn",
+     "from": "+y"
+    },
+    {
+     "add": "roll_arm",
+     "on": "roll_horn",
+     "from": "-y"
+    },
+    {
+     "add": "nod_rod",
+     "on": "nod_arm_ball",
+     "from": "-z",
+     "by": "snap"
+    },
+    {
+     "add": "roll_rod",
+     "on": "roll_arm_ball",
+     "from": "-z",
+     "by": "snap"
+    }
+   ]
+  },
+  {
+   "title": "Join the head to the neck",
+   "note": "Screw a ball stud into each arm of the neck first, square and not too hard: they cut their own thread.\nPins into both bores, then the two grub screws onto the flats. The head's goes in from behind, with the nod rod swung aside.\nTug and twist it: nothing should move but the joint, and the servo turning stiffly.",
+   "moves": [
+    {
+     "add": [
+      "nod_ball",
+      "roll_ball"
+     ],
+     "on": "stage",
+     "from": "+z",
+     "by": "screw",
+     "with": "hand"
+    },
+    {
+     "add": "low_yoke",
+     "on": "stage",
+     "from": "+z"
+    },
+    {
+     "add": "chassis",
+     "on": "high_pin",
+     "from": "+z"
+    }
+   ]
+  },
+  {
+   "title": "Snap the cups on",
+   "note": "Push each rod's cup down onto its ball on the neck.\nWith both horns loose the head now nods and rolls by hand. Tighten a horn to hold it.",
+   "show": [
+    "nod_rod",
+    "roll_rod",
+    "nod_ball",
+    "roll_ball"
+   ]
+  },
+  {
+   "title": "Bring the head up to weight",
+   "note": "Tape coins to it until all that moves weighs 350 g, dummy servos and rods included.\nPut them on both sides of the upright plate, about 50 mm above the joint, so it balances about 13 mm in front of the joint, like the real head.\nTape them well: a loose coin spoils the test.",
+   "show": [
+    "chassis"
+   ]
+  },
+  {
+   "title": "Test the turning gears by hand",
+   "note": "Switch off, so the servo is limp. Loop a cord round the edge of the head's upright plate, 45 mm from the middle.\nPull it square with the scale, up to 1 kg, 20 times each way. Stop short of the end stops, and write down the pull that starts it turning.\nThen start a turn run, and take hold of the head a few times. The run should give up and go limp each time. Keep fingers off the rods.\nPass: no clicks or skipped teeth, no new play, and the head still comes back straight.",
+   "show": [
+    "coupling",
+    "servo",
+    "stage"
+   ]
+  },
+  {
+   "title": "Test the snap ends",
+   "note": "Take the head off. Snap a rod on its neck ball and pull it straight up with the scale.\nPass: it lets go between 2.0 and 3.6 kg, 20 times, with no crack.\nIf not, change the cup's depth in the model: it's one number.",
+   "show": [
+    "nod_rod",
+    "roll_rod",
+    "nod_ball",
+    "roll_ball"
+   ]
+  },
+  {
+   "title": "Test 500 movements of each kind",
+   "note": "Turn first, then move the real servo to nod and roll, with a dummy in its old place. Centre it each time.\nLead three cords through the neck in place of the cables.\nRun robin.neck_test with \"turn\", \"nod\" or \"roll\": 120, 35 and 20 degrees each way. Try --times 2 first.\nStay with it, switch in reach. It ends limp, so hold the head as it stops.\nPass: no binding, nothing loose, no rod popping off by itself.",
+   "show": [
+    "servo",
+    "chassis",
+    "stage"
+   ]
+  },
+  {
+   "title": "Pull the head sideways",
+   "note": "Last, since it could break something. Take both rods off and wear glasses.\nPull the top of the head sideways to 4 kg.\nPass: nothing cracks. Then feel for any gap that closes on a finger.",
+   "show": [
+    "chassis",
+    "stage",
+    "neck"
+   ]
+  }
+ ],
+ "format": "4.156",
+ "migratedFrom": "vv8bne=jdth1m",
+ "flexible": [
+  "cross",
+  "high_yoke"
+ ]
+}

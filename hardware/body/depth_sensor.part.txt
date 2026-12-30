@@ -1,0 +1,16 @@
+partdown 3
+part "Depth sensor" {
+  color "#4f8a6c"
+  mass 3 g
+  bought
+  designation "VL53L5CX 8x8 time-of-flight breakout, 19 x 19 mm"
+  // A small board that looks out along +Z
+  sketch board_plan on xy(-1.6 mm) { board = rect(19 mm, 19 mm, corner: 2 mm) }
+  board = extrude(board_plan, 1.6 mm)
+  sketch chip_plan on board.end { chip = rect(6.4 mm, 3 mm, corner: 0.3 mm) }
+  chip = extrude(chip_plan, 1.6 mm)
+  color chip "#565a5e"
+  // rough: the 13.6 mm hole spacing is the maker's, but their place on the board is a guess
+  screws = hole(board.end, at: [[-6.8 mm, 6.8 mm], [6.8 mm, 6.8 mm]], d: 2.7 mm)
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [0, 1, 0])
+}

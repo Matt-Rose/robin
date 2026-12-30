@@ -1,0 +1,25 @@
+partdown 3
+part "Battery terminal cover" {
+  material "PETG"
+  color "#DBC8B6"
+  made by print(walls: 4, infill: 35)
+  or made by print(process: "SLS"), material "PA12"
+  param tall: length = 12.3 mm "Fills the gap under the strap"
+  // Sits on the battery under the strap, so it also holds the battery down
+  sketch plan on xy { outline = rect(150 mm, 64 mm, corner: 4 mm) }
+  cover = extrude(plan, tall)
+  // One closed pocket for each terminal, tall enough for a right-angle push-on connector
+  sketch pocket_plan on cover.bottom { pockets = repeat(rect(34 mm, 58 mm, corner: 2 mm), at: [[-55 mm, 0], [55 mm, 0]]) }
+  pockets = cut(pocket_plan, depth: tall - 2.4 mm)
+  // The middle is open, since nothing there needs covering
+  sketch window_plan on cover.top { window = rect(70 mm, 54 mm, corner: 4 mm) }
+  window = cut(window_plan)
+  // Each lead leaves through a slot in the back that is meant to be too small for a finger
+  sketch lead_plan on cover.back { slots = repeat(rect(7 mm, 7.4 mm, center: [0, 5.7 mm], corner: 2 mm), at: [[-44 mm, 0], [44 mm, 0]]) }
+  lead_slots = cut(lead_plan, depth: 6 mm)
+  // A notch in the front bar lets the strap's long rib through, well away from both terminals
+  sketch notch_plan on xy(12.5 mm) { notch = rect(7.4 mm, 8 mm, center: [31 mm, -29 mm]) }
+  notch = cut(notch_plan, depth: 10.5 mm)
+  frame print_bed = place(cover.top, at: [0, 0])
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [0, 1, 0])
+}

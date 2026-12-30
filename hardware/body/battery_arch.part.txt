@@ -1,0 +1,48 @@
+partdown 3
+part "Battery strap" {
+  material "PETG"
+  color "#034638"
+  made by print(walls: 4, infill: 35)
+  or made by print(process: "SLS"), material "PA12"
+  param lidar_rise: length = 9.2 mm in 7..14 mm "Lidar plate's lift above the strap"
+  // One printed arch holds down the battery and its terminal cover, and carries the lidar, the audio board and the safety controller
+  sketch arch_plan on xz(-32 mm) { arch = polygon([[-81.5 mm, 0], [81.5 mm, 0], [81.5 mm, 110 mm], [-81.5 mm, 110 mm]], corner: [0, 0, 8 mm, 8 mm]) - rect(154 mm, 212 mm, center: [0, 0]) }
+  arch = extrude(arch_plan, 64 mm)
+  sketch feet_plan on xy { feet = repeat(rect(16 mm, 36 mm, corner: 4 mm), at: [[-86 mm, 0], [86 mm, 0]]) - rect(154 mm, 80 mm) }
+  feet = extrude(feet_plan, 4 mm)
+  sketch leg_trim_plan on yz { trims = polygon([[-38 mm, 0], [-18 mm, 0], [-18 mm, 74 mm], [-38 mm, 74 mm]], corner: [0, 0, 18 mm, 0]) + polygon([[18 mm, 0], [38 mm, 0], [38 mm, 84 mm], [18 mm, 84 mm]], corner: [0, 0, 0, 10 mm]) }
+  narrow_legs = cut(leg_trim_plan)
+  foot_screws = hole(feet.top, at: [[-88 mm, -10 mm], [-88 mm, 10 mm], [88 mm, -10 mm], [88 mm, 10 mm]], thread: "M3")
+  // The lidar's plate sits on this hollow box, so the scan passes over the tail. Its edge hooks under the lip, and the box runs the way the part prints, so it needs no support
+  sketch riser_plan on xz(-32 mm) {
+    box = polygon([[-38 mm, 109.5 mm], [29.3 mm, 109.5 mm], [29.3 mm, 114.6 mm + lidar_rise], [24.7 mm, 114.6 mm + lidar_rise], [24.7 mm, 112.4 mm + lidar_rise], [27 mm, 112.4 mm + lidar_rise], [27 mm, 110 mm + lidar_rise], [-38 mm, 110 mm + lidar_rise]])
+    riser = box - rect(46 mm, lidar_rise - 3.5 mm, center: [-3 mm, 110 mm + (lidar_rise - 3.5 mm) / 2])
+  }
+  riser = extrude(riser_plan, 60 mm)
+  // Inserts for the plate's two screws, which are in reach beside the lidar
+  sketch plate_seat on xy(110 mm + lidar_rise) { spots = repeat(circle(d: 4.2 mm), at: [[-33 mm, -18 mm], [-33 mm, 18 mm]]) }
+  plate_inserts = cut(plate_seat, depth: 7 mm)
+  // Pilots for the audio board's tray, beside the lidar
+  sketch tray_seat on xy(110 mm) { pilots = repeat(circle(d: 2.6 mm), at: [[-61 mm, -12 mm], [-61 mm, 12 mm]]) }
+  tray_pilots = cut(tray_seat, depth: 5 mm)
+  // A shelf and four posts for the 55 x 84 mm safety board, beside the lidar and well below its scan
+  // why: the outer edges slope at 45 degrees, so they print without supports
+  sketch shelf_plan on xy(106 mm) { shelf = polygon([[31 mm, -29 mm], [72 mm, -29 mm], [81.5 mm, -16 mm], [88 mm, -30 mm], [88 mm, -55 mm], [31 mm, -55 mm]], corner: [0, 0, 0, 0, 3 mm, 3 mm]) }
+  shelf = extrude(shelf_plan, 4 mm)
+  // One more millimetre below it, clear of the battery's terminal cover
+  sketch skin_plan on xy(105 mm) { skin = rect(57 mm, 22.6 mm, center: [59.5 mm, -43.7 mm], corner: [0, 0, 3 mm, 3 mm]) }
+  skin = extrude(skin_plan, 1.5 mm)
+  // Two ribs carry the shelf. The outer one hangs on the leg, and the inner one runs back under the strap, beside the battery's terminal cover
+  // why: without them the layers would pull apart where the shelf meets the strap, since it prints standing up
+  sketch leg_rib_plan on yz(77 mm) { leg_rib = polygon([[-31 mm, 84 mm], [-32 mm, 84 mm], [-55 mm, 101 mm], [-55 mm, 107 mm], [-31 mm, 107 mm]]) }
+  leg_rib = extrude(leg_rib_plan, 4.5 mm)
+  sketch long_rib_plan on yz(28 mm) { long_rib = polygon([[17 mm, 97 mm], [26 mm, 106 mm], [26 mm, 107 mm], [-55 mm, 107 mm], [-55 mm, 104 mm], [-44 mm, 103.5 mm], [-37 mm, 97 mm]]) }
+  long_rib = extrude(long_rib_plan, 6 mm)
+  sketch ear_plan on xy(102 mm) { ear = rect(12 mm, 8 mm, center: [82 mm, 28 mm]) }
+  ear = extrude(ear_plan, 8 mm)
+  sketch post_plan on xy(106 mm) { posts = repeat(circle(d: 5.4 mm), at: [[34 mm, -52 mm], [85 mm, -52 mm], [34 mm, 28 mm], [85 mm, 28 mm]]) }
+  posts = extrude(post_plan, 8 mm)
+  post_screws = hole(posts.top, at: [[34 mm, -52 mm], [85 mm, -52 mm], [34 mm, 28 mm], [85 mm, 28 mm]], d: 1.7 mm, depth: 6 mm)
+  frame print_bed = place(origin: [0, 32 mm, 100 mm], z: [0, 1, 0])
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [0, 1, 0])
+}

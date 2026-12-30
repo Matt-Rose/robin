@@ -1,0 +1,15 @@
+partdown 3
+part "Bumper switch" {
+  color "#5a5e63"
+  mass 3 g
+  bought
+  designation "Lever microswitch, 20 x 6 x 10 mm"
+  // Pressed when the bumper moves back
+  sketch body_plan on xy { body = rect(20 mm, 10 mm, corner: 0.6 mm) }
+  body = extrude(body_plan, 6.4 mm)
+  sketch lever_plan on xy(1.6 mm) { lever = stroke([[8 mm, -5 mm], [-9 mm, -8 mm]], width: 0.6 mm) + rect(1.4 mm, 3 mm, center: [8 mm, -5 mm]) }
+  lever = extrude(lever_plan, 3.2 mm)
+  mount_holes = hole(body.end, at: [[-4.75 mm, -1 mm], [4.75 mm, -1 mm]], d: 2.2 mm)
+  color lever "#c4c8cc"
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [0, 1, 0])
+}

@@ -1,0 +1,42 @@
+partdown 3
+part "Electronics carrier" {
+  material "PETG"
+  color "#DBC8B6"
+  made by print(walls: 4, infill: 35)
+  or made by print(process: "SLS"), material "PA12"
+  // An upright plate for the computer and its power board side by side, in front of the battery
+  sketch plate_plan on xz(-1.5 mm) { plate = polygon([[-74 mm, 0], [74 mm, 0], [74 mm, 84 mm], [-74 mm, 84 mm]], corner: [0, 0, 6 mm, 6 mm]) - repeat(slot(from: [0, 30 mm], to: [0, 60 mm], width: 13 mm), at: [[-54 mm, 4 mm], [-34 mm, 4 mm], [34 mm, 4 mm], [54 mm, 4 mm]]) }
+  plate = extrude(plate_plan, 3 mm)
+  sketch foot_plan on xy { foot = rect(148 mm, 9 mm, center: [0, -4 mm], corner: 1 mm) }
+  foot = extrude(foot_plan, 3 mm)
+  // Three blocks on the foot take M3 screws up through the tray
+  sketch block_plan on xy { blocks = repeat(rect(10 mm, 8 mm, center: [0, -4.5 mm], corner: 1 mm), at: [[-69 mm, 0], [0, 0], [69 mm, 0]]) }
+  blocks = extrude(block_plan, 10 mm)
+  foot_screws = hole(foot.bottom, at: [[-69 mm, 5 mm], [0, 5 mm], [69 mm, 5 mm]], d: 2.6 mm, depth: 9 mm)
+  // Standoffs hold both boards clear of the plate, with 32 mm between them for the USB-C lead
+  sketch pi_post_plan on plate.end { posts = repeat(circle(d: 6 mm), at: [[-68.5 mm, 19 mm], [-19.5 mm, 19 mm], [-68.5 mm, 77 mm], [-19.5 mm, 77 mm]]) }
+  pi_posts = extrude(pi_post_plan, 3.5 mm)
+  sketch power_post_plan on plate.end { posts = repeat(circle(d: 6 mm), at: [[68.5 mm, 19 mm], [19.5 mm, 19 mm], [68.5 mm, 77 mm], [19.5 mm, 77 mm]]) }
+  power_posts = extrude(power_post_plan, 3.5 mm)
+  pi_screws = hole(pi_posts.end, at: [[-68.5 mm, 19 mm], [-19.5 mm, 19 mm], [-68.5 mm, 77 mm], [-19.5 mm, 77 mm]], d: 2.1 mm)
+  power_screws = hole(power_posts.end, at: [[68.5 mm, 19 mm], [19.5 mm, 19 mm], [68.5 mm, 77 mm], [19.5 mm, 77 mm]], d: 2.1 mm)
+  // A stiff shelf between the two boards for the gyro, which has to lie flat and move with the frame
+  sketch shelf_plan on xy(89 mm) { shelf = rect(31 mm, 23.6 mm, center: [0, -10.3 mm], corner: [0, 0, 2 mm, 2 mm]) }
+  shelf = extrude(shelf_plan, 3 mm, down: true)
+  // Its lower front edge is bevelled, so that the speaker's box passes under it
+  sketch nose_plan on yz(16 mm) { nose = polygon([[-22.2 mm, 85.9 mm], [-21.2 mm, 85.9 mm], [-22.2 mm, 87.7 mm]]) }
+  nose = cut(nose_plan, depth: 32 mm)
+  sketch neck_plan on xz(-1.5 mm) { neck = rect(31 mm, 10 mm, center: [0, 84 mm]) }
+  shelf_root = extrude(neck_plan, 3 mm)
+  sketch gusset_plan on yz(-14.5 mm) { gusset = polygon([[-0.5 mm, 74 mm], [-0.5 mm, 87 mm], [-20 mm, 87 mm]]) }
+  gusset = extrude(gusset_plan, 2.6 mm)
+  other_gusset = mirror(gusset, across: yz)
+  sketch gyro_post_plan on shelf.start { gyro_posts = repeat(circle(d: 5 mm), at: [[-10.2 mm, -1.6 mm], [10.2 mm, -1.6 mm], [-10.2 mm, -19.2 mm], [10.2 mm, -19.2 mm]]) }
+  gyro_posts = extrude(gyro_post_plan, 2 mm)
+  gyro_screws = hole(gyro_posts.end, at: [[-10.2 mm, -1.6 mm], [10.2 mm, -1.6 mm], [-10.2 mm, -19.2 mm], [10.2 mm, -19.2 mm]], d: 2.1 mm, depth: 5 mm)
+  // The computer's memory card slides down and out here. why: it has to come out by hand, without tools
+  sketch card_gap_plan on xz { card_gap = polygon([[-60 mm, -1 mm], [-28 mm, -1 mm], [-28 mm, 22 mm], [-60 mm, 22 mm]], corner: [0, 0, 8 mm, 8 mm]) }
+  card_gap = cut(card_gap_plan)
+  frame print_bed = place(origin: [0, 1.5 mm, 40 mm], z: [0, 1, 0])
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [0, 1, 0])
+}

@@ -1,0 +1,59 @@
+partdown 2
+part "Front foot" {
+  material "PETG"
+  color "#4F2C1D"
+  made by print(walls: 8, infill: 60)
+  or made by print(process: "SLS"), material "PA12"
+  param axle_z: length = 50.4 in 49..52 "Axle height"
+  param pad_out: length = 2.5 in 1.5..4 "Pad below the sole"
+  param ball_r: length = 24 in 22..25 "Ball radius"
+  // Stands in for a wheel. The inner end of the plug is at x = 0, the floor is at z = 0 and the robot's front is toward -Y
+  // The ball sits forward and outward of the axle, to make him harder to tip
+  let ball_x = 31
+  let ball_y = -21
+  // why: the ball is cut off where its side leans 45 degrees, so it prints on its own flat with no supports
+  let ball_z = pad_out + ball_r * 0.707
+  let face = 32 deg
+  // A point near the ball: the way round from straight ahead, the angle down from the top, and the height off the ball
+  let near_ball = formula(way, down, off, is: [ball_x + (ball_r + off) * sin(down) * sin(face + way), ball_y - (ball_r + off) * sin(down) * cos(face + way), ball_z + (ball_r + off) * cos(down)])
+  // One toe: a tendon, two knuckles, and a talon that digs into the ball
+  let toe = formula(way, is: group([
+    limb([[23, -5, axle_z - 5], near_ball(way * 0.8, 14 deg, 7), near_ball(way, 36 deg, 3.6), near_ball(way, 53 deg, 1.5), near_ball(way, 69 deg, 3.2), near_ball(way, 84 deg, 1.4)], d: [13, 11, 12, 8.2, 11, 9.6], blend: 1.2),
+    limb([near_ball(way, 82 deg, 2.4), near_ball(way, 97 deg, 3.4), near_ball(way, 112 deg, 2.2), near_ball(way, 125 deg, -0.2)], d: [6, 6, 4.4, 1.6], blend: 0.3)
+  ], blend: 0.8))
+  // A turned roundel on the knee, as where a rail meets a carved leg: a ring round a low button
+  let on_knee = formula(way, far, out, is: [out, far * sin(way), axle_z + far * cos(way)])
+  let ring = formula(is: limb([on_knee(0 deg, 12.2, 30.8), on_knee(45 deg, 12.2, 30.8), on_knee(90 deg, 12.2, 30.8), on_knee(135 deg, 12.2, 30.8), on_knee(180 deg, 12.2, 30.8), on_knee(225 deg, 12.2, 30.8), on_knee(270 deg, 12.2, 30.8), on_knee(315 deg, 12.2, 30.8), on_knee(0 deg, 12.2, 30.8)], d: 4.2))
+  claw = sculpt([
+    ball([ball_x, ball_y, ball_z], d: 2 * ball_r),
+    group([
+      limb([[13, 0, axle_z], [26, 0, axle_z]], d: [[8, 38, 38], [10, 34, 34]], blend: 4),
+      limb([[22, -3, axle_z - 6], [25, -9, 40]], d: [30, 22], blend: 5),
+      toe(-66 deg), toe(0 deg), toe(66 deg), toe(180 deg)
+    ], blend: 3),
+    ring(),
+    ball([30.5, 0, axle_z], d: [7, 13, 13])
+  ], blend: 0.6, detail: 0.35)
+  // Room for the motor's boss, which the ankle seats against
+  sketch boss_room_plan on yz(11) { room = circle(d: 41, center: [0, axle_z]) }
+  boss_room = cut(boss_room_plan, depth: 40)
+  sole = cut(below: xy(pad_out))
+  // Copies the motor's 19 mm end and its two flats, 0.2 mm smaller all round than the socket
+  // why: the flats are turned 11.42 degrees, since the corner leans back by that much and the sole must be level
+  sketch plug_plan on yz {
+    end = offset(circle(d: 19) & polygon([[0, 16], [15, -9.98], [15, -16], [-15, -16], [-15, -9.98]]), -0.05)
+    plug = move(turn(end, 11.42 deg), by: [0, axle_z])
+  }
+  plug = extrude(plug_plan, 14)
+  // why: a push on the toe twists the plug, so this fin fills the motor's empty cable slot and takes the twist
+  sketch fin_plan on yz(0.3) { fin = move(turn(rect(7.5, 14, center: [0, -11.4], corner: [0, 0, 0.8, 0.8]), 11.42 deg), by: [0, axle_z]) }
+  fin = extrude(fin_plan, 13.7)
+  // The motor's own three M2.5 x 12 screws come through the corner and cut their thread here
+  sketch pilot_cut_plan on yz(6.8) { pilots = move(turn(repeat(circle(d: 2.1), at: [[0, 7.6], [6.582, -3.8], [-6.582, -3.8]]), 11.42 deg), by: [0, axle_z]) }
+  pilots = cut(pilot_cut_plan, depth: 6.8)
+  // Shallow seats keep the stick-on pads from creeping sideways
+  pad_seats = hole(sole.floor, at: [[ball_x + 8, 4.5 - ball_y], [ball_x - 8, 4.5 - ball_y], [ball_x, -9.2 - ball_y]], d: 13.4, depth: 1)
+  frame pads = axis(pad_seats, at: sole.floor)
+  frame print_bed = place(origin: [ball_x, ball_y, pad_out], z: [0, 0, 1])
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [0, 1, 0])
+}

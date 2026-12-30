@@ -1,0 +1,27 @@
+partdown 3
+part "Speaker" {
+  color "#5a5e63"
+  mass 68 g
+  bought
+  designation "Dayton Audio DMA45-4, 4 ohm, 10 W, 46 x 46 mm"
+  // Screwed to a frame behind the grille, facing +Z, with its rim's front face at the origin
+  // From the maker's drawing: 46 mm square, 29.1 mm deep, four 3.3 mm holes on a 50.2 mm circle, basket 40 mm wide. The other sizes are measured off that drawing, to about 0.5 mm
+  sketch rim_plan on xy { rim = rect(46 mm, 46 mm, corner: 3.2 mm) }
+  rim = extrude(rim_plan, 5.6 mm, down: true)
+  // The rubber edge stands proud of the rim, and the cone moves 2 mm more
+  sketch edge_plan on xy { edge = circle(d: 36.9 mm) }
+  rubber = extrude(edge_plan, 2 mm)
+  sketch dish_plan on rubber.end { dish = circle(d: 27 mm) }
+  dish = cut(dish_plan, depth: 1.5 mm)
+  sketch basket_plan on xy { basket = circle(d: 40 mm) }
+  basket = extrude(basket_plan, 14.5 mm, down: true)
+  sketch waist_plan on xy(-14.5 mm) { waist = circle(d: 40 mm) }
+  waist = extrude(waist_plan, 5 mm, down: true, draft: 42 deg)
+  sketch plate_plan on xy { plate = circle(d: 30.2 mm) }
+  plate = extrude(plate_plan, 20 mm, down: true)
+  sketch magnet_plan on xy { magnet = circle(d: 26 mm) }
+  magnet = extrude(magnet_plan, 29.1 mm, down: true)
+  color dish.floor "#b9bdc1"
+  lug_holes = hole(rim.start, at: [[17.75 mm, 17.75 mm], [-17.75 mm, 17.75 mm], [17.75 mm, -17.75 mm], [-17.75 mm, -17.75 mm]], d: 3.3 mm, depth: 5.6 mm)
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [0, 1, 0])
+}

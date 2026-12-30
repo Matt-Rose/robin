@@ -1,0 +1,12 @@
+partdown 3
+part "Left eye middle" {
+  material "PETG"
+  color "#4F2C1D"
+  made by print(walls: 3, infill: 100, multicolor: true, piece: "left eye middle")
+  // A stepped hood in front of the small autofocus lens. It matches the big lens in the other eye, keeps the ring's light out of the picture and stays clear of the 60 degree view
+  sketch profile on xz { hood = polygon([[8.6 mm, 5.6 mm], [10.2 mm, 5.6 mm], [10.2 mm, 4.8 mm], [11.3 mm, 4.8 mm], [11.3 mm, 4 mm], [10.2 mm, 4 mm], [10.2 mm, 3.8 mm], [8.4 mm, 3.8 mm], [8.4 mm, 1.5 mm], [5.6 mm, 1.5 mm], [5.6 mm, 2.6 mm], [6.7 mm, 2.6 mm], [6.7 mm, 3.7 mm], [7.4 mm, 3.7 mm], [7.4 mm, 4.8 mm], [8.6 mm, 4.8 mm]]) }
+  hood = revolve(profile, axis: y)
+  // Prints with its front on the bed, so both colors start on the first layer
+  frame print_bed = place(origin: [0, 0, 5.6 mm], z: [0, 0, -1])
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [0, 1, 0])
+}

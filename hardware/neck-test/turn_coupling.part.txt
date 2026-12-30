@@ -1,0 +1,44 @@
+partdown 3
+part "Turning coupling" {
+  material "PETG"
+  color "#4F2C1D"
+  made by print(walls: 6, infill: 100, layer: 0.16 mm)
+  or made by print(process: "SLS"), material "PA12"
+  // Screws to the turning servo's horn and carries the neck's post round. It never lets go, so the servo's own angle is the head's angle
+  param tall: length = 12.9 mm in 10..13 mm "Socket height"
+  // Four screws on a 12 mm circle, square to the servo's case, as in the maker's drawing
+  param horn_ring: length = 12 mm in 10..13 mm "Horn screw circle"
+  param leaf: length = 1 mm in 0.8..1.4 mm "Leaf thickness"
+  let r_out = 12.6 mm
+  // why: the socket sits at 45 degrees, so its corners leave room for the four screws. The ring runs unbroken round the leaves, since a hard twist spread an open one
+  sketch plan on xy {
+    // The slot behind each leaf and round its free end, and the slit that frees it from the disc, so it bends along its whole height
+    behind_a = rect(10.4 mm, 0.8 mm, center: [-2.2 mm, 7.65 mm + leaf], corner: 0.39 mm)
+    behind_b = rect(10.4 mm, 0.8 mm, center: [2.2 mm, -7.65 mm - leaf], corner: 0.39 mm)
+    tip_a = rect(1 mm, 2.3 mm + leaf, center: [-6.9 mm, 6.9 mm + leaf / 2])
+    tip_b = rect(1 mm, 2.3 mm + leaf, center: [6.9 mm, -6.9 mm - leaf / 2])
+    free_a = rect(10.4 mm, 0.5 mm, center: [-2.2 mm, 7 mm], corner: 0.24 mm)
+    free_b = rect(10.4 mm, 0.5 mm, center: [2.2 mm, -7 mm], corner: 0.24 mm)
+    // Two flats at the front, for the cameras' cables
+    flat_right = rect(6 mm, 30 mm, center: [-13.3 mm, 0])
+    flat_front = turn(rect(30 mm, 6 mm, center: [0, -14.1 mm]), -45 deg)
+    outline = turn(circle(r: r_out) - flat_right - flat_front - behind_a - behind_b - tip_a - tip_b - free_a - free_b, 45 deg)
+  }
+  body = extrude(plan, tall)
+  // The socket. Its key fits the post's groove at one angle only, so the head always goes on straight
+  sketch socket_plan on body.top at [0, 0, tall] {
+    pocket = rect(13.2 mm, 14.5 mm, corner: 1.2 mm)
+    // why: the key stands on the socket, since a groove here would weaken the wall that takes the twist
+    key = rect(2.4 mm, 2.4 mm, center: [6.6 mm, 0], corner: 0.4 mm)
+    socket = turn(pocket - key, 45 deg)
+  }
+  // why: the servo's own 6 mm screws may go only 3 mm into the horn, so 3.1 mm of floor stays under their heads
+  socket = cut(socket_plan, depth: tall - 4.6 mm)
+  way_in = chamfer(edges(body.top, socket.walls), 0.4 mm)
+  // A small step underneath, clear of the servo's four screw heads as it turns
+  sketch step_plan on xy(0.6 mm) { step = circle(r: 15 mm) - circle(r: 11.6 mm) }
+  step = cut(step_plan, depth: 0.6 mm)
+  horn_screws = hole(socket.floor, at: ring(center: [0, 0], d: horn_ring, count: 4), d: 2.2 mm, counterbore_d: 4 mm, counterbore_depth: 1.5 mm)
+  frame print_bed = place(origin: [0, 0, 0], z: [0, 0, 1])
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [0, 1, 0])
+}

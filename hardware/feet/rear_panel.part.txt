@@ -1,0 +1,71 @@
+partdown 2
+part "Rear panel" {
+  material "PETG"
+  color "#4F2C1D"
+  made by print(walls: 6, infill: 60, multicolor: true, piece: "rear_panel")
+  or made by print(process: "SLS"), material "PA12"
+  param panel: length = 4.6 in 3..5 "Panel thickness"
+  param deep: length = 38 in 38..40 "Depth"
+  param gap: length = 0.4 in 0.2..0.8 "Room round the corner's flange"
+  // Holds the charging socket and the off switch until the tail is printed. It shares the rear corner's axes, and uses the tail's four screws
+  // why: everything grows straight up from the outer face, so it prints face down with no supports
+  let face = 42
+  let open_y = face - deep
+  sketch outline_plan on xz(-face) { outline = rect(88, 68, center: [0, 13.5], corner: [12, 12, 14, 14]) }
+  body = extrude(outline_plan, deep)
+  // why: a tug on the lead bends the plate round the rear screws, so it is thicker there, where the rear foot leaves room
+  sketch skirt_plan on xz(-face) { skirt = rect(88, 73, center: [0, 11], corner: [12, 12, 14, 14]) }
+  skirt = extrude(skirt_plan, 20)
+  soft_rim = chamfer(edges(skirt.start, skirt.sides), 2)
+  // The room behind the controls, open toward the front of the robot. why: it keeps fingers and loose metal off the switch's live blades
+  sketch room_plan on xz(-open_y) { room = rect(80, 38, center: [0, 23], corner: [4.5, 4.5, 11, 11]) }
+  room = cut(room_plan, depth: deep - panel)
+  // why: layers part most easily where the walls meet the face, so that corner is rounded and a rib between the two controls carries the socket's pull to the shelf and roof
+  room_root = fillet(edges(room.floor, room.walls, concave), 4)
+  sketch rib_plan on xz(-face + 1) { rib = rect(5, 40, center: [2, 23]) }
+  rib = extrude(rib_plan, 24)
+  rib_root = fillet(edges(rib.sides, room.floor, concave), 2)
+  // The rear corner's flange slides in here, held above and below. why: a push or pull on the plug then bears on the flange, and not only on the screws
+  sketch flange_plan on xz(-open_y) { flange = rect(72 + 2 * gap, 12.8 + 2 * gap, center: [0, -6.6]) }
+  flange_slot = cut(flange_plan, depth: deep - panel)
+  // why: a tug on the lead starts to tear the part from this inside corner
+  slot_root = fillet(edges(flange_slot.floor, flange_slot.walls, concave), 1.5)
+  // Clears the caster's boss, and the strut's clamp
+  sketch boss_plan on xy(-10) { boss = circle(r: 26, center: [0, -3.4]) }
+  boss_way = cut(boss_plan, depth: 17)
+  sketch clamp_plan on xy(6) { clamp = circle(r: 18) + rect(46, 12, center: [0, 3]) }
+  clamp_way = cut(clamp_plan, depth: 7)
+  // Four M4 screws, 16 mm at the back and 12 mm at the front, go up from underneath into the inserts that the tail will use. why: with only the rear two, a hard tug on the lead tore the part here
+  mounts = hole(skirt.bottom, at: [[-27, 30, -25.5], [27, 30, -25.5]], d: 4.5, depth: 13, counterbore_d: 8, counterbore_depth: 1.5)
+  // why: the front two sit deeper, since the top of the rear foot is just below their heads
+  front_mounts = hole(body.bottom, at: [[-29, 9, -20.5], [29, 9, -20.5]], d: 4.5, depth: 10, counterbore_d: 8, counterbore_depth: 3.5)
+  // The charging socket, on his right as it will be on the tail, and the off switch beside it
+  let socket_at = [-21, 22.5]
+  let switch_at = [23, 22.5]
+  sketch controls_plan on xz(-face + panel + 1) {
+    socket_way = circle(d: 24, center: socket_at)
+    socket_screws = repeat(circle(d: 3.2), at: [[socket_at[0] + 9.5, socket_at[1] + 12], [socket_at[0] - 9.5, socket_at[1] - 12]])
+    switch_way = circle(d: 13, center: switch_at)
+  }
+  controls = cut(controls_plan, depth: panel + 2)
+  // A flat seat for the back of the switch, past the rounded corners
+  sketch switch_seat_plan on xz(-26) { seat = rect(20.4, 34.6, center: switch_at) }
+  switch_flat = cut(switch_seat_plan, depth: face - panel - 26)
+  // A second color fills these letters, so any change here has to be made in the lettering part too. why: it is only the first three layers against the bed, so it costs three color changes
+  frame outside = place(origin: [0, face, 0], z: [0, 1, 0], x: [-1, 0, 0])
+  sketch label_plan on outside {
+    off = text("OFF", height: 4.5, font: bold, at: [-switch_at[0], 35.2], align: center)
+    on_word = text("ON", height: 4.5, font: bold, at: [-switch_at[0], 4.5], align: center)
+    limit = text("14.6 V MAX", height: 4.5, font: bold, at: [-socket_at[0], -5], align: center)
+  }
+  label = cut(label_plan, depth: 0.6)
+  // Slots for zip ties, so that a tug on a wire doesn't reach the solder
+  sketch tie_plan on yz { ties = repeat(rect(2, 4.5), at: [[9, 14], [9, 26]]) }
+  ties = cut(tie_plan)
+  frame mount_seats = axis(mounts, at: skirt.bottom)
+  frame front_mount_seats = axis(front_mounts, at: body.bottom)
+  frame socket_seat = place(origin: [socket_at[0], face, socket_at[1]], z: [0, 1, 0], x: [0, 0, 1])
+  frame switch_seat = place(origin: [switch_at[0], face, switch_at[1]], z: [0, 1, 0], x: [0, 0, 1])
+  frame print_bed = place(origin: [0, face, 11], z: [0, -1, 0])
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [0, 1, 0])
+}

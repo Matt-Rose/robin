@@ -1,0 +1,23 @@
+partdown 3
+part "Head wires" {
+  color "#8b77a8"
+  mass 7 g
+  bought
+  designation "Head wiring: both cameras (JST SH plug on the right, JST ZH on the left) straight down to the Raspberry Pi, and the servos and lights from the head controller"
+  // rough: cable diameters are assumed, and the runs are drawn at rest, since real wires flex
+  // Right eye camera, into the 4-pin socket on its front. It ends in four thin separate wires, which take the tight turn
+  h_cam = tube(along: spline([[-24.60 mm, -14.80 mm, 29.00 mm], [-24.30 mm, -15.20 mm, 33.00 mm], [-23.70 mm, -18.30 mm, 36.60 mm], [-23.40 mm, -23.20 mm, 35.80 mm], [-23.40 mm, -28.40 mm, 32.20 mm], [-23.50 mm, -33.80 mm, 31.20 mm], [-23.50 mm, -37.20 mm, 35.60 mm]]), d: 3.5 mm)
+  // Left eye camera, into the socket on its back
+  h_cam_2 = tube(along: spline([[-20.90 mm, -14.80 mm, 29.00 mm], [-19.12 mm, -14.22 mm, 34.97 mm], [-14.09 mm, -12.57 mm, 38.60 mm], [-8.35 mm, -10.94 mm, 41.05 mm], [-2.22 mm, -10.00 mm, 42.60 mm], [4.50 mm, -10.60 mm, 43.30 mm], [10.60 mm, -14.60 mm, 43.20 mm], [14.60 mm, -21.00 mm, 42.40 mm], [16.20 mm, -29.00 mm, 41.00 mm], [16.52 mm, -38.60 mm, 39.50 mm]]), d: 3.5 mm)
+  // 5 V pair and signals to the head controller. why: the 5 V splits here and goes straight to the servos and lights, since the controller's own board can't carry it
+  h_feed = tube(along: spline([[-14.80 mm, -14.80 mm, 29.00 mm], [-13.39 mm, -15.57 mm, 34.84 mm], [-11.97 mm, -16.63 mm, 40.65 mm], [-14.06 mm, -16.26 mm, 46.42 mm], [-16.33 mm, -15.38 mm, 52.09 mm], [-17.41 mm, -14.71 mm, 58.15 mm], [-19.39 mm, -13.95 mm, 63.95 mm], [-22.07 mm, -13.04 mm, 69.46 mm], [-22.04 mm, -12.08 mm, 75.39 mm], [-17.52 mm, -11.25 mm, 79.23 mm], [-11.60 mm, -11.00 mm, 78.20 mm]]), d: 4.4 mm)
+  // Controller to the eye rings and brow servos
+  h_lights = tube(along: spline([[-12.20 mm, -5.50 mm, 77.10 mm], [-18.00 mm, -5.11 mm, 77.80 mm], [-23.36 mm, -5.46 mm, 74.82 mm], [-26.86 mm, -8.17 mm, 70.76 mm], [-27.73 mm, -12.16 mm, 66.35 mm], [-25.70 mm, -15.90 mm, 62.09 mm], [-22.10 mm, -18.90 mm, 58.26 mm], [-20.00 mm, -21.00 mm, 51.50 mm], [-17.00 mm, -24.30 mm, 46.60 mm], [-11.50 mm, -25.60 mm, 45.20 mm], [-5.50 mm, -26.40 mm, 47.00 mm], [-1.60 mm, -27.50 mm, 52.00 mm], [-0.20 mm, -28.80 mm, 60.00 mm], [0.00, -29.50 mm, 67.00 mm], [0.00, -30.00 mm, 74.00 mm]]), d: 2.6 mm)
+  // Mouth lights
+  h_mouth = tube(along: spline([[-0.90 mm, -28.10 mm, 54.50 mm], [0.20 mm, -28.40 mm, 46.00 mm], [2.24 mm, -28.40 mm, 38.70 mm], [5.44 mm, -29.39 mm, 32.87 mm], [8.66 mm, -32.54 mm, 27.93 mm], [10.00 mm, -38.60 mm, 26.00 mm]]), d: 2.2 mm)
+  // Controller to the nod servo
+  h_servo = tube(along: spline([[-12.20 mm, 0.00, 77.10 mm], [-18.53 mm, 0.10 mm, 77.60 mm], [-24.52 mm, 0.28 mm, 74.27 mm], [-30.46 mm, 0.28 mm, 71.32 mm], [-36.43 mm, 0.06 mm, 68.46 mm], [-42.20 mm, -0.02 mm, 65.18 mm], [-47.15 mm, 0.40 mm, 61.00 mm], [-46.87 mm, 2.79 mm, 55.39 mm], [-41.00 mm, 4.00 mm, 56.00 mm]]), d: 2.6 mm)
+  // Roll servo, chained from the nod servo
+  h_servo2 = tube(along: spline([[-41.20 mm, 7.00 mm, 46.00 mm], [-46.59 mm, 9.52 mm, 43.75 mm], [-44.20 mm, 15.02 mm, 41.08 mm], [-38.69 mm, 19.46 mm, 41.32 mm], [-32.97 mm, 23.62 mm, 41.73 mm], [-27.28 mm, 27.82 mm, 41.98 mm], [-21.90 mm, 32.42 mm, 42.29 mm], [-16.71 mm, 37.12 mm, 43.29 mm], [-10.77 mm, 40.65 mm, 44.71 mm], [-4.01 mm, 42.46 mm, 45.80 mm], [2.04 mm, 44.46 mm, 48.67 mm], [6.68 mm, 44.89 mm, 53.86 mm], [12.00 mm, 41.20 mm, 56.00 mm]]), d: 2.6 mm)
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [0, 1, 0])
+}
