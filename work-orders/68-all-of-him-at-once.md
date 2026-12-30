@@ -25,7 +25,7 @@ One command starts the whole of him against pretend hardware, holds a conversati
 
 - **Everything in it is the real program,** except the devices, the people, the house and, usually, Claude. Real TLS, the real gate, the real check's code, the real record in a folder of its own.
 - **Each part starts as its own chat says,** in `MESSAGES.md`, "For oversight", on 28 Dec 2026: `Room(folder, port=N, wheels=LiveWheels())` or `fake-body-pretend --port N` for the Pi and both simulators.
-- **Names come from `HARDWARE.md`, "What can fail, and what fails together",** and are spelled the same. This order adds the names for what isn't hardware: `mac-stops`, `wifi-gone`, `claude-slow`, `claude-down`, `check-slow`, `check-down`, `head-silent`, `safety-silent`, `battery-low`.
+- **Names come from `HARDWARE.md`, "What can fail, and what fails together",** and are spelled the same. This order adds the names for what isn't hardware: `mac-stops`, `wifi-gone`, `wifi-stalls`, `claude-slow`, `claude-down`, `check-slow`, `check-down`, `head-silent`, `safety-silent`, `battery-low`.
 - **A scenario is data:** what's said and when, what's cut and when, and what must be true. A new failure test is a new entry, not a new program.
 - **What must always be true is checked throughout, in every scenario:** no sound or picture left the Pi without a confirmed light, nothing was said that the check hadn't signed, and nothing was said twice. It's judged from what crossed and what was
   recorded, not from what a part says about itself.
@@ -47,13 +47,14 @@ One command starts the whole of him against pretend hardware, holds a conversati
 
 - One command runs every scenario, says which passed, and for one that fails says what wasn't true, with the seed. Another argument runs one by name.
 - **A conversation:** made-up speech says his name and asks something. The answer comes out of the pretend speaker, the words are in the record, and the lights were confirmed whenever anything left the Pi.
-- **Each of these cut partway through a conversation:** the nine names above, and `switched-off`, `usb-gone`, `5v-gone`, `5v-dips`, `pi-restarts`, `wifi-poor`, `microphone-ribbon`, `eye-covered` and `eye-frozen`. Each time he does what the READMEs and `HARDWARE.md` say, and comes back
+- **Each of these cut partway through a conversation:** the ten names above, and `switched-off`, `usb-gone`, `5v-gone`, `5v-dips`, `pi-restarts`, `wifi-poor`, `microphone-ribbon`, `eye-covered` and `eye-frozen`. Each time he does what the READMEs and `HARDWARE.md` say, and comes back
   afterwards. Any that a part can't do yet is listed by name as not tried, never as passed.
 - **Two at once:** `switched-off` a second after each of the others.
 - Switched off in the middle of a sentence, a game and a confidence: what was said is kept, and nothing private is said when he comes back.
 - Each check of what must always be true is shown to fail when that rule is broken on purpose.
 - 20 runs of everything give the same verdicts. One run with the real Claude passes, and what it cost is recorded.
 - `agent/README.md` says how to run it and how to add a scenario, and `pixi run check` passes.
+- **`wifi-stalls`** is what was measured on 30 Dec 2026: nothing passes either way for 0.6 to 2.3 s, about every 17 s, and then all of it at once. He loses no words, says nothing twice, a "stop" still counts, and no light says that he's listening for longer than he is.
 - **What he takes of the Mac is measured,** because the owner asked and it has only been measured part by part: memory and processor of all his programs together, at rest and in a conversation with the real hearing and voice models, half of the time and at worst. On an M4 with 16 GB, with nothing else of ours running. The figures go into `agent/README.md`.
 
 ## Do not

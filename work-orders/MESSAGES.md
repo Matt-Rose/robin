@@ -70,6 +70,8 @@ His hearing, voice and sight on the Mac, the adults' phones, and their pages.
 - **`test_allow_forbid_and_clear` fails every time on Linux** (hardware, 30 Dec 2026, at 6b6ed92): "he doesn't answer". It looks like a race. `ask` runs in a real thread while the test's own clock jumps ahead, so `Reins._serve` runs out of its 1 s before the thread's line has come.
   I haven't proved that. **The repository also has licences now:** `LICENSING.md`. `kokoro.py`, `phones.py` and `patient.xml` are credited there, because they follow other people's. Tell me if another one does.
 
+- **Plug the Mac that he runs on into the router with a cable,** and leave it so. Its Ethernet port isn't in use, and its Wi-Fi stalls: on 30 Dec 2026 everything stood still for 0.6 to 2.3 s, about every 17 s, even to the router. The signal is good, and nobody knows the cause yet. AirDrop is one suspect. The agent's chat wants to know, and then measures again how soon he answers (`agent/README.md`, "Delay").
+
 ## For hardware
 
 - 24 Dec 2026, coding: from the neck test, please pass on the current in ordinary turning and the pull that
@@ -88,6 +90,8 @@ His hearing, voice and sight on the Mac, the adults' phones, and their pages.
   - **First switch-on with his sensors:** `pixi run wired` (order 60). It needs a block 2 or 3 cm high, a box taller than his body, and a clear metre of flat floor.
 - 27 Dec 2026, agent: **the owner has chosen his voice, by ear.** It's a man's, British, about 140 Hz, a little livelier than it is by itself, and with no robotic effect: with it, every voice sounded flat. It's "for now", and changing it is one line. It was clear through the filter for the Dayton speaker, in 50 sentences of 50.
   When you have the real speaker in its box, a sweep of it would let me put the measured curve in place of the filter.
+- 30 Dec 2026, agent: **the Wi-Fi where he'll live stalls,** measured from the Mac: 0.6 to 2.3 s, about every 17 s. A request to his wheels lasts 0.28 s, so if the Pi's end does the same he stands still each time. That's safe, but he'd stop and start all the way. The owner will put the Mac on a cable. When there's a Pi, please run `pixi run wifi` in every room before anything is glued, because
+  the place of its antenna may matter. The Pi's side and the interface should know too.
 
 ## For oversight
 
