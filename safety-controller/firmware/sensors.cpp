@@ -30,13 +30,19 @@ struct DepthChip : VL53L5CX {
   DepthChip() : VL53L5CX(&depth_bus, -1) {}
   void address(uint16_t a) { _dev.platform.address = a; }
 };
-DepthChip depth_chip[sc::kDepth];
 VL53L5CX_ResultsData frame;
 
-bool floor_up[sc::kFloor], depth_up[sc::kDepth];
-absolute_time_t retry_at[sc::kFloor], floor_heard[sc::kFloor], floor_sure[sc::kFloor];
-uint16_t floor_timing[sc::kFloor];  // a setting that each was given, to ask whether it still has it
-absolute_time_t depth_retry[sc::kDepth], depth_heard[sc::kDepth];
+struct Started {
+  bool up;                   // it's set up and measuring, as far as we know
+  absolute_time_t retry_at;  // if it isn't
+  absolute_time_t heard;     // its last reading
+};
+struct Drop : Started {
+  absolute_time_t sure;  // its last good reading, or when it last still had its settings
+  uint16_t timing;       // one of those, to ask whether it still has it
+} drop[sc::kFloor];
+struct Depth : Started { DepthChip chip; } depth[sc::kDepth];
+
 volatile int busy_with = -1;  // the part being set up, so the others can't be read
 volatile uint32_t rounds;  // proof that core 1 is still going round
 volatile bool standing = true;  // the motors are off, or being stopped
@@ -101,24 +107,25 @@ bool floor_begin(int i) {
          !floor_chip.VL53L4CD_SensorInit() &&
          !floor_chip.VL53L4CD_SetRangeTiming(20, 0) &&  // 20 ms, continuous
          !floor_chip.VL53L4CD_StartRanging() &&
-         floor_chip.word(VL53L4CD_RANGE_CONFIG_A, &floor_timing[i]);
+         floor_chip.word(VL53L4CD_RANGE_CONFIG_A, &drop[i].timing);
 }
 
 // ST's GetResult makes six separate reads, ~4 ms at 100 kHz. This takes the same registers in
 // one, 0x0089 to 0x0097, and keeps ST's test: raw status 9 is the only fully good one.
 void floor_poll(int i) {
   if (!cfg.floor[i].fitted) return;
-  if (!floor_up[i]) {
-    if (!time_reached(retry_at[i])) return;
+  Drop& s = drop[i];
+  if (!s.up) {
+    if (!time_reached(s.retry_at)) return;
     busy_with = sc::kFloorPart + i;
-    floor_up[i] = floor_begin(i);
+    s.up = floor_begin(i);
     busy_with = -1;
-    floor_heard[i] = floor_sure[i] = get_absolute_time();
-    retry_at[i] = make_timeout_time_ms(1000);
+    s.heard = s.sure = get_absolute_time();
+    s.retry_at = make_timeout_time_ms(1000);
     return;
   }
   // Silent for a second: it may have lost power and forgotten its settings, so start it again.
-  if (longer_than_ms(floor_heard[i], 1000)) floor_up[i] = false;
+  if (longer_than_ms(s.heard, 1000)) s.up = false;
 
   uint8_t busy = 1, r[15];
   if (!select(i)) return;
@@ -127,17 +134,17 @@ void floor_poll(int i) {
   if (!floor_chip.reg(VL53L4CD_GPIO_TIO_HV_STATUS, &busy) || (busy & 1)) return;
   if (!floor_chip.result(r, sizeof r)) return;
   if (floor_chip.VL53L4CD_ClearInterrupt()) return;
-  floor_heard[i] = get_absolute_time();
+  s.heard = get_absolute_time();
 
   const bool valid = (r[0] & 0x1F) == 9 && r[3] != 0;  // r[3]: SPADs in use, high byte
   const uint16_t mm = static_cast<uint16_t>(r[13] << 8 | r[14]);
   // Nothing usable for a second: a dark floor, or it lost power so briefly that it never fell silent. One that has
   // forgotten its settings isn't measuring, and may say for ever that it has something new.
-  if (valid) floor_sure[i] = floor_heard[i];
+  if (valid) s.sure = s.heard;
   uint16_t timing;
-  if (longer_than_ms(floor_sure[i], 1000) && floor_chip.word(VL53L4CD_RANGE_CONFIG_A, &timing)) {
-    if (timing != floor_timing[i]) floor_up[i] = false;
-    floor_sure[i] = floor_heard[i];  // ask again in a second
+  if (longer_than_ms(s.sure, 1000) && floor_chip.word(VL53L4CD_RANGE_CONFIG_A, &timing)) {
+    if (timing != s.timing) s.up = false;
+    s.sure = s.heard;  // ask again in a second
   }
   critical_section_enter_blocking(&lock);
   shared_floor[i].valid = valid;
@@ -157,7 +164,7 @@ bool depth_begin(int i) {
     gpio_put(board::kDepthEnable[k], k == i);
   }
   sleep_ms(10);
-  DepthChip& s = depth_chip[i];
+  DepthChip& s = depth[i].chip;
   bool ok = false;
   uint8_t alive = 0, seen;
   if (i2c_read_timeout_us(i2c1, kDepthAddress[i] >> 1, &seen, 1, false, 2000) == 1) {
@@ -176,12 +183,32 @@ bool depth_begin(int i) {
          !s.vl53l5cx_start_ranging();
 }
 
+// It takes seconds, and starves the drop sensors meanwhile. The robot is stopped by then anyway, for the sensor that failed.
+void depth_start(int i) {
+  busy_with = sc::kDepthPart + i;
+  const absolute_time_t began = get_absolute_time();
+  depth[i].up = depth_begin(i);
+  busy_with = -1;
+  // The rest were kept waiting for so long, which isn't their silence: don't restart them for it. Least of all the
+  // other depth sensor, or the two would go on restarting each other. But no longer than that, or one that's dead and
+  // tried again each second would hide that the rest are silent too.
+  const uint64_t took = static_cast<uint64_t>(absolute_time_diff_us(began, get_absolute_time()));
+  for (Depth& s : depth) s.heard = delayed_by_us(s.heard, took);
+  for (Drop& s : drop) {
+    s.heard = delayed_by_us(s.heard, took);
+    s.sure = delayed_by_us(s.sure, took);
+  }
+  depth[i].heard = get_absolute_time();
+  depth[i].retry_at = make_timeout_time_ms(1000);
+}
+
 void depth_poll(int i) {
-  if (!cfg.depth[i].fitted || !depth_up[i]) return;
+  Depth& s = depth[i];
+  if (!cfg.depth[i].fitted || !s.up) return;
   uint8_t ready = 0;
-  if (!heard(depths, !depth_chip[i].vl53l5cx_check_data_ready(&ready)) || !ready) return;
-  if (depth_chip[i].vl53l5cx_get_ranging_data(&frame)) return;
-  depth_heard[i] = get_absolute_time();
+  if (!heard(depths, !s.chip.vl53l5cx_check_data_ready(&ready)) || !ready) return;
+  if (s.chip.vl53l5cx_get_ranging_data(&frame)) return;
+  s.heard = get_absolute_time();
   critical_section_enter_blocking(&lock);
   for (int z = 0; z < sc::kZones; z++) {
     const uint8_t st = frame.target_status[z];
@@ -241,35 +268,17 @@ void run() {
   sleep_ms(1);
   open_bus(floors);
   open_bus(depths);
-  for (int i = 0; i < sc::kFloor; i++) { floor_up[i] = false; retry_at[i] = get_absolute_time(); }
-  for (int i = 0; i < sc::kDepth; i++) { depth_up[i] = false; depth_retry[i] = get_absolute_time(); }
+  for (Drop& s : drop) { s.up = false; s.retry_at = get_absolute_time(); }
+  for (Depth& s : depth) { s.up = false; s.retry_at = get_absolute_time(); }
 
   for (;;) {
     rounds = rounds + 1;
     free_if_silent(floors);
     free_if_silent(depths);
-    // Restarting a depth sensor takes seconds and starves the drop sensors meanwhile. The robot
-    // is stopped by then anyway, for the sensor that failed.
     for (int i = 0; i < sc::kDepth; i++) {
       if (!cfg.depth[i].fitted) continue;
-      if (depth_up[i] && longer_than_ms(depth_heard[i], 2000)) depth_up[i] = false;
-      if (!depth_up[i] && time_reached(depth_retry[i])) {
-        busy_with = sc::kDepthPart + i;
-        const absolute_time_t began = get_absolute_time();
-        depth_up[i] = depth_begin(i);
-        busy_with = -1;
-        // The rest were kept waiting for so long, which isn't their silence: don't restart them for it. Least of all the
-        // other depth sensor, or the two would go on restarting each other. But no longer than that, or one that's dead and
-        // tried again each second would hide that the rest are silent too.
-        const uint64_t took = static_cast<uint64_t>(absolute_time_diff_us(began, get_absolute_time()));
-        for (auto& last : depth_heard) last = delayed_by_us(last, took);
-        for (int k = 0; k < sc::kFloor; k++) {
-          floor_heard[k] = delayed_by_us(floor_heard[k], took);
-          floor_sure[k] = delayed_by_us(floor_sure[k], took);
-        }
-        depth_heard[i] = get_absolute_time();
-        depth_retry[i] = make_timeout_time_ms(1000);
-      }
+      if (depth[i].up && longer_than_ms(depth[i].heard, 2000)) depth[i].up = false;
+      if (!depth[i].up && time_reached(depth[i].retry_at)) depth_start(i);
     }
     for (int i = 0; i < sc::kFloor; i++) floor_poll(i);
     battery_poll();
@@ -301,11 +310,11 @@ void sensors::tend(bool motors_off, uint32_t now_ms) {
   }
 }
 
-void sensors::latest(sc::FloorIn* floor, sc::DepthIn* depth, sc::BatteryIn& battery) {
+void sensors::latest(sc::FloorIn* floors_in, sc::DepthIn* depths_in, sc::BatteryIn& battery) {
   // If core 1 ever died holding this lock, core 0 would wait here and the watchdog would bite.
   critical_section_enter_blocking(&lock);
-  memcpy(floor, shared_floor, sizeof shared_floor);
-  memcpy(depth, shared_depth, sizeof shared_depth);
+  memcpy(floors_in, shared_floor, sizeof shared_floor);
+  memcpy(depths_in, shared_depth, sizeof shared_depth);
   battery = shared_battery;
   critical_section_exit(&lock);
 }
