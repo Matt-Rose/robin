@@ -20,6 +20,7 @@ this file, so nothing has to be pasted by the owner.
 - **Sign in to the adults' pages on a phone** (order 37, closed on its tests). Not done yet. `pixi run interface-pages --invite ID` shows a code to scan. The steps are in `interface/README.md`, "The adults' pages". The interface chat wants to know how it went.
 - **Write his first real card** (order 25), once the parts are here, as with the map below. Not done yet. `pixi run card --prepare` once, then `pixi run card disk4` with the card's own disk. The steps are in `body/README.md`, "A fresh card". Starting him from it needs a Pi. The Pi's side wants to know.
 
+- **Plug the Mac into the router with a cable, if that's possible** (Pi's side, 30 Dec 2026). Its Wi-Fi stands still for 0.6 to 2.2 s at a time, even to the router. After more than 1 s of that he hangs up and falls asleep. Then any chat on the Mac can measure it again with `ping`, and the Pi's side wants to know.
 - **Make a map, and send him somewhere** (order 78, closed on its tests). It needs the real robot, on wheels. The steps are in `interface/README.md`, "How to make a map". Mark the stairs before he drives by himself. The interface chat wants to know how it went.
 
 ## For coding: controllers

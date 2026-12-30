@@ -120,7 +120,7 @@ Nothing passes for a while, and then all of it at once. In simulation:
 | Over 1 s | **He hangs up, throws away what was waiting, and goes to sleep.** He calls again within 0.6 s of the Wi-Fi's return, and somebody has to say his name again | None until they're asked for again | He stops the same way, and his eyes close. He doesn't move until the Mac has asked for them again |
 
 The limit is 1 s because his lights have to stay on until what he let through has arrived. Each picture and piece of sound says when it was taken, so the Mac can
-tell what's late. If the Wi-Fi where he'll live does this often, the limit has to be thought about again: `pixi run wifi` measures it.
+tell what's late. If the Wi-Fi where he'll live does this often, there's something to decide: "Where is his Wi-Fi good enough?".
 
 ## What crosses
 
@@ -451,6 +451,9 @@ For before anything depends on it. A bare Pi with a power bank will do. Later, d
 - **They're timed while as much is sent as his video would,** because that's how he'd drive.
 - **Little video isn't a no.** He'd send fewer pictures. Ten a second take about 25 Mbit/s (guess).
 - **FOLDER is private,** and it refuses one in this repository. Each result is added to `wifi.jsonl` in it before the next is asked for.
+- **Does it stand still now and then?** The slowest answer shows it: over 1 s, and he'd have hung up and gone to sleep ("When the Wi-Fi stands still"). One place takes only 10 s, and a
+  stall may come less often than that, so type the same place at least six times running. Measure with the Mac on a cable, or it may be the Mac's own Wi-Fi that you see: that's what stalled on 30 Dec 2026.
+  **To decide from these figures, by the owner and oversight:** may he pick up a conversation by himself after such a stall, without being called again? Until then he may not, and the limit stays 1 s, because it's what makes his lights honest.
 - **If the answer is no,** `HARDWARE.md` has room for a small Wi-Fi bridge on the Pi's Ethernet socket. It isn't designed in, so an early answer helps.
 
 ## His battery
