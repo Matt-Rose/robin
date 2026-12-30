@@ -14,6 +14,7 @@ from program import everything
 
 from robin.agent import (
     dream,
+    hush,
     meaning,
     memory,
     mind,
@@ -153,14 +154,14 @@ def test_nor_one_for_somebody_who_was_given_more_or_less(
     assert fingerprint(prompts, HOME) != before
 
 
-IN = (mind, memory, store, pages, dream, night, other_words, meaning, who)
+IN = (mind, hush, memory, store, pages, dream, night, other_words, meaning, who)
 # These don't count: how long something may take, how often it's tried again, how much
 # is done in one go, what a night may cost, how the record is kept, whose phone rings.
 NOT_LIMITS = {
     *("mind.FIRST", "mind.NEXT", "mind.SILENT", "mind.SOON", "mind.READY"),
     *("mind.REST", "mind.TRIES", "mind.NOTE_TRIES", "mind.WAY_TRIES"),
     *("mind.AGAIN", "mind.WRITING", "mind.WAIT", "mind.WISHES"),
-    *("mind.HUM", "mind.PHONES", "mind.ALOUD", "mind.ENOUGH", "mind.CUTS_OFF"),
+    *("mind.HUM", "mind.PHONES", "mind.ALOUD", "mind.ENOUGH", "hush.CUTS_OFF"),
     "mind.AGAIN_AFTER",
     # Only in his body, whose own fingerprint has it.
     "mind.BODY_LIMITS",

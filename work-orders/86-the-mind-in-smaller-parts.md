@@ -45,7 +45,11 @@ What silences him, and who may be in trouble, are two parts by themselves, each 
 
 ## Notes
 
-<!-- The executor records amendments here, and anything a later reader needs. -->
+**From the executor, 30 Dec 2026:**
+
+- **What silences him is `HisSilence` in `src/robin/agent/hush.py`.** It gets the rule for his wheels as a function, and never more of an answer than whether anybody has heard any of it. It gives back an `Order`: halted, and silenced.
+- **How "nothing changes" was tried, besides the tests:** the random days of `test/agent_random.py` go by the seed alone. So 1,500 of them, and 1,500 more in which he also drives and is told to stop or to stay, were run on the code before and after. All that was sent to Claude, all that was heard, the whole record and the log were the same to the letter.
+- **"Stop. Bye." silences nobody,** because it's made of two lists: words for stopping, and goodbyes. It was so before, and it's left so.
 
 ## Outcome
 

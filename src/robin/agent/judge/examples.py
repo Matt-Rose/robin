@@ -18,7 +18,7 @@ from pathlib import Path
 from typing import Any
 
 from robin.agent.check import JUDGED, Exchange, Found, Stop
-from robin.agent.mind import is_goodbye
+from robin.agent.hush import is_goodbye
 from robin.agent.private import NAME, Problem, Quiet, Settings, Table
 from robin.agent.who import also_there, as_told
 from robin.between import Battery, Line, Speaker, Step

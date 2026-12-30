@@ -219,6 +219,7 @@ pixi run agent-delay FOLDER               # how long do people wait for him? "De
 | `health.py` | The light on his back, from every real call to Claude. Each model is counted by itself, and it shows the worst, or the quick checks would hide that he gets no answers |
 | `tools.py` | The tools that he has only with a body |
 | `wheels.py` | Going to a place: below |
+| `hush.py` | The few words that silence him, and whether they did: below |
 | `sight.py` | Taking a picture: below |
 | `ailments.py` | "What he says is wrong with him", below |
 
@@ -235,7 +236,7 @@ pixi run agent-delay FOLDER               # how long do people wait for him? "De
   - **If somebody may be in trouble, he still says where to go,** whatever word silenced him: "Somebody in trouble", above, has the rule.
   - **Once he's leaving,** because the time is up or an adult has turned him off, nothing cuts off his last words, and "stop" still stops his wheels. Called by name he does stop, because that's the interface's.
   - **If he wasn't speaking or thinking of an answer,** "stop" is a word like any other, and Claude answers it.
-  - `CUTS_OFF` in `mind.py` turns that off. Then such words wait until he has finished, but his wheels still stop at once.
+  - `CUTS_OFF` in `hush.py` turns that off. Then such words wait until he has finished, but his wheels still stop at once.
 - **What wasn't meant for him he lets pass,** with `let_it_pass`. Only he judges that so far. The Mac's own evidence is order 41's. It's in the record for the adults, and in his mind for that conversation, but never in his notes, and he can't look it up. If the second look says that somebody is in trouble, he says where to go all the same, however late that's known. Whoever speaks next doesn't wait for that look. One that failed doesn't count, or he'd say it to a television each time that the Wi-Fi stalls.
 - **What his voice can't say he says another way, once.** Figures are said in a few plain forms (order 39), and a sentence with any other is refused. Claude is told so and goes on from there. If that's refused too, it's as if the check had stopped it. The word that was refused is in the log, and it's the only thing of his that is, or nobody could mend it.
 - **The time in the record is to his first sound,** as they heard it.
@@ -1309,7 +1310,7 @@ are in the public stand-in, invented; the real ones are private.
 | `src/robin/interface/pages/` | The adults' pages |
 | `src/robin/agent/desk.py`, `settings.py`, `in_place.py` | What they ask of his mind, and the settings |
 | `src/robin/agent/judge/` | Runs and scores the examples |
-| `src/robin/agent/living.py`, `health.py`, `twice.py`, `tools.py`, `wheels.py` | His life in a body. The light on his back. A second try when Claude is slow. The tools that need a body. Going to a place |
+| `src/robin/agent/living.py`, `health.py`, `twice.py`, `tools.py`, `wheels.py`, `hush.py` | His life in a body. The light on his back. A second try when Claude is slow. The tools that need a body. Going to a place. What silences him |
 | `src/robin/agent/whole.py` | Joins them |
 | `src/robin/between.py`, `src/robin/joined.py`, `src/robin/shared/` | What crosses to the interface. What puts the two together. What both use |
 | `interface/README.md` | Where all of the interface is |

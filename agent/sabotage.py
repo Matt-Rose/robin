@@ -11,6 +11,7 @@ interface/sabotage.py if it's one of the interface's. How it's done: test/sabota
 from sabotaging import Rule, main
 
 MIND = "agent/mind.py"
+HUSH = "agent/hush.py"
 AILMENTS = "agent/ailments.py"
 TROUBLE = "agent/trouble.py"
 SIGHT_RULE = "agent/sight.py"
@@ -6083,12 +6084,8 @@ SABOTAGE: list[Rule] = [
     (
         "what the half cost is forgotten",
         MIND,
-        "        turn.half = was\n        self._orders(turn, said)\n",
-        (
-            "        turn.half = was\n"
-            "        self._orders(turn, said)\n"
-            "        turn.half = None\n"
-        ),
+        "        turn.half = was\n        turn.order",
+        "        turn.order",
     ),
     (
         "he does what can't be undone before they've finished",
@@ -6183,7 +6180,7 @@ SABOTAGE: list[Rule] = [
     (
         "he isn't told that they called his name",
         MIND,
-        "turn.cut = Cut.HUSHED if by else Cut.CALLED",
+        "turn.cut = Cut.HUSHED if hushed else Cut.CALLED",
         "pass",
     ),
     (
@@ -7243,9 +7240,9 @@ SABOTAGE: list[Rule] = [
     ),
     (
         "whatever stops him is only a stop",
-        MIND,
-        "AtOnce(words, going and only, cuts, answer)",
-        "AtOnce(words, going, cuts, answer)",
+        HUSH,
+        "_AtOnce(words, going and only, cuts, answer)",
+        "_AtOnce(words, going, cuts, answer)",
     ),
     (
         "the mind has no rule for what's said while he speaks",
@@ -7253,16 +7250,16 @@ SABOTAGE: list[Rule] = [
         "        senses.at_once(life.at_once)\n",
         "",
     ),
-    ("no word silences him", MIND, "CUTS_OFF = True", "CUTS_OFF = False"),
+    ("no word silences him", HUSH, "CUTS_OFF = True", "CUTS_OFF = False"),
     (
         "silenced whatever the setting says",
-        MIND,
+        HUSH,
         "cuts = CUTS_OFF and ",
         "cuts = ",
     ),
     (
         "stop doesn't silence him",
-        MIND,
+        HUSH,
         '*("stop", "halt",',
         '*("halt",',
     ),
@@ -7274,32 +7271,32 @@ SABOTAGE: list[Rule] = [
     ),
     (
         "be quiet doesn't silence him",
-        MIND,
+        HUSH,
         '*("quiet", "be quiet"),',
         '"quiet",',
     ),
     (
         "be quiet with more to it silences him",
-        MIND,
+        HUSH,
         "    return bool(said) and len(said) in at\n",
         "    return len(at) > 1\n",
     ),
     (
         "goodbye waits until his story is over",
-        MIND,
-        "        return goodbye or _nothing_but(words, SILENCE)\n",
-        "        return _nothing_but(words, SILENCE) and not goodbye\n",
+        HUSH,
+        "return is_goodbye(words, self._goodbye) or _nothing_but(words, SILENCE)",
+        "return _nothing_but(words, SILENCE)",
     ),
     (
         "silenced, he asks Claude what to say to that",
         MIND,
-        "        if turn.silenced:\n            return _HUSHED\n",
+        "        if turn.order.silenced:\n            return _HUSHED\n",
         "",
     ),
     (
         "he isn't told who silenced him",
         MIND,
-        "turn.cut = Cut.HUSHED if by else Cut.CALLED",
+        "turn.cut = Cut.HUSHED if hushed else Cut.CALLED",
         "turn.cut = Cut.CALLED",
     ),
     (
@@ -7310,7 +7307,7 @@ SABOTAGE: list[Rule] = [
     ),
     (
         "the same words stop his wheels twice",
-        MIND,
+        HUSH,
         "        if said.words not in [x.words for x in self._at_once]:\n",
         "        if True:\n",
     ),
@@ -7342,7 +7339,7 @@ SABOTAGE: list[Rule] = [
     ),
     (
         "only a goodbye without his name is one",
-        MIND,
+        HUSH,
         "    return _nothing_but(words, goodbye)\n",
         "    return _plain(words) in {_plain(x) for x in goodbye}\n",
     ),
@@ -7455,13 +7452,13 @@ SABOTAGE: list[Rule] = [
     ("an unused answer is read for ever", TWICE, "UNUSED = 20.0", "UNUSED = 2000.0"),
     (
         "be quiet, please, doesn't silence him",
-        MIND,
+        HUSH,
         'f"{HIS_NAME}|please"',
         'f"{HIS_NAME}"',
     ),
     (
         "stop talking doesn't silence him",
-        MIND,
+        HUSH,
         ', "stop it", "stop talking")',
         ', "stop it")',
     ),
@@ -7510,49 +7507,61 @@ SABOTAGE: list[Rule] = [
     ),
     (
         "don't go silences him",
-        MIND,
-        "goodbye or _nothing_but(words, SILENCE)",
-        "goodbye or only_stops(words) or _nothing_but(words, SILENCE)",
+        HUSH,
+        "or _nothing_but(words, SILENCE)",
+        "or _nothing_but(words, SILENCE) or only_stops(words)",
     ),
     (
         "said twice, it doesn't silence him",
-        MIND,
+        HUSH,
         "    return bool(said) and len(said) in at\n",
         "    return said in each\n",
     ),
     (
         "a word of his own silences him",
-        MIND,
+        HUSH,
         "self.cuts and (self.cut or self.gap or unheard)",
         "self.cuts",
     ),
     (
         "a word silences nothing but an answer that nobody heard",
-        MIND,
+        HUSH,
         "(self.cut or self.gap or unheard)",
         "unheard",
     ),
     (
         "thinking of an answer, he isn't silenced",
-        MIND,
+        HUSH,
         "(self.cut or self.gap or unheard)",
         "self.cut",
     ),
     (
         "they said it twice, and the first is forgotten",
-        MIND,
-        "            turn.halted |= halted\n            turn.silenced |= silenced\n",
-        "",
+        HUSH,
+        "return Order(order.halted or first.halted, order.silenced or first.silenced)",
+        "return order",
     ),
     (
         "silenced, whatever they went on to say",
-        MIND,
-        "return halted and (only or only_stops(words)), silenced and only",
-        "return halted, silenced",
+        HUSH,
+        "silenced=first.silenced and only",
+        "silenced=first.silenced",
+    ),
+    (
+        "told to stop, whatever they went on to say",
+        HUSH,
+        "halted=first.halted and (only or only_stops(words))",
+        "halted=first.halted",
+    ),
+    (
+        "what one of them said is taken for what the next did",
+        HUSH,
+        "self._obeyed is not None and self._obeyed[0] is said",
+        "self._obeyed is not None",
     ),
     (
         "he gets both as one, and the first is forgotten",
-        MIND,
+        HUSH,
         "                silenced |= one.silenced\n",
         "",
     ),
@@ -7583,7 +7592,7 @@ SABOTAGE: list[Rule] = [
     # ---- who still has to hear where to find help ----
     (
         "between two sentences nothing silences him",
-        MIND,
+        HUSH,
         "(self.cut or self.gap or unheard)",
         "(self.cut or unheard)",
     ),

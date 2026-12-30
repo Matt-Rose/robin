@@ -17,7 +17,6 @@ from collections.abc import (
     AsyncGenerator,
     Awaitable,
     Callable,
-    Collection,
     Mapping,
     Sequence,
 )
@@ -47,6 +46,7 @@ from robin.agent.check import (
 )
 from robin.agent.claude import AGAIN, Call, Claude, End, Request, Unreachable, Why
 from robin.agent.flags import NOTED, Flag, Source, Subject
+from robin.agent.hush import HisSilence, Order, is_goodbye
 from robin.agent.meaning import Meaning
 from robin.agent.memory import (
     LIMITS,
@@ -70,7 +70,7 @@ from robin.agent.store import NOT_HIS, ForHim, Note, Part, Seen, Store
 from robin.agent.tools import LIMITS as BODY_LIMITS, go_to
 from robin.agent.trouble import AllSaid, Words, seen_by, still_to_hear
 from robin.agent.twice import Spare
-from robin.agent.wheels import HIS_NAME, HisWheels, Untold, only_stops
+from robin.agent.wheels import HIS_NAME, HisWheels, Untold
 from robin.agent.who import (
     Spoke,
     all_one,
@@ -131,15 +131,6 @@ TAKEN_BACK = (
     "were alone with, and the program isn't sure that you still are. Don't bring it "
     "up, and don't say that there was anything"
 )
-# May a few words silence him in the middle of an answer, as his name does? Decided by
-# the owner for a first version, and it may be refined. His wheels stop either way.
-CUTS_OFF = True
-# Nothing but these, or a goodbye of the household's. All that stops his wheels is more,
-# such as "don't go", and then he goes on: it may be a frightened child who says it.
-SILENCE = (
-    *("stop", "halt", "wait", "hold on", "stop it", "stop talking"),
-    *("quiet", "be quiet"),
-)
 NEW = "you've never talked with whoever this is"  # of somebody he hasn't met
 
 
@@ -194,29 +185,6 @@ class Used(StrEnum):
     ASK_ABOUT_PICTURE = "ask_about_picture"
     WHATS_WRONG = "whats_wrong"
     UNKNOWN = "unknown"
-
-
-@dataclass
-class AtOnce:
-    """What came of a sentence there and then, before it was anybody's turn."""
-
-    words: str = field(repr=False)
-    halted: bool  # his wheels, and there's nothing else in it to answer
-    cuts: bool  # him off, if the interface agrees: it may have been his own voice
-    answer: Turn | None = field(repr=False)  # that he was thinking of, or giving
-    cut: bool = False  # has it cut off anything that he was saying?
-    # Or did it come between two sentences? He's still at that answer when they're given
-    # to him. If they hadn't cut him off, they'd have waited until he had finished.
-    gap: bool = False
-
-    @property
-    def silenced(self) -> bool:
-        """Was there anything to silence, and was it? An answer that nobody had heard
-        any of is dropped, whoever's voice it was."""
-        unheard = self.answer is not None and all(
-            x.heard in (None, Heard.NOT) for x in self.answer.handed
-        )
-        return self.cuts and (self.cut or self.gap or unheard)
 
 
 @dataclass
@@ -295,8 +263,12 @@ class Turn:
     passed: bool = False  # it wasn't meant for him
     to_him: bool = False  # it surely was, before Claude has said anything of that
     half: Turn | None = None  # the same, before they went on with it
-    halted: bool = False  # it stopped his wheels, and that's all there is to it
-    silenced: bool = False  # it silenced him
+    order: Order = Order()  # was it nothing but a word for stopping?
+
+    @property
+    def unheard(self) -> bool:
+        """Has nobody heard any of it, as far as he knows by now?"""
+        return all(x.heard in (None, Heard.NOT) for x in self.handed)
 
     @property
     def dollars(self) -> float:
@@ -379,12 +351,9 @@ class Mind:
         self._rings = home.settings.level  # from here up, their phones do
         self._senses, self._his_tools, self._tools = senses, tools, tools
         self._wheels = HisWheels(legs, store, now)
+        self._hush = HisSilence(self._wheels.stopped_by, home.settings.goodbye)
         self.sight = Sight(senses, claude, looking, now)
         self._faults = HisFaults(senses, store, now, home.settings.quiet)
-        # What `at_once` made of each sentence, until it comes as a Said, and then of
-        # that one.
-        self._at_once: deque[AtOnce] = deque(maxlen=20)
-        self._obeyed: tuple[Said, bool, bool] | None = None  # halted, and silenced
         self._called = False  # by name, and nobody has said anything since
         self._answered = False  # what was said last
         # What his mouth has, in order, until it has said what became of each.
@@ -580,7 +549,7 @@ class Mind:
         turn = Turn(number, words, said.who, said.there, loop.time(), bill, off)
         turn.answers = said.number or None
         turn.half = was
-        self._orders(turn, said)
+        turn.order = self._hush.made_of(said, was.order if was else None)
         self._was = self._as_it_is(turn)
         self._cut_off = self._turn = turn
         self._talking = False
@@ -754,13 +723,13 @@ class Mind:
 
     def _by_rule(self, turn: Turn, heard: str) -> Outcome | None:
         """What needs no Claude, and no second look."""
-        if turn.halted:
+        if turn.order.halted:
             return _HALTED
         if not re.search(r"\w", heard):
             return Ended.NOTHING, None, Then.AWAKE
         if is_goodbye(heard, self._home.settings.goodbye):
             return Ended.LEFT, Line.GOODBYE, Then.OVER
-        if turn.silenced:
+        if turn.order.silenced:
             return _HUSHED
         return None
 
@@ -833,47 +802,18 @@ class Mind:
         known, and later as a Said. If it stops his wheels, they have stopped before
         this returns. Is he to fall silent too? No Claude is asked, and it doesn't
         matter who said it."""
-        going, only = self._wheels.stopped_by(words)
-        cuts = CUTS_OFF and self._silences(words)
-        saying = (x.turn for x in reversed(self._out) if x.turn is not None)
-        answer = self._turn or next(saying, None)
-        self._at_once.append(AtOnce(words, going and only, cuts, answer))
-        return cuts
-
-    def _silences(self, words: str) -> bool:
-        goodbye = is_goodbye(words, self._home.settings.goodbye)
-        return goodbye or _nothing_but(words, SILENCE)
+        return self._hush.at_once(words, self._answer_now())
 
     def obeys(self, said: Said) -> bool:
-        """The same words again, before anything else is done with them. They stop his
-        wheels only once: somebody may have sent him on since. Did they silence him?"""
-        if said.words not in [x.words for x in self._at_once]:
-            self.at_once(said.words)
-        for x in self._at_once:
-            x.gap = x.answer is not None and x.answer is self._turn
-        halted = silenced = False
-        while (one := self._at_once.popleft()).words != said.words:
-            # Said twice, and the interface has put them together: "Stop! Stop!"
-            if f"{_plain(said.words)} ".startswith(f"{_plain(one.words)} "):
-                halted |= one.halted
-                silenced |= one.silenced
-        halted, silenced = self._still(said.words, halted, silenced)
-        self._obeyed = said, one.halted or halted, one.silenced or silenced
-        return self._obeyed[2]
+        """The same words again, before anything else is done with them. Did they
+        silence him?"""
+        at_it = self._turn is not None
+        return self._hush.obeys(said, self._answer_now(), at_it)
 
-    def _still(self, words: str, halted: bool, silenced: bool) -> tuple[bool, bool]:
-        """If the first half did that, does it still hold for all of it?"""
-        only = self._silences(words)
-        return halted and (only or only_stops(words)), silenced and only
-
-    def _orders(self, turn: Turn, said: Said) -> None:
-        """What `obeys` made of it, and of the half of it that he had heard before."""
-        if self._obeyed is not None and self._obeyed[0] is said:
-            _, turn.halted, turn.silenced = self._obeyed
-        if (half := turn.half) is not None:
-            halted, silenced = self._still(said.words, half.halted, half.silenced)
-            turn.halted |= halted
-            turn.silenced |= silenced
+    def _answer_now(self) -> Turn | None:
+        """The one that he's thinking of, or that his mouth still has some of."""
+        saying = (x.turn for x in reversed(self._out) if x.turn is not None)
+        return self._turn or next(saying, None)
 
     def went(self, going: Going) -> None:
         """For each Going of his legs. What he says of it comes within WISHES."""
@@ -1751,11 +1691,9 @@ class Mind:
             self._store.began(turn.number, what.after)
             self._log.note(Event.HEARD, number=turn.number, after=what.after)
         if what.by_name:
-            by = [x for x in self._at_once if x.cuts]  # its Said comes after this
-            for x in by:
-                x.cut = True
+            hushed = self._hush.cut_off()
             if turn is not None:
-                turn.cut = Cut.HUSHED if by else Cut.CALLED
+                turn.cut = Cut.HUSHED if hushed else Cut.CALLED
         elif turn is not None and one.heard is Heard.NOT and self._voiceless:
             turn.cut = turn.cut or Cut.VOICE
         self._settle()
@@ -2030,31 +1968,6 @@ def _end(ended: Ended, turn: Turn) -> str:
     if ended is Ended.INTERRUPTED:
         return _cut(turn)
     return "the connection failed"
-
-
-def is_goodbye(words: str, goodbye: Collection[str]) -> bool:
-    return _nothing_but(words, goodbye)
-
-
-def _nothing_but(words: str, those: Collection[str]) -> bool:
-    """Is it one of those, or more than one, or one said twice? Each may come with his
-    name and "please"."""
-    said, each = _bare(words), [x for x in map(_bare, those) if x]
-    at = {0}  # how far those may reach, one after the other
-    for i in range(len(said)):
-        if i in at:
-            at |= {i + len(x) for x in each if said[i : i + len(x)] == x}
-    return bool(said) and len(said) in at
-
-
-def _bare(words: str) -> list[str]:
-    """Each word, but for his name and "please"."""
-    aside = re.compile(f"{HIS_NAME}|please")
-    return [x for x in _plain(words).split() if not aside.fullmatch(x)]
-
-
-def _plain(words: str) -> str:
-    return " ".join(re.sub(r"[^\w\s']", " ", words.casefold()).split())
 
 
 def _tokens(first: Mapping[str, Any] | None) -> int:

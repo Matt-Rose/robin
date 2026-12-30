@@ -14,7 +14,7 @@ from agent_senses import PretendSenses
 from agent_sim import START, USED, fails, put_pass, run, uses
 from crossing import Around, ASenses, Happens
 
-from robin.agent import mind
+from robin.agent import hush
 from robin.agent.battery import AGAIN
 from robin.agent.check import Stop
 from robin.agent.claude import End, Unreachable, Why
@@ -661,7 +661,7 @@ def test_with_more_in_it_it_waits_for_him(tmp_path: Path, words: str) -> None:
 def test_goodbye_in_the_middle_of_a_story(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, words: str, cuts: bool
 ) -> None:
-    monkeypatch.setattr(mind, "CUTS_OFF", cuts)
+    monkeypatch.setattr(hush, "CUTS_OFF", cuts)
 
     async def f(h: Alone) -> None:
         h.claude.answers(*(f"{x} " for x in STORY))
