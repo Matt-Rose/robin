@@ -20,7 +20,7 @@ from robin.agent.desk import RealDesk
 from robin.agent.mind import CARRY_ON, Cut, Ended
 from robin.agent.prompts import PROMPTS, STAND_IN, load_prompts
 from robin.agent.store import Store
-from robin.agent.wheels import FRESH, GOES, NOWHERE, WHY, HisWheels
+from robin.agent.wheels import FRESH, GOES, NOWHERE, ON_HIS_WAY, WHY, HisWheels
 from robin.between import Cant, Going, Legs, Line, Order, Why
 
 SAYS = load_prompts().says
@@ -242,6 +242,65 @@ def test_while_somebody_talks_with_him_he_tells_them_in_his_own_words(
         assert h.heard == [SAYS["off"], "Something's in my way."]
 
     goes(tmp_path, f)
+
+
+@pytest.mark.parametrize("told", [False, True])
+def test_he_sets_off_once_on_each_trip(tmp_path: Path, told: bool) -> None:
+    """However often his legs say that he's on his way, and also if Claude heard of it
+    first and said it in his own words."""
+
+    async def f(h: Alone, legs: PretendLegs) -> None:
+        off = "To the plant." if told else SAYS["off"]
+        h.claude.answers(off)
+        await h.called()
+        h.senses.talking = told  # so he can't say it himself yet
+        legs.go(PLANT)
+        await asyncio.sleep(LOOKS + 1)
+        if told:
+            await h.hears("where are you going")
+            h.senses.talking = False
+            await h.until(lambda: h.heard)
+            assert h.sent()["wheels"]["how"] == ON_HIS_WAY
+        for _ in range(2):
+            legs.goes_on()
+            await asyncio.sleep(4)
+        assert h.heard == [off]
+        await asyncio.sleep(TAKES)
+        assert h.heard == [off, SAYS["there"]]
+
+    goes(tmp_path, f)
+
+
+def _going(wheels: HisWheels) -> str:
+    """What he'd say by himself, once Claude has been told what there is."""
+    due = wheels.due
+    wheels.told()
+    return due
+
+
+def test_a_new_trip_to_the_same_place_is_news(tmp_path: Path) -> None:
+    store = Store(tmp_path)
+    wheels = HisWheels(_Legs(), store, lambda: START)
+    on_his_way = Going(KITCHEN, False, None)
+    for ends in (
+        lambda: wheels.went(Going(KITCHEN, False, Why.TOLD)),
+        lambda: wheels.went(Going(KITCHEN, True, None)),
+        lambda: wheels.go(KITCHEN),  # asked again, before he was there
+    ):
+        said = list[str]()
+        for _ in range(3):
+            wheels.went(on_his_way)
+            before = wheels.untold
+            said.append(_going(wheels))
+            wheels.not_told(before)  # they went on, so nobody had heard that
+            assert wheels.due == said[-1]
+            wheels.told()
+        assert said == ["off", "", ""]
+        ends()
+    wheels.went(on_his_way)
+    wheels.went(Going(PLANT, False, None))  # and so is another place
+    assert wheels.due == "off" and wheels.told()["to"] == PLANT
+    store.close()
 
 
 def test_he_finishes_his_answer_first(tmp_path: Path) -> None:

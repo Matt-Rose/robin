@@ -153,9 +153,10 @@ class HisWheels:
         elif going.there:
             self._to = ""
             self._is(going.place, "you're there", THERE)
-        else:
+        elif self._to != going.place or self._last["how"] != ON_HIS_WAY:
             self._to = going.place
-            self._is(going.place, "you're on your way", OFF)
+            self._is(going.place, ON_HIS_WAY, OFF)
+        # Otherwise he has set off already, and that's one more of the same trip.
 
     def told(self) -> Mapping[str, str]:
         """How it is, for the next answer: while he's on his way, and once after that.
@@ -178,4 +179,5 @@ class HisWheels:
             self._told, self.due = told, due
 
 
+ON_HIS_WAY = "you're on your way"
 LOOKS = "you're looking round first, to see where you are, and then you'll set off"

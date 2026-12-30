@@ -212,6 +212,8 @@ Say "Hello Robin" to the fake body, talk with him, and see him look at things. T
 - **Two older breakages were no longer noticed** once that was mended: that hours later his last words still belong to somebody's old turn. Nobody would hear a difference any more, because what's older than 10 minutes is now left out in one place. But his goodbye would be in the record as an answer to them, so the test looks there too.
 - **Its judge and the program differed in no case that the rule doesn't settle.** *Settled here:* if the program falls over just as an answer has been heard, and it isn't written down yet, he may say it once too often.
 
+**He says that he's off once on each trip** (the planner, 30 Dec 2026). The interface will soon send several `Going`s that say he's on his way, while he looks for a way round something (orders 85 and 88). Another one like it, to the same place on the same trip, changes nothing now. Sent there again, also before he has arrived, he says it again.
+
 ## Outcome
 
 **Built, and tried with the real Claude.** `pixi run agent-live` starts all of him, and another program can too (`run_him` in `joined.py`). A whole conversation passes with a pretend body and Claude, and with the real Claude and made-up speech: called, spoken to, answered aloud, a picture looked at, and asleep again. `agent/README.md`, "In his body", says what's built and what isn't.

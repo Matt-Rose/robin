@@ -6530,6 +6530,18 @@ SABOTAGE: list[Rule] = [
         "due = going.why.name.lower()",
     ),
     (
+        "he says that he's off more than once on a trip",
+        WHEELS,
+        ('        elif self._to != going.place or self._last["how"] != ON_HIS_WAY:\n'),
+        "        else:\n",
+    ),
+    (
+        "asked again, he sets off without a word",
+        WHEELS,
+        ' or self._last["how"] != ON_HIS_WAY:\n',
+        ":\n",
+    ),
+    (
         "he isn't told how it ended",
         WHEELS,
         (

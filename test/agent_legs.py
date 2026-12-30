@@ -51,6 +51,10 @@ class PretendLegs:
         self.to = ""
         self._tell(Going(place, True, None))
 
+    def goes_on(self) -> None:
+        """One more like the first, on the same trip."""
+        self._tell(Going(self.to, False, None))
+
     def stop(self) -> None:
         self.stopped(Why.TOLD)
 
