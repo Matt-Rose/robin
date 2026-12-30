@@ -15,6 +15,7 @@ BENCH_CLI = "bench/__main__.py"
 BENCH_RESULTS = "bench/results.py"
 BENCH_PROBE = "bench/probe.py"
 FLOOR = "bench/floor.py"
+SLOWING = "bench/slowing.py"
 MOTOR = "bench/motor_alone.py"
 BENCH_RUN = "bench/run.py"
 RUN = "src/robin/braking_run.py"
@@ -24,6 +25,7 @@ TESTS = ("test_bench_*.py",)
 # The only ones that could, for these files: it's quicker.
 ONLY = {
     FLOOR: "test_bench_floor.py",
+    SLOWING: "test_bench_floor.py",
     RUN: "test_bench_floor.py",
     MOTOR: "test_bench_motor.py",
 }
@@ -648,13 +650,13 @@ SABOTAGE: list[Rule] = [
     ),
     (
         "floor: only ever one stage",
-        FLOOR,
+        SLOWING,
         "if alone - best < 25 *",
         "if alone - best < 1e9 *",
     ),
     (
         "floor: noise taken for a second stage",
-        FLOOR,
+        SLOWING,
         "if alone - best < 25 *",
         "if alone - best < 0 *",
     ),
@@ -703,7 +705,7 @@ SABOTAGE: list[Rule] = [
     ),
     (
         "floor: long slide cut short",
-        FLOOR,
+        SLOWING,
         "np.geomspace(0.01, 0.8, 30)",
         "np.geomspace(0.01, one.lasts * 1.2, 30)",
     ),

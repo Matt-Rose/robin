@@ -245,14 +245,14 @@ def _runs(name: str, at: tuple[float, ...]) -> Experiment:
     return Experiment(
         name,
         "Speed, current and braking at each voltage. HIS WHEEL TURNS.",
-        _FREE + _BOARD,
-        "motor",
-        max(at) + DIODE,
-        AMPS,
-        _LIMITS,
-        True,
-        0,
-        runs,
+        wiring=_FREE + _BOARD,
+        profile="motor",
+        volts=max(at) + DIODE,
+        amps=AMPS,
+        limits=_LIMITS,
+        timed=True,
+        measures=0,
+        run=runs,
         at=at,
         asks={
             f"quiet_{rpm}": Ask(quiet.format(rpm), words=("yes", "no"), wanted="yes")
@@ -265,15 +265,15 @@ def _pulls(name: str, at: tuple[float, ...]) -> Experiment:
     return Experiment(
         name,
         "How hard it pulls when it's held still, at each voltage.",
-        "One motor, clamped. NO SAFETY BOARD. A cord round its tyre to a luggage scale"
-        " fixed to the bench, already taut. Channel 0" + _BOARD,
-        "motor",
-        max(at) + DIODE,
-        AMPS,
-        {k: _LIMITS[k] for k in ("below_a", "judged_from_v")} | {"least_kg": _KG},
-        False,
-        0,
-        pulls,
+        wiring="One motor, clamped. NO SAFETY BOARD. A cord round its tyre to a luggage"
+        " scale fixed to the bench, already taut. Channel 0" + _BOARD,
+        profile="motor",
+        volts=max(at) + DIODE,
+        amps=AMPS,
+        limits={k: _LIMITS[k] for k in ("below_a", "judged_from_v")}
+        | {"least_kg": _KG},
+        measures=0,
+        run=pulls,
         at=at,
         asks={
             f"kg_{volts}": Ask(
@@ -293,14 +293,15 @@ MOTOR_ALONE = (
         "motor-quiet",
         "What it does when it stops hearing anything. HIS WHEEL TURNS, AND MAY GO ON"
         " TURNING. Nobody touches it until it has stopped.",
-        _FREE + _BOARD + " Somebody ready to pull that cable out when they're told.",
-        "motor",
-        12.8 + DIODE,
-        AMPS,
-        {},
-        False,
-        0,
-        goes_quiet,
+        wiring=_FREE
+        + _BOARD
+        + " Somebody ready to pull that cable out when they're told.",
+        profile="motor",
+        volts=12.8 + DIODE,
+        amps=AMPS,
+        limits={},
+        measures=0,
+        run=goes_quiet,
         at=(12.8,),
         asks={
             "told_nothing": Ask("What did the wheel do, told nothing?", words=_DOES),

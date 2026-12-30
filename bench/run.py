@@ -50,9 +50,9 @@ class Experiment:
     volts: float
     amps: float
     limits: dict[str, float]
-    timed: bool  # it means nothing unless the bench Pico's timing has been checked
-    measures: int | None  # the channel that it needs calibrated
     run: Callable[[Run], tuple[bool, Measures]]
+    timed: bool = False  # it means nothing unless the bench Pico's timing is checked
+    measures: int | None = None  # the channel that it needs calibrated
     halts: bool = False  # so it needs the debug probe
     at: tuple[float, ...] = ()  # V at the motor, if it's done at more than one
     asks: dict[str, Ask] = field(default_factory=dict[str, Ask])

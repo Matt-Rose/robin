@@ -168,7 +168,7 @@ only 3 to 5 mm. Real vibration may be worse than the simulated sensor's, and the
 | `experiments.py`, `analysis.py` | The tests, and how times are found in a recording |
 | `motor_alone.py` | The tests of one motor by itself |
 | `run.py`, `results.py` | What a test is given, and the file that it leaves |
-| `floor.py` | His braking on the floor, from recordings made on the Pi |
+| `floor.py`, `slowing.py` | His braking on the floor, from recordings made on the Pi, and how steady braking is found in noisy ones |
 | `sabotage.py`, `noticed.json` | A way to break each rule, to prove the tests can fail. `test/sabotaging_boards.py` tries them |
 | `sim/`, `simulated.py` | The pretend bench: the real `core/`, wired to the safety controller's own simulator |
 

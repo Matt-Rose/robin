@@ -283,89 +283,82 @@ EXPERIMENTS = {
         Experiment(
             "relay-open",
             "How long the relay holds with the safety Pico held in reset, or halted.",
-            "Safety board with its sensors. Motors unplugged. Channel 0 on the motors'"
-            " supply, after the relay. Debug probe connected.",
-            "safety_board",
-            13.2,
-            1.0,
+            wiring="Safety board with its sensors. Motors unplugged. Channel 0 on the"
+            " motors' supply, after the relay. Debug probe connected.",
+            profile="safety_board",
+            volts=13.2,
+            amps=1.0,
             # Least: the brake has to finish after a crash. Most: what the safety Pico
             # accepts as a healthy release. safety-controller/README.md, the relay.
-            {"least_s": 0.243, "most_s": config("relay_latest") / 1000},
-            True,
-            None,
-            relay_open,
+            limits={"least_s": 0.243, "most_s": config("relay_latest") / 1000},
+            timed=True,
+            run=relay_open,
             halts=True,
         ),
         Experiment(
             "gate",
             "The gate of the relay's transistor: its voltage while pulsing and with the"
             " charger's wire grounded, and how soon it falls if the pulse sticks.",
-            "Safety board. No sensors needed. Motors unplugged. Channel 2 on the gate,"
-            " through its follower. GP9 to the pulse through 1k. The relay's coil, or"
-            " 91 ohm 5 W in its place.",
-            "safety_board",
-            13.2,
-            1.0,
+            wiring="Safety board. No sensors needed. Motors unplugged. Channel 2 on the"
+            " gate, through its follower. GP9 to the pulse through 1k. The relay's"
+            " coil, or 91 ohm 5 W in its place.",
+            profile="safety_board",
+            volts=13.2,
+            amps=1.0,
             # From hardware: work order 47, Notes. The transistor is off for certain at
             # 0.65 V, and on at 2.5. Calculated from the parts' tolerances, before
             # anything was measured.
-            {"least_v": 2.6, "most_v": 4.6, "grounded_v": 0.65, "off_v": 0.65}
+            limits={"least_v": 2.6, "most_v": 4.6, "grounded_v": 0.65, "off_v": 0.65}
             | {"low_least_s": 0.030, "low_most_s": 0.050}
             | {"high_least_s": 0.170, "high_most_s": 0.270},
-            True,
-            None,
-            gate,
+            timed=True,
+            run=gate,
         ),
         Experiment(
             "gate-live",
             "The gate's voltage with the safety Pico's own program pulsing.",
-            "As gate, with its sensors.",
-            "safety_board",
-            13.2,
-            1.0,
-            {"least_v": 2.6, "most_v": 4.6},
-            False,
-            None,
-            gate_live,
+            wiring="As gate, with its sensors.",
+            profile="safety_board",
+            volts=13.2,
+            amps=1.0,
+            limits={"least_v": 2.6, "most_v": 4.6},
+            run=gate_live,
         ),
         Experiment(
             "battery",
             "The safety Pico's battery reading, against a calibrated one.",
-            "Safety board. Motors unplugged. Channel 1 on the supply.",
-            "safety_board",
-            14.4,
-            1.0,
-            {"error_v": 0.1},  # its lights change colour 0.5 V apart
-            False,
-            1,
-            battery,
+            wiring="Safety board. Motors unplugged. Channel 1 on the supply.",
+            profile="safety_board",
+            volts=14.4,
+            amps=1.0,
+            limits={"error_v": 0.1},  # its lights change colour 0.5 V apart
+            measures=1,
+            run=battery,
         ),
         Experiment(
             "motors-answer",
             "From the relay closing to both motors answering.",
-            "Safety board with its sensors and motors, wheels off the ground. Channel 0"
-            " on the motors' supply. Both sides of the motors' line.",
-            "robot",
-            13.2,
-            3.2,
+            wiring="Safety board with its sensors and motors, wheels off the ground."
+            " Channel 0 on the motors' supply. Both sides of the motors' line.",
+            profile="robot",
+            volts=13.2,
+            amps=3.2,
             # Arming gives up after 2 s, and its relay test may take 0.75 of them.
-            {"most_s": 1.2},
-            True,
-            None,
-            motors_answer,
+            limits={"most_s": 1.2},
+            timed=True,
+            run=motors_answer,
         ),
         Experiment(
             "brake",
             "From a brake frame to the motors slowing, and how fast they slow.",
-            "As motors-answer. HIS WHEELS TURN AT FULL SPEED.",
-            "robot",
-            13.2,
-            3.2,
+            wiring="As motors-answer. HIS WHEELS TURN AT FULL SPEED.",
+            profile="robot",
+            volts=13.2,
+            amps=3.2,
             # Stopping distances assume 10 ms, and each motor replies every 10.
-            {"delay_s": 0.02},
-            True,
-            None,
-            brake,
+            limits={"delay_s": 0.02},
+            timed=True,
+            run=brake,
         ),
         *MOTOR_ALONE,
     )
@@ -373,14 +366,13 @@ EXPERIMENTS = {
 TIMING = Experiment(
     "timing",
     "The bench Pico's own clock and sampling, against a known resistor and capacitor.",
-    "Nothing powered. Capacitor from channel 0 to ground, with the resistor across it.",
-    "",
-    0,
-    0,
-    {"error": 0.06},  # a 5% capacitor and a 1% resistor
-    False,
-    None,
-    timing,
+    wiring="Nothing powered. Capacitor from channel 0 to ground, with the resistor"
+    " across it.",
+    profile="",
+    volts=0,
+    amps=0,
+    limits={"error": 0.06},  # a 5% capacitor and a 1% resistor
+    run=timing,
 )
 
 
