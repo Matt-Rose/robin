@@ -3,9 +3,10 @@
 Each message is a 16-byte header and a body. Sound and pictures are bytes. Everything
 else is a small JSON object with the fields below, all of them, and no others.
 
-To add a message, add a class with a number of its own and put it in KINDS. If an older
-program would misread the result, raise VERSION. Never change the header, Hello or
-Refused: they are how two versions tell each other that they differ.
+To add a message, add a class with a number of its own, and put it in News or Wish near
+the end, by which side may send it. If an older program would misread the result, raise
+VERSION. Never change the header, Hello or Refused: they are how two versions tell each
+other that they differ.
 """
 
 import json
@@ -14,7 +15,15 @@ import struct
 from dataclasses import asdict, dataclass, field, fields, is_dataclass
 from enum import StrEnum
 from types import UnionType
-from typing import Any, ClassVar, NoReturn, TypeAliasType, get_args, get_origin
+from typing import (
+    Any,
+    ClassVar,
+    NoReturn,
+    TypeAliasType,
+    TypeIs,
+    get_args,
+    get_origin,
+)
 
 from robin.safety_link import Column, Place
 
@@ -603,8 +612,10 @@ class Devices:
 
 type Driving = Drive | Arm | Clear  # passed on to drive.py
 type Around = Slice | Gyro | InFront
-type State = Hello | Alive | Woken | Asleep | Open | NoStill | Trouble | Pose
-type FromPi = Around | State | Speaking | Update | Charge | Wheels | Pong
+type State = Woken | Asleep | Open | NoStill | Trouble | Pose
+# What the Pi may tell once it's connected, apart from sound and pictures
+type News = Around | State | Speaking | Update | Charge | Wheels | Pong
+type FromPi = Hello | Alive | News
 type Saying = Speak | Voice | SpeakEnd | Hush
 # What the Mac may ask
 type Head = Eyes | Still | Look | Move
@@ -612,27 +623,29 @@ type Wish = Stay | Sleep | Head | Saying | Updates | Counted | Driving | Allow |
 type FromMac = Welcome | Refused | Alive | Ping | Wish
 type Message = FromPi | FromMac | Sound | Chunk | Permit | Devices
 
+
+def _classes(union: Any) -> tuple[type, ...]:
+    if isinstance(union, TypeAliasType):
+        return _classes(union.__value__)
+    if get_origin(union) is UnionType or isinstance(union, UnionType):
+        return tuple(c for part in get_args(union) for c in _classes(part))
+    return (union,)
+
+
+_WISHES, _NEWS = _classes(Wish), _classes(News)
+
+
+def is_wish(m: Message) -> TypeIs[Wish]:
+    return isinstance(m, _WISHES)
+
+
+def is_news(m: Message) -> TypeIs[News]:
+    return isinstance(m, _NEWS)
+
+
 SOUND, VIDEO, STILL, VOICE, LIDAR, GYRO, DEPTH = 64, 65, 66, 67, 68, 69, 70
 KINDS: dict[int, Any] = {  # those that are JSON
-    c.kind: c
-    for c in (
-        *(
-            Ping,
-            Pong,
-            Hello,
-            Welcome,
-            Refused,
-            Alive,
-            Woken,
-            Asleep,
-            Open,
-            NoStill,
-            Trouble,
-        ),
-        *(Pose, Stay, Sleep, Eyes, Still, Look, Move),
-        *(Speaking, Speak, SpeakEnd, Hush, Update, Updates, Charge, Counted),
-        *(Wheels, Drive, Arm, Clear, Allow, Claude, Permit, Devices),
-    )
+    c.kind: c for c in _classes(Message) if hasattr(c, "kind")
 }
 _PICTURE = struct.Struct("<I")  # its number, ahead of the bytes
 _LAST, _LEFT = 1, 2  # flags of a picture

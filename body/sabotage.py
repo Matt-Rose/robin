@@ -20,6 +20,7 @@ from cores import side_by_side
 ROOT = Path(__file__).resolve().parent.parent
 KEPT = ROOT / "body/noticed.json"  # which test noticed each rule the last time
 GATE, TLS, WIRE, MAC = "gate.py", "tls.py", "wire.py", "mac.py"
+BOARD, LOOKING, LEAVE, REPORTS = "board.py", "looking.py", "leave.py", "reports.py"
 ATTENTION, MAIN = "attention.py", "main.py"
 FACE, NECK, MOUTH = "face.py", "neck.py", "voice.py"
 SOUND, WAKE = "sound.py", "wake.py"
@@ -45,13 +46,23 @@ type Rule = tuple[str, str, str, str]
 
 SABOTAGE: list[Rule] = [
     # the gate's four rules
-    ("sent while asleep", GATE, "a.state is State.ASLEEP or ", ""),
-    ("sent from before his name", GATE, "ASLEEP or taken < a.since:", "ASLEEP:"),
+    (
+        "sent while asleep",
+        GATE,
+        "        if not may(taken):  # 1\n            return Verdict.DROP\n",
+        "",
+    ),
+    (
+        "sent from before his name",
+        ATTENTION,
+        "self.state is State.AWAKE and taken >= self.since",
+        "self.state is State.AWAKE",
+    ),
     (
         "held words not kept",
         GATE,
-        "on its way\n            return Verdict.WAIT",
-        "on its way\n            return Verdict.DROP",
+        "return Verdict.WAIT  # his ears'",
+        "return Verdict.DROP  # his ears'",
     ),
     ("sent without its light", GATE, "if not self._showing(sign):  # 2", "if False:"),
     (
@@ -116,33 +127,48 @@ SABOTAGE: list[Rule] = [
         "pass",
     ),
     ("awake without microphones", MAIN, 'self.attention.sleep("microphones")', "pass"),
-    ("camera left on", MAIN, "if self.showing(Sign.EYES) else None", "or Eye.RIGHT"),
+    (
+        "camera left on",
+        LOOKING,
+        "if self._showing(Sign.EYES) else None",
+        "or Eye.RIGHT",
+    ),
     (
         "eyes stay open while asleep",
-        MAIN,
-        "if not may or self._video in missing:",
-        "if self._video in missing:",
+        LOOKING,
+        "if not may or self.video in missing:",
+        "if self.video in missing:",
     ),
     (
         "camera runs before its light",
-        MAIN,
-        "self._video if self.showing(Sign.EYES) else None",
-        "self._video",
+        LOOKING,
+        "self.video if self._showing(Sign.EYES) else None",
+        "self.video",
     ),
-    ("still taken before its light", MAIN, "elif self.showing(sign):", "elif True:"),
-    ("still waits for ever", MAIN, "now - self._still_at > STILL", "False"),
+    (
+        "still taken before its light",
+        LOOKING,
+        "elif self._showing(sign):",
+        "elif True:",
+    ),
+    ("still waits for ever", LOOKING, "now - self._asked > LONGEST", "False"),
     ("sound sent twice", MAIN, "if piece.taken > self._offered:", "if True:"),
-    ("a late still answers", MAIN, "and p.taken >= self._still_from", ""),
-    ("a still's camera left on", MAIN, "self._cameras.give_up()", "pass"),
+    ("a late still answers", LOOKING, "and p.taken >= self._began", ""),
+    ("a still's camera left on", LOOKING, "self._cameras.give_up()", "pass"),
     (
         "a nap goes untold",
         MAIN,
         "state is State.AWAKE and slept != self.attention.slept",
         "state is State.AWAKE and now is not State.AWAKE",
     ),
-    ("eyes open across a nap", MAIN, "may = False  # for this once", "pass  #"),
-    ("silent head untold", MAIN, "now - self._head_at > HEAD", "False"),
-    ("deaf head untold", MAIN, "and s.state is not Head.NO_PI", ""),
+    ("eyes open across a nap", LOOKING, "may = False  # for this once", "pass  #"),
+    (
+        "silent head untold",
+        BOARD,
+        "return self.here and self._clock() - self.heard <= SILENT",
+        "return self.here",
+    ),
+    ("deaf head untold", BOARD, "and s.state is not State.NO_PI", ""),
     ("stops without hanging up", MAIN, 'body.gate.hang_up("stopping")', "pass"),
     (
         "deadman not told first",
@@ -176,7 +202,7 @@ SABOTAGE: list[Rule] = [
     ("a look shows trouble", FACE, "_not_amber(_colour(x))", "_colour(x)"),
     ("trouble like the board's", FACE, "if i in (1, 4) else", "if i == 2 else"),
     ("mouth lit while asleep", FACE, "Sign.EARS not in signs and not", "not"),
-    ("trouble not shown", MAIN, "                self._shown,\n", ""),
+    ("trouble not shown", MAIN, "            self._shown,\n", ""),
     ("trouble shown for ever", MAIN, "now < self._away_until", "self._away_until > 0"),
     (
         "silent when called without the Mac",
@@ -200,7 +226,7 @@ SABOTAGE: list[Rule] = [
         "self._target = None  # anything",
         "pass  # anything",
     ),
-    ("the Mac refuses a message", MAC, " | Pose():", ":"),
+    ("the Mac refuses a message", MAC, "case _ if is_news(m):", "case Speaking():"),
     (
         "goes back after a grab",
         NECK,
@@ -233,7 +259,7 @@ SABOTAGE: list[Rule] = [
         "        if rest:\n            self._target = None\n",
         "",
     ),
-    ("a grab goes untold", MAIN, "trusted, self._neck.moved)", "trusted, False)"),
+    ("a grab goes untold", REPORTS, "board.sure, moved)", "board.sure, False)"),
     ("a call isn't another try", MAIN, "self._neck.woken()", "pass"),
     # the messages
     ("endless numbers", WIRE, " and math.isfinite(x):", ":"),
@@ -247,8 +273,8 @@ SABOTAGE: list[Rule] = [
     (
         "a second user of the connection",
         MAIN,
-        "from robin.body.shape import MM\n",
-        "from robin.body.shape import MM\nfrom robin.body.tls import Dialler\n",
+        "from robin.body.symptoms import (\n",
+        "from robin.body.tls import Dialler\nfrom robin.body.symptoms import (\n",
     ),
     (
         "the gate opens one itself",
@@ -319,14 +345,14 @@ SABOTAGE: list[Rule] = [
     (
         "the mac isn't told",
         MAIN,
-        "            self.gate.tell(said)\n",
-        "            pass\n",
+        "            *self._mouth.news(),\n",
+        "",
     ),
     (
         "his mouth stays shut",
         MAIN,
-        "                self._mouth.loudness,\n",
-        "                0,\n",
+        "            self._mouth.loudness,\n",
+        "            0,\n",
     ),
     (
         "gone before it has begun",
@@ -665,7 +691,7 @@ SABOTAGE: list[Rule] = [
         "if silent or f is not None",
         "if f is not None",
     ),
-    ("light cut by the restart", MAIN, "now < self._opened + LISTEN", "False"),
+    ("light cut by the restart", BOARD, "now >= self._found + LISTEN", "True"),
     ("a card half locked", UPDATE, "mounts, re.M):\n", "mounts) and False:\n"),
     ("a bad one not held", VERSIONS, 'if now - b["at"] >= BACK and', "if False and"),
     ("a fresh card tells nothing", VERSIONS, 'u.card != b["card"]', "False"),
@@ -778,10 +804,10 @@ SABOTAGE: list[Rule] = [
     (
         "a silent head not told",
         MAIN,
-        'found.there.add((HEAD_PART, "", "no answer"))',
+        'found.there.add((HEAD, "", "no answer"))',
         "pass",
     ),
-    ("the neck not looked at", MAIN, "look_at_neck(self._status, found)", "pass"),
+    ("the neck not looked at", MAIN, "look_at_neck(self._board.status, found)", "pass"),
     (
         "the neck well when the head's silent",
         MAIN,
@@ -1319,51 +1345,51 @@ SABOTAGE: list[Rule] = [
     ("the light on his back stays green", DRIVE, "mac=REPORTS[m.mac]", "mac=Report.OK"),
     (
         "drives in the dark",
-        MAIN,
-        'return "" if self.showing(Sign.EYES) else DARK',
+        LEAVE,
+        'return "" if self._showing(Sign.EYES) else DARK',
         'return ""',
     ),
     (
         "drives without an adult's word",
-        MAIN,
-        'return "" if self._allowed else',
+        LEAVE,
+        'return "" if self.allowed else',
         'return "" if True else',
     ),
-    ("drives on a flat battery", MAIN, "if not self.battery.may_drive:", "if False:"),
+    ("drives on a flat battery", LEAVE, "if not self._battery.may_drive:", "if False:"),
     (
         "isn't told that he's asleep",
-        MAIN,
-        "if not self.attention.looking:\n            return",
+        LEAVE,
+        "if not self._attention.looking:\n            return",
         "if False:\n            return",
     ),
     (
         "isn't told of an update",
-        MAIN,
+        LEAVE,
         'if self._updating.busy:\n            return "an',
         'if False:\n            return "an',
     ),
     (
         "orders go before the permit",
-        MAIN,
-        "        if now >= self._permit_at or self._waits != was:",
+        LEAVE,
+        "        if now >= self._tell_at or self.waits != was:",
         "        for m in orders:\n            link.say(m)\n        orders = []\n"
-        "        if now >= self._permit_at or self._waits != was:",
+        "        if now >= self._tell_at or self.waits != was:",
     ),
     (
         "the Mac hears too seldom",
-        MAIN,
+        REPORTS,
         "ROLLING, STANDING = 0.05, 0.5",
         "ROLLING, STANDING = 0.2, 0.5",
     ),
     (
         "a stop isn't told at once",
-        MAIN,
+        REPORTS,
         "return w.state, w.waits, w.stop, w.because, w.needs",
         "return 0",
     ),
     (
         "a locked relay isn't explained",
-        MAIN,
+        REPORTS,
         "Hazard.RELAY_LOCKED in s.hazards | s.causes:",
         "False:",
     ),
@@ -1418,7 +1444,7 @@ SABOTAGE: list[Rule] = [
     ),
     (
         "claude is said once",
-        MAIN,
+        LEAVE,
         "self._claude if now < self._claude_until else None",
         "None",
     ),
@@ -1464,11 +1490,16 @@ SABOTAGE: list[Rule] = [
     (
         "being out opens his ears",
         GATE,
-        "elif a.state is State.ASLEEP or taken < a.since:",
-        "elif not a.may_see(taken):",
+        "may = a.may_hear if sign is Sign.EARS else a.may_see",
+        "may = a.may_see",
     ),
     ("sent from before he went out", ATTENTION, " and taken >= self._out_since", ""),
-    ("pictures while he's neither", GATE, "if not a.may_see(taken):", "if 0:"),
+    (
+        "pictures while he's neither",
+        ATTENTION,
+        "return self.may_hear(taken) or self.out and taken >= self._out_since",
+        "return True",
+    ),
     (
         "he can't set off by himself",
         ATTENTION,
@@ -1515,8 +1546,8 @@ SABOTAGE: list[Rule] = [
     (
         "a silent head leaves him out",
         MAIN,
-        "head = self._link is not None and now - self._head_at <= HEAD",
-        "head = self._link is not None",
+        "self._leave.go_out(self._board.answers and",
+        "self._leave.go_out(self._board.here and",
     ),
     (
         "lost while he's out, he doesn't show it",
@@ -1524,17 +1555,27 @@ SABOTAGE: list[Rule] = [
         "if self.attention.state is not State.ASLEEP or self.attention.out:",
         "if self.attention.state is not State.ASLEEP:",
     ),
-    ("a stop can't keep him in", MAIN, "wants and state is not Safe.STOPPED", "wants"),
+    (
+        "a stop can't keep him in",
+        LEAVE,
+        "asked and state is not State.STOPPED",
+        "asked",
+    ),
     (
         "standing counts as driving",
-        MAIN,
+        LEAVE,
         "moving=speed > MOVING",
         "moving=True",
     ),
-    ("an old request sends him out", MAIN, "0 <= now - m.seen <= LASTS", "True"),
+    (
+        "an old request sends him out",
+        LEAVE,
+        "0 <= self._clock() - m.seen <= LASTS",
+        "True",
+    ),
     (
         "asking for no speed sends him out",
-        MAIN,
+        LEAVE,
         "if isinstance(m, Drive) and (m.speed or m.turn):",
         "if isinstance(m, Drive):",
     ),
@@ -1747,7 +1788,7 @@ SABOTAGE: list[Rule] = [
     (
         "his eyes can't close while it turns",
         MAIN,
-        "if self._video or awake and isinstance(reading, Gyro):",
+        "if self._looking.video or awake and isinstance(reading, Gyro):",
         "if 1:",
     ),
     (
@@ -2092,7 +2133,7 @@ SABOTAGE: list[Rule] = [
         "Pong(m.number, now, self.signal)",
         "Pong(m.number, now, None)",
     ),
-    ("a pose says when it was sent", MAIN, "Pose(self._head_at,", "Pose(now,"),
+    ("a pose says when it was sent", REPORTS, "Pose(board.heard,", "Pose(now,"),
     (
         "what a ping asks for waits for a tick",
         GATE,

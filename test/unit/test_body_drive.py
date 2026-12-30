@@ -9,7 +9,7 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
-from body_sim import World
+from body_sim import World, made
 from room import Room, Wall
 from safety_sim import Robot, cfg
 
@@ -851,6 +851,19 @@ def test_his_name_opens_his_ears_while_hes_out() -> None:
     w.run(1500)
     assert w.got(Woken) and w.got(Sound) and Sign.EARS in w.visible
     assert pico(w).speed > 100 and not w.wrong
+
+
+def test_what_was_said_before_his_name_stays_here_though_he_was_out_then() -> None:
+    """Being out is enough for a picture from that moment, but not for a sound."""
+    w = out()
+    w.say_name()
+    w.run(700)
+    before = w.names[0] - 0.5
+    w.body.gate.offer(Sound(made(before, 640), before))
+    w.body.gate.flush()
+    w.run(500)
+    assert w.got(Sound) and min(s.taken for s in w.got(Sound)) >= w.names[0]
+    assert not w.wrong
 
 
 def test_he_holds_his_head_up_while_hes_out() -> None:

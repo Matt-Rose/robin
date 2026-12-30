@@ -1123,7 +1123,7 @@ What he's like, and whom he lives with, come from a folder outside this reposito
 
 ## What the Pi needs from this program
 
-From `body/README.md`, "What order 14 must do", and where each is met:
+From `body/README.md`, "What the Mac must do", and where each is met:
 
 | It must | How |
 |---|---|

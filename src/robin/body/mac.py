@@ -1,4 +1,4 @@
-"""The Mac's end of the connection, for the agent (work order 14). Never on the Pi.
+"""The Mac's end of the connection. Never on the Pi.
 
     async with Mac(me, {"robin-1": Path("robin-1.pem")}, port=4747) as mac:
         body = await mac.next()             # one that has called, and shown who it is
@@ -8,8 +8,7 @@
         # here the body has gone: wait for it to call again
 
 Sound arrives in order and is never dropped. Video that nobody has read is replaced by
-the newest. What the agent must do in return is in body/README.md,
-"What order 14 must do".
+the newest. What the Mac must do in return is in body/README.md, "What the Mac must do".
 """
 
 import asyncio
@@ -25,52 +24,24 @@ from robin.body.wire import (
     GREETING,
     SILENCE,
     Alive,
-    Asleep,
     BadMessage,
     Channel,
-    Charge,
     Chunk,
     Decoder,
-    Gyro,
     Hello,
-    InFront,
     Message,
-    NoStill,
-    Open,
+    News,
     Ping,
-    Pong,
-    Pose,
     Refused,
-    Slice,
     Sound,
-    Speaking,
-    Trouble,
-    Update,
     Welcome,
     Wheels,
     Wish,
-    Woken,
     encode,
+    is_news,
 )
 
-type Event = (
-    Pong
-    | Woken
-    | Asleep
-    | Open
-    | NoStill
-    | Trouble
-    | Pose
-    | Speaking
-    | Update
-    | Charge
-    | Wheels
-    | Slice
-    | Gyro
-    | InFront
-    | Sound
-    | Picture
-)
+type Event = News | Sound | Picture
 
 
 class Assembler:
@@ -130,14 +101,12 @@ class Connected:
             case Chunk():
                 if p := self._pictures.add(m):
                     self._add(p)
-            case Woken() | Asleep() | Open() | NoStill() | Trouble() | Pose():
-                self._add(m)
-            case Sound() | Speaking() | Update() | Charge() | Pong():
-                self._add(m)
-            case Slice() | Gyro() | InFront():
-                self._add(m)
             case Wheels():
                 self.seen = m.at
+                self._add(m)
+            case Sound():
+                self._add(m)
+            case _ if is_news(m):
                 self._add(m)
             case Alive():
                 pass

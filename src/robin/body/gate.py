@@ -30,43 +30,27 @@ from robin.body.wire import (
     MORE,
     SILENCE,
     Alive,
-    Allow,
-    Arm,
     Around,
     BadMessage,
     Channel,
     Chunk,
-    Claude,
-    Clear,
-    Counted,
     Decoder,
-    Drive,
     Eye,
-    Eyes,
     FromPi,
     Gyro,
     Hello,
-    Hush,
     InFront,
-    Look,
     Message,
-    Move,
     NoStill,
     Ping,
     Pong,
     Refused,
-    Sleep,
     Slice,
     Sound,
-    Speak,
-    SpeakEnd,
-    Stay,
-    Still,
-    Updates,
-    Voice,
     Welcome,
     Wish,
     encode,
+    is_wish,
 )
 from robin.head_link import Sign
 
@@ -106,6 +90,13 @@ class Pipe(Interface):
 type Dial = Callable[[Channel], Pipe | None]  # None: the Mac's address isn't known yet
 
 
+def light_of(eye: Eye, still: bool) -> Sign:
+    """What people must be able to see while a picture is taken and sent."""
+    if not still:
+        return Sign.EYES
+    return Sign.STILL_LEFT if eye is Eye.LEFT else Sign.STILL_RIGHT
+
+
 @dataclass(frozen=True)
 class Picture:
     jpeg: bytes
@@ -115,9 +106,7 @@ class Picture:
 
     @property
     def sign(self) -> Sign:
-        if not self.still:
-            return Sign.EYES
-        return Sign.STILL_LEFT if self.eye is Eye.LEFT else Sign.STILL_RIGHT
+        return light_of(self.eye, self.still)
 
 
 class Verdict(Enum):
@@ -282,13 +271,7 @@ class Gate:
                         else:
                             pong = Pong(m.number, now, self.signal)
                             line.send(encode(pong, now), now)
-                    case Stay() | Sleep() | Eyes() | Still() | Look() | Move():
-                        found.append(m)
-                    case (
-                        Speak() | Voice() | SpeakEnd() | Hush() | Updates() | Counted()
-                    ):
-                        found.append(m)
-                    case Drive() | Arm() | Clear() | Allow() | Claude():
+                    case _ if is_wish(m):
                         found.append(m)
                     case _:
                         self.hang_up("the Mac sent something that only the Pi may")
@@ -369,13 +352,11 @@ class Gate:
     def _verdict(self, sign: Sign, taken: float, size: int, line: Line) -> Verdict:
         """May this leave, at this moment? The numbers are the design's."""
         a = self._attention
-        if sign is not Sign.EARS:  # 1
-            if not a.may_see(taken):
-                return Verdict.DROP
-        elif a.state is State.ASLEEP or taken < a.since:
+        if sign is Sign.EARS and a.state is State.WAKING and taken >= a.since:
+            return Verdict.WAIT  # his ears' light is still on its way
+        may = a.may_hear if sign is Sign.EARS else a.may_see
+        if not may(taken):  # 1
             return Verdict.DROP
-        elif a.state is State.WAKING:  # his ears' light is still on its way
-            return Verdict.WAIT
         if not self._showing(sign):  # 2
             return Verdict.DROP
         if sign is not Sign.EARS and taken < self._lit[sign]:  # 3

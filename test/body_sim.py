@@ -33,12 +33,13 @@ from safety_sim import Robot
 from speaker_sim import SimSpeaker
 
 from robin.body.around import Fitted, Sensors
+from robin.body.devices import Heard
 from robin.body.drive import Program
 from robin.body.face import amber
 from robin.body.gate import Picture
 from robin.body.health import Reading
 from robin.body.mac import Assembler
-from robin.body.main import Body, Heard
+from robin.body.main import Body
 from robin.body.reins import Reins
 from robin.body.tls import Identity
 from robin.body.update import Answer, Found

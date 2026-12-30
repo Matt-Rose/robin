@@ -17,7 +17,7 @@ from typing import Any, Protocol as Interface
 
 import numpy as np
 
-from robin.body.main import Heard
+from robin.body.devices import Heard
 from robin.body.sound import Talking
 from robin.body.wire import PIECE, Sound
 

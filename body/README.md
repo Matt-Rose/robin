@@ -28,7 +28,7 @@ that a test notices. *Guess* marks a number that waits for the bench, and *maker
 
 | The Pi | The Mac |
 |---|---|
-| Listens for his name, and nothing else, until it hears it | Turns speech into text, thinks, makes his voice (order 14) |
+| Listens for his name, and nothing else, until it hears it | Turns speech into text, thinks, makes his voice |
 | Decides whether sound or a picture may leave, piece by piece | Asks for eyes, a still or more time. Can't open the ears |
 | Draws the face from a description of a look, and blinks | Chooses the look |
 | Passes on where to turn the head, and handles being grabbed | Chooses where to look |
@@ -190,7 +190,7 @@ tell what's late. If the Wi-Fi where he'll live does this often, there's somethi
 | Wi-Fi to the Pi | 10 | *guess* |
 | Waiting for 60 ms of voice before starting, against Wi-Fi hiccups | 60 | chosen |
 | The sound card's own queue, and the chip | 40 | *guess* |
-| **Total** | **1,945** | This side 195, order 14 1,750 |
+| **Total** | **1,945** | The Pi 195, the Mac 1,750 |
 
 - **The Pi's part is small.** Order 14's figures only divide up what's left, and it should replace them.
 - **The wait needn't look like one.** His face can change as soon as the Mac thinks that they've finished, about 0.6 s in.
@@ -204,7 +204,7 @@ tell what's late. If the Wi-Fi where he'll live does this often, there's somethi
 - **His name, `hush`, or losing the microphone board stops him at once,** and everything still waiting is forgotten. The Mac hears how
   much of each sentence was heard, and always hears that his name was said. Only the Mac can keep back a sentence that it hasn't sent yet.
   If the Mac goes, he finishes what has come, and the next Mac to answer hears nothing about that.
-- **At most 60 s may wait to be said.** More, and he gives it all up. So order 14 sends at about the speed of talking.
+- **At most 60 s may wait to be said.** More, and he gives it all up. So the Mac sends at about the speed of talking.
 - **He can speak while asleep.** Nothing leaves the Pi for that, so it needs no light.
 
 ## Hearing
@@ -270,7 +270,7 @@ that passes. That number then replaces `SURE` in `wake.py`. It wants 20 recordin
 
 1. The chip removes his voice from what the microphones hear (maker). It has to learn the room first, so his
    first words after starting may leak through.
-2. While he speaks, sound sent to the Mac is marked `while_speaking`, so that order 14 can doubt it.
+2. While he speaks, sound sent to the Mac is marked `while_speaking`, so that the Mac can doubt it.
 3. If someone says "Hello Robin" while he's talking, the Pi stops his voice at once, without asking the Mac. The Mac marks a
    sentence that has his name in it (`named` in `speak`), and the Pi ignores the wake word during that one, and for 0.3 s after.
 4. **The test:** he talks for 10 minutes at normal loudness in a quiet room. If the Mac makes more than one word
@@ -827,7 +827,7 @@ packages, a 665 MB download. It hasn't been run.
 - **Each answer prints its delay:** from the end of your sentence to his first sound, and how much of that was this side.
   When you stop it with `q`, it compares them with the 0.25 s and 0.4 s under "Delay".
 - **macOS shows its microphone dot all the time,** because he always listens for his name. The camera is open only while his eyes are.
-- **For order 14:** `pixi run fake-body --port N --keys DIR` calls a Mac end that's already running on this machine. The
+- **For work on the Mac's side:** `pixi run fake-body --port N --keys DIR` calls a Mac end that's already running on this machine. The
   first run makes the certificates in `DIR`: `mac.*` for the Mac end, `robin-1.pem` for it to know the body by. It never replaces one that's there. Not inside this repository.
 - **What it can't tell you:** how the real lights look, how well his voice is removed from what he hears, and the real
   delays. A pulled network is a little kinder here, because this Mac takes in what was already on its way.
@@ -858,7 +858,7 @@ For the tests of all of him together (orders 68 and 69), and for any other. All 
 
 ## How it's tested without hardware
 
-**A fake body, first,** because order 14 can use it straight away. It's the real program, with the simulated head
+**A fake body, first,** because the Mac's side can use it straight away. It's the real program, with the simulated head
 (`test/head_sim.py`, which runs the board's real code). Only the devices are different:
 
 - **Scripted,** for tests: made-up sound and pictures, a wake word on cue, a network that drops and delays. It runs
@@ -881,7 +881,7 @@ For the tests of all of him together (orders 68 and 69), and for any other. All 
 | Driving | All of it, against the safety controller's real decisions, with 3,000 random runs | How late the Wi-Fi is, how soon he stops, the real port |
 | Card and updates | Started in an emulator, with the power cut at random times, idle and in an update | The Pi's own starting, its devices, and how long an update takes there |
 
-## What order 14 must do
+## What the Mac must do
 
 - Say `stay` at least every 30 s, and only while there's a conversation.
 - **Only stills go to Claude, never a frame of video.** The Pi can't see what the Mac does with one, and the white light
@@ -905,7 +905,7 @@ For the tests of all of him together (orders 68 and 69), and for any other. All 
 | Where | What |
 |---|---|
 | `src/robin/body/wire.py` | The messages, used by both sides. Each order adds its own |
-| `src/robin/body/mac.py` | The Mac's end of the connection, for order 14 |
+| `src/robin/body/mac.py` | The Mac's end of the connection. Only for the Mac |
 | `src/robin/body/gate.py` | The one way out: what may leave, and when |
 | `src/robin/body/tls.py` | The encrypted connection that it leaves by |
 | `src/robin/body/attention.py` | Asleep, waking, awake. No I/O |
@@ -919,7 +919,12 @@ For the tests of all of him together (orders 68 and 69), and for any other. All 
 | `src/robin/body/faults.py` | The list of what's wrong with him. Only for the Mac |
 | `src/robin/body/health.py` | The Pi's own heat, fan, supply and Wi-Fi |
 | `src/robin/body/wifi.py` | Where is his Wi-Fi good enough? Only for the Mac |
-| `src/robin/body/main.py` | Joins them |
+| `src/robin/body/main.py` | Joins them: the list of what happens in each round of the loop |
+| `src/robin/body/devices.py` | What the loop asks of his microphones and cameras |
+| `src/robin/body/board.py` | The head's board: found, heard and told |
+| `src/robin/body/looking.py` | Which camera may run, and what becomes of a still |
+| `src/robin/body/leave.py` | May he drive? Tells the other program |
+| `src/robin/body/reports.py` | What the Mac is told of his wheels and head, and how often. No I/O |
 | `src/robin/body/drive.py` | The other program: it alone has the safety controller's port |
 | `src/robin/body/around.py` | The lidar and the gyro, in the driving program |
 | `src/robin/body/lidar.py`, `gyro.py`, `pins.py` | What each one says and is told. No I/O. The Pi's own pins |

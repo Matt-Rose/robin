@@ -7,7 +7,7 @@ from collections import deque
 import pytest
 from body_sim import World
 
-from robin.body.main import Heard
+from robin.body.devices import Heard
 from robin.body.wake import BACK, MOST, STUCK, Ears
 from robin.body.wire import (
     PIECE,

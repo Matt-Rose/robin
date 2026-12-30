@@ -312,6 +312,8 @@ ONLY = {
         "robin.body.tls",  # it hands the connection to the gate, and nobody else may
     },
     "main.py": {SAFETY},
+    "leave.py": {SAFETY},
+    "reports.py": {SAFETY},
     "symptoms.py": {SAFETY},
     "battery.py": {SAFETY},
     "wire.py": {SAFETY},  # for how it says what's in front of him, and no more
@@ -343,7 +345,7 @@ ONLY = {
 OURS = {
     *"around attention battery eyes face gate goodbye gyro health lidar main".split(),
     *"neck braking pins reins shape sound symptoms update v4l2 voice wake wire".split(),
-    "wired",
+    *"board devices leave looking reports wired".split(),
 }
 FORBIDDEN = {"__import__", "eval", "exec", "compile", "open", "globals", "getattr"}
 
