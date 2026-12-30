@@ -8,9 +8,10 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
-from fake_body import NAME, Cable, Fake, keys
+from fake_body import Fake, keys
 from fake_cameras import LooseEyes
 from fake_devices import LooseSoundCard, PretendSound
+from fake_mac import NAME, Cable
 
 from robin.body.mac import Mac
 from robin.body.sound import MAC

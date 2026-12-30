@@ -2118,8 +2118,8 @@ SABOTAGE: list[Rule] = [
     (
         "a shared fault now and then is broken",
         FAULTS,
-        "        and w.sure is sure\n",
-        "",
+        "in g.needs and w.sure is sure and",
+        "in g.needs and",
     ),
     (
         "a ping may ask for anything",
@@ -2144,8 +2144,8 @@ SABOTAGE: list[Rule] = [
     (
         "a supply hides every fault of its parts",
         FAULTS,
-        "if w.part == part and SEEN[what] in w.seen",
-        "if w.part == part",
+        "if (w.part, w.what) in g.also]",
+        "if w.part in {part for part, _ in g.also}]",
     ),
     (
         "he can't do what works again",

@@ -26,9 +26,8 @@ from pathlib import Path
 from typing import Any
 
 FIRST = float(os.environ.get("ROBIN_UPDATE_FIRST", 120))  # s after the start
-EVERY = float(
-    os.environ.get("ROBIN_UPDATE_EVERY", 86400)
-)  # s from one look to the next
+# s from one look to the next
+EVERY = float(os.environ.get("ROBIN_UPDATE_EVERY", 86400))
 AGAIN = 600.0  # s until the next try, when the card couldn't be unlocked
 RETRY = min(60.0, EVERY)  # s until the next, when it couldn't look
 FRESH = 2.0  # s for which "begin" counts
@@ -44,10 +43,9 @@ BOOT = Path("/boot/firmware")
 KEPT = CARD / "var/lib/robin-update"  # on the card, and so only written while unlocked
 PINS = Path("/etc/apt/preferences.d/robin-held")
 DEBS = Path("/var/cache/apt/archives")
-OLD = (
-    CARD / "opt/robin.new"
-)  # after the swap, the old program. It runs until the restart,
-# so the next update removes it
+# Where a new program is unpacked. After the swap it's the old one, which runs until the
+# restart, so the next update removes it.
+OLD = CARD / "opt/robin.new"
 # From body-deploy: the checksum of program.<checksum>, a space, and the version. It
 # comes last, in one piece.
 VERSION = RUN / "program.version"

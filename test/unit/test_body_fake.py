@@ -10,9 +10,11 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
-from fake_body import NAME, Fake, LiveWheels, MacSide, Screen, higher, keys, summary
+from fake_body import Fake, LiveWheels, keys, summary
 from fake_devices import LooseSoundCard, PretendSound, PretendVideo, Webcam
+from fake_mac import NAME, MacSide, higher
 from fake_room import Room
+from fake_screen import Screen
 
 from robin.body.attention import State
 from robin.body.battery_log import BatteryLog

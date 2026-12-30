@@ -135,7 +135,8 @@ class Group:
         return bool(by_wire) or (part, what) in self.also
 
 
-QUIET = "gone", "no answer", "silent"  # what a part is whose wire or supply has gone
+SAYS_NOTHING = "no answer", "silent"
+QUIET = "gone", *SAYS_NOTHING  # what a part is whose wire or supply has gone
 
 # HARDWARE.md, "What can fail, and what fails together". The biggest first.
 GROUPS = (
@@ -180,9 +181,13 @@ class Wrong:
     since: float  # when it began, as time.time()
     times: int  # how often in the last 30 days
     cannot: str  # "he can't ...". "": it doesn't stop him from doing anything
+    what: str = ""  # `seen` by its name in SEEN, for this file. "": it has none
 
 
-type _Key = tuple[str, str, str]
+_Where = tuple[str, str]  # part, side
+_Key = tuple[str, str, str]  # part, side, what
+_Miss = tuple[int, str, str, int]  # which hour, part, side, how many
+_Release = tuple[float, int]  # when, and how many ms the relay took
 
 
 @dataclass
@@ -198,17 +203,12 @@ class _Kept:
 class _Body:
     run: str = ""
     kept: dict[_Key, _Kept] = field(default_factory=dict[_Key, _Kept])
-    missed: dict[tuple[str, str], int] = field(
-        default_factory=dict[tuple[str, str], int]
-    )  # by the Pi's count since its start
-    misses: list[tuple[int, str, str, int]] = field(
-        default_factory=list[tuple[int, str, str, int]]
-    )  # which hour, part, side, how many
+    # By part and side, and by the Pi's count since its start.
+    missed: dict[_Where, int] = field(default_factory=dict[_Where, int])
+    misses: list[_Miss] = field(default_factory=list[_Miss])
     heard_at: float = 0  # when the Pi last said anything about this
     released: int = 0  # how often the relay has, by the Pi's count since its start
-    releases: list[tuple[float, int]] = field(
-        default_factory=list[tuple[float, int]]
-    )  # when, and how many ms it took
+    releases: list[_Release] = field(default_factory=list[_Release])
 
 
 class Faults:
@@ -242,9 +242,9 @@ class Faults:
         for key, k in b.kept.items():
             if key not in told and key[0] not in m.unsure:
                 k.there = k.carried = False
-        hours = range(
-            int(min(max(b.heard_at, now - m.up), now) // 3600), int(now // 3600) + 1
-        )  # in which these may have been missed. Many, if the Mac was away
+        # In which hours these may have been missed. Many, if the Mac was away.
+        since = min(max(b.heard_at, now - m.up), now)
+        hours = range(int(since // 3600), int(now // 3600) + 1)
         for x in m.missed:
             where = x.part, x.side
             more = x.count - b.missed.get(where, 0)
@@ -297,6 +297,7 @@ class Faults:
                     k.began if k.there else min(lately),
                     sum(t > now - KEEP for t in k.times),
                     CANNOT.get(part, "") if k.there else "",
+                    what,
                 )
             )
         named = {(w.part, w.side) for w in found}
@@ -360,7 +361,7 @@ def _together(found: list[Wrong]) -> list[Wrong]:
             same = [
                 w
                 for w in found
-                if w.part == part and w.sure is sure and SEEN["silent"] in w.seen
+                if w.part == part and w.sure is sure and w.what in SAYS_NOTHING
             ]
             if len(same) < how_many:
                 continue
@@ -383,13 +384,10 @@ def _together(found: list[Wrong]) -> list[Wrong]:
 def _as_one(found: list[Wrong], g: Group, sure: Sure) -> list[Wrong]:
     """`sure`: they're all gone now, or they've all come and gone. One that's gone now
     while the others work is a fault of its own."""
-    quiet = [SEEN[x] for x in QUIET]
     same = [
         w
         for w in found
-        if (w.part, w.side) in g.needs
-        and w.sure is sure
-        and any(x in w.seen for x in quiet)
+        if (w.part, w.side) in g.needs and w.sure is sure and w.what in QUIET
     ]
     if not g.needs <= {(w.part, w.side) for w in same}:
         return found
@@ -398,12 +396,7 @@ def _as_one(found: list[Wrong], g: Group, sure: Sure) -> list[Wrong]:
         seen = f"it keeps coming and going: {g.seen}"
         one = Wrong(g.name, "", seen, sure, since, times, "")
         return [w for w in found if w not in same] + [one]
-    also = [
-        w
-        for w in found
-        for part, what in g.also
-        if w.part == part and SEEN[what] in w.seen
-    ]
+    also = [w for w in found if (w.part, w.what) in g.also]
     one = Wrong(g.name, "", g.seen, sure, since, times, g.cannot)
     return [w for w in found if w not in same and w not in also] + [one]
 

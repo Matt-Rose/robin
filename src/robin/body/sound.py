@@ -87,10 +87,8 @@ class SoundCard:
         self._block = (0.0, 0, 0)
         self._played = 0
         self._called = [0.0, 0.0]  # when the library last called _hear, and _fill
-        self._level, self._moved = (
-            0,
-            0.0,
-        )  # the last rough sample, and when they changed
+        # The last rough sample, and when they last changed
+        self._level, self._moved = 0, 0.0
         self.trouble = ""  # why it couldn't be opened
         self._streams: list[Any] = []
         self._over = threading.Event()

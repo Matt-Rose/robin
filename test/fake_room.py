@@ -7,9 +7,10 @@ from collections import deque
 from collections.abc import Callable
 from pathlib import Path
 
-from fake_body import Fake, LiveWheels, MacSide, keys
+from fake_body import Fake, LiveWheels, keys
 from fake_cameras import LooseEyes
 from fake_devices import LooseSoundCard, PretendSound
+from fake_mac import MacSide
 
 from robin.body.sound import BOARD
 from robin.body.wake import Spotter

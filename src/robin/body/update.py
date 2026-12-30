@@ -151,9 +151,8 @@ class Updating:
         if not asleep:
             self._asleep = now
         if now >= self._not_before:
-            self._why = (
-                ""  # it's tried again, so the Mac hears that it's about to begin
-            )
+            # It's tried again, so the Mac hears that it's about to begin.
+            self._why = ""
         looked = now >= self._look_at
         if looked:
             self._look_at = now + (EVERY if self._given == math.inf else EVERY / 10)

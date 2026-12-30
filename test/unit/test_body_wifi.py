@@ -9,9 +9,10 @@ from collections.abc import Callable
 from pathlib import Path
 
 import pytest
-from fake_body import NAME, Cable, Fake, keys
+from fake_body import Fake, keys
 from fake_cameras import LooseEyes
 from fake_devices import LooseSoundCard, PretendSound
+from fake_mac import NAME, Cable
 
 from robin.body import wifi
 from robin.body.mac import Mac
@@ -55,7 +56,7 @@ class Air(Cable):
 
 
 class Phone:
-    """Instead of fake_body's MacSide: only the port to call."""
+    """Instead of fake_mac's MacSide: only the port to call."""
 
     pulled = blocked = False
 

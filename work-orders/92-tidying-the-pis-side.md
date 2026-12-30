@@ -49,6 +49,18 @@ Change what he does, or a number. Mend a fault in the same commit as a move: it 
 
 ## Notes
 
+**Read, all of his files, and what was found:**
+
+- **`faults.py`: changed.** It decided what goes together by looking for the sentences that people read, so rewording one could have broken it. It now goes by the symptom's own name.
+- **`test/fake_body.py`: divided,** like `body_sim.py`. The network and the parrot are in `fake_mac.py`, and his face in the terminal in `fake_screen.py`.
+- **`neck.py`, `sound.py`, `update.py`, `voice.py`, `wire.py`, `updater.py`: only comments,** which the formatter had split over several lines.
+- **`body/README.md`:** its status was from order 23, it didn't say that the delay's target was missed, and its table lacked eight files.
+- **Left alone, because they read well as they are:** `symptoms.py`, `face.py`, `eyes.py`, `wake.py`, `drive.py`, and what `sound.py`, `voice.py`, `neck.py`, `update.py` and `updater.py` do. `updater.py` stays one file of 600 lines, because it has to run by itself from the card. `wired.py` is long, but it's one check after another, in the order in which a person does them. `sabotage.py` is a list.
+
+**A mistake of this order's first move, mended in a commit of its own:** `body-sabotage` begins with a row that breaks nothing, to see that the tests pass. It "replaced" `import ssl` in `gate.py`, which had moved to `tls.py`. So that row failed from cd7afb8 on. It didn't hide anything: each broken rule was still tried.
+
+**The rewrite of the gate's verdict lost a broken rule's only witness.** "Being out opens his ears" had been noticed by luck, in another rule's test. It has a test of its own now.
+
 ## Outcome
 
 ## Verdict

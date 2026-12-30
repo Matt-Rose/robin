@@ -58,17 +58,14 @@ class Mouth:
         self._open: _Sentence | None = None  # the one that `add` belongs to
         self._waiting = bytearray()  # not given to the speaker yet
         self._given = 0  # samples
-        self._ahead: deque[tuple[int, bytes]] = (
-            deque()
-        )  # what's to be heard, and its end
+        # What's to be heard: where it ends, and the sound
+        self._ahead: deque[tuple[int, bytes]] = deque()
         self._played = 0  # the last that the speaker said
         self._news: list[Speaking] = []
         self._from = self._to = -math.inf  # when he last made a sound
         self.said = 0  # sentences that he has been given, ever
-        self._naming = (
-            -math.inf,
-            -math.inf,
-        )  # when he last said his own name
+        # When he last said his own name: from, and until
+        self._naming = -math.inf, -math.inf
         self.loudness = 0.0  # of what's heard now, 0 to 1
 
     # ---- what the Mac says ----

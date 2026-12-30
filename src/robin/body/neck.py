@@ -103,9 +103,8 @@ class Neck:
 
     def _look(self, s: Status, now: float) -> None:
         if s.uptime_ms < self._uptime:
-            self._target = (
-                None  # it restarted, and may have been moved while it was limp
-            )
+            # It restarted, and may have been moved while it was limp.
+            self._target = None
         self._uptime = s.uptime_ms
         moves = (abs(a - b) for a, b in zip(s.angle, self._still_at, strict=True))
         if max(moves) > MOVED:

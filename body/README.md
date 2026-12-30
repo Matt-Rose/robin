@@ -4,13 +4,11 @@ The program on the body's Raspberry Pi 5. It lets the agent on the Mac hear, spe
 decides when sound and pictures may leave. A second, small program passes on where to drive, and the safety controller
 decides whether the wheels may turn.
 
-**Status: the design is approved, and its core, face, neck the way his voice takes, his ears and the wake word are built, in simulation** (work orders 20 to 23).
-Nothing has run on a Pi.
+**Status: all of it is built, in simulation. Nothing has run on a Pi.**
 
-- **Built:** when he listens, the gate, the connection and both its ends, going quiet when something goes away, his face, and
+- **Built:** when he listens, the gate, the connection and both its ends, going quiet when something goes away, his face,
   how he holds his head, and saying what the Mac gives him to say. It runs against the head controller's real decisions and over real TLS on a Mac.
-- **Built, but not tried live:** the fake body to talk to ("Trying him on a Mac"). It works with made-up devices, and order 22
-  closed on that. Nobody has talked to it yet through a real microphone and camera, so whether those work, and the delay with them, are still unknown.
+- **Built, but not tried live:** the fake body to talk to ("Trying him on a Mac"). It works with made-up devices. Nobody has talked to it yet through a real microphone and camera, so whether those work, and the delay with them, are still unknown.
 - **Built, but never with the board:** the sound card and its chip (`sound.py`), and his ears and the wake word (`wake.py`). They run
   against pretend devices, and the wake word program on speech that the Mac makes. No real voice has been tried.
 - **Built, but never with a real camera:** his eyes (`eyes.py`), and the few of Linux's camera calls that they need (`v4l2.py`). The first runs
@@ -19,7 +17,7 @@ Nothing has run on a Pi.
   emulator, with Debian's kernel. His tests pass on Linux too, not only on a Mac.
 - **Built, but never on a Pi:** updates (`body/system/updater.py`, `update.py`, and `versions.py` for the Mac). They've only run in the same emulator.
 - **Built, but only with the simulated safety controller:** driving (`drive.py`), and a way to drive him from the Mac's keyboard.
-- **Not built:** the Mac's side of it all, which is the agent's.
+- **The Mac's side of it all** is the agent's and the interface's: `agent/README.md`, "In his body", and `interface/README.md`.
 
 `pixi run check` includes its tests, `pixi run test-all` adds 3,000 random runs, and `pixi run body-sabotage` breaks each rule to see
 that a test notices. *Guess* marks a number that waits for the bench, and *maker* one from a datasheet or maker's page.
@@ -176,6 +174,7 @@ tell what's late. If the Wi-Fi where he'll live does this often, there's somethi
 ## Delay: from the end of a sentence to his first word
 
 **Proposed: 2.0 s typically, and under 3.0 s 19 times in 20.** This side may use 0.25 s of it, and 0.4 at worst.
+**Measured since, he takes about twice as long,** and nearly all of that is on the Mac: `agent/README.md`, "Delay". The table is the plan that this side was built to.
 
 | Step | Typical, ms | From |
 |---|---|---|
@@ -900,7 +899,7 @@ For the tests of all of him together (orders 68 and 69), and for any other. All 
 - Send his voice at about the speed of talking: at most 60 s of it may wait ("His voice").
 - When `pose` says that someone has moved his head, wait until it says that he'll follow again, and then choose where to look afresh.
 
-## Where things will be
+## Where things are
 
 | Where | What |
 |---|---|
@@ -919,6 +918,9 @@ For the tests of all of him together (orders 68 and 69), and for any other. All 
 | `src/robin/body/faults.py` | The list of what's wrong with him. Only for the Mac |
 | `src/robin/body/health.py` | The Pi's own heat, fan, supply and Wi-Fi |
 | `src/robin/body/wifi.py` | Where is his Wi-Fi good enough? Only for the Mac |
+| `src/robin/body/battery.py`, `goodbye.py` | How flat is he, and what must he stop doing? Switching himself off. No I/O |
+| `src/robin/body/battery_log.py` | What the Mac remembers about his battery. Only for the Mac |
+| `src/robin/body/start.py` | Joins the real devices to the program, and runs it. Only on the Pi |
 | `src/robin/body/main.py` | Joins them: the list of what happens in each round of the loop |
 | `src/robin/body/devices.py` | What the loop asks of his microphones and cameras |
 | `src/robin/body/board.py` | The head's board: found, heard and told |
@@ -929,6 +931,8 @@ For the tests of all of him together (orders 68 and 69), and for any other. All 
 | `src/robin/body/around.py` | The lidar and the gyro, in the driving program |
 | `src/robin/body/lidar.py`, `gyro.py`, `pins.py` | What each one says and is told. No I/O. The Pi's own pins |
 | `src/robin/body/braking.py`, `body/system/braking.py` | One recorded stop on the floor: the Pi's half and the Mac's |
+| `src/robin/body/wired.py`, `body/system/wired.py` | Is he wired right? The Pi's half and the Mac's |
+| `src/robin/body/wall_look.py`, `wall.py`, `body/system/lidar_wall.py` | How far out is his lidar? The Pi's half, the sums and the Mac's half |
 | `src/robin/body/reins.py`, `shape.py` | How the two programs talk. His shape, from `config.hpp` |
 | `src/robin/body/by_hand.py` | Drives him from the Mac's keyboard. Only for the Mac |
 | `body/system/` | The card, and what installs updates (`updater.py`) |
@@ -940,4 +944,4 @@ For the tests of all of him together (orders 68 and 69), and for any other. All 
 | `test/random_sim.py` | Anything, at any time: messages, names and faults at random |
 | `test/room_sim.py` | A made-up room, with a pretend lidar and gyro |
 | `test/drive_sim.py` | Random drives, with everything failing at random, and what must never happen |
-| `test/fake_body.py`, `fake_devices.py` | The live one, and a Mac's devices for it |
+| `test/fake_body.py`, `fake_mac.py`, `fake_screen.py`, `fake_devices.py` | The live one: his body, the network and a parrot at the Mac's end, his face in the terminal, and a Mac's devices |

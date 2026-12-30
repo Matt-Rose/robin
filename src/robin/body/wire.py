@@ -319,9 +319,8 @@ class Pose:
     angle: Three
     joints: tuple[str, str, str]  # head_link.Joint, in small letters
     trusted: bool  # may the angles be used to say where the camera points?
-    moved: (
-        bool  # someone has just moved it by hand. Until it's false, `move` is ignored
-    )
+    # Someone has just moved it by hand. Until it's false, `move` is ignored.
+    moved: bool
 
 
 class Said(StrEnum):
