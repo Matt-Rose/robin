@@ -73,8 +73,11 @@ class _Around:
             while not what():
                 await asyncio.sleep(0.01)
 
-    async def called(self) -> None:
+    def name(self) -> None:
         self._s.calls()
+
+    async def called(self) -> None:
+        self.name()
         self._s.stays(True)
         await asyncio.sleep(0.01)
 
@@ -430,8 +433,9 @@ def test_started_again_he_goes_by_what_people_had_heard(
         if how.startswith("goodbye"):
             off.append(True)
             await h.until(lambda: trouble in h.senses.waits)
-            if how == "goodbye cut off":
-                h.senses.calls()
+            while how == "goodbye cut off" and h.stopped is None:
+                h.senses.calls()  # again and again, or he'd say it once more
+                await asyncio.sleep(1)
             await h.until(lambda: h.stopped is not None)
             return
         await h.until(lambda: h.began)

@@ -61,9 +61,6 @@ His hearing, voice and sight on the Mac, the adults' phones, and their pages.
   the detail for reading book spines. Its lens hasn't been checked against his head. Nothing changes now: first see what the chosen one does at home in the evening.
 - 28 Dec 2026, hardware: the faults for the test of all of him are named in `HARDWARE.md`, "What can fail, and what fails together". For you: `wifi-poor` is likelier than Wi-Fi that's gone, `eye-covered` and `eye-frozen` shouldn't pass for a real picture, and a phone may be the only thing that can say `usb-gone`.
 
-- **`test_allow_forbid_and_clear` fails every time on Linux** (hardware, 30 Dec 2026, at 6b6ed92): "he doesn't answer". It looks like a race. `ask` runs in a real thread while the test's own clock jumps ahead, so `Reins._serve` runs out of its 1 s before the thread's line has come.
-  I haven't proved that. **The repository also has licences now:** `LICENSING.md`. `kokoro.py`, `phones.py` and `patient.xml` are credited there, because they follow other people's. Tell me if another one does.
-
 ## For hardware
 
 - 24 Dec 2026, coding: from the neck test, please pass on the current in ordinary turning and the pull that

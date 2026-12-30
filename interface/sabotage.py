@@ -68,8 +68,8 @@ SABOTAGE: list[Rule] = [
     (
         "aloud: called by name, he goes on",
         SAY,
-        "        self.hush()\n        self.finish()\n\n    def says",
-        "        self.finish()\n\n    def says",
+        "        self.hush()\n        self.finish()\n\n    def leaving",
+        "        self.finish()\n\n    def leaving",
     ),
     (
         "aloud: the mind isn't told that it was by name",
@@ -292,14 +292,64 @@ SABOTAGE: list[Rule] = [
     (
         "at once: a stop waits until he has said it all",
         SENSES,
-        "        if self._cuts_off(u.words):\n",
-        "        if not self._voice().busy and self._cuts_off(u.words):\n",
+        "        if cut_off := self._cuts_off(u.words):\n",
+        "        if cut_off := not self._voice().busy and self._cuts_off(u.words):\n",
     ),
     (
         "at once: he talks on although he's cut off",
         SENSES,
         "            self._voice().cut_off()\n",
         "            pass\n",
+    ),
+    (
+        "at once: the mind isn't told that he was cut off",
+        SENSES,
+        "            cut_off=cut_off,\n",
+        "",
+    ),
+    (
+        "at once: a first half that cut him off counts for both",
+        SENSES,
+        "again=last.said.again)",
+        "again=last.said.again, cut_off=last.said.cut_off)",
+    ),
+    (
+        "at once: whatever they go on with cut him off too",
+        SENSES,
+        "            cut_off=cut_off,\n",
+        "            cut_off=cut_off or u.again,\n",
+    ),
+    (
+        "stop: his name ends his last words",
+        SENSES,
+        "        self._voice().leaving()\n        self._leaving = True\n",
+        "",
+    ),
+    (
+        "stop: his name doesn't stop his wheels any more",
+        SENSES,
+        "        self._with_legs(lambda x: x.stopped(Why.CALLED))\n        mouth",
+        "        if not self._leaving:\n"
+        "            self._with_legs(lambda x: x.stopped(Why.CALLED))\n        mouth",
+    ),
+    (
+        "stop: he says his last words again, whatever stopped them",
+        SAY,
+        "        if self._named is None or self._clock() - self._named >= ANSWERS:\n"
+        "            return\n",
+        "",
+    ),
+    (
+        "stop: he begins his last words again each time",
+        SAY,
+        "if (x.again and heard is not Heard.NOT) or not",
+        "if not",
+    ),
+    (
+        "stop: he waits for ever for a name that nobody said",
+        SAY,
+        "if x.stopped and now - x.stopped[0] >= ANSWERS:",
+        "if False:",
     ),
     (
         "at once: his own voice cuts him off",

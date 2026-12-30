@@ -105,9 +105,12 @@ class _Around:
     async def until(self, what: Callable[[], object]) -> None:
         await self._t.until(what)
 
+    def name(self) -> None:
+        self._t.body.call()
+
     async def called(self) -> None:
         n = len(self.news)
-        self._t.body.call()
+        self.name()
         await self.until(lambda: any(isinstance(x, Woken) for x in self.news[n:]))
 
     async def says(self, words: str) -> None:

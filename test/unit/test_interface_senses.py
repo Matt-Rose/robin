@@ -3,6 +3,7 @@
 The body is a pretend one that speaks and stops as the real one does, and the mind keeps
 to between.py and thinks of nothing. Time costs nothing: test/interface_senses.py."""
 
+import asyncio
 import json
 from datetime import timedelta
 from pathlib import Path
@@ -291,6 +292,29 @@ def test_what_cuts_him_off_is_heard_at_once(tmp_path: Path) -> None:
         before = t.seconds()
         await t.settle(5)
         assert t.seconds() == before  # not a sound more
+
+    trial(tmp_path, f)
+
+
+def test_a_first_half_that_cut_him_off_doesnt_count_for_both(tmp_path: Path) -> None:
+    """They go on before he has said how far he got, so the mind never had it alone. If
+    it took this for a "stop", it would say nothing to somebody who's hurt."""
+
+    async def f(t: Trial) -> None:
+        t.talker.answer = lambda s: [LONG] if "snail" in s.words else []
+        t.senses.at_once(lambda words: words == "stop")
+        await ask(t)
+        await speaking(t)
+        await t.settle(2)
+        t.body.answers = False
+        t.ears.ends |= {"stop", "hurt"}
+        t.body.hear("stop")
+        t.body.pause(0.4)
+        t.body.hear("I'm hurt")
+        await t.until(lambda: len(t.talker.got(Said)) == 2, 10)
+        last = t.talker.got(Said)[-1]
+        assert last.words == "stop I'm hurt" and not last.cut_off
+        assert all(x.by_name for x in t.talker.got(Spoken))
 
     trial(tmp_path, f)
 
@@ -791,6 +815,25 @@ def test_to_stop_he_finishes_what_hes_saying(tmp_path: Path) -> None:
         await t.senses.stop()
         await t.until(lambda: all(x.done() for x in t.running))
         assert t.heard() == [LONG]
+
+    trial(tmp_path, f)
+
+
+def test_last_words_that_his_name_didnt_break_off_arent_said_again(
+    tmp_path: Path,
+) -> None:
+    """His microphone board may have gone, and the speaker is on the same one."""
+
+    async def f(t: Trial) -> None:
+        t.talker.answer = lambda s: [LONG]
+        await ask(t)
+        await speaking(t)
+        stops = asyncio.create_task(t.senses.stop())
+        await t.settle(1)
+        t.body.mouth.hush()
+        assert await t.until(stops.done, 5) < 2
+        assert len(t.body.told(Speak)) == 1
+        assert t.talker.got(Spoken)[-1].heard is Heard.PARTLY
 
     trial(tmp_path, f)
 

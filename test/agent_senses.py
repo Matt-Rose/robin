@@ -50,6 +50,11 @@ class _Line:
     since: float | None = None  # when he began it
     heard: Heard | None = None  # None: it isn't over
     by_name: bool = False
+    again: bool = False  # his name broke it off once, and it was among his last words
+
+    @property
+    def on(self) -> bool:
+        return self.since is not None and self.heard is None
 
 
 def _plain(words: str) -> str:
@@ -75,6 +80,7 @@ class PretendSenses:
         self.began: list[float] = []  # when each did
         self._news: asyncio.Queue[News | None] = asyncio.Queue()
         self._lines: deque[_Line] = deque()
+        self._leaving = False  # `stop` is waiting for his last words
         self._signs: Signs = lambda _: False
         self._rule: Callable[[str], bool] = lambda _: False
         self._looks: set[str] = set()
@@ -161,6 +167,7 @@ class PretendSenses:
         self.lights.append(health)
 
     async def stop(self) -> None:
+        self._leaving = True
         async with asyncio.timeout(300):
             while self._lines:
                 await asyncio.sleep(0.05)
@@ -226,20 +233,23 @@ class PretendSenses:
             self.began.append(x.since)
             if x.answers is not None:
                 self._begun, self._may_until = True, 0
-            until = x.since + len(x.sentence.words) * LETTER
-            while x.heard is None and (left := until - self._clock()) > 1e-6:
+            began = x.since
+            until = began + len(x.sentence.words) * LETTER
+            while x.on and (left := until - self._clock()) > 1e-6:
                 self._changed.clear()
                 with suppress(TimeoutError):
                     async with asyncio.timeout(left):
                         await self._changed.wait()
-            if x.heard is None:
-                self.out.append((x.sentence.words, until - x.since))
+            if x.on:
+                self.out.append((x.sentence.words, until - began))
                 self._quiet_since = until
                 self._settle([x], Heard.WHOLE)
 
     # ---- what happens to him ----
 
     def calls(self) -> None:
+        if self._leaving:
+            return self._once_more()
         self._stop([*self._lines], name=True)
         self.here = self.awake = self._over = True
         self._stays, self._awake_until = False, self._clock() + CALLED
@@ -248,11 +258,23 @@ class PretendSenses:
         self._number += 1  # what's still to come of an answer is too late
         self._news.put_nowait(Woken(self.body))
 
-    def _cuts(self, words: str) -> None:
+    def _once_more(self) -> None:
+        """His last words. The one that he's saying begins again, only once."""
+        for x in [x for x in self._lines if x.on]:
+            if x.again:
+                self._stop([x], name=True)
+            else:
+                self.out.append((x.sentence.words, self._clock() - (x.since or 0)))
+                x.since, x.again = None, True
+        self._changed.set()
+
+    def _cuts(self, words: str) -> bool:
         his = _plain(" ".join(x.sentence.words for x in self._lines))
-        if self._rule(words) and f" {_plain(words)} " not in f" {his} ":
-            self._stop([*self._lines], name=True)
-            self._over = True
+        if not self._rule(words) or f" {_plain(words)} " in f" {his} ":
+            return False
+        self._stop([*self._lines], name=True)
+        self._over = True
+        return True
 
     async def hears(
         self,
@@ -265,7 +287,7 @@ class PretendSenses:
         if first:
             self._cuts(first)
             await asyncio.sleep(0.1)  # by now he knows how much of it was heard
-        self._cuts(f"{self._words} {words}" if again else words)
+        cut_off = self._cuts(f"{self._words} {words}" if again else words)
         async with asyncio.timeout(300):
             while self._begun and self.busy:
                 await asyncio.sleep(0.01)
@@ -277,7 +299,7 @@ class PretendSenses:
         self._may_until = self._asked + GOES_ON
         where = self.there, self.body
         self._news.put_nowait(
-            Said(self._words, self.who, *where, self._number, again, named)
+            Said(self._words, self.who, *where, self._number, again, named, cut_off)
         )
 
     def sleeps(self, how: Went = Went.ASLEEP) -> None:

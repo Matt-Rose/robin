@@ -203,6 +203,7 @@ class HisSenses(Senses):
         self._number = 0
         self._still: tuple[wire.Eye, asyncio.Future[bytes | str]] | None = None
         self._mouth: Aloud | None = None
+        self._leaving = False  # `stop` is waiting for his last words
         self._rule: Callable[[str], bool] = lambda _: False
         self._legs, self._reins = legs, Reins(legs) if legs else None
         self._over = asyncio.Event()
@@ -321,6 +322,8 @@ class HisSenses(Senses):
     async def stop(self) -> None:
         """What he's saying is finished first, if that's ever to be."""
         until = self._parts.clock() + LONGEST
+        self._voice().leaving()
+        self._leaving = True
         while self._voice().busy and self._parts.clock() < until:
             await asyncio.sleep(EVERY)
         self._over.set()
@@ -509,8 +512,12 @@ class HisSenses(Senses):
     def _woken(self, body: Connected, e: wire.Woken) -> None:
         # Before anything else, and whoever's name it was.
         self._with_legs(lambda x: x.stopped(Why.CALLED))
-        self._with_legs(lambda x: x.here(body))
         mouth = self._voice()
+        if self._leaving:
+            if body is self._speaks:
+                mouth.once_more()
+            return
+        self._with_legs(lambda x: x.here(body))
         if body is self._here:
             mouth.called(e.direction)
         else:
@@ -634,7 +641,7 @@ class HisSenses(Senses):
         return cuts and not self._voice().says(words)
 
     def _heard(self, body: Connected, u: Utterance) -> None:
-        if self._cuts_off(u.words):
+        if cut_off := self._cuts_off(u.words):
             self._voice().cut_off()
         self._number += 1
         said = Said(
@@ -644,6 +651,7 @@ class HisSenses(Senses):
             number=self._number,
             again=u.again,
             named=bool(NAME.search(u.words)),
+            cut_off=cut_off,
         )
         last = self._later[-1] if self._later else None
         if u.again and isinstance(last, _Heard):  # the mind never had the first half

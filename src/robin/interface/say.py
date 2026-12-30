@@ -151,6 +151,10 @@ class _Line:
     cut: bool = False  # his voice crashed in the middle of it
     after: float | None = None
     by_name: bool = False
+    # When his body stopped this one of his last words, and how much of it was heard. If
+    # it was for his name, it's said again.
+    stopped: tuple[float, Heard] | None = None
+    again: bool = False  # it's the second time
     heard: Heard | None = None  # None: that isn't settled
 
 
@@ -208,6 +212,8 @@ class Aloud(Mouth):
         self.ready = asyncio.Event()  # his voice has been well at least once
         self.begun = False  # some of the answer is on its way to being heard
         self.over = True  # that was all of the answer
+        self._leaving = False
+        self._named: float | None = None  # when his name broke off his last words
 
     # ---- for the mind ----
 
@@ -310,6 +316,35 @@ class Aloud(Mouth):
         self.hush()
         self.finish()
 
+    def leaving(self) -> None:
+        """What he has now are his last words, and his name doesn't end them."""
+        self._leaving = True
+
+    def once_more(self) -> None:
+        """His body has stopped at his name. It may tell before that or after it what it
+        had, and a sentence may be on its way."""
+        self._named = self._clock()
+        if self._body:
+            self._body.say(Hush())
+        self._say_again()
+
+    def _say_again(self) -> None:
+        if self._named is None or self._clock() - self._named >= ANSWERS:
+            return
+        for i, x in enumerate(self._lines):
+            if x.stopped is None or x.heard is not None:
+                continue
+            _, heard = x.stopped
+            line = _Line(x.sentence, x.answers, x.ended, looks=x.looks)
+            line.again = x.again or heard is not Heard.NOT
+            if (x.again and heard is not Heard.NOT) or not self._spell(line):
+                x.heard, x.by_name = heard, True
+                continue
+            x.heard = heard  # so that nothing more of it is sent
+            self._lines[i] = line
+        self._settle()
+        self.poke()
+
     def says(self, words: str) -> bool:
         """Are they in what he's saying, or was just now? Then it may have been him."""
         now = self._clock()
@@ -345,7 +380,12 @@ class Aloud(Mouth):
                 case Said.ENDED:
                     x.heard = Heard.PARTLY if x.cut else Heard.WHOLE
                 case Said.STOPPED:
-                    x.heard = Heard.PARTLY if m.played > 0 else Heard.NOT
+                    heard = Heard.PARTLY if m.played > 0 else Heard.NOT
+                    if self._leaving:
+                        x.stopped = self._clock(), heard
+                    else:
+                        x.heard = heard
+        self._say_again()
         self._settle()
         self.poke()
 
@@ -386,6 +426,10 @@ class Aloud(Mouth):
         up for long."""
         now = self._clock()
         given_up = self._stopping is not None and now - self._stopping >= ANSWERS
+        for x in self._unsettled():
+            if x.stopped and now - x.stopped[0] >= ANSWERS:
+                x.heard = x.stopped[1]  # it wasn't for his name
+        self._settle()
         lost = [x for x in self._unsettled() if x.number and now >= x.until]
         if not given_up and not lost:
             return
@@ -437,7 +481,7 @@ class Aloud(Mouth):
     def _may_go(self, x: _Line) -> bool:
         if x.answers is not None and not self.begun and self._talking():
             return False  # they're saying something. Perhaps they hadn't finished
-        if self._stopping is not None:
+        if self._stopping is not None or any(y.stopped for y in self._unsettled()):
             return False
         return sum(bool(y.number) for y in self._unsettled()) < AHEAD
 
@@ -471,7 +515,7 @@ class Aloud(Mouth):
                 body.say(Voice(part))
             x.length += len(piece) / 2 / VOICE_RATE
             piece = await self._apart(lambda: _some(x.pieces))
-            if x.heard is not None or self._stopping is not None:
+            if x.heard is not None or x.stopped or self._stopping is not None:
                 return True  # he was stopped, and his body wants no more of it
         self._ends(x, body)
         return True

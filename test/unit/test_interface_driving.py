@@ -84,15 +84,13 @@ def test_stop_reaches_his_wheels_and_is_written_down_afterwards(
     assert home.world.house.desk.driven == [("marigold", Order.STOP)]
 
 
-def test_a_stop_takes_less_than_a_second_while_his_record_is_locked(
-    home: Home, me: TestClient
-) -> None:
+def test_a_stop_doesnt_wait_for_his_record(home: Home, me: TestClient) -> None:
     home.walk.set_off()
-    asked = threading.Event()
+    asked, stands = threading.Event(), threading.Event()
 
     def locked() -> list[object]:
         asked.set()
-        time.sleep(2)  # RealDesk waits as long as 5
+        assert stands.wait(20)  # his record is locked until his wheels stand still
         return []
 
     home.world.house.desk.adults = locked  # type: ignore[method-assign]
@@ -100,13 +98,14 @@ def test_a_stop_takes_less_than_a_second_while_his_record_is_locked(
         other = threading.Thread(target=lambda: home.world.browser().get("/drive"))
         other.start()
         assert asked.wait(5)
-        began = time.monotonic()
         # The answer comes only once it's been written down, and he doesn't wait for it.
         stop = threading.Thread(target=lambda: me.post("/drive/stop"))
         stop.start()
         while home.walk.legs.going:
-            assert time.monotonic() - began < 1
+            assert stop.is_alive()
             time.sleep(0.005)
+        assert stop.is_alive()
+        stands.set()
         stop.join()
         other.join()
 

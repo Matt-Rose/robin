@@ -16,16 +16,17 @@ def test_each_part_has_one_thread_and_holds_up_nothing_else() -> None:
     async def f() -> None:
         ears, voice = thread("ears"), thread("voice")
         order: list[int] = []
+        answered = threading.Event()
 
         def slow(n: int) -> str:
-            time.sleep(0.02)
+            assert answered.wait(20)  # until his voice has had its turn
             order.append(n)
             return threading.current_thread().name
 
-        began = time.monotonic()
         jobs = asyncio.gather(*(ears(lambda n=n: slow(n)) for n in range(5)))
         name = await voice(lambda: threading.current_thread().name)
-        assert name.startswith("voice") and time.monotonic() - began < 0.09
+        assert name.startswith("voice") and not order
+        answered.set()
         assert len({*await jobs}) == 1
         assert order == [0, 1, 2, 3, 4]
 

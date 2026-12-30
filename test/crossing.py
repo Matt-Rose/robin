@@ -4,6 +4,7 @@ one does. Whoever inherits from one of these classes is held to it: the real mou
 the pretend one, the real record and the pretend one, and what the adults' pages ask.
 """
 
+import asyncio
 import inspect
 from collections.abc import Awaitable, Callable, Collection
 from datetime import datetime, timedelta
@@ -144,6 +145,7 @@ class Around(Protocol):
     news: list[News]
 
     def sign(self, words: str) -> Signed: ...
+    def name(self) -> None: ...  # somebody says it, whatever comes of that
     async def called(self) -> None: ...
     async def says(self, words: str) -> None: ...  # until it's in `news`
     async def goes_on(self, words: str) -> None: ...  # straight after that
@@ -244,6 +246,55 @@ class ASenses:
             assert len(spoken) == 2  # both before that Said
             assert all(x.by_name and x.heard is not Heard.WHOLE for x in spoken)
             assert asked == ["what is a snail", "stop"]
+            stop = a.news[-1]
+            assert isinstance(stop, Said) and stop.cut_off and not said.cut_off
+
+        self.life(tmp_path, f)
+
+    def test_joined_words_cut_him_off_only_if_all_of_them_do(
+        self, tmp_path: Path
+    ) -> None:
+        """The mind reads it as "nothing here to answer"."""
+
+        async def f(a: Around) -> None:
+            a.senses.at_once(lambda words: {*words.split()} == {"stop"})
+            await a.called()
+            for more, cut_off in ("i'm hurt", False), ("stop", True):
+                await a.says("stop")
+                await a.goes_on(more)
+                one = a.news[-1]
+                assert isinstance(one, Said) and one.again
+                assert one.words == f"stop {more}" and one.cut_off is cut_off
+                await a.until(lambda: not a.senses.may_go_on)
+
+        self.life(tmp_path, f)
+
+    @pytest.mark.parametrize("times", [1, 2, 9])
+    def test_his_name_doesnt_end_his_last_words(
+        self, tmp_path: Path, times: int
+    ) -> None:
+        """The sentence that it broke off comes once more, and then all the others."""
+
+        async def f(a: Around) -> None:
+            await a.called()
+            first = a.sign("If you need help, ask somebody who can come to you now.")
+            second = a.sign("I'm going now. Goodbye.")
+            a.mouth.say(first)
+            a.mouth.say(second)
+            stops = asyncio.create_task(a.senses.stop())
+            for _ in range(times):
+                await asyncio.sleep(1.5)
+                a.name()
+            async with asyncio.timeout(60):
+                await stops
+            spoken = [x for x in a.news if isinstance(x, Spoken)]
+            assert spoken[0].sentence == first
+            assert (spoken[0].heard is Heard.WHOLE) is (times == 1)
+            assert spoken[0].by_name is (times > 1)
+            if times < 9:
+                assert spoken[1].sentence == second
+                assert spoken[1].heard is Heard.WHOLE and not spoken[1].by_name
+            assert sum(isinstance(x, Woken) for x in a.news) == 1
 
         self.life(tmp_path, f)
 
@@ -262,6 +313,8 @@ class ASenses:
             await a.says("quiet")
             [spoken] = [x for x in a.news if isinstance(x, Spoken)]
             assert spoken.heard is Heard.WHOLE and not spoken.by_name
+            quiet = a.news[-1]
+            assert isinstance(quiet, Said) and not quiet.cut_off
 
         self.life(tmp_path, f)
 

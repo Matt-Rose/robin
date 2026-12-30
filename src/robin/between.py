@@ -55,6 +55,10 @@ class Said:
     # drop whatever that one started. None of the answer to it is heard any more.
     again: bool = False
     named: bool = False  # his name is in it
+    # The rule of `Senses.at_once` said yes to all of these words, and it wasn't his own
+    # voice. So he was made to fall silent, but perhaps there was nothing to silence.
+    # "Stop." silences him, and "Stop. I'm hurt." has this False all the same.
+    cut_off: bool = False
 
 
 class Step(StrEnum):
@@ -331,7 +335,9 @@ class Senses(Protocol):
         ...
 
     async def stop(self) -> None:
-        """For good. What he's saying is finished first."""
+        """For good. What he's saying is finished first. Meanwhile his name still stops
+        his wheels, but there's no Woken, and these words are said to their end: the
+        sentence that it broke off comes once more from its beginning, only once."""
         ...
 
 

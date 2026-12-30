@@ -57,11 +57,12 @@ pixi run fake-mind DIR      # a pretend mind, with the real ears and voice. It s
 **Who may speak, and when:**
 
 - **He doesn't begin an answer while somebody is talking.** Once some of it has been heard, he goes on. What's said meanwhile reaches the mind when he has finished.
-- **But the mind's own rule sees every sentence as soon as it's understood** (`at_once`), also while he talks. So a "stop" reaches his wheels then, and not when a story is over. If the rule says so he falls silent as well, as for his name. If the rule itself breaks, his wheels stop, and he goes on speaking.
+- **But the mind's own rule sees every sentence as soon as it's understood** (`at_once`), also while he talks. So a "stop" reaches his wheels then, and not when a story is over. If the rule says so he falls silent as well, as for his name. The mind is told of that with the words (`Said.cut_off`), and it goes by all of them: "Stop." and then "I'm hurt" isn't one. If the rule itself breaks, his wheels stop, and he goes on speaking.
 - **His own voice may stop his wheels, but not his talking.** Nobody can tell yet whether his microphones hear him, so words that are in what he's saying, or said up to 3 s ago, don't cut him off. For his wheels a stop too many only means that he's asked again. If the Pi has to send silence while he speaks (`body/README.md`, "Hearing"), only his name and his button stop him then.
 - **If they hadn't finished, the answer is taken back:** he stops, and the mind gets all of it as one, marked `again`.
 - **If somebody says something else before he has begun,** that answer is dropped, and he answers the new thing.
 - **His name stops him at once.** The Pi does that by itself, and the mind hears which sentences were heard whole, which in part and which not at all.
+- **But not his last words,** when his program is ending: they may be where to find help. The sentence that his name broke off comes once more from its beginning, only once, and then the rest. His wheels stop at his name all the same. What ended with his body or its microphone board isn't said again.
 - **At most two sentences are with a body at a time,** so little has to be taken back.
 
 **What he does by himself,** in a conversation or not:
@@ -539,7 +540,7 @@ pixi run interface-link --measure   # measures until Ctrl-C. He does nothing els
 
 **He looks for himself, too.** With strange furniture close by, ROS 2 could stay 10 cm out and never notice. So when what he sees stops fitting the map, `Plan.near` tries every place within half a metre and 20 degrees, in 5 to 9 ms, and tells ROS 2 the one that fits. Tried 1,200 times in the invented home, from up to 0.5 m off it was right to within 6 cm 98 times in 100, and said that it didn't know the other times. From 1 to 3 m off it never named a place. **Each new ROS 2 is told where he is,** also when he knows it himself. At the start of a trip he also tries round where he last stood, because ROS 2's own idea may have wandered off meanwhile.
 
-**From the page to his wheels** (`/drive`): stop, allow and clear go over a socket that only the owner's account can open, and his program takes nothing else from it. A stop waits for no record and no mind: under 1 s, tested with the record locked. If he doesn't answer, the page says in big letters that he has NOT been told, and to press the button on his back. Who did it is written down afterwards. "Go" is asked of his mind instead, which refuses it until order 40.
+**From the page to his wheels** (`/drive`): stop, allow and clear go over a socket that only the owner's account can open, and his program takes nothing else from it. A stop waits for no record and no mind, tested with the record locked. If he doesn't answer, the page says in big letters that he has NOT been told, and to press the button on his back. Who did it is written down afterwards. "Go" is asked of his mind instead, which refuses it until order 40.
 
 **The map stays at home.** It's in `maps/` beside his record, for the owner's account only. Nothing here puts it, or the name of a place, in a log, an error or a `repr`, and what ROS 2 prints is thrown away. His mind is given the names, and never the plan.
 

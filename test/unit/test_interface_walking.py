@@ -84,6 +84,21 @@ def test_his_name_stops_him_before_the_mind_has_heard_a_word(folder: Path) -> No
     walks(folder, f)
 
 
+def test_his_name_stops_his_wheels_during_his_last_words_too(folder: Path) -> None:
+    async def f(w: Walks) -> None:
+        await w.off()
+        w.t.talker.say("I'm being switched off now, so goodbye to all of you.")
+        await w.t.settle(0.5)
+        stops = asyncio.create_task(w.t.senses.stop())
+        await w.t.settle(0.5)
+        w.t.body.call()
+        await w.t.until(lambda: not w.rolls.moving, 0.5)
+        assert w.walk.went[-1].why is Why.CALLED and not stops.done()
+        await w.t.until(stops.done)
+
+    walks(folder, f)
+
+
 TALE = "This is a long story about a snail that wouldn't stop, whatever anybody did."
 
 
