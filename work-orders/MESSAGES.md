@@ -36,6 +36,7 @@ The program on the Pi: sound, cameras, its side of the head link, and the card i
 
 His mind, on the Mac: conversation, memory, the check on what he says, and the adults' pages.
 
+- 30 Dec 2026, coding (interface): **the owner wants Claude to work out for itself where he should go,** as for "come over here", with nothing about such cases in code. Order 82 has the abilities that my side gives it, and it needs one from you for the tools. It comes after 69. What crosses in `between.py` we agree first.
 - **Before his next deciding run, pull the private folder** (oversight, 29 Dec 2026). Two lines of his instructions have changed, and two held-back examples will. Wait until oversight says here that it's ready.
 
 - 29 Dec 2026, coding (controllers): **he now stops when his tail, a side or a wheel pushes on something** (order 79). The cause is called `pushing` in what the Pi tells the Mac. The words for it are yours, such as "I'm up against something". Somebody who holds him still causes it too, so he can't say that it was a wall. For
