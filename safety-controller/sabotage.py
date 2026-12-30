@@ -4,6 +4,8 @@ here with every new rule. test/sabotaging_boards.py tries them: `pixi run sabota
 from sabotaging_boards import Rule
 
 CORE = "safety-controller/core/controller.cpp"
+REPORTS = "safety-controller/core/reports.cpp"
+VIEW = "safety-controller/core/view.hpp"
 LIGHTS = "safety-controller/core/lights.cpp"
 AHEAD = "safety-controller/core/ahead.cpp"
 RELAY = "safety-controller/core/relay.cpp"
@@ -204,32 +206,32 @@ SABOTAGE: list[Rule] = [
     ("view: left half shown", CORE, "if (!show) next_row_ = 8;", ""),
     (
         "view: a dead one's last picture",
-        CORE,
+        REPORTS,
         "unshown_[i] && depth_age_[i] <= cfg_.depth_timeout",
         "unshown_[i]",
     ),
-    ("view: only one sensor", CORE, "int s = 1 - showing_from_;", "int s = 0;"),
+    ("view: only one sensor", REPORTS, "int s = 1 - showing_from_;", "int s = 0;"),
     (
         "view: a moving picture",
-        CORE,
+        REPORTS,
         "given = showing_.mm[",
         "given = in.depth[showing_from_].mm[",
     ),
     (
         "view: the wrong name",
-        CORE,
+        REPORTS,
         "kDepthPart + showing_from_), showing_",
         "kDepthPart + 1 - showing_from_), showing_",
     ),
     (
         "view: used isn't turned",
-        CORE,
+        REPORTS,
         "used = showing_.mm[cfg_.depth[showing_from_].zone(next_row_, col)]",
         "used = given",
     ),
     (
         "view: given is turned",
-        CORE,
+        REPORTS,
         "given = showing_.mm[next_row_ * 8 + col]",
         "given = showing_.mm[cfg_.depth[showing_from_].zone(next_row_, col)]",
     ),
@@ -281,15 +283,15 @@ SABOTAGE: list[Rule] = [
         "if (linked && cmd_.tell_ahead)",
         "if (show && cmd_.tell_ahead)",
     ),
-    ("ahead: told in a full tick", CORE, "if (depth_age_[i] == 0) return 0;", ""),
+    ("ahead: told in a full tick", REPORTS, "if (depth_age_[i] == 0) return 0;", ""),
     (
         "ahead: old news told",
-        CORE,
+        REPORTS,
         "if (depth_age_[i] > cfg_.depth_every) untold_[i] = false;",
         "",
     ),
-    ("ahead: told twice", CORE, "untold_[s] = false;", ""),
-    ("ahead: wrong time", CORE, "in.now_ms - depth_age_[s];", "in.now_ms;"),
+    ("ahead: told twice", REPORTS, "untold_[s] = false;", ""),
+    ("ahead: wrong time", REPORTS, "in.now_ms - depth_age_[s];", "in.now_ms;"),
     (
         "ahead: the pictures starve",
         CORE,
@@ -316,7 +318,7 @@ SABOTAGE: list[Rule] = [
         "",
     ),
     ("ahead: a rug shuts the way", AHEAD, "kRug = 20;", "kRug = 0;"),
-    ("ahead: his bumper is a thing", AHEAD, "x < cfg.bumper_front + 15 &&", "false &&"),
+    ("ahead: his bumper is a thing", VIEW, "x < cfg.bumper_front + 15 &&", "false &&"),
     ("ahead: open past a thing", AHEAD, "it.to = fminf(it.to, x);", ""),
     (
         "ahead: open as if things fill no more than a line",
@@ -336,7 +338,7 @@ SABOTAGE: list[Rule] = [
     (
         "ahead: what he remembers is open",
         AHEAD,
-        "fminf(cfg.tell_within, memory.first_along(c.x, c.y, slope[col] * cp, "
+        "fminf(cfg.tell_within, memory.first_along(c.x, c.y, slope[col] * view.cp, "
         "cfg.remember_same, kHalfZone))",
         "cfg.tell_within",
     ),
@@ -789,7 +791,7 @@ SABOTAGE: list[Rule] = [
     ),
     (
         "faults: forgotten once he has stopped",
-        CORE,
+        REPORTS,
         "faults_ | (state_ == State::Stopped ? blamed_ : 0)",
         "faults_",
     ),
@@ -836,5 +838,5 @@ SABOTAGE: list[Rule] = [
         "restarted = s.boot != last.boot",
         "restarted = False",
     ),
-    ("faults: every start looks the same", CORE, "  u8(boot_);", "  u8(0);"),
+    ("faults: every start looks the same", REPORTS, "  u8(boot_);", "  u8(0);"),
 ]

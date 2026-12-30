@@ -22,7 +22,7 @@ class Memory {
   void add(int sensor, const Point& at);
   Room room(float v, float w) const;  // along the path of this speed and turn, mm/s at the rim
   int count() const;
-  // How far ahead the nearest one is that's within `beside` mm of this line, and `widens` more for each mm along it. 4000: none.
+  // How far ahead the nearest one is that's within `beside` mm of this line, and `widens` more for each mm along it. kFar: none.
   float first_along(float x, float y, float slope, float beside, float widens) const;
 
  private:

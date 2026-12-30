@@ -3,13 +3,11 @@
 #include <algorithm>
 #include <cmath>
 
+#include "view.hpp"
+
 namespace sc {
 namespace {
-constexpr float kPi = 3.14159265f;
-constexpr float kFar = 4000.0f;
-
 uint32_t older(uint32_t age, uint32_t dt) { return age > UINT32_MAX - dt ? UINT32_MAX : age + dt; }
-float clampf(float v, float lo, float hi) { return v < lo ? lo : v > hi ? hi : v; }
 float toward(float v, float to, float step) { return to > v ? fminf(v + step, to) : fmaxf(v - step, to); }
 }  // namespace
 
@@ -149,28 +147,25 @@ void Controller::carry_memory() {
 }
 
 // Turns the two depth frames into "nearest obstacle" and "is the floor there".
-// The sensor reports distance along its own axis, not along each zone's ray (ST calls it
-// perpendicular distance), so a zone's point is d * (1, tan az, tan el).
 void Controller::look_ahead(const Inputs& in, const bool* fresh) {
   edge_ahead_ = false;
   for (int s = 0; s < kDepth; s++) {
     const DepthCfg& c = cfg_.depth[s];
     clearance_[s] = kFar;
     if (!c.fitted) continue;
-    const float sp = sinf(c.pitch_deg * kPi / 180), cp = cosf(c.pitch_deg * kPi / 180);
+    const View view(c);
     int missing = 0;
     Memory::Point at[kZones];
     bool obstacle[kZones] = {};
     for (int k = 0; k < kZones; k++) {
       const int row = k / 8, col = k % 8, i = c.zone(row, col);
-      const float te = tanf((3.5f - static_cast<float>(row)) * 5.625f * kPi / 180);
-      const float ta = tanf((3.5f - static_cast<float>(col)) * 5.625f * kPi / 180);
-      const float ux = cp - te * sp, uz = sp + te * cp;  // per mm of reported distance
+      const float left = View::slope(col), rise = View::slope(row);
+      const float ux = view.ahead(rise), uz = view.up(rise);
       const float d = in.depth[s].mm[i] == kUnsure ? 0 : in.depth[s].mm[i];
-      const float x = c.x + d * ux, y = c.y + d * ta, z = c.z + d * uz;
+      const float x = c.x + d * ux, y = c.y + d * left, z = c.z + d * uz;
 
       if (d > 0) {
-        if (x < cfg_.bumper_front + 15 && z < 75 && z > 0) continue;  // our own bumper
+        if (is_own_bumper(cfg_, x, z)) continue;
         at[i] = {x, y, z};
         obstacle[i] = z > cfg_.obstacle_low && z < cfg_.obstacle_high;
         if (obstacle[i] && fabsf(y) < cfg_.corridor)
@@ -178,7 +173,7 @@ void Controller::look_ahead(const Inputs& in, const bool* fresh) {
       }
       if (uz < 0) {  // this zone should meet the floor
         const float df = -c.z / uz;
-        const float xf = c.x + df * ux - cfg_.bumper_front, yf = c.y + df * ta;
+        const float xf = c.x + df * ux - cfg_.bumper_front, yf = c.y + df * left;
         if (xf < cfg_.edge_range && fabsf(yf) < cfg_.corridor &&
             (d <= 0 || z < -cfg_.edge_depth))
           missing++;
@@ -345,7 +340,7 @@ void Controller::find_faults(const bool* fast) {
 }
 
 void Controller::update_tolerated(uint32_t dt) {
-  for (int b = 0; b < 10; b++) {
+  for (int b = 0; b < kDirectionalBits; b++) {
     const uint32_t bit = 1u << b;
     clear_for_[b] = hazards_ & bit ? 0 : older(clear_for_[b], dt);
     if (clear_for_[b] >= cfg_.clear_hold) tolerated_ &= ~bit;
@@ -439,6 +434,7 @@ void Controller::set_speeds(uint32_t dt) {
   float v = (cmd_.left + cmd_.right) / 2.0f;
   float w = (cmd_.right - cmd_.left) / 2.0f;  // rim speed from turning
   const float w_max = cfg_.omega / 1000 * cfg_.track / 2;
+  const auto can_stop_within = [&](float mm) { return mm > 0 ? sqrtf(2 * cfg_.approach_decel * mm) : 0; };  // mm/s
 
   if (tolerated_) {
     if (!overruled_) {  // straight, and away from it
@@ -471,14 +467,13 @@ void Controller::set_speeds(uint32_t dt) {
     w *= k;
     // An obstacle only takes away the forward part, so the robot can still turn away from it.
     const float room = fminf(clearance_[0], clearance_[1]) - cfg_.standoff;
-    const float near = room > 0 ? sqrtf(2 * cfg_.approach_decel * room) : 0;
+    const float near = can_stop_within(room);
     if (v > near) { v = near; limits_ |= kLimObstacle; }
     // One along the path he's been told to drive slows all of it, turning included, or the bumper's end would
     // swing into what he can no longer see.
     const float fastest = fabsf(v) + fabsf(w);
     const Memory::Room ahead = memory_.room(v, w);
-    const float left = ahead.mm - cfg_.standoff;
-    const float most = left > 0 ? sqrtf(2 * cfg_.approach_decel * left) : 0;
+    const float most = can_stop_within(ahead.mm - cfg_.standoff);
     if (fastest > most) {
       v *= most / fastest;
       w *= most / fastest;
@@ -492,111 +487,6 @@ void Controller::set_speeds(uint32_t dt) {
   };
   left_ = ramp(left_, v - w);
   right_ = ramp(right_, v + w);
-}
-
-// ---------------------------------------------------------------- report to the Pi
-
-// For a person to check which sensor is which, and which way up. Nothing here acts on it. Each row goes out twice: as the
-// sensor gave it, and as look_ahead() and the memory use it, turned the way that config.hpp says.
-size_t Controller::write_depth_row(const Inputs& in, uint8_t* out) {
-  if (next_row_ > 7) {
-    // An old one would look like news, if its sensor had died since.
-    const auto has_news = [&](int i) { return unshown_[i] && depth_age_[i] <= cfg_.depth_timeout; };
-    int s = 1 - showing_from_;  // in turn, if both have a new one
-    if (!has_news(s)) s = showing_from_;
-    if (!has_news(s)) return 0;
-    unshown_[s] = false;
-    showing_ = in.depth[s];
-    showing_from_ = s;
-    next_row_ = 0;
-  }
-  uint8_t p[5 + 2 * 8 * 2] = {kMsgDepthRow, kLinkVersion, static_cast<uint8_t>(kDepthPart + showing_from_), showing_.count, static_cast<uint8_t>(next_row_)};
-  for (int col = 0; col < 8; col++) {
-    const uint16_t given = showing_.mm[next_row_ * 8 + col], used = showing_.mm[cfg_.depth[showing_from_].zone(next_row_, col)];
-    uint8_t* at = p + 5 + 2 * col;
-    at[0] = static_cast<uint8_t>(given);
-    at[1] = static_cast<uint8_t>(given >> 8);
-    at[16] = static_cast<uint8_t>(used);
-    at[17] = static_cast<uint8_t>(used >> 8);
-  }
-  next_row_++;
-  return encode_packet(p, sizeof p, out);
-}
-
-// One message for each new picture, if there's a moment for it before the next one comes. Never in a tick that has just taken
-// a picture in, which is the longest kind.
-size_t Controller::write_ahead(const Inputs& in, uint8_t* out) {
-  int s = -1;
-  for (int i = 0; i < kDepth; i++) {
-    if (depth_age_[i] == 0) return 0;
-    if (depth_age_[i] > cfg_.depth_every) untold_[i] = false;  // too late to be news
-    if (untold_[i] && (s < 0 || depth_age_[i] > depth_age_[s])) s = i;
-  }
-  if (s < 0) return 0;
-  untold_[s] = false;
-  const Ahead a = describe(cfg_, s, in.depth[s].mm, memory_);
-  uint8_t p[kMaxPayload];
-  size_t n = 0;
-  const auto u8 = [&](uint32_t v) { p[n++] = v & 0xFF; };
-  const auto s16 = [&](float v) { const auto i = static_cast<uint16_t>(static_cast<int16_t>(lroundf(v))); u8(i); u8(i >> 8u); };
-  u8(kMsgAhead);
-  u8(kLinkVersion);
-  u8(static_cast<uint8_t>(kDepthPart + s));
-  u8(in.depth[s].count);
-  const uint32_t when = in.now_ms - depth_age_[s];
-  for (int i = 0; i < 4; i++) u8(when >> 8 * i);
-  s16(cfg_.depth[s].x);
-  s16(cfg_.depth[s].y);
-  s16(a.from);
-  for (const Ahead::Column& c : a.column) {  // no obstacle is 0 high, and nothing is open as far as 0, so those mean none
-    for (const float v : {c.x, c.y, c.z}) s16(c.thing ? v : 0);
-    for (const float v : {c.to, c.to_y}) s16(c.open ? v : 0);
-  }
-  static_assert(14 + 8 * 10 <= kMaxPayload, "it fits");
-  return encode_packet(p, n, out);
-}
-
-size_t Controller::write_status(uint32_t now, uint8_t* out) {
-  uint8_t p[kMaxPayload];
-  size_t n = 0;
-  const auto u8 = [&](uint32_t v) { p[n++] = v & 0xFF; };
-  const auto u16 = [&](uint32_t v) { u8(v); u8(v >> 8); };
-  const auto u32 = [&](uint32_t v) { u16(v); u16(v >> 16); };
-  const auto s16 = [&](float v) { u16(static_cast<uint16_t>(static_cast<int16_t>(clampf(v, -32000, 32000)))); };
-  u8(kMsgStatus);
-  u8(kLinkVersion);
-  u16(status_seq_++);
-  u32(now);
-  u8(static_cast<uint8_t>(state_));
-  u8(state_ == State::Stopped ? stop_id_ : 0);
-  u32(hazards_);
-  u32(causes_);
-  u32(tolerated_);
-  u8(limits_ | (edge_ahead_ ? 0x80 : 0));
-  u16(cmd_.seq);
-  u16(reader_.rejected);
-  s16(left_);
-  s16(right_);
-  s16(motor_[0].speed);
-  s16(motor_[1].speed);
-  u32(static_cast<uint32_t>(motor_[0].odometer));
-  u32(static_cast<uint32_t>(motor_[1].odometer));
-  u8(motor_[0].last.error);
-  u8(motor_[1].last.error);
-  s16(fminf(clearance_[0], clearance_[1]));
-  for (int i = 0; i < kFloor; i++) u16(floor_mm_[i]);
-  u8(static_cast<uint8_t>(battery_));
-  u16(static_cast<uint32_t>(battery_mv_));
-  s16(battery_ma_);
-  u16(relay_.mv());
-  u16(relay_.took());
-  u8(bad_releases_);
-  u32(faults_ | (state_ == State::Stopped ? blamed_ : 0));
-  for (uint8_t m : misses_) u8(m);
-  u8(boot_);
-  for (const Motor& m : motor_) s16(m.amps * 1000);
-  static_assert(95 <= kMaxPayload, "the status fits");
-  return encode_packet(p, n, out);
 }
 
 }  // namespace sc

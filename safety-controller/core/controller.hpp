@@ -41,6 +41,8 @@ enum Hazard : uint32_t {
 };
 // These have a safe way out, so they can be acknowledged while still present.
 constexpr uint32_t kDirectional = kDropAll | kBumpLeft | kBumpRight;
+constexpr int kDirectionalBits = 10;  // the lowest ones
+static_assert(kDirectional == (1u << kDirectionalBits) - 1);
 
 // Which part is at fault. Only for the Pi to report: the hazards above are what stop him.
 enum Part : int { kFloorPart = 0, kDepthPart = kFloor, kBatteryPart = kDepthPart + kDepth, kMotorPart, kParts = kMotorPart + 2 };
@@ -116,6 +118,8 @@ class Controller {
   void step_state(uint32_t dt);
   void stop(uint32_t why);
   void set_speeds(uint32_t dt);
+
+  // For the Pi: reports.cpp
   size_t write_status(uint32_t now, uint8_t* out);
   size_t write_depth_row(const Inputs&, uint8_t* out);
   size_t write_ahead(const Inputs&, uint8_t* out);
@@ -131,7 +135,7 @@ class Controller {
   bool overruled_ = false;  // ...the Pi took the decision on itself. Covers only tolerated_.
   uint8_t stop_id_ = 0;
   uint32_t in_state_ = 0;
-  uint32_t clear_for_[10] = {};
+  uint32_t clear_for_[kDirectionalBits] = {};
   float recover_left_ = 0;
 
   CommandReader reader_;

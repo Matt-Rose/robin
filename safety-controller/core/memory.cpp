@@ -2,11 +2,9 @@
 
 #include <cmath>
 
+#include "view.hpp"
+
 namespace sc {
-namespace {
-constexpr float kPi = 3.14159265f;
-constexpr float kFar = 4000.0f;
-}  // namespace
 
 void Memory::carry(float left, float right) {
   const float along = (left + right) / 2, turn = (right - left) / cfg_.track;
@@ -56,17 +54,16 @@ void Memory::add(int sensor, const Point& at) {
 // straight past. At the edges of the view it can't be sure of that, so it doesn't.
 void Memory::forget_seen_past(int sensor, const uint16_t* mm, const bool* obstacle) {
   const DepthCfg& c = cfg_.depth[sensor];
-  const float sp = sinf(c.pitch_deg * kPi / 180), cp = cosf(c.pitch_deg * kPi / 180);
-  const float step = 5.625f * kPi / 180;
+  const View view(c);
   // The edges of the two views together: where theirs meet, one sensor takes over from the other.
   const int top = c.pitch_deg > 0 ? 1 : 0, bottom = c.pitch_deg < 0 ? 6 : 7;
   for (Seen& o : seen_) {
     if (!o.used) continue;
     const float ahead = o.at.x - c.x, left = o.at.y - c.y, up = o.at.z - c.z;
-    const float d = ahead * cp + up * sp;
+    const float d = ahead * view.cp + up * view.sp;
     if (d < 20) continue;
-    const int col = static_cast<int>(lroundf(3.5f - atanf(left / d) / step));
-    const int row = static_cast<int>(lroundf(3.5f - atanf((up * cp - ahead * sp) / d) / step));
+    const int col = static_cast<int>(lroundf(3.5f - atanf(left / d) / kZoneAngle));
+    const int row = static_cast<int>(lroundf(3.5f - atanf((up * view.cp - ahead * view.sp) / d) / kZoneAngle));
     if (col < 1 || col > 6 || row < top || row > bottom) continue;
     const int i = c.zone(row, col);
     const float beyond = mm[i] == 0 ? kFar : mm[i] - d;  // how far past it this zone sees

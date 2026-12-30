@@ -20,9 +20,9 @@ FetchContent_Declare(vl53l4cd GIT_REPOSITORY https://github.com/stm32duino/VL53L
   GIT_TAG b6ed0e21735ccd0f220cd8f35cf896f9e11d463d SOURCE_SUBDIR none)
 FetchContent_MakeAvailable(vl53l5cx vl53l4cd)
 
+include(core.cmake)
 add_executable(safety_controller
-  main.cpp sensors.cpp port/st_port.cpp
-  ../core/controller.cpp ../core/protocol.cpp ../core/lights.cpp ../core/memory.cpp ../core/ahead.cpp ../core/relay.cpp
+  main.cpp sensors.cpp port/st_port.cpp ${SAFETY_CORE}
   ${vl53l5cx_SOURCE_DIR}/src/vl53l5cx_api.cpp
   ${vl53l4cd_SOURCE_DIR}/src/vl53l4cd_api.cpp)
 target_include_directories(safety_controller PRIVATE port)
@@ -30,7 +30,7 @@ target_include_directories(safety_controller SYSTEM PRIVATE
   ${vl53l5cx_SOURCE_DIR}/src ${vl53l4cd_SOURCE_DIR}/src)
 set_source_files_properties(main.cpp sensors.cpp PROPERTIES COMPILE_OPTIONS "-Wall;-Wextra")
 # As strict as `check`, because this is GCC: it warns of things that a Mac's Clang doesn't.
-set_source_files_properties(../core/controller.cpp ../core/protocol.cpp ../core/lights.cpp ../core/memory.cpp ../core/ahead.cpp ../core/relay.cpp
+set_source_files_properties(${SAFETY_CORE}
   PROPERTIES COMPILE_OPTIONS "-Wall;-Wextra;-Wconversion;-Wno-sign-conversion;-Werror")
 
 target_link_libraries(safety_controller pico_stdlib pico_multicore pico_rand hardware_adc hardware_i2c hardware_uart hardware_watchdog hardware_pio)

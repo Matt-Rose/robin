@@ -2,9 +2,10 @@
 
 #include <cmath>
 
+#include "view.hpp"
+
 namespace sc {
 namespace {
-constexpr float kPi = 3.14159265f;
 constexpr float kHalfZone = 0.0491f;  // of its height, for each mm away
 constexpr float kRug = 20;            // mm. An echo from no higher than this is the floor's
 }
@@ -13,23 +14,23 @@ constexpr float kRug = 20;            // mm. An echo from no higher than this is
 // heights that matter first, and from there on the sensor sees all the way to that end of them.
 Ahead describe(const Config& cfg, int sensor, const uint16_t* mm, const Memory& memory) {
   const DepthCfg& c = cfg.depth[sensor];
-  const float sp = sinf(c.pitch_deg * kPi / 180), cp = cosf(c.pitch_deg * kPi / 180);
+  const View view(c);
   float slope[8];
-  for (int i = 0; i < 8; i++) slope[i] = tanf((3.5f - static_cast<float>(i)) * 5.625f * kPi / 180);
+  for (int i = 0; i < 8; i++) slope[i] = View::slope(i);
 
   Ahead out{};
   for (int col = 0; col < 8; col++) {
     Ahead::Column& it = out.column[col];
     it.open = true;
     // Close to, a table's top passes out of view above, and a thin one can fall between two rows of zones.
-    it.to = fminf(cfg.tell_within, memory.first_along(c.x, c.y, slope[col] * cp, cfg.remember_same, kHalfZone));
+    it.to = fminf(cfg.tell_within, memory.first_along(c.x, c.y, slope[col] * view.cp, cfg.remember_same, kHalfZone));
     float from = cfg.tell_within, floor_to = 0;  // how far ahead it has seen the floor
     for (int row = 7; row >= 0; row--) {         // from the nearest floor outwards
       const uint16_t raw = mm[c.zone(row, col)];
       if (raw == kUnsure) { it.open = false; continue; }
-      const float ux = cp - slope[row] * sp, uz = sp + slope[row] * cp;  // per mm of reported distance, as in look_ahead()
+      const float ux = view.ahead(slope[row]), uz = view.up(slope[row]);
       const float d = raw, x = c.x + d * ux, z = c.z + d * uz;
-      if (raw > 0 && x < cfg.bumper_front + 15 && z < 75 && z > 0) continue;  // our own bumper
+      if (raw > 0 && is_own_bumper(cfg, x, z)) continue;
       from = fminf(from, c.x + ((uz > 0 ? cfg.obstacle_high : cfg.obstacle_low) - c.z) / uz * ux);
       if (uz < 0 && (raw == 0 || z < -cfg.edge_depth)) {  // it should have met the floor: it's lower there, or can't be seen
         it.to = fminf(it.to, floor_to);
@@ -53,7 +54,7 @@ Ahead describe(const Config& cfg, int sensor, const uint16_t* mm, const Memory& 
     }
     if (from >= it.to) it.open = false;
     if (it.open) out.from = fmaxf(out.from, from);
-    it.to_y = c.y + (it.to - c.x) * slope[col] * cp;  // along the level
+    it.to_y = c.y + (it.to - c.x) * slope[col] * view.cp;  // along the level
   }
   return out;
 }

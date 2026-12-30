@@ -5,7 +5,7 @@ Tested in simulation only. No hardware exists yet.
 
 | Where | What | Language |
 |---|---|---|
-| `core/` | Every decision, and every number (`config.hpp`). No hardware code. | C++17 |
+| `core/` | Every decision, and every number (`config.hpp`). No hardware code. What it tells the Pi is in `reports.cpp`, which decides nothing. | C++17 |
 | `firmware/` | Pins, buses, sensors, main loop. No decisions. | C++, Pico SDK |
 | `sim/` | A small physical world around the real `core/`. What a test can change is in `knobs.hpp`, and how he meets what's in his way in `room.hpp`. And, by itself, a pretend sensor bus around the real `firmware/sensors.cpp`. | C++ |
 | `emulator/` | Runs the real main loop on an emulated Pico and checks its pins. | JavaScript, Python |
