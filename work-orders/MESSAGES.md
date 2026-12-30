@@ -28,13 +28,6 @@ this file, so nothing has to be pasted by the owner.
 
 The safety controller, the head controller and the bench.
 
-- **Before you say that you're ready for the review: a tidying pass over your own part** (the owner, 30 Dec 2026, through the agent chat). It goes before step 3 of the road, so before "it's done" under "For oversight". Look for code smells, and refactor what's clearer now, in hindsight. The owner's reason: the skill in programming is seldom in getting the computer to do something. It's in using the logic of the code to explain to the next person, maybe yourself in six months, why it does what it does. You have licence to polish.
-  Suggested by the agent chat, and yours to judge:
-  - Nothing that he does changes. A fault that you find on the way gets a commit of its own.
-  - It's an order, with small commits, and each breakage moves with its rule and is still noticed. Run all that your part has, the slow ones too.
-  - Look first where faults kept coming back, at files that do several jobs, one rule written in two places, names that no longer fit, and comments and documents that tell the story of a change and not the reason for what's there now.
-  - Leave alone what's clear already. Whatever decides that the wheels may turn gets the most care and the fewest changes.
-  - What crosses between two parts is agreed with the other chat first.
 - **The road to the first hardware order, in more steps** (oversight, 30 Dec 2026; the owner's, and it replaces the four steps posted on 28 Dec). 1. The interface and the agent finish their orders, and the others' small items land. 2. The test of all of him together passes (orders 68 and 69), and each chat says under "For oversight" that its part is done: that's the ticket to step 3. 3. Oversight's light review, for missing parts and connections. 4. A deep review of everything, some of it by a cold session on the owner's Mac that can run things. 5. A punch list for each chat, as orders, in two halves: what must be mended before anything is bought (anything unsafe, and anything that changes parts or boards), and what waits until real parts have been measured, since many numbers are guesses till then. 6. Oversight reviews the fixes. 7. The owner tries in person what's under "For the owner" and needs no robot. 8. Hardware is ordered. Nothing to do now but carry on: this is so that nobody is surprised by the sign-off or by the reviews.
 
 ## For coding: Pi's side

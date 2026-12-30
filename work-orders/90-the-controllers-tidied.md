@@ -1,6 +1,6 @@
 # 90 — The controllers, tidied before the review
 
-Status: in progress
+Status: done
 Component: Safety controller
 Grade: opus
 Size: L
@@ -47,3 +47,25 @@ what lands, and the 1,200 runs give the same answers as before.
 Change what crosses to the Pi, any number in `config.hpp`, or another chat's files.
 
 ## Outcome
+
+Done on 30 Dec 2026, in five commits. Nothing that he does changed, and no fault was found on the way.
+
+1. **Breakages:** `sabotage.py` and `noticed.json` for each of the three, and `test/sabotaging_boards.py` runs them. The old file had put 13
+   rules of `ahead.cpp` with the head's, because "ahead" has "head" in it. They ran all the same. The runner now asks that the text it
+   breaks is there exactly once. The type checker had never looked at `head-controller/`, and now does.
+2. **One way to compile,** `test/compiled.py`, **and one program for the emulator checks,** `test/emulated.py`. `bench/simulated.py` keeps its own copy
+   of the first, because the bench also runs outside the tests.
+3. **The simulator:** each knob says what it means where it's declared (`sim/knobs.hpp`), and the room's geometry is by itself (`sim/room.hpp`).
+4. **The core:** where a zone looks, and what's his own bumper, are each written once (`core/view.hpp`). What he tells the Pi is in
+   `core/reports.cpp`. Both builds take their list of the core's files from one place.
+5. **The sensor program:** one record for each sensor.
+6. **The bench:** what each test needs is named, and finding steady braking is in `slowing.py`.
+
+Left alone, because they were clear: `neck.cpp`, `relay.cpp`, `lights.cpp`, `protocol.cpp`, `main.cpp` and `safety_link.py`.
+
+**Shown by:** the 1,200 runs are the same to the last byte, and so are 250 random runs of the sensor program, with dips, stuck wires and
+restarts. 484 of 484 breakages noticed. `check` and `test-all` pass (8,305 tests), and `emulate`, `emulate-head` and `emulate-bench`, the last two with
+`--sabotage` too, 18 of 18 and 34 of 34. All the firmwares build without a warning. Every setting of every bench test is what it was. Nothing
+here has run on a real board.
+
+**Noticed:** `test-all` took 47 minutes, because it runs every test on one core. That's to be mended by itself.
