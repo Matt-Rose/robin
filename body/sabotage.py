@@ -2229,7 +2229,7 @@ def keep(noticed_by: dict[str, str]) -> None:
 def main() -> int:
     wanted = sys.argv[1] if len(sys.argv) > 1 else ""
     # The first breaks nothing. If the tests fail anyway, the rest means nothing.
-    nothing = "nothing", GATE, "import ssl", "import ssl"
+    nothing = "nothing", GATE, "class Gate:", "class Gate:"
     chosen = [nothing, *(s for s in SABOTAGE if wanted in s[0])]
     last: dict[str, str] = json.loads(KEPT.read_text()) if KEPT.exists() else {}
     now: dict[str, str] = {}
