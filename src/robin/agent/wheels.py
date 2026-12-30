@@ -28,9 +28,11 @@ _STOP = re.compile(
     r"\b(?:stop|halt|freeze|whoa|wait|hold on|stand still|stay (?:there|here|put)|"
     r"(?:don't|do not) (?:move|go|come)|no further|not so (?:fast|close))\b"
 )
+# However whoever wrote it down spelt it: what he hears is.
+HIS_NAME = "rob[iy]n"
 # And with nothing but these there's nothing to answer.
 _ONLY = re.compile(
-    r"(?:\W|\b(?:robin|no|now|right|please|there|here|stop|halt|freeze|whoa|wait|hold|"
+    rf"(?:\W|\b(?:{HIS_NAME}|no|now|right|please|there|here|stop|halt|freeze|whoa|wait|hold|"
     r"on|stand|still|stay|put|don't|do|not|move|moving|driving|going|go|come|it|oi|hey)\b)+"
 )
 

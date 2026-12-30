@@ -389,6 +389,43 @@ def test_stop_reaches_his_wheels_in_the_middle_of_a_long_answer(tmp_path: Path) 
     goes(tmp_path, f)
 
 
+@pytest.mark.parametrize(
+    ("first", "whole"), [("stop", "stop stop"), ("don't move", "don't move, robyn")]
+)
+def test_said_twice_he_still_only_stands_still(
+    tmp_path: Path, first: str, whole: str
+) -> None:
+    async def f(h: Alone, legs: PretendLegs) -> None:
+        await h.called()
+        legs.go(PLANT)
+        await asyncio.sleep(LOOKS + 3)
+        await h.hears(first)
+        await h.says_more(whole.removeprefix(first).strip(", "))
+        assert legs.to == "" and h.claude.asked == []
+        assert h.turn.ended == Ended.HALTED
+
+    goes(tmp_path, f)
+
+
+def test_dont_move_stops_his_wheels_and_not_his_answer(tmp_path: Path) -> None:
+    async def f(h: Alone, legs: PretendLegs) -> None:
+        h.claude.answers(*(f"{x} " for x in STORY))
+        await h.called()
+        legs.go(PLANT)
+        await asyncio.sleep(LOOKS + 3)
+        await h.hears("tell me a story")
+        await h.until(lambda: len(h.began) > 1)
+        saying = asyncio.create_task(h.senses.hears("don't move"))
+        await asyncio.sleep(0.01)
+        assert legs.to == ""
+        await saying
+        await h.quiet()
+        assert h.heard == [SAYS["off"], *STORY, SAYS["told"]]
+        assert h.turn.ended == Ended.HALTED
+
+    goes(tmp_path, f)
+
+
 def test_with_other_words_around_it_he_stands_still_and_finishes(
     tmp_path: Path,
 ) -> None:

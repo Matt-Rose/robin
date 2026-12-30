@@ -865,7 +865,7 @@ def test_once_he_has_answered_the_time_is_only_the_time(
 ) -> None:
     w = make(supervised=True)
     w.claude.answers("Tell a grown-up now.")
-    w.talk(HURT, 1e6, limit=1800)
+    w.talk(HURT, 1e6, limit=300)  # it's still the same conversation
     assert w.said == ["Tell a grown-up now.", LINES[Line.SLEEP]]
 
 

@@ -1203,6 +1203,12 @@ class Store:
         sql = "UPDATE turns SET ended = ?, first = ?, cost = ? WHERE id = ?"
         self._db.execute(sql, (how, first, cost, turn))
 
+    def corrected(self, turn: int, dollars: float) -> None:
+        """Something of it has turned out to cost that much more, or less. Until the
+        turn is over nothing is written down yet, or it's written again."""
+        sql = "UPDATE turns SET cost = cost + ? WHERE id = ?"
+        self._db.execute(sql, (dollars, turn))
+
     def only_for_them(self, turn: int) -> None:
         """He has something in mind that only whoever is speaking may hear. So what's
         said now is only theirs too, and so is what becomes of it."""
@@ -1215,6 +1221,10 @@ class Store:
         that saw nothing."""
         sql = "UPDATE turns SET look = ?, look_cost = 0, look_tries = 0 WHERE id = ?"
         self._db.execute(sql, (Seen.UNFINISHED, turn))
+
+    def needs_no_look(self, turn: int) -> None:
+        """They went on, and all of it together is only a word for him."""
+        self._db.execute("UPDATE turns SET look = NULL WHERE id = ?", (turn,))
 
     def looked(self, now: datetime, turn: int, seen: Seen, cost: float) -> None:
         """What it made of it. It was a try if Claude was paid, or gave any answer: one

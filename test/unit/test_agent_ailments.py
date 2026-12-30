@@ -267,6 +267,33 @@ def test_broken_again_much_later_a_phone_hears_at_once(tmp_path: Path) -> None:
     alone(tmp_path, f, start=START.replace(hour=22, minute=30))
 
 
+def test_mended_and_deaf_again_the_same_day_a_phone_hears(tmp_path: Path) -> None:
+    async def f(h: Alone) -> None:
+        h.senses.faults = [replace(USB, since=h.now())]
+        await asyncio.sleep(3600)
+        h.senses.faults = []
+        await asyncio.sleep(2 * 3600)
+        h.senses.faults = [replace(USB, since=h.now())]
+        await asyncio.sleep(LASTS.total_seconds() + 61)
+        assert len(messages(h)) == 2
+        await asyncio.sleep(3 * 3600)
+        assert len(messages(h)) == 2
+
+    alone(tmp_path, f)
+
+
+def test_a_loose_plug_isnt_news_each_time(tmp_path: Path) -> None:
+    async def f(h: Alone) -> None:
+        for _ in range(6):  # in an hour and a half
+            h.senses.faults = [replace(USB, since=h.now())]
+            await asyncio.sleep(600)
+            h.senses.faults = []
+            await asyncio.sleep(300)
+        assert len(messages(h)) == 2
+
+    alone(tmp_path, f)
+
+
 def test_only_what_keeps_him_from_hearing_or_speaking(tmp_path: Path) -> None:
     """Whatever he can still say himself, he says."""
     mute = {part for part, x in CANNOT.items() if _rings(tmp_path / part, x)}

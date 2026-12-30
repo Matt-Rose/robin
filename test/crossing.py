@@ -247,6 +247,24 @@ class ASenses:
 
         self.life(tmp_path, f)
 
+    def test_what_hes_saying_himself_doesnt_cut_him_off(self, tmp_path: Path) -> None:
+        """It may be his own voice that was heard. It comes as a Said all the same."""
+
+        async def f(a: Around) -> None:
+            a.senses.at_once(lambda words: words == "quiet")
+            await a.called()
+            await a.says("play me a song")
+            said = a.news[-1]
+            assert isinstance(said, Said)
+            a.mouth.say(a.sign("Do you want it loud or quiet?"), said.number)
+            await a.until(lambda: not a.senses.may_go_on)
+            a.mouth.ask()  # that's all of it
+            await a.says("quiet")
+            [spoken] = [x for x in a.news if isinstance(x, Spoken)]
+            assert spoken.heard is Heard.WHOLE and not spoken.by_name
+
+        self.life(tmp_path, f)
+
     def test_called_by_name_he_stops(self, tmp_path: Path) -> None:
         async def f(a: Around) -> None:
             await a.called()

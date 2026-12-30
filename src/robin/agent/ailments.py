@@ -25,6 +25,9 @@ OVER = timedelta(days=1)
 BROKEN = "broken"  # robin.body.faults.Sure
 LASTS = timedelta(minutes=2)  # before a phone hears of it: a loose plug isn't news
 DAILY = timedelta(days=1)  # and then again, but not at night
+# What broke since the last message is news at once, but not sooner than this after it:
+# a loose plug comes and goes. A guess
+HOURLY = timedelta(hours=1)
 # After so long without a message it isn't "again". A quiet night never makes it that.
 ANEW = timedelta(days=2)
 NOTHING = "Nothing is wrong with you, as far as anybody knows."
@@ -106,9 +109,11 @@ class HisFaults:
             name = f"{body} can't say what's wrong"
             last = self._store.last_news(name)
             ago = ANEW if last is None else now - last
-            if ago < DAILY or (ago < ANEW and self._quiet.now(now.time())):
-                continue
             some = sorted((f for f in mute if f.body == body), key=_key)
+            new = last is None or any(f.since > last for f in some)
+            again = ago >= DAILY and not self._quiet.now(now.time())
+            if not (ago >= ANEW or again or (new and ago >= HOURLY)):
+                continue
             says = [f"{_where(f)}: {f.seen}. He can't {f.cannot}" for f in some]
             words = f"Something is wrong with {body}. {'; '.join(says)}."
             found.append((f"{name} {now.isoformat()}", words))

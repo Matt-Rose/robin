@@ -7,6 +7,7 @@ they had just finished.
 """
 
 import asyncio
+import re
 from collections import deque
 from collections.abc import AsyncGenerator, Callable, Collection, Sequence
 from contextlib import suppress
@@ -49,6 +50,10 @@ class _Line:
     since: float | None = None  # when he began it
     heard: Heard | None = None  # None: it isn't over
     by_name: bool = False
+
+
+def _plain(words: str) -> str:
+    return " ".join(re.findall(r"\w+", words.casefold()))
 
 
 class PretendSenses:
@@ -237,11 +242,24 @@ class PretendSenses:
         self._number += 1  # what's still to come of an answer is too late
         self._news.put_nowait(Woken(self.body))
 
-    async def hears(self, words: str, again: bool = False) -> None:
-        """What's said while an answer is being heard comes after it."""
-        if self._rule(f"{self._words} {words}" if again else words):
+    def _cuts(self, words: str) -> None:
+        his = _plain(" ".join(x.sentence.words for x in self._lines))
+        if self._rule(words) and f" {_plain(words)} " not in f" {his} ":
             self._stop([*self._lines], name=True)
             self._over = True
+
+    async def hears(
+        self,
+        words: str,
+        again: bool = False,
+        first: str = "",  # what they had said of it, that he never got by itself
+        named: bool = False,
+    ) -> None:
+        """What's said while an answer is being heard comes after it."""
+        if first:
+            self._cuts(first)
+            await asyncio.sleep(0.1)  # by now he knows how much of it was heard
+        self._cuts(f"{self._words} {words}" if again else words)
         async with asyncio.timeout(300):
             while self._begun and self.busy:
                 await asyncio.sleep(0.01)
@@ -253,7 +271,7 @@ class PretendSenses:
         self._may_until = self._asked + GOES_ON
         who = Speaker(PERSON, CERTAIN)
         self._news.put_nowait(
-            Said(self._words, who, self.there, self.body, self._number, again)
+            Said(self._words, who, self.there, self.body, self._number, again, named)
         )
 
     def sleeps(self, how: Went = Went.ASLEEP) -> None:

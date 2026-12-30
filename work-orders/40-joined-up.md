@@ -163,6 +163,28 @@ Say "Hello Robin" to the fake body, talk with him, and see him look at things. T
 - **The delay isn't measured again in this order,** because the Mac can't have a cable (the owner). It's to be measured again once its Wi-Fi no longer stalls. "Delay" says that the target isn't met and what has to be measured again. The second try stays in, marked as not yet shown to help. Nothing on the Mac's network is changed.
 - **`agent-delay` pings the router all through a run** and says how much of each wait was stalled. Without `ping` it goes on.
 
+**Eleven mends after a second review** (the planner, 30 Dec 2026, who compared them with the code). Each has a test that fails without it, and a breakage.
+
+*Whoever may be in trouble:*
+
+- **Where to find help counts as said only if all of it was heard,** not after a syllable.
+- **Once he's leaving, no word cuts off his last words.** It still stops his wheels.
+- **Silenced in the middle of a goodbye, he still says where to go:** he asks the record, as he does before he speaks of his battery.
+- **His last words are where to find help only while that conversation goes on,** and not hours later.
+- **What he let pass:** only a yes counts, or a failed look if somebody was in trouble already. He waits until a late look is known, and says nothing if anybody has spoken since.
+
+*What silences him:*
+
+- **A list of its own,** the planner's. The wide one stays for his wheels. *Settled here:* said three times, or two of them together ("wait, stop"), counts as well, and "please" may go with a goodbye too.
+- **Silenced only if he really was:** the interface cut him off, or his answer was dropped before anything of it was heard.
+- **"Stop!" and then "Stop!" is still only that,** also when it stopped his wheels, and when the interface gives him both as one.
+- **"Robyn" is his name too,** everywhere, and so is whatever the interface took for it.
+
+*The rest:*
+
+- **Deaf again the same day, a phone hears of it,** but not within an hour of the last message. The hour is a guess.
+- **A turn that was asked twice** gets its real price in the record too, once the unused answer has ended.
+
 ## Outcome
 
 **Built, and tried with the real Claude.** `pixi run agent-live` starts all of him, and another program can too (`run_him` in `joined.py`). A whole conversation passes with a pretend body and Claude, and with the real Claude and made-up speech: called, spoken to, answered aloud, a picture looked at, and asleep again. `agent/README.md`, "In his body", says what's built and what isn't.

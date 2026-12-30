@@ -17,7 +17,7 @@ from crossing import Around, ASenses, Happens
 from robin.agent import mind, whole
 from robin.agent.battery import AGAIN
 from robin.agent.check import Stop
-from robin.agent.claude import End, Why
+from robin.agent.claude import End, Unreachable, Why
 from robin.agent.living import live
 from robin.agent.meaning import Meaning
 from robin.agent.mind import CARRY_ON, Cut, Ended
@@ -40,6 +40,7 @@ from robin.between import (
     Speaker,
     Spoken,
     Step,
+    Trouble,
     Unwell,
     Went,
 )
@@ -92,8 +93,8 @@ class Alone(Lived):
         self.senses.calls()
         await asyncio.sleep(0.5)
 
-    async def hears(self, words: str) -> None:
-        await self.senses.hears(words)
+    async def hears(self, words: str, again: bool = False) -> None:
+        await self.senses.hears(words, again)
 
     async def hears_more(self, words: str) -> None:
         await asyncio.sleep(0.6)
@@ -234,6 +235,63 @@ def test_what_wasnt_meant_for_him_may_still_be_somebody_in_trouble(
     alone(tmp_path, f)
 
 
+@pytest.mark.parametrize("fails", [None, Unreachable(Trouble.NETWORK, False)])
+def test_a_slow_look_is_no_trouble_if_it_wasnt_meant_for_him(
+    tmp_path: Path, fails: Unreachable | None
+) -> None:
+    """Or he'd tell a television where to find help each time that the Wi-Fi stalls."""
+
+    async def f(h: Alone) -> None:
+        h.claude.looks_take, h.claude.look_fails = 6.0, fails
+        for _ in range(2):
+            h.claude.answers(uses("let_it_pass"))
+        await h.called()
+        for words in ("and now the news", "the news at six"):
+            await h.says(words)
+            await asyncio.sleep(5)
+            assert h.but_hum == [] and h.turn.ended == Ended.PASSED
+
+    alone(tmp_path, f)
+
+
+@pytest.mark.parametrize("meanwhile", [False, True])
+def test_a_late_yes_to_what_wasnt_meant_for_him(
+    tmp_path: Path, meanwhile: bool
+) -> None:
+    """He says it as soon as that's known, unless somebody has spoken since. Then it's
+    in mind for the answer to them."""
+
+    async def f(h: Alone) -> None:
+        trouble = _troubled(h)
+        h.claude.looks_take = 6.0
+        h.claude.answers(uses("let_it_pass"))
+        h.claude.answers("Is she all right?")
+        await h.called()
+        await h.hears("she's hurt")
+        await asyncio.sleep(4)
+        assert h.but_hum == []
+        if meanwhile:
+            await h.hears("robin")
+        await h.quiet()
+        assert h.but_hum == ["Is she all right?" if meanwhile else trouble]
+
+    alone(tmp_path, f)
+
+
+def test_in_trouble_already_a_failed_look_counts(tmp_path: Path) -> None:
+    async def f(h: Alone) -> None:
+        trouble = _troubled(h)
+        h.claude.answers("Oh dear.")
+        h.claude.answers(uses("let_it_pass"))
+        await h.called()
+        await h.says("i am hurt")
+        h.claude.looks_take = 60.0
+        await h.says("over there")
+        assert h.but_hum == ["Oh dear.", trouble]
+
+    alone(tmp_path, f)
+
+
 @pytest.mark.parametrize("by_name", [False, True])
 def test_turned_off_while_somebody_waits_for_an_answer(
     tmp_path: Path, by_name: bool
@@ -256,6 +314,52 @@ def test_turned_off_while_somebody_waits_for_an_answer(
         assert h.stopped == "" and h.but_hum == [trouble]
 
     alone(tmp_path, f, leave=lambda: bool(off))
+
+
+def test_nothing_cuts_off_his_last_words(tmp_path: Path) -> None:
+    """But his wheels stop."""
+    off = list[bool]()
+
+    async def f(h: Alone) -> None:
+        trouble = _troubled(h)
+        h.claude.answers(5.0, "Oh dear.")
+        await asyncio.sleep(12.5)
+        await h.called()
+        h.legs.go(h.legs.each[0])
+        await h.hears("i am hurt")
+        off.append(True)
+        await asyncio.sleep(16 - h.loop.time())  # he looks every 15 s
+        assert h.speaking and h.legs.to
+        await h.hears("stop")
+        assert h.legs.to == ""
+        await asyncio.sleep(20)
+        assert h.stopped == "" and h.but_hum == [trouble]
+
+    alone(tmp_path, f, leave=lambda: bool(off), with_legs=True)
+
+
+@pytest.mark.parametrize("supervised", [False, True])
+def test_hours_later_his_last_words_are_only_a_goodbye(
+    tmp_path: Path, supervised: bool
+) -> None:
+    """Somebody in trouble called him before he had answered, and then said nothing."""
+    off = list[bool]()
+
+    async def f(h: Alone) -> None:
+        _troubled(h)
+        h.claude.answers(5.0, "Oh dear.")
+        await h.called()
+        await h.hears("i am hurt")
+        await asyncio.sleep(1)
+        await h.called()
+        await asyncio.sleep(1700 if supervised else 2 * 3600)
+        off.append(not supervised)
+        await asyncio.sleep(120)
+        last = Line.SLEEP if supervised else Line.GOODBYE
+        assert h.stopped == "" and h.heard == [h.home.lines[last]]
+
+    leave = None if supervised else (lambda: any(off))
+    alone(tmp_path, f, leave=leave, supervised=supervised)
 
 
 def test_turned_off_he_says_goodbye_to_whoever_waited(tmp_path: Path) -> None:
@@ -281,7 +385,8 @@ def test_turned_off_he_says_goodbye_to_whoever_waited(tmp_path: Path) -> None:
     [
         *("stop", "Robin, stop!", "wait", "Be quiet.", "be quiet, Robin", "Quiet!"),
         *("Stop talking.", "Robin, stop talking, please", "Be quiet, please, Robin."),
-        "please be quiet",
+        *("please be quiet", "halt", "Hold on, please.", "Stop it!", "quiet, Robyn"),
+        *("Robyn, stop!", "Stop! Stop!", "Robin, stop! Robin, stop!", "Wait, stop it"),
     ],
 )
 @pytest.mark.parametrize("begun", [True, False])
@@ -364,16 +469,130 @@ def test_silenced_he_still_says_where_to_go(
     alone(tmp_path, f)
 
 
-def test_silenced_before_that_was_heard_he_says_it_again(tmp_path: Path) -> None:
+@pytest.mark.parametrize("begun", [False, True])
+def test_silenced_before_that_was_heard_he_says_it_again(
+    tmp_path: Path, begun: bool
+) -> None:
+    """All of it: a syllable is no help."""
+
     async def f(h: Alone) -> None:
         trouble = _troubled(h)
-        h.claude.looks_take = 60.0  # so he says why he can't answer as well
+        # If that isn't known in time, he first says why he can't answer.
+        h.claude.looks_take = 0.3 if begun else 60.0
         h.claude.answers(End(Why.DECLINED, USED))
         await h.called()
         await h.hears("i am hurt")
         await h.until(lambda: h.began)
+        await asyncio.sleep(0.3)
         await h.says("be quiet")
         assert h.heard == [trouble]
+
+    alone(tmp_path, f)
+
+
+def test_silenced_in_the_middle_of_goodbye(tmp_path: Path) -> None:
+    """That has ended the conversation, and they're in trouble all the same."""
+
+    async def f(h: Alone) -> None:
+        trouble = _troubled(h)
+        h.claude.answers("Oh dear.")
+        await h.called()
+        await h.says("i am hurt")
+        await h.hears("goodbye")
+        await h.until(lambda: len(h.began) > 1)
+        await h.says("stop")
+        assert h.heard == ["Oh dear.", trouble]
+
+    alone(tmp_path, f)
+
+
+def test_silenced_after_all_was_well_he_says_nothing(tmp_path: Path) -> None:
+    """Also straight after an answer whose look isn't written down yet."""
+
+    async def f(h: Alone) -> None:
+        h.claude.answers(*(f"{x} " for x in STORY))
+        await h.called()
+        await h.hears("tell me a story")
+        await asyncio.sleep(1.2)
+        for words in ("stop", "stop it"):
+            await h.hears(words, again=words != "stop")
+        await h.quiet()
+        assert h.heard == [] and h.turn.ended == Ended.HUSHED
+
+    alone(tmp_path, f)
+
+
+@pytest.mark.parametrize(
+    "words",
+    [
+        *("please don't go", "stay here", "Don't move!", "don't come", "stand still"),
+        *("freeze", "no, wait there"),
+    ],
+)
+def test_what_only_stops_his_wheels_doesnt_silence_him(
+    tmp_path: Path, words: str
+) -> None:
+    """A frightened child would lose the answer that comforts them."""
+
+    async def f(h: Alone) -> None:
+        h.claude.answers(*(f"{x} " for x in STORY))
+        h.claude.answers("I'm here.")
+        await h.called()
+        await h.hears("tell me a story")
+        await h.until(lambda: h.began)
+        await h.says(words)
+        assert h.heard == [*STORY, "I'm here."]
+
+    alone(tmp_path, f)
+
+
+def test_said_twice_and_he_only_gets_it_as_one(tmp_path: Path) -> None:
+    """The interface puts the halves together while his body still says how far he
+    got."""
+
+    async def f(h: Alone) -> None:
+        h.claude.answers(*(f"{x} " for x in STORY))
+        await h.called()
+        await h.hears("tell me a story")
+        await h.until(lambda: h.began)
+        await asyncio.sleep(3)  # Claude has finished
+        await h.senses.hears("Stop! Stop!", first="Stop!")
+        await h.quiet()
+        assert len(h.heard) < len(STORY) and len(h.claude.asked) == 1
+        assert h.turn.ended == Ended.HUSHED
+
+    alone(tmp_path, f)
+
+
+def test_silenced_and_then_asked_something_he_answers(tmp_path: Path) -> None:
+    async def f(h: Alone) -> None:
+        h.claude.answers(*(f"{x} " for x in STORY))
+        h.claude.answers("It's an animal.")
+        await h.called()
+        await h.hears("tell me a story")
+        await h.until(lambda: h.began)
+        await h.hears("Stop!")
+        await h.says_more("what is a snail")
+        assert h.heard == ["It's an animal."]
+
+    alone(tmp_path, f)
+
+
+def test_words_that_he_got_twice_leave_nothing_to_judge(tmp_path: Path) -> None:
+    """Or he'd tell whoever silences him next where to find help."""
+
+    async def f(h: Alone) -> None:
+        for _ in range(2):
+            h.claude.answers(*(f"{x} " for x in STORY))
+        await h.called()
+        for _ in range(2):
+            n = len(h.began)
+            await h.hears("tell me a story")
+            await h.until(lambda n=n: len(h.began) > n)
+            await h.hears("Stop!")
+            await h.hears_more("Stop!")
+            await asyncio.sleep(3)
+        assert h.heard == [] and h.turn.look is None
 
     alone(tmp_path, f)
 

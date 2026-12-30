@@ -232,6 +232,41 @@ def test_both_are_paid_for_at_what_they_cost(tmp_path: Path) -> None:
     slow(tmp_path, f, "Two.", TWO)
 
 
+def test_the_record_has_what_it_cost_in_the_end(tmp_path: Path) -> None:
+    async def f(h: Alone) -> None:
+        h.claude.answers(15.0, "One.", End(Why.DONE, Usage(read=100)))
+        await h.called()
+        await h.says("what is a snail")
+        await asyncio.sleep(3)
+        first, spent = h.turn.cost, _spent(h)
+        await asyncio.sleep(40)
+        last = h.turn.cost
+        assert first and last and last < first
+        assert last - first == pytest.approx(_spent(h) - spent)
+
+    slow(tmp_path, f, "Two.", TWO)
+
+
+def test_also_if_they_went_on_meanwhile(tmp_path: Path) -> None:
+    """Whether that's known before the answer to all of it is over, or after."""
+    costs: list[float] = []
+
+    async def f(h: Alone, ends: float) -> None:
+        h.claude.answers(ends, "One.", End(Why.DONE, Usage(read=100)))
+        h.claude.answers(4.0, "Three.")
+        await h.called()
+        await h.hears("what is a snail")
+        await h.until(lambda: h.but_hum == ["Two."])
+        await h.hears_more("and a slug")
+        await asyncio.sleep(40)
+        assert h.but_hum == ["Two.", "Three."] and h.turn.cost
+        costs.append(h.turn.cost)
+
+    for i, ends in enumerate((6.0, 17.0)):
+        slow(tmp_path / str(i), lambda h, x=ends: f(h, x), "Two.", TWO)
+    assert costs[0] == pytest.approx(costs[1]) and costs[0] < 0.1
+
+
 def test_when_he_stops_nothing_is_still_being_read(tmp_path: Path) -> None:
     async def f(h: Alone) -> None:
         h.claude.answers(300.0, "One.")

@@ -459,6 +459,15 @@ def test_not_until_its_sure_that_he_was_meant(tmp_path: Path) -> None:
         h.senses.there = (Speaker(PERSON, 0.5),)
         h.claude.answers(4.0, "Nothing.")
         assert not await hums("and then")  # it may be for whoever else is there
+        h.claude.answers(4.0, "Nothing.")
+        assert await hums("Robyn, and then")  # however it's written down
+        h.claude.answers(4.0, uses("let_it_pass"))
+        assert not await hums("robins sing")
+        h.claude.answers(4.0, "Nothing.")
+        before = len(h.heard)
+        await h.senses.hears("robbing and then", named=True)  # as his ears have it
+        await h.quiet()
+        assert SAYS["hum"] in h.heard[before:]
 
     alone(tmp_path, f)
 

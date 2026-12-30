@@ -317,6 +317,38 @@ class Lives:
 
         self.live(tmp_path, f)
 
+    def test_a_word_of_his_own_is_an_answer(self, tmp_path: Path) -> None:
+        """He isn't cut off, because it may have been his own voice. So they get one."""
+
+        async def f(h: Lived) -> None:
+            h.claude.answers("Do you want it loud or quiet?")
+            h.claude.answers("Then I'll whisper.")
+            await h.called()
+            await h.hears("sing me a song")
+            await h.until(lambda: h.began)
+            await asyncio.sleep(0.6)
+            await h.says("quiet")
+            assert h.heard == ["Do you want it loud or quiet?", "Then I'll whisper."]
+
+        self.live(tmp_path, f)
+
+    @pytest.mark.parametrize("words", ["Stop!", "goodbye"])
+    def test_said_twice_its_still_only_that(self, tmp_path: Path, words: str) -> None:
+        async def f(h: Lived) -> None:
+            h.claude.answers(*(f"{x} " for x in STORY * 3))
+            await h.called()
+            await h.hears("tell me a story")
+            await h.until(lambda: h.began)
+            await asyncio.sleep(1)
+            await h.hears(words)
+            await h.says_more(words)
+            leaves = words == "goodbye"
+            assert h.heard == [h.home.lines[Line.GOODBYE]] * leaves
+            assert h.asleep == leaves and len(h.claude.asked) == 1
+            assert h.turn.heard == f"{words} {words}"
+
+        self.live(tmp_path, f)
+
     # ---- they hadn't finished ----
 
     def test_they_go_on_with_an_answer_begun(self, tmp_path: Path) -> None:

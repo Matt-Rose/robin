@@ -38,7 +38,7 @@ async def live(
     turned him off. What breaks in his mind ends it too, and is raised."""
     life = _Life(mind, mouth, senses)
     try:
-        senses.at_once(mind.at_once)
+        senses.at_once(life.at_once)
         await mind.begin()
         async with asyncio.TaskGroup() as g:
             life.group = g
@@ -65,6 +65,11 @@ class _Life:
         self._answering: asyncio.Task[None] | None = None
         self._awake = False  # is one of his bodies?
         self._leaving = False  # is he about to stop for good?
+
+    def at_once(self, words: str) -> bool:
+        """Once he's leaving his wheels still stop, but nothing cuts off his last words:
+        they may be where to find help."""
+        return self._mind.at_once(words) and not self._leaving
 
     async def reads(self) -> None:
         async for one in self._senses.news():

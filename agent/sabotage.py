@@ -4596,8 +4596,8 @@ SABOTAGE: list[Rule] = [
     (
         "the words that he's answering keep him from bringing it up",
         MIND,
-        "self._calm(but=turn.number)",
-        "self._calm()",
+        "self._new and self._calm(but=turn.number)",
+        "self._new and self._calm()",
     ),
     (
         "the check isn't told of his battery",
@@ -6072,8 +6072,12 @@ SABOTAGE: list[Rule] = [
     (
         "what the half cost is forgotten",
         MIND,
-        ("        turn.paid = was.paid + was.bill.dollars if was else 0\n"),
-        "",
+        "        turn.half = was\n        self._orders(turn, said)\n",
+        (
+            "        turn.half = was\n"
+            "        self._orders(turn, said)\n"
+            "        turn.half = None\n"
+        ),
     ),
     (
         "he does what can't be undone before they've finished",
@@ -6111,8 +6115,8 @@ SABOTAGE: list[Rule] = [
     (
         "he isn't told that he let it pass",
         MIND,
-        "        if ended is Ended.PASSED:\n",
-        "        if False:\n",
+        "        if ended is Ended.PASSED:\n            # He",
+        "        if False:\n            # He",
     ),
     (
         "he never says it in other words",
@@ -6165,7 +6169,7 @@ SABOTAGE: list[Rule] = [
     (
         "he isn't told that they called his name",
         MIND,
-        "turn.cut = Cut.HUSHED if hushed else Cut.CALLED",
+        "turn.cut = Cut.HUSHED if by else Cut.CALLED",
         "pass",
     ),
     (
@@ -6231,11 +6235,8 @@ SABOTAGE: list[Rule] = [
     (
         "a turn that ends without its answer waits for ever",
         MIND,
-        (
-            "        while self._out:\n"
-            "            self._out.popleft().heard = Heard.UNKNOWN\n"
-        ),
-        "",
+        "            one.heard = Heard.UNKNOWN\n            self._unless_whole(one)\n",
+        "            self._unless_whole(one)\n",
     ),
     (
         "a goodbye that nobody hears is said over and over",
@@ -6775,8 +6776,11 @@ SABOTAGE: list[Rule] = [
     (
         "the picture stays after the conversation",
         MIND,
-        "        self._conversation = None\n        self.sight.drops()\n",
-        "        self._conversation = None\n",
+        (
+            "        self._conversation = self._cut_off = None\n"
+            "        self.sight.drops()\n"
+        ),
+        "        self._conversation = self._cut_off = None\n",
     ),
     (
         "he takes a picture before they've finished",
@@ -7023,14 +7027,14 @@ SABOTAGE: list[Rule] = [
     (
         "what he lets pass hides somebody in trouble",
         MIND,
-        "                lost = (await self._known(turn))[0] is not Seen.NO\n",
+        "                lost = await self._overheard(turn)\n",
         "                pass\n",
     ),
     (
         "trouble comes up at everything that he lets pass",
         MIND,
-        "lost = (await self._known(turn))[0] is not Seen.NO\n",
-        "lost = True\n",
+        "                lost = await self._overheard(turn)\n",
+        "                lost = True\n",
     ),
     (
         "turned off, he only says goodbye to somebody in trouble",
@@ -7124,8 +7128,8 @@ SABOTAGE: list[Rule] = [
     (
         "called, he doesn't know that he's meant",
         MIND,
-        "            self._called\n            or re.search",
-        "            re.search",
+        "            self._called\n            or named",
+        "            named",
     ),
     (
         "called once, he's always meant",
@@ -7136,7 +7140,7 @@ SABOTAGE: list[Rule] = [
     (
         "his name in it doesn't mean him",
         MIND,
-        're.search(r"\\brobin\\b", turn.heard, re.IGNORECASE) is not None',
+        're.search(rf"\\b{HIS_NAME}\\b", turn.heard, re.IGNORECASE) is not None',
         "False",
     ),
     (
@@ -7160,26 +7164,26 @@ SABOTAGE: list[Rule] = [
     (
         "they went on, and he forgets that he was meant",
         MIND,
-        "turn.to_him = (was is not None and was.to_him) or self._meant_for_him(turn)",
-        "turn.to_him = self._meant_for_him(turn)",
+        "(was is not None and was.to_him) or self._meant_for_him(",
+        "self._meant_for_him(",
     ),
     (
         "a phone hears every minute that he can't speak",
         AILMENTS,
-        "if ago < DAILY or (ago",
-        "if (ago",
+        "again = ago >= DAILY and",
+        "again =",
     ),
     (
         "a phone makes a sound at night",
         AILMENTS,
-        "(ago < ANEW and self._quiet.now(now.time()))",
-        "False",
+        "ago >= DAILY and not self._quiet.now(now.time())",
+        "ago >= DAILY",
     ),
     (
         "newly broken at night, and nobody hears before morning",
         AILMENTS,
-        "(ago < ANEW and self._quiet.now(now.time()))",
-        "(last and self._quiet.now(now.time()))",
+        "            if not (ago",
+        "            if self._quiet.now(now.time()) or not (ago",
     ),
     (
         "a quick check hides that he gets no answers",
@@ -7208,27 +7212,27 @@ SABOTAGE: list[Rule] = [
     (
         "whatever stops him is only a stop",
         MIND,
-        "AtOnce(words, going and only, cuts, silenced)",
-        "AtOnce(words, going, cuts, silenced)",
+        "AtOnce(words, going and only, cuts, answer)",
+        "AtOnce(words, going, cuts, answer)",
     ),
     (
         "the mind has no rule for what's said while he speaks",
         LIVING,
-        "        senses.at_once(mind.at_once)\n",
+        "        senses.at_once(life.at_once)\n",
         "",
     ),
     ("no word silences him", MIND, "CUTS_OFF = True", "CUTS_OFF = False"),
     (
         "silenced whatever the setting says",
         MIND,
-        "cuts = CUTS_OFF and (",
-        "cuts = True and (",
+        "cuts = CUTS_OFF and ",
+        "cuts = ",
     ),
     (
         "stop doesn't silence him",
         MIND,
-        "            only_stops(words)\n            or _bare",
-        "            _bare",
+        '*("stop", "halt",',
+        '*("halt",',
     ),
     (
         "any word for stopping silences him, whatever else is said",
@@ -7239,31 +7243,31 @@ SABOTAGE: list[Rule] = [
     (
         "be quiet doesn't silence him",
         MIND,
-        "            or _bare(words) in QUIET\n",
-        "",
+        '*("quiet", "be quiet"),',
+        '"quiet",',
     ),
     (
         "be quiet with more to it silences him",
         MIND,
-        "_bare(words) in QUIET",
-        "any(x in _bare(words) for x in QUIET)",
+        "    return bool(said) and len(said) in at\n",
+        "    return len(at) > 1\n",
     ),
     (
         "goodbye waits until his story is over",
         MIND,
-        "            or is_goodbye(words, self._home.settings.goodbye)\n",
-        "",
+        "        return goodbye or _nothing_but(words, SILENCE)\n",
+        "        return _nothing_but(words, SILENCE) and not goodbye\n",
     ),
     (
         "silenced, he asks Claude what to say to that",
         MIND,
-        "        if obeyed and obeyed.silenced:\n            return _HUSHED\n",
+        "        if turn.silenced:\n            return _HUSHED\n",
         "",
     ),
     (
         "he isn't told who silenced him",
         MIND,
-        "turn.cut = Cut.HUSHED if hushed else Cut.CALLED",
+        "turn.cut = Cut.HUSHED if by else Cut.CALLED",
         "turn.cut = Cut.CALLED",
     ),
     (
@@ -7287,20 +7291,24 @@ SABOTAGE: list[Rule] = [
     (
         "silenced, and nobody waits to know if they're in trouble",
         MIND,
-        "if self._worried or any(s is not Seen.NO for s in seen):",
-        "if self._worried:",
+        (
+            "        await _seen(turn.began + SOON, [*self._looking])\n"
+            "        if self._calm(but=turn.number):\n"
+            "            return\n"
+        ),
+        "        if not self._worried:\n            return\n",
     ),
     (
         "nobody heard where to go, and he thinks they did",
         MIND,
-        "                self._sent_for_help = False\n            if one.part",
-        "                pass\n            if one.part",
+        "        if trouble and one.heard is not Heard.WHOLE:\n",
+        "        if False and trouble:\n",
     ),
     (
         "only a goodbye without his name is one",
         MIND,
-        "return _unnamed(words) in {_unnamed(x) for x in goodbye}",
-        "return _plain(words) in {_plain(x) for x in goodbye}",
+        "    return _nothing_but(words, goodbye)\n",
+        "    return _plain(words) in {_plain(x) for x in goodbye}\n",
     ),
     # ---- asked a second time ----
     (
@@ -7372,8 +7380,8 @@ SABOTAGE: list[Rule] = [
     (
         "the unused one stays at its worst",
         MIND,
-        "                self._purse.knows(bill, most, cost(self._model, how.usage))\n",
-        "                pass\n",
+        "            self._purse.knows(bill, most, dollars)\n",
+        "            pass\n",
     ),
     (
         "when he stops, unused answers are still read",
@@ -7412,14 +7420,162 @@ SABOTAGE: list[Rule] = [
     (
         "be quiet, please, doesn't silence him",
         MIND,
-        "(robin|please))+$",
-        "(robin))+$",
+        'f"{HIS_NAME}|please"',
+        'f"{HIS_NAME}"',
     ),
     (
         "stop talking doesn't silence him",
         MIND,
-        'QUIET = "be quiet", "quiet", "stop talking"',
-        'QUIET = "be quiet", "quiet"',
+        ', "stop it", "stop talking")',
+        ', "stop it")',
+    ),
+    # ---- what silences him, and who may be in trouble ----
+    (
+        "half of where to go counts as said",
+        MIND,
+        "        if trouble and one.heard is not Heard.WHOLE:\n",
+        "        if trouble and one.heard is Heard.NOT:\n",
+    ),
+    (
+        "a word cuts off his last words",
+        LIVING,
+        "self._mind.at_once(words) and not self._leaving",
+        "self._mind.at_once(words)",
+    ),
+    (
+        "leaving, his wheels don't stop",
+        LIVING,
+        "self._mind.at_once(words) and not self._leaving",
+        "not self._leaving and self._mind.at_once(words)",
+    ),
+    (
+        "silenced after a goodbye, he forgets that they were in trouble",
+        MIND,
+        "        if self._calm(but=turn.number):\n            return\n",
+        (
+            "        if not self._worried and all(map(_is_no, self._looks)):\n"
+            "            return\n"
+        ),
+    ),
+    (
+        "silenced, he waits for no look to be written down",
+        MIND,
+        "            await asyncio.wait([*self._held])\n",
+        "            pass\n",
+    ),
+    (
+        "hours later his last words are where to find help",
+        MIND,
+        "self._cut_off if self._goes_on(self._now()) else None",
+        "self._cut_off",
+    ),
+    (
+        "another conversation's words are still waiting for an answer",
+        MIND,
+        "        self._conversation = self._cut_off = None\n",
+        "        self._conversation = None\n",
+    ),
+    (
+        "a slow look at what he let pass is trouble",
+        MIND,
+        "turn.began + SOON if worried else None",
+        "turn.began + SOON",
+    ),
+    (
+        "in trouble already, a failed look at what he let pass is a no",
+        MIND,
+        "seen is Seen.YES or (worried and seen is not Seen.NO)",
+        "seen is Seen.YES",
+    ),
+    (
+        "a failed look at what he let pass is trouble",
+        MIND,
+        "(worried and seen is not Seen.NO)",
+        "seen is not Seen.NO",
+    ),
+    (
+        "don't go silences him",
+        MIND,
+        "goodbye or _nothing_but(words, SILENCE)",
+        "goodbye or only_stops(words) or _nothing_but(words, SILENCE)",
+    ),
+    (
+        "said twice, it doesn't silence him",
+        MIND,
+        "    return bool(said) and len(said) in at\n",
+        "    return said in each\n",
+    ),
+    (
+        "a word of his own silences him",
+        MIND,
+        "return self.cuts and (self.cut or unheard)",
+        "return self.cuts",
+    ),
+    (
+        "a word silences nothing but an answer that nobody heard",
+        MIND,
+        "return self.cuts and (self.cut or unheard)",
+        "return self.cuts and unheard",
+    ),
+    (
+        "thinking of an answer, he isn't silenced",
+        MIND,
+        "return self.cuts and (self.cut or unheard)",
+        "return self.cuts and self.cut",
+    ),
+    (
+        "they said it twice, and the first is forgotten",
+        MIND,
+        "            turn.halted |= halted\n            turn.silenced |= silenced\n",
+        "",
+    ),
+    (
+        "silenced, whatever they went on to say",
+        MIND,
+        "return halted and (only or only_stops(words)), silenced and only",
+        "return halted, silenced",
+    ),
+    (
+        "he gets both as one, and the first is forgotten",
+        MIND,
+        "                silenced |= one.silenced\n",
+        "",
+    ),
+    (
+        "said twice, nobody has judged it",
+        MIND,
+        "                self._store.needs_no_look(number)\n",
+        "                pass\n",
+    ),
+    (
+        "he's only robin to stop",
+        WHEELS,
+        'HIS_NAME = "rob[iy]n"',
+        'HIS_NAME = "robin"',
+    ),
+    (
+        "his ears knew his name, and he doesn't",
+        MIND,
+        "            or named\n",
+        "",
+    ),
+    (
+        "deaf again the same day, and no phone hears",
+        AILMENTS,
+        " or (new and ago >= HOURLY)",
+        "",
+    ),
+    (
+        "a loose plug is news each time",
+        AILMENTS,
+        "HOURLY = timedelta(hours=1)",
+        "HOURLY = timedelta(0)",
+    ),
+    (
+        "the record keeps the worst that an unused answer could cost",
+        MIND,
+        "            self._store.corrected(turn.number, dollars - most)\n",
+        "",
     ),
 ]
 
