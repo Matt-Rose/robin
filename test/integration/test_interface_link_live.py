@@ -28,7 +28,7 @@ def test_over_a_real_connection_that_breaks_and_comes_back(
     said: list[str] = []
 
     class Phone:
-        pulled = False
+        pulled = blocked = False
 
         def __init__(self, port: int) -> None:
             self.port = port

@@ -57,7 +57,7 @@ class Air(Cable):
 class Phone:
     """Instead of fake_body's MacSide: only the port to call."""
 
-    pulled = False
+    pulled = blocked = False
 
     def __init__(self, port: int) -> None:
         self.port = port
@@ -88,11 +88,12 @@ async def visit(
                 asyncio.get_running_loop().call_later(cut + 3, air.whole.set)
             return left.popleft() if left else ""
 
-        living = asyncio.create_task(live())
         try:
-            found = await walk(mac, ask, said.append, folder / "wifi.jsonl")
+            async with asyncio.TaskGroup() as both:  # an error in either ends the other
+                living = both.create_task(live())
+                found = await walk(mac, ask, said.append, folder / "wifi.jsonl")
+                living.cancel()
         finally:
-            living.cancel()
             air.stop()
             fake.ears.close()
             camera.close()
