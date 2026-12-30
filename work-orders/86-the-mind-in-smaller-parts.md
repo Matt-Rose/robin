@@ -1,0 +1,55 @@
+# 86 — The mind in smaller parts
+
+Status: queued
+Component: Agent
+Grade: opus
+Size: M
+Requires: 40
+Gate: none
+
+## Review item
+
+The planner, 30 Dec 2026, after four reviews of order 40. They found 43 faults, and most were where parts of `src/robin/agent/mind.py` meet: what silences him, who may be in trouble, and an answer that was cut off. It has about 2,000 lines.
+
+## Goal
+
+What silences him, and who may be in trouble, are two parts by themselves, each of which can be read and tested alone. Nothing that he does changes.
+
+## Settled
+
+- **No change in what he does, says, asks of Claude or writes down.** The fingerprint of a pass stays the same to the letter.
+- **First what silences him** (about 130 lines): the list, the goodbyes, what's made of a sentence at once, and what still holds when they go on with it. It needs his wheels, the goodbyes and the answer in progress, and gives back whether he was halted or silenced.
+- **Then who may be in trouble** (about 250 lines), a commit of its own. Its one rule, `still_to_hear`, is in `src/robin/agent/trouble.py` already, so the rest goes there: the looks, whether anybody is worried, whether they've been told where to go, and whose answer was cut off. It answers one question, "should he say it?", and the mind says the line. It owns what goes back when they go on with a sentence, and when a look is written down.
+- **The breakages are the proof,** with the random runs of `test/agent_random.py`. Each breakage for these rules is moved with its rule and still noticed. None is dropped.
+- **Before orders 81 and 68,** so that they build on it.
+
+## Your call
+
+- The names of the two files, and what crosses. Recommended: values in and values out, and neither knows of the mind.
+- Whether the second is worth it once the first is done. If it only moves the tangle, say so and leave it.
+
+## Escalate if
+
+- A test can only pass if he does something differently.
+
+## Done when
+
+- `mind.py` no longer has either in it, and each has unit tests that need no mind, no pretend Claude and no clock.
+- `pixi run check` passes, all breakages of the files that changed are noticed, and the typed fingerprint is unchanged.
+- `agent/README.md` has the files in its table.
+
+## Do not
+
+- Mend anything on the way. A fault that you find goes into the Notes, and into a commit of its own afterwards.
+
+## Notes
+
+<!-- The executor records amendments here, and anything a later reader needs. -->
+
+## Outcome
+
+<!-- The executor: a short summary, pointing at where the numbers live. -->
+
+## Verdict
+
+<!-- The planner: accepted or not, why, and what was checked. -->
