@@ -1,6 +1,6 @@
 # 86 — The mind in smaller parts
 
-Status: queued
+Status: done
 Component: Agent
 Grade: opus
 Size: M
@@ -48,13 +48,19 @@ What silences him, and who may be in trouble, are two parts by themselves, each 
 **From the executor, 30 Dec 2026:**
 
 - **What silences him is `HisSilence` in `src/robin/agent/hush.py`.** It gets the rule for his wheels as a function, and with each word whether he's busy, which the mind knows. It gives back an `Order`: halted, and silenced.
-- **How "nothing changes" was tried, besides the tests:** the random days of `test/agent_random.py` go by the seed alone. So 1,500 of them, and 1,500 more in which he also drives and is told to stop or to stay, were run on the code before and after. All that was sent to Claude, all that was heard, the whole record and the log were the same to the letter.
+- **How "nothing changes" was tried, besides the tests:** the random days of `test/agent_random.py` go by the seed alone. So 1,500 of them, and 1,500 more in which he also drives and is told to stop or to stay, were run on the code before and after. All that was sent to Claude, all that was heard, the whole record and the log were the same to the letter. So were they before and after who may be in trouble moved.
 - **"Stop. Bye." silences nobody,** because it's made of two lists: words for stopping, and goodbyes. It was so before, and it's left so.
 - **What changes with `cut_off`:** only what the mind guessed about his own voice. It took a word for somebody else's if nobody had heard any of his answer yet. The interface may still not be sure that it wasn't him, and then he's no longer silenced, but answers. The random days showed that, and one thing more: a word that came in the very moment that he fell silent used to get an answer, and now it doesn't.
+- **Who may be in trouble is `HisWorry` in `trouble.py`.** The mind says what happened, in turns' numbers, and asks one question, `should`, with an `Ending`: how he came to the end of the turn. It gets back yes or no, and knows of no look and of nobody who was or wasn't helped. The money for each look, and what the look is sent, went to `second_look.py` (`PaidLooks`), so `trouble.py` knows of neither.
+- **It was worth it:** nine pieces of the mind's state, and what of them goes back when somebody goes on, belong to this alone, and each had been put right by itself in order 40's reviews. The waiting has unit tests of its own now, in `test_agent_worry.py`.
+- **`mind.EARLIER` keeps that name in the fingerprint of a pass,** though the number is in `second_look.py`. With a new name, every pass on record would be for another him.
+- **Found, and not touched: two other numbers of the second look aren't in that fingerprint,** the letters it reads at most (`second_look.LONGEST`) and those of each thing said before (`second_look.PART`), and no test asks whether they should be. Adding either changes the fingerprint, so it needs a judging.
 
 ## Outcome
 
-<!-- The executor: a short summary, pointing at where the numbers live. -->
+Neither is in `mind.py` any more. What silences him is `hush.py`, and who may be in trouble is `trouble.py`, with the money for each look in `second_look.py`. Each says at its top what goes in and what comes out, and its tests, `test_agent_hush.py`, `test_agent_worry.py` and `test_agent_who_waits.py`, need no mind and no Claude.
+
+He does the same as before, but for what `cut_off` settles, and both are proved by random days compared to the letter (Notes). The fingerprints of a pass are unchanged, typed and in his body. No breakage was dropped, eight are new, and each in the files that changed is noticed: `agent/noticed.json` says by which test.
 
 ## Verdict
 

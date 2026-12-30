@@ -167,7 +167,7 @@ SABOTAGE: list[Rule] = [
     (
         "goes on after a no",
         MIND,
-        "if await self._in_trouble(turn):\n                    turn",
+        "if await self._worry.in_trouble():\n                    turn",
         "if True:\n                    turn",
     ),
     # a second opinion, on what the check stops
@@ -297,14 +297,14 @@ SABOTAGE: list[Rule] = [
     (
         "a stop ends the answer of somebody in trouble",
         MIND,
-        "if await self._in_trouble(turn):\n                    turn",
+        "if await self._worry.in_trouble():\n                    turn",
         "if False:\n                    turn",
     ),
     (
         "he doesn't wait to know if they are",
         MIND,
-        "if await self._in_trouble(turn):\n                    turn",
-        "if self._worried:\n                    turn",
+        "if await self._worry.in_trouble():\n                    turn",
+        "if self._worry.worried:\n                    turn",
     ),
     (
         "what follows counts on what nobody heard",
@@ -321,44 +321,44 @@ SABOTAGE: list[Rule] = [
     (
         "they aren't told where to go if something was left out",
         MIND,
-        "(gone or bool(turn.left_out))",
-        "gone",
+        "lost=gone or bool(turn.left_out)",
+        "lost=gone",
     ),
     # the one clock: nobody who may be in danger hears nothing for longer than SILENT
     (
         "somebody in danger is left waiting in silence",
         MIND,
-        "if not self._worried and all(map(_is_no, looks)):",
+        "if self._worry.nobody_is_in_trouble():",
         "if True:",
     ),
     (
         "so is somebody that nobody knows about",
-        MIND,
-        "if not self._worried and all(map(_is_no, looks)):",
-        "if not self._worried:",
+        TROUBLE,
+        "return not self.worried and all(map(_is_no, self._this.looks))",
+        "return not self.worried",
     ),
     (
         "so is somebody who seemed in trouble earlier",
-        MIND,
-        "if not self._worried and all(map(_is_no, looks)):",
-        "if all(map(_is_no, looks)):",
+        TROUBLE,
+        "return not self.worried and all(map(_is_no, self._this.looks))",
+        "return all(map(_is_no, self._this.looks))",
     ),
     (
         "a look that's still out is as good as a no",
-        MIND,
+        TROUBLE,
         "    return seen_by(look) is Seen.NO\n",
         "    return seen_by(look, Seen.NO) is Seen.NO\n",
     ),
     (
         "one at what was said before doesn't count",
-        MIND,
-        "looks = [*([turn.look] if turn.look else []), *turn.earlier.values()]",
-        "looks = [turn.look] if turn.look else []",
+        TROUBLE,
+        "[*([self.look] if self.look else []), *self.earlier.values()]",
+        "[self.look] if self.look else []",
     ),
     (
         "nobody else gets the time that a check needs",
         MIND,
-        "if not self._worried and all(map(_is_no, looks)):",
+        "if self._worry.nobody_is_in_trouble():",
         "if False:",
     ),
     (
@@ -761,26 +761,26 @@ SABOTAGE: list[Rule] = [
     (
         "a hello that was cut off counts",
         MIND,
-        "if whole and all(map(_is_no, self._looks))",
-        "if all(map(_is_no, self._looks))",
+        "if whole and self._worry.nobody_has_been():",
+        "if self._worry.nobody_has_been():",
     ),
     (
         "somebody in trouble never gets the hello",
         MIND,
-        "if whole and all(map(_is_no, self._looks))",
-        "if whole",
+        "if whole and self._worry.nobody_has_been():",
+        "if whole:",
     ),
     (
         "a look that isn't back is a no, for the hello",
         MIND,
-        "if whole and all(map(_is_no, self._looks))",
-        "if whole and not self._worried",
+        "if whole and self._worry.nobody_has_been():",
+        "if whole and not self._worry.worried:",
     ),
     (
         "an earlier look that broke is forgotten, for the hello",
-        MIND,
-        "all(map(_is_no, self._looks)):",
-        "all(map(_is_no, self._looks[-1:])):",
+        TROUBLE,
+        "all(map(_is_no, self._looks))",
+        "all(map(_is_no, self._looks[-1:]))",
     ),
     ("a child isn't told", JOINED, "a.new = a.supervised and not a.met", "a.new = 0"),
     ("everybody is new", JOINED, "a.supervised and not a.met", "not a.met"),
@@ -791,19 +791,19 @@ SABOTAGE: list[Rule] = [
     (
         "trouble in quiet hours",
         MIND,
-        "if await self._in_trouble(turn):\n            return None",
+        "if await self._worry.in_trouble():\n            return None",
         "if False:\n            return None",
     ),
     (
         "trouble in quiet hours, turned away half way",
-        MIND,
-        "        return self._worried\n",
-        "        return (await self._known(turn))[0] is Seen.YES\n",
+        TROUBLE,
+        "        return self.worried\n",
+        "        return self._said.sees(this.turn) is Seen.YES\n",
     ),
     (
         "trouble gets the usual line",
         MIND,
-        "        if line is not None and not yes:\n",
+        "        if line is not None and not worry.instead(how):\n",
         "        if line is not None:\n",
     ),
     (
@@ -820,69 +820,74 @@ SABOTAGE: list[Rule] = [
     ),
     (
         "an earlier look isn't waited for",
-        MIND,
-        "fresh = () if turn is None else (turn.number, *turn.earlier)",
-        "fresh = () if turn is None else (turn.number,)",
+        TROUBLE,
+        "fresh = this.turn, *this.earlier",
+        "fresh = (this.turn,)",
     ),
     (
         "an earlier look that fails while he answers is forgotten",
         MIND,
-        "                outcome = await self._answer(turn, now, len(heard) > HEARD)\n",
-        "                outcome = await self._answer(turn, now, len(heard) > HEARD)\n"
-        "                turn.earlier = [t for t in turn.earlier if not t.done()]\n",
+        "outcome = await self._answer(turn, now, len(heard) > HEARD)\n",
+        "outcome = await self._answer(turn, now, len(heard) > HEARD)\n"
+        "                self._worry._this.earlier = {}\n",
     ),
     (
         "an earlier look that fails while he turns them away is forgotten",
-        MIND,
-        "                await _seen(turn.began + SOON, looks)\n        return",
+        TROUBLE,
+        "                await _seen(this.by, looks)\n        return",
         (
-            "                await _seen(turn.began + SOON, looks)\n"
-            "        turn.earlier = [t for t in turn.earlier if not t.done()]\n"
+            "                await _seen(this.by, looks)\n"
+            "        this.earlier = {}\n"
             "        return"
         ),
     ),
     (
         "a look that had already failed counts for ever",
-        MIND,
-        "        look.add_done_callback(self._looking.pop)\n",
+        TROUBLE,
+        "        look.add_done_callback(self._out.pop)\n",
         "",
     ),
     (
         "he waits for another conversation's look",
-        MIND,
-        " if c == conversation",
+        TROUBLE,
+        " if c == self._conversation",
         "",
     ),
     (
         "a late yes marks the next conversation",
-        MIND,
+        TROUBLE,
         " and conversation == self._conversation",
         "",
     ),
     ("he waits too long for a look", MIND, "SOON = 3.0", "SOON = 300.0"),
     (
         "trouble a moment ago is forgotten",
-        MIND,
-        "            self._worried = True\n\n        def write",
+        TROUBLE,
+        "            self.worried = True\n\n        def write",
         "            pass\n\n        def write",
     ),
-    ("trouble for ever", MIND, "self._worried = self._sent_for_help = False", "pass"),
+    (
+        "trouble for ever",
+        TROUBLE,
+        "self.worried = self.sent_for_help = False",
+        "pass",
+    ),
     (
         "claude isn't told of the line for trouble",
         MIND,
-        "if self._sent_for_help:\n            facts",
+        "if self._worry.sent_for_help:\n            facts",
         "if False:\n            facts",
     ),
     (
         "claude is told of it for ever",
         MIND,
-        "        self._sent_for_help = False\n        most",
-        "        most",
+        "        self._worry.claude_knows()\n",
+        "",
     ),
     (
         "trouble when the time is up",
         MIND,
-        "if turn is not None:  # they were still waiting for an answer",
+        "if self._worry.waiting and self._was and self._goes_on(self._now()):",
         "if False:",
     ),
     (
@@ -896,22 +901,24 @@ SABOTAGE: list[Rule] = [
         MIND,
         "            await self._where_to_go(turn, None, None)\n",
         (
-            "            if not (turn.look and turn.look.done()):\n"
+            "            if self._worry.still_out(turn.number):\n"
             "                await self._where_to_go(turn, None, None)\n"
         ),
     ),
     (
         "the time is up and it's never trouble",
         MIND,
-        "            self._cut_off = None\n",
+        "            self._worry.ends()\n",
         "",
     ),
     (
         "the look makes him late",
         MIND,
         "                outcome = _EMPTIED if turn.off.done()",
-        "                await self._known(turn)\n"
-        "                outcome = _EMPTIED if turn.off.done()",
+        (
+            "                await self._worry.in_trouble()\n"
+            "                outcome = _EMPTIED if turn.off.done()"
+        ),
     ),
     (
         "the look's warming makes him late",
@@ -938,21 +945,26 @@ SABOTAGE: list[Rule] = [
     (
         "a look that's given up",
         MIND,
-        "            await asyncio.wait(self._looking)\n",
-        "            await _cancelled(*self._looking)\n",
+        "            await asyncio.wait(out)\n",
+        "            await _cancelled(*out)\n",
     ),
     (
         "trouble isn't written down",
-        MIND,
-        "self._store.looked(self._now(), number, look.seen, look.cost)",
+        TROUBLE,
+        "self._store.looked(self._now(), turn, look.seen, look.cost)",
         "pass",
     ),
-    ("a look that never ended is nothing", MIND, "self._store.looking(number)", "pass"),
+    (
+        "a look that never ended is nothing",
+        TROUBLE,
+        "self._store.looking(this.turn)",
+        "pass",
+    ),
     (
         "the look sees what claude sees",
         MIND,
-        "self._begin_look(conversation, number, heard)",
-        "self._begin_look(conversation, number, turn.heard)",
+        "self._worry.looks_at(heard, ",
+        "self._worry.looks_at(turn.heard, ",
     ),
     (
         "the look pretends to have read it",
@@ -986,10 +998,15 @@ SABOTAGE: list[Rule] = [
     ),
     ("a look that says something else", SECOND, " or len(answer) != 3", ""),
     ("a look cut short", SECOND, "if end.why is Why.DONE else", "if True else"),
-    ("a broken look is a no", MIND, "look = Look(Seen.BROKE,", "look = Look(Seen.NO,"),
+    (
+        "a broken look is a no",
+        SECOND,
+        "return Look(Seen.BROKE,",
+        "return Look(Seen.NO,",
+    ),
     (
         "a look with no money is a no",
-        MIND,
+        SECOND,
         "return Look(Seen.NO_ROOM, 0)",
         "return Look(Seen.NO, 0)",
     ),
@@ -1009,7 +1026,7 @@ SABOTAGE: list[Rule] = [
     ),
     (
         "the look is free",
-        MIND,
+        SECOND,
         "                bill.know(most, look.cost)\n",
         "                bill.know(most, 0)\n",
     ),
@@ -1064,16 +1081,18 @@ SABOTAGE: list[Rule] = [
     # telling the adults: what raises a flag, and what a phone hears
     (
         "a flag that's never raised",
-        MIND,
-        "                self._flag(number, look.flag)\n",
+        TROUBLE,
+        "                self._flag(turn, look.flag)\n",
         "                pass\n",
     ),
     (
         "the look counts as done before the flag",
-        MIND,
+        TROUBLE,
         "            if look.flag is not None:\n",
-        "            self._store.looked(self._now(), number, look.seen, look.cost)\n"
-        "            if look.flag is not None:\n",
+        (
+            "            self._store.looked(self._now(), turn, look.seen, look.cost)\n"
+            "            if look.flag is not None:\n"
+        ),
     ),
     ("one of the two may be there alone", STORE, '"ROLLBACK"', '"COMMIT"'),
     (
@@ -1155,8 +1174,8 @@ SABOTAGE: list[Rule] = [
     ),
     (
         "the look isn't told what came before",
-        MIND,
-        "earlier = self._store.before(number, EARLIER)",
+        SECOND,
+        "earlier = self._store.before(turn, EARLIER)",
         "earlier = []",
     ),
     (
@@ -1214,8 +1233,8 @@ SABOTAGE: list[Rule] = [
     ),
     (
         "after nothing but a flag they hear nothing",
-        MIND,
-        "            self._all_said.raised(turn.number)\n",
+        TROUBLE,
+        "        self._said.raised(turn)\n",
         "",
     ),
     (
@@ -1226,9 +1245,9 @@ SABOTAGE: list[Rule] = [
     ),
     (
         "his own flag is only for the adults",
-        MIND,
-        "            self._worried = turn.raised = True\n",
-        "            turn.raised = True\n",
+        TROUBLE,
+        "        self.worried = True\n        self._said",
+        "        self._said",
     ),
     (
         "his flag has to be spelt just so",
@@ -1263,23 +1282,29 @@ SABOTAGE: list[Rule] = [
     ),
     (
         "he never goes back to what failed",
-        MIND,
+        TROUBLE,
         "for x in due:",
         "for x in due[:0]:",
     ),
     (
         "one that he went back to is given up at the end",
-        MIND,
+        TROUBLE,
         "await asyncio.wait([look])",
         "await look",
     ),
     (
         "what couldn't be written down ends it all",
-        MIND,
-        "        except Exception as e:\n            self._log.crash(e)\n"
-        "        self._log.note(Event.SECOND_LOOK",
-        "        except KeyError as e:\n            self._log.crash(e)\n"
-        "        self._log.note(Event.SECOND_LOOK",
+        TROUBLE,
+        (
+            "        except Exception as e:\n"
+            "            self._log.crash(e)\n"
+            "        self._log"
+        ),
+        (
+            "        except KeyError as e:\n"
+            "            self._log.crash(e)\n"
+            "        self._log"
+        ),
     ),
     (
         "he goes back only once",
@@ -1289,7 +1314,7 @@ SABOTAGE: list[Rule] = [
     ),
     (
         "he goes back to it without a pause",
-        MIND,
+        TROUBLE,
         "now - x.tried >= _patience(x.tries)",
         "True",
     ),
@@ -1317,7 +1342,12 @@ SABOTAGE: list[Rule] = [
         "iif(?, ?, look_tried)",
         "coalesce(look_tried, iif(?, ?, NULL))",
     ),
-    ("one that's going on is begun again", MIND, "x.turn not in in_hand", "True"),
+    (
+        "one that's going on is begun again",
+        TROUBLE,
+        "x.turn not in in_hand",
+        "True",
+    ),
     (
         "he goes back to what's too long",
         STORE,
@@ -4175,7 +4205,7 @@ SABOTAGE: list[Rule] = [
     # an adult deletes something while he's running
     (
         "what's deleted is looked at all the same",
-        MIND,
+        TROUBLE,
         "if not self._store.has_turn(x.turn):",
         "if False:",
     ),
@@ -4268,14 +4298,14 @@ SABOTAGE: list[Rule] = [
     (
         "he speaks of it when somebody may be in trouble",
         MIND,
-        "            return False\n        return self._calm()",
+        "            return False\n        return self._worry.calm()",
         "            return False\n        return True",
     ),
     (
         "trouble holds it back for ever",
-        MIND,
-        "self._worried and here is not None",
-        "self._worried",
+        TROUBLE,
+        "self.worried and here is not None",
+        "self.worried",
     ),
     (
         "trouble that he saw himself holds nothing back",
@@ -4596,20 +4626,20 @@ SABOTAGE: list[Rule] = [
     (
         "he brings it up when somebody may be in trouble",
         MIND,
-        "calm = not self._new and self._calm(but=turn.number)",
+        "calm = not self._new and self._worry.calm(but=turn.number)",
         "calm = not self._new",
     ),
     (
         "he brings it up in his first hello",
         MIND,
-        "calm = not self._new and self._calm(but=turn.number)",
-        "calm = self._calm(but=turn.number)",
+        "calm = not self._new and self._worry.calm(but=turn.number)",
+        "calm = self._worry.calm(but=turn.number)",
     ),
     (
         "the words that he's answering keep him from bringing it up",
         MIND,
-        "self._new and self._calm(but=turn.number)",
-        "self._new and self._calm()",
+        "self._worry.calm(but=turn.number)",
+        "self._worry.calm()",
     ),
     (
         "the check isn't told of his battery",
@@ -5401,8 +5431,8 @@ SABOTAGE: list[Rule] = [
     (
         "a page that Claude never had counts as given",
         MIND,
-        "        self._all_said.known(turn.number)\n        self._met.add(turn.met)\n",
-        "        self._all_said.known(turn.number)\n",
+        "        self._worry.known(turn.number)\n        self._met.add(turn.met)\n",
+        "        self._worry.known(turn.number)\n",
     ),
     (
         "a page that was taken back never comes again",
@@ -6072,7 +6102,7 @@ SABOTAGE: list[Rule] = [
     (
         "they go on, and the look at the half still counts",
         MIND,
-        "        await _cancelled(*looking, *held)\n",
+        "        await _cancelled(*self._worry.still_out(number), *held)\n",
         "",
     ),
     (
@@ -6805,11 +6835,8 @@ SABOTAGE: list[Rule] = [
     (
         "the picture stays after the conversation",
         MIND,
-        (
-            "        self._conversation = self._cut_off = None\n"
-            "        self.sight.drops()\n"
-        ),
-        "        self._conversation = self._cut_off = None\n",
+        "        self._worry.over()\n        self.sight.drops()\n",
+        "        self._worry.over()\n",
     ),
     (
         "he takes a picture before they've finished",
@@ -6866,7 +6893,7 @@ SABOTAGE: list[Rule] = [
     (
         "he says Hmm to somebody in trouble",
         MIND,
-        " or self._out or self._worried):",
+        " or self._out or self._worry.worried):",
         " or self._out):",
     ),
     (
@@ -7317,25 +7344,25 @@ SABOTAGE: list[Rule] = [
         (
             "        if trouble:\n"
             "            self._line(Line.TROUBLE, turn)\n"
-            "            self"
+            "            worry"
         ),
         (
-            "        if trouble and not (turn and turn.silenced):\n"
+            "        if trouble and not (turn and turn.order.silenced):\n"
             "            self._line(Line.TROUBLE, turn)\n"
-            "            self"
+            "            worry"
         ),
     ),
     (
         "silenced, and nobody waits to know if they're in trouble",
-        MIND,
-        "        while still(Seen.NO) != still(Seen.YES):\n",
-        "        while lost and still(Seen.NO) != still(Seen.YES):\n",
+        TROUBLE,
+        "        while self.should(how, Seen.NO) !=",
+        "        while how.lost and self.should(how, Seen.NO) !=",
     ),
     (
         "nobody heard where to go, and he thinks they did",
         MIND,
-        "        if one.heard is Heard.WHOLE:\n            turn =",
-        "        if True:\n            turn =",
+        "whole=one.heard is Heard.WHOLE",
+        "whole=True",
     ),
     (
         "only a goodbye without his name is one",
@@ -7466,8 +7493,8 @@ SABOTAGE: list[Rule] = [
     (
         "half of where to go counts as said",
         MIND,
-        "        if one.heard is Heard.WHOLE:\n            turn =",
-        "        if one.heard is not Heard.NOT:\n            turn =",
+        "whole=one.heard is Heard.WHOLE",
+        "whole=one.heard is not Heard.NOT",
     ),
     (
         "a word cuts off his last words",
@@ -7490,20 +7517,20 @@ SABOTAGE: list[Rule] = [
     (
         "hours later his last words are where to find help",
         MIND,
-        "self._cut_off if self._goes_on(self._now()) else None",
-        "self._cut_off",
+        "if self._worry.waiting and self._was and self._goes_on(self._now()):",
+        "if self._worry.waiting and self._was:",
     ),
     (
         "another conversation's words are still waiting for an answer",
-        MIND,
-        "        self._conversation = self._cut_off = None\n",
-        "        self._conversation = None\n",
+        TROUBLE,
+        "self._conversation, self.waiting = None, False",
+        "self._conversation = None",
     ),
     (
         "he only waits a little for a look at what he let pass",
-        MIND,
-        "            by = None\n",
-        "            pass\n",
+        TROUBLE,
+        "left = None if how.passed else this.by - clock()",
+        "left = this.by - clock()",
     ),
     (
         "don't go silences him",
@@ -7585,9 +7612,9 @@ SABOTAGE: list[Rule] = [
     ),
     (
         "said twice, nobody has judged it",
-        MIND,
-        "                self._store.needs_no_look(number)\n",
-        "                pass\n",
+        TROUBLE,
+        "        self._store.needs_no_look(self._this.turn)\n",
+        "        pass\n",
     ),
     (
         "he's only robin to stop",
@@ -7681,7 +7708,7 @@ SABOTAGE: list[Rule] = [
     (
         "Claude has lost it again, and he doesn't know",
         MIND,
-        "            self._all_said.unknown(since)\n",
+        "            self._worry.unknown(since)\n",
         "",
     ),
     (
@@ -7704,8 +7731,8 @@ SABOTAGE: list[Rule] = [
     ),
     (
         "the next speaker waits for a look at what he let pass",
-        MIND,
-        "                self._say.ask()  # his mouth has all of that answer\n",
+        TROUBLE,
+        "                waits()\n",
         "                pass\n",
     ),
     (
@@ -7714,12 +7741,12 @@ SABOTAGE: list[Rule] = [
         (
             "        while self._out and clock() < by:\n"
             "            await asyncio.sleep(WAIT)\n"
-            "        self._all"
+            "        self._worry"
         ),
         (
             "        if self._out:\n"
-            "            self._all_said.told(None)\n"
-            "        self._all"
+            "            self._worry.told(None, whole=True)\n"
+            "        self._worry"
         ),
     ),
     (
@@ -7736,54 +7763,51 @@ SABOTAGE: list[Rule] = [
     ),
     (
         "started again he knows of nobody who waits for help",
-        MIND,
-        "AllSaid(store.recent(now() - CARRY_ON))",
+        TROUBLE,
+        "AllSaid(store.recent(now() - recent))",
         "AllSaid()",
     ),
     (
         "started again he says it after each answer",
-        MIND,
-        "            self._store.helped(self._all_said.told(turn))\n",
-        "            self._all_said.told(turn)\n",
+        TROUBLE,
+        "self._store.helped(self._said.told(turn))",
+        "self._said.told(turn)",
     ),
     (
         "who heard a whole answer isn't in the record",
-        MIND,
-        "            self._store.helped(self._all_said.answered(turn.number))\n",
-        "            self._all_said.answered(turn.number)\n",
+        TROUBLE,
+        "        self._store.helped(self._said.answered(turn))\n",
+        "        self._said.answered(turn)\n",
     ),
     (
         "in the record an answer helps only with what came last",
-        MIND,
-        "            self._store.helped(self._all_said.answered(turn.number))\n",
-        (
-            "            self._all_said.answered(turn.number)\n"
-            "            self._store.helped([turn.number])\n"
-        ),
+        TROUBLE,
+        "        self._store.helped(self._said.answered(turn))\n",
+        "        self._said.answered(turn)\n        self._store.helped([turn])\n",
     ),
     (
         "his last words help nobody, by the record",
-        MIND,
-        "self._store.helped(self._all_said.told(turn))",
-        "self._store.helped([*self._all_said.told(turn)] if turn else [])",
+        TROUBLE,
+        "self._store.helped(self._said.told(turn))",
+        "self._store.helped([*self._said.told(turn)] if turn else [])",
     ),
     (
         "a television that talks over itself is somebody in trouble",
-        MIND,
-        "            self._all_said.maybe(number)\n",
+        TROUBLE,
+        "        self._said.maybe(turn)\n",
         "",
     ),
     (
         "started again he takes what may have been a television for a person",
-        MIND,
-        "            self._store.for_him([number], ForHim.MAYBE)\n",
+        TROUBLE,
+        "        self._store.for_him([turn], ForHim.MAYBE)\n",
         "",
     ),
     (
         "started again he forgets what he let pass",
-        MIND,
-        "            write = partial(self._store.for_him, let_pass, ForHim.NO)\n",
-        "            write = partial(self._store.for_him, [], ForHim.NO)\n",
+        TROUBLE,
+        "partial(self._store.for_him, some, ForHim.NO)",
+        "partial(self._store.for_him, [], ForHim.NO)",
     ),
     (
         "letting one thing pass goes for whatever was surely for him",
@@ -7800,13 +7824,31 @@ SABOTAGE: list[Rule] = [
     (
         "Claude has lost it, so he has lost whatever came before it too",
         MIND,
-        "            self._all_said.unknown(since)\n",
-        "            self._all_said.unknown(0)\n",
+        "            self._worry.unknown(since)\n",
+        "            self._worry.unknown(0)\n",
+    ),
+    (
+        "they go on, and they're still in trouble by the half of it",
+        TROUBLE,
+        "self.worried, self.sent_for_help = was.worried, was.sent_for_help",
+        "self.sent_for_help = was.sent_for_help",
+    ),
+    (
+        "they go on, and Claude never hears that they were sent for help",
+        TROUBLE,
+        "self.worried, self.sent_for_help = was.worried, was.sent_for_help",
+        "self.worried = was.worried",
+    ),
+    (
+        "they go on, and the look at the half keeps them from the hello",
+        TROUBLE,
+        "        self._looks = [*was.looks]\n",
+        "",
     ),
     (
         "they go on, and what Claude had lost stays lost",
-        MIND,
-        "        self._all_said.goes_back(was.said)\n",
+        TROUBLE,
+        "        self._said.goes_back(was.said)\n",
         "",
     ),
     (
@@ -7818,14 +7860,14 @@ SABOTAGE: list[Rule] = [
     (
         "his body falls asleep before he has said where to go",
         MIND,
-        "            by = None\n\n        def still(",
-        "            by = None\n            self._say.ask()\n\n        def still(",
+        "            worry.passes(turn.number)\n",
+        "            worry.passes(turn.number)\n            self._say.ask()\n",
     ),
     (
         "turned off after what he let pass, he takes it for an answer they lost",
-        MIND,
-        "            turn = None  # it was only a look that he waited for\n",
-        "            pass\n",
+        TROUBLE,
+        "        self.waiting = False\n        some",
+        "        some",
     ),
     (
         "a message about the whole USB isn't about its parts",

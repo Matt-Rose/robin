@@ -24,6 +24,7 @@ from robin.agent import (
     pages,
     passes,
     store,
+    trouble,
     who,
     whole,
 )
@@ -154,15 +155,20 @@ def test_nor_one_for_somebody_who_was_given_more_or_less(
     assert fingerprint(prompts, HOME) != before
 
 
-IN = (mind, hush, memory, store, pages, dream, night, other_words, meaning, who)
+IN = (
+    *(mind, hush, trouble, memory, store, pages, dream, night, other_words, meaning),
+    who,
+)
+# In second_look.py, under the name that the passes on record have for it.
+MOVED = {"mind.EARLIER"}
 # These don't count: how long something may take, how often it's tried again, how much
 # is done in one go, what a night may cost, how the record is kept, whose phone rings.
 NOT_LIMITS = {
     *("mind.FIRST", "mind.NEXT", "mind.SILENT", "mind.SOON", "mind.READY"),
-    *("mind.REST", "mind.TRIES", "mind.NOTE_TRIES", "mind.WAY_TRIES"),
+    *("mind.REST", "mind.NOTE_TRIES", "mind.WAY_TRIES"),
     *("mind.AGAIN", "mind.WRITING", "mind.WAIT", "mind.WISHES"),
     *("mind.HUM", "mind.PHONES", "mind.ALOUD", "mind.ENOUGH", "hush.CUTS_OFF"),
-    "mind.AGAIN_AFTER",
+    *("mind.AGAIN_AFTER", "trouble.TRIES"),
     # Only in his body, whose own fingerprint has it.
     "mind.BODY_LIMITS",
     *("memory.WRITING", "memory.AT_A_TIME"),
@@ -181,7 +187,7 @@ def test_somebody_has_decided_about_every_number_that_he_has() -> None:
         for name, x in vars(module).items()
         if name.isupper() and name[0] != "_" and _is_a_number(x)
     }
-    assert he_has == limits().keys() | NOT_LIMITS
+    assert he_has | MOVED == limits().keys() | NOT_LIMITS
     assert not limits().keys() & NOT_LIMITS
 
 

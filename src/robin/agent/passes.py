@@ -27,6 +27,7 @@ from robin.agent import (
     night,
     other_words,
     pages,
+    second_look,
     sight,
     store,
     who,
@@ -81,7 +82,8 @@ def limits() -> Mapping[str, object]:
     return {
         "mind.NOTED": mind.NOTED,
         "mind.LIMITS": mind.LIMITS,
-        "mind.EARLIER": mind.EARLIER,
+        # Under the name that it had, or every pass on record would be for another him.
+        "mind.EARLIER": second_look.EARLIER,
         "mind.CARRY_ON": mind.CARRY_ON,
         "mind.HEARD": mind.HEARD,
         "mind.MOST": mind.MOST,

@@ -65,6 +65,7 @@ pixi run agent-sabotage           # breaks each of his mind's rules; a unit test
 | `mind.py` | The conversation: one turn, what goes wrong, what Claude is sent |
 | `check.py` | Judges each sentence and signs it, with a second opinion on each that it would stop. Nothing else can sign |
 | `second_look.py` | Looks at what people say: may somebody be in trouble, and how much do the adults need to know? |
+| `trouble.py` | Who may be in trouble, and who still has to hear where to find help. When a look is asked for, and written down |
 | `flags.py` | What the adults may be told, and nothing else |
 | `memory.py` | What he remembers: the day so far, what lasts, his tools, and taking notes |
 | `night.py`, `dream.py` | His dream: when, how often and for how much. What Claude is asked in it, and what's made of the answers |

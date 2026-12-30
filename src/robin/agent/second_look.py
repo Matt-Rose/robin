@@ -11,14 +11,15 @@ Design: agent/README.md, "Telling the adults".
 
 import asyncio
 import json
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
 from robin.agent.claude import AGAIN, Claude, End, Request, Unreachable, Why
 from robin.agent.flags import NAMES, NOTED, NOW, TODAY, Flag, Source, Subject
 from robin.agent.models import LOOK, cost, worst
-from robin.agent.store import Before, Seen
+from robin.agent.purse import NoRoom, Purse
+from robin.agent.store import Before, Seen, Store
 
 ENOUGH = 10.0  # s, and then it's given up. A guess. Nobody waits that long for it
 LONGEST = 10_000  # letters. More than that isn't read, and so never gets a no
@@ -129,3 +130,46 @@ class SecondLook:
         except Unreachable as e:
             return self.worst("Hello.") * e.billed
         return cost(LOOK, end.usage)
+
+
+class PaidLooks:
+    """The same, each with the money for it, and with what was said just before."""
+
+    def __init__(
+        self,
+        second: SecondLook,
+        purse: Purse,
+        store: Store,
+        crashed: Callable[[BaseException], object],
+    ) -> None:
+        self._second, self._purse, self._store = second, purse, store
+        self._crashed = crashed
+
+    async def at(self, turn: int, words: str) -> Look:
+        """Whatever happens, there's an answer."""
+        try:
+            return await self._at(turn, words)
+        except Exception as e:
+            self._crashed(e)
+            return Look(Seen.BROKE, self._second.worst(words))
+
+    async def _at(self, turn: int, words: str) -> Look:
+        earlier = self._store.before(turn, EARLIER)
+        most = self._second.worst(words, earlier)
+        try:
+            with self._purse.hold(most, for_look=True) as bill:
+                bill.begin(most)
+                look = await self._second.at(words, earlier)
+                bill.know(most, look.cost)
+                return look
+        except NoRoom:
+            return Look(Seen.NO_ROOM, 0)
+
+    async def warm(self) -> None:
+        most = self._second.worst("Hello.")
+        try:
+            with self._purse.hold(most, for_look=True) as bill:
+                bill.begin(most)
+                bill.know(most, await self._second.warm())
+        except NoRoom:
+            pass
