@@ -480,7 +480,7 @@ class HisSenses(Senses):
                 self._woken(body, e)
             case wire.Asleep() if body is self._here:
                 self._asleep(Went.ASLEEP)
-            case wire.Wheels() | wire.Gyro() | wire.Slice():
+            case wire.Wheels() | wire.Gyro() | wire.Slice() | wire.InFront():
                 if self._legs and self._legs.body is body:
                     self._with_legs(lambda x: x.hear(e))
             case wire.Sound() if body is self._here:

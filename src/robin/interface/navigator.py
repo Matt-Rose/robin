@@ -3,8 +3,13 @@ It's installed by itself, by interface/way/pixi.toml, and nothing else here need
 
 Its programs only hear each other on this Mac (`ROS_AUTOMATIC_DISCOVERY_RANGE`), and
 what they print is thrown away, because it would have the map's places in it.
+
+**They talk through Cyclone DDS, not Fast DDS,** which ROS 2 uses unless it's told
+otherwise. It's installed with it. On a busy Mac, programs on Fast DDS stop hearing some
+of the others, for good, and without a word: decisions.md 64.
 """
 
+import itertools
 import json
 import os
 import signal
@@ -32,6 +37,10 @@ PROGRAMS = (
     ("nav2_lifecycle_manager", "lifecycle_manager"),
 )
 ENDS = 5.0  # s that they may take to end by themselves
+# Each has a network of its own: ROS_DOMAIN_ID, one of these. Those above 166 have ports
+# that macOS gives to anybody. Whoever has one holds this port + its number meanwhile.
+NETWORKS, HELD = range(20, 160), 47000
+STARTED = itertools.count(os.getpid())  # so that one that has just ended isn't next
 BEHIND = 200  # messages that may wait for the bridge. More, and it hangs
 
 
@@ -93,6 +102,25 @@ def commands(floor: Floor, line: Path, ros: Path = ROS) -> list[list[str]]:
     return found
 
 
+def network() -> tuple[socket.socket, int]:
+    """One that nobody else on this Mac has, and what holds it until it's closed. Two
+    on the same one would hear each other's lidar."""
+    for _ in NETWORKS:
+        its = NETWORKS[next(STARTED) % len(NETWORKS)]
+        holds = socket.socket()
+        try:
+            holds.bind(("127.0.0.1", HELD + its))
+        except OSError:
+            holds.close()
+        else:
+            return holds, its
+    raise OSError("every network for ROS 2 is taken")
+
+
+# Reads until whoever started it is gone, however that came about, and ends the rest.
+OUTLIVES = 'read _; for p in "$@"; do kill -KILL -- "-$p" 2>/dev/null; done'
+
+
 class Navigator:
     """A Finder. It never waits for ROS 2, except in `close`, which a thread does."""
 
@@ -109,12 +137,15 @@ class Navigator:
         self._out: deque[bytes] = deque()
         self._more, self._over = threading.Condition(), False
         self._all: list[subprocess.Popen[bytes]] = []
+        self._outlives: subprocess.Popen[bytes] | None = None
         self._listens = socket.socket(socket.AF_UNIX)
         self.ended = threading.Event()  # all of it
         self.ready = False  # it has said so
+        self._holds, its = network()
         env = {
             **os.environ,
-            "ROS_DOMAIN_ID": str(20 + os.getpid() % 180),
+            "RMW_IMPLEMENTATION": "rmw_cyclonedds_cpp",
+            "ROS_DOMAIN_ID": str(its),
             "ROS_AUTOMATIC_DISCOVERY_RANGE": "LOCALHOST",
             "ROS_LOG_DIR": str(log or self._short.name),
         }
@@ -135,6 +166,11 @@ class Navigator:
                 )
                 if not isinstance(out, int):
                     out.close()
+            self._outlives = subprocess.Popen(
+                ["/bin/sh", "-c", OUTLIVES, "sh", *(str(p.pid) for p in self._all)],
+                stdin=subprocess.PIPE,
+                start_new_session=True,
+            )
         except BaseException:
             self._stop()
             raise
@@ -211,7 +247,10 @@ class Navigator:
                     p.wait(ENDS)
                 except subprocess.TimeoutExpired:
                     pass
+        if self._outlives:
+            self._outlives.communicate()  # there's nobody left for it to end
         self._listens.close()
+        self._holds.close()
         self._short.cleanup()
         self.ended.set()
 

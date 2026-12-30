@@ -7,6 +7,9 @@ decides that a trip is over. The safety controller still has the last word.
 **A trip ends for good.** He's told 0 at once, the finder is told to forget it, and only
 another `go` begins one. He isn't told to move at all unless there's a trip.
 
+**The finder is shown the worst** that his senses allow (worst.py), so that it doesn't
+lead him under a low table.
+
 **It doesn't trust the finder:** what it asked for counts for 0.3 s, never leads into a
 marked place, and counts only while what his lidar sees fits the map.
 
@@ -32,12 +35,15 @@ from robin.body.wire import (
     Eye,
     Eyes,
     Gyro,
+    InFront,
     Slice,
     Wheels,
     Wish,
 )
 from robin.interface.maps import Floor, NoMap, Stands
-from robin.interface.way import Odometry, OnTheMap, Place, Plan, Scan, Turns
+from robin.interface.sides import Sides
+from robin.interface.way import Odometry, OnTheMap, Place, Plan, Scan, Turns, lies
+from robin.interface.worst import FACING, TOOK, Worst
 
 STEP = 0.02  # s between two ticks while there's a finder
 FRESH = 0.3  # s that what the finder asked for counts
@@ -46,17 +52,33 @@ DARKNESS = 10.0  # s that his eyes may take to light up
 TURNS = 0.4  # rad/s, when he looks round
 FASTEST_TURN = 0.9
 SURE = 5  # scans running that fit, before he believes where he is
-AGAIN = 5.0  # s before he's told once more where he may be
+AGAIN = 5.0  # s before the finder is told once more where he may be
+BETTER = 1.0  # s, the same, if what he sees says where he is
 SEARCH = 40.0  # s of looking round, and then he's lost
 DOUBT = 1.5  # s without one that fits, and he stands still and looks round
 LOST = 10.0  # s of that
 STARTS = 90.0  # s that the finder may take to be ready
+AFRESH = 40.0  # s of that, and it's started once more. One in 74 hung as it began
+AGAIN_STARTS = STARTS - AFRESH  # s that the second may take
 LONGEST = 300.0  # s for a whole trip
+AGREE = 0.15  # m between where the finder has him and where the lidar does
 CLOSE = 0.3  # m from the place, or he isn't there, whatever the finder says
 SOON = 0.6  # s that he may still roll on for after a request
 GLANCE = 8.0  # s of standing still before he looks to each side
+HARDLY = 0.001  # rad/s
+CREEPS = 0.08  # m/s
+WEDGED = 5.0  # s without room for anything that he was asked for
+WRIGGLES = 2.0  # s of whatever he has room for instead
+WAYS = [  # m/s and rad/s. Backwards first: something ahead is what mostly stops him
+    *((s, 0.0) for s in (-CREEPS, CREEPS)),
+    *((0.0, t) for t in (-TURNS, TURNS)),
+    *((s, t) for s in (-CREEPS, CREEPS) for t in (-TURNS, TURNS)),
+]
 KEEPS = 600.0  # s that the finder runs on without a trip
+TRIES = 2  # times that the finder found no way, before he looks at what's doubted
 BUTTON = "stop button"  # in Wheels.because
+PUSHING = "pushing"  # the same
+HOLDS = {"obstacle", "remembered"}  # in Wheels.limits
 
 
 class Finder(Protocol):
@@ -104,6 +126,13 @@ class _Trip:
     fits: int = 0  # scans running
     knows: float | None = None  # when one last fitted. None: he hasn't found himself
     sent: bool = False  # the finder has the goal
+    afresh: bool = False  # it hung or went deaf, so there's a new one
+    said: bool = False  # that he's on his way
+    learnt: int = 0  # Worst.learnt, as the finder got the goal
+    again: bool = False  # it has given up once, and got the goal again
+    # From where he last knew that he stood, by his own reckoning alone. While he looks
+    # for himself the finder's idea may wander off, and he has only turned round.
+    stood: OnTheMap | None = field(default=None, repr=False)
 
 
 class HisLegs(Legs):
@@ -131,15 +160,25 @@ class HisLegs(Legs):
         self._pi = PiClock()
         self._odometry = Odometry()
         self._turns = Turns(self._odometry)
-        self._on_map = OnTheMap(self._odometry)
+        self._on_map = OnTheMap(self._odometry)  # as the finder has it
+        self._closer: OnTheMap | None = None  # the same, by the lidar's last turn
+        self._before: OnTheMap | None = None  # by the finder before this one
         self._wheels: Wheels | None = None
         self._came = -math.inf
         self._scan: Scan | None = None
+        self._sides = Sides()
+        self._asked = 0.0, 0.0  # of his wheels, last
         self._was: tuple[float, float] | None = None  # when, and his heading
         self._wants, self._wanted = (0.0, 0.0), -math.inf
         self._moved = -math.inf
+        self._stuck, self._asks = 0.0, -math.inf  # s without room for what he was asked
+        self._way, self._until = (0.0, 0.0), -math.inf  # how he wriggles
+        self._wriggled = 0
         self._ready = False
+        self._made = self._readied = -math.inf  # when the finder began, and was ready
         self._stands: Stands | None = None  # what the floor said, when last used
+        self._worst = Worst(self._plan)
+        self._fronts: deque[InFront] = deque(maxlen=20)  # until his wheels have spoken
         self._close()
 
     # ---- for the mind ----
@@ -178,21 +217,24 @@ class HisLegs(Legs):
         now, known = self._clock(), self._trip.knows if self._trip else None
         if self._finder is None or not self._same(floor):
             known = None
-            self._close()
-            try:
-                self._finder = self._make(floor)
-            except Exception as e:
-                self._crashed(e)
+            if not self._begins(floor):
                 return Why.BROKEN
             self._floor, self._plan = floor, Plan(floor.drawn)
-            self._tell(lidar=[x / 1000 for x in LIDAR])
+            self._worst = Worst(self._plan)
         self._floor = floor
         if self._stands != floor.stands:
             # Somebody has shown him on the plan since. That counts for more.
-            self._stands, known = floor.stands, None
-            self._on_map = OnTheMap(self._odometry)
-        self._trip = _Trip(place, floor.places[place], now, knows=known)
-        self._moved = now
+            self._stands, known, self._before = floor.stands, None, None
+            self._on_map, self._closer = OnTheMap(self._odometry), None
+            self._worst = Worst(self._plan)
+        self._worst.begin(self._odometry.newest)
+        self._sides.begin()
+        self._trip = trip = _Trip(place, floor.places[place], now, knows=known)
+        if s := self._stands:
+            trip.stood = OnTheMap(self._odometry)
+            trip.stood.told(Place(self._odometry.newest, s.x, s.y, s.heading))
+        self._moved, self._stuck = now, 0.0
+        self._until = -math.inf
         return None
 
     def stop(self) -> None:
@@ -258,12 +300,14 @@ class HisLegs(Legs):
         self._body = body
         self._afresh()
 
-    def hear(self, e: Wheels | Gyro | Slice) -> None:
+    def hear(self, e: Wheels | Gyro | Slice | InFront) -> None:
         match e:
             case Gyro():
                 self._odometry.gyro(e)
             case Slice():
                 self._turns.add(e)
+            case InFront():
+                self._fronts.append(e)
             case Wheels():
                 self._hear_wheels(e)
 
@@ -285,6 +329,11 @@ class HisLegs(Legs):
             self._tell(clock=at)
         for m in self._finder.heard():
             self._heard(m, now)
+        trip = self._trip
+        if trip and not self._ready and not trip.afresh and now - self._made > AFRESH:
+            trip.afresh = True
+            if self._floor and not self._begins(self._floor):
+                self._end(Why.BROKEN)
 
     def close(self) -> None:
         if self._trip:
@@ -313,6 +362,24 @@ class HisLegs(Legs):
         if self._finder:
             self._finder.tell(what)
 
+    def _begins(self, floor: Floor) -> bool:
+        """A new finder."""
+        self._close()
+        # It doesn't know where he is, so he has to find himself again and tell it.
+        self._before, self._on_map = self._on_map, OnTheMap(self._odometry)
+        self._closer = None
+        if self._trip:
+            self._trip.knows, self._trip.told = None, -math.inf
+            self._trip.sent = False
+        try:
+            self._finder = self._make(floor)
+        except Exception as e:
+            self._crashed(e)
+            return False
+        self._made = self._clock()
+        self._tell(lidar=[x / 1000 for x in LIDAR])
+        return True
+
     def _close(self) -> None:
         finder, self._finder, self._ready = self._finder, None, False
         if finder:
@@ -325,17 +392,33 @@ class HisLegs(Legs):
             case {"at": [at, x, y, heading]}:
                 self._on_map.told(Place(at, x, y, heading))
             case {"ready": _}:
-                self._ready = True
+                self._ready, self._readied = True, now
+            case {"deaf": _}:
+                self._ready, self._made = False, -math.inf  # `tick` sees to a new one
+                self._used = -math.inf
+            case {"tries": n} if self._trip and self._trip.sent:
+                if n >= TRIES and self._worst.doubts:
+                    self._worst.dares = True
             case {"done": how} if self._trip and self._trip.sent:
                 self._done(how == "there", self._trip)
             case _:
                 pass  # about a trip that's over
 
     def _done(self, there: bool, trip: _Trip) -> None:
-        """It says so. Is he?"""
+        """It says so, or that there's no way. Is he? A chair may stand on the very
+        place, and then this is as near as he can get."""
         p, (x, y) = self._place, trip.goal
-        if there and p and math.hypot(p.x - x, p.y - y) < CLOSE:
+        if p and math.hypot(p.x - x, p.y - y) < CLOSE:
             self._end(None)
+        elif (
+            not there
+            and self._worst.dares
+            and self._worst.learnt > trip.learnt
+            and not trip.again
+        ):
+            # He was still finding out what's open, so there may be a way by now.
+            trip.again = True
+            self._tell(goal=list(trip.goal))
         else:
             self._end(Why.IN_THE_WAY)
 
@@ -343,7 +426,21 @@ class HisLegs(Legs):
 
     @property
     def _place(self) -> Place | None:
-        return self._on_map.place(self._odometry.newest)
+        return self._where(self._odometry.newest)
+
+    def _where(self, at: float) -> Place | None:
+        """As exactly as he knows. If the two don't agree at all, it's the finder's."""
+        his = self._on_map.place(at)
+        closer = self._closer.place(at) if self._closer else None
+        if his and closer and math.hypot(his.x - closer.x, his.y - closer.y) < AGREE:
+            return closer
+        return his
+
+    def _look_closer(self, scan: Scan) -> Place | None:
+        if thought := self._where(scan.at):
+            self._closer = OnTheMap(self._odometry)
+            self._closer.told(self._plan.closer(scan, thought))
+        return self._where(scan.at)
 
     def _hear_wheels(self, w: Wheels) -> None:
         now = self._clock()
@@ -360,8 +457,33 @@ class HisLegs(Legs):
         for scan in self._turns.ready():
             self._tell(scan=[scan.at, scan.far])
             self._look_at(scan, now)
+            sure = self._sure(now)
+            found = self._look_closer(scan) if sure else self._where(scan.at)
+            then = self._odometry.place(scan.at)
+            if found and then:
+                self._tell(fix=[scan.at, *lies(found, then)])
+            where = found if sure else None
+            cut = self._worst.cut(scan, where) if where else scan
+            if then:
+                more = self._worst.beside(where) if where else ()
+                self._sides.sees(scan, then, more)
+            self._tell(cut=[cut.at, cut.far])
+        self._look_ahead(now)
         if self._trip:
             self._drive(w, self._trip, now)
+
+    def _sure(self, now: float) -> bool:
+        """Does he know where he is on the map?"""
+        trip = self._trip
+        return bool(trip and trip.knows is not None and now - trip.knows <= DOUBT)
+
+    def _look_ahead(self, now: float) -> None:
+        newest = self._odometry.newest
+        while self._fronts and self._fronts[0].at - TOOK <= newest:
+            seen = self._fronts.popleft()
+            p = self._where(seen.at - TOOK)
+            if p and self._sure(now):
+                self._worst.looks(seen, p)
 
     def _look_at(self, scan: Scan, now: float) -> None:
         self._scan, trip = scan, self._trip
@@ -373,10 +495,14 @@ class HisLegs(Legs):
             trip.knows = now
         elif trip.fits >= SURE:
             trip.knows = now
-            self._went(Going(trip.place, False, None))
+            if not trip.said:
+                trip.said = True
+                self._went(Going(trip.place, False, None))
 
     def _drive(self, w: Wheels, trip: _Trip, now: float) -> None:
         if why := self._over(w, trip, now):
+            if PUSHING in w.because and (p := self._odometry.place(w.at)):
+                self._sides.met(p, *self._asked)
             self._end(why)
             return
         if w.waits:  # his eyes have to be lit first, and asking him to move helps
@@ -388,12 +514,65 @@ class HisLegs(Legs):
             if self._ready and not trip.sent:
                 trip.sent = True
                 self._wanted = -math.inf
+                trip.learnt = self._worst.learnt
                 self._tell(goal=list(trip.goal))
-            speed, turn = self._wish(now)
+            speed, turn = self._wish(w, now)
             if self._into_a_mark(speed, turn):
                 self._end(Why.IN_THE_WAY)
                 return
+            if p := self._place:
+                self._worst.held(speed > 0 and _held(w), w.clear_mm / 1000, p)
+            if self._asked[0] > 0 and _held(w) and (p := self._odometry.place(w.at)):
+                self._sides.held(p, *self._asked)
+        share = self._room(w, speed, turn)
+        if not share:
+            self._stuck += min(now - self._asks, FRESH)
+        self._asks = now
+        if (not share or now < self._until) and (way := self._wriggles(w, now)):
+            speed, turn = way
+        elif share:
+            speed, turn = share * speed, share * turn
+            if speed or turn:
+                self._stuck = 0.0
+        else:  # his lidar stops if he isn't asked for anything, and this won't move him
+            speed, turn = 0.0, HARDLY
+        self._asked = speed, turn
         self._say(Drive(w.at, 1000 * speed, turn))
+
+    def _room(self, w: Wheels, speed: float, turn: float) -> float:
+        """The share of that for which there's room beside him and behind."""
+        if not (speed or turn):
+            return 1.0
+        now = self._odometry.place(w.at)
+        return self._sides.room(now, speed, turn) if now else 0.0
+
+    def _round(self, w: Wheels, speed: float, turn: float) -> tuple[float, float]:
+        """If he can't turn where he stands, he turns as he creeps on, or creeps out of
+        it first. His tail may be close to the frame of a door that he came through."""
+        if speed or not turn or self._room(w, 0.0, turn) > 0.25:
+            return speed, turn
+        for way in (CREEPS, turn), (-CREEPS, turn), (CREEPS, 0.0), (-CREEPS, 0.0):
+            if self._room(w, *way) == 1:
+                return way
+        return speed, turn
+
+    def _wriggles(self, w: Wheels, now: float) -> tuple[float, float] | None:
+        """There has been no room for what he was asked for, over and over. So a little
+        of anything that there is room for: from there he may see more, or get by."""
+        if now >= self._until:
+            if self._stuck < WEDGED:
+                return None
+            # Another one first each time, or he'd go to and fro.
+            ways = WAYS[self._wriggled % len(WAYS) :] + WAYS
+            way = next((x for x in ways if self._may(w, x)), None)
+            if way is None:
+                return None
+            self._way, self._wriggled = way, self._wriggled + 1
+            self._until, self._stuck = now + WRIGGLES, 0.0
+        return self._way if self._may(w, self._way) else None
+
+    def _may(self, w: Wheels, way: tuple[float, float]) -> bool:
+        return self._room(w, *way) == 1 and not self._into_a_mark(*way)
 
     def _over(self, w: Wheels, trip: _Trip, now: float) -> Why | None:
         if why := against(w):
@@ -402,30 +581,53 @@ class HisLegs(Legs):
         if trip.dark and now - trip.dark > DARKNESS:
             return Why.BROKEN
         took = now - trip.began
+        if not self._ready:  # so nobody can say that he's lost
+            late = trip.afresh and now - self._made > AGAIN_STARTS
+            return Why.BROKEN if late else None
+        since = now - max(trip.began, self._readied)
         if trip.knows is None:
-            return Why.LOST if took > SEARCH else None
+            return Why.LOST if since > SEARCH else None
         if now - trip.knows > LOST:
             return Why.LOST
-        if not trip.sent and took > STARTS:
+        if not trip.sent and since > STARTS:
             return Why.BROKEN
         return Why.IN_THE_WAY if took > LONGEST else None
 
     def _show(self, trip: _Trip, now: float) -> None:
-        """Until he has found himself, says where he may be."""
-        if trip.knows is not None or now - trip.told < AGAIN or self._scan is None:
+        """While what he sees doesn't fit, says where he may be."""
+        scan, since = self._scan, now - trip.told
+        lost = trip.knows is None or now - trip.knows > DOUBT
+        if not lost or since < BETTER or scan is None:
+            return
+        ideas = self._on_map, self._before, trip.stood
+        some = [p for m in ideas if m and (p := m.place(scan.at))]
+        if not some:
+            return
+        found = next(filter(None, (self._plan.near(scan, p) for p in some)), None)
+        if found:
+            sure = 0.05
+        elif trip.knows is None and since >= AGAIN:
+            found, sure = some[-1], 0.3
+        else:
             return
         trip.told = now
-        p = self._place or self._stands
-        if p:
-            self._tell(here=[self._odometry.newest, p.x, p.y, p.heading, 0.3])
+        self._tell(here=[scan.at, found.x, found.y, found.heading, sure])
 
-    def _wish(self, now: float) -> tuple[float, float]:
+    def _wish(self, w: Wheels, now: float) -> tuple[float, float]:
         """What the finder wants, in m/s and rad/s, if it's fresh."""
         fresh = now - self._wanted < FRESH
         speed, turn = self._wants if fresh else (0.0, 0.0)
         if not (math.isfinite(speed) and math.isfinite(turn)):
             speed = turn = 0.0
         if speed or turn:
+            speed, turn = self._round(w, speed, turn)
+            self._moved = now
+        elif way := self._steps_back():
+            speed, self._moved = way * CREEPS, now
+        elif (off := self._to_look()) is not None:
+            # There's no way for now, so he has time to see whether there is one.
+            turn = math.copysign(TURNS, off) if abs(off) > FACING / 2 else 0.0
+            speed, turn = self._round(w, 0.0, turn)
             self._moved = now
         elif (still := now - self._moved) > GLANCE:
             # Somebody stands there, say. After 20 s his lidar would stop, and he'd be
@@ -438,6 +640,14 @@ class HisLegs(Legs):
             min(most, max(-most, speed)),
             min(FASTEST_TURN, max(-FASTEST_TURN, turn)),
         )
+
+    def _steps_back(self) -> int:
+        p = self._place
+        return self._worst.steps_back(p) if p and self._worst.dares else 0
+
+    def _to_look(self) -> float | None:
+        p = self._place
+        return self._worst.to_look(p) if p and self._worst.dares else None
 
     def _into_a_mark(self, speed: float, turn: float) -> bool:
         """Would he be, before another request could stop him?"""
@@ -468,6 +678,8 @@ class HisLegs(Legs):
         now = self._clock()
         self._used, self._wanted = now, -math.inf
         self._tell(cancel=True)
+        if why is Why.BROKEN and not self._ready:
+            self._close()  # and the next trip has a new one
         sure = trip.knows is not None and now - trip.knows <= DOUBT
         if sure and (p := self._place):
             self._stands = Stands(p.x, p.y, p.heading)
@@ -477,7 +689,9 @@ class HisLegs(Legs):
                 self._crashed(e)
         elif why is Why.LOST:
             # What he believed was wrong.
-            self._on_map = OnTheMap(self._odometry)
+            self._before = None
+            self._on_map, self._closer = OnTheMap(self._odometry), None
+            self._worst = Worst(self._plan)
         self._went(Going(trip.place, why is None, why))
 
 
@@ -488,3 +702,9 @@ def against(w: Wheels) -> Why | None:
     if w.waits in ("", ASLEEP, DARK):
         return None  # asking him to move sees to those two
     return {FORBIDDEN: Why.NOT_ALLOWED, LOW: Why.BATTERY}.get(w.waits, Why.BROKEN)
+
+
+def _held(w: Wheels) -> bool:
+    """By something in front of him, so that he doesn't get on?"""
+    standing = max(abs(v) for v in w.speed) < 20
+    return standing and not HOLDS.isdisjoint(w.limits)

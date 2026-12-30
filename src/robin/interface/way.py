@@ -9,8 +9,11 @@ Times are the Pi's.
 import math
 from bisect import bisect_right
 from collections import deque
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass
+from typing import Any
+
+import numpy as np
 
 from robin.body.shape import LIDAR, TRACK
 from robin.body.wire import HIMSELF, NOTHING, Gyro, Slice, Wheels
@@ -19,6 +22,18 @@ BEAMS = 500  # in a scan. The lidar takes that many in a turn
 GAP = 0.1  # s between two of the gyro's. Over a longer one it may have started afresh
 FITS = 0.05  # m. What he sees may be this far from what's on the map, or twice that
 KNOWS = 0.87  # the share of what he sees that fits, when he's where he thinks he is
+AROUND = (-1, 0, 1)
+LARGE = 0.25  # m. A table's leg is less, on the map too
+ROUND = 0.5, 0.35  # m and radians to each side that he looks for a better place
+FINE = 0.03  # m. The squares in which it's kept how far off the nearest mark is
+SOFT = 0.04  # m from a mark, and a reading still counts for 1/e
+# Every how many readings, and in m and radians: how far to each side, and by how much.
+CLOSER = (
+    (3, 0.12, 0.04, 0.09, 0.03),
+    (2, 0.03, 0.015, 0.03, 0.01),
+    (1, 0.01, 0.005, 0.008, 0.004),
+)
+LEANS = 0.02  # of the fit, that 0.1 m from where he thought he was costs
 KEPT = 2.0  # s of where he was, for readings that come late
 
 
@@ -231,22 +246,50 @@ class OnTheMap:
         )
 
 
+def lies(on_map: Place, own: Place) -> tuple[float, float, float]:
+    """How his own reckoning lies on the map: where it began, and how far it's turned.
+    Both are of the same moment."""
+    turned = on_map.heading - own.heading
+    c, s = math.cos(turned), math.sin(turned)
+    x, y = own.x * c - own.y * s, own.x * s + own.y * c
+    return on_map.x - x, on_map.y - y, turned
+
+
 class Plan:
     """What's drawn on a map, to see whether he's where he thinks he is. ROS 2 doesn't
     say when he's lost: it goes on naming a place."""
 
     def __init__(self, marks: Iterable[tuple[float, float]]) -> None:
         """`marks`: in m, the middle of each cell with something in it."""
-        self._near = {
-            (i + a, j + b)
-            for i, j in (self._cell(x, y) for x, y in marks)
-            for a in (-1, 0, 1)
-            for b in (-1, 0, 1)
-        }
+        marks = [*marks]
+        cells = np.array([self._cell(x, y) for x, y in marks], int).reshape(-1, 2)
+        edge = 2
+        self._low = cells.min(0) - edge if len(cells) else np.zeros(2, int)
+        size = cells.max(0) - self._low + edge + 1 if len(cells) else (1, 1)
+        self._solid = set(_large({(int(i), int(j)) for i, j in cells}))
+        # Each with those round it. Along the edge there's nothing.
+        self._near = np.zeros(size, bool)
+        for i, j in cells - self._low:
+            self._near[i - 1 : i + 2, j - 1 : j + 2] = True
+        self._soft = _Soft(marks)
 
     @staticmethod
     def _cell(x: float, y: float) -> tuple[int, int]:
         return round(x / FITS), round(y / FITS)
+
+    def _drawn(self, x: Numbers, y: Numbers) -> Numbers:
+        wide, high = self._near.shape
+        i = np.rint(x / FITS).astype(int) - self._low[0]
+        j = np.rint(y / FITS).astype(int) - self._low[1]
+        return self._near[i.clip(0, wide - 1), j.clip(0, high - 1)]
+
+    def drawn(self, x: float, y: float) -> bool:
+        return bool(self._drawn(np.array([x]), np.array([y]))[0])
+
+    def solid(self, x: float, y: float) -> bool:
+        """Is it part of something large, such as a wall? A table's leg is drawn too."""
+        i, j = self._cell(x, y)
+        return any((i + a, j + b) in self._solid for a in AROUND for b in AROUND)
 
     def knows(self, scan: Scan | None, place: Place | None) -> bool:
         """Is he where he thinks he is? Tried 90 times with a wrong idea of it: at 0.88
@@ -259,13 +302,136 @@ class Plan:
     def fits(self, scan: Scan, place: Place) -> float:
         """The share of what he sees that's on the map, if he's there. People and moved
         chairs aren't on it, so it's never quite 1."""
-        x, y = eye(place)
-        seen = found = 0
-        for i, far in enumerate(scan.far):
-            if far is None or far == math.inf:
-                continue
-            a = place.heading - math.pi + i * math.tau / len(scan.far)
-            seen += 1
-            at = self._cell(x + far * math.cos(a), y + far * math.sin(a))
-            found += at in self._near
-        return found / seen if seen else 0.0
+        far, bearing = _seen(scan)
+        if not len(far):
+            return 0.0
+        at = np.array([[place.x, place.y, place.heading]])
+        return float(self._fits(far, bearing, at)[0])
+
+    def _fits(self, far: Numbers, bearing: Numbers, places: Numbers) -> Numbers:
+        x, y, heading = (places[:, i, None] for i in range(3))
+        ahead, left = LIDAR[0] / 1000, LIDAR[1] / 1000
+        c, s = np.cos(heading), np.sin(heading)
+        a = heading + bearing
+        return self._drawn(
+            x + ahead * c - left * s + far * np.cos(a),
+            y + ahead * s + left * c + far * np.sin(a),
+        ).mean(1)
+
+    def near(self, scan: Scan, place: Place) -> Place | None:
+        """Where he really is, if that's within ROUND of there. With furniture in new
+        places close by, ROS 2 can stay 10 cm out, and never notice.
+
+        Tried 1,200 times in the invented home, with furniture moved: from up to 0.5 m
+        and some 20 degrees off, it found him to within 6 cm 98 times in 100, and
+        otherwise said None. From 1 to 3 m off it always did."""
+        far, bearing = _seen(scan)
+        if not len(far):
+            return None
+        best = np.array([place.x, place.y, place.heading])
+        few = max(1, len(far) // 120)
+        for use, wide, step, turn, by in (
+            (few, ROUND[0], 0.08, ROUND[1], 0.06),
+            (2, 0.09, 0.03, 0.06, 0.02),
+        ):
+            o = np.arange(-wide, wide + 1e-9, step)
+            t = np.arange(-turn, turn + 1e-9, by)
+            tried = np.stack(np.meshgrid(o, o, t, indexing="ij"), -1).reshape(-1, 3)
+            tried = tried + best
+            fit = self._fits(far[::use], bearing[::use], tried)
+            best = tried[fit >= fit.max() - 0.005].mean(0)
+        x, y, heading = (float(v) for v in best)
+        found = Place(scan.at, x, y, heading)
+        return found if self.knows(scan, found) else None
+
+    def closer(self, scan: Scan, place: Place) -> Place:
+        """The same place more exactly, if he's within 0.1 m of it. For what he
+        remembers of things close by: ROS 2's place wobbles, and then one chair is
+        marked in many places.
+
+        Tried 240 times in the invented home, with furniture moved: apart from the map's
+        own shift, which was the same everywhere, it was 10 mm out half of the time, and
+        24 at most. ROS 2, at the end of 177 trips, was 36 out half of the time, and up
+        to 100."""
+        far, bearing = _seen(scan)
+        if not len(far):
+            return place
+        thought = best = np.array([place.x, place.y, place.heading])
+        ahead, left = LIDAR[0] / 1000, LIDAR[1] / 1000
+        for use, wide, step, turn, by in CLOSER:
+            o = np.arange(-wide, wide + 1e-9, step)
+            t = np.arange(-turn, turn + 1e-9, by)
+            tried = np.stack(np.meshgrid(o, o, t, indexing="ij"), -1).reshape(-1, 3)
+            tried = tried + best
+            x, y, heading = (tried[:, i, None] for i in range(3))
+            c, s = np.cos(heading), np.sin(heading)
+            a, r = heading + bearing[::use], far[::use]
+            fit = self._soft.at(
+                x + ahead * c - left * s + r * np.cos(a),
+                y + ahead * s + left * c + r * np.sin(a),
+            ).mean(1)
+            # Along a bare wall every place fits as well as the next.
+            off = np.hypot(*(tried[:, :2] - thought[:2]).T)
+            best = tried[(fit - LEANS * (off / 0.1) ** 2).argmax()]
+        x, y, heading = (float(v) for v in best)
+        return Place(place.at, x, y, heading)
+
+
+class _Soft:
+    """How well a reading fits that lands there: 1 on a mark, and less farther off."""
+
+    def __init__(self, marks: Sequence[tuple[float, float]]) -> None:
+        at = np.array(marks, float).reshape(-1, 2)
+        edge = math.ceil(3 * SOFT / FINE) + 1
+        self._low = at.min(0) - edge * FINE if len(at) else np.zeros(2)
+        size = (
+            (at.max(0) - self._low) / FINE + edge + 2 if len(at) else np.array([2, 2])
+        )
+        off: Numbers = np.full(size.astype(int), math.inf)
+        cells: Numbers = np.rint((at - self._low) / FINE).astype(int)
+        for i in range(1 - edge, edge):
+            for j in range(1 - edge, edge):
+                c: Numbers = cells + (i, j)
+                far = np.hypot(*(c * FINE + self._low - at).T)
+                np.minimum.at(off, (c[:, 0], c[:, 1]), far)
+        self._fits = np.exp(-((off / SOFT) ** 2))
+
+    def at(self, x: Numbers, y: Numbers) -> Numbers:
+        """In between, as much of each of the four round it."""
+        wide, high = self._fits.shape
+        u = ((x - self._low[0]) / FINE).clip(0, wide - 1.001)
+        v = ((y - self._low[1]) / FINE).clip(0, high - 1.001)
+        i, j = u.astype(int), v.astype(int)
+        a, b, f = u - i, v - j, self._fits
+        return (1 - a) * ((1 - b) * f[i, j] + b * f[i, j + 1]) + a * (
+            (1 - b) * f[i + 1, j] + b * f[i + 1, j + 1]
+        )
+
+
+def _large(cells: set[tuple[int, int]]) -> Iterator[tuple[int, int]]:
+    """Those that hang together over LARGE or more."""
+    left = set(cells)
+    while left:
+        todo = [left.pop()]
+        together = list(todo)
+        while todo:
+            i, j = todo.pop()
+            for c in ((i + a, j + b) for a in AROUND for b in AROUND):
+                if c in left:
+                    left.remove(c)
+                    todo.append(c)
+                    together.append(c)
+        sides = [max(v) - min(v) for v in zip(*together, strict=True)]
+        if max(sides) * FITS >= LARGE:
+            yield from together
+
+
+type Numbers = np.ndarray[Any, np.dtype[Any]]
+
+
+def _seen(scan: Scan) -> tuple[Numbers, Numbers]:
+    """How far, and which way from straight ahead, for each that met something."""
+    far = np.array([math.inf if r is None else r for r in scan.far])
+    bearing = np.arange(len(far)) * math.tau / len(far) - math.pi
+    met = np.isfinite(far)
+    return far[met], bearing[met]

@@ -475,6 +475,8 @@ pixi run interface-link --measure   # measures until Ctrl-C. He does nothing els
 | | |
 |---|---|
 | `legs.py` | A trip, from `go` to its end. All that his mind may ask, `Legs` in `between.py` |
+| `worst.py` | What may stand in his way that his lidar can't see: a low table, a bed on legs, a chair |
+| `sides.py` | Whether there's room beside him and behind for what he's about to do |
 | `navigator.py`, `interface/way/` | ROS 2, which finds the way, in processes of its own |
 | `maps.py` | The maps, one for each floor, with the places and marks on it |
 | `mapping.py` | How an adult makes a map |
@@ -492,11 +494,50 @@ pixi run interface-link --measure   # measures until Ctrl-C. He does nothing els
 - **His name,** said near any of his bodies, before his mind has heard a word. A word to stop, by the mind's own rule. The page. The button on his back.
 - **He's lost:** for 10 s nothing that he saw fitted the map. After 1.5 s of that he already stands still and looks round.
 - **ROS 2 gave up, died, or says that he's there when he isn't.** It's never simply believed.
+- **It never started, or one of its programs no longer hears the others.** The bridge asks each of them every 5 s. Three times without an answer, or 40 s without starting, and all of it is started afresh, once a trip, and he goes on from where he stands. If that fails too he says that a part isn't working, not that he's lost.
+- **Its programs talk through Cyclone DDS, not Fast DDS,** which is ROS 2's usual one. On a busy Mac, those on Fast DDS went deaf to some of the others, for good: in 4 tries of 4, and in none of 4 with Cyclone.
 - **His body:** a stop, a flat battery, no permission, or silence for 1.5 s.
 
 **The end of a conversation doesn't stop him.** On the Pi, `sleep` also ends his being out, so it's held back until he's there. His ears shut by themselves meanwhile.
 
 **Where he may not go is marked by an adult.** His lidar looks 186 mm above the floor, so it can't see a step down. ROS 2 plans round the marks as if they were walls, and `legs.py` ends the trip if he'd get into one all the same. **Neither is what keeps him from falling:** that's his drop sensors, on the Pico, always.
+
+**Furniture is taken at its worst** (order 75, `worst.py`). His lidar looks at 186 mm, and he's 450 mm tall, so it looks straight under a coffee table. Nobody has to measure or mark any.
+
+- **The way between two thin legs counts as shut until his depth sensors have looked into it and found it open.** Thin is under 100 mm, clear on both sides, and up to 2 m from the next. The ends of a wall aren't legs, so doorways stay open.
+- **Anything may shut a way:** what a depth sensor sees three times, and the safety controller, when it won't go on. After a refusal he may look once more, because it remembers people after they've gone. After a second one, not on that trip.
+- **Only looking opens one:** ten pictures running from each of the two sensors, without anything in them. A thin top shows in one of four, so one open look proves nothing.
+- **A table's top sticks out past its legs,** by up to 40 mm as he takes it (a guess). One that sticks out farther he only knows of once his depth sensors see it. **That hasn't been tried:** the pretend ones all stick out by 20 mm.
+- **Open in the middle is open to both ends.** A table's edge goes the whole way from leg to leg. So 0.3 m of it in one piece is enough. **But beside a part that he has seen, a gap that he doesn't fit through isn't one:** his depth sensors can miss a thin top in ten pictures, and take that part of it for open.
+- **It goes by a place that's right to 1 or 2 cm** (`Plan.closer`): the lidar's last turn is matched with the map, ten times a second, and ROS 2 plans by it too (`fix`). Its own place for him wobbles by several cm, and only says roughly where he is.
+- **It wears off.** Open lasts 10 minutes. What was shut has to be looked at again on the next trip.
+- **If there's no other way, he goes and looks.** He plans round everything doubtful first. When ROS 2 has found no way twice, he may drive up to 0.75 m from a doubtful place. If it doesn't come open in 3 s there, he steps back 0.25 m and looks again, and only then is it shut. A chair that was in front of him may have been taken away, and his safety controller can't see that from there. Nearer than 0.41 m the upper sensor sees nothing, so there he doesn't count the time, and steps away from anything doubtful that's left from an earlier trip.
+- **A leg close to a wall counts too:** beds and tables mostly stand like that. **A wall beside it never says that there's no edge:** a box that somebody left just behind a table's leg looks like one, and in one trial he turned into the edge that he'd ruled out by it. So pipes along a wall count as a table too, which costs him a few cm there.
+- **Two free legs in front of a wall may be a bed that reaches it.** Its head may be a board, or its legs too close to the wall for any lidar. So the ways from both to the wall are doubted, up to 2.1 m, unless a leg that stands clear of the wall ends the table first.
+- **Three legs at a right angle have a fourth,** until his lidar has once seen past where it would be. The end of a wall often hides one.
+- **All this goes by a lidar that's 5 mm out at random, as in the simulation.** From about 10 mm on he sees legs along bare walls that aren't there, and doubts ways that are open. The maker only says 30 mm at most, so it has to be measured on the real one before he drives: `pixi run lidar-wall`, in `body/README.md`, "How far out is his lidar?".
+- **Between legs less than 0.4 m apart there's a seat.** He doesn't fit through, but the corner of his bumper does. So his sides keep out of there, and he never goes to look.
+- **What the safety controller has seen past is gone.** If it was held up by something just ahead, and from the same spot sees nothing there now, then a mark from an earlier trip doesn't count any more. Only that change proves anything: it doesn't remember what it never saw.
+- **If furniture was put down beside him, he turns and looks at it.** When there's no way, and something doubtful is close by but not in front of him, he turns to it by himself. Nothing doubtful is ever within reach of his tail when he does. If he has no room to turn where he stands, he creeps out of it, turning if he can.
+- **ROS 2 gets it as a second picture from the lidar,** cut short at whatever is shut (`cut`, beside `scan`). It finds the way with that one, and himself with the real one.
+
+- **When he's stuck he also tries a little way forwards** (`patient.xml`). With a chair just behind him he can neither back off nor swing his tail round.
+- **It costs time to be sure that there's no way.** He looks at each doubtful place first, and gives up after 5 minutes at the latest.
+
+**Nothing takes his sides or tail to where the lidar sees something** (`sides.py`). The safety controller only looks ahead, and in the first trials with furniture he touched a wall on two trips, 59 and 9 mm deep, swinging round or backing. Now every movement, ROS 2's or his own, is checked against the last scan: whole, half, a quarter or not at all, so that he can always stop 20 mm short.
+
+- If there's no room for what he's asked for, for 5 s in all, he does a little of anything that there is room for, for 2 s.
+- **What the safety controller has held him at twice, he doesn't ask for again** from that spot on the same trip. Once more is allowed, because it remembers people after they've gone.
+- It's the only check of that on the Mac. ROS 2 has one too, which is off: on its squares of 30 mm, a bed 11 mm from his tail kept him from moving at all.
+- Each thing is judged by itself, and closer than 10 mm he may only move away from it. Before, he crept nearer a little at a time.
+- He remembers for 30 s what one of his own struts now hides, such as a chair's leg.
+- An open door seen along its edge may go on 40 mm past the last reading of it.
+- If he was stopped for pushing on something, he doesn't do the same again when he's sent again, until he's 10 cm from there or has turned.
+- Whatever `worst.py` doesn't know to be open counts too, such as the edge of a table that nobody has looked at. That holds also where ROS 2 isn't told of it, because he's so near or dares to go and look.
+
+**This runs on the Mac, and isn't a safety stop:** without the Mac he stands still anyway, and what the lidar can't see at 186 mm it doesn't know of either.
+
+**He looks for himself, too.** With strange furniture close by, ROS 2 could stay 10 cm out and never notice. So when what he sees stops fitting the map, `Plan.near` tries every place within half a metre and 20 degrees, in 5 to 9 ms, and tells ROS 2 the one that fits. Tried 1,200 times in the invented home, from up to 0.5 m off it was right to within 6 cm 98 times in 100, and said that it didn't know the other times. From 1 to 3 m off it never named a place. **Each new ROS 2 is told where he is,** also when he knows it himself. At the start of a trip he also tries round where he last stood, because ROS 2's own idea may have wandered off meanwhile.
 
 **From the page to his wheels** (`/drive`): stop, allow and clear go over a socket that only the owner's account can open, and his program takes nothing else from it. A stop waits for no record and no mind: under 1 s, tested with the record locked. If he doesn't answer, the page says in big letters that he has NOT been told, and to press the button on his back. Who did it is written down afterwards. "Go" is asked of his mind instead, which refuses it until order 40.
 
@@ -525,9 +566,17 @@ pixi run interface-map ground                           # any name for the floor
     pixi run interface-way map FOLDER      # makes the map with mapping.py's own code
     pixi run interface-way send FOLDER --surprises --times 2
 
+**With furniture that comes, goes and moves:** **he got there 119 times of 119 where there was a way,** on 30 Dec 2026, in 200 trips from 20 sets of furniture that he had never met (seeds 201 to 220). He touched nothing. All 60 times that there was no way he said so, after 3 minutes half of the time and 5 at most. Of 21 ways too tight to count either, he took 5. No trip took him to ask under the same table twice. Half of the trips took 38 s or less, and the longest 112 s. It was the fourteenth trial: order 75 says what was wrong in the others. In the one before it, on other furniture, he touched a table's top by 5 mm. So nothing touched in 200 trips doesn't mean never.
+
+    pixi run interface-way send FOLDER --furniture --times 2 --seed 201
+    pixi run interface-reckless --rounds 25    # first, after any change to worst.py or sides.py
+
+- **What moves:** between two trips, by seed, a table 400 mm high with its legs 1 m apart, one 450 mm high with a top of 15 mm, a bed that's open underneath and two chairs. Each may stay, go, or stand anywhere in the home, in the hall and in front of doors too.
+- **Whether there is a way** is worked out from the invented home itself: there is one if something 600 mm wide gets through, and none if 472 mm doesn't. In between, either answer is right.
+
 **Learnt: the trial can outrun ROS 2.** At five times real speed on a busy Mac he took four minutes for a few metres, and gave up once. At twice real speed the same trips took 45 s. So use `--times 2`, or nothing that it says about time counts.
 
-**What it can't do yet:** see the top of a low table, before order 75. Go to his charger by himself. Climb stairs, ever.
+**What it can't do yet:** go to his charger by himself. Climb stairs, ever.
 
 ## Finding his way: the trial (order 65)
 
@@ -575,7 +624,7 @@ The map is laid over the home as well as it goes before it's measured, because w
 
 **What went wrong most, and what was done:**
 
-- **He stood still for good after somebody had stood close to him.** The safety controller remembers them, and won't go there until he has backed off and seen that they've gone (`decisions.md` 22). So `patient.xml` waits 3 s, then backs off 30 cm, by turns, 12 times at most.
+- **He stood still for good after somebody had stood close to him.** The safety controller remembers them, and won't go there until he has backed off and seen that they've gone (`decisions.md` 22). So `patient.xml` waits 3 s, then backs off 30 cm, by turns. Now it's 18 times at most, and it also tries forwards.
 - **He thought that he was somewhere else, and nothing in ROS 2 said so.** Told wrongly where he was by 14 degrees, he settled on a place inside a wall. Now `Plan.knows` compares what he sees with the map. In 90 tries with a wrong idea of it: where 88% or more of it fitted he was at most 110 mm out, and from 190 mm out it was 85% or less.
 - **After 20 s of standing still he isn't out any more,** so his lidar stops and he loses his place. While he waits he looks a little to each side every 8 s.
 - **One of ROS 2's programs answered too late when the Mac was busy, and it doesn't try again by itself.** The trial asks it to.

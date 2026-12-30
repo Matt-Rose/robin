@@ -3,12 +3,15 @@ sums are in src/robin/interface/way.py, on the other end of the socket.
 
     pixi run python bridge.py SOCKET [mapping]
 
-A line of JSON for each thing. To here: clock, odom, lidar, scan, here (where he is on
-the map, about), goal, and cancel, which forgets the goal. From here: go, which is what
-navigation asks of his wheels, in m/s and radians a second; at, where he thinks that he
-is on the map; ready, once all of navigation runs; done; and while a map is made, map:
-its size in cells, how wide each is, its left lower corner, and what's in each, as
-ROS 2 has them: rows from the bottom, -1 for unknown and 100 for a wall.
+A line of JSON for each thing. To here: clock, odom, lidar, scan, cut (the same, but cut
+short at whatever else is in his way), here (where he is on the map, about), fix
+(exactly how his own reckoning lies on the map), goal, and cancel, which forgets the
+goal. From here: go, which is what navigation asks of his wheels, in m/s and radians a
+second; at, where ROS 2 thinks that he is on the map; ready, once all of navigation
+runs; tries, how often it has found no way so far; done; deaf, if one of its programs no
+longer hears; and while a map is made, map: its size in cells, how wide each is, its
+left lower corner, and what's in each, as ROS 2 has them: rows from the bottom, -1 for
+unknown and 100 for a wall.
 """
 
 import base64
@@ -27,6 +30,7 @@ from geometry_msgs.msg import (
     TransformStamped,
     TwistStamped,
 )
+from lifecycle_msgs.srv import GetState
 from nav2_msgs.action import NavigateToPose
 from nav2_msgs.srv import ManageLifecycleNodes
 from nav_msgs.msg import OccupancyGrid, Odometry
@@ -41,6 +45,10 @@ from tf2_ros import StaticTransformBroadcaster, TransformBroadcaster
 
 MANAGER = "/lifecycle_manager"
 RESET, STARTUP = 3, 0  # what it can be asked for
+ALL = "amcl planner_server controller_server behavior_server bt_navigator".split()
+ASKS = 5.0  # s between asking each whether it hears, and that it may take to answer
+DEAF = 3  # times running without an answer
+LASTS = 0.5  # s that a fix still counts, until the next
 PATIENCE = 20.0  # s that they may take to start, before they're asked again
 
 
@@ -58,6 +66,7 @@ class Bridge(Node):
         self._clock_out = self.create_publisher(Clock, "/clock", 10)
         self._odom = self.create_publisher(Odometry, "/odom", 20)
         self._scan = self.create_publisher(LaserScan, "/scan", qos_profile_sensor_data)
+        self._cut = self.create_publisher(LaserScan, "/cut", qos_profile_sensor_data)
         self._moves, self._fixed = TransformBroadcaster(self), None
         self.create_subscription(TwistStamped, "/cmd_vel", self._go, 10)
         self._here = self.create_publisher(PoseWithCovarianceStamped, "/initialpose", 1)
@@ -66,11 +75,35 @@ class Bridge(Node):
             self.create_subscription(PoseWithCovarianceStamped, "/pose", self._at, 5)
             self.create_subscription(OccupancyGrid, "/map", self._map, 1)
         self._to = ActionClient(self, NavigateToPose, "/navigate_to_pose")
-        self._goal, self._going = 0, None
+        self._goal, self._going, self._tries = 0, None, 0
         self._active = self.create_client(Trigger, f"{MANAGER}/is_active")
         self._manage = self.create_client(
             ManageLifecycleNodes, f"{MANAGER}/manage_nodes"
         )
+
+        self._hears = (
+            {}
+            if mapping
+            else {n: self.create_client(GetState, f"/{n}/get_state") for n in ALL}
+        )
+
+    def watch(self) -> None:
+        """A program can go deaf: it runs, and it speaks, but no message reaches it any
+        more. With Fast DDS they did, so this is in case it ever happens again."""
+        missed = dict.fromkeys(self._hears, 0)
+        while rclpy.ok():
+            time.sleep(ASKS)
+            ask = GetState.Request()
+            asked = {n: c.call_async(ask) for n, c in self._hears.items()}
+            end = time.monotonic() + ASKS
+            for n, f in asked.items():
+                if self._answer(f, max(0.0, end - time.monotonic())):
+                    missed[n] = 0
+                    continue
+                self._hears[n].remove_pending_request(f)
+                missed[n] += 1
+                if missed[n] == DEAF:
+                    self._say(deaf=n)
 
     def wait(self) -> None:
         """Until all of navigation runs. On a busy Mac one of them may answer the
@@ -83,6 +116,7 @@ class Bridge(Node):
             f = self._active.call_async(Trigger.Request())
             if self._answer(f, 5) and f.result().success:
                 self._say(ready=True)
+                self.watch()
                 return
             if time.monotonic() - since > PATIENCE:
                 for command in RESET, STARTUP:
@@ -124,6 +158,12 @@ class Bridge(Node):
         goal.pose.pose.position.x, goal.pose.pose.position.y = x, y
         goal.pose.pose.orientation.w = 1.0
 
+        def tried(m) -> None:
+            n = m.feedback.number_of_recoveries
+            if number == self._goal and n != self._tries:
+                self._tries = n
+                self._say(tries=n)
+
         def ended(f) -> None:
             if number == self._goal:
                 there = f.result().status == GoalStatus.STATUS_SUCCEEDED
@@ -142,7 +182,8 @@ class Bridge(Node):
         if not self._to.wait_for_server(10.0):
             self._say(done="nobody to ask")
             return
-        self._to.send_goal_async(goal).add_done_callback(answered)
+        self._tries = 0
+        self._to.send_goal_async(goal, tried).add_done_callback(answered)
 
     def hear(self, m: dict) -> None:
         match m:
@@ -161,6 +202,14 @@ class Bridge(Node):
                 o.pose.pose.orientation = t.transform.rotation
                 o.twist.twist.linear.x, o.twist.twist.angular.z = speed, turn
                 self._odom.publish(o)
+            case {"fix": [at, x, y, turned]}:
+                t = TransformStamped()
+                t.header.stamp, t.header.frame_id = when(at + LASTS), "map"
+                t.child_frame_id = "odom"
+                t.transform.translation.x, t.transform.translation.y = x, y
+                t.transform.rotation.z = math.sin(turned / 2)
+                t.transform.rotation.w = math.cos(turned / 2)
+                self._moves.sendTransform(t)
             case {"lidar": [x, y, z]}:
                 t = TransformStamped()
                 t.header.frame_id, t.child_frame_id = "base_link", "lidar"
@@ -176,7 +225,7 @@ class Bridge(Node):
                 h.pose.pose.orientation.z = math.sin(heading / 2)
                 h.pose.pose.orientation.w = math.cos(heading / 2)
                 h.pose.covariance[0] = h.pose.covariance[7] = sure**2
-                h.pose.covariance[35] = 0.1
+                h.pose.covariance[35] = min(0.1, (2 * sure) ** 2)
                 self._here.publish(h)
             case {"cancel": _}:
                 self._goal += 1
@@ -185,14 +234,14 @@ class Bridge(Node):
                     going.cancel_goal_async()
             case {"goal": [x, y]}:
                 self._set_out(x, y)
-            case {"scan": [at, far]}:
+            case {"scan": [at, far]} | {"cut": [at, far]}:
                 step = math.tau / len(far)
                 s = LaserScan(angle_min=-math.pi, angle_increment=step)
                 s.angle_max = math.pi - step
                 s.header.stamp, s.header.frame_id = when(at), "lidar"
                 s.range_min, s.range_max, s.scan_time = 0.05, 12.0, 0.1
                 s.ranges = [math.nan if r is None else float(r) for r in far]
-                self._scan.publish(s)
+                (self._scan if "scan" in m else self._cut).publish(s)
             case _:
                 raise ValueError(f"what's {[*m]}?")
 

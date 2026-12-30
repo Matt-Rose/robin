@@ -54,6 +54,9 @@ One judgement of who's speaking, from voice and face together, and one of who's 
 
 <!-- The executor records amendments here, and anything a later reader needs. -->
 
+- **Faces are only looked for once somebody has called him,** and not while he merely drives, though pictures come to the Mac then too (order 71). The owner confirmed it on 29 Dec 2026, and may think again later.
+- **`Said.there` in `between.py` is who else is there without speaking,** each a `Speaker`, and it's empty until this order fills it. The mind already uses it, and from 0.8 up he may talk about a confidence with that person, so the figure has to be honest (agent, 28 Dec 2026).
+
 ## Outcome
 
 <!-- The executor: a short summary, pointing at where the numbers live. -->

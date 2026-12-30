@@ -181,6 +181,7 @@ class Way(Hardly):
         self.tell(odom=[p.at, p.x, p.y, p.heading, speed, turn])
         for scan in self.turns.ready():
             self.tell(scan=[scan.at, scan.far])
+            self.tell(cut=[scan.at, scan.far])  # this one judges nothing
             self.sent += 1
             self.last = scan
 
@@ -197,7 +198,7 @@ class Way(Hardly):
                     self.wanted_at = self.w.clock()
                 case {"at": [at, x, y, heading]}:
                     self.on_map.told(Place(at, x, y, heading))
-                case {"ready": _}:
+                case {"ready": _} | {"tries": _}:
                     pass  # this one reads the manager's log
                 case {"done": how}:
                     self.done = how

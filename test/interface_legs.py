@@ -29,7 +29,7 @@ from robin.interface.legs import STEP, HisLegs
 from robin.interface.maps import Floor, NoMap, Stands
 
 LASTS = 0.28  # s, as on the Pi
-RAYS = 100  # in a turn of the lidar
+RAYS = 250  # in a turn of the lidar
 NEAR = Stands(0.1, -0.1, 0.45)  # where he begins, about
 PLACES = {"the window": (1.9, 0.3), "the plant": (-0.9, 1.1), "here": (0.0, 0.0)}
 
@@ -62,6 +62,8 @@ class Rolls:
         self.waits: str | None = None  # in place of what he'd say himself
         self.eyes_work, self.quiet = True, False
         self.stop, self.because = 0, tuple[str, ...]()
+        self.legs: list[tuple[float, float]] = []  # thin ones, of furniture
+        self.held: int | None = None  # mm to what he won't go nearer to
         self.hidden = 0.0  # the share of what his lidar sees that somebody covers
         self._lit = math.inf
         self._drive: tuple[float, float, float] = 0, 0, 0
@@ -91,6 +93,7 @@ class Rolls:
     def moving(self) -> bool:
         seen, speed, turn = self._drive
         may = not self.stop and not self._waits() and self.t - seen < LASTS
+        may = may and self.held is None
         return may and bool(speed or turn)
 
     def _waits(self) -> str:
@@ -125,10 +128,11 @@ class Rolls:
     def wheels(self) -> Wheels:
         left, right = self._odometer
         v = 1000 * self._drive[1] if self.moving else 0.0
+        held = ("obstacle",) if self.held else ()
         return Wheels(
             *(self.t, "stopped" if self.stop else "run", self._waits(), self.stop),
-            *(self.because if self.stop else (), "", (), (v, v), (left, right)),
-            *(1, 4000, 13_000),
+            *(self.because if self.stop else (), "", held, (v, v), (left, right)),
+            *(1, self.held or 4000, 13_000),
         )
 
     def _look(self) -> list[Slice]:
@@ -142,7 +146,7 @@ class Rolls:
                 continue
             a = self.heading + math.radians(179 - 360 * i / RAYS)
             far.append(round(self._reach(x, y, math.cos(a), math.sin(a))))
-        n = 20
+        n = 50
         return [
             Slice(self.t, 0, 179 - 360 * i / RAYS, -360 / RAYS, tuple(far[i : i + n]))
             for i in range(0, RAYS, n)
@@ -159,6 +163,10 @@ class Rolls:
             along = ((w.x1 - x) * s - (w.y1 - y) * c) / across
             if far > 0 and 0 <= along <= 1:
                 best = min(best, far)
+        for lx, ly in self.legs:
+            dx, dy = 1000 * lx - x, 1000 * ly - y
+            if dx * c + dy * s > 0 and abs(dy * c - dx * s) < 30:
+                best = min(best, dx * c + dy * s)
         return best
 
 
@@ -174,6 +182,7 @@ class Straight:
         self.alive, self.closed = True, False
         self.gives_up = self.mute = self.lies = False
         self.off = 0.0  # m that it's wrong by
+        self.asks: tuple[float, float] | None = None  # in place of the way there
         self._began, self._ready = body.t, False
         self._found = False
         self._goal: tuple[float, float] | None = None
@@ -188,7 +197,7 @@ class Straight:
             case {"odom": [at, *_]}:
                 assert isinstance(at, float)
                 self._then = at, b.x, b.y, b.heading
-            case {"here": here}:
+            case {"here": here} if self._ready:  # before that, nobody hears it
                 assert isinstance(here, list)
                 _, x, y, *_ = cast(list[float], here)
                 self._found = math.hypot(x - b.x, y - b.y) < 0.6
@@ -211,7 +220,7 @@ class Straight:
             self.news.append({"at": [at, x + self.off, y, heading]})
             if self._goal:
                 self._steer(*self._goal)
-        if self._found and not self._ready and b.t - self._began > self.READY:
+        if not self._ready and b.t - self._began > self.READY:
             self._ready = True
             self.news.append({"ready": True})
         news, self.news = self.news, []
@@ -219,6 +228,9 @@ class Straight:
 
     def _steer(self, x: float, y: float) -> None:
         b = self._body
+        if self.asks is not None:
+            self.news.append({"go": list(self.asks)})
+            return
         dx, dy = x - b.x, y - b.y
         if self.gives_up or self.lies or math.hypot(dx, dy) < 0.1:
             self.news.append({"done": "gave up" if self.gives_up else "there"})

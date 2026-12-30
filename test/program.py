@@ -12,8 +12,8 @@ ROBIN = ROOT / "src/robin"
 # change here. Those that could carry his words out, or show them, are for one file.
 HARMLESS = set(
     "asyncio calendar collections collections.abc contextlib dataclasses datetime enum "
-    "functools hashlib hmac json math numpy numpy.typing pathlib re secrets statistics "
-    "tomllib typing unicodedata robin.body.wire".split()
+    "functools hashlib hmac itertools json math numpy numpy.typing pathlib re secrets "
+    "statistics tomllib typing unicodedata robin.body.wire".split()
 )
 ONLY = {
     "agent/claude.py": {"anthropic", "anthropic.types", "httpx2", "logging", "os"},
@@ -48,6 +48,8 @@ ONLY = {
     "interface/stills.py": {"PIL", "io"},
     "interface/terminal.py": {"os", "threading"},
     "interface/way.py": {"bisect", "robin.body.shape"},
+    "interface/sides.py": {"robin.body.shape"},
+    "interface/worst.py": {"robin.body.shape", "robin.safety_link"},
     "interface/voice_models.py": {"ctypes", "espeakng_loader", "threading"},
     "joined.py": {
         "argparse",
@@ -118,6 +120,7 @@ MAY = {  # which files may use one of those
     "interface/maps.py": {"write"},  # places and marks, for their owner only
     "interface/navigator.py": {"open", "write_bytes", "write_text"},  # a map, for ROS 2
     "interface/reins.py": {"write"},  # how he stands, to the adults' pages
+    "interface/worst.py": {"open"},  # where a depth sensor says that it's open. No file
     "interface/lines.py": {"write_bytes"},  # the fixed lines, for their owner only
     "agent/store.py": {"open"},  # to make the file for its owner only
     "shared/config.py": {"open"},  # to read a key

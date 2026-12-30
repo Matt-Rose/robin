@@ -29,6 +29,7 @@ from robin.body.wire import (
     Wheels,
 )
 from robin.head_link import Sign
+from robin.interface.worst import BLIND, CELL, FACING, NEAR, within
 from robin.safety_link import Ahead, Part
 
 EDGE, UNDER = 1500.0, 350.0  # mm: how far off the table is, and how much is under it
@@ -246,3 +247,18 @@ def test_nothing_in_front_of_him_is_lost_for_long_when_the_pico_restarts() -> No
     now = w.clock()
     assert len(w.got(InFront)) > 20
     assert all(0 <= now - m.at < 2 for m in w.got(InFront))
+
+
+def test_both_look_at_everything_close_by_that_his_way_depends_on() -> None:
+    """What he stands in front of and can't see open, the program on the Mac takes for
+    shut. So on an empty floor nothing there may be left out by either."""
+    last = {m.upper: m for m in looking().got(InFront)}
+    assert len(last) == 2
+    cells = range(round(NEAR / CELL) + 1)
+    for x, y in ((i * CELL, j * CELL) for i in cells for j in range(-i, i + 1)):
+        if BLIND < math.hypot(x, y) < NEAR and abs(math.atan2(y, x)) < FACING:
+            for upper, m in last.items():
+                assert any(c.open and within(*c.open, x, y) for c in m.columns), (
+                    (x, y),
+                    upper,
+                )

@@ -13,7 +13,9 @@ gets the map, what each program said, and how far the map is from the truth.
 counts if he really is there, whatever he believes.
 
 `send`: the same, but as his mind does it (order 78): `Legs` in between.py is told the
-name of a place, and half of the hall is marked as somewhere that he may not go.
+name of a place, and half of the hall is marked as somewhere that he may not go. With
+`--furniture`, low tables, chairs and a bed come, go and move between two trips (order
+75), and nothing is marked.
 """
 
 import argparse
@@ -22,6 +24,7 @@ import math
 import os
 import random
 import re
+import shutil
 import signal
 import subprocess
 import tempfile
@@ -31,7 +34,7 @@ from contextlib import contextmanager
 from dataclasses import asdict, replace
 from pathlib import Path
 
-from interface_home import DOOR, PLACES, ROUND, home
+from interface_home import DOOR, PLACES, ROUND, Moves, home, passable
 from interface_way_sim import (
     EASY,
     NASTY,
@@ -45,11 +48,11 @@ from interface_way_sim import (
 from room import Leg, Step, Upright
 
 from robin.between import Going, Why
-from robin.body.wire import Clear, FromMac, Gyro, Slice, Wheels
+from robin.body.wire import Clear, FromMac, Gyro, InFront, Slice, Wheels
 from robin.interface.legs import STEP, HisLegs
 from robin.interface.mapping import Mapper
 from robin.interface.maps import WIDE, Floor, Maps, Mark, Stands
-from robin.interface.navigator import ROS, WAY, Navigator, commands, to_map
+from robin.interface.navigator import ROS, WAY, Navigator, commands, network, to_map
 from robin.interface.way import Plan
 
 AT = str(ROS / "pixi.toml")
@@ -57,6 +60,9 @@ HARD: Mapping[str, Hard] = {"easy": EASY, "ordinary": ORDINARY, "nasty": NASTY}
 SEEN = 186  # mm. What the lidar can see
 TIMES = 5.0  # as fast as real time
 CLOSE = 0.3  # m from the place that he was sent to
+# m by which his map lies beside the invented home, and he beside where he thinks he is.
+# In a real home his places are on his own map, so there it counts for nothing.
+SHIFT = 0.05
 LONG = 240.0  # s of his that a trip may take
 MANAGER = "lifecycle_manager"
 RESET, STARTUP = 3, 0  # what it can be asked for
@@ -70,6 +76,7 @@ class Ros:
         self._folder, self._all = folder, list[subprocess.Popen[bytes]]()
         self._env = {
             **os.environ,
+            "RMW_IMPLEMENTATION": "rmw_cyclonedds_cpp",
             "ROS_DOMAIN_ID": str(domain),
             "ROS_AUTOMATIC_DISCOVERY_RANGE": "LOCALHOST",
             "ROS_LOG_DIR": str(folder / "ros"),
@@ -140,7 +147,8 @@ def together(
     folder: Path, seed: int, hard: Hard, door: float
 ) -> Generator[tuple[Ros, Way]]:
     folder.mkdir(parents=True, exist_ok=True)
-    ros = Ros(folder, 20 + os.getpid() % 180)
+    holds, its = network()
+    ros = Ros(folder, its)
     # The name of a socket may only be 104 long.
     with tempfile.TemporaryDirectory(dir="/tmp") as short:
         try:
@@ -157,6 +165,7 @@ def together(
             yield ros, way
         finally:
             ros.stop()
+            holds.close()
 
 
 def void(_: object) -> None:
@@ -269,6 +278,8 @@ def drive(
         ):
             tree = f"default_nav_to_pose_bt_xml:={WAY / 'patient.xml'}"
             its = ["-p", tree] if program == "bt_navigator" else []
+            if program == "amcl":  # nobody else says here where he is
+                its = ["-p", "tf_broadcast:=true"]
             ros.node(package, program, *more, *its)
         if what == "lose":
             return lose(way, Plan(drawn), r, look)
@@ -329,11 +340,9 @@ class Sent:
 
     name = "robin-1"
 
-    def __init__(
-        self, folder: Path, logs: Path, seed: int, hard: Hard, door: float
-    ) -> None:
+    def __init__(self, logs: Path, seed: int, hard: Hard, door: float) -> None:
         self.sim = Hardly(seed, hard, door)
-        self.maps = Maps(folder / "maps")
+        self.maps = Maps(logs / "maps")
         self.went: list[Going] = []
         self.finders: list[Navigator] = []
         self._logs = logs
@@ -354,6 +363,8 @@ class Sent:
         )
         self.legs.tells(self.went.append)
         self.nearest = math.inf  # to the mark
+        self.under: dict[str, int] = {}  # how often he wanted to go under each
+        self._under, self._free = "", 0.0
         self.w = self.sim.w
         self.w.run(1200)
         self.legs.here(self)
@@ -369,44 +380,90 @@ class Sent:
             self.w.run(10)
             heard, self.w.mac.heard = self.w.mac.heard, []
             for m in heard:
-                if isinstance(m, Wheels | Gyro | Slice):
+                if isinstance(m, Wheels | Gyro | Slice | InFront):
                     self.legs.hear(m)
             if self.w.ms % round(1000 * STEP) == 0:
                 self.legs.tick()
             x, y, _ = self.sim.pose
             self.nearest = min(self.nearest, HALL.near(x, y))
+            self._look_under()
+
+    def _look_under(self) -> None:
+        """Does the safety controller hold him in front of something that the lidar
+        looks under? Once more counts after he has been free of it for 1 s."""
+        now, w = self.w.clock(), self.legs.told
+        if self.w.ms % 50 or w is None:
+            return
+        name = ""
+        if "obstacle" in w.limits and w.clear_mm < 80 and self.legs.going:
+            x, y, heading = self.sim.pose
+            ahead = 88 + w.clear_mm
+            fronts = [
+                (
+                    1000 * x + ahead * math.cos(heading) - side * math.sin(heading),
+                    1000 * y + ahead * math.sin(heading) + side * math.cos(heading),
+                )
+                for side in range(-230, 231, 46)
+            ]
+            for thing, pieces in self.w.lidar.room.things():
+                over = [
+                    p for p in pieces if not isinstance(p, Step) and p.bottom > SEEN
+                ]
+                if any(p.off(*f) < 60 for p in over for f in fronts):
+                    name = thing
+        if name:
+            if name != self._under or now - self._free > 1:
+                self.under[name] = self.under.get(name, 0) + 1
+            self._under, self._free = name, now
 
 
-def mapped(folder: Path) -> None:
-    """The map, with its places named and marked, as an adult does it on a page."""
-    ground = folder / "maps/ground"
-    ground.mkdir(parents=True, exist_ok=True)
+def mapped(folder: Path, logs: Path, marks: list[Mark]) -> None:
+    """The map, with its places named and marked, as an adult does it on a page. Each
+    run has its own: he writes there where he stands, and another run beside this one
+    would tell him that he stands where its own Robin does. It has happened."""
+    shutil.rmtree(logs / "maps", ignore_errors=True)
+    ground = logs / "maps/ground"
+    ground.mkdir(parents=True)
     for kind in "yaml", "pgm":
         (ground / f"home.{kind}").write_bytes((folder / f"home.{kind}").read_bytes())
     named = {k: (x / 1000, y / 1000) for k, (x, y) in PLACES.items()}
-    Maps(folder / "maps").change(
-        "ground", places=named, marks=[HALL], stands=Stands(0.1, -0.1, 0.1)
+    Maps(logs / "maps").change(
+        "ground", places=named, marks=marks, stands=Stands(0.1, -0.1, 0.1)
     )
 
 
 def send(
-    folder: Path, seed: int, hard: Hard, times: float, trips: int, surprises: bool
+    folder: Path,
+    seed: int,
+    hard: Hard,
+    times: float,
+    trips: int,
+    surprises: bool,
+    furniture: bool,
 ) -> dict[str, object]:
     logs = folder / f"send-{seed}"
     logs.mkdir(parents=True, exist_ok=True)
-    mapped(folder)
+    mapped(folder, logs, [] if furniture else [HALL])
     door = json.loads(next(folder.glob("map-*.json")).read_text())["door"]
     r = random.Random(seed)
-    s = Sent(folder, logs, seed, hard, door)
+    s = Sent(logs, seed, hard, door)
     new = Surprises(s.sim) if surprises else None
     # ROS 2 takes as long to start however fast the clock runs.
     pace, robot = Pace(1, s.w.clock), s.w.pico
     assert robot
+    moves = Moves(s.sim.w.lidar.room, seed) if furniture else None
     found: list[dict[str, object]] = []
     last = ""
     try:
         for _ in range(trips):
             last = r.choice([p for p in PLACES if p != last])
+            x, y, _ = s.sim.pose
+            at = 1000 * x, 1000 * y
+            new_there = moves.some(*at) if moves else []
+            # Clearly a way, clearly none, or so tight that either will do.
+            room = s.sim.w.lidar.room
+            ways = [passable(room, at, PLACES[last], c) for c in (300, 236)]
+            s.under.clear()
             began, on_the_way, first = s.w.clock(), 0.0, len(s.went)
             assert s.legs.go(last) is None, s.legs.cant()
             while s.legs.going:
@@ -425,7 +482,7 @@ def send(
             found.append(
                 {
                     "to": last,
-                    "there": why is None and off < CLOSE,
+                    "there": why is None and off < CLOSE + SHIFT,
                     "why": why and why.name,
                     "off_mm": round(1000 * off),
                     "seconds": round(s.w.clock() - began),
@@ -433,6 +490,9 @@ def send(
                     "because": told.because if told else (),
                     "nearest_mark_mm": round(1000 * s.nearest),
                     "touched": {k: round(v) for k, v in robot.touched.items()},
+                    "a_way": "yes" if ways[0] else "tight" if ways[1] else "no",
+                    "asked_under": dict(s.under),
+                    "new": new_there,
                 }
             )
             print(json.dumps(found[-1]), flush=True)
@@ -447,6 +507,10 @@ def send(
     return {
         "there": sum(bool(t["there"]) for t in found),
         "of": trips,
+        "right": sum(
+            t["a_way"] == "tight" or bool(t["there"]) == (t["a_way"] == "yes")
+            for t in found
+        ),
         "never_on_the_mark": s.nearest >= WIDE - 0.004,
         "nearest_mark_mm": round(1000 * s.nearest),
         "trips": found,
@@ -647,6 +711,7 @@ def main() -> None:
     p.add_argument(
         "--surprises", action="store_true", help="a moved chair, and somebody walking"
     )
+    p.add_argument("--furniture", action="store_true", help="some of it moves, by seed")
     p.add_argument("--door", type=float, default=DOOR, help="mm, for a map")
     p.add_argument("--delay", type=int, help="ms each way, in place of --hard's")
     p.add_argument("--via", default="", help="there on every other trip")
@@ -661,7 +726,7 @@ def main() -> None:
         found["door"] = a.door
         found |= make_map(folder, a.seed, hard, a.times, a.door)
     elif a.what == "send":
-        found |= send(folder, a.seed, hard, a.times, a.trips, a.surprises)
+        found |= send(folder, a.seed, hard, a.times, a.trips, a.surprises, a.furniture)
     else:
         found |= drive(
             folder, a.seed, hard, a.times, a.trips, a.surprises, a.what, a.via

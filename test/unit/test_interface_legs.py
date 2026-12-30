@@ -1,19 +1,41 @@
 """What his mind may ask of his wheels, and all that ends a trip."""
 
 import math
+from collections.abc import Mapping
 from dataclasses import replace
+from typing import cast
 
 import pytest
-from interface_legs import PLACES, Straight, Walk
+from interface_legs import PLACES, Rolls, Straight, Walk
 
 from robin.between import Going, Why
-from robin.body.wire import LOW, Allow, Clear, Drive, Eyes
-from robin.interface.legs import LOST, SEARCH
+from robin.body.shape import BUMPER, OUTLINE
+from robin.body.wire import LOW, Allow, Clear, Drive, Eyes, InFront
+from robin.interface.legs import (
+    CLOSE,
+    CREEPS,
+    GLANCE,
+    HARDLY,
+    KEEPS,
+    LOST,
+    SEARCH,
+    STARTS,
+    TRIES,
+    WEDGED,
+    WRIGGLES,
+)
 from robin.interface.maps import Mark, Stands
+from robin.interface.worst import BACK
+from robin.safety_link import Column, Place as Spot
 
 
 def drives(w: Walk) -> list[Drive]:
     return [m for _, m in w.body.said if isinstance(m, Drive)]
+
+
+def last(w: Walk, what: str) -> list[float]:
+    """What the finder was told of it, most lately."""
+    return cast(list[float], [t[what] for t in w.finder.told if what in t][-1])
 
 
 def test_he_goes_where_hes_sent() -> None:
@@ -56,6 +78,31 @@ def test_there_is_no_such_place_and_its_name_is_in_no_error() -> None:
     with pytest.raises(KeyError) as e:
         w.legs.go("the secret room")
     assert "secret" not in str(e.value)
+
+
+def test_what_he_sees_says_where_he_is_though_the_finder_is_a_little_out() -> None:
+    """ROS 2 often is, by 4 to 7 cm. He'd mark one chair in many places."""
+    w = Walk()
+    w.set_off()
+    w.finder.off = 0.07
+    w.run(1)
+    w.legs.stop()
+    assert w.floor and (s := w.floor.stands)
+    assert math.hypot(s.x - w.body.x, s.y - w.body.y) < 0.03
+
+
+def test_the_finder_is_told_exactly_where_he_is() -> None:
+    """It plans by that, and not by its own place for him. Else its walls are smeared,
+    and a gap that he fits through closes."""
+    w = Walk()
+    w.set_off()
+    w.finder.off = 0.07
+    w.run(1)
+    _, x, y, turned = last(w, "fix")
+    _, own_x, own_y, *_ = last(w, "odom")
+    c, s = math.cos(turned), math.sin(turned)
+    on_map = x + own_x * c - own_y * s, y + own_x * s + own_y * c
+    assert math.dist(on_map, (w.body.x, w.body.y)) < 0.03
 
 
 # ---- why he can't go ----
@@ -230,6 +277,81 @@ def test_the_finder_cant_be_started() -> None:
     assert w.crashes and not w.legs.going
 
 
+def test_after_a_long_rest_the_new_finder_is_told_where_he_is() -> None:
+    """He knows it himself all the while, and that isn't enough."""
+    w = Walk()
+    w.legs.go("the window")
+    assert w.run(STARTS, lambda: any(g.there for g in w.went))
+    w.run(KEEPS + 5)
+    assert w.finders[0].closed
+    w.legs.go("the plant")
+    assert w.run(STARTS, lambda: sum(g.there for g in w.went) == 2)
+    assert len(w.finders) == 2
+
+
+class Hangs(Straight):
+    """One of its programs hangs as it starts, and the others wait for it."""
+
+    READY = math.inf
+
+
+def test_a_finder_that_hangs_as_it_starts_is_started_afresh() -> None:
+    w = Walk()
+    w.make = lambda _: (Straight if w.finders else Hangs)(w.body)
+    w.legs.go("the window")
+    assert w.run(STARTS, lambda: any(g.there for g in w.went))
+    assert len(w.finders) == 2 and w.finders[0].closed
+
+
+def test_if_it_never_starts_he_doesnt_say_that_hes_lost() -> None:
+    w = Walk()
+    w.make = lambda _: Hangs(w.body)
+    w.legs.go("the window")
+    w.run(STARTS + 1)
+    assert [g.why for g in w.went if g.why] == [Why.BROKEN]
+    assert len(w.finders) == 2 and w.finders[1].closed
+    w.make = lambda _: Straight(w.body)
+    w.legs.go("the window")  # and the next trip has a new one
+    assert w.run(STARTS, lambda: any(g.there for g in w.went))
+
+
+def test_a_finder_that_goes_deaf_on_the_way_is_started_afresh() -> None:
+    w = Walk()
+    w.set_off()
+    w.run(1)
+    w.finder.news.append({"deaf": "behavior_server"})
+    assert w.run(STARTS, lambda: any(g.there for g in w.went))
+    assert len(w.finders) == 2 and w.finders[0].closed
+    assert len(w.went) == 2  # he only said once that he was on his way
+
+
+def test_even_late_on_a_long_trip() -> None:
+    w = Walk()
+    w.set_off()
+    w.finder.asks = 0.0, 0.1  # something keeps him
+    w.run(STARTS + 10)
+    w.finder.news.append({"deaf": "amcl"})
+    assert w.run(STARTS, lambda: any(g.there for g in w.went))
+
+
+def test_a_second_deaf_one_ends_the_trip() -> None:
+    w = Walk()
+    w.set_off()
+    for _ in range(2):
+        w.finder.news.append({"deaf": "amcl"})
+        w.run(0.5)
+    assert w.ended() is Why.BROKEN and w.finder.closed
+
+
+def test_one_that_goes_deaf_while_he_rests_isnt_kept() -> None:
+    w = Walk()
+    w.legs.go("the window")
+    assert w.run(STARTS, lambda: any(g.there for g in w.went))
+    w.finder.news.append({"deaf": "amcl"})
+    w.run(1)
+    assert w.finder.closed
+
+
 def test_the_finder_goes_quiet() -> None:
     w = Walk()
     w.set_off()
@@ -382,3 +504,321 @@ def _with(s: Straight, **what: bool) -> Straight:
     for k, v in what.items():
         setattr(s, k, v)
     return s
+
+
+# ---- what his lidar can't judge (worst.py) ----
+
+
+def told(w: Walk, what: str) -> list[object]:
+    return [t[what] for t in w.finder.told if what in t]
+
+
+def beside(w: Walk) -> InFront:
+    """Something right ahead that only a depth sensor sees."""
+    column = Column(Spot(300, 0, 400), None)
+    return InFront(w.body.t, True, (column,) * 8)
+
+
+def test_the_finder_hears_what_the_lidar_saw_and_what_to_make_of_it() -> None:
+    w = Walk()
+    w.set_off()
+    assert told(w, "cut") == told(w, "scan")
+    for _ in range(20):
+        w.legs.hear(beside(w))
+        w.run(0.1)
+    scan, cut = told(w, "scan")[-1], told(w, "cut")[-1]
+    assert scan != cut
+
+
+def test_until_he_knows_where_he_is_he_judges_nothing() -> None:
+    w = Walk(Stands(1.5, 1.0, 2.0))
+    w.body.legs = [(1.45, 0.75), (1.45, -0.15)]
+    w.legs.go("the window")
+    for _ in range(30):
+        w.legs.hear(beside(w))
+        w.run(0.1)
+    assert told(w, "cut") and told(w, "cut") == told(w, "scan")
+
+
+@pytest.mark.parametrize("tries", [TRIES - 1, TRIES])
+def test_if_theres_no_other_way_he_goes_and_looks(tries: int) -> None:
+    w = Walk()
+    w.body.legs = [(1.45, 0.75), (1.45, -0.15)]
+    w.set_off()
+
+    def doubted() -> bool:
+        w.run(0.25)
+        return told(w, "cut")[-1] != told(w, "scan")[-1]
+
+    assert doubted()
+    w.finder.news.append({"tries": tries})
+    assert doubted() is (tries < TRIES)
+    w.legs.stop()
+    w.legs.go("the window")  # and on the next trip he's as careful as before
+    w.run(1)
+    assert doubted()
+
+
+@pytest.mark.parametrize("learns", [False, True])
+def test_if_he_was_still_finding_out_the_finder_is_asked_once_more(
+    learns: bool,
+) -> None:
+    w = Walk()
+    w.set_off()
+    c, s = math.cos(w.body.heading), math.sin(w.body.heading)
+    x, y = w.body.x + 0.6 * c, w.body.y + 0.6 * s
+    w.body.legs = [(x - a * s, y + a * c) for a in (-0.3, 0.3)]
+    w.finder.asks = 0.0, 0.0
+    w.run(1)
+    w.finder.news.append({"tries": TRIES})
+    for i in range(30 * learns):
+        w.legs.hear(open_floor(w, i % 2 == 0))
+        w.run(0.03)
+    w.finder.asks, w.finder.gives_up = None, True
+    assert w.ended(5) is Why.IN_THE_WAY
+    assert len(told(w, "goal")) == 1 + learns
+
+
+def test_as_near_as_he_can_get_is_there_if_its_near_enough() -> None:
+    """Something stands on the very place, so the finder has no way to it."""
+    w = Walk()
+    w.set_off()
+    x, y = PLACES["the window"]
+    assert w.run(60, lambda: math.dist((w.body.x, w.body.y), (x, y)) < CLOSE - 0.05)
+    w.finder.gives_up = True
+    assert w.ended(2) is None
+
+
+def test_where_his_body_wont_go_is_shut() -> None:
+    w = Walk()
+    w.set_off()
+    before = len(told(w, "cut"))
+    w.body.held = 250
+    w.run(1.5)
+    cut, scan = told(w, "cut")[before:], told(w, "scan")[before:]
+    assert cut[0] == scan[0] and cut[-1] != scan[-1]
+
+
+def test_when_it_stops_fitting_the_finder_is_told_where_he_really_is() -> None:
+    w = Walk()
+    w.set_off()
+    w.finder.told.clear()
+    w.finder.off = 0.3
+    assert w.run(4, lambda: bool(told(w, "here")))
+    [first] = told(w, "here")
+    assert isinstance(first, list)
+    [at, x, y, heading, sure] = cast(list[float], first)
+    assert (x, y) == pytest.approx((w.body.x, w.body.y), abs=0.08) and sure < 0.1
+    assert at <= w.body.t and heading == pytest.approx(w.body.heading, abs=0.15)
+
+
+def tail_room(w: Walk, side: int) -> None:
+    """Something thin stands close to his tail, on that side of it."""
+    c, s = math.cos(w.body.heading), math.sin(w.body.heading)
+    back, left = -0.3, side * 0.12
+    w.body.legs = [
+        (w.body.x + back * c - left * s, w.body.y + back * s + left * c),
+    ]
+
+
+def test_looking_round_he_doesnt_swing_his_tail_into_anything() -> None:
+    """The finder wants nothing, so after a while he'd look to each side by himself."""
+    w = Walk()
+    w.set_off()
+    w.finder.asks = 0.0, 0.0
+    w.run(1)
+    tail_room(w, -1)
+    w.body.said.clear()
+    began = w.body.heading
+    w.run(GLANCE + 3)
+    assert HARDLY in {d.turn for d in drives(w)}  # and his lidar goes on
+    assert w.body.heading < began + 0.01
+
+
+def test_nor_does_the_finder_take_him_where_the_lidar_sees_something() -> None:
+    w = Walk()
+    w.set_off()
+    w.finder.asks = -0.1, 0.0
+    w.run(0.5)
+    c, s = math.cos(w.body.heading), math.sin(w.body.heading)
+    behind = OUTLINE[-1][0] / 1000 + 0.15
+    x, y = w.body.x, w.body.y
+    w.body.legs = [(x - behind * c, y - behind * s)]
+    w.run(5)
+    assert 0.05 < math.dist((x, y), (w.body.x, w.body.y)) < 0.15
+    # Asked for nothing at all, his lidar would stop, and he'd be blind.
+    drive = w.body.said[-1][1]
+    assert isinstance(drive, Drive) and drive.speed == 0 < drive.turn < 0.01
+
+
+def test_while_he_looks_for_himself_the_finders_idea_may_wander_off() -> None:
+    """He has only turned round. So he looks near where he last stood as well."""
+    w = Walk()
+    w.make = lambda _: Lost(w.body)
+    w.legs.go("the window")
+    assert w.run(SEARCH, lambda: any(not g.why for g in w.went))
+
+
+class Lost(Straight):
+    """At first it's taken in by furniture, and it only believes what's very sure."""
+
+    def __init__(self, body: Rolls) -> None:
+        super().__init__(body)
+        self.off = 0.9
+
+    def tell(self, what: Mapping[str, object]) -> None:
+        super().tell(what)
+        match what:
+            case {"here": [_, x, y, _, 0.05]}:
+                x, y = cast(tuple[float, float], (x, y))
+                self.off = 0.9 * (math.hypot(x - self._body.x, y - self._body.y) > 0.1)
+            case _:
+                pass
+
+
+def test_with_no_room_to_turn_he_creeps_on_until_there_is() -> None:
+    """The frame of the door that he came through is close to his tail. Before, he stood
+    there and wanted to turn until the trip was given up."""
+    w = Walk()
+    w.set_off()
+    w.finder.asks = 0.0, 0.0
+    w.run(1)
+    tail_room(w, -1)
+    began = w.body.heading
+    w.body.said.clear()
+    w.finder.asks = 0.0, 0.5
+    w.run(6)
+    assert w.body.heading > began + 0.4
+    assert all(abs(d.speed) <= 1000 * CREEPS for d in drives(w))
+
+
+@pytest.mark.parametrize("behind", [False, True])
+def test_wedged_he_does_whatever_there_is_room_for(behind: bool) -> None:
+    """A bed was close to his tail. He was asked for nothing but what he had no room
+    for, and stood there until he gave up, though the other way was free."""
+    w = Walk()
+    w.set_off()
+    w.finder.asks = 0.0, 0.0
+    w.run(1)
+    c, s = math.cos(w.body.heading), math.sin(w.body.heading)
+    x, y = w.body.x, w.body.y
+    front, back = BUMPER / 1000 + 0.012, -0.365
+    # Beside the middle, where the safety controller has nothing to say about it.
+    spots = [(front, 0.2), (front, -0.2), *([(back, 0.0)] if behind else [])]
+    w.body.legs = [(x + a * c - b * s, y + a * s + b * c) for a, b in spots]
+    w.run(0.5)
+    w.finder.asks = 0.1, 0.0
+    w.run(WEDGED - 1)
+    assert math.dist((w.body.x, w.body.y), (x, y)) < 0.02
+    w.run(WRIGGLES + 1)
+    went = (w.body.x - x) * c + (w.body.y - y) * s
+    assert abs(went) < 0.02 if behind else went < -0.08
+
+
+def open_floor(w: Walk, upper: bool) -> InFront:
+    """Nothing's there, as far as one of his depth sensors can see."""
+    begin = 380 if upper else 120
+    sides = [math.tan(math.radians(5.5 * (3.5 - i))) for i in range(8)]
+    ways = [[Spot(x, round(x * t), 0) for x in (begin, 1000)] for t in sides]
+    columns = tuple(Column(None, (a, b)) for a, b in ways)
+    return InFront(w.body.t, upper, columns)
+
+
+@pytest.mark.parametrize("dares", [False, True])
+def test_with_no_way_he_turns_and_looks_at_whats_doubtful(dares: bool) -> None:
+    w = Walk()
+    w.set_off()
+    w.finder.asks = 0.0, 0.0
+    c, s = math.cos(w.body.heading), math.sin(w.body.heading)
+    # A table's legs, to his left.
+    w.body.legs = [
+        (w.body.x + a * c - 0.6 * s, w.body.y + a * s + 0.6 * c) for a in (-0.5, 0.5)
+    ]
+    w.run(1)
+    if dares:
+        w.finder.news.append({"tries": TRIES})
+    been = [w.body.heading]
+    for i in range(80):
+        w.legs.hear(open_floor(w, i % 2 == 0))
+        w.run(0.1)
+        been.append(w.body.heading)
+    # Otherwise only the little look to each side.
+    assert (max(been) - been[0] > 0.7) is dares  # to his left
+
+
+def test_he_steps_back_from_what_doesnt_come_open() -> None:
+    """Somebody has taken the table away, perhaps, and only from farther off can he see
+    that."""
+    w = Walk()
+    w.set_off()
+    w.finder.asks = 0.0, 0.0
+    c, s = math.cos(w.body.heading), math.sin(w.body.heading)
+    x, y = w.body.x, w.body.y
+    w.body.legs = [(x + 0.65 * c - a * s, y + 0.65 * s + a * c) for a in (-0.3, 0.3)]
+    w.run(1)
+    w.finder.news.append({"tries": TRIES})
+    back: list[float] = []
+    for _ in range(130):
+        w.legs.hear(InFront(w.body.t, True, (Column(None, None),) * 8))
+        w.run(0.07)
+        back.append((x - w.body.x) * c + (y - w.body.y) * s)
+    assert BACK - 0.02 < max(back) < BACK + 0.08
+
+
+def test_nor_to_where_only_his_other_senses_say_that_something_is() -> None:
+    """The edge of a bed, say. His lidar looks under it, and sees its legs."""
+    w = Walk()
+    w.set_off()
+    w.finder.asks = 0.0, 0.0
+    c, s = math.cos(w.body.heading), math.sin(w.body.heading)
+    x, y = w.body.x, w.body.y
+    back = OUTLINE[-1][0] / 1000 + 0.15
+    w.body.legs = [(x - back * c - a * s, y - back * s + a * c) for a in (-0.5, 0.5)]
+    w.run(1)
+    w.finder.asks = -0.1, 0.0
+    w.run(6)
+    assert 0.01 < math.dist((x, y), (w.body.x, w.body.y)) < 0.15
+
+
+def test_held_twice_by_the_same_thing_he_doesnt_creep_at_it_again() -> None:
+    w = Walk()
+    w.set_off()
+
+    def creeps() -> bool:
+        """The finder wants him to go on for a second, and then it doesn't."""
+        said = len(w.body.said)
+        w.finder.asks = 0.1, 0.0
+        w.run(1)
+        w.finder.asks = 0.0, 0.0
+        w.run(1)
+        drives = [m for _, m in w.body.said[said:] if isinstance(m, Drive)]
+        return any(m.speed > 0 and m.turn == 0 for m in drives)
+
+    w.body.held = 150  # any nearer, and his sides keep him from it after the first
+    assert [creeps() for _ in range(5)] == [True, True, False, False, False]
+    w.legs.stop()
+    assert w.legs.go("the window") is None
+    assert creeps(), "on the next trip he may"
+
+
+def test_sent_again_he_doesnt_push_on_the_same_thing() -> None:
+    w = Walk()
+    w.set_off()
+    w.finder.asks = 0.0, 0.5
+    w.run(1)
+    w.body.stop, w.body.because = 7, ("pushing",)
+    w.run(0.2)
+    assert w.went[-1].why is Why.STOPPED
+    w.body.stop, w.body.because = 0, ()
+    w.legs.clear(7)
+    w.run(0.2)
+    was = w.body.heading
+    assert w.legs.go("the window") is None
+    w.finder.asks = 0.0, 0.5
+    x, y = w.body.x, w.body.y
+    w.run(1)
+    assert w.body.heading - was < 0.05
+    assert math.dist((x, y), (w.body.x, w.body.y)) > 0.03, "he creeps out of it"
+    w.finder.asks = 0.0, -0.5
+    w.run(2)
+    assert w.body.heading - was < -0.5

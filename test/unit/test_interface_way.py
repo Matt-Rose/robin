@@ -271,3 +271,86 @@ def test_what_he_doesnt_see_says_nothing() -> None:
     assert room().fits(Scan(0, tuple(far)), really) > 0.99
     assert not room().knows(Scan(0, (None,) * BEAMS), really)
     assert not room().knows(None, really) and not room().knows(seen_from(really), None)
+
+
+def corner() -> tuple[Plan, Place, Scan]:
+    """A box makes one end of the room unlike the other."""
+    box = [(3.2, y / 40) for y in range(40)] + [(3.2 + x / 40, 1) for x in range(33)]
+    x = [i / 40 for i in range(161)]
+    y = [i / 40 for i in range(121)]
+    walls = [(a, b) for a in x for b in (0, 3)] + [(a, b) for a in (0, 4) for b in y]
+    really = Place(0, 1.2, 1, 0.4)
+    far = list(seen_from(really).far)
+    ex, ey = eye(really)
+    for i in range(BEAMS):
+        a = really.heading - math.pi + i * math.tau / BEAMS
+        c, s = math.cos(a), math.sin(a)
+        if c > 0 and 0 <= ey + (3.2 - ex) / c * s <= 1:
+            far[i] = (3.2 - ex) / c
+        elif s < 0 and ex + (1 - ey) / s * c >= 3.2:
+            far[i] = (1 - ey) / s
+    return Plan(walls + box), really, Scan(0, tuple(far))
+
+
+@pytest.mark.parametrize("x, y, turned", [(0.4, 0, 0), (-0.3, 0.4, -0.2), (0, 0, 0.3)])
+def test_he_finds_himself_nearby(x: float, y: float, turned: float) -> None:
+    plan, really, scan = corner()
+    thinks = Place(-5, really.x + x, really.y + y, really.heading + turned)
+    assert not plan.knows(scan, thinks)
+    found = plan.near(scan, thinks)
+    assert found and found.at == scan.at
+    assert math.hypot(found.x - really.x, found.y - really.y) < 0.04
+    assert found.heading == pytest.approx(really.heading, abs=0.03)
+
+
+@pytest.mark.parametrize(
+    "x, y, turned", [(0.08, 0, 0), (-0.05, 0.08, -0.06), (0, 0, 0.05)]
+)
+def test_what_he_sees_says_more_exactly_where_he_is(
+    x: float, y: float, turned: float
+) -> None:
+    """To about 1 cm, though somebody stands beside him."""
+    plan, really, scan = corner()
+    far = list(scan.far)
+    far[100 : 100 + BEAMS // 12] = [0.5] * (BEAMS // 12)
+    thinks = Place(5, really.x + x, really.y + y, really.heading + turned)
+    found = plan.closer(Scan(0, tuple(far)), thinks)
+    assert found.at == 5
+    assert math.hypot(found.x - really.x, found.y - really.y) < 0.015
+    assert found.heading == pytest.approx(really.heading, abs=0.01)
+
+
+def test_along_a_bare_wall_he_stays_where_he_thought_he_was() -> None:
+    """It looks the same from everywhere along it."""
+    plan = Plan([(i / 40, 0) for i in range(-400, 401)])
+    thinks = Place(0, 0.3, 1.05, math.pi / 2)
+    x0, y0 = eye(Place(0, 0.3, 1.0, math.pi / 2))
+    far: list[float | None] = [None] * BEAMS
+    for i in range(BEAMS):
+        s = math.sin(thinks.heading - math.pi + i * math.tau / BEAMS)
+        far[i] = -y0 / s if s < -0.2 else math.inf
+    found = plan.closer(Scan(0, tuple(far)), thinks)
+    assert found.x == pytest.approx(0.3, abs=0.011) and x0
+    assert found.y == pytest.approx(1.0, abs=0.011)
+
+
+def test_he_sees_nothing_or_has_no_map() -> None:
+    _, really, scan = corner()
+    assert Plan([]).closer(scan, really).x == pytest.approx(really.x, abs=0.03)
+    assert corner()[0].closer(Scan(0, (None,) * BEAMS), really) == really
+
+
+def test_farther_off_he_says_that_he_doesnt_know() -> None:
+    plan, really, scan = corner()
+    assert plan.near(scan, Place(0, really.x + 1.2, really.y, really.heading)) is None
+    assert plan.near(scan, Place(0, really.x, really.y, really.heading + 1)) is None
+    assert plan.near(Scan(0, (None,) * BEAMS), really) is None
+    assert Plan([]).near(scan, really) is None
+
+
+def test_a_tables_leg_isnt_large_and_a_wall_is() -> None:
+    plan = Plan([(1, 1), (1.03, 1.03), *((2, i / 33) for i in range(20))])
+    assert plan.drawn(1, 1) and not plan.solid(1, 1)
+    assert plan.drawn(2, 0) and plan.solid(2.05, 0.3)
+    assert not plan.drawn(1.5, 1.5) and not plan.solid(1.5, 1.5)
+    assert not plan.drawn(99, -99)

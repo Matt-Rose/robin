@@ -19,6 +19,14 @@ def number(name: str) -> float:
 TRACK = number("track")  # mm between the middles of his two wheels
 BRAKES = number("decel")  # mm/s for each s
 FASTEST = number("v_forward")  # mm/s. The safety controller holds him to it
+BUMPER = number("bumper_front")  # mm ahead of that axle
+HALF_WIDTH = number("bumper_half_width")
+# How far back, and how far to each side: the bumper's part, the body and the tail.
+OUTLINE = (
+    (number("sides_back"), HALF_WIDTH),
+    (number("body_back"), number("body_half_width")),
+    (number("tail_back"), number("tail_half_width")),
+)
 # mm forwards, to his left and up, from the point on the floor midway between his
 # driving wheels. From the model, until he's built (HARDWARE.md, "Pi 5 header").
 LIDAR = number("lidar_x"), number("lidar_y"), number("lidar_z")

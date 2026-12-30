@@ -2,13 +2,17 @@
   Goes somewhere, and is patient about it. Somebody in a doorway means that there's no way
   for a moment, so he waits and looks again. If that isn't enough he backs off a little,
   because the safety controller remembers whoever stood close to him, and won't go there
-  until he has backed away and seen that they've gone (decisions.md 22). Then he waits
-  again, and so on, and at last he gives up.
+  until he has backed away and seen that they've gone (decisions.md 22). If somebody has
+  put a chair close behind him, he can neither back off nor swing his tail round, so next
+  he tries a little way forwards, where his sensors look. Then he waits again, and so on,
+  and at last he gives up.
+  Whatever goes wrong while he waits or forgets is forced to count as done, because
+  one failure there ends the whole trip, with all its tries left. On a busy Mac it did.
   ROS 2's own version turns on the spot too. He doesn't: his tail swings out.
 -->
 <root BTCPP_format="4" main_tree_to_execute="Patient">
   <BehaviorTree ID="Patient">
-    <RecoveryNode number_of_retries="12" name="KeepTrying">
+    <RecoveryNode number_of_retries="18" name="KeepTrying">
       <PipelineSequence name="PlanAndGo">
         <RateController hz="1.0">
           <ComputePathToPose goal="{goal}" path="{path}" planner_id="GridBased" error_code_id="{compute_path_error_code}"/>
@@ -17,13 +21,22 @@
       </PipelineSequence>
       <Sequence name="LookAgain">
         <RoundRobin name="WaitOrBackOff">
-          <Wait wait_duration="3.0"/>
+          <ForceSuccess>
+            <Wait wait_duration="3.0"/>
+          </ForceSuccess>
           <ForceSuccess>
             <BackUp backup_dist="0.30" backup_speed="0.10" time_allowance="8.0"/>
           </ForceSuccess>
+          <ForceSuccess>
+            <DriveOnHeading dist_to_travel="0.25" speed="0.10" time_allowance="8.0"/>
+          </ForceSuccess>
         </RoundRobin>
-        <ClearEntireCostmap name="ForgetNear" service_name="local_costmap/clear_entirely_local_costmap"/>
-        <ClearEntireCostmap name="ForgetFar" service_name="global_costmap/clear_entirely_global_costmap"/>
+        <ForceSuccess>
+          <ClearEntireCostmap name="ForgetNear" service_name="local_costmap/clear_entirely_local_costmap"/>
+        </ForceSuccess>
+        <ForceSuccess>
+          <ClearEntireCostmap name="ForgetFar" service_name="global_costmap/clear_entirely_global_costmap"/>
+        </ForceSuccess>
       </Sequence>
     </RecoveryNode>
   </BehaviorTree>

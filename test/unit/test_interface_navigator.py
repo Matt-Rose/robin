@@ -1,6 +1,8 @@
 """Starting ROS 2, talking to it, and ending it, with a small program in its place."""
 
+import itertools
 import os
+import subprocess
 import sys
 import time
 from collections.abc import Callable
@@ -16,6 +18,7 @@ from robin.interface.navigator import (
     Missing,
     Navigator,
     commands,
+    network,
     to_map,
     with_marks,
 )
@@ -68,12 +71,78 @@ def test_what_its_told_and_what_it_says() -> None:
     assert n.ended.wait(10)
 
 
+def test_each_has_a_network_of_its_own_and_none_goes_deaf(tmp_path: Path) -> None:
+    """The one before may still be ending. And with ROS 2's usual library, Fast DDS, its
+    programs stopped hearing each other on a busy Mac."""
+    names = "RMW_IMPLEMENTATION", "ROS_DOMAIN_ID", "ROS_AUTOMATIC_DISCOVERY_RANGE"
+    says = f"import os\nprint(*(os.environ[n] for n in {names}), flush=True)"
+    found: list[list[str]] = []
+    for i in range(2):
+        log = tmp_path / str(i)
+        log.mkdir()
+        n = Navigator(lambda _: [[sys.executable, "-c", says]], log)
+        soon(lambda log=log: (log / "0.log").read_text().endswith("\n"))
+        found.append((log / "0.log").read_text().split())
+        n.close()
+        assert n.ended.wait(10)
+    [one, first, here], [other, second, _] = found
+    assert one == other == "rmw_cyclonedds_cpp" and here == "LOCALHOST"
+    assert first != second and all(0 < int(d) <= 166 for d in (first, second))
+
+
+def test_two_programs_never_share_one(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Each counts for itself. Two trials side by side once landed on the same, and each
+    heard the other's lidar."""
+    monkeypatch.setattr("robin.interface.navigator.STARTED", itertools.count(7))
+    one, first = network()
+    monkeypatch.setattr("robin.interface.navigator.STARTED", itertools.count(7))
+    other, second = network()
+    assert first != second
+    one.close()
+    other.close()
+    monkeypatch.setattr("robin.interface.navigator.STARTED", itertools.count(7))
+    again, third = network()
+    again.close()
+    assert third == first  # it's free again
+
+
 def test_it_ends_by_itself() -> None:
     n = Navigator(echo)
     n.tell({"end": True})
     soon(lambda: not n.alive)
     n.close()
     assert n.ended.wait(10)
+
+
+DIES = """
+import sys
+from pathlib import Path
+from robin.interface.navigator import Navigator
+n = Navigator(lambda line: [["/bin/sh", "-c", "trap '' TERM HUP; sleep 60 & wait"]])
+print(n._all[0].pid, flush=True)
+sys.stdin.read()
+"""
+
+
+def test_if_robins_program_is_killed_they_end_too() -> None:
+    """96 of them once ran on for an hour after a trial had been broken off."""
+    him = subprocess.Popen(
+        [sys.executable, "-c", DIES], stdin=subprocess.PIPE, stdout=subprocess.PIPE
+    )
+    assert him.stdout
+    its = int(him.stdout.readline())
+    os.killpg(its, 0)
+    him.kill()
+    him.communicate()
+
+    def gone() -> bool:
+        try:
+            os.killpg(its, 0)
+        except ProcessLookupError, PermissionError:
+            return True
+        return False
+
+    soon(gone)
 
 
 def test_one_that_wont_end_is_ended(
