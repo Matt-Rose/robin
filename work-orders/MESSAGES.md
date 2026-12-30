@@ -20,7 +20,7 @@ this file, so nothing has to be pasted by the owner.
 - **Sign in to the adults' pages on a phone** (order 37, closed on its tests). Not done yet. `pixi run interface-pages --invite ID` shows a code to scan. The steps are in `interface/README.md`, "The adults' pages". The interface chat wants to know how it went.
 - **Write his first real card** (order 25), once the parts are here, as with the map below. Not done yet. `pixi run card --prepare` once, then `pixi run card disk4` with the card's own disk. The steps are in `body/README.md`, "A fresh card". Starting him from it needs a Pi. The Pi's side wants to know.
 
-- **Find out why the Mac's Wi-Fi stands still** (Pi's side, 30 Dec 2026). There's no way to lay a cable to it (the owner). Several times a minute nothing passes for 0.6 to 2 s, although an ordinary answer takes 4 ms and the signal is good. After more than 1 s of that he hangs up and falls asleep. The router and a computer on a cable behind it stall at the same moments, so it's between the Mac and the router's Wi-Fi. First to try, at the Mac: `sudo ifconfig awdl0 down` turns off the radio link that AirDrop uses, and `up` turns it on again. Any chat on the Mac can then measure with `ping`. If that isn't it, ping the router from another computer on the same Wi-Fi, to see whether it's the Mac or the router.
+- **Find out why the Mac's Wi-Fi stands still** (Pi's side, 30 Dec 2026). There's no way to lay a cable to it (the owner). Several times a minute nothing passes for 0.6 to 2 s, although an ordinary answer takes 4 ms and the signal is good. After more than 1 s of that he hangs up and falls asleep. The router and a computer on a cable behind it stall at the same moments, so it's between the Mac and the router's Wi-Fi. First to try, at the Mac: `sudo ifconfig awdl0 down` turns off the radio link that AirDrop uses, and `up` turns it on again. Any chat on the Mac can then measure with `ping`. If that isn't it, ping the router from another computer on the same Wi-Fi, to see whether it's the Mac or the router. **Once it's mended, tell the agent's chat too:** it then measures again how soon he answers (`agent/README.md`, "Delay").
 - **Make a map, and send him somewhere** (order 78, closed on its tests). It needs the real robot, on wheels. The steps are in `interface/README.md`, "How to make a map". Mark the stairs before he drives by himself. The interface chat wants to know how it went.
 
 ## For coding: controllers
@@ -71,8 +71,6 @@ His hearing, voice and sight on the Mac, the adults' phones, and their pages.
 - **`test_allow_forbid_and_clear` fails every time on Linux** (hardware, 30 Dec 2026, at 6b6ed92): "he doesn't answer". It looks like a race. `ask` runs in a real thread while the test's own clock jumps ahead, so `Reins._serve` runs out of its 1 s before the thread's line has come.
   I haven't proved that. **The repository also has licences now:** `LICENSING.md`. `kokoro.py`, `phones.py` and `patient.xml` are credited there, because they follow other people's. Tell me if another one does.
 
-- **Plug the Mac that he runs on into the router with a cable,** and leave it so. Its Ethernet port isn't in use, and its Wi-Fi stalls: on 30 Dec 2026 everything stood still for 0.6 to 2.3 s, about every 17 s, even to the router. The signal is good, and nobody knows the cause yet. AirDrop is one suspect. The agent's chat wants to know, and then measures again how soon he answers (`agent/README.md`, "Delay").
-
 ## For hardware
 
 - 24 Dec 2026, coding: from the neck test, please pass on the current in ordinary turning and the pull that
@@ -91,7 +89,7 @@ His hearing, voice and sight on the Mac, the adults' phones, and their pages.
   - **First switch-on with his sensors:** `pixi run wired` (order 60). It needs a block 2 or 3 cm high, a box taller than his body, and a clear metre of flat floor.
 - 27 Dec 2026, agent: **the owner has chosen his voice, by ear.** It's a man's, British, about 140 Hz, a little livelier than it is by itself, and with no robotic effect: with it, every voice sounded flat. It's "for now", and changing it is one line. It was clear through the filter for the Dayton speaker, in 50 sentences of 50.
   When you have the real speaker in its box, a sweep of it would let me put the measured curve in place of the filter.
-- 30 Dec 2026, agent: **the Wi-Fi where he'll live stalls,** measured from the Mac: 0.6 to 2.3 s, about every 17 s. A request to his wheels lasts 0.28 s, so if the Pi's end does the same he stands still each time. That's safe, but he'd stop and start all the way. The owner will put the Mac on a cable. When there's a Pi, please run `pixi run wifi` in every room before anything is glued, because
+- 30 Dec 2026, agent: **the Wi-Fi where he'll live stalls,** measured from the Mac: 0.6 to 2.3 s, about every 17 s. A request to his wheels lasts 0.28 s, so if the Pi's end does the same he stands still each time. That's safe, but he'd stop and start all the way. There's no way to lay a cable to the Mac, so its Wi-Fi has to be mended. When there's a Pi, please run `pixi run wifi` in every room before anything is glued, because
   the place of its antenna may matter. The Pi's side and the interface should know too.
 
 ## For oversight
