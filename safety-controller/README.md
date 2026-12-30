@@ -7,7 +7,7 @@ Tested in simulation only. No hardware exists yet.
 |---|---|---|
 | `core/` | Every decision, and every number (`config.hpp`). No hardware code. | C++17 |
 | `firmware/` | Pins, buses, sensors, main loop. No decisions. | C++, Pico SDK |
-| `sim/` | A small physical world around the real `core/`. And, by itself, a pretend sensor bus around the real `firmware/sensors.cpp`. | C++ |
+| `sim/` | A small physical world around the real `core/`. What a test can change is in `knobs.hpp`, and how he meets what's in his way in `room.hpp`. And, by itself, a pretend sensor bus around the real `firmware/sensors.cpp`. | C++ |
 | `emulator/` | Runs the real main loop on an emulated Pico and checks its pins. | JavaScript, Python |
 | `sabotage.py`, `noticed.json` | A way to break each rule, to prove the tests can fail. `test/sabotaging_boards.py` tries them, and writes which test noticed each. | Python |
 | `../src/robin/safety_link.py` | The Pi's side of the USB link, and a live readout. | Python |
@@ -107,7 +107,7 @@ the watchdog's 50 ms and a reboot. By arithmetic: 250 / 1500 s of braking, plus 
 
 These don't depend on it: `link_timeout`, `floor_timeout`, `depth_timeout` and `motor_timeout` only decide when to stop.
 `loop_late` allows a gap that the pump may not cover, but the capacitor then does. `clear_hold` counts from the hazard going.
-In the tests, `relay_hold`, `pump_hold` in `sim.cpp` and `still` in `test_safety_rules.py` (450, so a hold up to about
+In the tests, `relay_hold`, `pump_hold` in `sim/knobs.hpp` and `still` in `test_safety_rules.py` (450, so a hold up to about
 460) assume a hold too.
 
 Simulated from 250 mm/s, the worst of ten moments in the loop. "Opens at" is how fast it's still going when the relay opens; from

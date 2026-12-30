@@ -1,7 +1,7 @@
 // A small physical world around the real Controller, with a C interface for pytest.
 // 1 ms steps. Where the hardware's behaviour is unknown, it takes the unkind assumption:
 // motors keep their last speed if they stop hearing commands, and a drop sensor goes on
-// reporting floor until its whole beam is past the edge.
+// reporting floor until its whole beam is past the edge. What a test can change is in knobs.hpp.
 #include <algorithm>
 #include <cmath>
 #include <cstring>
@@ -12,12 +12,12 @@
 #include <vector>
 
 #include "../core/controller.hpp"
+#include "knobs.hpp"
+#include "room.hpp"
 
 using namespace sc;
 
 namespace {
-struct V { double x, y; };
-
 struct Motor {
   int id; double side;        // side: +1 left, -1 right (y sign and mounting mirror)
   double v = 0;               // rim speed, + forwards, mm/s
@@ -42,60 +42,6 @@ uint8_t crc_table_free(const uint8_t* p, int n) {  // written apart from the cor
 }
 }  // namespace
 
-// The relay: pump_high is how long the pump holds with its pin stuck high. pump_shorted: a steady high pin
-// holds the relay for ever. rail_falls: mV the motors' supply loses each ms once the contact opens. sag and
-// regen: mV, while driving and while braking. sense: 1 the wire reads 0 V, 2 it reads full scale.
-// post: an upright, round obstacle, post_w across. A depth zone sees it if it fills post_share of the zone's
-// width, which is a guess. Only the bumper's bar can touch it: the rest of the body isn't modelled. post_from: its
-// foot is this high up, so a bar or a shelf. post_fades: nearer than this, its echo can't be trusted.
-// slip: how much further a wheel turns than it carries him, as a fraction. depth_noise: mm, each way, on every zone.
-// grip_left, grip_right: mm/s^2, the most that the floor can change his speed by at that wheel. Past it, the wheel slides.
-// push_back: N for each mm that he's in something of the room's, which it pushes him back with. 0: he goes through it, and so he
-// does while his motors have no power. strip_x, strip_h: a strip across a doorway, that his wheels climb. drag: A that a wheel
-// needs just to turn: about 0.2 on carpet. amps_noise: A, each way, on what a motor reports.
-// dark_from: floor beyond this x returns nothing to any sensor. noise: mm, drop sensors.
-// relay_close: ms from the first pulse to the contact closing. hold_builds: ms after closing until
-// relay_hold is reached, evenly from nothing. hang_main: 1 frozen, 2 pin stuck high, 3 pin stuck low.
-// only_motor: 1 left, 2 right: motor_error, motor_mode and motor_deaf are that one's alone. miss_part: one reading in
-// ten from this part never comes (Part in controller.hpp). depth_restarts: a dead depth sensor is restarted, as the
-// firmware does it, 2 s in every 3, and nothing else can be read meanwhile. 2: that hangs, for 20 s at a time.
-// hand_on: a hand held up close, at hand_mm, in one corner of one depth sensor's view (Part): hand_row and hand_col are 0 or 1,
-// top and left first, as the robot sees it. mount_up, mount_down: how each depth sensor's board is really turned: 1 transposed, 2 rows
-// flipped, 4 columns flipped, added up. -1: as config.hpp says.
-// no_5v: the 5 V that the sensors, the lights and the relay's driver share is gone. When it's back the sensors have forgotten
-// their settings, and the firmware sets them up again one by one. dead_drops: all eight drop sensors and the battery's, which share
-// a bus. dead_depths: both depth sensors. sleepy: a drop sensor that has forgotten its settings says nothing, instead of seeing no floor.
-// battery_ma: positive flows out of the battery, negative charges it.
-// The knobs tests can turn, with their normal values.
-#define KNOBS(X) \
-  X(edge_on, 0) X(edge_nx, 1) X(edge_ny, 0) X(edge_d, 1e9) \
-  X(edge_drop, 180) X(rug_on, 0) X(rug_x0, 0) X(rug_x1, 0) \
-  X(rug_h, 0) X(wall_on, 0) X(wall_x, 1e9) X(wall_h, 400) \
-  X(wall_unseen, 0) X(post_on, 0) X(post_x, 1e9) X(post_y, 0) X(post_w, 60) \
-  X(post_h, 700) X(post_from, 0) X(post_fades, 0) X(post_share, 0.25) X(dark_from, 1e9) X(noise, 1.5) X(brake, 1500) \
-  X(coast, 196) X(track_tau, 40) X(motor_boot, 300) X(floor_period, 29) \
-  X(floor_lag, 20) X(depth_period, 67) X(depth_lag, 20) X(relay_hold, 250) \
-  X(pump_hold, 40) X(pump_high, 200) X(relay_close, 0) X(hold_builds, 500) X(relay_welded, 0) X(button, 0) X(charger, 0) \
-  X(bump_left, 0) X(bump_right, 0) X(cut_rs485_left, 0) X(cut_rs485_right, 0) \
-  X(rs485_noise, 0) X(motor_error, 0) X(motor_mode, 2) X(motor_deaf, 0) \
-  X(slip_left, 0) X(slip_right, 0) X(grip_left, 1e9) X(grip_right, 1e9) X(depth_noise, 0) \
-  X(push_back, 5) X(strip_x, 1e9) X(strip_h, 0) X(drag, 0.2) X(amps_noise, 0.05) X(dead_floor, -1) X(blind_floor, -1) X(dead_depth, -1) X(hang_main, 0) \
-  X(hang_sensors, 0) X(watchdog, 1) X(stall_ms, 0) \
-  X(pump_shorted, 0) X(rail_falls, 100) X(sag, 300) X(regen, 300) X(sense, 0) \
-  X(no_5v, 0) X(dead_drops, 0) X(dead_depths, 0) X(sleepy, 0) X(battery_mv, 13200) X(battery_ma, 700) X(dead_battery, 0) X(only_motor, 0) X(miss_part, -1) X(depth_restarts, 0) \
-  X(hand_on, -1) X(hand_row, 0) X(hand_col, 0) X(hand_mm, 150) X(mount_up, -1) X(mount_down, -1)
-struct Knobs {
-#define X(name, value) double name = value;
-  KNOBS(X)
-#undef X
-  double* find(const std::string& n) {
-#define X(name, value) if (n == #name) return &name;
-    KNOBS(X)
-#undef X
-    return nullptr;
-  }
-};
-
 struct Sim {
   Config cfg;
   std::unique_ptr<Controller> ctl;
@@ -103,7 +49,7 @@ struct Sim {
   double t = 0;                     // ms since power-on
   uint32_t clock0 = 0;              // offset of the controller's clock
 
-  V pos{0, 0}; double th = 0;       // axle centre, heading
+  Pose him;                         // the middle of his axle
   double cast_x = -1, cast_y = 0;   // unit vector from swivel to caster contact, body frame
   Motor m[2]{{1, +1}, {2, -1}};
   bool pin = false, last_pin = false, contact = false;
@@ -141,114 +87,20 @@ struct Sim {
   }
 
   // ---- world ----
-  // The room, from test/room.py, which says what each number means. A wall has no radius, and a leg's ends are the same.
-  struct Piece { V a, b; double radius, bottom, top; int thing; bool pressing; };
-  struct Step { V a, b; double drop; };
+  // The room, from test/room.py, which says what each number means.
   std::vector<Piece> pieces;
   std::vector<Step> steps;
 
-  // How far over the step it is, square to it. Below 0: on the upper floor. Beside the step's ends it's nowhere near.
-  static double over(const Step& s, V w) {
-    const double dx = s.b.x - s.a.x, dy = s.b.y - s.a.y, length = hypot(dx, dy);
-    const double along = ((w.x - s.a.x) * dx + (w.y - s.a.y) * dy) / length;
-    if (along < 0 || along > length) return -1e9;
-    return ((w.x - s.a.x) * dy - (w.y - s.a.y) * dx) / length;
-  }
-  V own(V w) {  // in the robot's frame
-    const double dx = w.x - pos.x, dy = w.y - pos.y;
-    return {dx * cos(th) + dy * sin(th), dy * cos(th) - dx * sin(th)};
-  }
-  // Is any of it in this box, in the robot's frame? Then how far he'd have to move to be free of it, back or to a side, from
-  // which y to which it is, how far he'd have to go forward instead, or straight back, and the ends of what's in him.
-  struct Inside { double deep = 0, low = 1e9, high = -1e9, ahead = 1e9, behind = 1e9; V a{0, 0}, b{0, 0}; explicit operator bool() const { return deep > 0; } };
-  Inside inside(const Piece& p, double back, double front, double half) {
-    Inside found;
-    const V a = own(p.a), b = own(p.b);
-    if (p.radius > 0) {
-      const double dx = a.x - std::clamp(a.x, back, front), dy = a.y - std::clamp(a.y, -half, half);
-      const double out = hypot(dx, dy), least = std::min({a.x - back, front - a.x, half - fabs(a.y)});
-      const double deep = p.radius + (out > 0 ? -out : least);
-      if (deep > 0) {
-        const V at{std::clamp(a.x, back, front), std::clamp(a.y, -half, half)};
-        found = {deep, a.y, a.y, a.x - back + p.radius, front - a.x + p.radius, at, at};
-      }
-      return found;
-    }
-    double from = 0, to = 1;  // of the way from a to b
-    const double dx = b.x - a.x, dy = b.y - a.y;
-    const double heading_in[4] = {-dx, dx, -dy, dy}, away[4] = {a.x - back, front - a.x, a.y + half, half - a.y};
-    for (int i = 0; i < 4; i++) {
-      if (heading_in[i] == 0) { if (away[i] <= 0) return found; continue; }
-      const double at = away[i] / heading_in[i];
-      if (heading_in[i] < 0) from = std::max(from, at); else to = std::min(to, at);
-    }
-    if (from >= to) return found;
-    const V p0{a.x + from * dx, a.y + from * dy}, p1{a.x + to * dx, a.y + to * dy};
-    const double low = std::min(p0.y, p1.y), high = std::max(p0.y, p1.y);
-    return {std::min({front - std::min(p0.x, p1.x), half - low, half + high}), low, high, std::max(p0.x, p1.x) - back, front - std::min(p0.x, p1.x), p0, p1};
-  }
-  // Where it presses on one of his boxes: how far he'd have to move to be free of it, the shortest way, which way that is, and
-  // the middle of where it presses. All in his frame.
-  struct Press { double deep = 0; V way{0, 0}, at{0, 0}; };
-  Press pressing(const Piece& p, double back, double front, double half) {
-    const Inside in = inside(p, back, front, half);
-    if (!in) return {};
-    if (p.radius > 0) {
-      const V a = own(p.a), off{in.a.x - a.x, in.a.y - a.y};
-      if (const double out = hypot(off.x, off.y); out > 0) return {in.deep, {off.x / out, off.y / out}, in.a};
-    }
-    // Straight out by one of his four sides.
-    const double r = p.radius, right = half - in.low + r, left = half + in.high + r;
-    const double least = std::min({right, left, in.ahead, in.behind});
-    const V way = least == right ? V{0, -1} : least == left ? V{0, 1} : least == in.ahead ? V{1, 0} : V{-1, 0};
-    const auto out = [&](V v) { return way.y < 0 ? half - v.y : way.y > 0 ? half + v.y : way.x > 0 ? v.x - back : front - v.x; };
-    // It presses hardest where it's deepest, and evenly less towards its other end. So a wall straightens him up.
-    const double d0 = out(in.a), d1 = out(in.b), all = d0 + d1;
-    const auto middle = [&](double v0, double v1) { return all > 0 ? (v0 * (2 * d0 + d1) + v1 * (d0 + 2 * d1)) / (3 * all) : (v0 + v1) / 2; };
-    Press best{least, way, {middle(in.a.x, in.b.x), middle(in.a.y, in.b.y)}};
-    if (p.radius > 0) return best;
-    // Or square to the wall, on either side of it, if a corner of his is what's through it. Only what's beside the wall counts.
-    const V a = own(p.a), b = own(p.b);
-    const double length = hypot(b.x - a.x, b.y - a.y);
-    const V along{(b.x - a.x) / length, (b.y - a.y) / length};
-    for (const double s : {+1.0, -1.0}) {
-      const V from{-along.y * s, along.x * s};  // from the wall into what's through it
-      std::vector<V> part{{back, -half}, {front, -half}, {front, half}, {back, half}};
-      const auto cut = [&part](V n, double least_n) {  // keeps what's at least that far along n
-        std::vector<V> kept;
-        for (size_t i = 0; i < part.size(); i++) {
-          const V u = part[i], v = part[(i + 1) % part.size()];
-          const double du = u.x * n.x + u.y * n.y - least_n, dv = v.x * n.x + v.y * n.y - least_n;
-          if (du >= 0) kept.push_back(u);
-          if ((du > 0 && dv < 0) || (du < 0 && dv > 0)) kept.push_back({u.x + (v.x - u.x) * du / (du - dv), u.y + (v.y - u.y) * du / (du - dv)});
-        }
-        part = kept;
-      };
-      const double line = a.x * from.x + a.y * from.y;
-      cut(from, line);
-      cut(along, a.x * along.x + a.y * along.y);
-      cut({-along.x, -along.y}, -(b.x * along.x + b.y * along.y));
-      double deep = 0, area = 0;
-      V mid{0, 0};
-      for (size_t i = 0; i < part.size(); i++) {
-        const V u = part[i], v = part[(i + 1) % part.size()];
-        const double twice = u.x * v.y - v.x * u.y;
-        deep = std::max(deep, u.x * from.x + u.y * from.y - line);
-        area += twice; mid.x += (u.x + v.x) * twice / 3; mid.y += (u.y + v.y) * twice / 3;
-      }
-      if (area > 1e-9 && deep < best.deep) best = {deep, {-from.x, -from.y}, {mid.x / area, mid.y / area}};
-    }
-    return best;
-  }
-  // The same for all of him: where it's deepest. His outline's boxes are in line, so each may as well begin at his front: then
-  // no seam between two of them looks like a way out.
-  Press pressing(const Piece& p) {
+  // Where it's deepest in any of him. His outline's boxes are in line, so each may as well begin at his front: then no seam
+  // between two of them looks like a way out.
+  Press pressing_anywhere(const Piece& p) {
     if (p.bottom > cfg.obstacle_high) return {};  // he takes it that he fits under that
-    if (!inside(p, -cfg.tail_back, cfg.bumper_front, cfg.bumper_half_width)) return {};
+    const Upright it = p.shape.seen_from(him);
+    if (!inside(it, {-cfg.tail_back, cfg.bumper_front, cfg.bumper_half_width})) return {};
     Press worst;
     for (const auto& [back, half] : {std::pair{cfg.sides_back, cfg.bumper_half_width}, {cfg.body_back, cfg.body_half_width},
                                      {cfg.tail_back, cfg.tail_half_width}})
-      if (const Press one = pressing(p, -back, cfg.bumper_front, half); one.deep > worst.deep) worst = one;
+      if (const Press one = pressing(it, {-back, cfg.bumper_front, half}); one.deep > worst.deep) worst = one;
     return worst;
   }
   // What the room's things do to each wheel by pushing back: mm/s^2, + forwards. His tyres don't slide sideways, so that part
@@ -257,7 +109,7 @@ struct Sim {
   Load pushed_back() {
     Load load;
     for (const Piece& it : pieces) {
-      const Press on = pressing(it);
+      const Press on = pressing_anywhere(it);
       const double force = p.push_back * on.deep, each = 1000 / (cfg.mass_kg / 2);  // N, and N to mm/s^2
       const double turning = (on.at.x * on.way.y - on.at.y * on.way.x) * force;
       load.left += (on.way.x * force / 2 - turning / cfg.track) * each;
@@ -275,8 +127,9 @@ struct Sim {
   void press(bool& left, bool& right) {
     for (Piece& p : pieces) {
       if (p.bottom > cfg.bumper_high || p.top < cfg.bumper_low) continue;
-      const Inside bar = inside(p, cfg.bumper_front - cfg.bumper_thick, cfg.bumper_front, cfg.bumper_half_width);
-      const Inside body = inside(p, 0, cfg.bumper_front, cfg.bumper_half_width);
+      const Upright it = p.shape.seen_from(him);
+      const Inside bar = inside(it, {cfg.bumper_front - cfg.bumper_thick, cfg.bumper_front, cfg.bumper_half_width});
+      const Inside body = inside(it, {0, cfg.bumper_front, cfg.bumper_half_width});
       p.pressing = bar || (p.pressing && body);
       if (!p.pressing) continue;
       left |= body.high > -80;
@@ -287,18 +140,16 @@ struct Sim {
   double ground(V w) {
     if (past_edge(w) > 0) return -p.edge_drop;
     double drop = 0;
-    for (const Step& s : steps) if (over(s, w) > 0) drop = std::max(drop, s.drop);
+    for (const Step& s : steps) if (s.over(w) > 0) drop = std::max(drop, s.drop);
     if (drop > 0) return -drop;
     if (p.rug_on && w.x > p.rug_x0 && w.x < p.rug_x1) return p.rug_h;
     return 0;
   }
-  V world(double x, double y) { return {pos.x + x * cos(th) - y * sin(th), pos.y + x * sin(th) + y * cos(th)}; }
+  V wheel(int side) { return him.world(0, side * cfg.track / 2); }
+  V caster() { return him.world(cfg.caster_x + cfg.caster_trail * cast_x, cfg.caster_trail * cast_y); }
+  V bumper_end(int side) { return him.world(cfg.bumper_front, side * cfg.bumper_half_width); }
 
-  V wheel(int side) { return world(0, side * cfg.track / 2); }
-  V caster() { return world(cfg.caster_x + cfg.caster_trail * cast_x, cfg.caster_trail * cast_y); }
-  V bumper_end(int side) { return world(cfg.bumper_front, side * cfg.bumper_half_width); }
-
-  V post() { return own({p.post_x, p.post_y}); }  // its centre, in the robot's frame
+  V post() { return him.own({p.post_x, p.post_y}); }  // its centre, in the robot's frame
   double post_hit() {  // how deep the bumper's bar is in it. Negative: the gap between them
     if (p.post_from > cfg.bumper_high) return -1;
     const V c = post();
@@ -308,8 +159,8 @@ struct Sim {
   }
   // What one zone reports for something upright, 0 if it doesn't see it. ux, uz: per mm of reported distance.
   double seen(const Piece& it, const DepthCfg& c, double ux, double uz, double column) {
-    const V at = own(it.a), end = own(it.b);
-    const double r = it.radius, ox = c.x - at.x, oy = c.y - at.y, ex = end.x - at.x, ey = end.y - at.y;
+    const auto [at, end, r] = it.shape.seen_from(him);
+    const double ox = c.x - at.x, oy = c.y - at.y, ex = end.x - at.x, ey = end.y - at.y;
     double nearest = 1e9;
     int filled = 0;
     constexpr int kSlices = 16;
@@ -346,11 +197,11 @@ struct Sim {
     double best = 1e9;
     for (int a = 0; a < 9; a++) {
       const double rr = a == 8 ? 0 : r;
-      const V w = world(c.x + rr * cos(a * M_PI / 4), c.y + rr * sin(a * M_PI / 4));
+      const V w = him.world(c.x + rr * cos(a * M_PI / 4), c.y + rr * sin(a * M_PI / 4));
       best = std::min(best, h + lift(c.x) - ground(w));
     }
     FloorIn f{0, true, 0};
-    if (world(c.x, c.y).x > p.dark_from || best > 1200 || p.blind_floor == i) f.valid = false;
+    if (him.world(c.x, c.y).x > p.dark_from || best > 1200 || p.blind_floor == i) f.valid = false;
     else f.mm = static_cast<uint16_t>(std::max(0.0, best + (rnd() * 2 - 1) * p.noise * 2));
     return f;
   }
@@ -363,7 +214,7 @@ struct Sim {
       const double te = tan((3.5 - i / 8) * 5.625 * M_PI / 180), ta = tan((3.5 - i % 8) * 5.625 * M_PI / 180);
       for (double d = 20; d < 3500; d += d < 700 ? 5 : 20) {
         const double x = c.x + d * (cp - te * sp), y = c.y + d * ta, z = c.z + d * (sp + te * cp);
-        const V w = world(x, y);
+        const V w = him.world(x, y);
         const bool bumper = x > cfg.bumper_front - cfg.bumper_thick && x < cfg.bumper_front &&
                             fabs(y) < cfg.bumper_half_width && z > cfg.bumper_low && z < cfg.bumper_high;
         const bool wall = p.wall_on && !p.wall_unseen && w.x > p.wall_x && z < p.wall_h;
@@ -372,7 +223,7 @@ struct Sim {
       }
       const V foot{p.post_x, p.post_y};
       const double ux = cp - te * sp, uz = sp + te * cp, column = 3.5 - i % 8;
-      const double post = p.post_on ? seen({foot, foot, p.post_w / 2, p.post_from, p.post_h, 0, false}, c, ux, uz, column) : 0;
+      const double post = p.post_on ? seen({{foot, foot, p.post_w / 2}, p.post_from, p.post_h, 0, false}, c, ux, uz, column) : 0;
       double nearest = f.mm[i] > 0 ? f.mm[i] : 1e9;
       if (post > 0 && post < nearest) {
         nearest = post;
@@ -569,9 +420,9 @@ struct Sim {
       w.turns += w.v * (1 + (w.id == 1 ? p.slip_left : p.slip_right)) / 1000 / (2 * M_PI * cfg.wheel_radius);
     }
     const double v = (m[0].over + m[1].over) / 2, om = (m[1].over - m[0].over) / cfg.track;  // mm/s, rad/s
-    pos.x += v * cos(th) / 1000;
-    pos.y += v * sin(th) / 1000;
-    th += om / 1000;
+    him.at.x += v * cos(him.heading) / 1000;
+    him.at.y += v * sin(him.heading) / 1000;
+    him.heading += om / 1000;
     travel += v / 1000;
     moving_since_mark += (fabs(m[0].v) + fabs(m[1].v)) / 2000;
     // Caster: the contact rolls along its own direction, so the swivel drags it into line.
@@ -588,14 +439,14 @@ struct Sim {
     if (p.wall_on) hit = std::max(hit, std::max(bumper_end(+1).x, bumper_end(-1).x) - p.wall_x);
     if (p.post_on) hit = std::max(hit, post_hit());
     for (const Step& s : steps) {
-      worst_wheel = std::max({worst_wheel, over(s, wheel(+1)), over(s, wheel(-1))});
-      worst_caster = std::max(worst_caster, over(s, caster()));
+      worst_wheel = std::max({worst_wheel, s.over(wheel(+1)), s.over(wheel(-1))});
+      worst_caster = std::max(worst_caster, s.over(caster()));
       overrun = std::max(worst_wheel, worst_caster);
     }
     for (const Piece& it : pieces) {
-      if (const double deep = pressing(it).deep; deep > 0) touched[it.thing] = std::max(touched[it.thing], deep);
+      if (const double deep = pressing_anywhere(it).deep; deep > 0) touched[it.thing] = std::max(touched[it.thing], deep);
       if (it.bottom > cfg.bumper_high || it.top < cfg.bumper_low) continue;
-      hit = std::max(hit, inside(it, 0, cfg.bumper_front, cfg.bumper_half_width).deep);
+      hit = std::max(hit, inside(it.shape.seen_from(him), {0, cfg.bumper_front, cfg.bumper_half_width}).deep);
     }
   }
 
@@ -679,9 +530,9 @@ struct Sim {
 
   double get(const std::string& n) {
     if (n == "t") return t;
-    if (n == "x") return pos.x;
-    if (n == "y") return pos.y;
-    if (n == "heading") return th;
+    if (n == "x") return him.at.x;
+    if (n == "y") return him.at.y;
+    if (n == "heading") return him.heading;
     if (n == "left") return m[0].v;
     if (n == "right") return m[1].v;
     if (n == "carried") return (m[0].over + m[1].over) / 2;
@@ -707,9 +558,9 @@ struct Sim {
   }
   static void turn_grid(DepthCfg& c, int how) { c.transpose = how & 1; c.flip_rows = how & 2; c.flip_cols = how & 4; }
   bool set(const std::string& n, double v) {
-    if (n == "x") pos.x = v;
-    else if (n == "y") pos.y = v;
-    else if (n == "heading") th = v;
+    if (n == "x") him.at.x = v;
+    else if (n == "y") him.at.y = v;
+    else if (n == "heading") him.heading = v;
     else if (n == "distance") moving_since_mark = v;
     else if (n == "caster_angle") { cast_x = cos(v); cast_y = sin(v); }
     else if (n == "seed") rng = static_cast<uint32_t>(v) * 2654435761u + 1;
@@ -743,7 +594,7 @@ void sim_room(Sim* s, const double* p, int pieces, const double* e, int steps) {
   s->pieces.clear();
   s->steps.clear();
   for (; pieces--; p += 8) {
-    Sim::Piece it{{p[0], p[1]}, {p[2], p[3]}, p[4], p[5], p[6], static_cast<int>(p[7]), false};
+    Piece it{{{p[0], p[1]}, {p[2], p[3]}, p[4]}, p[5], p[6], static_cast<int>(p[7]), false};
     for (const auto& b : before) if (b.thing == it.thing) it.pressing |= b.pressing;  // press() lets go if it's off him now
     s->pieces.push_back(it);
   }
@@ -759,75 +610,4 @@ int sim_read(Sim* s, uint8_t* b, int max) {
   return n;
 }
 void sim_lights(Sim* s, uint8_t* b) { memcpy(b, s->lights, sizeof s->lights); }
-void t_motor_speed(uint8_t* o, int id, int rpm) { motor_speed(o, static_cast<uint8_t>(id), static_cast<int16_t>(rpm)); }
-void t_motor_brake(uint8_t* o, int id) { motor_brake(o, static_cast<uint8_t>(id)); }
-// The memory by itself, for tests of its rules.
-struct Remember { Config cfg; Memory memory{cfg}; };
-Remember* mem_new() { return new Remember; }
-void mem_free(Remember* r) { delete r; }
-void mem_add(Remember* r, int sensor, double x, double y, double z) {
-  r->memory.add(sensor, {static_cast<float>(x), static_cast<float>(y), static_cast<float>(z)});
-}
-// A picture of a flat wall at x. Every other zone says `raw`: all of them if x is 0, or all but one column.
-void mem_look(Remember* r, int sensor, double x, int raw, int column) {
-  uint16_t mm[kZones];
-  Memory::Point at[kZones] = {};
-  bool obstacle[kZones] = {};
-  const DepthCfg& c = r->cfg.depth[sensor];
-  const double pitch = c.pitch_deg * M_PI / 180;
-  for (int i = 0; i < kZones; i++) {
-    const double te = tan((3.5 - i / 8) * 5.625 * M_PI / 180), ta = tan((3.5 - i % 8) * 5.625 * M_PI / 180);
-    const bool wall = x > 0 && (column < 0 || i % 8 == column);
-    const double d = wall ? (x - c.x) / (cos(pitch) - te * sin(pitch)) : 0, z = c.z + d * (sin(pitch) + te * cos(pitch));
-    mm[i] = wall ? static_cast<uint16_t>(d) : static_cast<uint16_t>(raw);
-    at[i] = {static_cast<float>(x), static_cast<float>(c.y + d * ta), static_cast<float>(z)};
-    obstacle[i] = wall && z > r->cfg.obstacle_low && z < r->cfg.obstacle_high;
-  }
-  r->memory.look(sensor, mm, at, obstacle);
-}
-void mem_carry(Remember* r, double left, double right) { r->memory.carry(static_cast<float>(left), static_cast<float>(right)); }
-double mem_room(Remember* r, double v, double w, int* in_view) {
-  const Memory::Room room = r->memory.room(static_cast<float>(v), static_cast<float>(w));
-  *in_view = room.in_view;
-  return room.mm;
-}
-int mem_count(Remember* r) { return r->memory.count(); }
-int t_crc8(const uint8_t* b, int n) { return crc8_maxim(b, n); }
-double cfg_get(const char* n) {
-  const Config c;
-  const std::string s = n;
-  if (s == "v_forward") return c.v_forward;
-  if (s == "bumper_front") return c.bumper_front;
-  if (s == "bumper_half_width") return c.bumper_half_width;
-  if (s == "sides_back") return c.sides_back;
-  if (s == "body_back") return c.body_back;
-  if (s == "body_half_width") return c.body_half_width;
-  if (s == "tail_back") return c.tail_back;
-  if (s == "tail_half_width") return c.tail_half_width;
-  if (s == "obstacle_high") return c.obstacle_high;
-  if (s == "v_creep") return c.v_creep;
-  if (s == "v_reverse") return c.v_reverse;
-  if (s == "v_recover") return c.v_recover;
-  if (s == "recover_mm") return c.recover_mm;
-  if (s == "link_timeout") return c.link_timeout;
-  if (s == "floor_timeout") return c.floor_timeout;
-  if (s == "floor_misses") return c.floor_misses;
-  if (s == "motor_timeout") return c.motor_timeout;
-  if (s == "push_amps") return c.push_amps;
-  if (s == "mass_kg") return c.mass_kg;
-  if (s == "depth_timeout") return c.depth_timeout;
-  if (s == "standoff") return c.standoff;
-  if (s == "obstacle_low") return c.obstacle_low;
-  if (s == "tell_within") return c.tell_within;
-  if (s == "remember_within") return c.remember_within;
-  if (s == "forget_after") return c.forget_after;
-  if (s == "tail_x") return c.floor[4].x;
-  if (s == "front_x") return c.floor[0].x;
-  if (s == "caster_x") return c.caster_x;
-  if (s == "caster_trail") return c.caster_trail;
-  if (s == "front_outer_x") return c.floor[0].x;
-  if (s == "front_baseline") return c.floor[0].baseline_mm;
-  if (s == "floor_beam_deg") return c.floor_beam_deg;
-  return NAN;
-}
 }

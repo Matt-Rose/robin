@@ -2,13 +2,13 @@
 pretend bus (safety-controller/sim/pretend_bus.hpp). Its own knobs are listed there."""
 
 import ctypes as C
-import os
 import shutil
-import subprocess
 import sys
 import tempfile
 from functools import cache
 from pathlib import Path
+
+from compiled import compiled
 
 from robin.safety_link import Part
 
@@ -21,29 +21,23 @@ PARTS = [p for p in Part if p <= Part.BATTERY]
 
 @cache
 def build() -> Path:
-    flags = os.environ.get("SIM_FLAGS", "").split()
-    suffix = "".join(flags).replace("=", "-").replace(",", "-")
-    out = HERE / "build" / f"libsensors{suffix}.so"
-    src = HERE / "sim" / "sensors_sim.cpp"
-    used = [src, HERE / "sim" / "pretend_bus.hpp", *(HERE / "core").glob("*.hpp")]
-    used += [*(HERE / "firmware").glob("*.?pp"), Path(__file__)]
-    if out.exists() and out.stat().st_mtime >= max(f.stat().st_mtime for f in used):
-        return out
-    out.parent.mkdir(exist_ok=True)
-    part = out.with_suffix(f".{os.getpid()}")
+    used = [*HERE.glob("*/*.hpp"), *(HERE / "firmware").glob("*.cpp"), Path(__file__)]
+    options = ["-pthread"]
+    if sys.platform == "linux":  # or GCC lets every copy share one set of globals
+        options.append("-fno-gnu-unique")
     with tempfile.TemporaryDirectory() as folder:
         for name in STAND_INS:
             header = Path(folder) / name
             header.parent.mkdir(exist_ok=True)
             header.write_text(f'#include "{HERE}/sim/pretend_bus.hpp"\n')
-        compiler = os.environ.get("CXX", "c++")
-        options = ["-std=c++17", "-O2", "-Wall", "-Wextra", "-shared", "-fPIC", *flags]
-        if sys.platform == "linux":  # or GCC lets every copy share one set of globals
-            options.append("-fno-gnu-unique")
-        command = [compiler, *options, "-pthread", "-I", folder, "-o", part, src]
-        subprocess.run(command, check=True)
-    part.replace(out)
-    return out
+        return compiled(
+            HERE / "build" / "libsensors.so",
+            [HERE / "sim" / "sensors_sim.cpp"],
+            used,
+            *options,
+            "-I",
+            folder,
+        )
 
 
 class Sensors:

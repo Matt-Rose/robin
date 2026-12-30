@@ -5,11 +5,10 @@ Pico runs. It is compiled on first use.
 """
 
 import ctypes as C
-import os
-import subprocess
 from collections.abc import Callable
 from pathlib import Path
 
+from compiled import Functions, Handle, Number, Text, Whole, compiled, load
 from room import Leg, Room, Step
 
 from robin.safety_link import Hazard, Protocol, State, Status
@@ -17,53 +16,33 @@ from robin.safety_link import Hazard, Protocol, State, Status
 HERE = Path(__file__).resolve().parent.parent / "safety-controller"
 
 
+FUNCTIONS: Functions = {
+    "sim_new": ([], Handle),
+    "sim_free": ([Handle], None),
+    "sim_set": ([Handle, Text, Number], Whole),
+    "sim_get": ([Handle, Text], Number),
+    "sim_step": ([Handle, Whole], None),
+    "sim_room": ([Handle, *[C.POINTER(Number), Whole] * 2], None),
+    "sim_touched": ([Handle, Whole], Number),
+    "sim_feed": ([Handle, Text, Whole], None),
+    "sim_read": ([Handle, Text, Whole], Whole),
+    "sim_lights": ([Handle, Text], None),
+    "cfg_get": ([Text], Number),
+    "mem_new": ([], Handle),
+    "mem_free": ([Handle], None),
+    "mem_add": ([Handle, Whole, *[Number] * 3], None),
+    "mem_look": ([Handle, Whole, Number, Whole, Whole], None),
+    "mem_carry": ([Handle, Number, Number], None),
+    "mem_room": ([Handle, Number, Number, C.POINTER(Whole)], Number),
+    "mem_count": ([Handle], Whole),
+}
+
+
 def build() -> C.CDLL:
-    """SIM_FLAGS adds compiler flags, such as sanitizers. Each set gets its own file."""
-    flags = os.environ.get("SIM_FLAGS", "").split()
-    suffix = "".join(flags).replace("=", "-").replace(",", "-")
-    out = HERE / "build" / f"libsim{suffix}.so"
-    out.parent.mkdir(exist_ok=True)
-    src = [HERE / "sim" / "sim.cpp", *sorted((HERE / "core").glob("*.cpp"))]
-    headers = (HERE / "core").glob("*.hpp")
-    newest = max(f.stat().st_mtime for f in [*src, *headers])
-    if not out.exists() or out.stat().st_mtime < newest:
-        compiler = os.environ.get("CXX", "c++")
-        options = ["-std=c++17", "-O2", "-Wall", "-Wextra", "-shared", "-fPIC", *flags]
-        # Swapped in whole, because another test process may be loading it.
-        part = out.with_suffix(f".{os.getpid()}")
-        subprocess.run([compiler, *options, "-o", part, *src], check=True)
-        part.replace(out)
-    lib = C.CDLL(str(out))
-    lib.sim_new.restype = lib.mem_new.restype = C.c_void_p
-    signatures = {
-        "sim_free": ([C.c_void_p], None),
-        "sim_set": ([C.c_void_p, C.c_char_p, C.c_double], C.c_int),
-        "sim_get": ([C.c_void_p, C.c_char_p], C.c_double),
-        "sim_step": ([C.c_void_p, C.c_int], None),
-        "sim_room": (
-            [C.c_void_p, *[C.POINTER(C.c_double), C.c_int] * 2],
-            None,
-        ),
-        "sim_touched": ([C.c_void_p, C.c_int], C.c_double),
-        "sim_feed": ([C.c_void_p, C.c_char_p, C.c_int], None),
-        "sim_read": ([C.c_void_p, C.c_char_p, C.c_int], C.c_int),
-        "sim_lights": ([C.c_void_p, C.c_char_p], None),
-        "cfg_get": ([C.c_char_p], C.c_double),
-        "mem_free": ([C.c_void_p], None),
-        "mem_add": ([C.c_void_p, C.c_int, *[C.c_double] * 3], None),
-        "mem_look": ([C.c_void_p, C.c_int, C.c_double, C.c_int, C.c_int], None),
-        "mem_carry": ([C.c_void_p, C.c_double, C.c_double], None),
-        "mem_room": (
-            [C.c_void_p, C.c_double, C.c_double, C.POINTER(C.c_int)],
-            C.c_double,
-        ),
-        "mem_count": ([C.c_void_p], C.c_int),
-    }
-    for name, (arguments, result) in signatures.items():
-        function = getattr(lib, name)
-        function.argtypes = arguments
-        function.restype = result
-    return lib
+    sim = HERE / "sim"
+    sources = [sim / "sim.cpp", sim / "parts_sim.cpp", *(HERE / "core").glob("*.cpp")]
+    out = compiled(HERE / "build" / "libsim.so", sources, HERE.glob("*/*.hpp"))
+    return load(out, FUNCTIONS)
 
 
 LIB = build()
@@ -73,7 +52,7 @@ def cfg(name: str) -> float:
     """A number from core/config.hpp, so that tests don't repeat it."""
     value = LIB.cfg_get(name.encode())
     if value != value:  # nan, which would make a test prove nothing
-        raise KeyError(f"cfg_get in sim.cpp doesn't know {name}")
+        raise KeyError(f"cfg_get in parts_sim.cpp doesn't know {name}")
     return value
 
 
@@ -121,7 +100,7 @@ class Memory:
 
 
 class Robot:
-    """Keyword arguments, and set(), turn the simulator's knobs (KNOBS in sim.cpp)."""
+    """Keyword arguments, and set(), turn the simulator's knobs (sim/knobs.hpp)."""
 
     def __init__(self, **knobs: float) -> None:
         self._sim = C.c_void_p(LIB.sim_new())

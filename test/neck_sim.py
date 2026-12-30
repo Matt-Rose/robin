@@ -7,10 +7,10 @@ unchanged. Compiled on first use.
 import ctypes as C
 import io
 import json
-import os
-import subprocess
 from pathlib import Path
 from typing import Any
+
+from compiled import Functions, Handle, Number, Text, Whole, compiled, load
 
 from robin.neck_test import Plan, Result, run
 
@@ -19,30 +19,19 @@ NOD = Plan("nod", -35, 35, times=2, seconds=1.0)
 
 
 def build() -> C.CDLL:
-    out = HERE / "build" / "libneck.so"
-    out.parent.mkdir(exist_ok=True)
-    src = [HERE / "sim" / "sim.cpp"]
-    src += [
-        HERE / "core" / f"{name}.cpp" for name in ("dynamixel", "neck_test", "number")
-    ]
-    newest = max(f.stat().st_mtime for f in [*src, *HERE.glob("*/*.hpp")])
-    if not out.exists() or out.stat().st_mtime < newest:
-        options = ["-std=c++17", "-O2", "-Wall", "-Wextra", "-shared", "-fPIC"]
-        compiler = os.environ.get("CXX", "c++")
-        # Swapped in whole, because another test process may be loading it.
-        part = out.with_suffix(f".{os.getpid()}")
-        subprocess.run([compiler, *options, "-o", part, *src], check=True)
-        part.replace(out)
-    lib = C.CDLL(str(out))
-    lib.neck_new.restype = C.c_void_p
-    lib.neck_free.argtypes = [C.c_void_p]
-    lib.neck_set.argtypes = [C.c_void_p, C.c_char_p, C.c_double]
-    lib.neck_get.argtypes = [C.c_void_p, C.c_char_p]
-    lib.neck_get.restype = C.c_double
-    lib.neck_step.argtypes = [C.c_void_p, C.c_int]
-    lib.neck_write.argtypes = [C.c_void_p, C.c_char_p, C.c_int]
-    lib.neck_read.argtypes = [C.c_void_p, C.c_char_p, C.c_int]
-    return lib
+    core = ("dynamixel", "neck_test", "number")
+    sources = [HERE / "sim" / "sim.cpp", *(HERE / "core" / f"{n}.cpp" for n in core)]
+    out = compiled(HERE / "build" / "libneck.so", sources, HERE.glob("*/*.hpp"))
+    functions: Functions = {
+        "neck_new": ([], Handle),
+        "neck_free": ([Handle], None),
+        "neck_set": ([Handle, Text, Number], Whole),
+        "neck_get": ([Handle, Text], Number),
+        "neck_step": ([Handle, Whole], None),
+        "neck_write": ([Handle, Text, Whole], None),
+        "neck_read": ([Handle, Text, Whole], Whole),
+    }
+    return load(out, functions)
 
 
 LIB = build()

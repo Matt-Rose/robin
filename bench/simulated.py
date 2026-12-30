@@ -27,7 +27,7 @@ def _build() -> C.CDLL:
     made_of = [
         *source,
         HERE / "core" / "bench.hpp",
-        ROBOT / "sim" / "sim.cpp",
+        *(ROBOT / "sim").glob("*"),
         *(ROBOT / "core").glob("*.hpp"),
     ]
     if not out.exists() or out.stat().st_mtime < max(

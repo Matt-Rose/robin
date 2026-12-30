@@ -11,10 +11,10 @@ them, are plausible guesses.
 """
 
 import ctypes as C
-import os
-import subprocess
 from collections.abc import Iterator
 from pathlib import Path
+
+from compiled import Functions, Handle, Number, Text, Whole, compiled, load
 
 from robin.head_link import Command, HeadLink, Rgb
 
@@ -22,35 +22,23 @@ HERE = Path(__file__).resolve().parent.parent / "head-controller"
 
 
 def build() -> C.CDLL:
-    out = HERE / "build" / "libhead.so"
-    out.parent.mkdir(exist_ok=True)
-    src = [HERE / "sim" / "head.cpp"]
-    names = ("board", "brows", "dynamixel", "face", "link", "linkage", "neck")
-    src += [HERE / "core" / f"{name}.cpp" for name in names]
-    newest = max(f.stat().st_mtime for f in [*src, *HERE.glob("*/*.hpp")])
-    if not out.exists() or out.stat().st_mtime < newest:
-        options = ["-std=c++17", "-O2", "-Wall", "-Wextra", "-shared", "-fPIC"]
-        compiler = os.environ.get("CXX", "c++")
-        # Swapped in whole, because another test process may be loading it.
-        part = out.with_suffix(f".{os.getpid()}")
-        subprocess.run([compiler, *options, "-o", part, *src], check=True)
-        part.replace(out)
-    lib = C.CDLL(str(out))
-    lib.head_new.restype = C.c_void_p
-    lib.head_free.argtypes = [C.c_void_p]
-    lib.head_set.argtypes = [C.c_void_p, C.c_char_p, C.c_double]
-    lib.head_get.argtypes = [C.c_void_p, C.c_char_p]
-    lib.head_get.restype = C.c_double
-    lib.head_step.argtypes = [C.c_void_p, C.c_int]
-    lib.head_write.argtypes = [C.c_void_p, C.c_char_p, C.c_int]
-    lib.head_read.argtypes = [C.c_void_p, C.c_char_p, C.c_int]
-    lib.head_lights.argtypes = [C.c_void_p, C.c_char_p]
-    for name in ("face_cfg", "head_cfg"):
-        getattr(lib, name).argtypes = [C.c_char_p]
-        getattr(lib, name).restype = C.c_double
-    lib.linkage.argtypes = [C.c_int, C.c_double, C.c_double]
-    lib.linkage.restype = C.c_double
-    return lib
+    core = ("board", "brows", "dynamixel", "face", "link", "linkage", "neck")
+    sources = [HERE / "sim" / "head.cpp", *(HERE / "core" / f"{n}.cpp" for n in core)]
+    out = compiled(HERE / "build" / "libhead.so", sources, HERE.glob("*/*.hpp"))
+    functions: Functions = {
+        "head_new": ([], Handle),
+        "head_free": ([Handle], None),
+        "head_set": ([Handle, Text, Number], Whole),
+        "head_get": ([Handle, Text], Number),
+        "head_step": ([Handle, Whole], None),
+        "head_write": ([Handle, Text, Whole], None),
+        "head_read": ([Handle, Text, Whole], Whole),
+        "head_lights": ([Handle, Text], None),
+        "face_cfg": ([Text], Number),
+        "head_cfg": ([Text], Number),
+        "linkage": ([Whole, Number, Number], Number),
+    }
+    return load(out, functions)
 
 
 LIB = build()
