@@ -204,7 +204,7 @@ class HisLegs(Legs):
         if floor is None or not floor.places:
             return Why.NO_MAP
         if self._body is None or self._wheels is None:
-            return Why.BROKEN
+            return Why.CUT_OFF
         if why := against(self._wheels):
             return why
         if floor.stands is None and self._place is None:
@@ -295,12 +295,13 @@ class HisLegs(Legs):
         self._body.say(Clear(w.at, stop))
         return True
 
-    def here(self, body: Body | None) -> None:
-        """The body whose wheels these are. None: it has gone."""
+    def here(self, body: Body | None, why: Why = Why.CUT_OFF) -> None:
+        """The body whose wheels these are. None: it has gone. After a second without
+        Wi-Fi it hangs up, and has parked itself by the time that it calls again."""
         if body is self._body:
             return
         if self._trip:
-            self._end(Why.BROKEN)
+            self._end(why)
         self._body = body
         self._afresh()
 
@@ -318,7 +319,7 @@ class HisLegs(Legs):
     def tick(self) -> None:
         now = self._clock()
         if self._trip and now - max(self._came, self._trip.began) > SILENT:
-            self._end(Why.BROKEN)
+            self._end(Why.CUT_OFF)
         if self._finder is None:
             return
         if not self._finder.alive:
@@ -703,7 +704,7 @@ class HisLegs(Legs):
         now = self._clock()
         self._used, self._wanted = now, -math.inf
         self._tell(cancel=True)
-        if why is Why.BROKEN and not self._ready:
+        if why in (Why.BROKEN, Why.CUT_OFF) and not self._ready:
             self._close()  # and the next trip has a new one
         sure = trip.knows is not None and now - trip.knows <= DOUBT
         if sure and (p := self._place):

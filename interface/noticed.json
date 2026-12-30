@@ -251,6 +251,7 @@
  "legs: the finder plans by its own place for him": "test_interface_legs.py::test_the_finder_is_told_exactly_where_he_is",
  "legs: wedged, he only waits": "test_interface_legs.py::test_wedged_he_does_whatever_there_is_room_for",
  "legs: what held him on one trip holds him on the next": "test_interface_legs.py::test_held_twice_by_the_same_thing_he_doesnt_creep_at_it_again",
+ "legs: when the Wi-Fi drops he says that a part of him is broken": "test_interface_legs.py::test_another_body_ends_it",
  "long ones are joined up": "test_interface_hearing.py::test_nor_after_somebody_who_went_on_and_on",
  "long ones wait too": "test_interface_hearing.py::test_nor_after_somebody_who_went_on_and_on",
  "maps: a floor whose marks can't be read is used without them": "test_interface_maps.py::test_without_its_marks_a_floor_isnt_used",

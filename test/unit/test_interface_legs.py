@@ -155,7 +155,7 @@ def test_his_body_wont_have_it(waits: str, why: Why) -> None:
 def test_no_body() -> None:
     w = Walk()
     w.legs.here(None)
-    assert w.legs.cant() is w.legs.go("the window") is Why.BROKEN
+    assert w.legs.cant() is w.legs.go("the window") is Why.CUT_OFF
 
 
 # ---- what stops him ----
@@ -230,10 +230,11 @@ def test_nothing_but_the_two_gives_allow_or_clear() -> None:
 
 
 def test_he_goes_quiet() -> None:
+    """The Wi-Fi stands still. No part of him is broken."""
     w = Walk()
     w.set_off()
     w.body.quiet = True
-    assert w.ended(2) is Why.BROKEN
+    assert w.ended(2) is Why.CUT_OFF
     w.body.quiet = False
     assert w.stands_still()
 
@@ -249,7 +250,7 @@ def test_another_body_ends_it() -> None:
     w = Walk()
     w.set_off()
     w.legs.here(None)
-    assert w.went[-1].why is Why.BROKEN
+    assert w.went[-1].why is Why.CUT_OFF
     assert w.finder.closed
 
 

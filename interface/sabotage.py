@@ -261,6 +261,12 @@ SABOTAGE: list[Rule] = [
         "if False:",
     ),
     (
+        "legs: when the Wi-Fi drops he says that a part of him is broken",
+        LEGS,
+        "why: Why = Why.CUT_OFF",
+        "why: Why = Why.BROKEN",
+    ),
+    (
         "legs: he doesn't notice that the finder died",
         LEGS,
         "if not self._finder.alive:",
@@ -2147,7 +2153,7 @@ SABOTAGE: list[Rule] = [
     (
         "a finder that never started is kept",
         LEGS,
-        "        if why is Why.BROKEN and not self._ready:",
+        "        if why in (Why.BROKEN, Why.CUT_OFF) and not self._ready:",
         "        if False:",
     ),
     ("without room he lets his lidar stop", LEGS, "HARDLY = 0.001", "HARDLY = 0.0"),

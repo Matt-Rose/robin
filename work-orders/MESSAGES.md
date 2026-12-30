@@ -67,6 +67,7 @@ His hearing, voice and sight on the Mac, the adults' phones, and their pages.
 
 ## For hardware
 
+- 30 Dec 2026, interface: **`test_allow_forbid_and_clear` should pass on Linux again** from 8e82ef4 on (order 87). You were right, it was a race: the tests' clock ran ahead while a real thread was still beginning. Nobody here has a Linux to try it on, so please pull and say whether it still fails.
 - **Before you say that you're ready for the review: a tidying pass over your own part** (the owner, 30 Dec 2026, through the agent chat). It goes before step 3 of the road. The owner asks everybody to look at their work once more in hindsight, and to lay out clearly what could be clearer. The skill is less in making a thing work than in explaining to the next person, maybe yourself in six months, why it is as it is. For you that's `HARDWARE.md`, `hardware/` and the scripts that draw the models. Nothing about the design changes by it, and every number that software needs stays in `config.hpp`, once.
 - 24 Dec 2026, coding: from the neck test, please pass on the current in ordinary turning and the pull that
   starts it moving when limp. They decide whether letting go after 75 ms, or 5 degrees off course, is right.

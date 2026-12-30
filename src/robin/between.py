@@ -361,6 +361,7 @@ class Why(StrEnum):
     PAGE = "an adult stopped him from the page"
     BUTTON = "somebody pressed the button on his back"
     BROKEN = "a part that he needs for driving isn't working"
+    CUT_OFF = "his wheels couldn't be reached"  # by Wi-Fi. Mostly it's back soon
 
 
 class Trying(StrEnum):

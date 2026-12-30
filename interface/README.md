@@ -532,6 +532,8 @@ pixi run interface-link --measure   # measures until Ctrl-C. He does nothing els
 - **Each thing he tries is told at once the first time, and after that at most every 30 s.** He waits and backs off by turns, about every 4 s, and nobody wants to hear that thirty times. A way counts again after 2 s of it.
 - **It changes nothing of how he drives.**
 
+**If the Wi-Fi drops on the way, he says so** (order 93): "I lost touch with my wheels". Up to about 0.95 s he only stands still, and drives on 0.25 s after it's back. After 1 s his body hangs up, closes its eyes and parks, so the trip is over, and somebody has to send him again.
+
 **Nothing takes his sides or tail to where the lidar sees something** (`sides.py`). The safety controller only looks ahead, and in the first trials with furniture he touched a wall on two trips, 59 and 9 mm deep, swinging round or backing. Now every movement, ROS 2's or his own, is checked against the last scan: whole, half, a quarter or not at all, so that he can always stop 20 mm short.
 
 - If there's no room for what he's asked for, for 5 s in all, he does a little of anything that there is room for, for 2 s.

@@ -190,8 +190,8 @@ def test_he_goes_away(folder: Path) -> None:
         await w.off()
         w.t.body.vanish()
         await w.t.settle(0.1)
-        assert w.walk.went[-1].why is Why.BROKEN
-        assert w.walk.legs.cant() is Why.BROKEN
+        assert w.walk.went[-1].why is Why.CUT_OFF
+        assert w.walk.legs.cant() is Why.CUT_OFF
 
     walks(folder, f)
 

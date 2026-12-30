@@ -60,6 +60,8 @@ WHY = {
     Why.PAGE: "an adult stopped you from their page",
     Why.BUTTON: "somebody pressed the button on your back",
     Why.BROKEN: "a part that you need for driving isn't working",
+    Why.CUT_OFF: "you lost the connection to your body for a moment, so you aren't "
+    "going any further. Somebody can ask you again",
 }
 GOES = (
     "You'll go. It may take a quarter of a minute before you set off, because you look "

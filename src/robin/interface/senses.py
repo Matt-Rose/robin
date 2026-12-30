@@ -395,7 +395,7 @@ class HisSenses(Senses):
         except Exception as e:
             self._parts.crashed(e)
             body = legs.body
-            legs.here(None)
+            legs.here(None, Why.BROKEN)
             legs.here(body)
 
     async def _walk(self) -> None:

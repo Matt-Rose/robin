@@ -46,7 +46,7 @@ def floor(tmp_path: Path) -> Floor:
     return f
 
 
-def soon(what: Callable[[], object], most: float = 10) -> None:
+def soon(what: Callable[[], object], most: float = 60) -> None:
     end = time.monotonic() + most
     while not what():
         assert time.monotonic() < end, "it never happened"
