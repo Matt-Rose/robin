@@ -11,6 +11,7 @@ He has one long day at a time, which is built, and dreams at night. At night he 
 | **The day** | What has been said since the small hours | Until the night | Built |
 | **Top of mind** | One page, written afresh each night | A day | Built |
 | **People** | A page for each person, visitors too, with what lasts about them (decided) | Rewritten when there's something new | Built |
+| **He himself** | A page of what he did with people, what he said he'd do, and what happened to him (decided, 30 Dec 2026). Only what really happened, and nobody's confidences | As the others | Work order 81 |
 | **Memories** | One fact each, with who said it and when | **For ever, until somebody deletes it, and visitors' too:** some come once a year (decided) | Built |
 | **Transcripts** | Every word, as he heard it | **12 months** (decided) | Built, and he can search them |
 
@@ -36,6 +37,7 @@ He has one long day at a time, which is built, and dreams at night. At night he 
 |---|---|---|
 | 50 | The mind and the interface as two layers, with a written contract between them | None |
 | 72 | A copy of his record somewhere else, and getting him back from it | None |
+| 81 | A page of his own | $2 |
 | Then | One judging of all of him, and only after that do the children meet him | At most $8 |
 | With 42, 46, 56 and 57 | Labels from voices and faces, instead of from what people say | Little |
 
