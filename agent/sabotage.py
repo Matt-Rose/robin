@@ -7227,8 +7227,8 @@ SABOTAGE: list[Rule] = [
     (
         "stop doesn't silence him",
         MIND,
-        "            only_stops(words)\n            or _unnamed",
-        "            _unnamed",
+        "            only_stops(words)\n            or _bare",
+        "            _bare",
     ),
     (
         "any word for stopping silences him, whatever else is said",
@@ -7239,14 +7239,14 @@ SABOTAGE: list[Rule] = [
     (
         "be quiet doesn't silence him",
         MIND,
-        "            or _unnamed(words) == QUIET\n",
+        "            or _bare(words) in QUIET\n",
         "",
     ),
     (
         "be quiet with more to it silences him",
         MIND,
-        "_unnamed(words) == QUIET",
-        "QUIET in _unnamed(words)",
+        "_bare(words) in QUIET",
+        "any(x in _bare(words) for x in QUIET)",
     ),
     (
         "goodbye waits until his story is over",
@@ -7409,6 +7409,18 @@ SABOTAGE: list[Rule] = [
         "if spare.may():",
     ),
     ("an unused answer is read for ever", TWICE, "UNUSED = 20.0", "UNUSED = 2000.0"),
+    (
+        "be quiet, please, doesn't silence him",
+        MIND,
+        "(robin|please))+$",
+        "(robin))+$",
+    ),
+    (
+        "stop talking doesn't silence him",
+        MIND,
+        'QUIET = "be quiet", "quiet", "stop talking"',
+        'QUIET = "be quiet", "quiet"',
+    ),
 ]
 
 if __name__ == "__main__":

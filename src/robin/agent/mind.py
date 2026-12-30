@@ -133,7 +133,7 @@ TAKEN_BACK = (
 # May a few words silence him in the middle of an answer, as his name does? Decided by
 # the owner for a first version, and it may be refined. His wheels stop either way.
 CUTS_OFF = True
-QUIET = "be quiet"
+QUIET = "be quiet", "quiet", "stop talking"
 NEW = "you've never talked with whoever this is"  # of somebody he hasn't met
 
 
@@ -799,7 +799,7 @@ class Mind:
         going, only = self._wheels.stopped_by(words)
         cuts = CUTS_OFF and (
             only_stops(words)
-            or _unnamed(words) == QUIET
+            or _bare(words) in QUIET
             or is_goodbye(words, self._home.settings.goodbye)
         )
         silenced = cuts and (self._turn is not None or bool(self._out))
@@ -1921,6 +1921,11 @@ def _unnamed(words: str) -> str:
     """The same with or without his name, but for his name alone."""
     plain = _plain(words)
     return re.sub(r"^robin | robin$", "", plain)
+
+
+def _bare(words: str) -> str:
+    """Without his name and "please", at either end."""
+    return re.sub(r"^((robin|please) )+|( (robin|please))+$", "", _plain(words))
 
 
 def _plain(words: str) -> str:

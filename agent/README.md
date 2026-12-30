@@ -219,7 +219,7 @@ pixi run agent-delay FOLDER               # how long do people wait for him? "De
 - **What was heard counts, and not what was written.** His mouth says of each sentence whether it was heard whole, in part or not at all, and only then does the turn end for Claude, the check, his first hello and his battery. Called by name he stops, and his next answer begins with how many of his sentences were heard and why he stopped. Claude keeps
   all that it wrote, so he can carry on from there. The check gets only what was heard.
 - **If they go on, he never heard only the half.** What came of it goes: his answer, the look at it, what he had looked up. The record keeps one turn, with all of the words and what both answers cost. Until 1.2 to 2.2 s have passed, nothing is done that can't be undone: no note, no request to forget, no flag, no fixed line and no goodbye.
-- **A few words silence him, as his name does** (the owner, 29 Dec 2026, for a first version): nothing but a word for stopping, "be quiet" or one of the household's goodbyes, with or without "Robin". They come to `Mind.at_once` as soon as they're known, also in the middle of a story.
+- **A few words silence him, as his name does** (the owner, 29 Dec 2026, for a first version): nothing but a word for stopping, "be quiet", "quiet", "stop talking" or one of the household's goodbyes, with or without "Robin", and all but the goodbyes with or without "please". They come to `Mind.at_once` as soon as they're known, also in the middle of a story.
   - **After a stop or "be quiet" he says nothing at all,** and stays awake. No Claude is asked, and it's in the record like any turn. With his next words he's told that somebody silenced him. A goodbye ends the conversation as always.
   - **If somebody may be in trouble, he still says where to go,** whatever word silenced him, unless he has just said it.
   - **If he wasn't speaking or thinking of an answer,** "stop" is a word like any other, and Claude answers it.
@@ -637,8 +637,9 @@ That's from the end of somebody's sentence to the first sound of his answer, wit
 | Until it's heard: his voice, and the way there | | 0.06 | 0.40 |
 | **All of it** | **1.95** | **3.91** | **6.46** |
 
-- **Most of it is Claude, and that changes within the hour.** The first sentence took 2.20 s typically in the run at 22:03, and 1.46 s in the one at 22:34, with the same program. Typed to, right after that (`agent-clock`, 22:46), it took 1.56 s. So his body doesn't make Claude slower, though it looked that way after the first run. It
-  varies by the day as well: with the check, typed to, 2.0 s on 26 and 27 Dec, and 2.4 s now.
+- **Part of it is this Mac's Wi-Fi, which stalls.** Found on 30 Dec 2026, after all of these were measured: with nothing else running, 5% of pings to the router took over 0.57 s and the worst 2.2 s. In 170 s there were 10 stalls of 0.65 to 2.3 s. An address outside had the same delays as the router. Nobody knows the cause yet, nor how much of the figures here is the stalls'
+  and how much is Claude's. So they have to be measured again over a cable, or with pings beside them.
+- **Most of it is the wait for Claude's words, and that changes within the hour.** The first sentence took 2.20 s typically in the run at 22:03, and 1.46 s in the one at 22:34, with the same program. Typed to, right after that (`agent-clock`, 22:46), it took 1.56 s. So his body doesn't make that slower, though it looked that way after the first run.
 - **The connection isn't it.** The library closes one that's been idle for 5 s, so most turns open a new one, but that takes about 20 ms from here. Slow answers had read his instructions from Anthropic's cache like the others, and hadn't thought first.
 - **Another Claude doesn't help.** Haiku 5.5: 3.22 s and 7.30 s, in 38 answers. Opus 5.6: 5.75 s and 8.48 s, in 11.
 
@@ -654,7 +655,9 @@ That's from the end of somebody's sentence to the first sound of his answer, wit
 | 2.5 s | 3.8 s | 6.3 s | 21% | 24% |
 | 3.0 s | 3.8 s | 6.4 s | 22% | 17% |
 
-- **2.0 s is the latest that keeps most of what 1.5 s gains.** That's a calculation, which takes two answers to be slow independently of each other. If it's Anthropic that's slow at that moment, it helps less.
+- **2.0 s is the latest that keeps most of what 1.5 s gains,** by that calculation, which takes two answers to be slow independently of each other.
+- **Measured over this Wi-Fi, it gained nothing.** 38 exchanges on 30 Dec 2026, 00:26 to 00:39 UTC, with 1 to 3 of 10 cores busy: 4.33 s for half and 7.02 s 19 times in 20, over 37 answers, 10 of them within 3.0 s, and one more that was given up as too slow. 21 of 41 requests were asked twice. The second one spoke first 4 times, by 0.01 s at most. In at
+  least 6 of those 21 both came within 0.02 s of each other, though one was asked 2.0 s later: a stall held both up. Over a good connection it may still help, so its time is to be chosen again there.
 - **Nothing of the other answer is ever used,** a tool least of all, so he never remembers or drives twice. It's read to its end, 20 s at most, because only then is it known what it cost: about 0.3 cents, where its worst is about 4. One that's cut off counts at its worst. Until it's over, nothing else is asked twice.
 - **Not after a failure, not without room in his purse, and not when he's typed to.** For the light on his back it's one call.
 

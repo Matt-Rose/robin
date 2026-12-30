@@ -277,7 +277,12 @@ def test_turned_off_he_says_goodbye_to_whoever_waited(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize(
-    "words", ["stop", "Robin, stop!", "wait", "Be quiet.", "be quiet, Robin"]
+    "words",
+    [
+        *("stop", "Robin, stop!", "wait", "Be quiet.", "be quiet, Robin", "Quiet!"),
+        *("Stop talking.", "Robin, stop talking, please", "Be quiet, please, Robin."),
+        "please be quiet",
+    ],
 )
 @pytest.mark.parametrize("begun", [True, False])
 def test_he_falls_silent_and_says_nothing_of_it(
@@ -303,7 +308,9 @@ def test_he_falls_silent_and_says_nothing_of_it(
     alone(tmp_path, f)
 
 
-@pytest.mark.parametrize("words", ["be quiet about it", "why do buses stop here"])
+@pytest.mark.parametrize(
+    "words", ["be quiet about it", "quiet as a mouse", "why do buses stop here"]
+)
 def test_with_more_in_it_it_waits_for_him(tmp_path: Path, words: str) -> None:
     async def f(h: Alone) -> None:
         h.claude.answers(*(f"{x} " for x in STORY))
