@@ -52,17 +52,17 @@ typecheck = "pyright"
 # ruff and pyright can't see C++, so the decision code gets its own gate: warnings are errors.
 lint-cpp = "c++ -std=c++17 -Wall -Wextra -Wconversion -Wno-sign-conversion -Werror -fsyntax-only safety-controller/core/*.cpp head-controller/core/*.cpp bench/core/*.cpp"
 # Slower checks, not part of `check`. Run these when changing the safety controller. `sabotage` covers
-# the head controller too.
-sabotage = { cmd = "python safety-controller/sabotage.py", env = { PYTHONPATH = "test" } }
+# the head controller and the bench too.
+sabotage = { cmd = "python test/sabotaging_boards.py", env = { PYTHONPATH = "test" } }
 bench = "python -m bench"
-emulate = "python safety-controller/emulator/emulate.py"
+emulate = { cmd = "python safety-controller/emulator/emulate.py", env = { PYTHONPATH = "test" } }
 body-sabotage = { cmd = "python body/sabotage.py", env = { PYTHONPATH = "test" } }
 firmware = "cmake -B safety-controller/firmware/build -S safety-controller/firmware -G Ninja && cmake --build safety-controller/firmware/build"
 neck-firmware = "cmake -B head-controller/firmware/build -S head-controller/firmware -G Ninja && cmake --build head-controller/firmware/build --target neck_test"
 head-firmware = "cmake -B head-controller/firmware/build -S head-controller/firmware -G Ninja && cmake --build head-controller/firmware/build --target head"
-emulate-head = "python head-controller/emulator/emulate.py"
+emulate-head = { cmd = "python head-controller/emulator/emulate.py", env = { PYTHONPATH = "test" } }
 bench-firmware = "cmake -B bench/firmware/build -S bench/firmware -G Ninja && cmake --build bench/firmware/build"
-emulate-bench = { cmd = "python bench/emulator/emulate.py", env = { PYTHONPATH = "." } }
+emulate-bench = { cmd = "python bench/emulator/emulate.py", env = { PYTHONPATH = ".:test" } }
 fake-body-pretend = "python test/fake_body.py --pretend"
 drive-by-hand = "python -m robin.body.by_hand"
 judge-wake = "python body/judge.py"
@@ -181,7 +181,7 @@ typeCheckingMode = "strict"
 reportMissingTypeStubs = false
 reportUnknownMemberType = false
 reportUnknownVariableType = false
-include = ["src", "test", "scripts", "safety-controller", "body", "hygiene", "bench", "agent", "interface"]
+include = ["src", "test", "scripts", "safety-controller", "head-controller", "body", "hygiene", "bench", "agent", "interface"]
 exclude = ["**/build", "**/.pixi", "**/node_modules", "interface/way"]  # ROS 2 has its own Python
 extraPaths = ["test", "hygiene", "body/system"]
 

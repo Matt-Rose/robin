@@ -9,7 +9,7 @@ Tested in simulation only. No hardware exists yet.
 | `firmware/` | Pins, buses, sensors, main loop. No decisions. | C++, Pico SDK |
 | `sim/` | A small physical world around the real `core/`. And, by itself, a pretend sensor bus around the real `firmware/sensors.cpp`. | C++ |
 | `emulator/` | Runs the real main loop on an emulated Pico and checks its pins. | JavaScript, Python |
-| `sabotage.py` | Breaks each rule on purpose, to prove the tests can fail. | Python |
+| `sabotage.py`, `noticed.json` | A way to break each rule, to prove the tests can fail. `test/sabotaging_boards.py` tries them, and writes which test noticed each. | Python |
 | `../src/robin/safety_link.py` | The Pi's side of the USB link, and a live readout. | Python |
 | `../test/safety_sim.py`, `../test/*/test_safety_*.py` | The tests. | pytest |
 

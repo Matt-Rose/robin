@@ -9,14 +9,12 @@ chip, so nothing here is special to the RP2350.
     pixi run emulate-head --sabotage  # breaks the wiring on purpose, to test the checks
 """
 
-import json
-import subprocess
 import sys
-import tempfile
 from collections.abc import Callable
-from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
+
+from emulated import Emulator, Seen, failures, report, sabotage, with_mistakes
 
 from robin.head_link import (
     LIGHTS,
@@ -30,13 +28,11 @@ from robin.head_link import (
 )
 
 HERE = Path(__file__).resolve().parent
-BUILD = HERE / "build"
 MAIN = HERE.parent / "firmware" / "head.cpp"
-NODE = HERE.parents[1] / "safety-controller" / "emulator"  # the emulator, from npm
+HEAD = Emulator(HERE, "head.mjs")
 
 BUSY, UPDATING, HANG, UPDATE, END = 2800, 3800, 4000, 5200, 5400  # ms
 WANTED = (5, 3, 20)  # nod, roll, turn
-Seen = dict[str, Any]
 
 
 def script() -> dict[str, Any]:
@@ -72,37 +68,6 @@ def script() -> dict[str, Any]:
         sent.append({"ms": ms, "hex": packet.hex()})
         ms += wait
     return {"pi": sent, "hang": HANG, "update": UPDATE, "end": END}
-
-
-def build(broken: dict[str, str] | None = None) -> None:
-    folder = BUILD / "broken"
-    folder.mkdir(parents=True, exist_ok=True)
-    for old in folder.glob("*.cpp"):
-        if old.stem not in (broken or {}):
-            old.unlink()
-    for name, text in (broken or {}).items():
-        path = folder / f"{name}.cpp"
-        if not path.exists() or path.read_text() != text:
-            path.write_text(text)
-    quiet = {"check": True, "stdout": subprocess.DEVNULL}
-    subprocess.run(["cmake", "-B", BUILD, "-G", "Ninja", "-S", HERE], **quiet)
-    subprocess.run(["cmake", "--build", BUILD], **quiet)
-    subprocess.run(["npm", "ci", "--silent"], cwd=NODE, check=True)
-
-
-def emulate(name: str = "emulated") -> Seen:
-    with tempfile.NamedTemporaryFile("w", suffix=".json") as file:
-        json.dump(script(), file)
-        file.flush()
-        bootrom = BUILD / "_deps" / "rp2040js-src" / "demo" / "bootrom.ts"
-        done = subprocess.run(
-            ["node", HERE / "head.mjs", BUILD / f"{name}.bin", bootrom, file.name],
-            check=True,
-            capture_output=True,
-            text=True,
-            timeout=300,
-        )
-    return json.loads(done.stdout)
 
 
 def statuses(seen: Seen, start: float, end: float) -> list[Status]:
@@ -229,62 +194,36 @@ SABOTAGE = [
 
 
 def broken() -> dict[str, str]:
-    text = MAIN.read_text()
-    found: dict[str, str] = {}
-    for name, old, new in SABOTAGE:
-        assert text.count(old) == 1, f"{name}: {text.count(old)} places to break"
-        found[name] = text.replace(old, new)
+    found = with_mistakes(MAIN, SABOTAGE)
     # The interrupt is there for a loop that's held up. With it, nothing is lost.
     # Without it, bytes are.
-    held_up = "    watchdog_update();\n    if (now % 500 == 0) busy_wait_ms(6);"
-    found[HELD_UP] = text.replace("    watchdog_update();", held_up)
+    feed = "    watchdog_update();"
+    held_up = f"{feed}\n    if (now % 500 == 0) busy_wait_ms(6);"
+    found |= with_mistakes(MAIN, [(HELD_UP, feed, held_up)])
     name = "held_up_and_no_interrupt"
     found[name] = found[name].replace("uart_set_irqs_enabled(uart, true, false)", "")
-    found[name] = found[name].replace("    watchdog_update();", held_up)
+    found[name] = found[name].replace(feed, held_up)
     return found
 
 
-def failures(seen: Seen) -> list[str]:
-    found: list[str] = []
-    for name, check in CHECKS.items():
-        try:
-            check(seen)
-        except (AssertionError, IndexError) as e:
-            found.append(f"{name}: {str(e).splitlines()[0] if str(e) else 'failed'}")
-    return found
-
-
-def sabotage() -> bool:
-    build(broken())
-
-    def attempt(name: str) -> list[str]:
-        try:
-            return failures(emulate(name))
-        except subprocess.SubprocessError as e:
-            return [f"BROKEN: {e}"]
-
-    names = [HELD_UP, *(name for name, _, _ in SABOTAGE)]
-    with ThreadPoolExecutor(6) as pool:
-        results = dict(zip(names, pool.map(attempt, names), strict=True))
-    held_up = results.pop(HELD_UP)
-    verdict = f"FAIL {held_up}" if held_up else "PASS"
-    print(f"{verdict}  a loop held up for 6 ms loses nothing")
-    for name, found in results.items():
-        bad = not found or found[0].startswith("BROKEN")
-        print(f"{'MISSED' if bad else 'caught'}  {name:26} {found[0] if found else ''}")
-    caught = sum(bool(f) and not f[0].startswith("BROKEN") for f in results.values())
-    print(f"{caught} of {len(results)} caught")
-    return caught == len(results) and not held_up
+def notices() -> bool:
+    HEAD.build(broken())
+    lost = failures(HEAD.run(script(), program=HELD_UP), CHECKS)
+    print(
+        f"{f'FAIL {lost}' if lost else 'PASS'}  a loop held up for 6 ms loses nothing"
+    )
+    names = [name for name, _, _ in SABOTAGE]
+    caught = sabotage(
+        names, lambda name: failures(HEAD.run(script(), program=name), CHECKS)
+    )
+    return caught and not lost
 
 
 def main() -> None:
     if "--sabotage" in sys.argv:
-        sys.exit(not sabotage())
-    build()
-    seen = emulate()
-    for name, check in CHECKS.items():
-        check(seen)
-        print(f"PASS  {name}")
+        sys.exit(not notices())
+    HEAD.build()
+    sys.exit(not report(HEAD.run(script()), CHECKS))
 
 
 if __name__ == "__main__":

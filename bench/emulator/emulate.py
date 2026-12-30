@@ -8,23 +8,19 @@ watchdog.
     pixi run emulate-bench --sabotage  # breaks the wiring, to test the checks
 """
 
-import json
-import subprocess
 import sys
-import tempfile
 from collections.abc import Callable
-from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
-from bench import BenchError
+from emulated import Emulator, Seen, failures, report, sabotage, with_mistakes
+
 from bench.analysis import crc8
 from bench.pico import HEALTHY, BenchPico, Flag, Kind, Output, Pulse, Recording, Turn
 
 HERE = Path(__file__).resolve().parent
-BUILD = HERE / "build"
 MAIN = HERE.parent / "firmware" / "bench.cpp"
-NODE = HERE.parents[1] / "safety-controller" / "emulator"  # the emulator, from npm
+BENCH = Emulator(HERE, "bench.mjs", timeout=400)
 
 POWER, LED, TIMING = 18, 25, 20
 LEFT, RIGHT, STOP, CHARGER, RUN, PULSE = 10, 11, 12, 13, 14, 9
@@ -54,7 +50,6 @@ TURNS, TOO_FAST, BRAKED, AGAIN_48 = 3650, 3800, 3900, 4000
 LAST_WORD, BACK = 4100, 4600
 PULSES, STICKS, RUNS, HANG = 4750, 4850, 4950, 5050
 ONCE_MORE, STALL, END = 5300, 5450, 5650  # the converter stops
-Seen = dict[str, Any]
 
 
 class Mac:
@@ -182,36 +177,6 @@ def script() -> Seen:
         "hang": HANG,
         "end": END,
     }
-
-
-def build(broken: dict[str, str] | None = None) -> None:
-    folder = BUILD / "broken"
-    folder.mkdir(parents=True, exist_ok=True)
-    for old in folder.glob("*.cpp"):
-        if old.stem not in (broken or {}):
-            old.unlink()
-    for name, text in (broken or {}).items():
-        path = folder / f"{name}.cpp"
-        if not path.exists() or path.read_text() != text:
-            path.write_text(text)
-    for command in (["-B", BUILD, "-G", "Ninja", "-S", HERE], ["--build", BUILD]):
-        subprocess.run(["cmake", *command], check=True, stdout=subprocess.DEVNULL)
-    subprocess.run(["npm", "ci", "--silent"], cwd=NODE, check=True)
-
-
-def emulate(name: str = "emulated") -> Seen:
-    with tempfile.NamedTemporaryFile("w", suffix=".json") as file:
-        json.dump(script(), file)
-        file.flush()
-        bootrom = BUILD / "_deps" / "rp2040js-src" / "demo" / "bootrom.ts"
-        done = subprocess.run(
-            ["node", HERE / "bench.mjs", BUILD / f"{name}.bin", bootrom, file.name],
-            check=True,
-            capture_output=True,
-            text=True,
-            timeout=400,
-        )
-    return json.loads(done.stdout)
 
 
 def level(seen: Seen, pin: int, ms: float) -> str:
@@ -473,27 +438,10 @@ SABOTAGE = [
 
 
 def broken() -> dict[str, str]:
-    text = MAIN.read_text()
-    found: dict[str, str] = {}
-    for name, old, new in SABOTAGE:
-        assert text.count(old) == 1, f"{name}: {text.count(old)} places to break"
-        found[name] = text.replace(old, new)
     # Once, while it's recording, for longer than the readings can wait.
     feed = "    if (good) watchdog_update();\n"
-    assert text.count(feed) == 1
-    stall = "    if (now == 1000) busy_wait_ms(90);\n    if (good) watchdog_update();\n"
-    found[HELD_UP] = text.replace(feed, stall)
-    return found
-
-
-def failures(seen: Seen) -> list[str]:
-    found: list[str] = []
-    for name, check in CHECKS.items():
-        try:
-            check(seen)
-        except (AssertionError, IndexError, ValueError, BenchError) as e:
-            found.append(f"{name}: {str(e).splitlines()[0] if str(e) else 'failed'}")
-    return found
+    stall = f"    if (now == 1000) busy_wait_ms(90);\n{feed}"
+    return with_mistakes(MAIN, [*SABOTAGE, (HELD_UP, feed, stall)])
 
 
 def loses_and_says_so(seen: Seen) -> str:
@@ -507,41 +455,23 @@ def loses_and_says_so(seen: Seen) -> str:
     return f"{lost} missing, and it said {pico.state.dropped}"
 
 
-def sabotage() -> bool:
-    build(broken())
-
-    def attempt(name: str) -> list[str]:
-        try:
-            seen = emulate(name)
-        except subprocess.SubprocessError as e:
-            return [f"BROKEN: {e}"]
-        if name == HELD_UP:
-            return [said] if (said := loses_and_says_so(seen)) else []
-        return failures(seen)
-
-    names = [HELD_UP, *(name for name, _, _ in SABOTAGE)]
-    with ThreadPoolExecutor(6) as pool:
-        results = dict(zip(names, pool.map(attempt, names), strict=True))
-    held_up = results.pop(HELD_UP)
-    verdict = f"FAIL {held_up}" if held_up else "PASS"
-    print(f"{verdict}  held up for 90 ms, it says exactly what it lost")
-    for name, found in results.items():
-        bad = not found or found[0].startswith("BROKEN")
-        print(f"{'MISSED' if bad else 'caught'}  {name:22} {found[0] if found else ''}")
-    caught = sum(bool(f) and not f[0].startswith("BROKEN") for f in results.values())
-    print(f"{caught} of {len(results)} caught")
-    return caught == len(results) and not held_up
+def notices() -> bool:
+    BENCH.build(broken())
+    wrong = loses_and_says_so(BENCH.run(script(), program=HELD_UP))
+    said = f"FAIL {wrong}" if wrong else "PASS"
+    print(f"{said}  held up for 90 ms, it says exactly what it lost")
+    names = [name for name, _, _ in SABOTAGE]
+    caught = sabotage(
+        names, lambda name: failures(BENCH.run(script(), program=name), CHECKS)
+    )
+    return caught and not wrong
 
 
 def main() -> None:
     if "--sabotage" in sys.argv:
-        sys.exit(not sabotage())
-    build()
-    found = failures(emulate())
-    for name in CHECKS:
-        why = [f for f in found if f.startswith(name)]
-        print(f"FAIL  {why[0]}" if why else f"PASS  {name}")
-    sys.exit(bool(found))
+        sys.exit(not notices())
+    BENCH.build()
+    sys.exit(not report(BENCH.run(script()), CHECKS))
 
 
 if __name__ == "__main__":

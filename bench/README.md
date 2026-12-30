@@ -169,6 +169,7 @@ only 3 to 5 mm. Real vibration may be worse than the simulated sensor's, and the
 | `motor_alone.py` | The tests of one motor by itself |
 | `run.py`, `results.py` | What a test is given, and the file that it leaves |
 | `floor.py` | His braking on the floor, from recordings made on the Pi |
+| `sabotage.py`, `noticed.json` | A way to break each rule, to prove the tests can fail. `test/sabotaging_boards.py` tries them |
 | `sim/`, `simulated.py` | The pretend bench: the real `core/`, wired to the safety controller's own simulator |
 
 **What the supply can't tell us:** the level of its over-voltage trip, and which of its two trips is on. So the tool switches both

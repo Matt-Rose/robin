@@ -20,6 +20,7 @@ Wiring, pins and current limits are in `HARDWARE.md`, "Head". Why it's done this
 | `core/board.*` | Joins them. Pure logic, called every millisecond |
 | `firmware/head.cpp` | Pins, serial ports, lights' signal, main loop. No decisions |
 | `emulator/` | Runs that on an emulated board, and checks what its pins do |
+| `sabotage.py`, `noticed.json` | A way to break each rule, to prove the tests can fail. `test/sabotaging_boards.py` tries them |
 | `sim/head.cpp`, `../test/head_sim.py` | A head that isn't there, with weight, hands and wires that lose bytes. For order 13 too |
 | `../src/robin/head_link.py` | The Pi's side. `confirmed()` says whether sound or pictures may leave |
 

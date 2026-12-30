@@ -7,30 +7,22 @@ here (see fake_sensors.cpp), so only hardware will test that.
     pixi run emulate        # needs arm-none-eabi-gcc, and Node 22.18 or later
 """
 
-import json
-import subprocess
-import tempfile
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
+from emulated import Emulator, Seen
+
 from robin.safety_link import Ahead, Hazard, Part, Protocol, Report, State, decode
 
 HERE = Path(__file__).resolve().parent
-BUILD = HERE / "build"
-TROUBLE = 2900  # ms, when pico.mjs presses the bumper or hangs the code
+PICO = Emulator(HERE, "pico.mjs")
+# ms: when the Pi begins to ask what's in front of him, and when pico.mjs presses the
+# bumper or hangs the code.
+ASKS, TROUBLE = 2550, 2900
 
 GREEN, AMBER, RED, OFF = (0, 32, 0), (36, 14, 0), (44, 0, 0), (0, 0, 0)
-
-
-def build() -> None:
-    subprocess.run(["cmake", "-B", BUILD, "-G", "Ninja", "-S", HERE], check=True)
-    subprocess.run(["cmake", "--build", BUILD], check=True)
-    subprocess.run(["npm", "ci", "--silent"], cwd=HERE, check=True)
-
-
-ASKS = 2550  # ms, when the Pi begins to ask what's in front of him
 
 
 def commands(tell: bool) -> list[dict[str, Any]]:
@@ -47,29 +39,13 @@ def commands(tell: bool) -> list[dict[str, Any]]:
     return sent
 
 
-def emulate(scenario: str) -> dict[str, Any]:
-    with tempfile.NamedTemporaryFile("w", suffix=".json") as file:
-        json.dump(commands(scenario == "ahead"), file)
-        file.flush()
-        bootrom = BUILD / "_deps" / "rp2040js-src" / "demo" / "bootrom.ts"
-        program = ["node", HERE / "pico.mjs", BUILD / "emulated.bin", bootrom]
-        done = subprocess.run(
-            [*program, file.name, scenario],
-            check=True,
-            capture_output=True,
-            text=True,
-            timeout=300,
-        )
-    return json.loads(done.stdout)
-
-
 def colours(bits: str) -> list[tuple[int, int, int]]:
     """NeoPixels take green, red, blue."""
     data = int(bits, 2).to_bytes(len(bits) // 8, "big")
     return [(data[i + 1], data[i], data[i + 2]) for i in range(0, len(data), 3)]
 
 
-def check_bump(seen: dict[str, Any]) -> None:
+def check_bump(seen: Seen) -> None:
     frames = seen["frames"]
     assert all(f["good"] for f in frames), "every motor frame has a good checksum"
     assert frames[0]["brake"] and frames[0]["ms"] < 5, (
@@ -114,7 +90,7 @@ def check_bump(seen: dict[str, Any]) -> None:
     assert len({colours(s["bits"])[1] for s in whole}) > 10, "light 2 swells and fades"
 
 
-def check_view(seen: dict[str, Any]) -> None:
+def check_view(seen: Seen) -> None:
     """What the depth sensors see is shown while he's parked, and nothing runs late."""
     sent = [p for p in bytes.fromhex(seen["usb"]).split(b"\0") if p]
     pi = Protocol()
@@ -140,7 +116,7 @@ def check_view(seen: dict[str, Any]) -> None:
     assert asked < before + 0.3, "parked and asked, the loop still keeps time"
 
 
-def check_ahead(seen: dict[str, Any]) -> None:
+def check_ahead(seen: Seen) -> None:
     """What's in front of him is told while he drives, and nothing runs late for it."""
     pi = Protocol()
     told: list[Ahead] = []
@@ -164,7 +140,7 @@ def check_ahead(seen: dict[str, Any]) -> None:
     assert asked < before * 1.1, "driving and asked, the loop still keeps time"
 
 
-def check_hang(seen: dict[str, Any]) -> None:
+def check_hang(seen: Seen) -> None:
     assert seen["relayEdges"][-1] < TROUBLE + 1, (
         "a hung program stops pulsing the relay"
     )
@@ -172,7 +148,7 @@ def check_hang(seen: dict[str, Any]) -> None:
     assert 45 < seen["watchdog"] - TROUBLE < 56
 
 
-def check_cut(seen: dict[str, Any]) -> None:
+def check_cut(seen: Seen) -> None:
     """The stop button's wire was never connected."""
     statuses = Protocol().feed(bytes.fromhex(seen["usb"]))
     assert len(statuses) > 50 and Hazard.STOP_BUTTON in statuses[-1].hazards
@@ -181,7 +157,7 @@ def check_cut(seen: dict[str, Any]) -> None:
     assert seen["frames"] and all(f["brake"] for f in seen["frames"])
 
 
-def check_snap(seen: dict[str, Any]) -> None:
+def check_snap(seen: Seen) -> None:
     """It breaks while he's driving."""
     statuses = Protocol().feed(bytes.fromhex(seen["usb"]))
     assert State.RUN in {s.state for s in statuses}
@@ -192,7 +168,7 @@ def check_snap(seen: dict[str, Any]) -> None:
     assert after and all(f["brake"] for f in after)
 
 
-CHECKS: dict[str, tuple[Callable[[dict[str, Any]], None], str]] = {
+CHECKS: dict[str, tuple[Callable[[Seen], None], str]] = {
     "bump": (check_bump, "drives, reports, and stops on a bump"),
     "view": (check_view, "shows what the depth sensors see, only while parked"),
     "ahead": (check_ahead, "tells what's in front of him while he drives"),
@@ -203,9 +179,13 @@ CHECKS: dict[str, tuple[Callable[[dict[str, Any]], None], str]] = {
 
 
 def main() -> None:
-    build()
+    PICO.build()
+
+    def run(scenario: str) -> Seen:
+        return PICO.run(commands(scenario == "ahead"), scenario)
+
     with ThreadPoolExecutor() as pool:
-        for name, seen in zip(CHECKS, pool.map(emulate, CHECKS), strict=True):
+        for name, seen in zip(CHECKS, pool.map(run, CHECKS), strict=True):
             check, what = CHECKS[name]
             check(seen)
             print(f"PASS  {what}")

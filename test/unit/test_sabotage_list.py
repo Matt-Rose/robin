@@ -1,7 +1,7 @@
 """Every deliberate breakage still has something to break.
 
-Its name must not match the files that sabotage.py runs. There, a breakage has always
-just changed the text that this looks for, so this would take the credit."""
+Its name must not match the files that the breakages are tried on. There, a breakage has
+always just changed the text that this looks for, so this would take the credit."""
 
 import importlib.util
 import json
@@ -9,6 +9,7 @@ from pathlib import Path
 from types import ModuleType
 
 import pytest
+from sabotaging_boards import COMPONENTS, Component
 
 ROOT = Path(__file__).parents[2]
 
@@ -21,15 +22,15 @@ def load(path: Path) -> ModuleType:
     return sabotage
 
 
-def test_every_breakage_still_matches_the_code() -> None:
-    sabotage = load(ROOT / "safety-controller" / "sabotage.py")
-    items: list[tuple[str, str, str, str]] = sabotage.SABOTAGE
-    gone = [
-        name for name, file, old, _ in items if old not in (ROOT / file).read_text()
-    ]
-    assert gone == []
-    run = {Path(t).name for _, file, _, _ in items for t in sabotage.tests(ROOT, file)}
+@pytest.mark.parametrize("name", COMPONENTS)
+def test_every_breakage_of_the_boards_and_the_bench_matches_it_once(name: str) -> None:
+    it = Component.load(name)
+    files = {file: (ROOT / file).read_text() for _, file, *_ in it.rules}
+    gone = [what for what, file, old, _ in it.rules if files[file].count(old) != 1]
+    assert gone == [] and len({what for what, *_ in it.rules}) == len(it.rules) > 100
+    run = {Path(test).name for file in files for test in it.tests_of(ROOT, file)}
     assert run and Path(__file__).name not in run
+    assert all((ROOT / "test/unit" / test).exists() for test in run)
 
 
 @pytest.mark.parametrize("side", ["agent", "interface"])
@@ -44,9 +45,10 @@ def test_every_breakage_of_the_program_on_the_mac_matches_it_once(side: str) -> 
     assert not Path(__file__).match(f"test_{side}_*.py")  # what that one runs
 
 
-def test_what_noticed_last_time_can_be_run_again() -> None:
+@pytest.mark.parametrize("name", COMPONENTS)
+def test_what_noticed_last_time_can_be_run_again(name: str) -> None:
     """It once named tests in a temporary folder, so none was ever tried first."""
-    kept = json.loads((ROOT / "safety-controller" / "noticed.json").read_text())
+    kept = json.loads((ROOT / name / "noticed.json").read_text())
     files = {name.split("::")[0] for name in kept.values()}
     assert files and all((ROOT / "test/unit" / f).exists() for f in files), files
 
