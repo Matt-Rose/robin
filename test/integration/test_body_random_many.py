@@ -1,8 +1,8 @@
 """The same random messages and faults as in `check`, ten times as many, and others."""
 
 import pytest
-from body_sim import random_runs
 from drive_sim import random_drives
+from random_sim import random_runs
 
 
 @pytest.mark.parametrize("part", range(3))

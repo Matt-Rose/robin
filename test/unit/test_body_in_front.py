@@ -7,7 +7,8 @@ from collections.abc import Iterator
 from dataclasses import replace
 
 import pytest
-from body_sim import Net, World
+from body_sim import World
+from mac_sim import Net
 from room import Leg, Room, box
 from room_sim import HEIGHT
 from safety_sim import Robot

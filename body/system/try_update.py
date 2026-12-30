@@ -35,8 +35,8 @@ from machine import CACHE, Failed, Machine, free_port, layer, private
 from try_card import MADE_UP, STARTS, Card, made_up, need
 
 sys.path.insert(0, str(card.ROOT / "test"))
-from body_sim import sweeping  # noqa: E402
 from head_sim import Head  # noqa: E402
+from listener_sim import sweeping  # noqa: E402
 
 from robin.body.mac import Mac  # noqa: E402
 from robin.body.tls import Identity  # noqa: E402

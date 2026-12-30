@@ -6,7 +6,8 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
-from body_sim import Net, World
+from body_sim import World
+from mac_sim import Net
 from room import first
 from room_sim import HEIGHT
 from safety_sim import Robot

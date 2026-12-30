@@ -1,8 +1,8 @@
 """Anything, at any time: random messages, names and faults, two at once more often than
 not. test/integration has ten times as many."""
 
-from body_sim import random_runs
 from drive_sim import random_drives
+from random_sim import random_runs
 
 from robin.body.wire import SOUND, STILL, VIDEO
 

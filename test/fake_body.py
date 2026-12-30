@@ -34,7 +34,8 @@ from pathlib import Path
 from types import ModuleType
 from typing import Any, TextIO
 
-from body_sim import SimPost, certificate
+from certificates import certificate
+from devices_sim import SimPost
 from fake_cameras import LooseEyes
 from fake_devices import (
     ALLOWED,

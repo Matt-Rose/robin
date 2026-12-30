@@ -7,8 +7,9 @@ from collections.abc import Iterator
 from dataclasses import replace
 
 import pytest
-from body_sim import any_look, seen
 from head_sim import Pi, cfg
+from listener_sim import seen
+from random_sim import any_look
 
 from robin.body.face import LEAST, LISTENING, Face, Trouble, amber
 from robin.body.wire import Blinks, Eye, EyeLook, Look, Movement

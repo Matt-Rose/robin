@@ -6,7 +6,8 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
-from body_sim import World, sweeping
+from body_sim import World
+from listener_sim import sweeping
 
 from robin.body.update import (
     AGAIN,

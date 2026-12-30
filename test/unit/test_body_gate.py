@@ -4,7 +4,8 @@ import ast
 from pathlib import Path
 
 import pytest
-from body_sim import World, made
+from body_sim import World
+from listener_sim import made
 
 from robin.body import main
 from robin.body.attention import HELD, State

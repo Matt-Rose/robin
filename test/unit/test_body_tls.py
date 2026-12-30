@@ -11,7 +11,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 import pytest
-from body_sim import certificate
+from certificates import certificate
 
 from robin.body.attention import Attention
 from robin.body.gate import Deadman, Gate, Picture

@@ -934,7 +934,10 @@ For the tests of all of him together (orders 68 and 69), and for any other. All 
 | `body/system/` | The card, and what installs updates (`updater.py`) |
 | `body/sabotage.py` | Breaks each rule, to test the tests |
 | `test/fake_cameras.py` | A pretend Linux with his two cameras |
-| `test/body_sim.py` | The fake body for tests: a made-up network, Mac and devices, and a listener on the wire |
+| `test/body_sim.py` | The fake body for tests: the real program in a made-up world |
+| `test/listener_sim.py` | Someone on the wire who can also see the lights, and judges each byte as it leaves |
+| `test/mac_sim.py`, `devices_sim.py` | Its made-up network and Mac, and its devices |
+| `test/random_sim.py` | Anything, at any time: messages, names and faults at random |
 | `test/room_sim.py` | A made-up room, with a pretend lidar and gyro |
 | `test/drive_sim.py` | Random drives, with everything failing at random, and what must never happen |
 | `test/fake_body.py`, `fake_devices.py` | The live one, and a Mac's devices for it |

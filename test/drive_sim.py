@@ -5,7 +5,8 @@ import os
 from collections.abc import Callable, Iterable
 from concurrent.futures import ProcessPoolExecutor
 
-from body_sim import Net, World
+from body_sim import World
+from mac_sim import Net
 from safety_sim import Robot
 
 from robin.body.wire import (
