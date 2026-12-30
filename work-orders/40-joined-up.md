@@ -160,12 +160,23 @@ Say "Hello Robin" to the fake body, talk with him, and see him look at things. T
 
 **And after that** (the planner, 30 Dec 2026, who saw the same stalls):
 
-- **The delay isn't measured again in this order,** because nobody can plug in a cable for now. "Delay" says that the target isn't met and what has to be measured again. The second try stays in, marked as not yet shown to help. Nothing on the Mac's network is changed.
+- **The delay isn't measured again in this order,** because the Mac can't have a cable (the owner). It's to be measured again once its Wi-Fi no longer stalls. "Delay" says that the target isn't met and what has to be measured again. The second try stays in, marked as not yet shown to help. Nothing on the Mac's network is changed.
 - **`agent-delay` pings the router all through a run** and says how much of each wait was stalled. Without `ping` it goes on.
 
 ## Outcome
 
-<!-- The executor: a short summary, pointing at where the numbers live. -->
+**Built, and tried with the real Claude.** `pixi run agent-live` starts all of him, and another program can too (`run_him` in `joined.py`). A whole conversation passes with a pretend body and Claude, and with the real Claude and made-up speech: called, spoken to, answered aloud, a picture looked at, and asleep again. `agent/README.md`, "In his body", says what's built and what isn't.
+
+- **The delay's target isn't met:** 3.9 s typically and 6.4 s 19 times in 20, from the end of a sentence to his first sound, where 2.0 and 3.0 were wanted. This Mac's Wi-Fi stalls for up to 2.3 s, and nobody knows how much of the delay that is. "Delay" in `agent/README.md` has the figures, the remedies that were tried, and what's to be measured again once the Wi-Fi no longer stalls.
+- **A second try for a slow answer is in, and not yet shown to help.**
+- **Spent:** about $1.32 of the $5. Every answer is kept outside the repository.
+
+**Left, and why:**
+
+- The delay again, once the Mac's Wi-Fi no longer stalls.
+- A pass of his own in his body, `agent-judge --in-body --decide`. Without it he doesn't start by himself, and no child can try him there. It waits until orders 68 and 69 are done.
+- Starting him at login is built, tried and off: `agent-login --on` waits for the owner.
+- Never with a real body, microphone, speaker or camera.
 
 ## Verdict
 

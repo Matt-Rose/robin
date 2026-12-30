@@ -1022,3 +1022,17 @@ def test_what_nobody_heard_waits_for_his_bodys_next_word(tmp_path: Path) -> None
     his.hear(empty)
     assert his.due is Step.SLEEP
     store.close()
+
+
+def test_what_nobody_heard_claude_may_still_say(tmp_path: Path) -> None:
+    """Whoever he's talking with doesn't know it yet, nor does Claude think they do."""
+    store = Store(tmp_path)
+    his = HisBattery("robin-1", store, lambda: START)
+    his.hear(Battery(Step.ASK, 0.15, False))
+    his.says(None, Step.ASK, "I'd like to go on my charger.")
+    assert "say_so" not in his.told(may_say_so=True)
+    his.says(None, Step.ASK, "I'd like to go on my charger.")
+    his.not_heard(Step.ASK)
+    told = his.told(may_say_so=True)
+    assert "say_so" in told and "you_said" not in told
+    store.close()

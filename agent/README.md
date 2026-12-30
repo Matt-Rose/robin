@@ -627,10 +627,10 @@ Order 13 allowed 0.15 s, which a request over the internet won't meet. Later sen
 
 **He's too slow: the target isn't met.** Order 13 proposed 2.0 s typically, and under 3.0 s 19 times in 20. Order 40 measured the whole: he takes **3.9 s typically, and 6.4 s 19 times in 20.** Only 21 of 76 answers came within 3.0 s. Any sound at all, "Hmm" included, came after 3.1 s, and 19 times in 20 within 5.8 s.
 
-**Some of that is this Mac's Wi-Fi, and nobody knows how much.** It stalls. On 30 Dec 2026, with nothing else running, 5% of pings to the router took over 0.57 s and the worst 2.2 s, and in 170 s there were 10 stalls of 0.65 to 2.3 s. An address outside had the same delays as the router, so they arise between the Mac and the router. The cause isn't known. Every delay in this file that has the real Claude in it may have some of this in it,
+**Some of that is this Mac's Wi-Fi, and nobody knows how much.** It stalls. On 30 Dec 2026, with nothing else running, 5% of pings to the router took over 0.57 s and the worst 2.2 s, and in 170 s there were 10 stalls of 0.65 to 2.3 s. An address outside had the same delays as the router, and so had a computer that's wired to the router, pinged at the same moment. So they arise between the Mac and the router's Wi-Fi. The cause isn't known. Every delay in this file that has the real Claude in it may have some of this in it,
 order 34's too.
 
-**To be measured again, with the Mac on a cable:** the whole delay, whether the second try helps, and from when. `pixi run agent-delay` pings the router all the while, and says how much of each wait was stalled.
+**To be measured again, once the Mac's Wi-Fi no longer stalls:** the whole delay, whether the second try helps, and from when. `pixi run agent-delay` pings the router all the while, and says how much of each wait was stalled.
 
 The figures are from the end of somebody's sentence to the first sound of his answer, with the real Claude, his real ears and voice, made-up speech and an invented household. Two runs of 38 answers on 29 Dec 2026, between 22:03 and 22:46 UTC, with 1 to 4 of the Mac's 10 cores busy with other things. That was before the second try below, and nobody watched the Wi-Fi.
 

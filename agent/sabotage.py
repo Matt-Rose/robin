@@ -648,7 +648,7 @@ SABOTAGE: list[Rule] = [
         "            part = self._write(turn.number, sentence, verdict)\n",
         "            part = 0\n",
     ),
-    ("the rest isn't kept", MIND, "                    self._drop(turn)\n", ""),
+    ("the rest isn't kept", MIND, "                        self._drop(turn)\n", ""),
     (
         "doesn't show what was stopped",
         READ,

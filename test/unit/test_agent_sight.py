@@ -120,7 +120,12 @@ def test_more_about_the_same_picture(tmp_path: Path) -> None:
     alone(tmp_path, f)
 
 
-def test_its_gone_with_the_conversation_and_never_written_down(tmp_path: Path) -> None:
+def test_its_gone_with_the_conversation_and_never_written_down(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """At once, and not only when he next looks whether there's one to forget."""
+    monkeypatch.setattr(mind, "WISHES", 3600.0)
+
     async def f(h: Alone) -> None:
         h.senses.pictures = [Still(b"a drawing", False)]
         h.claude.views = ["A tall drawing."]
