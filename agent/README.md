@@ -1264,6 +1264,7 @@ are in the public stand-in, invented; the real ones are private.
 | 52 | He asks for a charge. *Built*, typed to | 51, the Pi's side of his battery |
 | 72 | A copy of his record in iCloud Drive each night, and getting him back from it | 54 |
 | 81 | A page of his own: what he did with people, what he said he'd do, and what happened to him | 40, 55 |
+| 83 | He works out for himself where to go: by a voice, by looking around, by where he is. The interface's half is 82 | 40, 69, 82 |
 | 77 | *The interface's:* his ears, voice and eyes, for his mind to use | 38, 39 |
 | 40 | All of it in the fake body: talk to him | 34 to 39, 55, 77, and 22 |
 | 41 | Was it meant for him? | 40, and 44, the Pi's side sending directions |
