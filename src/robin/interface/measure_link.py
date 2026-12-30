@@ -16,8 +16,8 @@ from contextlib import suppress
 from datetime import UTC, datetime
 from pathlib import Path
 
-from robin.body.gate import Identity
 from robin.body.mac import Mac
+from robin.body.tls import Identity
 from robin.body.wire import Pong
 from robin.interface.link import EVERY, FOLDER, Hour, Link, by_day, read
 

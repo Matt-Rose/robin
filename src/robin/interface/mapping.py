@@ -25,9 +25,9 @@ import numpy as np
 
 from robin.body.battery_log import BatteryLog
 from robin.body.by_hand import HELP, HOME, Hand
-from robin.body.gate import Identity
 from robin.body.mac import Mac
 from robin.body.shape import LIDAR
+from robin.body.tls import Identity
 from robin.body.wire import Gyro, Slice, Wheels
 from robin.interface.legs import STEP, Finder, PiClock
 from robin.interface.maps import Maps, NoMap, Stands, save

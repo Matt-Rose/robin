@@ -14,17 +14,9 @@ import pytest
 from body_sim import certificate
 
 from robin.body.attention import Attention
-from robin.body.gate import (
-    Deadman,
-    Dialler,
-    Gate,
-    Identity,
-    Picture,
-    TlsPipe,
-    fingerprint,
-    pinned,
-)
+from robin.body.gate import Deadman, Gate, Picture
 from robin.body.mac import Connected, Event, Mac
+from robin.body.tls import Dialler, Identity, TlsPipe, fingerprint, pinned
 from robin.body.wire import (
     VERSION,
     Asleep,
@@ -241,7 +233,7 @@ class Deaf:
 FILL = """
 import sys, time
 from pathlib import Path
-from robin.body.gate import Identity, TlsPipe, fingerprint, pinned
+from robin.body.tls import Identity, TlsPipe, fingerprint, pinned
 
 def fill(port, certificate, key, mac):
     me, mac = Identity(Path(certificate), Path(key)), Path(mac)

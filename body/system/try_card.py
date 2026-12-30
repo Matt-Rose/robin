@@ -26,8 +26,8 @@ from pathlib import Path
 import card
 from machine import CACHE, Failed, Machine, layer, our_key, private
 
-from robin.body.gate import Identity
 from robin.body.mac import Mac
+from robin.body.tls import Identity
 from robin.body.wire import Trouble
 
 MADE_UP = CACHE / "made-up/card"

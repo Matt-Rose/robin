@@ -16,8 +16,8 @@ from pathlib import Path
 from typing import Any
 
 from robin.body.battery_log import BatteryLog
-from robin.body.gate import Identity
 from robin.body.mac import Event, Mac
+from robin.body.tls import Identity
 from robin.body.wire import (
     DARK,
     Allow,

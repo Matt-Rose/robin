@@ -59,8 +59,8 @@ from robin.agent.store import HOME, Damaged, Store
 from robin.agent.whole import SUPERVISED, Embodied, build, now, talk
 from robin.between import Called, Cant, Desk, Fault, Held, Post, Step
 from robin.body.faults import Faults
-from robin.body.gate import Identity
 from robin.body.mac import Connected, Mac
+from robin.body.tls import Identity
 from robin.body.versions import Versions
 from robin.interface import tell
 from robin.interface.awake import awake

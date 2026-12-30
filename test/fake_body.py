@@ -54,11 +54,12 @@ from safety_sim import Robot
 
 from robin.body.around import Fitted, Sensors
 from robin.body.drive import Program
-from robin.body.gate import Dialler, Identity, Picture, Pipe
+from robin.body.gate import Picture, Pipe
 from robin.body.mac import Connected, Event, Mac
 from robin.body.main import Body, run
 from robin.body.reins import Reins
 from robin.body.sound import BOARD, MAC, Talking
+from robin.body.tls import Dialler, Identity
 from robin.body.wake import Ears, LiveKit, Spotter
 from robin.body.wire import (
     PIECE,

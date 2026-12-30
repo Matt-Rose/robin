@@ -284,7 +284,7 @@ def test_sound_cannot_be_passed_off_as_a_message() -> None:
 # ---- there is only one way out ----
 
 # Every module that the Pi's program may import, beyond its own. Anything new is a
-# deliberate change here. Only gate.py may have those that can open a connection. The
+# deliberate change here. Only tls.py may have those that can open a connection. The
 # sound library and USB's are handed in by whoever starts the program.
 HARMLESS = set("array collections collections.abc dataclasses enum json math".split())
 MORE = set("pathlib random struct time types typing".split())
@@ -298,15 +298,19 @@ MACS = {
     "wifi.py",
     "wall.py",
 }
-GATE_ONLY = set("fcntl secrets select socket ssl sys termios threading".split())
+TLS_ONLY = set("fcntl select socket ssl sys termios threading".split())
 SAFETY = "robin.safety_link"  # another serial port, which only leads to the Pico
 ONLY = {
-    "gate.py": GATE_ONLY,
+    "tls.py": TLS_ONLY,
+    "gate.py": {"secrets", "threading"},
     "eyes.py": {"threading"},
     "health.py": {"fcntl", "threading"},
     # It only hands the two libraries over, to those who use them.
     "goodbye.py": {"wave"},
-    "start.py": {*("signal", "sounddevice", "sys", "tomllib", "usb.core")},
+    "start.py": {
+        *("signal", "sounddevice", "sys", "tomllib", "usb.core"),
+        "robin.body.tls",  # it hands the connection to the gate, and nobody else may
+    },
     "main.py": {SAFETY},
     "symptoms.py": {SAFETY},
     "battery.py": {SAFETY},
@@ -344,7 +348,7 @@ OURS = {
 FORBIDDEN = {"__import__", "eval", "exec", "compile", "open", "globals", "getattr"}
 
 
-def test_only_the_gate_can_open_a_connection() -> None:
+def test_only_tls_can_open_a_connection() -> None:
     folder = Path(main.__file__).parent
     pi = {p for p in folder.glob("**/*.py") if p.name not in MACS}
     assert len(pi) >= 5

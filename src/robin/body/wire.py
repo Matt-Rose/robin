@@ -28,6 +28,7 @@ PIECE = 0.02  # s of sound in one message
 CHUNK = 16_000  # bytes of a picture in one message. Two must fit in the gate's ROOM
 MORE = CHUNK  # bytes that a Pong may be asked to carry
 ALIVE = 0.5  # s. Each side says something at least this often, on both connections
+GREETING = 5.0  # s for the Mac to answer a new connection
 SILENCE = 1.5  # s. Longer than this without a word, and the other side has gone
 
 
@@ -99,7 +100,7 @@ class Channel(StrEnum):
     PICTURES = "pictures"  # apart, so that a picture never holds up a word
 
 
-# ---- sound and pictures: only gate.py may send these ----
+# ---- sound and pictures: only gate.py lets these out ----
 
 
 @dataclass(frozen=True)

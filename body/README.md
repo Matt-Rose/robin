@@ -83,7 +83,7 @@ He may drive although nobody is talking to him: when he has somewhere to go, or 
 
 ## The gate
 
-One module, `gate.py`, is the only one that can send anything. Every piece of sound, and every 16,000 bytes of a picture,
+One module, `gate.py`, decides what may leave, and everything goes out by it. `tls.py` carries it. Every piece of sound, and every 16,000 bytes of a picture,
 passes this test there, just before it leaves:
 
 1. He is awake. For pictures, and for what the lidar and the gyro find, being out will do ("When he's out").
@@ -633,7 +633,7 @@ It asks for six things, of half a minute each: him square to the wall at four di
 | No picture leaves unless he's awake or out, and he's only out while he drives | The gate, rule 1. The Pi judges it from his wheels | The same, and random drives that begin without his name |
 | Nothing leaves without its light, but for the two cases accepted under "The gate" | The gate, rules 2 to 4, against the board's real code | The same runs check each piece against what the simulated **lights** showed when it left, not what the Pi believed |
 | Nor does what the lidar and the gyro find | The gate, again, for each reading. The lidar only turns while he may drive. The one exception is "How far out is his lidar?", which somebody beside him starts | The same runs. They watch the pretend lidar's motor against the lights too |
-| There's only one way out | Only `gate.py` may import anything that can open a connection | A test reads every module's imports |
+| There's only one way out | Only `tls.py` may import anything that can open a connection, and only `start.py` may use it, to give it to the gate | A test reads every module's imports |
 | Only our Mac | Certificates on both sides | A stranger's certificate, an expired one, none, and another body's name, are each refused |
 | Nothing reaches the internet | Linux blocks this program from every address outside the home network. Only the updater, a separate program, can reach out | On the card, in an emulator: it tries and fails |
 | Nothing is stored | The card is read-only, except while an update is installed, and then he isn't listening or watching. No swap, no crash dumps, no sound or pictures in logs | The card's contents are the same, byte for byte, after a day of use |
@@ -906,7 +906,8 @@ For the tests of all of him together (orders 68 and 69), and for any other. All 
 |---|---|
 | `src/robin/body/wire.py` | The messages, used by both sides. Each order adds its own |
 | `src/robin/body/mac.py` | The Mac's end of the connection, for order 14 |
-| `src/robin/body/gate.py` | The one way out |
+| `src/robin/body/gate.py` | The one way out: what may leave, and when |
+| `src/robin/body/tls.py` | The encrypted connection that it leaves by |
 | `src/robin/body/attention.py` | Asleep, waking, awake. No I/O |
 | `src/robin/body/face.py`, `neck.py` | Looks into lights. Being grabbed. No I/O |
 | `src/robin/body/voice.py` | When he speaks, and how far he has got. No I/O |

@@ -17,12 +17,12 @@ from pathlib import Path
 from typing import Any
 
 from robin.body.eyes import Eyes
-from robin.body.gate import Dialler, Identity
 from robin.body.goodbye import PowerFile, recording
 from robin.body.health import Linux as Kernel, Pi
 from robin.body.main import Body, run
 from robin.body.reins import NEWS, ORDERS, Reins, Socket
 from robin.body.sound import BOARD, Chip, SoundCard, chip
+from robin.body.tls import Dialler, Identity
 from robin.body.update import Files
 from robin.body.v4l2 import Linux
 from robin.body.wake import Ears, LiveKit

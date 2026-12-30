@@ -23,8 +23,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from robin.body.by_hand import HOME
-from robin.body.gate import Identity
 from robin.body.mac import Connected, Mac
+from robin.body.tls import Identity
 from robin.body.wire import MORE, Channel, Ping, Pong
 from robin.shared.places import ROOT
 

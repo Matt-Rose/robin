@@ -28,8 +28,9 @@ from typing import Any, Protocol
 import numpy as np
 from PIL import Image
 
-from robin.body.gate import Identity, Picture
+from robin.body.gate import Picture
 from robin.body.mac import Event, Mac
+from robin.body.tls import Identity
 from robin.body.wire import (
     Asleep,
     Eye,

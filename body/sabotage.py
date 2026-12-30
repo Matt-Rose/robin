@@ -19,7 +19,7 @@ from cores import side_by_side
 
 ROOT = Path(__file__).resolve().parent.parent
 KEPT = ROOT / "body/noticed.json"  # which test noticed each rule the last time
-GATE, WIRE, MAC = "gate.py", "wire.py", "mac.py"
+GATE, TLS, WIRE, MAC = "gate.py", "tls.py", "wire.py", "mac.py"
 ATTENTION, MAIN = "attention.py", "main.py"
 FACE, NECK, MOUTH = "face.py", "neck.py", "voice.py"
 SOUND, WAKE = "sound.py", "wake.py"
@@ -78,15 +78,15 @@ SABOTAGE: list[Rule] = [
     ("light dropped too soon", GATE, "        self.holding = signs\n", ""),
     ("deadman asleep", GATE, "if self.holding and self._clock()", "if 0 and 0"),
     ("deadman too slow", GATE, "STALLED = 0.12", "STALLED = 0.3"),
-    ("cut leaves the rest to go", GATE, 'struct.pack("ii", 1, 0)', "bytes(8)"),
+    ("cut leaves the rest to go", TLS, 'struct.pack("ii", 1, 0)', "bytes(8)"),
     # who's there
     (
         "any Mac will do",
-        GATE,
+        TLS,
         "if self._tls.getpeercert(True) != self._pin:",
         "if False:",
     ),
-    ("strangers welcome", GATE, "ssl.CERT_REQUIRED", "ssl.CERT_NONE"),
+    ("strangers welcome", TLS, "ssl.CERT_REQUIRED", "ssl.CERT_NONE"),
     ("another body's name", MAC, "name is None or name != hello.body", "False"),
     ("a dead Mac not noticed", GATE, "if now - line.heard >", "if 0 >"),
     ("its first call again is late", GATE, "SOON, LATER = 0.5,", "SOON, LATER = 2.0,"),
@@ -153,7 +153,7 @@ SABOTAGE: list[Rule] = [
     ("deadman not told of pictures", GATE, "self.holding |= p.sign", "pass"),
     (
         "deadman trips over a send",
-        GATE,
+        TLS,
         """            self._socket.close()
         except OSError:""",
         """            self._unsent.clear()
@@ -244,6 +244,18 @@ SABOTAGE: list[Rule] = [
     ("sound as a message", GATE, "if isinstance(m, Sound | Chunk):", "if False:"),
     # only one way out
     ("a second way out", MAIN, "import time\n", "import socket\nimport time\n"),
+    (
+        "a second user of the connection",
+        MAIN,
+        "from robin.body.shape import MM\n",
+        "from robin.body.shape import MM\nfrom robin.body.tls import Dialler\n",
+    ),
+    (
+        "the gate opens one itself",
+        GATE,
+        "import secrets\n",
+        "import secrets\nimport ssl\n",
+    ),
     # his voice
     ("starts without waiting", MOUTH, "waiting >= READY * VOICE_RATE", "waiting > 0"),
     (

@@ -38,8 +38,8 @@ sys.path.insert(0, str(card.ROOT / "test"))
 from body_sim import sweeping  # noqa: E402
 from head_sim import Head  # noqa: E402
 
-from robin.body.gate import Identity  # noqa: E402
 from robin.body.mac import Mac  # noqa: E402
+from robin.body.tls import Identity  # noqa: E402
 from robin.body.versions import Versions  # noqa: E402
 from robin.body.wire import Stage, Update  # noqa: E402
 

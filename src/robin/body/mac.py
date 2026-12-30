@@ -18,9 +18,11 @@ from collections.abc import AsyncIterator, Mapping
 from pathlib import Path
 from typing import Any, Self
 
-from robin.body.gate import GREETING, Identity, Picture, fingerprint, pinned
+from robin.body.gate import Picture
+from robin.body.tls import Identity, fingerprint, pinned
 from robin.body.wire import (
     ALIVE,
+    GREETING,
     SILENCE,
     Alive,
     Asleep,
