@@ -3546,7 +3546,7 @@ SABOTAGE: list[Rule] = [
     (
         "each part of a call waits as long again",
         DESK,
-        "left = (self._by() if by is None else by) - time.monotonic()",
+        "left = (self._by() if by is None else by) - self._clock()",
         "left = self._patience",
     ),
     (

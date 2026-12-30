@@ -12,6 +12,7 @@ from collections.abc import Callable
 from contextlib import nullcontext, suppress
 from dataclasses import replace
 from datetime import timedelta
+from functools import partial
 from pathlib import Path
 from threading import Timer
 from typing import Any
@@ -76,6 +77,27 @@ def life(tmp_path: Path) -> RealLife:
 
 def hasty(life: RealLife, patience: float = 0.2) -> RealDesk:
     return RealDesk(life.record, life.private, life.now, patience=patience)
+
+
+@pytest.fixture
+def waits(monkeypatch: pytest.MonkeyPatch) -> list[float]:
+    """s that SQLite was told to wait, each time that it gave up on a lock. A busy Mac
+    makes everything take longer, but not these."""
+    each: list[float] = []
+
+    class Watched(sqlite3.Connection):
+        def execute(self, sql: str, *values: Any) -> sqlite3.Cursor:
+            try:
+                return super().execute(sql, *values)
+            except sqlite3.OperationalError as e:
+                if e.sqlite_errorcode == sqlite3.SQLITE_BUSY:
+                    [ms] = super().execute("PRAGMA busy_timeout").fetchone()
+                    each.append(ms / 1000)
+                raise
+
+    connect = partial(sqlite3.connect, factory=Watched)
+    monkeypatch.setattr(store_module.sqlite3, "connect", connect)
+    return each
 
 
 def everything(folder: Path) -> dict[str, bytes]:
@@ -174,22 +196,22 @@ def test_a_backup_thats_put_back_while_the_pages_run_is_what_they_show(
 
 @pytest.mark.parametrize("call", sorted({*WITH_A_RECORD} - {"commission"}))
 def test_it_waits_for_him_only_so_long_and_then_nothing_was_done(
-    life: RealLife, call: str
+    life: RealLife, waits: list[float], call: str
 ) -> None:
     life.says(SAID)
     life.goes_by()
     him = raw(life)
     him.execute("BEGIN EXCLUSIVE")
-    began = time.monotonic()
     with pytest.raises(Cant):
         CALLS[call](hasty(life))
-    assert time.monotonic() - began < 1
+    # A change of the settings is refused before that: it's of another version.
+    assert bool(waits) == (call != "change") and sum(waits) <= 0.2
     him.execute("ROLLBACK")
     assert life.desk.conversation(1)
 
 
 def test_all_that_one_call_waits_for_is_that_long_and_no_longer(
-    life: RealLife,
+    life: RealLife, waits: list[float]
 ) -> None:
     """Though a change of the settings asks for the record more than once."""
     version = life.desk.settings().version
@@ -201,35 +223,52 @@ def test_all_that_one_call_waits_for_is_that_long_and_no_longer(
         lambda: d.commission("marigold", True),
         d.adults,  # which does without
     ):
+        waits.clear()
         began = time.monotonic()
         with pytest.raises(Cant) if call != d.adults else nullcontext():
             call()
-        assert 0.3 < time.monotonic() - began < 0.8
+        assert time.monotonic() - began > 0.3 and sum(waits) <= 0.4
 
 
-def test_that_goes_for_the_file_and_the_record_together(life: RealLife) -> None:
+def test_that_goes_for_the_file_and_the_record_together(
+    life: RealLife, waits: list[float]
+) -> None:
     """The one is free after a while, and the other never is."""
     version = life.desk.settings().version
     him = raw(life)
     him.execute("BEGIN IMMEDIATE")
     file = SettingsFile(life.private, life.record / KEPT, life.now).alone(0)
     file.__enter__()
-    timer = Timer(0.6, lambda: file.__exit__(None, None, None))
+    freed, asked = list[float](), list[float]()
+
+    def frees() -> None:
+        freed.append(time.monotonic())
+        file.__exit__(None, None, None)
+
+    def clock() -> float:
+        asked.append(time.monotonic())
+        return asked[-1]
+
+    timer = Timer(0.6, frees)
     timer.start()
-    began = time.monotonic()
+    d = RealDesk(life.record, life.private, life.now, patience=0.8, clock=clock)
     with pytest.raises(Cant, match="busy"):
-        hasty(life, 0.8).change(life.adult, version, {"months_kept": "3"})
-    assert 0.7 < time.monotonic() - began < 1.2
+        d.change(life.adult, version, {"months_kept": "3"})
     timer.join()
+    # What was left of it, however late either of them was.
+    assert time.monotonic() - asked[0] > 0.7
+    assert sum(waits) <= max(asked[0] + 0.8 - freed[0], 0) + 0.001
 
 
-def test_nobody_waits_longer_than_five_seconds(life: RealLife) -> None:
+def test_nobody_waits_longer_than_five_seconds(
+    life: RealLife, waits: list[float]
+) -> None:
     him = raw(life)
     him.execute("BEGIN EXCLUSIVE")
     began = time.monotonic()
     with pytest.raises(Cant, match="busy"):
         life.desk.waiting()
-    assert 4.5 < time.monotonic() - began < 7
+    assert time.monotonic() - began > 4.5 and sum(waits) <= 5
 
 
 def test_a_record_that_goes_at_the_last_moment_isnt_made_again(
@@ -650,9 +689,9 @@ def test_ten_thousand_conversations_take_no_more_questions_than_ten(
     assert not {c for _, c in touched} & words
     took: list[float] = []
     for _ in range(3):
-        began = time.perf_counter()
+        began = time.process_time()
         life.desk.conversations(None, n)
-        took.append(time.perf_counter() - began)
+        took.append(time.process_time() - began)
     headings = life.desk.conversations(None, n)
     assert len(headings) == n and sum(h.turns for h in headings) == 5 * n
     print(f"{n} headings: {min(took):.3f} s")

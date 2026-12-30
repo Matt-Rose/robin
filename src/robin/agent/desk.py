@@ -158,7 +158,9 @@ class RealDesk:
         places: Callable[[], Collection[str]] = tuple,  # where he can be sent
         faults: Callable[[], Sequence[Fault]] = tuple,  # his bodies'. Each may be Cant
         held: Callable[[], Sequence[Held]] = tuple,
+        clock: Callable[[], float] = time.monotonic,
     ) -> None:
+        self._clock = clock
         self._place, self._private, self._now = record, private, now
         self._prompts, self._patience = prompts, patience
         self._program, self._places = program, places
@@ -167,7 +169,7 @@ class RealDesk:
         self._file = SettingsFile(private, record / KEPT, now)
 
     def _by(self) -> float:
-        return time.monotonic() + self._patience
+        return self._clock() + self._patience
 
     @contextmanager
     def _record(
@@ -178,7 +180,7 @@ class RealDesk:
             raise NoRecord(
                 "He has never been started, so there's no record of his yet."
             )
-        left = (self._by() if by is None else by) - time.monotonic()
+        left = (self._by() if by is None else by) - self._clock()
         try:
             store = Store(self._place, as_it_is=max(left, 0))
             try:
