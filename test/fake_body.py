@@ -54,7 +54,7 @@ from safety_sim import Robot
 
 from robin.body.around import Fitted, Sensors
 from robin.body.drive import Program
-from robin.body.gate import Dialler, Identity, Picture
+from robin.body.gate import Dialler, Identity, Picture, Pipe
 from robin.body.mac import Connected, Event, Mac
 from robin.body.main import Body, run
 from robin.body.reins import Reins
@@ -64,6 +64,7 @@ from robin.body.wire import (
     PIECE,
     Asleep,
     Blinks,
+    Channel,
     Eye,
     EyeLook,
     Eyes,
@@ -223,6 +224,11 @@ class LiveWheels:
 # ---- the Mac's end ----
 
 
+# s until the first stall, and between two. Measured on a real Mac's Wi-Fi: nothing
+# passes either way for a while, even to the router, and then all of it at once.
+SOON, EVERY = 0.5, 17.0
+
+
 class Cable:
     """The network between them, which can be pulled. Then nothing moves, and nobody is
     told, as with real Wi-Fi."""
@@ -232,7 +238,8 @@ class Cable:
         self.whole = asyncio.Event()
         self.whole.set()
         self._server: asyncio.Server | None = None
-        self.poor = False  # as in HARDWARE.md, "wifi-poor"
+        self._how: frozenset[str] = frozenset()  # "poor", as in HARDWARE.md, "stalls"
+        self.lasts = 0.6, 2.3  # s that a stall takes: from, to
         self._random = random.Random(1)
         self._quiet = 0.0, 0.0  # from when until when nothing at all gets through
         self._now = 0  # which connections still are: those since the last vanish()
@@ -244,18 +251,35 @@ class Cable:
         thread, at once: whatever that end does next, such as closing, stays with it."""
         self._now += 1
 
-    async def _air(self) -> None:
-        """It waits as long as poor Wi-Fi would keep this back."""
-        if not self.poor:
-            return
-        now = time.monotonic()
+    def be(self, how: str, on: bool) -> None:
+        """ "poor" or "stalls", or no more so."""
+        self._how = self._how | {how} if on else self._how - {how}
         begins, ends = self._quiet
-        if now >= ends:
-            begins = now + self._random.uniform(2, 20)
-            ends = begins + self._random.uniform(1, 3)
-            self._quiet = begins, ends
-        if self._random.random() < 0.05:
+        if not begins <= time.monotonic() < ends:  # that one goes on to its end
+            self._quiet = self._next(SOON) if self._how else (0.0, 0.0)
+
+    def _next(self, wait: float) -> tuple[float, float]:
+        between, lasts = (2, 20), (1, 3)
+        if "stalls" in self._how:
+            between, lasts = (wait, wait), self.lasts
+        begins = time.monotonic() + self._random.uniform(*between)
+        return begins, begins + self._random.uniform(*lasts)
+
+    @property
+    def blocked(self) -> bool:
+        """Does nothing at all get through at this moment?"""
+        begins, ends = self._quiet
+        return not self.whole.is_set() or begins <= time.monotonic() < ends
+
+    async def _air(self) -> None:
+        """It waits as long as such Wi-Fi would keep this back."""
+        if not self._how:
+            return
+        if time.monotonic() >= self._quiet[1]:
+            self._quiet = self._next(EVERY)
+        if "poor" in self._how and self._random.random() < 0.05:
             await asyncio.sleep(self._random.uniform(0.15, 0.4))
+        begins, ends = self._quiet
         if begins <= time.monotonic() < ends:
             await asyncio.sleep(ends - time.monotonic())
 
@@ -298,6 +322,39 @@ class Cable:
             w.write(data)
             await w.drain()
         raise ConnectionResetError("one end has gone, so the other goes too")
+
+
+class ByAir:
+    """A connection of his, for which nothing has arrived while the network is blocked.
+    This Mac's own system says at once that it has, since it's all inside this Mac."""
+
+    def __init__(self, pipe: Pipe, blocked: Callable[[], bool]) -> None:
+        self._pipe = pipe
+        self._blocked = blocked
+        self._gone = 0
+        self.send, self.receive, self.cut = pipe.send, pipe.receive, pipe.cut
+
+    @property
+    def ready(self) -> bool:
+        return self._pipe.ready
+
+    @property
+    def closed(self) -> str:
+        return self._pipe.closed
+
+    @property
+    def sent(self) -> int:
+        return self._pipe.sent
+
+    @property
+    def gone(self) -> int:
+        if self.closed or not self._blocked():
+            self._gone = self._pipe.gone
+        return self._gone
+
+    @property
+    def trip(self) -> float | None:
+        return self._pipe.trip
 
 
 def _eyes(colour: Rgb, bright: float = 1, upper: float = 0, left: float = 0) -> EyeLook:
@@ -492,9 +549,19 @@ class MacSide(threading.Thread):
             whole = self._cable.whole
             self._loop.call_soon_threadsafe(whole.clear if pulled else whole.set)
 
-    def poor(self, on: bool) -> None:
+    def worsen(self, how: str, on: bool) -> None:
+        """Its Wi-Fi is "poor", or "stalls". Or no more so."""
         if self._cable:
-            self._cable.poor = on
+            self._cable.be(how, on)
+
+    def stalls_last(self, least: float, most: float) -> None:
+        """In s. Over about 1 s he hangs up, and sleeps."""
+        if self._cable:
+            self._cable.lasts = least, most
+
+    @property
+    def blocked(self) -> bool:
+        return self._cable is not None and self._cable.blocked
 
     def vanish(self) -> None:
         if self._cable:
@@ -551,7 +618,7 @@ class Fake:
         self.mac = mac
         self._on_name = on_name
         self.over = False
-        self._dial = Dialler("127.0.0.1", mac.port, me, theirs)
+        self._dialler = Dialler("127.0.0.1", mac.port, me, theirs)
         self.body = self._start()
         self.starts += 1  # only now: another thread may be waiting for it
         self.seen: tuple[list[Rgb], tuple[float, float], float] = (
@@ -559,6 +626,10 @@ class Fake:
             self.head.brows,
             0.0,
         )
+
+    def _dial(self, channel: Channel) -> Pipe | None:
+        pipe = self._dialler(channel)
+        return ByAir(pipe, lambda: self.mac.blocked) if pipe else None
 
     def _open(self) -> HeadLink:
         if self.head.pulled:
@@ -608,7 +679,9 @@ class Fake:
             case Off.NETWORK:
                 self.mac.pull(gone)
             case Off.CALM:
-                self.mac.poor(gone)
+                self.mac.worsen("poor", gone)
+            case Off.FLOW:
+                self.mac.worsen("stalls", gone)
             case Off.EYES:
                 self.camera.pulled = gone
             case Off.LENSES if isinstance(self.camera, LooseEyes):

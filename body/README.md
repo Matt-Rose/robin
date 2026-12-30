@@ -102,13 +102,25 @@ system is told to at the start. Only what the Wi-Fi hardware already has can't b
 second while the link is stalled or slow, the system may still deliver what the gate had already let through: at most 8 KB
 of sound, 0.25 s, and 32 KB of pictures, all recorded while the light was on. If the Mac doesn't answer at all, Linux gives
 up after a little over 1 s (from its source, not tried yet). If the link is slow but moving, only the amount is limited, not the
-time. A shorter limit wouldn't beat the light, and would end conversations at every hiccup of the Wi-Fi. If the real Pi
+time. A shorter limit wouldn't beat the light, and would end conversations at every hiccup of the Wi-Fi ("When the Wi-Fi stands still"). If the real Pi
 turns out to freeze like that in ordinary use, lock the program's memory (order 25).
 
 **Accepted: another, if the lights themselves lose power** (order 67). The head's last answer is trusted for 0.3 s, so sound may go on leaving for that long after the lights went dark. The head can't tell the Pi any sooner.
 
 **The deadman's 120 ms:** a confirmation can be 300 ms old already, and the head drops its light after 500 ms without commands. So a
 stalled loop has 200 ms at worst. The random runs found this: the first version waited 300.
+
+### When the Wi-Fi stands still
+
+Nothing passes for a while, and then all of it at once. In simulation:
+
+| It lasts | His hearing | Pictures | Driving |
+|---|---|---|---|
+| Up to about 0.9 s | Nothing is lost. All of it comes late, at most by as long as it lasted | Only the newest waits. The one that was on its way comes late, as a whole | He stands still 0.4 s after it begins, because a request lasts 0.28 s. If the Mac still asks him to, he moves again 0.2 s after it ends |
+| Over 1 s | **He hangs up, throws away what was waiting, and goes to sleep.** He calls again within 0.6 s of the Wi-Fi's return, and somebody has to say his name again | None until they're asked for again | He stops the same way, and his eyes close. He doesn't move until the Mac has asked for them again |
+
+The limit is 1 s because his lights have to stay on until what he let through has arrived. Each picture and piece of sound says when it was taken, so the Mac can
+tell what's late. If the Wi-Fi where he'll live does this often, the limit has to be thought about again: `pixi run wifi` measures it.
 
 ## What crosses
 
@@ -809,6 +821,8 @@ For the tests of all of him together (orders 68 and 69), and for any other. All 
   16 blocks along the bottom, light or dark, count the pictures. `look(jpeg)` in `test/fake_pictures.py` says which it is, also after it was made smaller for Claude.
   `eye-covered` makes them all black, and `eye-frozen` repeats the first one after it begins, both for both eyes. For one eye, set `covered` or `frozen` on
   `room.camera.linux.right` or `left`. **Nothing on the Pi notices either,** so he doesn't say that something is wrong with him: it's his mind that mustn't describe what it can't see.
+- **`wifi-stalls` is a real Mac's Wi-Fi, as measured on 29 and 30 Dec 2026:** nothing passes either way for 0.6 to 2.3 s, and then all of it at once. The first comes
+  after 0.5 s, and then one every 17 s. `room.mac.stalls_last(0.7, 0.7)` sets how long they take, and `room.mac.blocked` says whether nothing passes now. While it's blocked, he's told that nothing has arrived, as on a real network.
 - **After `switched-off`, `cut-off` and `pi-restarts` the Mac isn't told that he has gone,** as when the power goes. After `main-program-stops` it is, because Linux closes the connection.
 - **What's said comes from a WAV file:** 16 bits, mono, 16,000 a second, as `interface-made-up` makes. `fake-body-pretend --speech FILE` says it after each press of the space bar.
 - **The room is solid:** `LiveWheels(room)` takes any from `test/room.py`, and he bumps into what his lidar sees. So he does in `World`, if he has a lidar.

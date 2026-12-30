@@ -93,6 +93,35 @@ def test_he_knows_that_his_microphones_are_gone_though_their_board_is_there(
     room.fake.faults.end("microphone-ribbon")
 
 
+def test_a_short_stall_of_the_wifi_costs_him_nothing(room: Room) -> None:
+    wake(room)
+    room.notes.clear()
+    room.mac.stalls_last(0.7, 0.7)
+    room.fake.faults.begin("wifi-stalls")
+    room.until(lambda: room.mac.blocked)
+    room.until(lambda: not room.mac.blocked)
+    room.fake.faults.end("wifi-stalls")
+    time.sleep(0.5)
+    assert room.fake.body.attention.state is State.AWAKE
+    assert room.fake.body.gate.connected and not room.said("has called")
+
+
+def test_a_long_one_ends_the_conversation_and_he_calls_again(room: Room) -> None:
+    """What he has let through must not wait longer than that for its light."""
+    wake(room)
+    room.notes.clear()
+    room.mac.stalls_last(1.4, 1.4)
+    room.fake.faults.begin("wifi-stalls")
+    room.until(lambda: room.mac.blocked)
+    room.until(lambda: not room.fake.body.gate.connected)
+    assert room.mac.blocked, "not only at SILENCE, which is longer"
+    assert room.fake.body.gate.trouble == "something on its way was stuck"
+    room.until(lambda: room.fake.body.attention.why == "the Mac has gone")
+    room.until(lambda: room.fake.body.gate.connected and room.said("has called"), 10)
+    assert room.fake.body.attention.state is State.ASLEEP
+    room.fake.faults.end("wifi-stalls")
+
+
 def test_a_hand_on_his_eyes_or_a_picture_that_stands_still(room: Room) -> None:
     """What they then see is in test_body_eyes.py. He can't notice either by himself."""
     both = room.camera.linux.right, room.camera.linux.left

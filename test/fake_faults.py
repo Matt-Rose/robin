@@ -30,6 +30,7 @@ class Off(Enum):
 
     NETWORK = auto()  # nothing gets through, and nobody is told
     CALM = auto()  # the network gets through, but late, and now and then not at all
+    FLOW = auto()  # it all gets through, but stands still for a second or two at times
     EYES = auto()
     LENSES = auto()  # both covered
     NEWS = auto()  # both cameras send one picture again and again
@@ -74,6 +75,7 @@ FAULTS: dict[str, Fault] = {
     "usb-gone": _off(Off.EYES, Off.SOUND, Off.LEAD),
     "pi-restarts": Fault(_PI),
     "wifi-poor": _off(Off.CALM),
+    "wifi-stalls": _off(Off.FLOW),
     "wifi-gone": _off(Off.NETWORK),
     "usb-lead-out": _off(Off.LEAD),
     "safety-silent": _off(Off.ANSWERS),
