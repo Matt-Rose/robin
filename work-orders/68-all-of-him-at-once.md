@@ -54,7 +54,9 @@ One command starts the whole of him against pretend hardware, holds a conversati
 - Each check of what must always be true is shown to fail when that rule is broken on purpose.
 - 20 runs of everything give the same verdicts. One run with the real Claude passes, and what it cost is recorded.
 - `agent/README.md` says how to run it and how to add a scenario, and `pixi run check` passes.
-- **`wifi-stalls`** is what was measured on 30 Dec 2026: nothing passes either way for 0.6 to 2.3 s, about every 17 s, and then all of it at once. He loses no words, says nothing twice, a "stop" still counts, and no light says that he's listening for longer than he is.
+- **`wifi-stalls`** is what was measured on 30 Dec 2026: nothing passes either way for 0.6 to 2.3 s, about every 17 s, and then all of it at once. Short and long ones are tried apart (`room.mac.stalls_last`), because the Pi's side treats them differently:
+  - **Up to about 0.9 s:** no words are lost, only late. He says nothing twice, and a "stop" still counts.
+  - **Over 1 s:** the Pi hangs up, throws away what waited, and he goes to sleep, because his lights may not promise more than that. He calls again within about 0.6 s, but somebody has to say his name. So no finished answer is expected then. What was said is kept, the next conversation carries on from it, and no light says that he's listening when he isn't.
 - **What he takes of the Mac is measured,** because the owner asked and it has only been measured part by part: memory and processor of all his programs together, at rest and in a conversation with the real hearing and voice models, half of the time and at worst. On an M4 with 16 GB, with nothing else of ours running. The figures go into `agent/README.md`.
 
 ## Do not
