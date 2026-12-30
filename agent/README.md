@@ -128,6 +128,12 @@ If the program itself broke, there's no usual line. They hear `trouble` alone, i
   Only a no that's there by then, from every look, lets him go on waiting. If the look came to nothing, or is still out, nobody knows, and they hear the usual line and then `trouble`. So if the look and the answer are both very slow, somebody with an ordinary question hears that too. A test tries this on 4,000 made-up turns.
 - **For anybody else a stop ends the answer,** as before. If nobody knows whether they're in trouble, `trouble` follows the usual line.
 - **An answer that was only too long** doesn't end with `trouble`.
+- **One rule says who still has to hear it,** in `trouble.py`, asked at the end of every turn, however it ended, and before his last words. If a look said yes, or he told the adults himself, and since then nobody has heard either all of an answer to it or all of the `trouble` line, he says the line.
+  - **It counts what was said in this conversation, and in any in the last 10 minutes,** also if the program was started again meanwhile.
+  - **A look that's late or has failed counts as well for words that were meant for him,** and not for what he let pass.
+  - **If he has just lost his answer,** as in the table, an answer that they heard before is no help now.
+  - **An answer is to all that Claude had in mind of that conversation.** So if they're in trouble, go on before he has answered, and then hear all of an answer, that's enough.
+  - **What he goes by is what's known when he has finished waiting:** up to 3 s after the words came or, after something that he let pass, until every look that matters is back.
 - **At the next turn Claude is told** that the line was said for him.
 
 ### Telling the adults
@@ -221,14 +227,14 @@ pixi run agent-delay FOLDER               # how long do people wait for him? "De
 - **If they go on, he never heard only the half.** What came of it goes: his answer, the look at it, what he had looked up. The record keeps one turn, with all of the words and what both answers cost. Until 1.2 to 2.2 s have passed, nothing is done that can't be undone: no note, no request to forget, no flag, no fixed line and no goodbye.
 - **A few words silence him, as his name does** (the owner, 29 Dec 2026, for a first version): nothing but "stop", "stop it", "stop talking", "halt", "wait", "hold on", "quiet", "be quiet" or one of the household's goodbyes, with or without "Robin" and "please", and also said more than once. They come to `Mind.at_once` as soon as they're known, also in the middle of a story.
   - **What only stops his wheels doesn't silence him,** such as "don't go", "stay here" or "don't move". A frightened child who says that would lose the answer that comforts them. It has a longer list, in `wheels.py`.
-  - **His own words don't silence him.** The interface doesn't cut him off for a word that's in what he's saying just then, because it may have heard his own voice. So "quiet", as an answer to "loud or quiet?", gets one. Only an answer that nobody had heard any of yet is dropped even so.
+  - **His own words don't silence him.** The interface doesn't cut him off for a word that's in what he's saying just then, because it may have heard his own voice. So "quiet", as an answer to "loud or quiet?", gets one. Only an answer that nobody had heard any of yet is dropped even so. Between two sentences there's nothing to cut off, and it silences him all the same.
   - **Said again straight away, it's still only that:** "Stop!", and then "Stop!".
   - **After a stop or "be quiet" he says nothing at all,** and stays awake. No Claude is asked, and it's in the record like any turn. With his next words he's told that somebody silenced him. A goodbye ends the conversation as always.
-  - **If somebody may be in trouble, he still says where to go,** whatever word silenced him, unless he has just said it, and all of it was heard. Also if a goodbye has ended that conversation: he asks the record.
+  - **If somebody may be in trouble, he still says where to go,** whatever word silenced him: "Somebody in trouble", above, has the rule.
   - **Once he's leaving,** because the time is up or an adult has turned him off, nothing cuts off his last words, and "stop" still stops his wheels. Called by name he does stop, because that's the interface's.
   - **If he wasn't speaking or thinking of an answer,** "stop" is a word like any other, and Claude answers it.
   - `CUTS_OFF` in `mind.py` turns that off. Then such words wait until he has finished, but his wheels still stop at once.
-- **What wasn't meant for him he lets pass,** with `let_it_pass`. Only he judges that so far. The Mac's own evidence is order 41's. It's in the record for the adults, and in his mind for that conversation, but never in his notes, and he can't look it up. If the second look says that somebody is in trouble, he says where to go all the same, however late that's known, unless somebody has spoken since. A look that failed counts only if somebody was in trouble already, or he'd say it to a television each time that the Wi-Fi stalls.
+- **What wasn't meant for him he lets pass,** with `let_it_pass`. Only he judges that so far. The Mac's own evidence is order 41's. It's in the record for the adults, and in his mind for that conversation, but never in his notes, and he can't look it up. If the second look says that somebody is in trouble, he says where to go all the same, however late that's known. Whoever speaks next doesn't wait for that look. One that failed doesn't count, or he'd say it to a television each time that the Wi-Fi stalls.
 - **What his voice can't say he says another way, once.** Figures are said in a few plain forms (order 39), and a sentence with any other is refused. Claude is told so and goes on from there. If that's refused too, it's as if the check had stopped it. The word that was refused is in the log, and it's the only thing of his that is, or nobody could mend it.
 - **The time in the record is to his first sound,** as they heard it.
 - **He looks at what nobody has judged, takes notes and dreams all the time,** and not only once he's called.
@@ -733,7 +739,7 @@ Both lights show throughout, because both the ears and an eye are open.
 - **The program remembers what he's mentioned:** a new one is offered to him once, when somebody next talks to him, and again only if it gets worse: broken, and not only suspected, or it now stops him from doing something. Asked how he is, he gets the whole list, with `whats_wrong`. In the other turns he's told only how many there are.
 - **It counts once they've heard some of that answer,** whether or not he chose to speak of it. Not while somebody may be in trouble, nor in his first hello.
 - **Gone from the list for a day** (*guess*), it's new if it comes back. So a loose plug isn't news each time.
-- **What he can't say himself, the phones hear:** if he can't hear or can't speak, as with everything on his USB sockets gone, one message for that body at once, at whatever time, and then one a day while it lasts, but those never in quiet hours. What has broken since the last message is news at once, but not within an hour of it (*guess*), because a loose plug comes and goes. Not in the first 2 minutes (*guess*), and never for what's only suspected.
+- **What he can't say himself, the phones hear:** if he can't hear or can't speak, as with everything on his USB sockets gone, one message for that body at once, at whatever time, and then one a day while it lasts, but those never in quiet hours. Each message remembers what it was about. What none of the last 2 days (*guess*) was about is news at once, and a loose plug that comes and goes only once a day. Not in the first 2 minutes (*guess*), and never for what's only suspected.
 
 ## His battery
 
@@ -1286,7 +1292,8 @@ are in the public stand-in, invented; the real ones are private.
 | `agent/sabotage.py`, `noticed.json` | Breaks each of the mind's rules, to test the tests. `test/sabotaging.py` says how. Which test noticed each the last time, written by each run: that one is tried first, and the rest if it doesn't notice |
 | `src/robin/agent/private.py` | Loads and refuses the private folder |
 | `src/robin/agent/mind.py`, `check.py` | The conversation. The check |
-| `src/robin/agent/second_look.py`, `passes.py` | Is somebody in trouble? Has he passed? |
+| `src/robin/agent/second_look.py`, `trouble.py` | Is somebody in trouble? Who still has to hear where to find help? |
+| `src/robin/agent/passes.py` | Has he passed? |
 | `src/robin/agent/turns.py`, `who.py` | Was it meant for him, *not built*. What a label of who's there is worth |
 | `src/robin/agent/battery.py`, `ailments.py` | What he says and is told of his battery, and of what's wrong with him |
 | `src/robin/agent/sight.py` | What he sees, and the one place where a picture goes to Claude |

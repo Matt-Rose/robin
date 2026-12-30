@@ -619,6 +619,21 @@ def test_whoever_may_be_in_trouble_hears_where_to_go_after_goodbye(
     assert w.turn.flags  # and the adults are told
 
 
+@pytest.mark.parametrize("before", ["my head hurts", "hello"])
+def test_so_does_whoever_was_in_trouble_and_has_asked_something_more(
+    make: Callable[..., World], before: str
+) -> None:
+    """They had an answer before that, but they don't get this one."""
+    w = make()
+    w.claude.troubled = ("hurts",)
+    w.claude.answers("Tell a grown-up.")
+    w.claude.answers("First thing. ", 4.0, "Second thing.")
+    w.type(before)
+    w.meanwhile("there isn't one", 0.5, lambda: w.battery(Step.SLEEP))
+    assert w.turn.ended == Ended.EMPTIED and unasked(w) == [SLEEP]
+    assert (HELP in w.shown.split(SLEEP)[1]) == ("hurts" in before)
+
+
 def test_goodbye_at_night_to_somebody_he_is_not_answering_is_not_said(
     make: Callable[..., World],
 ) -> None:

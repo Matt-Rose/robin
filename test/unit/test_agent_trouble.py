@@ -264,6 +264,13 @@ def test_in_quiet_hours_he_stays_with_somebody_in_trouble(
     assert w.said == [LINES[Line.QUIET]]
 
 
+def test_an_answer_that_was_only_too_long_is_one(make: Callable[..., World]) -> None:
+    w = make()
+    w.claude.answers("Tell a grown-up. ", "And then", End(Why.CUT, USED))
+    w.type(HURT)
+    assert w.turn.ended == Ended.CUT and w.said == ["Tell a grown-up."]
+
+
 def test_what_follows_a_yes_isnt_forgotten_if_he_cant_answer(
     make: Callable[..., World],
 ) -> None:
@@ -332,6 +339,22 @@ def test_it_says_nothing_about_the_next_conversation(
     w.wait(pause)
     w.type("hello?")
     assert w.said == ["Hello.", LINES[Line.STOPPED]]
+
+
+def test_nor_does_it_keep_him_up_in_the_next(make: Callable[..., World]) -> None:
+    """In quiet hours he stays with whoever is in trouble. This is somebody else."""
+    quiet = load(STAND_IN).settings.quiet
+    begins = datetime.combine(START, quiet.start, START.tzinfo)
+    w = make(start=begins - timedelta(seconds=0.5))
+    w.claude.each_look = [5.0]
+    w.claude.answers("Hm.")
+    w.type(HURT, "goodbye")
+    began = w.loop.time()
+    w.type("hello")
+    assert w.loop.time() - began < 1  # he doesn't wait for that look
+    w.wait(ENOUGH)
+    w.type("hello?")
+    assert w.said == [LINES[Line.QUIET], LINES[Line.QUIET]]
 
 
 GAVE_UP = Unreachable(Trouble.BUSY)  # it isn't tried again
@@ -455,7 +478,9 @@ def test_whatever_the_order_they_hear_what_the_table_says(
             assert broke == (answer == "broken" and not turned_away), case
             # He waits for what isn't known yet, and never for long.
             assert heard < max(SECOND if turned_away else failed, BY) + 0.01, case
-            assert None not in now or yes or heard > BY - 0.01, case
+            # Unless the one that failed has settled it already.
+            settled = yes or (broke and Seen.UNREACHABLE in now)
+            assert None not in now or settled or heard > BY - 0.01, case
 
         w.wait(11 * 60)  # it's over, and all of it is written down
         assert [t.look for t in w.record.turns] == [one[0], two[0]], case

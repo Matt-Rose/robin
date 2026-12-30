@@ -3,6 +3,7 @@
 the program was sure of them both times, and it has noticed nobody else. When that ends,
 he loses it again."""
 
+import asyncio
 import json
 from collections.abc import Callable, Iterator, Sequence
 from datetime import timedelta
@@ -16,9 +17,11 @@ from robin.agent import memory, read
 from robin.agent.flags import NOTED, NOW, TODAY, Flag, Source, Subject
 from robin.agent.mind import TAKEN_BACK
 from robin.agent.models import MIND, Usage
+from robin.agent.private import load
+from robin.agent.prompts import STAND_IN
 from robin.agent.store import Matters, NewNote, Part, Seen, Settled, Store, Sure, Wanted
 from robin.agent.who import SURE
-from robin.between import ADULT, CERTAIN, CHILD, PERSON, Speaker
+from robin.between import ADULT, CERTAIN, CHILD, PERSON, Line, Said, Speaker
 
 DAY = timedelta(days=1)
 LOOK, HIM = Source.LOOK, Source.HIM
@@ -309,6 +312,32 @@ def test_he_loses_it_when_he_may_not_be_alone_with_her(
     assert w.sent()["your_last_answer"] == "all of it was heard"
     # And she can ask again.
     assert len(asks(w, TUPPENCE)) == 1
+
+
+@pytest.mark.parametrize("alone", [True, False])
+def test_nor_does_he_answer_what_he_has_lost(
+    make: Callable[..., World], tmp_path: Path, alone: bool
+) -> None:
+    """She was hurt, and had no answer yet. The next answer is one to that as well, but
+    not once he has lost it."""
+    told(tmp_path)
+    w = make()
+    w.claude.troubled = ("hurts",)
+    asks(w, TUPPENCE)
+    w.claude.answers(5.0, "Oh dear.")
+
+    async def cut_off() -> None:
+        turn = asyncio.create_task(w.mind.hear(Said("It hurts.", TUPPENCE)))
+        await asyncio.sleep(1)
+        turn.cancel()
+        await asyncio.wait([turn])
+
+    w.runner.run(cut_off())
+    before = len(w.said)
+    w.who = TUPPENCE if alone else NELL
+    hears(w, "What's up?", "Nothing much.")
+    where = load(STAND_IN).lines[Line.TROUBLE]
+    assert w.said[before:] == ["Nothing much.", *[where] * (not alone)]
 
 
 def test_what_he_loses_no_longer_counts_as_sent(

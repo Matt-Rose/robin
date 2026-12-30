@@ -21,7 +21,7 @@ from robin.agent.mind import CARRY_ON, Cut, Ended
 from robin.agent.prompts import PROMPTS, STAND_IN, load_prompts
 from robin.agent.store import Store
 from robin.agent.wheels import FRESH, GOES, NOWHERE, WHY, HisWheels
-from robin.between import Cant, Going, Legs, Order, Why
+from robin.between import Cant, Going, Legs, Line, Order, Why
 
 SAYS = load_prompts().says
 KITCHEN, PLANT = PLACES
@@ -403,6 +403,22 @@ def test_said_twice_he_still_only_stands_still(
         await h.says_more(whole.removeprefix(first).strip(", "))
         assert legs.to == "" and h.claude.asked == []
         assert h.turn.ended == Ended.HALTED
+
+    goes(tmp_path, f)
+
+
+def test_told_to_stay_by_somebody_who_waits_for_help(tmp_path: Path) -> None:
+    async def f(h: Alone, legs: PretendLegs) -> None:
+        h.claude.troubled = ("hurt",)
+        h.claude.answers(5.0, "Oh dear.")
+        await h.called()
+        legs.go(PLANT)
+        await asyncio.sleep(LOOKS + 3)
+        await h.hears("i am hurt")
+        await asyncio.sleep(1)
+        await h.says("don't move")
+        assert legs.to == "" and h.turn.ended == Ended.HALTED
+        assert h.home.lines[Line.TROUBLE] in h.heard and SAYS["told"] in h.heard
 
     goes(tmp_path, f)
 

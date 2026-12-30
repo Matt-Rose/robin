@@ -349,6 +349,26 @@ class Lives:
 
         self.live(tmp_path, f)
 
+    def test_whoever_speaks_next_doesnt_wait_for_a_look(self, tmp_path: Path) -> None:
+        """At what he has let pass, though he had already said "Hmm"."""
+
+        async def f(h: Lived) -> None:
+            h.claude.each_look = [9.0, 0.3]
+            h.claude.answers(2.0, uses("let_it_pass"))
+            h.claude.answers("Yes.")
+            await h.called()
+            await h.hears("shall we have soup")
+            await h.until(lambda: HUM in h.heard)
+            await asyncio.sleep(1.5)
+            said = h.loop.time()
+            await h.hears("robin are you there")
+            await h.until(lambda: len(h.claude.asked) == 2)
+            assert h.loop.time() - said < 2.5
+            await h.quiet()
+            assert h.but_hum == ["Yes."]
+
+        self.live(tmp_path, f)
+
     # ---- they hadn't finished ----
 
     def test_they_go_on_with_an_answer_begun(self, tmp_path: Path) -> None:
@@ -429,6 +449,12 @@ class Lives:
             h.claude.troubled = ()
             await h.says_more("laughing at that")
             assert h.heard == ["Well done."] and list(h.turn.flags) == []
+            # Nor does anybody hear where to find help for it.
+            h.claude.answers(5.0, "Yes.")
+            await h.hears("shall i tell you")
+            await asyncio.sleep(3)  # or "stop" would be the rest of that
+            await h.says("stop")
+            assert h.but_hum == ["Well done."]
             h.claude.troubled = ("myself",)
             h.claude.answers("Show a grown-up.")
             await h.says("i hurt myself")

@@ -1045,6 +1045,16 @@ class Kept:
 
 
 @dataclass(frozen=True)
+class Earlier:
+    """What came of something that was said, for trouble.py."""
+
+    look: Seen | None
+    ended: str | None
+    raised: bool  # did he tell the adults of it himself?
+    told: bool  # did he say where to find help, then or later?
+
+
+@dataclass(frozen=True)
 class Unasked:
     """Something that he said by himself, when nobody had spoken to him."""
 
@@ -1292,6 +1302,28 @@ class Store:
         values = *values, Subject.UNJUDGED.name
         return self._db.execute(sql, values).fetchone() is not None
 
+    def last_turn(self) -> int:
+        [last] = self._db.execute("SELECT coalesce(max(id), 0) FROM turns").fetchone()
+        return last
+
+    def worries(self, since: datetime, last: int, line: str) -> Sequence[Earlier]:
+        """What was said since then and up to that turn, by an earlier run of the
+        program. How much of it was heard isn't in the record, only what was said."""
+        rows = self._db.execute(
+            "SELECT t.look, t.ended, EXISTS"
+            " (SELECT 1 FROM flags f WHERE f.turn = t.id AND f.source = ?), EXISTS"
+            " (SELECT 1 FROM parts p WHERE p.turn >= t.id AND p.turn <= ?"
+            " AND p.words = ? AND p.stopped IS NULL)"
+            " FROM turns t WHERE t.id <= ? AND unixepoch(t.at) >= unixepoch(?)",
+            (Source.HIM.name, last, line, last, since.isoformat()),
+        )
+        return [
+            Earlier(
+                None if look is None else Seen(look), ended, bool(raised), bool(told)
+            )
+            for look, ended, raised, told in rows
+        ]
+
     # ---- what he says unasked: battery.py and wheels.py ----
 
     def unasked(
@@ -1373,12 +1405,21 @@ class Store:
         sent once for each name, however often it's given."""
         self._message(name, now, words, priority)
 
-    def last_news(self, begins: str) -> datetime | None:
-        """When there was last a message whose name begins like that."""
+    def news_about(
+        self, begins: str, since: datetime
+    ) -> Sequence[tuple[datetime, Sequence[str]]]:
+        """When there were messages whose name begins like that, and what about, the
+        oldest first. Their names end with a list of it."""
         rows = self._db.execute(
-            "SELECT at FROM messages WHERE substr(name, 1, length(?1)) = ?1", (begins,)
+            "SELECT at, name FROM messages WHERE substr(name, 1, length(?1)) = ?1"
+            " AND unixepoch(at) > unixepoch(?2) ORDER BY unixepoch(at), id",
+            (begins, since.isoformat()),
         )
-        return max((datetime.fromisoformat(at) for (at,) in rows), default=None)
+        return [
+            (datetime.fromisoformat(at), json.loads(name[name.index(" [") :]))
+            for at, name in rows
+            if " [" in name
+        ]
 
     def _message(
         self,

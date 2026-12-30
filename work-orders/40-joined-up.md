@@ -185,6 +185,16 @@ Say "Hello Robin" to the fake body, talk with him, and see him look at things. T
 - **Deaf again the same day, a phone hears of it,** but not within an hour of the last message. The hour is a guess.
 - **A turn that was asked twice** gets its real price in the record too, once the unused answer has ended.
 
+**Eight more after a third review** (the planner, 30 Dec 2026). They replace what the eleven say of the same things.
+
+- **One rule for who still has to hear where to find help,** in `trouble.py`, asked at the end of every turn, however it ended. It takes values and gives back yes or no, and `test_agent_who_waits.py` tries it as a table. `agent/README.md`, "Somebody in trouble", has it in words. It puts right "don't move" from somebody in trouble, a yes that came while he waited for another look, a lost answer that letting it pass made up for, and a television's failed look.
+    - *Settled here:* "an answer to it" is one to all that Claude had in mind of that conversation, or the line would follow a good answer whenever somebody had gone on before he spoke.
+    - *And so:* once they've heard all of an answer, a "stop" to the next story brings no line, and nor does a goodbye. If he then loses an answer in the same conversation, it does, as in the table.
+    - *And also asked before his last words,* and of what was said in the 10 minutes before the program was started again.
+- **"Be quiet" between two sentences silences him too.** `Said.cut_off`, after order 75, will say it better.
+- **Whoever speaks next doesn't wait** for the look at something that he let pass, also if he had said "Hmm".
+- **Each message to the phones remembers which faults it was about.** One that no message has named is news at once, also if it was there before but too young, or only suspected. One that a message has named comes again once a day, and never in quiet hours.
+
 ## Outcome
 
 **Built, and tried with the real Claude.** `pixi run agent-live` starts all of him, and another program can too (`run_him` in `joined.py`). A whole conversation passes with a pretend body and Claude, and with the real Claude and made-up speech: called, spoken to, answered aloud, a picture looked at, and asleep again. `agent/README.md`, "In his body", says what's built and what isn't.

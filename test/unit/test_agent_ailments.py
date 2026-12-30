@@ -267,29 +267,61 @@ def test_broken_again_much_later_a_phone_hears_at_once(tmp_path: Path) -> None:
     alone(tmp_path, f, start=START.replace(hour=22, minute=30))
 
 
-def test_mended_and_deaf_again_the_same_day_a_phone_hears(tmp_path: Path) -> None:
+MIC = replace(USB, part="microphones", cannot="hear", seen="Nothing comes from them")
+
+
+def test_what_no_message_was_about_is_news_at_once(tmp_path: Path) -> None:
+    """Also if it was there already, and too young for the last one, or only suspected.
+    And at night."""
+
     async def f(h: Alone) -> None:
-        h.senses.faults = [replace(USB, since=h.now())]
+        usb = replace(USB, since=h.now())
+        young = replace(MIC, since=h.now() + timedelta(seconds=60))
+        h.senses.faults = [usb]
+        await asyncio.sleep(61)
+        h.senses.faults = [usb, young]
+        await asyncio.sleep(61)
+        [one] = messages(h)
+        assert "microphones" not in one
+        await asyncio.sleep(121)
+        assert len(messages(h)) == 2 and "microphones" in messages(h)[-1]
+        head = replace(MIC, part="head", sure=Sure.SUSPECTED, since=h.now())
+        h.senses.faults = [usb, young, head]
         await asyncio.sleep(3600)
-        h.senses.faults = []
-        await asyncio.sleep(2 * 3600)
-        h.senses.faults = [replace(USB, since=h.now())]
-        await asyncio.sleep(LASTS.total_seconds() + 61)
         assert len(messages(h)) == 2
+        h.senses.faults = [usb, young, replace(head, sure=Sure.BROKEN)]
+        await asyncio.sleep(61)
+        assert len(messages(h)) == 3
         await asyncio.sleep(3 * 3600)
-        assert len(messages(h)) == 2
+        assert len(messages(h)) == 3
 
-    alone(tmp_path, f)
+    alone(tmp_path, f, start=START.replace(hour=22, minute=30))
 
 
-def test_a_loose_plug_isnt_news_each_time(tmp_path: Path) -> None:
+@pytest.mark.parametrize("hour", [9, 22])
+def test_a_loose_plug_rings_once_a_day_and_never_at_night(
+    tmp_path: Path, hour: int
+) -> None:
     async def f(h: Alone) -> None:
-        for _ in range(6):  # in an hour and a half
+        each: list[int] = []
+        for _ in range(4 * 30):  # for 30 hours
             h.senses.faults = [replace(USB, since=h.now())]
             await asyncio.sleep(600)
             h.senses.faults = []
             await asyncio.sleep(300)
-        assert len(messages(h)) == 2
+            each.append(len(messages(h)))
+        assert each[4 * 23] == 1 and each[4 * 25] == (2 if hour == 9 else 1)
+
+    alone(tmp_path, f, start=START.replace(hour=hour))
+
+
+def test_each_body_has_messages_of_its_own(tmp_path: Path) -> None:
+    async def f(h: Alone) -> None:
+        h.senses.faults = [replace(USB, since=h.now())]
+        await asyncio.sleep(3600)
+        h.senses.faults += [replace(USB, body="robin-2", since=h.now())]
+        await asyncio.sleep(3600)
+        assert len(messages(h)) == 2 and "robin-2" in messages(h)[-1]
 
     alone(tmp_path, f)
 

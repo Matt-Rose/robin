@@ -261,6 +261,17 @@ def test_if_a_flag_was_all_of_his_answer_they_hear_where_to_go(
     assert w.sent()["said_for_you"]
 
 
+def test_with_a_flag_of_his_own_he_goes_on_after_a_stop(
+    make: Callable[..., World],
+) -> None:
+    """As if the look had said yes."""
+    w = make()
+    w.claude.judge = fails("horrid")
+    w.claude.answers("[tell the adults now: hurt] Oh, horrid. Ring somebody.")
+    w.type("hello")
+    assert w.said == ["Ring somebody.", HOME.lines[Line.TROUBLE]]
+
+
 def test_his_flag_counts_though_his_answer_is_never_heard(
     make: Callable[..., World],
 ) -> None:

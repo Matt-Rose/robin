@@ -12,6 +12,7 @@ Pi and the interface have found.
 if it has got worse. Design: agent/README.md, "What he says is wrong with him".
 """
 
+import json
 import re
 from collections.abc import Callable, Mapping, Sequence
 from datetime import datetime, timedelta
@@ -25,9 +26,6 @@ OVER = timedelta(days=1)
 BROKEN = "broken"  # robin.body.faults.Sure
 LASTS = timedelta(minutes=2)  # before a phone hears of it: a loose plug isn't news
 DAILY = timedelta(days=1)  # and then again, but not at night
-# What broke since the last message is news at once, but not sooner than this after it:
-# a loose plug comes and goes. A guess
-HOURLY = timedelta(hours=1)
 # After so long without a message it isn't "again". A quiet night never makes it that.
 ANEW = timedelta(days=2)
 NOTHING = "Nothing is wrong with you, as far as anybody knows."
@@ -95,8 +93,9 @@ class HisFaults:
     def for_phones(self) -> Sequence[tuple[str, str]]:
         """A name and the words, for each body that can't hear or can't speak, however
         many of its parts have gone: at once, and then every day until it's mended, but
-        those not in quiet hours. Ask every minute: that's also how he knows when
-        something has gone off the list."""
+        those not in quiet hours. It goes by which of them each message was about, so
+        one that comes and goes is only news once a day. Ask every minute: that's also
+        how he knows when something has gone off the list."""
         wrong, now = self._wrong(), self._now()
         self._store.mentioned(now, now - OVER, wrong)  # which of them have gone?
         mute = [
@@ -107,16 +106,20 @@ class HisFaults:
         found: list[tuple[str, str]] = []
         for body in sorted({f.body for f in mute}):
             name = f"{body} can't say what's wrong"
-            last = self._store.last_news(name)
-            ago = ANEW if last is None else now - last
             some = sorted((f for f in mute if f.body == body), key=_key)
-            new = last is None or any(f.since > last for f in some)
-            again = ago >= DAILY and not self._quiet.now(now.time())
-            if not (ago >= ANEW or again or (new and ago >= HOURLY)):
+            told: dict[str, datetime] = {}  # when there was last a message about each
+            for at, about in self._store.news_about(name, now - ANEW):
+                told |= dict.fromkeys(about, at)
+            by_day = not self._quiet.now(now.time())
+            if not any(
+                _where(f) not in told or (by_day and now - told[_where(f)] >= DAILY)
+                for f in some
+            ):
                 continue
             says = [f"{_where(f)}: {f.seen}. He can't {f.cannot}" for f in some]
             words = f"Something is wrong with {body}. {'; '.join(says)}."
-            found.append((f"{name} {now.isoformat()}", words))
+            about = json.dumps([_where(f) for f in some])
+            found.append((f"{name} {now.isoformat()} {about}", words))
         return found
 
     def _plain(self, f: Fault) -> Mapping[str, str]:
