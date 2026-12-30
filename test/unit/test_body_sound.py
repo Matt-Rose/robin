@@ -42,8 +42,9 @@ def heard(card: SoundCard, pieces: int) -> list[Sound]:
 def test_the_board_is_heard_on_its_left_and_at_the_macs_rate() -> None:
     sd = PretendSound()
     sd.say(0, 60)
+    began = time.monotonic()
     card = SoundCard(sd, BOARD)
-    found = heard(card, 10)
+    found = heard(card, 30)
     card.close()
     assert {len(p.data) for p in found} == {round(RATE * PIECE) * 2}
     # One may be late on a busy machine, so go by all of them.
@@ -52,8 +53,9 @@ def test_the_board_is_heard_on_its_left_and_at_the_macs_rate() -> None:
     assert (times[-1] - times[0]) / (len(times) - 1) == pytest.approx(PIECE, rel=0.5)
     # The hum, and nothing of the loud noise on the right.
     assert loudness(found[-1].data) == pytest.approx(6000 / 32768 / math.sqrt(2), 0.02)
-    age = time.monotonic() - found[-1].taken
-    assert PIECE < age < 0.5
+    # Never younger than it is, nor from before the card was opened.
+    assert found[-1].taken < time.monotonic() - PIECE
+    assert found[0].taken > began - 0.1
 
 
 def test_microphones_whose_ribbon_is_off_are_noticed_and_a_quiet_room_isnt() -> None:

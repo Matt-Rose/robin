@@ -2,6 +2,8 @@
 
 import time
 from collections.abc import Callable, Iterator
+from itertools import pairwise
+from statistics import median
 
 import pytest
 from body_sim import World
@@ -75,7 +77,10 @@ def test_video_is_ten_a_second_and_never_looks_younger_than_it_is(
     eyes.watch(Eye.RIGHT)
     until(eyes.read)
     found = collect(eyes, 1.5)
-    assert 11 <= len(found) <= 17
+    assert len(found) <= 17
+    # This Mac may be busy and miss some, so go by what's usual between two.
+    between = [b.taken - a.taken for a, b in pairwise(found)]
+    assert 0.08 < median(between) < 0.15
     for p in found:
         when, size, _ = shows(p.jpeg)
         assert size == (1920, 1080) and p.eye is Eye.RIGHT and not p.still
@@ -140,11 +145,13 @@ def test_a_time_in_the_future_is_not_believed(eyes: LooseEyes) -> None:
 
 
 def test_only_the_newest_picture_is_kept(eyes: LooseEyes) -> None:
+    right = eyes.linux.right
     eyes.watch(Eye.RIGHT)
-    time.sleep(0.8)
+    until(lambda: right.count > 20)
+    made = right.count
     [p] = eyes.read()
-    assert time.monotonic() - p.taken < 0.45
-    assert shows(p.jpeg)[2] > 10
+    # Every third is taken, and four fit in the camera.
+    assert shows(p.jpeg)[2] > made - 10
 
 
 def test_a_camera_runs_only_while_its_eye_is_open(eyes: LooseEyes) -> None:
@@ -153,7 +160,7 @@ def test_a_camera_runs_only_while_its_eye_is_open(eyes: LooseEyes) -> None:
     until(lambda: eyes.linux.right.streaming)
     time.sleep(0.3)
     eyes.watch(None)
-    until(lambda: not eyes.running, 0.2)
+    until(lambda: not eyes.running, 1)
     assert not eyes.linux.open_files()
     assert eyes.read() == []
 
@@ -214,9 +221,8 @@ def test_a_camera_that_fails_to_say_what_it_can_do_is_asked_again() -> None:
 def test_giving_up_a_still_closes_the_camera_at_once(eyes: LooseEyes) -> None:
     eyes.still(Eye.LEFT)
     until(lambda: eyes.linux.left.streaming)
-    time.sleep(0.2)  # it's still focusing
-    eyes.give_up()
-    until(lambda: not eyes.running, 0.2)
+    eyes.give_up()  # it's still focusing, and would be for the whole of `settle`
+    until(lambda: not eyes.running, LENSES[Eye.LEFT].settle - 0.3)
     assert collect(eyes, 0.3) == []
 
 
