@@ -3,16 +3,18 @@ somebody says: a word for stopping, "be quiet", or one of the household's goodby
 was what they said nothing but a stop for his wheels?
 
     hush = HisSilence(wheels.stopped_by, goodbyes)
-    hush.at_once("Stop!", answer)    # as soon as it's known. Is he to fall silent?
-    hush.cut_off()                   # somebody stopped his voice. Was it with that?
-    hush.obeys(said, answer, at_it)  # the same words, as a Said. Did they silence him?
-    hush.made_of(said, half)         # and the Order that his turn goes by
+    hush.at_once("Stop!", busy)    # as soon as it's known. Is he to fall silent?
+    hush.cut_off()                 # somebody stopped his voice. Was it with that?
+    hush.obeys(said, busy)         # the same words, as a Said. Did they silence him?
+    hush.made_of(said, half)       # and the Order that his turn goes by
 
 So each sentence comes twice: `at_once` while he may still be talking, and `obeys` once
-it's their turn. `answer` is the one that he's thinking of or giving just then, and
-`at_it` says whether more of it may come. If they go on with a sentence, all of it comes
-again, and `half` is what was made of the first of it. That only holds if there's still
-nothing more to it: "Stop." and then "I'm hurt" is never silence.
+it's their turn. `busy`: is there anything to silence just then? If they go on with a
+sentence, all of it comes again, and `half` is what was made of the first of it. That
+only holds if there's still nothing more to it: "Stop." and then "I'm hurt" is never
+silence.
+
+Whether it was his own voice is the interface's to say, in `Said.cut_off`.
 
 What only stops his wheels, such as "don't go", doesn't silence him: it may be a
 frightened child who says it. wheels.py has those words. Design: agent/README.md, "A few
@@ -23,7 +25,6 @@ import re
 from collections import deque
 from collections.abc import Callable, Collection
 from dataclasses import dataclass, field
-from typing import Protocol
 
 from robin.agent.wheels import HIS_NAME, only_stops
 from robin.between import Said
@@ -39,15 +40,6 @@ SILENCE = (
 )
 
 
-class Answer(Protocol):
-    """One of his, to something that somebody said."""
-
-    @property
-    def unheard(self) -> bool:
-        """Has nobody heard any of it, as far as he knows by now?"""
-        ...
-
-
 @dataclass(frozen=True)
 class Order:
     """What somebody told him to do, if that's all there is to what they said."""
@@ -55,26 +47,17 @@ class Order:
     halted: bool = False  # it stopped his wheels
     silenced: bool = False  # it silenced him
 
+    def __or__(self, other: Order) -> Order:
+        return Order(self.halted or other.halted, self.silenced or other.silenced)
+
 
 @dataclass
 class _AtOnce:
     """What came of a sentence there and then, before it was anybody's turn."""
 
     words: str = field(repr=False)
-    halted: bool  # his wheels, and there's nothing else in it to answer
     cuts: bool  # him off, if the interface agrees: it may have been his own voice
-    answer: Answer | None = field(repr=False)  # that he was thinking of, or giving
-    cut: bool = False  # has it cut off anything that he was saying?
-    # Or did it come between two sentences? He's still at that answer when they're given
-    # to him. If they hadn't cut him off, they'd have waited until he had finished.
-    gap: bool = False
-
-    @property
-    def silenced(self) -> bool:
-        """Was there anything to silence, and was it? An answer that nobody had heard
-        any of is dropped, whoever's voice it was."""
-        unheard = self.answer is not None and self.answer.unheard
-        return self.cuts and (self.cut or self.gap or unheard)
+    order: Order  # if it wasn't, and there was nothing more to it
 
 
 class HisSilence:
@@ -90,12 +73,12 @@ class HisSilence:
         self._at_once: deque[_AtOnce] = deque(maxlen=20)
         self._obeyed: tuple[Said, Order] | None = None
 
-    def at_once(self, words: str, answer: Answer | None) -> bool:
+    def at_once(self, words: str, busy: bool) -> bool:
         """If it stops his wheels, they have stopped before this returns. Is he to fall
         silent too?"""
         going, only = self._stops(words)
         cuts = CUTS_OFF and self._silences(words)
-        self._at_once.append(_AtOnce(words, going and only, cuts, answer))
+        self._at_once.append(_AtOnce(words, cuts, Order(going and only, busy)))
         return cuts
 
     def _silences(self, words: str) -> bool:
@@ -104,46 +87,34 @@ class HisSilence:
     def cut_off(self) -> bool:
         """Something that he was saying has been cut off, by his name or by words like
         these. The Said for those comes after this. Was it with them?"""
-        by = [x for x in self._at_once if x.cuts]
-        for x in by:
-            x.cut = True
-        return bool(by)
+        return any(x.cuts for x in self._at_once)
 
-    def obeys(self, said: Said, answer: Answer | None, at_it: bool) -> bool:
+    def obeys(self, said: Said, busy: bool) -> bool:
         """The same words again, before anything else is done with them. They stop his
         wheels only once: somebody may have sent him on since. Did they silence him?"""
         if said.words not in [x.words for x in self._at_once]:
-            self.at_once(said.words, answer)
-        for x in self._at_once:
-            x.gap = at_it and x.answer is not None and x.answer is answer
-        halted = silenced = False
+            self.at_once(said.words, busy)
+        order = Order()
         while (one := self._at_once.popleft()).words != said.words:
             # Said twice, and the interface has put them together: "Stop! Stop!"
             if f"{_plain(said.words)} ".startswith(f"{_plain(one.words)} "):
-                halted |= one.halted
-                silenced |= one.silenced
-        first = self._still(said.words, Order(halted, silenced))
-        order = Order(one.halted or first.halted, one.silenced or first.silenced)
+                order |= one.order
+        order = self._holds(order | one.order, said)
         self._obeyed = said, order
         return order.silenced
 
-    def _still(self, words: str, first: Order) -> Order:
-        """If the first half did that, does it still hold for all of it?"""
-        only = self._silences(words)
-        return Order(
-            halted=first.halted and (only or only_stops(words)),
-            silenced=first.silenced and only,
-        )
+    def _holds(self, order: Order, said: Said) -> Order:
+        """What was made of the first of it, or of each half: is that all there is to
+        what they said, and was it them?"""
+        only = self._silences(said.words) or only_stops(said.words)
+        return Order(order.halted and only, order.silenced and said.cut_off)
 
     def made_of(self, said: Said, half: Order | None) -> Order:
         """What `obeys` made of it, and of the half of it that he had heard before."""
-        order = Order()
+        order = Order() if half is None else self._holds(half, said)
         if self._obeyed is not None and self._obeyed[0] is said:
-            order = self._obeyed[1]
-        if half is None:
-            return order
-        first = self._still(said.words, half)
-        return Order(order.halted or first.halted, order.silenced or first.silenced)
+            order |= self._obeyed[1]
+        return order
 
 
 def is_goodbye(words: str, goodbye: Collection[str]) -> bool:

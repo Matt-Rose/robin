@@ -266,11 +266,6 @@ class Turn:
     order: Order = Order()  # was it nothing but a word for stopping?
 
     @property
-    def unheard(self) -> bool:
-        """Has nobody heard any of it, as far as he knows by now?"""
-        return all(x.heard in (None, Heard.NOT) for x in self.handed)
-
-    @property
     def dollars(self) -> float:
         return self.bill.dollars + (self.half.dollars if self.half else 0)
 
@@ -802,18 +797,16 @@ class Mind:
         known, and later as a Said. If it stops his wheels, they have stopped before
         this returns. Is he to fall silent too? No Claude is asked, and it doesn't
         matter who said it."""
-        return self._hush.at_once(words, self._answer_now())
+        return self._hush.at_once(words, self._busy())
 
     def obeys(self, said: Said) -> bool:
         """The same words again, before anything else is done with them. Did they
         silence him?"""
-        at_it = self._turn is not None
-        return self._hush.obeys(said, self._answer_now(), at_it)
+        return self._hush.obeys(said, self._busy())
 
-    def _answer_now(self) -> Turn | None:
-        """The one that he's thinking of, or that his mouth still has some of."""
-        saying = (x.turn for x in reversed(self._out) if x.turn is not None)
-        return self._turn or next(saying, None)
+    def _busy(self) -> bool:
+        """Is he thinking of an answer, or has his mouth still anything to say?"""
+        return self._turn is not None or bool(self._out)
 
     def went(self, going: Going) -> None:
         """For each Going of his legs. What he says of it comes within WISHES."""

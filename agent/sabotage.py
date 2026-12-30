@@ -7241,8 +7241,8 @@ SABOTAGE: list[Rule] = [
     (
         "whatever stops him is only a stop",
         HUSH,
-        "_AtOnce(words, going and only, cuts, answer)",
-        "_AtOnce(words, going, cuts, answer)",
+        "Order(going and only, busy)",
+        "Order(going, busy)",
     ),
     (
         "the mind has no rule for what's said while he speaks",
@@ -7520,38 +7520,38 @@ SABOTAGE: list[Rule] = [
     (
         "a word of his own silences him",
         HUSH,
-        "self.cuts and (self.cut or self.gap or unheard)",
-        "self.cuts",
+        "order.silenced and said.cut_off",
+        "order.silenced",
     ),
     (
         "a word silences nothing but an answer that nobody heard",
-        HUSH,
-        "(self.cut or self.gap or unheard)",
-        "unheard",
+        MIND,
+        "self._turn is not None or bool(self._out)",
+        "self._turn is not None and self._turn.first is None",
     ),
     (
         "thinking of an answer, he isn't silenced",
-        HUSH,
-        "(self.cut or self.gap or unheard)",
-        "self.cut",
+        MIND,
+        "self._turn is not None or bool(self._out)",
+        "bool(self._out)",
     ),
     (
         "they said it twice, and the first is forgotten",
         HUSH,
-        "return Order(order.halted or first.halted, order.silenced or first.silenced)",
-        "return order",
+        "order = Order() if half is None else self._holds(half, said)",
+        "order = Order()",
     ),
     (
         "silenced, whatever they went on to say",
         HUSH,
-        "silenced=first.silenced and only",
-        "silenced=first.silenced",
+        "Order(order.halted and only, order.silenced and said.cut_off)",
+        "order",
     ),
     (
         "told to stop, whatever they went on to say",
         HUSH,
-        "halted=first.halted and (only or only_stops(words))",
-        "halted=first.halted",
+        "Order(order.halted and only, ",
+        "Order(order.halted, ",
     ),
     (
         "what one of them said is taken for what the next did",
@@ -7560,10 +7560,28 @@ SABOTAGE: list[Rule] = [
         "self._obeyed is not None",
     ),
     (
+        "with nothing to silence, a stop gets no answer",
+        MIND,
+        "self._turn is not None or bool(self._out)",
+        "True",
+    ),
+    (
+        "he goes by whether he's busy when they get their turn",
+        HUSH,
+        "order = self._holds(order | one.order, said)",
+        "order = self._holds(order | Order(one.order.halted, busy), said)",
+    ),
+    (
+        "whatever was said just before it counts as its beginning",
+        HUSH,
+        'f"{_plain(said.words)} ".startswith(f"{_plain(one.words)} ")',
+        "True",
+    ),
+    (
         "he gets both as one, and the first is forgotten",
         HUSH,
-        "                silenced |= one.silenced\n",
-        "",
+        "                order |= one.order\n",
+        "                pass\n",
     ),
     (
         "said twice, nobody has judged it",
@@ -7592,9 +7610,9 @@ SABOTAGE: list[Rule] = [
     # ---- who still has to hear where to find help ----
     (
         "between two sentences nothing silences him",
-        HUSH,
-        "(self.cut or self.gap or unheard)",
-        "(self.cut or unheard)",
+        MIND,
+        "self._turn is not None or bool(self._out)",
+        "bool(self._out) or (self._turn is not None and self._turn.first is None)",
     ),
     (
         "one that helped them before is enough, though he's lost now",
