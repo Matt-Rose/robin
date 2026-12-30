@@ -56,6 +56,7 @@ Done in simulation, 29 Dec 2026. `PUSHING`: over 0.4 A at either motor for 0.4 s
 - **What it can't notice** is in the README, "Known gaps" 6: on a floor as slippery as a grip of 0.2, his wheels slide first.
 - The room in the simulator pushes back now, with 5 N for each mm, unless `push_back` is 0.
 - The status has both currents, `motor_ma`, so the link is version 7: the Pico and the Pi have to be updated together.
-- Passed: `check`, the slow safety tests, `emulate`, the firmware build, and the breakages of this rule.
+- Passed before it was pushed: the slow safety tests, `emulate`, the firmware build, and the breakages of this rule.
+- **Correction, 30 Dec 2026:** this said that `check` had passed too. The one before the commit ran out of its 10 minutes and let it through. `check` first passed with this in it two hours later, at 23:12 UTC, with nothing to mend. All 481 breakages were caught as well.
 
 ## Verdict
