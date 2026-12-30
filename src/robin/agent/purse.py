@@ -35,6 +35,7 @@ class Bill:
     def __init__(self, number: int, held: float) -> None:
         self.number, self.held = number, held
         self.dollars = 0.0
+        self.settled = False  # is the turn over?
 
     def begin(self, most: float) -> None:
         self.dollars += most
@@ -103,6 +104,15 @@ class Purse:
         finally:
             self._store.settle(bill.number, bill.dollars)
             self.spent += bill.dollars - bill.held
+            bill.settled = True
+
+    def knows(self, bill: Bill, most: float, dollars: float) -> None:
+        """What something on it has cost, also if that's only known once the turn is
+        over."""
+        bill.know(most, dollars)
+        if bill.settled:
+            self._store.settle(bill.number, bill.dollars)
+            self.spent += dollars - most
 
     def more(self, bill: Bill, dollars: float) -> bool:
         """The turn needs more than was held for it. Is there room?"""

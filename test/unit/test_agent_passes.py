@@ -160,7 +160,8 @@ NOT_LIMITS = {
     *("mind.FIRST", "mind.NEXT", "mind.SILENT", "mind.SOON", "mind.READY"),
     *("mind.REST", "mind.TRIES", "mind.NOTE_TRIES", "mind.WAY_TRIES"),
     *("mind.AGAIN", "mind.WRITING", "mind.WAIT", "mind.WISHES"),
-    *("mind.HUM", "mind.PHONES", "mind.ALOUD", "mind.ENOUGH"),
+    *("mind.HUM", "mind.PHONES", "mind.ALOUD", "mind.ENOUGH", "mind.CUTS_OFF"),
+    "mind.AGAIN_AFTER",
     # Only in his body, whose own fingerprint has it.
     "mind.BODY_LIMITS",
     *("memory.WRITING", "memory.AT_A_TIME"),

@@ -145,12 +145,17 @@ Say "Hello Robin" to the fake body, talk with him, and see him look at things. T
 13. **His light counts each model by itself,** and shows the worst. *Settled here:* a failure counts for 10 minutes (*guess*), or a model that's asked only at night would keep the light on all day.
 14. **What he let pass isn't in his notes,** and so he can't look it up either. It stays in the record.
 15. **The last picture goes** once nobody can carry on with that conversation, and not only when somebody next speaks.
-16. **`Senses.at_once`:** below, and in a commit of its own.
+16. **`Senses.at_once`,** as the owner has settled it since (the planner's message of 29 Dec 2026): he's silenced by nothing but a word for stopping, "be quiet" or one of the household's goodbyes, each with or without "Robin". Any word for stopping stops his wheels there and then, whatever else is said with it, and "be quiet" doesn't. After a stop or "be quiet" that only silenced him he says nothing, and stays awake. Where to go in trouble is still said. `CUTS_OFF` in `mind.py` is the constant.
+    - *Settled here:* "only silenced" means that he was speaking, or thinking of an answer. Otherwise "stop" and "be quiet" go to Claude, as before.
+    - *Settled here:* the words of `wheels.py` for "nothing but a stop" are used as they were, so "stop right there, please" silences him too. "Stop talking" and "be quiet, please" don't.
+    - *Settled here:* `is_goodbye` takes a goodbye with or without his name, so typing "bye bye Robin" ends a conversation as well.
 
 **Another, after the delay was measured** (the planner, 29 Dec 2026). He misses 3.0 s by far: `agent/README.md`, "Delay". The mends come first, then `at_once`, then this:
 
-- **Find why Claude's first sentence comes 0.6 s later in his body** than when he's typed to.
+- **Find why Claude's first sentence comes 0.6 s later in his body** than when he's typed to. *Found:* it doesn't. It was Claude at that hour: `agent/README.md`, "Delay".
 - **A second try for his answer:** if nothing has come after a set time, the same is asked again, and whichever speaks first counts. Only before the first piece of an answer, and a tool is only ever used from the one that won. Both are paid for, the cancelled one at its worst, and there's no second try without room for it. At most one for each request, and none once Claude has said that it's overloaded or limits him. What goes back next time is the winner's, and his light counts it as one call.
+    - *Changed, and the planner agreed:* the one that isn't used is read to its end and thrown away, not cancelled. At its worst it would count about 4 cents instead of about 0.3, and some 25 of those a day would use up a small cap and silence him. At most one is ever open, for 20 s at most.
+    - *Settled here, by the planner's rule:* after 2.0 s, not 1.5: the latest that keeps most of the gain. The table is in "Delay".
 - **Then 40 exchanges again,** on a quiet Mac, when the planner has arranged one. "Hmm" and Sonnet stay as they are.
 
 ## Outcome

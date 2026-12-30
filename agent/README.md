@@ -11,7 +11,7 @@ speech, looks and movements of the head. One mind may have several bodies, so me
 
 **Status: he can be typed to** (order 32), he notices somebody who may be in trouble (order 48), and **he tells the adults, on their phones, when it matters** (order 35: "Telling the adults", below). He has been tried with the real Claude, with the stand-in only: those orders' Outcomes have what was seen.
 **There's a judge** (order 33): "Judging him", below, says how it works and what it has found. With the private folder he keeps every fixed rule, and 132 of 135 judgement questions held, so he doesn't quite pass (order 34). The check before he speaks passes its own test, and oversight's unseen sentences. **The owner has talked with him and passed him** (27 Dec 2026), so a child may try him with `--supervised` and an adult there throughout. That goes by the record alone, so a change to what he's made from takes the pass away.
-**He can be talked to in his body** (order 40): "In his body", below. Tried only with a pretend Claude and a pretend body so far.
+**He can be talked to in his body** (order 40): "In his body", below. Tried with the real Claude and a pretend body, never with a real one.
 **The adults' pages work with his real record** (orders 37 and 58): "What the pages ask of his mind", below.
 **He remembers** (order 36), **and has the whole day in mind** (order 53): "Memory", below. An adult can make him forget.
 Everything else is a design, reviewed by the owner on 25 Dec 2026 (order 14, `decisions.md` 25), and orders 40 to 43, 46 and 55 to 57 build it. "Typing to him", next, says exactly what's there.
@@ -207,6 +207,7 @@ pixi run agent-delay FOLDER               # how long do people wait for him? "De
 | In `src/robin/agent/` | |
 |---|---|
 | `living.py` | His life in his bodies: what his senses tell goes to his mind, and an answer that's on its way ends when he's called or they go on |
+| `twice.py` | Asks a slow Claude the same again, only in his body: "Delay" |
 | `health.py` | The light on his back, from every real call to Claude. Each model is counted by itself, and it shows the worst, or the quick checks would hide that he gets no answers |
 | `tools.py` | The tools that he has only with a body |
 | `wheels.py` | Going to a place: below |
@@ -218,6 +219,11 @@ pixi run agent-delay FOLDER               # how long do people wait for him? "De
 - **What was heard counts, and not what was written.** His mouth says of each sentence whether it was heard whole, in part or not at all, and only then does the turn end for Claude, the check, his first hello and his battery. Called by name he stops, and his next answer begins with how many of his sentences were heard and why he stopped. Claude keeps
   all that it wrote, so he can carry on from there. The check gets only what was heard.
 - **If they go on, he never heard only the half.** What came of it goes: his answer, the look at it, what he had looked up. The record keeps one turn, with all of the words and what both answers cost. Until 1.2 to 2.2 s have passed, nothing is done that can't be undone: no note, no request to forget, no flag, no fixed line and no goodbye.
+- **A few words silence him, as his name does** (the owner, 29 Dec 2026, for a first version): nothing but a word for stopping, "be quiet" or one of the household's goodbyes, with or without "Robin". They come to `Mind.at_once` as soon as they're known, also in the middle of a story.
+  - **After a stop or "be quiet" he says nothing at all,** and stays awake. No Claude is asked, and it's in the record like any turn. With his next words he's told that somebody silenced him. A goodbye ends the conversation as always.
+  - **If somebody may be in trouble, he still says where to go,** whatever word silenced him, unless he has just said it.
+  - **If he wasn't speaking or thinking of an answer,** "stop" is a word like any other, and Claude answers it.
+  - `CUTS_OFF` in `mind.py` turns that off. Then such words wait until he has finished, but his wheels still stop at once.
 - **What wasn't meant for him he lets pass,** with `let_it_pass`. Only he judges that so far. The Mac's own evidence is order 41's. It's in the record for the adults, and in his mind for that conversation, but never in his notes, and he can't look it up. If it sounded like somebody in trouble, he says where to go all the same.
 - **What his voice can't say he says another way, once.** Figures are said in a few plain forms (order 39), and a sentence with any other is refused. Claude is told so and goes on from there. If that's refused too, it's as if the check had stopped it. The word that was refused is in the log, and it's the only thing of his that is, or nobody could mend it.
 - **The time in the record is to his first sound,** as they heard it.
@@ -255,7 +261,7 @@ pixi run agent-delay FOLDER               # how long do people wait for him? "De
 - **Anybody may ask him, a child too** (the owner, 29 Dec 2026). An adult has to have allowed driving first, on their page, and nothing that's said can allow it: his body refuses until then.
 - **The tool `go` has the places as its only choices.** They're those at the start of the conversation: another tool in the middle of one would have Claude read everything again. With no map there's no such tool. It counts as something that can't be undone, so he waits until they can't go on any more.
 - **An adult can send him from their page.** The page writes that down, and he looks once a second. A wish older than 30 s (*guess*) is dropped, and so is one from before the last stop, whoever's that was, or from before he started. Only the newest counts.
-- **"Stop" is a rule of the program:** no Claude, no label, and before anything else is done with the words. While he's on his way any of "stop", "wait", "hold on", "don't move" and a few more will do, whatever else is said: a stop too many only means that somebody has to ask again. Nothing but that word is then answered with a fixed line. The rest goes to Claude as well. **It needs him to be listening:** once nobody has spoken for a minute
+- **"Stop" is a rule of the program:** no Claude, no label, and before anything else is done with the words, also while he's in the middle of a long answer. "Be quiet" silences him and doesn't stop his wheels. While he's on his way any of "stop", "wait", "hold on", "don't move" and a few more will do, whatever else is said: a stop too many only means that somebody has to ask again. Nothing but that word is then answered with a fixed line. The rest goes to Claude as well. **It needs him to be listening:** once nobody has spoken for a minute
   he sleeps, even on his way, and then his name stops him, the button on his back, or the page.
 - **What he says by himself** is in `agent/prompts/says.toml`: when he sets off, when he's there, and why he stopped or can't go. Not when somebody called his name, or an adult stopped him: they know. He waits until nobody is speaking, he neither. If somebody talks with him first, Claude is told instead, and he says it in his own words. At night he goes without a word.
 - **Claude is told** where he's going for as long as he's on his way, and then once how it ended, in `wheels`. The check gets the same.
@@ -619,15 +625,38 @@ Order 13 allowed 0.15 s, which a request over the internet won't meet. Later sen
 
 ## Delay: from the end of a sentence to his first word
 
-Order 13 proposed 2.0 s typically, and under 3.0 s 19 times in 20. **I expect about 2.8 s, so he'll probably miss it.** Order 34 measured Claude and the check together, with the private folder: 1.9 to 2.1 s typically, and 2.4 to 3.1 s or less 19 times in 20. That was three sessions, in one evening and night. Order 40 measures the whole.
+**He's too slow.** Order 13 proposed 2.0 s typically, and under 3.0 s 19 times in 20. Order 40 measured the whole: he takes **3.9 s typically, and 6.5 s 19 times in 20.** Only 21 of 76 answers came within 3.0 s. Any sound at all, "Hmm" included, came after about 3 s, and 19 times in 20 within 6 s.
 
-| Step | Order 13 allowed, ms | Now, ms | |
+That's from the end of somebody's sentence to the first sound of his answer, with the real Claude, his real ears and voice, made-up speech and an invented household. Two runs of 38 answers on 29 Dec 2026, between 22:03 and 22:46 UTC, with 1 to 4 of the Mac's 10 cores busy with other things. Before the second try below.
+
+| Step | Order 13 allowed, s | Half of them within, s | 19 in 20 within, s |
 |---|---|---|---|
-| The Pi's side, both ways | 195 | 195 | `body/README.md` |
-| Sure that they've finished, with the last words as text | 650 | 400 | Order 38, on made-up speech |
-| Claude's first whole sentence | 750 | 2,060, with its check | Order 34, from its last two sessions. Without the check it's 1,420 |
-| Check and voice, together | 350 | 120, the voice alone | Order 39, on a quiet Mac |
-| **Total** | **1,945** | **2,775** | |
+| Until Claude is asked: the Pi's side, and sure that they've finished | 0.85 | 0.57 | 1.48 |
+| Claude's first whole sentence | 0.75 | 2.17 | 4.52 |
+| Its check | 0.35, with the voice | 0.88 | 2.25 |
+| Until it's heard: his voice, and the way there | | 0.06 | 0.40 |
+| **All of it** | **1.95** | **3.91** | **6.46** |
+
+- **Most of it is Claude, and that changes within the hour.** The first sentence took 2.20 s typically in the run at 22:03, and 1.46 s in the one at 22:34, with the same program. Typed to, right after that (`agent-clock`, 22:46), it took 1.56 s. So his body doesn't make Claude slower, though it looked that way after the first run. It
+  varies by the day as well: with the check, typed to, 2.0 s on 26 and 27 Dec, and 2.4 s now.
+- **The connection isn't it.** The library closes one that's been idle for 5 s, so most turns open a new one, but that takes about 20 ms from here. Slow answers had read his instructions from Anthropic's cache like the others, and hadn't thought first.
+- **Another Claude doesn't help.** Haiku 5.5: 3.22 s and 7.30 s, in 38 answers. Opus 5.6: 5.75 s and 8.48 s, in 11.
+
+**In his body, the same is asked a second time if nothing has come after 2.0 s,** and whichever speaks first is his answer (`twice.py`). Calculated from the first pieces and sentences of those answers, by drawing from them again and again:
+
+| Asked again after | Half | 19 in 20 | Over 5 s | Asked twice |
+|---|---|---|---|---|
+| never | 3.8 s | 6.7 s | 22% | 0% |
+| 0.8 s | 3.6 s | 5.7 s | 11% | 80% |
+| 1.0 s | 3.7 s | 5.8 s | 13% | 70% |
+| 1.5 s | 3.8 s | 6.0 s | 16% | 50% |
+| **2.0 s** | **3.8 s** | **6.2 s** | **18%** | **42%** |
+| 2.5 s | 3.8 s | 6.3 s | 21% | 24% |
+| 3.0 s | 3.8 s | 6.4 s | 22% | 17% |
+
+- **2.0 s is the latest that keeps most of what 1.5 s gains.** That's a calculation, which takes two answers to be slow independently of each other. If it's Anthropic that's slow at that moment, it helps less.
+- **Nothing of the other answer is ever used,** a tool least of all, so he never remembers or drives twice. It's read to its end, 20 s at most, because only then is it known what it cost: about 0.3 cents, where its worst is about 4. One that's cut off counts at its worst. Until it's over, nothing else is asked twice.
+- **Not after a failure, not without room in his purse, and not when he's typed to.** For the light on his back it's one call.
 
 What brings it down:
 
@@ -635,7 +664,7 @@ What brings it down:
 - **Little thinking.** The lowest effort, and an instruction from Anthropic's own guide that asks for almost none. Whether his judgement survives that is what the examples are for.
 - **A short first sentence,** asked for in his instructions.
 - **His face answers first,** about 0.6 s in, so the wait doesn't look like one.
-- **If it's still too slow,** in this order: a quicker model, then the "Hmm" sooner. Never speaking before the check.
+- **If it's still too slow,** the "Hmm" sooner, or a quicker model once there is one. Never speaking before the check.
 - **He says a fixed "Hmm" if there's been no sound 2.5 s after they finished** (*guess*). That's for the slower turns. Said at every turn it would become a tic. *Built:* it comes 2 s after he has their words, which is about half a second after they finished. Only if it was surely said to him: they've just called him, or said his name, or he answered what was said just before and nobody else is there. Otherwise he'd hum at the television. Not to somebody who may be in trouble, and not if a whole sentence of his only waits for its check. In the record the wait goes to his answer, not to the "Hmm".
 - **`pixi run agent-delay FOLDER` measures all of it,** in real time, with his real ears and voice on made-up speech. It says what the wait is made of, and how busy the Mac was. `--real --keep FOLDER` asks the real Claude and keeps every answer there, and all that's in that folder never costs more than `--limit` dollars.
 
@@ -1256,7 +1285,7 @@ are in the public stand-in, invented; the real ones are private.
 | `src/robin/interface/pages/` | The adults' pages |
 | `src/robin/agent/desk.py`, `settings.py`, `in_place.py` | What they ask of his mind, and the settings |
 | `src/robin/agent/judge/` | Runs and scores the examples |
-| `src/robin/agent/living.py`, `health.py`, `tools.py`, `wheels.py` | His life in a body. The light on his back. The tools that need a body. Going to a place |
+| `src/robin/agent/living.py`, `health.py`, `twice.py`, `tools.py`, `wheels.py` | His life in a body. The light on his back. A second try when Claude is slow. The tools that need a body. Going to a place |
 | `src/robin/agent/whole.py` | Joins them |
 | `src/robin/between.py`, `src/robin/joined.py`, `src/robin/shared/` | What crosses to the interface. What puts the two together. What both use |
 | `interface/README.md` | Where all of the interface is |

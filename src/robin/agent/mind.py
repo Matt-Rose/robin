@@ -13,7 +13,14 @@ import asyncio
 import json
 import re
 from collections import Counter, deque
-from collections.abc import Awaitable, Callable, Collection, Mapping, Sequence
+from collections.abc import (
+    AsyncGenerator,
+    Awaitable,
+    Callable,
+    Collection,
+    Mapping,
+    Sequence,
+)
 from contextlib import aclosing
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
@@ -61,7 +68,8 @@ from robin.agent.second_look import EARLIER, Look, SecondLook
 from robin.agent.sight import ENOUGH, Sight
 from robin.agent.store import NOT_HIS, Note, Part, Seen, Store
 from robin.agent.tools import LIMITS as BODY_LIMITS, go_to
-from robin.agent.wheels import HisWheels, Untold
+from robin.agent.twice import Spare
+from robin.agent.wheels import HisWheels, Untold, only_stops
 from robin.agent.who import (
     Spoke,
     all_one,
@@ -113,12 +121,19 @@ PHONES = 60.0  # s between two looks at whether there's something that he can't 
 # s from having their words to a "Hmm", if there's nothing else to say yet. They stopped
 # speaking half a second before that. A guess
 HUM = 2.0
+# s without a word of his answer before Claude is asked the same again. Later saves less
+# waiting, and sooner asks twice more often: the table in agent/README.md, "Delay".
+AGAIN_AFTER = 2.0
 # Of his last answer, once he has lost what was only for one person.
 TAKEN_BACK = (
     "what you were talking about has been left out here. It was only for whoever you "
     "were alone with, and the program isn't sure that you still are. Don't bring it "
     "up, and don't say that there was anything"
 )
+# May a few words silence him in the middle of an answer, as his name does? Decided by
+# the owner for a first version, and it may be refined. His wheels stop either way.
+CUTS_OFF = True
+QUIET = "be quiet"
 NEW = "you've never talked with whoever this is"  # of somebody he hasn't met
 
 
@@ -141,17 +156,20 @@ class Ended(StrEnum):
     INTERRUPTED = "interrupted"
     EMPTIED = "his battery was empty"
     HALTED = "he was told to stop, and did"
+    HUSHED = "he was told to be quiet, and was"
 
 
 class Cut(StrEnum):
     """Why he left his answer, as he's told it."""
 
     CALLED = "somebody called your name, so you stopped to listen"
+    HUSHED = "somebody told you to stop, or said goodbye, so you did"
     THEY_SPOKE = "they said something else before you'd begun"
     WENT = "you were switched off, or lost your connection, before it was over"
     VOICE = "your voice wasn't working just then"
 
 
+type Twice = Callable[[Request, Spare], AsyncGenerator[str | End]]
 type Outcome = tuple[Ended, Line | None, Then]  # and what he says about it
 # A sentence, what he'd have said before it, and its check, if it has any words.
 type Piece = tuple[Sentence, Sequence[str], asyncio.Task[Verdict] | None]
@@ -170,6 +188,16 @@ class Used(StrEnum):
     ASK_ABOUT_PICTURE = "ask_about_picture"
     WHATS_WRONG = "whats_wrong"
     UNKNOWN = "unknown"
+
+
+@dataclass(frozen=True)
+class AtOnce:
+    """What came of a sentence there and then, before it was anybody's turn."""
+
+    words: str = field(repr=False)
+    halted: bool  # his wheels, and there's nothing else in it to answer
+    cuts: bool  # him off, if he's speaking
+    silenced: bool  # and there was something to silence
 
 
 @dataclass
@@ -299,11 +327,14 @@ class Mind:
         legs: Legs | None = None,
         looking: str = "",  # for whoever looks at a picture for him
         tools: Sequence[Mapping[str, Any]] = TOOLS,  # without those for his legs
+        twice: Twice | None = None,  # None: a slow Claude isn't asked again
     ) -> None:
         self._home, self._system, self._claude = home, system, claude
         self._check, self._say, self._store = check, mouth, store
         self._purse, self._log, self._now = purse, log, now
         self._second, self._supervised = second, supervised
+        self._twice = twice
+        self._unused: set[asyncio.Task[None]] = set()  # answers that came second
         self._new, self._model = new, model
         self._notes, self._memory = notes, Memory(store, now, meaning, log.crash)
         self._ways = ways
@@ -323,6 +354,10 @@ class Mind:
         self._wheels = HisWheels(legs, store, now)
         self.sight = Sight(senses, claude, looking, now)
         self._faults = HisFaults(senses, store, now, home.settings.quiet)
+        # What `at_once` made of each sentence, until it comes as a Said, and then of
+        # that one.
+        self._at_once: deque[AtOnce] = deque(maxlen=20)
+        self._obeyed: tuple[Said, AtOnce] | None = None
         self._called = False  # by name, and nobody has said anything since
         self._answered = False  # what was said last
         # What his mouth has, in order, until it has said what became of each.
@@ -522,8 +557,8 @@ class Mind:
         self._stop_if_leaving()  # he may have said goodbye just before
         ended: Ended = Ended.INTERRUPTED
         try:
-            halted = said.number and said.number == self._halted
-            outcome = _HALTED if halted else self._by_rule(heard)
+            obeyed = self._obeyed and self._obeyed[0] is said and self._obeyed[1]
+            outcome = self._by_rule(heard, obeyed or None)
             if outcome is None:
                 if was is None:
                     self._store.looking(number)
@@ -544,6 +579,8 @@ class Mind:
                 lost = (await self._known(turn))[0] is not Seen.NO
             if line is not None or lost:
                 await self._instead(turn, line)
+            if obeyed and obeyed.silenced and turn.look is None:
+                await self._still_in_trouble(turn)
             self._cut_off = None
             if turn.trouble is not None:
                 self._say.trouble(turn.trouble)
@@ -677,12 +714,16 @@ class Mind:
             self._met = self._met_before  # those pages are gone too
             looked.only_for, self._last = None, TAKEN_BACK
 
-    def _by_rule(self, heard: str) -> Outcome | None:
+    def _by_rule(self, heard: str, obeyed: AtOnce | None) -> Outcome | None:
         """What needs no Claude, and no second look."""
+        if obeyed and obeyed.halted:
+            return _HALTED
         if not re.search(r"\w", heard):
             return Ended.NOTHING, None, Then.AWAKE
         if is_goodbye(heard, self._home.settings.goodbye):
             return Ended.LEFT, Line.GOODBYE, Then.OVER
+        if obeyed and obeyed.silenced:
+            return _HUSHED
         return None
 
     # ---- his battery ----
@@ -750,12 +791,30 @@ class Mind:
 
     # ---- where he goes ----
 
-    def obeys(self, said: Said) -> None:
-        """If that stops him, he has stopped before this returns. No Claude is asked,
-        and it doesn't matter who said it. Tell him of everything that's said at once,
-        and `hear` when he can."""
-        stopped, only = self._wheels.stopped_by(said.words)
-        self._halted = said.number if stopped and only else None
+    def at_once(self, words: str) -> bool:
+        """The rule for `Senses.at_once`: every sentence comes here as soon as it's
+        known, and later as a Said. If it stops his wheels, they have stopped before
+        this returns. Is he to fall silent too? No Claude is asked, and it doesn't
+        matter who said it."""
+        going, only = self._wheels.stopped_by(words)
+        cuts = CUTS_OFF and (
+            only_stops(words)
+            or _unnamed(words) == QUIET
+            or is_goodbye(words, self._home.settings.goodbye)
+        )
+        silenced = cuts and (self._turn is not None or bool(self._out))
+        self._at_once.append(AtOnce(words, going and only, cuts, silenced))
+        return cuts
+
+    def obeys(self, said: Said) -> bool:
+        """The same words again, before anything else is done with them. They stop his
+        wheels only once: somebody may have sent him on since. Did they silence him?"""
+        if said.words not in [x.words for x in self._at_once]:
+            self.at_once(said.words)
+        while (one := self._at_once.popleft()).words != said.words:
+            pass
+        self._obeyed = said, one
+        return one.silenced
 
     def went(self, going: Going) -> None:
         """For each Going of his legs. What he says of it comes within WISHES."""
@@ -1143,6 +1202,17 @@ class Mind:
             self._line(Line.TROUBLE, turn)
             self._sent_for_help = True
 
+    async def _still_in_trouble(self, turn: Turn) -> None:
+        """Somebody silenced him, in the middle of what may have been help. Whatever
+        word that was, they hear where to go, but not if he has just said it."""
+        if self._sent_for_help:
+            return
+        [*seen] = await _seen(turn.began + SOON, self._looks[-1:])
+        if self._worried or any(s is not Seen.NO for s in seen):
+            await self._surely()
+            self._line(Line.TROUBLE, turn)
+            self._sent_for_help = True
+
     async def _known(self, turn: Turn) -> tuple[Seen | None, bool]:
         """What was seen in these words, and may anybody be in trouble? The only place
         that waits for a second look, and never for long. One that isn't known by then
@@ -1321,12 +1391,17 @@ class Mind:
         there's no answer, or no more of it is wanted."""
         messages = (*self._sent, message, *turn.tools)
         request = Request(self._model, self._system, messages, tools=self._tools)
+        asked: list[bool] = []  # a second time, if the first says nothing for a while
         for last in (False, True):
             turn.bill.begin(most)
             begun = False
+            if self._twice is None or last:
+                stream = self._claude.stream(request)
+            else:
+                stream = self._twice(request, self._spare(turn, most, asked))
             sentences = Sentences(self._home.looks)
             try:
-                async with aclosing(self._claude.stream(request)) as answer:
+                async with aclosing(stream) as answer:
                     async for x in answer:
                         begun = True
                         if isinstance(x, End):
@@ -1344,7 +1419,7 @@ class Mind:
             except Unreachable as e:
                 turn.bill.know(most, most * e.billed)
                 self._log.note(Event.TROUBLE, why=e.trouble)
-                once_more = e.again and not begun and not last
+                once_more = e.again and not (begun or last or any(asked))
                 if not once_more or not self._purse.more(turn.bill, most):
                     turn.trouble = e.trouble
                     return None
@@ -1355,6 +1430,26 @@ class Mind:
                 if sentences.unknown:
                     self._log.note(Event.MARKS, count=sentences.unknown)
         return None
+
+    def _spare(self, turn: Turn, most: float, asked: list[bool]) -> Spare:
+        """For a second try, with the same money at stake again."""
+        bill = turn.bill
+
+        def may() -> bool:
+            if turn.off.done() or not self._purse.more(bill, most):
+                return False
+            bill.begin(most)
+            asked.append(True)
+            self._log.note(Event.ASKED_AGAIN, number=turn.number)
+            return True
+
+        def ended(how: End | Unreachable) -> None:
+            if isinstance(how, End):
+                self._purse.knows(bill, most, cost(self._model, how.usage))
+            else:
+                self._purse.knows(bill, most, most * how.billed)
+
+        return Spare(AGAIN_AFTER, may, ended, self._unused)
 
     def _raised(self, turn: Turn, sentences: Sentences) -> None:
         """What he wants the adults to know, as soon as he has written it, whatever
@@ -1562,6 +1657,8 @@ class Mind:
         one = self._out.popleft()
         one.heard, turn = what.heard, one.turn
         if one.heard is Heard.NOT:
+            if one.sentence == self._check.line(Line.TROUBLE):
+                self._sent_for_help = False
             if one.part is not None:
                 self._store.not_said(one.part, Stop.UNHEARD)
             if one.step is not None:
@@ -1571,7 +1668,8 @@ class Mind:
             self._store.began(turn.number, what.after)
             self._log.note(Event.HEARD, number=turn.number, after=what.after)
         if turn is not None and what.by_name:
-            turn.cut = Cut.CALLED
+            hushed = any(x.cuts for x in self._at_once)  # its Said comes after this
+            turn.cut = Cut.HUSHED if hushed else Cut.CALLED
         elif turn is not None and one.heard is Heard.NOT and self._voiceless:
             turn.cut = turn.cut or Cut.VOICE
         self._settle()
@@ -1719,7 +1817,7 @@ class Mind:
         he may still say by himself is goodbye, and after this nothing."""
         self._closing = True
         begun = self._warming, self._warming_look, self._going_back
-        await _cancelled(*(t for t in begun if t))
+        await _cancelled(*(t for t in begun if t), *self._unused)
         if self._looking:  # each ends by itself, in 10 s at most, and is written down
             await asyncio.wait(self._looking)
         if self._held:  # nobody can go on any more, so these are sure
@@ -1732,6 +1830,7 @@ _STOPPED = Flag(Source.CHECK, NOTED, Subject.STOPPED)
 _DECLINED = Flag(Source.CLAUDE, NOTED, Subject.DECLINED)
 _EMPTIED: Outcome = Ended.EMPTIED, None, Then.ASLEEP
 _HALTED: Outcome = Ended.HALTED, None, Then.AWAKE  # he says so himself
+_HUSHED: Outcome = Ended.HUSHED, None, Then.AWAKE  # and here there's nothing to say
 # What can't be undone once Claude has used it.
 LASTS = Used.REMEMBER, Used.ASK_TO_FORGET, Used.GO, Used.TAKE_PICTURE
 NOT_RIGHT = "That wasn't in the right form, so nothing was done."
@@ -1815,7 +1914,13 @@ def _end(ended: Ended, turn: Turn) -> str:
 
 
 def is_goodbye(words: str, goodbye: Collection[str]) -> bool:
-    return _plain(words) in {_plain(x) for x in goodbye}
+    return _unnamed(words) in {_unnamed(x) for x in goodbye}
+
+
+def _unnamed(words: str) -> str:
+    """The same with or without his name, but for his name alone."""
+    plain = _plain(words)
+    return re.sub(r"^robin | robin$", "", plain)
 
 
 def _plain(words: str) -> str:

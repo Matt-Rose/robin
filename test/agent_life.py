@@ -292,6 +292,31 @@ class Lives:
 
         self.live(tmp_path, f)
 
+    @pytest.mark.parametrize("words", ["stop", "be quiet", "goodbye"])
+    def test_a_few_words_silence_him_in_the_middle(
+        self, tmp_path: Path, words: str
+    ) -> None:
+        async def f(h: Lived) -> None:
+            h.claude.answers(*(f"{x} " for x in STORY * 3))
+            h.claude.answers("Yes.")
+            await h.called()
+            await h.hears("tell me a story")
+            await h.until(lambda: h.began)
+            await asyncio.sleep(1)  # he goes on for another 18 s
+            said = h.loop.time()
+            await h.says(words)
+            assert h.loop.time() - said < 12
+            leaves = words == "goodbye"
+            assert h.heard == [h.home.lines[Line.GOODBYE]] * leaves
+            assert h.asleep == leaves and len(h.claude.asked) == 1
+            await h.called()  # after a goodbye it's another conversation
+            await h.says("are you there")
+            assert h.heard[-1] == "Yes."
+            last = h.sent().get("your_last_answer", "")
+            assert last.endswith("" if leaves else Cut.HUSHED)
+
+        self.live(tmp_path, f)
+
     # ---- they hadn't finished ----
 
     def test_they_go_on_with_an_answer_begun(self, tmp_path: Path) -> None:

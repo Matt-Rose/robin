@@ -20,6 +20,7 @@ from contextlib import aclosing, contextmanager
 
 from robin.agent.claude import Claude, End, Request, Unreachable
 from robin.agent.models import Usage
+from robin.agent.twice import Spare, either
 from robin.between import Health, Trouble
 
 AWHILE = 600.0  # s that a model's failures count. The one who dreams is asked at night
@@ -37,9 +38,18 @@ class Watched:
         self._never = False  # no call can work, whichever model it's for
         self._last: Health | None = None
 
-    async def stream(self, r: Request) -> AsyncGenerator[str | End]:
+    def stream(self, r: Request) -> AsyncGenerator[str | End]:
+        return self._watched(r, self._claude.stream(r))
+
+    def twice(self, r: Request, spare: Spare) -> AsyncGenerator[str | End]:
+        """Asked again if it's slow: twice.py. For the light it's one call."""
+        return self._watched(r, either(lambda: self._claude.stream(r), spare))
+
+    async def _watched(
+        self, r: Request, stream: AsyncGenerator[str | End]
+    ) -> AsyncGenerator[str | End]:
         with self._watching(r) as heard:
-            async with aclosing(self._claude.stream(r)) as answer:
+            async with aclosing(stream) as answer:
                 async for x in answer:
                     heard()
                     if isinstance(x, End):

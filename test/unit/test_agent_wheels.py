@@ -10,13 +10,14 @@ from typing import Any
 import agent_legs
 import pytest
 from agent_legs import LOOKS, PLACES, TAKES, PretendLegs
+from agent_life import STORY
 from agent_sim import START, uses
 from clockwork import run
 from crossing import ALegs, AWalk
 from test_agent_living import Alone, alone
 
 from robin.agent.desk import RealDesk
-from robin.agent.mind import CARRY_ON, Ended
+from robin.agent.mind import CARRY_ON, Cut, Ended
 from robin.agent.prompts import PROMPTS, STAND_IN, load_prompts
 from robin.agent.store import Store
 from robin.agent.wheels import FRESH, GOES, NOWHERE, WHY, HisWheels
@@ -73,15 +74,16 @@ def test_he_goes_and_says_so_himself(tmp_path: Path) -> None:
         h.claude.answers("Right, off I go.")
         await h.called()
         await h.says("robin go to the kitchen")
-        assert legs.asked == [KITCHEN] and h.heard == ["Right, off I go."]
+        assert legs.asked == [KITCHEN] and h.but_hum == ["Right, off I go."]
         [got] = h.claude.asked[-1].messages[-1]["content"]
         assert got["content"] == GOES and "is_error" not in got
         await asyncio.sleep(LOOKS)
-        assert h.heard[1:] == [SAYS["off"]]
+        assert h.but_hum[1:] == [SAYS["off"]]
         await asyncio.sleep(TAKES + 2)
-        assert h.heard[2:] == [SAYS["there"]]
+        assert h.but_hum[2:] == [SAYS["there"]]
         # It's nobody's turn, and it's in the record all the same.
-        assert [x.words for x in h.record.unasked] == [SAYS["off"], SAYS["there"]]
+        unasked = [x.words for x in h.record.unasked]
+        assert unasked[-2:] == [SAYS["off"], SAYS["there"]]
         assert "kitchen" not in h.logged and h.logged.count(" went ") == 2
 
     goes(tmp_path, f)
@@ -146,7 +148,7 @@ def test_if_he_cant_hes_told_why(tmp_path: Path, why: Why) -> None:
         told = h.claude.checked[-1]["his_wheels"]
         assert told == {"to": KITCHEN, "how": got["content"]}
         await asyncio.sleep(60)
-        assert h.heard == ["I can't just now."]
+        assert h.but_hum == ["I can't just now."]
 
     goes(tmp_path, f)
 
@@ -362,6 +364,70 @@ def test_he_stops_in_the_middle_of_an_answer(tmp_path: Path) -> None:
         await asyncio.sleep(2)
         await h.says("stop")
         assert legs.to == "" and h.heard == [SAYS["off"], SAYS["told"]]
+
+    goes(tmp_path, f)
+
+
+def test_stop_reaches_his_wheels_in_the_middle_of_a_long_answer(tmp_path: Path) -> None:
+    async def f(h: Alone, legs: PretendLegs) -> None:
+        h.claude.answers(*(f"{x} " for x in STORY * 3))
+        h.claude.answers("Yes.")
+        await h.called()
+        legs.go(PLANT)
+        await asyncio.sleep(LOOKS + 3)
+        await h.hears("tell me a story")
+        await h.until(lambda: len(h.began) > 2)
+        said = h.loop.time()
+        await h.hears("stop")
+        assert legs.to == "" and h.loop.time() - said < 0.1
+        await h.quiet()
+        assert h.heard == [SAYS["off"], STORY[0], SAYS["told"]]
+        assert h.turn.ended == Ended.HALTED and len(h.claude.asked) == 1
+        await h.says("are you there")
+        assert str(h.sent()["your_last_answer"]).endswith(Cut.HUSHED)
+
+    goes(tmp_path, f)
+
+
+def test_with_other_words_around_it_he_stands_still_and_finishes(
+    tmp_path: Path,
+) -> None:
+    """And then they get an answer. By then somebody may have sent him on, and the same
+    words don't stop him again."""
+
+    async def f(h: Alone, legs: PretendLegs) -> None:
+        h.claude.answers(*(f"{x} " for x in STORY))
+        h.claude.answers("Then I'll stay here.")
+        await h.called()
+        legs.go(PLANT)
+        await asyncio.sleep(LOOKS + 3)
+        await h.hears("tell me a story")
+        await h.until(lambda: len(h.began) > 1)
+        saying = asyncio.create_task(h.senses.hears("no, stay there, Nell is asleep"))
+        await asyncio.sleep(0.01)
+        assert legs.to == ""
+        await asyncio.sleep(0.1)
+        h.store.wish(h.now(), KITCHEN)  # from the page
+        await saying
+        assert h.heard[1:] == STORY
+        await h.until(lambda: len(h.claude.asked) == 2)
+        assert legs.to == KITCHEN
+        await h.quiet()
+        assert "Then I'll stay here." in h.heard
+
+    goes(tmp_path, f)
+
+
+def test_be_quiet_doesnt_stop_his_wheels(tmp_path: Path) -> None:
+    async def f(h: Alone, legs: PretendLegs) -> None:
+        h.claude.answers(*(f"{x} " for x in STORY))
+        await h.called()
+        legs.go(PLANT)
+        await asyncio.sleep(LOOKS + 3)
+        await h.hears("tell me a story")
+        await h.until(lambda: len(h.began) > 1)
+        await h.says("be quiet")
+        assert legs.to == PLANT and h.heard == [SAYS["off"]]
 
     goes(tmp_path, f)
 

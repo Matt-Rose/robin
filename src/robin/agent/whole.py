@@ -111,9 +111,11 @@ def build(
         raise NotYet(why)
     log = Log(folder / "agent.log", clock)
     his = None if embody is None else embody(store, log)
+    twice = None
     if his is not None:
         mouths = his.mouths
-        claude = Watched(claude, partial(_health, his.senses, log))
+        claude = watched = Watched(claude, partial(_health, his.senses, log))
+        twice = watched.twice
     if mouths is None:
         raise ValueError("he needs a mouth")
     check = Check(
@@ -153,6 +155,7 @@ def build(
         legs=None if his is None else his.legs,
         looking=prompts.looking,
         tools=(*TOOLS, *BODY_TOOLS) if bodily else TOOLS,
+        twice=twice,
     )
     return mind, mouth, store, log
 

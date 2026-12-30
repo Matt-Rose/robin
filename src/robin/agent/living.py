@@ -38,6 +38,7 @@ async def live(
     turned him off. What breaks in his mind ends it too, and is raised."""
     life = _Life(mind, mouth, senses)
     try:
+        senses.at_once(mind.at_once)
         await mind.begin()
         async with asyncio.TaskGroup() as g:
             life.group = g
@@ -75,8 +76,8 @@ class _Life:
                     self._senses.stays(True)
                     await self._mind.wake()
                 case Said():
-                    self._mind.obeys(one)
-                    await self._drop(Cut.THEY_SPOKE)
+                    hushed = self._mind.obeys(one)
+                    await self._drop(Cut.HUSHED if hushed else Cut.THEY_SPOKE)
                     if self._leaving:
                         continue
                     assert self.group is not None

@@ -38,6 +38,7 @@ class Event(StrEnum):
     WENT = "went"  # how it goes with his way to a place
     ASIDE = "said_meanwhile"  # "Hmm", or "Let me look"
     PICTURE = "picture"
+    ASKED_AGAIN = "asked_again"  # because Claude was slow
     ENDED = "ended"
     SIGN_IN = "sign_in"  # to the adults' pages
 

@@ -222,6 +222,11 @@ class PretendClaude:
         self.warm_takes = 0.3  # s
         self.asked: list[Request] = []  # of him
         self.asked_at = 0.0  # when he last was, by the loop's clock
+        self._answering: Request | None = None
+        # What comes of the same request while it's still being answered: robin.agent.
+        # twice. With nothing here, nothing ever does.
+        self.second_tries: list[list[Step]] = []
+        self.asked_again: list[Request] = []
         self.warmed: list[Request] = []
         self.checked: list[
             dict[str, Any]
@@ -274,11 +279,16 @@ class PretendClaude:
         self.to_say.append([*steps, *end])
 
     async def stream(self, r: Request) -> AsyncGenerator[str | End]:
-        self.asked.append(r)
-        self.asked_at = asyncio.get_running_loop().time()
+        again = r is self._answering
+        (self.asked_again if again else self.asked).append(r)
+        if not again:
+            self._answering = r
+            self.asked_at = asyncio.get_running_loop().time()
         try:
             await asyncio.sleep(THINKS)
-            for step in self.to_say.pop(0):
+            if again and not self.second_tries:
+                await asyncio.Event().wait()
+            for step in (self.second_tries if again else self.to_say).pop(0):
                 match step:
                     case Unreachable():
                         raise step
@@ -287,6 +297,8 @@ class PretendClaude:
                     case _:
                         yield step
         finally:
+            if not again:
+                self._answering = None
             self.closed += 1
 
     async def _sees(self, r: Request) -> tuple[str, End]:

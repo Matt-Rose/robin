@@ -16,6 +16,7 @@ SIGHT_RULE = "agent/sight.py"
 WHEELS = "agent/wheels.py"
 HEALTH = "agent/health.py"
 LIVING = "agent/living.py"
+TWICE = "agent/twice.py"
 BATTERY = "agent/battery.py"
 CHECK = "agent/check.py"
 WORDS = "agent/words.py"
@@ -443,14 +444,14 @@ SABOTAGE: list[Rule] = [
     (
         "tries again when it can't help",
         MIND,
-        "e.again and not begun and not last",
-        "not begun and not last",
+        "e.again and not (begun or last or any(asked))",
+        "not (begun or last or any(asked))",
     ),
     (
         "tries again after he has begun",
         MIND,
-        "e.again and not begun and not last",
-        "e.again and not last",
+        "not (begun or last or any(asked))",
+        "not (last or any(asked))",
     ),
     ("an answer without end", MIND, "if len(turn.all) == MOST:", "if False:"),
     (
@@ -801,14 +802,14 @@ SABOTAGE: list[Rule] = [
     (
         "trouble isn't sent for help",
         MIND,
-        "            self._line(Line.TROUBLE, turn)\n",
-        "",
+        "        if trouble:\n            self._line(Line.TROUBLE, turn)\n",
+        "        if trouble:\n",
     ),
     (
         "a failed look is a no",
         MIND,
-        "any(s is not Seen.NO for",
-        "any(s is Seen.YES for",
+        "any(s is not Seen.NO for s in [",
+        "any(s is Seen.YES for s in [",
     ),
     (
         "an earlier look isn't waited for",
@@ -859,8 +860,8 @@ SABOTAGE: list[Rule] = [
     (
         "claude isn't told of the line for trouble",
         MIND,
-        "if self._sent_for_help:",
-        "if False:",
+        "if self._sent_for_help:\n            facts",
+        "if False:\n            facts",
     ),
     (
         "claude is told of it for ever",
@@ -5952,7 +5953,10 @@ SABOTAGE: list[Rule] = [
     (
         "they go on, and his answer to the half does too",
         LIVING,
-        "                    await self._drop(Cut.THEY_SPOKE)\n",
+        (
+            "                    await self._drop("
+            "Cut.HUSHED if hushed else Cut.THEY_SPOKE)\n"
+        ),
         "",
     ),
     (
@@ -6161,8 +6165,8 @@ SABOTAGE: list[Rule] = [
     (
         "he isn't told that they called his name",
         MIND,
-        "            turn.cut = Cut.CALLED\n",
-        "            pass\n",
+        "turn.cut = Cut.HUSHED if hushed else Cut.CALLED",
+        "pass",
     ),
     (
         "he isn't told that his voice was unwell",
@@ -6278,8 +6282,8 @@ SABOTAGE: list[Rule] = [
     (
         "no call to claude reaches his light",
         WHOLE,
-        ("        claude = Watched(claude, partial(_health, his.senses, log))\n"),
-        "        pass\n",
+        ("        claude = watched = Watched("),
+        "        watched = Watched(",
     ),
     (
         "the look at half of it is kept",
@@ -6447,8 +6451,8 @@ SABOTAGE: list[Rule] = [
     (
         "any word with stop in it stops him",
         WHEELS,
-        "        if self._legs is None or not _STOP.search(plain):",
-        '        if self._legs is None or "stop" not in plain:',
+        "        if self._legs is None or not _STOP.search(_plain(words)):",
+        '        if self._legs is None or "stop" not in _plain(words):',
     ),
     (
         "he can't tell a stop in other letters",
@@ -6459,7 +6463,7 @@ SABOTAGE: list[Rule] = [
     (
         "a stop that says more is answered with a line",
         WHEELS,
-        "going, only = bool(self._to), _ONLY.fullmatch(plain) is not None",
+        "going, only = bool(self._to), only_stops(words)",
         "going, only = bool(self._to), True",
     ),
     (
@@ -6549,20 +6553,14 @@ SABOTAGE: list[Rule] = [
     (
         "he's never told of a stop before Claude",
         LIVING,
-        "                    self._mind.obeys(one)\n",
-        "",
+        "                    hushed = self._mind.obeys(one)\n",
+        "                    hushed = False\n",
     ),
     (
         "a bare stop goes to claude too",
         MIND,
-        "            outcome = _HALTED if halted else self._by_rule(heard)\n",
-        "            outcome = self._by_rule(heard)\n",
-    ),
-    (
-        "whatever is said after a stop is a stop",
-        MIND,
-        "        self._halted = said.number if stopped and only else None\n",
-        ("        self._halted = said.number if stopped or only else self._halted\n"),
+        "            return _HALTED\n",
+        "            pass\n",
     ),
     (
         "he says where he is over somebody",
@@ -7207,6 +7205,210 @@ SABOTAGE: list[Rule] = [
         "if over and self.sight.has_one:",
         "if False:",
     ),
+    (
+        "whatever stops him is only a stop",
+        MIND,
+        "AtOnce(words, going and only, cuts, silenced)",
+        "AtOnce(words, going, cuts, silenced)",
+    ),
+    (
+        "the mind has no rule for what's said while he speaks",
+        LIVING,
+        "        senses.at_once(mind.at_once)\n",
+        "",
+    ),
+    ("no word silences him", MIND, "CUTS_OFF = True", "CUTS_OFF = False"),
+    (
+        "silenced whatever the setting says",
+        MIND,
+        "cuts = CUTS_OFF and (",
+        "cuts = True and (",
+    ),
+    (
+        "stop doesn't silence him",
+        MIND,
+        "            only_stops(words)\n            or _unnamed",
+        "            _unnamed",
+    ),
+    (
+        "any word for stopping silences him, whatever else is said",
+        WHEELS,
+        "return bool(_STOP.search(plain) and _ONLY.fullmatch(plain))",
+        "return bool(_STOP.search(plain))",
+    ),
+    (
+        "be quiet doesn't silence him",
+        MIND,
+        "            or _unnamed(words) == QUIET\n",
+        "",
+    ),
+    (
+        "be quiet with more to it silences him",
+        MIND,
+        "_unnamed(words) == QUIET",
+        "QUIET in _unnamed(words)",
+    ),
+    (
+        "goodbye waits until his story is over",
+        MIND,
+        "            or is_goodbye(words, self._home.settings.goodbye)\n",
+        "",
+    ),
+    (
+        "silenced, he asks Claude what to say to that",
+        MIND,
+        "        if obeyed and obeyed.silenced:\n            return _HUSHED\n",
+        "",
+    ),
+    (
+        "he isn't told who silenced him",
+        MIND,
+        "turn.cut = Cut.HUSHED if hushed else Cut.CALLED",
+        "turn.cut = Cut.CALLED",
+    ),
+    (
+        "silenced before he began, he isn't told by what",
+        LIVING,
+        "Cut.HUSHED if hushed else Cut.THEY_SPOKE",
+        "Cut.THEY_SPOKE",
+    ),
+    (
+        "the same words stop his wheels twice",
+        MIND,
+        "        if said.words not in [x.words for x in self._at_once]:\n",
+        "        if True:\n",
+    ),
+    (
+        "silenced, he leaves somebody in trouble with nothing",
+        MIND,
+        "                await self._still_in_trouble(turn)\n",
+        "                pass\n",
+    ),
+    (
+        "silenced, and nobody waits to know if they're in trouble",
+        MIND,
+        "if self._worried or any(s is not Seen.NO for s in seen):",
+        "if self._worried:",
+    ),
+    (
+        "nobody heard where to go, and he thinks they did",
+        MIND,
+        "                self._sent_for_help = False\n            if one.part",
+        "                pass\n            if one.part",
+    ),
+    (
+        "only a goodbye without his name is one",
+        MIND,
+        "return _unnamed(words) in {_unnamed(x) for x in goodbye}",
+        "return _plain(words) in {_plain(x) for x in goodbye}",
+    ),
+    # ---- asked a second time ----
+    (
+        "a slow Claude is never asked again",
+        TWICE,
+        "    by: float | None = clock() + spare.after\n",
+        "    by: float | None = None\n",
+    ),
+    (
+        "asked again without asking the money",
+        TWICE,
+        "            if not spare.going and spare.may():\n",
+        "            spare.may()\n            if True:\n",
+    ),
+    (
+        "the first one asked is his answer, however slow",
+        TWICE,
+        "        for x in tries:\n            if x.spoke.done() and",
+        "        for x in tries[:1]:\n            if x.spoke.done() and",
+    ),
+    (
+        "one that breaks is his answer",
+        TWICE,
+        "            if x.spoke.done() and x.spoke.result():\n",
+        "            if x.spoke.done():\n",
+    ),
+    (
+        "what the other one cost is never known",
+        TWICE,
+        "            if other is not his:\n                _reads(other, spare)\n",
+        "            if other is not his:\n                await other.stop()\n",
+    ),
+    (
+        "given up, both go on",
+        TWICE,
+        "        for x in tries:\n            await x.stop()\n",
+        "        pass\n",
+    ),
+    (
+        "a fault while it's asked is a silence",
+        TWICE,
+        "            self._comes(e, False)\n",
+        "            self._comes(None, False)\n",
+    ),
+    (
+        "a third try after two",
+        MIND,
+        "not (begun or last or any(asked))",
+        "not (begun or last)",
+    ),
+    (
+        "a second try after Claude said it was busy",
+        MIND,
+        "if self._twice is None or last:",
+        "if self._twice is None:",
+    ),
+    (
+        "a second try is free",
+        MIND,
+        "            bill.begin(most)\n            asked.append(True)\n",
+        "            asked.append(True)\n",
+    ),
+    (
+        "a second try needs no room for its money",
+        MIND,
+        "if turn.off.done() or not self._purse.more(bill, most):",
+        "if turn.off.done():",
+    ),
+    (
+        "the unused one stays at its worst",
+        MIND,
+        "                self._purse.knows(bill, most, cost(self._model, how.usage))\n",
+        "                pass\n",
+    ),
+    (
+        "when he stops, unused answers are still read",
+        MIND,
+        "*(t for t in begun if t), *self._unused)",
+        "*(t for t in begun if t))",
+    ),
+    (
+        "known after the turn, it's never written down",
+        PURSE,
+        (
+            "        if bill.settled:\n"
+            "            self._store.settle(bill.number, bill.dollars)\n"
+        ),
+        "        if bill.settled:\n            pass\n",
+    ),
+    (
+        "a second try is another call to his light",
+        HEALTH,
+        "self._watched(r, either(lambda: self._claude.stream(r), spare))",
+        "either(lambda: self.stream(r), spare)",
+    ),
+    (
+        "in his body he never asks twice",
+        WHOLE,
+        "twice = watched.twice",
+        "twice = None",
+    ),
+    (
+        "a pile of unused answers is still being read",
+        TWICE,
+        "if not spare.going and spare.may():",
+        "if spare.may():",
+    ),
+    ("an unused answer is read for ever", TWICE, "UNUSED = 20.0", "UNUSED = 2000.0"),
 ]
 
 if __name__ == "__main__":

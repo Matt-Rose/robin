@@ -33,6 +33,18 @@ _ONLY = re.compile(
     r"(?:\W|\b(?:robin|no|now|right|please|there|here|stop|halt|freeze|whoa|wait|hold|"
     r"on|stand|still|stay|put|don't|do|not|move|moving|driving|going|go|come|it|oi|hey)\b)+"
 )
+
+
+def only_stops(words: str) -> bool:
+    """Is that all that they said?"""
+    plain = _plain(words)
+    return bool(_STOP.search(plain) and _ONLY.fullmatch(plain))
+
+
+def _plain(words: str) -> str:
+    return words.casefold().replace("’", "'")
+
+
 WHY = {
     Why.NO_MAP: "you've no map of this floor, so you don't know any places on it. An "
     "adult makes one",
@@ -90,10 +102,9 @@ class HisWheels:
     def stopped_by(self, words: str) -> tuple[bool, bool]:
         """The program's own rule, for whoever says it: no Claude, and no label. Did
         that stop him, and was it all that they said?"""
-        plain = words.casefold().replace("’", "'")
-        if self._legs is None or not _STOP.search(plain):
+        if self._legs is None or not _STOP.search(_plain(words)):
             return False, False
-        going, only = bool(self._to), _ONLY.fullmatch(plain) is not None
+        going, only = bool(self._to), only_stops(words)
         if going or only:
             self._legs.stop()  # and then an adult's wish has gone too
         return going, only
