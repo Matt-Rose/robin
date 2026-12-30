@@ -58,5 +58,8 @@ Done in simulation, 29 Dec 2026. `PUSHING`: over 0.4 A at either motor for 0.4 s
 - The status has both currents, `motor_ma`, so the link is version 7: the Pico and the Pi have to be updated together.
 - Passed before it was pushed: the slow safety tests, `emulate`, the firmware build, and the breakages of this rule.
 - **Correction, 30 Dec 2026:** this said that `check` had passed too. The one before the commit ran out of its 10 minutes and let it through. `check` first passed with this in it two hours later, at 23:12 UTC, with nothing to mend. All 481 breakages were caught as well.
+- **The simulator's push was wrong in two ways, mended 30 Dec 2026.** The interface found the first in its furniture trials. The stop itself hasn't changed.
+  - An edge that lay slantwise across a corner of him pushed him only sideways, so he drove on into it: 36 mm deep, and now 19.
+  - A thin leg never counted as deeper than its own radius, nor pushed harder. Reversing into one, he was really up to 84 mm in, and the simulator said 10. Now it's 31 at most, in 1,000 random tries at up to 100 mm/s, and what it says is true.
 
 ## Verdict

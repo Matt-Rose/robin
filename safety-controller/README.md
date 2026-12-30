@@ -235,7 +235,7 @@ Pi's side. `robot.room = room` puts him in one. Things have names, and may come,
 - **All of him is solid,** by the outline in `config.hpp`. `robot.touched` says which things any part of him has been in so far, by name, and how many mm deep at worst. It's for
   a test to look at. `robot.hit` is still the bumper alone.
 - **The outline is roomy, and counts from the floor up to `obstacle_high`,** which is what he takes himself to fit under. So something may count as touched that he'd just have missed, by up to 55 mm beside the back of his body.
-- **What's in the room pushes back,** 5 N for each mm that he's in it (`push_back`), about as soft as a person, and nothing in it ever moves. Only while his motors have
+- **What's in the room pushes back,** 5 N for each mm that he's in it (`push_back`), about as soft as a person, and nothing in it ever moves. It pushes square to its own surface, or straight out by his nearest side. Only while his motors have
   power: without it he stays where he is, and doesn't roll away. His tyres never slide sideways. The knobs' own `wall` and `post` don't push back.
 - **How a real motor's current behaves is a guess:** here it's the push that the wheel needs, up to the maker's 2.7 A, and 0.2 A to turn at all, as on carpet.
 - **A thin, level thing can fall between two rows of a depth sensor's zones,** because each row is only looked at along its middle. The real sensor might see it.

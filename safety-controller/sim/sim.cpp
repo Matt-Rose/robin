@@ -166,7 +166,8 @@ struct Sim {
     const V a = own(p.a), b = own(p.b);
     if (p.radius > 0) {
       const double dx = a.x - std::clamp(a.x, back, front), dy = a.y - std::clamp(a.y, -half, half);
-      const double deep = p.radius - hypot(dx, dy);
+      const double out = hypot(dx, dy), least = std::min({a.x - back, front - a.x, half - fabs(a.y)});
+      const double deep = p.radius + (out > 0 ? -out : least);
       if (deep > 0) {
         const V at{std::clamp(a.x, back, front), std::clamp(a.y, -half, half)};
         found = {deep, a.y, a.y, a.x - back + p.radius, front - a.x + p.radius, at, at};
@@ -186,47 +187,81 @@ struct Sim {
     const double low = std::min(p0.y, p1.y), high = std::max(p0.y, p1.y);
     return {std::min({front - std::min(p0.x, p1.x), half - low, half + high}), low, high, std::max(p0.x, p1.x) - back, front - std::min(p0.x, p1.x), p0, p1};
   }
-  // How deep it is in any part of him, 0 if it isn't. His outline's boxes are in line, so each may as well begin at his front:
-  // then no seam between two of them looks like a way out.
-  double in_him(const Piece& p) {
-    if (p.bottom > cfg.obstacle_high) return 0;  // he takes it that he fits under that
-    if (!inside(p, -cfg.tail_back, cfg.bumper_front, cfg.bumper_half_width)) return 0;
-    double deep = 0;
+  // Where it presses on one of his boxes: how far he'd have to move to be free of it, the shortest way, which way that is, and
+  // the middle of where it presses. All in his frame.
+  struct Press { double deep = 0; V way{0, 0}, at{0, 0}; };
+  Press pressing(const Piece& p, double back, double front, double half) {
+    const Inside in = inside(p, back, front, half);
+    if (!in) return {};
+    if (p.radius > 0) {
+      const V a = own(p.a), off{in.a.x - a.x, in.a.y - a.y};
+      if (const double out = hypot(off.x, off.y); out > 0) return {in.deep, {off.x / out, off.y / out}, in.a};
+    }
+    // Straight out by one of his four sides.
+    const double r = p.radius, right = half - in.low + r, left = half + in.high + r;
+    const double least = std::min({right, left, in.ahead, in.behind});
+    const V way = least == right ? V{0, -1} : least == left ? V{0, 1} : least == in.ahead ? V{1, 0} : V{-1, 0};
+    const auto out = [&](V v) { return way.y < 0 ? half - v.y : way.y > 0 ? half + v.y : way.x > 0 ? v.x - back : front - v.x; };
+    // It presses hardest where it's deepest, and evenly less towards its other end. So a wall straightens him up.
+    const double d0 = out(in.a), d1 = out(in.b), all = d0 + d1;
+    const auto middle = [&](double v0, double v1) { return all > 0 ? (v0 * (2 * d0 + d1) + v1 * (d0 + 2 * d1)) / (3 * all) : (v0 + v1) / 2; };
+    Press best{least, way, {middle(in.a.x, in.b.x), middle(in.a.y, in.b.y)}};
+    if (p.radius > 0) return best;
+    // Or square to the wall, on either side of it, if a corner of his is what's through it. Only what's beside the wall counts.
+    const V a = own(p.a), b = own(p.b);
+    const double length = hypot(b.x - a.x, b.y - a.y);
+    const V along{(b.x - a.x) / length, (b.y - a.y) / length};
+    for (const double s : {+1.0, -1.0}) {
+      const V from{-along.y * s, along.x * s};  // from the wall into what's through it
+      std::vector<V> part{{back, -half}, {front, -half}, {front, half}, {back, half}};
+      const auto cut = [&part](V n, double least_n) {  // keeps what's at least that far along n
+        std::vector<V> kept;
+        for (size_t i = 0; i < part.size(); i++) {
+          const V u = part[i], v = part[(i + 1) % part.size()];
+          const double du = u.x * n.x + u.y * n.y - least_n, dv = v.x * n.x + v.y * n.y - least_n;
+          if (du >= 0) kept.push_back(u);
+          if ((du > 0 && dv < 0) || (du < 0 && dv > 0)) kept.push_back({u.x + (v.x - u.x) * du / (du - dv), u.y + (v.y - u.y) * du / (du - dv)});
+        }
+        part = kept;
+      };
+      const double line = a.x * from.x + a.y * from.y;
+      cut(from, line);
+      cut(along, a.x * along.x + a.y * along.y);
+      cut({-along.x, -along.y}, -(b.x * along.x + b.y * along.y));
+      double deep = 0, area = 0;
+      V mid{0, 0};
+      for (size_t i = 0; i < part.size(); i++) {
+        const V u = part[i], v = part[(i + 1) % part.size()];
+        const double twice = u.x * v.y - v.x * u.y;
+        deep = std::max(deep, u.x * from.x + u.y * from.y - line);
+        area += twice; mid.x += (u.x + v.x) * twice / 3; mid.y += (u.y + v.y) * twice / 3;
+      }
+      if (area > 1e-9 && deep < best.deep) best = {deep, {-from.x, -from.y}, {mid.x / area, mid.y / area}};
+    }
+    return best;
+  }
+  // The same for all of him: where it's deepest. His outline's boxes are in line, so each may as well begin at his front: then
+  // no seam between two of them looks like a way out.
+  Press pressing(const Piece& p) {
+    if (p.bottom > cfg.obstacle_high) return {};  // he takes it that he fits under that
+    if (!inside(p, -cfg.tail_back, cfg.bumper_front, cfg.bumper_half_width)) return {};
+    Press worst;
     for (const auto& [back, half] : {std::pair{cfg.sides_back, cfg.bumper_half_width}, {cfg.body_back, cfg.body_half_width},
                                      {cfg.tail_back, cfg.tail_half_width}})
-      if (const Inside in = inside(p, -back, cfg.bumper_front, half)) deep = std::max(deep, std::min(in.deep, in.ahead));
-    return deep;
+      if (const Press one = pressing(p, -back, cfg.bumper_front, half); one.deep > worst.deep) worst = one;
+    return worst;
   }
-  // What the room's things do to each wheel by pushing back: mm/s^2, + forwards. His tyres don't slide sideways, so a push on
-  // his side only turns him, and one wheel is half of him.
+  // What the room's things do to each wheel by pushing back: mm/s^2, + forwards. His tyres don't slide sideways, so that part
+  // of a push only turns him, and one wheel is half of him.
   struct Load { double left = 0, right = 0; };
   Load pushed_back() {
     Load load;
     for (const Piece& it : pieces) {
-      if (in_him(it) == 0) continue;
-      double deepest = 0, fx = 0, turning = 0;
-      for (const auto& [back, half] : {std::pair{cfg.sides_back, cfg.bumper_half_width}, {cfg.body_back, cfg.body_half_width},
-                                       {cfg.tail_back, cfg.tail_half_width}}) {
-        const Inside in = inside(it, -back, cfg.bumper_front, half);
-        const double deep = std::min(in.deep, in.ahead);
-        if (!in || deep <= deepest) continue;
-        deepest = deep;
-        const double force = p.push_back * deep;
-        const double to_right = half - in.low + it.radius, to_left = half + in.high + it.radius;  // for him to be free of it
-        const double side = std::min(to_right, to_left), along = std::min(in.ahead, in.behind);
-        fx = side < along ? 0 : in.ahead < in.behind ? force : -force;
-        // It presses hardest where it's deepest, and evenly less towards its other end. So a wall straightens him up.
-        const auto middle = [&](double at0, double at1, double deep0, double deep1) {
-          const double all = deep0 + deep1;
-          return all > 0 ? (at0 * (2 * deep0 + deep1) + at1 * (deep0 + 2 * deep1)) / (3 * all) : (at0 + at1) / 2;
-        };
-        const auto out = [&](V v) { return side < along ? (to_right < to_left ? half - v.y : half + v.y) : fx > 0 ? v.x + back : cfg.bumper_front - v.x; };
-        turning = side < along ? middle(in.a.x, in.b.x, out(in.a), out(in.b)) * (to_right < to_left ? -force : force)
-                               : -middle(in.a.y, in.b.y, out(in.a), out(in.b)) * fx;
-      }
-      const double each = 1000 / (cfg.mass_kg / 2);  // N to mm/s^2
-      load.left += (fx / 2 - turning / cfg.track) * each;
-      load.right += (fx / 2 + turning / cfg.track) * each;
+      const Press on = pressing(it);
+      const double force = p.push_back * on.deep, each = 1000 / (cfg.mass_kg / 2);  // N, and N to mm/s^2
+      const double turning = (on.at.x * on.way.y - on.at.y * on.way.x) * force;
+      load.left += (on.way.x * force / 2 - turning / cfg.track) * each;
+      load.right += (on.way.x * force / 2 + turning / cfg.track) * each;
     }
     return load;
   }
@@ -558,7 +593,7 @@ struct Sim {
       overrun = std::max(worst_wheel, worst_caster);
     }
     for (const Piece& it : pieces) {
-      if (const double deep = in_him(it); deep > 0) touched[it.thing] = std::max(touched[it.thing], deep);
+      if (const double deep = pressing(it).deep; deep > 0) touched[it.thing] = std::max(touched[it.thing], deep);
       if (it.bottom > cfg.bumper_high || it.top < cfg.bumper_low) continue;
       hit = std::max(hit, inside(it, 0, cfg.bumper_front, cfg.bumper_half_width).deep);
     }

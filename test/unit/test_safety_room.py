@@ -302,6 +302,26 @@ def test_how_deep_something_is_in_him() -> None:
     assert r.touched == pytest.approx({"tail": 12, "side": 9, "person": 20})
 
 
+def test_a_thin_leg_goes_on_getting_deeper_once_all_of_it_is_in_him() -> None:
+    r = Robot()
+    r.room = Room(leg=[Leg(-OUTLINE[2][0] + 30, 0, 5)])
+    r.run(10)
+    assert r.touched == pytest.approx({"leg": 35})
+
+
+@pytest.mark.parametrize("side", [1, -1])
+def test_an_edge_across_a_corner_of_his_is_as_deep_as_the_corner_is_past_it(
+    side: int,
+) -> None:
+    """The shortest way out is square to the edge, and not straight back or sideways."""
+    half, off = OUTLINE[0][1], 10 * math.sqrt(2)  # along each side of the corner
+    x, y = FRONT - off / 2, side * (half - off / 2)
+    r = Robot()
+    r.room = Room(it=[Wall(x - 400, y + side * 400, x + 400, y - side * 400)])
+    r.run(10)
+    assert r.touched == pytest.approx({"it": 10})
+
+
 def test_what_he_bumps_into_is_touched_too_and_not_forgotten() -> None:
     room = Room()
     r = put(room, 0, 0)

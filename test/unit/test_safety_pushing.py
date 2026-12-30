@@ -43,6 +43,35 @@ def test_he_stops_whatever_part_of_him_pushes(case: str) -> None:
     assert r.touched["it"] < 25
 
 
+@pytest.mark.parametrize("side", [1, -1])
+def test_a_slanting_edge_above_his_bumper_holds_him_back(side: int) -> None:
+    """It's under the depth sensors' view when he starts. It pushes square to itself, so
+    back as well as sideways. It once only pushed sideways, and he went 36 mm in."""
+    front, top = cfg("bumper_front") + 5, dict(bottom=435, top=450)
+    r = Robot()
+    edge = Wall(front + 400, side * (SIDE - 300), front - 80, side * (SIDE + 60), **top)
+    r.room = Room(it=[edge])
+    r.start().drive(100)
+    r.run(5000, lambda r: bool(r.touched))
+    assert r.run_to_stop(700) is not None and r.causes == Hazard.PUSHING
+    r.run(500)
+    assert 10 < r.touched["it"] < 25
+
+
+@pytest.mark.parametrize("radius", [5, 10, 20])
+def test_a_leg_holds_him_back_however_thin_it_is(radius: float) -> None:
+    """Thin ones once pushed no harder when he was right over them: he went 84 mm in."""
+    r = Robot()
+    r.room = Room(it=[Leg(-139, -254, radius)])
+    r.start().drive(-193, 109)
+    r.run(5000, lambda r: bool(r.touched))
+    met = r.heading
+    r.run_to_stop(2000)
+    r.run(500)
+    assert r.causes == Hazard.PUSHING
+    assert abs(r.heading - met) * 254 < 40  # mm, at the leg
+
+
 def test_somebody_leaning_on_him_as_he_stands_stops_him_too() -> None:
     r, room = Robot(), Room()
     r.room = room
