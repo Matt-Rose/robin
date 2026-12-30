@@ -26,6 +26,7 @@ is a copy, and any mistake in them is ours.
 | `src/robin/interface/kokoro.py` | [Kokoro](https://github.com/hexgrad/kokoro), by hexgrad | Apache 2.0 |
 | `src/robin/interface/trials/phones.py` | wav2vec 2.0, by Facebook AI Research, as in Hugging Face's [Transformers](https://github.com/huggingface/transformers) | Apache 2.0 |
 | `interface/way/patient.xml` | Nav2's own [behaviour trees](https://github.com/ros-navigation/navigation2) | Apache 2.0 |
+| `safety-controller/firmware/lights.pio` | `ws2812.pio` in Raspberry Pi's [pico-examples](https://github.com/raspberrypi/pico-examples) | BSD-3-Clause |
 
 **What's fetched, and never copied into here,** keeps its own licence: the libraries in `pyproject.toml`, the Pico
 SDK and ST's sensor drivers (both BSD-3-Clause), and the models in `interface/README.md` and `agent/README.md`.

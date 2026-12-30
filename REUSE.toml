@@ -28,3 +28,9 @@ SPDX-License-Identifier = "CERN-OHL-S-2.0"
 path = ["src/robin/interface/kokoro.py", "src/robin/interface/trials/phones.py", "interface/way/patient.xml"]
 SPDX-FileCopyrightText = ["2026 The Robin authors", "The authors of the programs that these follow: see LICENSING.md"]
 SPDX-License-Identifier = "GPL-3.0-or-later AND Apache-2.0"
+
+# Follows Raspberry Pi's own program closely. LICENSING.md says which.
+[[annotations]]
+path = "safety-controller/firmware/lights.pio"
+SPDX-FileCopyrightText = ["2026 The Robin authors", "2020 Raspberry Pi (Trading) Ltd."]
+SPDX-License-Identifier = "GPL-3.0-or-later AND BSD-3-Clause"

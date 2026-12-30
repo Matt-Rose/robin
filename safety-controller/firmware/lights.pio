@@ -1,3 +1,4 @@
+; Follows ws2812.pio in Raspberry Pi's pico-examples: Copyright (c) 2020 Raspberry Pi (Trading) Ltd., BSD-3-Clause.
 ; WS2812 (NeoPixel) data: 10 cycles a bit at 8 MHz. A zero is high for 3, a one for 6.
 .program lights
 .side_set 1
