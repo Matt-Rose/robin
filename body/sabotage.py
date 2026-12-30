@@ -34,6 +34,7 @@ REINS = "reins.py"
 BRAKING, RUNS = "braking.py", "../../../body/system/braking.py"
 HEALTH, WIFI = "health.py", "wifi.py"
 WIRED, WIRES = "wired.py", "../../../body/system/wired.py"
+WALL, WALL_LOOK = "wall.py", "wall_look.py"
 BATTERY, GOODBYE, LOG = "battery.py", "goodbye.py", "battery_log.py"
 UPDATER, DEPLOY, CHECK = (
     f"../../../body/system/{x}" for x in ("updater.py", "deploy.py", "check-card")
@@ -1787,6 +1788,40 @@ SABOTAGE: list[Rule] = [
         "    print(f\"He can't be reached, and",
         "    (f\"He can't be reached, and",
     ),
+    # how far out is his lidar?
+    ("a bent wall is a spread", WALL, "r: d - usual[a] for", "r: d for"),
+    (
+        "a passer-by is a spread",
+        WALL,
+        "wall.beyond(r)) <= STRAY",
+        "wall.beyond(r)) <= 9999",
+    ),
+    (
+        "he may be moved meanwhile",
+        WALL,
+        "MOVED, TURNED = 10, 1",
+        "MOVED, TURNED = 99, 9",
+    ),
+    ("any distance will do", WALL, "if abs(wall.mm - said) >", "if 0 >"),
+    ("he may stand askew", WALL, "if abs(wall.angle) > ASKEW:", "if 0:"),
+    (
+        "he's turned the wrong way",
+        WALL,
+        "if wall.angle > 0 else",
+        "if wall.angle < 0 else",
+    ),
+    ("any furniture is a wall", WALL, "if len(near) < 0.95", "if len(near) < 0.0"),
+    ("what's beyond the wall counts", WALL, "(slant)) <= tangent", "(slant)) <= 99"),
+    ("a bad lidar is only unsure", WALL, "if j.spread >= BAD:", "if 0:"),
+    ("neighbours are never together", WALL, "mean(pairs) / varies", "0 * varies"),
+    ("noise is a leg", WALL, "wall.beyond(r)) > LEG:", "wall.beyond(r)) > 0:"),
+    (
+        "his lidar turns on without the Mac",
+        WALL_LOOK,
+        "        if gone:",
+        "        if 0:",
+    ),
+    ("his lidar turns on afterwards", WALL_LOOK, "        him.rest()", "        pass"),
     # is he wired right?
     ("a slip counts", WIRED, "if found == only or found and found == before:", "if 1:"),
     ("a neighbour may answer too", WIRED, "if found == only:\n", "if name in found:\n"),

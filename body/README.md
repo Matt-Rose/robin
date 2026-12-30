@@ -601,6 +601,30 @@ You need a small block 2 or 3 cm high, a box taller than his body, and a flat, p
 
 **To check on the real ones:** is 15 mm enough for a drop sensor to notice, and a hand 4 cm nearer than the floor enough for the lower depth sensor? Does the box show, or does it need to be nearer?
 
+## How far out is his lidar?
+
+    pixi run lidar-wall FOLDER --side 1800
+
+Once, when he's built and "Is he wired right?" has passed, and **before he first finds his own way** (order 84). In simulation his lidar is 5 mm out, each reading by itself. The maker only promises 30 mm at most. The interface's rules for table legs hold at 5 mm, and from about 10 mm on they see legs along bare walls that aren't there.
+
+**What you need:** a plain, bare wall, 3.5 m long if you can, with 4 m of floor in front of it, a tape measure, and two thin sticks or legs, 2 to 4 cm wide: one of light wood, one dark or shiny. `--side` says how many mm of the wall are bare to each side of his middle. If that's less than 1700, it can't say how he sees a wall at 70 degrees, and says so.
+
+It asks for six things, of half a minute each: him square to the wall at four distances, and then a leg in front of it, twice. No wheel turns, his eyes are lit while his lidar turns, and both of his programs are stopped meanwhile. If he was moved, stands askew, or something was in the way, it says so and asks again.
+
+- **Spread:** how much one direction differs from turn to turn. That's what the simulator's 5 mm stands for.
+- **Bent:** how far a direction's average is from a straight wall. It's the same in every turn, so taking many together doesn't help.
+- **Neighbours together:** near 0, each reading is out by itself. Near 1, a few in a row are out the same way, which looks just like a leg.
+- **Missing, and far off** by more than 100 mm.
+- **Where the wall is by the tape** is said by itself. If it's all nearer or further, that does no harm.
+
+**The limits are the interface's guess:** a spread up to 5 mm is fine, from 5 to 10 mm the interface has to try its rules on the recording, and from 10 mm on they have to change.
+
+**He isn't turned to see a wall at a slant.** The lidar sees all round, so the ends of the same wall are at a slant already: at 45 degrees from 0.7 m and 1.4 m away, and at 70 degrees from 1.5 m.
+
+**The recordings are private.** They're a plan of somebody's home. Every turn is kept in FOLDER on the Mac, one `Slice` to a line, and nothing on the Pi. Only the figures come in here.
+
+**This is the one other way out for what his lidar sees,** beside the gate. A person beside him starts each recording from the Mac that holds his key, it comes back over that same SSH connection, and his eyes have to be lit for all of it. If the Mac goes, the lidar stops and nothing is kept.
+
 ## Privacy: each rule, what enforces it, and its test
 
 | Rule | Enforced by | Tested by |
@@ -608,7 +632,7 @@ You need a small block 2 or 3 cm high, a box taller than his body, and a flat, p
 | No sound leaves before he's woken | The gate, rule 1. The Mac has no message that opens the ears | Random sequences of every message and fault: a listener on the wire counts each piece sent while asleep. It must be none |
 | No picture leaves unless he's awake or out, and he's only out while he drives | The gate, rule 1. The Pi judges it from his wheels | The same, and random drives that begin without his name |
 | Nothing leaves without its light, but for the two cases accepted under "The gate" | The gate, rules 2 to 4, against the board's real code | The same runs check each piece against what the simulated **lights** showed when it left, not what the Pi believed |
-| Nor does what the lidar and the gyro find | The gate, again, for each reading. The lidar only turns while he may drive | The same runs. They watch the pretend lidar's motor against the lights too |
+| Nor does what the lidar and the gyro find | The gate, again, for each reading. The lidar only turns while he may drive. The one exception is "How far out is his lidar?", which somebody beside him starts | The same runs. They watch the pretend lidar's motor against the lights too |
 | There's only one way out | Only `gate.py` may import anything that can open a connection | A test reads every module's imports |
 | Only our Mac | Certificates on both sides | A stranger's certificate, an expired one, none, and another body's name, are each refused |
 | Nothing reaches the internet | Linux blocks this program from every address outside the home network. Only the updater, a separate program, can reach out | On the card, in an emulator: it tries and fails |

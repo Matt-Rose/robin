@@ -23,4 +23,5 @@ FASTEST = number("v_forward")  # mm/s. The safety controller holds him to it
 # driving wheels. From the model, until he's built (HARDWARE.md, "Pi 5 header").
 LIDAR = number("lidar_x"), number("lidar_y"), number("lidar_z")
 GYRO = number("gyro_x"), number("gyro_y"), number("gyro_z")
+FRONT = number("bumper_front")  # mm: his foremost part, from the same point
 MM = 2 * math.pi * number("wheel_radius") / TURN  # for each step of the odometer

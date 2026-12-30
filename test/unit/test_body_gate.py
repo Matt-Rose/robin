@@ -296,6 +296,7 @@ MACS = {
     "battery_log.py",
     "by_hand.py",
     "wifi.py",
+    "wall.py",
 }
 GATE_ONLY = set("fcntl secrets select socket ssl sys termios threading".split())
 SAFETY = "robin.safety_link"  # another serial port, which only leads to the Pico
@@ -321,6 +322,8 @@ ONLY = {
     "gyro.py": {"robin.braking_run"},
     # Run by hand, for one stop on the floor. It prints, and that's how it gets out
     "braking.py": {"robin.braking_run", "select", "sys", "tomllib", SAFETY},
+    # So is this one, and only with his eyes lit: "How far out is his lidar?"
+    "wall_look.py": {"robin.braking_run", "sys", "tomllib", SAFETY},
     # So is this one, by somebody beside him
     "wired.py": {
         *("robin.braking_run", "signal", "statistics", "sys", "termios", "tomllib"),

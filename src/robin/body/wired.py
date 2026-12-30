@@ -655,26 +655,37 @@ class Real:
     def scan(self) -> list[Point]:
         try:
             return self._scan()
-        finally:  # nobody can say how long the next question takes
-            end = self._clock() + 4  # or it has stopped listening
-            while self._sensors.devices.turning and self._clock() < end:
-                self._tick(False)
-                self._sleep(0.019)
+        finally:
+            self.rest()
+
+    def rest(self) -> None:
+        """Until the lidar stands still."""
+        # Nobody can say how long the next question takes.
+        end = self._clock() + 4  # or it has stopped listening
+        while self._sensors.devices.turning and self._clock() < end:
+            self._tick(False)
+            self._sleep(0.019)
 
     def _scan(self) -> list[Point]:
-        found: list[Point] = []
+        return [
+            (wrap(s.start + i * s.step), mm)
+            for s in self.slices(1)
+            for i, mm in enumerate(s.mm)
+            if mm != NOTHING
+        ]
+
+    def slices(self, seconds: float) -> list[Slice]:
+        """Of the lidar, from when it turns. He's parked. Whoever asks for them has to
+        let it stop afterwards, as `scan` does."""
+        found: list[Slice] = []
         began: float | None = None
         end = self._clock() + 10
-        while (now := self._clock()) < (end if began is None else began + 1):
+        while (now := self._clock()) < (end if began is None else began + seconds):
             self._link.park()
             for s in self._tick(True):
                 if isinstance(s, Slice):
                     began = now if began is None else began
-                    found += [
-                        (wrap(s.start + i * s.step), mm)
-                        for i, mm in enumerate(s.mm)
-                        if mm != NOTHING
-                    ]
+                    found.append(s)
             self._sleep(0.019)
         return found
 
