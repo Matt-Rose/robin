@@ -21,7 +21,7 @@ from robin.agent.mind import CARRY_ON, Cut, Ended
 from robin.agent.prompts import PROMPTS, STAND_IN, load_prompts
 from robin.agent.store import Store
 from robin.agent.wheels import FRESH, GOES, NOWHERE, ON_HIS_WAY, WHY, HisWheels
-from robin.between import Cant, Going, Legs, Line, Order, Why
+from robin.between import Cant, Going, Legs, Line, Order, Search, Trying, Why
 
 SAYS = load_prompts().says
 KITCHEN, PLANT = PLACES
@@ -54,6 +54,12 @@ class _AWalk:
         async with asyncio.timeout(60):
             while not what():
                 await asyncio.sleep(0.01)
+
+    def no_way(self) -> None:
+        self._legs.goes_on(Search(Trying.WAITS, 4, None))
+
+    def a_way(self) -> None:
+        self._legs.goes_on()
 
 
 class TestThePretendLegs(ALegs):

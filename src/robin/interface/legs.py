@@ -22,7 +22,7 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 
-from robin.between import Going, Legs, Why
+from robin.between import Ahead, Going, Legs, Trying, Why
 from robin.body.shape import FASTEST, LIDAR
 from robin.body.wire import (
     ASLEEP,
@@ -41,6 +41,7 @@ from robin.body.wire import (
     Wish,
 )
 from robin.interface.maps import Floor, NoMap, Stands
+from robin.interface.search import Looking
 from robin.interface.sides import Sides
 from robin.interface.way import Odometry, OnTheMap, Place, Plan, Scan, Turns, lies
 from robin.interface.worst import FACING, TOOK, Worst
@@ -75,7 +76,9 @@ WAYS = [  # m/s and rad/s. Backwards first: something ahead is what mostly stops
     *((s, t) for s in (-CREEPS, CREEPS) for t in (-TURNS, TURNS)),
 ]
 KEEPS = 600.0  # s that the finder runs on without a trip
-TRIES = 2  # times that the finder found no way, before he looks at what's doubted
+# Steps that ROS 2 has taken without a way, before he looks at what's doubted. A wait
+# is one, and looking afresh after it two more. So it's after the first wait
+TRIES = 2
 BUTTON = "stop button"  # in Wheels.because
 PUSHING = "pushing"  # the same
 HOLDS = {"obstacle", "remembered"}  # in Wheels.limits
@@ -130,6 +133,7 @@ class _Trip:
     said: bool = False  # that he's on his way
     learnt: int = 0  # Worst.learnt, as the finder got the goal
     again: bool = False  # it has given up once, and got the goal again
+    looking: Looking = field(default_factory=Looking)  # for a way
     # From where he last knew that he stood, by his own reckoning alone. While he looks
     # for himself the finder's idea may wander off, and he has only turned round.
     stood: OnTheMap | None = field(default=None, repr=False)
@@ -399,6 +403,15 @@ class HisLegs(Legs):
             case {"tries": n} if self._trip and self._trip.sent:
                 if n >= TRIES and self._worst.doubts:
                     self._worst.dares = True
+            case {"no way": _} if self._trip and self._trip.sent:
+                self._trip.looking.no_way(now)
+            case {"way": way} if self._trip and self._trip.sent:
+                points = [(float(x), float(y)) for x, y in way]
+                doubted = self._worst.doubted(points, self._odometry.newest)
+                self._trip.looking.way(now, doubted)
+            case {"doing": what} if self._trip and self._trip.sent:
+                doing = {"wait": Trying.WAITS, "move": Trying.MOVES}
+                self._trip.looking.tries(doing[what])
             case {"done": how} if self._trip and self._trip.sent:
                 self._done(how == "there", self._trip)
             case _:
@@ -522,6 +535,8 @@ class HisLegs(Legs):
                 return
             if p := self._place:
                 self._worst.held(speed > 0 and _held(w), w.clear_mm / 1000, p)
+                if trip.looking.on:
+                    trip.looking.stands(self._ahead(p))
             if self._asked[0] > 0 and _held(w) and (p := self._odometry.place(w.at)):
                 self._sides.held(p, *self._asked)
         share = self._room(w, speed, turn)
@@ -538,6 +553,16 @@ class HisLegs(Legs):
             speed, turn = 0.0, HARDLY
         self._asked = speed, turn
         self._say(Drive(w.at, 1000 * speed, turn))
+        if trip.said:
+            changed, search = trip.looking.news(now)
+            if changed:
+                self._went(Going(trip.place, False, None, search))
+
+    def _ahead(self, p: Place) -> Ahead | None:
+        """What's just in front of him, for the mind to tell."""
+        if self._worst.low(p):
+            return Ahead.LOW
+        return Ahead.SOMETHING if self._worst.tall(p) else None
 
     def _room(self, w: Wheels, speed: float, turn: float) -> float:
         """The share of that for which there's room beside him and behind."""

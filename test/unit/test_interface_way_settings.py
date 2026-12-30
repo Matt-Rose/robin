@@ -73,6 +73,18 @@ def test_with_a_chair_close_behind_him_he_tries_forwards() -> None:
     assert "nav2_behaviors::DriveOnHeading" in FINDING
 
 
+def test_what_he_tries_is_told_by_the_steps_own_names() -> None:
+    """bridge.py goes by them, and it runs in ROS 2's own Python."""
+    tree = ElementTree.parse(WAY / "patient.xml")
+    [tries] = tree.iter("RoundRobin")
+    names = {step.tag for one in tries for step in one}
+    bridge = (WAY / "bridge.py").read_text()
+    [doing] = re.findall(r"^DOING = (\{.*\})$", bridge, re.M)
+    assert names == json.loads(doing).keys()
+    assert '"ComputePathToPose"' in bridge
+    assert len([*tree.iter("ComputePathToPose")]) == 1
+
+
 def test_nothing_that_fails_while_he_waits_ends_the_trip() -> None:
     """A failure there would, with all of his tries left."""
     tree = ElementTree.parse(WAY / "patient.xml")

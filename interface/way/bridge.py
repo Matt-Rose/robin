@@ -8,10 +8,12 @@ short at whatever else is in his way), here (where he is on the map, about), fix
 (exactly how his own reckoning lies on the map), goal, and cancel, which forgets the
 goal. From here: go, which is what navigation asks of his wheels, in m/s and radians a
 second; at, where ROS 2 thinks that he is on the map; ready, once all of navigation
-runs; tries, how often it has found no way so far; done; deaf, if one of its programs no
-longer hears; and while a map is made, map: its size in cells, how wide each is, its
-left lower corner, and what's in each, as ROS 2 has them: rows from the bottom, -1 for
-unknown and 100 for a wall.
+runs; tries, how much it has done so far to get on again; way, each way that it finds,
+a point every 0.1 m; no way, when it has looked and there's none; doing, "wait" or
+"move", as it begins to do that in the hope that it helps; done; deaf, if one of its
+programs no longer hears; and while a map is made, map: its size in cells, how wide each
+is, its left lower corner, and what's in each, as ROS 2 has them: rows from the bottom,
+-1 for unknown and 100 for a wall.
 """
 
 import base64
@@ -32,8 +34,9 @@ from geometry_msgs.msg import (
 )
 from lifecycle_msgs.srv import GetState
 from nav2_msgs.action import NavigateToPose
+from nav2_msgs.msg import BehaviorTreeLog
 from nav2_msgs.srv import ManageLifecycleNodes
-from nav_msgs.msg import OccupancyGrid, Odometry
+from nav_msgs.msg import OccupancyGrid, Odometry, Path
 from rclpy.action import ActionClient
 from rclpy.node import Node
 from rclpy.parameter import Parameter
@@ -49,6 +52,9 @@ ALL = "amcl planner_server controller_server behavior_server bt_navigator".split
 ASKS = 5.0  # s between asking each whether it hears, and that it may take to answer
 DEAF = 3  # times running without an answer
 LASTS = 0.5  # s that a fix still counts, until the next
+APART = 0.1  # m between two points of a way
+# The steps in patient.xml, as they begin, that are more than another look.
+DOING = {"Wait": "wait", "BackUp": "move", "DriveOnHeading": "move"}
 PATIENCE = 20.0  # s that they may take to start, before they're asked again
 
 
@@ -74,6 +80,11 @@ class Bridge(Node):
         if mapping:
             self.create_subscription(PoseWithCovarianceStamped, "/pose", self._at, 5)
             self.create_subscription(OccupancyGrid, "/map", self._map, 1)
+        else:
+            self.create_subscription(Path, "/plan", self._way, 5)
+            self.create_subscription(
+                BehaviorTreeLog, "/behavior_tree_log", self._step, 20
+            )
         self._to = ActionClient(self, NavigateToPose, "/navigate_to_pose")
         self._goal, self._going, self._tries = 0, None, 0
         self._active = self.create_client(Trigger, f"{MANAGER}/is_active")
@@ -149,6 +160,22 @@ class Bridge(Node):
         cells = base64.b64encode(m.data.tobytes()).decode()  # a signed byte for each
         o = i.origin.position
         self._say(map=[i.width, i.height, i.resolution, o.x, o.y, cells])
+
+    def _way(self, m: Path) -> None:
+        points: list[list[float]] = []
+        for one in m.poses:
+            p = one.pose.position
+            if not points or math.dist(points[-1], (p.x, p.y)) >= APART:
+                points.append([p.x, p.y])
+        if points:
+            self._say(way=points)
+
+    def _step(self, m: BehaviorTreeLog) -> None:
+        for e in m.event_log:
+            if e.node_name == "ComputePathToPose" and e.current_status == "FAILURE":
+                self._say(**{"no way": True})
+            elif e.node_name in DOING and e.previous_status == "IDLE":
+                self._say(doing=DOING[e.node_name])
 
     def _set_out(self, x: float, y: float) -> None:
         self._goal += 1

@@ -477,6 +477,7 @@ pixi run interface-link --measure   # measures until Ctrl-C. He does nothing els
 |---|---|
 | `legs.py` | A trip, from `go` to its end. All that his mind may ask, `Legs` in `between.py` |
 | `worst.py` | What may stand in his way that his lidar can't see: a low table, a bed on legs, a chair |
+| `search.py` | What his mind is told while he sees no way |
 | `sides.py` | Whether there's room beside him and behind for what he's about to do |
 | `navigator.py`, `interface/way/` | ROS 2, which finds the way, in processes of its own |
 | `maps.py` | The maps, one for each floor, with the places and marks on it |
@@ -512,7 +513,7 @@ pixi run interface-link --measure   # measures until Ctrl-C. He does nothing els
 - **Open in the middle is open to both ends.** A table's edge goes the whole way from leg to leg. So 0.3 m of it in one piece is enough. **But beside a part that he has seen, a gap that he doesn't fit through isn't one:** his depth sensors can miss a thin top in ten pictures, and take that part of it for open.
 - **It goes by a place that's right to 1 or 2 cm** (`Plan.closer`): the lidar's last turn is matched with the map, ten times a second, and ROS 2 plans by it too (`fix`). Its own place for him wobbles by several cm, and only says roughly where he is.
 - **It wears off.** Open lasts 10 minutes. What was shut has to be looked at again on the next trip.
-- **If there's no other way, he goes and looks.** He plans round everything doubtful first. When ROS 2 has found no way twice, he may drive up to 0.75 m from a doubtful place. If it doesn't come open in 3 s there, he steps back 0.25 m and looks again, and only then is it shut. A chair that was in front of him may have been taken away, and his safety controller can't see that from there. Nearer than 0.41 m the upper sensor sees nothing, so there he doesn't count the time, and steps away from anything doubtful that's left from an earlier trip.
+- **If there's no other way, he goes and looks.** He plans round everything doubtful first. When ROS 2 has found no way, and a wait of 3 s hasn't helped, he may drive up to 0.75 m from a doubtful place. If it doesn't come open in 3 s there, he steps back 0.25 m and looks again, and only then is it shut. A chair that was in front of him may have been taken away, and his safety controller can't see that from there. Nearer than 0.41 m the upper sensor sees nothing, so there he doesn't count the time, and steps away from anything doubtful that's left from an earlier trip.
 - **A leg close to a wall counts too:** beds and tables mostly stand like that. **A wall beside it never says that there's no edge:** a box that somebody left just behind a table's leg looks like one, and in one trial he turned into the edge that he'd ruled out by it. So pipes along a wall count as a table too, which costs him a few cm there.
 - **Two free legs in front of a wall may be a bed that reaches it.** Its head may be a board, or its legs too close to the wall for any lidar. So the ways from both to the wall are doubted, up to 2.1 m, unless a leg that stands clear of the wall ends the table first.
 - **Three legs at a right angle have a fourth,** until his lidar has once seen past where it would be. The end of a wall often hides one.
@@ -524,6 +525,12 @@ pixi run interface-link --measure   # measures until Ctrl-C. He does nothing els
 
 - **When he's stuck he also tries a little way forwards** (`patient.xml`). With a chair just behind him he can neither back off nor swing his tail round.
 - **It costs time to be sure that there's no way.** He looks at each doubtful place first, and gives up after 5 minutes at the latest.
+
+**While he looks for a way, his mind knows it** (order 88, `search.py`), so that he can say so and doesn't seem frozen. It gets facts and no words: that he waits, that he goes back or on a little, or that he goes up to something to see whether he fits; for how long he has been looking; and whether something low or something taller is just in front of him, if his sensors say so.
+
+- **ROS 2 says each time whether it found a way.** Twice running without one counts, so somebody in a doorway for a moment doesn't. A way that leads through somewhere doubtful isn't one yet: he's going to look.
+- **Each thing he tries is told at once the first time, and after that at most every 30 s.** He waits and backs off by turns, about every 4 s, and nobody wants to hear that thirty times. A way counts again after 2 s of it.
+- **It changes nothing of how he drives.**
 
 **Nothing takes his sides or tail to where the lidar sees something** (`sides.py`). The safety controller only looks ahead, and in the first trials with furniture he touched a wall on two trips, 59 and 9 mm deep, swinging round or backing. Now every movement, ROS 2's or his own, is checked against the last scan: whole, half, a quarter or not at all, so that he can always stop 20 mm short.
 

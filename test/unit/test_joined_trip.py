@@ -36,6 +36,16 @@ class _AWalk:
     async def until(self, what: Callable[[], object]) -> None:
         assert self._walk.run(60, lambda: bool(what()))
 
+    def no_way(self) -> None:
+        self._walk.finder.asks = 0.0, 0.0
+        self._walk.finder.news += [{"no way": True}, {"no way": True}]
+        self._walk.run(0.3)
+
+    def a_way(self) -> None:
+        for _ in range(3):
+            self._walk.finder.news.append({"way": [[1.0, 0.3], [1.9, 0.3]]})
+            self._walk.run(1)
+
 
 class TestHisRealLegs(ALegs):
     def legs(self, what: Callable[[AWalk], Awaitable[None]]) -> None:

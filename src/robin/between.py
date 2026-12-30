@@ -363,13 +363,42 @@ class Why(StrEnum):
     BROKEN = "a part that he needs for driving isn't working"
 
 
+class Trying(StrEnum):
+    """What he does while he sees no way."""
+
+    WAITS = "he waits a little, in case it clears"
+    MOVES = "he goes back or on a little, to look again from there"
+    LOOKS = "he goes up to something, to see whether he fits under it or through it"
+
+
+class Ahead(StrEnum):
+    """What's just in front of him, as far as his sensors can tell. Never what it is."""
+
+    LOW = "something low"  # his lidar looks under it, or over it
+    SOMETHING = "something"
+
+
+@dataclass(frozen=True)
+class Search:
+    """He sees no way, and is looking for one."""
+
+    trying: Trying
+    seconds: float  # that he has been looking
+    ahead: Ahead | None  # None: his sensors don't say
+
+
 @dataclass(frozen=True)
 class Going:
-    """How it goes. At each change, and never more often."""
+    """How it goes. At each change, and hardly more often. On one trip there may be
+    several that are neither there nor have a `why`: the first is that he's off, and
+    the others tell of `search`: he sees no way, tries something else, or is still at
+    it after half a minute or so, or he sees a way again. The last one of a trip never
+    has it."""
 
     place: str  # one of `places`. "": he was stopped when he wasn't going anywhere
     there: bool
     why: Why | None  # None, and not there: he knows where he is, and is on the way
+    search: Search | None = None  # None: he sees a way, or hasn't looked for one yet
 
 
 class Legs(Protocol):

@@ -39,6 +39,7 @@ from robin.between import (
     Spoken,
     Still,
     Trouble,
+    Trying,
     Unsigned,
     Went,
     Why,
@@ -164,6 +165,14 @@ class AWalk(Protocol):
     went: list[Going]
 
     async def until(self, what: Callable[[], object]) -> None: ...
+
+    def no_way(self) -> None:
+        """He sees none, and tries something."""
+        ...
+
+    def a_way(self) -> None:
+        """And now he does."""
+        ...
 
 
 class ASenses:
@@ -387,6 +396,23 @@ class ALegs:
             assert w.went == [Going(w.place, False, Why.TOLD)]
             w.legs.stop()  # and when he isn't going anywhere, it's heard of too
             assert w.went[1:] == [Going("", False, Why.TOLD)]
+
+        self.legs(f)
+
+    def test_with_no_way_the_same_trip_says_what_he_tries(self) -> None:
+        async def f(w: AWalk) -> None:
+            w.legs.go(w.place)
+            await w.until(lambda: len(w.went) == 1)
+            w.no_way()
+            [looks] = w.went[1:]
+            assert (looks.place, looks.there, looks.why) == (w.place, False, None)
+            assert looks.search and looks.search.trying in Trying
+            w.a_way()
+            assert w.went[2:] == [Going(w.place, False, None)]
+            w.no_way()
+            assert w.went[-1].search
+            w.legs.stop()
+            assert w.went[-1] == Going(w.place, False, Why.TOLD)
 
         self.legs(f)
 

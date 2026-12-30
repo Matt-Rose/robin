@@ -4,7 +4,7 @@ the real ones. He looks round for LOOKS s, and each trip takes TAKES s after tha
 import asyncio
 from collections.abc import Callable, Sequence
 
-from robin.between import Going, Why
+from robin.between import Going, Search, Why
 
 LOOKS, TAKES = 15.0, 20.0
 PLACES = "the kitchen", "the plant"
@@ -51,9 +51,9 @@ class PretendLegs:
         self.to = ""
         self._tell(Going(place, True, None))
 
-    def goes_on(self) -> None:
-        """One more like the first, on the same trip."""
-        self._tell(Going(self.to, False, None))
+    def goes_on(self, search: Search | None = None) -> None:
+        """One more on the same trip: like the first, or he's looking for a way."""
+        self._tell(Going(self.to, False, None, search))
 
     def stop(self) -> None:
         self.stopped(Why.TOLD)

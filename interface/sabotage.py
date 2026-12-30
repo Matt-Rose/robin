@@ -10,6 +10,7 @@ agent/sabotage.py if it's one of the mind's. How it's done: test/sabotaging.py.
 from sabotaging import Rule, main
 
 SAY = "interface/say.py"
+SEARCH = "interface/search.py"
 TERMINAL = "interface/terminal.py"
 PUSHOVER = "interface/pushover.py"
 TELL = "interface/tell.py"
@@ -288,6 +289,78 @@ SABOTAGE: list[Rule] = [
         SENSES,
         "self._with_legs(lambda x: x.stopped(Why.CALLED))",
         "pass",
+    ),
+    (
+        "search: once without a way is a search",
+        SEARCH,
+        "FAILS = 2 ",
+        "FAILS = 1 ",
+    ),
+    (
+        "search: tries that aren't one after the other count together",
+        SEARCH,
+        "        self._fails = 0\n\n",
+        "\n",
+    ),
+    (
+        "search: a way for a moment ends it",
+        SEARCH,
+        "now - self._way >= HOLDS",
+        "now >= self._way",
+    ),
+    (
+        "search: a way only under something is as good as any",
+        SEARCH,
+        "        if doubted:\n",
+        "        if False:\n",
+    ),
+    (
+        "search: how it is comes again and again",
+        SEARCH,
+        "        self._told[trying] = now, ahead\n",
+        "",
+    ),
+    (
+        "search: that he's still at it is never told",
+        SEARCH,
+        "if now - when < AGAIN and",
+        "if",
+    ),
+    (
+        "search: each thing that comes into sight is news",
+        SEARCH,
+        "(saw or not ahead)",
+        "saw is ahead",
+    ),
+    (
+        "search: what he saw long ago still stands ahead of him",
+        WORST,
+        "if p.at - k.thing < LATELY:",
+        "if True:",
+    ),
+    (
+        "search: what's across the room is just ahead of him",
+        WORST,
+        "JUST, LATELY = 0.7,",
+        "JUST, LATELY = 1.5,",
+    ),
+    (
+        "search: nobody hears of it",
+        LEGS,
+        "            if changed:\n",
+        "            if False:\n",
+    ),
+    (
+        "search: whatever is ahead of him is low",
+        LEGS,
+        "        if self._worst.low(p):\n",
+        "        if self._worst.low(p) or self._worst.tall(p):\n",
+    ),
+    (
+        "search: he takes every way for a doubtful one",
+        WORST,
+        "math.dist(at, (x * CELL, y * CELL)) < ACROSS",
+        "True",
     ),
     (
         "at once: a stop waits until he has said it all",

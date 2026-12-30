@@ -8,7 +8,7 @@ from typing import cast
 import pytest
 from interface_legs import PLACES, Rolls, Straight, Walk
 
-from robin.between import Going, Why
+from robin.between import Ahead, Going, Search, Trying, Why
 from robin.body.shape import BUMPER, OUTLINE
 from robin.body.wire import LOW, Allow, Clear, Drive, Eyes, InFront
 from robin.interface.legs import (
@@ -25,7 +25,7 @@ from robin.interface.legs import (
     WRIGGLES,
 )
 from robin.interface.maps import Mark, Stands
-from robin.interface.worst import BACK
+from robin.interface.worst import BACK, LATELY
 from robin.safety_link import Column, Place as Spot
 
 
@@ -577,6 +577,106 @@ def test_if_he_was_still_finding_out_the_finder_is_asked_once_more(
     w.finder.asks, w.finder.gives_up = None, True
     assert w.ended(5) is Why.IN_THE_WAY
     assert len(told(w, "goal")) == 1 + learns
+
+
+def searches(w: Walk) -> list[Search | None]:
+    """What was told of the search, after he had set off."""
+    return [g.search for g in w.went[1:]]
+
+
+def none(w: Walk, *more: Mapping[str, object]) -> None:
+    """The finder has looked twice, and there was no way."""
+    w.finder.asks = 0.0, 0.0
+    w.finder.news += [{"no way": True}, {"no way": True}, *more]
+    w.run(0.3)
+
+
+def test_with_no_way_he_says_what_he_tries_and_when_there_is_one_again() -> None:
+    w = Walk()
+    w.set_off()
+    none(w, {"doing": "wait"})
+    [waits] = searches(w)
+    assert waits and waits.trying is Trying.WAITS and waits.ahead is None
+    w.run(3)
+    w.finder.news.append({"doing": "move"})
+    w.run(0.3)
+    moves = searches(w)[-1]
+    assert moves and moves.trying is Trying.MOVES
+    assert moves.seconds == pytest.approx(3.3, abs=0.3)
+    for _ in range(3):
+        w.finder.news.append({"way": [[w.body.x, w.body.y], [1.9, 0.3]]})
+        w.run(1)
+    assert len(w.went) == 4
+    assert w.went[-1] == Going("the window", False, None)
+
+
+def test_the_last_of_a_trip_says_nothing_of_a_search() -> None:
+    w = Walk()
+    w.set_off()
+    none(w)
+    w.legs.stop()
+    assert w.went[-1] == Going("the window", False, Why.TOLD)
+    w.legs.go("the window")  # and the next one has nothing of it either
+    w.run(3)
+    assert w.went[-1] == Going("the window", False, None)
+
+
+def test_a_way_between_two_legs_that_nobody_has_looked_under_is_a_search() -> None:
+    w = Walk()
+    w.body.legs = [(1.45, 0.75), (1.45, -0.15)]
+    w.set_off()
+    w.finder.asks = 0.0, 0.0
+    beside = [[w.body.x, w.body.y], [1.0, 0.3]]
+    w.finder.news.append({"way": beside})
+    w.run(0.3)
+    assert searches(w) == []
+    w.finder.news.append({"way": [*beside, [1.45, 0.3], [1.9, 0.3]]})
+    w.run(0.3)
+    [looks] = searches(w)
+    assert looks and looks.trying is Trying.LOOKS
+
+
+@pytest.mark.parametrize("ahead", Ahead)
+def test_whats_ahead_is_low_if_his_lidar_doesnt_see_it(ahead: Ahead) -> None:
+    w = Walk()
+    w.set_off()
+    w.finder.asks = 0.0, 0.0
+    if ahead is Ahead.SOMETHING:
+        far = BUMPER / 1000 + 0.25
+        c, s = math.cos(w.body.heading), math.sin(w.body.heading)
+        w.body.legs = [(w.body.x + far * c, w.body.y + far * s)]
+    else:
+        for _ in range(5):
+            w.legs.hear(beside(w))
+            w.run(0.1)
+    w.run(0.3)
+    none(w)
+    [found] = searches(w)
+    assert found and found.ahead is ahead
+
+
+def test_a_wall_across_the_room_isnt_just_ahead_of_him() -> None:
+    w = Walk()
+    w.set_off()
+    c, s = math.cos(w.body.heading), math.sin(w.body.heading)
+    w.body.legs = [(w.body.x + 0.9 * c, w.body.y + 0.9 * s)]
+    w.run(0.3)
+    none(w)
+    [found] = searches(w)
+    assert found and found.ahead is None
+
+
+def test_nothing_is_ahead_of_him_if_he_sees_nothing_or_it_was_long_ago() -> None:
+    w = Walk()
+    w.set_off()
+    w.finder.asks = 0.0, 0.0
+    for _ in range(5):
+        w.legs.hear(beside(w))
+        w.run(0.1)
+    w.run(LATELY + 1)
+    none(w)
+    [found] = searches(w)
+    assert found and found.ahead is None
 
 
 def test_as_near_as_he_can_get_is_there_if_its_near_enough() -> None:

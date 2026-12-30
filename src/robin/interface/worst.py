@@ -59,6 +59,9 @@ STEPS = 6.0  # s that he may take, and until he may do so again
 NARROW = 0.03  # m to each side of a column's middle that a thing in it counts for.
 # Farther off a column is much wider, and a chair would be drawn twice as wide too
 EDGE = 0.015  # m to each side of a point on a line of which he knows where it runs
+# For the mind: m from his middle that are just ahead of him, and s that it stays so
+JUST, LATELY = 0.7, 2.0
+ACROSS = 0.15  # m from the middle of his way to something that he'd drive through
 SAME, CLOSER = 0.10, 0.05  # m. The lidar saw it too, and knows better where it is
 NEAR = 0.75  # m from his middle. What's doubted here is shut, even if he dares. But if
 # he isn't facing it he may turn to it and look, as long as he'd clear it while he turns
@@ -321,6 +324,42 @@ class Worst:
         return found
 
     # ---- what's known ----
+
+    def low(self, p: Place) -> bool:
+        """Do his depth sensors see something just ahead that his lidar doesn't?"""
+        c, s = math.cos(p.heading), math.sin(p.heading)
+        for cell, k in self._known.items():
+            x, y = cell[0] * CELL - p.x, cell[1] * CELL - p.y
+            ahead, left = x * c + y * s, y * c - x * s
+            if 0 < ahead < JUST and abs(left) < HALF_WIDTH / 1000:
+                if p.at - k.thing < LATELY:
+                    return True
+        return False
+
+    def tall(self, p: Place) -> bool:
+        """Does his lidar?"""
+        if self._scan is None:
+            return False
+        (scan, then), side = self._scan, HALF_WIDTH / 1000
+        c, s = math.cos(p.heading), math.sin(p.heading)
+        (x0, y0), n = eye(then), len(scan.far)
+        for i, d in enumerate(scan.far):
+            if d is None:
+                continue
+            a = then.heading - math.pi + i * math.tau / n
+            x, y = x0 + d * math.cos(a) - p.x, y0 + d * math.sin(a) - p.y
+            if 0 < x * c + y * s < JUST and abs(y * c - x * s) < side:
+                return True
+        return False
+
+    def doubted(self, way: Sequence[Point], now: float) -> bool:
+        """Does it lead through anywhere that he doesn't know to be open?"""
+        doubted = [c for c in self._all() if self._is(c, now) is Is.DOUBTED]
+        return any(
+            math.dist(at, (x * CELL, y * CELL)) < ACROSS
+            for x, y in doubted
+            for at in way
+        )
 
     @property
     def doubts(self) -> bool:
