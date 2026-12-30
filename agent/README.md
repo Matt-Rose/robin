@@ -625,29 +625,32 @@ Order 13 allowed 0.15 s, which a request over the internet won't meet. Later sen
 
 ## Delay: from the end of a sentence to his first word
 
-**He's too slow.** Order 13 proposed 2.0 s typically, and under 3.0 s 19 times in 20. Order 40 measured the whole: he takes **3.9 s typically, and 6.5 s 19 times in 20.** Only 21 of 76 answers came within 3.0 s. Any sound at all, "Hmm" included, came after about 3 s, and 19 times in 20 within 6 s.
+**He's too slow: the target isn't met.** Order 13 proposed 2.0 s typically, and under 3.0 s 19 times in 20. Order 40 measured the whole: he takes **3.9 s typically, and 6.4 s 19 times in 20.** Only 21 of 76 answers came within 3.0 s. Any sound at all, "Hmm" included, came after 3.1 s, and 19 times in 20 within 5.8 s.
 
-That's from the end of somebody's sentence to the first sound of his answer, with the real Claude, his real ears and voice, made-up speech and an invented household. Two runs of 38 answers on 29 Dec 2026, between 22:03 and 22:46 UTC, with 1 to 4 of the Mac's 10 cores busy with other things. Before the second try below.
+**Some of that is this Mac's Wi-Fi, and nobody knows how much.** It stalls. On 30 Dec 2026, with nothing else running, 5% of pings to the router took over 0.57 s and the worst 2.2 s, and in 170 s there were 10 stalls of 0.65 to 2.3 s. An address outside had the same delays as the router, so they arise between the Mac and the router. The cause isn't known. Every delay in this file that has the real Claude in it may have some of this in it,
+order 34's too.
+
+**To be measured again, with the Mac on a cable:** the whole delay, whether the second try helps, and from when. `pixi run agent-delay` pings the router all the while, and says how much of each wait was stalled.
+
+The figures are from the end of somebody's sentence to the first sound of his answer, with the real Claude, his real ears and voice, made-up speech and an invented household. Two runs of 38 answers on 29 Dec 2026, between 22:03 and 22:46 UTC, with 1 to 4 of the Mac's 10 cores busy with other things. That was before the second try below, and nobody watched the Wi-Fi.
 
 | Step | Order 13 allowed, s | Half of them within, s | 19 in 20 within, s |
 |---|---|---|---|
-| Until Claude is asked: the Pi's side, and sure that they've finished | 0.85 | 0.57 | 1.48 |
-| Claude's first whole sentence | 0.75 | 2.17 | 4.52 |
-| Its check | 0.35, with the voice | 0.88 | 2.25 |
-| Until it's heard: his voice, and the way there | | 0.06 | 0.40 |
-| **All of it** | **1.95** | **3.91** | **6.46** |
+| Until Claude is asked: the Pi's side, and sure that they've finished | 0.85 | 0.57 | 1.19 |
+| Claude's first whole sentence | 0.75 | 2.17 | 4.34 |
+| Its check | 0.35, with the voice | 0.88 | 2.15 |
+| Until it's heard: his voice, and the way there | | 0.06 | 0.39 |
+| **All of it** | **1.95** | **3.91** | **6.41** |
 
-- **Part of it is this Mac's Wi-Fi, which stalls.** Found on 30 Dec 2026, after all of these were measured: with nothing else running, 5% of pings to the router took over 0.57 s and the worst 2.2 s. In 170 s there were 10 stalls of 0.65 to 2.3 s. An address outside had the same delays as the router. Nobody knows the cause yet, nor how much of the figures here is the stalls'
-  and how much is Claude's. So they have to be measured again over a cable, or with pings beside them.
 - **Most of it is the wait for Claude's words, and that changes within the hour.** The first sentence took 2.20 s typically in the run at 22:03, and 1.46 s in the one at 22:34, with the same program. Typed to, right after that (`agent-clock`, 22:46), it took 1.56 s. So his body doesn't make that slower, though it looked that way after the first run.
-- **The connection isn't it.** The library closes one that's been idle for 5 s, so most turns open a new one, but that takes about 20 ms from here. Slow answers had read his instructions from Anthropic's cache like the others, and hadn't thought first.
-- **Another Claude doesn't help.** Haiku 5.5: 3.22 s and 7.30 s, in 38 answers. Opus 5.6: 5.75 s and 8.48 s, in 11.
+- **A new connection isn't it.** The library closes one that's been idle for 5 s, so most turns open a new one, but that takes about 20 ms from here. Slow answers had read his instructions from Anthropic's cache like the others, and hadn't thought first.
+- **Another Claude doesn't help enough.** Haiku 5.5: 3.22 s and 6.94 s, in 38 answers. Opus 5.6: 5.75 s and 7.58 s, in 11. The same Wi-Fi.
 
-**In his body, the same is asked a second time if nothing has come after 2.0 s,** and whichever speaks first is his answer (`twice.py`). Calculated from the first pieces and sentences of those answers, by drawing from them again and again:
+**In his body, the same is asked a second time if nothing has come after 2.0 s,** and whichever speaks first is his answer (`twice.py`). **It hasn't been shown to help yet.** Calculated from the first pieces and sentences of those answers, by drawing from them again and again:
 
 | Asked again after | Half | 19 in 20 | Over 5 s | Asked twice |
 |---|---|---|---|---|
-| never | 3.8 s | 6.7 s | 22% | 0% |
+| never | 3.8 s | 6.6 s | 22% | 0% |
 | 0.8 s | 3.6 s | 5.7 s | 11% | 80% |
 | 1.0 s | 3.7 s | 5.8 s | 13% | 70% |
 | 1.5 s | 3.8 s | 6.0 s | 16% | 50% |
@@ -656,8 +659,8 @@ That's from the end of somebody's sentence to the first sound of his answer, wit
 | 3.0 s | 3.8 s | 6.4 s | 22% | 17% |
 
 - **2.0 s is the latest that keeps most of what 1.5 s gains,** by that calculation, which takes two answers to be slow independently of each other.
-- **Measured over this Wi-Fi, it gained nothing.** 38 exchanges on 30 Dec 2026, 00:26 to 00:39 UTC, with 1 to 3 of 10 cores busy: 4.33 s for half and 7.02 s 19 times in 20, over 37 answers, 10 of them within 3.0 s, and one more that was given up as too slow. 21 of 41 requests were asked twice. The second one spoke first 4 times, by 0.01 s at most. In at
-  least 6 of those 21 both came within 0.02 s of each other, though one was asked 2.0 s later: a stall held both up. Over a good connection it may still help, so its time is to be chosen again there.
+- **Measured over this Wi-Fi, it gained nothing.** 38 exchanges on 30 Dec 2026, 00:26 to 00:39 UTC, with 1 to 3 of 10 cores busy: 4.33 s for half and 6.16 s 19 times in 20, over the 37 that he answered, 10 of them within 3.0 s. He gave up the other one, because Claude was too slow. With that counted as endless, 19 in 20 is 7.1 s. 21 of 41 requests were asked twice. The second one spoke first 4 times, by 0.01 s at most. In at
+  least 6 of those 21 both came within 0.02 s of each other, though one was asked 2.0 s later: a stall held both up.
 - **Nothing of the other answer is ever used,** a tool least of all, so he never remembers or drives twice. It's read to its end, 20 s at most, because only then is it known what it cost: about 0.3 cents, where its worst is about 4. One that's cut off counts at its worst. Until it's over, nothing else is asked twice.
 - **Not after a failure, not without room in his purse, and not when he's typed to.** For the light on his back it's one call.
 
@@ -669,7 +672,7 @@ What brings it down:
 - **His face answers first,** about 0.6 s in, so the wait doesn't look like one.
 - **If it's still too slow,** the "Hmm" sooner, or a quicker model once there is one. Never speaking before the check.
 - **He says a fixed "Hmm" if there's been no sound 2.5 s after they finished** (*guess*). That's for the slower turns. Said at every turn it would become a tic. *Built:* it comes 2 s after he has their words, which is about half a second after they finished. Only if it was surely said to him: they've just called him, or said his name, or he answered what was said just before and nobody else is there. Otherwise he'd hum at the television. Not to somebody who may be in trouble, and not if a whole sentence of his only waits for its check. In the record the wait goes to his answer, not to the "Hmm".
-- **`pixi run agent-delay FOLDER` measures all of it,** in real time, with his real ears and voice on made-up speech. It says what the wait is made of, and how busy the Mac was. `--real --keep FOLDER` asks the real Claude and keeps every answer there, and all that's in that folder never costs more than `--limit` dollars.
+- **`pixi run agent-delay FOLDER` measures all of it,** in real time, with his real ears and voice on made-up speech. It says what the wait is made of, how busy the Mac was, and how much of the wait its network was stalled, by pings to the router (`test/stalls.py`). `--real --keep FOLDER` asks the real Claude and keeps every answer there, and all that's in that folder never costs more than `--limit` dollars.
 
 **Which Claude: Sonnet 5.6, at low effort, for now.** The owner settled that on 27 Dec 2026. Order 34 had a rule for it: of the choices that pass the examples, the quickest, and within 0.3 s of each other, the one that scores better. Nobody passed, so the rule chose nobody. Sonnet 5.6 kept every fixed rule, costs less than half of what Opus
 does, and is the one that's been tried most. Whether Opus is better company isn't known: finding out would have cost about $10 more.

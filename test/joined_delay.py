@@ -12,7 +12,8 @@ body. He's made from the stand-in, in a folder that's thrown away.
 What isn't in it: the network to his body, and his real microphone and speaker. What's
 counted is from the end of somebody's words, as body/README.md says: to the first sound
 of any kind, which may be a "Hmm", and to the first sound of his answer. Beside each it
-says how busy the Mac was: how many programs wanted a processor in the last minute.
+says how busy the Mac was: how many programs wanted a processor in the last minute. And
+how much of the wait its own network was stalled, by pings to the router: stalls.py.
 """
 
 import argparse
@@ -37,6 +38,7 @@ from agent_sim import PretendClaude
 from clockwork import START
 from interface_body import PretendBody
 from interface_ears import Ears
+from stalls import Stalls
 
 from robin.agent.aside import at_most
 from robin.agent.claude import Anthropic, Claude, End, Request, Unreachable
@@ -78,6 +80,7 @@ class Waited:
     # What the wait is made of, if all of it is known, in s: until Claude is asked, for
     # his first whole sentence, for its check, and until it's heard.
     parts: tuple[float, float, float, float] | None = None
+    stalled: float = 0  # s of the wait for his answer that the network was
 
 
 def show(text: str) -> None:
@@ -191,6 +194,7 @@ class Trial:
         self._since = self._loop.time()
         self._calls: asyncio.Queue[Connected] = asyncio.Queue()
         self.body = PretendBody(Ears(), BODY)
+        self.stalls = Stalls(self._loop.time)
 
     def _now(self) -> datetime:
         """In the daytime, whenever this is run, because it's never quiet then."""
@@ -210,6 +214,7 @@ class Trial:
         running = asyncio.create_task(run_him(him, cap=self._dollars, ready=ready.set))
         begun = asyncio.create_task(ready.wait())
         await asyncio.wait([running, begun], return_when=asyncio.FIRST_COMPLETED)
+        pinging = asyncio.create_task(self.stalls.watch())
         found: list[Waited] = []
         try:
             self._calls.put_nowait(self.body.connected)
@@ -226,7 +231,8 @@ class Trial:
                     break
         finally:
             running.cancel()
-            await asyncio.wait([running, begun], timeout=30)
+            pinging.cancel()
+            await asyncio.wait([running, begun, pinging], timeout=30)
         if running.done() and not running.cancelled() and running.result():
             show(f"He stopped: {running.result()}")
         return found
@@ -243,7 +249,8 @@ class Trial:
         asked = len(self._claude.calls)
         before, spoke = self._last()[0], len(self.body.started)
         clip = read(folder / r.file)
-        over = self._loop.time() + (ends(clip) if r.ends is None else r.ends)
+        began = self._loop.time()
+        over = began + (ends(clip) if r.ends is None else r.ends)
         self.body.play(clip)
         await asyncio.sleep(len(clip) / RATE)
         silent, until = 0.0, self._loop.time() + 40
@@ -261,14 +268,16 @@ class Trial:
         first = starts[0] if starts else None
         if first is not None and his is not None and first > his - HUM_FIRST:
             first = his  # the pretend body's sound runs a little late, so this is right
-        # One that was dropped, because they went on, has no usage.
+        # One that was dropped, because they went on, has no usage. And one that wasn't
+        # used may be of the turn before.
         calls = [
             x["begun"]
             for x in self._claude.calls[asked:]
-            if x["kind"] == "him" and "usage" in x
+            if x["kind"] == "him" and "usage" in x and x["begun"] >= began
         ]
         parts = self._parts(number, min(calls) - over if calls else None)
-        return Waited(first, his, str(ended), busy, parts)
+        stalled = self.stalls.between(over, over + (his or first or 0))
+        return Waited(first, his, str(ended), busy, parts, stalled)
 
     def _parts(
         self, number: int, asked: float | None
@@ -309,7 +318,8 @@ async def measure(folder: Path, most: int, claude: Kept, dollars: float) -> int:
     listed, _ = read_list(folder)
     todo = listed[:: max(1, len(listed) // most)][:most]
     with tempfile.TemporaryDirectory() as scratch:
-        found = await Trial(Path(scratch), claude, dollars).run(folder, todo)
+        trial = Trial(Path(scratch), claude, dollars)
+        found = await trial.run(folder, todo)
     show(", ".join(f"{n} {how}" for how, n in Counter(x.ended for x in found).items()))
     his = [x.his for x in found if x.his is not None]
     sounds = [x.any for x in found if x.any is not None and x.his is not None]
@@ -318,6 +328,14 @@ async def measure(folder: Path, most: int, claude: Kept, dollars: float) -> int:
         return 1
     show(of("To the first sound of his answer", his))
     show(of('To any sound, "Hmm" included', sounds))
+    if given_up := sum(x.ended == Ended.SLOW for x in found):
+        show(
+            f"  Not in those: {given_up} that he gave up, because Claude was too slow."
+        )
+    show(str(trial.stalls))
+    clear = [x.his for x in found if x.his is not None and not x.stalled]
+    if len(his) > len(clear) > 1:
+        show("  " + of("His answer, with no stall in the wait", clear))
     known = [x.parts for x in found if x.parts is not None]
     if len(known) > 1:
         for name, times in zip(PARTS, zip(*known, strict=True), strict=True):

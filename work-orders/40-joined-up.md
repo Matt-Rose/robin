@@ -156,7 +156,12 @@ Say "Hello Robin" to the fake body, talk with him, and see him look at things. T
 - **A second try for his answer:** if nothing has come after a set time, the same is asked again, and whichever speaks first counts. Only before the first piece of an answer, and a tool is only ever used from the one that won. Both are paid for, the cancelled one at its worst, and there's no second try without room for it. At most one for each request, and none once Claude has said that it's overloaded or limits him. What goes back next time is the winner's, and his light counts it as one call.
     - *Changed, and the planner agreed:* the one that isn't used is read to its end and thrown away, not cancelled. At its worst it would count about 4 cents instead of about 0.3, and some 25 of those a day would use up a small cap and silence him. At most one is ever open, for 20 s at most.
     - *Settled here, by the planner's rule:* after 2.0 s, not 1.5: the latest that keeps most of the gain. The table is in "Delay".
-- **Then 40 exchanges again,** on a quiet Mac, when the planner has arranged one. "Hmm" and Sonnet stay as they are.
+- **Then 40 exchanges again,** on a quiet Mac, when the planner has arranged one. "Hmm" and Sonnet stay as they are. *Done:* no quicker, and that showed the stalls.
+
+**And after that** (the planner, 30 Dec 2026, who saw the same stalls):
+
+- **The delay isn't measured again in this order,** because nobody can plug in a cable for now. "Delay" says that the target isn't met and what has to be measured again. The second try stays in, marked as not yet shown to help. Nothing on the Mac's network is changed.
+- **`agent-delay` pings the router all through a run** and says how much of each wait was stalled. Without `ping` it goes on.
 
 ## Outcome
 
