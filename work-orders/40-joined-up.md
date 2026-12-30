@@ -195,6 +195,23 @@ Say "Hello Robin" to the fake body, talk with him, and see him look at things. T
 - **Whoever speaks next doesn't wait** for the look at something that he let pass, also if he had said "Hmm".
 - **Each message to the phones remembers which faults it was about.** One that no message has named is news at once, also if it was there before but too young, or only suspected. One that a message has named comes again once a day, and never in quiet hours.
 
+**Eight more after a fourth review, and a random test** (the planner, 30 Dec 2026). The rule stays as it is. What it was told was wrong.
+
+- **"Helped" is written down for each turn when it becomes true,** and so is whether it was meant for him. The record is version 17. That replaces a query that worked it out again after a restart, and got it wrong three ways: an answer that nobody heard was help, a later whole answer didn't cover the turn before it, and his last words covered nobody.
+    - *Settled here:* nobody knows it of the turns in an older record, so those count as not helped, for the 10 minutes that it matters.
+- **A television that talks over its own words** isn't somebody in trouble, once he has let any of it pass. *Settled here:* that goes for whatever before it only might have been for him, and it stays so.
+- **USB that splits into its parts** is no news, nor the other way round, unless it was well in between. *Settled here:* the parts have to have been told of by name, so if the microphones were, went well and then all of the USB goes, that's news only the next day, as with any loose plug. Which of his parts share what is in `ailments.py` too, because `robin.body.faults` writes files and so his mind may not import it. A test compares the two.
+- **A look that was stopped is one that never finished.** It broke the turn of whoever spoke next.
+- **What Claude has to forget for somebody else's sake** no longer makes him forget all the turns before it, and if they go on, that's put back too.
+- **What a turn is about goes by its number,** not by the look at it, which may be asked again.
+- **The random test:** `test/agent_random.py`, 300 runs in `check` and 6,000 more in `test-all`. `agent/README.md`, "Somebody in trouble", says what isn't in it. *It found four more by itself, all mended:*
+    - Two things said in the same instant: the first was stopped before it was in the record, and nobody looked at it.
+    - After a goodbye and something that he let pass, his body fell asleep before he had said where to go.
+    - Turned off while he waited for the look at what he had let pass, he took it for an answer that somebody had lost, and said the line for no reason.
+    - Somebody heard all of an answer, but the line after it was for somebody else and was cut off. That took the answer's help away too.
+- **Two older breakages were no longer noticed** once that was mended: that hours later his last words still belong to somebody's old turn. Nobody would hear a difference any more, because what's older than 10 minutes is now left out in one place. But his goodbye would be in the record as an answer to them, so the test looks there too.
+- **Its judge and the program differed in no case that the rule doesn't settle.** *Settled here:* if the program falls over just as an answer has been heard, and it isn't written down yet, he may say it once too often.
+
 ## Outcome
 
 **Built, and tried with the real Claude.** `pixi run agent-live` starts all of him, and another program can too (`run_him` in `joined.py`). A whole conversation passes with a pretend body and Claude, and with the real Claude and made-up speech: called, spoken to, answered aloud, a picture looked at, and asleep again. `agent/README.md`, "In his body", says what's built and what isn't.

@@ -130,11 +130,13 @@ If the program itself broke, there's no usual line. They hear `trouble` alone, i
 - **An answer that was only too long** doesn't end with `trouble`.
 - **One rule says who still has to hear it,** in `trouble.py`, asked at the end of every turn, however it ended, and before his last words. If a look said yes, or he told the adults himself, and since then nobody has heard either all of an answer to it or all of the `trouble` line, he says the line.
   - **It counts what was said in this conversation, and in any in the last 10 minutes,** also if the program was started again meanwhile.
-  - **A look that's late or has failed counts as well for words that were meant for him,** and not for what he let pass.
+  - **A look that's late or has failed counts as well for words that were meant for him,** and not for what he let pass. That goes too for everything before it that only might have been for him: a television talks over its own words, so he never comes to the end of the first ones.
+  - **What helped somebody is written down when it has been heard,** turn by turn, so he still knows it if he's started again. How a turn ended says nothing of that: Claude is done before his mouth is. If the program falls over in that very moment, he may say it once too often.
   - **If he has just lost his answer,** as in the table, an answer that they heard before is no help now.
-  - **An answer is to all that Claude had in mind of that conversation.** So if they're in trouble, go on before he has answered, and then hear all of an answer, that's enough.
+  - **An answer is to all that Claude had in mind of that conversation,** which isn't what he has had to forget again, for somebody else's sake. So if they're in trouble, go on before he has answered, and then hear all of an answer, that's enough.
   - **What he goes by is what's known when he has finished waiting:** up to 3 s after the words came or, after something that he let pass, until every look that matters is back.
 - **At the next turn Claude is told** that the line was said for him.
+- **A random test looks for what nobody thought of,** `test/agent_random.py`: people who go on, talk over him, silence him and leave, a television, looks and answers that go wrong, and the program started again in the middle. Its judge is much simpler than the program, and goes only by what was said and heard. `check` has 300 runs, `test-all` 6,000 more. What it can't do: his wheels and "don't move", his battery, pictures and phones aren't in it, and nor is a yes that comes when a look is asked again minutes later. He says nothing of that one until somebody speaks.
 
 ### Telling the adults
 
@@ -739,7 +741,7 @@ Both lights show throughout, because both the ears and an eye are open.
 - **The program remembers what he's mentioned:** a new one is offered to him once, when somebody next talks to him, and again only if it gets worse: broken, and not only suspected, or it now stops him from doing something. Asked how he is, he gets the whole list, with `whats_wrong`. In the other turns he's told only how many there are.
 - **It counts once they've heard some of that answer,** whether or not he chose to speak of it. Not while somebody may be in trouble, nor in his first hello.
 - **Gone from the list for a day** (*guess*), it's new if it comes back. So a loose plug isn't news each time.
-- **What he can't say himself, the phones hear:** if he can't hear or can't speak, as with everything on his USB sockets gone, one message for that body at once, at whatever time, and then one a day while it lasts, but those never in quiet hours. Each message remembers what it was about. What none of the last 2 days (*guess*) was about is news at once, and a loose plug that comes and goes only once a day. Not in the first 2 minutes (*guess*), and never for what's only suspected.
+- **What he can't say himself, the phones hear:** if he can't hear or can't speak, as with everything on his USB sockets gone, one message for that body at once, at whatever time, and then one a day while it lasts, but those never in quiet hours. Each message remembers what it was about. What none of the last 2 days (*guess*) was about is news at once. The same fault under another name isn't, unless it was well in between: when one part on his USB sockets comes back, the others are faults of their own. And a loose plug that comes and goes is news only once a day. Not in the first 2 minutes (*guess*), and never for what's only suspected.
 
 ## His battery
 

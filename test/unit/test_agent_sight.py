@@ -11,9 +11,9 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from agent_alone import Alone, alone
 from agent_sim import PretendClaude, run, uses
 from program import ROBIN, named
-from test_agent_living import Alone, alone
 
 from robin.agent import mind, sight
 from robin.agent.claude import End, Unreachable, Why

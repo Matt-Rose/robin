@@ -2,13 +2,18 @@
 
 import asyncio
 from collections.abc import Awaitable, Callable
+from dataclasses import replace
 from datetime import timedelta
+from pathlib import Path
 
 import pytest
 from agent_sim import START, run
 
-from robin.agent.store import Seen
+from robin.agent import store as store_file
+from robin.agent.mind import Ended
+from robin.agent.store import ForHim, Recent, Seen, Store
 from robin.agent.trouble import AllSaid, Words, still_to_hear
+from robin.between import CERTAIN, PERSON, Speaker
 
 YES, NO, FAILED, LATE = Seen.YES, Seen.NO, Seen.UNREACHABLE, Seen.LATE
 
@@ -102,16 +107,18 @@ def test_an_answer_helps_whoever_claude_had_in_mind() -> None:
         said.answered(2)
         assert waits()  # Claude never got the first
         said.known(1)
-        said.unknown()
+        said.unknown(since=1)
         said.answered(2)
         assert waits()  # or has lost it again
         said.known(1)
+        said.unknown(since=2)  # but not that one
         said.answered(3)
         assert waits()  # that was in another conversation
         assert not still_to_hear(said.words(2, (), answering=2), lost=False)
         assert waits()  # nobody has heard that one yet
-        said.answered(2)
+        assert [*said.answered(2)] == [1]  # the second was helped before
         assert not waits()
+        assert [*said.answered(2)] == []  # nothing new
 
     _tried(f)
 
@@ -154,7 +161,7 @@ def test_a_look_thats_still_out_is_whatever_its_taken_for() -> None:
         said.looks(4, never)
         assert said.pending() == [never]
         for seen in (YES, NO, LATE):
-            now = said.words(2, (never,), if_out=seen)
+            now = said.words(2, (4,), if_out=seen)
             assert still_to_hear(now, lost=False) == (seen is not NO)
             assert [x.fresh for x in now] == [False] * 3 + [True]
         said.passed(4)
@@ -162,3 +169,115 @@ def test_a_look_thats_still_out_is_whatever_its_taken_for() -> None:
         never.cancel()
 
     _tried(f)
+
+
+def test_one_that_was_stopped_never_finished() -> None:
+    async def f(said: AllSaid, waits: Callable[[], bool]) -> None:
+        said.told(None)
+        look = asyncio.create_task(asyncio.sleep(3600, NO))
+        said.add(4, 2, START)
+        said.looks(4, look)
+        look.cancel()
+        await asyncio.wait([look])
+        assert said.sees(4) is Seen.UNFINISHED and said.pending() == []
+        assert waits()
+
+    _tried(f)
+
+
+def test_a_second_look_at_it_takes_the_place_of_the_first() -> None:
+    async def f(said: AllSaid, _: object) -> None:
+        said.told(None)
+        for sees in (FAILED, YES):
+            look = asyncio.create_task(asyncio.sleep(0, sees))
+            said.looks(3, look)
+            await look
+            assert said.sees(3) is sees
+            assert still_to_hear(said.words(2, (3,)), lost=True)
+
+    _tried(f)
+
+
+@pytest.mark.parametrize("sure", [True, False])
+def test_letting_it_pass_goes_for_what_only_might_have_been_for_him(sure: bool) -> None:
+    """A television talks over its own words, so he never comes to the end of those."""
+
+    async def f(said: AllSaid, waits: Callable[[], bool]) -> None:
+        said.told(None)
+        for turn, sees in ((4, FAILED), (5, NO)):
+            said.add(turn, 2, START)
+            look = asyncio.create_task(asyncio.sleep(0, sees))
+            said.looks(turn, look)
+            await look
+        if not sure:
+            said.maybe(4)
+        assert waits()
+        assert [*said.passed(5)] == ([5] if sure else [4, 5])
+        assert waits() == sure
+
+    _tried(f)
+
+
+def test_if_they_go_on_nothing_was_lost_or_let_pass() -> None:
+    async def f(said: AllSaid, waits: Callable[[], bool]) -> None:
+        said.known(1)
+        was = said.as_it_is()
+        said.unknown(since=1)
+        said.goes_back(was)
+        said.answered(2)
+        assert not waits()
+
+        said.add(4, 2, START)
+        said.maybe(4)
+        said.looks(4, asyncio.create_task(asyncio.sleep(3600, NO)))
+        was = said.as_it_is()
+        said.passed(4)
+        assert not waits()
+        said.goes_back(was)
+        assert waits()
+
+    _tried(f)
+
+
+def test_what_the_record_has_of_it_is_as_good() -> None:
+    recent = Recent(7, 1, START, YES, ForHim.SURELY, raised=False, helped=False)
+    for x, waits in (
+        (recent, True),
+        (replace(recent, helped=True), False),
+        (replace(recent, look=NO), False),
+        (replace(recent, look=NO, raised=True), True),
+        (replace(recent, look=FAILED), True),
+        (replace(recent, look=FAILED, for_him=ForHim.NO), False),
+    ):
+        said = AllSaid([x])
+        assert still_to_hear(said.words(2, ()), lost=False) == waits
+        assert [*said.told(8)] == [7] * (not x.helped)
+        assert not still_to_hear(said.words(2, ()), lost=False)
+
+
+def test_a_record_from_before_that_was_written_down(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Nobody knows who was helped, so he'd rather say it once too often."""
+    since = {v: sql for v, sql in store_file._SINCE.items() if v <= 16}  # pyright: ignore[reportPrivateUsage]
+    monkeypatch.setattr(store_file, "_SINCE", since)
+    monkeypatch.setattr(store_file, "VERSION", 16)
+    store, who = Store(tmp_path), Speaker(PERSON, CERTAIN)
+    c = store.conversation(START, False, "m")
+    for words, ended in (("i am hurt", Ended.ANSWERED), ("the news", Ended.PASSED)):
+        store.ended(store.turn(c, START, words, who), ended, 1.0, 0.01)
+    store.close()
+    monkeypatch.undo()
+    store = Store(tmp_path)
+    kept = store.recent(START)
+    assert [(x.turn, x.for_him, x.helped) for x in kept] == [
+        (1, ForHim.SURELY, False),
+        (2, ForHim.NO, False),
+    ]
+    was = store.read(c)
+    assert was and [t.heard for t in was.turns] == ["i am hurt", "the news"]
+    store.helped([1])
+    store.for_him([2], ForHim.MAYBE)
+    [one, two] = store.recent(START)
+    assert one.helped and not two.helped and two.for_him is ForHim.MAYBE
+    store.close()

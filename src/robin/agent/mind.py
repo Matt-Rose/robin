@@ -66,9 +66,9 @@ from robin.agent.prompts import HUM as HUM_NAME, LOOK
 from robin.agent.purse import Bill, Cap, NoRoom, Purse
 from robin.agent.second_look import EARLIER, Look, SecondLook
 from robin.agent.sight import ENOUGH, Sight
-from robin.agent.store import NOT_HIS, Note, Part, Seen, Store
+from robin.agent.store import NOT_HIS, ForHim, Note, Part, Seen, Store
 from robin.agent.tools import LIMITS as BODY_LIMITS, go_to
-from robin.agent.trouble import AllSaid, Words, still_to_hear
+from robin.agent.trouble import AllSaid, Words, seen_by, still_to_hear
 from robin.agent.twice import Spare
 from robin.agent.wheels import HIS_NAME, HisWheels, Untold, only_stops
 from robin.agent.who import (
@@ -265,8 +265,9 @@ class Turn:
     # Why each sentence was left out that he went on after: somebody may be in trouble.
     left_out: list[Stop] = field(default_factory=list[Stop])
     look: asyncio.Task[Seen] | None = None  # the second one, at what was heard
-    # Those at what was said before it, that nobody knew the end of when it was heard.
-    earlier: Sequence[asyncio.Task[Seen]] = ()
+    # Those at what was said before it, by turn, that nobody knew the end of when it was
+    # heard.
+    earlier: Mapping[int, asyncio.Task[Seen]] = field(default_factory=dict[int, Any])
     told: Mapping[str, str] = field(default_factory=dict[str, str])
     battery: Mapping[str, str] = field(default_factory=dict[str, str])  # how it is
     wheels: Mapping[str, str] = field(default_factory=dict[str, str])  # and where to
@@ -315,7 +316,8 @@ class Before:
     looked: Looked
     met: Met
     met_before: Met
-    before: tuple[int, int]
+    before: tuple[int, int, int]
+    said: Mapping[int, tuple[bool, ForHim]]
     last: str | None
     sent_for_help: bool
     new: bool
@@ -397,9 +399,8 @@ class Mind:
         self._looks: list[asyncio.Task[Seen]] = []  # every one in this conversation
         self._sent_for_help = False  # were they, since Claude last heard from them?
         self._cut_off: Turn | None = None  # one that never came to its end
-        self._all_said = AllSaid()  # and who still has to hear where to find help
-        # When he was started, and the last turn of an earlier run. 0: it's no matter.
-        self._started, self._before_this = now(), store.last_turn()
+        # Who still has to hear where to find help? Perhaps from an earlier run.
+        self._all_said = AllSaid(store.recent(now() - CARRY_ON))
         # Each body's, and what's been said of it. The one that his mouth is on now.
         self._batteries = {body: HisBattery(body, store, now)}
         self._battery = self._batteries[body]
@@ -424,9 +425,9 @@ class Mind:
         self._looked = Looked()  # what he has looked up in it
         self._met = Met()  # and whose pages he has had
         self._met_before = Met()  # the same, before what's only for one person
-        # How much he had been sent, and the tokens in it, before any of that was only
-        # for whoever he was alone with.
-        self._before = 0, 0
+        # How much he had been sent, the tokens in it, and the turn that came next,
+        # before any of that was only for whoever he was alone with.
+        self._before = 0, 0, 0
         self._last: str | None = None  # how much of his last answer was heard
 
     def _at_most(self) -> int:
@@ -590,6 +591,9 @@ class Mind:
         turn.to_him = (was is not None and was.to_him) or self._meant_for_him(
             turn, said.named
         )
+        if not turn.to_him:
+            self._all_said.maybe(number)
+            self._store.for_him([number], ForHim.MAYBE)
         self._called = False
         self._stop_if_leaving()  # he may have said goodbye just before
         ended: Ended = Ended.INTERRUPTED
@@ -600,9 +604,9 @@ class Mind:
             if outcome is None:
                 if was is None:
                     self._store.looking(number)
-                turn.earlier = [
-                    t for t, (c, _) in self._looking.items() if c == conversation
-                ]
+                turn.earlier = {
+                    n: t for t, (c, n) in self._looking.items() if c == conversation
+                }
                 turn.look = self._begin_look(conversation, number, heard)
                 self._looks.append(turn.look)
                 outcome = _EMPTIED if turn.off.done() else await self._quiet(turn, now)
@@ -661,6 +665,7 @@ class Mind:
             _copy(self._met),
             _copy(self._met_before),
             self._before,
+            self._all_said.as_it_is(),
             self._last,
             self._sent_for_help,
             self._new,
@@ -684,6 +689,7 @@ class Mind:
         self._past, self._spoke_before = [*was.past], [*was.spoke_before]
         self._looked, self._met = was.looked, was.met
         self._met_before, self._before = was.met_before, was.before
+        self._all_said.goes_back(was.said)
         self._last, self._sent_for_help = was.last, was.sent_for_help
         self._new, self._worried = was.new, was.worried
         self._looks = [*was.looks]
@@ -735,15 +741,15 @@ class Mind:
         what's left is just as Claude had it before."""
         looked = self._looked
         if looked.only_for is None:
-            self._before = len(self._sent), self._tokens
+            self._before = len(self._sent), self._tokens, turn.number
             self._met_before = _copy(self._met)
         elif surely_alone(turn.who, turn.there) == looked.only_for:
             self._store.only_for_them(turn.number)
         else:
-            had, self._tokens = self._before
+            had, self._tokens, since = self._before
             del self._sent[had:]
             self._met = self._met_before  # those pages are gone too
-            self._all_said.unknown()
+            self._all_said.unknown(since)
             looked.only_for, self._last = None, TAKEN_BACK
 
     def _by_rule(self, turn: Turn, heard: str) -> Outcome | None:
@@ -1211,7 +1217,8 @@ class Mind:
             if not self._store.has_turn(x.turn):
                 continue  # deleted meanwhile, so nobody may be sent it any more
             look = self._begin_look(x.conversation, x.turn, x.heard.strip())
-            if await asyncio.shield(look) in (Seen.UNREACHABLE, Seen.NO_ROOM):
+            await asyncio.wait([look])  # if they go on, it's stopped
+            if seen_by(look) in (Seen.UNREACHABLE, Seen.NO_ROOM):
                 return  # so would the others be
 
     def _flag(self, turn: int, f: Flag) -> None:
@@ -1240,7 +1247,7 @@ class Mind:
 
     async def _in_trouble(self, turn: Turn) -> bool:
         """Has a look said yes, now or earlier in this conversation?"""
-        for looks in ([turn.look] if turn.look else [], turn.earlier):
+        for looks in ([turn.look] if turn.look else [], [*turn.earlier.values()]):
             if not self._worried:
                 await _seen(turn.began + SOON, looks)
         return self._worried
@@ -1261,8 +1268,9 @@ class Mind:
         if turn is not None and ended is Ended.PASSED:
             # Nobody waits for an answer now, so he waits for as long as it takes. If
             # somebody speaks, this is cancelled, and it's asked again after that.
-            self._all_said.passed(turn.number)
-            self._say.ask()
+            let_pass = self._all_said.passed(turn.number)
+            write = partial(self._store.for_him, let_pass, ForHim.NO)
+            self._once_sure(turn.number, write)
             by = None
 
         def still(if_out: Seen = Seen.LATE) -> bool:
@@ -1275,6 +1283,8 @@ class Mind:
             left = None if by is None else by - clock()
             if left is not None and left <= 0:
                 break
+            if by is None:
+                self._say.ask()  # his mouth has all of that answer
             some = asyncio.FIRST_COMPLETED
             await asyncio.wait(self._all_said.pending(), timeout=left, return_when=some)
         if line is None and not still():
@@ -1283,7 +1293,7 @@ class Mind:
         if turn is not None and turn.off.done():
             line = None  # he has said goodbye
         trouble = still()
-        yes = look is not None and look.done() and look.result() is Seen.YES
+        yes = turn is not None and self._all_said.sees(turn.number) is Seen.YES
         if line is not None and not yes:
             self._line(line, turn)
         if trouble:
@@ -1292,26 +1302,10 @@ class Mind:
 
     def _words(
         self, turn: Turn | None, ended: Ended | None, if_out: Seen
-    ) -> list[Words]:
-        now = self._now()
-        fresh = () if turn is None else (turn.look, *turn.earlier)
+    ) -> Sequence[Words]:
+        fresh = () if turn is None else (turn.number, *turn.earlier)
         answers = turn.number if turn is not None and _answers(turn, ended) else None
-        said = self._all_said.words(self._here(), fresh, answers, if_out)
-        # Has the program just been started again?
-        if self._before_this and now - self._started <= CARRY_ON:
-            line = self._check.line(Line.TROUBLE).words
-            earlier = self._store.worries(now - CARRY_ON, self._before_this, line)
-            said += [
-                Words(
-                    x.look,
-                    meant=x.ended != NOT_HIS,
-                    raised=x.raised,
-                    helped=x.told or x.ended == Ended.ANSWERED,
-                    here=False,
-                )
-                for x in earlier
-            ]
-        return said
+        return self._all_said.words(self._here(), fresh, answers, if_out)
 
     # ---- asking Claude ----
 
@@ -1694,7 +1688,7 @@ class Mind:
         Whatever it is that's slow, nobody hears nothing for longer than SILENT, unless
         every look has said no by then. One that's still out may yet be a yes, so it
         lets nobody wait."""
-        looks = [turn.look, *turn.earlier] if turn.look else [*turn.earlier]
+        looks = [*([turn.look] if turn.look else []), *turn.earlier.values()]
         by = heard + SILENT
         try:
             await _until(by if limit is None else min(by, limit), coming, turn.off)
@@ -1771,8 +1765,8 @@ class Mind:
         if one.sentence != self._check.line(Line.TROUBLE):
             return
         if one.heard is Heard.WHOLE:
-            self._all_said.told(None if one.turn is None else one.turn.number)
-            self._before_this = 0  # and so has whoever spoke before he was started
+            turn = None if one.turn is None else one.turn.number
+            self._store.helped(self._all_said.told(turn))
         else:
             self._sent_for_help = False
 
@@ -1815,8 +1809,8 @@ class Mind:
             self._remember(turn, turn.message, ended)
         self._battery.answered(turn.said)  # though a later sentence was stopped
         self._faults.answered(turn.said)
-        if _answers(turn, ended) and _whole(turn):
-            self._all_said.answered(turn.number)
+        if _answers(turn, ended) and (_whole(turn) or _all_of_his(turn)):
+            self._store.helped(self._all_said.answered(turn.number))
         whole = ended is Ended.ANSWERED and _whole(turn)
         if whole and all(map(_is_no, self._looks)):
             # They've heard his first hello, whole. In trouble, that comes after, and a
@@ -1912,6 +1906,8 @@ class Mind:
 
     async def _last_words(self, line: Line) -> None:
         turn = self._cut_off if self._goes_on(self._now()) else None
+        if turn is not None and turn.ended is Ended.PASSED:
+            turn = None  # it was only a look that he waited for
         if turn is not None:  # they were still waiting for an answer
             turn.answers = None  # or his mouth would take it for one that's too late
         clock = asyncio.get_running_loop().time
@@ -1965,6 +1961,13 @@ def _answers(turn: Turn, ended: Ended | None) -> bool:
 
 def _whole(turn: Turn) -> bool:
     return all(x.heard is Heard.WHOLE for x in turn.handed)
+
+
+def _all_of_his(turn: Turn) -> bool:
+    """Was every sentence of Claude's heard, though not the line that came after them?
+    If one was left out, that wasn't all of his answer."""
+    his = [x.heard is Heard.WHOLE for x in turn.handed if x.his]
+    return bool(his) and all(his) and not turn.left_out
 
 
 def _cut(turn: Turn) -> str:
@@ -2065,11 +2068,11 @@ async def _seen(by: float | None, looks: Sequence[asyncio.Task[Seen]]) -> list[S
     if looks:
         left = None if by is None else by - asyncio.get_running_loop().time()
         await asyncio.wait(looks, timeout=left if left is None else max(left, 0))
-    return [t.result() if t.done() else Seen.LATE for t in looks]
+    return [seen_by(t) for t in looks]
 
 
 def _is_no(look: asyncio.Task[Seen]) -> bool:
-    return look.done() and look.result() is Seen.NO
+    return seen_by(look) is Seen.NO
 
 
 async def _until(by: float | None, *either: asyncio.Future[Any]) -> None:

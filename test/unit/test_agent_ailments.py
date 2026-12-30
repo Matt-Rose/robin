@@ -2,15 +2,16 @@
 
 import asyncio
 import json
+from collections.abc import Iterable
 from dataclasses import replace
 from datetime import time, timedelta
 from pathlib import Path
 
 import pytest
+from agent_alone import Alone, alone
 from agent_sim import START, uses
-from test_agent_living import Alone, alone
 
-from robin.agent.ailments import ANEW, LASTS, NOTHING, OVER, HisFaults
+from robin.agent.ailments import ANEW, LASTS, NOTHING, OVER, SHARED, HisFaults
 from robin.agent.private import Quiet
 from robin.agent.prompts import load_prompts
 from robin.agent.store import Store
@@ -298,6 +299,34 @@ def test_what_no_message_was_about_is_news_at_once(tmp_path: Path) -> None:
     alone(tmp_path, f, start=START.replace(hour=22, minute=30))
 
 
+@pytest.mark.parametrize("well", [False, True])
+@pytest.mark.parametrize("whole_first", [False, True])
+def test_the_same_under_another_name_is_no_news(
+    tmp_path: Path, whole_first: bool, well: bool
+) -> None:
+    """All of his USB is one fault, and once his eyes are back his microphones are one
+    by themselves, or the other way round. It's news if it was well in between."""
+
+    async def f(h: Alone) -> None:
+        first, then = (USB, MIC) if whole_first else (MIC, USB)
+        began = h.now()
+        h.senses.faults = [replace(first, since=began)]
+        await asyncio.sleep(3600)
+        assert len(messages(h)) == 1
+        if well:
+            h.senses.faults = []
+            await asyncio.sleep(600)
+            began = h.now()
+        h.senses.faults = [replace(then, since=began)]
+        await asyncio.sleep(3 * 3600)
+        rings_again = well and whole_first
+        assert len(messages(h)) == 1 + rings_again
+        await asyncio.sleep(28 * 3600)
+        assert len(messages(h)) == 2 + rings_again  # but each day, all the same
+
+    alone(tmp_path, f, start=START.replace(hour=22, minute=30))
+
+
 @pytest.mark.parametrize("hour", [9, 22])
 def test_a_loose_plug_rings_once_a_day_and_never_at_night(
     tmp_path: Path, hour: int
@@ -334,6 +363,15 @@ def test_only_what_keeps_him_from_hearing_or_speaking(tmp_path: Path) -> None:
         "USB",
         "5 V supply",
     }
+
+
+def test_what_his_parts_share_is_as_the_body_has_it(tmp_path: Path) -> None:
+    def mute(those: Iterable[tuple[str, str]]) -> tuple[str, ...]:
+        some = {part for part, _ in those if part in CANNOT}
+        return tuple(sorted(x for x in some if _rings(tmp_path / x, CANNOT[x])))
+
+    each = {g.name: (mute(g.needs), mute(g.also)) for g in GROUPS}
+    assert {name: x for name, x in each.items() if any(x)} == SHARED
 
 
 def _rings(folder: Path, cannot: str) -> bool:

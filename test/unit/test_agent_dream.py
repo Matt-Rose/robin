@@ -1898,6 +1898,7 @@ def test_a_record_from_before_there_were_months_is_kept(tmp_path: Path) -> None:
     store._db.executescript(  # pyright: ignore[reportPrivateUsage]
         "ALTER TABLE notes DROP COLUMN month; ALTER TABLE notes DROP COLUMN back;"
         "DROP TABLE wishes; DROP TABLE mentioned; DROP TABLE repairs;"
+        "ALTER TABLE turns DROP COLUMN for_him; ALTER TABLE turns DROP COLUMN helped;"
         "PRAGMA user_version = 12;"
     )
     store.close()

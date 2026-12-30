@@ -84,7 +84,7 @@ AHEAD = 30
 EACH_YEAR = 14  # for one that comes round again
 BEFORE_MONTH = 14  # before the first of a month, if nobody has given a day
 ROUGHLY = 3  # months that it may be in, if nobody has named one: "in the autumn"
-VERSION = 16
+VERSION = 17
 _TABLES = """
 CREATE TABLE conversations (
     id INTEGER PRIMARY KEY, began TEXT NOT NULL, supervised INTEGER NOT NULL,
@@ -447,6 +447,14 @@ CREATE TABLE mentioned (
 CREATE TABLE repairs (
     id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, body TEXT,
     what TEXT NOT NULL);
+""",
+    # Was it meant for him (ForHim), and has somebody heard all of an answer to it, or
+    # where to find help? Nobody knows that of a turn from before this. It matters for
+    # 10 minutes, and until then he'd rather say it once too often.
+    17: """
+ALTER TABLE turns ADD COLUMN for_him INTEGER NOT NULL DEFAULT 2;
+ALTER TABLE turns ADD COLUMN helped INTEGER NOT NULL DEFAULT 0;
+UPDATE turns SET for_him = 0 WHERE ended = 'it wasn''t meant for him';
 """,
 }
 # What SQLite says when it can't make out what's in the file. A full disk isn't one.
@@ -1044,14 +1052,25 @@ class Kept:
     held: int
 
 
-@dataclass(frozen=True)
-class Earlier:
-    """What came of something that was said, for trouble.py."""
+class ForHim(IntEnum):
+    """Was it meant for him?"""
 
-    look: Seen | None
-    ended: str | None
+    NO = 0  # he let it pass
+    MAYBE = 1
+    SURELY = 2
+
+
+@dataclass(frozen=True)
+class Recent:
+    """Something that was said a moment ago, and what became of it."""
+
+    turn: int
+    conversation: int
+    at: datetime
+    look: Seen | None  # None: it needed none
+    for_him: ForHim
     raised: bool  # did he tell the adults of it himself?
-    told: bool  # did he say where to find help, then or later?
+    helped: bool  # has anybody heard all of an answer to it, or where to find help?
 
 
 @dataclass(frozen=True)
@@ -1201,7 +1220,7 @@ class Store:
         self._db.execute(
             "UPDATE turns SET heard = ?, who = ?, sure = ?, there = ?, ended = NULL,"
             " first = NULL, look = ?, look_tries = 0, look_tried = NULL,"
-            " only_theirs = 0 WHERE id = ?",
+            " only_theirs = 0, for_him = 2, helped = 0 WHERE id = ?",
             (heard, who.label, who.sure, others, Seen.UNFINISHED, turn),
         )
 
@@ -1302,26 +1321,34 @@ class Store:
         values = *values, Subject.UNJUDGED.name
         return self._db.execute(sql, values).fetchone() is not None
 
-    def last_turn(self) -> int:
-        [last] = self._db.execute("SELECT coalesce(max(id), 0) FROM turns").fetchone()
-        return last
+    # ---- who still has to hear where to find help: trouble.py ----
 
-    def worries(self, since: datetime, last: int, line: str) -> Sequence[Earlier]:
-        """What was said since then and up to that turn, by an earlier run of the
-        program. How much of it was heard isn't in the record, only what was said."""
+    def for_him(self, turns: Collection[int], how: ForHim) -> None:
+        sql = (
+            "UPDATE turns SET for_him = ? WHERE id IN (SELECT value FROM json_each(?))"
+        )
+        self._db.execute(sql, (how, json.dumps([*turns])))
+
+    def helped(self, turns: Collection[int]) -> None:
+        """Somebody has just heard all of an answer to those, or where to find help."""
+        sql = "UPDATE turns SET helped = 1 WHERE id IN (SELECT value FROM json_each(?))"
+        self._db.execute(sql, (json.dumps([*turns]),))
+
+    def recent(self, since: datetime) -> Sequence[Recent]:
+        """What was said since then, for a program that has just been started."""
         rows = self._db.execute(
-            "SELECT t.look, t.ended, EXISTS"
-            " (SELECT 1 FROM flags f WHERE f.turn = t.id AND f.source = ?), EXISTS"
-            " (SELECT 1 FROM parts p WHERE p.turn >= t.id AND p.turn <= ?"
-            " AND p.words = ? AND p.stopped IS NULL)"
-            " FROM turns t WHERE t.id <= ? AND unixepoch(t.at) >= unixepoch(?)",
-            (Source.HIM.name, last, line, last, since.isoformat()),
+            "SELECT t.id, t.conversation, t.at, t.look, t.for_him, t.helped, EXISTS"
+            " (SELECT 1 FROM flags f WHERE f.turn = t.id AND f.source = ?)"
+            " FROM turns t WHERE unixepoch(t.at) >= unixepoch(?) ORDER BY t.id",
+            (Source.HIM.name, since.isoformat()),
         )
         return [
-            Earlier(
-                None if look is None else Seen(look), ended, bool(raised), bool(told)
+            Recent(
+                *(n, conversation, datetime.fromisoformat(at)),
+                None if look is None else Seen(look),
+                *(ForHim(for_him), bool(raised), bool(helped)),
             )
-            for look, ended, raised, told in rows
+            for n, conversation, at, look, for_him, helped, raised in rows
         ]
 
     # ---- what he says unasked: battery.py and wheels.py ----

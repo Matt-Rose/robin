@@ -87,6 +87,9 @@ class _Life:
                         continue
                     assert self.group is not None
                     self._answering = self.group.create_task(self._answer(one))
+                    # It's in the record before anything else can happen: what comes
+                    # next may be here already, and stop this before it has begun.
+                    await asyncio.sleep(0)
                 case Spoken():
                     self._mind.spoken(one)
                 case Gone():

@@ -14,13 +14,21 @@ if it has got worse. Design: agent/README.md, "What he says is wrong with him".
 
 import json
 import re
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 from datetime import datetime, timedelta
 
 from robin.agent.private import Quiet
 from robin.agent.store import Store
 from robin.between import Fault, Senses
 
+# What some of his parts share goes on the list by one name while all of them are gone.
+# These are the ones that a phone would hear of by themselves: what's always among them,
+# and what may be. robin.body.faults has all of it, but that writes files, so his mind
+# may not import it. A test compares the two.
+SHARED = {
+    "USB": (("microphones",), ("microphones' ribbon",)),
+    "5 V supply": (("head",), ()),
+}
 # Off the list for so long, and it's a new one when it comes back. A guess
 OVER = timedelta(days=1)
 BROKEN = "broken"  # robin.body.faults.Sure
@@ -94,8 +102,9 @@ class HisFaults:
         """A name and the words, for each body that can't hear or can't speak, however
         many of its parts have gone: at once, and then every day until it's mended, but
         those not in quiet hours. It goes by which of them each message was about, so
-        one that comes and goes is only news once a day. Ask every minute: that's also
-        how he knows when something has gone off the list."""
+        one that comes and goes is only news once a day, whatever its name is by then.
+        Ask every minute: that's also how he knows when something has gone off the
+        list."""
         wrong, now = self._wrong(), self._now()
         self._store.mentioned(now, now - OVER, wrong)  # which of them have gone?
         mute = [
@@ -111,10 +120,9 @@ class HisFaults:
             for at, about in self._store.news_about(name, now - ANEW):
                 told |= dict.fromkeys(about, at)
             by_day = not self._quiet.now(now.time())
-            if not any(
-                _where(f) not in told or (by_day and now - told[_where(f)] >= DAILY)
-                for f in some
-            ):
+            there = {f.part for f in wrong if f.body == body}
+            last = [_told(f, told, there) for f in some]
+            if not any(x is None or (by_day and now - x >= DAILY) for x in last):
                 continue
             says = [f"{_where(f)}: {f.seen}. He can't {f.cannot}" for f in some]
             words = f"Something is wrong with {body}. {'; '.join(says)}."
@@ -133,6 +141,23 @@ class HisFaults:
             "since": since,
             **({"so_you_cannot": f.cannot} if f.cannot else {}),
         }
+
+
+def _told(
+    f: Fault, told: Mapping[str, datetime], there: Collection[str]
+) -> datetime | None:
+    """When was there last a message about that, under any name? Everything on his USB
+    is one fault while all of it is gone, and several once one of them is back. Whatever
+    is on the list beside it isn't its doing. None: never, or it was well since."""
+    if _where(f) in told:
+        return told[_where(f)]
+    for name, (always, perhaps) in SHARED.items():
+        if name == f.part and all(x in told for x in always):
+            return min(told[x] for x in always)
+        if f.part in (*always, *perhaps) and name in told and name not in there:
+            if f.since <= told[name]:
+                return told[name]
+    return None
 
 
 def _key(f: Fault) -> tuple[str, str, str]:

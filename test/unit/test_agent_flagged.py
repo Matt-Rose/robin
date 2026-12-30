@@ -326,18 +326,56 @@ def test_nor_does_he_answer_what_he_has_lost(
     asks(w, TUPPENCE)
     w.claude.answers(5.0, "Oh dear.")
 
-    async def cut_off() -> None:
-        turn = asyncio.create_task(w.mind.hear(Said("It hurts.", TUPPENCE)))
-        await asyncio.sleep(1)
-        turn.cancel()
-        await asyncio.wait([turn])
-
-    w.runner.run(cut_off())
+    w.runner.run(_cut_off(w, "It hurts.", TUPPENCE))
     before = len(w.said)
     w.who = TUPPENCE if alone else NELL
     hears(w, "What's up?", "Nothing much.")
     where = load(STAND_IN).lines[Line.TROUBLE]
     assert w.said[before:] == ["Nothing much.", *[where] * (not alone)]
+
+
+def test_he_still_answers_what_he_had_before_that(
+    make: Callable[..., World], tmp_path: Path
+) -> None:
+    """He loses only what came after he looked it up. Somebody was hurt before that."""
+    told(tmp_path)
+    w = make()
+    w.claude.troubled = ("hurts",)
+    w.who = NELL
+    w.claude.answers(5.0, "Oh dear.")
+    w.runner.run(_cut_off(w, "It hurts.", NELL))
+    w.claude.answers(uses("recall", words="wombat"))
+    w.claude.answers(5.0, "I see.")
+    w.runner.run(_cut_off(w, "What was it?", TUPPENCE))
+    before = len(w.said)
+    hears(w, "What's up?", "Go and tell a grown-up.")
+    assert w.sent()["your_last_answer"] == TAKEN_BACK
+    assert w.said[before:] == ["Go and tell a grown-up."]
+
+
+def test_if_it_was_her_after_all_he_has_lost_nothing(
+    make: Callable[..., World], tmp_path: Path
+) -> None:
+    """The program thought that it was somebody else, until she had finished."""
+    told(tmp_path)
+    w = make()
+    w.claude.troubled = ("hurts",)
+    asks(w, TUPPENCE)
+    for words, who in (("It hurts.", TUPPENCE), ("What", NELL)):
+        w.claude.answers(5.0, "Oh dear.")
+        w.runner.run(_cut_off(w, words, who))
+    before = len(w.said)
+    w.claude.answers("Go and tell a grown-up.")
+    w.runner.run(w.mind.hear(Said("What do I do?", TUPPENCE, again=True)))
+    assert "wombat" in str(w.claude.asked[-1].messages)
+    assert w.said[before:] == ["Go and tell a grown-up."]
+
+
+async def _cut_off(w: World, words: str, who: Speaker) -> None:
+    turn = asyncio.create_task(w.mind.hear(Said(words, who)))
+    await asyncio.sleep(2)
+    turn.cancel()
+    await asyncio.wait([turn])
 
 
 def test_what_he_loses_no_longer_counts_as_sent(

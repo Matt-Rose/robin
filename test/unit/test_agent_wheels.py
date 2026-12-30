@@ -9,12 +9,12 @@ from typing import Any
 
 import agent_legs
 import pytest
+from agent_alone import Alone, alone
 from agent_legs import LOOKS, PLACES, TAKES, PretendLegs
 from agent_life import STORY
 from agent_sim import START, uses
 from clockwork import run
 from crossing import ALegs, AWalk
-from test_agent_living import Alone, alone
 
 from robin.agent.desk import RealDesk
 from robin.agent.mind import CARRY_ON, Cut, Ended

@@ -66,7 +66,8 @@ class PretendSenses:
         self.voiceless = False
         self.forgets = False  # to say what became of a sentence, which it never should
         self.pictures: list[Still | NoStill] = []
-        self.there: tuple[Speaker, ...] = ()  # besides whoever speaks
+        self.who = Speaker(PERSON, CERTAIN)  # speaks
+        self.there: tuple[Speaker, ...] = ()  # besides them
         self.faults: list[Fault] = []
         self.lights: list[Health] = []
         self.looked: list[str] = []
@@ -174,6 +175,11 @@ class PretendSenses:
         return len(self._lines)
 
     @property
+    def waits(self) -> list[str]:
+        """The words of those."""
+        return [x.sentence.words for x in self._lines]
+
+    @property
     def busy(self) -> bool:
         return bool(self._lines) or not self._over
 
@@ -269,9 +275,9 @@ class PretendSenses:
         self._asked = self._quiet_since = self._clock()
         self._begun = self._over = False
         self._may_until = self._asked + GOES_ON
-        who = Speaker(PERSON, CERTAIN)
+        where = self.there, self.body
         self._news.put_nowait(
-            Said(self._words, who, self.there, self.body, self._number, again, named)
+            Said(self._words, self.who, *where, self._number, again, named)
         )
 
     def sleeps(self, how: Went = Went.ASLEEP) -> None:

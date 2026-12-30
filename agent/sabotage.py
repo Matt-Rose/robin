@@ -345,13 +345,13 @@ SABOTAGE: list[Rule] = [
     (
         "a look that's still out is as good as a no",
         MIND,
-        "return look.done() and look.result() is Seen.NO",
-        "return not look.done() or look.result() is Seen.NO",
+        "    return seen_by(look) is Seen.NO\n",
+        "    return seen_by(look, Seen.NO) is Seen.NO\n",
     ),
     (
         "one at what was said before doesn't count",
         MIND,
-        "looks = [turn.look, *turn.earlier] if turn.look else [*turn.earlier]",
+        "looks = [*([turn.look] if turn.look else []), *turn.earlier.values()]",
         "looks = [turn.look] if turn.look else []",
     ),
     (
@@ -820,8 +820,8 @@ SABOTAGE: list[Rule] = [
     (
         "an earlier look isn't waited for",
         MIND,
-        "fresh = () if turn is None else (turn.look, *turn.earlier)",
-        "fresh = () if turn is None else (turn.look,)",
+        "fresh = () if turn is None else (turn.number, *turn.earlier)",
+        "fresh = () if turn is None else (turn.number,)",
     ),
     (
         "an earlier look that fails while he answers is forgotten",
@@ -1269,7 +1269,7 @@ SABOTAGE: list[Rule] = [
     (
         "one that he went back to is given up at the end",
         MIND,
-        "await asyncio.shield(look)",
+        "await asyncio.wait([look])",
         "await look",
     ),
     (
@@ -3122,8 +3122,8 @@ SABOTAGE: list[Rule] = [
     (
         "what he has lost still costs",
         MIND,
-        "had, self._tokens = self._before",
-        "had = self._before[0]",
+        "had, self._tokens, since = self._before",
+        "had, _, since = self._before",
     ),
     (
         "he isn't told that he has lost it",
@@ -7190,20 +7190,20 @@ SABOTAGE: list[Rule] = [
     (
         "a phone hears every minute that he can't speak",
         AILMENTS,
-        "_where(f) not in told or (by_day and now - told[_where(f)] >= DAILY)",
+        "x is None or (by_day and now - x >= DAILY)",
         "True",
     ),
     (
         "a phone makes a sound at night",
         AILMENTS,
-        "(by_day and now - told",
-        "(now - told",
+        "(by_day and now - x",
+        "(now - x",
     ),
     (
         "newly broken at night, and nobody hears before morning",
         AILMENTS,
-        "            if not any(\n",
-        "            if not by_day or not any(\n",
+        "            if not any(x is None",
+        "            if not by_day or not any(x is None",
     ),
     (
         "a quick check hides that he gets no answers",
@@ -7325,8 +7325,8 @@ SABOTAGE: list[Rule] = [
     (
         "nobody heard where to go, and he thinks they did",
         MIND,
-        "        if one.heard is Heard.WHOLE:\n            self._all",
-        "        if True:\n            self._all",
+        "        if one.heard is Heard.WHOLE:\n            turn =",
+        "        if True:\n            turn =",
     ),
     (
         "only a goodbye without his name is one",
@@ -7457,8 +7457,8 @@ SABOTAGE: list[Rule] = [
     (
         "half of where to go counts as said",
         MIND,
-        "        if one.heard is Heard.WHOLE:\n            self._all",
-        "        if one.heard is not Heard.NOT:\n            self._all",
+        "        if one.heard is Heard.WHOLE:\n            turn =",
+        "        if one.heard is not Heard.NOT:\n            turn =",
     ),
     (
         "a word cuts off his last words",
@@ -7602,14 +7602,14 @@ SABOTAGE: list[Rule] = [
     (
         "the line helps nobody",
         TROUBLE,
-        "            x.helped |= turn is None or x.turn <= turn\n",
-        "            pass\n",
+        "        for x in new:\n            x.helped = True\n",
+        "",
     ),
     (
         "the line helps whoever speaks after it",
         TROUBLE,
-        "x.helped |= turn is None or x.turn <= turn",
-        "x.helped = True",
+        "if turn is None or x.turn <= turn]",
+        "if True]",
     ),
     (
         "an answer helps only with what came last",
@@ -7642,13 +7642,13 @@ SABOTAGE: list[Rule] = [
     (
         "Claude has lost it again, and he doesn't know",
         MIND,
-        "            self._all_said.unknown()\n",
+        "            self._all_said.unknown(since)\n",
         "",
     ),
     (
         "an answer that nobody heard all of is help",
         MIND,
-        "        if _answers(turn, ended) and _whole(turn):\n",
+        "        if _answers(turn, ended) and (_whole(turn) or _all_of_his(turn)):\n",
         "        if _answers(turn, ended):\n",
     ),
     (
@@ -7666,8 +7666,8 @@ SABOTAGE: list[Rule] = [
     (
         "the next speaker waits for a look at what he let pass",
         MIND,
-        "            self._say.ask()\n            by = None\n",
-        "            by = None\n",
+        "                self._say.ask()  # his mouth has all of that answer\n",
+        "                pass\n",
     ),
     (
         "turned off in the middle of help he only says goodbye",
@@ -7684,25 +7684,139 @@ SABOTAGE: list[Rule] = [
         ),
     ),
     (
+        "a line that was cut off takes away the answer before it",
+        MIND,
+        "and (_whole(turn) or _all_of_his(turn)):\n",
+        "and _whole(turn):\n",
+    ),
+    (
+        "an answer with a sentence left out is help, though the line was cut off",
+        MIND,
+        "all(his) and not turn.left_out",
+        "all(his)",
+    ),
+    (
         "started again he knows of nobody who waits for help",
         MIND,
-        "        if self._before_this and now - self._started <= CARRY_ON:\n",
-        "        if False:\n",
+        "AllSaid(store.recent(now() - CARRY_ON))",
+        "AllSaid()",
     ),
     (
         "started again he says it after each answer",
         MIND,
+        "            self._store.helped(self._all_said.told(turn))\n",
+        "            self._all_said.told(turn)\n",
+    ),
+    (
+        "who heard a whole answer isn't in the record",
+        MIND,
+        "            self._store.helped(self._all_said.answered(turn.number))\n",
+        "            self._all_said.answered(turn.number)\n",
+    ),
+    (
+        "in the record an answer helps only with what came last",
+        MIND,
+        "            self._store.helped(self._all_said.answered(turn.number))\n",
         (
-            "            self._before_this = 0  # and so has whoever spoke "
-            "before he was started\n"
+            "            self._all_said.answered(turn.number)\n"
+            "            self._store.helped([turn.number])\n"
         ),
+    ),
+    (
+        "his last words help nobody, by the record",
+        MIND,
+        "self._store.helped(self._all_said.told(turn))",
+        "self._store.helped([*self._all_said.told(turn)] if turn else [])",
+    ),
+    (
+        "a television that talks over itself is somebody in trouble",
+        MIND,
+        "            self._all_said.maybe(number)\n",
+        "",
+    ),
+    (
+        "started again he takes what may have been a television for a person",
+        MIND,
+        "            self._store.for_him([number], ForHim.MAYBE)\n",
+        "",
+    ),
+    (
+        "started again he forgets what he let pass",
+        MIND,
+        "            write = partial(self._store.for_him, let_pass, ForHim.NO)\n",
+        "            write = partial(self._store.for_him, [], ForHim.NO)\n",
+    ),
+    (
+        "letting one thing pass goes for whatever was surely for him",
+        TROUBLE,
+        "(x.turn < turn and x.for_him is ForHim.MAYBE)",
+        "x.turn < turn",
+    ),
+    (
+        "a look that was stopped breaks whoever asks about it",
+        TROUBLE,
+        "return Seen.UNFINISHED if look.cancelled() else look.result()",
+        "return look.result()",
+    ),
+    (
+        "Claude has lost it, so he has lost whatever came before it too",
+        MIND,
+        "            self._all_said.unknown(since)\n",
+        "            self._all_said.unknown(0)\n",
+    ),
+    (
+        "they go on, and what Claude had lost stays lost",
+        MIND,
+        "        self._all_said.goes_back(was.said)\n",
+        "",
+    ),
+    (
+        "what comes at once stops it before it's in the record",
+        LIVING,
+        "                    await asyncio.sleep(0)\n",
+        "",
+    ),
+    (
+        "his body falls asleep before he has said where to go",
+        MIND,
+        "            by = None\n\n        def still(",
+        "            by = None\n            self._say.ask()\n\n        def still(",
+    ),
+    (
+        "turned off after what he let pass, he takes it for an answer they lost",
+        MIND,
+        "            turn = None  # it was only a look that he waited for\n",
+        "            pass\n",
+    ),
+    (
+        "a message about the whole USB isn't about its parts",
+        AILMENTS,
+        "                return told[name]\n",
+        "                pass\n",
+    ),
+    (
+        "messages about its parts aren't about the whole USB",
+        AILMENTS,
+        "            return min(told[x] for x in always)\n",
+        "            pass\n",
+    ),
+    (
+        "a part that was well since is no news",
+        AILMENTS,
+        "            if f.since <= told[name]:\n",
+        "            if True:\n",
+    ),
+    (
+        "a part that broke beside the USB is no news",
+        AILMENTS,
+        " and name not in there",
         "",
     ),
     (
         "a message about one part is about them all",
         AILMENTS,
-        "_where(f) not in told or",
-        "not told or",
+        "    if _where(f) in told:\n        return told[_where(f)]\n",
+        "    if told:\n        return max(told.values())\n",
     ),
     (
         "a loose plug is news each day at night too",

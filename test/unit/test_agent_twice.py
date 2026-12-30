@@ -6,8 +6,8 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from agent_alone import Alone, alone
 from agent_sim import USED, Step, World, done, run, uses
-from test_agent_living import Alone, alone
 
 from robin.agent.claude import End, Unreachable, Why
 from robin.agent.health import LONG
