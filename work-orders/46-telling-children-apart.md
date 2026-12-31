@@ -18,6 +18,7 @@ Find out whether he can tell the household's children apart by voice well enough
 ## Settled
 
 - `agent/README.md`, "Who is there". Everything is on the Mac. What's kept is numbers, never the sound, and an adult can delete it.
+- **How a child is learnt comes from order 98:** they repeat sentences after him, and an adult says yes on the page. What follows is from before that.
 - **An adult enrols a child from the adults' pages,** with the child there, told in simple words what it's for, and free to say no.
 - **The bar, fixed on 25 Dec 2026,** on sentences that weren't used for learning, from another day, for each child separately:
   1. when he gives a name, it's right at least 19 times in 20;
@@ -48,7 +49,7 @@ Find out whether he can tell the household's children apart by voice well enough
 ## Do not
 
 - Lower the bar after seeing the figures.
-- Learn a visitor's voice.
+- Learn a visitor's voice. Order 98 does, with their own yes.
 
 ## Notes
 

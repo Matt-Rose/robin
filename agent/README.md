@@ -1378,6 +1378,9 @@ are in the public stand-in, invented; the real ones are private.
 | 83 | He works out for himself where to go: by a voice, by looking around, by where he is. The interface's half is 82 | 40, 69, 82 |
 | 85 | He says that he hasn't found a way yet, and what he's trying | 40, 75, and 88, the interface's half |
 | 86 | His mind in smaller parts: what silences him, and who may be in trouble. Nothing that he does changes | 40 |
+| 97 | Whose voice and face is whose goes into the sealed copies too | 42, 56, 72 |
+| 98 | He offers to remember somebody's voice and face, and learns them by talking. An adult says yes on the page | 42, 56, 57, 99 |
+| 99 | Which voice is which, for today only | 41, 42 |
 | 91 | All of his mind laid out for the next person, before the review. Nothing that he does changes | 69, 81, 83, 85, 86 |
 | 77 | *The interface's:* his ears, voice and eyes, for his mind to use | 38, 39 |
 | 40 | All of it in the fake body: talk to him | 34 to 39, 55, 77, and 22 |
