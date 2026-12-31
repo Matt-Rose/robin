@@ -31,6 +31,7 @@ from numpy.typing import NDArray
 
 from robin.between import Called, spoken
 from robin.body.wire import RATE, Sound
+from robin.interface.whose_voice import Numbers, Voice
 
 type Samples = NDArray[np.float32]  # at RATE, from -1 to 1
 
@@ -56,6 +57,7 @@ ENDS = 0.02  # how likely words must be to end there. Set on made-up speech
 LONG = 20.0  # s. After this, any quiet will do: the model gets worse at long sounds
 LONGEST = 30.0  # s, whether or not it's quiet
 LONG_AGO = float("-inf")
+PART, PARTS = 3.0, 4  # s of voice that are compared together, and how many at most
 GAP = 0.05  # s missing between two pieces before it counts as one
 
 
@@ -65,6 +67,7 @@ class Models:
     forget: Callable[[], None]  # what Speech remembers of the steps before
     text: Callable[[Samples], str]
     whole: Callable[[str], float]  # could a sentence end after these words? 0 to 1
+    voice: Callable[[Samples], Numbers] | None = None  # what whose_voice.py compares
 
 
 @dataclass(frozen=True)
@@ -79,6 +82,7 @@ class Utterance:
     # but not while he was speaking: that may be where his loudspeaker is.
     direction: float | None
     over_him: bool = False  # he was speaking when it began
+    voices: tuple[Voice, ...] = ()  # part by part, without what was said over him
 
 
 class Names:
@@ -113,6 +117,8 @@ class Hearing:
     def __init__(self, models: Models, people: Sequence[Called]) -> None:
         self._models = models
         self._names = Names(people)
+        # Is there anybody to compare a voice with? If not, no numbers are made of it.
+        self.compares = False
         self.forget()
 
     def forget(self) -> None:
@@ -251,6 +257,21 @@ class Hearing:
             return LOOK
         return LOOK if self._models.whole(self._heard) >= ENDS else UNFINISHED
 
+    def _voices(self) -> tuple[Voice, ...]:
+        make = self._models.voice
+        steps = [x for x in self._voice() if not x.while_speaking]
+        if make is None or not self.compares or not steps:
+            return ()
+        parts = min(max(len(steps) * STEP // round(PART * RATE), 1), PARTS)
+        ends = [len(steps) * i // parts for i in range(parts + 1)]
+        each = [steps[a:b] for a, b in zip(ends, ends[1:], strict=False)]
+        return tuple(
+            Voice(
+                make(np.concatenate([x.sound for x in part])), len(part) * STEP / RATE
+            )
+            for part in each
+        )
+
     def _finish(self) -> Utterance | None:
         heard, before = self._heard, self._given
         voice = self._voice()
@@ -270,6 +291,7 @@ class Hearing:
             any(x.while_speaking for x in voice),
             median(directions) if directions else None,
             bool(voice) and voice[0].while_speaking,
+            self._voices() if re.search(r"\w", heard) and heard != before else (),
         )
         if self._ended - self._began >= LONG or not re.search(r"\w", heard):
             self._run.clear()

@@ -13,6 +13,8 @@ from robin.interface.hearing import (
     LONG,
     LONGEST,
     LOOK,
+    PART,
+    PARTS,
     REJOIN,
     STEP,
     UNCLEAR,
@@ -369,3 +371,38 @@ def test_words_are_cut_up_as_the_model_was_taught(tmp_path: Path) -> None:
     ]  # each digit is by itself, and so is its space
     assert of("ab's\n") == [3, 9, 14]
     assert of("é") == [12, 13]
+
+
+# ---- whose voice it is: for whose_voice.py ----
+
+
+def test_no_numbers_are_made_of_a_voice_that_nobody_will_compare(ears: Ears) -> None:
+    x = Listening(ears)
+    [said] = x.hear(ears.say("cats like fish"), quiet(2))
+    assert said.voices == () and not ears.voices
+
+
+def test_a_long_sentence_is_compared_part_by_part(ears: Ears) -> None:
+    """Somebody else may have said the end of it."""
+    x = Listening(ears)
+    x.hearing.compares = True
+    [said] = x.hear(quiet(1), ears.say("cats like " * 15 + "fish"), quiet(2))
+    seconds = [v.seconds for v in said.voices]
+    assert len(seconds) == 3 and min(seconds) >= PART
+    assert sum(seconds) == pytest.approx(31 * WORD, abs=NEAR)
+    # And not the quiet round it, but for what's left of a step.
+    assert sum((v == 0).sum() for v in ears.voices) < 2 * STEP
+    [said] = x.hear(ears.say("cats like " * 40 + "fish"), quiet(2))
+    assert len(said.voices) == PARTS
+
+
+def test_what_was_said_over_him_isnt_compared(ears: Ears) -> None:
+    """His own voice may be in it."""
+    x = Listening(ears)
+    x.hearing.compares = True
+    x.hear(ears.say("cats like"), while_speaking=True)
+    [said] = x.hear(ears.say("cats like salt"), quiet(2))
+    assert said.words == "cats like cats like salt"
+    assert sum(v.seconds for v in said.voices) == pytest.approx(3 * WORD, abs=NEAR)
+    [said] = x.hear(quiet(2), ears.say("fish"), quiet(1), while_speaking=True)
+    assert said.voices == ()

@@ -2,7 +2,7 @@
 
 The half of the program on the Mac that touches the world. It takes in what's said to him, speaks and shows what his mind answers, and sends the adults what his mind tells them. **It doesn't decide what he says, or whom to tell:** that's his mind, `agent/README.md`.
 
-**Status:** he can be typed to, and the adults' pages work. **His hearing, his voice and his eyes are joined up for his mind to use** (order 77), and `agent-live` runs all of him (order 40). He goes to a place that he's sent to, in simulation (65 and 78). He can also tell whose face is in a photo (56), and which way in the room a place in a picture is (63): nothing uses those two yet. Nothing here has met a real body, a real voice or a real microphone.
+**Status:** he can be typed to, and the adults' pages work. **His hearing, his voice and his eyes are joined up for his mind to use** (order 77), and `agent-live` runs all of him (order 40). He goes to a place that he's sent to, in simulation (65 and 78). He can also learn an adult's voice (42) and tell whose face is in a photo (56): nothing uses those two yet. Nothing here has met a real body, a real voice or a real microphone.
 
 *Guess* marks a number that nobody has measured, and *tried* one from a quick trial.
 
@@ -144,6 +144,7 @@ Then, once: `~/.config/robin/pages.toml` says their name and port (the top of `s
 - **There's no password.** The first passkey comes from an invitation that's made at the Mac: 256 random bits, for one adult, good once and for 10 minutes. A new one ends the one before. **Whoever scans it first gets in as that adult,** so don't leave it on a screen. It's after the `#` of the address, which a browser never sends by itself, so it's in no server's log.
 - **A device that's signed in can add itself** under "Signing in". The last passkey can't be removed there: add another first.
 - **What can't be undone, "I've read this" and "It's settled" included, and settings, need a sign-in of the last 15 minutes.** So a phone that's left on the table can be read, but not used to change much. A sign-in ends after a week without use, and after 30 days in any case.
+- **An adult's own voice** is on `/voice`: "Whose voice is it?", below.
 - **If a phone is lost,** removing its passkey signs out all of that adult's devices but the one in use, at once. If it was their only one, make an invitation for the new phone first.
 
 **What they show:**
@@ -273,7 +274,7 @@ So a poor guess of the distance goes over the order's 1 degree in the middle, fo
 `hearing.py` takes the Pi's pieces of sound and gives out what was said, once somebody has finished saying it. It's built (order 38), and tried only on made-up speech.
 
 ```bash
-pixi run interface-fetch                       # once: the models, 800 MB, into ~/.cache/robin/hearing. After that he needs no network to hear
+pixi run interface-fetch                       # once: the models, 900 MB, into ~/.cache/robin/hearing. After that he needs no network to hear
 pixi run interface-hear FOLDER                 # is his hearing good enough? FOLDER is private, never in here
 pixi run interface-hear FOLDER --ask           # it shows you each sentence that came out differently, and you say whether it means the same
 pixi run interface-hear FOLDER --some 70 --live    # 70 of them, no faster than they were said
@@ -285,6 +286,7 @@ pixi run interface-made-up FOLDER              # makes a folder of speech, music
 | Parakeet TDT 0.6B v2, by NVIDIA, as made smaller by the makers of `sherpa-onnx` | Sound to words, with the names as hints | CC BY 4.0. `sherpa-onnx` itself is Apache 2.0 | 661 MB |
 | Silero VAD v6.3 | Is there a voice in this 32 ms? | MIT | 2 MB |
 | SmolLM2 135M Instruct, by Hugging Face | Could a sentence end after these words? | Apache 2.0 | 139 MB |
+| TitaNet-L, by NVIDIA, as converted by the makers of `sherpa-onnx` | What does this voice sound like? "Whose voice is it?", below | CC BY 4.0 | 97 MB |
 
 Together they take 2.5 GB of memory at most.
 
@@ -364,6 +366,39 @@ With a television on, or people talking to each other, he ought to keep quiet. C
 - **Apple's Vision framework was meant to do this, and doesn't.** Tried on one public portrait at 1920 x 1080, it needed a face of about 100 pixels, where YuNet, which he had already, finds one of 24. And it found nobody whose face was hidden, which would have been the reason to have both.
 
 **For the bench, with his real parts:** which way the microphones' angles run, and how far they lag. Whether his own voice reaches his microphones at all, and if its words come within 0.7 s of when he said them. A real television in a real room, by day and by lamplight. How much a real face moves when somebody sits still. Everything here has only met made-up scenes.
+
+## Whose voice is it?
+
+He can learn an adult's voice and say how likely it is that somebody who speaks is them (order 42). **It's built and switched off:** `NAMES` in `joined.py`. His mind would do more with a name than carry on in quiet hours, so it's switched on once the agent's half is in. Until then everybody is "a person", as before, and no numbers are made of anybody's voice except during a lesson.
+
+**An adult teaches him their own,** from their own page, `/voice`, after proving with their passkey that it's them. The page shows eight sentences, one at a time, and they read each to him, not to the phone, because he has to know it through his own ears. Children are order 46.
+
+- **Only the sentence that he was waiting for is learnt from,** so a child who talks in between isn't taken for the adult, and his mind hears that as always. The sentences themselves don't go to his mind, and aren't in his record.
+- **All eight have to sound like one person.** If one doesn't, it's to be read again. In recordings, an adult's own sentence passed 96 times in 100, and a child's not once in 100. **If somebody else reads all eight, he takes them for the adult.** The page says so.
+- **What's kept is 192 numbers for each sentence,** beside his record, for the Mac's owner only, and never the sound. A lesson that isn't finished within 10 minutes leaves nothing. An adult can have theirs forgotten at any time, whether or not he's running. His own copies don't have it, but a backup of the whole Mac does.
+
+**`sure` is how likely he is to be right, with everybody in mind whom he never learnt.** The error that matters is a child who's taken for an adult. So it isn't how much more it's like one adult than another, but how often a voice that's as much like theirs is really somebody else's. It assumes that an adult whom he has learnt says a quarter of all that he hears (*guess*).
+
+- **Under 0.5 the mind only hears "a person",** and it's never more than 0.98.
+- **A sentence of more than 4.5 s is compared in parts,** four at most, because somebody else may have said the end of it. The least sure part counts, and if two parts are two adults', it's nobody's. **Accepted:** a few words by somebody else in the middle of a long sentence aren't noticed.
+- **Less than 1.5 s of voice is nobody's,** and nor is what was said while he was speaking. So "Goodnight, Robin" by itself never says who it was.
+- It takes about 30 ms for 3 s of voice.
+
+**What it did, on public recordings of strangers** (Samrómur, 69 adults and 97 children who read aloud in Icelandic, up to 3 s at a time, two adults learnt from a few sentences each):
+
+| How sure he says he is | The adult's own voice gets that | A child's does | The same with noise, 10 dB below the voice |
+|---|---|---|---|
+| 0.5 or more | 97% | 1.8% | 92%, and 0.8% |
+| 0.8 or more | 97% | 0.7% | 82%, and 0.2% |
+| 0.95 or more | 95% | 0.2% | 63%, and 0.01% |
+
+- **He was right about as often as he said.** Of what he called 0.8 to 0.95, 92% was right, and of 0.5 to 0.8, 66%. On people whom the curve hadn't been fitted on, it held as well.
+- **These are a stand-in, and flatter him.** They were read aloud, close to a phone, by people who aren't related. **Nobody has measured a child against their own parent,** who may well sound more alike, nor anybody through his own microphones from across a room.
+- **It isn't proof of who somebody is.** A recording passes, and so may somebody who sounds alike. So it unlocks nothing.
+- *Tried* once with the real models, with five of his own made-up voices: both "adults" were learnt from eight sentences. One of the three "strangers" passed for one of them at 0.94. Those voices come from one program and are more alike than people, but it's what a wrong name looks like.
+- **Three models were compared, and TitaNet was chosen by the owner.** When 1 child in 100 passes, it and ResNet293 knew the adult 97 times in 100, and CAM++ did too, but fewer times in noise.
+
+**For the bench:** an adult and their own children through his real microphones, near and across the room, and with a cold.
 
 ## His voice
 

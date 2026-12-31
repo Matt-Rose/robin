@@ -66,6 +66,7 @@ from robin.body.versions import Versions
 from robin.interface import tell
 from robin.interface.awake import awake
 from robin.interface.legs import HisLegs
+from robin.interface.lessons import Lessons
 from robin.interface.lines import Made, ready as lines_ready
 from robin.interface.maps import Maps, NoMap, Stands
 from robin.interface.navigator import navigate
@@ -73,6 +74,7 @@ from robin.interface.pushover import Phones, Pushover, load_phones, sending
 from robin.interface.say import Say
 from robin.interface.senses import HisSenses, Parts
 from robin.interface.terminal import typed, typist
+from robin.interface.whose_voice import Shelf
 from robin.shared import login as at_login
 from robin.shared.config import BadConfig, load_config, load_key
 from robin.shared.log import Event, Log
@@ -245,6 +247,9 @@ def _start(run: Callable[[], Coroutine[Any, Any, str]]) -> None:
 
 # ---- all of him: pixi run agent-live ----
 
+# May his mind be told whose voice it sounds like? Not before the agent's half of order
+# 42: a name would also open what was told in confidence, and not only quiet hours.
+NAMES = False
 NIGHTLY = 600.0  # s between two looks at whether it's another night
 
 
@@ -292,7 +297,12 @@ async def run_him(
         looks = him.home.looks
         parts = him.parts(crashed)
         legs = him.legs(crashed) if him.legs else None
-        senses = HisSenses(parts, him.folder, him.bodies, looks, him.made, store, legs)
+        adults = {p.id: p.name for p in him.home.people if p.adult}
+        senses = HisSenses(
+            *(parts, him.folder, him.bodies, looks, him.made, store, legs),
+            lessons=Lessons(him.folder, adults, time.monotonic),
+            known=Shelf(him.folder, adults) if NAMES else None,
+        )
         held.append((senses, legs))
         return Embodied(senses, senses.mouth, legs)
 

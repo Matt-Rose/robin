@@ -15,6 +15,9 @@ TURNS = "interface/turns.py"
 AROUND = "interface/around.py"
 EYES = "interface/eyes.py"
 GLANCE = "interface/glance.py"
+WHOSE = "interface/whose_voice.py"
+LESSONS = "interface/lessons.py"
+VOICE_PAGE = "interface/pages/voices.py"
 TERMINAL = "interface/terminal.py"
 PUSHOVER = "interface/pushover.py"
 TELL = "interface/tell.py"
@@ -631,20 +634,20 @@ SABOTAGE: list[Rule] = [
     (
         "senses: his own voice reaches the mind",
         SENSES,
-        "if ruled is False and self._turns.his_own(u):",
-        "if False:",
+        "if ruled is False and (self._turns.his_own(u) or",
+        "if ruled is False and (False or",
     ),
     (
         "senses: a stop in his own voice is dropped",
         SENSES,
-        "if ruled is False and self._turns.his_own(u):",
-        "if ruled is not None and self._turns.his_own(u):",
+        "if ruled is False and (self._turns.his_own(u) or",
+        "if ruled is not None and (self._turns.his_own(u) or",
     ),
     (
         "senses: his own voice is dropped when the rule is broken",
         SENSES,
-        "if ruled is False and self._turns.his_own(u):",
-        "if not ruled and self._turns.his_own(u):",
+        "if ruled is False and (self._turns.his_own(u) or",
+        "if not ruled and (self._turns.his_own(u) or",
     ),
     (
         "senses: the mind is told to drop words that it never had",
@@ -865,8 +868,158 @@ SABOTAGE: list[Rule] = [
     (
         "senses: his seeing isn't started again",
         SENSES,
-        "wait = min(2 * wait, most)\n\n    # ---- what he hears",
-        "return\n\n    # ---- what he hears",
+        "wait = min(2 * wait, most)\n\n    # ---- whose voice",
+        "return\n\n    # ---- whose voice",
+    ),
+    (
+        "whose voice: whoever is the most alike it is",
+        WHOSE,
+        "return Whose(self._ids[best], likely(float(like[best])))",
+        "return Whose(self._ids[best], MOST)",
+    ),
+    (
+        "whose voice: he forgets that most of what's said is by others",
+        WHOSE,
+        "math.log(MINE / (1 - MINE))",
+        "0",
+    ),
+    (
+        "whose voice: he's certain",
+        WHOSE,
+        "return min(1 / (1 + math.exp(-odds)), MOST)",
+        "return 1 / (1 + math.exp(-odds))",
+    ),
+    (
+        "whose voice: a word is enough",
+        WHOSE,
+        "seconds < ENOUGH or",
+        "",
+    ),
+    (
+        "whose voice: as much like both, and he says one",
+        WHOSE,
+        "others.size and like[best] - others.max() < AHEAD",
+        "False",
+    ),
+    (
+        "whose voice: the first part of it settles it",
+        WHOSE,
+        "return min(each, key=lambda x: x.sure)",
+        "return each[0]",
+    ),
+    (
+        "whose voice: two adults said it, and he names one",
+        WHOSE,
+        "if len({x.person for x in each}) != 1:",
+        "if not each:",
+    ),
+    (
+        "whose voice: what the pages deleted he still knows",
+        WHOSE,
+        "if now != self._was:",
+        "if len(now) > len(self._was):",
+    ),
+    (
+        "whose voice: an id is a path",
+        WHOSE,
+        "if not ID.fullmatch(person):",
+        "if False:",
+    ),
+    (
+        "lessons: whatever's said is learnt from",
+        LESSONS,
+        ">= ALIKE",
+        ">= 0",
+    ),
+    (
+        "lessons: whoever read it is taken for them",
+        LESSONS,
+        ">= SAME:",
+        ">= -1:",
+    ),
+    (
+        "lessons: anybody may be learnt",
+        LESSONS,
+        "person not in self._adults or ",
+        "",
+    ),
+    (
+        "lessons: one takes over another's",
+        LESSONS,
+        "(self.on and self._person != person)",
+        "False",
+    ),
+    (
+        "lessons: it goes on for ever",
+        LESSONS,
+        "self._clock() >= self._until",
+        "False",
+    ),
+    (
+        "lessons: his own voice is learnt with it",
+        LESSONS,
+        "        if u.while_speaking:\n",
+        "        if False:\n",
+    ),
+    (
+        "lessons: anybody on this Mac may read it",
+        LESSONS,
+        "        part.chmod(0o600)\n",
+        "        part.chmod(0o644)\n",
+    ),
+    (
+        "hearing: numbers are made of everybody's voice",
+        HEARING,
+        "make is None or not self.compares or not steps",
+        "make is None or not steps",
+    ),
+    (
+        "hearing: his own voice is compared with theirs",
+        HEARING,
+        "steps = [x for x in self._voice() if not x.while_speaking]",
+        "steps = self._voice()",
+    ),
+    (
+        "hearing: a long sentence is one person's",
+        HEARING,
+        "round(PART * RATE), 1), PARTS)",
+        "round(PART * RATE), 1), 1)",
+    ),
+    (
+        "senses: a name that's hardly likely",
+        SENSES,
+        "whose.person is None or whose.sure < LIKELY",
+        "whose.person is None",
+    ),
+    (
+        "senses: a line of a lesson goes to the mind",
+        SENSES,
+        "(self._turns.his_own(u) or self._learnt_from(u))",
+        "self._turns.his_own(u)",
+    ),
+    (
+        "senses: if the page can't reach him he won't start",
+        SENSES,
+        "                except OSError as e:\n",
+        "                except TimeoutError as e:\n",
+    ),
+    (
+        "pages: any phone on the table can teach him a voice",
+        VOICE_PAGE,
+        'me = fresh(request, "/voice")\n        now',
+        "me = asker(request)\n        now",
+    ),
+    (
+        "pages: he can't forget a voice while he's off",
+        VOICE_PAGE,
+        "await asyncio.to_thread(forget, web.record, me)",
+        "_ = forget",
+    ),
+    (
+        "pages: it looks as if he's learning",
+        VOICE_PAGE,
+        "        if now is None:\n            raise Refused(",
+        "        if now is None:\n            return go('')\n            raise R(",
     ),
     (
         "turns: one word over, and it's dropped",
@@ -1219,8 +1372,8 @@ SABOTAGE: list[Rule] = [
     (
         "writes sound down",
         EARS,
-        "        stream.accept_waveform",
-        '        sound.tofile("/tmp/x")\n        stream.accept_waveform',
+        "stream.accept_waveform(RATE, sound * gain)",
+        'sound.tofile("/tmp/x"); stream.accept_waveform(RATE, sound * gain)',
     ),
     ("pairs in any order", EARS, "first = min(order)", "first = max(order)"),
     # the models' files

@@ -1,6 +1,6 @@
 # 42 — Knowing the adults' voices, and quiet hours
 
-Status: queued
+Status: in progress
 Component: Interface
 Grade: opus
 Size: M
@@ -51,6 +51,9 @@ An adult can enrol their own voice, and in quiet hours he carries on with them a
 
 ## Notes
 
+- **Two halves** (31 Dec 2026). The interface learns the adults' voices and says how likely it is that it's one of them. What his mind does with that, quiet hours included, is the agent's, in an order of its own. Until that's in, names are switched off: `NAMES` in `joined.py`.
+- **The interface's half is done.** The numbers are in `interface/README.md`, "Whose voice is it?", and not in `agent/README.md`, since that's where the code is. `decisions.md` 73.
+- **Quiet hours, their tests and the five examples of somebody in trouble are the agent's half,** and so is the test of who may read the guess.
 ## Outcome
 
 <!-- The executor: a short summary, pointing at where the numbers live. -->

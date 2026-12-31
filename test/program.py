@@ -23,6 +23,7 @@ ONLY = {
     "interface/glance.py": {"PIL", "cv2"},
     "interface/hearing_models.py": {"onnxruntime", "sherpa_onnx"},
     "interface/legs.py": {"robin.body.shape"},
+    "interface/lessons.py": {"difflib", "socket"},
     "interface/maps.py": {"os", "tempfile"},
     "interface/navigator.py": {
         "os",
@@ -122,6 +123,7 @@ WAYS_OUT = set(
 SPEECH = {"Speak", "Voice", "SpeakEnd"}
 MAY = {  # which files may use one of those
     "interface/hearing_models.py": {"open"},  # to read a model's words
+    "interface/lessons.py": {"save", "write"},  # numbers of a voice, and how it stands
     "interface/link.py": {"open", "write"},  # figures of the connection. No words
     "interface/stills.py": {"open", "save"},  # a picture, in memory. No words
     "interface/maps.py": {"write"},  # places and marks, for their owner only

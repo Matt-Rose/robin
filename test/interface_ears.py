@@ -3,13 +3,14 @@
 Each word is WORD s at a loudness of its own, so the pretend Text can tell what was said
 from the sound it's given, and a test can see exactly which sound that was."""
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 
 import numpy as np
 
 from robin.between import Called
 from robin.body.wire import PIECE, RATE, Sound
 from robin.interface.hearing import STEP, Hearing, Models, Samples, Utterance
+from robin.interface.whose_voice import Numbers
 
 WORD = 0.32  # s: ten steps
 FAINT = 0.01  # louder than nothing, and not a voice
@@ -23,6 +24,8 @@ class Ears:
         self.vocabulary: list[str] = []
         self.given: list[Samples] = []  # every sound that was to become text
         self.forgot = 0
+        self.voice: Callable[[Samples], Numbers] | None = None
+        self.voices: list[Samples] = []  # every sound that a voice was looked for in
 
     # ---- the models ----
 
@@ -51,7 +54,11 @@ class Ears:
 
     @property
     def models(self) -> Models:
-        return Models(self.speech, self.forget, self.text, self.whole)
+        return Models(self.speech, self.forget, self.text, self.whole, self._voice)
+
+    def _voice(self, sound: Samples) -> Numbers:
+        self.voices.append(sound)
+        return self.voice(sound) if self.voice else voice_of(0)
 
     # ---- the sounds ----
 
@@ -63,6 +70,13 @@ class Ears:
             level = (self.vocabulary.index(word) * 10 + 20) / 1000
             out.append(np.full(round(WORD * RATE), level, np.float32))
         return np.concatenate(out)
+
+
+def voice_of(who: int, like: float = 1.0) -> Numbers:
+    """Somebody's, or one that's that much like theirs, and like nobody else's."""
+    numbers = np.zeros(192, np.float32)
+    numbers[who], numbers[191] = like, np.sqrt(1 - like**2)
+    return numbers
 
 
 def quiet(seconds: float) -> Samples:

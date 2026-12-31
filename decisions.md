@@ -1013,3 +1013,13 @@ The interface's half of order 41, 31 Dec 2026. The design (order 14) had the Mac
 - **A screen is known by its cuts,** and not by its frame or its light, because a window and a picture have those too. **Accepted:** it takes about 17 s, and a film without cuts isn't known.
 - **The one thing that the program drops is his own voice,** and only word for word, in time. Whatever's dropped is never looked at for somebody in trouble. **Accepted:** a child who says the same words along with him isn't heard.
 - **Rejected: following the clearest edges to tell that he was moved.** That's the usual way, and somebody who walked past close by looked just the same. Now each part of the picture has a vote.
+
+## 73. Whose voice it is: how likely, with the children in mind, and off until his mind is ready for names
+
+The interface's half of order 42, 31 Dec 2026.
+
+- **TitaNet-L compares voices** (the owner's choice). It runs in `sherpa-onnx`, which he hears with already, so there's no new library. Three were tried on public recordings, and it did best in noise.
+- **`sure` counts everybody whom he never learnt,** and not only the other adults. The children aren't enrolled, and theirs is the error that matters. A likeness is turned into a likelihood by a curve that was fitted on recordings, and lowered for how much of what he hears is said by others.
+- **An adult teaches him their voice by reading sentences to him,** through his own microphones. Rejected: recording it on the phone, whose microphone and distance are different. Rejected: learning from whatever is said while a button is pressed, because a child who talks then would be taken for an adult.
+- **It's switched off,** and the switch is that his senses aren't given any voices to compare with. With names, his mind would also repeat what was told in confidence to somebody it's sure of, and a child who sounds like a parent could hear a secret. So the agent's side decides what a name from a voice alone may be used for, and then turns it on.
+- **Accepted: a short "Goodnight, Robin" is nobody's,** so in quiet hours an adult has to say something longer. Less than 1.5 s was never measured.

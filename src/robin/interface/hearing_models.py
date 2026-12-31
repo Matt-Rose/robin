@@ -1,8 +1,9 @@
-"""The three models that he hears with. All of them run here, on the processor.
+"""The four models that he hears with. All of them run here, on the processor.
 
     Speech      is there a voice in this 32 ms?             Silero VAD
     Text        what did they say?                          Parakeet, by sherpa-onnx
     Whole       could a sentence end after these words?     SmolLM2
+    Likeness    what does this voice sound like?            TitaNet-L, by sherpa-onnx
 
     models = load(names)        # their files come from `pixi run interface-fetch`
 
@@ -22,6 +23,7 @@ import sherpa_onnx
 
 from robin.body.wire import RATE
 from robin.interface.hearing import MODELS, Models, Samples
+from robin.interface.whose_voice import Numbers
 
 LOUD = 0.5  # what the loudest sample is brought up to, before it's turned into text
 MOST_GAIN = 30.0  # but by no more than this, or a quiet room's hiss becomes speech
@@ -158,6 +160,21 @@ class Whole:
         return float(chances[self._endings].sum() / chances.sum())
 
 
+class Likeness:
+    """30 ms for 3 s of voice."""
+
+    def __init__(self, path: Path) -> None:
+        config = sherpa_onnx.SpeakerEmbeddingExtractorConfig(model=str(path))
+        self._model: Any = sherpa_onnx.SpeakerEmbeddingExtractor(config)
+
+    def __call__(self, sound: Samples) -> Numbers:
+        stream = self._model.create_stream()
+        stream.accept_waveform(RATE, sound)
+        stream.input_finished()
+        numbers = np.array(self._model.compute(stream), np.float32)
+        return numbers / np.linalg.norm(numbers)
+
+
 def load(names: Sequence[str], folder: Path = MODELS) -> Models:
     folder = folder.expanduser()
     speech = Speech(folder / "silero_vad.onnx")
@@ -166,4 +183,5 @@ def load(names: Sequence[str], folder: Path = MODELS) -> Models:
         forget=speech.reset,
         text=Text(folder, names),
         whole=Whole(folder / "smollm2-int8.onnx", folder / "smollm2-tokenizer.json"),
+        voice=Likeness(folder / "titanet-large.onnx"),
     )

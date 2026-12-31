@@ -168,6 +168,7 @@ class Trial:
         folder: Path,
         made: dict[str, Made] | None = None,
         legs: HisLegs | None = None,
+        **how: Any,
     ) -> None:
         self.loop = asyncio.get_running_loop()
         self.folder = folder
@@ -198,6 +199,7 @@ class Trial:
             made or {},
             self.mind.post,
             legs,
+            **how,
         )
         self.talker = Talker(self.senses, self.mind)
         self.body = PretendBody(self.ears)
@@ -289,9 +291,10 @@ def trial(
     what: Callable[[Trial], Awaitable[None]],
     made: dict[str, Made] | None = None,
     legs: HisLegs | None = None,
+    **how: Any,  # for HisSenses
 ) -> None:
     async def all_of_it() -> None:
-        t = Trial(folder, made, legs)
+        t = Trial(folder, made, legs, **how)
         await t.begin()
         await what(t)
         t.alive()

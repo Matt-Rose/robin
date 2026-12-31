@@ -1,5 +1,5 @@
 """Fetches the files of the models that he hears and speaks with, once. After that he
-needs no network for them. About 1.2 GB, into ~/.cache/robin.
+needs no network for them. About 1.3 GB, into ~/.cache/robin.
 
     pixi run interface-fetch
     pixi run interface-fetch --trial  # 1.3 GB more, for trying voices: trials/voices.py
@@ -32,6 +32,10 @@ PARAKEET = (
 SMOL = (
     f"{HUGGING}/HuggingFaceTB/SmolLM2-135M-Instruct"
     "/resolve/12fd25f77366fa6b3b4b768ec3050bf629380bac"
+)
+SPEAKERS = (
+    "https://github.com/k2-fsa/sherpa-onnx/releases/download"
+    "/speaker-recongition-models"  # it's spelt so
 )
 SILERO = "https://raw.githubusercontent.com/snakers4/silero-vad/v6.3/src/silero_vad"
 
@@ -83,6 +87,11 @@ FILES = (
         "smollm2-tokenizer.json",
         f"{SMOL}/tokenizer.json",
         "9ca9acddb6525a194ec8ac7a87f24fbba7232a9a15ffa1af0c1224fcd888e47c",
+    ),
+    File(
+        "titanet-large.onnx",
+        f"{SPEAKERS}/nemo_en_titanet_large.onnx",
+        "d51abcf31717ef28162f26acb9d44dd4127c3d44c9b8624f699f3425daca8e77",
     ),
 )
 

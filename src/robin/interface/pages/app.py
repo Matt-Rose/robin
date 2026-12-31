@@ -2,9 +2,9 @@
 
     app = pages(desks, accounts, Site("https://robin.example.org"), log)
 
-`door.py` says who may come in, for all of them at once. `signing.py`, `his_mind.py` and
-`driving.py` answer for the pages. Nothing here is written to the log but kinds, places
-and counts.
+`door.py` says who may come in, for all of them at once. `signing.py`, `his_mind.py`,
+`driving.py` and `voices.py` answer for the pages. Nothing here is written to the log
+but kinds, places and counts.
 """
 
 from collections.abc import AsyncGenerator, Callable
@@ -21,6 +21,7 @@ from robin.interface.pages.driving import add_driving
 from robin.interface.pages.his_mind import add_his_mind
 from robin.interface.pages.passkeys import Site
 from robin.interface.pages.signing import add_signing
+from robin.interface.pages.voices import add_voices
 from robin.interface.pages.web import HERE, Web
 from robin.shared.log import Log
 
@@ -49,4 +50,5 @@ def pages(
     add_signing(app, web)
     add_his_mind(app, web, door)
     add_driving(app, web)
+    add_voices(app, web)
     return app

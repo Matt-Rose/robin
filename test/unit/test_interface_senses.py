@@ -5,12 +5,16 @@ to between.py and thinks of nothing. Time costs nothing: test/interface_senses.p
 
 import asyncio
 import json
+import tempfile
+from collections.abc import Iterator
 from datetime import timedelta
 from pathlib import Path
 
+import numpy as np
 import pytest
 from clockwork import START
 from interface_body import PretendBody
+from interface_ears import voice_of
 from interface_senses import LOOKS, Trial, trial
 
 from robin.between import (
@@ -24,6 +28,7 @@ from robin.between import (
     Part,
     Said,
     Seen as Whom,
+    Speaker,
     Spoken,
     Step,
     Still,
@@ -53,11 +58,20 @@ from robin.body.wire import (
 )
 from robin.interface.faces_models import Box
 from robin.interface.glance import Glance
+from robin.interface.lessons import LINES, Lessons
 from robin.interface.lines import Made
 from robin.interface.say import SLEEPY
 from robin.interface.senses import HisSenses
+from robin.interface.whose_voice import Shelf, file, learnt, likely, place
 
 LONG = "This is a long sentence about snails and what they do all day."
+
+
+@pytest.fixture
+def short() -> Iterator[Path]:
+    """A socket's path may only have 104 letters."""
+    with tempfile.TemporaryDirectory(dir="/tmp") as folder:
+        yield Path(folder)
 
 
 def kinds(news: list[tuple[float, News]]) -> list[str]:
@@ -1150,3 +1164,115 @@ def test_times_are_the_macs_own(tmp_path: Path) -> None:
         assert since.utcoffset() == START.utcoffset()
 
     trial(tmp_path, f)
+
+
+# ---- whose voice it is ----
+
+ADULTS = {"marigold": "Marigold"}
+SENTENCE = "what do you know about the snails in our garden wall"
+
+
+def knows(folder: Path) -> Shelf:
+    place(folder).mkdir(parents=True)
+    np.save(file(folder, "marigold"), voice_of(1)[None])
+    return Shelf(folder, ADULTS)
+
+
+async def told(t: Trial, like: float) -> Speaker:
+    t.ears.voice = lambda _: voice_of(1, like)
+    await ask(t, SENTENCE)
+    await t.until(lambda: t.talker.got(Said))
+    return t.talker.got(Said)[-1].who
+
+
+@pytest.mark.parametrize("like", [0.9, 0.5, 0.3, 0.0])
+def test_the_mind_hears_whose_voice_it_probably_was(
+    tmp_path: Path, like: float
+) -> None:
+    async def f(t: Trial) -> None:
+        who = await told(t, like)
+        if like < 0.4:  # so it may be a child
+            assert who == Speaker(PERSON, 1.0)
+        else:
+            assert who.label == "Marigold"
+            assert who.sure == pytest.approx(likely(like), abs=0.001)
+
+    trial(tmp_path, f, known=knows(tmp_path))
+
+
+def test_until_names_are_switched_on_everybody_is_somebody(short: Path) -> None:
+    async def f(t: Trial) -> None:
+        assert await told(t, 1.0) == Speaker(PERSON, 1.0)
+        assert not t.ears.voices  # nor is anything made of their voice
+
+    knows(short)
+    trial(short, f, lessons=Lessons(short, ADULTS, lambda: 0))
+
+
+def test_nor_are_numbers_made_of_it_if_he_knows_no_voice(tmp_path: Path) -> None:
+    async def f(t: Trial) -> None:
+        assert await told(t, 1.0) == Speaker(PERSON, 1.0)
+        assert not t.ears.voices
+
+    trial(tmp_path, f, known=Shelf(tmp_path, ADULTS))
+
+
+def test_if_the_voices_cant_be_read_he_answers_all_the_same(tmp_path: Path) -> None:
+    async def f(t: Trial) -> None:
+        assert await told(t, 1.0) == Speaker(PERSON, 1.0)
+        assert t.crashes
+
+    known = knows(tmp_path)
+    file(tmp_path, "marigold").write_bytes(b"junk")
+    trial(tmp_path, f, known=known)
+
+
+def test_he_learns_a_voice_and_the_mind_hears_only_the_rest(short: Path) -> None:
+    lessons = Lessons(short, ADULTS, lambda: 0, LINES[:3])
+
+    async def f(t: Trial) -> None:
+        t.ears.voice = lambda _: voice_of(1)
+        t.ears.ends |= {"knee", *(x.split()[-1] for x in LINES[:3])}
+        await t.woken()
+        lessons.begin("marigold")
+        for line in LINES[:3]:
+            assert lessons.now().line == line
+            t.body.hear(line)
+            await t.settle(len(line.split()) * 0.32 + 3)
+            if line == LINES[1]:
+                t.body.hear("I hurt my knee")
+                await t.settle(8)
+        assert not lessons.on and learnt(short, "marigold")
+        assert [x.words for x in t.talker.got(Said)] == ["I hurt my knee"]
+
+    trial(short, f, lessons=lessons)
+
+
+def test_if_the_page_cant_reach_him_hes_as_well_as_ever(tmp_path: Path) -> None:
+    far = tmp_path / ("so far down that no socket has room for its name" * 3)
+
+    async def f(t: Trial) -> None:
+        assert await told(t, 1.0) == Speaker(PERSON, 1.0)
+        assert [type(x) for x in t.crashes] == [OSError]
+
+    trial(tmp_path, f, lessons=Lessons(far, ADULTS, lambda: 0))
+
+
+def test_a_voice_that_cant_be_kept_is_said_so_and_he_goes_on(short: Path) -> None:
+    lessons = Lessons(short, ADULTS, lambda: 0, LINES[:3])
+    (short / "voices").write_bytes(b"in the way")
+
+    async def f(t: Trial) -> None:
+        t.ears.voice = lambda _: voice_of(1)
+        t.ears.ends |= {"knee", *(x.split()[-1] for x in LINES[:3])}
+        await t.woken()
+        lessons.begin("marigold")
+        for line in LINES[:3]:
+            t.body.hear(line)
+            await t.settle(len(line.split()) * 0.32 + 3)
+        assert t.crashes and "couldn't be kept" in lessons.now().why
+        t.body.hear("I hurt my knee")
+        await t.settle(8)
+        assert [x.words for x in t.talker.got(Said)] == ["I hurt my knee"]
+
+    trial(short, f, lessons=lessons)

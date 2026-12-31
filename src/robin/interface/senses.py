@@ -27,7 +27,7 @@ import asyncio
 import re
 from collections import deque
 from collections.abc import AsyncGenerator, Awaitable, Callable, Collection, Mapping
-from contextlib import nullcontext
+from contextlib import AsyncExitStack, asynccontextmanager, nullcontext
 from dataclasses import dataclass, replace
 from datetime import datetime
 from functools import partial
@@ -66,11 +66,13 @@ from robin.interface.hearing import Utterance
 from robin.interface.kept import open_kept
 from robin.interface.legs import STEP, HisLegs
 from robin.interface.lens import Lens
+from robin.interface.lessons import Lessons
 from robin.interface.lines import Made
 from robin.interface.link import EVERY, Link
 from robin.interface.reins import Reins
 from robin.interface.say import AGAIN, Aloud, Apart, Speaks
 from robin.interface.turns import Turns
+from robin.interface.whose_voice import NOBODY, Shelf
 
 STAY, STAYS = 10.0, 30.0  # s between two, and what each one buys: the most that it can
 HEALTHY = 540.0  # s between two of Claude's health. A body believes one for 15 minutes
@@ -78,6 +80,7 @@ LOOK = 60.0  # s between two looks at his updates
 PATIENCE = 10.0  # s that the mind may take over one piece of news
 LONGEST = 30.0  # s that `stop` waits for him to finish
 NAME = re.compile(r"\brob[iy]n\b", re.IGNORECASE)
+LIKELY = 0.5  # that it's them, before the mind hears a name at all
 
 
 class Hears(Protocol):
@@ -87,6 +90,9 @@ class Hears(Protocol):
     def talking(self) -> bool: ...
     @property
     def may_go_on(self) -> bool: ...
+
+    compares: bool  # is there anybody to compare a voice with?
+
     def hear(self, piece: wire.Sound) -> list[Utterance]: ...
     def forget(self) -> None: ...
 
@@ -135,8 +141,11 @@ class HisSenses(Senses):
         made: Mapping[str, Made],  # his fixed lines, by their words
         post: Post,
         legs: HisLegs | None = None,
+        lessons: Lessons | None = None,  # for the adults' voices
+        known: Shelf | None = None,  # None: the mind isn't told whose voice it was
     ) -> None:
         self._parts, self._folder = parts, folder
+        self._lessons, self._known = lessons, known
         self._names, self._looks, self._made = sorted(bodies), looks, made
         self._post = post
         self._files = open_kept(folder, parts.now)
@@ -299,7 +308,7 @@ class HisSenses(Senses):
         for name, words in self._files.lost:
             self._post.news(self._parts.now(), name, words, QUIET)
         page = self._reins.listening(self._folder) if self._reins else nullcontext()
-        async with page, asyncio.TaskGroup() as g:
+        async with page, self._teachable(), asyncio.TaskGroup() as g:
             tasks = [
                 g.create_task(self._answer(call, g)),
                 g.create_task(self._hear_all()),
@@ -592,6 +601,7 @@ class HisSenses(Senses):
             self._ears_talking = self._ears_go_on = False
             return
         body, piece = one
+        ears.compares = self._compares()
         said: list[Utterance] = await self._parts.apart_ears(lambda: ears.hear(piece))
         if body is not self._here:
             return  # he has gone meanwhile, and what he heard with him
@@ -634,6 +644,49 @@ class HisSenses(Senses):
                 await asyncio.sleep(wait)
                 wait = min(2 * wait, most)
 
+    # ---- whose voice it is ----
+
+    @asynccontextmanager
+    async def _teachable(self) -> AsyncGenerator[None]:
+        """If the page can't reach him he learns no voice, and is as well as ever."""
+        async with AsyncExitStack() as open_:
+            if self._lessons is not None:
+                try:
+                    await open_.enter_async_context(self._lessons.listening())
+                except OSError as e:
+                    self._parts.crashed(e)
+            yield
+
+    def _compares(self) -> bool:
+        """No numbers are made of anybody's voice unless there's a use for them."""
+        try:
+            learns = self._lessons is not None and self._lessons.on
+            return learns or (self._known is not None and not self._known.empty)
+        except Exception as e:
+            self._parts.crashed(e)
+            return False
+
+    def _who(self, u: Utterance) -> Speaker:
+        """Somebody, unless it's likelier than not that it's one of the adults."""
+        try:
+            whose = self._known.whose(u.voices) if self._known else NOBODY
+        except Exception as e:
+            self._parts.crashed(e)
+            whose = NOBODY
+        if whose.person is None or whose.sure < LIKELY:
+            return Speaker(PERSON, 1.0)
+        return Speaker(whose.person, whose.sure)
+
+    def _learnt_from(self, u: Utterance) -> bool:
+        if self._lessons is None:
+            return False
+        try:
+            return self._lessons.heard(u)
+        except Exception as e:  # it can't be kept, say
+            self._parts.crashed(e)
+            self._lessons.broke()
+            return True
+
     # ---- what he hears ----
 
     def _ruled(self, words: str) -> bool | None:
@@ -648,7 +701,7 @@ class HisSenses(Senses):
 
     def _heard(self, body: Connected, u: Utterance) -> None:
         ruled = self._ruled(u.words)
-        if ruled is False and self._turns.his_own(u):
+        if ruled is False and (self._turns.his_own(u) or self._learnt_from(u)):
             self._dropped = True
             return
         dropped, self._dropped = self._dropped, False
@@ -659,7 +712,7 @@ class HisSenses(Senses):
         seen = self._eyes[body.name].seen(u.direction, u.began, u.ended)
         said = Said(
             u.words,
-            Speaker(PERSON, 1.0),
+            self._who(u),
             body=body.name,
             number=self._number,
             again=u.again and not dropped,  # or the mind never had the first half
