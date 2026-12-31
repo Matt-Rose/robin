@@ -2,7 +2,7 @@
 
 The half of the program on the Mac that touches the world. It takes in what's said to him, speaks and shows what his mind answers, and sends the adults what his mind tells them. **It doesn't decide what he says, or whom to tell:** that's his mind, `agent/README.md`.
 
-**Status:** he can be typed to, and the adults' pages work. **His hearing, his voice and his eyes are joined up for his mind to use** (order 77), and talk with a pretend mind. The real one joins them in order 40. He can also tell whose face is in a photo (56), which way in the room a place in a picture is (63), and find his way in simulation (65): nothing uses those yet. Nothing here has met a real body, a real voice or a real microphone.
+**Status:** he can be typed to, and the adults' pages work. **His hearing, his voice and his eyes are joined up for his mind to use** (order 77), and `agent-live` runs all of him (order 40). He goes to a place that he's sent to, in simulation (65 and 78). He can also tell whose face is in a photo (56), and which way in the room a place in a picture is (63): nothing uses those two yet. Nothing here has met a real body, a real voice or a real microphone.
 
 *Guess* marks a number that nobody has measured, and *tried* one from a quick trial.
 
@@ -312,7 +312,7 @@ private folder, as for the wake word. **If it fails, that's the order's escalati
 | The same words | 682 of 758 (90%) |
 | Kept their meaning | 711 of 758 (94%). The other 76 were read by the Claude that built this, and by no person |
 | Names right, with a hint and before Claude | 97 of 124 (78%), and none that nobody said. "Tuppence" comes out as "Tuppens" |
-| Cut in on, if order 40 keeps to the rule above | None |
+| Cut in on, if his mind keeps to the rule above | None |
 | Given out in the middle of a sentence, and taken back | 75 of 342 (22%). Where the first part couldn't stand alone, 20 of 242. Where it could, 55 of 100 |
 | From the end of a sentence to its words | 0.36 s for half, and 0.41 s or less 19 times in 20. At the speed of talking, 70 of them: 0.40 and 0.45 s |
 | 17 minutes of music, noise and silence | No words |
@@ -416,7 +416,7 @@ Making that sound longer cured the sentence in the test and spoilt others, so it
   in the sound itself: neither listener notices a swallowed T. "Ninety", "plenty", "winter" and "centre" don't need it. **"Shh" still ends in a vowel, "shuh",** and nobody has looked at that yet.
 - **A guessed word is said, and listed** in `Saying.guessed`, for the adults to put right. A spelling given to `load_sounds()` with the names wins over everything. **Where the adults' corrections are kept is for order 37.**
 - **`figures.py` turns figures into words first, and it's a closed list.** A figure is said only if the whole of what's written, with whatever touches it, is one of a few plain forms. Anything else is `Unsayable`, because **a wrong number is worse than a sentence that isn't said.**
-  A refusal costs little: he's told, and says it again in words (order 40). He's asked to write numbers as he'd say them, and of his sentences on the judge's shelf only about 1 in 90 has a figure. Every form is in `test/interface_written.py`, with those that are refused.
+  A refusal costs little: he's told, and says it again in words. He's asked to write numbers as he'd say them, and of his sentences on the judge's shelf only about 1 in 90 has a figure. Every form is in `test/interface_written.py`, with those that are refused.
   - **Said:** whole numbers, 2.5, 21st, 7:30, 7.30pm, £2.50, 50p, £5 million, 50%, 20°C, "10-15 minutes", A4, and years where something says so, as "in 1945".
   - **Refused:** sums and signs, fractions, powers, scores, slashes, dates in figures, short units such as "5 km", decades, figures in a row with only spaces between, a time with a point and no "pm", so 3.14 as well, and "a £5 note", which would be "a five pounds note".
 - **Telephone numbers are said figure by figure,** grouped as written, with a short pause between the groups. It goes by the number's own shape and by the words just before it in the same sentence: ring, call, phone, dial, text, "on". One that starts with 0 is never an amount.
@@ -472,7 +472,7 @@ pixi run interface-link --measure   # measures until Ctrl-C. He does nothing els
 
 ## Finding his way
 
-**Somebody tells him to go to a place by its name, and he goes there, or says why he can't** (order 78). It works in simulation, with the real ROS 2. Never with a real lidar, floor or home, and his mind doesn't use it until order 40.
+**Somebody tells him to go to a place by its name, and he goes there, or says why he can't** (order 78). It works in simulation, with the real ROS 2. Never with a real lidar, floor or home. What his mind does with it is in `agent/README.md`, "Going to a place".
 
 | | |
 |---|---|
@@ -554,7 +554,7 @@ pixi run interface-link --measure   # measures until Ctrl-C. He does nothing els
 
 **A bed in a new place doesn't make him lost.** It can hide half of what's on the map. So where his wheels have him too, within 0.3 m, half of what he sees has to fit instead of 87%, if hardly any of it would be seen through a wall. Tried 2,880 times among moved furniture, he then knew where he was 2,860 times instead of 2,756, and was never wrong. **If somebody carries him somewhere else, he may take it for another place:** he did 6 times in 2,880, and 4 times by the old rule.
 
-**From the page to his wheels** (`/drive`): stop, allow and clear go over a socket that only the owner's account can open, and his program takes nothing else from it. A stop waits for no record and no mind, tested with the record locked. If he doesn't answer, the page says in big letters that he has NOT been told, and to press the button on his back. Who did it is written down afterwards. "Go" is asked of his mind instead, which refuses it until order 40.
+**From the page to his wheels** (`/drive`): stop, allow and clear go over a socket that only the owner's account can open, and his program takes nothing else from it. A stop waits for no record and no mind, tested with the record locked. If he doesn't answer, the page says in big letters that he has NOT been told, and to press the button on his back. Who did it is written down afterwards. "Go" is asked of his mind instead, which sends him if the request is still fresh and nobody has stopped him since.
 
 **The map stays at home.** It's in `maps/` beside his record, for the owner's account only. Nothing here puts it, or the name of a place, in a log, an error or a `repr`, and what ROS 2 prints is thrown away. His mind is given the names, and never the plan.
 
@@ -657,7 +657,7 @@ The map is laid over the home as well as it goes before it's measured, because w
 - **He thought that he was somewhere else, and nothing in ROS 2 said so.** Told wrongly where he was by 14 degrees, he settled on a place inside a wall. Now `Plan.knows` compares what he sees with the map. In 90 tries with a wrong idea of it: where 88% or more of it fitted he was at most 110 mm out, and from 190 mm out it was 85% or less.
 - **After 20 s of standing still he isn't out any more,** so his lidar stops and he loses his place. While he waits he looks a little to each side every 8 s.
 - **One of ROS 2's programs answered too late when the Mac was busy, and it doesn't try again by itself.** The trial asks it to.
-- **Somebody right behind him in a dead end, who waits for him to move, keeps him there.** He won't touch them, there's no room to turn, and after a minute or two he gives up. He should then say something: `done` is "gave up", for order 40.
+- **Somebody right behind him in a dead end, who waits for him to move, keeps him there.** He won't touch them, there's no room to turn, and after a minute or two he gives up. His mind hears of it, so that he can say so.
 
 **What the trial can't say:**
 
