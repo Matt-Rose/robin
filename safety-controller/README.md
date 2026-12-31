@@ -46,7 +46,8 @@ On a Pi, the program that drives him is already using that port, and only one ca
   read, and to a halt 50 mm short of an obstacle over 40 mm tall. It can still turn or back away.
 - **It remembers obstacles** that have left the depth sensors' view, up to 450 mm ahead, and carries them along as the wheels turn. It
   halts 50 mm before the bumper would meet one along the path it's told to drive, turning included. `REMEMBERED` in the limits means
-  that what holds it is out of view: back straight away, always allowed, to see whether it has gone. `forward-depth.md` has the reasons.
+  that what holds it is out of view: back straight away, always allowed, to see whether it has gone. The clearance in its status is
+  only what the sensors see now, not where the remembered obstacle is. `forward-depth.md` has the reasons.
 
 | Limit | Value | | Counts as lost after | |
 |---|---|---|---|---|

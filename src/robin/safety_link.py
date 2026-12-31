@@ -184,7 +184,9 @@ class Status:
     measured: tuple[int, int]  # mm/s they report
     odometer: tuple[int, int]  # 32768 per turn, + forwards
     motor_error: tuple[int, int]
-    clearance_mm: int  # nearest obstacle ahead of the bumper, 4000 = clear
+    # Nearest obstacle ahead of the bumper that the depth sensors see now, 4000 = clear.
+    # Not where a remembered one is: with REMEMBERED in the limits this may say clear.
+    clearance_mm: int
     floor_mm: tuple[int, ...]
     battery: Battery
     battery_mv: int  # smoothed over about 5 s
