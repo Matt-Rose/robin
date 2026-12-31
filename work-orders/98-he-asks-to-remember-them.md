@@ -26,6 +26,7 @@ Somebody whom he has met before can have him learn their voice and face, by talk
 - **A visitor is never "an adult" to the program,** however sure he is of the name.
 - **The page keeps what a page is good for:** whom he knows and since when, the yes, and having somebody forgotten. The lesson that's there from order 42 stays until this one has been shown to be as good.
 - **Each person more makes a wrong name likelier.** Measure again with ten learnt, and keep to order 42's bar.
+- **Children are measured against children as well,** which order 42 never did, because it learnt only adults. Order 46's bar holds for them: a name is right at least 19 times in 20, or he says none. On recordings, two children sound far more alike to him than two adults do (order 99's Notes).
 
 ## Your call
 

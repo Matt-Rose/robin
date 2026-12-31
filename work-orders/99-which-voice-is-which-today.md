@@ -39,17 +39,18 @@ Somebody tells him their name once, and he knows which lines are theirs for the 
 
 ## Notes
 
-- **Measured before it was begun,** by the interface's chat, 31 Dec 2026, on order 42's open recordings: 167 people, about a quarter of them children, sentences of 1.5 to 5 s. In 1,500 pretend talks of each kind, 2 to 4 strangers in random order said up to 5 sentences each. A sentence joined the nearest voice from 0.5 up.
+- **Measured before it was begun,** by the interface's chat, 31 Dec 2026, on order 42's open recordings of strangers. In pretend talks, several of them took turns in random order.
+- **The first figures were wrong about children, and are corrected here.** Those talks had only adults in them, because no child in the recordings has more than three sentences. With up to three sentences each, a sentence joining the nearest voice from 0.5 up, this is how often two people were taken for one:
 
-  | | A new voice below 0.3 | with noise | A new voice below 0.2 | with noise |
-  |---|---|---|---|---|
-  | Talks where two people were taken for one | 0.3 to 1.4% | 0 to 1.5% | not given | not given |
-  | Talks where one person got two numbers | 9 to 19% | 26 to 43% | 7 to 8% | 8 to 13% |
-  | Sentences left as "a person" | 9 to 11% | 21 to 23% | 14 to 24% | 28 to 35% |
-  | Sentences under somebody else's number | 0.1 to 0.2% | 0.1 to 0.2% | 0.1 to 0.2% | 0.1 to 0.2% |
+  | Who talks | 2 people | 3 people | 5 people |
+  |---|---|---|---|
+  | Adults | 0.1% | 0.1% | 1.4% |
+  | Children | **12%** | **29%** | **55%** |
+  | Both, drawn at random | 1.8% | 5.4% | 11% |
 
-- **These flatter him.** Each person was recorded on one phone, probably at one sitting, and nobody is related. Relatives, a microphone across the room, and somebody who comes back in the afternoon will be harder. Five people haven't been tried.
-- **The planner prefers 0.2:** "a person" is honest, and a second number for the same person misleads.
+- **A stricter rule keeps to the limit:** a sentence joins a voice only from 0.6 up, and if it's at least 0.1 more like that one than like the next. A new voice begins only below 0.2. Two were then taken for one in 1.3% of talks between two children and 2.8% between three, in 0.0% between adults, and in 1.2% with five of both kinds. Five children haven't been given.
+- **The price is lines without a number,** above all at the start: 59% of somebody's lines when he has heard one from them, 19% after two, 10% after three and 4% after four. With noise 82, 41, 30 and 17%. So a name that's given at the start is often on a line without a number, and Claude goes by the talk until the numbers come. One person had two numbers in 6 to 16% of talks. A number, once given, was right on at least 99% of lines.
+- **These flatter him.** Each person was recorded on one phone, probably at one sitting, and nobody is related. Relatives, a microphone across the room, and somebody who comes back in the afternoon will be harder. **So nobody is to be told yet that he can tell the household's children apart.** That waits for recordings of them.
 
 ## Outcome
 
