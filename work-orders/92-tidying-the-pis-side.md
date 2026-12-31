@@ -1,6 +1,6 @@
 # 92 — Tidying the Pi's side before the review
 
-Status: queued
+Status: done
 Component: Pi's side
 Grade: opus
 Size: L
@@ -66,5 +66,14 @@ rule in one place, his words' own test could no longer see it break, and only a 
 trials. They now refuse, and list the names.
 
 ## Outcome
+
+Done, 31 Dec 2026. `main.py` reads as the list of what happens in each round, and its other jobs have files of their own. So do the
+encrypted connection, and each part of the simulated and the fake body. Three rules that were written twice are written once.
+`body/README.md`, "Where things are", names every file.
+
+**Shown by:** 300 random runs, 100 of them drives, send the same as before to the Mac, to the head and between his programs, byte for byte.
+On 480 random histories the list of what's wrong with him is the same too. 572 of 572 breakages noticed. `check` and every slow
+test pass, and so do `try-card`, with 100 power cuts, and `try-update`, with 50. In `try-card` a download broke off, so his
+tests on Linux were run again by themselves, and passed. Nothing here has run on a real Pi.
 
 ## Verdict
