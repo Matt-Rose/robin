@@ -180,12 +180,13 @@ NOT_LIMITS = {
     *("sight.ENOUGH", "sight.LARGEST", "twice.UNUSED", "models.BATCH"),
     *("claude.AGAIN", "claude.PATIENCE", "second_look.AGAIN", "second_look.ENOUGH"),
     *("check.AGAIN", "check.SOON", "check.OPINION_SOON", "check.WARMING"),
-    *("memory.WRITING", "memory.AT_A_TIME"),
+    *("memory.WRITING", "memory.AT_A_TIME", "remark.PATIENCE"),
     *("store.VERSION", "store.FULL", "store.AT_A_TIME", "store.PRIORITY"),
     *("dream.WRITING", "night.NIGHT", "night.SPARE", "night.FOR_PAGE"),
     *("night.AGAIN", "night.WAIT", "other_words.WRITING", "meaning.AT_ONCE"),
     # Only in his body, whose own fingerprint has these, or a line with them in it.
     *("mind.BODY_LIMITS", "tools.LIMITS", "ailments.OVER", "sight.SPELL", "sight.MOST"),
+    *("no_way.GAP", "no_way.MOST", "no_way.STILL", "remark.MOST"),
     # Only a number for each level, and how loud a phone is then.
     *("flags.NOTED", "flags.TODAY", "flags.NOW", "flags.PRIORITY"),
     *("flags.QUIET", "flags.ALOUD", "flags.INSISTS"),

@@ -136,6 +136,29 @@ def test_an_adult_stops_him_from_the_page(folder: Path) -> None:
     trip(folder, f)
 
 
+def test_while_he_sees_no_way_he_says_so_though_nobody_called_him(
+    folder: Path,
+) -> None:
+    async def f(h: House, w: Walk) -> None:
+        h.claude.remarks = ["I'm not sure of the way yet."]
+        await asyncio.sleep(1)
+        desk = RealDesk(folder, STAND_IN, h.now, places=w.legs.places)
+        desk.go("marigold", WINDOW)
+        await h.until(lambda: h.heard and w.body.moving)
+        asks, w.finder.asks = w.finder.asks, (0.0, 0.0)
+        w.finder.news += [{"no way": True}, {"no way": True}]
+        await h.until(lambda: len(h.heard) > 1)
+        assert h.heard == [SAYS["off"], "I'm not sure of the way yet."] and h.asleep
+        w.finder.asks = asks
+        for _ in range(3):
+            w.finder.news.append({"way": [[1.0, 0.3], [1.9, 0.3]]})
+            await asyncio.sleep(1)
+        await h.until(lambda: SAYS["there"] in h.heard)
+        assert w.off(WINDOW) < 0.2
+
+    trip(folder, f)
+
+
 def test_an_adult_hasnt_allowed_it(folder: Path) -> None:
     async def f(h: House, w: Walk) -> None:
         w.body.allowed = False

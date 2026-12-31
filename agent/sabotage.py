@@ -16,6 +16,8 @@ AILMENTS = "agent/ailments.py"
 TROUBLE = "agent/trouble.py"
 SIGHT_RULE = "agent/sight.py"
 WHEELS = "agent/wheels.py"
+NO_WAY = "agent/no_way.py"
+REMARK = "agent/remark.py"
 HEALTH = "agent/health.py"
 LIVING = "agent/living.py"
 TWICE = "agent/twice.py"
@@ -6204,8 +6206,8 @@ SABOTAGE: list[Rule] = [
     (
         "nobody can find what his voice won't say",
         MIND,
-        "            self._log.refused(e.word)\n",
-        "",
+        ("            self._log.refused(e.word)\n            return Stop.UNSAYABLE\n"),
+        "            return Stop.UNSAYABLE\n",
     ),
     (
         "nobody heard it, and the record says they did",
@@ -6577,8 +6579,8 @@ SABOTAGE: list[Rule] = [
     (
         "he says that he's off more than once on a trip",
         WHEELS,
-        ('        elif self._to != going.place or self._last["how"] != ON_HIS_WAY:\n'),
-        "        else:\n",
+        '            if self._to != going.place or self._last["how"] != ON_HIS_WAY:\n',
+        "            if True:\n",
     ),
     (
         "asked again, he sets off without a word",
@@ -6664,14 +6666,8 @@ SABOTAGE: list[Rule] = [
     (
         "what he says of it isn't written down",
         MIND,
-        (
-            "        self._store.unasked(\n"
-            "            self._now(), self._here(), self._battery.body, None, "
-            "line.words\n"
-            "        )\n"
-            "        self._hand"
-        ),
-        "        self._hand",
+        "        written = self._store.unasked(*at, line.words)\n",
+        "        written = 0\n",
     ),
     (
         "nobody looks at what an adult has asked for",
@@ -6742,6 +6738,390 @@ SABOTAGE: list[Rule] = [
         '            **({"his_wheels": him.wheels} if him.wheels else {}),\n',
         "",
     ),
+    # ---- while he sees no way ----
+    (
+        "he may be asked about his way every second",
+        NO_WAY,
+        "        if any(now - at < GAP for",
+        "        if any(False for",
+    ),
+    (
+        "he has just told somebody of it, and says it again",
+        NO_WAY,
+        "for at in (*self._asked[-1:], known.at) if at",
+        "for at in self._asked[-1:] if at",
+    ),
+    (
+        "one search has him asked without end",
+        NO_WAY,
+        "known.hushed or len(self._asked) >= MOST",
+        "known.hushed",
+    ),
+    (
+        "nothing is new, and he says it all the same",
+        NO_WAY,
+        "        return self.news > known.news or bool(still)\n",
+        "        return True\n",
+    ),
+    (
+        "still at it after a minute, he says no more",
+        NO_WAY,
+        "        return self.news > known.news or bool(still)\n",
+        "        return self.news > known.news\n",
+    ),
+    (
+        "still at it, he says so at each chance",
+        NO_WAY,
+        "known.at and self._at > known.at and now - known.at >= STILL",
+        "known.at and self._at > known.at",
+    ),
+    (
+        "his legs say nothing, and he says he's still at it",
+        NO_WAY,
+        "known.at and self._at > known.at and now - known.at >= STILL",
+        "known.at and now - known.at >= STILL",
+    ),
+    (
+        "he sees a way again, and nobody hears it",
+        NO_WAY,
+        "            return known.no_way\n",
+        "            return False\n",
+    ),
+    (
+        "nobody knew of it, and he says there's a way again",
+        NO_WAY,
+        "            return known.no_way\n",
+        "            return True\n",
+    ),
+    (
+        "the same again is news to him",
+        NO_WAY,
+        "        if search.trying not in self._tried:\n",
+        "        if True:\n",
+    ),
+    (
+        "seeing a way again, he still has what he tried before",
+        NO_WAY,
+        "self._is, self._at, self._tried = None, now, []",
+        "self._is, self._at = None, now",
+    ),
+    (
+        "on a new trip he has had all his chances",
+        NO_WAY,
+        "        self._tried, self._asked, self._said = [], [], []\n",
+        "        self._tried, self._said = [], []\n",
+    ),
+    (
+        "on a new trip he has still said what he said on the last",
+        NO_WAY,
+        "        self._tried, self._asked, self._said = [], [], []\n",
+        "        self._tried, self._asked = [], []\n",
+    ),
+    (
+        "he's there, and still says that he sees no way",
+        NO_WAY,
+        "        self._going, self._is = False, None\n",
+        "        pass\n",
+    ),
+    (
+        "he says that he's looking, and not what he tries",
+        NO_WAY,
+        '            "trying_now": NOW[self._is.trying],\n',
+        "",
+    ),
+    (
+        "he's told that he has tried what he's only now trying",
+        NO_WAY,
+        "if x is not self._is.trying]",
+        "]",
+    ),
+    (
+        "he isn't told that something is in front of him",
+        NO_WAY,
+        "AHEAD[self._is.ahead]} if self._is.ahead else {}),",
+        "AHEAD[self._is.ahead]} if False else {}),",
+    ),
+    (
+        "he isn't told what he has said of it",
+        NO_WAY,
+        'facts = {"you_said": " ".join(self._said)} if self._said else {}',
+        "facts: dict[str, str] = {}",
+    ),
+    (
+        "how long it takes is only as his legs last said",
+        NO_WAY,
+        "self._is.seconds + (self._now() - self._at).total_seconds()",
+        "self._is.seconds",
+    ),
+    (
+        "told of it for an answer that nobody heard, he keeps it to himself",
+        NO_WAY,
+        "        if was.trip == self._known.trip:\n",
+        "        if False:\n",
+    ),
+    (
+        "what he was told on the last trip counts on this one",
+        NO_WAY,
+        "        if was.trip == self._known.trip:\n",
+        "        if True:\n",
+    ),
+    (
+        "what changed while he thought is lost",
+        NO_WAY,
+        "news=news, no_way=no_way, at=at)",
+        "news=self.news, no_way=no_way, at=at)",
+    ),
+    (
+        "he answers for how it was before",
+        NO_WAY,
+        "        return self._known.trip if self._going else -1, self._is is None\n",
+        "        return 0, True\n",
+    ),
+    (
+        "a sentence that nobody heard is one that he said",
+        NO_WAY,
+        "            self._said.remove(words)\n",
+        "            pass\n",
+    ),
+    (
+        "told to be quiet, he goes on about his way",
+        NO_WAY,
+        "        self._known = replace(self._known, hushed=True)\n",
+        "        pass\n",
+    ),
+    (
+        "what he says by himself isn't checked",
+        REMARK,
+        (
+            "                verdict = await self._check.sentence(\n"
+            '                    words, before, "", (), more, him=him\n'
+            "                )\n"
+        ),
+        '                verdict = Verdict(self._check.by_himself("off"), None)\n',
+    ),
+    (
+        "the check isn't told how it goes with his way",
+        REMARK,
+        "him = Himself(wheels=wheels)",
+        "him = Himself()",
+    ),
+    (
+        "stopped in one sentence, he says the next",
+        REMARK,
+        "                return Remark(bool(passed) or v.stop not in FAILED, passed)\n",
+        "                continue\n",
+    ),
+    (
+        "the check failed, and it's no news any more",
+        REMARK,
+        "Remark(bool(passed) or v.stop not in FAILED, passed)",
+        "Remark(True, passed)",
+    ),
+    (
+        "by himself he talks without end",
+        REMARK,
+        "if s.words][:MOST]",
+        "if s.words]",
+    ),
+    (
+        "he thinks of it for a minute, and then says it",
+        REMARK,
+        "PATIENCE, night.SPARE",
+        "60, night.SPARE",
+    ),
+    (
+        "he talks of his way with the last of the money",
+        REMARK,
+        "PATIENCE, night.SPARE",
+        "PATIENCE",
+    ),
+    (
+        "no Claude, and it's no news any more",
+        REMARK,
+        "settled=how not in (Taken.NO_ROOM, Taken.UNREACHABLE)",
+        "settled=True",
+    ),
+    (
+        "what the check of it costs isn't counted",
+        REMARK,
+        "                bill.know(held, verdict.cost)\n",
+        "                bill.know(held, 0)\n",
+    ),
+    (
+        "he isn't told that nobody has spoken to him",
+        REMARK,
+        '            "by_yourself": NOBODY,\n',
+        "",
+    ),
+    (
+        "he isn't told how it goes with his way",
+        REMARK,
+        '            "wheels": wheels,\n',
+        "",
+    ),
+    (
+        "he never says that he sees no way",
+        MIND,
+        "        elif self._wheels.no_way.due and self._may_remark():\n",
+        "        elif False:\n",
+    ),
+    (
+        "he's asked again while he still thinks",
+        MIND,
+        "            if self._remark is None or self._remark.done():\n",
+        "            if True:\n",
+    ),
+    (
+        "it doesn't count that he was asked",
+        MIND,
+        "        asked = no_way.asks()\n",
+        "        asked = self._now()\n",
+    ),
+    (
+        "at night he talks of his way",
+        MIND,
+        "        if self._wheels.due or self._is_quiet(self._now()):\n",
+        "        if self._wheels.due:\n",
+    ),
+    (
+        "he talks of his way before he has said that he's off",
+        MIND,
+        "        if self._wheels.due or self._is_quiet(self._now()):\n",
+        "        if self._is_quiet(self._now()):\n",
+    ),
+    (
+        "somebody may be in trouble, and he talks of his way",
+        MIND,
+        "        return self._nobody_speaks() and self._worry.calm()\n",
+        "        return self._nobody_speaks()\n",
+    ),
+    (
+        "he talks of his way over somebody",
+        MIND,
+        "        return self._nobody_speaks() and self._worry.calm()\n",
+        "        return self._worry.calm()\n",
+    ),
+    (
+        "he talks of his way with a voice that doesn't work",
+        MIND,
+        "        if self._no_more or self._closing or self._voiceless:\n",
+        "        if self._no_more or self._closing:\n",
+    ),
+    (
+        "he's leaving, and talks of his way",
+        MIND,
+        "        if self._no_more or self._closing or self._voiceless:\n",
+        "        if self._closing or self._voiceless:\n",
+    ),
+    (
+        "he says what's no longer so",
+        MIND,
+        "            if no_way.situation != situation or not self._may_remark():\n",
+        "            if not self._may_remark():\n",
+    ),
+    (
+        "somebody began to speak while he thought, and he talks over them",
+        MIND,
+        "            if no_way.situation != situation or not self._may_remark():\n",
+        "            if no_way.situation != situation:\n",
+    ),
+    (
+        "what he has said of it's news to him for ever",
+        MIND,
+        "                no_way.told(news, asked)\n",
+        "                pass\n",
+    ),
+    (
+        "he forgets what he has just said of it",
+        MIND,
+        "                no_way.says(line.words)\n",
+        "                pass\n",
+    ),
+    (
+        "what his voice refuses, he has said",
+        MIND,
+        "            self._store.never_said(written)\n            raise\n",
+        "            raise\n",
+    ),
+    (
+        "told to be quiet, his mind takes no notice of it on the way",
+        MIND,
+        "                self._wheels.no_way.hush()\n",
+        "                pass\n",
+    ),
+    (
+        "goodbye is taken for be quiet, on his way",
+        MIND,
+        "if said.cut_off and not is_goodbye(heard, self._home.settings.goodbye):",
+        "if said.cut_off:",
+    ),
+    (
+        "somebody speaks, and he goes on thinking of his way",
+        MIND,
+        "            self._remark.cancel()  # whoever speaks comes first\n",
+        "            pass\n",
+    ),
+    (
+        "what nobody heard of his way, he has said",
+        MIND,
+        "                self._wheels.no_way.not_heard(one.words)\n",
+        "                pass\n",
+    ),
+    (
+        "his last words aren't his last",
+        MIND,
+        "        self._no_more = True\n",
+        "        pass\n",
+    ),
+    (
+        "no news of a search gets to him",
+        WHEELS,
+        "            self.no_way.went(going.search)\n",
+        "            pass\n",
+    ),
+    (
+        "he's there, and is still told that he sees no way",
+        WHEELS,
+        (
+            "        if going.why is not None or going.there:\n"
+            "            self.no_way.ends()\n"
+        ),
+        "        pass\n",
+    ),
+    (
+        "sent somewhere else, his mind thinks it's the same trip",
+        WHEELS,
+        (
+            "            if self._to != going.place:\n"
+            "                self.no_way.begins()\n"
+        ),
+        "",
+    ),
+    (
+        "asked to go, he has still said what he said before",
+        WHEELS,
+        '{"to": place, "how": LOOKS}, True, ""\n        self.no_way.begins()\n',
+        '{"to": place, "how": LOOKS}, True, ""\n',
+    ),
+    (
+        "told of his way with an answer, he says it by himself as well",
+        WHEELS,
+        "        self.no_way.told(self.no_way.news)\n",
+        "",
+    ),
+    (
+        "he's told that he's on his way, and not that he sees none",
+        WHEELS,
+        "        return {**self._last, **self.no_way.facts()}\n",
+        "        return self._last\n",
+    ),
+    (
+        "an answer that nobody heard counts for his way",
+        WHEELS,
+        "        self.no_way.not_told(known)\n",
+        "",
+    ),
+    # ---- going to a place, the rest ----
     (
         "a line of his wheels is missing, and he starts",
         PROMPTS,

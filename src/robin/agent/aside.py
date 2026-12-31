@@ -1,5 +1,5 @@
 """What he asks of Claude while nobody waits: notes of a conversation, other words for
-them, and a dream. Each is an answer in one piece, or nothing.
+them, a dream, and a remark. Each is an answer in one piece, or nothing.
 
     taken, text, dollars = await ask(claude, purse, request, patience, spare=SPARE)
 
@@ -30,7 +30,7 @@ class Taken(StrEnum):
 
 def at_most(r: Request) -> float:
     """What it could cost."""
-    size = len(json.dumps([r.system, *r.messages]).encode())
+    size = len(json.dumps([r.system, *r.messages, *r.tools]).encode())
     return worst(r.model, size // 2 + 500)
 
 

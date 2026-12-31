@@ -1,6 +1,6 @@
 """Where he goes: to a place, when somebody asks him to or an adult sends him from their
 page. What the tool `go` gives him, the words that stop him, and what he says of it by
-himself.
+himself. While he sees no way there, no_way.py has what he's told and may say.
 
     wheels = HisWheels(legs, store, now)
     if wheels.stopped_by("Stop!"): ...          # he has, before this returns
@@ -17,6 +17,7 @@ import re
 from collections.abc import Callable, Mapping, Sequence
 from datetime import datetime, timedelta
 
+from robin.agent.no_way import Known, NoWay
 from robin.agent.store import Store
 from robin.between import Going, Legs, Why
 
@@ -73,8 +74,9 @@ NOWHERE = "There's no such place. Only the ones that this tool names."
 SILENT = Why.CALLED, Why.PAGE, Why.BUTTON
 
 
-# How it is, whether he has been told that, and what he still has to say of it himself.
-type Untold = tuple[Mapping[str, str], bool, str]
+# How it is, whether he has been told that, what he still has to say of it himself, and
+# what he knows of seeing no way.
+type Untold = tuple[Mapping[str, str], bool, str, Known]
 
 
 class HisWheels:
@@ -84,6 +86,7 @@ class HisWheels:
         self._last: Mapping[str, str] = {}  # how it is with that, for Claude
         self._told = True  # has Claude been told that?
         self.due = ""  # what he has to say of it by himself, by its name in says.toml
+        self.no_way = NoWay(now)
         self._stopped = now()  # when he last was. Nobody's wish outlives that
 
     def places(self) -> Sequence[str]:
@@ -133,6 +136,8 @@ class HisWheels:
         if why is None:
             self._sets_off(place)
         else:
+            self.no_way.begins()  # and what he said on the last trip is no news now
+            self.no_way.ends()
             self._is(place, WHY[why], why.name.lower())
         return why
 
@@ -141,11 +146,14 @@ class HisWheels:
     def _sets_off(self, place: str) -> None:
         self._to = place
         self._last, self._told, self.due = {"to": place, "how": LOOKS}, True, ""
+        self.no_way.begins()
 
     def _is(self, place: str, how: str, due: str) -> None:
         self._last, self._told, self.due = {"to": place, "how": how}, False, due
 
     def went(self, going: Going) -> None:
+        if going.why is not None or going.there:
+            self.no_way.ends()
         if going.why is not None:
             self._to, self._stopped = "", self._now()
             if going.place:
@@ -155,10 +163,14 @@ class HisWheels:
         elif going.there:
             self._to = ""
             self._is(going.place, "you're there", THERE)
-        elif self._to != going.place or self._last["how"] != ON_HIS_WAY:
-            self._to = going.place
-            self._is(going.place, ON_HIS_WAY, OFF)
-        # Otherwise he has set off already, and that's one more of the same trip.
+        else:
+            if self._to != going.place:
+                self.no_way.begins()
+            if self._to != going.place or self._last["how"] != ON_HIS_WAY:
+                self._to = going.place
+                self._is(going.place, ON_HIS_WAY, OFF)
+            # Otherwise he has set off already, and that's one more of the same trip.
+            self.no_way.went(going.search)
 
     def told(self) -> Mapping[str, str]:
         """How it is, for the next answer: while he's on his way, and once after that.
@@ -166,17 +178,25 @@ class HisWheels:
         if self._told and not self._to:
             return {}
         self._told, self.due = True, ""
-        return self._last
+        about = self.about
+        self.no_way.told(self.no_way.news)
+        return about
+
+    @property
+    def about(self) -> Mapping[str, str]:
+        """The same, for whoever may not get to say it."""
+        return {**self._last, **self.no_way.facts()}
 
     @property
     def untold(self) -> Untold:
         """What Claude hasn't been told yet, or he said himself."""
-        return self._last, self._told, self.due
+        return self._last, self._told, self.due, self.no_way.known
 
     def not_told(self, was: Untold) -> None:
         """It was for an answer that nobody will hear, because they went on. Unless
         something has changed since, it's as it was."""
-        last, told, due = was
+        last, told, due, known = was
+        self.no_way.not_told(known)
         if self._last is last:
             self._told, self.due = told, due
 

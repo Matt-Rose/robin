@@ -6,9 +6,10 @@ is much simpler than the program.
 
 `_Day` makes things happen: people speak, go on, talk over him, silence him, say goodbye
 and call him, a television is on, looks and answers go wrong, and the program is started
-again. **`_Judge` goes only by what was said and what was heard.** It never asks the
-program what it thinks, and has no idea how that decides. The rule itself is in
-trouble.py, and agent/README.md has it in words: "Somebody in trouble".
+again. On every other day he's also sent somewhere, sees no way and speaks of it.
+**`_Judge` goes only by what was said and what was heard.** It never asks the program
+what it thinks, and has no idea how that decides. The rule itself is in trouble.py, and
+agent/README.md has it in words: "Somebody in trouble".
 """
 
 import asyncio
@@ -25,6 +26,7 @@ from pathlib import Path
 from typing import Any
 
 from agent_alone import Alone
+from agent_legs import LOOKS, PLACES
 from agent_senses import PretendSenses
 from agent_sim import (
     LOOKED,
@@ -45,7 +47,19 @@ from robin.agent.private import load
 from robin.agent.prompts import STAND_IN
 from robin.agent.second_look import ENOUGH
 from robin.agent.store import NewNote, Seen, Store, Sure
-from robin.between import CERTAIN, PERSON, Heard, Line, Signed, Speaker, Trouble, Went
+from robin.between import (
+    CERTAIN,
+    PERSON,
+    Heard,
+    Line,
+    Search,
+    Signed,
+    Speaker,
+    Trouble,
+    Trying,
+    Went,
+    Why as Halt,
+)
 
 HOME = load(STAND_IN)
 WHERE = HOME.lines[Line.TROUBLE]
@@ -55,6 +69,7 @@ NELL, TUPPENCE = Speaker("Nell", CERTAIN), Speaker("Tuppence", CERTAIN)
 ANYBODY = Speaker(PERSON, CERTAIN)
 LET_IT_PASS = uses("let_it_pass")
 SECRET = "Tuppence is afraid of a wombat."
+WAY = "I see no way"  # and how often he has been asked about it
 
 
 @dataclass(eq=False)
@@ -216,6 +231,17 @@ class _Claude(PretendClaude):
         trouble = Unreachable(dice.choice([Trouble.NETWORK, Trouble.BUSY]))
         return [slow, *some[: dice.randint(0, len(some))], trouble]
 
+    async def _remarks(self, r: Request) -> tuple[str, End]:
+        dice = self._dice("remark")
+        await asyncio.sleep(dice.choice([0.0, 1.0, 2.0, 5.0, 60.0]))
+        if self.dead:
+            await asyncio.Event().wait()
+        how = dice.random()
+        if how < 0.1:
+            raise Unreachable(Trouble.NETWORK)
+        words = f"{WAY} {self._asked['remark']}." if how < 0.8 else "Horrid."
+        return words, done(words)
+
     async def _second_look(self, asked: dict[str, Any]) -> tuple[str, End]:
         text = asked["heard"]
         words = self._log.find(text)
@@ -330,6 +356,21 @@ class _Judge:
             elif all(self._helped(w, x.at) for w in some):
                 self._says(x.at, "he said it, and they had all been helped")
 
+    def remarks(self) -> int:
+        """How often he said by himself that he sees no way. Did anybody wait for an
+        answer then, or had anybody been in trouble?"""
+        some = [x for x in self._log.out if x.words.startswith(WAY)]
+        for x in some:
+            for w in self._log.words:
+                lately = 0 <= x.at - w.at < RECENT and not (w.lost or w.unsure)
+                if lately and w.in_trouble(x.at - 0.01):
+                    self._says(x.at, f"he spoke of his way so soon after {w.name}")
+            for a in self._log.answers:
+                late = [y for y in self._log.out if y.words in a.sentences]
+                if a.at <= x.at and any(y.at > x.at for y in late):
+                    self._says(x.at, f"he spoke of his way, and {a.to} was waiting")
+        return len(some)
+
     def _matters(self, w: _Words, at: float) -> bool:
         """May that have been somebody in trouble, by what was known then?"""
         if w.at > at:
@@ -378,6 +419,7 @@ class _Day:
         self._called = self._enough = False
         self._talk, self._spoke = 0, 0.0  # which conversation it is, and the last words
         self._last: _Words | None = None
+        self._drives = seed % 2 == 0
         self._him = self._begins()
 
     # ---- the program ----
@@ -394,6 +436,7 @@ class _Day:
             leave=lambda: self._off,
             claude=self._claude,
             senses=self._senses,
+            with_legs=self._drives,
         )
         self.log.note(self._clock(), "he starts")
         return him
@@ -440,6 +483,7 @@ class _Day:
     async def _closes(self, him: Alone, senses: _Senses) -> None:
         him.living.cancel()
         await asyncio.wait([him.living])
+        him.legs.gone()
         him.store.close()
         him.log.close()
         senses.over()
@@ -447,6 +491,7 @@ class _Day:
     # ---- what happens ----
 
     async def all_of_it(self) -> Sequence[str]:
+        driving = asyncio.create_task(self._goes_places())
         try:
             await self._call()
             for _ in range(self._dice.randint(1, 12)):
@@ -459,12 +504,37 @@ class _Day:
                     await self._wait()
             else:
                 await self._quiet()
+                driving.cancel()
+                self._him.legs.stopped(Halt.PAGE)
                 await self._still_there()
         finally:
+            driving.cancel()
             self._stop_speaking()
             await self._closes(self._him, self._senses)
         self.judge.lines()
+        self.remarks = self.judge.remarks()
         return self.judge.wrong
+
+    async def _goes_places(self) -> None:
+        """With dice of its own, so that the other days are as they were."""
+        dice = random.Random(f"{self._seed} on his way")
+        while self._drives:
+            if self._him.living.done():  # the program is being started again
+                await asyncio.sleep(0.1)
+                continue
+            legs = self._him.legs
+            legs.takes = 900.0
+            legs.go(dice.choice(PLACES))
+            await asyncio.sleep(LOOKS + dice.choice([0.5, 3.0, 9.0]))
+            for _ in range(dice.randint(0, 40)):
+                if not legs.to:
+                    break
+                trying = dice.choice([*Trying, *Trying, None])
+                legs.goes_on(Search(trying, 9, None) if trying else None)
+                await asyncio.sleep(dice.choice([0.3, 2.0, 4.0, 15.0]))
+            if legs.to:
+                legs.stopped(dice.choice([Halt.IN_THE_WAY, Halt.PAGE]))
+            await asyncio.sleep(dice.choice([0.5, 5.0, 60.0]))
 
     async def _something(self) -> None:
         each: list[tuple[float, Callable[[], Any]]] = [
@@ -596,6 +666,7 @@ class _Day:
         await asyncio.sleep(0)
         self.log.note(self._clock(), "somebody calls him")
         self.log.cut = self._clock()
+        self._him.legs.stopped(Halt.CALLED)
         self._senses.calls()
         self._called, self._last = True, None
 

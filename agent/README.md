@@ -220,6 +220,7 @@ pixi run agent-delay FOLDER               # how long do people wait for him? "De
 | `health.py` | The light on his back, from every real call to Claude. Each model is counted by itself, and it shows the worst, or the quick checks would hide that he gets no answers |
 | `tools.py` | The tools that he has only with a body |
 | `wheels.py` | Going to a place: below |
+| `no_way.py`, `remark.py` | While he sees no way: when he may say something of it, and asking Claude for that |
 | `hush.py` | The few words that silence him, and whether they did: below |
 | `sight.py` | Taking a picture: below |
 | `ailments.py` | "What he says is wrong with him", below |
@@ -280,6 +281,20 @@ pixi run agent-delay FOLDER               # how long do people wait for him? "De
 - **What he says by himself** is in `agent/prompts/says.toml`: when he sets off, once on each trip, when he's there, and why he stopped or can't go. Not when somebody called his name, or an adult stopped him: they know. He waits until nobody is speaking, he neither. If somebody talks with him first, Claude is told instead, and he says it in his own words. At night he goes without a word.
 - **Claude is told** where he's going for as long as he's on his way, and then once how it ended, in `wheels`. The check gets the same.
 - **The record keeps** what he said of it, and who sent him, stopped him or allowed it. The log says only that he went, and why he didn't get there.
+
+#### While he sees no way
+
+*Built with order 85.* Finding a way round something can take five minutes, and he'd look stuck. So he says how it goes, in his own words, also when nobody has called him.
+
+- **The interface sends facts and no words** (`Going.search`): that he sees no way, what he's trying, how long it has been, and whether something is in front of him. `no_way.py` puts them in `wheels`, for the next answer or for this. "A way again" is news only to somebody who has heard that there was none.
+- **Claude says it, or doesn't.** `remark.py` asks for a sentence or two, and `let_it_pass` means nothing. He's told to say no more than he was sent: not what is in the way, nor how long it'll take. The first two or three times he usually speaks. No tool does anything there, so what he says can't change how he drives.
+- **At most once in 20 s, and 6 times on one trip** (*guesses*). What changed in between comes with the next. If he's only still at it, a minute has to go by first, so that the six last. Each costs 0.3 to 0.5 cents, with its check, and the first about 2.5 if nobody has talked with him lately, because Claude then reads his instructions anew. It's asked for only while there's enough of the day's money left for whoever speaks next.
+- **It's no turn.** Claude gets no conversation with it and nothing of what he remembers, because nobody can tell who's near. The record has it among what he said by himself, never in his notes, and he's told of it later only as `you_said`, on that trip.
+- **Whoever speaks comes first.** Then he drops it, answers, and Claude has the news of the way with their words. He never begins while somebody speaks or waits for an answer, nor in the 10 minutes after somebody may have been in trouble, unless a second look has said that they weren't.
+- **It doesn't open his ears.** He listens only once he's called, as always.
+- **Not in quiet hours,** except in an answer. And once somebody has silenced him, no more on that trip.
+- **If Claude can't be reached or the money is spent,** he says nothing of it and goes on. The fixed lines are still said: when he's there, and why he gave up.
+- **What the check stops isn't said,** nor is what comes after it. The log has the rule. The record doesn't have the words, because it has no place for a stopped sentence that's nobody's turn.
 
 ## Judging him
 
@@ -463,7 +478,7 @@ Without a mark, the program gives him an ordinary look for listening, thinking a
 | `remember` | Keeps a fact, *which is built,* or a picture if somebody asked | 3 a turn. A picture only when the words asked for it |
 | `ask_to_forget` | Puts a request in front of the adults: `agent-read` and `agent-forget`, and one day their pages. *Built* | 1 a turn. He tells the person that an adult will decide |
 | `go` | Drives to a place by its name. *Built,* and only in his body: "Going to a place" | 1 a turn |
-| `let_it_pass` | "That wasn't for me." He says nothing. *Built,* and only in his body | |
+| `let_it_pass` | "That wasn't for me." He says nothing. Also when he's asked how it goes with his way, and there's nothing to say. *Built,* and only in his body | |
 | `stay_awake`, `sleep` | See "Staying awake for longer" | Only after his name, from someone who's there |
 
 - **He has no tool to delete anything, change a setting, search the web, send a message or turn a wheel.** `go` only names a place. Somebody who could talk him into
@@ -1311,7 +1326,7 @@ are in the public stand-in, invented; the real ones are private.
 | `src/robin/interface/pages/` | The adults' pages |
 | `src/robin/agent/desk.py`, `settings.py`, `in_place.py` | What they ask of his mind, and the settings |
 | `src/robin/agent/judge/` | Runs and scores the examples |
-| `src/robin/agent/living.py`, `health.py`, `twice.py`, `tools.py`, `wheels.py`, `hush.py` | His life in a body. The light on his back. A second try when Claude is slow. The tools that need a body. Going to a place. What silences him |
+| `src/robin/agent/living.py`, `health.py`, `twice.py`, `tools.py`, `wheels.py`, `hush.py`, `no_way.py`, `remark.py` | His life in a body. The light on his back. A second try when Claude is slow. The tools that need a body. Going to a place. What silences him. What he says while he sees no way |
 | `src/robin/agent/whole.py` | Joins them |
 | `src/robin/between.py`, `src/robin/joined.py`, `src/robin/shared/` | What crosses to the interface. What puts the two together. What both use |
 | `interface/README.md` | Where all of the interface is |

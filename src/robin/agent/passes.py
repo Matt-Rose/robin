@@ -28,8 +28,10 @@ from robin.agent import (
     memory,
     mind,
     night,
+    no_way,
     other_words,
     pages,
+    remark,
     second_look,
     sight,
     store,
@@ -197,6 +199,11 @@ def fingerprint(p: Prompts, home: Home, bodily: bool = False) -> str:
             "his pictures": [p.looking, asdict(SIGHT), sight.MOST, sight.SAYS],
             "his faults": [p.faults, NOTHING, ASK, ailments.OVER],
             "his wheels": [p.says, WHY, GOES, NOWHERE, LOOKS],
+            "while he sees no way": [
+                *(no_way.NO_WAY, no_way.A_WAY_AGAIN, remark.NOBODY),
+                *(no_way.NOW, no_way.BEFORE, no_way.AHEAD),
+                *(no_way.GAP, no_way.MOST, no_way.STILL, remark.MOST),
+            ],
         }
     text = json.dumps(used, sort_keys=True, default=str)
     return hashlib.sha256(text.encode()).hexdigest()

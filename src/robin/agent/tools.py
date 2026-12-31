@@ -9,7 +9,8 @@ BODY_TOOLS: tuple[Mapping[str, Any], ...] = (
         "description": "Says nothing at all, because what you heard wasn't meant for "
         "you: people talking to each other, somebody on the phone, or a television. "
         "Use it by itself, and write nothing with it. If they may well have meant you, "
-        "answer instead.",
+        "answer instead. Also when nobody has spoken to you, and there's nothing worth "
+        "saying.",
         "input_schema": {
             "type": "object",
             "properties": {},

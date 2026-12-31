@@ -1,5 +1,6 @@
 """His legs, as the mind's own tests have them. crossing.ALegs holds them to the same as
-the real ones. He looks round for LOOKS s, and each trip takes TAKES s after that."""
+the real ones. He looks round for LOOKS s, and each trip takes TAKES s after that,
+unless a test wants another."""
 
 import asyncio
 from collections.abc import Callable, Sequence
@@ -14,6 +15,7 @@ class PretendLegs:
     def __init__(self, places: Sequence[str] = PLACES) -> None:
         self.each = [*places]
         self.why: Why | None = None  # he can't go anywhere
+        self.takes = TAKES
         self.to = ""
         self.asked: list[str] = []
         self._tell: Callable[[Going], None] = lambda _: None
@@ -34,12 +36,13 @@ class PretendLegs:
         if self.why is not None:
             return self.why
         self.asked.append(place)
-        self._drop()
+        self.gone()
         self.to = place
         self._trip = asyncio.create_task(self._goes(place))
         return None
 
-    def _drop(self) -> None:
+    def gone(self) -> None:
+        """With the program that he was on his way for. Nobody hears of it."""
         if self._trip:
             self._trip.cancel()
         self._trip, self.to = None, ""
@@ -47,7 +50,7 @@ class PretendLegs:
     async def _goes(self, place: str) -> None:
         await asyncio.sleep(LOOKS)
         self._tell(Going(place, False, None))
-        await asyncio.sleep(TAKES)
+        await asyncio.sleep(self.takes)
         self.to = ""
         self._tell(Going(place, True, None))
 
@@ -61,6 +64,6 @@ class PretendLegs:
     def stopped(self, why: Why) -> None:
         """Whoever's it was."""
         to = self.to
-        self._drop()
+        self.gone()
         if to or why is not Why.CALLED:
             self._tell(Going(to, False, why))

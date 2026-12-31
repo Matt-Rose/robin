@@ -1351,7 +1351,7 @@ class Store:
             for n, conversation, at, look, for_him, helped, raised in rows
         ]
 
-    # ---- what he says unasked: battery.py and wheels.py ----
+    # ---- what he says unasked: battery.py, wheels.py, remark.py ----
 
     def unasked(
         self,
@@ -1360,18 +1360,23 @@ class Store:
         body: str,
         step: Step | None,
         words: str,
-    ) -> None:
+    ) -> int:
         """Written down before it's said, with the step of his battery that it's about,
         if it is. It's nobody's turn, so nothing that goes by who spoke, or when, ever
-        sees it."""
+        sees it. Gives its number."""
         with self._at_once():
-            self._add(
+            number = self._add(
                 "INSERT INTO unasked (at, conversation, body, words)"
                 " VALUES (?, (SELECT id FROM conversations WHERE id = ?), ?, ?)",
                 *(now.isoformat(), conversation, body, words),
             )
             if step is not None:
                 self.spoke_of(body, step)
+        return number
+
+    def never_said(self, unasked: int) -> None:
+        """His voice wouldn't, and nobody has heard any of it."""
+        self._db.execute("DELETE FROM unasked WHERE id = ?", (unasked,))
 
     def spoke_of(self, body: str, step: Step) -> None:
         """The furthest step of that body's battery that people have heard of since it

@@ -270,6 +270,11 @@ class PretendClaude:
         self.views_ends: End = End(Why.DONE, OPINED)
         self.views_take = 1.0  # s
         self.pictures: list[Request] = []
+        # What he says when nobody has spoken to him, one after another: words, how it
+        # ends, or a failure. With none left he'd rather say nothing.
+        self.remarks: list[str | End | Exception] = []
+        self.remarks_take = 1.5  # s
+        self.remarked: list[Request] = []
         self.closed = 0  # streams that were given up, or read to the end
 
     def answers(self, *steps: Step) -> None:
@@ -309,11 +314,26 @@ class PretendClaude:
             raise this
         return this if isinstance(this, str) else "A snail.", self.views_ends
 
+    async def _remarks(self, r: Request) -> tuple[str, End]:
+        self.remarked.append(r)
+        this = self.remarks.pop(0) if self.remarks else uses("let_it_pass")
+        await asyncio.sleep(self.remarks_take)
+        if isinstance(this, Exception):
+            raise this
+        return ("", this) if isinstance(this, End) else (this, done(this))
+
+    @property
+    def asked_by_himself(self) -> list[dict[str, Any]]:
+        """The facts that each of those went by."""
+        return [json.loads(r.messages[0]["content"]) for r in self.remarked]
+
     async def ask(self, r: Request) -> tuple[str, End]:
         if not isinstance(r.messages[0]["content"], str):
             return await self._sees(r)
         [message] = r.messages
         asked: dict[str, Any] = json.loads(message["content"])
+        if "by_yourself" in asked:
+            return await self._remarks(r)
         if r.shape is second_look.SHAPE:
             return await self._second_look(asked)
         if r.shape is memory.SHAPE:

@@ -37,6 +37,7 @@ class Event(StrEnum):
     UNWELL = "unwell"
     WENT = "went"  # how it goes with his way to a place
     ASIDE = "said_meanwhile"  # "Hmm", or "Let me look"
+    REMARK = "said_by_himself"  # or he'd rather say nothing
     PICTURE = "picture"
     ASKED_AGAIN = "asked_again"  # because Claude was slow
     ENDED = "ended"

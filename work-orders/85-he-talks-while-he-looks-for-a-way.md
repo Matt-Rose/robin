@@ -1,6 +1,6 @@
 # 85 — He talks while he looks for a way
 
-Status: queued
+Status: stopped
 Component: Agent
 Grade: opus
 Size: S
@@ -47,11 +47,23 @@ Whoever sent him, or is near him, hears that he hasn't found a way yet and what 
 
 ## Notes
 
-<!-- The executor records amendments here, and anything a later reader needs. -->
+**From the executor, 31 Dec 2026:**
+
+- **When he may say something is `no_way.py`, and asking for it is `remark.py`.** The mind says only whether this is a moment for it. A remark is no turn, so the thing to escalate didn't come up: the record has it with what he says by himself, and his notes never see it.
+- **Claude gets no conversation with a remark, and nothing that he remembers.** Nobody can tell who's near him then. So he doesn't connect it with what they were just talking about.
+- **"Still at it" needs a minute to go by,** besides the 20 s and the 6 times. Otherwise all six would be gone after two minutes of five.
+- **"Unless somebody is talking with him", at night,** is taken as it is for his wheels' other news: he says it in an answer, and nothing by himself. A conversation counts for ten minutes after the last word, and by then the house may be asleep.
+- **Three rules that the order doesn't have:** once somebody has silenced him, no more of it on that trip. None in the 10 minutes after somebody may have been in trouble, unless a look has cleared it. And none unless 60 cents are left besides, which is what the night's work leaves for whoever speaks next.
+- **What the check stops isn't in the record,** only its rule in the log: `unasked` has no place for a stopped sentence. That would need a new version of the record.
+- **The paid runs cost $0.63, and the limit was 50 cents.** The executor's own script didn't save what it costs to have his instructions read when somebody calls him, about 7 cents a run, and he went by what was saved. The third run went over it, and the fourth was all over it.
+- **The prompt changed after each run.** In the first ten searches he was often silent after the first minute. Told to speak up, he added things: "I'm now close up to whatever's ahead" in the second, and "this gap" in the third. The prompt now says that he knows neither, and that saying little is enough. **With that last wording only the first thing he says in each search has been tried,** because the script's own limit ended the fourth run early.
+- **The random days have searches in them now,** every other one, and their judge looks for a remark after somebody in trouble or before an answer. With the rule taken out, it finds that at once.
 
 ## Outcome
 
-<!-- The executor: a short summary, pointing at where the numbers live. -->
+While he sees no way, he says by himself that he isn't sure of it and what he's trying, soon after the news of it, and then now and again until he sees one or gives up. Whoever speaks to him first gets it with their answer instead. How it works is in `agent/README.md`, "While he sees no way". When he may speak is tested by itself in `test_agent_no_way.py`, and the rest with a whole mind in `test_agent_remark.py`, and once with his real legs in `test_joined_trip.py`.
+
+With the real Claude he looked for a way ten times, in three whole runs and part of a fourth. What he said is in the executor's report, word for word, beside what he'd been told. In none of the whole runs was every sentence within that, so the last wording still needs its ten. The figures, all guesses, are at the top of `no_way.py` and `remark.py`.
 
 ## Verdict
 
