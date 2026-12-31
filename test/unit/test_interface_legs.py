@@ -15,17 +15,15 @@ from robin.interface.legs import (
     CLOSE,
     CREEPS,
     GLANCE,
-    HARDLY,
     KEEPS,
     LOST,
     SEARCH,
     STARTS,
     TIGHT,
     TRIES,
-    WEDGED,
-    WRIGGLES,
 )
 from robin.interface.maps import Mark, Stands
+from robin.interface.room import HARDLY, WEDGED, WRIGGLES
 from robin.interface.worst import BACK, LATELY
 from robin.safety_link import Column, Place as Spot
 

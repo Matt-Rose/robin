@@ -30,6 +30,7 @@ ACCOUNTS = "interface/pages/accounts.py"
 KEYS = "interface/pages/passkeys.py"
 PAGES = "interface/pages/his_mind.py"
 FURNITURE = "interface/furniture.py"
+ROOM = "interface/room.py"
 DOOR = "interface/pages/door.py"
 SIGNING = "interface/pages/signing.py"
 DRIVING = "interface/pages/driving.py"
@@ -1933,8 +1934,8 @@ SABOTAGE: list[Rule] = [
     ),
     (
         "nothing guards his sides and tail",
-        LEGS,
-        "return self._sides.room(now, speed, turn) if now else 0.0",
+        ROOM,
+        "return self._sides.room(p, *way) if p else 0.0",
         "return 1.0",
     ),
     (
@@ -2067,8 +2068,8 @@ SABOTAGE: list[Rule] = [
     ),
     (
         "legs: he stands where he can't turn",
-        LEGS,
-        "            if self._room(w, *way) == 1:\n",
+        ROOM,
+        "            if self._share(p, other) == 1:\n",
         "            if False:\n",
     ),
     (
@@ -2254,15 +2255,15 @@ SABOTAGE: list[Rule] = [
     ),
     (
         "legs: wedged, he only waits",
-        LEGS,
+        ROOM,
         "            if self._stuck < WEDGED:\n",
         "            if self._stuck < math.inf:\n",
     ),
     (
         "legs: he wriggles into whatever is there",
-        LEGS,
-        "        return self._room(w, *way) == 1 and not self._into_a_mark(*way)",
-        "        return not self._into_a_mark(*way)",
+        ROOM,
+        "return self._share(p, way) == 1 and not self._barred(*way)",
+        "return not self._barred(*way)",
     ),
     (
         "legs: only the finder can say that he's there",
@@ -2318,7 +2319,7 @@ SABOTAGE: list[Rule] = [
         "        if why in (Why.BROKEN, Why.CUT_OFF) and not self._ready:",
         "        if False:",
     ),
-    ("without room he lets his lidar stop", LEGS, "HARDLY = 0.001", "HARDLY = 0.0"),
+    ("without room he lets his lidar stop", ROOM, "HARDLY = 0.001", "HARDLY = 0.0"),
     ("sides: an old scan counts", SIDES, "if now.at - self._at > OLD or", "if"),
     ("sides: there's no margin", SIDES, "MARGIN = 0.02", "MARGIN = -0.05"),
     (

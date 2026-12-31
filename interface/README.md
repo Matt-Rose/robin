@@ -481,6 +481,7 @@ pixi run interface-link --measure   # measures until Ctrl-C. He does nothing els
 | `worst.py` | What may stand in his way that his lidar can't see, going by those legs |
 | `search.py` | What his mind is told while he sees no way |
 | `sides.py` | Whether there's room beside him and behind for what he's about to do |
+| `room.py` | What he does if there isn't |
 | `navigator.py`, `interface/way/` | ROS 2, which finds the way, in processes of its own |
 | `maps.py` | The maps, one for each floor, with the places and marks on it |
 | `mapping.py` | How an adult makes a map |

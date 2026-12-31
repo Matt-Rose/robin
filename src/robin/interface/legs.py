@@ -41,16 +41,15 @@ from robin.body.wire import (
     Wish,
 )
 from robin.interface.maps import Floor, NoMap, Stands
+from robin.interface.room import CREEPS, FRESH, TURNS, Room
 from robin.interface.search import Looking
 from robin.interface.sides import Sides
 from robin.interface.way import Odometry, OnTheMap, Place, Plan, Scan, Turns, lies
 from robin.interface.worst import FACING, TOOK, Worst
 
 STEP = 0.02  # s between two ticks while there's a finder
-FRESH = 0.3  # s that what the finder asked for counts
 SILENT = 1.5  # s without his wheels' figures. Twice a second is the least
 DARKNESS = 10.0  # s that his eyes may take to light up
-TURNS = 0.4  # rad/s, when he looks round
 FASTEST_TURN = 0.9
 SURE = 5  # scans running that fit, before he believes where he is
 AGAIN = 5.0  # s before the finder is told once more where he may be
@@ -66,15 +65,6 @@ AGREE = 0.15  # m between where the finder has him and where the lidar does
 CLOSE = 0.3  # m from the place, or he isn't there, whatever the finder says
 SOON = 0.6  # s that he may still roll on for after a request
 GLANCE = 8.0  # s of standing still before he looks to each side
-HARDLY = 0.001  # rad/s
-CREEPS = 0.08  # m/s
-WEDGED = 5.0  # s without room for anything that he was asked for
-WRIGGLES = 2.0  # s of whatever he has room for instead
-WAYS = [  # m/s and rad/s. Backwards first: something ahead is what mostly stops him
-    *((s, 0.0) for s in (-CREEPS, CREEPS)),
-    *((0.0, t) for t in (-TURNS, TURNS)),
-    *((s, t) for s in (-CREEPS, CREEPS) for t in (-TURNS, TURNS)),
-]
 KEEPS = 600.0  # s that the finder runs on without a trip
 # Steps that ROS 2 has taken without a way, before he looks at what's doubted. A wait
 # is one, and looking afresh after it two more. So it's after the first wait
@@ -170,13 +160,11 @@ class HisLegs(Legs):
         self._came = -math.inf
         self._scan: Scan | None = None
         self._sides = Sides()
+        self._room = Room(self._sides, self._into_a_mark)
         self._asked = 0.0, 0.0  # of his wheels, last
         self._was: tuple[float, float] | None = None  # when, and his heading
         self._wants, self._wanted = (0.0, 0.0), -math.inf
         self._moved = -math.inf
-        self._stuck, self._asks = 0.0, -math.inf  # s without room for what he was asked
-        self._way, self._until = (0.0, 0.0), -math.inf  # how he wriggles
-        self._wriggled = 0
         self._ready = False
         self._made = self._readied = -math.inf  # when the finder began, and was ready
         self._stands: Stands | None = None  # what the floor said, when last used
@@ -546,18 +534,8 @@ class HisLegs(Legs):
                     trip.looking.stands(self._ahead(p))
             if self._asked[0] > 0 and _held(w) and (p := self._odometry.place(w.at)):
                 self._sides.held(p, *self._asked)
-        share = self._room(w, speed, turn)
-        if not share:
-            self._stuck += min(now - self._asks, FRESH)
-        self._asks = now
-        if (not share or now < self._until) and (way := self._wriggles(w, now)):
-            speed, turn = way
-        elif share:
-            speed, turn = share * speed, share * turn
-            if speed or turn:
-                self._stuck = 0.0
-        else:  # his lidar stops if he isn't asked for anything, and this won't move him
-            speed, turn = 0.0, HARDLY
+        at = self._odometry.place(w.at)
+        speed, turn = self._room.given(at, (speed, turn), now)
         self._asked = speed, turn
         self._say(Drive(w.at, 1000 * speed, turn))
         if trip.said:
@@ -570,41 +548,6 @@ class HisLegs(Legs):
         if self._worst.low(p):
             return Ahead.LOW
         return Ahead.SOMETHING if self._worst.tall(p) else None
-
-    def _room(self, w: Wheels, speed: float, turn: float) -> float:
-        """The share of that for which there's room beside him and behind."""
-        if not (speed or turn):
-            return 1.0
-        now = self._odometry.place(w.at)
-        return self._sides.room(now, speed, turn) if now else 0.0
-
-    def _round(self, w: Wheels, speed: float, turn: float) -> tuple[float, float]:
-        """If he can't turn where he stands, he turns as he creeps on, or creeps out of
-        it first. His tail may be close to the frame of a door that he came through."""
-        if speed or not turn or self._room(w, 0.0, turn) > 0.25:
-            return speed, turn
-        for way in (CREEPS, turn), (-CREEPS, turn), (CREEPS, 0.0), (-CREEPS, 0.0):
-            if self._room(w, *way) == 1:
-                return way
-        return speed, turn
-
-    def _wriggles(self, w: Wheels, now: float) -> tuple[float, float] | None:
-        """There has been no room for what he was asked for, over and over. So a little
-        of anything that there is room for: from there he may see more, or get by."""
-        if now >= self._until:
-            if self._stuck < WEDGED:
-                return None
-            # Another one first each time, or he'd go to and fro.
-            ways = WAYS[self._wriggled % len(WAYS) :] + WAYS
-            way = next((x for x in ways if self._may(w, x)), None)
-            if way is None:
-                return None
-            self._way, self._wriggled = way, self._wriggled + 1
-            self._until, self._stuck = now + WRIGGLES, 0.0
-        return self._way if self._may(w, self._way) else None
-
-    def _may(self, w: Wheels, way: tuple[float, float]) -> bool:
-        return self._room(w, *way) == 1 and not self._into_a_mark(*way)
 
     def _over(self, w: Wheels, trip: _Trip, now: float) -> Why | None:
         if why := against(w):
@@ -654,14 +597,14 @@ class HisLegs(Legs):
         if not (math.isfinite(speed) and math.isfinite(turn)):
             speed = turn = 0.0
         if speed or turn:
-            speed, turn = self._round(w, speed, turn)
+            speed, turn = self._room.round(self._odometry.place(w.at), (speed, turn))
             self._moved = now
         elif way := self._steps_back():
             speed, self._moved = way * CREEPS, now
         elif (off := self._to_look()) is not None:
             # There's no way for now, so he has time to see whether there is one.
             turn = math.copysign(TURNS, off) if abs(off) > FACING / 2 else 0.0
-            speed, turn = self._round(w, 0.0, turn)
+            speed, turn = self._room.round(self._odometry.place(w.at), (0.0, turn))
             self._moved = now
         elif (still := now - self._moved) > GLANCE:
             # Somebody stands there, say. After 20 s his lidar would stop, and he'd be

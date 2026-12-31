@@ -32,3 +32,5 @@ person why it does what it does.
 - **4 is done.** `senses.py` read well, but for two jobs on the side: opening the files beside his record (`kept.py`) and waiting for a still (`asked.py`).
 - **6:** lines that still spoke of order 40 as to come say now what the code does.
 - **2 is done.** `furniture.py` says which legs belong together, and `worst.py` what follows from that. Before and after, he drove 48 random rooms the same way, to the metre.
+- **3 is done.** `room.py` asks whether there's room for what's wanted of his wheels, and says what he does if there isn't. `legs.py` keeps the trip. Tried the same way.
+- **5:** looked for, and none were left.
