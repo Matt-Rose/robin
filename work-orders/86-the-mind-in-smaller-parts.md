@@ -53,14 +53,19 @@ What silences him, and who may be in trouble, are two parts by themselves, each 
 - **What changes with `cut_off`:** only what the mind guessed about his own voice. It took a word for somebody else's if nobody had heard any of his answer yet. The interface may still not be sure that it wasn't him, and then he's no longer silenced, but answers. The random days showed that, and one thing more: a word that came in the very moment that he fell silent used to get an answer, and now it doesn't.
 - **Who may be in trouble is `HisWorry` in `trouble.py`.** The mind says what happened, in turns' numbers, and asks one question, `should`, with an `Ending`: how he came to the end of the turn. It gets back yes or no, and knows of no look and of nobody who was or wasn't helped. The money for each look, and what the look is sent, went to `second_look.py` (`PaidLooks`), so `trouble.py` knows of neither.
 - **It was worth it:** nine pieces of the mind's state, and what of them goes back when somebody goes on, belong to this alone, and each had been put right by itself in order 40's reviews. The waiting has unit tests of its own now, in `test_agent_worry.py`.
-- **`mind.EARLIER` keeps that name in the fingerprint of a pass,** though the number is in `second_look.py`. With a new name, every pass on record would be for another him.
-- **Found, and not touched: two other numbers of the second look aren't in that fingerprint,** the letters it reads at most (`second_look.LONGEST`) and those of each thing said before (`second_look.PART`), and no test asks whether they should be. Adding either changes the fingerprint, so it needs a judging.
+- **Found: two numbers of the second look weren't in the fingerprint of a pass,** the letters it reads at most (`second_look.LONGEST`) and those of each thing said before (`second_look.PART`), and no test asked whether they should be. `second_look.EARLIER` was in it, as `mind.EARLIER`.
+
+**The planner's amendment, 31 Dec 2026:** mend that, give `mind.EARLIER` its honest name, and look for more numbers that change what a model is sent or how its answer is judged. The fingerprint may change, because every pass on record is void until the final judging anyway.
+
+- **Nine more numbers count now, besides those two:** the check's `EARLIER` and `LONGEST`, both of `words.py`, which say what's a mark in his answer, the four of `battery.py`, which say for how long news of his battery is news, and in his body `ailments.OVER`, after which he may mention a fault again.
+- **The test asks about every module of `robin.agent` now,** and not about a list of them. A module that has nothing to do with a model is named in the test, and so is each number that's left out. A new module or number fails it until somebody has decided.
+- **It only knows numbers with a name in capitals.** One inside a line of code, a text or a list goes unseen, as before. How long something may take, and how often it's tried again, are still left out on purpose.
 
 ## Outcome
 
 Neither is in `mind.py` any more. What silences him is `hush.py`, and who may be in trouble is `trouble.py`, with the money for each look in `second_look.py`. Each says at its top what goes in and what comes out, and its tests, `test_agent_hush.py`, `test_agent_worry.py` and `test_agent_who_waits.py`, need no mind and no Claude.
 
-He does the same as before, but for what `cut_off` settles, and both are proved by random days compared to the letter (Notes). The fingerprints of a pass are unchanged, typed and in his body. No breakage was dropped, eight are new, and each in the files that changed is noticed: `agent/noticed.json` says by which test.
+He does the same as before, but for what `cut_off` settles, and both are proved by random days compared to the letter (Notes). The three parts left the fingerprints of a pass as they were, and the amendment then changed both on purpose: a pass now also ends when the limits of the check, of the second look, of his marks or of his battery's news change. No breakage was dropped, eleven are new, and each in the files that changed is noticed: `agent/noticed.json` says by which test.
 
 ## Verdict
 

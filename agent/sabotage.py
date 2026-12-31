@@ -5636,6 +5636,24 @@ SABOTAGE: list[Rule] = [
         "",
     ),
     (
+        "a pass for somebody whose second look reads less",
+        PASSES,
+        '        "second_look.LONGEST": second_look.LONGEST,\n',
+        "",
+    ),
+    (
+        "a pass for somebody whose check is sent less",
+        PASSES,
+        '        "check.EARLIER": check.EARLIER,\n',
+        "",
+    ),
+    (
+        "a pass for a body that soon forgets what he has mentioned",
+        PASSES,
+        "NOTHING, ASK, ailments.OVER]",
+        "NOTHING, ASK]",
+    ),
+    (
         "nobody has decided about a new limit",
         NIGHT,
         "\nKNOWN = ",

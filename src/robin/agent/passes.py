@@ -20,6 +20,9 @@ from collections.abc import Mapping
 from dataclasses import asdict
 
 from robin.agent import (
+    ailments,
+    battery,
+    check,
     dream,
     meaning,
     memory,
@@ -31,6 +34,7 @@ from robin.agent import (
     sight,
     store,
     who,
+    words,
 )
 from robin.agent.ailments import ASK, NOTHING
 from robin.agent.battery import MEANS, NOT_KNOWN, SAY_SO
@@ -76,18 +80,28 @@ def fixed_rules(p: Prompts) -> set[str]:
 
 def limits() -> Mapping[str, object]:
     """How much he's given: of what's said to him, and of what he remembers, at the
-    start, when he looks something up, and on his pages. By the module and the name of
-    each. A test finds every other number in those modules, and fails until somebody
-    has decided whether it belongs here."""
+    start, when he looks something up, and on his pages. Then how much whoever checks
+    him is given, how his answer is read, and how long news of his battery is news. By
+    the module and the name of each. A test finds every other number in robin.agent, and
+    fails until somebody has decided whether it belongs here."""
     return {
         "mind.NOTED": mind.NOTED,
         "mind.LIMITS": mind.LIMITS,
-        # Under the name that it had, or every pass on record would be for another him.
-        "mind.EARLIER": second_look.EARLIER,
         "mind.CARRY_ON": mind.CARRY_ON,
         "mind.HEARD": mind.HEARD,
         "mind.MOST": mind.MOST,
         "mind.ROUNDS": mind.ROUNDS,
+        "check.EARLIER": check.EARLIER,
+        "check.LONGEST": check.LONGEST,
+        "second_look.EARLIER": second_look.EARLIER,
+        "second_look.PART": second_look.PART,
+        "second_look.LONGEST": second_look.LONGEST,
+        "words.LONGEST_MARK": words.LONGEST_MARK,
+        "words.LONGEST_FLAG": words.LONGEST_FLAG,
+        "battery.OLD": battery.OLD,
+        "battery.JUST": battery.JUST,
+        "battery.LATELY": battery.LATELY,
+        "battery.AGAIN": battery.AGAIN,
         "memory.DAWN": memory.DAWN,
         "memory.DAY": memory.DAY,
         "memory.PART": memory.PART,
@@ -181,7 +195,7 @@ def fingerprint(p: Prompts, home: Home, bodily: bool = False) -> str:
             "in his body": [p.in_body_check, SAY_IT_AGAIN, *Cut],
             "his body's tools": [*BODY_TOOLS, go_to(()), LIMITS],
             "his pictures": [p.looking, asdict(SIGHT), sight.MOST, sight.SAYS],
-            "his faults": [p.faults, NOTHING, ASK],
+            "his faults": [p.faults, NOTHING, ASK, ailments.OVER],
             "his wheels": [p.says, WHY, GOES, NOWHERE, LOOKS],
         }
     text = json.dumps(used, sort_keys=True, default=str)

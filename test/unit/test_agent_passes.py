@@ -3,8 +3,10 @@ rule."""
 
 import ast
 import dataclasses
+import pkgutil
 import shutil
 from datetime import timedelta
+from importlib import import_module
 from pathlib import Path
 from typing import cast
 
@@ -12,20 +14,13 @@ import pytest
 from agent_sim import START, PretendClaude, put_pass
 from program import everything
 
+import robin.agent
 from robin.agent import (
-    dream,
-    hush,
-    meaning,
-    memory,
     mind,
     models,
     night,
-    other_words,
-    pages,
     passes,
     store,
-    trouble,
-    who,
     whole,
 )
 from robin.agent.judge.him import Silent
@@ -143,6 +138,8 @@ def test_a_later_failure_undoes_a_pass_and_a_later_pass_undoes_that(
         *("dream.WORDS", "dream.ABOUT", "dream.OLDER"),
         *("night.NEW", "night.LAST", "night.NEAR", "night.ABOUT", "night.KNOWN"),
         *("mind.HEARD", "mind.ROUNDS", "mind.MOST", "mind.CARRY_ON"),
+        *("second_look.EARLIER", "second_look.PART", "second_look.LONGEST"),
+        *("check.EARLIER", "check.LONGEST"),
     ],
 )
 def test_nor_one_for_somebody_who_was_given_more_or_less(
@@ -155,12 +152,22 @@ def test_nor_one_for_somebody_who_was_given_more_or_less(
     assert fingerprint(prompts, HOME) != before
 
 
-IN = (
-    *(mind, hush, trouble, memory, store, pages, dream, night, other_words, meaning),
-    who,
-)
-# In second_look.py, under the name that the passes on record have for it.
-MOVED = {"mind.EARLIER"}
+def test_in_his_body_nor_one_for_somebody_who_forgets_what_he_has_mentioned(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    prompts = load_prompts()
+    typed, bodily = fingerprint(prompts, HOME), fingerprint(prompts, HOME, bodily=True)
+    monkeypatch.setattr("robin.agent.ailments.OVER", timedelta(days=2))
+    assert fingerprint(prompts, HOME) == typed
+    assert fingerprint(prompts, HOME, bodily=True) != bodily
+
+
+# Nothing in these is about what a model is sent, or what's made of its answer: the
+# commands, the adults' pages, the record's keeping, the money, and how he's run.
+ELSEWHERE = {
+    *("desk", "fetch_meaning", "folder", "forget", "health", "living", "nightly"),
+    *("passes", "private", "purse", "put_right", "read", "whole"),
+}
 # These don't count: how long something may take, how often it's tried again, how much
 # is done in one go, what a night may cost, how the record is kept, whose phone rings.
 NOT_LIMITS = {
@@ -169,12 +176,21 @@ NOT_LIMITS = {
     *("mind.AGAIN", "mind.WRITING", "mind.WAIT", "mind.WISHES"),
     *("mind.HUM", "mind.PHONES", "mind.ALOUD", "mind.ENOUGH", "hush.CUTS_OFF"),
     *("mind.AGAIN_AFTER", "trouble.TRIES"),
-    # Only in his body, whose own fingerprint has it.
-    "mind.BODY_LIMITS",
+    *("ailments.LASTS", "ailments.DAILY", "ailments.ANEW", "wheels.FRESH"),
+    *("sight.ENOUGH", "sight.LARGEST", "twice.UNUSED", "models.BATCH"),
+    *("claude.AGAIN", "claude.PATIENCE", "second_look.AGAIN", "second_look.ENOUGH"),
+    *("check.AGAIN", "check.SOON", "check.OPINION_SOON", "check.WARMING"),
     *("memory.WRITING", "memory.AT_A_TIME"),
     *("store.VERSION", "store.FULL", "store.AT_A_TIME", "store.PRIORITY"),
     *("dream.WRITING", "night.NIGHT", "night.SPARE", "night.FOR_PAGE"),
     *("night.AGAIN", "night.WAIT", "other_words.WRITING", "meaning.AT_ONCE"),
+    # Only in his body, whose own fingerprint has these, or a line with them in it.
+    *("mind.BODY_LIMITS", "tools.LIMITS", "ailments.OVER", "sight.SPELL", "sight.MOST"),
+    # Only a number for each level, and how loud a phone is then.
+    *("flags.NOTED", "flags.TODAY", "flags.NOW", "flags.PRIORITY"),
+    *("flags.QUIET", "flags.ALOUD", "flags.INSISTS"),
+    *("second_look.NOTED", "second_look.TODAY", "second_look.NOW"),
+    "check.NOTHING",  # it's empty
 }
 
 
@@ -182,12 +198,13 @@ def test_somebody_has_decided_about_every_number_that_he_has() -> None:
     """Is a new one a limit on what he's given? Then it goes into passes.limits, and
     otherwise in here."""
     he_has = {
-        f"{module.__name__.rpartition('.')[2]}.{name}"
-        for module in IN
-        for name, x in vars(module).items()
+        f"{module.name}.{name}"
+        for module in pkgutil.iter_modules(robin.agent.__path__)
+        if module.name not in ELSEWHERE and not module.ispkg
+        for name, x in vars(import_module(f"robin.agent.{module.name}")).items()
         if name.isupper() and name[0] != "_" and _is_a_number(x)
     }
-    assert he_has | MOVED == limits().keys() | NOT_LIMITS
+    assert he_has == limits().keys() | NOT_LIMITS
     assert not limits().keys() & NOT_LIMITS
 
 
