@@ -935,3 +935,39 @@ The owner's wish, 29 Dec 2026: "we should assume worst cases" for furniture. How
 - **On the map, half of what he sees may be enough, if his wheels have him there too.** A moved bed hid the rest, and he said that he was lost. Rejected: asking for less everywhere, because rooms look alike.
 - **He arrives a little less often than 19 times in 20, and that's enough** (94%, in 121 trips where there was a way). The owner, 31 Dec 2026: it's close to good enough, even with the occasional bump into furniture that has moved. That's for furniture, and not for people.
 - **Not built: remembering all the free space that he has seen, and where he has driven,** before anything there was doubted. It would spare him some second looks. No failure so far was put down to it.
+
+## 66. While he sees no way he says so in his own words, and it isn't a turn
+
+31 Dec 2026, order 85. The owner asked for it: a search can take five minutes, and he'd look frozen.
+
+- **Claude finds the words, from facts,** as the owner asked. The interface says what he's trying and never why, so he's told to add nothing to that.
+- **A request of its own, with no conversation and none of his memories.** Nobody may have called him, so nobody knows who's near, and a confidence could slip out. **Accepted:** he can't tie it to what was being talked about.
+- **It can't move him.** No tool does anything there.
+- **At most six on a trip, 20 s apart, and none after "be quiet"** (*guesses*). They bound what a search costs, and what changes in between comes with the next.
+- **Whoever speaks comes first,** and one sentence is handed over at a time, so there's never more than that to finish.
+- **A remark that nobody wants any more is still read to its end.** Cut off, it would be booked at the most that it could have cost, some fifteen times too much, and the day's money would run out early.
+- **What hears of somebody in trouble may not wait for anything first.** The review found that a wait of a moment there could lose "I'm hurt" for good, if he was stopped just then. It's a rule now, with a test, and one like it from order 40 is mended too.
+
+## 67. A fifth coding chat, for operations, from the next phase
+
+The owner's decision, 31 Dec 2026. The three conditions are oversight's, and the owner accepted them.
+
+- **It serves the programmers and isn't in charge of them.** The owner: the good project managers "saw their role as removing non programming obstacles from the programmers' way".
+- **Why:** four chats shared one Mac, and what they shared belonged to nobody: whose turn it was, disk space, how slow the check had become, and the questions for the owner, which came from four sides at different times.
+- **It starts once the deep review is complete.** If the review's list of things to mend is long, it starts then. If it's short, it starts when the list is done, ready for the work with real hardware.
+- **It owns** the Mac's resources and who runs what on it, the jobs on GitHub, a lighter check for ordinary commits, and other plumbing and procedure. It also runs him on the Mac for real: starting him, keeping him up, a copy to run that's apart from the one being edited, keys, logs, backups and the clear-out, the nightly jobs, and telling the adults when he's down.
+- **It owns no behaviour.** It never changes what he says, hears, sees or does.
+- **First condition: it's the one to ask about the Mac and the process,** and what waits for the owner. It isn't a relay for what the other chats say about their own work. Each keeps its own inbox.
+- **Second: it schedules the Mac's heavy jobs, with a real lock or queue, and sets nobody's priorities.**
+- **Third: when the full check moves to GitHub, every check that runs today still runs somewhere before code can reach a robot,** and it keeps one list of which runs where. The light check still runs the changed component's fast tests. A red main is mended before anything else. The safety controller's extra runs before a push stay as they are. The guard against private words stays on the Mac, and no key or secret goes to GitHub, because a job's log there is public.
+- **Rejected: starting it now.** Most of what's left before the review is testing and tidying, and a newcomer would be one more in the queue for the Mac.
+- **Rejected: giving it the deep review's work on the code.** It would come to judge what it had built itself. That's a cold session of its own.
+- **Not settled:** its tier, its paths and its inbox, which wait for the owner.
+
+## 68. The agent's part moves to tier 1
+
+31 Dec 2026. The owner left the moment to the agent's chat, which moves once order 85 is accepted.
+
+- **One chat does the work itself.** A fresh programmer for each order had to learn again what the planner already knew, and the planner then checked it all a second time.
+- **What stays is a reviewer who didn't write the code,** for how he notices trouble, the checks before he speaks, confidences and memory. A mistake there is quiet, and could hurt somebody. In order 85 such a review found that "I'm hurt" could have been lost for good.
+- **What's lost, and accepted:** nobody plans an order apart from whoever does it, and small changes elsewhere are read by nobody else until the deep review.

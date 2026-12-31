@@ -36,5 +36,5 @@ talks and moves his head, and doesn't drive. Stage 1b is mobility.
   45 measures his braking on the floor. It's written, and is used in stage 1b.
 - **Either:** 28 is done. Then 29: a list of what's wrong with him, so that he can say so. The owner's idea. 40 gives him the words.
 
-The agent is at tier 2, so its orders go through `/run-orders`. Every other component is at tier 1,
-where one agent works through the orders with `/work-order N` (`decisions.md` 9).
+Every component is at tier 1, where one agent works through the orders with `/work-order N`
+(`decisions.md` 9, and 68 for the agent, which was at tier 2 until order 85).

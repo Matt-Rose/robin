@@ -69,4 +69,9 @@ He does the same as before, but for what `cut_off` settles, and both are proved 
 
 ## Verdict
 
-<!-- The planner: accepted or not, why, and what was checked. -->
+**Accepted,** 31 Dec 2026.
+
+- **Read:** all of the change to `mind.py`, `trouble.py`, `second_look.py` and `hush.py`, against the old code. Nothing that he does changes, but for the two things that `cut_off` settles (Notes), and both are wanted: a "stop" that may have been his own voice gets an answer rather than silence, and his wheels stop either way.
+- **Run by the planner, on `1766859`:** the whole check and everything in `test/` outside `test/unit`, the 6,000 random days included. All passed. Then every breakage of his mind, not only those in the files that changed: each one was noticed.
+- **The code review** of the three commits found nothing important.
+- **The gap in the fingerprint,** which this order found, was mended at once (`7506e8c`), because every pass on record is void until the final judging anyway. Nine more limits like it went in, and a test now asks about each new one.
