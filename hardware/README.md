@@ -13,7 +13,7 @@
 | `neck-test/` | A stand to try the neck on, before the rest of the head is made, with steps to build and test it | `robin-neck-test.step` |
 
 **The folders are the source.** Each part is a text file, `main.asm.txt` puts them together, and each `.test.txt` is a strength test. They were drawn in
-Claude's 3D Builds, which can open them. The STEP files are made from them now and then, so they can be older than the text. These are from 30 Dec 2026.
+Claude's 3D Builds, which can open them. The STEP files are made from them now and then, so they can be older than the text. These are from 30 Dec 2026, before the neck got its padded stop for a limp head.
 
 ## Before you use any of it
 

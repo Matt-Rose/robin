@@ -1,0 +1,11 @@
+partdown 3
+part "Stop pad" {
+  color "#c9ced1"
+  mass 0.1 g
+  bought
+  designation "Clear self-adhesive bumper, 8 mm across, 2.2 mm high, such as 3M Bumpon SJ5302"
+  // A soft landing for a head that nods forwards with no power
+  sketch half on xz { dome = path([0, 0], line([3.95 mm, 0]), arc([0, 2.2 mm], through: [2.6 mm, 1.6 mm])) }
+  pad = revolve(half, axis: y)
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

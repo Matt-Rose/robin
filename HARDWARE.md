@@ -202,8 +202,11 @@ with the safety controller and sensors once the robot drives.
   where it's left. The neck test shows how much they take.
 - **Weight:** about 340 g with solid prints, centred 13 mm in front of the neck joint and 52 mm above it
   (model). It balances, unstably, at about 14° of nod up. Limp, it falls forwards from anywhere lower.
-- **End stops:** none are drawn for nod or roll. The head clears the neck up to ±35° and ±20°, and where it
-  touches beyond that isn't worked out.
+- **End stops:** the head clears the neck up to ±35° and ±20°. What comes after that (model; not built):
+  - **Down:** since 31 Dec 2026 a padded nose in front of the neck, which the head's floor meets at about 36°. That's where a limp
+    head lands. It stands clear of the head anywhere in the range above. Before that, the push went through the nod rod at about 37°, and could have popped it off.
+  - **Up:** nothing made for it. The head's floor meets the nod rod somewhere past 35°.
+  - **Roll:** nothing made for it. The servo's arm should run out of travel at about 33° (calculated).
 - An overloaded neck servo switches itself off until it's restarted (maker).
 
 ### Nod and roll: servo angle against head angle
@@ -264,7 +267,8 @@ hardware's choice, not yet built)
     been bought, so make the first light's place and the direction a setting for each ring. Expect clockwise,
     seen from in front of the robot (a guess).
   - The mouth is fitted with 16 at the robot's right and 23 at its left.
-- **Eyebrows:** both on one PWM slice, so they share a 50 Hz rate. No pulses means limp.
+- **Eyebrows:** both on one PWM slice, so they share a 50 Hz rate. No pulses means limp. They're light prints, so the servo's own gears should hold
+  them without power (a judgement: check on a real one). A small servo that holds often buzzes, so order 95 lets them go once they're still.
 - **Level shifter:** one 74AHCT125 on the head's 5 V. Its fourth gate is spare.
 - **Power:** the head's 5 V reaches the board's 5V pad through a Schottky diode. The pad is joined to USB's
   5 V, so without the diode a plugged-in Mac would be feeding the servos, or the head feeding the Mac.

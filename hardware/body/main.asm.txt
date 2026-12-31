@@ -147,6 +147,7 @@ assembly "Robin body 1" {
   use coupling = part("turn_coupling.part")
   use yaw_servo = part("servo.part")
   use stage = part("yaw_stage.part")
+  use stop_pad = part("stop_pad.part")
   use nod_servo = part("servo.part")
   use roll_servo = part("servo.part")
   use low_pin = part("pin.part")
@@ -427,6 +428,7 @@ assembly "Robin body 1" {
   frame neck_axis = place(origin: [0, 0, 250 mm], z: [0, 0, 1], x: [0, 1, 0])
   joint yaw = revolute(neck_axis, stage.o, same_way: true, limit: -120..120 deg, at: 0 deg)
   joint hold_keeper = fixed(stage.o, keeper.o, offset_a: place(origin: [0, 0, 3.4 mm], z: [0, 0, 1], x: [1, 0, 0]), same_way: true)
+  joint hold_stop_pad = fixed(stage.stop_pad_seat, stop_pad.o, same_way: true)
   // The coupling turns with the servo's horn and carries the head round. It has no slip, so the servo always knows the head's angle
   joint servo_turn = revolute(yaw_servo.o, coupling.o, same_way: true, follows: yaw, ratio: 1)
   fit coupling_grip = pinched(coupling, stage, by: 0.45 mm)

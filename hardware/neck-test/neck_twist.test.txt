@@ -1,6 +1,6 @@
 {
  "title": "Neck twist",
- "format": "5.159",
+ "format": "5.163",
  "target": 3,
  "body": "coupling",
  "inputs": [
@@ -9,10 +9,10 @@
  ],
  "partMaterial": "PETG",
  "madeFor": {
-  "loads": "source=d1lxx3uy2166136261;axis=z;parts=067zc,1,1 3j4rs,1,0 3oq8b,2,0 4h9r5,1,1 82706,4,0 9bszf,1,1 e4wtc,1,1 gpyc6,2,0 kg11u,1,0 l85x0,1,0 l8zwa,1,0 ln2pe,6,0 loxqt,3,0 n36hp,1,1 o7ek3,1,0 qls5a,3,0 qnn25,2,0 qwgj1,2,0 s36ng,1,1 skv43,2,0 talwn,2,0;067zc:contact=-12.588,12.6,-12.588,12.6 -11.1,12.597,-11.1,12.597 0,12.9,2,9;4h9r5:contact=-12.588,12.6,-10,10 -11.1,12.597,-11.1,9.5 0,12.9,0,0;9bszf:contact=-12.588,12.6,-12.588,12.6 -11.1,12.597,-11.1,12.597 0,12.9,0.4,2;e4wtc:contact=-12.588,12.6,-12.588,12.6 -11.1,12.597,-11.1,12.597 0,12.9,2.1,12.9;n36hp:contact=-12.588,12.6,-12.588,12.6 -11.1,12.597,-11.1,12.597 0,12.9,9,12.9;s36ng:contact=-12.588,12.6,-12.588,12.6 -11.1,12.597,-11.1,12.597 0,12.9,0,9;s36ng:material=PETG;n36hp:material=PETG;e4wtc:material=PETG;1 N m @  @ 1000=1000;coupling.leaf @ coupling.leaf:mm1:1 @ coupling.leaf=1;s36ng:layout=18200,0,0,18.1,-14.2,25.2,23.7,12.9;9bszf:layout=2810,0,0,0,1.2,25.2,23.7,12.9;4h9r5:layout=884,0,0,-7.5,-13,25.2,23.7,12.9;#=1uu5zmf",
+  "loads": "source=da4i6hy2166136261;axis=z;parts=067zc,1,1 3bdjy,1,0 3j4rs,1,0 3oq8b,2,0 4h9r5,1,1 82706,4,0 9bszf,1,1 e4wtc,1,1 gpyc6,2,0 kg11u,1,0 l85x0,1,0 l8zwa,1,0 ln2pe,6,0 loxqt,3,0 n36hp,1,1 o7ek3,1,0 qls5a,3,0 qnn25,2,0 qwgj1,2,0 s36ng,1,1 skv43,2,0 talwn,2,0;067zc:contact=-12.588,12.6,-12.588,12.6 -11.1,12.597,-11.1,12.597 0,12.9,2,9;4h9r5:contact=-12.588,12.6,-10,10 -11.1,12.597,-11.1,9.5 0,12.9,0,0;9bszf:contact=-12.588,12.6,-12.588,12.6 -11.1,12.597,-11.1,12.597 0,12.9,0.4,2;e4wtc:contact=-12.588,12.6,-12.588,12.6 -11.1,12.597,-11.1,12.597 0,12.9,2.1,12.9;n36hp:contact=-12.588,12.6,-12.588,12.6 -11.1,12.597,-11.1,12.597 0,12.9,9,12.9;s36ng:contact=-12.588,12.6,-12.588,12.6 -11.1,12.597,-11.1,12.597 0,12.9,0,9;s36ng:material=PETG;n36hp:material=PETG;e4wtc:material=PETG;1 N m @  @ 1000=1000;coupling.leaf @ coupling.leaf:mm1:1 @ coupling.leaf=1;s36ng:layout=18200,0,0,18.1,-14.2,25.2,23.7,12.9;9bszf:layout=2810,0,0,0,1.2,25.2,23.7,12.9;4h9r5:layout=884,0,0,-7.5,-13,25.2,23.7,12.9;#=27oqzf",
   "touches": "0=1;0:s36ng=0.74;0:067zc=0.7;0:n36hp=0.45;0:e4wtc=0.94;1=1;1:s36ng=1;1:9bszf=1;1:4h9r5=0.96",
   "strength": "formed=",
-  "answer": "source=d1lxx3uy2166136261;axis=z;solid=2877751046;strength=1258629611;up=[0,0,1];asked=1593444714;seconds=67"
+  "answer": "source=da4i6hy2166136261;axis=z;solid=2877751046;strength=1258629611;up=[0,0,1];asked=1593444714;seconds=54"
  },
  "partBox": [
   [-12.6,-11.1,0],

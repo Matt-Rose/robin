@@ -8,7 +8,7 @@ part "Head chassis" {
   sketch floor_plan on xy(20 mm) {
     all = polygon([[-37 mm, -36 mm], [37 mm, -36 mm], [44.8 mm, -24.5 mm], [44.8 mm, -17 mm], [40.5 mm, -12 mm], [38 mm, 2 mm], [36.5 mm, 6 mm], [27 mm, 34 mm], [20 mm, 40 mm], [-20 mm, 40 mm], [-36.5 mm, 6 mm], [-40.5 mm, -20 mm]], corner: 3 mm)
     // Openings for the two pushrods, which reach down to the neck
-    rod_ways = rect(21 mm, 19 mm, center: [0, 19.5 mm], corner: 7 mm) + slot(from: [21.5 mm, 0], to: [26.5 mm, 0], width: 13 mm)
+    rod_ways = rect(24.2 mm, 20 mm, center: [-1.6 mm, 19 mm], corner: 4 mm) + slot(from: [21.5 mm, 0], to: [26.5 mm, 0], width: 13 mm)
     // One way for the neck's two looms, with room for both cameras' cables, and one at the back
       cables = slot(from: [-24.6 mm, -14.8 mm], to: [-14.4 mm, -14.8 mm], width: 10 mm) + slot(from: [-21.5 mm, 21 mm], to: [-18.8 mm, 28 mm], width: 8 mm)
     outline = all - rod_ways - cables
@@ -16,6 +16,11 @@ part "Head chassis" {
   floor = extrude(floor_plan, 4 mm)
   sketch boss_plan on xy(20 mm) { boss = circle(d: 17 mm) }
   boss = extrude(boss_plan, 16 mm)
+  // why: the nod rod's foot swings close to the boss when the head looks right down
+  sketch foot_room_plan on xy(20 mm) { room = rect(6 mm, 1.5 mm, center: [0, 8.75 mm]) }
+  foot_room = cut(foot_room_plan, both: true, depth: 26 mm)
+  sketch foot_notch_plan on xy(20 mm) { notch = rect(5 mm, 2 mm, center: [0, 7.9 mm]) }
+  foot_notch = cut(foot_notch_plan, both: true, depth: 16.8 mm)
   // The upright mast that carries the right eye's camera and the brow servos, open behind the left eye
   sketch mast_plan on xz(20 mm) {
     mast = polygon([[-30 mm, 21 mm], [45 mm, 21 mm], [47.5 mm, 46 mm], [44 mm, 80 mm], [34 mm, 99 mm], [-34 mm, 99 mm], [-44 mm, 80 mm], [-48 mm, 46 mm], [-44 mm, 31 mm], [-33 mm, 25 mm]], corner: 3 mm)
@@ -83,9 +88,10 @@ part "Head chassis" {
   chin_inserts = hole(floor_under, at: [[-27.2 mm, 31 mm], [27.2 mm, 31 mm]], d: 4.2 mm, depth: 6 mm)
   pin_bore = hole(floor_under, at: [0, 0], d: 6.1 mm, depth: 12.4 mm)
   // An M3 grub screw in a heat-set insert holds the steel pin by a flat filed on it. It goes in from behind, before the nod rod
-  frame grub = place(origin: [0, 8.5 mm, 29.5 mm], z: [0, 1, 0], x: [1, 0, 0])
-  grub_way = hole(grub, at: [0, 0], d: 3.2 mm, depth: 6.5 mm)
-  grub_insert = hole(grub, at: [0, 0], d: 4.2 mm, depth: 5 mm)
+  // why: the insert is 4 mm long and pressed right in, so its end is 0.6 mm below the surface and the nod rod's foot can't touch it
+  frame grub = place(origin: [0, 8 mm, 29.5 mm], z: [0, 1, 0], x: [1, 0, 0])
+  grub_way = hole(grub, at: [0, 0], d: 3.2 mm, depth: 6 mm)
+  grub_insert = hole(grub, at: [0, 0], d: 4.2 mm, depth: 4.6 mm)
   screws = hole(floor.top, at: [[-35.5 mm, -14 mm], [36 mm, -8.5 mm]], d: 3.4 mm)
   frame print_bed = place(origin: [0, 0, 20 mm], z: [0, 0, -1])
   frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [0, 1, 0])

@@ -5,7 +5,7 @@ part "Turning stage" {
   made by print(walls: 5, infill: 60)
   or made by print(process: "SLS"), material "PA12"
   // The slim neck: a flared foot that turns on the bearing, and a post that carries the universal joint
-  sketch flare_plan on xz { half = path([0, 15.5 mm], line([33 mm, 15.5 mm]), line([33 mm, 18 mm]), arc([11.5 mm, 46 mm], through: [17 mm, 26.5 mm]), line([9.2 mm, 62.8 mm]), line([0, 62.8 mm])) }
+  sketch flare_plan on xz { half = path([0, 15.5 mm], line([33 mm, 15.5 mm]), line([33 mm, 18 mm]), arc([12.8 mm, 46 mm], through: [18.2 mm, 26.5 mm]), line([10 mm, 62.8 mm]), line([0, 62.8 mm])) }
   neck = revolve(flare_plan, axis: y)
   // The hub that sits inside the bearing
   // why: it stops 0.1 mm short of the bearing's lower face, so the keeper grips the bearing and not the plastic
@@ -46,12 +46,31 @@ part "Turning stage" {
   stud_holes = hole(xy(70 mm), at: [[0, 20 mm], [22 mm, 0]], thread: "M3", depth: 9 mm)
   pin_bore = hole(xy(62.8 mm), at: [0, 0], d: 6.1 mm, depth: 14 mm)
   // why: without this the steel pin could spin or pull out. An M3 grub screw in a heat-set insert bears on a flat filed on the pin
-  frame grub = place(origin: [-10.2 mm, 0, 55.5 mm], z: [-1, 0, 0], x: [0, 1, 0])
-  grub_way = hole(grub, at: [0, 0], d: 3.2 mm, depth: 8 mm)
+  frame grub = place(origin: [-11.3 mm, 0, 55.5 mm], z: [-1, 0, 0], x: [0, 1, 0])
+  grub_way = hole(grub, at: [0, 0], d: 3.2 mm, depth: 9.1 mm)
   grub_insert = hole(grub, at: [0, 0], d: 4.2 mm, depth: 5 mm)
   // Cable way from the frame up to the head, through the front of the flare. It is wide enough for both cameras in one loom
   sketch ways on xy(60 mm) { ways = slot(from: [-9.5 mm, -15.7 mm], to: [9.5 mm, -15.7 mm], width: 9 mm) }
   cable_way = cut(ways, depth: 45 mm)
+  // A stop in front of the neck. A limp head that nods forwards lands on its padded nose at about 36 degrees, just past the 35 that he uses
+  // why: without it the nod rod's foot meets the head's boss at about 37 degrees, then its arm meets the floor, and the push goes through the rod
+  // why: the rib stands to one side of the middle, because the cables pass on the other. Its curved underside clears the chin
+  sketch stop_rib_plan on yz(1.2 mm) { rib = path([-3 mm, 37 mm], line([-11.15 mm, 37 mm]), arc([-14.2 mm, 45 mm], through: [-12.1 mm, 41.4 mm]), arc([-31.5 mm, 71 mm], through: [-22.6 mm, 56 mm]), line([-31.5 mm, 75.6 mm]), line([-26 mm, 79.55 mm]), line([-21.2 mm, 79.55 mm]), arc([-16.4 mm, 71 mm], through: [-18.1 mm, 75.6 mm]), arc([-9.9 mm, 62.8 mm], through: [-13.7 mm, 65.9 mm]), line([-3 mm, 62.8 mm])) }
+  stop_rib = extrude(stop_rib_plan, 12.4 mm)
+  // A buttress from the post, so the rib can't bend sideways
+  frame stop_buttress_at = place(origin: [3.9564 mm, 3.8206 mm, 0], z: [-0.71934, -0.69466, 0], x: [0.69466, -0.71934, 0])
+  sketch stop_buttress_plan on stop_buttress_at { buttress = polygon([[3 mm, 36 mm], [3 mm, 62.8 mm], [18 mm, 62.8 mm], [21 mm, 60.5 mm], [21 mm, 54 mm]]) }
+  stop_buttress = extrude(stop_buttress_plan, 11 mm)
+  // Carries the nose across from the rib, with a web behind it
+  sketch stop_bridge_plan on xy(66 mm) { bridge = polygon([[13.5 mm, -31.4 mm], [-5.9 mm, -31.4 mm], [-5.9 mm, -25.9 mm], [2.5 mm, -18.5 mm], [13.5 mm, -18.5 mm]]) }
+  stop_bridge = extrude(stop_bridge_plan, 9.6 mm)
+  sketch stop_under_plan on yz(14 mm) { under = polygon([[-33 mm, 72.5 mm], [-33 mm, 62 mm], [-25.5 mm, 62 mm]]) }
+  stop_under = cut(stop_under_plan, depth: 21 mm)
+  // Its top lies flat against the head's floor when they meet, less 2.2 mm for the pad
+  sketch stop_nose_plan on yz(-6 mm) { nose = polygon([[-31.5 mm, 72.5 mm], [-31.5 mm, 79.28 mm], [-26 mm, 83.24 mm], [-23.6 mm, 83.2 mm], [-19.6 mm, 78.6 mm], [-19.6 mm, 72.5 mm]]) }
+  stop_nose = extrude(stop_nose_plan, 12 mm)
+  stop_nose_edges = fillet(edges(stop_nose.start, stop_nose.side(nose.edge[1])) + edges(stop_nose.end, stop_nose.side(nose.edge[1])), 1.5 mm)
+  frame stop_pad_seat = place(origin: [0, -28.75 mm, 81.26 mm], z: [0, -0.58354, 0.81208], x: [1, 0, 0])
   frame print_bed = place(origin: [0, 0, 5.1 mm], z: [0, 0, 1])
   frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [0, 1, 0])
 }

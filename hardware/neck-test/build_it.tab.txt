@@ -39,9 +39,14 @@
    "count": 3
   },
   {
-   "name": "M3 heat-set inserts",
-   "note": "One in the neck and one in the head, for the grub screws",
+   "name": "M3 heat-set inserts, 4 mm long",
+   "note": "One in the neck and one in the head, for the grub screws. No longer than 4 mm: the nod rod swings close to the head's one",
    "count": 2
+  },
+  {
+   "name": "Clear stick-on bumper, 8 mm across, 2.2 mm high",
+   "note": "Such as 3M Bumpon SJ5302. It pads the stop in front of the neck",
+   "count": 1
   },
   {
    "name": "M3 x 8 grub screws, cup point",
@@ -143,7 +148,7 @@
   },
   {
    "title": "Put the bearing on the neck",
-   "note": "The cap goes on first, stops facing up, because the bearing traps it.\nThen the bearing, then the keeper with three M2 countersunk screws.\nFit the neck's insert now too.",
+   "note": "The cap goes on first, stops facing up, because the bearing traps it.\nThen the bearing, then the keeper with three M2 countersunk screws.\nFit the neck's insert now too, and stick the bumper on the sloping nose in front.",
    "moves": [
     {
      "on": "stage"
@@ -165,6 +170,12 @@
      "from": "-z",
      "by": "screw",
      "with": "screwdriver"
+    },
+    {
+     "add": "stop_pad",
+     "on": "stage",
+     "from": "+z",
+     "by": "press"
     }
    ]
   },
@@ -342,7 +353,7 @@
   },
   {
    "title": "Fit them and the rods in the head",
-   "note": "Four M2 screws each. Screw a ball stud into each arm, then screw the arms to the horns.\nSnap a rod's ring end on each ball and let it hang. The nod rod, at the back, has the deeper cup.\nFit the head's insert now too.",
+   "note": "Four M2 screws each. Screw a ball stud into each arm, then screw the arms to the horns.\nSnap a rod's ring end on each ball and let it hang. The nod rod, at the back, has the deeper cup.\nFit the head's insert first, pressed right in until its end is about half a millimetre below the surface.",
    "moves": [
     {
      "add": "nod_arm_ball",
@@ -437,6 +448,16 @@
    "note": "Tape coins to it until all that moves weighs 350 g, dummy servos and rods included.\nPut them on both sides of the upright plate, about 50 mm above the joint, so it balances about 13 mm in front of the joint, like the real head.\nTape them well: a loose coin spoils the test.",
    "show": [
     "chassis"
+   ]
+  },
+  {
+   "title": "Test the stop",
+   "note": "With both horns loose, let the head sink forwards by hand until it rests on the bumper, 20 times. Then let it drop from level, 5 times.\nPass: it lands on the bumper, neither rod touches the head or pops off, and nothing cracks.\nAlso note whether it stays put when left at 14 degrees of nod up, where it should balance.",
+   "show": [
+    "chassis",
+    "stage",
+    "stop_pad",
+    "nod_rod"
    ]
   },
   {
