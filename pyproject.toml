@@ -46,7 +46,8 @@ types-pyserial = "*"
 [tool.pixi.feature.dev.tasks]
 # On half of the cores that nobody is using: test/cores.py. Several chats share one Mac.
 test = "pytest test/unit -n auto"
-test-all = "pytest"
+# The slow ones come after, in one process: several of them start processes of their own.
+test-all = "pytest --ignore=test/integration -n auto && pytest test/integration"
 lint = "ruff check . && ruff format --check ."
 typecheck = "pyright"
 # ruff and pyright can't see C++, so the decision code gets its own gate: warnings are errors.
