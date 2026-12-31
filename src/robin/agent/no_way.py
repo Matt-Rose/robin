@@ -6,8 +6,9 @@ whoever sent him would think that he's stuck.
     no_way.begins()             # he has set off, or is to
     no_way.went(going.search)   # each Going that he's on his way with
     no_way.facts()              # how it is, for whichever Claude is told
-    no_way.told(no_way.news)    # and now he has been
+    no_way.told()               # and now he has been
     no_way.due                  # may he be asked to say something of it by himself?
+    no_way.settled(news, at)    # he has been, and then no_way.says(words) for each
     no_way.ends()               # he's there, or isn't going any more
 
 **It only counts and remembers.** Whether anybody is speaking, is in trouble or is
@@ -59,7 +60,8 @@ class Known:
 
     trip: int
     news: int = 0  # up to which
-    no_way: bool = False  # that there's none, so he's also to hear of one again
+    # Whether whoever is there has heard that there's none, so "a way again" is news.
+    no_way: bool = False
     at: datetime | None = None  # when he was last told anything of it
     hushed: bool = False  # told to be quiet, he says no more of it on this trip
 
@@ -74,7 +76,8 @@ class NoWay:
         self._at = now()  # when that came
         self._tried: list[Trying] = []  # since he last saw a way, each of them once
         self._asked: list[datetime] = []  # when, on this trip
-        self._said: list[str] = []  # by himself, on this trip
+        # By himself, on this trip. And had people heard before it that there was none?
+        self._said: list[tuple[str, bool]] = []
 
     # ---- how it goes ----
 
@@ -102,7 +105,8 @@ class NoWay:
 
     def facts(self) -> Mapping[str, str]:
         """Beside where he's going. Once that's over it's only what he said."""
-        facts = {"you_said": " ".join(self._said)} if self._said else {}
+        said = " ".join(words for words, _ in self._said)
+        facts = {"you_said": said} if said else {}
         if not self._going:
             return facts
         if self._is is None:
@@ -118,13 +122,11 @@ class NoWay:
             **facts,
         }
 
-    def told(self, news: int, at: datetime | None = None) -> None:
-        """He has been given the facts, as they were with so many changes, at that
-        time, or now."""
+    def told(self) -> None:
+        """He has been given the facts, for an answer to somebody."""
         if self._going and (self._is is not None or self._known.no_way):
-            no_way = self._is is not None
-            at = at or self._now()
-            self._known = replace(self._known, news=news, no_way=no_way, at=at)
+            no_way, now = self._is is not None, self._now()
+            self._known = replace(self._known, news=self.news, no_way=no_way, at=now)
 
     @property
     def known(self) -> Known:
@@ -148,7 +150,7 @@ class NoWay:
         if any(now - at < GAP for at in (*self._asked[-1:], known.at) if at):
             return False
         if self._is is None:
-            return known.no_way
+            return known.no_way and self.news > known.news
         # His legs say the same again while he's still at it. If they've said nothing
         # since he was told, nobody knows.
         still = known.at and self._at > known.at and now - known.at >= STILL
@@ -165,12 +167,23 @@ class NoWay:
         he's trying something else by now doesn't matter."""
         return self._known.trip if self._going else -1, self._is is None
 
+    def settled(self, news: int, at: datetime) -> None:
+        """He was asked at that time, with so many changes, and it's no news any more,
+        whether or not he says anything."""
+        self._known = replace(self._known, news=news, at=at)
+
     def says(self, words: str) -> None:
-        self._said.append(words)
+        self._said.append((words, self._known.no_way))
+        self._known = replace(self._known, no_way=self._is is not None)
 
     def not_heard(self, words: str) -> None:
-        if words in self._said:
-            self._said.remove(words)
+        """So nobody knows it from him. If he has said the same twice it's the last one:
+        his mouth never has more than one of these."""
+        for i, (said, no_way) in reversed([*enumerate(self._said)]):
+            if said == words:
+                del self._said[i]
+                self._known = replace(self._known, no_way=no_way)
+                return
 
     def hush(self) -> None:
         self._known = replace(self._known, hushed=True)

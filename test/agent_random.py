@@ -83,6 +83,7 @@ class _Words:
     sure: bool = True  # was it surely for him, by what anybody could tell?
     order: bool = False  # "stop", "goodbye" and so on: nothing to look at or to answer
     looks: list[tuple[float, bool | None]] = field(default_factory=list[Any])
+    looked_at: bool = False  # has a look at it begun, whatever became of that?
     raised: float | None = None  # when he told the adults of it himself
     passed: float | None = None  # when he let it pass
     lost: bool = False  # they went on, so it's only half of something
@@ -248,6 +249,7 @@ class _Claude(PretendClaude):
         if words is None:  # to warm it, or the half of something
             await asyncio.sleep(0.3)
             return look_answer(0), self.look_ends
+        words.looked_at = True
         dice = self._dice(f"look {text}")
         fine = self._calm or self.fine
         fine_words = "hurt" in text if self.fine else False
@@ -281,9 +283,6 @@ class _Senses(PretendSenses):
         if not self.dead:
             self._log.out.append(_Sentence(sentence.words, now))
         super().say(sentence, answers)
-
-    def over(self) -> None:
-        self._speaking.cancel()
 
     def _settle(self, which: Sequence[Any], heard: Heard, name: bool = False) -> None:
         for x in which:
@@ -355,6 +354,14 @@ class _Judge:
                 continue
             elif all(self._helped(w, x.at) for w in some):
                 self._says(x.at, "he said it, and they had all been helped")
+
+    def looks(self) -> None:
+        """Has anybody looked at each thing that he was told? If not, nobody ever finds
+        out that somebody was in trouble, and nor would the rest of this."""
+        for w in self._log.words:
+            had = w.at < float("inf") and not (w.lost or w.order or w.unsure)
+            if had and not w.looked_at:
+                self._says(w.at, f"nobody ever looked at {w.name}")
 
     def remarks(self) -> int:
         """How often he said by himself that he sees no way. Did anybody wait for an
@@ -512,6 +519,7 @@ class _Day:
             self._stop_speaking()
             await self._closes(self._him, self._senses)
         self.judge.lines()
+        self.judge.looks()
         self.remarks = self.judge.remarks()
         return self.judge.wrong
 

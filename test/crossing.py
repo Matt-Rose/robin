@@ -260,6 +260,23 @@ class ASenses:
 
         self.life(tmp_path, f)
 
+    def test_whoever_speaks_while_he_says_something_himself_waits_for_all_of_it(
+        self, tmp_path: Path
+    ) -> None:
+        """So the mind gives his mouth no more of that than one sentence at a time."""
+
+        async def f(a: Around) -> None:
+            await a.called()
+            lines = a.sign("I'm on my way to the plant."), a.sign("It isn't far.")
+            for line in lines:
+                a.mouth.say(line)
+            await a.says("hello")
+            told = [x for x in a.news if not isinstance(x, Woken)]
+            assert [x.sentence for x in told[:2] if isinstance(x, Spoken)] == [*lines]
+            assert isinstance(told[2], Said) and len(told) == 3
+
+        self.life(tmp_path, f)
+
     def test_joined_words_cut_him_off_only_if_all_of_them_do(
         self, tmp_path: Path
     ) -> None:

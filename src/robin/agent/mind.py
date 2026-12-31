@@ -406,7 +406,7 @@ class Mind:
     async def wake(self) -> None:
         """Somebody has called him, or he's about to be typed to."""
         self._heard = False
-        await self._drops_his_remark()
+        self._drops_his_remark()
         if self._senses is not None:
             self._log.note(Event.WOKEN)
             self.sight.opens()
@@ -516,10 +516,9 @@ class Mind:
     async def hear(self, said: Said, told: Mapping[str, str] | None = None) -> Then:
         """`told` is for the judge alone: facts that this program can't find out yet."""
         self._settle_all()  # what he said before this
-        if self._remark is not None:
-            self._remark.cancel()  # whoever speaks comes first
+        self._drops_his_remark()  # whoever speaks comes first
         now, loop = self._now(), asyncio.get_running_loop()
-        was = await self._half(said)
+        was = self._half(said)
         conversation = self._begin(now)
         heard = said.words.strip()
         if was is None:
@@ -552,13 +551,14 @@ class Mind:
         self._stop_if_leaving()  # he may have said goodbye just before
         ended: Ended = Ended.INTERRUPTED
         try:
-            await self._drops_his_remark()  # and has the money for it
             if said.cut_off and not is_goodbye(heard, self._home.settings.goodbye):
                 self._wheels.no_way.hush()
             outcome = self._by_rule(turn, heard)
             if outcome is not None and was is not None:
                 self._worry.needs_none()
             if outcome is None:
+                # Nothing in `hear` may wait before this. He may be stopped by then, and
+                # that somebody may be in trouble would be lost for good.
                 self._worry.looks_at(heard, again=was is not None)
                 outcome = _EMPTIED if turn.off.done() else await self._quiet(turn, now)
             if outcome is None:
@@ -622,15 +622,17 @@ class Mind:
             self._wheels.untold,
         )
 
-    async def _half(self, said: Said) -> Turn | None:
+    def _half(self, said: Said) -> Turn | None:
         """The turn that this is the whole of, if they hadn't finished. All that came of
-        it goes, but for what's in the record: that he was asked, and what it cost."""
+        it goes, but for what's in the record: that he was asked, and what it cost.
+        Nothing waits for that, or all of it could be lost: `hear` may be stopped."""
         was = self._was
         if not said.again or was is None or not self._goes_on(self._now()):
             return None
         number = was.turn.number
         held = [t for t, n in self._held.items() if n == number]
-        await _cancelled(*self._worry.still_out(number), *held)
+        for task in (*self._worry.still_out(number), *held):
+            task.cancel()
         self._sent, self._tokens = [*was.sent], was.tokens
         self._past, self._spoke_before = [*was.past], [*was.spoke_before]
         self._looked, self._met = was.looked, was.met
@@ -828,38 +830,55 @@ class Mind:
             if no_way.situation != situation or not self._may_remark():
                 return
             if remark.settled:
-                no_way.told(news, asked)
+                no_way.settled(news, asked)
+            last: Handed | None = None
             for line in remark.sentences:
-                self._by_himself(line)
+                # One at a time: what somebody says meanwhile only gets to him once his
+                # mouth has nothing left of this.
+                if last and not await self._still_may(last, situation):
+                    return
+                last = self._by_himself(line)
                 no_way.says(line.words)
         except Unsayable as e:
             self._log.refused(e.word)
         except Exception as e:
             self._log.crash(e)
 
-    async def _drops_his_remark(self) -> None:
+    async def _still_may(self, last: Handed, situation: object) -> bool:
+        """Once the last sentence is over. If it wasn't heard to its end, the next would
+        make no sense by itself."""
+        while last.heard is None:
+            await asyncio.sleep(WAIT)
+        if last.heard is not Heard.WHOLE:
+            return False
+        return self._wheels.no_way.situation == situation and self._may_remark()
+
+    def _drops_his_remark(self) -> None:
+        """Not a word more of it, and nobody has to wait for that."""
         task, self._remark = self._remark, None
         if task is not None:
-            await _cancelled(task)
+            task.cancel()
 
-    async def _only_last_words(self) -> None:
+    def _only_last_words(self) -> None:
         self._no_more = True
-        await self._drops_his_remark()
+        self._drops_his_remark()
 
     def _say_where(self) -> None:
         name, self._wheels.due = self._wheels.due, ""
         line = self._check.by_himself(name)
         self._by_himself(line)
 
-    def _by_himself(self, line: Signed, answers: int | None = None) -> None:
+    def _by_himself(self, line: Signed, answers: int | None = None) -> Handed:
         """`answers`: the number of what's being answered, if he says it meanwhile."""
         at = self._now(), self._here(), self._battery.body, None
         written = self._store.unasked(*at, line.words)
+        one = Handed(None, line.words, None, False, line)
         try:
-            self._hand(Handed(None, line.words, None, False, line), answers)
+            self._hand(one, answers)
         except Unsayable:
             self._store.never_said(written)
             raise
+        return one
 
     async def _tells_phones(self) -> None:
         """What he can't tell anybody himself, because he can't hear or can't speak."""
@@ -1745,7 +1764,7 @@ class Mind:
             turn.lines.append(line.words)
 
     async def time_is_up(self) -> None:
-        await self._only_last_words()
+        self._only_last_words()
         here = self._conversation
         if here is None or not self._store.has_conversation(here):
             self._begin(self._now())
@@ -1754,7 +1773,7 @@ class Mind:
     async def goes(self) -> None:
         """An adult has turned him off, so he says goodbye. Not at night, though, to a
         house where nobody is talking with him."""
-        await self._only_last_words()
+        self._only_last_words()
         now = self._now()
         if self._goes_on(now) or not self._home.settings.quiet.now(now.time()):
             self._begin(now)
@@ -1779,7 +1798,8 @@ class Mind:
         he may still say by himself is goodbye, and after this nothing."""
         self._closing = True
         begun = self._warming, self._warming_look, self._going_back, self._remark
-        await _cancelled(*(t for t in begun if t), *self._unused)
+        unused = *self._unused, *self._remarks.going
+        await _cancelled(*(t for t in begun if t), *unused)
         if out := self._worry.still_out():  # each ends by itself, in 10 s at most
             await asyncio.wait(out)
         if self._held:  # nobody can go on any more, so these are sure

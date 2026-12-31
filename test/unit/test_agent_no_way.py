@@ -34,14 +34,15 @@ class _Trip:
         self.he.went(Search(trying, seconds, ahead))
 
     def told(self) -> None:
-        self.he.told(self.he.news)
+        self.he.told()
 
-    def asked(self) -> bool:
-        """He is, if it's time, and says nothing."""
+    def asked(self, *says: str) -> bool:
+        """He is, if it's time, and says that or nothing."""
         due = self.he.due
         if due:
-            self.he.asks()
-            self.told()
+            self.he.settled(self.he.news, self.he.asks())
+            for words in says:
+                self.he.says(words)
         return due
 
 
@@ -118,6 +119,64 @@ def test_a_way_again_is_news_only_if_hes_been_told_that_there_was_none() -> None
     assert not trip.he.due
 
 
+SURE = "I'm not sure of the way."
+
+
+def test_by_himself_only_what_people_heard_makes_a_way_again_news() -> None:
+    trip = _Trip()
+    trip.tries()
+    assert trip.asked()  # and he says nothing
+    trip.after(GAP)
+    trip.he.went(None)
+    assert trip.he.facts() == {} and not trip.he.due
+    trip.tries()
+    assert trip.asked(SURE, "I'll wait a bit.")
+    trip.he.not_heard("I'll wait a bit.")  # but the first was
+    trip.after(GAP)
+    trip.he.went(None)
+    assert trip.he.facts()["how"] == A_WAY_AGAIN and trip.he.due
+
+
+def test_if_nobody_heard_it_theres_no_way_again_to_speak_of() -> None:
+    trip = _Trip()
+    trip.tries()
+    assert trip.asked(SURE)
+    trip.he.not_heard(SURE)
+    trip.after(GAP)
+    trip.he.went(None)
+    assert trip.he.facts() == {} and not trip.he.due
+
+
+def test_the_same_again_that_nobody_heard_doesnt_undo_what_they_heard() -> None:
+    trip = _Trip()
+    trip.tries()
+    assert trip.asked(SURE)
+    trip.after(GAP)
+    trip.tries(MOVES)
+    assert trip.asked(SURE)
+    trip.he.not_heard(SURE)
+    assert trip.he.facts()["you_said"] == SURE
+    trip.after(GAP)
+    trip.he.went(None)
+    assert trip.he.facts()["how"] == A_WAY_AGAIN and trip.he.due
+
+
+@pytest.mark.parametrize("heard", [True, False])
+def test_a_way_again_is_offered_once_whether_or_not_he_says_it(heard: bool) -> None:
+    trip = _Trip()
+    trip.tries()
+    assert trip.asked(SURE)
+    trip.after(GAP)
+    trip.he.went(None)
+    assert trip.asked("I see it now.")
+    if not heard:
+        trip.he.not_heard("I see it now.")
+    trip.after(STILL)
+    assert not trip.he.due
+    # Whoever speaks to him then is told, if nobody has been.
+    assert ("how" in trip.he.facts()) is not heard
+
+
 def test_what_he_tried_before_he_saw_a_way_is_over() -> None:
     trip = _Trip()
     trip.tries(MOVES)
@@ -136,7 +195,7 @@ def test_hes_told_what_he_has_said_of_it_and_once_more_when_hes_there() -> None:
     said = "I'm not sure of the way."
     assert trip.he.facts()["you_said"] == said
     trip.he.went(None)
-    assert trip.he.facts() == {"you_said": said}
+    assert trip.he.facts() == {"how": A_WAY_AGAIN, "you_said": said}
     trip.he.ends()
     assert trip.he.facts() == {"you_said": said}
     trip.again()
@@ -224,7 +283,7 @@ def test_what_happens_while_hes_thinking_of_it_is_news_after_that() -> None:
     news = trip.he.news
     trip.after(4)
     trip.tries(MOVES)
-    trip.he.told(news, asked)
+    trip.he.settled(news, asked)
     trip.after(GAP - 5)
     assert not trip.he.due
     trip.after(1)

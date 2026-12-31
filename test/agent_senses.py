@@ -174,6 +174,10 @@ class PretendSenses:
         self._speaking.cancel()
         self._news.put_nowait(None)
 
+    def over(self) -> None:
+        """Not one word more, and nobody hears of it."""
+        self._speaking.cancel()
+
     # ---- how he speaks ----
 
     @property
@@ -283,7 +287,8 @@ class PretendSenses:
         first: str = "",  # what they had said of it, that he never got by itself
         named: bool = False,
     ) -> None:
-        """What's said while an answer is being heard comes after it."""
+        """What's said while an answer is being heard comes after it, and so it does
+        after what he says by himself: all that his mouth has of that."""
         if first:
             self._cuts(first)
             await asyncio.sleep(0.1)  # by now he knows how much of it was heard
@@ -291,7 +296,9 @@ class PretendSenses:
         async with asyncio.timeout(300):
             while self._begun and self.busy:
                 await asyncio.sleep(0.01)
-        self._stop([x for x in self._lines if x.answers is not None])
+            self._stop([x for x in self._lines if x.answers is not None])
+            while self._lines:
+                await asyncio.sleep(0.01)
         self._words = f"{self._words} {words}" if again else words
         self._number += 1
         self._asked = self._quiet_since = self._clock()

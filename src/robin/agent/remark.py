@@ -10,16 +10,22 @@ and nothing of any conversation or of what he remembers, because nobody knows wh
 near him. He can't use a tool here: he uses `let_it_pass` to say nothing, and any other
 counts for the same. So what he says can never send him anywhere. If Claude can't be
 reached, or there's little money left, nothing is said of that either.
+
+**What Claude has begun goes on to its end,** though somebody speaks and nobody wants it
+any more, or it takes too long. It's paid for either way, and nobody learns how much if
+it's cut off: then it counts at its worst, some fifteen times what it costs. So
+whoever cancels `of` waits for nothing. Those are in `going`.
 Design: agent/README.md, "While he sees no way".
 """
 
 import asyncio
 import json
-from collections.abc import Mapping, Sequence
+from collections.abc import Coroutine, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime
+from typing import Any
 
-from robin.agent import aside, night
+from robin.agent import aside, night, twice
 from robin.agent.aside import Taken
 from robin.agent.check import FAILED, Check, Himself, Stop, Verdict
 from robin.agent.claude import Claude, Request
@@ -48,6 +54,7 @@ class Remarks:
     def __init__(self, claude: Claude, check: Check, purse: Purse, log: Log) -> None:
         self._claude, self._check = claude, check
         self._purse, self._log = purse, log
+        self.going: set[asyncio.Task[Any]] = set()  # and each settles its own bill
 
     async def of(
         self,
@@ -64,9 +71,13 @@ class Remarks:
         }
         asked = {"role": "user", "content": json.dumps(facts, ensure_ascii=False)}
         request = Request(model, system, (asked,), tools=tools)
-        how, text, dollars = await aside.ask(
-            self._claude, self._purse, request, PATIENCE, night.SPARE
-        )
+        asks = aside.ask(self._claude, self._purse, request, twice.UNUSED, night.SPARE)
+        asking = self._goes(asks)
+        await asyncio.wait([asking], timeout=PATIENCE)
+        if not asking.done():
+            self._log.note(Event.REMARK, how=Taken.UNREACHABLE, sentences=0)
+            return Remark(settled=False)
+        how, text, dollars = asking.result()
         remark = Remark(settled=how not in (Taken.NO_ROOM, Taken.UNREACHABLE))
         if how is Taken.USELESS:  # he used a tool
             how = Taken.NOTHING
@@ -77,14 +88,30 @@ class Remarks:
             whole = [*cutter.add(text), *cutter.end()]
             words = [s.words for s in whole if s.words][:MOST]
             him = Himself(wheels=wheels)
-            each = [self._judged(x, words[:n], him) for n, x in enumerate(words)]
-            verdicts = await asyncio.gather(*each)
+            each = [
+                self._goes(self._judged(x, words[:n], him)) for n, x in enumerate(words)
+            ]
+            if each:
+                await asyncio.wait(each)
+            verdicts = [x.result() for x in each]
             remark = self._up_to_a_stop(verdicts)
             dollars += sum(v.cost for v in verdicts)
         self._log.note(
             Event.REMARK, how=how, sentences=len(remark.sentences), cost=dollars
         )
         return remark
+
+    def _goes[T](self, work: Coroutine[Any, Any, T]) -> asyncio.Task[T]:
+        """In a task of its own, which goes on when whoever wanted it doesn't."""
+        task = asyncio.create_task(work)
+        self.going.add(task)
+        task.add_done_callback(self._ended)
+        return task
+
+    def _ended(self, task: asyncio.Task[Any]) -> None:
+        self.going.discard(task)
+        if not task.cancelled() and (e := task.exception()) is not None:
+            self._log.crash(e)
 
     async def _judged(self, words: str, before: Sequence[str], him: Himself) -> Verdict:
         held = self._check.worst("", him=him)

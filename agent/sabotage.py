@@ -6122,8 +6122,26 @@ SABOTAGE: list[Rule] = [
     (
         "they go on, and the look at the half still counts",
         MIND,
-        "        await _cancelled(*self._worry.still_out(number), *held)\n",
+        (
+            "        for task in (*self._worry.still_out(number), *held):\n"
+            "            task.cancel()\n"
+        ),
         "",
+    ),
+    (
+        "they go on, and he waits for the look at the half",
+        TROUBLE,
+        "out if n != this.turn}",
+        "out}",
+    ),
+    (
+        "he waits before anybody looks at what they said",
+        MIND,
+        "                self._worry.looks_at(heard, again=was is not None)\n",
+        (
+            "                await asyncio.sleep(0)\n"
+            "                self._worry.looks_at(heard, again=was is not None)\n"
+        ),
     ),
     (
         "they go on, and the check has the half as well",
@@ -6784,14 +6802,14 @@ SABOTAGE: list[Rule] = [
     (
         "he sees a way again, and nobody hears it",
         NO_WAY,
-        "            return known.no_way\n",
+        "            return known.no_way and self.news > known.news\n",
         "            return False\n",
     ),
     (
         "nobody knew of it, and he says there's a way again",
         NO_WAY,
-        "            return known.no_way\n",
-        "            return True\n",
+        "            return known.no_way and self.news > known.news\n",
+        "            return self.news > known.news\n",
     ),
     (
         "the same again is news to him",
@@ -6844,8 +6862,8 @@ SABOTAGE: list[Rule] = [
     (
         "he isn't told what he has said of it",
         NO_WAY,
-        'facts = {"you_said": " ".join(self._said)} if self._said else {}',
-        "facts: dict[str, str] = {}",
+        '{"you_said": said} if said else {}',
+        "{}",
     ),
     (
         "how long it takes is only as his legs last said",
@@ -6868,8 +6886,8 @@ SABOTAGE: list[Rule] = [
     (
         "what changed while he thought is lost",
         NO_WAY,
-        "news=news, no_way=no_way, at=at)",
-        "news=self.news, no_way=no_way, at=at)",
+        "news=news, at=at)",
+        "news=self.news, at=at)",
     ),
     (
         "he answers for how it was before",
@@ -6880,8 +6898,8 @@ SABOTAGE: list[Rule] = [
     (
         "a sentence that nobody heard is one that he said",
         NO_WAY,
-        "            self._said.remove(words)\n",
-        "            pass\n",
+        "                del self._said[i]\n",
+        "",
     ),
     (
         "told to be quiet, he goes on about his way",
@@ -6926,14 +6944,14 @@ SABOTAGE: list[Rule] = [
     (
         "he thinks of it for a minute, and then says it",
         REMARK,
-        "PATIENCE, night.SPARE",
-        "60, night.SPARE",
+        "[asking], timeout=PATIENCE)",
+        "[asking], timeout=60)",
     ),
     (
         "he talks of his way with the last of the money",
         REMARK,
-        "PATIENCE, night.SPARE",
-        "PATIENCE",
+        "request, twice.UNUSED, night.SPARE)",
+        "request, twice.UNUSED)",
     ),
     (
         "no Claude, and it's no news any more",
@@ -7026,9 +7044,9 @@ SABOTAGE: list[Rule] = [
         "            if no_way.situation != situation:\n",
     ),
     (
-        "what he has said of it's news to him for ever",
+        "what he has said of his way is news to him for ever",
         MIND,
-        "                no_way.told(news, asked)\n",
+        "                no_way.settled(news, asked)\n",
         "                pass\n",
     ),
     (
@@ -7058,8 +7076,8 @@ SABOTAGE: list[Rule] = [
     (
         "somebody speaks, and he goes on thinking of his way",
         MIND,
-        "            self._remark.cancel()  # whoever speaks comes first\n",
-        "            pass\n",
+        "        self._drops_his_remark()  # whoever speaks comes first\n",
+        "",
     ),
     (
         "what nobody heard of his way, he has said",
@@ -7106,7 +7124,7 @@ SABOTAGE: list[Rule] = [
     (
         "told of his way with an answer, he says it by himself as well",
         WHEELS,
-        "        self.no_way.told(self.no_way.news)\n",
+        "        self.no_way.told()\n",
         "",
     ),
     (
@@ -7120,6 +7138,88 @@ SABOTAGE: list[Rule] = [
         WHEELS,
         "        self.no_way.not_told(known)\n",
         "",
+    ),
+    (
+        "a way again is offered over and over",
+        NO_WAY,
+        "            return known.no_way and self.news > known.news\n",
+        "            return known.no_way\n",
+    ),
+    (
+        "he said nothing of it, and yet people know that there was no way",
+        NO_WAY,
+        "        self._known = replace(self._known, news=news, at=at)\n",
+        "        self._known = Known(self._known.trip, news, bool(self._is), at)\n",
+    ),
+    (
+        "he says that he sees no way, and a way again is no news",
+        NO_WAY,
+        "        self._known = replace(self._known, no_way=self._is is not None)\n",
+        "",
+    ),
+    (
+        "nobody heard it, and yet people know that there was no way",
+        NO_WAY,
+        "                self._known = replace(self._known, no_way=no_way)\n",
+        "",
+    ),
+    (
+        "given up for being slow, a remark counts at its worst",
+        REMARK,
+        "request, twice.UNUSED, night.SPARE)",
+        "request, PATIENCE, night.SPARE)",
+    ),
+    (
+        "Claude was too slow for it, and it's no news any more",
+        REMARK,
+        "            return Remark(settled=False)\n",
+        "            return Remark(settled=True)\n",
+    ),
+    (
+        "cut short, a remark counts at its worst",
+        MIND,
+        "            task.cancel()\n\n    def _only_last_words",
+        (
+            "            task.cancel()\n"
+            "            [x.cancel() for x in self._remarks.going]\n\n"
+            "    def _only_last_words"
+        ),
+    ),
+    (
+        "nobody heard the first of it, and he says the rest",
+        MIND,
+        "        if last.heard is not Heard.WHOLE:\n",
+        "        if False:\n",
+    ),
+    (
+        "he says the same twice, and forgets that they heard the first",
+        NO_WAY,
+        "in reversed([*enumerate(self._said)]):",
+        "in enumerate(self._said):",
+    ),
+    (
+        "a whole remark goes to his mouth at once",
+        MIND,
+        "                if last and not await self._still_may(last, situation):\n",
+        "                if False:\n",
+    ),
+    (
+        "he sees a way again, and says the rest of it",
+        MIND,
+        "no_way.situation == situation and self._may_remark()",
+        "no_way.situation is not None and self._may_remark()",
+    ),
+    (
+        "somebody begins to speak, and he says the rest of it",
+        MIND,
+        "return self._wheels.no_way.situation == situation and self._may_remark()",
+        "return self._wheels.no_way.situation == situation",
+    ),
+    (
+        "when he stops, a remark that nobody wants is still asked for",
+        MIND,
+        "        unused = *self._unused, *self._remarks.going\n",
+        "        unused = self._unused\n",
     ),
     # ---- going to a place, the rest ----
     (
@@ -7844,8 +7944,8 @@ SABOTAGE: list[Rule] = [
     (
         "when he stops, unused answers are still read",
         MIND,
-        "*(t for t in begun if t), *self._unused)",
-        "*(t for t in begun if t))",
+        "        unused = *self._unused, *self._remarks.going\n",
+        "        unused = self._remarks.going\n",
     ),
     (
         "known after the turn, it's never written down",

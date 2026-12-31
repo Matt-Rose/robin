@@ -15,14 +15,16 @@ from robin.agent.claude import End, Unreachable, Why as Ends
 from robin.agent.no_way import A_WAY_AGAIN, GAP, MOST as TIMES, NO_WAY, NOW, STILL
 from robin.agent.prompts import load_prompts
 from robin.agent.remark import MOST, NOBODY, PATIENCE
-from robin.agent.store import OVER
+from robin.agent.store import OVER, Seen
 from robin.between import (
     Ahead,
     Going,
     Health,
+    Heard,
     Line,
     Part,
     Search,
+    Signed,
     Trouble,
     Trying,
     Unwell,
@@ -377,8 +379,109 @@ def test_somebody_speaks_while_hes_thinking_of_it(tmp_path: Path) -> None:
         await h.says("what is two times two")
         assert since(h) == ["Two times two is four."]
         assert h.sent()["wheels"]["how"] == NO_WAY  # it goes with that
-        spent = h.store.spent(f"{START:%Y-%m-%d}")
-        assert spent > 0.01  # nobody knows what that would have cost
+
+    searches(tmp_path, f)
+
+
+@pytest.mark.parametrize("still", [True, False])
+def test_stopped_at_once_a_look_has_begun_at_what_they_said(
+    tmp_path: Path, still: bool
+) -> None:
+    """Or nobody would ever know that they may be hurt. `still`: he's thinking of a
+    remark, or that's long over."""
+
+    async def f(h: Alone, legs: PretendLegs) -> None:
+        h.claude.troubled = ("hurt",)
+        h.claude.remarks = [NOT_SURE]
+        await called_and_sent_on(h, legs)
+        tries(legs)
+        await h.until(lambda: h.claude.remarked if still else NOT_SURE in h.heard)
+        await asyncio.sleep(0.5 if still else 8)
+        await h.senses.hears("i am hurt")
+        h.senses.calls()  # before he has had one moment for it
+        await asyncio.sleep(3)
+        assert [x.look for x in h.store.recent(START)] == [Seen.YES]
+
+    searches(tmp_path, f)
+
+
+def test_nor_is_it_lost_if_they_had_gone_on(tmp_path: Path) -> None:
+    async def f(h: Alone, legs: PretendLegs) -> None:
+        h.claude.troubled = ("hurt",)
+        await h.called()
+        await h.senses.hears("robin i am")
+        await asyncio.sleep(0.05)  # the look at that is on its way
+        await h.senses.hears("hurt", again=True)
+        h.senses.calls()
+        await asyncio.sleep(3)
+        [turn] = h.record.turns
+        assert turn.heard == "robin i am hurt"
+        assert [x.look for x in h.store.recent(START)] == [Seen.YES]
+
+    searches(tmp_path, f)
+
+
+def test_one_sentence_at_a_time_so_nobody_waits_for_all_of_it(tmp_path: Path) -> None:
+    async def f(h: Alone, legs: PretendLegs) -> None:
+        h.claude.remarks = [f"{NOT_SURE} {BACK} Is anybody there?"]
+        h.claude.answers("Hello.")
+        await called_and_sent_on(h, legs)
+        n = len(h.began)
+        tries(legs)
+        await h.until(lambda: len(h.began) > n)
+        await h.says("hello")
+        assert since(h) == [NOT_SURE, "Hello."]
+        assert h.sent()["wheels"]["you_said"] == NOT_SURE
+        by_himself = [x.words for x in h.store.by_himself(None)] + [
+            x.words for x in h.record.unasked
+        ]
+        assert BACK not in by_himself and NOT_SURE in by_himself
+
+    searches(tmp_path, f)
+
+
+@pytest.mark.parametrize("what", ["somebody speaks", "a way again"])
+def test_between_two_sentences_he_may_have_to_stop(tmp_path: Path, what: str) -> None:
+    async def f(h: Alone, legs: PretendLegs) -> None:
+        h.claude.remarks = [f"{NOT_SURE} {BACK}"]
+        n = len(h.began)
+        tries(legs)
+        await h.until(lambda: len(h.began) > n)
+        if what == "somebody speaks":
+            h.senses.talking = True
+        else:
+            legs.goes_on()
+        await asyncio.sleep(10)
+        assert since(h) == [NOT_SURE]
+
+    searches(tmp_path, f)
+
+
+@pytest.mark.parametrize("heard", [Heard.PARTLY, Heard.NOT, Heard.UNKNOWN])
+def test_if_one_sentence_wasnt_heard_the_next_isnt_said(
+    tmp_path: Path, heard: Heard
+) -> None:
+    async def f(h: Alone, legs: PretendLegs) -> None:
+        h.claude.remarks = [f"{NOT_SURE} {BACK}"]
+        say = h.senses.say
+
+        def once(sentence: Signed, answers: int | None = None) -> None:
+            h.senses.voiceless = sentence.words == NOT_SURE and heard is Heard.NOT
+            say(sentence, answers)
+
+        h.senses.say = once
+        n = len(h.began)
+        tries(legs)
+        if heard is not Heard.NOT:
+            await h.until(lambda: len(h.began) > n)
+            await asyncio.sleep(0.5)
+        if heard is Heard.PARTLY:
+            h.senses.hush()
+        elif heard is Heard.UNKNOWN:
+            h.senses.sleeps()
+        await asyncio.sleep(12)
+        said = [x.words for x in h.store.by_himself(None)]
+        assert said == [SAYS["off"], NOT_SURE]
 
     searches(tmp_path, f)
 
@@ -502,7 +605,7 @@ def test_at_night_somebody_whos_answered_all_the_same_is_told(tmp_path: Path) ->
 def test_with_no_claude_he_goes_on_in_silence(tmp_path: Path, slow: bool) -> None:
     async def f(h: Alone, legs: PretendLegs) -> None:
         if slow:
-            h.claude.remarks_take = PATIENCE + 1
+            h.claude.remarks_take = 60.0
         h.claude.remarks = [NOT_SURE if slow else NOWHERE] * 20
         for n in range(20):
             tries(legs, WAITS, 15 * n)
@@ -560,6 +663,51 @@ def test_what_it_costs_is_counted(tmp_path: Path) -> None:
         tries(legs)
         await asyncio.sleep(12)
         assert 0.0005 < h.store.spent(day) - before < 0.005
+
+    searches(tmp_path, f)
+
+
+@pytest.mark.parametrize("dropped", ["asking", "checking", "too slow"])
+def test_dropped_it_counts_as_what_it_cost_and_not_at_its_worst(
+    tmp_path: Path, dropped: str
+) -> None:
+    async def f(h: Alone, legs: PretendLegs) -> None:
+        def spent() -> float:
+            return h.store.spent(f"{START:%Y-%m-%d}")
+
+        h.claude.remarks = [NOT_SURE]
+        slow = dropped == "too slow"
+        h.claude.remarks_take = PATIENCE + 2 if slow else 1.5
+        await called_and_sent_on(h, legs)
+        await asyncio.sleep(5)  # what's warmed by that
+        before = spent()
+        tries(legs)
+        await h.until(lambda: h.claude.remarked)
+        checked = len(h.claude.checked)
+        assert spent() - before > 0.02  # for as long as nobody knows
+        if dropped == "checking":
+            await h.until(lambda: len(h.claude.checked) > checked)
+        if not slow:
+            h.senses.sleeps()
+            await h.called()
+        else:
+            await asyncio.sleep(PATIENCE + 1)
+            assert spent() - before > 0.02  # he has given it up, and it's still asked
+        await asyncio.sleep(5)
+        assert since(h) == [] and 0.0005 < spent() - before < 0.01
+
+    searches(tmp_path, f)
+
+
+def test_if_he_stops_meanwhile_it_counts_at_its_worst(tmp_path: Path) -> None:
+    async def f(h: Alone, legs: PretendLegs) -> None:
+        h.claude.remarks = [NOT_SURE]
+        before = h.store.spent(f"{START:%Y-%m-%d}")
+        tries(legs)
+        await h.until(lambda: h.claude.remarked)
+        await h.mind.close()
+        await asyncio.sleep(5)
+        assert h.store.spent(f"{START:%Y-%m-%d}") - before > 0.02
 
     searches(tmp_path, f)
 

@@ -179,7 +179,7 @@ class HisWheels:
             return {}
         self._told, self.due = True, ""
         about = self.about
-        self.no_way.told(self.no_way.news)
+        self.no_way.told()
         return about
 
     @property

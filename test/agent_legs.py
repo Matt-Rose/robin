@@ -15,7 +15,7 @@ class PretendLegs:
     def __init__(self, places: Sequence[str] = PLACES) -> None:
         self.each = [*places]
         self.why: Why | None = None  # he can't go anywhere
-        self.takes = TAKES
+        self.looks, self.takes = LOOKS, TAKES
         self.to = ""
         self.asked: list[str] = []
         self._tell: Callable[[Going], None] = lambda _: None
@@ -48,11 +48,14 @@ class PretendLegs:
         self._trip, self.to = None, ""
 
     async def _goes(self, place: str) -> None:
-        await asyncio.sleep(LOOKS)
+        await asyncio.sleep(self.looks)
         self._tell(Going(place, False, None))
         await asyncio.sleep(self.takes)
-        self.to = ""
-        self._tell(Going(place, True, None))
+        self.arrives()
+
+    def arrives(self) -> None:
+        to, self.to = self.to, ""
+        self._tell(Going(to, True, None))
 
     def goes_on(self, search: Search | None = None) -> None:
         """One more on the same trip: like the first, or he's looking for a way."""

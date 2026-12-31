@@ -531,6 +531,25 @@ def test_if_claude_cant_be_reached_he_leaves_the_others(tmp_path: Path) -> None:
     _tried(tmp_path, f)
 
 
+def test_if_they_go_on_the_look_at_the_half_is_no_other_that_he_waits_for(
+    tmp_path: Path,
+) -> None:
+    """It has been stopped, and may not be over yet when the one at all of it begins."""
+
+    async def f(w: World) -> None:
+        w.hears("i was")
+        await asyncio.sleep(0)
+        [half] = w.worry.still_out(w.turn)
+        half.cancel()
+        w.worry.goes_back()
+        w.worry.hears(w.turn, by=asyncio.get_running_loop().time() + SOON)
+        w.worry.looks_at("i was at school", again=True)
+        await w.sees(NO)
+        assert half.cancelled() and w.worry.nobody_is_in_trouble()
+
+    _tried(tmp_path, f)
+
+
 def test_which_looks_are_still_going_on(tmp_path: Path) -> None:
     async def f(w: World) -> None:
         for _ in range(2):

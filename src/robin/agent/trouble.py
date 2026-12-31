@@ -353,9 +353,9 @@ class HisWorry:
         assert self._conversation is not None
         if not again:
             self._store.looking(this.turn)
-        this.earlier = {
-            n: t for t, (c, n) in self._out.items() if c == self._conversation
-        }
+        # The one at the half of this has been stopped, and may not be over yet.
+        out = [(n, t) for t, (c, n) in self._out.items() if c == self._conversation]
+        this.earlier = {n: t for n, t in out if n != this.turn}
         this.look = self._begin(self._conversation, this.turn, words)
         self._looks.append(this.look)
 
