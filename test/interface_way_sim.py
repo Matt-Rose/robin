@@ -6,18 +6,22 @@ import math
 import random
 import socket
 import time
+from collections import deque
 from collections.abc import Callable
 from dataclasses import dataclass
+from itertools import pairwise
 from pathlib import Path
 
 from body_sim import World
 from interface_home import BEGIN, DOOR, chair, home
-from room import Leg
+from room import Leg, Step
 from safety_sim import Robot
 
-from robin.body.shape import LIDAR
+from robin.body.shape import BUMPER, HALF_WIDTH, LIDAR, OUTLINE
 from robin.body.wire import Allow, Eye, Eyes, Gyro, Slice, Wheels
 from robin.interface.way import Odometry, OnTheMap, Place, Scan, Turns
+
+type Spot = tuple[float, float]
 
 FASTEST = 0.25  # m/s
 GLANCE = 8.0  # s of standing still before he looks to each side
@@ -40,6 +44,7 @@ class Hard:
 EASY = Hard()
 ORDINARY = Hard(0.05, 0.03, 1.0, 0.01, 30, 0.3)  # what order 65 asks for
 NASTY = Hard(0.10, 0.06, 3.0, 0.02, 60, 0.6)  # at 110 ms he no longer moves at all
+STALLS = Hard(0.05, 0.03, 1.0, 0.01, 30, 0.9, 17)  # measured. After 1 s he hangs up
 RUGS = (  # mm: x from, to, y from, to
     (300, 2700, 1200, 2700),  # the living room
     (2600, 5000, -400, 400),  # along the hall
@@ -200,6 +205,8 @@ class Way(Hardly):
                     self.on_map.told(Place(at, x, y, heading))
                 case {"ready": _} | {"tries": _}:
                     pass  # this one reads the manager's log
+                case {"way": _} | {"no way": _} | {"doing": _}:
+                    pass
                 case {"done": how}:
                     self.done = how
                 case what:
@@ -284,6 +291,132 @@ class Surprises:
             Leg(new + ahead, self.SIDE - 80, 60, 0, 900),
             Leg(new - ahead, self.SIDE + 80, 60, 0, 900),
         )
+
+
+class Runners:
+    """People who don't watch out for him, by seed. One runs past, one steps out in
+    front of him from the side, and one runs up to him and stops right there. They never
+    walk into him, so whatever touches, he did it."""
+
+    RUNS, STEPS_OUT = 2500.0, 1200.0  # mm/s
+    EVERY = 20  # ms
+    # mm that they leave between themselves and him, and as they run past
+    ROOM, PASSING = 250.0, 110.0
+
+    def __init__(self, way: Hardly, seed: int) -> None:
+        self._way, self._r = way, random.Random(seed)
+        self._room = way.w.lidar.room
+        self._ms = way.w.ms
+        self._next = self._ms + 5000
+        self._at: Spot | None = None
+        self._path: deque[tuple[Spot, float]] = deque()  # where to, and how fast
+        self._stands = 0.0  # ms still
+        self._from: Spot = (0, 0)
+        self._waits = 0.0  # ms in front of him
+        self._room_left = self.ROOM
+        self._turned = False  # back, because he was in their way
+        self.came: dict[str, int] = dict.fromkeys(("past", "out", "up"), 0)
+
+    @property
+    def where(self) -> str:
+        return "nobody" if self._at is None else "somebody"
+
+    def step(self) -> None:
+        now = self._way.w.ms
+        if (gone := now - self._ms) < self.EVERY:
+            return
+        self._ms = now
+        if self._at is None:
+            if now >= self._next:
+                self._comes()
+            return
+        if self._stands > 0:
+            self._stands -= gone
+            return
+        if not self._path:
+            self._room.take("somebody")
+            self._at = None
+            self._next = now + self._r.uniform(10_000, 60_000)
+            return
+        (x, y), speed = self._path[0]
+        far = math.dist(self._at, (x, y))
+        share = min(1.0, speed * gone / 1000 / max(far, 1e-9))
+        new = (
+            self._at[0] + share * (x - self._at[0]),
+            self._at[1] + share * (y - self._at[1]),
+        )
+        nearer = self._off(new) < self._off(self._at)
+        if nearer and self._off(new) < self._room_left:
+            # He has come on meanwhile, so here they stop, and turn back. If even that
+            # leads past him they're gone after a while, or they'd stand there for ever.
+            self._path = deque([] if self._turned else [(self._from, speed)])
+            self._turned = True
+            self._stands = self._r.uniform(1000, 6000)
+            return
+        self._at = new
+        if share == 1:
+            self._path.popleft()
+            if self._path:
+                self._stands = self._waits
+        self._put(new)
+
+    def _put(self, at: Spot) -> None:
+        self._room.put("somebody", Leg(*at, 90, 0, 1100))
+
+    def _comes(self) -> None:
+        r, (x, y, heading) = self._r, self._way.w.pose()
+        c, s = math.cos(heading), math.sin(heading)
+
+        def there(ahead: float, left: float) -> Spot:
+            return x + ahead * c - left * s, y + ahead * s + left * c
+
+        for _ in range(20):
+            kind, side = r.choice([*self.came]), r.choice((-1, 1))
+            stop = BUMPER + self.ROOM + 90 + r.uniform(20, 250)
+            match kind:
+                case "past":
+                    beside, way = side * r.uniform(450, 800), r.choice((-1, 1))
+                    far = r.uniform(800, 1800), r.uniform(800, 1800)
+                    path = [there(-far[0] * way, beside), there(far[1] * way, beside)]
+                    speed = self.RUNS
+                case "out":
+                    from_side = side * r.choice((1300, 900, 480, 380))
+                    path = [there(stop, from_side), there(stop, 0)]
+                    path.append(path[r.choice((0, 0, 1))])
+                    speed = self.STEPS_OUT
+                case _:
+                    path = [there(2600, side * 200), there(stop, 0)]
+                    path.append(path[0])
+                    speed = self.RUNS
+            if all(self._free(*two) for two in pairwise(path)):
+                self.came[kind] += 1
+                self._room_left = self.PASSING if kind == "past" else self.ROOM
+                self._from = self._at = path[0]
+                self._turned = False
+                self._path = deque((to, speed) for to in path[1:])
+                self._waits = r.uniform(1000, 8000)
+                self._put(path[0])
+                return
+        self._next = self._ms + 1000
+
+    def _free(self, a: Spot, b: Spot) -> bool:
+        """Can somebody walk there?"""
+        n = max(1, math.ceil(math.dist(a, b) / 50))
+        for i in range(n + 1):
+            x, y = a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n
+            if any(p.off(x, y) < 95 for p in self._room if not isinstance(p, Step)):
+                return False
+        return self._off(a) > self.PASSING
+
+    def _off(self, at: Spot) -> float:
+        """mm from him to their leg, as if he was a box."""
+        x, y, heading = self._way.w.pose()
+        dx, dy = at[0] - x, at[1] - y
+        ahead = dx * math.cos(heading) + dy * math.sin(heading)
+        left = dy * math.cos(heading) - dx * math.sin(heading)
+        back = max(b for b, _ in OUTLINE)
+        out = max(ahead - BUMPER, -back - ahead, 0), max(abs(left) - HALF_WIDTH, 0)
+        return math.hypot(*out) - 90
 
 
 class Pace:

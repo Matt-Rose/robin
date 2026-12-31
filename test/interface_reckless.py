@@ -25,7 +25,16 @@ from itertools import count
 from typing import Any
 
 import numpy as np
-from interface_home import chair, crosses, ends, home, low_table, on_legs, thin_table
+from interface_home import (
+    chair,
+    crosses,
+    ends,
+    home,
+    low_table,
+    on_legs,
+    thin_table,
+    with_a_head,
+)
 from room import CEILING, Leg, Piece, Step, Upright, box
 
 from robin.body.shape import BUMPER, OUTLINE
@@ -71,8 +80,9 @@ class Found:
 def furniture(name: str, x: float, y: float, turned: bool) -> list[Piece]:
     match name:
         case "bed":
-            wide, deep = (2000, 1500) if turned else (1500, 2000)
-            return on_legs(x, y, wide, deep, 250, 550)
+            if turned:  # with a board at one end, down to the floor
+                return with_a_head(x, y, 1 if x > 3500 else -1)
+            return on_legs(x, y, 1500, 2000, 250, 550)
         case "low_table":
             return low_table(x, y, *((600, 1040) if turned else (1040, 600)))
         case "thin_table":

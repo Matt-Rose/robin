@@ -45,10 +45,17 @@ def chair(x: float, y: float) -> list[Piece]:
 
 
 def on_legs(
-    x: float, y: float, wide: float, deep: float, bottom: float, top: float
+    x: float,
+    y: float,
+    wide: float,
+    deep: float,
+    bottom: float,
+    top: float,
+    out: float = 20,
 ) -> list[Piece]:
-    """The lidar looks under it, and he doesn't fit: a low table, or a bed."""
-    half, side = wide / 2 - 20, deep / 2 - 20
+    """The lidar looks under it, and he doesn't fit: a low table, or a bed. `out`: how
+    far it sticks out past the middle of its legs."""
+    half, side = wide / 2 - out, deep / 2 - out
     legs = [
         Leg(x + i * half, y + j * side, 20, 0, bottom) for i in (-1, 1) for j in (-1, 1)
     ]
@@ -66,6 +73,18 @@ def thin_table(x: float, y: float, wide: float = 700, deep: float = 700) -> list
 
 def open_bed(x: float, y: float) -> list[Piece]:
     return on_legs(x, y, 2000, 1500, 250, 550)
+
+
+def on_one_leg(
+    x: float, y: float, wide: float, deep: float, bottom: float, top: float
+) -> list[Piece]:
+    return [Leg(x, y, 45, 0, bottom), *box(x, y, wide, deep, bottom, top)]
+
+
+def with_a_head(x: float, y: float, end: int, out: float = 20) -> list[Piece]:
+    """A bed, with a board down to the floor at that end of it."""
+    board = box(x + end * 980, y, 40, 1500, 0, 900)
+    return [*on_legs(x, y, 2000, 1500, 250, 550, out), *board]
 
 
 def home(door: float = DOOR) -> Room:
@@ -132,8 +151,10 @@ ROOMS = {  # mm: x from, to, y from, to
 class Moves:
     """Furniture that comes, goes and stands somewhere else, by seed."""
 
-    def __init__(self, room: Room, seed: int) -> None:
+    def __init__(self, room: Room, seed: int, odd: bool = False) -> None:
+        """`odd`: tables and beds of other shapes as well, in the same places."""
         self._room, self._r = room, random.Random(seed)
+        self._shapes = random.Random(seed) if odd else None
 
     def some(self, x: float, y: float) -> list[str]:
         """Between two trips. He's at x, y. Says what's new."""
@@ -159,17 +180,34 @@ class Moves:
             turned = r.random() < 0.5
             match name:
                 case "bed":
-                    new = open_bed(*at)
+                    new = self._bed(*at)
                 case "low_table":
-                    new = low_table(*at, *((600, 1040) if turned else (1040, 600)))
+                    size = (600, 1040) if turned else (1040, 600)
+                    new = self._table(*at, *size, 370, 400)
                 case "thin_table":
-                    new = thin_table(*at)
+                    new = self._table(*at, 700, 700, 435, 450)
                 case _:
                     new = chair(*at)
             if self._fits(new, x, y):
                 self._room.put(name, *new)
                 return True
         return False
+
+    def _table(self, *how: float) -> list[Piece]:
+        x, y, wide, deep, bottom, top = how
+        if (r := self._shapes) is None:
+            return on_legs(x, y, wide, deep, bottom, top)
+        if r.random() < 0.25:
+            return on_one_leg(x, y, wide, deep, bottom, top)
+        return on_legs(x, y, wide, deep, bottom, top, r.uniform(20, 200))
+
+    def _bed(self, x: float, y: float) -> list[Piece]:
+        if (r := self._shapes) is None:
+            return open_bed(x, y)
+        out = r.uniform(20, 200)
+        if r.random() < 0.6:
+            return with_a_head(x, y, r.choice((-1, 1)), out)
+        return on_legs(x, y, 2000, 1500, 250, 550, out)
 
     def _fits(self, new: list[Piece], x: float, y: float) -> bool:
         xs, ys = ends(new)

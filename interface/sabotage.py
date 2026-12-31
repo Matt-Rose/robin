@@ -351,6 +351,54 @@ SABOTAGE: list[Rule] = [
         "JUST, LATELY = 1.5,",
     ),
     (
+        "worst: a table's top ends at its legs",
+        WORST,
+        "BRIM = 0.20",
+        "BRIM = 0.02",
+    ),
+    (
+        "worst: a top sticks out beside a gap that he has seen open",
+        WORST,
+        "if e in self._between and self._is(e, p.at) is not Is.OPEN:",
+        "if True:",
+    ),
+    (
+        "worst: a top may be where he stands",
+        WORST,
+        "out = min(BRIM, beside - STANDS)",
+        "out = BRIM",
+    ),
+    (
+        "worst: a top sticks out though he has seen that it doesn't",
+        WORST,
+        "if self._is(_cell(*at), p.at) is not Is.OPEN:",
+        "if True:",
+    ),
+    (
+        "worst: the finder doesn't know that a table has a top",
+        WORST,
+        "        if not self.close:\n",
+        "        if False:\n",
+    ),
+    (
+        "worst: the finder has him in a table",
+        WORST,
+        "if foot in shut and not under(p, *at, LEFT):",
+        "if foot in shut:",
+    ),
+    (
+        "worst: the way may never lead along a table",
+        LEGS,
+        "                    self._worst.close = n >= TIGHT\n",
+        "",
+    ),
+    (
+        "worst: the way may lead along a table at once",
+        LEGS,
+        "self._worst.close = n >= TIGHT",
+        "self._worst.close = True",
+    ),
+    (
         "search: nobody hears of it",
         LEGS,
         "            if changed:\n",
@@ -1605,8 +1653,8 @@ SABOTAGE: list[Rule] = [
     (
         "worst: beside him a thing is in the middle of its square",
         WORST,
-        "[*_with_top(between), *seen] or",
-        "[*_with_top(between)] or",
+        "[*between, *seen] or",
+        "[*between] or",
     ),
     (
         "worst: shut lasts for ever",
@@ -1688,13 +1736,13 @@ SABOTAGE: list[Rule] = [
     (
         "he never looks for where he really is",
         LEGS,
-        "found = next(filter(None, (self._plan.near(scan, p) for p in some)), None)",
+        "found = next(filter(None, tried), None)",
         "found = None",
     ),
     (
         "he believes the best place nearby, though it doesn't fit",
         WAY,
-        "return found if self.knows(scan, found) else None",
+        "return found if self.knows(scan, found, own) else None",
         "return found",
     ),
     (
@@ -1710,6 +1758,12 @@ SABOTAGE: list[Rule] = [
         "(NEAR if facing else 0)",
     ),
     (
+        "worst: he stares at what was never shut",
+        WORST,
+        "elif cell not in shut:  #",
+        "elif cell in brim:  #",
+    ),
+    (
         "worst: he stares at what he can't see there",
         WORST,
         "BLIND = 0.41",
@@ -1718,7 +1772,7 @@ SABOTAGE: list[Rule] = [
     (
         "worst: a line between legs that he stands on holds him fast",
         WORST,
-        "if any(_astride(p, c) for c in line):\n                # So",
+        "if any(_astride(p, c) or c in stands for c in line):\n                # So",
         "if False:\n                # So",
     ),
     (
@@ -1766,8 +1820,8 @@ SABOTAGE: list[Rule] = [
     (
         "worst: he learns the same thing over and over",
         WORST,
-        "c not in self._closed and self._is(c, at)",
-        "self._is(c, at)",
+        "if not brim and c not in self._closed:",
+        "if not brim:",
     ),
     (
         "worst: a glimpse through it is enough",
@@ -1849,6 +1903,12 @@ SABOTAGE: list[Rule] = [
         "if p else None",
     ),
     (
+        "worst: what's only remembered is where he looks",
+        WORST,
+        "        if not held or clear >= HOLDS:\n",
+        "        if not held:\n",
+    ),
+    (
         "worst: he looks the wrong way",
         LEGS,
         "math.copysign(TURNS, off)",
@@ -1857,8 +1917,8 @@ SABOTAGE: list[Rule] = [
     (
         "he only looks for himself where the finder thinks",
         LEGS,
-        "ideas = self._on_map, self._before, trip.stood",
-        "ideas = self._on_map, self._before",
+        "ideas = self._own, self._on_map",
+        "ideas = (self._on_map,)",
     ),
     (
         "nothing guards his sides and tail",
@@ -1885,10 +1945,53 @@ SABOTAGE: list[Rule] = [
         "return Why.LOST if took > SEARCH else None",
     ),
     (
-        "a new finder isn't told where he is",
+        "his own reckoning is only from where a trip began",
         LEGS,
-        "self._before, self._on_map = self._on_map, OnTheMap(self._odometry)",
-        "self._before = self._on_map",
+        "                self._own = self._closer\n",
+        "                pass\n",
+    ),
+    (
+        "he forgets where he is when he's lost",
+        LEGS,
+        "        if p := self._own.place(self._odometry.newest):\n",
+        "        p = self._own.place(self._odometry.newest)\n"
+        "        if p and why is not Why.LOST:\n",
+    ),
+    (
+        "a bed beside him makes him lost",
+        LEGS,
+        "fits = self._plan.knows(scan, place, own)",
+        "fits = self._plan.knows(scan, place)",
+    ),
+    (
+        "beside a bed he can't find himself",
+        WAY,
+        "if self.knows(scan, found, own) else None",
+        "if self.knows(scan, found) else None",
+    ),
+    (
+        "less has to fit wherever he thinks he is",
+        WAY,
+        "math.hypot(place.x - own.x, place.y - own.y) < NEARBY[0]",
+        "place.x < math.inf",
+    ),
+    (
+        "less has to fit whichever way he thinks he looks",
+        WAY,
+        "abs(math.remainder(place.heading - own.heading, math.tau)) < NEARBY[1]",
+        "own.at < math.inf",
+    ),
+    (
+        "beside a bed nothing has to fit",
+        WAY,
+        "            and fits >= SOME\n",
+        "",
+    ),
+    (
+        "he may see through walls",
+        WAY,
+        "            and self.beyond(scan, place) <= BEYOND\n",
+        "",
     ),
     (
         "ROS 2 with the library that goes deaf",
@@ -1908,12 +2011,6 @@ SABOTAGE: list[Rule] = [
         NAVIGATOR,
         'holds.bind(("127.0.0.1", HELD + its))',
         "pass",
-    ),
-    (
-        "worst: a table ends at its legs",
-        WORST,
-        "[*_with_top(between), *seen] or",
-        "[*between, *seen] or",
     ),
     (
         "worst: what was taken away in front of him stays shut",
@@ -1948,8 +2045,8 @@ SABOTAGE: list[Rule] = [
     (
         "worst: one look counts twice",
         WORST,
-        "in {**self._between, **self._known}:",
-        "in [*self._between, *self._known]:",
+        "in {*self._between, *self._known, *brim}:",
+        "in [*self._between, *self._known, *brim]:",
     ),
     (
         "legs: he never steps back to look",
@@ -2077,6 +2174,60 @@ SABOTAGE: list[Rule] = [
         WORST,
         "-1 if near > 0 else 1",
         "-1",
+    ),
+    (
+        "worst: a top on one leg ends where he has seen it end",
+        WORST,
+        "for foot, round_it in self._goes_on(p).items():",
+        "for foot, round_it in dict[Cell, set[Cell]]().items():",
+    ),
+    (
+        "worst: he can never see where a top on one leg ends",
+        WORST,
+        "            brim |= round_it - self._all()",
+        "            pass",
+    ),
+    (
+        "worst: a top on two legs goes on for ever",
+        WORST,
+        "for x, y in sorted(near - held_up):",
+        "for x, y in sorted(near):",
+    ),
+    (
+        "worst: a top on one leg reaches in under him",
+        WORST,
+        "if not under(p, *at, STANDS):",
+        "if True:",
+    ),
+    (
+        "worst: a corner of his in a table's edge says nothing",
+        WORST,
+        "_astride(p, c) or c in stands for c in line",
+        "_astride(p, c) for c in line",
+    ),
+    (
+        "worst: one moment in a table's edge is enough",
+        WORST,
+        "if scan.at - since > INTO[1]",
+        "if scan.at - since >= 0",
+    ),
+    (
+        "legs: a table's top beside the place keeps him from it",
+        LEGS,
+        "elif there and self._worst.doubts and not self._worst.close:",
+        "elif False:",
+    ),
+    (
+        "legs: as near as he gets, he asks for ever",
+        LEGS,
+        "elif there and self._worst.doubts and not self._worst.close:",
+        "elif there and self._worst.doubts:",
+    ),
+    (
+        "sides: he remembers what was only guessed",
+        SIDES,
+        "        old = self._by_lidar\n",
+        "        old = self.seen\n",
     ),
     (
         "legs: he gives up while he's still finding out",
@@ -2221,7 +2372,7 @@ SABOTAGE: list[Rule] = [
         "here = _clear(self.seen, now)",
         "now = Place(self._at, 1.0, 2.0, 0.6)\n        here = _clear(self.seen, now)",
     ),
-    ("he's never lost", WAY, "self.fits(scan, place) >= KNOWS", "True"),
+    ("he's never lost", WAY, "fits >= KNOWS or (", "True or ("),
     (
         "seeing nothing means that he's lost",
         WAY,

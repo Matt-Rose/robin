@@ -7,15 +7,18 @@ from itertools import pairwise
 
 import pytest
 
-from robin.body.shape import BUMPER, HALF_WIDTH
+from robin.body.shape import BUMPER, HALF_WIDTH, OUTLINE
 from robin.body.wire import InFront
 from robin.interface.sides import Sides
 from robin.interface.way import BEAMS, Place, Plan, Scan, eye
 from robin.interface.worst import (
     BACK,
     BACK_AGAIN,
+    BRIM,
     CELL,
+    INTO,
     LASTS,
+    LEFT,
     NEAR,
     OPENS,
     OVER,
@@ -102,7 +105,29 @@ class Looks:
 
 
 def test_between_two_legs_its_shut() -> None:
-    assert Looks().ahead == pytest.approx(1.5, abs=0.05)
+    looks = Looks()
+    looks.worst.close = True
+    looks.turns()
+    assert looks.ahead == pytest.approx(1.5, abs=0.05)
+
+
+def test_and_as_far_out_as_a_top_may_stick() -> None:
+    """The finder's way led right round the corner of a table, where his sides won't
+    go, and he stood there until he gave up."""
+    looks = Looks()
+    assert looks.ahead == pytest.approx(1.5 - BRIM, abs=0.05)
+    looks.x = 0.6
+    looks.sees(0.9, up=OPENS, down=OPENS)  # the edge is right where the legs are
+    assert looks.ahead == pytest.approx(0.9, abs=0.06)
+
+
+def test_but_never_so_near_that_the_finder_has_him_in_it() -> None:
+    looks = Looks([(-0.5, 0.4, 0.02), (0.5, 0.4, 0.02)])
+    x0, y0 = eye(looks.place)
+    for i, r in enumerate(looks.last.far):
+        a = i * math.tau / BEAMS - math.pi
+        x, y = x0 + (r or 0) * math.cos(a), y0 + (r or 0) * math.sin(a)
+        assert not under(looks.place, x, y, LEFT - 0.01)
 
 
 def test_a_reading_missing_here_and_there_changes_nothing() -> None:
@@ -112,7 +137,7 @@ def test_a_reading_missing_here_and_there_changes_nothing() -> None:
         whole = scan(looks.place, LEGS)
         far = [None if j % 3 == i % 3 else r for j, r in enumerate(whole.far)]
         looks.last = looks.worst.cut(Scan(looks.at, tuple(far)), looks.place)
-    assert looks.ahead == pytest.approx(1.5, abs=0.05)
+    assert looks.ahead == pytest.approx(1.5 - BRIM, abs=0.05)
 
 
 @pytest.mark.parametrize(
@@ -215,6 +240,20 @@ def test_nothing_hangs_between_two_legs_that_he_stands_between() -> None:
     looks.x = 0  # and it stays so
     looks.turns()
     assert looks.ahead > 2
+
+
+def test_nor_if_only_a_corner_of_his_stands_on_the_line() -> None:
+    """A table can't be where he is. But for a moment his reckoning may be out."""
+    back, side = (x / 1000 for x in OUTLINE[-1])  # his tail
+    x, y = 0.028 - back, side - 0.028
+    looks = Looks([(x + t, y + t, 0.02) for t in (-0.15, 0.45)])
+
+    def edge() -> bool:
+        return bool(looks.worst._edges)  # pyright: ignore[reportPrivateUsage]
+
+    assert edge()
+    looks.turns(round(10 * INTO[1]) + 1)
+    assert not edge()
 
 
 def test_a_leg_counts_once_it_has_stood_there() -> None:
@@ -329,7 +368,10 @@ def test_nor_is_there_anything_where_he_stands_himself() -> None:
     looks.at, looks.x = looks.at + SEEN * 0.2, 1.5
     looks.turns()
     beside = looks.worst.beside(looks.place)
-    assert beside and all(abs(left - 0.4) < 0.07 for _, left in beside)
+    assert beside and not any(under(Place(0, 0, 0, 0), *at, 0) for at in beside)
+    # No edge runs from leg to leg through him. So what he saw is no part of one, and
+    # its top may go on in any direction, not only along that line.
+    assert max(abs(ahead) for ahead, _ in beside) > BRIM / 2
 
 
 def test_open_wears_off() -> None:
@@ -413,8 +455,9 @@ def test_beside_him_a_thing_is_where_he_saw_it() -> None:
     for _ in range(SEEN):
         looks.at += 0.1
         looks.sees(thing=0.62)
+    looks.sees(0.62, up=OPENS, down=OPENS)
     ahead = [x for x, left in looks.worst.beside(looks.place) if abs(left) < 0.02]
-    assert ahead and all(abs(x - 0.62) < 0.006 for x in ahead)
+    assert min(ahead) == pytest.approx(0.62, abs=0.006)
 
 
 def test_a_thing_counts_for_more_than_any_number_of_open_looks() -> None:
@@ -438,6 +481,7 @@ def test_any_sense_may_shut_a_way_though_there_are_no_legs() -> None:
     for _ in range(SEEN):
         assert looks.ahead > 2
         looks.sees(0.8)
+    looks.sees(0.8, up=OPENS, down=OPENS)
     assert looks.ahead == pytest.approx(0.8, abs=0.06)
     assert not looks.worst.doubts  # there's nothing to look at again
 
@@ -446,6 +490,21 @@ def test_somebody_who_walks_by_leaves_nothing_behind() -> None:
     looks = Looks([])
     for i in range(9):
         looks.sees(0.4 + 0.07 * i)
+    assert looks.ahead > 2
+
+
+def test_nor_does_somebody_who_stands_in_front_of_him_for_a_while() -> None:
+    """A depth sensor saw their leg just before the lidar did, and only once. Then they
+    hid that spot from him for so long that he took it for shut, on the whole trip."""
+    looks = Looks([])
+    looks.sees(0.5, up=1, down=0)
+    looks.things = [(0.5, 0.0, 0.09)]
+    looks.turns()
+    hidden_from(looks)
+    looks.x -= BACK - 0.05  # as he does to look again
+    hidden_from(looks)
+    looks.x, looks.things = 0.0, []
+    looks.turns()
     assert looks.ahead > 2
 
 
@@ -460,14 +519,18 @@ def test_what_the_lidar_sees_too_or_is_far_off_adds_nothing(far: float) -> None:
     assert looks.last.far == before
 
 
+def hidden_from(looks: Looks, n: int = STARES) -> None:
+    for _ in range(n):
+        looks.at += 0.066
+        columns = (Column(None, None),) * 8
+        looks.worst.looks(InFront(looks.at, True, columns), looks.place)
+    looks.turns()
+
+
 def stares(looks: Looks, n: int = STARES) -> None:
     """And it doesn't come open. The floor is too dark for the sensor, say."""
-    column = Column(None, None)
-    for _ in range(n):
-        assert looks.worst.doubts
-        looks.at += 0.066
-        looks.worst.looks(InFront(looks.at, True, (column,) * 8), looks.place)
-    looks.turns()
+    assert looks.worst.doubts
+    hidden_from(looks, n)
 
 
 def is_shut(looks: Looks) -> bool:
@@ -594,6 +657,8 @@ def test_a_table_is_drawn_where_it_ends_and_not_where_his_square_does(
     """Two of them 600 mm apart leave him room, but not if each is drawn too wide."""
     looks = Looks([(1.5, 0.3 + shift, 0.012), (1.5, 1.2, 0.02)])
     assert looks.worst.doubts
+    looks.worst.close = True
+    looks.turns()
     x0, _ = eye(looks.place)
     ends: list[float] = []
     for i, r in enumerate(looks.last.far):
@@ -610,6 +675,16 @@ def refuse(looks: Looks, clear: float, seconds: float = REFUSED + 0.1) -> None:
         looks.worst.held(True, clear, looks.place)
     looks.worst.held(False, 4, looks.place)
     looks.turns()
+
+
+def test_what_it_only_remembers_isnt_where_he_looks() -> None:
+    """Somebody stood right beside him, and has gone. It holds him until he backs off,
+    and says how far he sees now, which is right across the room. In the hall of the
+    invented home, that shut the way at its far end for the rest of the trip."""
+    looks = Looks([])
+    for _ in range(2):
+        refuse(looks, 1.2)
+    assert looks.ahead > 2
 
 
 def test_where_the_safety_controller_wont_go_is_shut() -> None:
@@ -798,9 +873,9 @@ def beside_a_bed(things: list[Round], y: float = 2.0, drawn: bool = True) -> flo
 
 def test_two_legs_in_front_of_a_wall_may_be_a_bed() -> None:
     """Its head has a board and no legs, or they're too close to the wall to see."""
-    assert beside_a_bed(FOOT) == pytest.approx(1.0, abs=0.06)
+    assert beside_a_bed(FOOT) == pytest.approx(1.0 - BRIM, abs=0.06)
     seen = [*FOOT, (2.5, WALL - 0.05, 0.02)]  # but only the one on its far side
-    assert beside_a_bed(seen) == pytest.approx(1.0, abs=0.06)
+    assert beside_a_bed(seen) == pytest.approx(1.0 - BRIM, abs=0.06)
 
 
 @pytest.mark.parametrize(
@@ -844,7 +919,7 @@ def test_three_corners_make_a_fourth_until_he_has_looked_there() -> None:
 
     def edge() -> bool:
         there = worst.beside(Place(100, 0.5, 0.9, 0))
-        return any(abs(x - 0.5) < 0.07 and abs(y) < 0.3 for x, y in there)
+        return any(abs(x - 0.5) < 0.04 and abs(y) < 0.1 for x, y in there)
 
     for things, known in (
         ([*three, hides], True),
@@ -867,12 +942,12 @@ def test_a_leg_between_other_things_is_one_too() -> None:
     for beams in 1.6, 1.8, 2.0, 2.2, 2.4:
         a = leg + beams * math.tau / BEAMS + 0.02 / 1.6 + math.asin(0.1 / 0.9)
         near = x0 + 0.9 * math.cos(a), y0 + 0.9 * math.sin(a), 0.1
-        assert Looks([*LEGS, near]).ahead == pytest.approx(1.5, abs=0.06)
+        assert Looks([*LEGS, near]).ahead == pytest.approx(1.5 - BRIM, abs=0.06)
 
 
-def test_pipes_along_a_wall_cost_him_a_few_cm() -> None:
+def test_pipes_along_a_wall_are_a_table_too() -> None:
     pipes = [(WALL - 0.05, y, 0.02) for y in (-0.5, 0.5)]
-    assert Looks(pipes).ahead == pytest.approx(WALL - 0.05, abs=0.03)
+    assert Looks(pipes).ahead == pytest.approx(WALL - 0.05 - BRIM, abs=0.03)
 
 
 def test_a_wall_beside_one_leg_never_says_that_there_is_no_edge() -> None:
@@ -894,7 +969,7 @@ def test_a_wall_beside_one_leg_never_says_that_there_is_no_edge() -> None:
 def test_nor_that_there_is_no_bed() -> None:
     """Only from a leg at a wall that's on the map does no bed go on to one."""
     box = [(2.4 + i / 100, 1.0, 0.02) for i in range(45)]
-    assert beside_a_bed([*FOOT, *box]) == pytest.approx(1.0, abs=0.06)
+    assert beside_a_bed([*FOOT, *box]) == pytest.approx(1.0 - BRIM, abs=0.06)
 
 
 CHAIR = 0.21  # m from its middle to each side of its seat
@@ -910,6 +985,13 @@ def test_no_corner_of_his_gets_in_between_the_legs_of_a_chair(
     assert passes(math.radians(degrees), off, False, edge=CHAIR) > 0
 
 
+def test_there_is_a_seat_though_he_sees_only_two_of_its_legs() -> None:
+    d = CHAIR - 0.02
+    looks = Looks([(0.5, -d, 0.018), (0.5, d, 0.018)])
+    beside = looks.worst.beside(looks.place)
+    assert any(abs(ahead - 0.5) < 0.05 and abs(left) < 0.1 for ahead, left in beside)
+
+
 def test_nobody_has_to_look_between_the_legs_of_a_chair() -> None:
     d = CHAIR - 0.02
     looks = Looks([(1.5 + x, y, 0.018) for x in (-d, d) for y in (-d, d)])
@@ -923,8 +1005,101 @@ def test_his_sides_are_told_what_he_dares_to_go_near() -> None:
     beside = looks.worst.beside(looks.place)
     assert len(beside) > 10
     assert all(
-        abs(left - 0.6) < OVER + 0.03 and abs(ahead) < 0.55 for ahead, left in beside
+        -BRIM < left - 0.6 + 0.01 and left - 0.6 < OVER + 0.03 for _, left in beside
     )
+    assert all(abs(ahead) < 0.5 + BRIM + 0.01 for ahead, _ in beside)
+
+
+def may(looks: Looks, speed: float = 0.0, turn: float = 0.0) -> float:
+    """What his sides let him do of it, once they've heard of the table."""
+    looks.turns()
+    p, sides = looks.place, Sides()
+    sides.sees(scan(p, looks.things), p, looks.worst.beside(p))
+    return sides.room(p, speed, turn)
+
+
+NEXT_TO_IT: list[Round] = [(0.32, 0.3, 0.02), (0.32, -0.3, 0.02)]
+
+
+def test_beside_a_table_he_doesnt_swing_a_corner_in_under_its_top() -> None:
+    """It stuck out 165 mm past the legs, and his lidar only sees those. He turned on
+    the spot, and only stopped because he pushed on it."""
+    looks = Looks(NEXT_TO_IT)
+    assert may(looks, turn=0.4) < 1 > may(looks, turn=-0.4)
+    assert may(looks, speed=-0.1) == 1
+
+
+def test_unless_he_has_seen_that_no_top_sticks_out() -> None:
+    looks = Looks(NEXT_TO_IT)
+    looks.x = -0.6
+    p = looks.place
+    looks.sees(up=OPENS, down=OPENS)
+    assert not any(abs(left) < 0.3 for _, left in looks.worst.beside(p))
+    looks.x = 0.0
+    assert may(looks, turn=0.4) == 1
+
+
+def test_or_how_far_the_one_that_is_there_sticks_out() -> None:
+    looks = Looks(NEXT_TO_IT)
+    looks.x = -0.6
+    looks.sees(0.92, up=OPENS, down=OPENS)
+    looks.x = 0.0
+    assert may(looks, turn=0.4) == 1
+
+
+@pytest.mark.parametrize("off", [0.07, 0.1, 0.3])
+def test_he_may_go_straight_along_a_table(off: float) -> None:
+    """There's no top where he stands, so its edge is no nearer farther on."""
+    side = HALF_WIDTH / 1000 + off
+    looks = Looks([(-0.6, side, 0.02), (0.6, side, 0.02)])
+    assert may(looks, speed=0.2) == may(looks, speed=-0.1) == 1
+    assert may(looks, turn=0.4) == (off == 0.3)
+
+
+def on_one_leg() -> Looks:
+    """He has seen some of its edge, right ahead of him, and turned away."""
+    looks = Looks([(1.2, 0, 0.045)])
+    top = Column(Spot(500, 0, 400), None)
+    for _ in range(SEEN + 1):
+        looks.at += 0.2
+        for upper in True, False:
+            looks.worst.looks(InFront(looks.at, upper, (top,)), looks.place)
+    looks.turns()
+    return looks
+
+
+def test_a_top_on_one_leg_goes_on_until_he_has_seen_its_end() -> None:
+    """Nothing else says where it ends. He has touched one with a corner, just beside
+    what he'd seen of it."""
+    looks = on_one_leg()
+    left = [y for x, y in looks.worst.beside(looks.place) if abs(x - 0.5) < 0.03]
+    assert max(left) == pytest.approx(BRIM, abs=CELL)
+    assert min(left) == pytest.approx(-BRIM, abs=CELL)
+    assert looks.ahead == pytest.approx(0.5 - BRIM, abs=CELL)
+
+
+def test_he_sees_its_end_by_looking_past_it() -> None:
+    looks = on_one_leg()
+    for a, thing in ((0.0, 0.5), (0.3, None), (-0.3, None)):
+        c, s = math.cos(a), math.sin(a)
+        far = thing or 1.0
+        spot = Spot(round(1000 * far * c), round(1000 * far * s), 400)
+        open_ = Spot(round(120 * c), round(120 * s), 0), spot
+        column = Column(spot if thing else None, open_)
+        for _ in range(OPENS):
+            looks.at += 0.03
+            for upper in True, False:
+                looks.worst.looks(InFront(looks.at, upper, (column,)), looks.place)
+    beside = looks.worst.beside(looks.place)
+    assert not [y for x, y in beside if abs(x - 0.5) < 0.03 and 0.12 < abs(y) < 0.18]
+
+
+def test_but_not_what_two_legs_hold_up() -> None:
+    """How far that sticks out he knows by its legs."""
+    looks = Looks(NEXT_TO_IT)
+    looks.x = -0.6
+    looks.sees(0.92, up=OPENS, down=OPENS)
+    assert not looks.worst._goes_on(looks.place)  # pyright: ignore[reportPrivateUsage]
 
 
 def test_what_he_only_drives_along_stays_doubtful() -> None:
@@ -937,7 +1112,8 @@ def test_what_he_only_drives_along_stays_doubtful() -> None:
 
 def test_a_corner_of_his_doesnt_fit_between_two_of_those_spots() -> None:
     looks = Looks([(-0.5, 0.6, 0.02), (0.5, 0.6, 0.02)])
-    along = sorted(x for x, _ in looks.worst.beside(looks.place))
+    beside = looks.worst.beside(looks.place)
+    along = sorted(x for x, left in beside if abs(left - 0.6) < 0.02)
     assert max(b - a for a, b in pairwise(along)) <= CELL / 2 + 0.001
 
 
@@ -950,4 +1126,4 @@ def test_nor_are_they_held_by_what_he_has_seen_open() -> None:
             looks.worst.looks(InFront(looks.at, upper, middle), looks.place)
     looks.turns()
     beside = [abs(left) for _, left in looks.worst.beside(looks.place)]
-    assert beside and 0.05 - OVER < min(beside) < 0.3
+    assert beside and 0.05 < min(beside) < 0.3

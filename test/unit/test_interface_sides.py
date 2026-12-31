@@ -198,11 +198,21 @@ def test_he_remembers_what_a_strut_hides() -> None:
 
 
 def test_but_not_where_he_stands_himself() -> None:
-    """Some edge of a table was guessed at there. It held him where he was for 30 s."""
+    """Whatever it was, it's gone."""
     sides = Sides()
-    near = [(BUMPER / 1000 - i / 100, 0.0) for i in range(5, 15)]
+    now, later = Place(10, 0, 0, 0), Place(10.1, 0.1, 0, 0)
+    sides.sees(scan(now, [beside(BUMPER / 1000 + 0.04, 0, now)]), now)
+    sides.sees(Scan(later.at, (None,) * BEAMS), later)
+    assert sides.room(later, 0.1, 0) == 1
+
+
+def test_nor_what_was_only_guessed() -> None:
+    """How far a table's top sticks out is guessed anew each time, from where he stands.
+    The guesses from where he stood before hemmed him in for 30 s."""
+    sides = Sides()
     now, later = Place(10, 0, 0, 0), Place(10.1, 0, 0, 0)
-    sides.sees(Scan(now.at, (None,) * BEAMS), now, near)
+    sides.sees(Scan(now.at, (None,) * BEAMS), now, [(BUMPER / 1000 + 0.02, 0.0)])
+    assert sides.room(now, 0.1, 0) == 0
     sides.sees(Scan(later.at, (None,) * BEAMS), later)
     assert sides.room(later, 0.1, 0) == 1
 

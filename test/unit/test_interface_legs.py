@@ -20,6 +20,7 @@ from robin.interface.legs import (
     LOST,
     SEARCH,
     STARTS,
+    TIGHT,
     TRIES,
     WEDGED,
     WRIGGLES,
@@ -452,6 +453,30 @@ def test_somebody_close_by_hides_a_little() -> None:
     assert w.ended() is None
 
 
+def test_a_bed_beside_him_that_isnt_on_the_map_doesnt_make_him_lost() -> None:
+    w = Walk()
+    w.set_off()
+    w.body.hidden = 0.4
+    assert w.ended() is None
+
+
+def test_he_doesnt_forget_where_he_is_when_nothing_fits() -> None:
+    """His wheels still say how he has moved. From where the trip began, he'd never
+    find himself again."""
+    w = Walk()
+    assert w.floor and (began := w.floor.stands)
+    w.set_off()
+    w.run(4)
+    w.body.hidden = 0.9
+    assert w.ended(LOST + 2) is Why.LOST
+    assert w.floor and (s := w.floor.stands)
+    assert math.hypot(s.x - w.body.x, s.y - w.body.y) < 0.1
+    assert math.hypot(s.x - began.x, s.y - began.y) > 0.6
+    w.body.hidden = 0
+    w.legs.go("the window")
+    assert w.ended() is None
+
+
 def test_where_he_is_is_kept_for_the_next_time() -> None:
     w = Walk()
     w.set_off()
@@ -560,6 +585,22 @@ def test_if_theres_no_other_way_he_goes_and_looks(tries: int) -> None:
     assert doubted()
 
 
+def test_only_much_later_may_the_way_lead_right_along_a_table() -> None:
+    w = Walk()
+    w.set_off()
+    b = w.body
+    c, s = math.cos(b.heading), math.sin(b.heading)
+    b.legs = [(b.x + 0.8 * c - y * s, b.y + 0.8 * s + y * c) for y in (-0.4, 0.4)]
+    ahead = list[float]()
+    for tries in TIGHT - 1, TIGHT:
+        w.run(0.4)
+        w.finder.news.append({"tries": tries})
+        w.run(0.2)
+        far = cast(list[list[float]], told(w, "cut")[-1])[1]
+        ahead.append(far[len(far) // 2])
+    assert ahead[1] - ahead[0] > 0.05  # though he has come nearer meanwhile
+
+
 @pytest.mark.parametrize("learns", [False, True])
 def test_if_he_was_still_finding_out_the_finder_is_asked_once_more(
     learns: bool,
@@ -578,6 +619,28 @@ def test_if_he_was_still_finding_out_the_finder_is_asked_once_more(
     w.finder.asks, w.finder.gives_up = None, True
     assert w.ended(5) is Why.IN_THE_WAY
     assert len(told(w, "goal")) == 1 + learns
+
+
+@pytest.mark.parametrize("table", [False, True])
+def test_the_top_of_a_table_beside_the_place_doesnt_keep_him_from_it(
+    table: bool,
+) -> None:
+    """The finder led him as near as it may, and said that he's there. He was 35 cm
+    off, and took that for no way."""
+    w = Walk()
+    w.set_off()
+    b = w.body
+    if table:
+        c, s = math.cos(b.heading), math.sin(b.heading)
+        b.legs = [(b.x + 0.8 * c - y * s, b.y + 0.8 * s + y * c) for y in (-0.4, 0.4)]
+    w.run(0.4)
+    w.finder.news.append({"done": "there"})
+    w.run(0.2)
+    assert len(told(w, "goal")) == 1 + table
+    assert w.legs.going is table
+    if table:
+        w.finder.news.append({"done": "there"})  # and that was as near as he gets
+        assert w.ended(1) is Why.IN_THE_WAY
 
 
 def searches(w: Walk) -> list[Search | None]:

@@ -264,6 +264,50 @@ def test_somebody_beside_him_doesnt_make_him_lost() -> None:
     assert room().knows(Scan(0, tuple(far)), really)
 
 
+def beside_a_bed(share: float) -> tuple[Place, Scan]:
+    """It has moved since the map was made, and covers so much of what he sees."""
+    really = Place(0, 1.2, 1, 0.4)
+    far = list(seen_from(really).far)
+    n = round(share * BEAMS)
+    far[100 : 100 + n] = [0.5] * n
+    return really, Scan(0, tuple(far))
+
+
+def test_less_has_to_fit_where_his_wheels_have_him_too() -> None:
+    really, scan = beside_a_bed(0.4)
+    assert not room().knows(scan, really)
+    assert room().knows(scan, really, Place(0, 1.3, 1.1, 0.5))
+    assert not room().knows(scan, really, Place(0, 1.6, 1, 0.4))
+    assert not room().knows(scan, really, Place(0, 1.2, 1, 0.7))
+    turned = really.heading + math.tau  # a heading goes on counting
+    assert room().knows(scan, really, Place(0, 1.2, 1, turned))
+
+
+def test_but_half_of_it_has_to() -> None:
+    really, scan = beside_a_bed(0.6)
+    assert not room().knows(scan, really, really)
+
+
+def test_and_nobody_sees_through_a_wall() -> None:
+    """A wall that's nearer than it should be may be a bed. One that's farther off
+    says that he's somewhere else."""
+    really = Place(0, 1.2, 1, 0.4)
+    far = [
+        r and r + 0.4 * (i < BEAMS // 6) for i, r in enumerate(seen_from(really).far)
+    ]
+    scan = Scan(0, tuple(far))
+    assert room().fits(scan, really) > 0.8
+    assert not room().knows(scan, really, really)
+
+
+def test_beside_a_bed_he_finds_himself_by_his_wheels() -> None:
+    really, scan = beside_a_bed(0.4)
+    own = Place(0, 1.3, 0.9, 0.5)
+    assert room().near(scan, own) is None
+    found = room().near(scan, own, own)
+    assert found and math.hypot(found.x - really.x, found.y - really.y) < 0.05
+
+
 def test_what_he_doesnt_see_says_nothing() -> None:
     really = Place(0, 1.2, 1, 0.4)
     far = list(seen_from(really).far)

@@ -79,6 +79,7 @@ KEEPS = 600.0  # s that the finder runs on without a trip
 # Steps that ROS 2 has taken without a way, before he looks at what's doubted. A wait
 # is one, and looking afresh after it two more. So it's after the first wait
 TRIES = 2
+TIGHT = 5  # and then the way may lead right along a table
 BUTTON = "stop button"  # in Wheels.because
 PUSHING = "pushing"  # the same
 HOLDS = {"obstacle", "remembered"}  # in Wheels.limits
@@ -134,9 +135,6 @@ class _Trip:
     learnt: int = 0  # Worst.learnt, as the finder got the goal
     again: bool = False  # it has given up once, and got the goal again
     looking: Looking = field(default_factory=Looking)  # for a way
-    # From where he last knew that he stood, by his own reckoning alone. While he looks
-    # for himself the finder's idea may wander off, and he has only turned round.
-    stood: OnTheMap | None = field(default=None, repr=False)
 
 
 class HisLegs(Legs):
@@ -166,7 +164,8 @@ class HisLegs(Legs):
         self._turns = Turns(self._odometry)
         self._on_map = OnTheMap(self._odometry)  # as the finder has it
         self._closer: OnTheMap | None = None  # the same, by the lidar's last turn
-        self._before: OnTheMap | None = None  # by the finder before this one
+        # By his wheels, since he last was sure, or since somebody showed him.
+        self._own = OnTheMap(self._odometry)
         self._wheels: Wheels | None = None
         self._came = -math.inf
         self._scan: Scan | None = None
@@ -228,15 +227,15 @@ class HisLegs(Legs):
         self._floor = floor
         if self._stands != floor.stands:
             # Somebody has shown him on the plan since. That counts for more.
-            self._stands, known, self._before = floor.stands, None, None
+            self._stands, known = floor.stands, None
+            self._own = OnTheMap(self._odometry)
+            if s := self._stands:
+                self._own.told(Place(self._odometry.newest, s.x, s.y, s.heading))
             self._on_map, self._closer = OnTheMap(self._odometry), None
             self._worst = Worst(self._plan)
         self._worst.begin(self._odometry.newest)
         self._sides.begin()
-        self._trip = trip = _Trip(place, floor.places[place], now, knows=known)
-        if s := self._stands:
-            trip.stood = OnTheMap(self._odometry)
-            trip.stood.told(Place(self._odometry.newest, s.x, s.y, s.heading))
+        self._trip = _Trip(place, floor.places[place], now, knows=known)
         self._moved, self._stuck = now, 0.0
         self._until = -math.inf
         return None
@@ -371,8 +370,7 @@ class HisLegs(Legs):
         """A new finder."""
         self._close()
         # It doesn't know where he is, so he has to find himself again and tell it.
-        self._before, self._on_map = self._on_map, OnTheMap(self._odometry)
-        self._closer = None
+        self._on_map, self._closer = OnTheMap(self._odometry), None
         if self._trip:
             self._trip.knows, self._trip.told = None, -math.inf
             self._trip.sent = False
@@ -404,6 +402,7 @@ class HisLegs(Legs):
             case {"tries": n} if self._trip and self._trip.sent:
                 if n >= TRIES and self._worst.doubts:
                     self._worst.dares = True
+                    self._worst.close = n >= TIGHT
             case {"no way": _} if self._trip and self._trip.sent:
                 self._trip.looking.no_way(now)
             case {"way": way} if self._trip and self._trip.sent:
@@ -424,6 +423,10 @@ class HisLegs(Legs):
         p, (x, y) = self._place, trip.goal
         if p and math.hypot(p.x - x, p.y - y) < CLOSE:
             self._end(None)
+        elif there and self._worst.doubts and not self._worst.close:
+            # As near as it may lead him, because of where a table's top may be.
+            self._worst.dares = self._worst.close = True
+            self._tell(goal=list(trip.goal))
         elif (
             not there
             and self._worst.dares
@@ -473,6 +476,8 @@ class HisLegs(Legs):
             self._look_at(scan, now)
             sure = self._sure(now)
             found = self._look_closer(scan) if sure else self._where(scan.at)
+            if sure and self._closer and self._trip and self._trip.fits:
+                self._own = self._closer
             then = self._odometry.place(scan.at)
             if found and then:
                 self._tell(fix=[scan.at, *lies(found, then)])
@@ -503,7 +508,8 @@ class HisLegs(Legs):
         self._scan, trip = scan, self._trip
         if trip is None:
             return
-        fits = self._plan.knows(scan, self._on_map.place(scan.at))
+        place, own = self._on_map.place(scan.at), self._own.place(scan.at)
+        fits = self._plan.knows(scan, place, own)
         trip.fits = trip.fits + 1 if fits else 0
         if trip.fits and trip.knows is not None:
             trip.knows = now
@@ -625,15 +631,17 @@ class HisLegs(Legs):
         lost = trip.knows is None or now - trip.knows > DOUBT
         if not lost or since < BETTER or scan is None:
             return
-        ideas = self._on_map, self._before, trip.stood
-        some = [p for m in ideas if m and (p := m.place(scan.at))]
+        ideas = self._own, self._on_map
+        some = [p for m in ideas if (p := m.place(scan.at))]
         if not some:
             return
-        found = next(filter(None, (self._plan.near(scan, p) for p in some)), None)
+        own = self._own.place(scan.at)
+        tried = (self._plan.near(scan, p, own) for p in some)
+        found = next(filter(None, tried), None)
         if found:
             sure = 0.05
         elif trip.knows is None and since >= AGAIN:
-            found, sure = some[-1], 0.3
+            found, sure = some[0], 0.3
         else:
             return
         trip.told = now
@@ -706,16 +714,15 @@ class HisLegs(Legs):
         self._tell(cancel=True)
         if why in (Why.BROKEN, Why.CUT_OFF) and not self._ready:
             self._close()  # and the next trip has a new one
-        sure = trip.knows is not None and now - trip.knows <= DOUBT
-        if sure and (p := self._place):
+        if p := self._own.place(self._odometry.newest):
+            # Even if he isn't sure any more: his wheels say how he has moved since.
             self._stands = Stands(p.x, p.y, p.heading)
             try:
                 self._keep(self._stands)
             except Exception as e:  # he only has to be shown again where he is
                 self._crashed(e)
-        elif why is Why.LOST:
-            # What he believed was wrong.
-            self._before = None
+        if why is Why.LOST:
+            # What the finder believed may be wrong.
             self._on_map, self._closer = OnTheMap(self._odometry), None
             self._worst = Worst(self._plan)
         self._went(Going(trip.place, why is None, why))

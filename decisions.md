@@ -923,3 +923,15 @@ The owner's wish, 29 Dec 2026: "we should assume worst cases" for furniture. How
 - **Accepted: he may get himself shut in beside a bed.** If he has driven in so close that any move might touch it, he stays until it's moved or somebody pushes him. It's safe, and was seen in one of the last 60 sets of furniture.
 - **All this holds for a lidar that's about 5 mm out.** From 10 mm he sees legs along bare walls, and the maker only promises 30 at most. So it's measured on the real one first (order 84). Rejected: making the rules coarser now. Then they'd miss real legs beside walls.
 - **Accepted: a table on one leg isn't doubtful from afar.** He finds out when he's near it, by the depth sensors or the safety controller.
+
+## 65. A table's top may be wherever he hasn't seen that it isn't
+
+31 Dec 2026, order 89. This takes back two things that 64 accepted: that a top sticks out 40 mm and no more, and that a table on one leg isn't doubted.
+
+- **Tops are taken to stick out 200 mm past two legs** (*guess*), until his depth sensors have seen that spot empty. With 40 mm he touched three tables in 95 trips, up to 30 mm deep. Each time he turned beside one, and a front corner swung in under its top. **Accepted:** one that sticks out farther he may touch, and stops when he feels it.
+- **A straight edge, and where he stands there's no top.** Rejected: shutting everything within 200 mm of a table. Right beside one he couldn't move at all.
+- **A top that no two legs hold up goes on from whatever he has seen of it.** He touched one on one leg just beside the part that he'd seen. Rejected: doubting everything round any single leg, because it may be a lamp.
+- **ROS 2 plans by it too, until it has long found no way.** With only his sides going by it, it led him round a table's corner so close that they refused, over and over.
+- **On the map, half of what he sees may be enough, if his wheels have him there too.** A moved bed hid the rest, and he said that he was lost. Rejected: asking for less everywhere, because rooms look alike.
+- **He arrives a little less often than 19 times in 20, and that's enough** (94%, in 121 trips where there was a way). The owner, 31 Dec 2026: it's close to good enough, even with the occasional bump into furniture that has moved. That's for furniture, and not for people.
+- **Not built: remembering all the free space that he has seen, and where he has driven,** before anything there was doubted. It would spare him some second looks. No failure so far was put down to it.

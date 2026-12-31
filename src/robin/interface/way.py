@@ -22,6 +22,10 @@ BEAMS = 500  # in a scan. The lidar takes that many in a turn
 GAP = 0.1  # s between two of the gyro's. Over a longer one it may have started afresh
 FITS = 0.05  # m. What he sees may be this far from what's on the map, or twice that
 KNOWS = 0.87  # the share of what he sees that fits, when he's where he thinks he is
+SOME = 0.5  # of it is enough, with furniture beside him, where his wheels have him too,
+NEARBY = 0.3, 0.2  # which is within so many m and radians,
+BEYOND = 0.08  # if no more than this share of it lies on the far side of a wall
+PAST = 0.15  # m behind it, or it may be the wall itself
 AROUND = (-1, 0, 1)
 LARGE = 0.25  # m. A table's leg is less, on the map too
 ROUND = 0.5, 0.35  # m and radians to each side that he looks for a better place
@@ -271,6 +275,9 @@ class Plan:
         self._near = np.zeros(size, bool)
         for i, j in cells - self._low:
             self._near[i - 1 : i + 2, j - 1 : j + 2] = True
+        self._walls = np.zeros(size, bool)
+        for i, j in self._solid:
+            self._walls[i - self._low[0], j - self._low[1]] = True
         self._soft = _Soft(marks)
 
     @staticmethod
@@ -291,13 +298,41 @@ class Plan:
         i, j = self._cell(x, y)
         return any((i + a, j + b) in self._solid for a in AROUND for b in AROUND)
 
-    def knows(self, scan: Scan | None, place: Place | None) -> bool:
+    def knows(
+        self, scan: Scan | None, place: Place | None, own: Place | None = None
+    ) -> bool:
         """Is he where he thinks he is? Tried 90 times with a wrong idea of it: at 0.88
         or more he was at most 110 mm out, and from 190 mm out it was 0.85 or less.
-        Somebody close by covers a lot, so once isn't enough to call him lost."""
+        Somebody close by covers a lot, so once isn't enough to call him lost.
+
+        A bed in a new place covers a lot too, and for good. `own` is where his wheels
+        have him, since he last knew. There, less has to fit, but he can't see through
+        walls. Tried 2,880 times among moved furniture, with his wheels up to 0.25 m
+        out: `near` found him 2,860 times instead of 2,756, and was never wrong."""
         if scan is None or place is None:
             return False
-        return self.fits(scan, place) >= KNOWS
+        fits = self.fits(scan, place)
+        return fits >= KNOWS or (
+            own is not None
+            and fits >= SOME
+            and math.hypot(place.x - own.x, place.y - own.y) < NEARBY[0]
+            and abs(math.remainder(place.heading - own.heading, math.tau)) < NEARBY[1]
+            and self.beyond(scan, place) <= BEYOND
+        )
+
+    def beyond(self, scan: Scan, place: Place) -> float:
+        """The share of what he sees that he'd see through a wall, if he's there."""
+        far, bearing = _seen(scan)
+        if not len(far):
+            return 0.0
+        x, y = eye(place)
+        a = place.heading + bearing[:, None]
+        along = np.arange(0.1, far.max(), 0.8 * FITS)
+        wide, high = self._walls.shape
+        i = np.rint((x + along * np.cos(a)) / FITS).astype(int) - self._low[0]
+        j = np.rint((y + along * np.sin(a)) / FITS).astype(int) - self._low[1]
+        walls = self._walls[i.clip(0, wide - 1), j.clip(0, high - 1)]
+        return float((walls & (along < far[:, None] - PAST)).any(1).mean())
 
     def fits(self, scan: Scan, place: Place) -> float:
         """The share of what he sees that's on the map, if he's there. People and moved
@@ -318,7 +353,7 @@ class Plan:
             y + ahead * s + left * c + far * np.sin(a),
         ).mean(1)
 
-    def near(self, scan: Scan, place: Place) -> Place | None:
+    def near(self, scan: Scan, place: Place, own: Place | None = None) -> Place | None:
         """Where he really is, if that's within ROUND of there. With furniture in new
         places close by, ROS 2 can stay 10 cm out, and never notice.
 
@@ -342,7 +377,7 @@ class Plan:
             best = tried[fit >= fit.max() - 0.005].mean(0)
         x, y, heading = (float(v) for v in best)
         found = Place(scan.at, x, y, heading)
-        return found if self.knows(scan, found) else None
+        return found if self.knows(scan, found, own) else None
 
     def closer(self, scan: Scan, place: Place) -> Place:
         """The same place more exactly, if he's within 0.1 m of it. For what he

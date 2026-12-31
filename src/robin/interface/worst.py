@@ -69,7 +69,13 @@ TURNING = max(math.hypot(*x) for x in ((BUMPER, HALF_WIDTH), *OUTLINE)) / 1000
 BLIND = 0.41  # m. Nearer, the upper sensor sees nothing, so nothing can come open
 THROUGH = 0.3  # m of a line between two legs, all of it open, in one piece
 WIDE = 2 * HALF_WIDTH / 1000  # m. Through less than that he never fits
-OVER = 0.04  # m that a table's top may stick out past the middle of its legs (guess)
+OVER = 0.04  # m that a chair's seat may stick out past the middle of its legs (guess)
+LEFT = 0.10  # m from him, or ROS 2 would think that he's in it, and give up
+BRIM = 0.20  # m that a table's top may, wherever nobody has looked (guess)
+STANDS = 0.021  # m that he still has left then. A hair more than MARGIN in sides.py,
+# or he couldn't go along it
+INTO = 0.015, 3.0  # m and s. A line from leg to leg that's so far inside him for so
+# long is no table's edge. For a moment his reckoning may be out by as much
 CLOSE = 1.0  # m from his middle. His sides are told of whatever is nearer
 HOLDS = 0.45  # m ahead of his bumper that the safety controller remembers things for
 STOOD = 0.05, 0.1  # m and radians. If he moved less, it's still the same thing
@@ -80,6 +86,15 @@ TOOK = 0.03  # s that a picture is older than its time (guess)
 type Cell = tuple[int, int]
 type Point = tuple[float, float]
 type Edge = tuple[Point, Point, float]  # from, to, and since when both legs are there
+
+
+_FAR = math.ceil(BRIM / CELL)
+ROUND_IT = [
+    (i, j)
+    for i in range(-_FAR, _FAR + 1)
+    for j in range(-_FAR, _FAR + 1)
+    if 0 < math.hypot(i, j) * CELL <= BRIM + 1e-9
+]
 
 
 class Is(Enum):
@@ -120,6 +135,7 @@ class Worst:
     def __init__(self, plan: Plan | None = None) -> None:
         self._plan = plan or Plan([])
         self.dares = False
+        self.close = False  # may the finder's way lead where a table's top may be?
         self._since = 0.0  # what was shut before that is only doubted
         self._known: dict[Cell, _Known] = {}
         # Two legs, as of the last turn of the lidar: where exactly that line runs.
@@ -128,6 +144,8 @@ class Worst:
         self._closed: set[Cell] = set()  # of a line of which he has seen the rest
         self._clear: list[Point] = []  # no leg stands there: he has seen past it
         self._seats: list[Point] = []  # between legs that he never fits through
+        self._into: dict[Cell, float] = {}  # since when he stands on such a line
+        self._edges: list[Edge] = []  # of a table, unless he has looked through there
         self._legs: list[_Leg] = []
         self._lost: list[_Leg] = []  # lately
         self._scan: tuple[Scan, Place] | None = None
@@ -141,6 +159,7 @@ class Worst:
 
     def begin(self, at: float) -> None:
         """A new trip. It has to look again at whatever was shut on the last."""
+        self.close = False
         self.dares, self._since, self._from = False, at, None
         self._clear = []
         for k in self._known.values():
@@ -159,13 +178,16 @@ class Worst:
             self._hit(self._at(cell), p.at, line)
             self._at(cell).legs = self._close_by(*line[0])
         c, s = math.cos(p.heading), math.sin(p.heading)
-        for cell in {**self._between, **self._known}:  # each once
+        brim, shut = self._brim(p), self._all()
+        for cell in {*self._between, *self._known, *brim}:
             x, y = cell[0] * CELL - p.x, cell[1] * CELL - p.y
             ahead, left = x * c + y * s, y * c - x * s
             if cell in hit or not 0 < ahead < 1.1:
                 continue
             if any(o.open and within(*o.open, ahead, left) for o in seen.columns):
-                self._open(cell, p.at, seen.upper)
+                self._open(cell, p.at, seen.upper, cell in brim)
+            elif cell not in shut:  # one look at somebody's leg is no reason to stare
+                pass
             elif seen.upper and BLIND < math.hypot(ahead, left) < NEAR:
                 self._stare(cell, p, math.atan2(left, ahead))
 
@@ -173,7 +195,9 @@ class Worst:
         """Is he asked to go on, and doesn't, for something `clear` m ahead of his
         bumper? What he remembers there may be out of sight by now."""
         self._taken_away(clear, p)
-        if not held:
+        if not held or clear >= HOLDS:
+            # Farther off it holds him at nothing: what it remembers is beside him then,
+            # and it doesn't say where. ROS 2 backs off, and then it's gone.
             self._held, self._counted = None, False
             return
         self._held = p.at if self._held is None else self._held
@@ -217,7 +241,7 @@ class Worst:
         """What the lidar saw from there, but no farther than whatever is shut."""
         self._scan = scan, p
         self._look_for_legs(scan, p)
-        self._between, self._came, self._closed = {}, {}, set()
+        self._between, self._came, self._closed, self._edges = {}, {}, set(), []
         seats, edges = ([_edge(*g) for g in self._pairs(far)] for far in (SEAT, LEGS))
         for edge in [*self._to_walls(p), *self._to_fourth(scan, p)]:
             (seats if math.dist(*edge[:2]) <= SEAT[1] else edges).append(edge)
@@ -232,8 +256,15 @@ class Worst:
             for c in line:
                 self._came[c] = max(since, self._came.get(c, since))
         self._closed = self._gaps([(a, b) for a, b, _ in edges], p)
-        for line, _ in lines:
-            if any(_astride(p, c) for c in line):
+        self._into = {
+            c: self._into.get(c, scan.at)
+            for line, _ in lines
+            for c, points in line.items()
+            if any(under(p, *at, -INTO[0]) for at in points)
+        }
+        stands = {c for c, since in self._into.items() if scan.at - since > INTO[1]}
+        for edge, (line, _) in zip(edges, lines, strict=True):
+            if any(_astride(p, c) or c in stands for c in line):
                 # So no table's edge goes from the one leg to the other.
                 for c in line:
                     if self._is(c, p.at) is Is.DOUBTED:
@@ -242,22 +273,49 @@ class Worst:
             for c, at in line.items():
                 if not through or c in self._closed:
                     self._between[c] = at
+            if not through or not self._closed.isdisjoint(line):
+                self._edges.append(edge)
         far, (x0, y0), n = list(scan.far), eye(p), len(scan.far)
-        for c in self._shut(p):
+
+        def ends(x: float, y: float, wide: float) -> None:
+            d = math.hypot(x - x0, y - y0)
+            if d < CELL:
+                return
+            half = math.atan2(wide, d) / math.tau * n
+            middle = _beam(math.atan2(y - y0, x - x0) - p.heading, n)
+            for i in range(math.ceil(middle - half), math.floor(middle + half) + 1):
+                was = far[i % n]
+                if was is None or d < was:
+                    far[i % n] = d
+
+        shut = [*self._shut(p)]
+        for c in shut:
             line = self._between.get(c) or self._at(c).line
             wide = EDGE if line else 0.6 * CELL
             for at in line or ((c[0] * CELL, c[1] * CELL),):
-                x, y = at[0] - x0, at[1] - y0
-                d = math.hypot(x, y)
-                if d < CELL:
-                    continue
-                half = math.atan2(wide, d) / math.tau * n
-                middle = _beam(math.atan2(y, x) - p.heading, n)
-                for i in range(math.ceil(middle - half), math.floor(middle + half) + 1):
-                    was = far[i % n]
-                    if was is None or d < was:
-                        far[i % n] = d
+                ends(*at, wide)
+        if not self.close:
+            for at, foot in self._tops(p):
+                if foot in shut and not under(p, *at, LEFT):
+                    ends(*at, CELL / 2)
         return Scan(scan.at, tuple(far))
+
+    def _tops(self, p: Place) -> Iterator[tuple[Point, Cell]]:
+        """Wherever the top of a table may stick out to, unless he has seen there. And
+        the square between its legs that it sticks out from."""
+        for a, b, _ in self._edges:
+            for at, foot in _top(p, a, b):
+                e = _cell(*foot)
+                if e in self._between and self._is(e, p.at) is not Is.OPEN:
+                    if self._is(_cell(*at), p.at) is not Is.OPEN:
+                        yield at, e
+        shut = self._all()
+        for foot, round_it in self._goes_on(p).items():
+            for c in round_it - shut:
+                if self._is(c, p.at) is not Is.OPEN:
+                    for at in _four(c[0] * CELL, c[1] * CELL):
+                        if not under(p, *at, STANDS):
+                            yield at, foot
 
     def _gaps(self, edges: Iterable[tuple[Point, Point]], p: Place) -> set[Cell]:
         """His depth sensors may miss a thin top in many pictures, and take that part of
@@ -312,16 +370,59 @@ class Worst:
             if self._is(cell, p.at) is Is.OPEN:
                 continue
             between, seen = self._between.get(cell, ()), self._at(cell).line
-            for at in [*_with_top(between), *seen] or _four(x, y):
+            for at in [*between, *seen] or _four(x, y):
                 if under(p, *at, -ROOM):
                     continue
                 dx, dy = at[0] - p.x, at[1] - p.y
+                found.append((dx * c + dy * s, dy * c - dx * s))
+        for (x, y), _ in self._tops(p):
+            if math.hypot(dx := x - p.x, dy := y - p.y) < CLOSE:
                 found.append((dx * c + dy * s, dy * c - dx * s))
         for x, y in self._seats:
             dx, dy = x - p.x, y - p.y
             if math.hypot(dx, dy) < CLOSE and not under(p, x, y, -ROOM):
                 found.append((dx * c + dy * s, dy * c - dx * s))
         return found
+
+    def _goes_on(self, p: Place) -> dict[Cell, set[Cell]]:
+        """Round each part of a top that he has seen, and that no two legs hold up: a
+        table on one leg. He has seen some of its edge, and nothing says how long it
+        is."""
+        near = {
+            c
+            for c in self._all() - self._between.keys()
+            if self._known[c].line
+            and math.hypot(c[0] * CELL - p.x, c[1] * CELL - p.y) < CLOSE + BRIM
+        }
+        if not near:
+            return {}
+        held_up = {(x + i, y + j) for x, y in self._between for i, j in ROUND_IT}
+        held_up |= {
+            (x + i, y + j)
+            for x, y in {_cell(*at) for at in self._seats}
+            for i in range(-2, 3)
+            for j in range(-2, 3)
+        }
+        done: set[Cell] = set()
+        found: dict[Cell, set[Cell]] = {}
+        for x, y in sorted(near - held_up):
+            found[x, y] = {(x + i, y + j) for i, j in ROUND_IT} - done
+            done |= found[x, y]
+        return found
+
+    def _brim(self, p: Place) -> set[Cell]:
+        """Where the top of a table may be, past its legs. If he sees that it isn't,
+        his sides may go there."""
+        near = (
+            (x, y)
+            for x, y in self._between
+            if math.hypot(x * CELL - p.x, y * CELL - p.y) < CLOSE + BRIM
+            and self._is((x, y), p.at) is not Is.OPEN
+        )
+        brim = {(x + i, y + j) for x, y in near for i, j in ROUND_IT}
+        for round_it in self._goes_on(p).values():
+            brim |= round_it - self._all()
+        return brim - {*self._between}
 
     # ---- what's known ----
 
@@ -461,12 +562,13 @@ class Worst:
         if k.things >= SEEN:
             k.shut = at
 
-    def _open(self, c: Cell, at: float, upper: bool) -> None:
+    def _open(self, c: Cell, at: float, upper: bool, brim: bool) -> None:
         k = self._at(c)
         k.up += upper
         k.down += not upper
         if k.up >= OPENS and k.down >= OPENS and k.shut < self._since:
-            self.learnt += c not in self._closed and self._is(c, at) is not Is.OPEN
+            if not brim and c not in self._closed:  # no way was ever shut by a brim
+                self.learnt += self._is(c, at) is not Is.OPEN
             k.opened, k.stared = at, 0
 
     def _stare(self, c: Cell, p: Place, off: float) -> None:
@@ -798,12 +900,48 @@ def _four(x: float, y: float) -> list[Point]:
 
 
 def _with_top(line: Iterable[Point]) -> Iterator[Point]:
-    """A table's edge isn't at its legs. Its top sticks out past them, on every side,
-    and he can't see by how much."""
+    """A chair's seat sticks out past its legs, on every side, and he can't see by how
+    much."""
     for x, y in line:
         for i in (-OVER, 0, OVER):
             for j in (-OVER, 0, OVER):
                 yield x + i, y + j
+
+
+def _top(p: Place, a: Point, b: Point) -> Iterator[tuple[Point, Point]]:
+    """Where a table's top may be, on his side of two of its legs. His lidar can't see
+    it, and his depth sensors only look ahead. But its edge is straight, and where he
+    stands there's no top. So it sticks out no farther than that anywhere. With each
+    point comes the one between the legs that it sticks out from."""
+    far = math.dist(a, b)
+    dx, dy = (b[0] - a[0]) / far, (b[1] - a[1]) / far
+    c, s = math.cos(p.heading), math.sin(p.heading)
+    corners = [(BUMPER, w) for w in (-HALF_WIDTH, HALF_WIDTH)]
+    corners += [(-back, i * side) for back, side in OUTLINE for i in (-1, 1)]
+    along, off = list[float](), list[float]()
+    for ahead, left in corners:
+        x = p.x + (ahead * c - left * s) / 1000 - a[0]
+        y = p.y + (ahead * s + left * c) / 1000 - a[1]
+        along.append(x * dx + y * dy)
+        off.append(y * dx - x * dy)
+    side = 1 if sum(off) > 0 else -1
+    beside = min(side * o for o in off)
+    beyond = max(min(t - far for t in along), min(-t for t in along))
+    out = end = BRIM
+    if beside >= beyond:
+        out = min(BRIM, beside - STANDS)
+    else:
+        end = min(BRIM, beyond - STANDS)
+    if out <= 0 or end <= 0:
+        return
+    n, m = (math.ceil(2 * x / CELL) for x in (far + 2 * end, out))
+    for i in range(n + 1):
+        t = (far + 2 * end) * i / n - end
+        on = min(far, max(0.0, t))
+        foot = a[0] + on * dx, a[1] + on * dy
+        for j in range(1, m + 1):
+            o = side * out * j / m
+            yield (a[0] + t * dx - o * dy, a[1] + t * dy + o * dx), foot
 
 
 def _line(a: Point, b: Point) -> dict[Cell, list[Point]]:

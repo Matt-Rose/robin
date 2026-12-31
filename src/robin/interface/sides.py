@@ -57,6 +57,7 @@ class Sides:
         self._held: list[_Held] = []
         self._at = -math.inf  # of the last scan
         self.seen: Points = np.empty((0, 3))  # x, y, and when it was seen
+        self._by_lidar: Points = self.seen  # that part of it
         # Where he pushed on something, and how he was moving.
         self._met: tuple[Place, float, float] | None = None
 
@@ -67,8 +68,9 @@ class Sides:
 
         One of his struts may hide a chair's leg, and that just while his tail swings
         towards it. So what isn't seen now because he's in the way of it himself is
-        taken to be where it was."""
-        old = self.seen
+        taken to be where it was. Not `more`: that's all there is each time, and what
+        was only guessed from where he stood before would hem him in."""
+        old = self._by_lidar
         x, y = eye(then)
         dx, dy = old[:, 0] - x, old[:, 1] - y
         n = len(scan.far)
@@ -81,9 +83,8 @@ class Sides:
             & (np.hypot(dx, dy) < CLOSE)
             & (scan.at - old[:, 2] < KEEPS)
         )
-        self.seen = np.concatenate(
-            [_points(scan, then), _placed(more, then), old[kept]]
-        )
+        self._by_lidar = np.concatenate([_points(scan, then), old[kept]])
+        self.seen = np.concatenate([self._by_lidar, _placed(more, then)])
         self._at = scan.at
 
     def begin(self) -> None:
