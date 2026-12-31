@@ -18,7 +18,9 @@ HARMLESS = set(
 ONLY = {
     "interface/asked.py": {"robin.body.mac"},
     "agent/claude.py": {"anthropic", "anthropic.types", "httpx2", "logging", "os"},
+    "interface/eyes.py": {"robin.body.gate"},
     "interface/faces_models.py": {"PIL", "onnxruntime"},
+    "interface/glance.py": {"PIL", "cv2"},
     "interface/hearing_models.py": {"onnxruntime", "sherpa_onnx"},
     "interface/legs.py": {"robin.body.shape"},
     "interface/maps.py": {"os", "tempfile"},

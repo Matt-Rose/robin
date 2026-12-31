@@ -21,6 +21,7 @@ from PIL import Image
 
 from robin.interface.faces import Numbers
 
+FOLDER = Path("~/.cache/robin/faces")  # where `pixi run interface-fetch` puts them
 THREADS = 4
 FACE = 0.6  # how sure that it's a face at all
 LONGEST = 1024, 400  # pixels. YuNet misses a face that's too big, so then smaller

@@ -60,8 +60,9 @@ class Clues:
     # last part counts, if they went on. True may also be somebody behind him, because
     # his microphones can't tell that from in front.
     same_place: bool | None = None
-    # All that's there. Empty: he could see that place well, and nobody was there. None:
-    # he can't tell. His eyes don't say yet, so it's always None.
+    # All that he found there. None: nothing, or he can't tell. It's never empty, as he
+    # can't be sure that nobody's there: a child may be too far off to find, behind the
+    # sofa, or turned away. So a screen by itself doesn't mean that nobody is beside it.
     seen: frozenset[Seen] | None = None
     over_him: bool = False  # it began while he was speaking, so it may be his own voice
     # s from his last word until it began. None: he has said nothing since he woke up,

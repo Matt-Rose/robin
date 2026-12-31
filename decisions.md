@@ -1002,3 +1002,14 @@ Order 72. That there are copies in iCloud Drive with no password, and how many, 
 - **Nobody can write to the record while it's copied and counted.** Otherwise a copy that lacks something looks the same as one that something was added after. He may wait for it: a hundredth of a second for a record of 1 MB, which was *measured*, and it grows with the record.
 - **Accepted: nothing follows a record that was moved aside, or a copy that somebody made elsewhere by hand.** They'd be the last chance if the restore was a mistake. Whoever deletes something is told of those that were moved aside.
 - **Not known: whether iCloud has really sent a file.** No program outside Apple's can ask reliably, so a person looks once, on a phone. If the folder is there and iCloud has stopped sending, nobody hears of it.
+
+## 70. What he sees around him is found without Apple's Vision, and he never says that nobody's there
+
+The interface's half of order 41, 31 Dec 2026. The design (order 14) had the Mac's Vision framework find people.
+
+- **YuNet finds faces, which he had already.** It found a face of 24 pixels where Vision needed about 100. Vision was also to find people whose face doesn't show, and in a first try it found none. So there's no new library. **Accepted:** somebody turned away from him isn't seen. That try was with one portrait, so it's worth another look with his own cameras.
+- **He never says that nobody's there.** Too far to find, behind the sofa, turned away, or behind him, where a voice sounds as if it were in front: he can't rule any of it out, and it could make Claude pass over a child.
+- **A face counts as somebody until it has kept still for 30 s.** The design had 10 s and one degree. At 4 m that's 7 cm, and a child on a sofa keeps stiller than that. Now it's a part of the face's own width, about 2 cm.
+- **A screen is known by its cuts,** and not by its frame or its light, because a window and a picture have those too. **Accepted:** it takes about 17 s, and a film without cuts isn't known.
+- **The one thing that the program drops is his own voice,** and only word for word, in time. Whatever's dropped is never looked at for somebody in trouble. **Accepted:** a child who says the same words along with him isn't heard.
+- **Rejected: following the clearest edges to tell that he was moved.** That's the usual way, and somebody who walked past close by looked just the same. Now each part of the picture has a vote.

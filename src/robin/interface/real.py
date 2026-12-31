@@ -14,10 +14,11 @@ from datetime import datetime
 from typing import Any
 
 from robin.between import Called
-from robin.interface import hearing_models, voice_models
+from robin.interface import faces_models, hearing_models, lens, voice_models
+from robin.interface.glance import Looking
 from robin.interface.hearing import Hearing
 from robin.interface.say import Apart
-from robin.interface.senses import Parts
+from robin.interface.senses import Parts, Sight
 from robin.interface.stills import shrink
 from robin.interface.voice import Choice
 
@@ -52,4 +53,17 @@ def real_parts(
         clock=time.monotonic,
         now=lambda: datetime.now().astimezone(),
         crashed=crashed,
+        sight=_sight(),
+    )
+
+
+def _sight() -> Sight | None:
+    """None without its model, and then he only goes by ear."""
+    model = faces_models.FOLDER.expanduser() / "yunet.onnx"
+    if not model.exists():
+        return None
+    return Sight(
+        load=lambda: Looking(faces_models.Finder(model)),
+        apart=thread("sight"),
+        lenses=lambda body: lens.load(lens.FOLDER.expanduser(), body),
     )

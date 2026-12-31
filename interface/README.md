@@ -80,7 +80,7 @@ pixi run fake-mind DIR      # a pretend mind, with the real ears and voice. It s
 - **His hearing or his voice crashes:** it's started again after a second, then after twice as long each time, up to a minute. He looks sleepy meanwhile, whatever else he'd show, and the mind is told. The fixed lines still work without his voice.
 - **A body that never says how a sentence ended holds nothing up:** 3 s after it should have, it counts as unknown.
 
-**Pictures.** A still is taken only when the mind asks, **and only while he's awake because somebody said his name.** So none goes to Claude when he drives by himself. That's `still` in `senses.py`, the only place where a picture crosses, and video is dropped where it arrives. A still is made
+**Pictures.** A still is taken only when the mind asks, **and only while he's awake because somebody said his name.** So none goes to Claude when he drives by himself. That's `still` in `senses.py`, the only place where a picture crosses. His video is looked at on the Mac for who is where ("Was it meant for him?"), and dropped. A still is made
 smaller first, to the 1,568 tokens that every model takes (about 1460 × 820), or up to 4,784 if there's something to read in it. Whatever the camera wrote beside the picture is left out, and nothing is kept.
 
 **His own part of the delay is about 0.9 s,** and Claude's comes between its two halves. Measured on 29 Dec 2026 over 110 made-up sentences, with his real ears and voice, a real encrypted connection and the Pi's real program, on a Mac that four other programs kept busy:
@@ -235,7 +235,7 @@ To try it again: `pixi run interface-face-trial FOLDER --child ID`. The top of `
 
 ## Where a camera looks
 
-Given a place in a picture from either eye, `where.py` says which way that is from his body, and how his head would have to be to look at it. **Nothing uses it yet:** order 57 does, to match a voice to a face, and order 41, to find screens. It never moves his head.
+Given a place in a picture from either eye, `where.py` says which way that is from his body, and how his head would have to be to look at it. `eyes.py` uses it, to tell whether a voice was meant for him, and order 57 will, to match a voice to a face. It never moves his head.
 
 **Each lens is measured once,** because no two are quite alike and the right one is strongly curved. Taken as flat, it would be over 10 degrees out. It takes about ten minutes for each eye, once he has cameras:
 
@@ -337,12 +337,12 @@ sound without speech, at least 10 minutes of it. `src/robin/interface/trials/hea
 
 ## Was it meant for him?
 
-With a television on, or people talking to each other, he ought to keep quiet. Claude decides that, because it's better than a rule at telling "pass the salt" from a question. `turns.py` collects what the Mac can tell, and each `Said` carries it as `clues`. **His ears' part is built (order 41), and his eyes' isn't yet,** so `seen` is always `None`.
+With a television on, or people talking to each other, he ought to keep quiet. Claude decides that, because it's better than a rule at telling "pass the salt" from a question. The Mac collects what it can tell, and each `Said` carries it as `clues`: `turns.py` what he hears, and `eyes.py` what he sees. Nothing reads them until the agent's half is built.
 
 | Clue | What it says | When nobody can tell |
 |---|---|---|
 | `same_place` | It came from within 20 degrees (*guess*) of whoever he's talking to: who called him, and then whoever he last answered. Not a television that he let pass | `None`: no direction, or he has rolled since |
-| `seen` | What's there: somebody, a picture, a screen | `None` |
+| `seen` | All that he finds within 20 degrees (*guess*) of there: somebody, a picture, a screen | `None`: nothing found, no direction, or his lens was never measured |
 | `over_him` | It began while he was speaking | |
 | `since` | Seconds since his last word | `None`: he has said nothing since he woke up, or it began over him |
 
@@ -351,6 +351,19 @@ With a television on, or people talking to each other, he ought to keep quiet. C
 - **One thing is dropped here: his own voice.** What's dropped is never looked at for trouble, so the rule is strict. Every word has to be his, in that order, at the time when he said it to within 0.7 s (*guess*), and at least three of them. One word more and the mind gets all of it, with `over_him`. **If he says "tell somebody if you're hurt" and a child says "I'm hurt", it arrives.**
 - **Never dropped:** a sentence that `at_once` acts on, one that he was stopped in, and anything while that rule is broken.
 - **Accepted: somebody who says the same words along with him, in time, isn't heard,** as when a child joins in with a rhyme. If they say anything of their own, all of it arrives.
+
+**What he sees.** Four times a second, while he's awake because somebody said his name, a picture of his video is looked at on the Mac and dropped. `glance.py` finds the faces, without comparing them with anybody's, and what changed since the last one. `eyes.py` turns that into directions, by his lens and his head, and `around.py` follows it. It takes about 30 ms a picture.
+
+- **He never says that nobody's there.** A child across the room can be too small to find, behind the sofa or turned away, and a voice behind him sounds like one in front.
+- **A picture is a face that hasn't moved for 30 s** (*guess*), by 15% of its width, about 2 cm. A still face seemed to move by 1.5% in good light and by 10% in very poor light. Until then it counts as somebody, and once it has moved it always does: he'd better answer a painting once than ignore a person.
+- **A screen is known by its cuts:** a whole rectangle changes at once, three times in 30 s in the same place. In made-up scenes a television was known in 20 runs of 20, half of them within 17 s, and people who walk about, a swinging arm and a lamp never passed for one. **A film without cuts isn't known, and nor is one in its first half minute.** Then its faces count as people, and Claude has only the words and the direction to go by.
+- **Faces on a screen don't count, and whoever is in front of it does.** A face on it jumps at a cut. A person's doesn't, or they came from beside it.
+- **If he's carried off, he forgets all of it,** directions included. He sees that himself: his head was still, and nearly every part of the view shifted. Nobody who walks past close by can cause that. Being turned by less than about 1.5 degrees between two looks isn't noticed. If his wheels roll, he forgets it too.
+- **While his head moves he can't say where anything is,** so those pictures are passed over.
+- **It needs `pixi run interface-fetch`** for the model that finds faces, and his lens measured with `pixi run interface-lens`. Without them, or if it crashes, he goes by ear.
+- **Apple's Vision framework was meant to do this, and doesn't.** Tried on one public portrait at 1920 x 1080, it needed a face of about 100 pixels, where YuNet, which he had already, finds one of 24. And it found nobody whose face was hidden, which would have been the reason to have both.
+
+**For the bench, with his real parts:** which way the microphones' angles run, and how far they lag. Whether his own voice reaches his microphones at all, and if its words come within 0.7 s of when he said them. A real television in a real room, by day and by lamplight. How much a real face moves when somebody sits still. Everything here has only met made-up scenes.
 
 ## His voice
 

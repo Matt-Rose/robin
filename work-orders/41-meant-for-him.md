@@ -1,6 +1,6 @@
 # 41 — Was it meant for him?
 
-Status: in progress
+Status: done
 Component: Interface
 Grade: opus
 Size: M
@@ -60,11 +60,14 @@ The mind is told, with every sentence, what the Mac can tell about whether it wa
 **Divided, 31 Dec 2026,** by agreement with the agent's chat. This is the interface's half now. The agent's is an order of its own: what Claude is told, `let_it_pass`, the 30 scenes with the real Claude, with and without directions and screens, their cost, and `[[screens]]`.
 
 - **What's seen is a set,** because somebody may stand beside the television. Empty means that he could see that place and nobody was there. A face that hasn't been watched for long enough counts as somebody: he'd rather answer a painting once than ignore a person.
-- **Vision, tried first, on one public portrait in made-up scenes at 1920 x 1080.** From this project's Python it takes 12 ms a frame for faces, upper bodies and rectangles together. But it needs a face of about 100 pixels, and YuNet, which he has already, finds one of 24, in 26 ms. So YuNet finds faces, and Vision heads and shoulders, from about 60.
+- **Vision isn't used after all,** though "Settled" has it. It needs a face of about 100 pixels, where YuNet, which he has already, finds one of 24, and it found nobody whose face was hidden. `decisions.md` 70.
+- **An empty set never comes.** He can't be sure that nobody's there, and with microphones that can't tell front from back he never could be. So it's `None`.
 
 ## Outcome
 
-<!-- The executor: a short summary, pointing at where the numbers live. -->
+Done, in made-up scenes. Each `Said` has its `clues`, and only his own voice is dropped, word for word and in time. The scenes are in `test/unit/test_interface_around.py`, and the figures and what's left for the bench in `interface/README.md`, "Was it meant for him?". Nothing reads the clues until the agent's half.
+
+A tablet on a table is a small television to him, and wasn't tried by itself. Being turned round while a television is on is tested as being moved: he forgets all of it and finds it again.
 
 ## Verdict
 

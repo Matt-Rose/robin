@@ -12,6 +12,9 @@ from sabotaging import Rule, main
 SAY = "interface/say.py"
 SEARCH = "interface/search.py"
 TURNS = "interface/turns.py"
+AROUND = "interface/around.py"
+EYES = "interface/eyes.py"
+GLANCE = "interface/glance.py"
 TERMINAL = "interface/terminal.py"
 PUSHOVER = "interface/pushover.py"
 TELL = "interface/tell.py"
@@ -668,6 +671,204 @@ SABOTAGE: list[Rule] = [
         "part[-1][0] == heard[-1]",
     ),
     (
+        "around: a painting is somebody for ever",
+        AROUND,
+        "return not x.alive and x.still >= STILL",
+        "return False",
+    ),
+    (
+        "around: a face that he has only just found is a picture",
+        AROUND,
+        "return not x.alive and x.still >= STILL",
+        "return not x.alive",
+    ),
+    (
+        "around: a child who has moved is a picture if they sit still",
+        AROUND,
+        "return not x.alive and x.still >= STILL",
+        "return x.still >= STILL",
+    ),
+    (
+        "around: only what moves aside has moved",
+        AROUND,
+        "moved = max(_far(x.first, face), abs(x.first.wide - face.wide))",
+        "moved = _far(x.first, face)",
+    ),
+    (
+        "around: a painting moves when he turns his head",
+        AROUND,
+        "        if turned:\n            x.first = face",
+        "        if False:\n            x.first = face",
+    ),
+    (
+        "around: it was still while nobody looked",
+        AROUND,
+        "elif at - x.at <= GAP:",
+        "else:",
+    ),
+    (
+        "around: somebody who has left is still there",
+        AROUND,
+        "elif x.real and began - SOON <= x.at <= ended + SOON:",
+        "elif x.real:",
+    ),
+    (
+        "around: whoever is anywhere spoke",
+        AROUND,
+        "if abs(x.now.left - direction) > NEAR:",
+        "if False:",
+    ),
+    (
+        "around: he says that nobody's there",
+        AROUND,
+        "return frozenset(found) or None",
+        "return frozenset(found)",
+    ),
+    (
+        "around: faces on the television are people",
+        AROUND,
+        "elif x.real and began",
+        "elif began",
+    ),
+    (
+        "around: whoever is in front of the television is on it",
+        AROUND,
+        "            old.real = stayed\n",
+        "",
+    ),
+    (
+        "around: a face on it is real after a cut",
+        AROUND,
+        "stayed = far <= JUMPED * face.wide and grown <= 1 + JUMPED",
+        "stayed = True",
+    ),
+    (
+        "around: whoever walks past it is on it",
+        AROUND,
+        "if cut and not old.real and cut.holds(old.now):",
+        "if cut and cut.holds(old.now):",
+    ),
+    (
+        "around: one change makes a screen",
+        AROUND,
+        "CUTS, WITHIN = 3, 30.0",
+        "CUTS, WITHIN = 1, 30.0",
+    ),
+    (
+        "around: changes anywhere make a screen",
+        AROUND,
+        "sum(area.shared(a) >= SHARED for",
+        "sum(area.shared(a) >= 0 for",
+    ),
+    (
+        "around: his head turns, and everything's a cut",
+        AROUND,
+        "if changed and not turned:",
+        "if changed:",
+    ),
+    (
+        "around: a screen for ever",
+        AROUND,
+        "if ended - at <= DARK and",
+        "if",
+    ),
+    (
+        "eyes: left is right",
+        EYES,
+        "return Face((a.left + z.left) / 2,",
+        "return Face(-(a.left + z.left) / 2,",
+    ),
+    (
+        "eyes: he says where things are while his head moves",
+        EYES,
+        "if held is None or not held.known or held.turned > STEADY:",
+        "if held is None or not held.known:",
+    ),
+    (
+        "eyes: he trusts a joint that doesn't answer",
+        EYES,
+        "if held is None or not held.known or held.turned > STEADY:",
+        "if held is None or held.turned > STEADY:",
+    ),
+    (
+        "eyes: he's carried off, and thinks that the room is as it was",
+        EYES,
+        "glance.shifted / lens.focal[0] * 57.3 > SHIFTED",
+        "False",
+    ),
+    (
+        "eyes: he turns his head, and thinks that he was moved",
+        EYES,
+        "if not turned and glance.shifted",
+        "if glance.shifted",
+    ),
+    (
+        "eyes: he looks at an old one first",
+        EYES,
+        "            self._newest = picture\n",
+        "            self._newest = self._newest or picture\n",
+    ),
+    (
+        "eyes: he looks at all of them",
+        EYES,
+        "if newest is None or 0 <= newest.taken - self._at < EVERY:",
+        "if newest is None:",
+    ),
+    (
+        "glance: any shape is a screen",
+        GLANCE,
+        "area < FULL * wide * high",
+        "False",
+    ),
+    (
+        "glance: whoever walks past has moved him",
+        GLANCE,
+        " if np.mean(after[says] < before[says]) >= AGREE else 0.0",
+        "",
+    ),
+    (
+        "glance: another view is the same room",
+        GLANCE,
+        "        return math.inf",
+        "        return 0.0",
+    ),
+    (
+        "glance: a lamp is a screen",
+        GLANCE,
+        "if wide * high > MOST * GRID[0] * GRID[1]:",
+        "if False:",
+    ),
+    (
+        "senses: nobody looks at his video",
+        SENSES,
+        "                self._video.set()\n",
+        "",
+    ),
+    (
+        "senses: he's moved, and voices come from where they did",
+        SENSES,
+        "Eyes(self._lenses(body.name), self._turns.moved)",
+        "Eyes(self._lenses(body.name), lambda: None)",
+    ),
+    (
+        "senses: he has rolled, and sees people where they were",
+        SENSES,
+        "                    self._eyes[body.name].forget()\n            ",
+        "                    pass\n            ",
+    ),
+    (
+        "senses: he wakes, and sees whoever was there before",
+        SENSES,
+        ".forget()\n            self._eyes[body.name].forget()\n",
+        ".forget()\n",
+    ),
+    (
+        "senses: his seeing isn't started again",
+        SENSES,
+        "wait = min(2 * wait, most)\n\n    # ---- what he hears",
+        "return\n\n    # ---- what he hears",
+    ),
+    (
         "turns: one word over, and it's dropped",
         TURNS,
         "[word for word, _, _ in part] == heard",
@@ -725,7 +926,7 @@ SABOTAGE: list[Rule] = [
     (
         "turns: he has rolled, and thinks that everybody has stayed there",
         TURNS,
-        "            self._rolled = now\n            self._lose_places()",
+        "            self._rolled = now\n            self.moved()",
         "            self._rolled = now",
     ),
     ("turns: all of the room is one place", TURNS, "SAME = 20.0", "SAME = 90.0"),

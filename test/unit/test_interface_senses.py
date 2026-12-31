@@ -23,6 +23,7 @@ from robin.between import (
     NoStill,
     Part,
     Said,
+    Seen as Whom,
     Spoken,
     Step,
     Still,
@@ -39,6 +40,7 @@ from robin.body.wire import (
     Kept,
     Look,
     Move,
+    Pose,
     Seen,
     Sleep,
     Speak,
@@ -47,7 +49,10 @@ from robin.body.wire import (
     Trouble,
     Update,
     Updates,
+    Wheels,
 )
+from robin.interface.faces_models import Box
+from robin.interface.glance import Glance
 from robin.interface.lines import Made
 from robin.interface.say import SLEEPY
 from robin.interface.senses import HisSenses
@@ -439,6 +444,110 @@ def test_the_words_come_with_what_he_can_tell_of_them(tmp_path: Path) -> None:
         assert second.same_place is False and not second.over_him
         assert second.since == pytest.approx(2, abs=0.3)
         assert first.seen is None and second.seen is None
+
+    trial(tmp_path, f)
+
+
+SIZE = 1920, 1080
+JOINTS = "holding", "holding", "holding"
+AHEAD = Glance(SIZE, (Box(910, 480, 100, 100),), None, 0)  # a face, straight ahead
+
+
+async def films(t: Trial, seconds: float, shows: bytes = b"a face") -> None:
+    """10 pictures a second, as his body sends them."""
+    for _ in range(round(seconds * 10)):
+        t.body.picture(Eye.RIGHT, False, shows)
+        await asyncio.sleep(0.1)
+
+
+async def eyes_open(t: Trial) -> None:
+    t.sees[b"a face"] = AHEAD
+    t.body.direction = 0
+    t.body.tell(Pose(t.body.clock(), (0, 0, 0), JOINTS, True, False))
+    await t.woken()
+    t.ears.ends |= {"snail", "wet"}
+
+
+def test_who_is_seen_where_a_voice_comes_from(tmp_path: Path) -> None:
+    async def f(t: Trial) -> None:
+        await eyes_open(t)
+        t.body.hear("what is a snail")
+        await films(t, 3)
+        t.body.direction = -80
+        t.body.hear("are they wet")
+        await films(t, 6)
+        first, second = (x.clues for x in t.talker.got(Said))
+        assert first and first.seen == {Whom.SOMEBODY}
+        assert second and second.seen is None
+
+    trial(tmp_path, f)
+
+
+@pytest.mark.parametrize("moved", [False, True])
+def test_when_hes_moved_every_direction_is_forgotten(
+    tmp_path: Path, moved: bool
+) -> None:
+    async def f(t: Trial) -> None:
+        t.sees[b"moved"] = Glance(SIZE, (), None, 200)
+        await eyes_open(t)
+        t.body.hear("what is a snail")
+        await films(t, 8)
+        assert t.talker.got(Spoken)  # so he's talking to whoever asked
+        await films(t, 0.5, b"moved" if moved else b"a face")
+        t.body.hear("are they wet")
+        await t.settle(3)
+        clues = t.talker.got(Said)[-1].clues
+        assert clues
+        if moved:
+            assert clues.same_place is None and clues.seen is None
+        else:
+            assert clues.same_place and clues.seen == {Whom.SOMEBODY}
+
+    trial(tmp_path, f)
+
+
+def test_and_when_he_has_rolled(tmp_path: Path) -> None:
+    async def f(t: Trial) -> None:
+        await eyes_open(t)
+        await films(t, 2)
+        for mm in (0, 300):
+            still = "ready", "", 0, (), "", (), (0, 0), (mm, mm), 1, 4000, 12000
+            t.body.tell(Wheels(t.body.clock(), *still))
+        await t.settle(0.2)
+        t.body.hear("what is a snail")
+        await t.settle(3)
+        [said] = t.talker.got(Said)
+        assert said.clues and said.clues.same_place is None and said.clues.seen is None
+
+    trial(tmp_path, f)
+
+
+def test_if_his_seeing_crashes_he_hears_all_the_same(tmp_path: Path) -> None:
+    async def f(t: Trial) -> None:
+        t.breaks_seeing = 1
+        await eyes_open(t)
+        await films(t, 3)
+        assert len(t.crashes) == 1 and not t.talker.got(Unwell)
+        t.body.hear("what is a snail")
+        await films(t, 3)
+        [said] = t.talker.got(Said)
+        assert said.clues and said.clues.seen == {Whom.SOMEBODY}
+
+    trial(tmp_path, f)
+
+
+def test_when_he_wakes_he_looks_afresh(tmp_path: Path) -> None:
+    async def f(t: Trial) -> None:
+        await eyes_open(t)
+        await films(t, 2)
+        t.talker.wants_it(False)
+        await t.until(lambda: t.talker.got(Gone))
+        t.body.call()
+        await t.settle(0.3)
+        t.body.hear("snail")
+        await t.settle(3)
+        [said] = t.talker.got(Said)
+        assert said.clues and said.clues.seen is None
 
     trial(tmp_path, f)
 

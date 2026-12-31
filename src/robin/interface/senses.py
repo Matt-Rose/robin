@@ -19,7 +19,8 @@ stops them before anybody else hears of it. A stop in words goes to the mind's r
 `_later` until all that he was saying has been settled, and then goes on.
 
 It decides nothing about what's said. No sound and no picture is written down, and the
-only picture that leaves here is a still that the mind asked for: video is dropped.
+only picture that leaves here is a still that the mind asked for. His video is looked at
+here, for who is where (eyes.py), and dropped.
 """
 
 import asyncio
@@ -29,6 +30,7 @@ from collections.abc import AsyncGenerator, Awaitable, Callable, Collection, Map
 from contextlib import nullcontext
 from dataclasses import dataclass, replace
 from datetime import datetime
+from functools import partial
 from pathlib import Path
 from typing import Protocol
 
@@ -58,9 +60,12 @@ from robin.body import wire
 from robin.body.gate import Picture
 from robin.body.mac import Connected
 from robin.interface.asked import Stills
+from robin.interface.eyes import Eyes
+from robin.interface.glance import Glance
 from robin.interface.hearing import Utterance
 from robin.interface.kept import open_kept
 from robin.interface.legs import STEP, HisLegs
+from robin.interface.lens import Lens
 from robin.interface.lines import Made
 from robin.interface.link import EVERY, Link
 from robin.interface.reins import Reins
@@ -87,6 +92,15 @@ class Hears(Protocol):
 
 
 @dataclass(frozen=True)
+class Sight:
+    """What looks at his video, and how each body's eyes see."""
+
+    load: Callable[[], Callable[[bytes], Glance | None]]  # glance.Looking
+    apart: Apart
+    lenses: Callable[[str], Mapping[wire.Eye, Lens]]  # by the name of a body
+
+
+@dataclass(frozen=True)
 class Parts:
     """What may crash, or take a while, and how it's done."""
 
@@ -99,6 +113,7 @@ class Parts:
     clock: Callable[[], float]  # s, from anywhere. It never goes back
     now: Callable[[], datetime]
     crashed: Callable[[BaseException], None]  # for the log
+    sight: Sight | None = None  # None: nobody looks at his video
 
 
 @dataclass
@@ -144,6 +159,8 @@ class HisSenses(Senses):
         self._ears_talking = self._ears_go_on = False
         self._number = 0
         self._turns = Turns()
+        self._eyes: dict[str, Eyes] = {}  # of those that are connected
+        self._video = asyncio.Event()  # there may be a picture to look at
         self._dropped = False  # the last thing that he heard was his own voice
         self._stills = Stills(self._shrunk, parts.crashed)
         self._mouth: Aloud | None = None
@@ -289,6 +306,7 @@ class HisSenses(Senses):
                 g.create_task(mouth.run()),
                 g.create_task(self._now_and_then()),
                 g.create_task(self._walk()),
+                g.create_task(self._look_all()),
             ]
             await self._over.wait()
             self._with_legs(HisLegs.close)
@@ -355,6 +373,7 @@ class HisSenses(Senses):
             self._lost(old)
         self._bodies[body.name] = body
         self._links[body.name].here(body.say)
+        self._eyes[body.name] = Eyes(self._lenses(body.name), self._turns.moved)
         if self._speaks is None:
             self._mouth_of(body)  # so that he can say something unasked
         self._with_legs(lambda x: x.here(body) if x.body is None else None)
@@ -368,6 +387,7 @@ class HisSenses(Senses):
 
     def _lost(self, body: Connected) -> None:
         del self._bodies[body.name]
+        del self._eyes[body.name]
         self._links[body.name].gone()
         if self._speaks is body:
             self._mouth_of(next(iter(self._bodies.values()), None))
@@ -425,8 +445,9 @@ class HisSenses(Senses):
             case wire.Asleep() if body is self._here:
                 self._asleep(Went.ASLEEP)
             case wire.Wheels() | wire.Gyro() | wire.Slice() | wire.InFront():
-                if isinstance(e, wire.Wheels) and body is self._here:
-                    self._turns.drives(e)
+                here = body is self._here
+                if isinstance(e, wire.Wheels) and here and self._turns.drives(e):
+                    self._eyes[body.name].forget()
                 if self._legs and self._legs.body is body:
                     self._with_legs(lambda x: x.hear(e))
             case wire.Sound() if body is self._here:
@@ -437,8 +458,10 @@ class HisSenses(Senses):
                     self._turns.speaks(e, *line)
                 self._voice().speaking(e)
                 self._flush()
-            case wire.Pose() if body is self._here:
-                self._voice().moved(e.moved)
+            case wire.Pose():
+                self._eyes[body.name].hear(e)
+                if body is self._here:
+                    self._voice().moved(e.moved)
             case wire.NoStill() if body is self._here:
                 self._stills.came(e.eye, e.why)
             case wire.Trouble():
@@ -452,8 +475,11 @@ class HisSenses(Senses):
                 self._links[body.name].hear(e)
             case Picture() if e.still and body is self._here:
                 self._stills.came(e.eye, e.jpeg)
+            case Picture() if not e.still and body is self._here:
+                self._eyes[body.name].came(e)
+                self._video.set()
             case _:
-                pass  # video, say
+                pass
 
     def _woken(self, body: Connected, e: wire.Woken) -> None:
         # Before anything else, and whoever's name it was.
@@ -479,6 +505,7 @@ class HisSenses(Senses):
             body.say(wire.Eyes(wire.Eye.RIGHT))
             mouth.called(e.direction)
             self._turns.forget()
+            self._eyes[body.name].forget()
         self._turns.called(e.direction)
         self._news.put_nowait(Woken(body.name))
         self._flush()
@@ -573,6 +600,42 @@ class HisSenses(Senses):
             self._heard(body, u)
         self._voice().poke()
 
+    # ---- seeing ----
+
+    def _lenses(self, body: str) -> Mapping[wire.Eye, Lens]:
+        try:
+            return self._parts.sight.lenses(body) if self._parts.sight else {}
+        except Exception as e:
+            self._parts.crashed(e)
+            return {}
+
+    async def _look_all(self) -> None:
+        """At his video, for who is where. If that breaks he manages without it, so
+        nobody is told but the log."""
+        sight = self._parts.sight
+        if sight is None:
+            return
+        wait, most = AGAIN
+        while True:
+            try:
+                look = await sight.apart(sight.load)
+                while True:
+                    await self._video.wait()
+                    self._video.clear()
+                    body = self._here
+                    if body is None or not (one := self._eyes[body.name].next()):
+                        continue
+                    glance = await sight.apart(partial(look, one.jpeg))
+                    if body is self._here:
+                        self._eyes[body.name].saw(one, glance)
+                    wait, _ = AGAIN
+            except Exception as e:
+                self._parts.crashed(e)
+                await asyncio.sleep(wait)
+                wait = min(2 * wait, most)
+
+    # ---- what he hears ----
+
     def _ruled(self, words: str) -> bool | None:
         """The mind's rule sees to his wheels itself, whoever's voice it was. None: it
         broke, so nobody knows."""
@@ -592,6 +655,8 @@ class HisSenses(Senses):
         if cut_off := bool(ruled) and not self._voice().says(u.words):
             self._voice().cut_off()
         self._number += 1
+        clues = self._turns.clues(u, self._number)
+        seen = self._eyes[body.name].seen(u.direction, u.began, u.ended)
         said = Said(
             u.words,
             Speaker(PERSON, 1.0),
@@ -600,7 +665,7 @@ class HisSenses(Senses):
             again=u.again and not dropped,  # or the mind never had the first half
             named=bool(NAME.search(u.words)),
             cut_off=cut_off,
-            clues=self._turns.clues(u, self._number),
+            clues=replace(clues, seen=seen),
         )
         last = self._later[-1] if self._later else None
         if said.again and isinstance(last, _Heard):  # the mind never had the first half

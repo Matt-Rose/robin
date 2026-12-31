@@ -26,6 +26,7 @@ import numpy as np
 from clockwork import START, Loop, run
 from interface_body import LATE, PretendBody
 from interface_ears import Ears
+from interface_lens import LENSES
 from interface_sim import PretendMind
 
 from robin.between import (
@@ -42,14 +43,20 @@ from robin.between import (
 )
 from robin.body.mac import Connected
 from robin.body.wire import VOICE_RATE, Eye, Look, Stay
+from robin.interface.glance import Glance
 from robin.interface.hearing import Hearing
 from robin.interface.legs import HisLegs
 from robin.interface.lines import Made
-from robin.interface.senses import HisSenses, Parts
+from robin.interface.senses import HisSenses, Parts, Sight
 from robin.interface.voice import Saying
 
 LETTER = 0.05  # s that he takes over each
-SLOW = {"ears": 0.02, "voice": 0.05, "eyes": 0.05}  # s for each thing that they do
+SLOW = {
+    "ears": 0.02,
+    "voice": 0.05,
+    "eyes": 0.05,
+    "sight": 0.05,
+}  # s for each thing that they do
 LOOKS = {
     "listening": Look(pace=0.2),
     "thinking": Look(pace=0.4),
@@ -168,6 +175,8 @@ class Trial:
         self.crashes: list[BaseException] = []
         self.slow = dict(SLOW)
         self.breaks_hearing = 0  # so many times more
+        self.breaks_seeing = 0
+        self.sees: dict[bytes, Glance] = {}
         self._calls: asyncio.Queue[Connected] = asyncio.Queue()
         self.parts = Parts(
             ears=lambda: _Breakable(self),
@@ -179,6 +188,7 @@ class Trial:
             clock=self.loop.time,
             now=lambda: START + timedelta(seconds=self.loop.time()),
             crashed=self.crashes.append,
+            sight=Sight(lambda: self._look, self._apart("sight"), lambda _: LENSES),
         )
         self.senses = HisSenses(
             self.parts,
@@ -192,6 +202,13 @@ class Trial:
         self.talker = Talker(self.senses, self.mind)
         self.body = PretendBody(self.ears)
         self.running: list[asyncio.Task[None]] = []
+
+    def _look(self, jpeg: bytes) -> Glance | None:
+        """What a test has put in `sees`, by the bytes of the picture."""
+        if self.breaks_seeing:
+            self.breaks_seeing -= 1
+            raise RuntimeError("the seeing crashed")
+        return self.sees.get(jpeg)
 
     def _apart(self, part: str) -> Callable[[Callable[[], Any]], Awaitable[Any]]:
         lock = asyncio.Lock()

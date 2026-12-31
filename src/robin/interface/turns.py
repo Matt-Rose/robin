@@ -64,9 +64,10 @@ class Turns:
         self._begun: dict[int, _Begun] = {}
         self._own: deque[_Own] = deque(maxlen=KEPT)
         self._rolled: tuple[int, float, float] | None = None
-        self._lose_places()
+        self.moved()
 
-    def _lose_places(self) -> None:
+    def moved(self) -> None:
+        """He isn't where he was, so every direction is another one."""
         self._places: deque[tuple[int, float]] = deque(
             maxlen=KEPT
         )  # whose words, where
@@ -94,14 +95,17 @@ class Turns:
             whole = m.what is Said.ENDED
             self._own.append(_Own(x.words, x.at, x.at + m.played, whole))
 
-    def drives(self, m: Wheels) -> None:
+    def drives(self, m: Wheels) -> bool:
+        """True: he has rolled."""
         now = m.boot, *m.odometer
         if self._rolled is None:
             self._rolled = now
         boot, left, right = self._rolled
         if boot != m.boot or max(abs(now[1] - left), abs(now[2] - right)) > ROLLED:
             self._rolled = now
-            self._lose_places()
+            self.moved()
+            return True
+        return False
 
     # ---- what it says ----
 

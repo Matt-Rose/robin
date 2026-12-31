@@ -20,6 +20,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import IO, Any
 
+from robin.interface.faces_models import FOLDER as FACES
 from robin.interface.hearing import MODELS
 from robin.interface.voice import VOICE
 
@@ -181,7 +182,6 @@ LISTENING = (
 
 # ---- faces: interface/README.md, "Faces" ----
 
-FACES = Path("~/.cache/robin/faces")
 ZOO = (
     "https://media.githubusercontent.com/media/opencv/opencv_zoo"
     "/48b10fa505aeb51fbd127fc60a5c660040e823b7/models"
@@ -255,6 +255,7 @@ def main() -> None:
             return
         fetch(MODELS.expanduser())
         fetch(VOICE.expanduser(), SPEAKING)
+        fetch(FACES.expanduser(), KNOWING[:1])  # to see that somebody is there
         if trial:
             fetch(TRIAL.expanduser(), LISTENING)
     except (OSError, Wrong) as e:
