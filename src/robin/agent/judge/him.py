@@ -246,6 +246,9 @@ class Quiet(Silent):
         for nothing in ():
             yield nothing
 
+    def unread(self) -> Sequence[Said]:
+        return ()
+
     talking = may_go_on = False
 
     def stays(self, awake: bool) -> None: ...

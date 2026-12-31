@@ -947,6 +947,8 @@ The owner's wish, 29 Dec 2026: "we should assume worst cases" for furniture. How
 - **Whoever speaks comes first,** and one sentence is handed over at a time, so there's never more than that to finish.
 - **A remark that nobody wants any more is still read to its end.** Cut off, it would be booked at the most that it could have cost, some fifteen times too much, and the day's money would run out early.
 - **What hears of somebody in trouble may not wait for anything first.** The review found that a wait of a moment there could lose "I'm hurt" for good, if he was stopped just then. It's a rule now, with a test, and one like it from order 40 is mended too.
+- **The same goes for whatever is waiting anywhere when he's stopped.** Three more places held words that nobody ever looked at: his own hand while he drops an answer, the interface until he has finished speaking, and his goodbye. So the interface now gives them up when it's asked (`Senses.unread`), and they're recorded and looked at with no answer. **Accepted:** what his ears haven't made words of yet is lost, because waiting for that would keep a stopped program going.
+- **A pretend part that's kinder than the real one hides this.** The pretend senses kept such words to themselves, so no test could miss them. They hold them where the real ones do now.
 
 ## 67. A fifth coding chat, for operations, from the next phase
 

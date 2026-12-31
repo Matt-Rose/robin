@@ -3,6 +3,7 @@ show."""
 
 import asyncio
 from collections.abc import Awaitable, Callable
+from dataclasses import replace
 from datetime import timedelta
 from pathlib import Path
 from typing import Any
@@ -18,6 +19,7 @@ from robin.agent import hush
 from robin.agent.battery import AGAIN
 from robin.agent.check import Stop
 from robin.agent.claude import End, Unreachable, Why
+from robin.agent.living import LOOK
 from robin.agent.mind import CARRY_ON, REST, Cut, Ended
 from robin.agent.passes import NotYet
 from robin.agent.private import load
@@ -32,6 +34,7 @@ from robin.between import (
     Mouth,
     News,
     Part as Ability,
+    Said,
     Senses,
     Signed,
     Speaker,
@@ -355,6 +358,259 @@ def test_turned_off_after_what_he_let_pass_nobody_has_lost_an_answer(
         assert h.heard == ["Tell a grown-up.", h.home.lines[Line.GOODBYE]]
 
     alone(tmp_path, f, leave=lambda: bool(off))
+
+
+@pytest.mark.parametrize("again", [False, True])
+@pytest.mark.parametrize("answering", [False, True])
+@pytest.mark.parametrize("steps", range(6))
+def test_stopped_just_when_somebody_speaks_whether_theyre_in_trouble_is_found_out(
+    tmp_path: Path, steps: int, answering: bool, again: bool
+) -> None:
+    """At any step on the way to his mind, and also while an answer that they cut off
+    isn't over yet."""
+
+    async def f(h: Alone) -> None:
+        _troubled(h)
+        h.claude.answers(*(f"{x} " for x in STORY))
+        await h.called()
+        if answering:
+            await h.hears("tell me a story")
+            await asyncio.sleep(0.6)
+        await h.hears("and i am hurt", again=again and answering)
+        for _ in range(steps):
+            await asyncio.sleep(0)
+
+    alone(tmp_path, f)  # which stops him there and then
+    assert _looks(tmp_path) == [Seen.YES]
+
+
+def _looks(folder: Path, words: str = "hurt") -> list[Seen | None]:
+    """What became of the look at each thing with that in it, once he has stopped."""
+    store = Store(folder)
+    every = [store.read(n) for n, *_ in store.list()]
+    store.close()
+    return [t.look for c in every if c for t in c.turns if words in t.heard]
+
+
+@pytest.mark.parametrize("after", [0.05, 0.3, 1, 4])
+def test_so_is_what_waits_until_he_has_finished_speaking(
+    tmp_path: Path, after: float
+) -> None:
+    async def f(h: Alone) -> None:
+        _troubled(h)
+        h.claude.answers(*(f"{x} " for x in STORY))
+        await h.called()
+        await h.hears("tell me a story")
+        await h.until(lambda: h.began)
+        saying = asyncio.create_task(h.hears("i am hurt"))
+        await asyncio.sleep(after)
+        assert not saying.done() and len(h.record.turns) == 1
+        h.living.cancel()
+        await asyncio.wait([h.living])
+        await saying
+
+    alone(tmp_path, f)
+    assert _looks(tmp_path) == [Seen.YES]
+
+
+@pytest.mark.parametrize("words", ["don't go", "stop it", "no no stop", "goodbye"])
+def test_stopped_while_he_says_no_goodbye_any_word_may_be_for_somebody_else(
+    tmp_path: Path, words: str
+) -> None:
+    """And then it may be somebody in trouble who says it."""
+
+    async def f(h: Alone) -> None:
+        h.claude.troubled = (words,)
+        await h.called()
+        await h.hears(words)
+
+    alone(tmp_path, f)
+    assert _looks(tmp_path, words) == [Seen.YES]
+
+
+@pytest.mark.parametrize("twice", [False, True])
+def test_what_he_hears_of_while_he_closes_is_looked_at_once_he_starts_again(
+    tmp_path: Path, twice: bool
+) -> None:
+    """Also if somebody presses Ctrl-C twice."""
+
+    async def closes(h: Alone) -> None:
+        _troubled(h)
+        h.claude.looks_take = 4
+        h.claude.answers("Hello.")
+        await h.called()
+        await h.hears("hello")
+        await asyncio.sleep(0.1)
+        h.living.cancel()  # and that look keeps him for some seconds
+        await asyncio.sleep(1)
+        assert not h.living.done()
+        await h.hears("i am hurt")
+        if twice:
+            h.living.cancel()
+        await asyncio.wait([h.living])
+        await asyncio.sleep(1)
+        assert len(h.claude.looked) == 1  # not a look that nobody waits for
+
+    alone(tmp_path, closes)
+    assert _looks(tmp_path) == [Seen.UNFINISHED]
+    _starts_again(tmp_path)
+
+
+def test_a_look_that_he_has_no_time_for_is_done_once_he_starts_again(
+    tmp_path: Path,
+) -> None:
+    """Somebody turns off the Mac, say, before it's over."""
+
+    async def f(h: Alone) -> None:
+        _troubled(h)
+        h.claude.looks_take = 1e6
+        await h.called()
+        h.living.cancel()
+        await h.hears("i am hurt")
+        await asyncio.sleep(1)
+        assert not h.living.done()
+        for look in asyncio.all_tasks() - {h.living, asyncio.current_task()}:
+            look.cancel()
+
+    alone(tmp_path, f)
+    assert _looks(tmp_path) == [Seen.UNFINISHED]
+    _starts_again(tmp_path)
+
+
+def test_if_one_thing_breaks_the_next_is_still_looked_at(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async def f(h: Alone) -> None:
+        page, breaks = h.store.page, [OSError("the record can't be read")]
+
+        def once(*which: Any) -> Any:
+            if breaks:
+                raise breaks.pop()
+            return page(*which)
+
+        await h.called()
+        monkeypatch.setattr(h.store, "page", once)
+        await h.hears("hello")
+        await h.hears("i am hurt")
+        h.living.cancel()
+        await asyncio.wait([h.living])
+        assert not breaks
+
+    alone(tmp_path, f)
+    assert _looks(tmp_path) == [Seen.UNFINISHED]
+    _starts_again(tmp_path)
+
+
+def _starts_again(folder: Path) -> None:
+    async def f(h: Alone) -> None:
+        _troubled(h)
+        await h.called()
+        h.claude.answers("Hello.")
+        await h.says("hello")
+        await asyncio.sleep(20)
+
+    alone(folder, f)
+    assert _looks(folder) == [Seen.YES]
+
+
+def test_whatever_is_said_during_his_goodbye_is_looked_at(tmp_path: Path) -> None:
+    off = list[bool]()
+
+    async def f(h: Alone) -> None:
+        _troubled(h)
+        h.claude.answers("Hello.")
+        await h.called()
+        await h.says("hello")
+        off.append(True)
+        await h.until(lambda: h.home.lines[Line.GOODBYE] in h.senses.waits)
+        await h.hears("but i am hurt")
+        await h.until(lambda: h.stopped is not None)
+        # Once he has begun to say it, that conversation is over.
+        [*_, hurt] = h.record.turns
+        assert "hurt" in hurt.heard and hurt.look is Seen.YES
+        assert hurt.ended == Ended.INTERRUPTED and len(h.claude.asked) == 1
+
+    alone(tmp_path, f, leave=lambda: bool(off))
+
+
+def test_so_is_what_reaches_him_in_the_step_in_which_hes_turned_off(
+    tmp_path: Path,
+) -> None:
+    looked = list[float]()
+
+    async def f(h: Alone) -> None:
+        _troubled(h)
+        await h.called()
+        [began] = looked
+        hurt = Said("i am hurt", Speaker(PERSON, CERTAIN), (), "robin-1", 1)
+        bye = replace(hurt, words="goodbye", number=2)
+        # Just before the other in the same step: his answer is made and hasn't begun.
+        at = began + LOOK - 1e-10
+        h.loop.call_at(at, h.senses.tells, hurt)
+        h.loop.call_at(at + 0.05, h.senses.tells, bye)
+        await h.until(lambda: h.stopped is not None)
+        assert not h.claude.asked
+
+    def leave() -> bool:
+        looked.append(asyncio.get_running_loop().time())
+        return len(looked) > 1
+
+    alone(tmp_path, f, leave=leave)
+    assert _looks(tmp_path) == [Seen.YES]
+
+
+def test_he_says_where_to_find_help_though_what_comes_next_cant_be_written_down(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    off = list[bool]()
+
+    async def f(h: Alone) -> None:
+        trouble = _troubled(h)
+        h.claude.answers(9.0, "Oh no.")
+        await h.called()
+        await _just_before(h, 2)
+        await h.hears("i am hurt")
+        off.append(True)
+        await _just_before(h, -0.1)
+
+        def locked(*_: object) -> int:
+            raise OSError("the record is locked")
+
+        monkeypatch.setattr(h.store, "turn", locked)
+        await h.hears("hello")
+        await h.until(lambda: h.stopped is not None)
+        assert trouble in [words for words, _ in h.senses.out]
+
+    alone(tmp_path, f, leave=lambda: bool(off))
+
+
+@pytest.mark.parametrize("words", ["goodbye", "stop", "be quiet"])
+def test_a_word_for_him_during_his_goodbye_is_no_reason_to_say_where_to_find_help(
+    tmp_path: Path, words: str
+) -> None:
+    off = list[bool]()
+
+    async def f(h: Alone) -> None:
+        trouble = _troubled(h)
+        h.claude.answers(9.0, "Hello.")
+        await h.called()
+        await _just_before(h, 0.2)
+        await h.hears("hello")
+        off.append(True)
+        await _just_before(h, -0.01)
+        h.claude.looks_take = 4
+        await h.hears(words)
+        await h.until(lambda: h.stopped is not None)
+        assert trouble not in [words for words, _ in h.senses.out]
+        assert h.record.turns[-1].heard == words
+
+    alone(tmp_path, f, leave=lambda: bool(off))
+
+
+async def _just_before(h: Alone, left: float) -> None:
+    """That long before he next looks whether an adult has turned him off."""
+    await asyncio.sleep(LOOK - left - h.loop.time())
+    assert h.living.done() is False
 
 
 @pytest.mark.parametrize("left_out", [False, True])

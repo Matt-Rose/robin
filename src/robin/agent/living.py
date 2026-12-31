@@ -48,7 +48,11 @@ async def live(
     except BaseExceptionGroup as e:
         raise _first(e) from None
     finally:
-        await mind.close()
+        life.too_late()
+        try:
+            await mind.close()
+        finally:  # what came meanwhile, which is looked at when he starts again
+            life.too_late()
 
 
 def _first(e: BaseException) -> BaseException:
@@ -65,6 +69,7 @@ class _Life:
         self._answering: asyncio.Task[None] | None = None
         self._awake = False  # is one of his bodies?
         self._leaving = False  # is he about to stop for good?
+        self._told: Said | None = None  # and his mind hasn't got it yet
 
     def at_once(self, words: str) -> bool:
         """Once he's leaving his wheels still stop, but nothing cuts off his last words:
@@ -81,15 +86,19 @@ class _Life:
                     self._senses.stays(True)
                     await self._mind.wake()
                 case Said():
+                    self._told = one
                     hushed = self._mind.obeys(one)
                     await self._drop(Cut.HUSHED if hushed else Cut.THEY_SPOKE)
                     if self._leaving:
+                        self._gives_up(one)
                         continue
                     assert self.group is not None
                     self._answering = self.group.create_task(self._answer(one))
                     # It's in the record before anything else can happen: what comes
                     # next may be here already, and stop this before it has begun.
                     await asyncio.sleep(0)
+                    if self._told is one:  # he was turned off before it could begin
+                        self._gives_up(one)
                 case Spoken():
                     self._mind.spoken(one)
                 case Gone():
@@ -104,7 +113,21 @@ class _Life:
                     self._mind.unwell(one)
         await self._drop(Cut.WENT)
 
+    def too_late(self) -> None:
+        """He's stopped, and gets no answer to anybody any more. But whoever has just
+        spoken may be in trouble, so his mind still gets what it hasn't had: what was in
+        hand when he was stopped, and whatever the interface has."""
+        if self._told is not None:
+            self._gives_up(self._told)
+        for one in self._senses.unread():
+            self._gives_up(one)
+
+    def _gives_up(self, said: Said) -> None:
+        self._told = None
+        self._mind.too_late(said)
+
     async def _answer(self, said: Said) -> None:
+        self._told = None  # `hear` has it in the record before it waits for anything
         then = await self._mind.hear(said)
         self._mouth.ask()
         if then is not Then.AWAKE:

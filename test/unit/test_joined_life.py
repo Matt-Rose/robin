@@ -7,12 +7,13 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from agent_life import Lives
+from agent_life import STORY, Lives
 from clockwork import START
 from interface_sim import PretendPhones
 from joined_sim import House, house
 
 from robin.agent.passes import NotYet
+from robin.agent.store import Seen, Store
 from robin.joined import NIGHTLY
 
 
@@ -36,6 +37,29 @@ def test_somebody_in_trouble_reaches_the_phones(tmp_path: Path) -> None:
         ]
 
     assert house(tmp_path, f, phones=phones) == []
+
+
+@pytest.mark.parametrize("after", [0.3, 1, 4])
+def test_stopped_while_he_speaks_what_somebody_has_just_said_is_looked_at(
+    tmp_path: Path, after: float
+) -> None:
+    """The interface keeps it until he has finished, which he never does."""
+
+    async def f(h: House) -> None:
+        h.claude.troubled = ("hurt",)
+        h.claude.answers(*(f"{x} " for x in STORY))
+        await h.called()
+        await h.hears("tell me a story")
+        await h.until(lambda: h.speaking)
+        await h.hears("i am hurt")
+        await asyncio.sleep(after)
+        assert h.speaking and len(h.record.turns) == 1
+
+    assert house(tmp_path, f) == []
+    store = Store(tmp_path)
+    c = store.read(store.list()[-1][0])
+    store.close()
+    assert c and [(t.heard, t.look) for t in c.turns][1:] == [("i am hurt", Seen.YES)]
 
 
 def test_a_fault_in_his_mind_ends_him_and_says_where(tmp_path: Path) -> None:

@@ -88,7 +88,8 @@ class Alone(Lived):
     def stopped(self) -> str | None:
         if not self.living.done():
             return None
-        self.living.result()
+        if not self.living.cancelled():  # as Ctrl-C does
+            self.living.result()
         return ""
 
     @property

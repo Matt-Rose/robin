@@ -80,6 +80,12 @@ Whoever sent him, or is near him, hears that he hasn't found a way yet and what 
 - *Never two remarks at once* only mattered in 0.05 s between two sentences, so no test could reach it. `no_way.py` holds it now, and a test does too: while anything may still come of one remark, no other is due.
 - *He says that he's off before he talks of his way* was asked twice. The order in which things get their turn already sees to it, so the second one is gone, with its breakage.
 
+**A third gap of that kind, 31 Dec 2026,** found by the Reflex chat in 6,000 random days, five of which failed. It's older than this order. Whatever was in his program's hand or queue when it was stopped was lost, and so was whatever somebody said while he said goodbye. A review of the mend then found the largest one: what the interface keeps until he has finished speaking.
+
+- All of it is now in the record and looked at. `Senses.unread` is new for that, and the interface's part of it is the Senses chat's.
+- The review found eight faults in the first mend. Seven are put right, each that can be broken with a test and a breakage. The eighth is accepted: if somebody goes on with a sentence during his goodbye, the adults may be told of both halves.
+- A sixth random day failed because its judge took a later answer to "wait" for an earlier one. The judge was wrong, and is mended.
+
 ## Outcome
 
 While he sees no way, he says by himself that he isn't sure of it and what he's trying, soon after the news of it, and then now and again until he sees one or gives up. Whoever speaks to him first gets it with their answer instead. How it works is in `agent/README.md`, "While he sees no way". When he may speak is tested by itself in `test_agent_no_way.py`, and the rest with a whole mind in `test_agent_remark.py`, and once with his real legs in `test_joined_trip.py`.

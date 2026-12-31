@@ -77,11 +77,12 @@ class HisSilence:
         """If it stops his wheels, they have stopped before this returns. Is he to fall
         silent too?"""
         going, only = self._stops(words)
-        cuts = CUTS_OFF and self._silences(words)
+        cuts = CUTS_OFF and self.silences(words)
         self._at_once.append(_AtOnce(words, cuts, Order(going and only, busy)))
         return cuts
 
-    def _silences(self, words: str) -> bool:
+    def silences(self, words: str) -> bool:
+        """Would it, if he was saying something?"""
         return is_goodbye(words, self._goodbye) or _nothing_but(words, SILENCE)
 
     def cut_off(self) -> bool:
@@ -106,7 +107,7 @@ class HisSilence:
     def _holds(self, order: Order, said: Said) -> Order:
         """What was made of the first of it, or of each half: is that all there is to
         what they said, and was it them?"""
-        only = self._silences(said.words) or only_stops(said.words)
+        only = self.silences(said.words) or only_stops(said.words)
         return Order(order.halted and only, order.silenced and said.cut_off)
 
     def made_of(self, said: Said, half: Order | None) -> Order:

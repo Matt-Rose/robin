@@ -604,6 +604,35 @@ class Mind:
             self._end()
         return then
 
+    def too_late(self, said: Said) -> None:
+        """Said to him while he's stopping, so he answers nothing. But it's in the
+        record, and somebody looks whether they may be in trouble. `close` waits for
+        that. If it isn't over by then, or he had closed already, it's done once he has
+        started again.
+
+        If it breaks, only this is lost: he may be in the middle of saying where to find
+        help. While he says goodbye, a look that's slow or has failed counts as it does
+        at any other time, so he may add that line."""
+        try:
+            self._too_late(said)
+        except Exception as e:
+            self._log.crash(e)
+
+    def _too_late(self, said: Said) -> None:
+        now, heard = self._now(), said.words.strip()
+        if not heard:
+            return
+        # If they went on, this is all of it. The half has a turn of its own, so the
+        # adults may hear of both. That's better than of neither.
+        conversation = self._begin(now)
+        turn = self._store.turn(conversation, now, said.words, said.who, said.there)
+        # "Stop" is to him while he's saying goodbye, though it no longer silences him.
+        # At any other time it may be to somebody who's hurting them.
+        for_him = self._no_more and self._hush.silences(heard)
+        if re.search(r"\w", heard) and not for_him:
+            self._worry.only_looks(turn, heard, now=not self._closing)
+        self._store.ended(turn, Ended.INTERRUPTED.value, None, 0.0)
+
     def _as_it_is(self, turn: Turn) -> Before:
         looked = self._looked
         return Before(

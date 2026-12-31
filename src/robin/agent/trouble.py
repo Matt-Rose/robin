@@ -359,6 +359,15 @@ class HisWorry:
         this.look = self._begin(self._conversation, this.turn, words)
         self._looks.append(this.look)
 
+    def only_looks(self, turn: int, words: str, now: bool) -> None:
+        """At what nobody will answer any more, because he's stopping. Not `now`: once
+        he has started again."""
+        self._store.looking(turn)  # first, so that it's done then if this breaks
+        assert self._conversation is not None
+        self._said.add(turn, self._conversation, self._now())
+        if now:
+            self._looks.append(self._begin(self._conversation, turn, words))
+
     def needs_none(self) -> None:
         """All of it together is only a word for him, though the half needed one."""
         self._store.needs_no_look(self._this.turn)

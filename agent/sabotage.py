@@ -6048,6 +6048,86 @@ SABOTAGE: list[Rule] = [
     ("goodbye, and he stays awake", LIVING, "if then is not Then.AWAKE:", "if False:"),
     ("he's cut off and never told why", LIVING, "        self._mind.cut(why)\n", ""),
     (
+        "stopped, and what he had in hand is lost",
+        LIVING,
+        "        if self._told is not None:\n",
+        "        if False:\n",
+    ),
+    (
+        "stopped, and what he hadn't read is lost",
+        LIVING,
+        "        for one in self._senses.unread():\n",
+        "        for one in ():\n",
+    ),
+    (
+        "stopped, and what he had is looked at twice",
+        LIVING,
+        "        self._told = None  # `hear` has it in the record before it "
+        "waits for anything\n",
+        "",
+    ),
+    (
+        "what's said during his goodbye is lost",
+        LIVING,
+        "                        self._gives_up(one)\n"
+        "                        continue\n",
+        "                        self._told = None\n                        continue\n",
+    ),
+    (
+        "turned off just before his answer begins, and it's lost",
+        LIVING,
+        "                    if self._told is one:",
+        "                    if False:",
+    ),
+    (
+        "what can't be written down cuts off his goodbye",
+        MIND,
+        "        try:\n"
+        "            self._too_late(said)\n"
+        "        except Exception as e:\n"
+        "            self._log.crash(e)\n",
+        "        self._too_late(said)\n",
+    ),
+    (
+        "stopped a second time, and what came meanwhile is lost",
+        LIVING,
+        "        finally:  # what came meanwhile",
+        "        except ZeroDivisionError:  # what came meanwhile",
+    ),
+    (
+        "stopped, and stop is taken to be for him",
+        MIND,
+        "for_him = self._no_more and ",
+        "for_him = ",
+    ),
+    (
+        "goodbye is taken for somebody who may be in trouble",
+        MIND,
+        " and not for_him:",
+        ":",
+    ),
+    (
+        "a look is begun when nobody can wait for it",
+        MIND,
+        "now=not self._closing",
+        "now=True",
+    ),
+    (
+        "stopped before the look at it is over, it's never looked at again",
+        TROUBLE,
+        "        self._store.looking(turn)  # first, so that it's done then",
+        "        # first, so that it's done then",
+    ),
+    (
+        "it breaks before the look, and then nobody ever looks",
+        TROUBLE,
+        "        self._store.looking(turn)  # first, so that it's done then"
+        " if this breaks\n"
+        "        assert self._conversation is not None\n",
+        "        assert self._conversation is not None\n"
+        "        self._store.looking(turn)\n",
+    ),
+    (
         "supervised, and there's no end to it",
         LIVING,
         "by = None if limit is None else clock() + limit",

@@ -282,6 +282,13 @@ class Senses(Protocol):
         no conversation, and `claude` isn't repeated. The mind may have died."""
         ...
 
+    def unread(self) -> Sequence[Said]:
+        """Each Said that `news` hasn't given yet, in order, also one that waits until
+        an answer is over. They don't come in `news` any more. For when the mind stops:
+        it waits for nothing, and may be asked again. What his ears haven't understood
+        yet isn't in it."""
+        ...
+
     @property
     def talking(self) -> bool:
         """Is somebody in the middle of saying something?"""

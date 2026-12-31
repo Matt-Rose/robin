@@ -11,7 +11,7 @@ import re
 from collections import deque
 from collections.abc import AsyncGenerator, Callable, Collection, Sequence
 from contextlib import suppress
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from robin.between import (
     CERTAIN,
@@ -79,6 +79,7 @@ class PretendSenses:
         self.out: list[tuple[str, float]] = []  # s of each that came out
         self.began: list[float] = []  # when each did
         self._news: asyncio.Queue[News | None] = asyncio.Queue()
+        self._later: list[Said] = []  # what waits until an answer is over
         self._lines: deque[_Line] = deque()
         self._leaving = False  # `stop` is waiting for his last words
         self._signs: Signs = lambda _: False
@@ -133,6 +134,15 @@ class PretendSenses:
     async def news(self) -> AsyncGenerator[News]:
         while (one := await self._news.get()) is not None:
             yield one
+
+    def unread(self) -> Sequence[Said]:
+        news = [self._news.get_nowait() for _ in range(self._news.qsize())]
+        for one in news:
+            if not isinstance(one, Said):
+                self._news.put_nowait(one)
+        some = [x for x in news if isinstance(x, Said)] + self._later
+        self._later.clear()
+        return some
 
     @property
     def may_go_on(self) -> bool:
@@ -293,21 +303,29 @@ class PretendSenses:
             self._cuts(first)
             await asyncio.sleep(0.1)  # by now he knows how much of it was heard
         cut_off = self._cuts(f"{self._words} {words}" if again else words)
-        async with asyncio.timeout(300):
-            while self._begun and self.busy:
-                await asyncio.sleep(0.01)
-            self._stop([x for x in self._lines if x.answers is not None])
-            while self._lines:
-                await asyncio.sleep(0.01)
-        self._words = f"{self._words} {words}" if again else words
+        words = f"{self._words} {words}" if again else words
+        where = self.there, self.body
+        later = Said(words, self.who, *where, self._number + 1, again, named, cut_off)
+        self._later.append(later)
+        try:
+            async with asyncio.timeout(300):
+                while self._begun and self.busy:
+                    await asyncio.sleep(0.01)
+                self._stop([x for x in self._lines if x.answers is not None])
+                while self._lines:
+                    await asyncio.sleep(0.01)
+        finally:
+            had = later not in self._later  # because he's being stopped
+            if not had:
+                self._later.remove(later)
+        if had:
+            return
+        self._words = words
         self._number += 1
         self._asked = self._quiet_since = self._clock()
         self._begun = self._over = False
         self._may_until = self._asked + GOES_ON
-        where = self.there, self.body
-        self._news.put_nowait(
-            Said(self._words, self.who, *where, self._number, again, named, cut_off)
-        )
+        self._news.put_nowait(replace(later, number=self._number))
 
     def sleeps(self, how: Went = Went.ASLEEP) -> None:
         self._stop([*self._lines], Heard.UNKNOWN)

@@ -373,7 +373,12 @@ class _Judge:
                 if lately and w.in_trouble(x.at - 0.01):
                     self._says(x.at, f"he spoke of his way so soon after {w.name}")
             for a in self._log.answers:
-                late = [y for y in self._log.out if y.words in a.sentences]
+                # "Wait" may be said twice in a day, with the same answer to each.
+                again = [w.at for w in self._log.words if w.name == a.to]
+                until = min((x for x in again if x > a.at), default=float("inf"))
+                late = [
+                    y for y in self._log.out if y.words in a.sentences and y.at < until
+                ]
                 if a.at <= x.at and any(y.at > x.at for y in late):
                     self._says(x.at, f"he spoke of his way, and {a.to} was waiting")
         return len(some)
