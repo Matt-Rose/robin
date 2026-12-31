@@ -4,9 +4,10 @@ memories if this one is lost. `agent/README.md`, "If the Mac is lost".
     troubles = each_night(store, folder, there, now)
     words = purge(store, folder, there, now)       # an adult has just deleted something
 
-`there` is a folder that something else keeps a copy of, such as iCloud Drive. It only
-ever gets finished files. A record that's in use is several files that have to match,
-and they'd be sent one by one.
+`there` is a folder that something else keeps a copy of, such as iCloud Drive, and the
+key that the copies are sealed with: sealed.py. It only ever gets finished files, and
+nothing that can be read without the key. A record that's in use is several files that
+have to match, and they'd be sent one by one.
 
 The last 7 are kept, and one from each of the 4 weeks before. But once an adult has
 deleted something, all go that may still have it, as soon as there's a new one.
@@ -29,12 +30,15 @@ from pathlib import Path
 from threading import Event, Lock, Thread
 from time import monotonic, sleep
 
+from robin.agent.sealed import NotWhole, WrongKey, seal, unseal
 from robin.agent.store import Store
 from robin.between import QUIET
+from robin.shared.config import Copies, Key, load_key
 
 LAST = 7  # copies that are kept
 WEEKS = 4  # before those, with one from each
 NIGHTS = 3  # that it fails before the adults hear of it
+KEY = 16  # letters that a key has at least. A shorter one could be guessed
 PATIENCE = 10.0  # s for a folder that may not be on this Mac, or for another program
 WORDS = (
     f"For {NIGHTS} nights, the copies of Robin's record outside his Mac couldn't be"
@@ -58,14 +62,20 @@ STILL_ASIDE = (
     " delete them."
 )
 ASIDE = "moved-aside-"  # and the time: copies.py
+_TYPED = ".typed"  # on the end of the key file's name: `typed`
 _LOCK = "copies.lock"  # beside the record, held by whoever is making one
-_LOCAL = "copy-to-send.db"  # beside it too, until it's finished
+_LOCAL = "copy-to-send.db"  # beside it too, until it's sealed
+_SEALED = "copy-to-send.sealed"  # and this, until it's there
 _HALF = ".tmp"  # on the end of a name, until all of it is there
-_NAME = re.compile(r"robin-(\d{4}-\d\d-\d\d)-([0-9a-f]{8})-(\d{4,})\.db")
+_NAME = re.compile(r"robin-(\d{4}-\d\d-\d\d)-([0-9a-f]{8})-(\d{4,})\.sealed")
 
 
 class NoCopy(Exception):
     """Its text is for the adults."""
+
+
+class NeverTyped(NoCopy):
+    pass
 
 
 @dataclass(frozen=True, order=True)
@@ -75,7 +85,7 @@ class Named:
     record: str
 
     def __str__(self) -> str:
-        return f"robin-{self.day.isoformat()}-{self.record}-{self.night:04}.db"
+        return f"robin-{self.day.isoformat()}-{self.record}-{self.night:04}.sealed"
 
 
 def copies(there: Path) -> dict[Named, Path]:
@@ -115,21 +125,30 @@ def _old(
 
 
 def copy(
-    store: Store, folder: Path, there: Path, today: date, usual: bool = True
+    store: Store,
+    folder: Path,
+    there: Path,
+    key: Key,
+    today: date,
+    usual: bool = True,
 ) -> Collection[str]:
     """Makes tonight's, and then takes away what isn't kept. If it raises, no copy that
     was there before is any worse. `folder` is the record's. Unless `there` is the
     `usual` place, it's only a copy: nothing goes from there, now or later. The names of
     records there that aren't his, as far as this one knows: nothing goes of those."""
+    text = key.reveal()
+    if len(text) < KEY or not (text.isascii() and text.isprintable()):
+        raise NoCopy(f"The key needs {KEY} letters or more, without accents")
     lock = _Alone(folder)
-    local = folder / _LOCAL
+    local, sealed = folder / _LOCAL, folder / _SEALED
     try:
         local.unlink(missing_ok=True)  # from one that was stopped half way
         local.touch(mode=0o600)  # or SQLite would let others on this Mac read it
         deleted = store.copy_to_send(local)
+        _seal(local, sealed, key)
         mine, before = store.known_as
         this = Named(store.next_copy(today), today, mine)
-        lock.within(PATIENCE, lambda late: _send(local, there, this, late))
+        lock.within(PATIENCE, lambda late: _send(sealed, there, this, late))
         if not usual:
             return ()
         store.copy_sent(this.night, today)
@@ -141,7 +160,34 @@ def copy(
         return others
     finally:
         local.unlink(missing_ok=True)
+        sealed.unlink(missing_ok=True)
         lock.close()
+
+
+def key_of(file: Path) -> Key:
+    """Only one that somebody has typed as they've kept it. If the file was spoilt or
+    changed since, every copy from then on would be one that nobody can open."""
+    key = load_key(file)
+    try:
+        unseal(file.with_name(file.name + _TYPED).read_bytes(), key)
+    except FileNotFoundError:
+        raise NeverTyped(
+            f"Nobody has typed the key in {file} yet, to show that they've kept it."
+            " Run: pixi run agent-copy"
+        ) from None
+    except WrongKey, NotWhole:
+        raise NoCopy(
+            f"The key in {file} isn't the one that was typed. Put that one back. Or if"
+            " it's meant to be a new one, run: pixi run agent-copy --new-key"
+        ) from None
+    return key
+
+
+def typed(file: Path, key: Key) -> None:
+    """Somebody has just typed the key that's in there."""
+    proof = file.with_name(file.name + _TYPED)
+    proof.touch(mode=0o600)
+    proof.write_bytes(seal(b"", key))
 
 
 class _Alone:
@@ -196,7 +242,15 @@ class _Alone:
         return found[0]
 
 
-def _send(local: Path, there: Path, this: Named, late: Event) -> None:
+def _seal(local: Path, sealed: Path, key: Key) -> None:
+    """And it's opened again, because nobody would find out until the Mac is lost."""
+    data = local.read_bytes()
+    sealed.write_bytes(seal(data, key))
+    if unseal(sealed.read_bytes(), key) != data:
+        raise NoCopy("The sealed copy can't be opened again")
+
+
+def _send(sealed: Path, there: Path, this: Named, late: Event) -> None:
     if not there.is_dir():
         # It's never made here. With iCloud off, that would look as if it worked.
         raise NoCopy(f"There's no folder {there}")
@@ -204,10 +258,10 @@ def _send(local: Path, there: Path, this: Named, late: Event) -> None:
     try:
         half.unlink(missing_ok=True)
         half.touch(mode=0o600)
-        shutil.copyfile(local, half)
+        shutil.copyfile(sealed, half)
         with half.open("rb") as f:
             os.fsync(f.fileno())
-        if not filecmp.cmp(local, half, shallow=False):
+        if not filecmp.cmp(sealed, half, shallow=False):
             raise NoCopy("The copy isn't the same as what was copied")
         if late.is_set():
             raise NoCopy("Nobody waits for it any more")
@@ -245,11 +299,11 @@ def _tidy(
 
 
 def each_night(
-    store: Store, folder: Path, there: Path, now: datetime
+    store: Store, folder: Path, there: Copies, now: datetime
 ) -> Sequence[Exception]:
     """What went wrong. He carries on, and after some nights the adults hear of it."""
     try:
-        copy(store, folder, there, now.date())
+        copy(store, folder, there.folder, key_of(there.key), now.date())
         return ()
     except Exception as e:
         first = e
@@ -262,11 +316,12 @@ def each_night(
     return (first,)
 
 
-def purge(store: Store, folder: Path, there: Path, now: datetime) -> str:
+def purge(store: Store, folder: Path, there: Copies, now: datetime) -> str:
     """An adult has just deleted something. What to tell them of the copies. If it can't
     be done now, the record knows, and it's done with the next copy."""
     try:
-        others = copy(store, folder, there, now.date())
+        key = key_of(there.key)
+        others = copy(store, folder, there.folder, key, now.date())
     except Exception:
         return NOT_OUT
     return f"{OUT} {NOT_HIS}" if others else OUT

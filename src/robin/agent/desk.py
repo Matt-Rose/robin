@@ -91,6 +91,7 @@ from robin.between import (
     ToForget,
     Value,
 )
+from robin.shared.config import Copies
 
 PATIENCE = 5.0  # s for a lock, in all that one call does
 # Somebody who isn't an adult any more is out once people.toml has been left alone for
@@ -160,7 +161,7 @@ class RealDesk:
         faults: Callable[[], Sequence[Fault]] = tuple,  # his bodies'. Each may be Cant
         held: Callable[[], Sequence[Held]] = tuple,
         clock: Callable[[], float] = time.monotonic,
-        copies: Path | None = None,  # where they are outside this Mac
+        copies: Copies | None = None,  # where they are outside this Mac
     ) -> None:
         self._clock, self._copies = clock, copies
         self._place, self._private, self._now = record, private, now

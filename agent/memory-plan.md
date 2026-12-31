@@ -26,7 +26,7 @@ He has one long day at a time, which is built, and dreams at night. At night he 
 ## Kept as it is
 
 - **The record stays one SQLite file on this Mac.** The first idea was markdown files. *But each memory points at the words it came from, and that's how a deletion finds everything. The page can be printed as text for anybody to read.*
-- **A copy goes to iCloud Drive each night,** with no password of its own, so that he can be put on another Mac (the owner, 28 and 29 Dec 2026). Only finished copies go there, never the record itself. Work order 72.
+- **A copy goes to iCloud Drive each night,** sealed with a key that the owner keeps, so that he can be put on another Mac (the owner, 28 and 31 Dec 2026). Only finished copies go there, never the record itself. Work order 72.
 - **The checks stay where they are:** on what's said to him and on what he says, outside all of this (decided).
 - **Only adults delete.** Deleting all that's from or about one person has to take their page too.
 - **Nothing that would help an outsider is ever kept.**

@@ -36,6 +36,7 @@ from robin.interface.hearing import Hearing
 from robin.interface.lines import Made
 from robin.interface.senses import Parts
 from robin.joined import Him, run_him
+from robin.shared.config import Copies
 
 
 class _Breakable(Hearing):
@@ -61,7 +62,7 @@ class House(Lived):
         phones: PretendPhones | None = None,
         walk: Walk | None = None,  # whose body it is that rolls
         passed: bool = True,  # in his body, if he's supervised
-        copies: Path | None = None,
+        copies: Copies | None = None,
         **how: Any,  # for run_him
     ) -> None:
         self.loop = asyncio.get_running_loop()

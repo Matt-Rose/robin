@@ -73,7 +73,7 @@ pixi run agent-sabotage           # breaks each of his mind's rules; a unit test
 | `aside.py` | Whatever he asks of Claude while nobody waits, and the money for it |
 | `who.py` | What a label is worth: is it an adult, is it fairly sure, and who was there? |
 | `nightly.py` | What's too old goes, and there's a backup |
-| `elsewhere.py`, `copies.py` | Copies outside this Mac. Making one by hand, and getting him back |
+| `elsewhere.py`, `sealed.py`, `copies.py` | Copies outside this Mac. What seals them. Making one by hand, and getting him back |
 | `passes.py` | Has he passed, as he is now? Until then no child tries him |
 | `claude.py`, `models.py` | The connection to Anthropic, and the models with their prices |
 | `prompts.py`, `words.py` | His instructions, put together. His answer, cut into sentences and looks |
@@ -1071,26 +1071,40 @@ A copy of his record goes to a folder outside this Mac each night, so that he ca
 
 ```bash
 pixi run agent-copy                     # makes a copy now, and lists those that there are
+pixi run agent-copy --new-key           # there's a new key in the file: it asks for that one, as you've kept it
 pixi run agent-restore                  # says what it would do, and does nothing
 pixi run agent-restore --yes            # puts him back as he was in the newest copy
 pixi run agent-restore --date 2026-12-24 --yes    # or in that one
 pixi run agent-restore --from FOLDER    # from another folder than the one in agent.toml
 pixi run agent-restore --record 0f3a9c21    # if there are copies of more than one record, it says which
+pixi run agent-restore --type-key       # is the key that you've kept the right one? It asks for it, and does nothing else
 pixi run agent-restore --backup 2026-12-24  # from the backups beside the record: "Memory", above
 ```
 
 **To turn it on,** at the Mac, because it may ask whether this program may use iCloud Drive:
 
-1. In Finder, make a folder in iCloud Drive, "Robin" say. **Never share that folder:** the copies have no password, and all that anybody told him is in them. If there were one and it was lost, nobody could restore him, and that's what they're for (the owner, 29 Dec 2026).
-2. Put a line into `~/.config/robin/agent.toml`: `copies = "~/Library/Mobile Documents/com~apple~CloudDocs/Robin"`.
-3. Run `pixi run agent-copy`, and look on a phone whether the file has arrived. Nothing here can tell whether iCloud has sent it.
-4. If this Mac starts him by itself, look the next day whether there's a new one. That's another program to macOS, which may ask again. If it was refused: System Settings, Privacy & Security, Files & Folders.
+1. In Finder, make a folder in iCloud Drive, "Robin" say. Don't share it. The copies are sealed, but all that anybody told him is in them.
+2. **Make a key for the copies** in a password manager: a random password of 16 letters or more. Save it there first, and write it down on paper as well. **If this Mac and that key are both lost, nobody can open a copy,** and there's no way round it.
+   Then put it into a file on this Mac, which asks for it without showing it:
+   ```bash
+   ( umask 077; read -rs "k?Paste the key, then press Return: " && printf %s "$k" > ~/.config/robin/backup.key )
+   ```
+3. Put two lines into `~/.config/robin/agent.toml`. With only one of them he won't start:
+   ```toml
+   copies = "~/Library/Mobile Documents/com~apple~CloudDocs/Robin"
+   copies_key = "~/.config/robin/backup.key"
+   ```
+4. Run `pixi run agent-copy`. **The first time it asks for the key: type it as you've kept it,** and not from the file. That shows that yours is the right one, and until it's done no copy is made. Then look on a phone whether the file has arrived. Nothing here can tell whether iCloud has sent it.
+5. If this Mac starts him by itself, look the next day whether there's a new one. That's another program to macOS, which may ask again. If it was refused: System Settings, Privacy & Security, Files & Folders.
 
 **How it works:**
 
 - **Only finished copies go there.** His record stays where it is: while it's in use it's more than one file, and iCloud would send each by itself.
-- **A copy counts only once it has been checked:** it's whole, it has as many rows as the record, and what arrived in the folder is the same. Until then it has another name. Two programs never make one at once.
-- **A file is called `robin-2026-12-31-0f3a9c21-0042.db`:** the date for people, and for the program the record that it's of and the number of the night. A clock may be wrong, so nothing goes by the date.
+- **Each copy is sealed on this Mac, before it goes** (the owner, 31 Dec 2026). Whoever finds one without the key can't read any of it, only that it's a copy, from which day, and how large. The key is in a file on this Mac too, because he makes copies while nobody is there. That gives nothing away: whoever can read that file can read his record beside it.
+- **He only uses a key that somebody has typed.** If the file with it is spoilt or changed later, he makes no copy, and none of the good ones goes. Otherwise he'd seal every copy with something that nobody has, and nobody would know. What was typed is remembered beside the key's file, as `backup.key.typed`, which doesn't tell what it is.
+- **To take another key,** save the new one as in step 2 and run `pixi run agent-copy --new-key`. Copies that are there still need the old one, so keep that for five weeks.
+- **A copy counts only once it has been checked:** it's whole, it has as many rows as the record, it can be opened with the key, and what arrived in the folder is the same. Until then it has another name. Two programs never make one at once.
+- **A file is called `robin-2026-12-31-0f3a9c21-0042.sealed`:** the date for people, and for the program the record that it's of and the number of the night. A clock may be wrong, so nothing goes by the date.
 - **It only ever deletes copies of its own record.** A new Mac's first copy may be of an empty one, and must cost none of the others.
 - **Kept: the last 7, and one from each of the 4 weeks before.** So a fault that nobody notices for a week can still be undone.
 - **What an adult deletes goes from the copies too, at once:** there's a new one, and all the older ones go. If the folder can't be reached, that's done with the next copy, and `agent-forget` and the page say so. A copy that was made into another folder with `agent-copy --to` isn't followed: delete it by hand. **iCloud keeps deleted files for up to 30 days,** in "Recently Deleted", and they can be emptied out of there by hand. What goes by itself, because it's old, stays in the copies for up to five weeks more.
@@ -1105,12 +1119,12 @@ pixi run agent-restore --backup 2026-12-24  # from the backups beside the record
 1. **If the old one may have been stolen,** first revoke its two API keys at platform.claude.com, make a new token at pushover.net, and remove that Mac from the Apple account.
 2. Install [pixi](https://pixi.sh) and Git, clone this repository and the private folder, and run `pixi install`, `pixi run agent-fetch` and `pixi run interface-fetch`.
 3. Make new keys and `agent.toml`: "Before the first time", at the top. For messages on the phones, the two Pushover files: `interface/README.md`.
-4. Turn on iCloud Drive, and wait until the folder and its files are there. Run `pixi run agent-restore --from ~/Library/Mobile\ Documents/com~apple~CloudDocs/Robin`, read what it says, and run it again with `--yes`. **Not before the files have come:** if the newest can't be read, it says so and does nothing.
+4. Turn on iCloud Drive, and wait until the folder and its files are there. Run `pixi run agent-restore --from ~/Library/Mobile\ Documents/com~apple~CloudDocs/Robin`, type the key that you've kept, read what it says, and run it again with `--yes`. **Not before the files have come:** if the newest can't be read, it says so and does nothing.
 5. Try him: `pixi run agent-type --adult`. Ask him about something that he should remember.
 6. **His bodies** know the old Mac by `~/.config/robin/card`. If there's a copy of that folder and nobody can have stolen it, put it back. Otherwise each body needs a new card: `body/README.md`, "A fresh card". The wake word file, `hello_robin.onnx`, belongs there too.
 7. **The adults' pages** need their settings, and an invitation for each adult again: `interface/README.md`.
 8. **He has to learn again** whose voice and whose face is whose, the map of the house, and each camera's lens.
-9. Put the line for the copies into `agent.toml`, and run `pixi run agent-login --on`.
+9. Turn the copies on again: steps 2 to 4 of "To turn it on". Use the same key, or a new one if the old Mac may have been stolen, because it was on there. Then run `pixi run agent-login --on`.
 
 **Copies of `~/.config/robin/card` and `hello_robin.onnx` aren't made by this.** Keep one somewhere safe, or there's more to do again.
 

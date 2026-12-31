@@ -18,7 +18,7 @@ from pathlib import Path
 
 import pytest
 import uvicorn
-from agent_sim import START, PretendClaude, damage, fact, put_pass
+from agent_sim import START, PretendClaude, damage, fact, put_pass, sealed_in
 from desk_sim import RealLife
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -281,7 +281,7 @@ def test_only_the_real_one_is_copied_elsewhere(started: Started) -> None:
     there = started.tmp / "drive"
     there.mkdir()
     real = started.config()
-    started.config = lambda: replace(real, copies=there)
+    started.config = lambda: replace(real, copies=sealed_in(there))
     started.claude.answers("Hello.")
     started.run("--stand-in", typing="hi\n")
     assert [*there.iterdir()] == []

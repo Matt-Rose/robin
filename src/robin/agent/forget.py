@@ -21,7 +21,7 @@ from robin.agent.private import Refused, load
 from robin.agent.prompts import STAND_IN
 from robin.agent.read import notes, requests
 from robin.agent.store import HOME, Store
-from robin.shared.config import BadConfig, load_config
+from robin.shared.config import BadConfig, Copies, load_config
 
 
 def _nightly(a: argparse.Namespace, store: Store, now: datetime) -> str:
@@ -58,7 +58,7 @@ def _folder(a: argparse.Namespace) -> Path:
     return HOME.expanduser() / ("stand-in" if a.stand_in else "")
 
 
-def _elsewhere(a: argparse.Namespace) -> tuple[Path | None, str]:
+def _elsewhere(a: argparse.Namespace) -> tuple[Copies | None, str]:
     """Where the copies outside this Mac are, if there are any. The stand-in has none.
     And what's wrong, if nobody can say where."""
     if a.stand_in:

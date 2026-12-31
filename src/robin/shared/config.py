@@ -4,6 +4,7 @@
     key = "~/.config/robin/agent.key"
     testing_key = "~/.config/robin/testing.key"
     copies = "~/somewhere/copies"       # only if there are to be any outside this Mac
+    copies_key = "~/.config/robin/backup.key"       # and then what they're sealed with
 
 A key file holds one key and nothing else, and only its owner may read it. Nothing here
 ever shows a key, or says anything about one but which file is wrong.
@@ -18,7 +19,7 @@ from typing import Any
 
 CONFIG = Path("~/.config/robin/agent.toml")
 FIELDS = ("folder", "key", "testing_key")
-COPIES = "copies"  # and one that may be left out
+COPIES = ("copies", "copies_key")  # these may be left out, but only both
 
 
 class BadConfig(Exception):
@@ -26,7 +27,7 @@ class BadConfig(Exception):
 
 
 class Key:
-    """An API key that can't be printed or logged by accident."""
+    """One that can't be printed or logged by accident."""
 
     def __init__(self, text: str) -> None:
         self._text = text
@@ -35,8 +36,16 @@ class Key:
         return "Key(hidden)"
 
     def reveal(self) -> str:
-        """For the client that sends it, and nobody else."""
+        """For the client that sends it, or what seals the copies, and nobody else."""
         return self._text
+
+
+@dataclass(frozen=True)
+class Copies:
+    """Of his record, outside this Mac. There's never a folder without a key."""
+
+    folder: Path
+    key: Path
 
 
 @dataclass(frozen=True)
@@ -44,7 +53,7 @@ class Config:
     folder: Path
     key: Path
     testing_key: Path
-    copies: Path | None = None  # where his record is copied to each night
+    copies: Copies | None = None  # where his record is copied to each night
 
 
 def load_config(path: Path = CONFIG) -> Config:
@@ -60,13 +69,16 @@ def load_config(path: Path = CONFIG) -> Config:
         raise BadConfig(f"{path} can't be read") from None
     except tomllib.TOMLDecodeError as e:
         raise BadConfig(f"{path}, line {e.lineno}: this isn't TOML") from None
-    unknown = [name for name in data if name not in (*FIELDS, COPIES)]
+    unknown = [name for name in data if name not in (*FIELDS, *COPIES)]
     if unknown:
         raise BadConfig(f"{path}: there's no such field as {unknown[0]}")
-    for name in (*FIELDS, *(data.keys() & {COPIES})):
+    copied = COPIES if data.keys() & {*COPIES} else ()
+    for name in (*FIELDS, *copied):
         if not isinstance(data.get(name), str) or not data[name]:
             raise BadConfig(f"{path}: {name} must be a path in quotes")
-    return Config(**{name: Path(x).expanduser() for name, x in data.items()})
+    where = {name: Path(x).expanduser() for name, x in data.items()}
+    copies = Copies(*(where.pop(name) for name in copied)) if copied else None
+    return Config(**where, copies=copies)
 
 
 def load_key(path: Path) -> Key:
@@ -83,6 +95,6 @@ def load_key(path: Path) -> Key:
         raise BadConfig(f"the key file {path} belongs to somebody else")
     if stat.S_IMODE(about.st_mode) & 0o077:
         raise BadConfig(f"others can read the key file {path}. Run: chmod 600 {path}")
-    if not text or len(text.split()) != 1 or not text.isascii():
+    if len(text.split()) != 1 or not (text.isascii() and text.isprintable()):
         raise BadConfig(f"the key file {path} must hold one key and nothing else")
     return Key(text)

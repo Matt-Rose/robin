@@ -987,7 +987,7 @@ The owner's wish, 30 Dec 2026, built the day after (order 81).
 
 ## 70. The copies outside the Mac are of the record alone, and what's deleted goes from them at once
 
-Order 72. That there are copies in iCloud Drive with no password, and how many, was settled in the order. A review of the first version found that it could lose every good copy in two ways, and much of what's below is from that.
+Order 72. That there are copies in iCloud Drive, and how many, was settled in the order. That they're sealed came later: 71. A review of the first version found that it could lose every good copy in two ways, and much of what's below is from that.
 
 - **The folder is named in this Mac's own settings, `agent.toml`, and not in the private folder's.** It's a path on one Mac. A new one may have another, and the private folder is the same on both.
 - **It's never made by the program.** With iCloud turned off, the place where the folder was is an ordinary one. A folder made there would fill with copies that never leave the Mac, and nothing would say so.
@@ -1003,7 +1003,21 @@ Order 72. That there are copies in iCloud Drive with no password, and how many, 
 - **Accepted: nothing follows a record that was moved aside, or a copy that somebody made elsewhere by hand.** They'd be the last chance if the restore was a mistake. Whoever deletes something is told of those that were moved aside.
 - **Not known: whether iCloud has really sent a file.** No program outside Apple's can ask reliably, so a person looks once, on a phone. If the folder is there and iCloud has stopped sending, nobody hears of it.
 
-## 70. What he sees around him is found without Apple's Vision, and he never says that nobody's there
+## 71. The copies outside the Mac are sealed with a key that the owner keeps
+
+The owner, 31 Dec 2026, after oversight suggested it. It replaces "no password" of 29 Dec 2026.
+
+- **Why now:** all that anybody told him in confidence is in a copy, and one folder that's shared by mistake would have shown it. **What it costs:** if the Mac and the key are both lost, so is he. So the key is kept in a password manager and on paper, and has to be typed from there before the first copy is made.
+- **The owner makes the key, and it's also in a file on the Mac.** He makes copies at night, when nobody can type. Whoever can read that file can read his record, which lies beside it. *Rejected: a pair of keys, where the Mac has only the half that seals.* It would protect the copies from somebody who has the Mac, and who has the record as well then. The half that opens is a long file that nobody can type from a sheet of paper.
+- **Settings with a folder and no key are refused, and he doesn't start.** With a key that's missing, that others can read, or that's shorter than 16 letters he makes no copy, and the adults hear of it after three nights. Nothing is ever sent unsealed instead.
+- **He only uses a key that somebody has typed as they've kept it.** *First tried: whatever is in the file, which was tried out by opening the copy again with the same.* A review cut the file short by a few letters: he went on without a word, and at the next deletion the last copy that anybody could open was gone.
+- **What's used:** scrypt, which makes each guess take about a fifth of a second and 128 MB on this Mac, and AES-256-GCM, from the library that checks the passkeys already. Nothing of our own but the order in which it's written down, which is at the top of `sealed.py`, so that a copy could be opened without this program.
+- **A wrong key and a damaged file are told apart.** A damaged one is passed over for the one before. With a wrong key he stops and says so: with a key that was changed, going on would have put him back as he was weeks ago. But if the newest that it does open came after all the others, that one is his, though the key doesn't open those.
+- **It's opened again before it's sent,** or a fault would only be found once the Mac is lost. That and the sealing take less than a second a night.
+- **A copy is opened in memory,** so to look at the copies writes nothing that can be read, on a Mac that may not be the owner's own.
+- **Accepted: the name of a file still tells the day,** that it's Robin's, and how much there is.
+
+## 72. What he sees around him is found without Apple's Vision, and he never says that nobody's there
 
 The interface's half of order 41, 31 Dec 2026. The design (order 14) had the Mac's Vision framework find people.
 

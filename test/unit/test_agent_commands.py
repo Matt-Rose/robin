@@ -16,6 +16,7 @@ from agent_sim import (
     fact,
     fails,
     passes,
+    sealed_in,
     uses,
 )
 
@@ -126,7 +127,7 @@ def test_whats_deleted_goes_from_the_copies_elsewhere(
     tmp_path: Path, ask: Callable[..., str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     there, forget = tmp_path / "drive", forget_command.main
-    found = Config(STAND_IN, there, there, there)
+    found = Config(STAND_IN, there, there, sealed_in(there))
     monkeypatch.setattr(forget_command, "load_config", lambda: found)
     monkeypatch.setattr(forget_command, "datetime", Later)
     w = World(tmp_path)

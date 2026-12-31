@@ -165,7 +165,7 @@ def test_in_his_body_nor_one_for_somebody_who_forgets_what_he_has_mentioned(
 # Nothing in these is about what a model is sent, or what's made of its answer: the
 # commands, the adults' pages, the record's keeping, the money, and how he's run.
 ELSEWHERE = {
-    *("copies", "elsewhere"),
+    *("copies", "elsewhere", "sealed"),
     *("desk", "fetch_meaning", "folder", "forget", "health", "living", "nightly"),
     *("passes", "private", "purse", "put_right", "read", "whole"),
 }

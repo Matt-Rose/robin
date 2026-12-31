@@ -5,7 +5,7 @@ import shutil
 import sqlite3
 import subprocess
 import sys
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 from datetime import date, datetime, timedelta
@@ -13,16 +13,15 @@ from pathlib import Path
 from threading import Event
 
 import pytest
-from agent_sim import START, damage
+from agent_sim import COPIES_KEY, START, damage, sealed_in
 from desk_sim import RealLife
 
-from robin.agent import copies, elsewhere, store as store_file
+from robin.agent import copies, elsewhere, sealed, store as store_file
 from robin.agent.copies import (
     CantRestore,
+    Copy,
     Restored,
-    choose,
     let_go,
-    opened,
     owed,
     restore,
 )
@@ -37,17 +36,55 @@ from robin.agent.elsewhere import (
     WORDS,
     Named,
     NoCopy,
-    each_night,
     kept,
-    purge,
 )
 from robin.agent.nightly import nightly
 from robin.agent.store import BadCopy, NewNote, Store, Sure
-from robin.shared.config import Config
+from robin.shared.config import BadConfig, Config, Copies, Key
 
 TODAY = START.date()
 NIGHT = timedelta(days=1)
 NAMED = Named(1, TODAY, "0123abcd")
+KEY = Key(COPIES_KEY)
+
+
+@pytest.fixture(autouse=True)
+def soon(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Some of these make a hundred copies."""
+    monkeypatch.setattr(sealed, "SLOW", 1)
+
+
+# With the key that each of these folders has here.
+
+
+def each_night(
+    store: Store, folder: Path, there: Path, now: datetime
+) -> Sequence[Exception]:
+    return elsewhere.each_night(store, folder, sealed_in(there), now)
+
+
+def purge(store: Store, folder: Path, there: Path, now: datetime) -> str:
+    return elsewhere.purge(store, folder, sealed_in(there), now)
+
+
+def choose(
+    there: Path, day: date | None = None, record: str | None = None
+) -> tuple[Copy, Sequence[Named]]:
+    return copies.choose(there, KEY, day, record)
+
+
+def opened(file: Path) -> Copy | None:
+    return copies.opened(file, NAMED, KEY)
+
+
+def changed(file: Path, how: Callable[[Path], object]) -> None:
+    """What's in a copy, once somebody has done that to the record in it."""
+    inside = file.with_name("inside")
+    inside.mkdir()
+    (inside / "robin.db").write_bytes(sealed.unseal(file.read_bytes(), KEY))
+    how(inside)
+    file.write_bytes(sealed.seal((inside / "robin.db").read_bytes(), KEY))
+    shutil.rmtree(inside)
 
 
 @pytest.fixture
@@ -66,6 +103,7 @@ def store(folder: Path) -> Iterator[Store]:
 def there(tmp_path: Path) -> Path:
     place = tmp_path / "drive" / "copies"
     place.mkdir(parents=True)
+    sealed_in(place)  # so that the key is there before two programs ask for it
     return place
 
 
@@ -103,7 +141,10 @@ def named(there: Path) -> str:
 
 
 def in_any(there: Path, word: str) -> bool:
-    return any(word.encode() in f.read_bytes() for f in there.iterdir())
+    """Once it's opened. Nobody can tell from the file itself."""
+    files = [f.read_bytes() for f in there.iterdir()]
+    assert not any(word.encode() in x for x in files)
+    return any(word.encode() in sealed.unseal(x, KEY) for x in files)
 
 
 # ---- a copy ----
@@ -260,12 +301,12 @@ def test_half_a_copy_from_before_is_cleared_away_and_nobody_elses_file(
     store: Store, folder: Path, there: Path
 ) -> None:
     mine = store.known_as[0]
-    (there / f"robin-2026-05-01-{mine}-0001.db.tmp").write_text("half")
+    (there / f"robin-2026-05-01-{mine}-0001.sealed.tmp").write_text("half")
     others = {
-        "robin-notes.db",
-        "robin-2026-05-01.db",
-        "robin-2026-13-45-0123abcd-0001.db",
-        "robin-2026-05-01-0123abcd-0001.db.tmp",
+        "robin-notes.sealed",
+        "robin-2026-05-01.sealed",
+        "robin-2026-13-45-0123abcd-0001.sealed",
+        "robin-2026-05-01-0123abcd-0001.sealed.tmp",
     }
     for file in others:
         (there / file).write_text("somebody's own")
@@ -326,6 +367,128 @@ def test_its_on_the_disk_before_it_counts(
     assert each_night(store, folder, there, START) == () and len(synced) == 1
 
 
+# ---- sealed ----
+
+
+def test_nobody_can_read_a_copy_without_the_key(
+    store: Store, folder: Path, there: Path
+) -> None:
+    talk(store, "I have a xylophone.")
+    assert each_night(store, folder, there, START) == ()
+    data = the_copy(there).read_bytes()
+    assert not any(x in data for x in (b"xylophone", b"SQLite", b"CREATE TABLE"))
+    with pytest.raises(CantRestore, match="doesn't open robin-"):
+        copies.choose(there, Key("another-key-entirely"))
+    assert choose(there)[0].notes == 1
+    # Nothing of it is left lying about, either, sealed or not.
+    assert {f.name for f in folder.iterdir()} == {"robin.db", "robin.lock", LOCKED}
+
+
+LOCKED = "copies.lock"
+
+
+def test_nothing_in_the_folder_is_ever_unsealed(
+    store: Store, folder: Path, there: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Not even while it's on its way: iCloud may send whatever is there."""
+    talk(store, "I have a xylophone.")
+    real, sent = elsewhere.shutil.copyfile, list[bytes]()
+
+    def look(a: Path, b: Path) -> object:
+        sent.append(a.read_bytes())
+        return real(a, b)
+
+    monkeypatch.setattr(elsewhere.shutil, "copyfile", look)
+    assert each_night(store, folder, there, START) == ()
+    assert [x.startswith(sealed.MAGIC) for x in sent] == [True]
+
+
+@pytest.mark.parametrize(
+    "wrong",
+    ["missing", "others can read it", "short", "accents", "spoilt", "not typed"],
+)
+def test_without_a_good_key_theres_no_copy(
+    store: Store, folder: Path, there: Path, wrong: str
+) -> None:
+    c, _ = talk(store, "I have a tuba.")
+    place = sealed_in(there)
+    match wrong:
+        case "missing":
+            place.key.unlink()
+        case "short" | "accents":
+            text = "k" * (elsewhere.KEY - 1) + "é" * (wrong == "accents")
+            place.key.write_text(text)
+            elsewhere.typed(place.key, Key(text))
+        case "spoilt":  # it would do as a key, and nobody has it
+            place.key.write_text(COPIES_KEY[:18])
+        case "not typed":
+            place.key.with_name("backup.key.typed").unlink()
+        case _:
+            place.key.chmod(0o644)
+    [why] = elsewhere.each_night(store, folder, place, START)
+    assert "key" in str(why) and COPIES_KEY not in str(why)
+    assert [*there.iterdir()] == []
+    assert store.delete_conversation(START + NIGHT, c)
+    assert elsewhere.purge(store, folder, place, START + NIGHT) == NOT_OUT
+
+
+def test_one_that_cant_be_opened_again_is_never_sent(
+    store: Store, folder: Path, there: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    talk(store, "I have a tuba.")
+    assert each_night(store, folder, there, START) == ()
+    good = the_copy(there).read_bytes()
+    other = sealed.seal(b"something else", KEY)
+
+    def slips(data: bytes, key: Key) -> bytes:
+        return other
+
+    monkeypatch.setattr(elsewhere, "seal", slips)
+    [why] = each_night(store, folder, there, START)
+    assert "can't be opened again" in str(why)
+    assert the_copy(there).read_bytes() == good
+
+
+def test_a_newer_key_costs_no_older_copy(
+    store: Store, folder: Path, there: Path
+) -> None:
+    """Each is opened with the key from when it was made. Taking an older one instead,
+    without a word, would lose him some days."""
+    assert each_night(store, folder, there, START) == ()
+    place, new = sealed_in(there), Key("another-key-entirely")
+    place.key.write_text(new.reveal())
+    elsewhere.typed(place.key, new)
+    assert elsewhere.each_night(store, folder, place, START + NIGHT) == ()
+    assert copies.choose(there, new)[0].named.day == TODAY + NIGHT
+    with pytest.raises(CantRestore, match="doesn't open"):
+        choose(there)
+    assert choose(there, TODAY)[0].named.day == TODAY
+
+
+def test_after_he_was_put_back_and_then_a_new_key_the_new_one_is_enough(
+    store: Store, folder: Path, there: Path
+) -> None:
+    """The copies from before have another name and another key. A stolen Mac leads
+    straight to that."""
+    assert each_night(store, folder, there, START) == ()
+    first = store.known_as[0]
+    store.close()
+    restore(choose(there)[0], folder, START)
+    place, new = sealed_in(there), Key("another-key-entirely")
+    place.key.write_text(new.reveal())
+    elsewhere.typed(place.key, new)
+    again = Store(folder)
+    assert elsewhere.each_night(again, folder, place, START + NIGHT) == ()
+    again.close()
+    assert copies.choose(there, new)[0].named.day == TODAY + NIGHT
+    # The old one opens only the older, which doesn't know that anything came later.
+    with pytest.raises(CantRestore, match="whose newest copy this key doesn't open"):
+        choose(there)
+    assert choose(there, record=first)[0].named.day == TODAY
+    with pytest.raises(CantRestore, match="--record"):
+        copies.choose(there, Key("a-third-key-altogether"))
+
+
 # ---- two at once, and a folder that doesn't answer ----
 
 
@@ -349,7 +512,7 @@ def test_two_never_copy_at_once(
     monkeypatch.setattr(store, "copy_to_send", meanwhile)
     assert each_night(store, folder, there, START) == ()
     assert [str(e) for e in tried] == ["Another copy is still being made"]
-    assert opened(the_copy(there), NAMED) is not None
+    assert opened(the_copy(there)) is not None
 
 
 def test_nobody_comes_between_the_new_copy_and_the_old_ones(
@@ -409,7 +572,7 @@ def test_he_waits_for_the_other_if_its_soon_done(
         try:
             for _ in range(10):
                 assert each_night(store, folder, there, START) == ()
-                copied += opened(the_copy(there), NAMED) is not None
+                copied += opened(the_copy(there)) is not None
         finally:
             done.set()
         assert running.result() > 0 and copied == 10
@@ -541,10 +704,8 @@ def test_whats_deleted_is_in_no_copy(
     assert days(there) == [now.date()] and not store.to_purge
     if what == "conversation":
         assert not in_any(there, "xylophon") and in_any(there, "tuba")
-    db = sqlite3.connect(there / named(there))
-    [notes] = db.execute("SELECT count(*) FROM notes").fetchone()
-    db.close()
-    assert notes == len(store.notes())
+    this, _ = choose(there)
+    assert this.notes == len(store.notes())
 
 
 def test_if_it_cant_be_done_at_once_its_done_that_night(
@@ -597,7 +758,7 @@ def test_a_copy_somewhere_else_settles_nothing(
     other = tmp_path / "other"
     other.mkdir()
     store.not_copied(TODAY)
-    elsewhere.copy(store, folder, other, TODAY + NIGHT, usual=False)
+    elsewhere.copy(store, folder, other, KEY, TODAY + NIGHT, usual=False)
     assert store.to_purge and len(days(other)) == 1
     assert store.not_copied(TODAY + NIGHT)[0] == 2
     assert each_night(store, folder, there, START + NIGHT) == ()
@@ -667,7 +828,7 @@ def test_the_page_says_what_became_of_the_copies(tmp_path: Path) -> None:
 
 
 def copies_desk(life: RealLife, there: Path) -> RealDesk:
-    return RealDesk(life.record, life.private, life.now, copies=there)
+    return RealDesk(life.record, life.private, life.now, copies=sealed_in(there))
 
 
 # ---- telling the adults ----
@@ -763,15 +924,12 @@ def test_the_newest_thats_whole_or_the_day_thats_asked_for(
 
 
 def test_one_that_can_be_opened_and_isnt_whole_is_passed_over(
-    store: Store, folder: Path, there: Path, tmp_path: Path
+    store: Store, folder: Path, there: Path
 ) -> None:
     for n in range(2):
         assert each_night(store, folder, there, START + n * NIGHT) == ()
-    newest, bad = the_copy(there, TODAY + NIGHT), tmp_path / "bad"
-    bad.mkdir()
-    newest.rename(bad / "robin.db")
-    damage(bad, "requests")  # and nobody has asked for anything
-    (bad / "robin.db").rename(newest)
+    # And nobody has asked for anything.
+    changed(the_copy(there, TODAY + NIGHT), lambda inside: damage(inside, "requests"))
     assert [x.day for x in choose(there)[1]] == [TODAY + NIGHT]
 
 
@@ -779,9 +937,12 @@ def test_one_from_a_newer_program_changes_nothing(
     store: Store, folder: Path, there: Path
 ) -> None:
     assert each_night(store, folder, there, START) == ()
-    db = sqlite3.connect(the_copy(there))
-    db.execute(f"PRAGMA user_version = {store_file.VERSION + 1}")
-    db.close()
+
+    def newer(inside: Path) -> None:
+        with closing(sqlite3.connect(inside / "robin.db")) as db:
+            db.execute(f"PRAGMA user_version = {store_file.VERSION + 1}")
+
+    changed(the_copy(there), newer)
     with pytest.raises(CantRestore, match="up to date first"):
         choose(there)
 
@@ -796,12 +957,14 @@ def test_an_older_one_is_brought_up_to_date(
         old = Store(tmp_path / "old")
         old.conversation(START, False, "claude")
         old.close()
-    (tmp_path / "old" / "robin.db").rename(there / str(NAMED))
+    data = (tmp_path / "old" / "robin.db").read_bytes()
+    (there / str(NAMED)).write_bytes(sealed.seal(data, KEY))
     this, _ = choose(there)
     assert this.version == 18
     restore(this, folder, START)
-    now = opened(folder / "robin.db", NAMED)
-    assert now is not None and (now.version, now.conversations) == (19, 1)
+    with closing(sqlite3.connect(folder / "robin.db")) as db:
+        assert db.execute("PRAGMA user_version").fetchone() == (19,)
+        assert db.execute("SELECT count(*) FROM conversations").fetchone() == (1,)
 
 
 def test_what_nobody_waits_for_any_more_isnt_a_copy(
@@ -1073,6 +1236,14 @@ def test_a_backup_from_before_a_deletion_brings_it_back(
     assert restore(copies.backup(folder, TODAY), folder, START).back
 
 
+def test_an_empty_backup_isnt_whole(store: Store, folder: Path) -> None:
+    (folder / "backups").mkdir()
+    for some in (b"", b"SQLite format 3", b"nothing like a record" * 99):
+        (folder / "backups" / f"robin-{TODAY}.db").write_bytes(some)
+        with pytest.raises(CantRestore, match="isn't whole"):
+            copies.backup(folder, TODAY)
+
+
 def test_what_was_deleted_after_an_older_one_was_put_back_counts_as_later(
     store: Store, folder: Path, there: Path
 ) -> None:
@@ -1105,7 +1276,7 @@ def test_one_that_cant_be_read_now_is_no_reason_to_take_an_older_one(
     assert choose(there)[0].named.day == TODAY + NIGHT
 
 
-def test_if_the_copy_cant_be_brought_here_nothing_is_moved(
+def test_if_the_copy_cant_be_written_here_nothing_is_moved(
     store: Store, folder: Path, there: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     talk(store, "I have a tuba.")
@@ -1114,11 +1285,11 @@ def test_if_the_copy_cant_be_brought_here_nothing_is_moved(
     before, here = all_of(folder / "robin.db"), {f.name for f in folder.iterdir()}
     this, _ = choose(there)
 
-    def broken(a: Path, b: Path) -> None:
-        raise OSError("it can't be fetched")
+    def broken(*_: object) -> None:
+        raise OSError("the disk is full")
 
-    monkeypatch.setattr(copies.shutil, "copyfile", broken)
-    with pytest.raises(OSError, match="fetched"):
+    monkeypatch.setattr(Path, "write_bytes", broken)
+    with pytest.raises(OSError, match="full"):
         restore(this, folder, START)
     assert all_of(folder / "robin.db") == before
     assert {f.name for f in folder.iterdir()} == here
@@ -1141,6 +1312,40 @@ def run(capsys: pytest.CaptureFixture[str], what: Callable[[], None]) -> str:
     return capsys.readouterr().out
 
 
+def test_a_key_thats_typed_for_a_new_copy_is_typed_twice(
+    store: Store,
+    his: Path,
+    there: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """One that was sealed with a slip of the finger would be lost."""
+    talk(store, "I have a tuba.")
+    store.close()
+
+    def missing() -> Config:
+        raise BadConfig("agent.toml is missing")
+
+    typed = [COPIES_KEY, "a-slip-of-the-finger", *2 * ["a-clé-with-an-accent"]]
+    typed += 3 * [COPIES_KEY]
+
+    def ask(prompt: str) -> str:
+        return typed.pop(0)
+
+    monkeypatch.setattr(copies, "load_config", missing)
+    monkeypatch.setattr(copies, "getpass", ask)
+    to = ["--to", str(there)]
+    said = run(capsys, lambda: copies.copy_now(to))
+    assert said == "Those weren't the same. Nothing was done."
+    # On another keyboard it may be other bytes.
+    assert "without accents" in run(capsys, lambda: copies.copy_now(to))
+    assert [*there.iterdir()] == []
+    assert run(capsys, lambda: copies.copy_now(to)).startswith("Copied to")
+    # On a new Mac there's no agent.toml yet, and no file with the key.
+    said = run(capsys, lambda: copies.put_back(["--from", str(there)]))
+    assert said.startswith("He'd be put back") and typed == []
+
+
 def test_the_commands(
     store: Store,
     his: Path,
@@ -1150,12 +1355,27 @@ def test_the_commands(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     key = tmp_path / "key"
-    where: list[Path | None] = [None]
+    key.touch(mode=0o600)
+    key.write_text(COPIES_KEY)
+    where: list[Copies | None] = [None]
     monkeypatch.setattr(copies, "load_config", lambda: Config(key, key, key, where[0]))
     said = run(capsys, lambda: copies.copy_now([]))
     assert said == "Which folder? None has been chosen: --to FOLDER"
-    where[0] = there
+    where[0] = Copies(there, key)
     talk(store, "I have a tuba.")
+    typed = ["not-the-key-at-all", COPIES_KEY]
+
+    def ask(prompt: str) -> str:
+        return typed.pop(0)
+
+    # The first time, somebody has to show that they've kept it.
+    monkeypatch.setattr(copies, "getpass", ask)
+    said = run(capsys, lambda: copies.copy_now([]))
+    assert (
+        "Type it as you've kept it" in said and "Nothing was copied. That isn't" in said
+    )
+    assert [*there.iterdir()] == []
+    assert "Copied to" in run(capsys, lambda: copies.copy_now([])) and typed == []
     said = run(capsys, lambda: copies.copy_now([]))
     assert said.startswith(f"Copied to {there}. The copies there are from ")
     talk(store, "I have a xylophone.")
@@ -1178,6 +1398,21 @@ def test_the_commands(
     assert said == f"Nothing was done. There's no folder {tmp_path / 'no'}"
     said = run(capsys, lambda: copies.put_back(["--backup", "2026-05-04"]))
     assert said.startswith("Nothing was done. There's no backup from that day")
+    # Another key is only used once it has been typed as well.
+    new = "another-key-entirely"
+    key.write_text(new)
+    said = run(capsys, lambda: copies.copy_now([]))
+    assert "isn't the one that was typed" in said and new not in said
+    typed[:] = [new]
+    assert "Copied to" in run(capsys, lambda: copies.copy_now(["--new-key"]))
+    key.write_text(COPIES_KEY)
+    typed[:] = [COPIES_KEY]
+    assert "Copied to" in run(capsys, lambda: copies.copy_now(["--new-key"]))
+    typed[:] = ["not-the-key-at-all", COPIES_KEY]
+    said = run(capsys, lambda: copies.put_back(["--type-key"]))
+    assert said.startswith("Nothing was done. That key doesn't open robin-")
+    said = run(capsys, lambda: copies.put_back(["--type-key"]))
+    assert said.startswith("He'd be put back") and typed == []
     said = run(capsys, lambda: copies.put_back(["--stand-in"]))
     assert "None has been chosen" in said
     other = tmp_path / "other"
@@ -1190,6 +1425,6 @@ def test_the_commands(
     def broken(*_: object) -> None:
         raise OSError("the disk is full")
 
-    monkeypatch.setattr(copies.shutil, "copyfile", broken)
+    monkeypatch.setattr(Path, "write_bytes", broken)
     said = run(capsys, lambda: copies.put_back(["--from", str(other), "--yes"]))
     assert "He couldn't be put back. OSError: the disk is full." in said

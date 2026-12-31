@@ -29,6 +29,7 @@ from numpy.typing import NDArray
 
 from robin.agent import dream, memory, other_words, second_look, whole
 from robin.agent.claude import End, Gone, Request, Unreachable, Unseen, Why
+from robin.agent.elsewhere import typed
 from robin.agent.meaning import Meaning
 from robin.agent.models import CHECK, MIND, Usage
 from robin.agent.passes import CHECK_TEST, fingerprint, fixed_rules
@@ -50,6 +51,7 @@ from robin.between import (
     Trouble,
     Unsigned,
 )
+from robin.shared.config import Copies, Key
 
 USED = Usage(read=50, stored=100, again=2000, written=80)  # by an ordinary answer
 THINKS = 0.5  # s before he begins
@@ -108,6 +110,20 @@ def fact(
         "lasting": True,
         **how,
     }
+
+
+COPIES_KEY = "an-invented-key-for-tests"
+
+
+def sealed_in(there: Path) -> Copies:
+    """A folder for the copies of his record, which needn't be there, and a key that
+    somebody has typed."""
+    key = there.with_name("backup.key")
+    if not key.exists():
+        key.touch(mode=0o600)
+        key.write_text(COPIES_KEY)
+        typed(key, Key(COPIES_KEY))
+    return Copies(there, key)
 
 
 def damage(folder: Path, table: str) -> None:

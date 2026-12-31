@@ -76,7 +76,7 @@ from robin.interface.senses import HisSenses, Parts
 from robin.interface.terminal import typed, typist
 from robin.interface.whose_voice import Shelf
 from robin.shared import login as at_login
-from robin.shared.config import BadConfig, load_config, load_key
+from robin.shared.config import BadConfig, Copies, load_config, load_key
 from robin.shared.log import Event, Log
 
 # ---- what both ways of starting him do ----
@@ -97,7 +97,7 @@ def _by_night(
     now: Callable[[], datetime],
     home: Home,
     log: Log,
-    copies: Path | None,
+    copies: Copies | None,
 ) -> str:
     """nightly.py, and then elsewhere.py. What the adults have to hear, if the record
     can't even hold that."""
@@ -151,7 +151,7 @@ async def _run(
     home: Home,
     claude: Claude,
     phones: Pushover | None,
-    copies: Path | None,
+    copies: Copies | None,
 ) -> str:
     """Why it broke, or "". Without `phones`, what's for the adults is only written
     down."""
@@ -216,7 +216,9 @@ def type_to_him(argv: Sequence[str]) -> None:
     _start(lambda: _run(a, home, claude, phones, copies))
 
 
-def _made_from(stand_in: bool) -> tuple[Home, Claude, Pushover | None, Path | None]:
+def _made_from(
+    stand_in: bool,
+) -> tuple[Home, Claude, Pushover | None, Copies | None]:
     try:
         config = load_config()
         home = load(STAND_IN if stand_in else config.folder)
@@ -269,7 +271,7 @@ class Him:
     phones: Phones | None = None  # None: what's for the adults is only written down
     meaning: Meaning | None = None  # None: he looks things up by their words alone
     legs: Callable[[Callable[[BaseException], None]], HisLegs] | None = None
-    copies: Path | None = None  # where his record is copied to, outside this Mac
+    copies: Copies | None = None  # where his record is copied to, outside this Mac
 
 
 class _Untold(Exception):
@@ -498,7 +500,7 @@ async def _live(
     phones: Pushover | None,
     folder: Path,
     leave: Callable[[], bool] | None,
-    copies: Path | None,
+    copies: Copies | None,
 ) -> str:
     from robin.interface.real import real_parts  # it takes a while
     from robin.interface.voice import HIS

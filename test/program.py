@@ -37,6 +37,10 @@ ONLY = {
     "interface/pushover.py": {"httpx2", "logging"},
     "agent/meaning.py": {"onnxruntime"},
     "agent/sight.py": {"base64"},
+    "agent/sealed.py": {
+        "cryptography.exceptions",
+        "cryptography.hazmat.primitives.ciphers.aead",
+    },
     "agent/elsewhere.py": {"fcntl", "filecmp", "os", "shutil", "threading", "time"},
     "agent/store.py": {"fcntl", "os", "sqlite3", "time"},
     "interface/awake.py": {"os", "subprocess"},
@@ -131,7 +135,8 @@ MAY = {  # which files may use one of those
     "interface/reins.py": {"write"},  # how he stands, to the adults' pages
     "interface/worst.py": {"open"},  # where a depth sensor says that it's open. No file
     "interface/lines.py": {"write_bytes"},  # the fixed lines, for their owner only
-    "agent/elsewhere.py": {"open"},  # to see that a copy is on the disk
+    # To see that a copy is on the disk, and to write one that nobody can read.
+    "agent/elsewhere.py": {"open", "write_bytes"},
     "agent/store.py": {"open"},  # to make the file for its owner only, and its lock
     "shared/config.py": {"open"},  # to read a key
     "shared/log.py": {"open", "write"},

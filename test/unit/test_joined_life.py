@@ -8,6 +8,7 @@ from typing import Any
 
 import pytest
 from agent_life import STORY, Lives
+from agent_sim import sealed_in
 from clockwork import START
 from interface_sim import PretendPhones
 from joined_sim import House, house
@@ -98,7 +99,13 @@ def test_each_night_theres_a_copy_elsewhere(tmp_path: Path) -> None:
         assert h.logged.count(" copied_elsewhere well=True") == 2
 
     assert (
-        house(tmp_path, f, start=START.replace(hour=3, minute=45), copies=there) == []
+        house(
+            tmp_path,
+            f,
+            start=START.replace(hour=3, minute=45),
+            copies=sealed_in(there),
+        )
+        == []
     )
     # From when he was started, and from that night: one day has only one.
     [copy] = there.iterdir()
@@ -109,7 +116,7 @@ def test_without_the_folder_he_lives_on(tmp_path: Path) -> None:
     async def f(h: House) -> None:
         assert " copied_elsewhere well=False" in h.logged and "crash kind=" in h.logged
 
-    assert house(tmp_path, f, copies=tmp_path / "nowhere") == []
+    assert house(tmp_path, f, copies=sealed_in(tmp_path / "nowhere")) == []
 
 
 def test_not_while_somebody_talks_with_him(tmp_path: Path) -> None:

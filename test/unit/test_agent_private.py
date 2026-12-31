@@ -11,7 +11,7 @@ from robin.agent.private import Refused, load
 from robin.agent.prompts import STAND_IN
 from robin.between import Line
 from robin.body.wire import Movement
-from robin.shared.config import BadConfig, load_config, load_key
+from robin.shared.config import BadConfig, Copies, load_config, load_key
 
 
 @pytest.fixture
@@ -228,8 +228,8 @@ def test_the_config_says_where_everything_is(tmp_path: Path) -> None:
         Path("/c"),
     )
     assert c.copies is None  # off, until somebody has chosen a folder
-    c = load_config(config(tmp_path, GOOD + 'copies = "~/d"\n'))
-    assert c.copies == Path("~/d").expanduser()
+    c = load_config(config(tmp_path, GOOD + 'copies = "~/d"\ncopies_key = "/e"\n'))
+    assert c.copies == Copies(Path("~/d").expanduser(), Path("/e"))
 
 
 @pytest.mark.parametrize(
@@ -239,6 +239,9 @@ def test_the_config_says_where_everything_is(tmp_path: Path) -> None:
         (GOOD.replace('"/a"', "1"), "folder must be a path"),
         (GOOD + "copies = 1", "copies must be a path"),
         (GOOD + 'copies = ""', "copies must be a path"),
+        # Nothing ever goes out unsealed because a line was forgotten.
+        (GOOD + 'copies = "/d"', "copies_key must be a path"),
+        (GOOD + 'copies_key = "/e"', "copies must be a path"),
         ('folder = "/a"', "key must be a path"),
         ("folder", "line 1: this isn't TOML"),
     ],
@@ -273,7 +276,10 @@ def test_a_key_that_others_can_read_is_refused(tmp_path: Path, mode: int) -> Non
     assert "made-up" not in str(e.value)
 
 
-@pytest.mark.parametrize("text", ["", "\n", "key = sk-made-up", "sk-made-up\nsk-two"])
+@pytest.mark.parametrize(
+    "text",
+    ["", "\n", "key = sk-made-up", "sk-made-up\nsk-two", "sk-made-upp\x7f", "\bsk"],
+)
 def test_a_key_file_holds_one_key_and_nothing_else(tmp_path: Path, text: str) -> None:
     with pytest.raises(BadConfig, match="one key and nothing else") as e:
         load_key(key(tmp_path, text))

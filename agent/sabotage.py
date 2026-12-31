@@ -60,6 +60,7 @@ LIFE = "agent/life.py"
 NIGHTLY = "agent/nightly.py"
 FORGET = "agent/forget.py"
 ELSEWHERE, COPIES = "agent/elsewhere.py", "agent/copies.py"
+SEALED = "agent/sealed.py"
 REMEMBERS = "agent/judge/memory.py"
 SCENES = "agent/judge/scenes.py"
 DESK, RIGHT = "agent/desk.py", "agent/put_right.py"
@@ -8810,6 +8811,117 @@ SABOTAGE: list[Rule] = [
         "    there.mkdir(exist_ok=True)\n    if False:\n",
     ),
     (
+        "a copy goes out as it is",
+        ELSEWHERE,
+        "    sealed.write_bytes(seal(data, key))\n"
+        "    if unseal(sealed.read_bytes(), key) != data:",
+        "    sealed.write_bytes(data)\n    if False:",
+    ),
+    (
+        "nobody tries whether a sealed copy opens",
+        ELSEWHERE,
+        "    if unseal(sealed.read_bytes(), key) != data:",
+        "    if False:",
+    ),
+    (
+        "a key may be short",
+        ELSEWHERE,
+        "    if len(text) < KEY or not",
+        "    if not",
+    ),
+    (
+        "a sealed copy is left beside the record",
+        ELSEWHERE,
+        "        sealed.unlink(missing_ok=True)\n",
+        "",
+    ),
+    (
+        "a key that doesn't open the newest gets an older one",
+        COPIES,
+        "    except NotWhole:\n        return None\n",
+        "    except (NotWhole, WrongKey):\n        return None\n",
+    ),
+    (
+        "a key that was spoilt by accident is used",
+        ELSEWHERE,
+        "    except WrongKey, NotWhole:\n",
+        "    except WrongKey, NotWhole:\n        return key\n",
+    ),
+    (
+        "nobody has to show that they've kept the key",
+        ELSEWHERE,
+        "    except FileNotFoundError:\n        raise NeverTyped(",
+        "    except FileNotFoundError:\n        return key\n        raise NeverTyped(",
+    ),
+    (
+        "whatever is typed counts as the key",
+        COPIES,
+        "    if key.reveal() != load_key(file).reveal():",
+        "    if False:",
+    ),
+    (
+        "copies from before a new key stop him being put back",
+        COPIES,
+        "                shut.append(e)\n",
+        "                raise e\n",
+    ),
+    (
+        "nobody hears that a key opens no copy at all",
+        COPIES,
+        "        if shut and not any(newest):\n",
+        "        if False:\n",
+    ),
+    (
+        "an empty backup ends in a crash",
+        COPIES,
+        "    if not data:",
+        "    if False:",
+    ),
+    (
+        "a key may have letters that nobody sees",
+        CONFIG,
+        "(text.isascii() and text.isprintable())",
+        "text.isascii()",
+    ),
+    (
+        "a key that's typed isn't used",
+        COPIES,
+        "if file and not a.type_key else",
+        "if file else",
+    ),
+    (
+        "a new key is asked for once",
+        COPIES,
+        "        if twice and getpass(",
+        "        if False and getpass(",
+    ),
+    (
+        "copies may have no key",
+        CONFIG,
+        "    copied = COPIES if data.keys() & {*COPIES} else ()\n",
+        "    copied = [x for x in COPIES if x in data]\n"
+        "    data.setdefault(COPIES[1], '/')\n",
+    ),
+    (
+        "every copy is sealed with the same salt",
+        SEALED,
+        "salt, nonce = secrets.token_bytes(_SALT), ",
+        "salt, nonce = bytes(_SALT), ",
+    ),
+    (
+        "every copy is sealed with the same nonce",
+        SEALED,
+        "secrets.token_bytes(_SALT), secrets.token_bytes(_NONCE)",
+        "secrets.token_bytes(_SALT), bytes(_NONCE)",
+    ),
+    ("the key of the copies is quick to guess", SEALED, "SLOW = 17", "SLOW = 10"),
+    (
+        "a damaged copy is taken for a wrong key",
+        SEALED,
+        "    except InvalidTag:\n        raise NotWhole",
+        "    except InvalidTag:\n        raise WrongKey",
+    ),
+    (
         "half a copy looks like a good one",
         ELSEWHERE,
         'half = there / f"{this}{_HALF}"',
@@ -8818,7 +8930,7 @@ SABOTAGE: list[Rule] = [
     (
         "a copy that's cut short counts",
         ELSEWHERE,
-        "    if not filecmp.cmp(local, half, shallow=False):",
+        "    if not filecmp.cmp(sealed, half, shallow=False):",
         "    if False:",
     ),
     ("others can read a copy", ELSEWHERE, "half.touch(mode=0o600)", "half.touch()"),
@@ -9052,10 +9164,9 @@ SABOTAGE: list[Rule] = [
     (
         "one that can't be read now is passed over",
         COPIES,
-        "        raise CantRestore(\n"
-        "            f\"{file.name} can't be read just now.",
-        "        return None\n        raise CantRestore(\n"
-        "            f\"{file.name} can't be read just now.",
+        "        return file.read_bytes()\n    except OSError as e:\n",
+        "        return file.read_bytes()\n    except OSError as e:\n"
+        "        return b''\n",
     ),
     (
         "somebody else may copy before the old ones go",

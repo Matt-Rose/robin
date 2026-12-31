@@ -1,17 +1,20 @@
 """For the adults: copies of his record outside this Mac, and getting him back.
 
 pixi run agent-copy                  # makes one now, and lists those that there are
+pixi run agent-copy --new-key        # there's a new key in the file: type that one
 pixi run agent-restore               # says what it would do, and does nothing
 pixi run agent-restore --yes         # puts him back as he was in the newest copy
 pixi run agent-restore --date 2026-12-24        # or in that one
 pixi run agent-restore --record 0f3a9c21        # if there are copies of two records
 pixi run agent-restore --backup 2026-12-24      # or in a backup on this Mac
 pixi run agent-restore --from FOLDER            # on a Mac that has never had him
+pixi run agent-restore --type-key    # is the key that you've kept the right one?
 pixi run agent-copy --stand-in --to FOLDER      # tries it, with the stand-in's record
 pixi run agent-restore --stand-in --from FOLDER
 
-Nothing is ever overwritten: a record that's here is moved aside. `agent/README.md`,
-"If the Mac is lost".
+Nothing is ever overwritten: a record that's here is moved aside. The copies are sealed.
+If agent.toml doesn't say where the key is, it has to be typed. `agent/README.md`, "If
+the Mac is lost".
 """
 
 import argparse
@@ -20,23 +23,31 @@ import shutil
 import sqlite3
 import sys
 from collections.abc import Collection, Generator, Sequence
-from contextlib import closing, contextmanager
-from dataclasses import dataclass, replace
+from contextlib import closing, contextmanager, suppress
+from dataclasses import dataclass, field, replace
 from datetime import date, datetime
+from getpass import getpass
 from pathlib import Path
 
-from robin.agent.elsewhere import ASIDE, Named, copies, copy
+from robin.agent.elsewhere import (
+    ASIDE,
+    Named,
+    NeverTyped,
+    NoCopy,
+    copies,
+    copy,
+    key_of,
+    typed,
+)
+from robin.agent.sealed import NotWhole, WrongKey, unseal
 from robin.agent.store import BACKUPS, HOME, LOCK, VERSION, Store, names_before
-from robin.shared.config import BadConfig, load_config
+from robin.shared.config import BadConfig, Key, load_config, load_key
 
 RECORD = "robin.db"
 SINCE = 19  # the version whose record knows of its copies
 # Files that SQLite may keep beside a record. One that's left behind would be taken for
 # the next record's, and ruin it.
 BESIDE = ("-journal", "-wal", "-shm")
-# What SQLite says of a file that's there, and isn't a whole record. Anything else means
-# that it couldn't be asked: iCloud has it, say, and there's no Wi-Fi.
-_BAD = {sqlite3.SQLITE_CORRUPT, sqlite3.SQLITE_NOTADB, sqlite3.SQLITE_ERROR}
 BACK = "An adult has deleted something since that copy was made, and it's in there."
 UNKNOWN = (
     "The record that was here can't be read. So nobody can tell which copies are of"
@@ -48,6 +59,10 @@ _STAGE = "restoring"  # beside the record, until it's ready
 
 class CantRestore(Exception):
     """Its text is for the adults. Nothing has been changed."""
+
+
+class OtherKey(CantRestore):
+    pass
 
 
 @dataclass(frozen=True)
@@ -71,6 +86,7 @@ class Restored:
 class Copy:
     file: Path
     named: Named
+    data: bytes = field(repr=False)  # the record that's in it
     version: int
     conversations: int
     notes: int
@@ -87,12 +103,37 @@ class Copy:
         )
 
 
-def opened(file: Path, named: Named) -> Copy | None:
-    """None: it isn't whole. CantRestore: nobody can tell now. Nothing is written beside
-    it."""
+def opened(file: Path, named: Named, key: Key) -> Copy | None:
+    """None: it isn't whole. CantRestore: nobody can tell now, or not with this key.
+    It's opened in memory, so nothing that can be read is written anywhere."""
     try:
-        only = f"{file.resolve(strict=True).as_uri()}?mode=ro&immutable=1"
-        with closing(sqlite3.connect(only, uri=True)) as db:
+        return _whole(unseal(_read(file), key), file, named)
+    except NotWhole:
+        return None
+    except WrongKey:
+        raise OtherKey(
+            f"That key doesn't open {file.name}. If it's surely the one from when that"
+            " copy was made, the file is damaged: choose another, with --date or"
+            " --record."
+        ) from None
+
+
+def _read(file: Path) -> bytes:
+    try:
+        return file.read_bytes()
+    except OSError as e:
+        raise CantRestore(
+            f"{file.name} can't be read just now. If it's in iCloud and not on this"
+            " Mac, open its folder in Finder and wait until it has come."
+        ) from e
+
+
+def _whole(data: bytes, file: Path, named: Named) -> Copy | None:
+    if not data:  # SQLite would say that there's no memory left
+        return None
+    try:
+        with closing(sqlite3.connect(":memory:")) as db:
+            db.deserialize(data)
             [found] = db.execute("PRAGMA integrity_check(1)").fetchone()
             if found != "ok":
                 return None
@@ -101,14 +142,9 @@ def opened(file: Path, named: Named) -> Copy | None:
                 db.execute(f"SELECT count(*) FROM {table}").fetchone()[0]
                 for table in ("conversations", "notes")
             )
-            return Copy(file, named, version, talks, notes, _known(db, version))
-    except (sqlite3.Error, OSError) as e:
-        if getattr(e, "sqlite_errorcode", 0) & 0xFF in _BAD:
-            return None
-        raise CantRestore(
-            f"{file.name} can't be read just now. If it's in iCloud and not on this"
-            " Mac, open its folder in Finder and wait until it has come."
-        ) from e
+            return Copy(file, named, data, version, talks, notes, _known(db, version))
+    except sqlite3.Error:
+        return None
 
 
 def _known(db: sqlite3.Connection, version: int) -> Known:
@@ -120,7 +156,7 @@ def _known(db: sqlite3.Connection, version: int) -> Known:
 
 
 def choose(
-    there: Path, day: date | None = None, record: str | None = None
+    there: Path, key: Key, day: date | None = None, record: str | None = None
 ) -> tuple[Copy, Sequence[Named]]:
     """The newest that's whole, or that day's, and which were passed over. If there are
     copies of more than one record, and none of them came after all the others, only a
@@ -134,14 +170,22 @@ def choose(
     }
     records = {x.record for x in found}
     if len(records) > 1:
-        newest = [opened(found[x], x) for x in _newest_of(found)]
+        newest: list[Copy | None] = []
+        shut: list[OtherKey] = []  # from before there was a new key, say
+        for x in _newest_of(found):
+            try:
+                newest.append(opened(found[x], x, key))
+            except OtherKey as e:
+                shut.append(e)
+        if shut and not any(newest):
+            raise shut[0]
         last = [c for c in newest if c and records <= {*c.known.names}]
         if len(last) != 1:
-            raise CantRestore(_which(newest))
+            raise CantRestore(_which(newest, len(shut)))
         found = {x: f for x, f in found.items() if x.record == last[0].named.record}
     bad: list[Named] = []
     for x in sorted(found, reverse=True):
-        this = opened(found[x], x)
+        this = opened(found[x], x, key)
         if this is None:
             bad.append(x)
         else:
@@ -157,7 +201,7 @@ def backup(folder: Path, day: date) -> Copy:
     file = folder / BACKUPS / f"robin-{day.isoformat()}.db"
     if not file.exists():
         raise CantRestore(f"There's no backup from that day in {file.parent}")
-    this = opened(file, Named(0, day, ""))
+    this = _whole(_read(file), file, Named(0, day, ""))
     if this is None:
         raise CantRestore("That backup isn't whole.")
     # What it owed then says nothing of the copies that there are now.
@@ -178,10 +222,11 @@ def _newest_of(found: Collection[Named]) -> Sequence[Named]:
     return list({x.record: x for x in sorted(found)}.values())
 
 
-def _which(newest: Sequence[Copy | None]) -> str:
+def _which(newest: Sequence[Copy | None], shut: int) -> str:
     each = "\n".join(f"  {c.named.record}: {c}" for c in newest if c)
     lost = sum(c is None for c in newest)
     also = f"\nAnd {lost} whose newest copy isn't whole." * bool(lost)
+    also += f"\nAnd {shut} whose newest copy this key doesn't open." * bool(shut)
     return (
         f"There are copies of more than one record of his:\n{each}{also}"
         "\nSay which, with --record and its name."
@@ -212,13 +257,13 @@ def restore(this: Copy, folder: Path, now: datetime) -> Restored:
         try:
             ready = stage / RECORD
             ready.touch(mode=0o600)
-            shutil.copyfile(this.file, ready)
+            ready.write_bytes(this.data)
             store = Store(stage)  # brings it up to date
             here = known_here(folder)
             store.begins_again(*((here.names, here.deleted) if here else ((), 0)))
             store.close()
-            if opened(ready, this.named) is None:
-                raise CantRestore("The copy couldn't be read from there. Try again.")
+            if _whole(_read(ready), ready, this.named) is None:
+                raise CantRestore("What was put here isn't whole. Try again.")
             aside = _aside(folder, now)
             ready.replace(folder / RECORD)
         finally:
@@ -287,8 +332,11 @@ def _aside(folder: Path, now: datetime) -> Path | None:
     return aside
 
 
-def _where(given: Path | None, stand_in: bool, option: str) -> tuple[Path, bool]:
-    """And whether that's the usual place."""
+def _where(
+    given: Path | None, stand_in: bool, option: str
+) -> tuple[Path, Path | None, bool]:
+    """The folder, the file with its key if there's one, and whether that's the usual
+    place."""
     usual, wrong = None, ""
     if not stand_in:
         try:
@@ -297,10 +345,39 @@ def _where(given: Path | None, stand_in: bool, option: str) -> tuple[Path, bool]
             wrong = f" ({e})"
     if given is not None:
         given = given.expanduser()
-        return given, given == usual
+        if usual is None:
+            return given, None, False
+        return given, usual.key, given == usual.folder
     if usual is None:
         sys.exit(f"Which folder? None has been chosen{wrong}: {option} FOLDER")
-    return usual, True
+    return usual.folder, usual.key, True
+
+
+def _to_seal_with(file: Path | None, new: bool) -> Key:
+    """A key that somebody has kept, as far as anybody can tell."""
+    if file is None:
+        return _typed(twice=True)
+    if not new:
+        with suppress(NeverTyped):
+            return key_of(file)
+    print("Type it as you've kept it, and not from the file on this Mac.")
+    key = _typed()
+    if key.reveal() != load_key(file).reveal():
+        raise NoCopy(f"That isn't the key in {file}")
+    typed(file, key)
+    return key
+
+
+def _typed(twice: bool = False) -> Key:
+    """It isn't shown. `twice`, if it's a new one: a copy that was sealed with a slip of
+    the finger would be lost."""
+    try:
+        text = getpass("The key of the copies: ").strip()
+        if twice and getpass("And again: ").strip() != text:
+            sys.exit("Those weren't the same. Nothing was done.")
+    except EOFError:
+        sys.exit("Nobody typed a key, so nothing was done.")
+    return Key(text)
 
 
 def _listed(there: Path) -> str:
@@ -313,15 +390,24 @@ def copy_now(argv: Sequence[str]) -> None:
         "agent-copy", description="Copies his record to a folder outside this Mac."
     )
     p.add_argument("--to", type=Path, metavar="FOLDER", help="instead of the usual one")
+    p.add_argument(
+        "--new-key",
+        action="store_true",
+        help="there's another key in its file now: type that one",
+    )
     p.add_argument("--stand-in", action="store_true", help="the stand-in's record")
     a = p.parse_args(argv)
     folder = HOME.expanduser() / ("stand-in" if a.stand_in else "")
-    there, usual = _where(a.to, a.stand_in, "--to")
+    there, file, usual = _where(a.to, a.stand_in, "--to")
     if not (folder / RECORD).exists():
         sys.exit("Nothing has been said yet, so there's nothing to copy.")
+    try:
+        key = _to_seal_with(file, a.new_key)
+    except (BadConfig, NoCopy) as e:
+        sys.exit(f"Nothing was copied. {e}.")
     store = Store(folder)
     try:
-        copy(store, folder, there, datetime.now().astimezone().date(), usual)
+        copy(store, folder, there, key, datetime.now().astimezone().date(), usual)
     except Exception as e:
         sys.exit(f"It couldn't be copied. {type(e).__name__}: {e}")
     finally:
@@ -347,6 +433,11 @@ def put_back(argv: Sequence[str]) -> None:
         help="from the backups beside the record, and not from a copy",
     )
     p.add_argument("--record", metavar="NAME", help="if there are copies of several")
+    p.add_argument(
+        "--type-key",
+        action="store_true",
+        help="ask for the key, though there's a file with it",
+    )
     p.add_argument("--yes", action="store_true", help="do it")
     p.add_argument("--stand-in", action="store_true", help="the stand-in's record")
     a = p.parse_args(argv)
@@ -355,15 +446,16 @@ def put_back(argv: Sequence[str]) -> None:
         if a.backup:
             there, this, bad = folder / BACKUPS, backup(folder, a.backup), ()
         else:
-            there, _ = _where(a.there, a.stand_in, "--from")
-            this, bad = choose(there, a.date, a.record)
+            there, file, _ = _where(a.there, a.stand_in, "--from")
+            key = load_key(file) if file and not a.type_key else _typed()
+            this, bad = choose(there, key, a.date, a.record)
         for x in bad:
             print(f"The copy from {x.day:%-d %B %Y} isn't whole, so it's passed over.")
         if not a.yes:
             print(_would(this, folder, there))
             return
         done = restore(this, folder, datetime.now().astimezone())
-    except CantRestore as e:
+    except (CantRestore, BadConfig) as e:
         sys.exit(f"Nothing was done. {e}")
     except (OSError, sqlite3.Error) as e:
         sys.exit(
