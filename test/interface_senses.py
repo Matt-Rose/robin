@@ -169,18 +169,19 @@ class Trial:
         self.slow = dict(SLOW)
         self.breaks_hearing = 0  # so many times more
         self._calls: asyncio.Queue[Connected] = asyncio.Queue()
+        self.parts = Parts(
+            ears=lambda: _Breakable(self),
+            voice=lambda: self.voice,
+            shrink=lambda jpeg, to_read: jpeg + (b", large" if to_read else b""),
+            apart_ears=self._apart("ears"),
+            apart_voice=self._apart("voice"),
+            apart_eyes=self._apart("eyes"),
+            clock=self.loop.time,
+            now=lambda: START + timedelta(seconds=self.loop.time()),
+            crashed=self.crashes.append,
+        )
         self.senses = HisSenses(
-            Parts(
-                ears=lambda: _Breakable(self),
-                voice=lambda: self.voice,
-                shrink=lambda jpeg, to_read: jpeg + (b", large" if to_read else b""),
-                apart_ears=self._apart("ears"),
-                apart_voice=self._apart("voice"),
-                apart_eyes=self._apart("eyes"),
-                clock=self.loop.time,
-                now=lambda: START + timedelta(seconds=self.loop.time()),
-                crashed=self.crashes.append,
-            ),
+            self.parts,
             folder,
             ["robin-1", "robin-2", "robin-3"],
             LOOKS,

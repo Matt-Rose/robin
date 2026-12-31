@@ -50,6 +50,7 @@ from robin.body.wire import (
 )
 from robin.interface.lines import Made
 from robin.interface.say import SLEEPY
+from robin.interface.senses import HisSenses
 
 LONG = "This is a long sentence about snails and what they do all day."
 
@@ -276,6 +277,77 @@ def test_whats_said_while_he_answers_waits_until_hes_done(tmp_path: Path) -> Non
         assert t.heard() == [LONG, "Yes."]
 
     trial(tmp_path, f)
+
+
+# ---- somebody whom the mind hasn't heard yet, when he's stopped ----
+
+
+def test_what_was_said_while_he_answers_isnt_lost_if_hes_stopped(
+    tmp_path: Path,
+) -> None:
+    async def f(t: Trial) -> None:
+        t.talker.answer = lambda s: 4 * [LONG]
+        await ask(t)
+        await speaking(t)
+        await t.settle(1)
+        t.ears.ends |= {"hurt", "wet"}
+        t.body.hear("i am hurt")
+        t.body.pause(1.5)
+        t.body.hear("are they wet")
+        await t.settle(5)
+        assert len(t.talker.got(Said)) == 1
+        assert t.talker.mouth.busy
+        assert [x.words for x in t.senses.unread()] == ["i am hurt", "are they wet"]
+        assert t.senses.unread() == []
+        await t.settle(20)
+        assert len(t.talker.got(Said)) == 1, "it came twice"
+
+    trial(tmp_path, f)
+
+
+def test_nor_what_waits_while_the_mind_is_busy(tmp_path: Path) -> None:
+    """All the other news stays, in its order, and so does its end."""
+
+    async def f(t: Trial) -> None:
+        t.running.pop().cancel()
+        await asyncio.sleep(0)
+        news = t.senses.news()
+        t.body.call()
+        assert isinstance(await anext(news), Woken)
+        t.senses.stays(True)
+        t.ears.ends.add("hurt")
+        t.body.hear("i am hurt")
+        await t.settle(2)
+        t.body.call()
+        await t.settle(0.2)
+        t.talker.say(LONG)
+        await speaking(t)
+        await t.settle(0.5)
+        t.body.hear("i am still hurt")
+        await t.settle(1.6)
+        assert t.talker.mouth.busy
+        found = [x.words for x in t.senses.unread()]
+        assert found == ["i am hurt", "i am still hurt"]
+        await t.senses.stop()
+        await t.until(t.running[0].done)
+        assert t.senses.unread() == []
+        async with asyncio.timeout(60):
+            left = [type(x).__name__ async for x in news]
+        assert left == ["Woken", "Spoken", "Gone"]
+
+    trial(tmp_path, f)
+
+
+def test_before_he_has_a_mouth_there_is_nothing(tmp_path: Path) -> None:
+    async def f(t: Trial) -> None:
+        folder = tmp_path / "another"
+        new = HisSenses(t.parts, folder, ["robin-1"], LOOKS, {}, t.mind.post)
+        assert new.unread() == []
+
+    trial(tmp_path, f)
+
+
+# ---- somebody who stops his talking, but not by his name ----
 
 
 def test_what_cuts_him_off_is_heard_at_once(tmp_path: Path) -> None:

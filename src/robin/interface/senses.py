@@ -184,6 +184,21 @@ class HisSenses(Senses):
         finally:
             self._waits, self._left = False, float("-inf")
 
+    def unread(self) -> list[Said]:
+        """Each Said that the mind hasn't had, in order, also those that wait until he
+        has finished an answer. They don't come in `news` any more. For when he's
+        stopped: somebody may just have said that they're hurt. It waits for nothing,
+        and may be called more than once. What's still in his ears isn't in it."""
+        found: list[Said] = []
+        for one in [self._news.get_nowait() for _ in range(self._news.qsize())]:
+            if isinstance(one, Said):
+                found.append(one)
+            else:
+                self._news.put_nowait(one)
+        found += [x.said for x in self._later if isinstance(x, _Heard)]
+        self._later = deque(x for x in self._later if isinstance(x, Gone))
+        return found
+
     @property
     def talking(self) -> bool:
         return self._ears_talking

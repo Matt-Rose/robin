@@ -142,6 +142,30 @@ SABOTAGE: list[Rule] = [
         "            pass",
     ),
     (
+        "senses: stopped, he forgets what waits for the end of his answer",
+        SENSES,
+        "        found += [x.said for x in self._later if isinstance(x, _Heard)]\n",
+        "",
+    ),
+    (
+        "senses: stopped, he forgets what the mind hadn't got round to",
+        SENSES,
+        "                found.append(one)\n",
+        "                pass\n",
+    ),
+    (
+        "senses: the other news goes with it",
+        SENSES,
+        "            else:\n                self._news.put_nowait(one)\n        found",
+        "        found",
+    ),
+    (
+        "senses: what was handed over comes once more",
+        SENSES,
+        "deque(x for x in self._later if isinstance(x, Gone))",
+        "deque(self._later)",
+    ),
+    (
         "senses: the next words come before the end",
         SENSES,
         "            if mouth.busy:\n                return\n            self._later",
