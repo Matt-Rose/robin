@@ -24,6 +24,7 @@ The half of the program on the Mac that touches the world. It takes in what's sa
 |---|---|
 | `say.py` | The only way out for his words. Takes only what's signed. Printed, or in his own voice through a body |
 | `senses.py`, `real.py` | All of it together, for his mind to use. The real models behind it, each in a thread of its own |
+| `kept.py`, `asked.py` | Two pieces of that: his updates, faults and battery, kept beside his record, and the stills that his mind asks for |
 | `stills.py`, `awake.py` | A picture made small enough for Claude. Keeping the Mac awake |
 | `legs.py`, `navigator.py`, `maps.py`, `mapping.py`, `reins.py`, `way.py` | Finding his way: below |
 | `terminal.py` | Somebody who types to him |

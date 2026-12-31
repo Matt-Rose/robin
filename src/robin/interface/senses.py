@@ -27,7 +27,7 @@ import re
 from collections import deque
 from collections.abc import AsyncGenerator, Awaitable, Callable, Collection, Mapping
 from contextlib import nullcontext
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, replace
 from datetime import datetime
 from pathlib import Path
 from typing import Protocol
@@ -55,12 +55,11 @@ from robin.between import (
     Woken,
 )
 from robin.body import wire
-from robin.body.battery_log import BatteryLog
-from robin.body.faults import Faults
 from robin.body.gate import Picture
 from robin.body.mac import Connected
-from robin.body.versions import Versions
+from robin.interface.asked import Stills
 from robin.interface.hearing import Utterance
+from robin.interface.kept import open_kept
 from robin.interface.legs import STEP, HisLegs
 from robin.interface.lines import Made
 from robin.interface.link import EVERY, Link
@@ -72,7 +71,6 @@ HEALTHY = 540.0  # s between two of Claude's health. A body believes one for 15 
 LOOK = 60.0  # s between two looks at his updates
 PATIENCE = 10.0  # s that the mind may take over one piece of news
 LONGEST = 30.0  # s that `stop` waits for him to finish
-STILL = 8.0  # s that a picture may take
 NAME = re.compile(r"\brob[iy]n\b", re.IGNORECASE)
 
 
@@ -103,63 +101,6 @@ class Parts:
 
 
 @dataclass
-class _Files:
-    """What's kept beside the record. A list of versions that can't be read is left as
-    it is, and no update is answered: an empty one would let in again what stopped him.
-    Of the others only a history is lost."""
-
-    versions: Versions | None
-    faults: Faults
-    battery: BatteryLog
-    lost: list[tuple[str, str]] = field(default_factory=list[tuple[str, str]])
-
-
-def _open(folder: Path, now: Callable[[], datetime]) -> _Files:
-    def clock() -> float:
-        return now().timestamp()
-
-    lost: list[tuple[str, str]] = []
-
-    def again[T](file: str, make: Callable[[Path], T], what: str) -> T:
-        path = folder / file
-        try:
-            return make(path)
-        except Exception:  # whatever is in it, it's no use
-            stamp = f"{now():%Y-%m-%d-%H%M%S}"
-            path.replace(path.with_name(f"{file}.unreadable-{stamp}"))
-            lost.append((f"{file} unreadable {stamp}", what))
-            return make(path)
-
-    try:
-        versions = Versions(folder / "versions.json", clock)
-    except Exception:
-        versions = None
-        lost.append(
-            (
-                f"versions.json unreadable {now():%Y-%m-%d}",
-                "Robin's list of updates can't be read, so none are installed until "
-                "somebody has looked at versions.json beside his record.",
-            )
-        )
-    return _Files(
-        versions,
-        again(
-            "faults.json",
-            lambda p: Faults(p, clock),
-            "Robin's list of past faults couldn't be read, so he has begun a new one. "
-            "What's wrong with him now is still known.",
-        ),
-        again(
-            "battery.json",
-            BatteryLog,
-            "Robin's notes about his battery couldn't be read. He has to be charged "
-            "before he knows how much is left.",
-        ),
-        lost,
-    )
-
-
-@dataclass
 class _Heard:
     """Words that the mind hasn't been given yet."""
 
@@ -182,7 +123,7 @@ class HisSenses(Senses):
         self._parts, self._folder = parts, folder
         self._names, self._looks, self._made = sorted(bodies), looks, made
         self._post = post
-        self._files = _open(folder, parts.now)
+        self._files = open_kept(folder, parts.now)
         self._links = {
             n: Link(n, folder / "link", parts.clock, parts.now) for n in self._names
         }
@@ -201,7 +142,7 @@ class HisSenses(Senses):
         )
         self._ears_talking = self._ears_go_on = False
         self._number = 0
-        self._still: tuple[wire.Eye, asyncio.Future[bytes | str]] | None = None
+        self._stills = Stills(self._shrunk, parts.crashed)
         self._mouth: Aloud | None = None
         self._leaving = False  # `stop` is waiting for his last words
         self._rule: Callable[[str], bool] = lambda _: False
@@ -262,31 +203,13 @@ class HisSenses(Senses):
     async def still(
         self, left_eye: bool = False, to_read: bool = False
     ) -> Still | NoStill:
-        body, eye = self._here, wire.Eye.LEFT if left_eye else wire.Eye.RIGHT
-        if body is None:
+        if self._here is None:
             return NoStill("he's asleep")
-        if self._still is not None:
-            return NoStill("he's taking another one")
-        came: asyncio.Future[bytes | str] = asyncio.get_running_loop().create_future()
-        self._still = eye, came
-        body.say(wire.Still(eye))
-        try:
-            async with asyncio.timeout(STILL):
-                got = await came
-        except TimeoutError:
-            return NoStill("it took too long")
-        finally:
-            self._still = None
-        if isinstance(got, str):
-            return NoStill(got)
-        try:
-            small = await self._parts.apart_eyes(
-                lambda: self._parts.shrink(got, to_read)
-            )
-        except Exception as e:
-            self._parts.crashed(e)
-            return NoStill("the picture was damaged")
-        return Still(small, left_eye)
+        return await self._stills.take(self._here, left_eye, to_read)
+
+    async def _shrunk(self, jpeg: bytes, to_read: bool) -> bytes:
+        p = self._parts
+        return await p.apart_eyes(lambda: p.shrink(jpeg, to_read))
 
     def wrong(self) -> list[Fault]:
         zone = self._parts.now().tzinfo
@@ -494,7 +417,7 @@ class HisSenses(Senses):
             case wire.Pose() if body is self._here:
                 self._voice().moved(e.moved)
             case wire.NoStill() if body is self._here:
-                self._came(e.eye, e.why)
+                self._stills.came(e.eye, e.why)
             case wire.Trouble():
                 self._files.faults.hear(body.name, e)
             case wire.Update():
@@ -505,7 +428,7 @@ class HisSenses(Senses):
             case wire.Pong():
                 self._links[body.name].hear(e)
             case Picture() if e.still and body is self._here:
-                self._came(e.eye, e.jpeg)
+                self._stills.came(e.eye, e.jpeg)
             case _:
                 pass  # video, say
 
@@ -541,15 +464,10 @@ class HisSenses(Senses):
         body, self._here = self._here, None
         self._stays = self._sleep = False
         self._sounds.put_nowait(None)
-        if self._still:
-            self._came(self._still[0], "he fell asleep")
+        self._stills.none("he fell asleep")
         self._voice().finish()
         self._later.append(Gone(body.name, how))
         self._flush()
-
-    def _came(self, eye: str, what: bytes | str) -> None:
-        if self._still and self._still[0] == eye and not self._still[1].done():
-            self._still[1].set_result(what)
 
     def _charge(self, body: Connected, e: wire.Charge) -> None:
         if answer := self._files.battery.hear(body.name, e):

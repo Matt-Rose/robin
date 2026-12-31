@@ -16,6 +16,7 @@ HARMLESS = set(
     "statistics tomllib typing unicodedata robin.body.wire".split()
 )
 ONLY = {
+    "interface/asked.py": {"robin.body.mac"},
     "agent/claude.py": {"anthropic", "anthropic.types", "httpx2", "logging", "os"},
     "interface/faces_models.py": {"PIL", "onnxruntime"},
     "interface/hearing_models.py": {"onnxruntime", "sherpa_onnx"},
@@ -35,14 +36,16 @@ ONLY = {
     "agent/sight.py": {"base64"},
     "agent/store.py": {"os", "sqlite3", "time"},
     "interface/awake.py": {"os", "subprocess"},
+    "interface/kept.py": {
+        "robin.body.battery_log",
+        "robin.body.faults",
+        "robin.body.versions",
+    },
     "interface/reins.py": {"socket"},
     "interface/real.py": {"concurrent.futures", "robin.interface.say", "time"},
     "interface/senses.py": {
-        "robin.body.battery_log",
-        "robin.body.faults",
         "robin.body.gate",
         "robin.body.mac",
-        "robin.body.versions",
         "robin.interface.say",  # to hand the mind its mouth, and never to say anything
     },
     "interface/stills.py": {"PIL", "io"},

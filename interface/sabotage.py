@@ -47,6 +47,7 @@ RECORD = "interface/record.py"
 LEGS, MAPS = "interface/legs.py", "interface/maps.py"
 REINS, NAVIGATOR = "interface/reins.py", "interface/navigator.py"
 SENSES = "interface/senses.py"
+KEPT = "interface/kept.py"
 STILLS = "interface/stills.py"
 AWAKE = "interface/awake.py"
 LINK = "interface/link.py"
@@ -611,7 +612,7 @@ SABOTAGE: list[Rule] = [
     ),
     (
         "senses: starts a new list of versions",
-        SENSES,
+        KEPT,
         "        versions = None\n",
         '        versions = Versions(folder / "new.json", clock)\n',
     ),
@@ -623,7 +624,7 @@ SABOTAGE: list[Rule] = [
     ),
     (
         "senses: loses the old list of faults",
-        SENSES,
+        KEPT,
         'path.replace(path.with_name(f"{file}.unreadable-{stamp}"))',
         "path.unlink()",
     ),
