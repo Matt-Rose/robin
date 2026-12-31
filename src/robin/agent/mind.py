@@ -1088,7 +1088,7 @@ class Mind:
             if c is None:
                 return Taken.LATE, 0, dollars
             done = store.kept_parts(conversation)
-            found = answered(done, c)
+            found = answered(done, c, store.private_until(conversation))
             assert found is not None  # each was a real answer, or it wouldn't be kept
             notes, turns = found
             left = parts(c, {i for part, _ in done for i in part})

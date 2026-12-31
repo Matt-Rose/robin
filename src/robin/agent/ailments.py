@@ -17,6 +17,7 @@ import re
 from collections.abc import Callable, Collection, Mapping, Sequence
 from datetime import datetime, timedelta
 
+from robin.agent.life import BROKEN, Life
 from robin.agent.private import Quiet
 from robin.agent.store import Store
 from robin.between import Fault, Senses
@@ -31,7 +32,6 @@ SHARED = {
 }
 # Off the list for so long, and it's a new one when it comes back. A guess
 OVER = timedelta(days=1)
-BROKEN = "broken"  # robin.body.faults.Sure
 LASTS = timedelta(minutes=2)  # before a phone hears of it: a loose plug isn't news
 DAILY = timedelta(days=1)  # and then again, but not at night
 # After so long without a message it isn't "again". A quiet night never makes it that.
@@ -55,7 +55,7 @@ class HisFaults:
         quiet: Quiet,
     ) -> None:
         self._senses, self._store, self._now = senses, store, now
-        self._quiet = quiet
+        self._quiet, self._life = quiet, Life(store, now)
         self._offered: Sequence[Fault] = ()  # with this turn
 
     def _wrong(self) -> Sequence[Fault]:
@@ -107,6 +107,8 @@ class HisFaults:
         list."""
         wrong, now = self._wrong(), self._now()
         self._store.mentioned(now, now - OVER, wrong)  # which of them have gone?
+        if self._senses:  # or nobody has looked: he's only being typed to
+            self._life.without(wrong)
         mute = [
             f
             for f in wrong

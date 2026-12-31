@@ -329,7 +329,13 @@ class RealDesk:
 
     def known(self) -> Sequence[Known]:
         with self._record() as store:
-            return [_known(p) for p in store.people(self._today())]
+            today = self._today()
+            him = store.himself
+            # He comes first, once there's anything about him.
+            himself = store.people(
+                today, [him] if _has_a_page(store, today, him) else []
+            )
+            return [_known(p) for p in (*himself, *store.people(today))]
 
     def his_page(self, person: int | None) -> HisPage | None:
         today = self._today()
@@ -339,6 +345,8 @@ class RealDesk:
                 lines = page.lines if page else ()
                 return HisPage(None, page and page.night, _lines(lines), (), LONGEST)
             n = _number(person)
+            if n == store.himself and not _has_a_page(store, today, n):
+                return None
             for p in store.people(today, [n]):
                 new = [x.words for x in store.put_right_since(today, n)]
                 lines = _lines(store.page_about(today, n))
@@ -599,6 +607,10 @@ def _remembered(n: Note) -> Remembered:
         n.held,
         n.conversation,
     )
+
+
+def _has_a_page(store: Store, today: date, person: int) -> bool:
+    return bool(store.page_about(today, person) or store.put_right_since(today, person))
 
 
 def _known(p: Somebody) -> Known:

@@ -2,21 +2,24 @@
 
 import asyncio
 import json
+from collections import Counter
 from collections.abc import Iterable
 from dataclasses import replace
-from datetime import time, timedelta
+from datetime import datetime, time, timedelta
 from pathlib import Path
 
 import pytest
 from agent_alone import Alone, alone
+from agent_senses import PretendSenses
 from agent_sim import START, uses
 
 from robin.agent.ailments import ANEW, LASTS, NOTHING, OVER, SHARED, HisFaults
 from robin.agent.private import Quiet
 from robin.agent.prompts import load_prompts
-from robin.agent.store import Store
+from robin.agent.store import His, Store
 from robin.between import ALOUD, Fault
-from robin.body.faults import CANNOT, GROUPS, Sure
+from robin.body.faults import CANNOT, GROUPS, MOTOR, Faults, Sure
+from robin.body.wire import Seen, Trouble
 
 FAN = Fault(
     *("robin-1", "fan", "", "it should turn now, and doesn't", Sure.SUSPECTED),
@@ -211,6 +214,59 @@ def test_what_an_adult_has_done_reaches_his_lists(tmp_path: Path) -> None:
         assert len(h.senses.repaired) == 2 and len(h.senses.allowed) == 1
 
     alone(tmp_path, f)
+
+
+def test_what_he_couldnt_do_goes_into_his_memories(tmp_path: Path) -> None:
+    """From the real list of what's wrong, which forgets why once it's over."""
+
+    async def f() -> str:
+        now = [START]
+        real = Faults(tmp_path / "faults.json", lambda: now[0].timestamp())
+        store = Store(tmp_path)
+        times: Counter[str] = Counter()
+        there: set[str] = set()
+        his = PretendSenses()
+
+        def hours(n: int, *sides: str, senses: bool = True) -> None:
+            for _ in range(n):
+                now[0] += timedelta(hours=1)
+                times.update({*sides} - there)
+                there.clear()
+                there.update(sides)
+                seen = [
+                    Seen(MOTOR, x, "silent", x in there, n, (0,))
+                    for x, n in times.items()
+                ]
+                real.hear("robin-1", Trouble("a", tuple(seen), (), (), 0, 0, 0))
+                his.faults = [
+                    Fault(
+                        *("robin-1", w.part, w.side, w.seen, str(w.sure)),
+                        *(
+                            datetime.fromtimestamp(w.since, START.tzinfo),
+                            w.times,
+                            w.cannot,
+                        ),
+                    )
+                    for w in real.wrong("robin-1")
+                ]
+                HisFaults(
+                    *(his if senses else None, store, lambda: now[0], QUIET)
+                ).for_phones()
+
+        hours(40, "left")
+        hours(40, "left", "right")
+        hours(30, "left", "right", senses=False)  # he's only typed to, so nobody looks
+        hours(20, "right")
+        assert store.notes() == []
+        hours(20)
+        assert store.notes() == []  # it may only be a loose plug
+        hours(10)
+        [only] = store.notes()
+        store.close()
+        assert only.his is His.HAPPENED
+        return only.words
+
+    assert asyncio.run(f()).startswith("Robin couldn't drive from")
 
 
 # ---- what he can't say himself ----

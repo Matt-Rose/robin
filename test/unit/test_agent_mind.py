@@ -702,12 +702,12 @@ def test_an_answer_that_is_given_up_counts_at_its_worst(w: World) -> None:
 
 
 def test_a_second_try_needs_room_of_its_own(make: Callable[..., World]) -> None:
-    w = make(cap=0.066)
+    w = make(cap=0.068)
     w.claude.answers(Unreachable(Trouble.BUSY))
     w.claude.answers("Hello.")
     w.type("hello")
     assert len(w.claude.asked) == 1 and w.said == [GONE]
-    assert spent(w) <= 0.066
+    assert spent(w) <= 0.068
 
 
 # ---- the whole program ----

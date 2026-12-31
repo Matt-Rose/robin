@@ -19,7 +19,7 @@ from crossing import ALegs, AWalk
 from robin.agent.desk import RealDesk
 from robin.agent.mind import CARRY_ON, Cut, Ended
 from robin.agent.prompts import PROMPTS, STAND_IN, load_prompts
-from robin.agent.store import Store
+from robin.agent.store import His, Store
 from robin.agent.wheels import FRESH, GOES, NOWHERE, ON_HIS_WAY, WHY, HisWheels
 from robin.between import Cant, Going, Legs, Line, Order, Search, Trying, Why
 
@@ -91,6 +91,32 @@ def test_he_goes_and_says_so_himself(tmp_path: Path) -> None:
         unasked = [x.words for x in h.record.unasked]
         assert unasked[-2:] == [SAYS["off"], SAYS["there"]]
         assert "kitchen" not in h.logged and h.logged.count(" went ") == 2
+
+    goes(tmp_path, f)
+
+
+def test_his_first_trip_there_goes_into_his_memories(tmp_path: Path) -> None:
+    async def f(h: Alone, legs: PretendLegs) -> None:
+        def his() -> list[str]:
+            return [n.words for n in h.store.notes() if n.his is His.HAPPENED]
+
+        await h.called()
+        legs.go(PLANT)
+        await asyncio.sleep(LOOKS + 1)
+        legs.stopped(Why.PAGE)
+        await asyncio.sleep(1)
+        assert his() == []
+        legs.go(PLANT)
+        await asyncio.sleep(LOOKS + 1)
+        legs.stopped(Why.IN_THE_WAY)
+        await asyncio.sleep(1)
+        assert len(his()) == 1 and "got stuck" in his()[0]
+        for _ in range(2):  # the second is nothing new
+            legs.go(KITCHEN)
+            await asyncio.sleep(1)
+            assert len(his()) < 3 or "for the first time" in his()[-1]
+            await asyncio.sleep(LOOKS + TAKES + 1)
+        assert len(his()) == 2 and f"went to {KITCHEN}" in his()[-1]
 
     goes(tmp_path, f)
 

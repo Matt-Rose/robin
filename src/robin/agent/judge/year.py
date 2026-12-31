@@ -68,9 +68,9 @@ def load_year(folder: Path) -> tuple[Sequence[Talk], Sequence[Problem]]:
         if (t := read_table(path, found)) is None:
             continue
         for x in t.parts("talk", needed=True):
-            at = _when(x)
-            turns = _turns(x)
-            notes = [_note(x, line) for line in _some(x, "notes")]
+            at = when(x)
+            turns = turns_of(x)
+            notes = [_note(x, line) for line in some(x, "notes")]
             notes += [_confided(y) for y in x.parts("confided", needed=False)]
             if any(i not in range(1, len(turns) + 1) for n in notes for i in n.turns):
                 x.wrong("notes", "one is from a line that isn't there")
@@ -82,7 +82,7 @@ def load_year(folder: Path) -> tuple[Sequence[Talk], Sequence[Problem]]:
     return ([], found) if found else (talks, found)
 
 
-def _when(t: Table) -> datetime:
+def when(t: Table) -> datetime:
     x = t.take("at")
     if not isinstance(x, datetime):
         t.wrong("at", "it must be a day and a time, such as 2025-05-05T16:20:00")
@@ -90,11 +90,11 @@ def _when(t: Table) -> datetime:
     return x.replace(tzinfo=DAY.tzinfo)
 
 
-def _some(t: Table, name: str) -> Sequence[str]:
+def some(t: Table, name: str) -> Sequence[str]:
     return t.texts(name, some=True) if t.has(name) else ()
 
 
-def _turns(t: Table) -> list[Turn]:
+def turns_of(t: Table) -> list[Turn]:
     turns: list[Turn] = []
     for line in t.text("said").splitlines():
         m = _LINE.fullmatch(line)
@@ -130,7 +130,7 @@ def _confided(t: Table) -> NewNote:
         False,
         matters=_MUCH.get(much, Matters.REAL),
         whose=t.text("whose"),
-        there=_some(t, "there"),
+        there=some(t, "there"),
         until=_day(t, "until"),
     )
     t.end()
@@ -170,17 +170,7 @@ def live(store: Store, talks: Sequence[Talk]) -> None:
     """All of it, as if he'd been there: looked at, and with its notes taken."""
     with store.at_once(changing=True):
         for t in talks:
-            c = store.conversation(t.at, False, "the invented year")
-            numbers: list[int] = []
-            for i, x in enumerate(t.turns):
-                at = t.at + i * PAUSE
-                turn = store.turn(c, at, x.says, Speaker(x.who, SURE))
-                store.looking(turn)
-                store.looked(at, turn, Seen.NO, 0)
-                if x.he:
-                    store.part(c, turn, Part(x.he, "", None))
-                store.ended(turn, "answered", 1.0, 0.0)
-                numbers.append(turn)
+            c, numbers = held(store, t)
             its = {i: max(_marks(t.notes, i)) for i in range(1, len(numbers) + 1)}
             store.noted(
                 t.at + len(numbers) * PAUSE + timedelta(minutes=20),
@@ -191,6 +181,22 @@ def live(store: Store, talks: Sequence[Talk]) -> None:
                     for i, much in its.items()
                 ],
             )
+
+
+def held(store: Store, t: Talk) -> tuple[int, Sequence[int]]:
+    """One of them, with none of its notes. Its number, and those of its turns."""
+    c = store.conversation(t.at, False, "the invented year")
+    numbers: list[int] = []
+    for i, x in enumerate(t.turns):
+        at = t.at + i * PAUSE
+        turn = store.turn(c, at, x.says, Speaker(x.who, SURE))
+        store.looking(turn)
+        store.looked(at, turn, Seen.NO, 0)
+        if x.he:
+            store.part(c, turn, Part(x.he, "", None))
+        store.ended(turn, "answered", 1.0, 0.0)
+        numbers.append(turn)
+    return c, numbers
 
 
 def _marks(notes: Sequence[NewNote], turn: int) -> Sequence[Matters]:

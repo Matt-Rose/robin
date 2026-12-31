@@ -127,6 +127,7 @@ agent-judge = "python -m robin.agent.judge.main"
 agent-clock = "python -m robin.agent.judge.clock"
 agent-fetch = "python -m robin.agent.fetch_meaning"
 agent-look-up = "python -m robin.agent.judge.look_up"
+agent-himself = "python -m robin.agent.judge.himself"  # what he remembers of what he did. It costs money
 agent-nights = "python -m robin.agent.judge.nights"  # he dreams through an invented year. It costs money
 interface-fetch = "python -m robin.interface.fetch"
 interface-faces = "python -m robin.interface.enrol"  # whose face he knows. --add, --remove

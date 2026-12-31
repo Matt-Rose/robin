@@ -1899,6 +1899,9 @@ def test_a_record_from_before_there_were_months_is_kept(tmp_path: Path) -> None:
         "ALTER TABLE notes DROP COLUMN month; ALTER TABLE notes DROP COLUMN back;"
         "DROP TABLE wishes; DROP TABLE mentioned; DROP TABLE repairs;"
         "ALTER TABLE turns DROP COLUMN for_him; ALTER TABLE turns DROP COLUMN helped;"
+        "ALTER TABLE notes DROP COLUMN his; DROP TABLE firsts;"
+        "DROP TABLE without;"
+        "DELETE FROM people WHERE himself; ALTER TABLE people DROP COLUMN himself;"
         "PRAGMA user_version = 12;"
     )
     store.close()
@@ -1926,7 +1929,7 @@ def test_a_conversation_begins_with_the_page_and_whom_he_knows(make: Make) -> No
         "written_for": "Monday 4 May 2026",
         "lines": ["Otis plays chess."],
     }
-    assert first["people"] == [{"person": 1, "name": "Otis"}]
+    assert first["people"] == [{"person": 2, "name": "Otis"}]
     assert [n["fact"] for n in first["you_remember"]] == ["Nell has a rat."]
 
 
@@ -1969,7 +1972,7 @@ def test_somebodys_page_comes_once_when_theyre_spoken_of(make: Make) -> None:
     dreams(w)
     assert pages(w, "Hello.") == []
     assert pages(w, "Where's Otis?") == [
-        {"person": 1, "name": "Otis", "lines": ["Otis plays chess."]}
+        {"person": 2, "name": "Otis", "lines": ["Otis plays chess."]}
     ]
     assert pages(w, "Otis, I said.") == []
     w.wait(CARRY_ON.total_seconds() + 1)
@@ -2039,10 +2042,10 @@ def test_of_a_name_that_two_people_have_he_gets_neither_page(make: Make) -> None
     )
     [which] = pages(w, "Where's Percy?")
     assert which == {
-        "which_one": [{"person": 2, "name": "Percy"}, {"person": 1, "name": "Percy"}]
+        "which_one": [{"person": 3, "name": "Percy"}, {"person": 2, "name": "Percy"}]
     }
     assert pages(w, "Percy!") == []  # he knows that by now
-    w.claude.answers(asks(person=1, name=""))
+    w.claude.answers(asks(person=2, name=""))
     w.claude.answers("Hm.")
     w.type("The goalkeeper.")
     back = json.loads(w.claude.asked[-1].messages[-1]["content"][0]["content"])
@@ -2052,7 +2055,7 @@ def test_of_a_name_that_two_people_have_he_gets_neither_page(make: Make) -> None
 @pytest.mark.parametrize(
     "asked, says",
     [
-        ({"person": 1, "name": ""}, "keeps goal"),
+        ({"person": 2, "name": ""}, "keeps goal"),
         ({"person": 0, "name": "Otis"}, "keeps goal"),
         ({"person": 9, "name": "otis"}, "keeps goal"),
         ({"person": 9, "name": ""}, "nobody like that"),
@@ -2136,7 +2139,7 @@ def test_and_put_a_line_right(make: Make) -> None:
     w = make()
     know(w.store, ("Otis", "Otis plays the trumpet.", []))
     know(w.store, ("Percy", "Percy keeps goal.", []), ("Percy", "Percy posts.", []))
-    line = w.store.page_about(TONIGHT, 1)[0].number
+    line = w.store.page_about(TONIGHT, 2)[0].number
     s, words = w.store, "Otis plays the cornet."
     for bad in (
         lambda: put_right.put_right(s, START, " ", "Otis", []),
@@ -2152,5 +2155,5 @@ def test_and_put_a_line_right(make: Make) -> None:
     put_right.put_right(s, START, words, "Otis", [line])
     assert about(s, "Otis") == []
     assert words in "\n".join(put_right.pages(s, START, "Otis"))
-    put_right.put_right(s, START, "Percy keeps goal at school.", "2", [])
-    assert [n.words for n in s.put_right_since(TONIGHT, 2)]
+    put_right.put_right(s, START, "Percy keeps goal at school.", "3", [])
+    assert [n.words for n in s.put_right_since(TONIGHT, 3)]

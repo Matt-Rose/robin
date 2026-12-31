@@ -56,6 +56,7 @@ FLAGS = "agent/flags.py"
 LEVELS = "agent/judge/levels.py"
 MODELS = "agent/models.py"
 MEMORY = "agent/memory.py"
+LIFE = "agent/life.py"
 NIGHTLY = "agent/nightly.py"
 FORGET = "agent/forget.py"
 REMEMBERS = "agent/judge/memory.py"
@@ -2305,11 +2306,16 @@ SABOTAGE: list[Rule] = [
     (
         "whoever takes the notes needn't say either",
         MEMORY,
-        "            helps_an_outsider=_OUTSIDER,\n            lasting=_YES",
-        "            lasting=_YES",
+        "            until=_TEXT,\n            helps_an_outsider=_OUTSIDER,\n",
+        "            until=_TEXT,\n",
     ),
     ("nobody knows how he knows", MEMORY, '"sure": str(n.sure),', ""),
-    ("nobody knows who said it", MEMORY, '"said_by": n.said_by,', ""),
+    (
+        "nobody knows who said it",
+        MEMORY,
+        '"said_by": "you" if n.said_by == HIMSELF else n.said_by,',
+        "",
+    ),
     (
         "he isn't told who else was there",
         MEMORY,
@@ -2450,8 +2456,8 @@ SABOTAGE: list[Rule] = [
     (
         "a note from nowhere",
         MEMORY,
-        'if turns and max(one["turns"]) in part:',
-        "if True:",
+        'if turns and max(one["turns"]) in part:\n                    notes.',
+        "if True:\n                    notes.",
     ),
     (
         "one bad note spoils the rest",
@@ -2468,8 +2474,8 @@ SABOTAGE: list[Rule] = [
     (
         "a line about a turn that says nothing spoils the rest",
         MEMORY,
-        "            continue\n    return notes",
-        "            return None\n    return notes",
+        "            continue\n    free = [",
+        "            return None\n    free = [",
     ),
     ("notes without end", MEMORY, "[:MOST]", ""),
     ("a note as long as you like", MEMORY, "LONGEST = 300", "LONGEST = 30000"),
@@ -3304,8 +3310,8 @@ SABOTAGE: list[Rule] = [
     (
         "each part's notes are written in the others too",
         MEMORY,
-        'if turns and max(one["turns"]) in part:',
-        "if turns:",
+        'if turns and max(one["turns"]) in part:\n                    notes.',
+        "if turns:\n                    notes.",
     ),
     (
         "it isn't told what was written of the parts before",
@@ -3432,8 +3438,8 @@ SABOTAGE: list[Rule] = [
     (
         "whoever it's from isn't looked at",
         STORE,
-        "n.said_by, n.others, n.whose, *n.there, n.held_for",
-        "n.others, n.whose, *n.there, n.held_for",
+        "() if his_name else (n.words, n.said_by)",
+        "() if his_name else (n.words,)",
     ),
     (
         "whoever was there isn't looked at",
@@ -5197,8 +5203,8 @@ SABOTAGE: list[Rule] = [
     (
         "deleting somebody leaves what's known to be about them",
         STORE,
-        "            if n.number in its\n            or named_in(",
-        "            if named_in(",
+        "if n.number in its or names(n)]",
+        "if names(n)]",
     ),
     (
         "deleting somebody leaves a line that names them",
@@ -5385,8 +5391,8 @@ SABOTAGE: list[Rule] = [
     (
         "somebody may be known by a name that nobody has said",
         DREAM,
-        "if not any(has_name(name, n.words, n.said_by) for n in its):",
-        "if False:",
+        "                has_name(name, n.words, n.said_by)\n",
+        "                True\n",
     ),
     (
         "or by a nickname that nobody has said",
@@ -5397,8 +5403,8 @@ SABOTAGE: list[Rule] = [
     (
         "an older memory takes the place of a newer one",
         DREAM,
-        "if (a.notes[x].at, a.notes[x].number) < (n.at, n.number)",
-        "if x != i",
+        "    return (old.at, old.number) < (n.at, n.number)\n",
+        "    return True\n",
     ),
     (
         "a child may undo what an adult put right",
@@ -8488,6 +8494,260 @@ SABOTAGE: list[Rule] = [
         TROUBLE,
         "            if x.at >= since or x.conversation == conversation\n",
         "            if True\n",
+    ),
+    (
+        "he remembers doing what he never said",
+        MEMORY,
+        '        raise ValueError("he didn\'t say that")\n',
+        "        pass\n",
+    ),
+    (
+        "what he did is kept once for each part of a long conversation",
+        MEMORY,
+        'if turns and max(one["turns"]) in part:\n                    his.',
+        "if turns:\n                    his.",
+    ),
+    (
+        "a word that's in nearly everything shows that he did it",
+        MEMORY,
+        "    if many < 2 or (many < 3 and quote not in whole):\n",
+        "    if False:\n",
+    ),
+    (
+        "he remembers what he did while somebody told him a secret",
+        MEMORY,
+        "    if much is Matters.REAL:\n        return None\n",
+        "",
+    ),
+    (
+        "he remembers what he did while they told him one that only the turn shows",
+        MEMORY,
+        "max(x.matters, marked.get(x.turn, x.matters)) for x in its",
+        "marked.get(x.turn, Matters.NO) for x in its",
+    ),
+    (
+        "he remembers what he did in a turn that nobody has judged",
+        MEMORY,
+        "    if not {*n.turns} <= settled.keys():\n        return None\n"
+        "    its = [settled[t] for t in {*n.turns}]\n",
+        "    its = [settled[t] for t in {*n.turns} if t in settled]\n",
+    ),
+    (
+        "he remembers what he did before he was asked to remember a secret",
+        MEMORY,
+        "if min(n.turns) > private]",
+        "]",
+    ),
+    (
+        "nobody says that he was asked to remember one",
+        MIND,
+        "answered(done, c, store.private_until(conversation))",
+        "answered(done, c)",
+    ),
+    (
+        "what they'd rather not have repeated is his to tell",
+        MEMORY,
+        " or who)) or PERSON)\n",
+        " or who)) and HIMSELF)\n",
+    ),
+    (
+        "nobody writes down with whom he did it",
+        MEMORY,
+        "filter(None, [n.others, *new]))",
+        "filter(None, [n.others]))",
+    ),
+    (
+        "anybody can say that he has kept a promise",
+        DREAM,
+        "    return named_in(n.said_by, old.words, old.others)\n",
+        "    return True\n",
+    ),
+    (
+        "somebody else called Robin has on their page what he did",
+        DREAM,
+        "                its = [n for n in its if not n.his]",
+        "                its = [n for n in its if n]",
+    ),
+    (
+        "what was sorted a night late never reaches his page",
+        STORE,
+        'tries = 0 WHERE himself AND EXISTS (SELECT"',
+        'tries = 0 WHERE FALSE AND EXISTS (SELECT"',
+    ),
+    (
+        "what an adult writes about him makes somebody else",
+        STORE,
+        "WHERE id = ? AND his = ''\"",
+        'WHERE id = ? AND FALSE"',
+    ),
+    (
+        "he forgets what he did when somebody called Robin is forgotten",
+        STORE,
+        "his_name = n.his and is_theirs(ROBIN, name)",
+        "his_name = False",
+    ),
+    (
+        "his page goes when somebody called Robin is forgotten",
+        STORE,
+        "                (is_theirs(ROBIN, name),),",
+        "                (False,),",
+    ),
+    (
+        "a television was the first to talk with him",
+        STORE,
+        " WHERE t.conversation = c.id AND t.ended IS NOT ?)",
+        " WHERE t.conversation = c.id AND ? IS NOT NULL)",
+    ),
+    (
+        "the second conversation is called the first",
+        STORE,
+        "if all_there else None",
+        "if began else None",
+    ),
+    (
+        "many old promises leave no room on his page",
+        NIGHT,
+        "n.his is not His.PROMISED or n.number in still",
+        "True",
+    ),
+    (
+        "he takes his own words for somebody else's",
+        MEMORY,
+        '"you" if n.said_by == HIMSELF else n.said_by',
+        "n.said_by",
+    ),
+    (
+        "what happened to him is written twice",
+        STORE,
+        "            if not self._db.execute(sql, (what,)).rowcount:\n",
+        "            if self._db.execute(sql, (what,)) is None:\n",
+    ),
+    (
+        "somebody is taken for him by his name",
+        STORE,
+        'names) VALUES (?, ?, 0)",\n            (note, him),',
+        'names) VALUES (?, ?, 1)",\n            (note, him),',
+    ),
+    (
+        "an old promise is forgotten",
+        STORE,
+        "(n.by_adult OR n.his = '{His.PROMISED}'\"",
+        '(n.by_adult"',
+    ),
+    (
+        "a promise that's kept stays open",
+        STORE,
+        "n.his = '{His.PROMISED}' AND NOT {_REPLACED} AND {_ANYBODY}",
+        "n.his = '{His.PROMISED}' AND {_ANYBODY}",
+    ),
+    (
+        "whoever sorts doesn't hear what he promised",
+        NIGHT,
+        "        promised = self._store.promised(today, PROMISES)\n",
+        "        promised = self._store.promised(today, 0)\n",
+    ),
+    (
+        "he's written about as anybody else is",
+        NIGHT,
+        "            prompt = self._prompts.himself\n",
+        "            prompt = self._prompts.person\n",
+    ),
+    (
+        "a part that was off for a minute is remembered for ever",
+        LIFE,
+        "LONG = timedelta(days=1)",
+        "LONG = timedelta(minutes=1)",
+    ),
+    (
+        "his first trip there isn't remembered",
+        WHEELS,
+        "            self._life.got_to(going.place)\n",
+        "",
+    ),
+    (
+        "whenever he stops he was stuck",
+        WHEELS,
+        "                if going.why is Why.IN_THE_WAY:\n",
+        "                if True:\n",
+    ),
+    (
+        "what he had to do without isn't remembered",
+        AILMENTS,
+        "            self._life.without(wrong)\n",
+        "            pass\n",
+    ),
+    (
+        "what's only suspected is remembered as a fault",
+        LIFE,
+        "if f.sure == BROKEN and",
+        "if",
+    ),
+    (
+        "a loose plug is over each time",
+        LIFE,
+        "OVER = timedelta(days=1)",
+        "OVER = timedelta(hours=1)",
+    ),
+    (
+        "what comes and goes kept him from it all along",
+        STORE,
+        'was = "unixepoch(seen) - unixepoch(since) >= ?"',
+        'was = "unixepoch(seen) - unixepoch(since) >= 0 * ?"',
+    ),
+    (
+        "a fault that gets another name is a new one",
+        STORE,
+        """                f" since = iif({was}, since, excluded.since),"\n""",
+        """                f" since = iif({was}, excluded.since, excluded.since),"\n""",
+    ),
+    (
+        "a secret counts only if its note is any use",
+        MEMORY,
+        "max(x.matters, marked.get(x.turn, x.matters)) for x in its",
+        "x.matters for x in its",
+    ),
+    (
+        "what he was asked to keep between friends counts for nothing",
+        STORE,
+        '" WHERE t.conversation = ? AND n.asked AND n.matters",',
+        '" WHERE t.conversation = ? AND n.asked AND n.matters = 2",',
+    ),
+    (
+        "what he did hides what they said",
+        STORE,
+        """turn = ?) AND n.his = ''\"""",
+        """turn = ?)\"""",
+    ),
+    (
+        "a promise that he kept after a game that day stays open",
+        DREAM,
+        "        return its\n",
+        "        pass\n",
+    ),
+    (
+        "he may close a promise and open it again, and lose both",
+        DREAM,
+        "        return its\n",
+        "        return True\n",
+    ),
+    (
+        "he can drive again once one of two parts is well",
+        STORE,
+        "    since TEXT NOT NULL, seen TEXT NOT NULL, PRIMARY KEY (body, cannot));",
+        "    since TEXT NOT NULL, seen TEXT NOT NULL,"
+        " PRIMARY KEY (body, cannot, part));",
+    ),
+    (
+        "typing to him mends him",
+        AILMENTS,
+        "        if self._senses:  # or nobody has looked: he's only being typed to\n",
+        "        if True:\n",
+    ),
+    (
+        "a turn that isn't there hides a secret",
+        MEMORY,
+        ' for i in one["turns"] if i in numbers]',
+        ' for i in one["turns"]]',
     ),
 ]
 

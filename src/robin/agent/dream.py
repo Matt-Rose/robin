@@ -4,6 +4,7 @@
     sorting = as_sorted(asked, text)            # whom and which day each is about
     asked = to_page(day, notes, home.about, prompts.page)
     asked = to_person(day, somebody, notes, home.about, prompts.person)
+    asked = to_himself(day, notes, home.about, prompts.himself)
     draft = drafted(asked, text)                # lines, each with its notes
     checked = to_check(day, draft.all, prompts.check)
     lines = mended(draft.lines, checked, text)  # and nothing that isn't in those
@@ -26,6 +27,8 @@ from typing import Any, cast
 from robin.agent.claude import Request
 from robin.agent.models import DREAM, LINES, Model
 from robin.agent.store import (
+    ROBIN,
+    His,
     Matters,
     Nickname,
     Note,
@@ -127,6 +130,8 @@ def _memory(number: int, n: Note) -> dict[str, Any]:
         one["not_sure_who_said_it"] = True
     if n.by_adult:
         one["by_an_adult"] = True
+    if n.his is His.PROMISED:
+        one["it_said_it_would"] = True
     return one
 
 
@@ -227,6 +232,24 @@ def _words(x: Any, most: int = LONGEST) -> str:
     return words if len(words) <= most else ""
 
 
+def _is_older(old: Note, n: Note) -> bool:
+    """By when each was first spoken of. But what he promised in the course of one
+    conversation may be done, or let off, by something that began before that: all of an
+    afternoon can be in one note. So there his promises count as the older ones."""
+    its, by = old.his is His.PROMISED, n.his is His.PROMISED
+    if old.conversation == n.conversation is not None and its != by:
+        return its
+    return (old.at, old.number) < (n.at, n.number)
+
+
+def _may_close(n: Note, old: Note) -> bool:
+    """What he said he'd do is over once he has done it, once an adult has written so on
+    his page, or once somebody says so whom it's about. Others only say it."""
+    if old.his is not His.PROMISED or n.his or n.by_adult:
+        return True
+    return named_in(n.said_by, old.words, old.others)
+
+
 def as_sorted(a: Asked, text: str, people: Sequence[Somebody]) -> Sorting | None:
     """`people` are those that he knows already. None: it isn't an answer. A name counts
     only if a memory has it, so that he never knows anybody by one that nobody has said.
@@ -245,8 +268,9 @@ def as_sorted(a: Asked, text: str, people: Sequence[Somebody]) -> Sorting | None
             instead = tuple(
                 a.notes[x].number
                 for x in _numbers(one["instead_of"], a.notes.keys())
-                if (a.notes[x].at, a.notes[x].number) < (n.at, n.number)
+                if _is_older(a.notes[x], n)
                 and (n.by_adult or not a.notes[x].by_adult)
+                and _may_close(n, a.notes[x])
             )
             yearly = day is not None and one["every_year"] is True
             month = _day(f"{one['month']}-01") if day is None else None
@@ -261,9 +285,17 @@ def as_sorted(a: Asked, text: str, people: Sequence[Somebody]) -> Sorting | None
         try:
             its = [a.notes[i] for i in _numbers(one["memories"], a.new)]
             known = one["person"]
-            known = known if any(p.number == known for p in people) else 0
+            known = next((p for p in people if p.number == known), None)
+            if known is not None and is_theirs(known.name, ROBIN):
+                its = [n for n in its if not n.his]  # it's himself in those
+            known = known.number if known is not None else 0
             name = _words(one["name"], 60)
-            if not any(has_name(name, n.words, n.said_by) for n in its):
+            # His own name is in what he did himself, and nobody else is meant by it.
+            if not any(
+                has_name(name, n.words, n.said_by)
+                and not (n.his and is_theirs(name, ROBIN))
+                for n in its
+            ):
                 name = ""
             if not its or not (known or name):
                 continue
@@ -373,6 +405,27 @@ def to_person(
     }
     model = replace(model, most=min(model.most, 5000))
     return Asked(_request(model, prompt, about, PERSON_SHAPE), each, today=today)
+
+
+def to_himself(
+    today: date,
+    notes: Sequence[Note],
+    last: Collection[int],
+    adults_wrote: str,
+    prompt: str,
+    model: Model = DREAM,
+) -> Asked:
+    """The page about what he did, what he said he'd do, and what happened to him."""
+    each = _numbered(notes)
+    about = {
+        "today": _date(today),
+        "adults_wrote": adults_wrote,
+        "memories": [
+            _more(i, n, today, (), last) | _ago(n, today) for i, n in each.items()
+        ],
+    }
+    model = replace(model, most=min(model.most, 5000))
+    return Asked(_request(model, prompt, about, PAGE_SHAPE), each, today=today)
 
 
 def drafted(a: Asked, text: str) -> Draft | None:

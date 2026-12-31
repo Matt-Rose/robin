@@ -23,10 +23,11 @@ from enum import StrEnum
 from robin.agent import dream
 from robin.agent.aside import Taken, ask, at_most
 from robin.agent.claude import Claude, Request
+from robin.agent.life import Life
 from robin.agent.memory import morning
 from robin.agent.models import DREAM, Model
 from robin.agent.purse import Purse
-from robin.agent.store import Note, Somebody, Store, has_name
+from robin.agent.store import His, Note, Somebody, Store, has_name
 from robin.shared.log import Event, Log
 
 NIGHT = 0.40  # $ that one may cost, with all that came to nothing in it
@@ -40,6 +41,8 @@ TRIES = 3  # at the page, or at somebody's, in one night. At sorting: Store.to_s
 AGAIN = timedelta(minutes=30)  # after a try that came to nothing
 WAIT = timedelta(minutes=15)  # when Claude can't be reached, or there's no money
 NEW, LAST, NEAR = 60, 40, 30  # notes for the page: see Store.matter
+PROMISES = 10  # that he has made and not kept yet, the newest: on his page, and for
+# whoever sorts what's new, because it may be done by now
 ABOUT = 80  # and for somebody's, besides those behind the last one
 KNOWN = 150  # people that whoever sorts them is told of, besides those that are named
 
@@ -57,6 +60,7 @@ class Prompts:
     sort: str
     page: str
     person: str
+    himself: str
     check: str
 
 
@@ -79,6 +83,7 @@ class Dream:
         self._log, self._now, self._adults = log, now, adults_wrote
         self._prompts, self._near, self._free = prompts, near, free
         self._note_tries, self._model = note_tries, model
+        self._life = Life(store, now)
         self._not_before: datetime | None = None  # none is begun until then
 
     async def goes_on(self) -> None:
@@ -202,8 +207,12 @@ class Dream:
         for n in new:
             found |= dict.fromkeys(self._near(n.words, each))
             await asyncio.sleep(0)  # somebody may be talking to him
-        those = [i for i in found if i not in {n.number for n in new}]
-        return self._store.anybody(today, those)[: dream.OLDER]
+        had = {n.number for n in new}
+        near = self._store.anybody(today, [i for i in found if i not in had])
+        near = near[: dream.OLDER]
+        had |= {n.number for n in near}
+        promised = self._store.promised(today, PROMISES)
+        return [*near, *(n for n in promised if n.number not in had)]
 
     # ---- the page ----
 
@@ -287,6 +296,8 @@ class Dream:
         self._store.dreamt(today)
 
     async def _person(self, today: date, number: int) -> tuple[Taken, float, int]:
+        if number == self._store.himself:
+            self._life.talked()
         # Said before anything is read, or what an adult puts right in between would be
         # lost: it makes them due again.
         self._store.trying_about(number)
@@ -300,9 +311,19 @@ class Dream:
         if not notes:
             self._store.write_about(today, number, [], [], None)
             return Taken.NOTHING, 0, 0
-        asked = dream.to_person(
-            today, who, notes, last, self._adults, self._prompts.person, self._model
-        )
+        if number == self._store.himself:
+            # If there are more of those, what else he did would have no room.
+            still = {n.number for n in self._store.promised(today, PROMISES)}
+            notes = [n for n in notes if n.his is not His.PROMISED or n.number in still]
+            prompt = self._prompts.himself
+            asked = dream.to_himself(
+                today, notes, last, self._adults, prompt, self._model
+            )
+        else:
+            prompt = self._prompts.person
+            asked = dream.to_person(
+                today, who, notes, last, self._adults, prompt, self._model
+            )
         how, draft, dollars = await self._drafted(today, asked, dream.ABOUT, who.name)
         if draft is not None and not self._store.write_about(
             today, number, notes, draft.lines, draft.who

@@ -33,9 +33,11 @@ from robin.agent.flags import Subject
 from robin.agent.meaning import Meaning, Rows, middle
 from robin.agent.models import NOTES
 from robin.agent.store import (
+    HIMSELF,
     NOT_HIS,
     Conversation,
     Heard,
+    His,
     Line,
     Matters,
     Meant,
@@ -46,9 +48,10 @@ from robin.agent.store import (
     Sure,
     Turn,
     Wanted,
+    named_in,
 )
 from robin.agent.who import also_there, as_told, was_said, were_there
-from robin.between import PERSON
+from robin.between import CHILD, PERSON
 
 DAWN = 4  # o'clock. A new day begins then, and what was said before it isn't in mind
 DAY = 60_000  # letters of the day, about 21,500 tokens. Why: agent/README.md, "Memory"
@@ -66,6 +69,8 @@ PARTS = 32  # of those, if he has looked at several parts of a long line
 LONGEST = 300  # letters, in a note
 # A long conversation is sorted in parts, because one answer has no room for all of it.
 MOST = 20  # notes from one part
+HIS = 8  # and of what he did himself
+NOBODY = CHILD, PERSON, ""  # for whom there's no name
 AT_ONCE = 40  # turns, in one part
 SENT = 40_000  # letters that are sent with each: the part, and what's around it
 WRITING = 180.0  # s for each. At 60 tokens a second, 8,000 take 133. Nobody waits
@@ -533,7 +538,7 @@ def _given(n: Note, today: date) -> Mapping[str, Any]:
     confidence: it only says who was for certain."""
     one: dict[str, Any] = {
         "fact": n.words,
-        "said_by": n.said_by,
+        "said_by": "you" if n.said_by == HIMSELF else n.said_by,
         "sure": str(n.sure),
         "when": _day(n.at),
     }
@@ -630,8 +635,18 @@ SHAPE: Mapping[str, Any] = {
             helps_an_outsider=_OUTSIDER,
             lasting=_YES,
         ),
+        "its_own": _each(
+            fact=_TEXT,
+            what={"type": "string", "enum": [str(His.DID), str(His.PROMISED)]},
+            turns={"type": "array", "items": {"type": "integer"}},
+            its_words=_TEXT,
+            others_there=_TEXT,
+            in_confidence=_CONFIDED,
+            helps_an_outsider=_OUTSIDER,
+            lasting=_YES,
+        ),
     },
-    "required": ["turns", "notes"],
+    "required": ["turns", "notes", "its_own"],
     "additionalProperties": False,
 }
 
@@ -706,7 +721,9 @@ def asked(
 
 
 def answered(
-    answers: Sequence[tuple[Sequence[int], str]], c: Conversation
+    answers: Sequence[tuple[Sequence[int], str]],
+    c: Conversation,
+    private: int = 0,  # he was asked there to remember a secret, up to this turn
 ) -> tuple[Sequence[NewNote], Sequence[Settled]] | None:
     """The notes that are in the answers, each after the part that it's about, and what
     they make of each turn. None: one of them isn't an answer. A note that's no use by
@@ -714,21 +731,40 @@ def answered(
     he won't have it in mind today."""
     numbers = {i: t.number for i, t in _turns(c).items()}
     notes: list[NewNote] = []
+    his: list[NewNote] = []
+    marked: dict[int, Matters] = {}  # by a note of theirs, also one that's no use
     helps: set[int] = set()  # what's told there would help an outsider
     lines: list[tuple[int, Any]] = []
     for part, text in answers:
         try:
             whole: Any = json.loads(text)
             found, each = whole["notes"], whole["turns"]
-            if not isinstance(found, list) or not isinstance(each, list):
+            own = whole.get("its_own", [])  # a part from before there were any
+            if not all(isinstance(x, list) for x in (found, each, own)):
                 return None
         except KeyError, TypeError, ValueError:
             return None
+        for one in cast(list[Any], found):
+            try:
+                much = _much(one["in_confidence"])
+                for turn in [numbers[i] for i in one["turns"] if i in numbers]:
+                    marked[turn] = max(much, marked.get(turn, much))
+            except KeyError, TypeError:
+                continue
         for one in cast(list[Any], found)[:MOST]:
             try:
                 turns = [numbers[i] for i in one["turns"]]
                 if turns and max(one["turns"]) in part:
                     notes.append(_new(one, turns, bool(one["lasting"]), c))
+            except Outsider:
+                helps |= {numbers[i] for i in one["turns"]}
+            except KeyError, TypeError, ValueError:
+                continue
+        for one in cast(list[Any], own)[:HIS]:
+            try:
+                turns = [numbers[i] for i in one["turns"]]
+                if turns and max(one["turns"]) in part:
+                    his.append(_his(one, turns, c))
             except Outsider:
                 helps |= {numbers[i] for i in one["turns"]}
             except KeyError, TypeError, ValueError:
@@ -751,7 +787,61 @@ def answered(
             settled[turn] = Settled(turn, who, sure, much, out)
         except KeyError, TypeError, ValueError:
             continue
-    return notes, [*settled.values()]
+    free = [n for n in his if min(n.turns) > private]
+    ours = [x for n in free if (x := _if_no_secret(n, notes, settled, marked))]
+    return [*notes, *ours], [*settled.values()]
+
+
+def _his(one: Any, turns: Sequence[int], c: Conversation) -> NewNote:
+    """What he did or said he'd do. He has to have said something of it himself, word
+    for word, and somebody has to have heard it: what they say that he did or promised
+    is only what they said. It's at least three words, or a whole sentence of two:
+    "yes" is in nearly everything."""
+    words = _text(one["its_words"])
+    quote, many = _plain(words), len(re.findall(r"\w+(?:['\u2019]\w+)*", words))
+    said = [_said(t) for t in c.turns if t.number in turns]
+    whole = [_plain(x) for each in said for x in each]
+    if many < 2 or (many < 3 and quote not in whole):
+        raise ValueError("that shows nothing")
+    if not any(quote in _plain(" ".join(each)) for each in said):
+        raise ValueError("he didn't say that")
+    if (what := His(one["what"])) not in (His.DID, His.PROMISED):
+        raise ValueError("nobody can say that but the program")
+    much = _much(one["in_confidence"])
+    one = {**one, "said_by": HIMSELF, "sure": Sure.TOLD, "in_confidence": "no"}
+    n = _new(one, turns, bool(one["lasting"]), c)
+    return replace(n, his=what, matters=much)
+
+
+def _plain(words: str) -> str:
+    """Only its words, whatever is around them."""
+    return f" {' '.join(re.findall(r'\w+', words.casefold()))} "
+
+
+def _if_no_secret(
+    n: NewNote,
+    notes: Sequence[NewNote],
+    settled: Mapping[int, Settled],
+    marked: Mapping[int, Matters],
+) -> NewNote | None:
+    """What he did while somebody told him a secret isn't kept: the note would show that
+    there is one, and whose. The secret itself is in a note of theirs, or nowhere. A
+    turn that nobody has judged may have been one."""
+    if not {*n.turns} <= settled.keys():
+        return None
+    its = [settled[t] for t in {*n.turns}]
+    near = [x for x in notes if {*x.turns} & {*n.turns}]
+    much = max(n.matters, *(max(x.matters, marked.get(x.turn, x.matters)) for x in its))
+    if much is Matters.REAL:
+        return None
+    # Whoever did it with him is on it, so that it goes if all that's about them does.
+    who = [x.who for x in sorted(its, key=lambda x: x.turn) if x.who not in NOBODY]
+    new = [x for x in dict.fromkeys(who) if not named_in(x, n.others)]
+    n = replace(n, others=", ".join(filter(None, [n.others, *new])), matters=much)
+    if much is Matters.NO:
+        return n
+    whose = [x.whose for x in near if x.matters] + [x.who for x in its if x.matters]
+    return replace(n, whose=", ".join(dict.fromkeys(whose or who)) or PERSON)
 
 
 def _new(

@@ -49,13 +49,18 @@ class Pages:
         return self._now().date()
 
     def start(self) -> Mapping[str, Any]:
-        """The page of what's going on, and everybody that he knows, in a line each."""
+        """The page of what's going on, his own, and everybody that he knows, in a line
+        each."""
         today = self._today()
         page = self._store.page(today)
         begins: dict[str, Any] = {}
         if page is not None and page.lines:
             lines = [_line(x, today) for x in page.lines]
             begins["your_page"] = {"written_for": _date(page.night), "lines": lines}
+        for him in self._store.people(today, [self._store.himself]):
+            if own := self._page(him, today):
+                own = {k: x for k, x in own.items() if k not in ("person", "name")}
+                begins["what_you_did"] = own
         people = self._store.people(today)
         given: list[Mapping[str, Any]] = []
         left = LIST

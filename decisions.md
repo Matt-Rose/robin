@@ -973,3 +973,14 @@ The owner's decision, 31 Dec 2026. The three conditions are oversight's, and the
 - **One chat does the work itself.** A fresh programmer for each order had to learn again what the planner already knew, and the planner then checked it all a second time.
 - **What stays is a reviewer who didn't write the code,** for how he notices trouble, the checks before he speaks, confidences and memory. A mistake there is quiet, and could hurt somebody. In order 85 such a review found that "I'm hurt" could have been lost for good.
 - **What's lost, and accepted:** nobody plans an order apart from whoever does it, and small changes elsewhere are read by nobody else until the deep review.
+
+## 69. Robin has a page about himself, and it's only a record
+
+The owner's wish, 30 Dec 2026, built the day after (order 81).
+
+- **It says what he did, what he said he'd do, and what happened to him.** Never what he's like: that's in the family's guidelines, and a page that he writes about himself every night could drift away from them.
+- **He's one more of the people in the record,** whom nobody can be taken for. So deleting, putting right, looking up and the check of each line hold for his page without a second copy of any of it. **Rejected: a table of his own,** where each of those rules could have been forgotten.
+- **His own words have to be quoted, and the program looks for them.** Children say "you promised". **Accepted:** what he did without saying a word of it isn't kept.
+- **What he did while somebody told him a secret isn't kept.** "Told Nell that it wouldn't tell anybody" would give away that there is one. **Tried first and rejected: keeping it, as private as the secret.** A review found four ways for it to come out less private, such as two secrets told at once of which only one ends. **Accepted:** a game that they played in those very turns is forgotten with it. He still has the secret itself, as theirs.
+- **What happened to him is written by the program, in fixed words.** Nobody told him those things, so there's nothing for a Claude to go by, and nothing can be made up.
+- **An open promise stays however old it is.** A child remembers it. Only he, somebody whom it's about, or an adult who writes so on his page can close it. **Accepted:** one that nobody ever mentions again stays on his page until ten newer ones are open or an adult deletes it.

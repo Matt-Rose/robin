@@ -50,10 +50,11 @@ def _called(people: Sequence[Somebody], name: str) -> list[Somebody]:
 
 def pages(store: Store, now: datetime, name: str | None) -> list[str]:
     today = morning(now).date()
+    himself = store.people(today, [store.himself])
     people = store.people(today)
     if name is not None:
         found: list[str] = []
-        for p in _called(people, name):
+        for p in _called([*himself, *people], name):
             theirs = store.page_about(today, p.number)
             found += [f"{p.number}. {_who(p)}", *lines(theirs)]
             right = store.put_right_since(today, p.number)
@@ -65,6 +66,7 @@ def pages(store: Store, now: datetime, name: str | None) -> list[str]:
     head = f"What's going on, written for {page.night:%A %-d %B %Y}:"
     return [
         *(head, *lines(page.lines)),
+        *("", "Himself:", *(f"{p.number:5}  {_who(p)}" for p in himself)),
         *("", "Whom he knows:", *(f"{p.number:5}  {_who(p)}" for p in people)),
     ]
 
@@ -108,7 +110,8 @@ def put_right(
     today = morning(now).date()
     person = None
     if name is not None:
-        those = _called(store.people(today), name)
+        himself = store.people(today, [store.himself])
+        those = _called([*himself, *store.people(today)], name)
         if not those:
             sys.exit(f"He knows nobody called {safe(name)}. See agent-pages.")
         if len(those) > 1:

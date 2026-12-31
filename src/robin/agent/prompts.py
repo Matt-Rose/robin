@@ -68,6 +68,7 @@ def load_prompts(folder: Path = PROMPTS) -> Prompts:
             read("dream-sort.md"),
             read("dream-page.md"),
             read("dream-person.md"),
+            read("dream-himself.md"),
             read("dream-check.md"),
         ),
         frozenset(x.casefold() for x in lines if x),

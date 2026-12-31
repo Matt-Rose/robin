@@ -17,6 +17,7 @@ import re
 from collections.abc import Callable, Mapping, Sequence
 from datetime import datetime, timedelta
 
+from robin.agent.life import Life
 from robin.agent.no_way import Known, NoWay
 from robin.agent.store import Store
 from robin.between import Going, Legs, Why
@@ -86,7 +87,7 @@ class HisWheels:
         self._last: Mapping[str, str] = {}  # how it is with that, for Claude
         self._told = True  # has Claude been told that?
         self.due = ""  # what he has to say of it by himself, by its name in says.toml
-        self.no_way = NoWay(now)
+        self.no_way, self._life = NoWay(now), Life(store, now)
         self._stopped = now()  # when he last was. Nobody's wish outlives that
 
     def places(self) -> Sequence[str]:
@@ -160,9 +161,12 @@ class HisWheels:
                 due = "" if going.why in SILENT else going.why.name.lower()
                 how = f"you didn't get there: {WHY[going.why]}"
                 self._is(going.place, how, due)
+                if going.why is Why.IN_THE_WAY:
+                    self._life.stuck(going.place)
         elif going.there:
             self._to = ""
             self._is(going.place, "you're there", THERE)
+            self._life.got_to(going.place)
         else:
             if self._to != going.place:
                 self.no_way.begins()
