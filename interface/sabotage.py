@@ -11,6 +11,7 @@ from sabotaging import Rule, main
 
 SAY = "interface/say.py"
 SEARCH = "interface/search.py"
+TURNS = "interface/turns.py"
 TERMINAL = "interface/terminal.py"
 PUSHOVER = "interface/pushover.py"
 TELL = "interface/tell.py"
@@ -450,8 +451,8 @@ SABOTAGE: list[Rule] = [
     (
         "at once: a stop waits until he has said it all",
         SENSES,
-        "        if cut_off := self._cuts_off(u.words):\n",
-        "        if cut_off := not self._voice().busy and self._cuts_off(u.words):\n",
+        "ruled = self._ruled(u.words)",
+        "ruled = not self._voice().busy and self._ruled(u.words)",
     ),
     (
         "at once: he talks on although he's cut off",
@@ -512,8 +513,8 @@ SABOTAGE: list[Rule] = [
     (
         "at once: his own voice cuts him off",
         SENSES,
-        "return cuts and not self._voice().says(words)",
-        "return cuts",
+        "bool(ruled) and not self._voice().says(u.words)",
+        "bool(ruled)",
     ),
     (
         "at once: he drives on if the rule breaks",
@@ -623,6 +624,128 @@ SABOTAGE: list[Rule] = [
         SENSES,
         "self._here.say(wire.Sleep())\n                self._asleep",
         "self._asleep",
+    ),
+    (
+        "senses: his own voice reaches the mind",
+        SENSES,
+        "if ruled is False and self._turns.his_own(u):",
+        "if False:",
+    ),
+    (
+        "senses: a stop in his own voice is dropped",
+        SENSES,
+        "if ruled is False and self._turns.his_own(u):",
+        "if ruled is not None and self._turns.his_own(u):",
+    ),
+    (
+        "senses: his own voice is dropped when the rule is broken",
+        SENSES,
+        "if ruled is False and self._turns.his_own(u):",
+        "if not ruled and self._turns.his_own(u):",
+    ),
+    (
+        "senses: the mind is told to drop words that it never had",
+        SENSES,
+        "again=u.again and not dropped,",
+        "again=u.again,",
+    ),
+    (
+        "senses: words that wait are lost with his own",
+        SENSES,
+        "if said.again and isinstance(last, _Heard):",
+        "if u.again and isinstance(last, _Heard):",
+    ),
+    (
+        "senses: he remembers where people were in the last waking",
+        SENSES,
+        "            self._turns.forget()\n",
+        "",
+    ),
+    (
+        "turns: somebody who's hurt is taken for him, by the last word",
+        TURNS,
+        "[word for word, _, _ in part] == heard",
+        "part[-1][0] == heard[-1]",
+    ),
+    (
+        "turns: one word over, and it's dropped",
+        TURNS,
+        "[word for word, _, _ in part] == heard",
+        "len({word for word, _, _ in part} ^ {*heard}) < 3",
+    ),
+    (
+        "turns: in any order",
+        TURNS,
+        "[word for word, _, _ in part] == heard",
+        "sorted(word for word, _, _ in part) == sorted(heard)",
+    ),
+    (
+        "turns: whenever he said it",
+        TURNS,
+        "and abs(part[0][1] - u.began) <= NEAR",
+        "",
+    ),
+    (
+        "turns: however slowly it's said",
+        TURNS,
+        "and abs(part[-1][2] - u.ended) <= NEAR",
+        "",
+    ),
+    (
+        "turns: he was quiet when it began",
+        TURNS,
+        "if not u.over_him or len(heard) < FEWEST:",
+        "if len(heard) < FEWEST:",
+    ),
+    ("turns: two words are enough to be his", TURNS, "FEWEST = 3", "FEWEST = 2"),
+    (
+        "turns: he was stopped, and all of it counts",
+        TURNS,
+        "for own in self._own if own.whole for",
+        "for own in self._own for",
+    ),
+    (
+        "turns: a sentence that nobody heard was his last word",
+        TURNS,
+        " and m.played > 0:",
+        ":",
+    ),
+    (
+        "turns: he has only just spoken, over him or not",
+        TURNS,
+        "if u.over_him or not self._own:",
+        "if not self._own:",
+    ),
+    (
+        "turns: he's talking to the television",
+        TURNS,
+        "                if number == answers:",
+        "                if True:",
+    ),
+    (
+        "turns: he has rolled, and thinks that everybody has stayed there",
+        TURNS,
+        "            self._rolled = now\n            self._lose_places()",
+        "            self._rolled = now",
+    ),
+    ("turns: all of the room is one place", TURNS, "SAME = 20.0", "SAME = 90.0"),
+    (
+        "hearing: his loudspeaker says where they are",
+        HEARING,
+        "            and not x.while_speaking\n",
+        "",
+    ),
+    (
+        "hearing: where they were before they went on",
+        HEARING,
+        "            and x.ends > self._given_until\n",
+        "",
+    ),
+    (
+        "hearing: over him if any of it was",
+        HEARING,
+        "bool(voice) and voice[0].while_speaking,",
+        "any(x.while_speaking for x in voice),",
     ),
     (
         "senses: one that goes takes his mouth along",

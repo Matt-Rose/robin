@@ -65,6 +65,7 @@ from robin.interface.lines import Made
 from robin.interface.link import EVERY, Link
 from robin.interface.reins import Reins
 from robin.interface.say import AGAIN, Aloud, Apart, Speaks
+from robin.interface.turns import Turns
 
 STAY, STAYS = 10.0, 30.0  # s between two, and what each one buys: the most that it can
 HEALTHY = 540.0  # s between two of Claude's health. A body believes one for 15 minutes
@@ -142,6 +143,8 @@ class HisSenses(Senses):
         )
         self._ears_talking = self._ears_go_on = False
         self._number = 0
+        self._turns = Turns()
+        self._dropped = False  # the last thing that he heard was his own voice
         self._stills = Stills(self._shrunk, parts.crashed)
         self._mouth: Aloud | None = None
         self._leaving = False  # `stop` is waiting for his last words
@@ -422,11 +425,16 @@ class HisSenses(Senses):
             case wire.Asleep() if body is self._here:
                 self._asleep(Went.ASLEEP)
             case wire.Wheels() | wire.Gyro() | wire.Slice() | wire.InFront():
+                if isinstance(e, wire.Wheels) and body is self._here:
+                    self._turns.drives(e)
                 if self._legs and self._legs.body is body:
                     self._with_legs(lambda x: x.hear(e))
             case wire.Sound() if body is self._here:
+                self._turns.sound(e.taken)
                 self._sounds.put_nowait((body, e))
             case wire.Speaking():
+                if body is self._here and (line := self._voice().given(e.number)):
+                    self._turns.speaks(e, *line)
                 self._voice().speaking(e)
                 self._flush()
             case wire.Pose() if body is self._here:
@@ -470,6 +478,8 @@ class HisSenses(Senses):
             self._sounds.put_nowait(None)
             body.say(wire.Eyes(wire.Eye.RIGHT))
             mouth.called(e.direction)
+            self._turns.forget()
+        self._turns.called(e.direction)
         self._news.put_nowait(Woken(body.name))
         self._flush()
 
@@ -563,18 +573,23 @@ class HisSenses(Senses):
             self._heard(body, u)
         self._voice().poke()
 
-    def _cuts_off(self, words: str) -> bool:
-        """The mind's rule sees to his wheels itself, whoever's voice it was."""
+    def _ruled(self, words: str) -> bool | None:
+        """The mind's rule sees to his wheels itself, whoever's voice it was. None: it
+        broke, so nobody knows."""
         try:
-            cuts = self._rule(words)
+            return self._rule(words)
         except Exception as e:
             self._parts.crashed(e)
             self._with_legs(lambda x: x.stopped(Why.TOLD))
-            return False
-        return cuts and not self._voice().says(words)
+            return None
 
     def _heard(self, body: Connected, u: Utterance) -> None:
-        if cut_off := self._cuts_off(u.words):
+        ruled = self._ruled(u.words)
+        if ruled is False and self._turns.his_own(u):
+            self._dropped = True
+            return
+        dropped, self._dropped = self._dropped, False
+        if cut_off := bool(ruled) and not self._voice().says(u.words):
             self._voice().cut_off()
         self._number += 1
         said = Said(
@@ -582,12 +597,13 @@ class HisSenses(Senses):
             Speaker(PERSON, 1.0),
             body=body.name,
             number=self._number,
-            again=u.again,
+            again=u.again and not dropped,  # or the mind never had the first half
             named=bool(NAME.search(u.words)),
             cut_off=cut_off,
+            clues=self._turns.clues(u, self._number),
         )
         last = self._later[-1] if self._later else None
-        if u.again and isinstance(last, _Heard):  # the mind never had the first half
+        if said.again and isinstance(last, _Heard):  # the mind never had the first half
             self._later.pop()
             said = replace(said, again=last.said.again)
         self._later.append(_Heard(said, u.ended, u.direction))

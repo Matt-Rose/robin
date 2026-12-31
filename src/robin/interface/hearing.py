@@ -75,7 +75,10 @@ class Utterance:
     ended: float  # the end of the voice, not of the wait
     again: bool  # they hadn't finished: this is the one before and what came after it
     while_speaking: bool  # some of it may be his own voice
-    direction: float | None  # degrees, left is +. The middle one of what the chip said
+    # Degrees, left is +. The middle one of what the chip said in the last part of it,
+    # but not while he was speaking: that may be where his loudspeaker is.
+    direction: float | None
+    over_him: bool = False  # he was speaking when it began
 
 
 class Names:
@@ -134,6 +137,7 @@ class Hearing:
         self._wait: float | None = None  # s of quiet to wait for. None: not looked yet
         self._heard = ""
         self._given = ""  # what has been given out of it already
+        self._given_until = LONG_AGO
 
     @property
     def talking(self) -> bool:
@@ -250,7 +254,13 @@ class Hearing:
     def _finish(self) -> Utterance | None:
         heard, before = self._heard, self._given
         voice = self._voice()
-        directions = [x.direction for x in voice if x.direction is not None]
+        directions = [
+            x.direction
+            for x in voice
+            if x.direction is not None
+            and x.ends > self._given_until
+            and not x.while_speaking
+        ]
         whole = Utterance(
             self._names.right(heard),
             heard,
@@ -259,10 +269,12 @@ class Hearing:
             bool(before),
             any(x.while_speaking for x in voice),
             median(directions) if directions else None,
+            bool(voice) and voice[0].while_speaking,
         )
         if self._ended - self._began >= LONG or not re.search(r"\w", heard):
             self._run.clear()
             self._drop()
         else:  # kept for a moment longer, in case they go on
             self._talking, self._given = False, heard
+            self._given_until = self._ended
         return whole if re.search(r"\w", heard) and heard != before else None

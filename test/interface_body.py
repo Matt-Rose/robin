@@ -73,6 +73,7 @@ class PretendBody:
         self.spoke: list[int] = []  # Speak.number of each that was begun
         self._room = np.zeros(0, np.float32)
         self.stills = True  # his camera works
+        self.direction: float | None = 12.0  # where what he hears comes from
         self.answers = True  # he says how far he got, when he's stopped
         self._told = State.ASLEEP
         self.others: Callable[[Message], None] = lambda _: None  # his wheels, say
@@ -146,7 +147,8 @@ class PretendBody:
             if now is State.AWAKE:
                 piece = np.pad(piece, (0, size - len(piece)))
                 data = (piece * 32768).astype("<i2").tobytes()
-                self.tell(Sound(data, self.clock(), self.mouth.busy, None, 12.0))
+                sound = data, self.clock(), self.mouth.busy, None, self.direction
+                self.tell(Sound(*sound))
             busy = now is not State.ASLEEP or self.mouth.busy or len(self._room)
             await asyncio.sleep(PIECE if busy else 5 * PIECE)
 

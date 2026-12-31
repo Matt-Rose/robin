@@ -407,6 +407,128 @@ def test_his_own_voice_doesnt_cut_him_off(tmp_path: Path) -> None:
     trial(tmp_path, f)
 
 
+# ---- was it meant for him? ----
+
+# At his LETTER a letter this takes as long as his pretend ears take to hear it.
+SLOWLY = "Snails go slowly, eat plants, leave silver behind."
+AS_HEARD = "snails go slowly eat plants leave silver behind"
+
+
+async def hears_himself(t: Trial) -> None:
+    """He's asked something, and his microphones pick up his answer."""
+    t.talker.answer = lambda s: [SLOWLY] if s.words.endswith("snail") else []
+    t.talker.THINKS = 2.5  # or it would be heard as one with the question
+    t.ears.ends.add("behind")
+    await ask(t)
+    await speaking(t)
+    t.body.hear(AS_HEARD)
+
+
+def test_the_words_come_with_what_he_can_tell_of_them(tmp_path: Path) -> None:
+    async def f(t: Trial) -> None:
+        await ask(t)
+        await t.until(lambda: t.talker.got(Spoken))
+        await t.settle(2)
+        t.body.direction = -70
+        t.ears.ends.add("news")
+        t.body.hear("here is the news")
+        await t.until(lambda: len(t.talker.got(Said)) == 2)
+        first, second = (x.clues for x in t.talker.got(Said))
+        assert first and second
+        assert first.same_place is not False and first.since is None
+        assert second.same_place is False and not second.over_him
+        assert second.since == pytest.approx(2, abs=0.3)
+        assert first.seen is None and second.seen is None
+
+    trial(tmp_path, f)
+
+
+def test_his_own_voice_never_reaches_the_mind(tmp_path: Path) -> None:
+    async def f(t: Trial) -> None:
+        await hears_himself(t)
+        await t.settle(10)
+        assert [x.words for x in t.talker.got(Said)] == ["what is a snail"]
+        assert t.heard() == [SLOWLY]
+
+    trial(tmp_path, f)
+
+
+def test_if_somebody_goes_on_from_his_own_words_the_mind_gets_them(
+    tmp_path: Path,
+) -> None:
+    async def f(t: Trial) -> None:
+        t.ears.ends.add("hurt")
+        await hears_himself(t)
+        t.body.pause(0.5)
+        t.body.hear("I'm hurt")
+        await t.settle(10)
+        last = t.talker.got(Said)[-1]
+        assert last.words == f"{AS_HEARD} I'm hurt"
+        assert not last.again  # the mind never had the first part
+        assert last.clues and last.clues.over_him
+
+    trial(tmp_path, f)
+
+
+def test_words_that_wait_arent_lost_when_his_own_are_dropped(tmp_path: Path) -> None:
+    async def f(t: Trial) -> None:
+        t.talker.answer = lambda s: [LONG, SLOWLY, LONG] if "snail" in s.words else []
+        t.talker.THINKS = 2.5
+        t.ears.ends |= {"behind", "hurt", "me"}
+        await ask(t)
+        await speaking(t)
+        t.body.hear("I'm hurt")
+        await t.until(lambda: len(t.body.started) == 2)
+        t.body.hear(AS_HEARD)
+        t.body.pause(0.5)
+        t.body.hear("and me")
+        await t.settle(15)
+        words = [x.words for x in t.talker.got(Said)]
+        assert words[1:] == ["I'm hurt", f"{AS_HEARD} and me"]
+
+    trial(tmp_path, f)
+
+
+def test_what_stops_him_is_never_dropped(tmp_path: Path) -> None:
+    async def f(t: Trial) -> None:
+        t.senses.at_once(lambda words: "silver" in words)
+        await hears_himself(t)
+        await t.settle(10)
+        assert [x.words for x in t.talker.got(Said)][1:] == [AS_HEARD]
+
+    trial(tmp_path, f)
+
+
+def test_if_the_rule_breaks_nothing_is_dropped(tmp_path: Path) -> None:
+    def broken(words: str) -> bool:
+        raise RuntimeError("the rule broke")
+
+    async def f(t: Trial) -> None:
+        t.senses.at_once(broken)
+        await hears_himself(t)
+        await t.settle(10)
+        assert [x.words for x in t.talker.got(Said)][1:] == [AS_HEARD]
+
+    trial(tmp_path, f)
+
+
+def test_a_new_waking_knows_nothing_of_the_last_one(tmp_path: Path) -> None:
+    async def f(t: Trial) -> None:
+        await ask(t)
+        await t.until(lambda: t.talker.got(Spoken))
+        t.talker.wants_it(False)
+        await t.until(lambda: t.talker.got(Gone))
+        await t.settle(1)
+        t.body.call()
+        await t.settle(1)
+        t.body.hear("what is a snail")
+        await t.until(lambda: len(t.talker.got(Said)) == 2)
+        clues = t.talker.got(Said)[-1].clues
+        assert clues and clues.since is None
+
+    trial(tmp_path, f)
+
+
 def test_whats_said_before_he_has_begun_replaces_his_answer(tmp_path: Path) -> None:
     async def f(t: Trial) -> None:
         t.talker.answer = lambda s: [LONG] if "snail" in s.words else ["Yes."]

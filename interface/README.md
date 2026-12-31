@@ -335,6 +335,23 @@ sound without speech, at least 10 minutes of it. `src/robin/interface/trials/hea
 
 **Nothing is kept.** A sound is dropped 1.2 s after its last word, or up to 1 s later if something follows it at once. While nobody speaks he holds the last 1.6 s, for the quiet beginning of a first word. `forget()` drops all of it at once: it must be called when he falls asleep. The test that reads every file of his for a way out covers these files too.
 
+## Was it meant for him?
+
+With a television on, or people talking to each other, he ought to keep quiet. Claude decides that, because it's better than a rule at telling "pass the salt" from a question. `turns.py` collects what the Mac can tell, and each `Said` carries it as `clues`. **His ears' part is built (order 41), and his eyes' isn't yet,** so `seen` is always `None`.
+
+| Clue | What it says | When nobody can tell |
+|---|---|---|
+| `same_place` | It came from within 20 degrees (*guess*) of whoever he's talking to: who called him, and then whoever he last answered. Not a television that he let pass | `None`: no direction, or he has rolled since |
+| `seen` | What's there: somebody, a picture, a screen | `None` |
+| `over_him` | It began while he was speaking | |
+| `since` | Seconds since his last word | `None`: he has said nothing since he woke up, or it began over him |
+
+- **None of it keeps words from the mind, or from the look for trouble.** `same_place` is weak: his microphones can't tell front from back, and nobody has tried them yet.
+- **What his microphones hear while he speaks has no direction,** because it may be his own loudspeaker's. If somebody goes on after a pause, the last part says where they are.
+- **One thing is dropped here: his own voice.** What's dropped is never looked at for trouble, so the rule is strict. Every word has to be his, in that order, at the time when he said it to within 0.7 s (*guess*), and at least three of them. One word more and the mind gets all of it, with `over_him`. **If he says "tell somebody if you're hurt" and a child says "I'm hurt", it arrives.**
+- **Never dropped:** a sentence that `at_once` acts on, one that he was stopped in, and anything while that rule is broken.
+- **Accepted: somebody who says the same words along with him, in time, isn't heard,** as when a child joins in with a rhyme. If they say anything of their own, all of it arrives.
+
 ## His voice
 
 `voice.py` takes a sentence and gives out sound for `Voice` in `src/robin/body/wire.py`, a piece at a time. It's built (order 39).

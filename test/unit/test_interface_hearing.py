@@ -236,6 +236,26 @@ def test_what_the_chip_and_the_pi_said_goes_with_it(ears: Ears) -> None:
     assert said.while_speaking and said.direction is None
 
 
+def test_only_the_last_part_says_where_they_are(ears: Ears) -> None:
+    x = Listening(ears)
+    [first] = x.hear(ears.say("cats like cats fish"), quiet(0.8), direction=-60)
+    assert first.direction == -60
+    [whole] = x.hear(ears.say("cats fish"), quiet(1), direction=30)
+    assert whole.again and whole.direction == 30
+
+
+def test_where_it_comes_from_while_he_speaks_may_be_his_loudspeaker(ears: Ears) -> None:
+    x = Listening(ears)
+    x.hear(ears.say("like cats like"), direction=0, while_speaking=True)
+    [said] = x.hear(ears.say("fish"), quiet(1), direction=50)
+    assert said.direction == 50 and said.over_him
+    x.hear(quiet(3))
+    x.hear(ears.say("cats"), direction=50)
+    x.hear(ears.say("like"), direction=0, while_speaking=True)
+    [said] = x.hear(ears.say("fish"), quiet(1), direction=50)
+    assert said.while_speaking and not said.over_him  # he wasn't when it began
+
+
 def test_sound_that_never_came_is_quiet(ears: Ears) -> None:
     x = Listening(ears)
     x.hear(ears.say("cats like"))

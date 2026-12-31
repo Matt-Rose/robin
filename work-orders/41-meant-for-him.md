@@ -1,7 +1,7 @@
 # 41 — Was it meant for him?
 
-Status: queued
-Component: Agent
+Status: in progress
+Component: Interface
 Grade: opus
 Size: M
 Requires: 40, 44
@@ -15,7 +15,7 @@ Oversight, 25 Dec 2026, in order 14: "**He answers only speech plainly addressed
 
 ## Goal
 
-With a television on, or people talking to each other, he keeps quiet, and he still answers the person who's talking to him.
+The mind is told, with every sentence, what the Mac can tell about whether it was meant for him. The other half, what Claude is told and what he makes of it, is an order of the agent's.
 
 ## Settled
 
@@ -33,16 +33,16 @@ With a television on, or people talking to each other, he keeps quiet, and he st
 
 ## Escalate if
 
-- Anything needs more than $10 of API use.
 - Vision can't be used from this project's Python, or takes over 0.1 s a frame.
 
 ## Done when
 
-- At least 30 scripted scenes: a television, a screen that's off but shows a picture, a painting, two people talking, someone behind him, and real questions among them. **At most 1 in 20 is wrong each way,** counted separately, over 5 runs.
-- The same with every direction taken away: at most 1 in 10.
-- A test shows that nothing heard or seen can change a setting, whatever it says.
-- What the scenes can't show is written down for the bench: the real chip's angles, and a real room.
-- `agent/README.md` says what is built and what isn't, `CLAUDE.md`'s status row is right, and `pixi run check` passes.
+- `Said.clues` has everything that `Clues` in `between.py` says: where from, what's seen there, over him or not, and how long since his last word.
+- **Only his own voice is dropped,** and a test shows that "I'm hurt" arrives while he says "tell somebody if you're hurt".
+- **Nobody becomes "nobody" by being too far away to see:** if his eyes can't be sure at that distance, it's `None`. Tests: a television, a screen that's off, a painting, a face that has only just been found, somebody beside the television, somebody behind him, and he's moved during a conversation.
+- All of it works with no direction at all, and with his eyes shut.
+- What only the real parts can show is written down for the bench: the real chip's angles, and a real room.
+- `interface/README.md` says what is built and what isn't, `CLAUDE.md`'s status row is right, and `pixi run check` passes.
 
 ## Do not
 
@@ -56,6 +56,11 @@ With a television on, or people talking to each other, he keeps quiet, and he st
 - **Screens are found by looking, each time he wakes.** If that can't be made to work, manage without, and say what it costs in the scenes.
 - **No direction is kept from one waking to the next,** and all are dropped when he has been moved during one.
 - **More scenes:** he's turned round while a television is on; somebody talks to him from beside the television; a tablet on a table; and every scene once with no screen found.
+
+**Divided, 31 Dec 2026,** by agreement with the agent's chat. This is the interface's half now. The agent's is an order of its own: what Claude is told, `let_it_pass`, the 30 scenes with the real Claude, with and without directions and screens, their cost, and `[[screens]]`.
+
+- **What's seen is a set,** because somebody may stand beside the television. Empty means that he could see that place and nobody was there. A face that hasn't been watched for long enough counts as somebody: he'd rather answer a painting once than ignore a person.
+- **Vision, tried first, on one public portrait in made-up scenes at 1920 x 1080.** From this project's Python it takes 12 ms a frame for faces, upper bodies and rectangles together. But it needs a face of about 100 pixels, and YuNet, which he has already, finds one of 24, in 26 ms. So YuNet finds faces, and Vision heads and shoulders, from about 60.
 
 ## Outcome
 

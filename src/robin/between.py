@@ -40,6 +40,35 @@ class Speaker:
     sure: float  # 0 to 1: how likely the label is to be right
 
 
+class Seen(StrEnum):
+    """What his eyes find where a voice came from."""
+
+    # A face or a body. Also one that hasn't been watched for long enough yet to tell
+    # whether it's a picture.
+    SOMEBODY = "somebody"
+    PICTURE = "a picture"  # a face that never moves
+    SCREEN = "a screen"  # it's lit, and what it shows changes
+
+
+@dataclass(frozen=True)
+class Clues:
+    """Was it meant for him? What the Mac can tell. None of it is certain, and it never
+    keeps words from being looked at for trouble. If he hadn't let them finish
+    (`Said.again`), it's about all of the words together, but for `same_place`."""
+
+    # Did it come from where whoever he's talking to is? None: nobody can tell. Only the
+    # last part counts, if they went on. True may also be somebody behind him, because
+    # his microphones can't tell that from in front.
+    same_place: bool | None = None
+    # All that's there. Empty: he could see that place well, and nobody was there. None:
+    # he can't tell. His eyes don't say yet, so it's always None.
+    seen: frozenset[Seen] | None = None
+    over_him: bool = False  # it began while he was speaking, so it may be his own voice
+    # s from his last word until it began. None: he has said nothing since he woke up,
+    # or it began while he was speaking.
+    since: float | None = None
+
+
 @dataclass(frozen=True)
 class Said:
     """Something that somebody said to him, once they've finished."""
@@ -59,6 +88,7 @@ class Said:
     # voice. So he was made to fall silent, but perhaps there was nothing to silence.
     # "Stop." silences him, and "Stop. I'm hurt." has this False all the same.
     cut_off: bool = False
+    clues: Clues | None = None  # None: nothing is known. It was typed, say
 
 
 class Step(StrEnum):

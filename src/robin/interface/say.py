@@ -368,6 +368,13 @@ class Aloud(Mouth):
         self.begun, self.over = False, True
         self._settle()
 
+    def given(self, number: int) -> tuple[str, int | None] | None:
+        """The words of a sentence that his body has, and what they answer."""
+        for x in self._unsettled():
+            if x.number == number:
+                return x.sentence.words, x.answers
+        return None
+
     def speaking(self, m: Speaking) -> None:
         """What his body says about a sentence that it was given."""
         for x in self._unsettled():
