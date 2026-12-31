@@ -6772,8 +6772,8 @@ SABOTAGE: list[Rule] = [
     (
         "one search has him asked without end",
         NO_WAY,
-        "known.hushed or len(self._asked) >= MOST",
-        "known.hushed",
+        "        if len(self._asked) >= MOST:\n",
+        "        if False:\n",
     ),
     (
         "nothing is new, and he says it all the same",
@@ -6980,32 +6980,32 @@ SABOTAGE: list[Rule] = [
     (
         "he never says that he sees no way",
         MIND,
-        "        elif self._wheels.no_way.due and self._may_remark():\n",
+        "        elif (no_way := self._wheels.no_way).due and self._may_remark():\n",
         "        elif False:\n",
     ),
     (
-        "he's asked again while he still thinks",
+        "he's asked again while he still talks",
+        NO_WAY,
+        "        self._answering = True\n",
+        "",
+    ),
+    (
+        "once he has been asked, he never is again",
         MIND,
-        "            if self._remark is None or self._remark.done():\n",
-        "            if True:\n",
+        "            self._remark.add_done_callback(lambda _: no_way.answered())\n",
+        "",
     ),
     (
         "it doesn't count that he was asked",
         MIND,
-        "        asked = no_way.asks()\n",
-        "        asked = self._now()\n",
+        "            asked = no_way.asks()\n",
+        "            asked = self._now()\n",
     ),
     (
         "at night he talks of his way",
         MIND,
-        "        if self._wheels.due or self._is_quiet(self._now()):\n",
-        "        if self._wheels.due:\n",
-    ),
-    (
-        "he talks of his way before he has said that he's off",
-        MIND,
-        "        if self._wheels.due or self._is_quiet(self._now()):\n",
         "        if self._is_quiet(self._now()):\n",
+        "        if False:\n",
     ),
     (
         "somebody may be in trouble, and he talks of his way",

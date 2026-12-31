@@ -732,9 +732,10 @@ class Mind:
             self._speak_of(step)
         elif self._wheels.due and self._may_say_where():
             self._say_where()
-        elif self._wheels.no_way.due and self._may_remark():
-            if self._remark is None or self._remark.done():
-                self._remark = asyncio.create_task(self._says_what_he_tries())
+        elif (no_way := self._wheels.no_way).due and self._may_remark():
+            asked = no_way.asks()
+            self._remark = asyncio.create_task(self._says_what_he_tries(asked))
+            self._remark.add_done_callback(lambda _: no_way.answered())
         self._stop_if_leaving()
 
     def _speak_of(self, step: Step) -> None:
@@ -814,15 +815,14 @@ class Mind:
         waits, and goes with the next answer if somebody speaks first."""
         if self._no_more or self._closing or self._voiceless:
             return False
-        if self._wheels.due or self._is_quiet(self._now()):
+        if self._is_quiet(self._now()):
             return False
         return self._nobody_speaks() and self._worry.calm()
 
-    async def _says_what_he_tries(self) -> None:
+    async def _says_what_he_tries(self, asked: datetime) -> None:
         """In his own words, if he wants to: remark.py. If somebody is speaking by then,
         or he sees a way again, nobody hears it, and it's still news."""
         no_way = self._wheels.no_way
-        asked = no_way.asks()
         news, situation = no_way.news, no_way.situation
         how = self._model, self._system, self._tools
         try:

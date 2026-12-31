@@ -9,9 +9,10 @@ from typing import Any
 import pytest
 from agent_alone import Alone, alone
 from agent_legs import LOOKS, PLACES, PretendLegs
-from agent_sim import START, done, fails, uses
+from agent_sim import CHECKED, START, done, fails, uses
 
 from robin.agent.claude import End, Unreachable, Why as Ends
+from robin.agent.models import CHECK, cost
 from robin.agent.no_way import A_WAY_AGAIN, GAP, MOST as TIMES, NO_WAY, NOW, STILL
 from robin.agent.prompts import load_prompts
 from robin.agent.remark import MOST, NOBODY, PATIENCE
@@ -306,6 +307,27 @@ def test_if_the_check_itself_fails_its_still_news(tmp_path: Path) -> None:
     searches(tmp_path, f)
 
 
+def test_after_a_long_one_hes_asked_again_once_its_over(tmp_path: Path) -> None:
+    """However long that takes, and whatever he's trying by then."""
+    slowly = f"I'm looking for {'another ' * 50}way."
+
+    async def f(h: Alone, legs: PretendLegs) -> None:
+        h.claude.remarks = [f"{slowly} {BACK}"]
+        tries(legs, WAITS)
+        await h.until(lambda: h.claude.remarked)
+        asked = h.loop.time()
+        await asyncio.sleep(5)
+        tries(legs, MOVES)
+        await h.until(lambda: slowly in h.heard)
+        assert h.loop.time() - asked > GAP.total_seconds()
+        await asyncio.sleep(1)
+        assert len(h.claude.remarked) == 1
+        await asyncio.sleep(4)
+        assert since(h) == [slowly, BACK] and len(h.claude.remarked) == 2
+
+    searches(tmp_path, f)
+
+
 def test_no_more_than_a_few_sentences(tmp_path: Path) -> None:
     async def f(h: Alone, legs: PretendLegs) -> None:
         h.claude.remarks = [" ".join(["I'll wait."] * (MOST + 2))]
@@ -562,6 +584,42 @@ def test_told_to_be_quiet_he_looks_on_in_silence(tmp_path: Path, words: str) -> 
     searches(tmp_path, f)
 
 
+def test_told_to_be_quiet_while_he_thinks_of_one_he_doesnt_say_it(
+    tmp_path: Path,
+) -> None:
+    async def f(h: Alone, legs: PretendLegs) -> None:
+        h.claude.remarks = [NOT_SURE]
+        h.claude.remarks_take = 5.0
+        h.claude.answers("All right.")
+        await called_and_sent_on(h, legs)
+        tries(legs)
+        await h.until(lambda: h.claude.remarked)
+        await h.says("be quiet")  # and that's soon over
+        await asyncio.sleep(60)
+        assert NOT_SURE not in h.heard and legs.to == PLANT
+
+    searches(tmp_path, f)
+
+
+def test_on_the_next_trip_that_hes_asked_for_its_news_again(tmp_path: Path) -> None:
+    async def f(h: Alone, legs: PretendLegs) -> None:
+        h.claude.remarks = [NOT_SURE, BACK]
+        h.claude.answers(uses("go", place=PLANT))
+        h.claude.answers("Right.")
+        tries(legs)
+        await asyncio.sleep(12)
+        legs.stopped(Why.CALLED)
+        await h.called()
+        await h.says("robin go to the plant")
+        await asyncio.sleep(LOOKS + 3)
+        tries(legs)
+        await asyncio.sleep(12)
+        assert since(h) == [NOT_SURE, "Right.", BACK]
+        assert "you_said" not in h.claude.asked_by_himself[1]["wheels"]
+
+    searches(tmp_path, f)
+
+
 def test_never_while_somebody_may_be_in_trouble(tmp_path: Path) -> None:
     async def f(h: Alone, legs: PretendLegs) -> None:
         h.claude.troubled = ("hurt",)
@@ -662,7 +720,9 @@ def test_what_it_costs_is_counted(tmp_path: Path) -> None:
         before = h.store.spent(day)
         tries(legs)
         await asyncio.sleep(12)
-        assert 0.0005 < h.store.spent(day) - before < 0.005
+        [asked] = h.claude.remarked
+        costs = cost(asked.model, done(NOT_SURE).usage) + cost(CHECK, CHECKED)
+        assert h.store.spent(day) - before == pytest.approx(costs)
 
     searches(tmp_path, f)
 
@@ -775,6 +835,21 @@ def test_once_hes_leaving_there_are_only_his_last_words(
         assert len(h.claude.remarked) == thinking
 
     searches(tmp_path, f, leave=lambda: bool(off))
+
+
+@pytest.mark.parametrize("asleep", [False, True])
+def test_after_his_last_words_he_says_nothing_of_it(
+    tmp_path: Path, asleep: bool
+) -> None:
+    async def f(h: Alone, legs: PretendLegs) -> None:
+        h.claude.remarks = [NOT_SURE]
+        await (h.mind.time_is_up() if asleep else h.mind.goes())
+        tries(legs)
+        await asyncio.sleep(30)
+        assert since(h) == [h.home.lines[Line.SLEEP if asleep else Line.GOODBYE]]
+        assert h.claude.remarked == []
+
+    searches(tmp_path, f)
 
 
 def test_if_his_body_goes_away_he_doesnt_talk_to_nobody(tmp_path: Path) -> None:

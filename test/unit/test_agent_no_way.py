@@ -43,6 +43,7 @@ class _Trip:
             self.he.settled(self.he.news, self.he.asks())
             for words in says:
                 self.he.says(words)
+            self.he.answered()
         return due
 
 
@@ -271,8 +272,21 @@ def test_if_he_never_got_to_say_its_still_news_but_not_at_once() -> None:
     trip = _Trip()
     trip.tries()
     trip.he.asks()
+    trip.he.answered()
     assert not trip.he.due
     trip.after(GAP)
+    assert trip.he.due
+
+
+def test_until_nothing_more_comes_of_it_he_isnt_asked_again() -> None:
+    """Or he'd say two at once: he may still be talking after the gap."""
+    trip = _Trip()
+    trip.tries(WAITS)
+    trip.he.settled(trip.he.news, trip.he.asks())
+    trip.after(GAP)
+    trip.tries(MOVES)
+    assert not trip.he.due
+    trip.he.answered()
     assert trip.he.due
 
 
@@ -284,6 +298,7 @@ def test_what_happens_while_hes_thinking_of_it_is_news_after_that() -> None:
     trip.after(4)
     trip.tries(MOVES)
     trip.he.settled(news, asked)
+    trip.he.answered()
     trip.after(GAP - 5)
     assert not trip.he.due
     trip.after(1)

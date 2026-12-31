@@ -309,6 +309,19 @@ def test_a_new_trip_to_the_same_place_is_news(tmp_path: Path) -> None:
     store.close()
 
 
+def test_what_nobody_heard_of_his_way_is_still_news(tmp_path: Path) -> None:
+    """They went on, and what they said in the end needed no answer."""
+    store = Store(tmp_path)
+    wheels = HisWheels(PretendLegs(), store, lambda: START)
+    wheels.went(Going(KITCHEN, False, None, Search(Trying.WAITS, 4, None)))
+    before = wheels.untold
+    wheels.told()
+    assert not wheels.no_way.due
+    wheels.not_told(before)
+    assert wheels.no_way.due
+    store.close()
+
+
 def test_he_finishes_his_answer_first(tmp_path: Path) -> None:
     async def f(h: Alone, legs: PretendLegs) -> None:
         h.claude.answers(4.0, "It was a dark night.")

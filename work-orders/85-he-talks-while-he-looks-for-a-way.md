@@ -74,6 +74,12 @@ Whoever sent him, or is near him, hears that he hasn't found a way yet and what 
 - **If he said the same sentence twice and only the second was lost,** he forgot that people had heard the first, and so never told them of a way again. What went unheard is always the last one, because his mouth never has more than one of these, and now that one is taken back.
 - **After a sentence that was cut off or that nobody heard, he said the next one all the same.** Now the rest of a remark is only said if the sentence before was heard whole.
 
+**The breakage list showed seven rules that his own tests didn't notice,** 31 Dec 2026, though he kept each of them. (Each of those runs was stopped before all of the agent's other tests had been tried, so one of them might have.)
+
+- *The check's cost, a remark that's dropped by "be quiet", his last words, a trip that he was asked for, and an answer that nobody heard* each have a test now. For the last words and the trip there was one, but it couldn't tell.
+- *Never two remarks at once* only mattered in 0.05 s between two sentences, so no test could reach it. `no_way.py` holds it now, and a test does too: while anything may still come of one remark, no other is due.
+- *He says that he's off before he talks of his way* was asked twice. The order in which things get their turn already sees to it, so the second one is gone, with its breakage.
+
 ## Outcome
 
 While he sees no way, he says by himself that he isn't sure of it and what he's trying, soon after the news of it, and then now and again until he sees one or gives up. Whoever speaks to him first gets it with their answer instead. How it works is in `agent/README.md`, "While he sees no way". When he may speak is tested by itself in `test_agent_no_way.py`, and the rest with a whole mind in `test_agent_remark.py`, and once with his real legs in `test_joined_trip.py`.

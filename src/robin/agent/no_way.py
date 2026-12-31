@@ -8,7 +8,9 @@ whoever sent him would think that he's stuck.
     no_way.facts()              # how it is, for whichever Claude is told
     no_way.told()               # and now he has been
     no_way.due                  # may he be asked to say something of it by himself?
-    no_way.settled(news, at)    # he has been, and then no_way.says(words) for each
+    no_way.asks()               # he is, and until this he isn't asked again:
+    no_way.answered()           # he has said it all, or somebody spoke first
+    no_way.settled(news, at)    # it's no news any more, and then says(words) for each
     no_way.ends()               # he's there, or isn't going any more
 
 **It only counts and remembers.** Whether anybody is speaking, is in trouble or is
@@ -76,6 +78,7 @@ class NoWay:
         self._at = now()  # when that came
         self._tried: list[Trying] = []  # since he last saw a way, each of them once
         self._asked: list[datetime] = []  # when, on this trip
+        self._answering = False  # is he thinking of it by himself, or saying it?
         # By himself, on this trip. And had people heard before it that there was none?
         self._said: list[tuple[str, bool]] = []
 
@@ -145,7 +148,9 @@ class NoWay:
         """Is there anything worth asking him about, and hasn't he been asked too often
         or too lately?"""
         known, now = self._known, self._now()
-        if not self._going or known.hushed or len(self._asked) >= MOST:
+        if not self._going or known.hushed or self._answering:
+            return False
+        if len(self._asked) >= MOST:
             return False
         if any(now - at < GAP for at in (*self._asked[-1:], known.at) if at):
             return False
@@ -158,8 +163,13 @@ class NoWay:
 
     def asks(self) -> datetime:
         """It counts from now, whatever comes of it."""
+        self._answering = True
         self._asked.append(self._now())
         return self._asked[-1]
+
+    def answered(self) -> None:
+        """Not one word more comes of it."""
+        self._answering = False
 
     @property
     def situation(self) -> tuple[int, bool]:
