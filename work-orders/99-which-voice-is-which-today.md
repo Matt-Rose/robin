@@ -23,6 +23,8 @@ Somebody tells him their name once, and he knows which lines are theirs for the 
 - **In the record there's only the name that somebody was given,** and that it came from what was said and how it sounded.
 - **He may offer to remember somebody for good,** the second time that they meet: order 98.
 - **It's a help for conversation, and never proof.** It lets nobody hear a confidence again, and makes nobody an adult.
+- **Two numbers may be one person, and Claude is told so.** A number hardly ever covers two people, but one person may get two. The same name given to both puts that right.
+- **The number is never in the place of a name.** It crosses in a field of its own, and `who` stays "a person". Otherwise `who.py` would take "voice 1" for somebody who may hear a confidence again. A test on each side.
 - **In doubt it's "a person".** Too short, over his own voice, or like two of them: no number.
 
 ## Escalate if
@@ -36,6 +38,18 @@ Somebody tells him their name once, and he knows which lines are theirs for the 
 - A test that nothing of such a voice is in any file. `pixi run check` passes.
 
 ## Notes
+
+- **Measured before it was begun,** by the interface's chat, 31 Dec 2026, on order 42's open recordings: 167 people, about a quarter of them children, sentences of 1.5 to 5 s. In 1,500 pretend talks of each kind, 2 to 4 strangers in random order said up to 5 sentences each. A sentence joined the nearest voice from 0.5 up.
+
+  | | A new voice below 0.3 | with noise | A new voice below 0.2 | with noise |
+  |---|---|---|---|---|
+  | Talks where two people were taken for one | 0.3 to 1.4% | 0 to 1.5% | not given | not given |
+  | Talks where one person got two numbers | 9 to 19% | 26 to 43% | 7 to 8% | 8 to 13% |
+  | Sentences left as "a person" | 9 to 11% | 21 to 23% | 14 to 24% | 28 to 35% |
+  | Sentences under somebody else's number | 0.1 to 0.2% | 0.1 to 0.2% | 0.1 to 0.2% | 0.1 to 0.2% |
+
+- **These flatter him.** Each person was recorded on one phone, probably at one sitting, and nobody is related. Relatives, a microphone across the room, and somebody who comes back in the afternoon will be harder. Five people haven't been tried.
+- **The planner prefers 0.2:** "a person" is honest, and a second number for the same person misleads.
 
 ## Outcome
 
