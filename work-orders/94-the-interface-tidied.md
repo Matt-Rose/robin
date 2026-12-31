@@ -1,6 +1,6 @@
 # 94: The interface, tidied before the review
 
-Status: in progress
+Status: done
 Component: interface (tier 1)
 Size: large
 Requires: nothing. 89 and 93 change `worst.py` and `legs.py`, so those two come after them
@@ -34,3 +34,7 @@ person why it does what it does.
 - **2 is done.** `furniture.py` says which legs belong together, and `worst.py` what follows from that. Before and after, he drove 48 random rooms the same way, to the metre.
 - **3 is done.** `room.py` asks whether there's room for what's wanted of his wheels, and says what he does if there isn't. `legs.py` keeps the trip. Tried the same way.
 - **5:** looked for, and none were left.
+
+## Outcome
+
+Done on 31 Dec 2026. The driving trial at the end took 120 trips on commit 4919cdd, among odd furniture that moves, people, and a connection that stalls. He touched nobody, and one low table that had been moved, 4 mm deep. That's the rare, light bump that the owner accepts, so nothing was changed for it. Where there was a way he got there 47 times of 49 without people about, and 19 of 27 with them. `interface/README.md`, "Finding his way", has the figures.

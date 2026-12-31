@@ -662,6 +662,16 @@ pixi run interface-map ground                           # any name for the floor
 **He did touch a light table in these two, once in each,** in 220 trips: he pushed it 16 mm as he crept backwards at 50 mm/s, and 1 mm forwards at 100 mm/s. Only the stop for pushing on something ended it. That's the bump that the owner accepts.
 
     pixi run interface-way send FOLDER --people --times 2 --seed 302
+
+**The last trial before the review** (order 94, 31 Dec 2026), after the code was tidied: 120 trips, in 12 homes that he had never met, all with odd furniture that comes, goes and moves. **He touched nobody, in 147 times that somebody came. He touched one low table, 4 mm deep,** which had been moved since his map was made.
+
+| Seeds | Besides the furniture | There, where there was a way |
+|---|---|---|
+| 441 to 444 | people who run and step out | 19 of 27 |
+| 445 to 448 | nothing | 28 of 28 |
+| 449 to 452 | a connection that stalls | 19 of 21 |
+
+Of 11 ways too tight to count, he took one. All 10 times that he gave up although there was a way, he had tried for between 4 and 5 minutes. 32 times of 33 that there was no way he said so, and once he got there after all.
     pixi run interface-way send FOLDER --furniture --odd --people --times 2 --seed 311
     pixi run interface-way send FOLDER --furniture --odd --hard stalls --times 2 --seed 321
 
