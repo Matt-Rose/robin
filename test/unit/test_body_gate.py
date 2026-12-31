@@ -1,6 +1,7 @@
 """The one way out: what may leave, when, and what may not."""
 
 import ast
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -57,6 +58,19 @@ def test_the_words_straight_after_his_name_arrive_and_nothing_before_it() -> Non
     assert max(gaps) < 0.021  # none is missing
     assert w.clock() - sound[-1].taken < 0.1  # and he has caught up
     assert not w.wrong
+
+
+def test_sound_from_before_his_name_is_dropped_even_if_it_comes_late() -> None:
+    w = World()
+    w.wake()
+    since, first = w.body.attention.since, w.got(Sound)[0]
+    late = replace(first, taken=since - 0.05)
+    assert late.taken > w.clock() - HELD, "too old to be sent anyway"
+    w.mac.heard.clear()
+    w.body.gate.offer(late)
+    w.run(100)
+    assert w.got(Sound), "he's still being heard"
+    assert all(s.taken >= since for s in w.got(Sound))
 
 
 def test_the_mac_hears_that_he_woke_before_the_first_sound() -> None:
