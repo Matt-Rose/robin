@@ -59,7 +59,11 @@ Change what he does, or a number. Mend a fault in the same commit as a move: it 
 
 **A mistake of this order's first move, mended in a commit of its own:** `body-sabotage` begins with a row that breaks nothing, to see that the tests pass. It "replaced" `import ssl` in `gate.py`, which had moved to `tls.py`. So that row failed from cd7afb8 on. It didn't hide anything: each broken rule was still tried.
 
-**The rewrite of the gate's verdict lost a broken rule's only witness.** "Being out opens his ears" had been noticed by luck, in another rule's test. It has a test of its own now.
+**The rewrite of the gate's verdict lost a broken rule's only witness.** "Being out opens his ears" had been noticed by luck, in another rule's test. It has a test of its own now. So has "sent from before his name", the rule that nothing said before it leaves: with the
+rule in one place, his words' own test could no longer see it break, and only a test about the lidar did.
+
+**Found on the way, and mended by itself:** `try-card` and `try-update` said PASS when `--only` matched none of their
+trials. They now refuse, and list the names.
 
 ## Outcome
 

@@ -25,7 +25,7 @@ import tempfile
 import threading
 import time
 import traceback
-from collections.abc import Callable, Iterator
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -701,13 +701,12 @@ def main() -> int:
     p.add_argument("--cuts", type=int, default=50)
     p.add_argument("--only", default="")
     a = p.parse_args()
-    image = a.image or card.build(made_up(), emulated=True)
 
     def cuts(image: Path, shop: Shop, folder: Path) -> None:
         power_cuts(image, shop, folder, a.cuts)
 
-    tries: Iterator[tuple[str, Callable[[Path, Shop, Path], None]]] = (
-        (t.__name__.replace("_", " "), t)
+    tries: dict[str, Callable[[Path, Shop, Path], None]] = {
+        t.__name__.replace("_", " "): t
         for t in (
             an_old_package_is_replaced,
             a_new_kernel_goes_in,
@@ -718,11 +717,13 @@ def main() -> int:
             one_that_cant_start_is_refused,
             cuts,
         )
-    )
+    }
+    chosen = [x for x in tries.items() if a.only in x[0]]
+    if not chosen:  # it would say PASS, and have tried nothing
+        p.error(f"no trial has {a.only!r} in its name: {', '.join(tries)}")
+    image = a.image or card.build(made_up(), emulated=True)
     bad = 0
-    for name, attempt in tries:
-        if a.only not in name:
-            continue
+    for name, attempt in chosen:
         with (
             tempfile.TemporaryDirectory(dir=private(CACHE)) as scratch,
             tempfile.TemporaryDirectory() as sold,

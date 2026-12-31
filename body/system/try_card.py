@@ -540,8 +540,6 @@ def main() -> int:
     p.add_argument("--cuts", type=int, default=100)
     p.add_argument("--only", default="")
     a = p.parse_args()
-    folder = made_up()
-    image = a.image or card.build(folder, emulated=True)
     tries: list[Callable[[Card], None]] = [
         his_tests_pass_on_linux,
         starts_and_calls_the_mac,
@@ -561,10 +559,12 @@ def main() -> int:
     names = [t.__name__.replace("_", " ") for t in tries[:-1]] + [
         f"{a.cuts} power cuts"
     ]
+    chosen = [x for x in zip(names, tries, strict=True) if a.only in x[0]]
+    if not chosen:  # it would say PASS, and have tried nothing
+        p.error(f"no trial has {a.only!r} in its name: {', '.join(names)}")
+    image = a.image or card.build(made_up(), emulated=True)
     bad = 0
-    for name, attempt in zip(names, tries, strict=True):
-        if a.only not in name:
-            continue
+    for name, attempt in chosen:
         with tempfile.TemporaryDirectory(dir=private(CACHE)) as scratch:
             try:
                 attempt(Card(image, Path(scratch)))
