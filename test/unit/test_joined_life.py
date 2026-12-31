@@ -88,6 +88,30 @@ def test_each_night_theres_a_backup(tmp_path: Path) -> None:
     assert house(tmp_path, f, start=START.replace(hour=3, minute=45)) == []
 
 
+def test_each_night_theres_a_copy_elsewhere(tmp_path: Path) -> None:
+    there = tmp_path / "drive"
+    there.mkdir()
+
+    async def f(h: House) -> None:
+        h.body.vanish()
+        await asyncio.sleep(3600)
+        assert h.logged.count(" copied_elsewhere well=True") == 2
+
+    assert (
+        house(tmp_path, f, start=START.replace(hour=3, minute=45), copies=there) == []
+    )
+    # From when he was started, and from that night: one day has only one.
+    [copy] = there.iterdir()
+    assert copy.name.startswith(f"robin-{START.date()}-")
+
+
+def test_without_the_folder_he_lives_on(tmp_path: Path) -> None:
+    async def f(h: House) -> None:
+        assert " copied_elsewhere well=False" in h.logged and "crash kind=" in h.logged
+
+    assert house(tmp_path, f, copies=tmp_path / "nowhere") == []
+
+
 def test_not_while_somebody_talks_with_him(tmp_path: Path) -> None:
     async def f(h: House) -> None:
         await asyncio.sleep(NIGHTLY - 3)

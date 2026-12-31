@@ -13,7 +13,9 @@ pixi run agent-forget --stand-in    # any of them, for the stand-in's record
 import argparse
 import sys
 from datetime import datetime
+from pathlib import Path
 
+from robin.agent.elsewhere import each_night, purge, still_aside
 from robin.agent.nightly import DAYS, STILL, last_backup_goes, nightly
 from robin.agent.private import Refused, load
 from robin.agent.prompts import STAND_IN
@@ -29,8 +31,12 @@ def _nightly(a: argparse.Namespace, store: Store, now: datetime) -> str:
         sys.exit(f"Nothing was done: {e}")
     except Refused:
         sys.exit("Nothing was done: the private folder can't be used. agent-folder")
-    folder = HOME.expanduser() / ("stand-in" if a.stand_in else "")
+    folder = _folder(a)
     done = nightly(store, folder, now, home.settings.months_kept)
+    there, _ = _elsewhere(a)
+    troubles = list(done.troubles)
+    if there is not None:
+        troubles += each_night(store, folder, there, now)
     stayed = ""
     if done.stayed:
         stayed = (
@@ -42,10 +48,25 @@ def _nightly(a: argparse.Namespace, store: Store, now: datetime) -> str:
         f"{done.gone} conversations were too old, and are gone.{stayed} There are"
         f" {done.backups} backups, and each goes after {DAYS} days."
     )
-    if done.troubles:
-        why = "; ".join(f"{type(e).__name__}: {e}" for e in done.troubles)
+    if troubles:
+        why = "; ".join(f"{type(e).__name__}: {e}" for e in troubles)
         sys.exit(f"{said} But not all of it could be done: {why}")
     return said
+
+
+def _folder(a: argparse.Namespace) -> Path:
+    return HOME.expanduser() / ("stand-in" if a.stand_in else "")
+
+
+def _elsewhere(a: argparse.Namespace) -> tuple[Path | None, str]:
+    """Where the copies outside this Mac are, if there are any. The stand-in has none.
+    And what's wrong, if nobody can say where."""
+    if a.stand_in:
+        return None, ""
+    try:
+        return load_config().copies, ""
+    except BadConfig as e:
+        return None, f" If there are copies outside this Mac, they still have it: {e}."
 
 
 def _do(a: argparse.Namespace, store: Store, now: datetime) -> str:
@@ -73,7 +94,7 @@ def _do(a: argparse.Namespace, store: Store, now: datetime) -> str:
         return "\n".join(requests(store)) or "Nobody has asked him to forget anything."
     if not done:
         sys.exit(f"There's no {what} with that number.")
-    return f"Deleted.{also} {_still(now)}"
+    return f"Deleted.{also} {_still(a, store, now)}"
 
 
 SAID_STAYS = "What was said is still in its conversation, if that hasn't gone yet."
@@ -86,11 +107,16 @@ def untaken_now(conversation: int) -> str:
     )
 
 
-def _still(now: datetime) -> str:
-    """Where it is even so."""
+def _still(a: argparse.Namespace, store: Store, now: datetime) -> str:
+    """Where it is even so. What's outside this Mac goes now."""
+    there, wrong = _elsewhere(a)
+    if there is not None:
+        wrong = f" {purge(store, _folder(a), there, now)}"
+    if aside := still_aside(_folder(a)):
+        wrong += f" {aside}"
     return (
         "Backups that were made before this still have it, and the last"
-        f" of them goes on {last_backup_goes(now):%-d %B}. {STILL}"
+        f" of them goes on {last_backup_goes(now):%-d %B}.{wrong} {STILL}"
     )
 
 
@@ -115,7 +141,9 @@ def _person(a: argparse.Namespace, store: Store, now: datetime) -> str:
             ", which stays until you delete each: agent-forget and its number. Until"
             " then he can't look any of it up. "
         )
-    return "\n".join([*lines, f"Deleted {gone} notes. {said}{other} {_still(now)}"])
+    return "\n".join(
+        [*lines, f"Deleted {gone} notes. {said}{other} {_still(a, store, now)}"]
+    )
 
 
 def main() -> None:
@@ -137,7 +165,7 @@ def main() -> None:
     a = p.parse_args()
     if a.yes and a.person is None:
         p.error("--yes goes with --person")
-    folder = HOME.expanduser() / ("stand-in" if a.stand_in else "")
+    folder = _folder(a)
     if not (folder / "robin.db").exists():
         sys.exit("Nothing has been said yet.")
     store = Store(folder)

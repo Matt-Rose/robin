@@ -18,7 +18,7 @@ from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
-from robin.agent.store import Damaged, Store
+from robin.agent.store import BACKUPS, Damaged, Store
 from robin.between import ALOUD
 
 DAYS = 14  # that a backup is kept
@@ -28,7 +28,6 @@ STILL = (
     " repeated any of it since, that's in the later conversation, and stays. Anthropic"
     " may keep what it was sent for up to 30 days."
 )
-BACKUPS = "backups"  # in the folder where the record is
 _NEW = "new.db"
 
 

@@ -45,6 +45,7 @@ from functools import partial
 from pathlib import Path
 from typing import Any
 
+from robin.agent import elsewhere
 from robin.agent.claude import Anthropic, Claude
 from robin.agent.desk import RealDesk
 from robin.agent.living import live
@@ -89,12 +90,23 @@ def _quietly(log: Log) -> None:
 
 
 def _by_night(
-    store: Store, folder: Path, now: Callable[[], datetime], home: Home, log: Log
+    store: Store,
+    folder: Path,
+    now: Callable[[], datetime],
+    home: Home,
+    log: Log,
+    copies: Path | None,
 ) -> str:
-    """nightly.py. What the adults have to hear, if the record can't even hold that."""
+    """nightly.py, and then elsewhere.py. What the adults have to hear, if the record
+    can't even hold that."""
     done = nightly(store, folder, now(), home.settings.months_kept)
     log.note(Event.NIGHTLY, gone=done.gone, stayed=done.stayed, backups=done.backups)
-    for trouble in done.troubles:  # he's no worse for it tonight
+    troubles = list(done.troubles)
+    if copies is not None:
+        wrong = elsewhere.each_night(store, folder, copies, now())
+        log.note(Event.COPIED, well=not wrong)
+        troubles += wrong
+    for trouble in troubles:  # he's no worse for it tonight
         log.crash(trouble)
     return done.untold
 
@@ -133,7 +145,11 @@ def _meaning() -> tuple[Meaning | None, Exception | None]:
 
 
 async def _run(
-    a: argparse.Namespace, home: Home, claude: Claude, phones: Pushover | None
+    a: argparse.Namespace,
+    home: Home,
+    claude: Claude,
+    phones: Pushover | None,
+    copies: Path | None,
 ) -> str:
     """Why it broke, or "". Without `phones`, what's for the adults is only written
     down."""
@@ -155,7 +171,7 @@ async def _run(
     log.note(Event.STARTED, **how, meaning=meaning is not None)
     if wrong is not None:
         log.crash(wrong)
-    untold = _by_night(store, folder, now, home, log)
+    untold = _by_night(store, folder, now, home, log, copies)
     limit = SUPERVISED if a.supervised else None
     said = typed(typist(a.adult, a.supervised))
     try:
@@ -194,17 +210,19 @@ def type_to_him(argv: Sequence[str]) -> None:
         help="an adult is typing, and nobody else. Quiet hours don't count",
     )
     a = _parsed(p, argv)
-    home, claude, phones = _made_from(a.stand_in)
-    _start(lambda: _run(a, home, claude, phones))
+    home, claude, phones, copies = _made_from(a.stand_in)
+    _start(lambda: _run(a, home, claude, phones, copies))
 
 
-def _made_from(stand_in: bool) -> tuple[Home, Claude, Pushover | None]:
+def _made_from(stand_in: bool) -> tuple[Home, Claude, Pushover | None, Path | None]:
     try:
         config = load_config()
         home = load(STAND_IN if stand_in else config.folder)
         claude = Anthropic(load_key(config.testing_key if stand_in else config.key))
-        # The stand-in's adults are made up, so they have no phones.
-        return home, claude, None if stand_in else load_phones()
+        # The stand-in's adults are made up, so they have no phones. Nor does anybody
+        # need a copy of it.
+        phones = None if stand_in else load_phones()
+        return home, claude, phones, None if stand_in else config.copies
     except BadConfig as e:
         sys.exit(f"He can't start: {e}")
     except Refused as e:
@@ -246,6 +264,7 @@ class Him:
     phones: Phones | None = None  # None: what's for the adults is only written down
     meaning: Meaning | None = None  # None: he looks things up by their words alone
     legs: Callable[[Callable[[BaseException], None]], HisLegs] | None = None
+    copies: Path | None = None  # where his record is copied to, outside this Mac
 
 
 class _Untold(Exception):
@@ -295,7 +314,7 @@ async def run_him(
     _quietly(log)
     how = {"supervised": supervised, "meaning": him.meaning is not None}
     log.note(Event.STARTED, **how)
-    by_night = partial(_by_night, store, him.folder, him.now, him.home, log)
+    by_night = partial(_by_night, store, him.folder, him.now, him.home, log, him.copies)
 
     async def each_night() -> None:
         last = morning(him.now()).date()
@@ -403,11 +422,11 @@ def live_with_him(
             return at_login.stays(str(e))
         if leave():
             return at_login.stays(NOT_LET)
-    home, claude, phones = _made_from(a.stand_in)
+    home, claude, phones, copies = _made_from(a.stand_in)
     if a.by_itself and (why := _may_not_begin(folder, home)):
         return at_login.stays(why)
     with stays_awake():
-        _start(lambda: _live(a, home, claude, phones, folder, leave))
+        _start(lambda: _live(a, home, claude, phones, folder, leave, copies))
 
 
 def _turned_off(private: Path) -> Callable[[], bool]:
@@ -469,6 +488,7 @@ async def _live(
     phones: Pushover | None,
     folder: Path,
     leave: Callable[[], bool] | None,
+    copies: Path | None,
 ) -> str:
     from robin.interface.real import real_parts  # it takes a while
     from robin.interface.voice import HIS
@@ -507,6 +527,7 @@ async def _live(
                 phones,
                 meaning,
                 partial(his_legs, folder),
+                copies,
             )
             how = {"supervised": a.supervised, "new": a.new, "cap": a.cap}
             return await run_him(him, **how, leave=leave)
@@ -607,7 +628,7 @@ def pages(argv: Sequence[str]) -> None:
     from robin.interface.pages import starting  # it takes a while
 
     try:
-        private = load_config().folder
+        config = load_config()
     except BadConfig as e:
         sys.exit(f"The pages can't start: {e}")
     folder = HOME.expanduser()
@@ -621,7 +642,13 @@ def pages(argv: Sequence[str]) -> None:
 
     def desk() -> Desk:
         faults, held = his_faults(folder), his_versions(folder)
-        return RealDesk(folder, private, now, places=places, faults=faults, held=held)
+        return RealDesk(
+            *(folder, config.folder, now),
+            places=places,
+            faults=faults,
+            held=held,
+            copies=config.copies,
+        )
 
     starting.main(desk, now, argv)
 

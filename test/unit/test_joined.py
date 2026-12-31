@@ -10,6 +10,7 @@ import shutil
 import sqlite3
 import sys
 from collections.abc import Callable, Mapping, Sequence
+from dataclasses import replace
 from datetime import timedelta
 from functools import partial
 from html import unescape
@@ -274,6 +275,21 @@ def test_he_remembers_the_next_time_hes_started_and_theres_a_backup(
     [backup] = (folder / "backups").iterdir()
     assert backup.name == "robin-2026-05-04.db"
     assert (folder / "agent.log").read_text().count(" nightly gone=0 stayed=0 ") == 2
+
+
+def test_only_the_real_one_is_copied_elsewhere(started: Started) -> None:
+    there = started.tmp / "drive"
+    there.mkdir()
+    real = started.config()
+    started.config = lambda: replace(real, copies=there)
+    started.claude.answers("Hello.")
+    started.run("--stand-in", typing="hi\n")
+    assert [*there.iterdir()] == []
+    shutil.copytree(STAND_IN, started.private)
+    started.claude.answers("Hello.")
+    started.run(typing="hi\n")
+    [copy] = there.iterdir()
+    assert copy.name.startswith(f"robin-{START.date()}-")
 
 
 def test_whats_too_old_goes_when_hes_started(started: Started) -> None:

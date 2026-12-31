@@ -59,6 +59,7 @@ MEMORY = "agent/memory.py"
 LIFE = "agent/life.py"
 NIGHTLY = "agent/nightly.py"
 FORGET = "agent/forget.py"
+ELSEWHERE, COPIES = "agent/elsewhere.py", "agent/copies.py"
 REMEMBERS = "agent/judge/memory.py"
 SCENES = "agent/judge/scenes.py"
 DESK, RIGHT = "agent/desk.py", "agent/put_right.py"
@@ -645,13 +646,11 @@ SABOTAGE: list[Rule] = [
     ),
     ("the environment has its say", CLAUDE, "del os.environ[name]", "pass"),
     ("others can read the log", LOG, "0o600", "0o644"),
-    ("others can read the record", STORE, "0o600", "0o644"),
-    # the record
     (
-        "said before it's written",
-        MIND,
-        "            part = self._write(turn.number, sentence, verdict)\n",
-        "            part = 0\n",
+        "others can read the record",
+        STORE,
+        "os.close(os.open(path, os.O_RDWR | os.O_CREAT, 0o600))",
+        "os.close(os.open(path, os.O_RDWR | os.O_CREAT, 0o644))",
     ),
     ("the rest isn't kept", MIND, "                        self._drop(turn)\n", ""),
     (
@@ -2790,7 +2789,7 @@ SABOTAGE: list[Rule] = [
         "        log.crash(trouble)",
         "        pass",
     ),
-    ("nobody hears what failed", FORGET, "if done.troubles:", "if False:"),
+    ("nobody hears what failed", FORGET, "if troubles:", "if False:"),
     # an answer with nothing in it
     ("an empty answer goes back", MIND, "if turn.end.words:", "if True:"),
     (
@@ -4233,8 +4232,8 @@ SABOTAGE: list[Rule] = [
     (
         "the pages show the stand-in's record",
         JOINED,
-        "RealDesk(folder, private, now, places=places, faults",
-        'RealDesk(folder / "stand-in", private, now, places=places, faults',
+        "*(folder, config.folder, now),",
+        '*(folder / "stand-in", config.folder, now),',
     ),
     # his battery: what he says of it by himself
     (
@@ -5209,8 +5208,8 @@ SABOTAGE: list[Rule] = [
     (
         "deleting somebody leaves a line that names them",
         STORE,
-        "sql, [(i,) for i, words in lines if named_in(name, words)]",
-        "sql, [(i,) for i, words in lines if False]",
+        "named = [(i,) for i, words in lines if named_in(name, words)]",
+        "named = [(i,) for i, words in lines if False]",
     ),
     (
         "memories are sorted though one was deleted meanwhile",
@@ -7649,8 +7648,8 @@ SABOTAGE: list[Rule] = [
     (
         "turned off by an adult, he runs on",
         JOINED,
-        "home, claude, phones, folder, leave)",
-        "home, claude, phones, folder, None)",
+        "home, claude, phones, folder, leave, copies)",
+        "home, claude, phones, folder, None, copies)",
     ),
     (
         "he looks at all that he is before he asks if he may",
@@ -8748,6 +8747,406 @@ SABOTAGE: list[Rule] = [
         MEMORY,
         ' for i in one["turns"] if i in numbers]',
         ' for i in one["turns"]]',
+    ),
+    (
+        "a copy elsewhere isn't compared with the record",
+        STORE,
+        "            if _rows(copy) != rows:",
+        "            if False:",
+    ),
+    (
+        "he writes while a copy is compared",
+        STORE,
+        '            still.execute("BEGIN IMMEDIATE")  # and closing it ends that\n',
+        "",
+    ),
+    (
+        "a picture goes with a copy",
+        STORE,
+        '            copy.execute("UPDATE notes SET picture = NULL WHERE picture IS NOT'
+        ' NULL")\n',
+        "",
+    ),
+    (
+        "a deleted conversation stays in the copies",
+        STORE,
+        "            self._deleted()\n            return True\n",
+        "            return True\n",
+    ),
+    (
+        "a deleted note stays in the copies",
+        STORE,
+        "        if done:\n            self._deleted()\n",
+        "",
+    ),
+    (
+        "what's deleted while a copy is made counts as gone",
+        STORE,
+        "        self._db.execute(sql, (deleted,))\n\n    def not_copied",
+        "        self._db.execute(sql, (1 << 40,))\n\n    def not_copied",
+    ),
+    (
+        "each start counts as a night without a copy",
+        STORE,
+        "SET nights = nights + (failed IS NOT ?1)",
+        "SET nights = nights + 1",
+    ),
+    (
+        "a copy that worked doesn't end the nights that failed",
+        STORE,
+        'SET purged = ?, nights = 0, failed = NULL, since = NULL"',
+        'SET purged = ?"',
+    ),
+    (
+        "put back, he takes the other copies away",
+        STORE,
+        "purged = max(deleted, ?2)",
+        "purged = max(deleted, ?2) - 1",
+    ),
+    (
+        "with iCloud off, a copy seems to work",
+        ELSEWHERE,
+        "    if not there.is_dir():\n",
+        "    there.mkdir(exist_ok=True)\n    if False:\n",
+    ),
+    (
+        "half a copy looks like a good one",
+        ELSEWHERE,
+        'half = there / f"{this}{_HALF}"',
+        "half = there / str(this)",
+    ),
+    (
+        "a copy that's cut short counts",
+        ELSEWHERE,
+        "    if not filecmp.cmp(local, half, shallow=False):",
+        "    if False:",
+    ),
+    ("others can read a copy", ELSEWHERE, "half.touch(mode=0o600)", "half.touch()"),
+    (
+        "half a copy stays",
+        ELSEWHERE,
+        "        half.replace(there / str(this))\n    finally:\n"
+        "        half.unlink(missing_ok=True)",
+        "        half.replace(there / str(this))\n    finally:\n        pass",
+    ),
+    (
+        "every copy is kept",
+        ELSEWHERE,
+        "if age not in stay]",
+        "if False]",
+    ),
+    (
+        "copies go though nothing was deleted",
+        ELSEWHERE,
+        "his if everything else _old(his, this, before)",
+        "his",
+    ),
+    (
+        "what an adult deleted goes from the copies only in the end",
+        ELSEWHERE,
+        "        everything = store.to_purge\n",
+        "        everything = False\n",
+    ),
+    (
+        "an old copy that's stuck is forgotten",
+        ELSEWHERE,
+        "    if stuck:\n",
+        "    if False:\n",
+    ),
+    ("a copy from each week isn't kept", ELSEWHERE, "WEEKS = 4", "WEEKS = 0"),
+    (
+        "of each week the newest is kept, so none gets old",
+        ELSEWHERE,
+        "sorted(some)[-1:]",
+        "sorted(some)[:1]",
+    ),
+    (
+        "nobody hears that there are no copies",
+        ELSEWHERE,
+        "        if nights >= NIGHTS:",
+        "        if False:",
+    ),
+    ("one bad night is told", ELSEWHERE, "nights >= NIGHTS:", "nights >= 1:"),
+    (
+        "a record is put back while he runs",
+        COPIES,
+        "            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)",
+        "            pass",
+    ),
+    (
+        "nothing says that he's running",
+        STORE,
+        "            fcntl.flock(self._lock, fcntl.LOCK_SH)\n",
+        "",
+    ),
+    (
+        "a record is overwritten by a copy",
+        COPIES,
+        "            aside = _aside(folder, now)",
+        "            aside = None",
+    ),
+    (
+        "what belongs to the old record is left for the new one",
+        COPIES,
+        'for x in ("", *BESIDE)]',
+        'for x in ("",)]',
+    ),
+    (
+        "a copy that isn't whole is put back",
+        COPIES,
+        '            if found != "ok":\n                return None\n',
+        "",
+    ),
+    (
+        "one from a newer program is tried",
+        COPIES,
+        "    if this.version > VERSION:",
+        "    if False:",
+    ),
+    (
+        "he's put back without being asked twice",
+        COPIES,
+        "        if not a.yes:",
+        "        if False:",
+    ),
+    (
+        "nothing is copied elsewhere at night",
+        JOINED,
+        "    if copies is not None:",
+        "    if False:",
+    ),
+    (
+        "the stand-in goes among the real copies",
+        JOINED,
+        "None if stand_in else config.copies",
+        "config.copies",
+    ),
+    (
+        "the page leaves the copies as they are",
+        DESK,
+        "        if self._copies is not None:",
+        "        if False:",
+    ),
+    (
+        "agent-forget leaves the copies as they are",
+        FORGET,
+        "    if there is not None:\n        wrong =",
+        "    if False:\n        wrong =",
+    ),
+    (
+        "a copy that isn't whole counts",
+        STORE,
+        '            if copy.execute("PRAGMA integrity_check(1)").fetchone()'
+        ' != ("ok",):',
+        "            if False:",
+    ),
+    (
+        "the old copies go before there's a new one",
+        ELSEWHERE,
+        "        lock.within(PATIENCE, lambda late: _send(",
+        "        [f.unlink() for f in copies(there).values() if store.to_purge]\n"
+        "        lock.within(PATIENCE, lambda late: _send(",
+    ),
+    (
+        "a new copy may be empty after a power cut",
+        ELSEWHERE,
+        "            os.fsync(f.fileno())",
+        "            pass",
+    ),
+    (
+        "two programs copy at once",
+        ELSEWHERE,
+        "                fcntl.flock(self._file, fcntl.LOCK_EX | fcntl.LOCK_NB)",
+        "                pass",
+    ),
+    (
+        "nobody waits until another copy is made",
+        ELSEWHERE,
+        "                if monotonic() >= by:",
+        "                if True:",
+    ),
+    (
+        "a folder that doesn't answer keeps him waiting",
+        ELSEWHERE,
+        "        done.wait(limit)",
+        "        done.wait(60)",
+    ),
+    (
+        "what nobody waits for any more counts all the same",
+        ELSEWHERE,
+        "        if late.is_set():\n            raise",
+        "        if False:\n            raise",
+    ),
+    (
+        "one that hangs lets others begin",
+        ELSEWHERE,
+        "        if not self._late.is_set():\n            self._file.close()",
+        "        self._file.close()",
+    ),
+    (
+        "another record's copies go too",
+        ELSEWHERE,
+        "[x for x in found if x.record in records]",
+        "[*found]",
+    ),
+    (
+        "nobody is asked whose copies they are",
+        COPIES,
+        "        if len(last) != 1:",
+        "        if False:",
+    ),
+    (
+        "each copy is of another night",
+        STORE,
+        "SELECT night + (day IS NOT ?)",
+        "SELECT night + (day IS NOT ? OR 1)",
+    ),
+    (
+        "every copy is of the same night",
+        STORE,
+        "SELECT night + (day IS NOT ?)",
+        "SELECT night + 0 * (day IS NOT ?)",
+    ),
+    (
+        "one that iCloud has renamed is forgotten",
+        ELSEWHERE,
+        'half = "*" if everything else f"*{_HALF}"',
+        'half = f"*{_HALF}"',
+    ),
+    (
+        "a copy somewhere else settles what the usual place owes",
+        ELSEWHERE,
+        "        if not usual:",
+        "        if False:",
+    ),
+    (
+        "a name in a line alone doesn't count as deleted",
+        STORE,
+        "            if named or gone:",
+        "            if False:",
+    ),
+    (
+        "put back, he goes by the old name",
+        STORE,
+        '" record = lower(hex(randomblob(4))), day = NULL,"',
+        '" day = NULL,"',
+    ),
+    (
+        "put back, he forgets what he was called",
+        STORE,
+        "[*instead_of, name], night), **before}",
+        "[*instead_of], night)}",
+    ),
+    (
+        "put back twice, he forgets what he was called at first",
+        STORE,
+        "[*instead_of, name], night), **before}",
+        "[*instead_of, name], night)}",
+    ),
+    (
+        "what was still to go stays when he's put back",
+        COPIES,
+        "    for file in owed(this):",
+        "    for file in ():",
+    ),
+    (
+        "one that can't be read now is passed over",
+        COPIES,
+        "        raise CantRestore(\n"
+        "            f\"{file.name} can't be read just now.",
+        "        return None\n        raise CantRestore(\n"
+        "            f\"{file.name} can't be read just now.",
+    ),
+    (
+        "somebody else may copy before the old ones go",
+        ELSEWHERE,
+        "        store.copy_sent(",
+        "        lock.close()\n        store.copy_sent(",
+    ),
+    (
+        "the old copies go though the new one is gone",
+        ELSEWHERE,
+        "    if this not in found:",
+        "    if False:",
+    ),
+    (
+        "one that was late never lets go",
+        ELSEWHERE,
+        "                if self._late.is_set():\n"
+        "                    self._file.close()\n",
+        "",
+    ),
+    (
+        "nobody hears of another record's copies",
+        ELSEWHERE,
+        'f"{OUT} {NOT_HIS}" if others else OUT',
+        "OUT",
+    ),
+    (
+        "copies of the record that was here are forgotten",
+        STORE,
+        "[*instead_of, name], night), **before}",
+        "[name], night), **before}",
+    ),
+    (
+        "nobody hears that what was deleted is back",
+        COPIES,
+        "        return this.known.deleted < here.deleted\n",
+        "        return False\n",
+    ),
+    (
+        "only its own older copies go when he's put back",
+        COPIES,
+        "        if x.record in this.known.names\n",
+        "        if x.record == this.named.record\n",
+    ),
+    (
+        "the last record isn't told from those before",
+        COPIES,
+        "records <= {*c.known.names}",
+        "records <= {c.named.record}",
+    ),
+    (
+        "after a power cut nobody knows what the record was called",
+        COPIES,
+        "?mode=rw",
+        "?mode=ro",
+    ),
+    (
+        "copies of a record that he was put back over go by the wrong nights",
+        ELSEWHERE,
+        "since + max(some).night - x.night",
+        "this.night - x.night",
+    ),
+    (
+        "nobody hears that something may still be owed",
+        COPIES,
+        "    return here.owes\n",
+        "    return False\n",
+    ),
+    (
+        "a backup from before deletions were counted brings back nothing",
+        COPIES,
+        "    if this.version < SINCE or {",
+        "    if {",
+    ),
+    (
+        "put back, he counts deletions from the copy's",
+        STORE,
+        " deleted = max(deleted, ?2), purged = max(deleted, ?2),",
+        " purged = deleted + 0 * ?2,",
+    ),
+    (
+        "anybody on the Mac can open the lock of the record",
+        STORE,
+        "            (folder / LOCK).touch(mode=0o600)\n",
+        "",
+    ),
+    (
+        "nobody hears of the records that were moved aside",
+        ELSEWHERE,
+        'if any(folder.glob(f"{ASIDE}*"))',
+        "if False",
     ),
 ]
 

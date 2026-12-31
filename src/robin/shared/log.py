@@ -26,6 +26,7 @@ class Event(StrEnum):
     WAYS = "other_words_for_notes"
     DREAM = "dream"
     NIGHTLY = "nightly"
+    COPIED = "copied_elsewhere"
     MARKS = "unknown_marks"
     BATTERY = "said_of_his_battery"
     HEARD = "heard"  # his answer, or some of it, by whoever is there

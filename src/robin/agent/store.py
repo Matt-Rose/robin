@@ -17,6 +17,7 @@ The adults' pages (desk.py) are a program of their own, and he may be writing me
     with store.at_once(changing=True): ...  # all of it, or none
 """
 
+import fcntl
 import json
 import math
 import os
@@ -38,7 +39,7 @@ from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from enum import IntEnum, StrEnum
 from pathlib import Path
-from typing import Any, NamedTuple, cast
+from typing import Any, NamedTuple, TextIO, cast
 
 import numpy as np
 from numpy.typing import NDArray
@@ -84,10 +85,12 @@ AHEAD = 30
 EACH_YEAR = 14  # for one that comes round again
 BEFORE_MONTH = 14  # before the first of a month, if nobody has given a day
 ROUGHLY = 3  # months that it may be in, if nobody has named one: "in the autumn"
+BACKUPS = "backups"  # nightly.py makes them, in the folder where the record is
+LOCK = "robin.lock"  # beside the record, held by whoever has that open
 ROBIN = "Robin"  # on his own page, and in the notes for it
 HIMSELF = f"{ROBIN}, the robot"  # who said it, if he did
 OWN_RECORD = "the robot's own record"  # or nobody
-VERSION = 18
+VERSION = 19
 _TABLES = """
 CREATE TABLE conversations (
     id INTEGER PRIMARY KEY, began TEXT NOT NULL, supervised INTEGER NOT NULL,
@@ -472,6 +475,20 @@ CREATE TABLE without (
     body TEXT NOT NULL, cannot TEXT NOT NULL, part TEXT NOT NULL,
     since TEXT NOT NULL, seen TEXT NOT NULL, PRIMARY KEY (body, cannot));
 """,
+    # What the copies outside this Mac need: elsewhere.py. There's one row. `record` is
+    # what this one is called there. `before` is what else his copies are called, since
+    # he was put back, each with the `night` when that was: "0123abcd@42 ...". `night`
+    # counts the nights with a copy, and `day` was the last.
+    # `deleted` counts what adults have deleted, and `purged` is how far that had got
+    # when only copies without it were left.
+    19: """
+CREATE TABLE elsewhere (
+    id INTEGER PRIMARY KEY CHECK (id = 1), record TEXT NOT NULL,
+    before TEXT NOT NULL DEFAULT '', night INTEGER NOT NULL DEFAULT 0, day TEXT,
+    deleted INTEGER NOT NULL DEFAULT 0, purged INTEGER NOT NULL DEFAULT 0,
+    nights INTEGER NOT NULL DEFAULT 0, failed TEXT, since TEXT);
+INSERT INTO elsewhere (id, record) VALUES (1, lower(hex(randomblob(4))));
+""",
 }
 # What SQLite says when it can't make out what's in the file. A full disk isn't one.
 _UNREADABLE = {
@@ -501,6 +518,10 @@ class OtherVersion(Exception):
         self.older = version < VERSION
 
 
+class BadCopy(Exception):
+    """A copy of the record that hasn't got what the record has."""
+
+
 @contextmanager
 def _readable() -> Generator[None]:
     try:
@@ -511,6 +532,19 @@ def _readable() -> Generator[None]:
         if code in _UNREADABLE or code & 0xFF in _UNREADABLE:
             raise Damaged from e
         raise
+
+
+def _rows(db: sqlite3.Connection) -> Mapping[str, int]:
+    """How many there are in each table."""
+    names = db.execute("SELECT name FROM sqlite_schema WHERE type = 'table'").fetchall()
+    return {
+        name: db.execute(f'SELECT count(*) FROM "{name}"').fetchone()[0]
+        for (name,) in names
+    }
+
+
+def names_before(kept: str) -> Mapping[str, int]:
+    return {x: int(n) for x, _, n in (one.partition("@") for one in kept.split())}
 
 
 # How a turn ended that he let pass: the television, or two people with each other.
@@ -1134,9 +1168,15 @@ class Store:
         is: how many seconds they'll wait for the others, in all. They ask everything
         within at_once(), which looks at the version each time."""
         path = folder / "robin.db"
+        self._path = path
+        self._lock: TextIO | None = None
         self._by = None if as_it_is is None else time.monotonic() + as_it_is
         if as_it_is is None:
             folder.mkdir(mode=0o700, parents=True, exist_ok=True)
+            # For as long as this is open, no other record can be put in its place.
+            (folder / LOCK).touch(mode=0o600)
+            self._lock = (folder / LOCK).open("a")
+            fcntl.flock(self._lock, fcntl.LOCK_SH)
             # Made here first, because SQLite would let others on this Mac read it.
             os.close(os.open(path, os.O_RDWR | os.O_CREAT, 0o600))
             self._db = sqlite3.connect(path, autocommit=True)
@@ -1170,6 +1210,8 @@ class Store:
 
     def close(self) -> None:
         self._db.close()
+        if self._lock is not None:
+            self._lock.close()
 
     @contextmanager
     def at_once(self, changing: bool) -> Generator[None]:
@@ -2831,6 +2873,7 @@ class Store:
             if not self._over(now, conversation):
                 return False
             self._forget(conversation, notes_too=True)
+            self._deleted()
             return True
 
     def _forget(self, conversation: int, notes_too: bool) -> None:
@@ -2904,6 +2947,8 @@ class Store:
         )
         self._db.execute("DELETE FROM note_turns WHERE note = ?", (note,))
         done = self._db.execute("DELETE FROM notes WHERE id = ?", (note,)).rowcount
+        if done:
+            self._deleted()
         return bool(done), untaken[0][0] if untaken else None
 
     def of_person(self, name: str) -> tuple[Sequence[Note], Sequence[int]]:
@@ -2977,9 +3022,8 @@ class Store:
                 (is_theirs(ROBIN, name),),  # he keeps what he did himself
             ).fetchall()
             sql = "DELETE FROM lines WHERE id = ?"
-            self._db.executemany(
-                sql, [(i,) for i, words in lines if named_in(name, words)]
-            )
+            named = [(i,) for i, words in lines if named_in(name, words)]
+            self._db.executemany(sql, named)
             sql = "SELECT rowid, name, only_by FROM nicknames"
             theirs = self._db.execute(sql).fetchall()
             # If it could be their word or somebody else's, it goes.
@@ -2989,6 +3033,8 @@ class Store:
                 if named_in(name, nick, by) or any(may_be(by, x) for x in forms)
             ]
             self._db.executemany("DELETE FROM nicknames WHERE rowid = ?", gone)
+            if named or gone:
+                self._deleted()
             sql = "UPDATE turns SET matters = ?, never_found = 1 WHERE id = ?"
             turns = [(Matters.REAL, i) for _, i in self._turns_of(name)]
             self._db.executemany(sql, turns)
@@ -3012,6 +3058,85 @@ class Store:
             if found != "ok":
                 raise Damaged
             self._db.execute("VACUUM INTO ?", (str(to),))
+
+    # ---- the copies outside this Mac: elsewhere.py ----
+
+    def copy_to_send(self, to: Path) -> int:
+        """As copy(), but without any picture, and only if it has as many rows as the
+        record. For copied(): how much had been deleted by then. Nobody can write to the
+        record meanwhile, or the two couldn't be compared."""
+        with closing(sqlite3.connect(self._path, autocommit=True)) as still:
+            still.execute("BEGIN IMMEDIATE")  # and closing it ends that
+            self.copy(to)
+            rows = _rows(still)
+            [deleted] = still.execute("SELECT deleted FROM elsewhere").fetchone()
+        with closing(sqlite3.connect(to, autocommit=True)) as copy:
+            copy.execute("PRAGMA secure_delete = 1")  # what it was isn't left there
+            copy.execute("UPDATE notes SET picture = NULL WHERE picture IS NOT NULL")
+            if _rows(copy) != rows:
+                raise BadCopy("the copy hasn't as many rows as the record")
+            if copy.execute("PRAGMA integrity_check(1)").fetchone() != ("ok",):
+                raise BadCopy("the copy isn't whole")
+        return deleted
+
+    @property
+    def known_as(self) -> tuple[str, Mapping[str, int]]:
+        """What the copies call it, and what older ones may call it: since which night
+        that has been over."""
+        row = self._db.execute("SELECT record, before FROM elsewhere").fetchone()
+        return row[0], names_before(row[1])
+
+    def next_copy(self, today: date) -> int:
+        """The number of the night. A second copy on one day takes the first's place."""
+        sql = "SELECT night + (day IS NOT ?) FROM elsewhere"
+        return self._db.execute(sql, (today.isoformat(),)).fetchone()[0]
+
+    def copy_sent(self, night: int, today: date) -> None:
+        sql = "UPDATE elsewhere SET night = ?, day = ?"
+        self._db.execute(sql, (night, today.isoformat()))
+
+    @property
+    def to_purge(self) -> bool:
+        """An adult has deleted something that the copies elsewhere may still have."""
+        sql = "SELECT deleted > purged FROM elsewhere"
+        return bool(self._db.execute(sql).fetchone()[0])
+
+    def copied(self, deleted: int) -> None:
+        """There's a new copy, and none is left with anything of the first `deleted`."""
+        sql = "UPDATE elsewhere SET purged = ?, nights = 0, failed = NULL, since = NULL"
+        self._db.execute(sql, (deleted,))
+
+    def not_copied(self, night: date) -> tuple[int, date]:
+        """It has failed. For how many nights running, and since which. A second time in
+        one night isn't another."""
+        row = self._db.execute(
+            "UPDATE elsewhere SET nights = nights + (failed IS NOT ?1), failed = ?1,"
+            " since = ifnull(since, ?1) RETURNING nights, since",
+            (night.isoformat(),),
+        ).fetchall()
+        [(nights, since)] = row
+        return nights, date.fromisoformat(since)
+
+    def begins_again(self, instead_of: Collection[str], deleted: int) -> None:
+        """This was a copy, and is now the record. It gets a name of its own, so that no
+        copy of what came after is overwritten. `instead_of`: the names of the one that
+        was here, whose copies are his too, and `deleted` how often adults had deleted
+        something from that one: this one goes on from there, or a later copy would seem
+        to have had as much deleted as this. What this one says of a deletion that's
+        still owed was true when it was copied: copies.py sees to that."""
+        name, before = self.known_as
+        [night] = self._db.execute("SELECT night FROM elsewhere").fetchone()
+        his = {**dict.fromkeys([*instead_of, name], night), **before}
+        self._db.execute(
+            "UPDATE elsewhere SET before = ?1,"
+            " record = lower(hex(randomblob(4))), day = NULL,"
+            " deleted = max(deleted, ?2), purged = max(deleted, ?2),"
+            " nights = 0, failed = NULL, since = NULL",
+            (" ".join(f"{x}@{n}" for x, n in his.items()), deleted),
+        )
+
+    def _deleted(self) -> None:
+        self._db.execute("UPDATE elsewhere SET deleted = deleted + 1")
 
     # ---- how he was judged: passes.py says what counts as a pass ----
 

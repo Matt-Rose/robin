@@ -227,6 +227,9 @@ def test_the_config_says_where_everything_is(tmp_path: Path) -> None:
         Path("~/b").expanduser(),
         Path("/c"),
     )
+    assert c.copies is None  # off, until somebody has chosen a folder
+    c = load_config(config(tmp_path, GOOD + 'copies = "~/d"\n'))
+    assert c.copies == Path("~/d").expanduser()
 
 
 @pytest.mark.parametrize(
@@ -234,6 +237,8 @@ def test_the_config_says_where_everything_is(tmp_path: Path) -> None:
     [
         (GOOD + "extra = 1", "no such field as extra"),
         (GOOD.replace('"/a"', "1"), "folder must be a path"),
+        (GOOD + "copies = 1", "copies must be a path"),
+        (GOOD + 'copies = ""', "copies must be a path"),
         ('folder = "/a"', "key must be a path"),
         ("folder", "line 1: this isn't TOML"),
     ],

@@ -1,0 +1,277 @@
+"""Copies of his record outside this Mac, so that he can be put on another one with his
+memories if this one is lost. `agent/README.md`, "If the Mac is lost".
+
+    troubles = each_night(store, folder, there, now)
+    words = purge(store, folder, there, now)       # an adult has just deleted something
+
+`there` is a folder that something else keeps a copy of, such as iCloud Drive. It only
+ever gets finished files. A record that's in use is several files that have to match,
+and they'd be sent one by one.
+
+The last 7 are kept, and one from each of the 4 weeks before. But once an adult has
+deleted something, all go that may still have it, as soon as there's a new one.
+
+A file's name has the date for people, and for the program the record that it's a copy
+of and the number of the night. Clocks are sometimes wrong, so nothing goes by the date.
+And another record's copies are never touched: a new Mac's first one may be empty.
+"""
+
+import fcntl
+import filecmp
+import os
+import re
+import shutil
+from collections.abc import Callable, Collection, Mapping, Sequence
+from contextlib import suppress
+from dataclasses import dataclass
+from datetime import date, datetime
+from pathlib import Path
+from threading import Event, Lock, Thread
+from time import monotonic, sleep
+
+from robin.agent.store import Store
+from robin.between import QUIET
+
+LAST = 7  # copies that are kept
+WEEKS = 4  # before those, with one from each
+NIGHTS = 3  # that it fails before the adults hear of it
+PATIENCE = 10.0  # s for a folder that may not be on this Mac, or for another program
+WORDS = (
+    f"For {NIGHTS} nights, the copies of Robin's record outside his Mac couldn't be"
+    " brought up to date. On the Mac, pixi run agent-copy says why."
+)
+OUT = (
+    "It's out of the copies outside this Mac too, but iCloud may keep a deleted file"
+    " for up to 30 days."
+)
+NOT_OUT = (
+    "The copies outside this Mac still have it, because they couldn't be changed just"
+    " now. That's tried again each night."
+)
+NOT_HIS = (
+    "But there are copies of another record of his in that folder, and nothing is ever"
+    " deleted from those. pixi run agent-restore says which."
+)
+STILL_ASIDE = (
+    "Records that were moved aside when he was put back may still have it. They're"
+    " beside his record, in the folders that begin with moved-aside, and only you can"
+    " delete them."
+)
+ASIDE = "moved-aside-"  # and the time: copies.py
+_LOCK = "copies.lock"  # beside the record, held by whoever is making one
+_LOCAL = "copy-to-send.db"  # beside it too, until it's finished
+_HALF = ".tmp"  # on the end of a name, until all of it is there
+_NAME = re.compile(r"robin-(\d{4}-\d\d-\d\d)-([0-9a-f]{8})-(\d{4,})\.db")
+
+
+class NoCopy(Exception):
+    """Its text is for the adults."""
+
+
+@dataclass(frozen=True, order=True)
+class Named:
+    night: int  # the first that was ever copied is 1
+    day: date  # by that Mac's clock
+    record: str
+
+    def __str__(self) -> str:
+        return f"robin-{self.day.isoformat()}-{self.record}-{self.night:04}.db"
+
+
+def copies(there: Path) -> dict[Named, Path]:
+    """The finished ones. Anything else in that folder is somebody else's."""
+    found: dict[Named, Path] = {}
+    for file in there.iterdir():
+        if (m := _NAME.fullmatch(file.name)) is not None:
+            with suppress(ValueError):  # no such date
+                found[Named(int(m[3]), date.fromisoformat(m[1]), m[2])] = file
+    return found
+
+
+def kept(ages: Collection[int]) -> set[int]:
+    """An age is in nights. Of each week it's the oldest that stays, because the next
+    night that's the one which moves on into the week before."""
+    stay = {a for a in ages if a < LAST}
+    for week in range(1, WEEKS + 1):
+        some = [a for a in ages if LAST * week <= a < LAST * (week + 1)]
+        stay |= set(sorted(some)[-1:])
+    return stay
+
+
+def _old(
+    found: Collection[Named], this: Named, before: Mapping[str, int]
+) -> Collection[Named]:
+    """Of the copies that are his, those that needn't be kept. Each record has counted
+    its own nights, so each goes by itself. The newest of one that he was put back from
+    or over is as old as the nights since then."""
+    old: list[Named] = []
+    for record in {this.record, *before}:
+        some = [x for x in found if x.record == record]
+        since = this.night - before.get(record, this.night)
+        ages = {x: since + max(some).night - x.night for x in some}
+        stay = kept(ages.values())
+        old += [x for x, age in ages.items() if age not in stay]
+    return old
+
+
+def copy(
+    store: Store, folder: Path, there: Path, today: date, usual: bool = True
+) -> Collection[str]:
+    """Makes tonight's, and then takes away what isn't kept. If it raises, no copy that
+    was there before is any worse. `folder` is the record's. Unless `there` is the
+    `usual` place, it's only a copy: nothing goes from there, now or later. The names of
+    records there that aren't his, as far as this one knows: nothing goes of those."""
+    lock = _Alone(folder)
+    local = folder / _LOCAL
+    try:
+        local.unlink(missing_ok=True)  # from one that was stopped half way
+        local.touch(mode=0o600)  # or SQLite would let others on this Mac read it
+        deleted = store.copy_to_send(local)
+        mine, before = store.known_as
+        this = Named(store.next_copy(today), today, mine)
+        lock.within(PATIENCE, lambda late: _send(local, there, this, late))
+        if not usual:
+            return ()
+        store.copy_sent(this.night, today)
+        everything = store.to_purge
+        others = lock.within(
+            PATIENCE, lambda late: _tidy(there, this, before, everything, late)
+        )
+        store.copied(deleted)
+        return others
+    finally:
+        local.unlink(missing_ok=True)
+        lock.close()
+
+
+class _Alone:
+    """Whoever has this is the only one that's making a copy, from the first step to the
+    last. Two at once could each take the other's half for a whole one, or each delete
+    the other's as an old one."""
+
+    def __init__(self, folder: Path) -> None:
+        (folder / _LOCK).touch(mode=0o600)
+        self._file = (folder / _LOCK).open("a")
+        self._changing = Lock()
+        self._late = Event()
+        by = monotonic() + PATIENCE
+        while True:
+            try:
+                fcntl.flock(self._file, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                return
+            except BlockingIOError:
+                if monotonic() >= by:
+                    self._file.close()
+                    raise NoCopy("Another copy is still being made") from None
+                sleep(0.05)
+
+    def close(self) -> None:
+        """If something is late, it's still at it, and nobody else may begin."""
+        if not self._late.is_set():
+            self._file.close()
+
+    def within[T](self, limit: float, do: Callable[[Event], T]) -> T:
+        """A folder in iCloud Drive can keep whoever asks waiting, for a permission that
+        nobody sees, say. Then he goes on without. `do` hears that it's late."""
+        done, found, wrong = Event(), list[T](), list[Exception]()
+
+        def run() -> None:
+            try:
+                found.append(do(self._late))
+            except Exception as e:
+                wrong.append(e)
+            with self._changing:
+                done.set()
+                if self._late.is_set():
+                    self._file.close()
+
+        Thread(target=run, daemon=True).start()
+        done.wait(limit)
+        with self._changing:
+            if not done.is_set():
+                self._late.set()
+                raise NoCopy(f"The folder didn't answer for {limit:.0f} seconds")
+        if wrong:
+            raise wrong[0]
+        return found[0]
+
+
+def _send(local: Path, there: Path, this: Named, late: Event) -> None:
+    if not there.is_dir():
+        # It's never made here. With iCloud off, that would look as if it worked.
+        raise NoCopy(f"There's no folder {there}")
+    half = there / f"{this}{_HALF}"
+    try:
+        half.unlink(missing_ok=True)
+        half.touch(mode=0o600)
+        shutil.copyfile(local, half)
+        with half.open("rb") as f:
+            os.fsync(f.fileno())
+        if not filecmp.cmp(local, half, shallow=False):
+            raise NoCopy("The copy isn't the same as what was copied")
+        if late.is_set():
+            raise NoCopy("Nobody waits for it any more")
+        half.replace(there / str(this))
+    finally:
+        half.unlink(missing_ok=True)
+
+
+def _tidy(
+    there: Path, this: Named, before: Mapping[str, int], everything: bool, late: Event
+) -> Collection[str]:
+    """Only of this record, and of those that it was put back from or over. If
+    everything has to go, that's also what iCloud has renamed, and what was left half
+    done. Whose the others are."""
+    found = copies(there)
+    if this not in found:
+        raise NoCopy("The new copy is gone again, so no old one goes")
+    records = {this.record, *before}
+    his = [x for x in found if x.record in records]
+    old = {found[x] for x in (his if everything else _old(his, this, before))}
+    for record in records:
+        half = "*" if everything else f"*{_HALF}"
+        old |= {*there.glob(f"robin-*-{record}-{half}")}
+    stuck: list[OSError] = []
+    for file in old - {there / str(this)}:
+        if late.is_set():
+            break
+        try:
+            file.unlink(missing_ok=True)
+        except OSError as e:
+            stuck.append(e)
+    if stuck:
+        raise NoCopy(f"An old copy couldn't be deleted: {stuck[0]}")
+    return {x.record for x in found} - records
+
+
+def each_night(
+    store: Store, folder: Path, there: Path, now: datetime
+) -> Sequence[Exception]:
+    """What went wrong. He carries on, and after some nights the adults hear of it."""
+    try:
+        copy(store, folder, there, now.date())
+        return ()
+    except Exception as e:
+        first = e
+    try:
+        nights, since = store.not_copied(now.date())
+        if nights >= NIGHTS:
+            store.news(now, f"no copy elsewhere since {since}", WORDS, QUIET)
+    except Exception as e:  # a record that can't hold even that: nightly.py tells them
+        return first, e
+    return (first,)
+
+
+def purge(store: Store, folder: Path, there: Path, now: datetime) -> str:
+    """An adult has just deleted something. What to tell them of the copies. If it can't
+    be done now, the record knows, and it's done with the next copy."""
+    try:
+        others = copy(store, folder, there, now.date())
+    except Exception:
+        return NOT_OUT
+    return f"{OUT} {NOT_HIS}" if others else OUT
+
+
+def still_aside(folder: Path) -> str:
+    """Records that nobody deletes anything from. "", if there are none."""
+    return STILL_ASIDE if any(folder.glob(f"{ASIDE}*")) else ""

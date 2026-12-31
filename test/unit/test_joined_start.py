@@ -94,11 +94,11 @@ def test_only_by_himself_does_he_stop_when_an_adult_turns_him_off(
     leaves: list[Callable[[], bool] | None] = []
 
     async def live(*how: Any) -> str:
-        leaves.append(how[-1])
+        leaves.append(how[-2])
         return ""
 
     def made(stand_in: bool) -> Any:
-        return load(private), PretendClaude(), None
+        return load(private), PretendClaude(), None, None
 
     monkeypatch.setattr(joined, "HOME", record)
     monkeypatch.setattr(joined, "STAND_IN", private)

@@ -61,6 +61,7 @@ class House(Lived):
         phones: PretendPhones | None = None,
         walk: Walk | None = None,  # whose body it is that rolls
         passed: bool = True,  # in his body, if he's supervised
+        copies: Path | None = None,
         **how: Any,  # for run_him
     ) -> None:
         self.loop = asyncio.get_running_loop()
@@ -90,6 +91,7 @@ class House(Lived):
             phones,
             meaning,
             (lambda _: walk.legs) if walk else None,
+            copies,
         )
         if passed and how.get("supervised"):
             put_pass(folder, self.home, bodily=True)

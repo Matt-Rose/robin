@@ -34,7 +34,8 @@ ONLY = {
     "interface/pushover.py": {"httpx2", "logging"},
     "agent/meaning.py": {"onnxruntime"},
     "agent/sight.py": {"base64"},
-    "agent/store.py": {"os", "sqlite3", "time"},
+    "agent/elsewhere.py": {"fcntl", "filecmp", "os", "shutil", "threading", "time"},
+    "agent/store.py": {"fcntl", "os", "sqlite3", "time"},
     "interface/awake.py": {"os", "subprocess"},
     "interface/kept.py": {
         "robin.body.battery_log",
@@ -80,6 +81,7 @@ APART = {
     "interface/mapping.py",
     "interface/measure_link.py",
     "interface/record.py",
+    "agent/copies.py",
     "agent/desk.py",
     "agent/fetch_meaning.py",
     "agent/folder.py",
@@ -125,7 +127,8 @@ MAY = {  # which files may use one of those
     "interface/reins.py": {"write"},  # how he stands, to the adults' pages
     "interface/worst.py": {"open"},  # where a depth sensor says that it's open. No file
     "interface/lines.py": {"write_bytes"},  # the fixed lines, for their owner only
-    "agent/store.py": {"open"},  # to make the file for its owner only
+    "agent/elsewhere.py": {"open"},  # to see that a copy is on the disk
+    "agent/store.py": {"open"},  # to make the file for its owner only, and its lock
     "shared/config.py": {"open"},  # to read a key
     "shared/log.py": {"open", "write"},
 }
@@ -133,6 +136,7 @@ MAY = {  # which files may use one of those
 # for what the program says about itself before he starts, or after he has stopped.
 SYSTEM = {
     ("agent/claude.py", "os"): {"environ"},
+    ("agent/elsewhere.py", "os"): {"fsync"},
     ("agent/store.py", "os"): {"open", "close", "O_RDWR", "O_CREAT"},
     ("interface/awake.py", "os"): {"getpid"},
     ("interface/maps.py", "os"): {"fdopen", "replace"},

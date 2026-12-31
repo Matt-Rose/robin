@@ -1,6 +1,6 @@
 # 72 — A copy of his record somewhere else
 
-Status: queued
+Status: in progress
 Component: Agent
 Grade: opus
 Size: M
@@ -51,11 +51,17 @@ If the Mac is lost, stolen or broken, he can be put on another one with his memo
 
 ## Notes
 
-<!-- The executor records amendments here, and anything a later reader needs. -->
+- **Done by the planner itself,** 31 Dec 2026, while the Mac couldn't run the long check that orders 81 and 85 wait for. The owner has let it move to tier 1 when it sees fit (`decisions.md` 68).
+- **The folder's name is in `agent.toml`** as `copies`, and a file is called `robin-2026-12-31-0f3a9c21-0042.db`: the date, the record's own name, and the number of the night.
+- **A program can't tell whether macOS will ask for leave to use iCloud Drive.** It may, once for a program that's started by hand and once for the one that the Mac starts by itself, so the README has the owner turn it on at the Mac. If it was refused, that's a failure like any other, and the adults hear of it after 3 nights.
+- **Somebody who hadn't written it reviewed the first version,** and found ten faults, two of which could have lost every good copy: two programs at once, and another record in the same folder. A second look found five more in the mends, one of which could still have left no copy, and two more looks six, all in putting him back over a record that's still there. After those, a count of my own showed three rules that no test covered: they are now. All are mended, each with a test and a breakage, and two programs that copied at once for 20 s always left a whole one. `decisions.md` 70 has what changed.
+- **A place for pictures is in the record since order 36, and nothing fills it.** A copy empties it all the same.
 
 ## Outcome
 
-<!-- The executor: a short summary, pointing at where the numbers live. -->
+His record is copied each night to a folder outside the Mac, if one is chosen, and `agent-restore` puts him back as he was in one. How it works, and the steps for a new Mac, are in `agent/README.md`, "If the Mac is lost", and why in `decisions.md` 70. The tests are in `test_agent_elsewhere.py`. Each of 68 breakages was noticed by a test when it was tried by itself.
+
+**Still to do:** the restore from a real iCloud copy, with the owner's yes.
 
 ## Verdict
 

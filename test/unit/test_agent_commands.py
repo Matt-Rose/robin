@@ -20,9 +20,10 @@ from agent_sim import (
 )
 
 from robin.agent import folder as folder_command, forget as forget_command, read, store
+from robin.agent.elsewhere import NOT_OUT, OUT
 from robin.agent.prompts import STAND_IN
 from robin.agent.store import OVER, Store
-from robin.shared.config import CONFIG, BadConfig, load_config
+from robin.shared.config import CONFIG, BadConfig, Config, load_config
 
 # ---- reading it back ----
 
@@ -119,6 +120,40 @@ def test_agent_forget(
     assert "no conversation with that number" in ask(forget, "1")
     assert ask(read.main, "--notes") == "He remembers nothing yet.\n"
     assert "Nothing has been said yet." in ask(forget, "--stand-in")
+
+
+def test_whats_deleted_goes_from_the_copies_elsewhere(
+    tmp_path: Path, ask: Callable[..., str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    there, forget = tmp_path / "drive", forget_command.main
+    found = Config(STAND_IN, there, there, there)
+    monkeypatch.setattr(forget_command, "load_config", lambda: found)
+    monkeypatch.setattr(forget_command, "datetime", Later)
+    w = World(tmp_path)
+    w.claude.answers("Hello.")
+    w.claude.notes = [[fact("Nell likes jam."), fact("Bertram likes tea.")]]
+    w.talk("It's Bertram. Nell likes jam.")
+    w.close()
+    assert "There's no folder" in ask(forget, "--nightly")
+    there.mkdir()
+    assert "But not all" not in ask(forget, "--nightly")
+    assert len([*there.iterdir()]) == 1
+    assert OUT in ask(forget, "--person", "Nell", "--yes")
+    there.rename(tmp_path / "away")
+    assert NOT_OUT in ask(forget, "--note", "2")
+
+    def bad() -> Config:
+        raise BadConfig("agent.toml is missing")
+
+    monkeypatch.setattr(forget_command, "load_config", bad)
+    gone = ask(forget, "1")
+    assert "outside this Mac, they still have it: agent.toml is missing." in gone
+
+
+class Later:
+    @classmethod
+    def now(cls) -> datetime:
+        return START + OVER
 
 
 def test_all_about_somebody_is_shown_before_its_deleted(

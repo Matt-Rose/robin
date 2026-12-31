@@ -73,6 +73,7 @@ pixi run agent-sabotage           # breaks each of his mind's rules; a unit test
 | `aside.py` | Whatever he asks of Claude while nobody waits, and the money for it |
 | `who.py` | What a label is worth: is it an adult, is it fairly sure, and who was there? |
 | `nightly.py` | What's too old goes, and there's a backup |
+| `elsewhere.py`, `copies.py` | Copies outside this Mac. Making one by hand, and getting him back |
 | `passes.py` | Has he passed, as he is now? Until then no child tries him |
 | `claude.py`, `models.py` | The connection to Anthropic, and the models with their prices |
 | `prompts.py`, `words.py` | His instructions, put together. His answer, cut into sentences and looks |
@@ -1015,13 +1016,13 @@ pixi run agent-forget --nightly     # what's too old goes, and there's a backup
 - **No number is ever used again** for a conversation, a turn, a note, a request or a message, so the same command given twice can't delete something else.
 - **It can be done 15 minutes after the last word.** If he's awake just then, he may go on remembering it until that conversation ends.
 - **A conversation that's too old goes by itself,** the settings' `months_kept` after the last word. **Its notes stay** (order 53). **A conversation stays past that while an adult has something in it to read:** a flag for today or sooner, or something that no look could judge. So does one that he's been asked to forget something of, until an adult settles that (`agent-forget`). `agent-read` counts as reading it, for exactly what it has shown, and `--list` says which are "not read yet". A level 1 doesn't keep it, nor does what the check stopped.
-- **The nightly job** deletes what's too old and makes a backup beside the record, in `backups/`. Each goes after 14 days, so then a deletion is complete. `agent-forget` says the date. **For now it runs each time he's started, and with `--nightly`.** Order 40, which keeps him running, has to run it every night. If a part of it fails the others are still done, he starts all the same, and only the log says so, or `--nightly`.
+- **The nightly job** deletes what's too old and makes a backup beside the record, in `backups/`. Each goes after 14 days, so then a deletion is complete. `agent-forget` says the date. **It runs each night, each time he's started, and with `--nightly`.** If a part of it fails the others are still done, he starts all the same, and only the log says so, or `--nightly`.
   **With no new backup, what becomes of the old ones depends on why:**
   - *A full disk, or anything else that isn't damage:* they still go after 14 days, or what somebody deleted would stay in them for ever. If it goes on for that long, there are none.
   - *The record is damaged* (SQLite can't read it, or finds that it isn't whole, which is asked before each copy): the newest is kept, however old, and the others go on time. It may hold something that was deleted since. **The adults get a message on their phones,** once. If the record can't even hold that message, it can't hold what's said or an alert either. So he doesn't start, and `agent-type` says why. It's the same if the record can't be opened at all, and then no backup is touched.
-  - To mend it, stop him, move `robin.db` away, and copy the backup to its place, with that name. *Damage that only changes some letters inside a sentence can't be noticed.*
+  - To mend it, stop him and run `pixi run agent-restore --backup` with the backup's date, and then again with `--yes`. *Not by hand:* he'd go on under his old name with old numbers, and a copy outside this Mac from before would pass for the newest. *Damage that only changes some letters inside a sentence can't be noticed.*
 
-  **Putting a backup back brings back what was deleted since,** so delete it again then.
+  **Putting one of these backups back brings back what was deleted since,** so delete it again then: the command says if there's anything. The copies outside this Mac only do if that folder couldn't be reached since: below.
 - **What can't be reached from here:** Anthropic may keep what it was sent for up to 30 days, and Time Machine keeps its own copies of this folder, if it's on.
 
 **How good the day and his judgement are,** with the stand-in and invented talks, 28 Dec 2026 (`agent-judge --stand-in --day`, and `--confidences`, both with `--judge haiku`):
@@ -1063,6 +1064,55 @@ Every mistake is in `work-orders/53-the-day.md`, word for word.
 **Pictures have a place in the record and no way in yet.** He forgets each one with the conversation: "Taking a picture".
 
 **What it's still to grow into** is in `memory-plan.md`, agreed with the owner: pictures, and a copy of the record somewhere else. The day and the confidences (order 53), the searching (order 54) and the pages (order 55) are built.
+
+### If the Mac is lost
+
+A copy of his record goes to a folder outside this Mac each night, so that he can be put on another one with his memories (order 72, `decisions.md` 70). **It's off until somebody chooses the folder.**
+
+```bash
+pixi run agent-copy                     # makes a copy now, and lists those that there are
+pixi run agent-restore                  # says what it would do, and does nothing
+pixi run agent-restore --yes            # puts him back as he was in the newest copy
+pixi run agent-restore --date 2026-12-24 --yes    # or in that one
+pixi run agent-restore --from FOLDER    # from another folder than the one in agent.toml
+pixi run agent-restore --record 0f3a9c21    # if there are copies of more than one record, it says which
+pixi run agent-restore --backup 2026-12-24  # from the backups beside the record: "Memory", above
+```
+
+**To turn it on,** at the Mac, because it may ask whether this program may use iCloud Drive:
+
+1. In Finder, make a folder in iCloud Drive, "Robin" say. **Never share that folder:** the copies have no password, and all that anybody told him is in them. If there were one and it was lost, nobody could restore him, and that's what they're for (the owner, 29 Dec 2026).
+2. Put a line into `~/.config/robin/agent.toml`: `copies = "~/Library/Mobile Documents/com~apple~CloudDocs/Robin"`.
+3. Run `pixi run agent-copy`, and look on a phone whether the file has arrived. Nothing here can tell whether iCloud has sent it.
+4. If this Mac starts him by itself, look the next day whether there's a new one. That's another program to macOS, which may ask again. If it was refused: System Settings, Privacy & Security, Files & Folders.
+
+**How it works:**
+
+- **Only finished copies go there.** His record stays where it is: while it's in use it's more than one file, and iCloud would send each by itself.
+- **A copy counts only once it has been checked:** it's whole, it has as many rows as the record, and what arrived in the folder is the same. Until then it has another name. Two programs never make one at once.
+- **A file is called `robin-2026-12-31-0f3a9c21-0042.db`:** the date for people, and for the program the record that it's of and the number of the night. A clock may be wrong, so nothing goes by the date.
+- **It only ever deletes copies of its own record.** A new Mac's first copy may be of an empty one, and must cost none of the others.
+- **Kept: the last 7, and one from each of the 4 weeks before.** So a fault that nobody notices for a week can still be undone.
+- **What an adult deletes goes from the copies too, at once:** there's a new one, and all the older ones go. If the folder can't be reached, that's done with the next copy, and `agent-forget` and the page say so. A copy that was made into another folder with `agent-copy --to` isn't followed: delete it by hand. **iCloud keeps deleted files for up to 30 days,** in "Recently Deleted", and they can be emptied out of there by hand. What goes by itself, because it's old, stays in the copies for up to five weeks more.
+- **If it fails 3 nights running, the adults get a message.** `pixi run agent-copy` then says why. If the folder isn't there it's never made, because with iCloud off that would look as if it worked. If it doesn't answer for 10 s, he goes on without: macOS may be asking for leave on a screen that nobody looks at.
+- **Not in them:** keys, pictures, sounds, the numbers made from voices and faces, the map, and the private folder, which has its own repository.
+- **Getting him back never overwrites a record.** One that's there is moved into a folder beside it, `moved-aside-` and the time. It doesn't work while he runs, and nothing is moved until the copy is here, whole and up to date. **What's in that folder isn't followed either:** what an adult deletes later stays in there until they delete the folder. They're told so each time.
+- **After it, he makes copies under a new name,** so nothing overwrites those that were there, and you can still change your mind. They go one by one over the next five weeks, or all at once when an adult deletes something.
+- **Something that was deleted after the copy was made is in his record again.** The command says so before and after, and it has to be deleted again.
+
+**On a new Mac,** in this order:
+
+1. **If the old one may have been stolen,** first revoke its two API keys at platform.claude.com, make a new token at pushover.net, and remove that Mac from the Apple account.
+2. Install [pixi](https://pixi.sh) and Git, clone this repository and the private folder, and run `pixi install`, `pixi run agent-fetch` and `pixi run interface-fetch`.
+3. Make new keys and `agent.toml`: "Before the first time", at the top. For messages on the phones, the two Pushover files: `interface/README.md`.
+4. Turn on iCloud Drive, and wait until the folder and its files are there. Run `pixi run agent-restore --from ~/Library/Mobile\ Documents/com~apple~CloudDocs/Robin`, read what it says, and run it again with `--yes`. **Not before the files have come:** if the newest can't be read, it says so and does nothing.
+5. Try him: `pixi run agent-type --adult`. Ask him about something that he should remember.
+6. **His bodies** know the old Mac by `~/.config/robin/card`. If there's a copy of that folder and nobody can have stolen it, put it back. Otherwise each body needs a new card: `body/README.md`, "A fresh card". The wake word file, `hello_robin.onnx`, belongs there too.
+7. **The adults' pages** need their settings, and an invitation for each adult again: `interface/README.md`.
+8. **He has to learn again** whose voice and whose face is whose, the map of the house, and each camera's lens.
+9. Put the line for the copies into `agent.toml`, and run `pixi run agent-login --on`.
+
+**Copies of `~/.config/robin/card` and `hello_robin.onnx` aren't made by this.** Keep one somewhere safe, or there's more to do again.
 
 ## The adults can read everything
 

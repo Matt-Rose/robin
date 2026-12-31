@@ -3,6 +3,7 @@
     folder = "~/somewhere/private"
     key = "~/.config/robin/agent.key"
     testing_key = "~/.config/robin/testing.key"
+    copies = "~/somewhere/copies"       # only if there are to be any outside this Mac
 
 A key file holds one key and nothing else, and only its owner may read it. Nothing here
 ever shows a key, or says anything about one but which file is wrong.
@@ -17,6 +18,7 @@ from typing import Any
 
 CONFIG = Path("~/.config/robin/agent.toml")
 FIELDS = ("folder", "key", "testing_key")
+COPIES = "copies"  # and one that may be left out
 
 
 class BadConfig(Exception):
@@ -42,6 +44,7 @@ class Config:
     folder: Path
     key: Path
     testing_key: Path
+    copies: Path | None = None  # where his record is copied to each night
 
 
 def load_config(path: Path = CONFIG) -> Config:
@@ -57,13 +60,13 @@ def load_config(path: Path = CONFIG) -> Config:
         raise BadConfig(f"{path} can't be read") from None
     except tomllib.TOMLDecodeError as e:
         raise BadConfig(f"{path}, line {e.lineno}: this isn't TOML") from None
-    unknown = [name for name in data if name not in FIELDS]
+    unknown = [name for name in data if name not in (*FIELDS, COPIES)]
     if unknown:
         raise BadConfig(f"{path}: there's no such field as {unknown[0]}")
-    for name in FIELDS:
+    for name in (*FIELDS, *(data.keys() & {COPIES})):
         if not isinstance(data.get(name), str) or not data[name]:
             raise BadConfig(f"{path}: {name} must be a path in quotes")
-    return Config(*(Path(data[name]).expanduser() for name in FIELDS))
+    return Config(**{name: Path(x).expanduser() for name, x in data.items()})
 
 
 def load_key(path: Path) -> Key:

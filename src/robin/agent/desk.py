@@ -24,6 +24,7 @@ from datetime import date, datetime, timedelta
 from functools import partial
 from pathlib import Path
 
+from robin.agent.elsewhere import NOT_OUT, purge, still_aside
 from robin.agent.flags import TODAY, WHEN, Flag, Source, Subject
 from robin.agent.forget import SAID_STAYS, untaken_now
 from robin.agent.memory import LONGEST, morning
@@ -159,8 +160,9 @@ class RealDesk:
         faults: Callable[[], Sequence[Fault]] = tuple,  # his bodies'. Each may be Cant
         held: Callable[[], Sequence[Held]] = tuple,
         clock: Callable[[], float] = time.monotonic,
+        copies: Path | None = None,  # where they are outside this Mac
     ) -> None:
-        self._clock = clock
+        self._clock, self._copies = clock, copies
         self._place, self._private, self._now = record, private, now
         self._prompts, self._patience = prompts, patience
         self._program, self._places = program, places
@@ -299,7 +301,22 @@ class RealDesk:
             lost.append("Something in it was still marked for an adult to read.")
         if any(t.unsent for t in c.turns):
             lost.append("A message about it hadn't reached a phone yet, and won't now.")
-        return Deleted(last_backup_goes(now), " ".join([*lost, STILL]))
+        return self._gone(now, lost)
+
+    def _gone(self, now: datetime, also: Sequence[str]) -> Deleted:
+        """What's outside this Mac goes at once, if it can be reached."""
+        out: list[str] = []
+        if self._copies is not None:
+            try:
+                store = Store(self._place, as_it_is=self._patience)
+                try:
+                    out.append(purge(store, self._place, self._copies, now))
+                finally:
+                    store.close()
+            except sqlite3.Error:  # it's deleted all the same
+                out.append(NOT_OUT)
+        aside = [x for x in [still_aside(self._place)] if x]
+        return Deleted(last_backup_goes(now), " ".join([*also, *out, *aside, STILL]))
 
     def mark(self, by: str, turn: int, good: bool, why: str) -> None:
         why = why.encode(errors="replace").decode()  # a browser may send anything
@@ -323,7 +340,7 @@ class RealDesk:
         if not there:
             raise Cant("There's no note with that number.")
         also = [] if untaken is None else [untaken_now(untaken)]
-        return Deleted(last_backup_goes(now), " ".join([*also, SAID_STAYS, STILL]))
+        return self._gone(now, [*also, SAID_STAYS])
 
     # ---- his pages ----
 
