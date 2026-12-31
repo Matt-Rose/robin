@@ -33,7 +33,7 @@ The half of the program on the Mac that touches the world. It takes in what's sa
 | `lines.py` | The fixed lines, made beforehand |
 | `pushover.py`, `tell.py` | Messages to the adults' phones, and sending them by hand |
 | `faces.py`, `faces_models.py`, `enrol.py` | Whose face it is. The two models that find and measure one. Adding somebody, and removing them |
-| `pages/` | The adults' pages, a program of its own. `app.py` answers a browser, `accounts.py` and `passkeys.py` say who may come in, and `starting.py` starts them |
+| `pages/` | The adults' pages, a program of its own. `door.py` says who may come in, for every page at once, with `accounts.py` and `passkeys.py`. `signing.py`, `his_mind.py` and `driving.py` answer for the pages, `app.py` puts them together, and `starting.py` starts them |
 | `fetch.py` | Fetches the models that he hears and speaks with, once. `--faces` fetches only those that know a face |
 | `trials/` | Not part of him. `hear.py` scores his hearing, and `made_up.py` makes speech for it. `voices.py` tries his voices, with `phones.py` to listen. `faces.py` tries whether he knows a face, and `faces_far.py` from how far away |
 

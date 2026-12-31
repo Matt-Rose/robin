@@ -18,9 +18,11 @@ from starlette.routing import Route
 from starlette.types import ASGIApp
 
 from robin.between import Adult, Cant, Desk, Fault, Held, Kind, Setting
-from robin.interface.pages import app as the_app, starting
+from robin.interface.pages import his_mind, starting
 from robin.interface.pages.accounts import FRESH, Accounts
-from robin.interface.pages.app import MOST, PUBLIC, as_values, at_home, pages
+from robin.interface.pages.app import pages
+from robin.interface.pages.door import MOST, PUBLIC, at_home
+from robin.interface.pages.his_mind import as_values
 from robin.interface.pages.passkeys import Site
 from robin.shared.log import Log
 
@@ -759,7 +761,7 @@ def test_once_his_record_was_slow_to_refuse_nothing_more_is_asked_of_it(
     def asked() -> Any:
         raise AssertionError("it was asked all the same")
 
-    monkeypatch.setattr(the_app, "SLOW", 0)
+    monkeypatch.setattr(his_mind, "SLOW", 0)
     monkeypatch.setattr(world.house.desk, "to_forget", busy)
     for part in ("faults", "held", "waiting", "spending"):
         monkeypatch.setattr(world.house.desk, part, asked)

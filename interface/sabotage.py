@@ -28,7 +28,11 @@ VOICES = "interface/trials/voices.py"
 PHONES = "interface/trials/phones.py"
 ACCOUNTS = "interface/pages/accounts.py"
 KEYS = "interface/pages/passkeys.py"
-PAGES = "interface/pages/app.py"
+PAGES = "interface/pages/his_mind.py"
+DOOR = "interface/pages/door.py"
+SIGNING = "interface/pages/signing.py"
+DRIVING = "interface/pages/driving.py"
+WEB = "interface/pages/web.py"
 STARTING = "interface/pages/starting.py"
 FACES = "interface/faces.py"
 SEES = "interface/faces_models.py"
@@ -529,31 +533,31 @@ SABOTAGE: list[Rule] = [
     ),
     (
         "page: a stop waits for his record",
-        PAGES,
-        "        if path != STOP:\n            await sync()",
-        "        await sync()",
+        DOOR,
+        "        if path != STOP:\n            await self._sync()",
+        "        await self._sync()",
     ),
     (
         "page: it looks as if he had been stopped",
-        PAGES,
-        "by, done, now = _by(request), False, None",
-        "by, done, now = _by(request), True, None",
+        DRIVING,
+        "by, done, now = asker(request), False, None",
+        "by, done, now = asker(request), True, None",
     ),
     (
         "page: a stop is cleared though nobody looked",
-        PAGES,
+        DRIVING,
         'if form.get("looked") != ["yes"]:',
         "if False:",
     ),
     (
         "page: nobody hears that it wasn't written down",
-        PAGES,
+        DRIVING,
         "            unwritten.append(",
         "            str(",
     ),
     (
         "page: a plan without a recent sign-in",
-        PAGES,
+        DRIVING,
         "fresh(request)\n        f = await planned(floor)\n        return Response(",
         "f = await planned(floor)\n        return Response(",
     ),
@@ -1358,55 +1362,60 @@ SABOTAGE: list[Rule] = [
     ("a stranger may be one of them", PHOTOS, "if big and all(", "if big or all("),
     ("somebody else is in it", PHOTOS, "(not alone or len(humans) == 1)", "True"),
     # the adults' pages: who gets in
-    ("anybody can read the pages", PAGES, "is not None or path in PUBLIC", "or True"),
+    ("anybody can read the pages", DOOR, "is not None or path in PUBLIC", "or True"),
     (
         "somebody outside gets in",
-        PAGES,
+        DOOR,
         'if not at_home(request.client.host if request.client else ""):',
         "if False:",
     ),
     (
         "another site can press a button",
-        PAGES,
-        'if request.headers.get("origin") != site.origin:',
+        DOOR,
+        'if request.headers.get("origin") != web.site.origin:',
         "if False:",
     ),
     (
         "another name for this Mac works",
-        PAGES,
-        'if request.headers.get("host") != site.host:',
+        DOOR,
+        'if request.headers.get("host") != web.site.host:',
         "if False:",
     ),
-    ("any amount can be sent", PAGES, "or int(size) > MOST", ""),
+    ("any amount can be sent", DOOR, "or int(size) > MOST", ""),
     (
         "it leads to another site",
-        PAGES,
+        WEB,
         "return text if re.fullmatch(",
         "return text if re.match(",
     ),
-    ("an old sign-in will do", PAGES, "    if not session.fresh:", "    if False:"),
+    ("an old sign-in will do", DOOR, "    if not session.fresh:", "    if False:"),
     (
         "a script can read the cookie",
-        PAGES,
+        SIGNING,
         'httponly=True,\n            samesite="strict",\n        )\n        return',
         'httponly=False,\n            samesite="strict",\n        )\n        return',
     ),
     (
         "another page is open",
-        PAGES,
+        DOOR,
         '("sign-in", "welcome")',
         '("sign-in", "welcome", "me")',
     ),
     (
         "anybody can add a passkey",
-        PAGES,
+        SIGNING,
         "if isinstance(secret, str) else None\n    if person is None:",
         'if secret == "" else accounts.person("marigold")\n    if person is None:',
     ),
-    ("an invitation works twice", PAGES, "            a.accepted(person)\n", ""),
-    ("words become part of the page", PAGES, "autoescape=True", "autoescape=False"),
-    ("a browser keeps the pages", PAGES, '"no-store"', '"max-age=600"'),
-    ("an old adult stays in", PAGES, "await who(lambda a: a.sync(adults))", "pass"),
+    ("an invitation works twice", SIGNING, "            a.accepted(person)\n", ""),
+    ("words become part of the page", WEB, "autoescape=True", "autoescape=False"),
+    ("a browser keeps the pages", DOOR, '"no-store"', '"max-age=600"'),
+    (
+        "an old adult stays in",
+        DOOR,
+        "await self._web.who(lambda a: a.sync(adults))",
+        "pass",
+    ),
     (
         "an untouched setting is changed",
         PAGES,
@@ -1471,7 +1480,7 @@ SABOTAGE: list[Rule] = [
         "a child can say it was read",
         PAGES,
         'fresh(request, f"/talk/{number}"), await',
-        "_by(request), await",
+        "asker(request), await",
     ),
     (
         "a part of the first page is missing and it doesn't say so",
@@ -1491,12 +1500,7 @@ SABOTAGE: list[Rule] = [
         "if monotonic() - began >= SLOW:",
         "if False:",
     ),
-    (
-        "nobody hears that the adults aren't known",
-        PAGES,
-        "unsure[0] = str(e)",
-        "pass",
-    ),
+    ("nobody hears that the adults aren't known", DOOR, "self.unsure = str(e)", "pass"),
     (
         "a recording for the card may wake him",
         RECORD,
@@ -1596,8 +1600,8 @@ SABOTAGE: list[Rule] = [
     (
         "a phone left on the table can put a page right",
         PAGES,
-        "        by, form = fresh(request), await _form(request)\n        words",
-        "        by, form = _by(request), await _form(request)\n        words",
+        "        by, form = fresh(request), await form_of(request)\n        words",
+        "        by, form = asker(request), await form_of(request)\n        words",
     ),
     (
         "the wrong line stays",
@@ -2425,7 +2429,7 @@ SABOTAGE: list[Rule] = [
         "a child can settle a request",
         PAGES,
         'by = fresh(request, "/")',
-        "by = _by(request)",
+        "by = asker(request)",
     ),
     (
         "a challenge is for anything",
