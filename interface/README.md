@@ -477,7 +477,8 @@ pixi run interface-link --measure   # measures until Ctrl-C. He does nothing els
 | | |
 |---|---|
 | `legs.py` | A trip, from `go` to its end. All that his mind may ask, `Legs` in `between.py` |
-| `worst.py` | What may stand in his way that his lidar can't see: a low table, a bed on legs, a chair |
+| `furniture.py` | Which legs the lidar sees, and which of them belong together: a table, a bed or a chair |
+| `worst.py` | What may stand in his way that his lidar can't see, going by those legs |
 | `search.py` | What his mind is told while he sees no way |
 | `sides.py` | Whether there's room beside him and behind for what he's about to do |
 | `navigator.py`, `interface/way/` | ROS 2, which finds the way, in processes of its own |

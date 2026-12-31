@@ -470,3 +470,8 @@ def _seen(scan: Scan) -> tuple[Numbers, Numbers]:
     bearing = np.arange(len(far)) * math.tau / len(far) - math.pi
     met = np.isfinite(far)
     return far[met], bearing[met]
+
+
+def beam_at(angle: float, n: int) -> float:
+    """Which of a turn's `n` readings looks that way, as he stands."""
+    return (math.remainder(angle, math.tau) + math.pi) / math.tau * n

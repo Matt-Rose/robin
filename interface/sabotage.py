@@ -29,6 +29,7 @@ PHONES = "interface/trials/phones.py"
 ACCOUNTS = "interface/pages/accounts.py"
 KEYS = "interface/pages/passkeys.py"
 PAGES = "interface/pages/his_mind.py"
+FURNITURE = "interface/furniture.py"
 DOOR = "interface/pages/door.py"
 SIGNING = "interface/pages/signing.py"
 DRIVING = "interface/pages/driving.py"
@@ -1633,21 +1634,21 @@ SABOTAGE: list[Rule] = [
     ),
     (
         "worst: a leg out of sight for a moment is a new one",
-        WORST,
+        FURNITURE,
         "BACK_AGAIN = 60.0",
         "BACK_AGAIN = 0.0",
     ),
     (
         "worst: a table's edge stays when its legs have gone",
         WORST,
-        "if not any(self._stands(*at) for at in k.legs):",
+        "if not any(self._furniture.stands(*at) for at in k.legs):",
         "if False:",
     ),
     (
         "worst: it goes when one of them is out of sight",
         WORST,
-        "if not any(self._stands(*at) for at in k.legs):",
-        "if not all(self._stands(*at) for at in k.legs):",
+        "if not any(self._furniture.stands(*at) for at in k.legs):",
+        "if not all(self._furniture.stands(*at) for at in k.legs):",
     ),
     (
         "worst: it goes on the trip on which he saw it",
@@ -1695,19 +1696,19 @@ SABOTAGE: list[Rule] = [
     ),
     (
         "worst: a doorway is doubted",
-        WORST,
+        FURNITURE,
         "        return abs(across) / long < LINE",
         "        return False",
     ),
     (
         "worst: two legs with a wall between them are a table",
-        WORST,
+        FURNITURE,
         "                if not self._wall(a, b, far):\n",
         "                if True:\n",
     ),
     (
         "worst: the end of a wall is a leg",
-        WORST,
+        FURNITURE,
         " if not self._plan.solid(x, y)]",
         "]",
     ),
@@ -1717,8 +1718,13 @@ SABOTAGE: list[Rule] = [
         "            if under(p, x, y):\n",
         "            if False:\n",
     ),
-    ("worst: a table that has gone leaves its legs", WORST, "if g.gone < STEADY]", "]"),
-    ("worst: a missing reading hides a leg", WORST, "HOLES = 3", "HOLES = 1"),
+    (
+        "worst: a table that has gone leaves its legs",
+        FURNITURE,
+        "if g.gone < STEADY]",
+        "]",
+    ),
+    ("worst: a missing reading hides a leg", FURNITURE, "HOLES = 3", "HOLES = 1"),
     (
         "worst: the finder isn't told",
         LEGS,
@@ -2092,79 +2098,79 @@ SABOTAGE: list[Rule] = [
     ),
     (
         "worst: he goes to look between the legs of a chair",
-        WORST,
+        FURNITURE,
         "for far in (SEAT, LEGS))",
         "for far in (SEAT, (SEAT[0], LEGS[1])))",
     ),
     (
         "worst: a leg close to a wall isn't one",
-        WORST,
+        FURNITURE,
         "        for x, y, wall in [*found, *at_walls]:",
         "        for x, y, wall in found:",
     ),
     (
         "worst: a leg at a wall has no table",
-        WORST,
+        FURNITURE,
         "                if not apart[0] < far <= apart[1]:",
         "                if not apart[0] < far <= apart[1] or a.wall != b.wall:",
     ),
     (
         "worst: a box is a wall",
-        WORST,
+        FURNITURE,
         "wall if self._mapped(x, y, wall) else None",
         "wall",
     ),
     (
         "worst: a leg that has long gone is a wall on the map",
-        WORST,
+        FURNITURE,
         "            self._plan.solid(a.x + (b.x",
         "            self._plan.drawn(a.x + (b.x",
     ),
     (
         "worst: a leg between a far thing and a near one is the end of a wall",
-        WORST,
+        FURNITURE,
         "        if not seen[k][1] < one[1] < two[1]:\n",
         "        if False:\n",
     ),
     (
         "worst: a bed without legs at its head ends at its foot",
-        WORST,
+        FURNITURE,
         "[*self._to_walls(p), *self._to_fourth(scan, p)]",
         "self._to_fourth(scan, p)",
     ),
     (
         "worst: every table near a wall is a bed",
-        WORST,
+        FURNITURE,
         "t < w - FREE for e, w in zip",
         "t < 0 for e, w in zip",
     ),
     (
         "worst: the far side of a table is the foot of a bed",
-        WORST,
+        FURNITURE,
         "                if all(min(e, default=LONG) < LONG for e in behind):\n",
         "                if False:\n",
     ),
     (
         "worst: a corner that's hidden isn't one",
-        WORST,
+        FURNITURE,
         "[*self._to_walls(p), *self._to_fourth(scan, p)]",
         "self._to_walls(p)",
     ),
     (
         "worst: a corner is there though he has seen past it",
-        WORST,
+        FURNITURE,
         "                    self._clear.append(d)\n                    continue\n",
         "                    pass\n",
     ),
     (
         "worst: what was clear once is clear for good",
         WORST,
-        "        self._clear = []\n        for k",
-        "        for k",
+        "        self._furniture.begin()\n",
+        "",
     ),
     (
         "worst: he stands in the middle of a table",
-        WORST,
+        FURNITURE,
         "        0 < x * side[0] + y * side[1] <",
         "        9 < x * side[0] + y * side[1] <",
     ),
@@ -2213,7 +2219,7 @@ SABOTAGE: list[Rule] = [
     (
         "worst: one moment in a table's edge is enough",
         WORST,
-        "if scan.at - since > INTO[1]",
+        "if p.at - since > INTO[1]",
         "if scan.at - since >= 0",
     ),
     (

@@ -31,3 +31,4 @@ person why it does what it does.
 - **1 is done.** `door.py` says who may come in, `signing.py`, `his_mind.py` and `driving.py` answer for the pages, `web.py` is what they share, and `app.py` puts them together.
 - **4 is done.** `senses.py` read well, but for two jobs on the side: opening the files beside his record (`kept.py`) and waiting for a still (`asked.py`).
 - **6:** lines that still spoke of order 40 as to come say now what the code does.
+- **2 is done.** `furniture.py` says which legs belong together, and `worst.py` what follows from that. Before and after, he drove 48 random rooms the same way, to the metre.

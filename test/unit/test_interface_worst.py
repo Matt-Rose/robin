@@ -9,11 +9,11 @@ import pytest
 
 from robin.body.shape import BUMPER, HALF_WIDTH, OUTLINE
 from robin.body.wire import InFront
+from robin.interface.furniture import BACK_AGAIN, STEADY
 from robin.interface.sides import Sides
 from robin.interface.way import BEAMS, Place, Plan, Scan, eye
 from robin.interface.worst import (
     BACK,
-    BACK_AGAIN,
     BRIM,
     CELL,
     INTO,
@@ -25,7 +25,6 @@ from robin.interface.worst import (
     REFUSED,
     SEEN,
     STARES,
-    STEADY,
     STEPS,
     TURNING,
     Worst,
