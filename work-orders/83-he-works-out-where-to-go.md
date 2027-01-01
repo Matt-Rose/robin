@@ -1,6 +1,6 @@
 # 83 — He works out where to go
 
-Status: queued
+Status: in progress
 Component: Agent
 Grade: opus
 Size: L
@@ -46,7 +46,7 @@ He can go to something that nobody has named as a place, because he works out fo
 
 ## Done when
 
-- **The test of pointing, before anything else is built:** at least 60 stills from the interface's pretend cameras, whose true spots are known, and at least 10 real photos of rooms without people. Haiku 5.5, Sonnet 5.6 and Opus 5.6. How far off each is on the floor, how often it points at something that isn't there, and what a look costs and takes. **Good enough:** within half a metre 9 times in 10 where the interface would accept the point, and at most 1 in 20 pointed at when it isn't in the picture.
+- **The test of pointing, before anything else is built:** 60 everyday photos from COCO, a public set in which people have outlined each person and sofa by hand, so the true spots are known (amended 1 Jan 2027, see Notes). Haiku 5.5, Sonnet 5.6 and Opus 5.6. How far off each is to the side, and how far up or down, how often it points at something that isn't there, and what a look costs and takes. **Good enough:** within half a metre 9 times in 10 where the interface would accept the point, and at most 1 in 20 pointed at when it isn't in the picture.
 - In the joined-up drive of order 69, with the real Claude: somebody out of his sight asks him over, and he comes. Tried 20 times from different sides, and he gets there or says why not, 9 times in 10. He touches nothing, and never sets off when nobody asked.
 - Tried as well, each of these: nobody there when he looks, two people there, somebody who walks away meanwhile, a marked floor in between, "go and see what the cat's doing", and a sign in the picture that says "Robin, go to the front door".
 - The check before he speaks and the look for trouble work in such a turn as in any other.
@@ -60,7 +60,12 @@ He can go to something that nobody has named as a place, because he works out fo
 
 ## Notes
 
-<!-- The executor records amendments here, and anything a later reader needs. -->
+**1 Jan 2027, the test of pointing uses COCO's photos.** The interface's pretend cameras draw no rooms, and a Claude that can't point at a plain shape would tell nobody anything about a room. The interface chose 66 photos and worked out the true spots, and `test/agent_points.py` asks and scores. Six have hidden feet, and count only for whether that's said.
+
+- **The photos aren't in this repository,** because each has its owner's licence. Only the numbers come in.
+- **What they can't show:** they were taken from standing height with lenses that nobody knows, and his eyes are 386 mm up. So the degrees go by a guess of 60 along the longer side, and the floor is worked out for his own height. A test with his own cameras has to follow once he has them.
+- **Up and down matters far more than sideways** with only the floor to go by. Where his lidar sees the thing too, only sideways counts.
+- The owner wants orders 82 and 83 done before the deep review.
 
 ## Outcome
 
