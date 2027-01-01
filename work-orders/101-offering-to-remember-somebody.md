@@ -52,6 +52,12 @@ He offers at the second meeting, asks for a yes, has the interface give the less
 
 ## Notes
 
+**From Senses, 1 Jan 2027, with their half on main** (`2b2c0e5`):
+- `pages(...)` takes `visitors=`, which makes a `Visitors` in a thread of its own. Until `starting.main` and `joined.py` pass one, that page doesn't exist.
+- `Listed.by` is the adult's name and not their id, because the page shows it.
+- `say_yes` and `forget_visitor` come only after a recent sign-in. `forget_visitor` goes first, and if it raises `Cant` no file is deleted.
+- **Call `learn_no_more` whenever somebody may be in trouble, whether or not the mind began a lesson.** An adult may have begun their own on the page, and he'd go back to "Say each of these after me". That lesson gives no `LessonOver`.
+
 ## Outcome
 
 <!-- A short summary, pointing at where the numbers live. -->

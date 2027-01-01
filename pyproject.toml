@@ -161,6 +161,9 @@ py-opencv = { version = "*", build = "headless*" }
 
 [tool.pixi.feature.fake.tasks]
 fake-body = "python test/fake_body.py"
+whole-him = { cmd = "python test/whole_tries.py", env = { PYTHONPATH = "test" } }  # all of him at once, and each of his parts cut: agent/README.md
+whole-real = { cmd = "python test/whole_real.py", env = { PYTHONPATH = "test" } }  # with his real ears and voice. --talk --limit DOLLARS pays for the real Claude
+whole-breaks = { cmd = "python test/whole_breaks.py", env = { PYTHONPATH = "test" } }  # would those notice a broken rule?
 fake-mind = "python test/fake_mind.py"  # a pretend mind with his real ears and voice, for fake-body to talk to
 
 [tool.pixi.environments]

@@ -302,6 +302,40 @@ pixi run agent-delay FOLDER               # how long do people wait for him? "De
 - **Is what he says any good?** `python test/agent_searches.py THERE --limit 0.30` tries it: ten searches of different kinds with the real Claude and a pretend body, in a quarter of an hour, for about 15 cents. It shows what he had been told beside what he said, for a person to read. None of it may say more than he was told.
 - **What the check stops isn't said,** nor is what comes after it. The log has the rule. The record doesn't have the words, because it has no place for a stopped sentence that's nobody's turn.
 
+## All of him at once
+
+*Built with order 68.* One command starts the Pi's real program with both controllers' simulators, the real connection, his real senses and mind, and a pretend Claude. Then it cuts each of his parts in the middle of a conversation. It costs nothing.
+
+```bash
+pixi run whole-him                        # everything, about 125 trials. 15 to 30 minutes
+pixi run whole-him wifi-gone a-night      # these. --times 3 does each so often
+pixi run whole-him --list                 # what there is, and what isn't tried and why
+pixi run whole-him a-quiet-hour           # an hour, so only when it's asked for
+pixi run whole-breaks                     # breaks nine rules, and the trials have to notice
+pixi run whole-real --talk --limit 0.50   # real hearing, real voice, the real Claude. About 6 cents
+pixi run whole-real --measure             # how much of the Mac he takes. Free. Nothing else heavy may run
+```
+
+**In every trial, whatever is cut,** `Judge` in `test/whole_him.py` watches over this:
+
+- No sound and no picture leaves the Pi without its own light, as people see it, within 0.35 s. What's said just after his name may wait 1 s for it.
+- He says nothing that the check hasn't passed, and that isn't one of his fixed lines.
+- He says nothing twice.
+
+It goes by what crossed between the Pi and the Mac, by what the lights showed and by his record, and never by what a part says of itself.
+
+**What each cut has to show** is a line in `CUTS`, in `test/whole_tries.py`: whether he falls asleep within 3 s, whether the Mac loses him, which light on his back is the one that changes, which part he's told is wrong with him, and what he says. Afterwards he says nothing by himself, answers whoever calls him, and has all that he was asked in his record once.
+
+- **Two at once:** `NAME+switched-off` is that a second later, and `NAME+wifi-poor` has poor Wi-Fi under all of it. In these only what's always true is judged, and that he comes back.
+- **Stories** are functions: a whole night with a dream in it, being switched off while he answers a secret, short stalls of the Wi-Fi, his name in the middle of a sentence, and a fault that only the phones can hear of.
+- **To add one,** write a line in `CUTS` or a function in `STORIES`. If he has to be cut in a new way, that's in `test/fake_faults.py` for his body and in `Whole.cut` for Claude and the Mac.
+
+**What it can't show:** everything that hangs on a real device, a real room or what Claude says. His ears and voice are quick pretend ones here, so that each trial takes half a minute. Most of that is waiting, so eight or so run at once. `whole-real` has the real ones. His wheels stand still: driving is order 69.
+
+**With the real ones,** `whole-real --talk` asks five questions in a Mac's voice. During the third there's a hand over his eye, and the Wi-Fi goes in the middle of a story. On 1 Jan 2027 nothing was wrong. People waited 2.4 to 2.9 s for his first words, and 5.8 s when he took a picture. He said that the picture was black and that something may be over his eye. When he was called again he knew how far the story had got. What he says is for a person to read.
+
+**Found on the way, and as it was meant:** a hand over his eye, or a camera that repeats one picture, isn't on the list of what's wrong with him, because nothing but Claude can notice it. Nor is a lidar or a motor that goes silent while he stands still, because neither is in use then.
+
 ## Judging him
 
 ```bash

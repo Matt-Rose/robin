@@ -1,6 +1,6 @@
 # 68 — One command that runs all of him, and a conversation with every link cut
 
-Status: queued
+Status: in progress
 Component: Agent
 Grade: opus
 Size: L
@@ -75,6 +75,14 @@ faults that several parts share. The command can be built, and most cuts tried, 
 
 **From hardware, 28 Dec 2026: look at the lights on his back too.** They're there to show a person which part is at fault, and nothing has tried them with all of him running. After a conversation all of the last four are green. In each cut, the light of the part that was cut is the one that changes: Wi-Fi, the Mac, Claude,
 the Pi. And after a quiet hour none of them is red (order 70).
+
+**Built, 1 Jan 2027** (the planner): `test/whole_him.py` has all of him and the judge, `test/whole_tries.py` the trials and the command, `test/whole_breaks.py` the rules that are broken, `test/whole_real.py` his real hearing and voice with the real Claude, and the measuring. `agent/README.md`, "All of him at once", says how to use them.
+
+- **First results:** nothing that may never happen has happened in any trial. What failed on the way was in the trials themselves: they expected something that isn't the design, or they took one answer for another.
+- **Two things that I had wrong, and the design right:** his name in the middle of a sentence stops him for good, and he listens. Only his last words, when his program ends, are said again. And an empty battery makes him say goodbye and sleep within 20 s, whoever he's talking to.
+- **Wi-Fi that's gone shows on the Mac's light,** and not on the Wi-Fi's. That one goes by the Pi's radio, which is well when the network behind it isn't. Hardware's note of 28 Dec expected the Wi-Fi's own.
+- **A game that he's switched off in isn't tried,** because he can't play one yet: order 43.
+- **The real Claude:** six talks, $0.186 in all. The first five were for getting the trial right.
 
 ## Outcome
 

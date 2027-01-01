@@ -105,6 +105,7 @@ pixi run head-firmware  # builds the head's own program
 pixi run emulate-head   # runs that on an emulated board. --sabotage breaks its wiring, to test the checks
 pixi run body-sabotage  # breaks each rule of the Pi's side; a unit test must notice
 pixi run judge-wake FOLDER --model FILE  # is the wake word good enough? FOLDER is private
+pixi run whole-him NAME # all of him at once, and each part cut. Without a name: everything, 15 to 30 minutes. --list
 pixi run fake-mind DIR # a pretend mind with his real ears and voice, for fake-body to talk to
 pixi run fake-body  # talk to him, on a Mac. fake-body-pretend needs no microphone or camera
 pixi run drive-by-hand # drives him from the Mac's keyboard. With `fake-body --wheels` it needs no robot
