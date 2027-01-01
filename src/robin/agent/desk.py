@@ -191,7 +191,7 @@ class RealDesk:
         try:
             store = Store(self._place, as_it_is=max(left, 0))
             try:
-                with store.at_once(changing):
+                with store.all_or_none(changing):
                     yield store
             finally:
                 store.close()

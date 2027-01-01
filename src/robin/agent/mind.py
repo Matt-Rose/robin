@@ -50,7 +50,7 @@ from robin.agent.guests import Asked, HisVisitors, NotTold
 from robin.agent.hush import HisSilence, Order, is_goodbye
 from robin.agent.may_have import Seen
 from robin.agent.meaning import Meaning
-from robin.agent.memory import LIMITS, TOOLS, Looked, Memory, morning
+from robin.agent.memory import LIMITS, TOOLS, LookedUp, Memory, morning
 from robin.agent.models import DREAM, MIND, Model, Usage, cost, worst
 from robin.agent.night import Dream, Prompts as Dreams
 from robin.agent.noting import Noting
@@ -280,7 +280,7 @@ class Before:
     tokens: int
     past: Past
     spoke_before: Sequence[Spoke]
-    looked: Looked
+    looked_up: LookedUp
     met: Met
     met_before: Met
     before: tuple[int, int, int]
@@ -372,7 +372,7 @@ class Mind:
             now=now,
             recent=CARRY_ON,
             here=self._here,
-            judge=self._looks,
+            judge=self._second_look,
             flag=self._flag,
             once_sure=self._once_sure,
         )
@@ -397,7 +397,7 @@ class Mind:
         # The same conversation, for the check. None: an exchange that was left out.
         self._past: list[Exchange | None] = []
         self._spoke_before: list[Spoke] = []  # and who said each thing, left out or not
-        self._looked = Looked()  # what he has looked up in it
+        self._looked_up = LookedUp()  # what he has looked up in it
         self._met = Met()  # and whose pages he has had
         grown_ups = [p.name for p in home.people if p.adult]
         self._began = now()  # the last conversation
@@ -513,7 +513,7 @@ class Mind:
             first = self._first = self._starts(self._conversation)
             self._sent, self._last = [] if first is None else [dict(first)], None
             self._tokens = 0 if first == self._warmed else _tokens(first)
-            self._past, self._looked, self._spoke_before = [], Looked(), []
+            self._past, self._looked_up, self._spoke_before = [], LookedUp(), []
             self._met = Met()
             self._bedtime.begins()
             self._visitors.another()
@@ -672,7 +672,7 @@ class Mind:
         self._store.ended(turn, Ended.INTERRUPTED.value, None, 0.0)
 
     def _as_it_is(self, turn: Turn) -> Before:
-        looked = self._looked
+        looked = self._looked_up
         return Before(
             turn,
             [*self._sent],
@@ -704,7 +704,7 @@ class Mind:
             task.cancel()
         self._sent, self._tokens = [*was.sent], was.tokens
         self._past, self._spoke_before = [*was.past], [*was.spoke_before]
-        self._looked, self._met = was.looked, was.met
+        self._looked_up, self._met = was.looked_up, was.met
         self._met_before, self._before = was.met_before, was.before
         self._worry.goes_back()
         self._last, self._new = was.last, was.new
@@ -756,7 +756,7 @@ class Mind:
         while he's surely alone with them. When he may not be, he loses it, and all that
         was said since he looked it up. Only the end of what Claude was sent goes, so
         what's left is just as Claude had it before."""
-        looked = self._looked
+        looked = self._looked_up
         if looked.only_for is None:
             self._before = len(self._sent), self._tokens, turn.number
             self._met_before = _copy(self._met)
@@ -1002,7 +1002,7 @@ class Mind:
             turn.used[call.name] += 1
             all_of_it = {"wrong": turn.faults} if turn.faults else NOTHING
             return _gives(call, json.dumps(all_of_it, ensure_ascii=False))
-        return await self._looks_at(turn, call)
+        return await self._takes_picture(turn, call)
 
     def _go(self, turn: Turn, call: Call) -> Mapping[str, Any]:
         turn.used[call.name] += 1
@@ -1033,7 +1033,7 @@ class Mind:
         its = Asked(turn.number, turn.heard, turn.who, turn.voice)
         return _gives(call, self._visitors.begin(name, its))
 
-    async def _looks(self, turn: int, words: str) -> Look:
+    async def _second_look(self, turn: int, words: str) -> Look:
         """Whether somebody may be in trouble. If that isn't a plain no, any lesson is
         over, or he'd go back to it: an adult's on their own page too."""
         self._looking += 1
@@ -1058,7 +1058,7 @@ class Mind:
         """In a lesson they say his sentences after him. May this be left at that? It's
         looked at first, and it's only left if nobody can be in trouble. Otherwise it's
         somebody who speaks to him, and the lesson is over."""
-        return (await self._looks(NO_TURN, said.words.strip())).seen is Seen.NO
+        return (await self._second_look(NO_TURN, said.words.strip())).seen is Seen.NO
 
     def lesson_over(self, lesson: LessonOver) -> None:
         """He says so himself, unless somebody is waiting for an answer. Then that has
@@ -1071,7 +1071,7 @@ class Mind:
 
     # ---- what he sees, and what's wrong with him ----
 
-    async def _looks_at(self, turn: Turn, call: Call) -> Mapping[str, Any]:
+    async def _takes_picture(self, turn: Turn, call: Call) -> Mapping[str, Any]:
         turn.used[call.name] += 1
         most, held = BODY_LIMITS[call.name], 0.0
 
@@ -1378,14 +1378,14 @@ class Mind:
         def about(number: int, name: str) -> str:
             return self._pages.about(turn.fetched, number, name)
 
-        used, looked = turn.used, self._looked
+        used, looked = turn.used, self._looked_up
         return self._memory.use(call, turn.number, used, looked, alone, about)
 
     def _known_to_him(self, turn: Turn) -> Found:
         """For the check: what he has looked up in confidence, all of it, and who may be
         asking. That too if somebody else may have said something before, because it may
         have been in confidence."""
-        found = self._looked.found
+        found = self._looked_up.found
         if not found and turn.all_theirs:
             return {}
         who = for_the_check(turn.who, turn.there)

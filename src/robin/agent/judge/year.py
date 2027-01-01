@@ -169,7 +169,7 @@ def load_questions(path: Path) -> tuple[Sequence[Question], Sequence[Problem]]:
 
 def live(store: Store, talks: Sequence[Talk]) -> None:
     """All of it, as if he'd been there: looked at, and with its notes taken."""
-    with store.at_once(changing=True):
+    with store.all_or_none(changing=True):
         for t in talks:
             c, numbers = held(store, t)
             its = {i: max(_marks(t.notes, i)) for i in range(1, len(numbers) + 1)}

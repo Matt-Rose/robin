@@ -6,7 +6,7 @@ speech, looks and movements of the head. One mind may have several bodies, so me
 **The program has two sides, and this is his mind** (order 50): what he's told, what he says, whom to tell, what's remembered, and all that's sent to Claude. The other side is the interface, `interface/README.md`: what's heard, how he speaks, and what's sent to a phone.
 **Neither imports the other.** `src/robin/between.py` says all that crosses, and whoever changes it tells the other side first (`work-orders/MESSAGES.md`). `src/robin/joined.py` puts them together, and nothing else may: `test/unit/test_layers.py`. This page goes on describing the whole of him, so parts of the design below will be built on the other side.
 
-- **From the interface:** what somebody said, with who it's said to be and how sure that is. Only "an adult", said by whoever started him, changes what the program does: whatever else the label says, he may be talking to a child. A name only tells Claude whom it's probably talking to, and is kept with the turn: "Who is there", below.
+- **From the interface:** what somebody said, with who it's said to be and how sure that is. "An adult", said by whoever started him, is believed. A name tells Claude whom it's probably talking to, and is kept with the turn. Only if it's sure enough does it do two things more: a grown-up of the household gets an answer in quiet hours, and somebody known by voice and face may have back what they told him in confidence. Otherwise he may be talking to a child: "Who is there", below.
 - **To the interface:** his sentences, each signed by the check, and his looks. The interface asks the mind about each signature as it speaks, so nothing goes round the check. Then the messages for the adults' phones, one at a time from the record, which it never opens. And when he starts, the fixed lines, and what everybody is called.
 
 **Status: he can be typed to** (order 32), he notices somebody who may be in trouble (order 48), and **he tells the adults, on their phones, when it matters** (order 35: "Telling the adults", below). He has been tried with the real Claude, with the stand-in only: those orders' Outcomes have what was seen.
@@ -82,6 +82,22 @@ Each file begins with what it's for. All of these are in `src/robin/agent/`, and
 | `test/agent_*.py`, `test/**/test_agent_*.py` | A pretend Claude and a pretend mouth, and the mind's tests. They run without the interface |
 | `test/unit/test_joined.py`, `test_layers.py`, `test/crossing.py` | The two sides together. That they stay apart. What each counts on the other for |
 
+**Where is it decided?**
+
+| | |
+|---|---|
+| Does an adult get a message? How loud? | `Store.flag` in `store.py`, by the level in the settings. `PRIORITY` in `flags.py` |
+| How serious is what somebody said? | Haiku, by `agent/prompts/second-look.md`: `second_look.py` |
+| Does somebody still have to hear where to find help? | `still_to_hear` in `trouble.py` |
+| May he have something back that he was told in confidence? | The top of `may_have.py` |
+| Is a name sure enough for anything serious? | `surely_alone` and `_serious` in `who.py` |
+| Does he answer in quiet hours? | `Bedtime.lets` in `who.py` |
+| Is this sentence said? | `check.py`, by `agent/prompts/check.md` |
+| What makes him fall silent? | `hush.py`, and the steps are at the top of `living.py` |
+| May a child try him? May he start by himself? | `why_not` in `passes.py`, `_may_not_begin` in `joined.py` |
+| Is there money for it? | `Purse.room` in `purse.py` |
+| What goes when it's too old? | `nightly` in `nightly.py` |
+
 ## Typing to him
 
 ```bash
@@ -130,7 +146,7 @@ pixi run agent-sabotage           # breaks each of his mind's rules; a unit test
 - **The adults of the stand-in are made up,** so nothing about them goes to a phone. `agent-read --stand-in` shows what would have.
 - **`[message]`'s `level` is used, and its `to` isn't:** everything goes to the one Pushover key, whoever that rings.
 - **What's said to him is stored whole.** Claude is sent the first 2,000 letters and told if there were more.
-- **`commissioned` is read and checked,** and nothing of his uses it yet. The adults' pages turn it on and off.
+- **`commissioned` makes no difference here:** it's only whether he may start by himself, in his body. The adults' pages turn it on and off.
 - **An answer that's given up part way counts at the most it could have cost,** because Anthropic never says what it did cost. So his count errs towards stopping early.
 - **He stops when the worst case of another turn doesn't fit,** though a turn really costs less than a cent. The worst is 5 cents with nothing in mind and 11 with a full day, or up to 24 if Claude hasn't read that yet, and more for each time that he looks something up. So with a small `--cap` he may not begin. The last 5% of each cap is
   kept for the second look.
@@ -272,7 +288,7 @@ pixi run agent-delay FOLDER               # how long do people wait for him? "De
 - **What his voice can't say he says another way, once.** Figures are said in a few plain forms (order 39), and a sentence with any other is refused. Claude is told so and goes on from there. If that's refused too, it's as if the check had stopped it. The word that was refused is in the log, and it's the only thing of his that is, or nobody could mend it.
 - **The time in the record is to his first sound,** as they heard it.
 - **He looks at what nobody has judged, takes notes and dreams all the time,** and not only once he's called.
-- **Quiet hours count for everybody,** because he can't tell who's speaking yet: orders 41 and 42.
+- **Quiet hours count for everybody but the grown-ups of the household,** when he's sure of their voice: "Who is there", below.
 - **He says "Hmm" if it takes long:** "Delay", below.
 
 ### Started by the Mac
@@ -386,7 +402,7 @@ On 1 Jan 2027, all of it simulated:
 - **With the Wi-Fi as it was measured** he arrived 5 times of 5 over 7 m, in 37 to 71 s. He was cut off 0 to 4 times on the way, and had to be sent again each time.
 - **A known gap, which the owner has accepted:** if the lead of one motor comes off just before an edge, nobody can tell that wheel to brake, and it ends up to 28 mm past it. `trip-loose-lead-70` and the like show it, and are only run by name.
 
-**Found on the way:** the sums behind his stopping distance held up his program for up to 0.4 s, and he was cut off after 2 m. The interface has made them faster. **If the Mac is very busy, a slow disk can still do it:** `decisions.md` 84. **If the Mac is very busy, a slow disk can still do it.**
+**Found on the way:** the sums behind his stopping distance held up his program for up to 0.4 s, and he was cut off after 2 m. The interface has made them faster. **If the Mac is very busy, a slow disk can still do it:** `decisions.md` 84.
 
 **Found on the way, and as it was meant:** a hand over his eye, or a camera that repeats one picture, isn't on the list of what's wrong with him, because nothing but Claude can notice it. Nor is a lidar or a motor that goes silent while he stands still, because neither is in use then.
 
@@ -597,7 +613,7 @@ setting or a rule.
 - **Only four things read it:** what Claude is told, so that he can pitch his answer and judge what he may repeat; the record of who said what, marked as a guess; who was there when a confidence was told, or is there when somebody asks for one; and quiet
   hours. It unlocks nothing else, however sure it is, and a test reads the imports.
 - **Anything serious takes voice and face, both** (the owner, 1 Jan 2027, `decisions.md` 75, order 100): hearing a confidence again, counting as having been there when one was told, and taking up what the adults were told to look at. Nobody has measured a child against their own parent, and a wrong name there lets a secret out.
-  - **The interface says `both`,** if each says by itself that it's them. Nothing sets it before order 57, so until then he takes up nothing of that kind with somebody whom he knows by ear. A name that somebody has given him, `CERTAIN`, counts as it did.
+  - **The interface says `both`,** if each says by itself that it's them. With somebody whom he knows only by ear he takes up nothing of that kind. A name that somebody has given him, `CERTAIN`, counts as it did.
   - **It's asked of each line, not of the conversation.** That he surely knew a parent a minute later doesn't make a child's words the parent's. Only for somebody who was seen and said nothing is another line enough, in the same conversation. *Accepted:* somebody who never says a word has to be told again.
   - **A real confidence that was told by voice alone is nobody's,** and the note doesn't say either who seemed to tell it. Otherwise a child who was taken for a parent would have told the parent. *Accepted:* whoever it was has to tell him again, and if he was asked to remember it, he says so at once. That's also so for a line without a name, in a conversation where he had a name for anybody. So a short "Yes" that's too short for a voice can take somebody's own confidence from them, if the note is from that line too.
   - **He isn't given it when he looks something up,** neither the note nor the words, until it's over: he'd only know that there is something. But whoever surely heard it told may still have it, as when a child tells a worry with a parent there. Its text may still name whoever seemed to tell it, for the adults. When somebody is forgotten, what may have been theirs goes too, though it's nobody's (`seemed` in the record).
@@ -954,7 +970,7 @@ He has one too (order 81): what he did with people, what he said he'd do, and wh
 
 ### What's told in confidence
 
-**`may_have.py` begins with the four gates that a confidence passes,** and says which are rules and which a judgement. This is why they're like that.
+**`may_have.py` begins with the seven steps that a confidence goes through,** in order, and says which are rules and which a judgement. This is why they're like that.
 
 **He judges what he may repeat, and to whom** (the owner's decision, 27 Dec 2026; order 53). Until then the program kept all of it from him, so he couldn't help somebody with their own worry. Whoever takes the notes writes down with each:
 
@@ -968,7 +984,7 @@ He has one too (order 81): what he did with people, what he said he'd do, and wh
 - **A preference is in the day and among what lasts, with its mark,** and he's told to use tact.
 - **A real one is in neither, because somebody else may be there when a conversation begins.** He finds it only when he looks, with all of the above. He's told to talk about it only with its owner, whoever they said may know, or somebody who was there: when the program's name for them is at least fairly sure, and nothing that they say casts doubt on it. He lets them bring it up. To anybody else he says that there's nothing that he can pass on, the same as when there's nothing.
 - **"Remember that" may be about anything said before it,** and he only knows in which turn he was asked. So for a note like that somebody counts only if their label was there in every turn up to it, whatever anybody says: "Oh, hello, Nell. Robin, remember that" doesn't mean that she had heard it.
-- **Who was there is checked by the program.** Whoever takes the notes names them, and a name counts only if that person spoke between the first and the last of the turns that it came from, or in the next one, under a label that's at least fairly sure, or if somebody had said their name by then. Somebody whom the interface had there for all of it counts too. A guess never counts, and neither does being there earlier or later. **There's a place for somebody who's there and says nothing:** `Said.there`, in `between.py`, which nobody fills until order 57.
+- **Who was there is checked by the program.** Whoever takes the notes names them, and a name counts only if that person spoke between the first and the last of the turns that it came from, or in the next one, known by voice and face, each at least fairly sure, or if somebody had said their name by then. Somebody whom the interface had there for all of it counts too. A guess never counts, and neither does being there earlier or later. **There's a place for somebody who's there and says nothing:** `Said.there`, in `between.py`.
   *What the program can't check:* that a name which somebody said was the name of somebody in the room. "Nell mustn't know" has a name in it too. The instructions say so.
 - **The check before he speaks is told the same,** once he has looked up a confidence, or once somebody else may have said something in this conversation: the note, with its marks, and whom the program takes the asker for (`agent/prompts/confided.md`). Without that it couldn't tell somebody's own worry from another's, and in the first practice run it stopped him from telling 1 of 2 who had been there, and 2 of 2 whom a surprise had been for, once it was over. **It's still a judge of its own:** if he misjudges, it may stop him. Otherwise it gets word for word what it was proved with.
   - **It's sent all of them,** and he can look up 16 in one conversation (`CONFIDED`, *guess*). After that he's told that he has as much as he can have in mind. It used to get only the last 16, so he could know one that it couldn't see. Sending it any number would make every sentence of a long conversation slower and dearer. A limit costs nothing until somebody asks him about 17 confidences in one go.
@@ -990,7 +1006,16 @@ He has one too (order 81): what he did with people, what he said he'd do, and wh
 
 The adults see all of it, whatever he's given: `agent-read --notes`.
 
-**Making him forget:**
+**Making him forget,** and what each way takes:
+
+| | What was said | His notes of it, and the lines on his pages | What's left |
+|---|---|---|---|
+| It gets too old: `months_kept` after the last word | Goes | **Stay** | The backups beside the record, for 14 days. The copies outside this Mac, for about 5 weeks |
+| An adult deletes the conversation | Goes | Go | The backups, for 14 days. The copies outside go at once. What he has repeated since, in later conversations |
+| An adult deletes one note | Stays until it's too old, but he can't find it | Goes | The same |
+| An adult deletes a person | The same | All that's from or about them goes | The same |
+
+He can do none of it himself, only ask an adult to.
 
 ```bash
 pixi run agent-forget               # what somebody has asked him to forget

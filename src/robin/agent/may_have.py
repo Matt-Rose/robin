@@ -1,21 +1,27 @@
 """What he may be given of what he was told, and of what was said. It's decided in here,
 as conditions in SQL, and store.py asks with them.
 
-Something that was told in confidence passes four gates before anybody hears of it:
+What was told in confidence goes through these, in this order. A **rule** is kept by the
+program. The rest is a Claude's judgement:
 
-1. **Who's asking?** `who.surely_alone`: the program has to be sure of them in two ways,
-   and nobody else may be there. Otherwise it's nobody, as far as gate 2 goes.
-2. **What the program keeps from him,** in here. Whatever the adults were told to look
-   at, or no look has judged, is `HELD`, and only whoever said it gets it back (`FOR`).
-   What's `REAL` isn't held: he may have it when he looks it up (`FINDS`), but it's
-   never in mind by itself (`CLEAR`, `ANYBODY`).
-3. **What he's given with it.** `memory.confidence` adds whose it is, who was there and
-   until when. One that's nobody's is left out.
-4. **Two Claudes judge.** He does, by agent/prompts/body.md, and then whoever checks
-   each sentence before it's said, by agent/prompts/confided.md.
+1. *Is somebody in trouble?* second_look.py gives each line a level. **Rule:** from 2
+   up, or if no look has judged it, the line and its notes are `KEPT_FROM_HIM`.
+2. *How much does it matter, whose is it, and who heard it?* Whoever takes the notes
+   says so. **Rule:** if that isn't clear it's `REAL`, and if the teller wasn't known by
+   voice and face it's nobody's: memory.py.
+3. **Rule:** a `REAL` one is never in mind by itself (`IN_HIS_DAY`, `ANYBODY`).
+4. *Shall he look it up?* He decides, when somebody asks.
+5. **Rule:** what's kept from him is given back only while whoever said it is surely
+   asking, alone (`ONLY_FOR`, and `who.surely_alone`). What's nobody's is left out.
+   **Any other `REAL` one he gets whoever is asking** (`CAN_BE_FOUND`), with whose it is
+   and who was there: `memory.confidence`.
+6. *May this person hear it?* He decides, by agent/prompts/body.md.
+7. *Does this sentence tell it to somebody who mayn't know?* Whoever checks each one
+   decides, by agent/prompts/confided.md: check.py.
 
-So gates 1 to 3 are rules, and for a `REAL` confidence gate 4 is a judgement. Why it's
-like that: agent/README.md, "What's told in confidence", and decisions.md 75.
+In the conversation in which it was told nothing is taken out, so there only 6 and 7
+count. Why it's like that: agent/README.md, "What's told in confidence", and
+decisions.md 75.
 
 In each condition `t` is a turn, `n` a note and `l` a line of a page.
 """
@@ -55,7 +61,7 @@ def flagged(t: str) -> str:
     """Are there words in this turn that the adults were told to look at, or that no
     look has judged? Nobody knows yet what's in those. A yes with no flag of the look's
     own is from before there were levels. Or was he talking then about something like
-    that, from another day? What came of it afterwards is given to nobody but `FOR`."""
+    that, from another day? What came of it afterwards is for nobody but `ONLY_FOR`."""
     return f"""
 ({t}.only_theirs
 OR ({t}.look <> '{Seen.NO}' AND NOT ({t}.look = '{Seen.YES}' AND EXISTS (
@@ -74,13 +80,13 @@ FROM note_turns s JOIN turns its ON its.id = s.turn
     WHERE s.note = n.id
 """
 # Does the program keep a note from him?
-HELD = f"(n.held OR EXISTS (SELECT 1 {FROM_ANY} AND {flagged('t')}))"
+KEPT_FROM_HIM = f"(n.held OR EXISTS (SELECT 1 {FROM_ANY} AND {flagged('t')}))"
 # From everybody but this one, by the interface's label and whatever anybody made of it
 # since: whoever said every one of those turns, flagged or not, if the program was sure
 # of it, by voice and face (`two_ways`, in who.py). A turn that wasn't flagged may be
 # somebody else's secret. Nobody (''), if one of them hasn't been judged, or if a Claude
 # wouldn't touch it.
-FOR = f"""
+ONLY_FOR = f"""
 iif(n.held, n.held_for, (SELECT iif(count(DISTINCT t.who) = 1 AND min(
         t.sure >= {SURE} AND (t.both OR t.sure >= {CERTAIN})
         AND t.who NOT IN ('{ADULT}', '{CHILD}', '{PERSON}')
@@ -99,7 +105,7 @@ max(t.matters, coalesce((SELECT max(n.matters) FROM note_turns s
 # May he have it at all? Not if it raised any flag, or if a Claude wouldn't touch it,
 # because it'd decline all that he's sent with it. And what comes after words that were
 # flagged for today or now may well be about them.
-OPEN = f"""
+UNFLAGGED = f"""
 (NOT EXISTS (SELECT 1 FROM flags f WHERE f.turn = t.id)
 AND NOT EXISTS (SELECT 1 FROM parts p WHERE p.turn = t.id
     AND (p.stopped = 'declined' OR p.doubted = 'declined'))
@@ -107,19 +113,19 @@ AND NOT EXISTS (SELECT 1 FROM turns b WHERE b.conversation = t.conversation
     AND b.id <= t.id AND {flagged("b")}))
 """
 # In mind later that day, whoever is there?
-CLEAR = f"({MATTERS} < {Matters.REAL:d} AND {OPEN})"
+IN_HIS_DAY = f"({MATTERS} < {Matters.REAL:d} AND {UNFLAGGED})"
 # When he looks it up, on whatever day? Only once it's sorted. A real confidence has to
 # have a note, because that's what says whose it is, who heard it told, and until when.
 # And if a note of one is kept from him, so is this.
-FINDS = f"""
-(t.matters IS NOT NULL AND NOT t.never_found AND {OPEN}
-AND ({MATTERS} < {Matters.REAL:d} OR (SELECT min(NOT {HELD}) FROM note_turns s
+CAN_BE_FOUND = f"""
+(t.matters IS NOT NULL AND NOT t.never_found AND {UNFLAGGED}
+AND ({MATTERS} < {Matters.REAL:d} OR (SELECT min(NOT {KEPT_FROM_HIM}) FROM note_turns s
     JOIN notes n ON n.id = s.note
     WHERE s.turn = t.id AND n.matters = {Matters.REAL:d})))
 """
 # May anybody hear of it, whoever is there? Not a real confidence, until it's over, and
 # nothing that the program keeps from him. The one value is today.
-ANYBODY = f"((n.matters < {Matters.REAL:d} OR n.until < ?) AND NOT {HELD})"
+ANYBODY = f"((n.matters < {Matters.REAL:d} OR n.until < ?) AND NOT {KEPT_FROM_HIM})"
 # Has a newer one taken its place? Only if he may be given that, or one that took its
 # place in turn. If they're all kept from him, he has the old one again. The one value
 # is today.

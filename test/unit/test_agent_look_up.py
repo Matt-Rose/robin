@@ -339,10 +339,10 @@ def test_a_guess_at_who_it_was_stays_a_guess(store: Store) -> None:
 
 
 def looked(
-    m: memory.Memory, has: memory.Looked | None = None, **asks: str
+    m: memory.Memory, has: memory.LookedUp | None = None, **asks: str
 ) -> dict[str, Any]:
     """What his tool gives him."""
-    has = has or memory.Looked()
+    has = has or memory.LookedUp()
     back = m.use(Call("1", "recall", asks), 1, Counter(), has)
     assert "is_error" not in back, back
     return json.loads(back["content"])
@@ -359,7 +359,7 @@ def test_a_confidence_in_what_was_said_has_its_mark_and_the_check_hears_of_it(
             note("Nell fears it.", *t, **REAL, there=["Otis"], until=date(2026, 5, 9))
         ],
     )
-    m, has = memory.Memory(store, lambda: START), memory.Looked()
+    m, has = memory.Memory(store, lambda: START), memory.LookedUp()
     [passage] = looked(m, has, question="wombat")["said"]
     [line] = passage["lines"]
     assert line["in_confidence"] == {
@@ -370,7 +370,7 @@ def test_a_confidence_in_what_was_said_has_its_mark_and_the_check_hears_of_it(
     }
     assert has.found == [line]
     # Once it's over, it's like any other. But the check still hears that it was one.
-    m, has = memory.Memory(store, lambda: START + 30 * DAY), memory.Looked()
+    m, has = memory.Memory(store, lambda: START + 30 * DAY), memory.LookedUp()
     [passage] = looked(m, has, question="wombat")["said"]
     assert "in_confidence" not in passage["lines"][0]
     assert has.found == [{**passage["lines"][0], "in_confidence": "over"}]
@@ -443,10 +443,10 @@ def test_a_line_with_two_peoples_confidences_is_left_out(store: Store) -> None:
     assert [x["they_said"] for x in passage["lines"]] == ["Goodbye, wombat."]
 
 
-def full(but: int = 0) -> memory.Looked:
+def full(but: int = 0) -> memory.LookedUp:
     some = range(1000, 1000 + memory.CONFIDED - but)
     which = {(memory.Kind.NOTE, i) for i in some}
-    return memory.Looked([{"n": i} for i in some], which)
+    return memory.LookedUp([{"n": i} for i in some], which)
 
 
 def test_what_was_said_fills_up_what_he_can_have_in_mind_too(store: Store) -> None:
@@ -520,7 +520,7 @@ def test_a_note_and_a_line_of_the_same_number_are_two(store: Store) -> None:
     )
     [n] = store.notes()
     assert n.number == turn
-    has = memory.Looked()
+    has = memory.LookedUp()
     looked(memory.Memory(store, lambda: START), has, question="wombat")
     assert len(has.which) == len(has.found) == 2
 
@@ -534,7 +534,7 @@ def test_theres_a_limit_to_the_parts_too(store: Store) -> None:
         matters=[Matters.REAL],
         notes=lambda t: [note("Nell is shy.", *t, **REAL)],
     )
-    m, has = memory.Memory(store, lambda: START), memory.Looked()
+    m, has = memory.Memory(store, lambda: START), memory.LookedUp()
     back = [looked(m, has, question=w) for w in words]
     assert len(has.found) == memory.PARTS and len(has.which) == 1
     assert ["and_more" in b for b in back] == [
@@ -631,7 +631,7 @@ def test_what_only_one_may_hear_takes_no_others_place(store: Store) -> None:
     [turn] = talk(store, "Ow.", notes=lambda t: [note("Nell has a kite.", *t)])
     store.flag(START, turn, HURT, tells_from=2)
     remember(store, "Nell has a kite.")
-    m, has = memory.Memory(store, lambda: START), memory.Looked()
+    m, has = memory.Memory(store, lambda: START), memory.LookedUp()
     call = Call("1", "recall", {"question": "kite"})
     back = m.use(call, 1, Counter(), has, alone="Nell")
     found = json.loads(back["content"])["found"]

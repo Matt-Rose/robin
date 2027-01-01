@@ -4,7 +4,20 @@ mind answers goes to his mouth, until he's stopped.
     await live(mind, mouth, senses, limit=None, leave=lambda: False)
 
 The news is read in a task of its own, and he answers in another. So a call by name, or
-somebody who goes on speaking, ends an answer that's still on its way. Design:
+somebody who goes on speaking, ends an answer that's still on its way.
+
+**"Goodbye" or "stop" in the middle of his answer,** step by step, because it goes
+through four files:
+
+1. The interface knows the words, and asks `at_once` here, hush.py's rule: is that all
+   that was said? Then his voice stops at once, unless it was his own that it heard.
+2. The same words come as a `Said`. `_to_him` has the mind judge them again (`obeys`),
+   and `_drop` ends the answer that was on its way. What nobody heard is in the record.
+3. `Mind.hear` sees that it's a goodbye, and asks no Claude. It waits until they can't
+   be going on with "… and I'm hurt", says the fixed line, and where to find help if
+   anybody still has to hear that. Then he sleeps. After "stop" he says nothing.
+
+Design:
 agent/README.md, "One turn" and "In his body".
 """
 

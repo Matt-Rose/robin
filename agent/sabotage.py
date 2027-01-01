@@ -1558,8 +1558,8 @@ SABOTAGE: list[Rule] = [
     (
         "the check sees another conversation",
         MIND,
-        "self._past, self._looked, self._spoke_before = [], Looked(), []",
-        "self._looked, self._spoke_before = Looked(), []",
+        "self._past, self._looked_up, self._spoke_before = [], LookedUp(), []",
+        "self._looked_up, self._spoke_before = LookedUp(), []",
     ),
     (
         "the check sees what Claude declined",
@@ -1653,7 +1653,7 @@ SABOTAGE: list[Rule] = [
     (
         "the check goes by what was looked up in another conversation",
         MIND,
-        "self._past, self._looked, self._spoke_before = [], Looked(), []",
+        "self._past, self._looked_up, self._spoke_before = [], LookedUp(), []",
         "self._past, self._spoke_before = [], []",
     ),
     (
@@ -2449,7 +2449,7 @@ SABOTAGE: list[Rule] = [
     (
         "half the notes are kept",
         STORE,
-        'with self._at_once():\n            sql = "UPDATE conversations',
+        'with self._all_or_none():\n            sql = "UPDATE conversations',
         'if True:\n            sql = "UPDATE conversations',
     ),
     ("he tries at them for ever", NOTING, "NOTE_TRIES = 3", "NOTE_TRIES = 300"),
@@ -2578,7 +2578,7 @@ SABOTAGE: list[Rule] = [
     (
         "an older record is changed half way",
         STORE,
-        "with _readable(), self._at_once():",
+        "with _readable(), self._all_or_none():",
         "with _readable():",
     ),
     (
@@ -2878,8 +2878,8 @@ SABOTAGE: list[Rule] = [
     (
         "a real confidence is in the day",
         MAY_HAVE,
-        "({MATTERS} < {Matters.REAL:d} AND {OPEN})",
-        "({MATTERS} < 9 AND {OPEN})",
+        "({MATTERS} < {Matters.REAL:d} AND {UNFLAGGED})",
+        "({MATTERS} < 9 AND {UNFLAGGED})",
     ),
     (
         "a note's confidence doesn't count for its turn",
@@ -3355,8 +3355,8 @@ SABOTAGE: list[Rule] = [
     (
         "nobody hears again what they told him",
         STORE,
-        "NOT {HELD} OR {FOR} = nullif(?, '')",
-        "NOT {HELD} OR ? = ''",
+        "NOT {KEPT_FROM_HIM} OR {ONLY_FOR} = nullif(?, '')",
+        "NOT {KEPT_FROM_HIM} OR ? = ''",
     ),
     (
         "0.94 is sure when they said it",
@@ -3427,7 +3427,7 @@ SABOTAGE: list[Rule] = [
     (
         "nobody writes down whose an old one is",
         STORE,
-        "SET held_for = {FOR}, held = 1",
+        "SET held_for = {ONLY_FOR}, held = 1",
         "SET held = 1",
     ),
     (
@@ -3940,7 +3940,7 @@ SABOTAGE: list[Rule] = [
     (
         "what one call shows isn't all of one moment",
         STORE,
-        'with _readable(), self._at_once("IMMEDIATE" if changing else "DEFERRED"):',
+        'with _readable(), self._all_or_none("IMMEDIATE" if changing else "DEFERRED"):',
         "with _readable():",
     ),
     # who may sign in
@@ -5044,7 +5044,7 @@ SABOTAGE: list[Rule] = [
     (
         "what was flagged is found in the transcripts",
         MAY_HAVE,
-        "AND NOT t.never_found AND {OPEN}\n",
+        "AND NOT t.never_found AND {UNFLAGGED}\n",
         "AND NOT t.never_found\n",
     ),
     (
@@ -5080,13 +5080,13 @@ SABOTAGE: list[Rule] = [
     (
         "a confidence is found though nobody knows whose",
         MAY_HAVE,
-        "(SELECT min(NOT {HELD}) FROM",
-        "(SELECT coalesce(min(NOT {HELD}), 1) FROM",
+        "(SELECT min(NOT {KEPT_FROM_HIM}) FROM",
+        "(SELECT coalesce(min(NOT {KEPT_FROM_HIM}), 1) FROM",
     ),
     (
         "a confidence is found though its note is kept from him",
         MAY_HAVE,
-        "(SELECT min(NOT {HELD}) FROM",
+        "(SELECT min(NOT {KEPT_FROM_HIM}) FROM",
         "(SELECT max(1) FROM",
     ),
     (
@@ -5191,8 +5191,8 @@ SABOTAGE: list[Rule] = [
     (
         "a note that's kept from him is sent for other words",
         STORE,
-        ' AND NOT {HELD} ORDER BY n.id DESC"',
-        ' ORDER BY n.id DESC"',
+        'n.way_tries {{}} AND NOT {KEPT_FROM_HIM}"',
+        'n.way_tries {{}}"',
     ),
     (
         "other words are tried for ever",
@@ -5457,7 +5457,12 @@ SABOTAGE: list[Rule] = [
         "if False:",
     ),
     # his dreams, and the pages that come of them
-    ("whoever dreams is sent what was flagged", MAY_HAVE, ' AND NOT {HELD})"', ')"'),
+    (
+        "whoever dreams is sent what was flagged",
+        MAY_HAVE,
+        ' AND NOT {KEPT_FROM_HIM})"',
+        ')"',
+    ),
     (
         "a flag that comes later leaves the line where it is",
         MAY_HAVE,
@@ -9881,16 +9886,17 @@ SABOTAGE: list[Rule] = [
     (
         "a cry for help in a lesson is left at that",
         MIND,
-        "        return (await self._looks(NO_TURN, "
+        "        return (await self._second_look(NO_TURN, "
         "said.words.strip())).seen is Seen.NO",
-        "        await self._looks(NO_TURN, said.words.strip())\n        return True",
+        "        await self._second_look(NO_TURN, said.words.strip())\n"
+        "        return True",
     ),
     (
         "a look that failed is as good as a no",
         MIND,
-        "        return (await self._looks(NO_TURN, "
+        "        return (await self._second_look(NO_TURN, "
         "said.words.strip())).seen is Seen.NO",
-        "        return (await self._looks(NO_TURN, "
+        "        return (await self._second_look(NO_TURN, "
         "said.words.strip())).seen is not Seen.YES",
     ),
     (

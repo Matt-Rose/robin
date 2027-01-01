@@ -6,15 +6,15 @@ A turn is written down before Claude hears of it, and a sentence before it's sai
 nothing is ever said that the adults can't read afterwards. A flag and its message are
 written in one step, before anything is sent, so a crash loses both or neither.
 
-Each note points at the turns that it came from, all in one conversation, so nothing of
-a conversation is left when an adult deletes that. When it only gets too old, its notes
-stay. Deleting is for the adults and the nightly job alone. Nothing of his own calls
-that: a test checks.
+Each note points at the turns that it came from, all in one conversation, so its notes
+go too when an adult deletes that. When it only gets too old, they stay. What may be
+left elsewhere: agent/README.md, "What's told in confidence". Deleting is for the adults
+and the nightly job alone. Nothing of his own calls that: a test checks.
 
 The adults' pages (desk.py) are a program of their own, and he may be writing meanwhile:
 
     store = Store(folder, as_it_is=5.0)     # it makes nothing, and upgrades nothing
-    with store.at_once(changing=True): ...  # all of it, or none
+    with store.all_or_none(changing=True): ...  # all of it, or none
 """
 
 import fcntl
@@ -48,12 +48,12 @@ from robin.agent import tables
 from robin.agent.flags import PRIORITY, TODAY, Flag, Source, Subject, told
 from robin.agent.may_have import (
     ANYBODY,
-    CLEAR,
-    FINDS,
-    FOR,
-    HELD,
+    CAN_BE_FOUND,
+    IN_HIS_DAY,
+    KEPT_FROM_HIM,
     LATER,
     MATTERS,
+    ONLY_FOR,
     READABLE,
     REPLACED,
     Matters,
@@ -690,7 +690,7 @@ class Store:
     def __init__(self, folder: Path, as_it_is: float | None = None) -> None:
         """`as_it_is` is for whoever may not make a record, or change what version it
         is: how many seconds they'll wait for the others, in all. They ask everything
-        within at_once(), which looks at the version each time."""
+        within all_or_none(), which looks at the version each time."""
         path = folder / "robin.db"
         self._path = path
         self._lock: TextIO | None = None
@@ -728,7 +728,7 @@ class Store:
             # A table can't be made again while what points at it is being watched.
             self._db.execute("PRAGMA foreign_keys = OFF")
             # All or nothing, so that nothing is lost if it stops half way.
-            with _readable(), self._at_once():
+            with _readable(), self._all_or_none():
                 self._db.executescript("".join(steps))
                 if self._db.execute("PRAGMA foreign_key_check").fetchone():
                     raise ValueError("something in the record points at nothing")
@@ -760,11 +760,11 @@ class Store:
             self._lock.close()
 
     @contextmanager
-    def at_once(self, changing: bool) -> Generator[None]:
+    def all_or_none(self, changing: bool) -> Generator[None]:
         """For the adults' pages. Whatever is asked in it is all of one moment, and what
         is changed is all done, or none of it. OtherVersion, if it isn't ours, or isn't
         any more: another program may have changed that since the last time."""
-        with _readable(), self._at_once("IMMEDIATE" if changing else "DEFERRED"):
+        with _readable(), self._all_or_none("IMMEDIATE" if changing else "DEFERRED"):
             [version] = self._db.execute("PRAGMA user_version").fetchone()
             if version != tables.VERSION:
                 raise OtherVersion(version)
@@ -777,7 +777,7 @@ class Store:
             self._db.execute(f"PRAGMA busy_timeout = {left * 1000:.0f}")
 
     @contextmanager
-    def _at_once(self, how: str = "IMMEDIATE") -> Generator[None]:
+    def _all_or_none(self, how: str = "IMMEDIATE") -> Generator[None]:
         """All of it or none of it. COMMIT can fail too, if another program is reading,
         and that leaves it open: then nothing written later would last either."""
         if self._db.in_transaction:  # part of something larger, which sees to that
@@ -993,7 +993,7 @@ class Store:
         """Written down before it's said, with the step of his battery that it's about,
         if it is. It's nobody's turn, so nothing that goes by who spoke, or when, ever
         sees it. Gives its number."""
-        with self._at_once():
+        with self._all_or_none():
             number = self._add(
                 "INSERT INTO unasked (at, conversation, body, words)"
                 " VALUES (?, (SELECT id FROM conversations WHERE id = ?), ?, ?)",
@@ -1035,7 +1035,7 @@ class Store:
         what they were told, or there's an answer at last where they were told that
         there was none. If an adult has deleted the turn meanwhile, there's nothing to
         tell them."""
-        with self._at_once():
+        with self._all_or_none():
             sql = "SELECT at FROM turns WHERE id = ?"
             found = self._db.execute(sql, (turn,)).fetchone()
             if found is None:
@@ -1116,7 +1116,7 @@ class Store:
 
     def sent(self, message: int, now: datetime) -> None:
         """It has reached a phone, though an adult may have deleted it on its way."""
-        with self._at_once():
+        with self._all_or_none():
             sql = "UPDATE messages SET sent = ? WHERE id = ?"
             self._db.execute(sql, (now.isoformat(), message))
             sql = (
@@ -1322,7 +1322,7 @@ class Store:
         """How bad each was when he was last offered it. One that hasn't been on the
         list since then is forgotten, so it's a new one if it comes back."""
         keys = [(now.isoformat(), f.body, f.part, f.side) for f in wrong]
-        with self._at_once():
+        with self._all_or_none():
             self._db.executemany(
                 "UPDATE mentioned SET seen = ?"
                 " WHERE body = ? AND part = ? AND side = ?",
@@ -1353,7 +1353,7 @@ class Store:
             for x in sorted(faults, key=lambda x: x.since, reverse=True)
         ]
         was = "unixepoch(seen) - unixepoch(since) >= ?"
-        with self._at_once():
+        with self._all_or_none():
             self._db.executemany(
                 "INSERT INTO without (body, cannot, part, since, seen)"
                 " VALUES (?, ?, ?, ?, ?) ON CONFLICT DO UPDATE SET"
@@ -1422,7 +1422,7 @@ class Store:
         return {i for (i,) in self._db.execute("SELECT id FROM adults")}
 
     def know_adults(self, ids: Collection[str]) -> None:
-        with self._at_once():
+        with self._all_or_none():
             self._db.execute("DELETE FROM adults")
             sql = "INSERT INTO adults VALUES (?)"
             self._db.executemany(sql, [(i,) for i in ids])
@@ -1433,7 +1433,7 @@ class Store:
         """An adult has been shown this, just as it is here. What has come in since, or
         become more serious, still has to be read."""
         at = now.isoformat()
-        with self._at_once():
+        with self._all_or_none():
             for t in c.turns:
                 sql = "UPDATE turns SET read = ? WHERE id = ? AND look IS ?"
                 self._db.execute(sql, (at, t.number, t.look))
@@ -1456,7 +1456,7 @@ class Store:
     def note(self, n: NewNote) -> int:
         """Every turn that it came from has to be in the same conversation, or deleting
         that would leave something of it."""
-        with self._at_once():
+        with self._all_or_none():
             return self._note(n)
 
     def _note(self, n: NewNote) -> int:
@@ -1501,7 +1501,7 @@ class Store:
     def happened(self, now: datetime, what: str, words: str) -> bool:
         """Something that happened to him, in the program's own words. Once each, by
         `what`: also if an adult has deleted that note. False: it was there."""
-        with self._at_once():
+        with self._all_or_none():
             sql = "INSERT OR IGNORE INTO firsts (what) VALUES (?)"
             if not self._db.execute(sql, (what,)).rowcount:
                 return False
@@ -1589,7 +1589,7 @@ class Store:
         """What has come of some of its turns, until all of it is done. The next part
         has all its tries still. False: somebody else has written its notes, or an adult
         has deleted it, or something of it."""
-        with self._at_once():
+        with self._all_or_none():
             sql = (
                 "UPDATE conversations SET note_tries = 0 WHERE id = ? AND noted IS NULL"
             )
@@ -1618,7 +1618,7 @@ class Store:
         """All of a conversation's notes, and what was made of its turns, or none of it.
         A turn that isn't there stays unsorted. False: somebody else had written them,
         an adult has deleted one meanwhile, or it's gone."""
-        with self._at_once():
+        with self._all_or_none():
             sql = "UPDATE conversations SET noted = ? WHERE id = ? AND noted IS NULL"
             done = self._db.execute(sql, (now.isoformat(), conversation)).rowcount
             if done:
@@ -1639,7 +1639,8 @@ class Store:
         mind: every conversation but that one, and nothing of any with nothing in it for
         him."""
         rows = self._db.execute(
-            f"SELECT t.conversation, c.began, c.noted IS NULL, {CLEAR}, t.id, t.heard,"
+            f"SELECT t.conversation, c.began, c.noted IS NULL, {IN_HIS_DAY},"
+            " t.id, t.heard,"
             f" coalesce(t.settled, t.who), t.settled_sure, {MATTERS},"
             " t.voice FROM turns t JOIN conversations c ON c.id = t.conversation"
             " WHERE unixepoch(t.at) >= unixepoch(?) AND t.conversation IS NOT ?"
@@ -1768,7 +1769,7 @@ class Store:
     def sort(self, today: date, sent: Collection[Note], s: Sorting) -> bool:
         """`sent` is all that Claude was sent. False: something of that is gone, or
         somebody that he was told of, so none of this is written down."""
-        with self._at_once():
+        with self._all_or_none():
             if not self.as_they_were(today, sent):
                 return False
             known = {i for (i,) in self._db.execute("SELECT id FROM people")}
@@ -1910,7 +1911,7 @@ class Store:
         was sent, and `passed` what's new and wasn't. False: something of that is gone,
         or an adult has put something right meanwhile, so the last one stays."""
         seen = {*passed, *(n.number for n in sent)}
-        with self._at_once():
+        with self._all_or_none():
             if not self.as_they_were(night, sent):
                 return False
             sql = f"n.by_adult AND NOT n.paged AND NOT {REPLACED}"
@@ -1938,7 +1939,7 @@ class Store:
         """The page about somebody, in place of the last. trying_about has said before
         that somebody is writing it. False: something that it's from is gone, or they
         are, or there's something new for it since: an adult may have put it right."""
-        with self._at_once():
+        with self._all_or_none():
             sql = "UPDATE people SET due = 0, tries = 0 WHERE id = ? AND due = 2"
             if not self.as_they_were(today, sent):
                 return False
@@ -1981,7 +1982,7 @@ class Store:
         What it had taken the place of is back, and that's news, to the page of what's
         going on and to whomever it's about."""
         day = today.isoformat()
-        with self._at_once():
+        with self._all_or_none():
             self._db.execute(
                 "UPDATE people SET due = 1 WHERE id IN (SELECT l.person FROM lines l"
                 f" WHERE NOT ({READABLE}))",
@@ -2095,7 +2096,7 @@ class Store:
     ) -> int:
         """What an adult writes, to put a page right. It's a memory like any other, or
         the next page would say the old thing again. Those lines go at once."""
-        with self._at_once():
+        with self._all_or_none():
             sql = "DELETE FROM lines WHERE id = ?"
             self._db.executemany(sql, [(i,) for i in wrong])
             number = self._add(
@@ -2131,7 +2132,8 @@ class Store:
         for i in range(0, len(near), AT_A_TIME):
             some = near[i : i + AT_A_TIME]
             found += self._notes(
-                f"NOT {HELD} OR {FOR} = nullif(?, '') ORDER BY near.key LIMIT ?",
+                f"NOT {KEPT_FROM_HIM} OR {ONLY_FOR} = nullif(?, '')"
+                " ORDER BY near.key LIMIT ?",
                 *(json.dumps(some), alone, most - len(found)),
                 table="json_each(?) near JOIN notes n ON n.id = near.value",
             )
@@ -2143,7 +2145,7 @@ class Store:
         """The same, in what was said, by its words alone: each turn with the one before
         it and the one after, if he may have those, and there's no real confidence in
         them."""
-        with self._at_once("DEFERRED"):  # an adult may be deleting it just now
+        with self._all_or_none("DEFERRED"):  # an adult may be deleting it just now
             return self._passages(w, most)
 
     def _passages(self, w: Wanted, most: int) -> Sequence[Passage]:
@@ -2169,7 +2171,7 @@ class Store:
                 f"SELECT t.id, t.at, coalesce(t.settled, t.who), t.settled_sure,"
                 f" t.heard, {MATTERS} FROM turns t WHERE t.id IN (?, (SELECT max(id)"
                 " FROM turns WHERE conversation = ? AND id < ?), (SELECT min(id)"
-                f" FROM turns WHERE conversation = ? AND id > ?)) AND {FINDS}"
+                f" FROM turns WHERE conversation = ? AND id > ?)) AND {CAN_BE_FOUND}"
                 f" AND (t.id = ? OR {MATTERS} < {Matters.REAL:d}) ORDER BY t.id",
                 (turn, talk, turn, talk, turn, turn),
             ).fetchall()
@@ -2208,7 +2210,7 @@ class Store:
             some = near[i : i + AT_A_TIME]
             yield from self._db.execute(
                 "SELECT t.id, t.conversation FROM json_each(?) near JOIN turns t"
-                f" ON t.id = near.value WHERE {FINDS} ORDER BY near.key",
+                f" ON t.id = near.value WHERE {CAN_BE_FOUND} ORDER BY near.key",
                 (json.dumps(some),),
             ).fetchall()
 
@@ -2269,7 +2271,8 @@ class Store:
         """Those that nobody has written any for, after fewer tries than that. Not one
         that's held: Claude may decline it, and all that's sent with it. For that reason
         any that have been tried come one at a time."""
-        sql = f"n.ways IS NULL AND n.way_tries {{}} AND NOT {HELD} ORDER BY n.id DESC"
+        sql = f"n.ways IS NULL AND n.way_tries {{}} AND NOT {KEPT_FROM_HIM}"
+        sql += " ORDER BY n.id DESC"
         new = self._notes(f"{sql.format('= 0')} LIMIT ?", most)
         return new or self._notes(f"{sql.format('< ?')} LIMIT 1", tries)
 
@@ -2288,7 +2291,7 @@ class Store:
         deleted one of them meanwhile, and what it said may be in the words for the
         others. Or another program has written some for one, and that one belongs with
         others now. So nothing is written, and it doesn't count as a try."""
-        with self._at_once():
+        with self._all_or_none():
             sql = "SELECT id FROM notes WHERE ways IS NULL AND id IN"
             sql += " (SELECT value FROM json_each(?))"
             left = [i for (i,) in self._db.execute(sql, (json.dumps([*notes]),))]
@@ -2323,7 +2326,7 @@ class Store:
         """Each of length 1. `given` is what `without_meaning` gave. If that isn't what
         there is any more, an adult may have deleted something of it meanwhile. So
         those numbers are never written, and the model gets the new words next time."""
-        with self._at_once():
+        with self._all_or_none():
             self._db.executemany(
                 "UPDATE notes SET meaning = ?, meant_by = ?"
                 f" WHERE id = ? AND {_TEXT_OF} = ?",
@@ -2358,9 +2361,9 @@ class Store:
         self, which: str, *values: object, table: str = "notes n"
     ) -> Generator[Note]:
         rows = self._db.execute(
-            f"SELECT {_FROM}, n.at, n.sure, n.matters, n.there, n.until, {HELD},"
-            f" {FOR}, n.by_adult, n.day, n.yearly, n.month, n.id, n.words, n.said_by,"
-            " n.others, n.lasting, n.whose, n.his"
+            f"SELECT {_FROM}, n.at, n.sure, n.matters, n.there, n.until,"
+            f" {KEPT_FROM_HIM}, {ONLY_FOR}, n.by_adult, n.day, n.yearly, n.month, n.id,"
+            " n.words, n.said_by, n.others, n.lasting, n.whose, n.his"
             f" FROM {table} WHERE {which}",
             values,
         )
@@ -2423,7 +2426,7 @@ class Store:
     def delete_conversation(self, now: datetime, conversation: int) -> bool:
         """All of it, with every note that came from it. False: there's no such
         conversation, or it may not be over yet."""
-        with self._at_once():
+        with self._all_or_none():
             if not self._over(now, conversation):
                 return False
             self._forget(conversation, notes_too=True)
@@ -2436,8 +2439,8 @@ class Store:
         notes = self._db.execute(sql, (conversation,)).fetchall()
         # Why he mayn't have one goes with its turns, and so does who may hear of it. So
         # both are written on the note.
-        sql = f"UPDATE notes AS n SET held_for = {FOR}, held = 1"
-        sql += f" WHERE n.id = ? AND {HELD}"
+        sql = f"UPDATE notes AS n SET held_for = {ONLY_FOR}, held = 1"
+        sql += f" WHERE n.id = ? AND {KEPT_FROM_HIM}"
         self._db.executemany(sql, notes)
         for table in ("note_turns", "requests", "messages", "flags", "marks"):
             sql = f"DELETE FROM {table} WHERE turn IN {its}"
@@ -2458,7 +2461,7 @@ class Store:
         settle. How many went, and how many were too old and stayed."""
         gone = stayed = 0
         for (i,) in self._db.execute("SELECT id FROM conversations").fetchall():
-            with self._at_once():  # so that nothing is flagged in between
+            with self._all_or_none():  # so that nothing is flagged in between
                 last = self._last(i)
                 if last is None or last >= before:
                     continue
@@ -2479,7 +2482,7 @@ class Store:
     def delete_note(self, note: int) -> tuple[bool, int | None]:
         """Was there one? If nobody had taken its conversation's notes yet, nobody will
         now, because it might only be written down again. Then that one's number too."""
-        with self._at_once():
+        with self._all_or_none():
             return self._delete_note(note)
 
     def _delete_note(self, note: int) -> tuple[bool, int | None]:
@@ -2616,7 +2619,7 @@ class Store:
     def delete_person(self, name: str) -> int:
         """All of those notes, and how many there were. What was said stays, but he
         hasn't it in mind any more, and if nobody has taken its notes, nobody will."""
-        with self._at_once():
+        with self._all_or_none():
             notes, talks = self.of_person(name)
             # By every name that they're known by, which goes with their last note.
             forms = [name, *self._also_called(name)]
@@ -2708,7 +2711,7 @@ class Store:
     def take_numbers(self) -> Mapping[str, bytes] | None:
         """What came with a copy, which is the record from now on. None: it's from
         before there were any in it, or it's a backup."""
-        with self._at_once():
+        with self._all_or_none():
             if "numbers" not in _rows(self._db):
                 return None
             found = dict(self._db.execute("SELECT name, data FROM numbers").fetchall())
@@ -2729,7 +2732,7 @@ class Store:
         """Somebody has been forgotten by voice or face, so the copies that have these
         have to go. That's as true if they're learnt again before it's done."""
         if names:
-            with self._at_once():
+            with self._all_or_none():
                 self.numbers_in_copies(self.copied_numbers.difference(names))
                 self._deleted()
 
@@ -2797,7 +2800,7 @@ class Store:
     def judge(self, now: datetime, fingerprint: str, rules: Mapping[str, Kept]) -> None:
         """For the judge alone (order 33), when a run has ended: how each fixed rule
         came out, for him as `fingerprint` has him."""
-        with self._at_once():
+        with self._all_or_none():
             sql = "INSERT INTO judged (at, fingerprint) VALUES (?, ?)"
             run = self._add(sql, now.isoformat(), fingerprint)
             self._db.executemany(

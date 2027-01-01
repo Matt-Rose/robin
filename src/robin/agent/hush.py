@@ -17,8 +17,8 @@ silence.
 Whether it was his own voice is the interface's to say, in `Said.cut_off`.
 
 What only stops his wheels, such as "don't go", doesn't silence him: it may be a
-frightened child who says it. wheels.py has those words. Design: agent/README.md, "A few
-words silence him".
+frightened child who says it. wheels.py has those words. Design: agent/README.md, "In
+his body".
 """
 
 import re

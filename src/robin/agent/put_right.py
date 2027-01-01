@@ -82,8 +82,8 @@ def correct(
     words: str,
     wrong: Collection[int],
 ) -> int:
-    """The number of the new note, or Wrong. Only within store.at_once(True): a dream
-    may be writing that page, and its lines have other numbers each time."""
+    """The number of the new note, or Wrong. Only within store.all_or_none(True): a
+    dream may be writing that page, and its lines have other numbers each time."""
     today = morning(now).date()
     words = " ".join(words.split())
     if not words or len(words) > LONGEST:
@@ -119,7 +119,7 @@ def put_right(
             sys.exit(f"Which of them? Give the number with --about. {each}")
         person = those[0].number
     try:
-        with store.at_once(True):
+        with store.all_or_none(True):
             number = correct(store, now, person, words, wrong)
     except Wrong as e:
         sys.exit(str(e))

@@ -13,9 +13,8 @@ last. He can look for others. What was told in confidence comes with whose it is
 was there, how much it matters and until when, and he judges whether to repeat it. A
 real one he only gets when he looks, because somebody else may be there. What was
 flagged for the adults for today or now he gets only for whoever said it, when the
-program is sure that they're asking and has noticed nobody else: store.py sees to both.
-He can't delete anything either, only ask an adult to. Design: agent/README.md,
-"Memory".
+program is sure that they're asking and has noticed nobody else: may_have.py. He can't
+delete anything either, only ask an adult to. Design: agent/README.md, "Memory".
 """
 
 import json
@@ -224,7 +223,7 @@ class Outsider(ValueError):
 
 
 @dataclass
-class Looked:
+class LookedUp:
     """What he has looked up in this conversation, and so has in mind until its end."""
 
     # Each note or line that is in confidence, or was, with its marks: for the check.
@@ -344,7 +343,7 @@ class Memory:
         call: Call,
         turn: int,
         used: Counter[str],
-        looked: Looked,
+        looked: LookedUp,
         alone: str | None = None,
         about: Callable[[int, str], str] = lambda number, name: "",
     ) -> Mapping[str, Any]:
@@ -373,7 +372,7 @@ class Memory:
         self,
         call: Call,
         turn: int,
-        looked: Looked,
+        looked: LookedUp,
         alone: str | None,
         about: Callable[[int, str], str],
     ) -> str:
@@ -401,7 +400,7 @@ class Memory:
             "The adults will see it, and one of them will decide. Nothing is gone yet."
         )
 
-    def _recall(self, w: Wanted, turn: int, looked: Looked, alone: str | None) -> str:
+    def _recall(self, w: Wanted, turn: int, looked: LookedUp, alone: str | None) -> str:
         meant, asks, model = None, w.question or w.words, self._meaning
         if model is not None and asks and (rows := self._means([asks])) is not None:
             meant = Meant(model.name, rows[0])
@@ -460,7 +459,7 @@ def asked_for(given: Mapping[str, Any]) -> Wanted:
     return w
 
 
-def _in_mind(looked: Looked, kind: Kind, number: int, one: Mapping[str, Any]) -> bool:
+def _in_mind(looked: LookedUp, kind: Kind, number: int, one: Mapping[str, Any]) -> bool:
     """He has this confidence in mind from now on, or what was one. False: he has too
     many already, or too many parts of them."""
     marked = {"in_confidence": "over", **one}

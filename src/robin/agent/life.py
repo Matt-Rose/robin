@@ -63,7 +63,7 @@ class Life:
             for cannot, by in CANNOT.items()
             if f.sure == BROKEN and by.search(f.cannot)
         ]
-        with self._store.at_once(True):
+        with self._store.all_or_none(True):
             for x, seen in self._store.without(self._now(), OVER, LONG, now):
                 words = (
                     f"{ROBIN} couldn't {x.cannot} from {_day(x.since)} until "

@@ -1610,6 +1610,6 @@ def test_a_tool_result_is_only_what_the_program_made() -> None:
     m = memory.Memory(Pretend(), lambda: START)  # pyright: ignore[reportArgumentType]
     from collections import Counter
 
-    r = m.use(Call("1", "recall", {"words": "x"}), 1, Counter(), memory.Looked())
+    r = m.use(Call("1", "recall", {"words": "x"}), 1, Counter(), memory.LookedUp())
     [one] = json.loads(r["content"])["found"]
     assert one["fact"] == nasty

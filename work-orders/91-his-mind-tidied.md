@@ -51,12 +51,22 @@ Somebody who has never seen `agent/` and `src/robin/agent/` can find where a rul
 **1 Jan 2027, the first reader** (a helper who had never seen it, with five questions: when a phone rings, who may hear a confidence, what "goodbye" does in the middle of an answer, how an old record is brought up to date, how long transcripts are kept). All five were answered. What it cost them, and what came of it:
 
 - **Nothing said that an upgrade step may never change,** and no test would have noticed. `tables.py` has the steps and the rule now, and a test has the fingerprint of each.
-- **The rule about confidences was the hardest:** SQL, Python and two prompts, and no page with the steps in order. `may_have.py` begins with the four gates, and has all the SQL of it.
+- **The rule about confidences was the hardest:** SQL, Python and two prompts, and no page with the steps in order. `may_have.py` begins with the steps, and has all the SQL of it.
 - **Three passages were wrong or led nowhere:** what goes with an old transcript (`nightly.py`), when the look for trouble is done, and where it says what stops him in the middle (both in the README).
 - **"Rings" meant two things.** What sends the adults a message is `tells_from` now, and only what really rings is said to.
 - **`memory.py` stays in one piece.** Looking things up and taking notes could be two files, but they share the rules for what's nobody's, and their limits are in his fingerprint by the file's name.
 - **The README mixed rules with measurements and history.** The old results are in `agent/measured.md` now, word for word, and the README keeps the rule, the latest figure and what it can't show. It had three tables of files, and `beside.py` was in none. Now there's one, at the top, and a test that every file is in it once.
-- **Still to do:** `mind.py` has the work that's done while nobody waits in it as well, and a second reader gets the same questions at the end.
+- **Taking notes is out of `mind.py`:** `noting.py`, in the same form as the dream's `night.py`.
+- **Names that meant two things:** what's written all at once or not at all is `all_or_none` now, and `at_once` is only the quick rule about what silences him. What he has looked up is `LookedUp`, a look for trouble `_second_look`, and a picture `_takes_picture`.
+
+**1 Jan 2027, the second reader** (another helper, the same five questions). All answered, from 7 to 12 files opened for each. What came of it:
+
+- **A real gap, and no matter of tidiness:** nothing kept the record as it was before an upgrade. That's a change of its own, with `decisions.md` 85.
+- **Five statements in the README were false,** mostly left from before he could tell who's speaking. They're corrected.
+- **"Four gates" misled.** There are seven steps, three of them judged by Claude after the note is made, and in the same conversation only the last two count. `may_have.py` says so now, and its conditions are named for what they do: `KEPT_FROM_HIM`, `ONLY_FOR`, `IN_HIS_DAY`, `CAN_BE_FOUND`, `UNFLAGGED`. The SQL is the same, letter for letter.
+- **Where is it decided?** The README has a table of eleven questions, with the function that answers each.
+- **What a deletion takes, and what it leaves,** is one table in the README. `store.py` claimed that nothing is left.
+- **"Goodbye" in the middle of an answer** goes through four files. The steps are at the top of `living.py`.
 
 ## Outcome
 

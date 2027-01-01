@@ -2,10 +2,11 @@
 
     store.flag(now, turn, Flag(Source.LOOK, 3, Subject.HURT), tells_from=2)
 
-A level is from 0 to 3, and 0 is no flag at all. From the level in the settings up, the
-adults get a message with the level and the subject. All that a message about somebody
-can say is in this file, so it can't hold a word that anybody said. Design:
-agent/README.md, "Telling the adults".
+A level is from 0 to 3, and 0 is no flag at all. **Whether there's a message is decided
+in `Store.flag`:** from the level in the settings up, and once for a turn. How loud it
+is on their phones is PRIORITY, below. It has the level and the subject. All that a
+message about somebody can say is in this file, so it can't hold a word that anybody
+said. Design: agent/README.md, "Telling the adults".
 """
 
 import re

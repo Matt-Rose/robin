@@ -607,7 +607,7 @@ def marked(record: Path) -> str | None:
         return "Nothing has been said yet."
     try:
         store = Store(record, as_it_is=5.0)
-        with store.at_once(changing=False):
+        with store.all_or_none(changing=False):
             found = marks(store)
         store.close()
     except (OtherVersion, Damaged) as e:

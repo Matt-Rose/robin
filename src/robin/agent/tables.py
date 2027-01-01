@@ -8,10 +8,13 @@ the same tables.
 record may have gone through it already, and it never goes through it twice. That record
 would then differ from a new one, and nobody would notice until something failed. To
 change a table, add a step at the end and raise VERSION. A test has the fingerprint of
-each step, and tells whoever changes one. For the same reason the steps name people as
+each step, and tells whoever changes one. Put the step back then: the fingerprint is
+never what's wrong. (Version 12 was changed once, before there was this rule. 14 puts
+that right.) For the same reason the steps name people as
 they were called then, and not with the program's own constants.
 
-Going up is one way: an older program refuses a newer record.
+Going up is one way: an older program refuses a newer record. So the record is kept as
+it was first, among the backups.
 """
 
 VERSION = 24  # the last one in SINCE
