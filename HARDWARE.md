@@ -7,14 +7,53 @@ this file current. Software reads it before writing anything that touches a pin.
 controller, `safety-controller/core/config.hpp`. This file covers wiring, electrical behaviour and
 where a number came from. If it quotes a config value and they differ, config wins.
 
-Nothing here has been built or measured. Each fact says how it's known:
+**Nothing here has been built or measured.** Each fact says how it's known:
 
 - **maker**: from a datasheet or drawing
-- **model**: from the 3D model
+- **model**: from the 3D model, in `hardware/`
 - **calculated**: by arithmetic or circuit simulation
-- **guess**: an estimate to be replaced
+- **designed**: hardware's own choice, drawn and checked on paper
+- **guess**, or **judgement**: an estimate to be replaced
 
 When a bench test replaces a figure, change it here to **measured**, with the date.
+
+| To find | Look under |
+|---|---|
+| Which fuse, switch or board feeds what | "How he's wired" |
+| The Pico 2, the motors' relay, and the battery | "Safety controller" |
+| The Pi, its ports, the lidar and the gyro | "Pi 5 header" |
+| Microphones, speaker and eyes | "Sound and cameras" |
+| Neck, eyebrows and lights | "Head" |
+| Sizes and weight | "Body" |
+| What a test may break, by name | "What can fail, and what fails together" |
+| The rig that the bench tests use | "The bench rig" |
+
+## How he's wired
+
+Names such as F3 and K1 are the same here, on the circuit boards and in the lists of parts. (designed)
+
+```mermaid
+flowchart LR
+  battery[Battery, 12.8 V] --> F0[F0, 10 A] --> sensor[INA260, battery sensor] --> joint((joint))
+  charger[Charging socket] --> joint
+  joint --> S2[S2, on/off switch]
+  S2 --> F3[F3, 7.5 A] --> K1[K1, motor relay] --> motors[Two motors]
+  S2 --> cutoff[Low-battery cut-off, 11.2 V]
+  cutoff --> F1[F1, 5 A] --> pdboard[52Pi board] --> pi[Pi 5]
+  cutoff --> F2[F2, 5 A] --> ubec[5 V supply]
+  ubec --> safety[Safety board: Pico 2, sensors, lights on his back]
+  ubec --> head[Head: neck, eyebrows, lights]
+  pi -- USB --> safety
+  pi -- serial --> head
+```
+
+- **The relay's coil has its own way to the battery:** after F3, through F5 (1.1 A, and it mends itself), then the stop button, to
+  the relay. Q1 on the safety board, which the Pico's pulse turns on, closes that path to ground. So the button opens the relay by itself.
+- **The charging socket joins before the switch,** so he charges while he's off, and plugging in or out never
+  interrupts the Pi or the head.
+- **The Pico has two supplies,** the 5 V one and the Pi's USB. The relay's driver has only the 5 V one.
+- **Stage 1a has no battery, relay, motors or safety board.** The charger feeds S2 through the charging socket, and
+  S2 feeds F1 and F2.
 
 ## Safety controller (Pico 2)
 
@@ -22,64 +61,76 @@ Pins are in `safety-controller/firmware/board.hpp`.
 
 | Signal | Behaviour |
 |---|---|
-| GP15, relay pulse | 100 Hz into a level shifter at 5 V, then a capacitor-and-diode pump that turns on the relay's transistor |
+| GP15, relay pulse | 100 Hz into a level shifter at 5 V, then a capacitor-and-diode pump that turns on the relay's transistor, Q1 |
 | GP26 (ADC0), relay sense | The motor supply after the relay's contact, through 100k over 22k: pin voltage = supply × 0.180. Analogue, no internal pulls |
 | GP12, stop button | Second contact, normally closed to ground. High = pressed, or a broken wire. On a bare board, link it to ground |
 | GP13, charger | Low = plugged in, through 2.2k. A second, separate wire lets the plug hold the relay open without the Pico |
+| GP16, GP17 | Kept free, for a charging dock that isn't designed |
+| GP19 | Kept free, for a tail switch. **Don't read it until one is fitted:** the wire is open, which would read as a bump |
 | RUN | A reset button that can be reached without tools |
 | BOOTSEL | Under a cover, on purpose (`decisions.md` 7) |
 
 ### His two circuit boards
 
-Drawn on 28 Dec 2026, and neither ordered nor built. They're made by mail order, once the bench has settled their last values. The copper in the
-maker's files was traced and compared with the circuit, pin by pin.
+Neither has been ordered or built. They're made by mail order, once the bench has settled their last values. The
+copper in the maker's files was traced and compared with the circuit, pin by pin.
 
-- **The safety board** holds the Pico in sockets, the relay's driver, the multiplexer, and a plug for each sensor lead. 55 x 84 mm.
-- **The motors' link is a chip on that board now,** a THVD1400, instead of Waveshare's RS485 board. For the code it's the same: GP0 sends, GP1 hears,
-  and GP2 is high to talk. (designed)
-  - A 10k resistor holds GP2 low, so while the Pico restarts the link is quiet and listening. Another holds GP1 high while he talks.
-  - The bench still uses Waveshare's board, so a motor test passed there has to be repeated once with this chip.
-- **GP16 and GP17 are brought out for a charging dock,** which isn't designed. Please leave both free.
-- **GP19 is brought out for a tail switch,** as the sixth pin of the tail's plug. Nothing is on it, and nothing is bought: it's there in case the stop for
-  pushing isn't enough on a real floor. (designed) It would work as the bumper's do: normally closed to ground, with the Pico's own pull-up, and two switches
-  in series if there are two. **Until one is fitted the wire is open, which would read as a bump, so please don't read it yet.**
-- **The power board** holds the low-battery cut-off, the clamps and the bleed resistor R10. 56 x 40 mm. It sits by the relay, so that what a braking
-  wheel sends back doesn't flow through the Pico's ground. The "on" lamp goes out when the cut-off opens. (designed)
+- **The safety board,** 55 x 84 mm, holds the Pico in sockets, the relay's driver, the multiplexer, the motors' link, and a
+  plug for each sensor lead.
+- **The power board,** 56 x 40 mm, holds the low-battery cut-off, the clamps and the bleed resistor R10. It sits by the relay,
+  so that what a braking wheel sends back doesn't flow through the Pico's ground. The "on" lamp goes out when the cut-off
+  opens. (designed)
+- **The motors' link is a THVD1400 on the safety board.** GP0 sends, GP1 hears, and GP2 is high to talk. (designed)
+  - A 10k resistor holds GP2 low, so while the Pico restarts the link is quiet and listening. Another holds GP1 high
+    while he talks.
+  - The bench uses Waveshare's RS485 board instead. It's the same for the code, but a motor test passed there has to be
+    repeated once with this chip.
+- **If a tail switch is ever needed,** because the stop for pushing isn't enough on a real floor, it goes on the sixth pin of the
+  tail's plug, which is GP19. It would work as the bumper's do: normally closed to ground, with the Pico's own pull-up, and
+  two switches in series if there are two. Nothing is bought. (designed)
 
 ### The motor relay
 
-- **Opening:** 0.35 s after the last pulse once trimmed on the bench. With supply, temperature and
-  ageing: 0.26 to 0.46 s. Of that, the pump takes 30 to 48 ms to turn the transistor fully off, and a capacitor holds the relay for the
-  rest. (calculated; the relay's own drop-out voltage is a guess)
+**How soon it opens, after the last pulse:**
+
+- **0.35 s, once trimmed on the bench.** With supply, temperature and ageing: 0.26 to 0.46 s. Of that, the pump takes 30 to
+  48 ms to turn Q1 fully off, and a capacitor, C3, holds the relay for the rest. (calculated; the relay's own drop-out voltage is a guess)
 - **It must hold for at least 0.243 s,** so that the brake can finish after a crash (order 04). A least of 0.3 s with a most
   under 0.46 can't be had by trimming: the spread is a ratio, about 1 to 1.8, so 0.3 at the bottom means about 0.53 at the top.
-- **In a dip of the 5 V, its driver loses its supply and lets go.** From that moment the relay has to hold for at least 0.2 s, so that the
-  brake can finish. (order 67) The 0.24 s above is enough. (calculated)
-- **When the stop button or the charger cuts in,** the relay still holds, for 0.24 to 0.39 s from the cut.
-  The capacitor feeds the coil directly, so only the pump's 30 to 48 ms is skipped. (calculated)
-- **Hold after arming:** full 0.5 s after the relay closes. A stop sooner than that gets a shorter hold.
-  (calculated)
-- **One rising edge on GP15 is enough to close it.** It then lets go by itself, usually within 0.6 s and
-  at worst about 0.75 s. It can be as short as 0.1 s, because the hold hasn't built up.
-  (calculated)
-  - One edge keeps the transistor fully on for 79 ms, or 34 ms at worst: cold, parts at the wrong end of their
-    tolerance, 4.4 V at the level shifter. (calculated)
-  - Relays of this type close in about 7 ms, and the slowest listed in 20. (makers, for similar relays: ours publishes neither)
-  - They need 7.8 V at most at room temperature, and about 9.7 V with a coil at 85 C. Cold makes it easier. Even at the 11.2 V cut-off
-    the coil gets about 11 V. (makers; calculated)
-- **If GP15 or the level shifter sticks high,** the pump takes 0.17 to 0.27 s to let go, not 48 ms.
-  (calculated)
-- **After the contact opens,** the motors' own capacitors keep GP26 up for a while. Look for it falling
-  away from the battery's voltage, not for zero.
-  - **A 1 k bleed resistor, R10, now sits across the motor supply,** so that it falls even if the motors draw nothing. With the lamp it
-    gives over 7 V/s for up to about 2,000 uF in the motors: 34 V/s at 470 uF, 16 at 1,000. (calculated)
-  - What the motors hold isn't published. If the bench shows less than about 15 V/s, a second 1 k goes in parallel.
+- **The hold is at its longest from 0.5 s after the relay closes.** A stop sooner than that gets a shorter one. (calculated)
+- **If GP15 or the level shifter sticks high,** the pump takes 0.17 to 0.27 s to let go, not 48 ms. (calculated)
+
+**When something else opens it:**
+
+- **The stop button or the charger:** it still holds, for 0.24 to 0.39 s from the cut. C3 feeds the coil directly, so only the
+  pump's 30 to 48 ms is skipped. (calculated)
+- **A dip of the 5 V:** its driver loses its supply and lets go. From that moment the relay has to hold for at least 0.2 s, so
+  that the brake can finish (order 67), and the 0.24 s above is enough. (calculated)
+
+**One rising edge on GP15 is enough to close it.** It then lets go by itself, usually within 0.6 s and at worst about 0.75 s. It
+can be as short as 0.1 s, because the hold hasn't built up. (calculated)
+
+- One edge keeps Q1 fully on for 79 ms, or 34 ms at worst: cold, parts at the wrong end of their tolerance, 4.4 V at
+  the level shifter. (calculated)
+- Relays of this type close in about 7 ms, and the slowest listed in 20. (makers, for similar relays: ours publishes neither)
+- They need 7.8 V at most at room temperature, and about 9.7 V with a coil at 85 C. Cold makes it easier. Even at the
+  11.2 V cut-off the coil gets about 11 V. (makers; calculated)
+
+**After the contact opens,** the motors' own capacitors keep GP26 up for a while. Look for it falling away from the battery's
+voltage, not for zero.
+
+- **R10, a 1k bleed resistor across the motors' supply,** makes it fall even if the motors draw nothing. With the lamp it gives over
+  7 V/s for up to about 2,000 uF in the motors: 34 V/s at 470 uF, 16 at 1,000. (calculated)
+- What the motors hold isn't published. If the bench shows less than about 15 V/s, a second 1k goes in parallel, and the power board has a place for it.
 
 ### What the motors say about pushing
 
-- **Every answer to a speed command carries the motor's current:** bytes 2 and 3, signed, high byte first, where 32767 is 8 A. (maker, read 30 Dec 2026)
-  `parse_motor` passes over them today. Nothing in the wiring changes.
-- **1 A is about 15 N at the wheel's rim,** from the maker's 0.75 Nm per amp and a 50 mm radius. By its rated figures it's 13 to 15. (calculated)
+The stop for pushing uses this (`push_amps` and `push_time` in `config.hpp`, `decisions.md` 60).
+
+- **Every answer to a speed command carries the motor's current:** bytes 2 and 3, signed, high byte first, where 32767
+  is 8 A. (maker, read 30 Dec 2026)
+- **1 A is about 15 N at the wheel's rim,** from the maker's 0.75 Nm per amp and a 50 mm radius. By its rated figures
+  it's 13 to 15. (calculated)
 - **What to expect, for each motor.** (calculated, from guesses about the floor)
 
 | | Current |
@@ -90,30 +141,42 @@ maker's files was traced and compared with the circuit, pin by pin.
 | Up a hard 15 mm edge from standing | 0.7 to 0.8 A |
 | Pushing until the wheels slip: slippery floor, ordinary, grippy (0.4, 0.6 and 0.8 of the weight on them) | 0.5, 0.8, 1.1 A |
 
-- **So a limit over about 0.5 A may never trip on a slippery floor,** because the wheels slip first. And a rug's edge draws as much as a wall does, so only time
-  tells those two apart.
+- **So a limit over about 0.5 A may never trip on a slippery floor,** because the wheels slip first. And a rug's edge draws as
+  much as a wall does, so only time tells those two apart.
 - **The motor's own stall protection is no help here:** it acts after 5 s, and only if the wheel stands still. (maker)
 
 ### Supply
 
-- Battery steps: 12.5 V stop driving, 12.0 V shut the Pi down. At about 11.2 V a hardware cut-off
-  removes the Pi's supply and the Pico's 5 V, and latches off. (calculated) The Pi acts on the first two (order 51), once he has stood still for 10 s.
-- Waking him after that: plug in the charger, then switch him off for a second or two, and on. The charger alone doesn't restart the Pi.
-  A quicker flick may leave him off; then do it again. While he's off, the switch's spare contact empties the cut-off through a 100 ohm resistor, which is what lets it
-  start again so soon. (calculated)
-- Plugging in the charger stops the motors but not the Pi or the head.
-- **Battery sensor (INA260):** IN+ goes to the main fuse, on the battery's side, and IN- to the joint where the charging socket and the switch meet. So current out of the battery
-  reads positive, and `battery_out` is 1. (designed; check the sign the first time it's powered)
-  - **The charger's current passes through it, the other way, and reads negative.** While he's on and charging, it shows what goes into the battery after his own use is taken off.
-  - It has no power while he's switched off, so a charge then isn't counted.
-- **The charger holds 14.2 V at its own end in its lithium mode, and never more.** It then drops to 13.5 V. (maker) The sensor sees less, by what the lead and plug lose: about 0.05 V at 1 A. (calculated)
-  So "full" has to be looked for at 14.0 V, not 14.2.
-- **At rest, this kind of battery reads about** 12.8 V at a tenth, 13.0 at a fifth, 13.2 at a half and 13.3 or more when full. (typical curves; measure his)
-- **The Pico keeps its power while the Pi restarts, and after it has shut down.** It hangs on the 5 V supply, which has a fuse of its own. Only the switch and the cut-off at about 11.2 V take it away. (designed)
+**As the battery runs down:**
+
+- At 12.5 V he stops driving, and at 12.0 V he shuts the Pi down, once he has stood still for 10 s (order 51). At about 11.2 V the cut-off
+  takes away the Pi's supply and the 5 V, and latches off. (calculated)
+- **At rest, this kind of battery reads about** 12.8 V at a tenth, 13.0 at a fifth, 13.2 at a half and 13.3 or more when full.
+  (typical curves; measure his)
+- **The Pico keeps its power while the Pi restarts, and after it has shut down,** from the 5 V supply, which has a fuse of its own.
+  Only the switch and the cut-off take it away. (designed)
+
+**To wake him after his goodbye or the cut-off:** plug in the charger, then switch him off for a second or two, and on. The charger alone
+doesn't restart the Pi. A quicker flick may leave him off; then do it again. While he's off, the switch's spare contact empties the cut-off
+through a 100 ohm resistor, which is what lets it start again so soon. (calculated)
+
+**Charging:**
+
+- Plugging in the charger stops the motors, but not the Pi or the head.
+- **The charger holds 14.2 V at its own end in its lithium mode, and never more.** It then drops to 13.5 V. (maker) The sensor sees
+  less, by what the lead and plug lose: about 0.05 V at 1 A. (calculated) So look for "full" at 14.0 V, not 14.2.
+
+**The battery sensor (INA260):**
+
+- IN+ goes to F0, on the battery's side, and IN- to the joint with the charging socket. So current out of the battery reads
+  positive, and `battery_out` is 1. (designed; check the sign the first time it's powered)
+- **The charger's current passes through it the other way, and reads negative.** While he's on and charging, it shows what
+  goes into the battery after his own use is taken off.
+- It has no power while he's switched off, so a charge then isn't counted.
 
 ## Pi 5 header
 
-Proposed, checked against the Pi 5's pin functions. All signals are 3.3 V.
+Checked against the Pi 5's pin functions. All signals are 3.3 V. (designed)
 
 | Device | Port | GPIO |
 |---|---|---|
@@ -126,57 +189,69 @@ Proposed, checked against the Pi 5's pin functions. All signals are 3.3 V.
 | Spare | I2C3 | 6 and 7 |
 
 - Overlays: `uart2-pi5`, `uart3-pi5`, `uart4-pi5`.
-- **Gyro:** one data wire serves both modes, joined to GPIO 2 and 9. GPIO17 high selects serial, low
-  selects I2C; then pulse reset low. Serial gives angles and acceleration but no turn rates. Keep
-  I2C1 off in serial mode, because the gyro drives the line. **Use serial** (hardware, 28 Dec 2026): mapping needs his heading, which
-  it sends by itself, and this chip's I2C timing is awkward for a Pi. The other lead stays, in case.
+- **Gyro: use its serial mode.** Mapping needs his heading, which it then sends by itself, and this chip's I2C timing is awkward
+  for a Pi. Serial gives angles and acceleration, but no turn rates.
+  - One data wire serves both modes, joined to GPIO 2 and 9. GPIO17 high selects serial, and low selects I2C; then pulse reset
+    low. Keep I2C1 off in serial mode, because the gyro drives the line.
   - It sits 41 mm behind the line between the driving wheels, in the middle, 123 mm up. (model)
 - **Lidar:** stop its motor when the robot is parked.
   - It sweeps 186 mm above the floor, and its middle is 92 mm behind the line between the driving wheels. (maker's drawing, and model)
-  - **His own three struts hide 23 degrees of the circle,** at 72 to 120 mm from its middle. Throw these away: 56 to 64 degrees to his left, 53 to 64 to his right, and 177 to 183, straight behind. Add a degree or two each side. Nothing else of his
-    is in its way. (calculated from the model; not built)
-- USB: safety controller, microphones and speaker on the USB 2 ports; one camera on each USB 3 port. That's all four. If his Wi-Fi is too
-  weak inside the carbon frame, the Ethernet socket is free for a small Wi-Fi bridge. It isn't designed in: order 64's tool says whether it's needed.
-- **Supply:** the Pi isn't fed through its header. A 52Pi EP-0225 board feeds its USB-C socket, and offers 5.15 V at 5 A
-  by USB Power Delivery (maker). The Pi should then allow its USB ports 1.6 A by itself, and other owners report
-  that it does. **Set `usb_max_current_enable=1` as well:** the supply can give it.
-- **The EP-0225 has an "always on" switch, off as sold** (maker). Set it to on, or the Pi may not start when power comes back
-  until somebody presses the board's button. Hardware does this at the first build.
-- **USB load:** about 1.3 A at worst with everything playing: left eye 0.2 A (maker), right eye about 0.25 A (from its
-  sister model), microphone board about 0.7 A with the speaker flat out (calculated; far less when he talks), and the safety
-  controller under 0.1 A. So 0.6 A wouldn't be enough.
+  - **His own three struts hide 23 degrees of the circle,** at 72 to 120 mm from its middle. Throw these away: 56 to 64 degrees to
+    his left, 53 to 64 to his right, and 177 to 183, straight behind. Add a degree or two each side. Nothing else of his is in
+    its way. (model)
+- **USB:** the safety controller and the microphone board on the USB 2 ports, and one camera on each USB 3 port. That's all four. If his
+  Wi-Fi is too weak inside the carbon frame, the Ethernet socket is free for a small Wi-Fi bridge. It isn't designed in: order
+  64's tool says whether it's needed.
+  - **Load:** about 1.3 A at worst with everything playing: left eye 0.2 A (maker), right eye about 0.25 A (from its sister
+    model), microphone board about 0.7 A with the speaker flat out (calculated; far less when he talks), and the safety
+    controller under 0.1 A. So the Pi's ordinary limit of 0.6 A wouldn't be enough.
+- **Supply:** the Pi isn't fed through its header. A 52Pi EP-0225 board feeds its USB-C socket, and offers 5.15 V at 5 A by USB
+  Power Delivery (maker). The Pi should then allow its USB ports 1.6 A by itself, and other owners report that it does.
+  **Set `usb_max_current_enable=1` as well:** the supply can give it.
+  - **The EP-0225 has an "always on" switch, off as sold** (maker). Set it to on, or the Pi may not start when power comes back
+    until somebody presses the board's button. Hardware does this at the first build.
 
 ## Sound and cameras
 
+**Where they are:**
+
 - **The microphones and the speaker are both in the body,** and don't move with the head. (model)
-  - Microphones: four in a row, 99 mm from first to last, across the front just below the neck, 257 mm above the
-    floor, facing forward.
-  - Speaker: in the middle of the chest, 101 mm above the floor. It's about 155 mm from the microphones.
-  - **So the direction of a voice is measured from the body.** Don't add the head's angle to it. It covers the front
-    half only.
-  - **A voice behind him can look like one in front.** Microphones in a straight line can't tell front from back, so a
-    voice at 150 degrees looks like one at 30, on the same side. (physics) If he turns to a voice and
-    sees nobody, the mirrored angle behind him is the next place to look.
+  - Microphones: four in a row, 99 mm from first to last, across the front just below the neck, 257 mm above the floor, facing
+    forward.
+  - Speaker: in the middle of the chest, 101 mm above the floor, and about 155 mm from the microphones.
   - The path from speaker to microphones never changes, which should suit the echo canceller. The turning servo sits about
     50 mm behind the microphones, so expect to hear it.
-- **The microphone board runs from USB alone.** Never join it to the robot's 12 V supply, which reaches 14.6 V: the
-  amplifier's limit in use is 14.4 V (maker). The amplifier works from 3.5 V (maker), but the board's maker
-  doesn't say that USB feeds it: check when it comes.
-  - At 5 V it should give about 2.5 W into the 4 ohm speaker (calculated), or about 82 dB at 1 m: far louder than talking.
-- **The speaker: Dayton Audio DMA45-4,** 4 ohm, 10 W, 46 mm square and 29 mm deep. Resonance 151 Hz, total Q 0.56, equivalent volume 0.085 l. (maker) It was chosen on 27 Dec 2026, because it's in stock and
-  suits a very small box. Its cone moves 2 mm each way cleanly, so there's little distortion for the echo canceller to miss. It fires through 3.4 mm holes in the chest, tilted 20 degrees upwards. (model)
-- **It has a closed box behind it, of about 0.09 l.** (model) So he plays 193 Hz at -3 dB, 152 Hz at -6 dB and 118 Hz at -10 dB. All of it is calculated. Nothing has been measured, and the room's effect is left out.
-  - **To hear it on a Mac:** a second-order high-pass filter at 209 Hz with a Q of 0.77 stands for him.
-  - At 145 Hz it can give about 80 dB at 1 m before the cone leaves its clean range (calculated), so there's room for some bass lift at talking volume.
-  - **Never drive it hard below 100 Hz:** its cone has 5 mm in all between its rim and the grille, of which its rubber edge takes 2 mm at rest. (maker's drawing, and model)
-  - Small speakers vary, so set the real filter by measuring him.
-- **The left eye, B029001, has a microphone,** by its sellers' pages. It comes out of its metal case to be fitted, and the
-  microphone will be taken off its board then, if that can be done cleanly. Until hardware says it's gone, assume that it
-  works, and keep it switched off in software.
-- **Where the cameras are,** and the one point that the head turns, nods and tilts about: `src/robin/interface/where.py`, at the top, which is their one home. (model) The left eye's lens may be 1.5 mm out,
-  because its height isn't published. If the model changes, change them there.
-- **The right eye** lists no microphone, where its maker lists them for other models. Check both cameras for a sound
-  device when they arrive.
+- **The cameras, and the one point that the head turns, nods and tilts about,** are in `src/robin/interface/where.py`, at the top, which is
+  their one home. (model) The left eye's lens may be 1.5 mm out, because its height isn't published. If the model changes, change them there.
+
+**The direction of a voice:**
+
+- **It's measured from the body.** Don't add the head's angle to it. It covers the front half only.
+- **A voice behind him can look like one in front.** Microphones in a straight line can't tell front from back, so a voice at
+  150 degrees looks like one at 30, on the same side. (physics) If he turns to a voice and sees nobody, the mirrored angle
+  behind him is the next place to look.
+
+**The microphone board runs from USB alone.** Never join it to the robot's 12 V supply, which reaches 14.6 V: the amplifier's limit in use is
+14.4 V (maker). The amplifier works from 3.5 V (maker), but the board's maker doesn't say that USB feeds it: check when it
+comes. At 5 V it should give about 2.5 W into the 4 ohm speaker (calculated), or about 82 dB at 1 m: far louder than talking.
+
+**The speaker is a Dayton Audio DMA45-4:** 4 ohm, 10 W, 46 mm square and 29 mm deep. Resonance 151 Hz, total Q 0.56, equivalent
+volume 0.085 l. (maker) It suits a very small box, and its cone moves 2 mm each way cleanly, so there's little distortion for the echo canceller to
+miss. It fires through 3.4 mm holes in the chest, tilted 20 degrees upwards. (model)
+
+- **It has a closed box behind it, of about 0.09 l.** (model) So he plays 193 Hz at -3 dB, 152 Hz at -6 dB and 118 Hz at
+  -10 dB. (calculated, without the room's effect)
+- **To hear it on a Mac:** a second-order high-pass filter at 209 Hz with a Q of 0.77 stands for him.
+- At 145 Hz it can give about 80 dB at 1 m before the cone leaves its clean range (calculated), so there's room for some bass
+  lift at talking volume.
+- **Never drive it hard below 100 Hz:** its cone has 5 mm in all between its rim and the grille, of which its rubber edge takes
+  2 mm at rest. (maker's drawing, and model)
+- Small speakers vary, so set the real filter by measuring him.
+
+**The cameras may have microphones.** The left eye, B029001, has one, by its sellers' pages. It comes out of its metal case to be fitted, and
+the microphone will be taken off its board then, if that can be done cleanly. Until hardware says it's gone, assume that it works, and keep it
+switched off in software. The right eye lists none, where its maker lists them for other models. Check both for a sound device when they
+arrive.
 
 ## Head
 
@@ -191,10 +266,9 @@ with the safety controller and sensors once the robot drives.
     are dimmer.
   - One eyebrow moving at a time.
 - **Range:** nod ±35°, roll ±20°, turn ±120° (model).
-- **Turning is a rigid joint** (owner's decision, 25 Dec 2026). There was a slipping clutch between the servo
-  and the neck, and it's gone. The servo's encoder is absolute over one turn (maker), so **the turn angle is
-  the head's own, right from power-on, with nothing to find or trust.** End stops at ±135° keep the head
-  from winding up its cables.
+- **Turning is a rigid joint** (the owner's decision). The servo's encoder is absolute over one turn (maker), so **the turn
+  angle is the head's own, right from power-on, with nothing to find or trust.** A slipping clutch would have spared the
+  servo from a twist, but lost that. End stops at ±135° keep the head from winding up its cables.
 - **Being grabbed:** the nod and roll pushrods still pop off, at 20 to 35 N (a design target, untested).
   Turning doesn't give way by itself: a twist goes into the servo's plastic gears. They make at most
   0.52 Nm (maker), about 10 N at the side of the head, and what they stand from outside isn't
@@ -203,8 +277,9 @@ with the safety controller and sensors once the robot drives.
 - **Weight:** about 340 g with solid prints, centred 13 mm in front of the neck joint and 52 mm above it
   (model). It balances, unstably, at about 14° of nod up. Limp, it falls forwards from anywhere lower.
 - **End stops:** the head clears the neck up to ±35° and ±20°. What comes after that (model; not built):
-  - **Down:** since 31 Dec 2026 a padded nose in front of the neck, which the head's floor meets at about 36°. That's where a limp
-    head lands. It stands clear of the head anywhere in the range above. Before that, the push went through the nod rod at about 37°, and could have popped it off.
+  - **Down:** a padded nose in front of the neck, which the head's floor meets at about 36°. That's where a limp head lands. Without it
+    the push would go through the nod rod at about 37°, and could pop it off. It stands clear of the head anywhere in the
+    range above.
   - **Up:** nothing made for it. The head's floor meets the nod rod somewhere past 35°.
   - **Roll:** nothing made for it. The servo's arm should run out of travel at about 33° (calculated).
 - An overloaded neck servo switches itself off until it's restarted (maker).
@@ -283,8 +358,8 @@ hardware's choice, not yet built)
 
 ## Body
 
-- **Mass:** 6.0 kg for the whole robot, with battery and head. From the 3D model with printed parts at
-  their real infill, within about 0.5 kg. An earlier figure of 6.3 counted them as solid plastic. (model)
+- **Mass:** 6.0 kg for the whole robot, with battery and head, and printed parts at their real infill. Within about
+  0.5 kg. (model)
 - **Caster:** trail 30.5 mm, from the maker's 68 mm swivel radius less the 37.5 mm wheel radius. Swivel
   277 mm behind the axle. (maker, model)
 - **Outline from above:** three boxes behind the bumper, in `config.hpp` (`sides_back`, `body_back`, `tail_back`). They hold
@@ -293,21 +368,21 @@ hardware's choice, not yet built)
   and a longer tail changes `tail_back`. (model)
 - **Height:** 442 mm from the floor with his head level, and 450 at most, with it nodded and leaning and an eyebrow up. The top
   is his head's shell, about 70 mm behind the axle, and an eyebrow when he nods. So `obstacle_high`, 480, has 30 mm to spare. (model)
-- **Tail drop sensors:** 319 mm behind the axle, landing at 343 (order 01). The 3D model matches since 25 Dec, with the
-  tail's rear corners 3 mm longer and its turning sweep unchanged. **Measure the caster's trail before printing the tail.**
-  Planned to go back 25 mm in all once the real caster is measured, which needs corners about 18 mm
-  longer. About 40 is the practical limit, because the tail then swings wider when turning on the spot.
-  (model; the limit is a judgement)
-- **Forward depth sensors:** staying where they are. Splaying them 20° keeps a chair leg in view for
-  longer, but leaves one side blind to low things and the other to high ones, so remembering obstacles
-  belongs in software. (calculated)
+- **Tail drop sensors:** 319 mm behind the axle, landing at 343 (order 01). (model) **Measure the caster's trail before printing the
+  tail.** They're planned to go back 25 mm in all once it's known, of which 7 are done. That needs the tail's corners about
+  18 mm longer. About 40 in all is the practical limit, because the tail then swings wider when turning on the spot. (a
+  judgement)
+- **Forward depth sensors:** both look straight ahead, one up and one down. Splaying them 20° would keep a chair leg in
+  view for longer, but leave one side blind to low things and the other to high ones, so remembering obstacles belongs in
+  software. (calculated)
 - **Gyro (BNO085):** flat, chip upwards, on four screws, on a stiff shelf between the Pi and its power board.
   Its edges are in line with his. Expect it within about half a degree, as printed; the zero from standing still takes
   that out. Never on foam tape. (model; the half degree is a judgement)
 
 ## What can fail, and what fails together
 
-For the test of all of him together, asked for by oversight on 28 Dec 2026. Each has a name that a test can ask for. Which parts go together follows from the wiring, as designed and not built. **What should happen is hardware's proposal:** whoever owns that part of him decides.
+For the test of all of him together. Each fault has a name that a test can ask for. Which parts go together follows from the wiring.
+**What should happen is hardware's proposal:** whoever owns that part of him decides.
 
 **The six that matter most,** because they're likely, or because several parts go at once and nobody has tried that:
 
