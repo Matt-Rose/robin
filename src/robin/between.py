@@ -11,7 +11,8 @@ these are plain values and calls, and nothing here is sent or kept.
                           whether there's a conversation, and how Claude is
                           Message, through a Post
                           Line and Called, when he starts
-    both ways             Desk: what the adults see and do on their pages
+                          which visitors he may know, and whom to learn: Learning
+    both ways             Desk and Visitors: what the adults see and do on their pages
 
 Whoever changes this file tells the other side first: work-orders/MESSAGES.md. It
 imports nothing of either's, and does nothing by itself.
@@ -324,6 +325,7 @@ class NoStill:
     why: str  # in plain words. None of them are anybody's
 
 
+# LessonOver joins them with the mind's half of order 98, which has to read it.
 type News = Woken | Said | Spoken | Gone | Battery | Unwell
 
 
@@ -405,6 +407,91 @@ class Senses(Protocol):
         """For good. What he's saying is finished first. Meanwhile his name still stops
         his wheels, but there's no Woken, and these words are said to their end: the
         sentence that it broke off comes once more from its beginning, only once."""
+        ...
+
+
+# ---- visitors whose voice and face he learns (order 98) ----
+
+
+class Standing(StrEnum):
+    """What a visitor whom he has learnt is good for."""
+
+    TODAY = "today"  # learnt today, and no adult has said yes. A name, and never `both`
+    WAITS = "waits"  # no yes yet, so he doesn't know them by it. Their files are kept
+    YES = "yes"
+
+
+@dataclass(frozen=True)
+class Visitor:
+    """Never an adult to him, whoever they are. Those of the household have an id in
+    the people file, and aren't among these."""
+
+    number: int  # by chance, from 63 bits, and never anybody else's. To a page as text
+    name: str = field(repr=False)  # nobody else's, in the household or among these
+    standing: Standing
+    child: bool = True  # until an adult says otherwise. Children are harder to tell
+
+
+class How(StrEnum):
+    """How a lesson ended. Something is kept only if it's done."""
+
+    DONE = "done"
+    STOPPED = "stopped"  # by `learn_no_more`, or they left, or said no more
+    COULDNT = "couldnt"  # he heard or saw too little, or it can't be kept on the Mac
+    MIXED = "mixed"  # it didn't sound like one person all through
+
+
+@dataclass(frozen=True)
+class LessonOver:
+    """This visitor's. He says nothing about it: the mind does that."""
+
+    number: int
+    how: How
+
+
+class Learning(Protocol):
+    """For the mind, which offers, asks, and keeps who they are. The program gives the
+    lesson. It says short sentences that are in the repository word for word, and they
+    say each after him. What's nearly one of those comes as Said, with `repeats`, and
+    anything else as always. Each of his sentences is broken off at once if the mind
+    says anything."""
+
+    def learn(self, number: int) -> bool:
+        """Of whoever he's talking with. False: he can't just now. Nobody is there, or
+        another lesson is going on, or that number isn't one that he was given."""
+        ...
+
+    def learn_no_more(self) -> None:
+        """At once, and nothing of it is kept. Somebody may be in trouble, say."""
+        ...
+
+    def may_know(self, people: Sequence[Visitor]) -> None:
+        """All of them, when he starts and whenever it changes. What's kept of anybody
+        who isn't in it is deleted. So only ever give it a list that was read."""
+        ...
+
+
+@dataclass(frozen=True)
+class Listed:
+    """A visitor whom he has learnt, for the page."""
+
+    visitor: Visitor
+    learnt: datetime
+    by: str | None = None  # the adult who said yes
+
+
+class Visitors(Protocol):
+    """For the adults' pages, as Desk is, and it may raise Cant as well."""
+
+    def visitors(self) -> Sequence[Listed]:
+        """Whoever waits for a yes comes first."""
+        ...
+
+    def say_yes(self, by: str, number: int, child: bool) -> None: ...
+
+    def forget_visitor(self, by: str, number: int) -> None:
+        """He doesn't know their voice or face any more. The page deletes the files.
+        What they told him stays: that goes with `delete`, or `agent-forget`."""
         ...
 
 

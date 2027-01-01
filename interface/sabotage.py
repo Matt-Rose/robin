@@ -972,6 +972,24 @@ SABOTAGE: list[Rule] = [
         "0.0",
     ),
     (
+        "together: a child's voice is judged like an adult's",
+        TOGETHER,
+        "CHILD_MIDDLE, CHILD_STEEP = 0.465, 21.0",
+        "CHILD_MIDDLE, CHILD_STEEP = 0.359, 22.86",
+    ),
+    (
+        "together: half sure of a child's voice will do",
+        TOGETHER,
+        "CHILD_LIKELY = 0.9",
+        "CHILD_LIKELY = 0.5",
+    ),
+    (
+        "together: a child's voice takes away what their face gave",
+        TOGETHER,
+        "if by_eye.person is None and who.person in young",
+        "if who.person in young",
+    ),
+    (
         "company: of two faces there he takes the first",
         COMPANY,
         "where[0] if len(where) == 1 else None",

@@ -25,16 +25,21 @@ numbers come from: interface/README.md, "Whose voice is it?" and "Who is there".
 """
 
 import math
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from dataclasses import dataclass, field
 
 type Likes = Mapping[str, float]  # how alike, from -1 to 1, by their names
 
 # When half of what's said is by the one person, at a likeness of MIDDLE it's as likely
 # as not, and STEEP says how soon that changes. From public recordings of adults and
-# children. **It isn't true of a child whom he has learnt:** other children are more
-# like them than that, so none is learnt yet (order 98).
+# children.
 MIDDLE, STEEP = 0.359, 22.86
+# The same of a child whom he has learnt: other children are more like them than that.
+# By that alone a friend would still get one of their names too often, so he has to be
+# surer. Then a child's name was right at least 19 times in 20, with ten people learnt
+# and half of the children's lines by friends.
+CHILD_MIDDLE, CHILD_STEEP = 0.465, 21.0
+CHILD_LIKELY = 0.9
 # From the household's own photos, as his video would show them, with strangers and the
 # others of the household as the rest.
 FACE_MIDDLE, FACE_STEEP = 0.37, 16.0
@@ -85,8 +90,17 @@ def _best(says: Mapping[str, float]) -> Who:
     return Who(each[0], sure) if sure >= LIKELY else NOBODY
 
 
-def judge(voice: Likes | None, face: Face | None) -> Who:
-    heard = _odds(voice, MIDDLE, STEEP, -MUCH) if voice else {}
+def judge(
+    voice: Likes | None, face: Face | None, children: Collection[str] = ()
+) -> Who:
+    """`children`: which of those whom he has learnt are. For a visitor nobody may have
+    said, so they count as one."""
+    young = {x: y for x, y in (voice or {}).items() if x in children}
+    grown = {x: y for x, y in (voice or {}).items() if x not in children}
+    heard = {
+        **_odds(grown, MIDDLE, STEEP, -MUCH),
+        **_odds(young, CHILD_MIDDLE, CHILD_STEEP, -MUCH),
+    }
     seen: dict[str, float] = {}
     if face:
         least = -MUCH if face.clear else 0.0
@@ -95,6 +109,8 @@ def judge(voice: Likes | None, face: Face | None) -> Who:
     if by_ear.person and by_eye.person and by_ear.person != by_eye.person:
         return NOBODY
     who = _best({x: heard.get(x, 0) + seen.get(x, 0) for x in {*heard, *seen}})
+    if by_eye.person is None and who.person in young and who.sure < CHILD_LIKELY:
+        return NOBODY
     both = who.person is not None and all(
         x.person == who.person and x.sure >= SURE for x in (by_ear, by_eye)
     )

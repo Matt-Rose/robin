@@ -6,6 +6,7 @@ import pytest
 
 from robin.interface.together import (
     BY_FACE,
+    CHILD_LIKELY,
     FACE_MIDDLE,
     LIKELY,
     MIDDLE,
@@ -95,6 +96,29 @@ def test_a_poor_look_speaks_against_nobody() -> None:
     assert judge(heard, face(seen)) == NOBODY
     assert judge(heard, face(seen, clear=False)) == judge(heard, None)
     assert judge(heard, face({ANA: 0.55}, clear=False)).both
+
+
+@pytest.mark.parametrize("much", [0.42, 0.45, 0.5, 0.55])
+def test_a_friend_who_sounds_a_little_like_a_child_isnt_them(much: float) -> None:
+    """As much alike as that, an adult is probably who it sounds like."""
+    assert judge({ANA: much}, None).person == ANA
+    assert judge({ANA: much}, None, {ANA}) == NOBODY
+    assert judge({ANA: 0.65}, None, {ANA}).sure >= CHILD_LIKELY
+
+
+def test_a_child_has_to_be_surer_only_if_theres_no_face_that_says_so() -> None:
+    """By that they're known as well as anybody, and their voice takes no name away."""
+    seen = face({ANA: 0.45})
+    assert judge(None, seen, {ANA}) == judge(None, seen) != NOBODY
+    assert judge({BEN: 0.0}, seen, {ANA}) == judge({BEN: 0.0}, seen)
+    with_voice = judge({ANA: 0.5}, seen, {ANA})
+    assert with_voice.person == ANA and with_voice.sure > judge(None, seen).sure
+    assert judge({ANA: 0.5}, face({ANA: 0.38}), {ANA}) == NOBODY
+
+
+def test_one_childs_voice_doesnt_change_what_an_adults_is_worth() -> None:
+    who = judge({ANA: 0.5, BEN: 0.1}, None, {BEN})
+    assert who == judge({ANA: 0.5, BEN: 0.1}, None)
 
 
 def test_both_is_only_if_each_by_itself_is_sure_that_its_them() -> None:

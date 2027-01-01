@@ -1,6 +1,6 @@
 # 98 — He offers to remember somebody's voice and face, and learns them by talking
 
-Status: queued
+Status: in progress
 Component: Interface, with a part for Agent
 Grade: opus
 Size: L
@@ -56,6 +56,18 @@ Somebody whom he has met before can have him learn their voice and face, by talk
 
   So children whom he has learnt are rarely taken for each other, and a friend often gets the name of one of them. With ten learnt, four of them children, a strange child got a name 11% of the time at 0.95. Adults stay as they were. A face beside the voice puts most of that right: order 57.
 
+- **What crosses is written** (agreed with the agent, 1 Jan 2027): `Learning`, `Visitor`, `LessonOver` and `Visitors` in `between.py`. The agent's half is an order of its own. A visitor has a number that's drawn by chance, and never a counted one: put back from a copy, a counter would give somebody the number of another. Two visitors may not have the same name, because his rules for confidences go by it. Files go only when the mind gives a list that they aren't in.
+- **The household's own lessons begin on the page,** so "I'm Dad" can't begin one at all. An adult opens a child's.
+- **A curve of their own for children,** 1 Jan 2027, on the same recordings. It was fitted on half of the children and tried on the others, twenty times over. Each was learnt from two sentences, and half of the children's lines are by children whom he never learnt:
+
+  | Learnt | Bar for a child's name | A child gets their own | A strange child gets one | Children's names that are right | With noise |
+  |---|---|---|---|---|---|
+  | 2 adults, 2 children | 0.8 | 69% | 2.4% | 96.5% | 95.9% |
+  | 2 adults, 2 children | 0.9 | 56% | 1.0% | 98.1% | 98.0% |
+  | 6 adults, 4 children | 0.8 | 67% | 4.5% | 93.2% | 93.4% |
+  | 6 adults, 4 children | 0.9 | 54% | 1.8% | 96.5% | 96.3% |
+
+  **So a child's name needs 0.9,** by voice alone, and that's order 46's bar with ten learnt too. It costs names: about half of a child's lines have none, and a face puts that right. An adult keeps theirs in 94% of lines or more. Two sentences are few, and a lesson has eight. Nobody in it is related.
 - **From the planner, 31 Dec 2026:** the yes on the page is an addition of the planner's, and the owner has been told of it and why.
 
 ## Outcome
