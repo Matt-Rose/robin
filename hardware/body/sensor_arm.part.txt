@@ -24,7 +24,7 @@ part "Wheel drop sensor arm" {
   flat_top = cut(above: xy(-0.25 mm))
   groove = cut(along: [[0, -40 mm, 0], [0, 40 mm, 0]], d: tube_d)
   // Four M3 screws come down through the cap into heat-set inserts
-  inserts = hole(arm.start, at: [[-12.5 mm, -12 mm], [12.5 mm, -12 mm], [-12.5 mm, 12 mm], [12.5 mm, 12 mm]], d: 4.2 mm, depth: 8 mm)
+  inserts = hole(arm.start, at: [[-12.5 mm, -12 mm], [12.5 mm, -12 mm], [-12.5 mm, 12 mm], [12.5 mm, 12 mm]], d: 4.4 mm, depth: 8 mm)
   // why: the sensor sits 1.8 mm inside its recess, so a knock hits plastic first
   sketch seat_plan on look { seat = rect(18.6 mm, 13.5 mm, center: [0, -0.55 mm], corner: 1 mm) }
   sensor_seat = cut(seat_plan, depth: 2.82 mm)

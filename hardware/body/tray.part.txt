@@ -45,11 +45,11 @@ part "Battery and electronics tray" {
   sketch switch_pad_plan on floor.top { pads = repeat(rect(10.4 mm, 17 mm, corner: 1 mm), at: [[-55.5 mm, -59 mm], [55.5 mm, -59 mm]]) }
   switch_pads = extrude(switch_pad_plan, 9 mm)
   switch_screws = hole(switch_pads.top, at: [[57 mm, -63.25 mm], [57 mm, -53.75 mm], [-57 mm, -63.25 mm], [-57 mm, -53.75 mm]], d: 1.7 mm, depth: 7 mm)
-  front_inserts = hole(front_posts.top, at: [[-70 mm, -104.4 mm], [-70 mm, -80.4 mm], [70 mm, -104.4 mm], [70 mm, -80.4 mm]], d: 4.2 mm, depth: 8 mm)
+  front_inserts = hole(front_posts.top, at: [[-70 mm, -104.4 mm], [-70 mm, -80.4 mm], [70 mm, -104.4 mm], [70 mm, -80.4 mm]], d: 4.4 mm, depth: 8 mm)
   frame left_screw_seat = place(origin: [72.03463 mm, 60.0495 mm, 66.54283 mm], z: [0, -0.19802, 0.9802], x: [-0.49242, 0.85312, 0.17235])
-  left_inserts = hole(left_screw_seat, at: [[0, -12 mm], [0, 12 mm]], d: 4.2 mm, depth: 8 mm)
+  left_inserts = hole(left_screw_seat, at: [[0, -12 mm], [0, 12 mm]], d: 4.4 mm, depth: 8 mm)
   frame right_screw_seat = place(origin: [-72.03463 mm, 60.0495 mm, 66.54283 mm], z: [0, -0.19802, 0.9802], x: [0.49242, 0.85312, 0.17235])
-  right_inserts = hole(right_screw_seat, at: [[0, -12 mm], [0, 12 mm]], d: 4.2 mm, depth: 8 mm)
+  right_inserts = hole(right_screw_seat, at: [[0, -12 mm], [0, 12 mm]], d: 4.4 mm, depth: 8 mm)
   // A low fence keeps the battery from sliding. why: it leaves room all round for stick-on foam strips, which hold batteries of slightly different sizes snugly
   sketch fence_plan on floor.top { fence = rect(155 mm + 2 * foam_room, 69 mm + 2 * foam_room, corner: 2 mm) - rect(151 mm + 2 * foam_room, 65 mm + 2 * foam_room) - rect(120 mm, 90 mm) - rect(170 mm, 40 mm) }
   fence = extrude(fence_plan, 10 mm)

@@ -48,7 +48,7 @@ part "Turning stage" {
   // why: without this the steel pin could spin or pull out. An M3 grub screw in a heat-set insert bears on a flat filed on the pin
   frame grub = place(origin: [-11.3 mm, 0, 55.5 mm], z: [-1, 0, 0], x: [0, 1, 0])
   grub_way = hole(grub, at: [0, 0], d: 3.2 mm, depth: 9.1 mm)
-  grub_insert = hole(grub, at: [0, 0], d: 4.2 mm, depth: 5 mm)
+  grub_insert = hole(grub, at: [0, 0], d: 4.4 mm, depth: 5 mm)
   // Cable way from the frame up to the head, through the front of the flare. It is wide enough for both cameras in one loom
   sketch ways on xy(60 mm) { ways = slot(from: [-9.5 mm, -15.7 mm], to: [9.5 mm, -15.7 mm], width: 9 mm) }
   cable_way = cut(ways, depth: 45 mm)

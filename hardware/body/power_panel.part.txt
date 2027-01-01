@@ -37,7 +37,7 @@ part "Power panel" {
   // Two ears take the lid's screws from above, in M3 inserts
   sketch ear_plan on xy(tall) { ears = repeat(rect(9 mm, 11 mm, center: [0, 4.5 mm], corner: 1 mm), at: [[-44.5 mm, 0], [44.5 mm, 0]]) }
   ears = extrude(ear_plan, 9 mm, down: true)
-  ear_inserts = hole(ears.top, at: [[-44.5 mm, 5 mm], [44.5 mm, 5 mm]], d: 4.2 mm, depth: 8 mm)
+  ear_inserts = hole(ears.top, at: [[-44.5 mm, 5 mm], [44.5 mm, 5 mm]], d: 4.4 mm, depth: 8 mm)
   // Each battery lead passes straight through, close to its terminal
   lead_holes = hole(plate.back, at: [[-44 mm, 102 mm], [44 mm, 102 mm]], d: 9 mm)
   // A ledge under the relay holder stops it from turning on its one screw

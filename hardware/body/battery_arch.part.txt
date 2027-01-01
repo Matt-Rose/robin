@@ -14,7 +14,7 @@ part "Battery strap" {
   narrow_legs = cut(leg_trim_plan)
   // Heat-set inserts, pressed in from below, because this strap comes off whenever the battery is changed
   // why: the tray's 3.4 mm holes are narrower than the inserts, so a tight screw can't pull one out
-  foot_inserts = hole(feet.bottom, at: [[-88 mm, -10 mm], [-88 mm, 10 mm], [88 mm, -10 mm], [88 mm, 10 mm]], d: 4.2 mm, depth: 5 mm)
+  foot_inserts = hole(feet.bottom, at: [[-88 mm, -10 mm], [-88 mm, 10 mm], [88 mm, -10 mm], [88 mm, 10 mm]], d: 4.4 mm, depth: 5 mm)
   // The lidar's plate sits on this hollow box, so the scan passes over the tail. Its edge hooks under the lip, and the box runs the way the part prints, so it needs no support
   sketch riser_plan on xz(-32 mm) {
     box = polygon([[-38 mm, 109.5 mm], [29.3 mm, 109.5 mm], [29.3 mm, 114.6 mm + lidar_rise], [24.7 mm, 114.6 mm + lidar_rise], [24.7 mm, 112.4 mm + lidar_rise], [27 mm, 112.4 mm + lidar_rise], [27 mm, 110 mm + lidar_rise], [-38 mm, 110 mm + lidar_rise]])
@@ -22,7 +22,7 @@ part "Battery strap" {
   }
   riser = extrude(riser_plan, 60 mm)
   // Inserts for the plate's two screws, which are in reach beside the lidar
-  sketch plate_seat on xy(110 mm + lidar_rise) { spots = repeat(circle(d: 4.2 mm), at: [[-33 mm, -18 mm], [-33 mm, 18 mm]]) }
+  sketch plate_seat on xy(110 mm + lidar_rise) { spots = repeat(circle(d: 4.4 mm), at: [[-33 mm, -18 mm], [-33 mm, 18 mm]]) }
   plate_inserts = cut(plate_seat, depth: 7 mm)
   // Pilots for the audio board's tray, beside the lidar
   sketch tray_seat on xy(110 mm) { pilots = repeat(circle(d: 2.6 mm), at: [[-61 mm, -12 mm], [-61 mm, 12 mm]]) }

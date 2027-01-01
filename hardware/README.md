@@ -13,7 +13,8 @@
 | `neck-test/` | A stand to try the neck on, before the rest of the head is made, with steps to build and test it | `robin-neck-test.step` |
 
 **The folders are the source.** Each part is a text file, `main.asm.txt` puts them together, and each `.test.txt` is a strength test. They were drawn in
-Claude's 3D Builds, which can open them. The STEP files are made from them at milestones, so they can be older than the text. These match the text of 1 Jan 2027.
+Claude's 3D Builds, which can open them. The STEP files are made from them at milestones, so they can be older than the text. These are from
+1 Jan 2027, just before the holes for M3 inserts went from 4.2 to 4.4 mm: take those from the text.
 
 ## Before you use any of it
 
@@ -21,7 +22,8 @@ Claude's 3D Builds, which can open them. The STEP files are made from them at mi
 - **Bought parts are simple shapes,** drawn from their makers' published sizes, to see if things fit. They aren't the makers' own models. Take those from the makers.
 - **Positions that the program needs** are in `safety-controller/core/config.hpp`, which wins if a model differs. The wiring is in `HARDWARE.md`.
 - **The circuit boards aren't here yet:** they're waiting for a review. The model shows only their outlines.
-- **How screws hold:** heat-set brass inserts where a joint carries load or comes apart (M4 in 5.6 mm holes, M3 in 4.2, and no M3 insert longer than 4 mm),
+- **How screws hold:** heat-set brass inserts where a joint carries load or comes apart (M4 in 5.6 mm holes, M3 in 4.4, as
+  CNC Kitchen's M4 x 8.1 and M3 x 5 x 4 ask for, and no M3 insert longer than 4 mm),
   loose nuts on the clamps that grip the tubes, and screws straight into the plastic for light things that stay put.
 - **In the part files,** a note that starts with `why:` says what goes wrong if you change that, and one that starts with `rough:` is a guess to measure first.
 - **It's drawn for** a printer with a 256 mm bed and PETG, on 12 mm carbon tube. Sawing carbon tube makes dust that's bad for lungs and conducts electricity: wear a mask, and keep the cut wet.
