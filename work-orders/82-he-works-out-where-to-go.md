@@ -70,6 +70,10 @@ Today `Legs` takes only a place's name, and says "no directions". That sentence 
 
 ## Notes
 
+- **Before the deep review** (the owner, 1 Jan 2027). Nothing of it is built until order 83's test of pointing has passed.
+- **That test uses public photos,** 60 from COCO, because the pretend cameras here draw no rooms, and people drawn as plain shapes would prove nothing. The photos stay out of this repository. They're smaller than his stills and taken from standing height, so they show whether a Claude can point, and not yet how well it does through his eyes.
+- **How good it has to be,** from his eyes at about 386 mm: with only the floor to go by, a spot is within half a metre out to 3.3 m if the point is 1 degree too high or low, 2.3 m at 2 degrees and 1.9 m at 3. Sideways, 3 degrees are 0.16 m at 3 m. So where the lidar sees the thing, its distance should count, and the floor only where it doesn't.
+
 ## Outcome
 
 ## Verdict
