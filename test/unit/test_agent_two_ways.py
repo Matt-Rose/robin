@@ -312,14 +312,16 @@ def test_remember_that_may_be_about_what_a_child_said_before(
 REMEMBER = {k: v for k, v in fact(SECRET).items() if k not in ("turns", "lasting")}
 
 
-def remembers(w: World, *speakers: Speaker, in_confidence: str = "real") -> str:
+def remembers(
+    w: World, *speakers: Speaker, in_confidence: str = "real", said_by: str = "Nell"
+) -> str:
     """The last of them asks him to remember it. What he's told of that."""
     for speaker in speakers[:-1]:
         w.who = speaker
         w.claude.answers("I see.")
         w.type(SECRET)
     w.who = speakers[-1]
-    given = {**REMEMBER, "in_confidence": in_confidence, "said_by": "Nell"}
+    given = {**REMEMBER, "in_confidence": in_confidence, "said_by": said_by}
     w.claude.answers(uses("remember", **given))
     w.claude.answers("I see.")
     w.type("Remember that.")
@@ -407,19 +409,54 @@ def test_he_isnt_given_what_nobody_may_hear_of_until_its_over(
     assert (SECRET in str(found)) == bool(until)
 
 
-def test_forgetting_somebody_forgets_what_may_have_been_theirs(w: World) -> None:
+def test_whoever_surely_heard_it_may_have_it_again(w: World) -> None:
+    """A child without a name tells it in front of a parent: the everyday case."""
+    for speaker, words in ((SOMEBODY, "I'm scared of the dog."), (NELL, "Oh, love.")):
+        w.who = speaker
+        w.claude.answers("I see.")
+        w.type(words)
+    how = {"said_by": "a child", "whose": "", "told_in_front_of": ["Nell"]}
+    w.claude.notes = [
+        [fact("A child is scared of a dog.", 1, **how, in_confidence=True)]
+    ]
+    w.talk("goodbye")
+    w.wait(2 * 86400)
+    w.claude.answers(uses("recall", words="dog"))
+    w.claude.answers("I see.")
+    w.type("What was it about a dog?")
+    [result] = w.claude.asked[-1].messages[-1]["content"]
+    [one] = json.loads(result["content"])["found"]
+    mark = {"how_much": "real", "whose": PERSON, "told_in_front_of": ["Nell"]}
+    assert one["in_confidence"] == mark
+
+
+@pytest.mark.parametrize(
+    ("note", "name"),
+    [
+        ({"said_by": "somebody"}, "Nell"),  # by the line's own label
+        ({"said_by": "a child", "whose": "Zuri's. Otis may know."}, "Zuri"),
+    ],
+)
+def test_forgetting_somebody_forgets_what_may_have_been_theirs(
+    w: World, note: dict[str, str], name: str
+) -> None:
     """Also once the conversation has got too old, and gone."""
     for speaker in (SEEN, OTIS):
         w.who = speaker
         w.claude.answers("I see.")
         w.type(SECRET)
     words = "Somebody has found a lump."
-    w.claude.notes = [[fact(words, 1, said_by="somebody", in_confidence=True)]]
+    w.claude.notes = [[fact(words, 1, **note, in_confidence=True)]]
     w.talk("goodbye")
     assert w.store.delete_old(w.now() + timedelta(days=1)) == (1, 0)
     [n] = w.store.notes()
     assert (n.words, n.conversation) == (words, None)
-    assert w.store.delete_person("Otis") == 0
+    assert w.store.delete_person("Bertram") == 0
+    assert w.store.delete_person(name) == 1
+
+
+def test_and_whoever_spoke_before_somebody_said_remember_that(w: World) -> None:
+    remembers(w, SEEN, OTIS, said_by="Otis")
     assert w.store.delete_person("Nell") == 1
 
 

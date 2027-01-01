@@ -3016,19 +3016,19 @@ SABOTAGE: list[Rule] = [
     (
         "a child's secret is a parent's, by voice alone",
         MEMORY,
-        "return not all(known([t.who]) for t in c.turns if t.number in turns)",
+        "return not all(known([t.who]) for t in its)",
         "return False",
     ),
     (
         "it's a parent's, if they spoke too",
         MEMORY,
-        "return not all(known([t.who]) for t in c.turns if t.number in turns)",
+        "return not all(known([t.who]) for t in its)",
         "return not known(t.who for t in c.turns)",
     ),
     (
         "a parent who says remember that gets what a child said before",
         MEMORY,
-        "much is Matters.REAL and _nobodys(_told_by(n, c), c)",
+        "much is Matters.REAL and _nobodys(told, c)",
         "much is Matters.REAL and _nobodys(n.turns, c)",
     ),
     (
@@ -3046,20 +3046,20 @@ SABOTAGE: list[Rule] = [
     (
         "he's given what nobody may hear of",
         MEMORY,
-        "ours = [n for n in found if n.held or not is_nobodys(n, today)]",
+        "ours = [n for n in found if n.held or not _for_nobody(n, today)]",
         "ours = [*found]",
     ),
     (
         "he's given the words that nobody may hear of",
         MEMORY,
-        "is_nobodys(n, today) for n in x.confided",
+        "_for_nobody(n, today) for n in x.confided",
         "False for n in x.confided",
     ),
     (
         "what was nobody's never comes back once it's over",
         MEMORY,
-        "n.confided(today) if isinstance(n, Note) and today else n.matters",
-        "n.matters",
+        "over = n.confided(today) is Matters.NO",
+        "over = False",
     ),
     (
         "he doesn't say that he's not sure enough who told him",
@@ -3094,14 +3094,50 @@ SABOTAGE: list[Rule] = [
     (
         "nobody knows whose it may have been",
         MEMORY,
-        """seemed = [n.said_by, *(name(t.who) or "" for t in its)]""",
-        "seemed = [n.said_by]",
+        "seemed = [n.said_by, n.whose, *spoke]",
+        "seemed = [n.said_by, n.whose]",
+    ),
+    (
+        "nobody knows whose the notes said that it was",
+        MEMORY,
+        "seemed = [n.said_by, n.whose, *spoke]",
+        "seemed = [n.said_by, *spoke]",
+    ),
+    (
+        "nobody knows who spoke before they said remember that",
+        MEMORY,
+        "for t in c.turns if t.number in told]",
+        "for t in its]",
+    ),
+    (
+        "whoever surely heard it can't have it again, if it's nobody's",
+        MEMORY,
+        "is_nobodys(n) and not over and not n.there",
+        "is_nobodys(n) and not over",
+    ),
+    (
+        "a child who got a parent's number told the parent's secret",
+        MEMORY,
+        "return any(t.voice is not None for t in its)",
+        "return False",
+    ),
+    (
+        "a child who got a parent's number heard it for the parent",
+        MEMORY,
+        "if t.number <= answer and t.voice is None]",
+        "if t.number <= answer]",
+    ),
+    (
+        "in the small hours voice 2 is still whoever it was",
+        MIND,
+        "said.voice.number if said.voice and same_day else None",
+        "said.voice.number if said.voice else None",
     ),
     (
         "without any names nothing is anybody's",
         MEMORY,
-        "if not any(name(x) for t in c.turns for x in (t.who, *t.there)):",
-        "if False:",
+        "if any(name(x) for t in c.turns for x in (t.who, *t.there)):",
+        "if True:",
     ),
     (
         "a parent's answer makes a child's theirs",
@@ -3240,7 +3276,7 @@ SABOTAGE: list[Rule] = [
     (
         "whoever was named later was there",
         MEMORY,
-        "for t in c.turns if t.number <= answer]",
+        "for t in c.turns if t.number <= answer and t.voice is None]",
         "for t in c.turns]",
     ),
     (

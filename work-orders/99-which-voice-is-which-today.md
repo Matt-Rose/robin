@@ -48,6 +48,7 @@ Somebody tells him their name once, and he knows which lines are theirs for the 
 - **Nobody is to be told yet that he can tell the household's children apart.** That waits for recordings of them.
 
 - **The agent's half is built,** 1 Jan 2027: what Claude is told, and whoever takes the notes. A line in the record keeps its number, which means nothing once he's been switched off, because the notes are taken from there later. That's more than "Settled" says, and no voice can be known by it. Still to do: the scenes with the real Claude, and then `NUMBERS`.
+- **A reviewer who hadn't written it found that a number could give away a secret,** before it was ever switched on: a child who got a parent's number, and said a secret, would have told it as the parent. So a number never says whose a confidence is or who heard one, whatever whoever takes the notes makes of it.
 
 ## Outcome
 

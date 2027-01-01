@@ -57,6 +57,7 @@ from robin.agent.memory import (
     answered,
     asked,
     is_nobodys,
+    morning,
     parts,
 )
 from robin.agent.models import DREAM, MIND, Model, Usage, cost, worst
@@ -395,6 +396,7 @@ class Mind:
         self._looked = Looked()  # what he has looked up in it
         self._met = Met()  # and whose pages he has had
         grown_ups = [p.name for p in home.people if p.adult]
+        self._began = now()  # the last conversation
         self._bedtime = Bedtime(grown_ups)  # who may talk with him in quiet hours?
         self._met_before = Met()  # the same, before what's only for one person
         # How much he had been sent, the tokens in it, and the turn that came next,
@@ -506,6 +508,7 @@ class Mind:
             self._past, self._looked, self._spoke_before = [], Looked(), []
             self._met = Met()
             self._bedtime.begins()
+            self._began = now
             self._worry.begins(self._conversation)
             self._battery.begins()
             self._log.note(Event.CONVERSATION, number=self._conversation)
@@ -532,7 +535,7 @@ class Mind:
         was = self._half(said)
         conversation = self._begin(now)
         heard = said.words.strip()
-        voice = said.voice.number if said.voice else None
+        voice = self._voice(said, now)
         heard_by = said.who, said.there, voice
         if was is None:
             number = self._store.turn(conversation, now, said.words, *heard_by)
@@ -631,6 +634,12 @@ class Mind:
         except Exception as e:
             self._log.crash(e)
 
+    def _voice(self, said: Said, now: datetime) -> int | None:
+        """Which of today's it is. In the small hours they're numbered from 1 again, and
+        then it would be somebody else's in the same conversation."""
+        same_day = morning(now) == morning(self._began)
+        return said.voice.number if said.voice and same_day else None
+
     def _too_late(self, said: Said) -> None:
         now, heard = self._now(), said.words.strip()
         if not heard:
@@ -638,7 +647,7 @@ class Mind:
         # If they went on, this is all of it. The half has a turn of its own, so the
         # adults may hear of both. That's better than of neither.
         conversation = self._begin(now)
-        voice = said.voice.number if said.voice else None
+        voice = self._voice(said, now)
         turn = self._store.turn(
             conversation, now, said.words, said.who, said.there, voice
         )

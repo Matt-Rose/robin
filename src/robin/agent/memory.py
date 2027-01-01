@@ -410,7 +410,7 @@ class Memory:
         given: list[Mapping[str, Any]] = []
         talks: list[Mapping[str, Any]] = []
         room = True
-        ours = [n for n in found if n.held or not is_nobodys(n, today)]
+        ours = [n for n in found if n.held or not _for_nobody(n, today)]
         for n in once_each(ours)[:FOUND]:
             one = _given(n, today)
             confided = n.held or n.matters is not Matters.NO
@@ -547,7 +547,7 @@ def _then(x: Line, today: date) -> Mapping[str, Any] | None:
         return one
     marks = [confidence(n, today) for n in x.confided if n.matters is t.matters]
     if any(m != marks[0] for m in marks) or any(
-        is_nobodys(n, today) for n in x.confided
+        _for_nobody(n, today) for n in x.confided
     ):
         return None
     mark = marks[0] if marks else {"how_much": t.matters.name.lower(), "whose": t.who}
@@ -589,12 +589,17 @@ def confidence(n: Note, today: date) -> Mapping[str, Any] | None:
     return about
 
 
-def is_nobodys(n: NewNote | Note, today: date | None = None) -> bool:
-    """A real confidence, and nobody knows whose. Then nobody may hear of it again, so
-    he isn't given it at all when he looks something up: he'd only know that there is
-    one. `today`, if it may be over by now."""
-    much = n.confided(today) if isinstance(n, Note) and today else n.matters
-    return much is Matters.REAL and n.whose == PERSON
+def is_nobodys(n: NewNote | Note) -> bool:
+    """A real confidence, and nobody knows whose."""
+    return n.matters is Matters.REAL and n.whose == PERSON
+
+
+def _for_nobody(n: Note, today: date) -> bool:
+    """And it isn't over, nor did anybody surely hear it told. Then nobody may hear of
+    it again, so he isn't given it at all when he looks something up: he'd only know
+    that there is one."""
+    over = n.confided(today) is Matters.NO
+    return is_nobodys(n) and not over and not n.there
 
 
 def _different(notes: Iterable[Note]) -> Iterator[Note]:
@@ -912,8 +917,10 @@ def _new(
         there=_there(one["told_in_front_of"], n, c),
         until=_until(one["until"], max(t.at for t in its).date()),
     )
-    if much is Matters.REAL and _nobodys(_told_by(n, c), c):
-        seemed = [n.said_by, *(name(t.who) or "" for t in its)]
+    told = _told_by(n, c)
+    if much is Matters.REAL and _nobodys(told, c):
+        spoke = [name(t.who) or "" for t in c.turns if t.number in told]
+        seemed = [n.said_by, n.whose, *spoke]
         seemed = ", ".join(dict.fromkeys(x for x in seemed if x not in NOBODY))
         n = replace(n, whose=PERSON, said_by=PERSON, sure=Sure.GUESSED, seemed=seemed)
     return n
@@ -942,10 +949,12 @@ def _nobodys(turns: Collection[int], c: Conversation) -> bool:
     told it, whoever else he was sure of.
 
     If he had no name for anybody, whoever takes the notes has gone by what was said,
-    and that counts as it always did."""
-    if not any(name(x) for t in c.turns for x in (t.who, *t.there)):
-        return False
-    return not all(known([t.who]) for t in c.turns if t.number in turns)
+    and that counts as it always did. But not for a voice with a number: that's
+    somebody he hasn't learnt, and a child may have got the number of a parent."""
+    its = [t for t in c.turns if t.number in turns]
+    if any(name(x) for t in c.turns for x in (t.who, *t.there)):
+        return not all(known([t.who]) for t in its)
+    return any(t.voice is not None for t in its)
 
 
 def _there(claimed: Any, n: NewNote, c: Conversation) -> Sequence[str]:
@@ -966,7 +975,8 @@ def _there(claimed: Any, n: NewNote, c: Conversation) -> Sequence[str]:
     answer = min((t.number for t in c.turns if t.number > last), default=last)
     then = [t.who for t in c.turns if first <= t.number <= answer]
     may = {x.casefold() for x in known(then)}
-    words = [t.heard for t in c.turns if t.number <= answer]
+    # That voice 2 has said who she is doesn't say who else spoke as voice 2.
+    words = [t.heard for t in c.turns if t.number <= answer and t.voice is None]
     if isinstance(claimed, list):
         for x in cast(list[Any], claimed):
             if isinstance(x, str) and x.strip():
