@@ -30,7 +30,7 @@
   },
   {
    "name": "M2 x 6 pan head self-tapping screws",
-   "note": "Come with the servo. Four for each horn: the coupling and two arms. Four for each dummy servo's case",
+   "note": "Four for each horn: the coupling and two arms. Four for each dummy servo's case. Six come with each servo, so buy 14",
    "count": 20
   },
   {
