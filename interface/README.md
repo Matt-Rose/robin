@@ -27,6 +27,7 @@ The half of the program on the Mac that touches the world. It takes in what's sa
 | `kept.py`, `asked.py` | Two pieces of that: his updates, faults and battery, kept beside his record, and the stills that his mind asks for |
 | `stills.py`, `awake.py` | A picture made small enough for Claude. Keeping the Mac awake |
 | `legs.py`, `navigator.py`, `maps.py`, `mapping.py`, `reins.py`, `way.py` | Finding his way: below |
+| `spot.py` | Going to something that he saw: below |
 | `terminal.py` | Somebody who types to him |
 | `hearing.py`, `hearing_models.py` | What was said, and when it ended. The models that it asks |
 | `voice.py`, `voice_models.py`, `kokoro.py` | His voice: which it is, and the effect. The models that make it |
@@ -147,7 +148,7 @@ Then, once: `~/.config/robin/pages.toml` says their name and port (the top of `s
 - **A device that's signed in can add itself** under "Signing in". The last passkey can't be removed there: add another first.
 - **What can't be undone, "I've read this" and "It's settled" included, and settings, need a sign-in of the last 15 minutes.** So a phone that's left on the table can be read, but not used to change much. A sign-in ends after a week without use, and after 30 days in any case.
 - **An adult's own voice** is on `/voice`: "Whose voice is it?", below.
-- **Visitors whose voice and face he knows** are on `/visitors` (order 98): who, since when, and the yes that he needs to go on knowing them. The adult has to say whether it's a child, because a child's voice is harder to tell, and a child's parents have to be asked first. The first page says so when somebody waits for a yes. Forgetting one deletes the files at once. What they told him stays, and the page says where to delete that. The page isn't there until the mind's half of order 98 is.
+- **Visitors whose voice and face he knows** are on `/visitors` (order 98): who, since when, and the yes that he needs to go on knowing them. The adult has to say whether it's a child, because a child's voice is harder to tell, and a child's parents have to be asked first. The first page says so when somebody waits for a yes. Forgetting one deletes the files at once. What they told him stays, and the page says where to delete that.
 - **If a phone is lost,** removing its passkey signs out all of that adult's devices but the one in use, at once. If it was their only one, make an invitation for the new phone first.
 
 **What they show:**
@@ -466,7 +467,7 @@ He can learn an adult's voice and say how likely it is that somebody who speaks 
 
 **An adult of the household can have one too,** instead of reading: "I'll say it after him" on `/voice`. He begins once he's called, says thank you at the end, and the page shows how far he is, or why it came to nothing. It learns only their voice, because the household's faces were learnt from photos. Whether it teaches him a voice as well as reading does isn't known, so both are there. A child of the household has none yet: whether he can tell them apart is order 46's trial, with his own microphones.
 
-He can learn a visitor's voice and face by talking with them (order 98, `repeating.py`). He says a short sentence and they say it after him, eight times, and then they look at him for a moment. So nobody has to read, and a young child can do it. **It works with the agent's half and a pretend Claude, and it's switched off** (`VISITORS` in `joined.py`) until seven talks with the real Claude have been tried, which cost money and wait for the owner's yes. Whether to offer one, and to whom, is for the mind.
+He can learn a visitor's voice and face by talking with them (order 98, `repeating.py`). He says a short sentence and they say it after him, eight times, and then they look at him for a moment. So nobody has to read, and a young child can do it. **It works, and it's switched on** (`VISITORS` in `joined.py`). The real Claude has only had a pretend lesson, and the real lesson only a pretend Claude. Whether to offer one, and to whom, is for the mind.
 
 - **The program gives the lesson, and not Claude.** All that he can say in it is twelve sentences in `repeating.py`, which people have read. His mouth takes those word for word, and nothing else that isn't signed. So no name is ever in one.
 - **Whatever else is said reaches his mind, at once.** He stops in the middle of his sentence for it. If the mind says something, the lesson waits, and then he says that sentence again. Nothing that the mind says is lost by that, which it was at first: of two sentences in a row, the lesson took the first one with it. The agent's chat found that. Only what's word for word the sentence, or its beginning, is kept from the mind.
@@ -733,6 +734,38 @@ pixi run interface-link --measure   # measures until Ctrl-C. He does nothing els
 **From the page to his wheels** (`/drive`): stop, allow and clear go over a socket that only the owner's account can open, and his program takes nothing else from it. A stop waits for no record and no mind, tested with the record locked. If he doesn't answer, the page says in big letters that he has NOT been told, and to press the button on his back. Who did it is written down afterwards. "Go" is asked of his mind instead, which sends him if the request is still fresh and nobody has stopped him since.
 
 **The map stays at home.** It's in `maps/` beside his record, for the owner's account only. Nothing here puts it, or the name of a place, in a log, an error or a `repr`, and what ROS 2 prints is thrown away. His mind is given the names, and never the plan.
+
+### Going to something that he saw
+
+**"Come over here" has no code of its own** (order 82). Claude is told where a voice came from, asks for a picture with his head turned that way, and another Claude points at whoever is meant. This part works out where on the floor that is. Claude never gives a speed or steers. What the mind does with it is order 83.
+
+| In `between.py` | |
+|---|---|
+| `Said.direction` | Degrees from straight ahead, left positive. Front and back sound the same to his microphones |
+| `Senses.still(..., turned=)` | His head goes there first, up to 120 degrees, and back to whoever speaks 4 s later. `Still` says how far it really was turned, its size, and its `number` |
+| `Legs.go_to(still, x, y, what, floor)` | To a pixel of that still. `floor`: that's where it meets the floor, and not a guess |
+| `Legs.where()` | The places on this floor, which way each is and how far. 0 m: he's at it |
+
+- **How far it is, is the hard part** (`spot.py`). His eye is 386 mm up, so at 3 m one degree is half a metre. The lidar says it, if it sees something that way and the floor in the picture allows that distance. By the floor alone he goes up to 2 m.
+- **What isn't on his map counts first,** and of two such things the nearer. People aren't on it, and the wall that they stand beside is. At first the nearest thing counted, and in 5 trips of 40 he took a wall for them and stopped up to a metre too soon.
+- **If he can't tell, he goes only as far as is surely right,** and the end of that trip says `part`. Then Claude may look again from there.
+- **It's worked out as the trip begins, and not as the picture is taken,** because his lidar stands still until he's to drive. So "I can't tell where that is" may come a few seconds later. It's worked out once: if they walk on, he doesn't follow.
+- **Nobody is ever the goal,** only the floor a metre short of them, on his side. If something stands there, then somewhere else round them.
+- **Everything that holds for a named place holds here:** an adult's `Allow`, the marks, furniture, any stop.
+- **A still counts for 2 minutes, and until the conversation ends,** the newest four. Any stop, or somebody moving him, ends them all, because he no longer knows where he stood.
+- **Nothing in the left eye's pictures can be placed.** They're of another shape than the video that its lens was measured with, and nobody knows what its camera leaves out. The right eye's are taken for the same view as its video, twice as large. Look at that on the real camera.
+- **His head's angle has to be right.** 1.5 degrees out, and 93 in 100 end well instead of 99 (by geometry alone, without ROS 2, in 61 places). `interface-lens right --head` checks it.
+
+**In simulation, with the real ROS 2, 39 trips of 40 ended well** (1 Jan 2027, seeds 12 to 14). Somebody stood 1.4 to 5 m away in the invented home, and the pointing was as wrong as the real Claude's had been in its test (`decisions.md` 86). He stopped 1.0 to 1.4 m from them, and touched nobody.
+
+- **The one that failed** ended 1.0 m from them too, but among furniture, and he said that something was in his way.
+- **He usually set off within 5 s** of being sent, and once after 24, because there was little room and his first way didn't work out. What the two Claudes take comes on top.
+- **Nobody moved, and nobody stood where his neck doesn't reach.** If he ends up where that leaves no place for anybody, the trial stops early, and its `of` says after how many.
+
+```bash
+pixi run interface-way map FOLDER                        # once
+pixi run interface-way come FOLDER --hard ordinary --seed 12 --trips 20   # about 15 minutes
+```
 
 ### How to make a map
 

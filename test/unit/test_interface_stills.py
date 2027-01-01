@@ -5,7 +5,7 @@ from io import BytesIO
 import pytest
 from PIL import Image
 
-from robin.interface.stills import TO_READ, USUAL, fitting, shrink, tokens
+from robin.interface.stills import TO_READ, USUAL, fitting, shrink, size, tokens
 
 
 def picture(width: int, height: int) -> bytes:
@@ -49,3 +49,8 @@ def test_nothing_the_camera_wrote_beside_it_is_passed_on() -> None:
 def test_one_that_isnt_whole_is_an_error() -> None:
     with pytest.raises(OSError):
         shrink(picture(640, 480)[:900], False)
+
+
+def test_how_large_one_is() -> None:
+    assert size(picture(64, 48)) == (64, 48)
+    assert size(b"a still") is None

@@ -61,6 +61,7 @@ RECORD = "interface/record.py"
 LEGS, MAPS = "interface/legs.py", "interface/maps.py"
 REINS, NAVIGATOR = "interface/reins.py", "interface/navigator.py"
 SENSES = "interface/senses.py"
+SPOT = "interface/spot.py"
 KEPT = "interface/kept.py"
 STILLS = "interface/stills.py"
 AWAKE = "interface/awake.py"
@@ -136,8 +137,8 @@ SABOTAGE: list[Rule] = [
     (
         "aloud: turns a head that somebody holds",
         SAY,
-        "elif name in LOOKING and not self._moved:",
-        "elif name in LOOKING:",
+        "elif name in LOOKING and not self._moved and not",
+        "elif name in LOOKING and not",
     ),
     (
         "aloud: one that he had when he went away counts",
@@ -865,8 +866,8 @@ SABOTAGE: list[Rule] = [
     (
         "senses: he's moved, and voices come from where they did",
         SENSES,
-        "Eyes(self._lenses(body.name), self._turns.moved)",
-        "Eyes(self._lenses(body.name), lambda: None)",
+        "        self._turns.moved()\n        self._with_legs(HisLegs.was_moved)",
+        "        self._with_legs(HisLegs.was_moved)",
     ),
     (
         "senses: he has rolled, and sees people where they were",
@@ -3800,6 +3801,229 @@ SABOTAGE: list[Rule] = [
         MEASURE,
         "await asyncio.to_thread(chart.fit, taking.kept, eye)",
         "chart.fit(taking.kept, eye)",
+    ),
+    (
+        "spot: the floor's word is taken however far off",
+        SPOT,
+        "if about <= BY_FLOOR and way.rough <= ROUGH:",
+        "if way.rough <= ROUGH:",
+    ),
+    (
+        "spot: also where the floor was hidden",
+        SPOT,
+        "if about <= BY_FLOOR and way.rough <= ROUGH:",
+        "if about <= BY_FLOOR:",
+    ),
+    (
+        "spot: a hidden floor counts as if somebody saw it",
+        SPOT,
+        "ROUGH if floor else VERY_ROUGH",
+        "ROUGH",
+    ),
+    (
+        "spot: a chair on the way there is the thing",
+        SPOT,
+        "        & (along > least - NEARLY)\n",
+        "",
+    ),
+    (
+        "spot: the wall behind something low is the thing",
+        SPOT,
+        "(along < min(most + NEARLY, about + AGREE))",
+        "(along < most + NEARLY)",
+    ),
+    (
+        "spot: of two things he takes the farther",
+        SPOT,
+        "@ (c, s)).min()",
+        "@ (c, s)).max()",
+    ),
+    (
+        "spot: what stands beside it counts",
+        SPOT,
+        "across < ASIDE + along",
+        "across < 9 + along",
+    ),
+    (
+        "spot: the wall beside somebody is them",
+        SPOT,
+        "for some in new(seen[may]), seen[may]:",
+        "for some in (seen[may],):",
+    ),
+    (
+        "spot: what's on the map is never the thing",
+        SPOT,
+        "for some in new(seen[may]), seen[may]:",
+        "for some in (new(seen[may]),):",
+    ),
+    (
+        "legs: he takes the wall for somebody beside it",
+        LEGS,
+        "thing = how_far(spot.way, seen, new)",
+        "thing = how_far(spot.way, seen)",
+    ),
+    (
+        "spot: if he can't tell he goes by the best guess",
+        SPOT,
+        "return Thing(min(least, MOST), False)",
+        "return Thing(min(about, MOST), False)",
+    ),
+    (
+        "spot: a lamp is on the floor",
+        SPOT,
+        "    if math.isinf(least):\n        return None\n",
+        "",
+    ),
+    (
+        "spot: he goes right up to somebody",
+        SPOT,
+        "SHORT = 1.0",
+        "SHORT = 0.1",
+    ),
+    (
+        "spot: part of the way is all of it",
+        SPOT,
+        "far = thing.far - SHORT",
+        "far = thing.far",
+    ),
+    (
+        "spot: he stops where a chair stands",
+        SPOT,
+        "if no is None and not _taken(goal, seen):",
+        "if no is None:",
+    ),
+    (
+        "spot: he stops where he may not go",
+        SPOT,
+        "        why = why or no\n",
+        "",
+    ),
+    (
+        "legs: a marked floor doesn't keep him from a spot",
+        LEGS,
+        "            if floor.barred(*at):\n                return Why.MARKED\n",
+        "",
+    ),
+    (
+        "legs: he goes to a spot beyond the map",
+        LEGS,
+        "return None if floor.clear(*at) else Why.OFF_MAP",
+        "return None",
+    ),
+    (
+        "legs: he takes a still for one from where he is now",
+        LEGS,
+        "_Spot(towards(taken, (x, y), floor))",
+        "_Spot(towards(Taken(taken.eye, taken.lens, taken.size, taken.head, "
+        "self._odometry.place(self._odometry.newest)), (x, y), floor))",
+    ),
+    (
+        "legs: he goes on by a still from before he was moved",
+        LEGS,
+        "        if taken is None:\n            return Why.MOVED\n",
+        "        if taken is None:\n            return None\n",
+    ),
+    (
+        "legs: a stop leaves his stills as they were",
+        LEGS,
+        "            self.was_moved()  # somebody may have lifted him",
+        "            pass",
+    ),
+    (
+        "legs: an old still is as good as a new one",
+        LEGS,
+        "if taken and self._clock() - at > OLD:",
+        "if False:",
+    ),
+    (
+        "legs: he keeps every still's place",
+        LEGS,
+        "while len(self._stills) > KEEPS_STILLS:",
+        "while False:",
+    ),
+    (
+        "legs: he goes to a spot that nobody allowed",
+        LEGS,
+        "        if why := self._hinders(here):\n            return why\n",
+        "",
+    ),
+    (
+        "legs: he doesn't say that it was part of the way",
+        LEGS,
+        "part = bool(there and spot and spot.part)",
+        "part = False",
+    ),
+    (
+        "legs: he says where a place is while he's lost",
+        LEGS,
+        "        if p is None:\n            return ()\n        return sorted(",
+        "        p = p or Place(0, 0, 0, 0)\n        return sorted(",
+    ),
+    (
+        "legs: he places a still though his wheels are silent",
+        LEGS,
+        "        if at - newest > SILENT:\n            return 0\n",
+        "",
+    ),
+    (
+        "senses: he tries to turn his head farther than it goes",
+        SENSES,
+        "not abs(turned) <= NECK",
+        "False",
+    ),
+    (
+        "senses: he pulls his head out of somebody's hand",
+        SENSES,
+        "if turned is not None and mouth.led:",
+        "if False:",
+    ),
+    (
+        "senses: a look moves his head in the middle of a picture",
+        SAY,
+        "and not self._moved and not self._away:",
+        "and not self._moved:",
+    ),
+    (
+        "senses: he looks away for good after a picture",
+        SENSES,
+        "if 0 < self._looks_back <= clock:",
+        "if False:",
+    ),
+    (
+        "senses: a still of another shape is placed too",
+        SENSES,
+        "< SAME_SHAPE:",
+        "< 9:",
+    ),
+    (
+        "senses: a still outlives its conversation",
+        SENSES,
+        "            self._with_legs(HisLegs.forget_stills)\n        if awake:",
+        "        if awake:",
+    ),
+    (
+        "senses: and his sleep",
+        SENSES,
+        "        self._with_legs(HisLegs.forget_stills)\n        self._voice()",
+        "        self._voice()",
+    ),
+    (
+        "senses: he's carried off and his stills still count",
+        SENSES,
+        "        self._with_legs(HisLegs.was_moved)\n",
+        "",
+    ),
+    (
+        "senses: nobody hears where a voice came from",
+        SENSES,
+        "            direction=u.direction,\n",
+        "",
+    ),
+    (
+        "maps: what nobody has seen is floor",
+        MAPS,
+        "OPEN = 230",
+        "OPEN = 200",
     ),
 ]
 

@@ -1,6 +1,6 @@
 # 82 — He works out for himself where to go
 
-Status: queued
+Status: in progress
 Component: Interface
 Grade: opus
 Size: M
@@ -74,6 +74,23 @@ Today `Legs` takes only a place's name, and says "no directions". That sentence 
 - **That test uses public photos,** 60 from COCO, because the pretend cameras here draw no rooms, and people drawn as plain shapes would prove nothing. The photos stay out of this repository. They're smaller than his stills and taken from standing height, so they show whether a Claude can point, and not yet how well it does through his eyes.
 - **How good it has to be,** from his eyes at about 386 mm: with only the floor to go by, a spot is within half a metre out to 3.3 m if the point is 1 degree too high or low, 2.3 m at 2 degrees and 1.9 m at 3. Sideways, 3 degrees are 0.16 m at 3 m. So where the lidar sees the thing, its distance should count, and the floor only where it doesn't.
 
+- **1 Jan 2027, the interface's half is built.** What crosses was settled with the agent's chat, and differs a little from the proposal above: `Senses.still(..., turned=)` in place of a `look` of its own, `go_to` in place of `to`, and it's told whether the point is where the thing meets the floor. `where` gives degrees and metres, and the mind makes words of them.
+- **"The nearer one" wasn't good enough** where somebody stands beside a wall: `decisions.md` 87.
+- **His distance can't be measured as the picture is taken,** because his lidar only turns when he's to drive. So it's worked out as the trip begins.
+- **No fifth ability.** The agent's chat asked whether he could turn on the spot for somebody behind him. With his head at 120 degrees he sees nearly everything but a strip right behind him, so it waits until somebody misses it.
+- **Left:** the mind's tools and the ten requests to the real Claude, which are order 83's.
+
 ## Outcome
+
+**The interface's half is done, 1 Jan 2027.** The order stays open until the mind's half, order 83, has been tried with the real Claude.
+
+- **39 trips of 40 ended well,** in the pretend home with the real ROS 2, and he touched nobody. He stopped 1.0 to 1.4 m from them. That's 40 places with three seeds, and not 20 seeds.
+- **The pointing was pretend,** as wrong as the real Claude's had been on photos.
+- **The one that failed** ended 1.0 m from them, with something in his way.
+- **From being sent to setting off:** 5 s typically, 12 at most but for one trip of 24 s, among furniture. That's over the 15 s above, once in 40, and it comes from finding a way and not from what's new here. It didn't seem worth stopping for.
+- **Two rules were tried and dropped** for how far away somebody is: `decisions.md` 87.
+- **Not tried:** people who walk on, somebody where his neck doesn't reach, a real camera, neck or lidar.
+
+How to run it again: `interface/README.md`, "Going to something that he saw".
 
 ## Verdict

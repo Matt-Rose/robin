@@ -6,14 +6,19 @@ import math
 import socket
 import tempfile
 from collections.abc import Awaitable, Callable, Iterator
+from io import BytesIO
 from pathlib import Path
 
 import pytest
-from interface_legs import Walk
+from interface_legs import Walk, ray_to
+from interface_lens import LENSES, SIZE
 from interface_senses import Trial, trial
+from PIL import Image
 
-from robin.between import Going, Order, Why
-from robin.body.wire import Allow, Clear, Message, Sleep
+from robin.between import Going, NoStill, Order, Said, Still, Why
+from robin.body import wire
+from robin.body.wire import Allow, Clear, Eye, Message, Move, Sleep
+from robin.interface.glance import Glance
 from robin.interface.reins import NAME, Reins, Silent, ask
 
 
@@ -302,3 +307,163 @@ def test_only_the_owner_can_reach_it(folder: Path) -> None:
 
     walks(folder, f)
     assert not (folder / "run" / NAME).exists()
+
+
+# ---- a still, and then to something in it ----
+
+
+def jpeg(wide: int, high: int) -> bytes:
+    out = BytesIO()
+    Image.new("L", (wide, high), 90).save(out, "JPEG")
+    return out.getvalue()
+
+
+def drawn_at(ahead: float, left: float, head: float) -> tuple[float, float]:
+    """Where that place on the floor is in such a picture, through his bent lens."""
+    a, b, c = ray_to(ahead, left, head)
+    lens, out = LENSES[Eye.RIGHT], math.hypot(b, c)
+    t = math.atan2(out, a)
+    bent = t * (1 + sum(k * t ** (2 * i + 2) for i, k in enumerate(lens.bend)))
+    x = lens.middle[0] - lens.focal[0] * bent * b / out
+    y = lens.middle[1] - lens.focal[1] * bent * c / out
+    return x / 10, y / 10
+
+
+def looks(w: Walks) -> None:
+    """His neck turns, his lens is measured, and his camera takes a real picture."""
+    w.t.body.neck = 0
+    w.t.body.still = jpeg(SIZE[0] // 10, SIZE[1] // 10)
+    w.t.body.holds(0)
+
+
+def test_he_turns_his_head_for_a_still_and_goes_to_what_is_in_it(folder: Path) -> None:
+    async def f(w: Walks) -> None:
+        looks(w)
+        await w.t.woken()
+        x, y = 1.7, 0.9
+        w.rolls.legs = [(x - 0.08, y), (x + 0.08, y)]
+        c, s = math.cos(w.rolls.heading), math.sin(w.rolls.heading)
+        ahead, left = x * c + y * s, y * c - x * s
+        got = await w.t.senses.still(turned=40)
+        assert isinstance(got, Still) and got.number and got.turned == 40
+        assert got.size == (SIZE[0] // 10, SIZE[1] // 10)
+        spot = drawn_at(ahead, left, 40)
+        legs = w.walk.legs
+        assert legs.go_to(got.number, *spot, "the sofa", True) is None
+        await w.t.until(lambda: not legs.going, 60)
+        assert w.walk.went[-1].there and 0.8 < w.walk.from_it(x, y) < 1.4
+
+    walks(folder, f)
+
+
+def test_a_still_says_how_far_his_head_really_came(folder: Path) -> None:
+    async def f(w: Walks) -> None:
+        looks(w)
+        await w.t.woken()
+        w.t.body.neck = None  # somebody holds it
+        w.t.body.holds(15)
+        got = await w.t.senses.still(turned=90)
+        assert isinstance(got, Still) and got.turned == 15 and got.number
+
+    walks(folder, f)
+
+
+@pytest.mark.parametrize("turned", [121, -121, math.nan])
+def test_farther_than_his_neck_goes_there_is_no_still(
+    turned: float, folder: Path
+) -> None:
+    async def f(w: Walks) -> None:
+        looks(w)
+        await w.t.woken()
+        assert isinstance(await w.t.senses.still(turned=turned), NoStill)
+        assert not w.t.body.told(Move) and not w.t.body.told(wire.Still)
+
+    walks(folder, f)
+
+
+def test_nor_if_somebody_has_just_moved_his_head(folder: Path) -> None:
+    async def f(w: Walks) -> None:
+        looks(w)
+        await w.t.woken()
+        w.t.body.holds(20, by_hand=True)
+        await w.t.settle(0.2)
+        assert isinstance(await w.t.senses.still(turned=-40), NoStill)
+        assert not w.t.body.told(Move)
+
+    walks(folder, f)
+
+
+def test_no_look_of_his_moves_his_head_while_he_takes_it(folder: Path) -> None:
+    """And then he looks back at whoever he's talking with."""
+
+    async def f(w: Walks) -> None:
+        looks(w)
+        await w.t.woken()
+        taking = asyncio.create_task(w.t.senses.still(turned=60))
+        await w.t.settle(0.3)
+        w.t.talker.mouth.show("look: right")
+        assert isinstance(await taking, Still)
+        assert [m.angle[2] for m in w.t.body.told(Move)] == [60]
+        await w.t.settle(6)
+        assert [m.angle[2] for m in w.t.body.told(Move)] == [60, 0]
+
+    walks(folder, f)
+
+
+def test_without_its_lens_or_of_another_shape_nothing_in_it_can_be_placed(
+    folder: Path,
+) -> None:
+    async def f(w: Walks) -> None:
+        looks(w)
+        await w.t.woken()
+        for still in jpeg(466, 350), b"a still":
+            w.t.body.still = still
+            got = await w.t.senses.still()
+            assert isinstance(got, Still) and got.number == 0
+
+    walks(folder, f)
+
+
+@pytest.mark.parametrize("how", ["he's moved", "it's over", "he sleeps"])
+def test_when_a_still_is_no_use_any_more(how: str, folder: Path) -> None:
+    async def f(w: Walks) -> None:
+        looks(w)
+        await w.t.woken()
+        got = await w.t.senses.still(turned=0)
+        assert isinstance(got, Still) and got.number
+
+        def go() -> Why | None:
+            return w.walk.legs.go_to(got.number, 48, 27, "the cat", True)
+
+        if how == "he's moved":
+            # The view shifts, and his head hasn't turned.
+            for i, jpg in enumerate((b"one", b"another")):
+                w.t.sees[jpg] = Glance(SIZE, (), None, 900.0 * i)
+                w.t.body.picture(Eye.RIGHT, False, jpg)
+                await w.t.settle(0.5)
+            assert go() is Why.MOVED
+            return
+        if how == "it's over":
+            # He stays awake as long as he's on his way.
+            assert w.walk.legs.go("the window") is None
+            w.t.talker.wants_it(False)
+        else:
+            w.t.body.attention.rest("tired")
+        await w.t.settle(1)
+        with pytest.raises(KeyError):
+            go()
+
+    walks(folder, f)
+
+
+def test_each_said_has_the_direction_it_came_from(folder: Path) -> None:
+    async def f(w: Walks) -> None:
+        await w.t.woken()
+        w.t.body.direction = -70
+        w.t.ears.ends.add("here")
+        w.t.body.hear("come over here")
+        await w.t.settle(4)
+        [said] = w.t.talker.got(Said)
+        assert said.direction == -70
+
+    walks(folder, f)

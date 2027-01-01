@@ -128,6 +128,10 @@ class Head:
         while len(self._poses) > 2 and self._poses[1].at < pose.at - KEPT:
             self._poses.popleft()
 
+    @property
+    def turned(self) -> float | None:
+        return self._poses[-1].angle[2] if self._poses else None
+
     def _at(self, t: float) -> Array:
         """A Pose only comes when his head has moved, so until EVERY before the next one
         it was as the last one said."""

@@ -120,6 +120,10 @@ class Said:
     # In a lesson, it's nearly the sentence that they were to say. He misheard it, or
     # they said more than that: "help me", say. Word for word, it doesn't come at all.
     repeats: bool = False
+    # Where the voice came from, in degrees from straight ahead of his body, left
+    # positive. None: nobody can tell. Somebody behind him sounds the same as in front.
+    # Once he has driven or turned it's out of date.
+    direction: float | None = None
 
 
 class Step(StrEnum):
@@ -318,6 +322,12 @@ class Still:
 
     jpeg: bytes = field(repr=False)
     left_eye: bool
+    number: int = 0  # for `Legs.go_to`. 0: he can't say where anything in it is
+    turned: float | None = None  # degrees that his head was, left positive
+    size: tuple[int, int] = (
+        0,
+        0,
+    )  # pixels of this jpeg, across and down. 0: nobody knows
 
 
 @dataclass(frozen=True)
@@ -368,9 +378,11 @@ class Senses(Protocol):
         ...
 
     async def still(
-        self, left_eye: bool = False, to_read: bool = False
+        self, left_eye: bool = False, to_read: bool = False, turned: float | None = None
     ) -> Still | NoStill:
-        """`to_read`: there's something small in it, so it's sent larger."""
+        """`to_read`: there's something small in it, so it's sent larger. `turned`: with
+        his head turned that many degrees from straight ahead, left positive. His neck
+        goes to 120. None: as it is."""
         ...
 
     def wrong(self) -> Sequence[Fault]:
@@ -522,6 +534,11 @@ class Why(StrEnum):
     BUTTON = "somebody pressed the button on his back"
     BROKEN = "a part that he needs for driving isn't working"
     CUT_OFF = "his wheels couldn't be reached"  # by Wi-Fi. Mostly it's back soon
+    # Only for `Legs.go_to`.
+    UNPLACED = "he can't tell where on the floor that is"
+    MARKED = "an adult has marked that floor, and he may not go there"
+    OFF_MAP = "that's outside what he knows of this floor"
+    MOVED = "he has been moved since he took that picture"
 
 
 class Trying(StrEnum):
@@ -556,14 +573,30 @@ class Going:
     it after half a minute or so, or he sees a way again. The last one of a trip never
     has it."""
 
-    place: str  # one of `places`. "": he was stopped when he wasn't going anywhere
+    # One of `places`, or what `go_to` was given for it. "": he was stopped when he
+    # wasn't going anywhere.
+    place: str
     there: bool
     why: Why | None  # None, and not there: he knows where he is, and is on the way
     search: Search | None = None  # None: he sees a way, or hasn't looked for one yet
+    # Both only if he was sent by `go_to`, and is there.
+    # He couldn't tell how far off it is, so he went only as far as was surely right.
+    # From here he has to look again.
+    part: bool = False
+    left: float | None = None  # which way it is from him now, in degrees
+
+
+@dataclass(frozen=True)
+class Bearing:
+    """Which way one of his places is from him, as the crow flies."""
+
+    place: str
+    left: float  # degrees from straight ahead of his body, left positive
+    metres: float  # 0: he's at it
 
 
 class Legs(Protocol):
-    """All that the mind may ask of his wheels. No speeds, and no directions.
+    """All that the mind may ask of his wheels. It never gives a speed, or steers.
 
     The mind is given one as it's built, and has `went(going)`, which is called for
     each Going. After a stop, whoever's it was, he goes on only if the mind says `go`
@@ -579,6 +612,24 @@ class Legs(Protocol):
         """None: he'll go, and may first have to look round to see where he is.
         KeyError, if there's no such place. The mind has already decided to. If he was
         on his way to another place, he no longer is, and nothing is said about it."""
+        ...
+
+    def go_to(
+        self, still: int, x: float, y: float, what: str, floor: bool
+    ) -> Why | None:
+        """To the floor about a metre short of something in one of the newest stills.
+        The same as `go` otherwise, and `what` comes back as `Going.place`.
+
+        x and y: in pixels of that Still, where the thing meets the floor. `floor`:
+        False if that's hidden, so that it's a guess. KeyError: that still is too old,
+        or the conversation that it's from is over.
+
+        How far off it is can only be told once he's on his way, so a Going may still
+        say that he can't go there. It's worked out once. He follows nobody."""
+        ...
+
+    def where(self) -> Sequence[Bearing]:
+        """All of his places, the nearest first. Empty: he doesn't know where he is."""
         ...
 
     def stop(self) -> None: ...

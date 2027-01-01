@@ -2,12 +2,13 @@
 
 import math
 import os
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
 from interface_maps import a_floor
 
-from robin.interface.maps import WIDE, Maps, Mark, NoMap, Stands
+from robin.interface.maps import WIDE, Grid, Maps, Mark, NoMap, Stands
 
 SQUARE = Mark(((0, 0), (1, 0), (1, 1), (0, 1)))
 
@@ -83,3 +84,16 @@ def test_a_new_map_is_read_again(tmp_path: Path) -> None:
     os.utime(folder / "home.yaml", (1, 1))
     f = m.floor()
     assert f and f.cell == 0.1
+
+
+def test_only_floor_that_his_lidar_has_seen_is_open(tmp_path: Path) -> None:
+    a_floor(tmp_path / "ground")
+    f = Maps(tmp_path).floor()
+    assert f and f.clear(0, 0) and f.clear(1, -1)
+    assert not f.clear(*f.drawn[0])  # a wall
+    assert not f.clear(40, 0) and not f.clear(0, -40)  # beyond the map
+    # What nobody has seen, with its rows from the top.
+    g = Grid(2, 2, bytes([254, 205, 205, 254]), 1.0, 0, 0)
+    assert g.clear(0.5, 1.5) and g.clear(1.5, 0.5)
+    assert not g.clear(0.5, 0.5) and not g.clear(1.5, 1.5)
+    assert not replace(f, grid=None).clear(0, 0)

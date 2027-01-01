@@ -17,7 +17,7 @@ HARMLESS = set(
 )
 ONLY = {
     "interface/ahead.py": {"concurrent.futures"},
-    "interface/asked.py": {"robin.body.mac"},
+    "interface/asked.py": {"robin.body.gate", "robin.body.mac"},
     "agent/beside.py": {"io", "os"},
     "agent/claude.py": {"anthropic", "anthropic.types", "httpx2", "logging", "os"},
     "interface/eyes.py": {"robin.body.gate"},

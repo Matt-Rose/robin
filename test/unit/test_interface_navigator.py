@@ -183,8 +183,8 @@ def test_everything_that_has_to_be_active_is_started(
 def test_his_marks_are_walls_to_the_planner_only(floor: Floor, tmp_path: Path) -> None:
     stairs = Mark(((0, 0), (0.5, 0), (0.5, 0.25), (0, 0.25)))
     with_marks(replace(floor, marks=[stairs]), tmp_path / "barred.yaml")
-    walls, cell = drawn(tmp_path / "barred.yaml")
+    walls, grid = drawn(tmp_path / "barred.yaml")
     new = {*walls} - {*floor.drawn}
-    assert len(new) == 10 * 5 and {*floor.drawn} <= {*walls} and cell == floor.cell
+    assert len(new) == 10 * 5 and {*floor.drawn} <= {*walls} and grid.cell == floor.cell
     assert all(stairs.near(x, y) == 0 for x, y in new)
     assert drawn(floor.folder / "home.yaml")[0] == floor.drawn

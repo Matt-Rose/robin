@@ -5,7 +5,7 @@ unless a test wants another."""
 import asyncio
 from collections.abc import Callable, Sequence
 
-from robin.between import Going, Search, Why
+from robin.between import Bearing, Going, Search, Why
 
 LOOKS, TAKES = 15.0, 20.0
 PLACES = "the kitchen", "the plant"
@@ -29,6 +29,14 @@ class PretendLegs:
 
     def cant(self) -> Why | None:
         return self.why
+
+    def go_to(
+        self, still: int, x: float, y: float, what: str, floor: bool
+    ) -> Why | None:
+        raise KeyError("no still of his can be pointed into yet")
+
+    def where(self) -> Sequence[Bearing]:
+        return ()
 
     def go(self, place: str) -> Why | None:
         if place not in self.each:

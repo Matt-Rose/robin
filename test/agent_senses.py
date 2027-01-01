@@ -161,7 +161,7 @@ class PretendSenses:
         self._changed.set()
 
     async def still(
-        self, left_eye: bool = False, to_read: bool = False
+        self, left_eye: bool = False, to_read: bool = False, turned: float | None = None
     ) -> Still | NoStill:
         if not self.awake:
             return NoStill("he's asleep")

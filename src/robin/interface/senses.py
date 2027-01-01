@@ -24,6 +24,7 @@ here, for who is where (eyes.py), and dropped.
 """
 
 import asyncio
+import math
 import re
 from collections import deque
 from collections.abc import (
@@ -86,7 +87,8 @@ from robin.interface.lines import Made
 from robin.interface.link import EVERY, Link
 from robin.interface.reins import Reins
 from robin.interface.repeating import THANKS, Repeating
-from robin.interface.say import AGAIN, Aloud, Apart, Speaks
+from robin.interface.say import AGAIN, PACE, Aloud, Apart, Speaks
+from robin.interface.stills import size
 from robin.interface.todays_voices import Today
 from robin.interface.together import Likes, Who, judge
 from robin.interface.turns import Turns
@@ -98,6 +100,11 @@ HEALTHY = 540.0  # s between two of Claude's health. A body believes one for 15 
 LOOK = 60.0  # s between two looks at his updates
 PATIENCE = 10.0  # s that the mind may take over one piece of news
 LONGEST = 30.0  # s that `stop` waits for him to finish
+NECK = 120.0  # degrees that it turns to each side
+LEVEL = -10.0  # of nod. His eyes are tipped up by as much, and the floor matters here
+THERE = 2.0  # degrees from where his head should be
+LOOKS_BACK = 4.0  # s after a picture, unless he takes another
+SAME_SHAPE = 0.01  # of how wide a picture is for its height
 NAME = re.compile(r"\brob[iy]n\b", re.IGNORECASE)
 
 
@@ -211,6 +218,7 @@ class HisSenses(Senses, Learning):
         self._mouth: Aloud | None = None
         self._leaving = False  # `stop` is waiting for his last words
         self._rule: Callable[[str], bool] = lambda _: False
+        self._looks_back = float("-inf")  # when, after a picture to one side
         self._legs, self._reins = legs, Reins(legs) if legs else None
         self._over = asyncio.Event()
         self._ready = asyncio.Event()
@@ -278,6 +286,7 @@ class HisSenses(Senses, Learning):
         self._stays, self._sleep = awake, not awake
         if not awake:
             self.learn_no_more()
+            self._with_legs(HisLegs.forget_stills)
         if awake:
             self._stay()
         self._flush()
@@ -328,11 +337,62 @@ class HisSenses(Senses, Learning):
             self.learn_no_more()
 
     async def still(
-        self, left_eye: bool = False, to_read: bool = False
+        self, left_eye: bool = False, to_read: bool = False, turned: float | None = None
     ) -> Still | NoStill:
-        if self._here is None:
+        if (body := self._here) is None:
             return NoStill("he's asleep")
-        return await self._stills.take(self._here, left_eye, to_read)
+        mouth = self._voice()
+        if turned is not None and not abs(turned) <= NECK:
+            return NoStill(f"his neck only turns {NECK:.0f} degrees to each side")
+        if turned is not None and mouth.led:
+            return NoStill("somebody has just moved his head by hand")
+
+        async def turns() -> None:
+            if turned is not None:
+                mouth.looks_away(True)
+                self._looks_back = math.inf
+                await self._turn_head(body, turned)
+
+        try:
+            notes = partial(self._note, body)
+            return await self._stills.take(body, left_eye, to_read, turns, notes)
+        finally:
+            if self._looks_back == math.inf and not self._stills.busy:
+                mouth.looks_away(False)
+                self._looks_back = self._parts.clock() + LOOKS_BACK
+
+    async def _turn_head(self, body: Connected, turned: float) -> None:
+        """Until it's there, or ought to be. Something may hold it, and then the still
+        says how far it came."""
+        body.say(wire.Move((LEVEL, 0.0, turned), PACE))
+        clock = self._parts.clock
+        until = clock() + 2 * NECK / PACE[2]
+        while (eyes := self._eyes.get(body.name)) and clock() < until:
+            now = eyes.turned
+            if now is None:
+                until = min(until, clock() + NECK / PACE[2])
+            elif abs(now - turned) < THERE:
+                return
+            await asyncio.sleep(0.05)
+
+    def _note(
+        self, body: Connected, picture: Picture, small: bytes
+    ) -> tuple[int, float | None, tuple[int, int]]:
+        """Keeps what it takes to go to something in it, for a while."""
+        was, is_ = size(picture.jpeg), size(small) or (0, 0)
+        eyes = self._eyes.get(body.name)
+        if eyes is None:
+            return 0, None, is_
+        known = eyes.held(picture)
+        if known is None or was is None or not all(is_):
+            return 0, eyes.turned, is_
+        head, lens = known
+        numbers = [0]
+        # Measured on his video. A still of the same shape shows the same, only larger.
+        if abs(was[0] / was[1] - lens.size[0] / lens.size[1]) < SAME_SHAPE:
+            taken = picture.eye, head, lens, is_, picture.taken
+            self._with_legs(lambda x: numbers.append(x.took(*taken)))
+        return numbers[-1], head.angle[2], is_
 
     async def _shrunk(self, jpeg: bytes, to_read: bool) -> bytes:
         p = self._parts
@@ -459,6 +519,11 @@ class HisSenses(Senses, Learning):
     def _going(self) -> bool:
         return self._legs is not None and self._legs.going
 
+    def _was_moved(self) -> None:
+        """The view has shifted, and his head hadn't turned."""
+        self._turns.moved()
+        self._with_legs(HisLegs.was_moved)
+
     # ---- his bodies ----
 
     async def _follow(self, body: Connected) -> None:
@@ -466,7 +531,7 @@ class HisSenses(Senses, Learning):
             self._lost(old)
         self._bodies[body.name] = body
         self._links[body.name].here(body.say)
-        self._eyes[body.name] = Eyes(self._lenses(body.name), self._turns.moved)
+        self._eyes[body.name] = Eyes(self._lenses(body.name), self._was_moved)
         if self._speaks is None:
             self._mouth_of(body)  # so that he can say something unasked
         self._with_legs(lambda x: x.here(body) if x.body is None else None)
@@ -499,6 +564,9 @@ class HisSenses(Senses, Learning):
                 link.tick()
             self._voice().tick()
             self._teach()
+            if 0 < self._looks_back <= clock:
+                self._looks_back = float("-inf")
+                self._voice().show("look: speaker")
             if self._stays and not self._attended:
                 self.stays(False)  # the mind may have died
             if (self._stays or self._lesson) and clock - self._stayed >= STAY:
@@ -570,7 +638,7 @@ class HisSenses(Senses, Learning):
             case wire.Pong():
                 self._links[body.name].hear(e)
             case Picture() if e.still and body is self._here:
-                self._stills.came(e.eye, e.jpeg)
+                self._stills.came(e.eye, e)
             case Picture() if not e.still and body is self._here:
                 self._eyes[body.name].came(e)
                 self._video.set()
@@ -617,6 +685,7 @@ class HisSenses(Senses, Learning):
         if self._company is not None:
             self._company.forget()
         self._stills.none("he fell asleep")
+        self._with_legs(HisLegs.forget_stills)
         self._voice().finish()
         self._later.append(Gone(body.name, how))
         self._flush()
@@ -921,6 +990,7 @@ class HisSenses(Senses, Learning):
             voice=self._which(u, who),
             repeats=read is Read.NEARLY,
             lately=tuple(Lately(_speaker(x), ago) for x, ago in talk.lately),
+            direction=u.direction,
         )
         last = self._later[-1] if self._later else None
         if said.again and isinstance(last, _Heard):  # the mind never had the first half

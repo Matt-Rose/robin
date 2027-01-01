@@ -22,6 +22,7 @@ from pathlib import Path
 from typing import Any
 
 FLOOR = re.compile(r"[a-z0-9][a-z0-9 -]{0,30}")
+OPEN = 230  # a grey, and that square is empty. What nobody has seen is 205
 WIDE = 0.24  # m from his middle to the end of his bumper, and a little
 
 
@@ -66,6 +67,26 @@ class Stands:
 
 
 @dataclass(frozen=True)
+class Grid:
+    """What's known of each square of the map."""
+
+    wide: int
+    high: int
+    greys: bytes = field(repr=False)  # from the top left
+    cell: float
+    left: float = field(repr=False)
+    low: float = field(repr=False)
+
+    def clear(self, x: float, y: float) -> bool:
+        """Has his lidar seen that there's nothing?"""
+        i = math.floor((x - self.left) / self.cell)
+        j = math.floor((y - self.low) / self.cell)
+        if not (0 <= i < self.wide and 0 <= j < self.high):
+            return False
+        return self.greys[(self.high - 1 - j) * self.wide + i] >= OPEN
+
+
+@dataclass(frozen=True)
 class Floor:
     folder: Path = field(repr=False)
     drawn: Sequence[Point] = field(repr=False)  # the middle of each cell with something
@@ -73,6 +94,12 @@ class Floor:
     places: Mapping[str, Point] = field(repr=False, default_factory=dict[str, Point])
     marks: Sequence[Mark] = field(repr=False, default=())
     stands: Stands | None = field(repr=False, default=None)  # when last known, or shown
+
+    grid: Grid | None = field(repr=False, default=None)
+
+    def clear(self, x: float, y: float) -> bool:
+        """Is there floor, as far as the map knows?"""
+        return self.grid is not None and self.grid.clear(x, y)
 
     def over(self, x: float, y: float) -> bool:
         return any(m.near(x, y) == 0 for m in self.marks)
@@ -101,14 +128,14 @@ def picture(yaml: Path) -> tuple[int, int, bytes, float, float, float]:
     )
 
 
-def drawn(yaml: Path) -> tuple[list[Point], float]:
-    """The middle of each filled cell, in m, and how wide a cell is."""
+def drawn(yaml: Path) -> tuple[list[Point], Grid]:
+    """The middle of each filled cell, in m, and all of them."""
     wide, high, greys, cell, left, low = picture(yaml)
     return [
         (left + (i % wide + 0.5) * cell, low + (high - 1 - i // wide + 0.5) * cell)
         for i, v in enumerate(greys)
         if v < 90
-    ], cell
+    ], Grid(wide, high, greys, cell, left, low)
 
 
 def _points(them: Any) -> tuple[Point, ...]:
@@ -131,7 +158,7 @@ def save(
 class Maps:
     def __init__(self, folder: Path) -> None:
         self._folder = folder
-        self._plans: dict[str, tuple[float, list[Point], float]] = {}  # it's slow
+        self._plans: dict[str, tuple[float, list[Point], Grid]] = {}  # it's slow
 
     def floors(self) -> list[str]:
         if not self._folder.is_dir():
@@ -174,21 +201,22 @@ class Maps:
             raise NoMap("there's no such floor") from None
         if name not in self._plans or self._plans[name][0] != changed:
             self._plans[name] = changed, *drawn(yaml)
-        _, marks, cell = self._plans[name]
+        _, marks, grid = self._plans[name]
         try:
             text = (folder / "floor.json").read_text()
         except FileNotFoundError:
-            return Floor(folder, marks, cell)
+            return Floor(folder, marks, grid.cell, grid=grid)
         try:
             said = json.loads(text)
             stands = said.get("stands")
             return Floor(
                 folder,
                 marks,
-                cell,
+                grid.cell,
                 {str(k): _points([v])[0] for k, v in said["places"].items()},
                 [Mark(_points(m)) for m in said["marks"]],
                 Stands(*(float(v) for v in stands)) if stands else None,
+                grid,
             )
         except ValueError, KeyError, TypeError, AttributeError:
             # Without its marks he might drive where he mustn't.

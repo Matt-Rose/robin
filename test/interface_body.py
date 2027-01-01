@@ -26,9 +26,11 @@ from robin.body.wire import (
     Hello,
     Hush,
     Message,
+    Move,
     NoStill,
     Ping,
     Pong,
+    Pose,
     Said,
     Sleep,
     Sound,
@@ -73,6 +75,8 @@ class PretendBody:
         self.spoke: list[int] = []  # Speak.number of each that was begun
         self._room = np.zeros(0, np.float32)
         self.stills = True  # his camera works
+        self.still = b"a still"  # what it takes
+        self.neck: float | None = None  # where his head is turned to, if it can
         self.direction: float | None = 12.0  # where what he hears comes from
         self.answers = True  # he says how far he got, when he's stopped
         self._told = State.ASLEEP
@@ -173,6 +177,8 @@ class PretendBody:
                 self.mouth.hush()
             case Eyes():
                 self.watching = m.eye
+            case Move() if self.neck is not None:
+                self._turning = asyncio.create_task(self._turns(m.angle[2]))
             case Still():
                 self._loop.call_later(SEES, self._see, m.eye)
             case Ping():
@@ -184,7 +190,18 @@ class PretendBody:
         if not self.stills:
             self.tell(NoStill(eye, "its light went out"))
             return
-        self.picture(eye, True, b"a still")
+        self.picture(eye, True, self.still)
+
+    async def _turns(self, to: float) -> None:
+        """At 40 degrees a second, and he says where it is five times a second."""
+        while self.neck is not None and self.neck != to:
+            await asyncio.sleep(0.2)
+            self.neck += max(-8.0, min(8.0, to - self.neck))
+            self.holds(self.neck)
+
+    def holds(self, turn: float, by_hand: bool = False) -> None:
+        joints = "holding", "holding", "holding"
+        self.tell(Pose(self.clock(), (-10, 0, turn), joints, True, by_hand))
 
     def picture(self, eye: Eye, still: bool, jpeg: bytes) -> None:
         self.tell(Chunk(jpeg, self.clock(), 1, eye, still, True))

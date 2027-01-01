@@ -9,6 +9,7 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Any, cast
 
+import numpy as np
 from room import Leg, Step, first
 
 from robin.between import Going, Why
@@ -19,6 +20,7 @@ from robin.body.wire import (
     Allow,
     Clear,
     Drive,
+    Eye,
     Eyes,
     Gyro,
     Message,
@@ -26,7 +28,9 @@ from robin.body.wire import (
     Wheels,
 )
 from robin.interface.legs import STEP, HisLegs
-from robin.interface.maps import Floor, NoMap, Stands
+from robin.interface.lens import Lens
+from robin.interface.maps import Floor, Grid, NoMap, Stands
+from robin.interface.where import EYES, NECK, TIPPED, Held, rotation, turned
 
 LASTS = 0.28  # s, as on the Pi
 RAYS = 250  # in a turn of the lidar
@@ -48,6 +52,32 @@ def _plan() -> list[tuple[float, float]]:
 
 
 DRAWN = _plan()
+_X, _Y = zip(*DRAWN, strict=True)
+_SIZE = math.ceil((max(_X) - min(_X)) / 0.05), math.ceil((max(_Y) - min(_Y)) / 0.05)
+# His lidar has been everywhere in it, and nowhere else.
+ALL_KNOWN = Grid(*_SIZE, bytes([254]) * (_SIZE[0] * _SIZE[1]), 0.05, min(_X), min(_Y))
+
+LENS = Lens((1920, 1080), False, (1000, 1000), (960, 540), (0,) * 5, 0)
+SENT = 960, 540  # the still, as the mind gets it
+
+
+def aimed(
+    dx: float, dy: float, head: float = 0, nod: float = -10
+) -> tuple[float, float]:
+    """Where the floor that's so many m ahead of him and to his left is in a still."""
+    ahead, left, up = ray_to(dx, dy, head, nod)
+    assert ahead > 0, "it's behind that eye"
+    return 480 - 500 * left / ahead, 270 - 500 * up / ahead
+
+
+def ray_to(
+    dx: float, dy: float, head: float, nod: float = -10
+) -> tuple[float, float, float]:
+    """The same, as his right eye has it: ahead, to its left and up."""
+    at = 1000 * dx - NECK[0], 1000 * dy - NECK[1], -NECK[2]
+    angle = turned((nod, 0, head))
+    a, b, c = rotation(TIPPED, 0, 2).T @ (angle.T @ np.array(at) - EYES[Eye.RIGHT])
+    return float(a), float(b), float(c)
 
 
 class Rolls:
@@ -259,7 +289,7 @@ class Walk:
     ) -> None:
         self.body = Rolls()
         self.floor: Floor | None = Floor(
-            Path("a-floor"), DRAWN, 0.03, PLACES, (), stands
+            Path("a-floor"), DRAWN, 0.03, PLACES, (), stands, ALL_KNOWN
         )
         self.finders: list[Straight] = []
         self.make: Callable[[Floor], Straight] = lambda _: Straight(self.body)
@@ -311,6 +341,30 @@ class Walk:
         assert self.legs.go(place) is None
         x, y = self.body.x, self.body.y
         assert self.run(20, lambda: math.hypot(self.body.x - x, self.body.y - y) > 0.2)
+
+    def still(self, head: float = 0, nod: float = -10) -> int:
+        """He takes one. Its number."""
+        held = Held((nod, 0, head), 0, True, False)
+        return self.legs.took(Eye.RIGHT, held, LENS, SENT, self.body.t)
+
+    def sees(
+        self, x: float, y: float, up: float = 0, aside: float = 0, floor: bool = True
+    ) -> Why | None:
+        """He takes a still with his head that way, and is sent to what stands at that
+        place. Whoever pointed at it was so many degrees too high, and to the left."""
+        b = self.body
+        c, s = math.cos(b.heading), math.sin(b.heading)
+        dx, dy = x - b.x, y - b.y
+        ahead, left = dx * c + dy * s, dy * c - dx * s
+        head = math.degrees(math.atan2(left, ahead))
+        u, v = aimed(ahead, left, head)
+        one = 500 * math.radians(1)  # pixels for each degree, near enough
+        return self.legs.go_to(
+            self.still(head), u - aside * one, v - up * one, "the cat", floor
+        )
+
+    def from_it(self, x: float, y: float) -> float:
+        return math.hypot(self.body.x - x, self.body.y - y)
 
     def ended(self, seconds: float = 60) -> Why | None:
         """How the trip ends, which it has to."""

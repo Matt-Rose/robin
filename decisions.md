@@ -1197,3 +1197,15 @@ The owner, 31 Dec 2026: "Do those learnings go into the backup? (I think they sh
 - **So the floor in the picture is enough for about 2 m.** Beyond that the interface needs his lidar, which has to see the thing too. Then only the side counts, and 1.1 degrees is 10 cm at 5 m. Or he goes part of the way and looks again.
 - **What it doesn't show:** the photos were taken from standing height, with lenses that nobody knows, so the degrees go by a guess. His own eyes are at 386 mm. It has to be tried again with his own cameras.
 - **The photos aren't in here.** They're from COCO: the outlines are the COCO Consortium's, under CC BY 4.0, and each photo is under its owner's licence. The test cost $0.57.
+
+## 87. He goes to what Claude points at, by his lidar and his map
+
+1 Jan 2027, order 82. `interface/README.md`, "Going to something that he saw". The owner's idea: Claude works out where to go, and no layer below knows what "come over here" means.
+
+- **The lidar says how far it is, and the picture only which way,** because his eye is 386 mm up, and at 3 m one degree up or down is half a metre. The floor in the picture still says which distances are possible. By itself it counts up to 2 m.
+- **What isn't on the map counts before what is.** Rejected: the nearest thing that way, as the order recommended. In a hall that was the wall beside somebody. Also rejected: only looking in a narrower strip, which was half as good.
+- **If he can't tell, he goes as far as is surely right and says so,** and Claude may look again. Rejected: refusing. Somebody 4 m away on a plain floor would then mostly get "I can't tell where that is".
+- **The distance is worked out as the trip begins.** His lidar only turns when he's to drive, and that stays so. *Accepted:* a refusal for that reason comes a few seconds after he has said that he's coming.
+- **Nobody is followed.** The spot is worked out once.
+- **A stop, or being moved, ends every picture that he could go by,** because he no longer knows where he stood when he took it.
+- *Accepted:* a rod of his neck that has come off can't be felt, and then he goes to the wrong spot, by 26 cm for each 5 degrees to the side at 3 m. He keeps off people and furniture all the same, because the layers below do that. Rejected: refusing until somebody has checked his neck, because nothing tells the Mac yet that it was.

@@ -25,7 +25,16 @@ from robin.interface.around import Area, Around, Face, Somebody
 from robin.interface.faces_models import Box
 from robin.interface.glance import Glance
 from robin.interface.lens import Lens
-from robin.interface.where import FAR, LATE, SLACK, STEADY, Direction, Head, far
+from robin.interface.where import (
+    FAR,
+    LATE,
+    SLACK,
+    STEADY,
+    Direction,
+    Head,
+    Held,
+    far,
+)
 
 EVERY = 0.25  # s between two looks
 SHIFTED = 1.5  # degrees that the view moves by itself, and he has been moved. A guess
@@ -47,6 +56,19 @@ class Eyes:
 
     def hear(self, pose: Pose) -> None:
         self._head.hear(pose)
+
+    @property
+    def turned(self) -> float | None:
+        """Which way his head is now, in degrees. None: it hasn't said."""
+        return self._head.turned
+
+    def held(self, picture: Picture) -> tuple[Held, Lens] | None:
+        """All that it takes to say where something in it is, or None."""
+        held = self._head.during(picture.taken - SLACK, picture.taken + LATE + SLACK)
+        lens = self._lenses.get(picture.eye)
+        if held is None or lens is None or not held.known or held.turned > STEADY:
+            return None
+        return held, lens
 
     def came(self, picture: Picture) -> None:
         if picture.eye in self._lenses:

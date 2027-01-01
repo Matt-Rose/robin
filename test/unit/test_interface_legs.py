@@ -6,7 +6,7 @@ from dataclasses import replace
 from typing import cast
 
 import pytest
-from interface_legs import PLACES, Rolls, Straight, Walk
+from interface_legs import NEAR, PLACES, Rolls, Straight, Walk, aimed
 
 from robin.between import Ahead, Going, Search, Trying, Why
 from robin.body.shape import BUMPER, OUTLINE
@@ -16,10 +16,13 @@ from robin.interface.legs import (
     CREEPS,
     GLANCE,
     KEEPS,
+    KEEPS_STILLS,
     LATE,
     LOST,
+    OLD,
     ONCE_MORE,
     SEARCH,
+    SILENT,
     STARTS,
     TIGHT,
     TRIES,
@@ -27,6 +30,7 @@ from robin.interface.legs import (
 )
 from robin.interface.maps import Mark, Stands
 from robin.interface.room import HARDLY, WEDGED, WRIGGLES
+from robin.interface.spot import SHORT
 from robin.interface.worst import BACK, LATELY
 from robin.safety_link import Column, Place as Spot
 
@@ -1096,3 +1100,178 @@ def test_sent_again_he_doesnt_push_on_the_same_thing() -> None:
     w.finder.asks = 0.0, -0.5
     w.run(2)
     assert w.body.heading - was < -0.5
+
+
+# ---- to something that he saw ----
+
+
+def somebody(w: Walk, x: float = 1.7, y: float = 0.5) -> tuple[float, float]:
+    """Two legs."""
+    w.body.legs = [(x - 0.08, y), (x + 0.08, y)]
+    return x, y
+
+
+def test_he_goes_to_what_he_saw_and_stops_short_of_it() -> None:
+    w = Walk()
+    at = somebody(w)
+    assert w.from_it(*at) > 1.7 and w.sees(*at) is None
+    assert w.ended() is None
+    assert 0.9 < w.from_it(*at) < 1.4
+    first, last = w.went
+    assert first == Going("the cat", False, None)
+    assert last.there and not last.part
+    b = w.body
+    way = math.atan2(at[1] - b.y, at[0] - b.x) - b.heading
+    assert last.left == pytest.approx(math.degrees(way), abs=5)
+
+
+def test_he_goes_to_somebody_and_not_to_the_wall_beside_them() -> None:
+    """It's 14 cm from them, and a little nearer, and whoever pointed was 2 degrees too
+    far that way. But it's on his map, and they aren't."""
+    w = Walk(Stands(-0.2, 0.6, 0))
+    w.body.x, w.body.y, w.body.heading = -0.2, 0.6, 0
+    w.run(0.2)
+    at = somebody(w, 2.3, 0.76)
+    assert w.sees(*at, aside=2) is None
+    assert w.ended() is None and 0.9 < w.from_it(*at) < 1.35
+
+
+def test_how_far_it_is_is_worked_out_once_he_knows_where_he_is() -> None:
+    """His lidar doesn't turn before, and after that he follows nobody."""
+    w = Walk()
+    at = somebody(w)
+    assert w.sees(*at) is None
+    assert w.run(20, lambda: any("goal" in t for t in w.finder.told))
+    w.body.legs = []  # and they walk off
+    assert w.ended() is None and w.from_it(*at) < 1.4
+    assert len([t for t in w.finder.told if "goal" in t]) == 1
+
+
+def test_it_is_as_far_off_as_he_finds_wherever_he_stood_when_he_looked() -> None:
+    """Somebody has turned him a little since, and his gyro knows."""
+    w = Walk()
+    at = somebody(w)
+    still = w.still()
+    b = w.body
+    c, s = math.cos(b.heading), math.sin(b.heading)
+    dx, dy = at[0] - b.x, at[1] - b.y
+    spot = aimed(dx * c + dy * s, dy * c - dx * s)
+    w.body.heading += 0.6
+    w.run(0.2)
+    assert w.legs.go_to(still, *spot, "the cat", True) is None
+    assert w.ended() is None and 0.9 < w.from_it(*at) < 1.4
+    way = math.atan2(at[1] - b.y, at[0] - b.x) - b.heading
+    assert w.went[-1].left == pytest.approx(math.degrees(way), abs=8)
+
+
+def test_if_he_cant_tell_how_far_he_goes_part_of_the_way() -> None:
+    w = Walk(stands=Stands(-1, 0, 0.5))
+    w.body.x = -1
+    at = 1.8, 0.3  # something low, and his lidar only sees the wall behind it
+    was = w.from_it(*at)
+    assert w.sees(*at) is None and w.ended() is None
+    assert w.went[-1].part and w.went[-1].left is not None
+    assert SHORT < w.from_it(*at) < was - 0.3
+
+
+def test_near_enough_already_he_stays_where_he_is() -> None:
+    w = Walk()
+    at = somebody(w, 0.9, 0.4)
+    assert w.sees(*at) is None and w.ended() is None
+    assert w.went[-1].there and (w.body.x, w.body.y) == (0, 0)
+
+
+def test_what_isnt_on_the_floor_is_nowhere_to_go() -> None:
+    w = Walk()
+    assert w.legs.go_to(w.still(), 480, 20, "the lamp", True) is None
+    assert w.ended() is Why.UNPLACED
+
+
+def test_never_onto_a_mark_or_off_the_map() -> None:
+    w = Walk()
+    assert w.floor
+    at = somebody(w)
+    everywhere = Mark(((0.3, -1), (2.6, -1), (2.6, 1.8), (0.3, 1.8)))
+    w.floor = replace(w.floor, marks=(everywhere,))
+    assert w.sees(*at) is None and w.ended() is Why.MARKED
+    w.floor = replace(w.floor, marks=(), grid=None)
+    assert w.sees(*at) is None and w.ended() is Why.OFF_MAP
+    assert w.from_it(0, 0) < 0.05
+
+
+@pytest.mark.parametrize("why", [Why.NO_MAP, Why.NOT_ALLOWED, Why.LOST])
+def test_he_is_refused_as_for_any_place(why: Why) -> None:
+    w = Walk(stands=None if why is Why.LOST else NEAR)
+    if why is Why.NO_MAP:
+        w.floor = None
+    w.body.allowed = why is not Why.NOT_ALLOWED
+    w.run(1)
+    assert w.sees(1.7, 0.5) is why and not w.legs.going
+
+
+def test_he_needs_a_map_for_it_and_no_named_place() -> None:
+    w = Walk()
+    assert w.floor
+    w.floor = replace(w.floor, places={})
+    assert w.sees(*somebody(w)) is None and w.ended() is None
+
+
+def test_only_the_newest_few_stills_and_none_that_is_old() -> None:
+    w = Walk()
+    first, *rest = [w.still() for _ in range(KEEPS_STILLS + 1)]
+    assert 0 not in (first, *rest) and len({first, *rest}) == KEEPS_STILLS + 1
+    with pytest.raises(KeyError):
+        w.legs.go_to(first, 480, 270, "the cat", True)
+    w.run(OLD + 1)
+    with pytest.raises(KeyError):
+        w.legs.go_to(rest[-1], 480, 270, "the cat", True)
+
+
+def test_no_still_outlives_its_conversation() -> None:
+    w = Walk()
+    still = w.still()
+    w.legs.forget_stills()
+    with pytest.raises(KeyError):
+        w.legs.go_to(still, 480, 270, "the cat", True)
+
+
+def test_once_he_has_been_moved_no_still_says_where_anything_is() -> None:
+    w = Walk()
+    still = w.still()
+    w.legs.was_moved()
+    assert w.legs.go_to(still, 480, 270, "the cat", True) is Why.MOVED
+    still, w.body.stop, w.body.because = w.still(), 3, ("lifted",)
+    w.run(1)
+    w.legs.clear(3)
+    w.run(1)
+    assert w.legs.cant() is None
+    assert w.legs.go_to(still, 480, 270, "the cat", True) is Why.MOVED
+
+
+def test_a_still_from_before_he_said_where_he_is_is_no_use() -> None:
+    w = Walk()
+    w.body.quiet = True
+    w.run(SILENT + 0.5)
+    assert w.still() == 0
+
+
+def test_his_places_from_where_he_is() -> None:
+    w = Walk(stands=Stands(0, 0, 0.5))
+    near, *others = w.legs.where()
+    assert (near.place, near.metres) == ("here", 0)
+    assert [b.place for b in others] == ["the plant", "the window"]
+    window = others[1]
+    x, y = PLACES["the window"]
+    assert window.metres == pytest.approx(math.hypot(x, y))
+    left = math.degrees(math.atan2(y, x) - 0.5)
+    assert window.left == pytest.approx(left)
+    w.set_off()
+    assert w.ended() is None
+    assert [b.place for b in w.legs.where() if not b.metres] == ["the window"]
+
+
+def test_lost_or_without_a_map_he_cant_say_where_he_is() -> None:
+    assert not Walk(stands=None).legs.where()
+    w = Walk()
+    w.floor = None
+    assert not w.legs.where()

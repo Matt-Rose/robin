@@ -32,6 +32,15 @@ def fitting(width: int, height: int, most: tuple[int, int]) -> tuple[int, int]:
         scale *= 0.995
 
 
+def size(jpeg: bytes) -> tuple[int, int] | None:
+    """Across and down. None: it can't be read."""
+    try:
+        with Image.open(BytesIO(jpeg), formats=["JPEG"]) as picture:
+            return picture.size
+    except OSError:
+        return None
+
+
 def shrink(jpeg: bytes, to_read: bool) -> bytes:
     """Also without whatever the camera wrote beside the picture. An error, if it isn't
     whole."""

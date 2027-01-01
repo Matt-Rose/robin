@@ -72,6 +72,10 @@ WHY = {
     Why.BROKEN: "a part that you need for driving isn't working",
     Why.CUT_OFF: "you lost the connection to your body for a moment, so you aren't "
     "going any further. Somebody can ask you again",
+    Why.UNPLACED: "you can't tell where on the floor that is",
+    Why.MARKED: "an adult has marked that floor, and you may not go there",
+    Why.OFF_MAP: "that's outside what you know of this floor",
+    Why.MOVED: "somebody has moved you since you took that picture",
 }
 GOES = (
     "You'll go. It may take a quarter of a minute before you set off, because you look "

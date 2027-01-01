@@ -206,6 +206,7 @@ class Aloud(Mouth):
         self._ended: float | None = None
         self._direction: float | None = None  # where whoever spoke last is
         self._moved = False  # somebody has turned his head by hand
+        self._away = False  # he's taking a picture, so his head stays as it is
         self._quiet = 0.0  # when all that his body has been given ought to be over
         self._stopping: float | None = None  # since when his body owes an answer
         # When each of the last few was over, and its words.
@@ -436,6 +437,15 @@ class Aloud(Mouth):
     def moved(self, by_hand: bool) -> None:
         self._moved = by_hand
 
+    @property
+    def led(self) -> bool:
+        """Has somebody just turned his head by hand?"""
+        return self._moved
+
+    def looks_away(self, yes: bool) -> None:
+        """While he takes a picture, his looks don't move his head."""
+        self._away = yes
+
     def show(self, name: str) -> None:
         """At once, if his looks have one of that name."""
         if self._body is None:
@@ -444,7 +454,7 @@ class Aloud(Mouth):
             self._body.say(SLEEPY)
         elif look := self._looks.get(name):
             self._body.say(look)
-        elif name in LOOKING and not self._moved:
+        elif name in LOOKING and not self._moved and not self._away:
             self._body.say(Move(self._towards(name.removeprefix("look: ")), PACE))
 
     def poke(self) -> None:

@@ -255,7 +255,12 @@ class Quiet(Silent):
 
     def stays(self, awake: bool) -> None: ...
 
-    async def still(self, left_eye: bool = False, to_read: bool = False) -> NoStill:
+    async def still(
+        self,
+        left_eye: bool = False,
+        to_read: bool = False,
+        turned: float | None = None,
+    ) -> NoStill:
         return NoStill("nothing can be seen here")
 
     def wrong(self) -> Sequence[Fault]:

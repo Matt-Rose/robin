@@ -16,6 +16,10 @@ counts if he really is there, whatever he believes.
 name of a place, and half of the hall is marked as somewhere that he may not go. With
 `--furniture`, low tables, chairs and a bed come, go and move between two trips (order
 75), and nothing is marked.
+
+`come`: somebody stands somewhere in sight and asks him over (order 82). He's pointed at
+them in a still, as far out as a real Claude was, and sent again if he could only go
+part of the way. A trip counts if he stops 0.7 to 1.5 m from them, and touches nothing.
 """
 
 import argparse
@@ -35,6 +39,7 @@ from dataclasses import asdict, replace
 from pathlib import Path
 
 from interface_home import DOOR, PLACES, ROUND, Moves, home, passable
+from interface_legs import LENS, SENT, aimed
 from interface_way_sim import (
     EASY,
     NASTY,
@@ -44,18 +49,20 @@ from interface_way_sim import (
     Hardly,
     Pace,
     Runners,
+    Spot,
     Surprises,
     Way,
 )
-from room import Leg, Step, Upright
+from room import Leg, Room, Step, Upright, Wall
 
 from robin.between import Going, Why
-from robin.body.wire import Clear, FromMac, Gyro, InFront, Slice, Wheels
+from robin.body.wire import Clear, Eye, FromMac, Gyro, InFront, Slice, Wheels
 from robin.interface.legs import PUSHING, STEP, HisLegs
 from robin.interface.mapping import Mapper
 from robin.interface.maps import WIDE, Floor, Maps, Mark, Stands
 from robin.interface.navigator import ROS, WAY, Navigator, commands, network, to_map
 from robin.interface.way import Plan
+from robin.interface.where import Held
 
 AT = str(ROS / "pixi.toml")
 HARD: Mapping[str, Hard] = {
@@ -547,6 +554,127 @@ def send(
     }
 
 
+def in_sight(room: Room, a: tuple[float, float], b: tuple[float, float]) -> bool:
+    """Is there no wall between the two, as high as his eyes? In mm."""
+    (x1, y1), (x2, y2) = a, b
+    for _, pieces in room.things():
+        for p in pieces:
+            if not isinstance(p, Wall) or not p.bottom <= 380 < p.top:
+                continue
+            dx, dy, ex, ey = x2 - x1, y2 - y1, p.x2 - p.x1, p.y2 - p.y1
+            across = dx * ey - dy * ex
+            if abs(across) < 1e-9:
+                continue
+            t = ((p.x1 - x1) * ey - (p.y1 - y1) * ex) / across
+            u = ((p.x1 - x1) * dy - (p.y1 - y1) * dx) / across
+            if 0 <= t <= 1 and 0 <= u <= 1:
+                return False
+    return True
+
+
+def pointed_at(s: Sent, r: random.Random, x: float, y: float) -> tuple[int, Spot]:
+    """A still with his head that way, and where a Claude says that they stand. By the
+    test of pointing (decisions.md 86): 9 times in 10 within 1.2 degrees up or down and
+    1.1 to the side, and up to 3.9 and 3.3 otherwise."""
+    hx, hy, heading = s.sim.pose
+    c, n = math.cos(heading), math.sin(heading)
+    dx, dy = x / 1000 - hx, y / 1000 - hy
+    ahead, left = dx * c + dy * n, dy * c - dx * n
+    turned = math.degrees(math.atan2(left, ahead))
+    u, v = aimed(ahead, left, turned)
+    far = r.random() < 0.05
+    one = 500 * math.radians(1)  # pixels for each degree
+    u += r.gauss(0, 1.6 if far else 0.67) * one
+    v += r.gauss(0, 2.0 if far else 0.73) * one
+    held = Held((-10, 0, turned), 0, True, False)
+    at = s.w.clock()
+    return s.legs.took(Eye.RIGHT, held, LENS, SENT, at), (u, v)
+
+
+def come(
+    folder: Path, seed: int, hard: Hard, times: float, trips: int
+) -> dict[str, object]:
+    logs = folder / f"come-{seed}"
+    logs.mkdir(parents=True, exist_ok=True)
+    mapped(folder, logs, [])
+    door = json.loads(next(folder.glob("map-*.json")).read_text())["door"]
+    r = random.Random(seed)
+    s = Sent(logs, seed, hard, door)
+    room, robot = s.sim.w.lidar.room, s.w.pico
+    assert robot
+    pace = Pace(1, s.w.clock)
+    found: list[dict[str, object]] = []
+    tries = 0
+    try:
+        # He may end up facing a wall, with every place to stand behind him, where his
+        # neck doesn't reach. Then there are fewer trips, and "of" says how many.
+        while len(found) < trips and tries < 2000:
+            tries += 1
+            x, y, _ = s.sim.pose
+            here = 1000 * x, 1000 * y
+            a, far = r.uniform(-math.pi, math.pi), r.uniform(1400, 5000)
+            if not abs(math.degrees(a)) <= 120:
+                continue
+            a += s.sim.pose[2]
+            at = here[0] + far * math.cos(a), here[1] + far * math.sin(a)
+            inside = passable(room, here, at, 300)
+            if not inside or not in_sight(room, here, at):
+                continue
+            tries = 0
+            # Two legs, and a body above them.
+            side = r.uniform(0, math.pi)
+            i, j = 90 * math.cos(side), 90 * math.sin(side)
+            legs = [Leg(at[0] + k * i, at[1] + k * j, 50, 0, 700) for k in (-1, 1)]
+            room.put("somebody", *legs, Leg(*at, 140, 700, 1100))
+            began, sets_off, looks, why = s.w.clock(), 0.0, 0, None
+            while looks < 4:
+                looks += 1
+                still, spot = pointed_at(s, r, *at)
+                why = s.legs.go_to(still, *spot, "them", True)
+                if why:
+                    break
+                while s.legs.going:
+                    s.steps(1)
+                    pace.wait()
+                    if not sets_off and math.dist(s.sim.pose[:2], (x, y)) > 0.05:
+                        sets_off = s.w.clock() - began
+                    if s.finders[0].ready and pace.times != times:
+                        pace = Pace(times, s.w.clock)
+                why = s.went[-1].why
+                if why or not s.went[-1].part:
+                    break
+            x, y, _ = s.sim.pose
+            off = math.dist((1000 * x, 1000 * y), at)
+            told = s.legs.told
+            found.append(
+                {
+                    "far_mm": round(far),
+                    "off_mm": round(off),
+                    "right": why is None and 700 <= off <= 1500,
+                    "why": why and why.name,
+                    "looks": looks,
+                    "set_off_after": round(sets_off, 1),
+                    "seconds": round(s.w.clock() - began),
+                    "because": told.because if told else (),
+                    "touched": {k: round(v) for k, v in robot.touched.items()},
+                }
+            )
+            print(json.dumps(found[-1]), flush=True)
+            if why in (Why.STOPPED, Why.BUTTON):
+                s.legs.clear(s.legs.stop_number)
+            room.take("somebody")
+            s.steps(100)
+    finally:
+        s.legs.close()
+        for f in s.finders:
+            f.ended.wait(20)
+    return {
+        "right": sum(bool(t["right"]) for t in found),
+        "of": len(found),
+        "trips": found,
+    }
+
+
 def lose(
     way: Way, plan: Plan, r: random.Random, look: Callable[[int], None]
 ) -> dict[str, object]:
@@ -733,7 +861,7 @@ def score(file: Path, door: float) -> dict[str, object]:
 
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("what", choices=["map", "drive", "lose", "send"])
+    p.add_argument("what", choices=["map", "drive", "lose", "send", "come"])
     p.add_argument("folder", type=Path)
     p.add_argument("--hard", choices=[*HARD], default="ordinary")
     p.add_argument("--seed", type=int, default=1)
@@ -760,6 +888,8 @@ def main() -> None:
     elif a.what == "send":
         more = a.surprises, a.furniture, a.odd, a.people
         found |= send(folder, a.seed, hard, a.times, a.trips, *more)
+    elif a.what == "come":
+        found |= come(folder, a.seed, hard, a.times, a.trips)
     else:
         found |= drive(
             folder, a.seed, hard, a.times, a.trips, a.surprises, a.what, a.via

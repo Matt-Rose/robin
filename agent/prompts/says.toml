@@ -23,6 +23,10 @@ in_the_way = "Something's in my way, and I can't get round it. So I've stopped h
 told = "I've stopped."
 broken = "I can't drive just now. Something in me isn't working."
 cut_off = "I lost touch with my wheels for a moment, so I'm staying here. You can ask me again."
+unplaced = "I can't tell where that is from here, so I'm staying where I am."
+marked = "I may not go there. A grown-up has marked that floor."
+off_map = "I don't know the floor over there yet, so I'm staying here."
+moved = "Somebody has moved me since I looked, so I don't know where that is any more."
 
 # Once he has learnt a visitor's voice and face, or hasn't. The names are in
 # src/robin/agent/guests.py. What he promises here has to be true, so it's fixed.

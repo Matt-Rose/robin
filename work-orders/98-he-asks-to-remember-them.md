@@ -1,6 +1,6 @@
 # 98 — He offers to remember somebody's voice and face, and learns them by talking
 
-Status: in progress
+Status: done
 Component: Interface, with a part for Agent
 Grade: opus
 Size: L
@@ -78,7 +78,7 @@ Somebody whom he has met before can have him learn their voice and face, by talk
 
 ## Outcome
 
-<!-- A short summary, pointing at where the numbers live. -->
+**He learns a visitor's voice and face by talking with them, and it's switched on** since the mind's half, order 101, was tried. How it goes and its figures are in `interface/README.md`, "A lesson by talking", and why in `decisions.md` 78 and 81. The real Claude has only had a pretend lesson, and the real lesson only a pretend Claude. Nothing of it has met a real microphone, camera or child.
 
 ## Verdict
 
