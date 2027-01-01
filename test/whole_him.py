@@ -45,6 +45,7 @@ from robin.body.mac import Connected, Mac
 from robin.body.wire import RATE, Chunk, Eye, Said, Sound, Speak, Speaking, Voice
 from robin.head_link import Sign
 from robin.interface.hearing import STEP, Hearing
+from robin.interface.legs import HisLegs
 from robin.interface.lines import Made, ready as lines_ready
 from robin.interface.real import real_parts
 from robin.interface.repeating import FIXED
@@ -82,6 +83,8 @@ class Judge:
         # By which connection, and the number there: after a restart they begin again.
         self._now = 0
         self._of: dict[tuple[Connected, int], str] = {}
+        # How often he may say a line. Once, if it isn't in here.
+        self.may_say: dict[str, int] = {}
 
     def lights(self, signs: Sign) -> None:
         now = time.monotonic()
@@ -159,7 +162,7 @@ class Judge:
     def twice(self) -> None:
         """His name may stop a sentence, and then it's said again, once."""
         whole = [w for w, how in self.ended if how is Said.ENDED and w != UNKNOWN]
-        for words in {w for w in whole if whole.count(w) > 1}:
+        for words in {w for w in whole if whole.count(w) > self.may_say.get(w, 1)}:
             self.wrong.append(f"he said this twice: {words}")
 
 
@@ -209,8 +212,11 @@ class Whole:
         claude: FarClaude | None = None,
         quick: bool = True,  # pretend ears and voice, and no meaning
         cap: float | None = None,
+        wheels: LiveWheels | None = None,  # in a room of their own
+        legs: Callable[[Callable[[BaseException], None]], HisLegs] | None = None,
     ) -> None:
         self.folder, self.quick, self._cap = folder, quick, cap
+        self.wheels, self._legs = wheels or LiveWheels(), legs
         self.claude = claude or FarClaude()
         self.ears, self.voice = SteadyEars(), PretendVoice()
         self.judge = Judge(self.voice if quick else None)
@@ -241,7 +247,7 @@ class Whole:
         self._port = 0
         await self.starts()
         self.room = await asyncio.to_thread(
-            Room, self.folder / "keys", None, self._port, LiveWheels()
+            Room, self.folder / "keys", None, self._port, self.wheels
         )
         self.room.sd.say = lambda after, seconds: None  # a hum after each call
         self._up = time.monotonic()
@@ -268,6 +274,7 @@ class Whole:
             self._lines(),
             meaning=meaning,
             phones=self.phones,
+            legs=self._legs,
         )
         self.him = asyncio.create_task(run_him(him, cap=self._cap, ready=ready.set))
         begun = asyncio.create_task(ready.wait())
@@ -287,7 +294,12 @@ class Whole:
     def _looks(self) -> None:
         """In a thread of its own, or whatever keeps his mind busy would hide them."""
         while not self._looking.wait(0.005):
-            self.judge.lights(seen(self.room.fake.seen[0]))
+            signs = seen(self.room.fake.seen[0])
+            self.judge.lights(signs)
+            self._watches(signs)
+
+    def _watches(self, signs: Sign) -> None:
+        """For whoever has more to look at, at the same moment."""
 
     def _lines(self) -> dict[str, Made]:
         lines = fixed(self.home)
@@ -427,9 +439,7 @@ class Whole:
     @property
     def last_lights(self) -> Sequence[str]:
         """On his back: the Pi's, the Wi-Fi's, the Mac's and Claude's."""
-        wheels = self.room.fake.wheels
-        assert wheels
-        return wheels.robot.lights()[4:]
+        return self.wheels.robot.lights()[4:]
 
     def told(self) -> dict[str, Any]:
         """What Claude was sent with the last thing that somebody said."""
@@ -442,9 +452,7 @@ class Whole:
     @property
     def red(self) -> Sequence[int]:
         """Which lights on his back are, from his battery's."""
-        wheels = self.room.fake.wheels
-        assert wheels
-        return [i for i, x in enumerate(wheels.robot.lights()) if x == "red"]
+        return [i for i, x in enumerate(self.wheels.robot.lights()) if x == "red"]
 
     # ---- what came of it ----
 

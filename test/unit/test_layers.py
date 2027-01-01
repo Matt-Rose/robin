@@ -16,6 +16,7 @@ JOINS = {
     ROBIN / "joined.py",
     ROOT / "test/joined_sim.py",
     ROOT / "test/joined_delay.py",
+    ROOT / "test/whole_drive.py",
     ROOT / "test/whole_him.py",
     ROOT / "test/whole_real.py",
     ROOT / "test/whole_visitor.py",

@@ -333,9 +333,32 @@ It goes by what crossed between the Pi and the Mac, by what the lights showed an
 - **Stories** are functions: a whole night with a dream in it, a visitor whose voice he learns and knows again on the third day, being switched off while he answers a secret, short stalls of the Wi-Fi, his name in the middle of a sentence, and a fault that only the phones can hear of.
 - **To add one,** write a line in `CUTS` or a function in `STORIES`. If he has to be cut in a new way, that's in `test/fake_faults.py` for his body and in `Whole.cut` for Claude and the Mac.
 
-**What it can't show:** everything that hangs on a real device, a real room or what Claude says. His ears and voice are quick pretend ones here, so that each trial takes half a minute. Most of that is waiting, so eight or so run at once. `whole-real` has the real ones. His wheels stand still: driving is order 69.
+**What it can't show:** everything that hangs on a real device, a real room or what Claude says. His ears and voice are quick pretend ones here, so that each trial takes half a minute. Most of that is waiting, so eight or so run at once. `whole-real` has the real ones. His wheels stand still here. The trips have them.
 
 **With the real ones,** `whole-real --talk` asks five questions in a Mac's voice. During the third there's a hand over his eye, and the Wi-Fi goes in the middle of a story. On 1 Jan 2027 nothing was wrong. People waited 2.4 to 2.9 s for his first words, and 5.8 s when he took a picture. He said that the picture was black and that something may be over his eye. When he was called again he knew how far the story had got. What he says is for a person to read.
+
+**How much of the Mac he takes,** measured on 1 Jan 2027 on an M4 with 16 GB, with the real hearing and voice models, without faces and while he stands still:
+
+| | Memory, half of the time | At worst | Cores, half of the time | At worst |
+|---|---|---|---|---|
+| At rest, listening for nobody, one minute | 1.39 GB | 1.39 GB | 0.01 | 0.05 |
+| In a conversation, ten questions | 1.61 GB | 1.72 GB | 0.11 | 1.25 |
+| On three trips of 7 m, and asked things all the way | 2.68 GB | 2.74 GB | 0.46 | 1.98 |
+
+It's memory that only he uses, taken once a second by his own program, because macOS tells no other. The programs that find his way are counted with all that they have, also what they share, so that row is a little high. `whole-real --measure`, and with `--driving`.
+
+**All of him drives** (order 69). `whole-him trip-edge`, for example, sends him across the invented home with the real ROS 2, in real time: about a minute each, one after another. `test/whole_trips.py` says what there is, and `test/whole_drive.py` what may never happen on the way: that he moves on an old request, with dark eyes or without an adult's Allow, touches anything, or has a wheel past an edge. Where he really is comes from the simulator. They need ROS 2, from `interface/way`, or `ROBIN_ROS` has to say where that is.
+
+On 1 Jan 2027, all of it simulated:
+
+- **20 trips of 20 arrived,** each to two places.
+- **An edge, a table and a person each stopped him,** and he said why. At the edge his foremost wheel was 61 mm from it. He went on once the person had gone, and not at all after the edge until somebody had looked.
+- **"Stop", in the middle of a story on his way:** he stood still 0.62 s after the end of the word.
+- **Each of 41 cuts, partway:** he went on, or gave up and said why. Once it was mended, and an adult had looked where that's needed, he arrived.
+- **With the Wi-Fi as it was measured** he arrived 5 times of 5 over 7 m, in 37 to 71 s. He was cut off 0 to 4 times on the way, and had to be sent again each time.
+- **A known gap, which the owner has accepted:** if the lead of one motor comes off just before an edge, nobody can tell that wheel to brake, and it ends up to 28 mm past it. `trip-loose-lead-70` and the like show it, and are only run by name.
+
+**Found on the way:** the sums behind his stopping distance held up his program for up to 0.4 s, and he was cut off after 2 m. The interface has made them faster. **If the Mac is very busy, a slow disk can still do it.**
 
 **Found on the way, and as it was meant:** a hand over his eye, or a camera that repeats one picture, isn't on the list of what's wrong with him, because nothing but Claude can notice it. Nor is a lidar or a motor that goes silent while he stands still, because neither is in use then.
 

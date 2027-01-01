@@ -27,12 +27,14 @@ import traceback
 from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass
 from functools import partial
+from itertools import chain
 from pathlib import Path
 
 from agent_sim import fact as fact_, plainly
 from cores import not_others, side_by_side
 from fake_faults import FAULTS, NOT_YET
 from whole_him import Whole
+from whole_trips import KNOWN, trips, try_trip
 from whole_visitor import Unlike, a_visitor, switched_on
 
 from robin.between import Line
@@ -375,19 +377,27 @@ POOR, OFF_TOO = "wifi-poor", "switched-off"
 NOT_TRIED = {
     **{k: v for k, v in NOT_YET.items() if k != "mac-stops"},
     "a game, switched off": "he can't play one yet: order 43",
-    "his wheels, moving": "order 69 drives him",
 }
+# What only matters while he drives, besides what's in CUTS.
+ON_WHEELS = ("someone-in-the-way",)
 _ALL = (
     *CUTS,
     *STORIES,
     *(f"{x}+{OFF_TOO}" for x in CUTS if x != OFF_TOO),
     *(f"{x}+{POOR}" for x in CUTS if x not in (POOR, OFF_TOO)),
 )
+TRIPS = trips(CUTS | dict.fromkeys(ON_WHEELS))  # across the invented home
 TRIES = tuple(dict.fromkeys(_ALL))  # a story comes before a cut of that name
+
+
+def _drives(name: str) -> bool:
+    return name in TRIPS or name in KNOWN
 
 
 async def try_it(name: str, folder: Path) -> list[str]:
     """What was wrong."""
+    if trip := ({**TRIPS, **KNOWN}).get(name):
+        return await try_trip(trip, folder)
     if name == "a-visitor":
         switched_on()
     async with Whole(folder) as w:
@@ -424,13 +434,23 @@ def _room(ours: int = 0, over: float | None = None) -> float:
     return 2 * not_others(ours // 4, over)
 
 
+def _one(ours: int = 0, over: float | None = None) -> float:
+    """ROS 2 takes 1 GB, and a trip is only worth something if nothing holds it up."""
+    return 1
+
+
 def _all(names: Sequence[str]) -> int:
     bad = 0
-    each = side_by_side(_alone, names, _room)
+    names = sorted(names, key=_drives)  # those last
+    still = [x for x in names if not _drives(x)]
+    each = chain(
+        side_by_side(_alone, still, _room),
+        side_by_side(_alone, names[len(still) :], _one),
+    )
     for name, (code, said) in zip(names, each, strict=True):
         bad += code != 0
         print(f"{'FAILED' if code else 'passed'} {name}", flush=True)
-        if code:
+        if said:
             print("  " + said.replace("\n", "\n  "), flush=True)
     print(f"{len(names) - bad} of {len(names)} passed.")
     return 1 if bad else 0
@@ -444,18 +464,21 @@ def main() -> int:
     p.add_argument("--here", metavar="NAME", help="one, in this program")
     a = p.parse_args()
     if a.list:
-        print("\n".join(TRIES))
+        print("\n".join([*TRIES, *TRIPS]))
         print("\nOnly by name, because they take an hour:", *LONG)
+        print("\nOnly by name, because it's a known gap:", *KNOWN)
         print("\nNot tried:")
         print("\n".join(f"  {k}: {v}" for k, v in NOT_TRIED.items()))
         return 0
-    if unknown := [x for x in [*a.names, a.here] if x and x not in (*TRIES, *LONG)]:
+    if unknown := [
+        x for x in [*a.names, a.here] if x and x not in (*TRIES, *LONG, *TRIPS, *KNOWN)
+    ]:
         p.error(f"there's no {', '.join(unknown)}: see --list")
     if a.here:
         wrong = _fresh(a.here)
         print("\n".join(dict.fromkeys(wrong)))
         return 1 if wrong else 0
-    return _all([*(a.names or TRIES)] * a.times)
+    return _all([*(a.names or (*TRIES, *TRIPS))] * a.times)
 
 
 if __name__ == "__main__":

@@ -3,6 +3,7 @@ that he'll have at home, and speech made by this Mac. His body is a pretend one.
 
     python test/whole_real.py --talk --limit 1.00   # with the real Claude. Costs money
     python test/whole_real.py --measure             # how much of the Mac does he take?
+    python test/whole_real.py --measure --driving   # and while he drives? Needs ROS 2
 
 **The talk** is five questions. During the third there's a hand over his eye, and the
 Wi-Fi goes in the middle of the fourth's answer. It says what may never happen and did.
@@ -10,28 +11,38 @@ Whether what he said was any good is for a person to read. Claude is paid for wi
 testing key, and the household is the stand-in's.
 
 **The measuring** runs his side of the Mac as a program of its own, as at home, with a
-pretend Claude, so it costs nothing. Nothing else heavy may run meanwhile.
+pretend Claude, so it costs nothing. Nothing else heavy may run meanwhile. The programs
+that find his way are his children, and they're counted too.
 """
 
 import argparse
 import asyncio
+import json
 import statistics
 import subprocess
 import sys
 import tempfile
-from collections.abc import AsyncGenerator, Sequence
+import time
+from collections.abc import AsyncGenerator, Callable, Sequence
 from pathlib import Path
 from typing import Self
 
 import psutil
-from fake_body import keys
+from agent_sim import uses
+from fake_body import LiveWheels, keys
+from interface_home import home
+from whole_drive import has_map, the_map
 from whole_him import RATE, FarClaude, Samples, Whole
 
 from robin.agent.claude import Anthropic, Claude, End, Request
 from robin.agent.models import Usage
 from robin.agent.store import Store
+from robin.between import Going
 from robin.body.wire import Said
+from robin.interface.legs import HisLegs
+from robin.interface.reins import Order, ask
 from robin.interface.trials.hear import read
+from robin.joined import his_legs
 from robin.shared.config import load_config, load_key
 
 QUESTIONS = (
@@ -43,6 +54,9 @@ QUESTIONS = (
 )
 COVERED, CUT = 2, 3  # which of them
 ASKED = 10  # times, for the measuring
+TRIPS = "the end of the hall", "the kitchen", "the end of the hall"
+SENT = "Please go over there."
+SAMPLES = "samples"  # a line for each second
 
 
 def speech(words: str, folder: Path) -> Samples:
@@ -132,8 +146,14 @@ async def talk(limit: float) -> int:
 class _Apart(Whole):
     """His side of the Mac is another program, and this is only his body."""
 
+    def __init__(self, folder: Path, drives: bool) -> None:
+        super().__init__(folder, quick=False, wheels=LiveWheels(home()))
+        self.drives = drives
+
     async def starts(self) -> None:
-        command = sys.executable, __file__, "--mind", str(self.folder)
+        command = [sys.executable, __file__, "--mind", str(self.folder)]
+        if self.drives:
+            command.append("--driving")
         pipe = asyncio.subprocess.PIPE
         self.mind = await asyncio.create_subprocess_exec(*command, stdout=pipe)
         assert self.mind.stdout
@@ -143,10 +163,32 @@ class _Apart(Whole):
         self.mind.terminate()
         await self.mind.wait()
 
-    async def answered(self) -> None:
-        """It writes a line for each sentence that was heard."""
+    async def tells(self) -> str:
+        """It writes a line for each sentence that somebody heard, and when a trip is
+        over."""
         assert self.mind.stdout
-        await asyncio.wait_for(self.mind.stdout.readline(), 30)
+        line = await asyncio.wait_for(self.mind.stdout.readline(), 60)
+        return line.decode().strip()
+
+
+class _Sends(FarClaude):
+    """Sends him to the next place when it's asked to, and else talks of snails."""
+
+    def __init__(self, places: Sequence[str]) -> None:
+        super().__init__()
+        self.places = [*places]  # still to go to. One may be asked for more than once
+
+    async def stream(self, r: Request) -> AsyncGenerator[str | End]:
+        last = json.dumps(r.messages[-1]["content"], default=str).lower()
+        self.to_say.clear()
+        if "tool_result" in last:
+            self.answers(0.3, "I'm on my way. ")
+        elif "over there" in last and self.places:
+            self.answers(0.3, uses("go", place=self.places[0]))
+        else:
+            self.answers(0.3, "A snail is a small animal with a shell. ")
+        async for x in super().stream(r):
+            yield x
 
 
 class _Mind(Whole):
@@ -158,65 +200,126 @@ class _Mind(Whole):
         await self.starts()
         return self
 
+    def __init__(self, folder: Path, drives: bool) -> None:
+        self._sends = _Sends(TRIPS)
+        legs = self._has_legs if drives else None
+        super().__init__(folder, self._sends, quick=False, legs=legs)
+
+    def _has_legs(self, crashed: Callable[[BaseException], None]) -> HisLegs:
+        legs = his_legs(self.folder, crashed)
+        legs.tells(self._went)
+        return legs
+
+    def _went(self, going: Going) -> None:
+        if going.why or going.there:  # else he has only set off
+            self._sends.places.pop(0)
+            print(f"over: {going.why or 'he is there'}", flush=True)
+
     async def lives(self) -> None:
         print(self._port, flush=True)
-        for _ in range(ASKED * 2):
-            self.claude.answers(0.3, "A snail is a small animal with a shell. ")
-        told = 0
+        told, sampler = 0, _Sampler()
+        after = time.monotonic() + 1
         while True:
             await asyncio.sleep(0.05)
+            if time.monotonic() >= after:
+                after += 1
+                with (self.folder / SAMPLES).open("a") as f:
+                    print(*sampler.sample(), file=f)
             whole = [x for x in self.judge.ended if x[1] is Said.ENDED]
             for _ in whole[told:]:
                 print("heard", flush=True)
             told = len(whole)
 
 
-async def _mind(folder: Path) -> None:
-    async with _Mind(folder, quick=False) as m:
+async def _mind(folder: Path, drives: bool) -> None:
+    async with _Mind(folder, drives) as m:
         await m.lives()
 
 
-def _sampled(p: psutil.Process, into: list[tuple[float, float]]) -> None:
-    """GB that are only his, and cores since the last time."""
-    into.append((p.memory_full_info().uss / 1e9, p.cpu_percent() / 100))
+class _Sampler:
+    """He measures himself, because on a Mac no other program may ask what's only his.
+    So of his children it's all that they have, and what they share counts for each."""
+
+    def __init__(self) -> None:
+        self._me = psutil.Process()
+        self._children: dict[int, psutil.Process] = {}
+        self._me.cpu_percent()
+
+    def sample(self) -> tuple[float, float, float]:
+        """When, GB, and cores since the last time."""
+        gb, cores = self._me.memory_full_info().uss / 1e9, self._me.cpu_percent()
+        for child in self._me.children(recursive=True):
+            known = self._children.setdefault(child.pid, child)
+            try:
+                gb += known.memory_info().rss / 1e9
+                cores += known.cpu_percent()  # the first time it's 0
+            except psutil.Error:  # it has just ended
+                del self._children[child.pid]
+        return time.monotonic(), gb, cores / 100
 
 
-async def _samples(p: psutil.Process, into: list[tuple[float, float]]) -> None:
-    while True:
-        await asyncio.sleep(1)
-        await asyncio.to_thread(_sampled, p, into)
-
-
-def _says(what: str, samples: Sequence[tuple[float, float]]) -> None:
+def _says(what: str, file: Path, since: float, until: float) -> None:
+    each_second = [[*map(float, x.split())] for x in file.read_text().splitlines()]
+    samples = [x[1:] for x in each_second if since < x[0] < until]
     for i, unit in enumerate(("GB", "cores")):
         each = [s[i] for s in samples]
         half, worst = statistics.median(each), max(each)
         print(f"{what}: {half:.2f} {unit} half of the time, {worst:.2f} at worst")
 
 
+async def _drives(w: _Apart, go: Samples, question: Samples) -> None:
+    """He's sent off, and asked things on his way."""
+    await w.calls()
+    await asyncio.sleep(0.8)
+    await w.hears(go)
+    while not (told := await w.tells()).startswith("over"):
+        await asyncio.sleep(0.8)
+        await w.hears(question)
+    print(told)
+
+
+async def measure_driving() -> int:
+    with tempfile.TemporaryDirectory() as f:
+        folder = Path(f)
+        go, question = speech(SENT, folder), speech(QUESTIONS[0], folder)
+        has_map(folder / "him", the_map())
+        async with _Apart(folder / "him", True) as w:
+            await asyncio.sleep(10)
+            _, done = await asyncio.to_thread(ask, w.folder, Order.ALLOW)
+            assert done
+            began = time.monotonic()
+            try:
+                for _ in TRIPS:
+                    await _drives(w, go, question)
+            except TimeoutError:
+                print((w.folder / "agent.log").read_text())  # it holds no words
+                raise
+            _says(
+                f"On {len(TRIPS)} trips, and talking",
+                *(w.folder / SAMPLES, began, time.monotonic()),
+            )
+            print(f"He went {w.wheels.robot.x:.0f}, {w.wheels.robot.y:.0f}")
+    return 0
+
+
 async def measure() -> int:
     with tempfile.TemporaryDirectory() as f:
         folder = Path(f)
         sound = speech(QUESTIONS[0], folder)
-        async with _Apart(folder / "him", quick=False) as w:
-            p = psutil.Process(w.mind.pid)
-            p.cpu_percent()
-            rest: list[tuple[float, float]] = []
-            talking: list[tuple[float, float]] = []
+        async with _Apart(folder / "him", False) as w:
             await asyncio.sleep(10)
-            watching = asyncio.create_task(_samples(p, rest))
+            rest = time.monotonic()
             await asyncio.sleep(60)
-            watching.cancel()
             await w.calls()
-            watching = asyncio.create_task(_samples(p, talking))
+            talking = time.monotonic()
             for _ in range(ASKED):
                 await w.calls()
                 await asyncio.sleep(0.8)
                 await w.hears(sound)
-                await w.answered()
-            watching.cancel()
-    _says("At rest, listening for nobody", rest)
-    _says(f"In a conversation, {ASKED} questions", talking)
+                await w.tells()
+            over, file = time.monotonic(), w.folder / SAMPLES
+            _says("At rest, listening for nobody", file, rest, rest + 60)
+            _says(f"In a conversation, {ASKED} questions", file, talking, over)
     return 0
 
 
@@ -226,13 +329,14 @@ def main() -> int:
     how.add_argument("--talk", action="store_true")
     how.add_argument("--measure", action="store_true")
     how.add_argument("--mind", type=Path, help=argparse.SUPPRESS)
+    p.add_argument("--driving", action="store_true", help="with --measure")
     p.add_argument("--limit", type=float, metavar="DOLLARS")
     a = p.parse_args()
     if a.mind:
-        asyncio.run(_mind(a.mind))
+        asyncio.run(_mind(a.mind, a.driving))
         return 0
     if a.measure:
-        return asyncio.run(measure())
+        return asyncio.run(measure_driving() if a.driving else measure())
     if a.limit is None:
         p.error("--talk costs money, so it needs --limit")
     return asyncio.run(talk(a.limit))

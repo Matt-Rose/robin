@@ -53,6 +53,13 @@ The command from order 68 also sends him across a pretend room, and cuts every l
 
 **From the controllers' chat, 28 Dec 2026:** the room is one object for all his senses (`w.pico.room = w.lidar.room`), and `room.put("person", Leg(...))` lets somebody step in his way. The faults by name are in `test/shared_faults.py`. **All of him is solid since 29 Dec 2026:** `w.pico.touched` has the name of everything that any part of him has touched, with how deep in mm, so `"person" not in w.pico.touched` is the proof that this needs. It keeps what a bump touched too. His outline is roomy, by up to 55 mm beside the back of his body, so a near miss there may count: ask hardware for a closer one before allowing it.
 
+**Built and tried, 1 Jan 2027** (the planner): `agent/README.md`, "All of him drives", has the results.
+
+- **My first trial of an edge was wrong,** and passed: the drop was on the near side, so he stopped where he stood. Trials now also fail if he never got near it, and every trip looks itself for a wheel past an edge.
+- **Five more failures were mistakes of the trials.** They cleared a stop before his sensors were back, for example, or sent him off before he had noticed that his battery was full again.
+- **One wheel can't be told to brake if its lead comes off.** He goes 145 mm instead of 22. That's the controllers' to weigh, and the owner has accepted it (`decisions.md` 82).
+- **Still to do:** each cut with poor Wi-Fi all the way, one run with the real Claude, and a child's label on whoever sends him.
+
 ## Outcome
 
 ## Verdict
