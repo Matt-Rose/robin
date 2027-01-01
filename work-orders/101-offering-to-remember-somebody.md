@@ -1,0 +1,61 @@
+# 101 — Offering to remember somebody: the mind's half of order 98
+
+Status: queued
+Component: Agent
+Grade: opus
+Size: M
+Requires: 57, 98, 99, 100
+Gate: none
+
+## Review item
+
+Order 98, which quotes the owner. It's split because the two halves belong to two components. Everything that's settled there holds here.
+
+## Goal
+
+He offers at the second meeting, asks for a yes, has the interface give the lesson, and keeps who was learnt and which adult said yes.
+
+## Settled
+
+- **The record has the list of visitors:** a number, the name, when they were learnt, whether a child, and which adult said yes and when. The number is drawn by chance. The row is written before `learn` is called, so no file can be there without one.
+- **`may_know` is called when he starts, and whenever the list changes,** and the list is read again at least once a minute, because the page is another program. **If it can't be read, nothing is called:** the interface deletes the files of whoever isn't on it.
+- **A name is only ever one person's,** among the household, its nicknames and the visitors. If it's taken, he asks for another way to call them.
+- **Standing:** a name for the day of the lesson, then nothing until an adult says yes, and after 7 days without one the row goes. The days turn when his does, at 4 in the morning.
+- **A visitor is never an adult to him,** in quiet hours or anywhere else, also if the page says that they aren't a child.
+- **Trouble comes before the lesson.** Everything that's said in one is looked at for trouble first, `repeats` or not. If there may be any, the lesson is over at once and it's an ordinary turn. What only `repeats` a sentence and has none is neither answered nor written down.
+- **The offer is Claude's to make, and the program says when it may:** somebody gives a name that he remembers from another day, who isn't learnt and hasn't said no. Once in a conversation, and never while anybody may be in trouble.
+- **A no is remembered with the name,** and he never brings it up again. They may.
+- **The yes comes from the person themselves, in a turn of their own, after he has said all of it:** that he keeps numbers and no recording, that a locked copy leaves the Mac, that an adult has to say yes, and that they can have it forgotten. The program checks that he has said that before it lets a lesson begin.
+- **Forgetting somebody,** by the page or `agent-forget`, takes the row as well. `forget_visitor` takes only the row: what they told him stays, as the page says.
+- **`LessonOver` joins `News` here,** and he says how it went in his own words.
+
+## Your call
+
+- How the offer and the four things are worded in his instructions.
+- Whether the four things are checked by the words or by a small question to the checking model. By words first.
+
+## Escalate if
+
+- He can't be brought to say all four things without it sounding like a contract.
+
+## Done when
+
+- A test for each rule above, with a breakage for each, and somebody who didn't write it has looked for a way to have a voice learnt without a yes, or a cry for help lost in a lesson.
+- Together with the interface's half, once, from "I'm Gran" on two days to her name on the third.
+- Scenes with the real Claude, **of which the owner is asked the cost first:** he offers at the second meeting and not at the first, not in something sad or urgent, not again after a no, and a child's yes isn't an adult's.
+- `agent/README.md`, the steps for a new Mac among them, and `pixi run check` passes.
+
+## Do not
+
+- Let Claude choose the sentences, or say them.
+- Open the owner's own record with new code.
+
+## Notes
+
+## Outcome
+
+<!-- A short summary, pointing at where the numbers live. -->
+
+## Verdict
+
+<!-- Accepted or not, why, and what was checked. -->
