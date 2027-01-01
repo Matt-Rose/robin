@@ -712,6 +712,7 @@ pixi run interface-link --measure   # measures until Ctrl-C. He does nothing els
 - An open door seen along its edge may go on 40 mm past the last reading of it.
 - If he was stopped for pushing on something, he doesn't do the same again when he's sent again, until he's 10 cm from there or has turned.
 - Whatever `worst.py` doesn't know to be open counts too, such as the edge of a table that nobody has looked at. That holds also where ROS 2 isn't told of it, because he's so near or dares to go and look.
+- **It has to be quick, because his legs and his connection share one thread with it.** Point by point, in plain Python, it held them up so long on a real trip in simulation that he stopped. So `worst.py` works out where tables' tops may be once for each turn of the lidar, with arrays, and `beside` uses the same. In rooms crowded with tables and chairs, `cut` takes up to 7 ms 19 times in 20, and up to 18 ms at worst. It was 37 and 68. The answers are the same as before on more than 45,000 turns of the lidar, side by side.
 
 **This runs on the Mac, and isn't a safety stop:** without the Mac he stands still anyway, and what the lidar can't see at 186 mm it doesn't know of either.
 

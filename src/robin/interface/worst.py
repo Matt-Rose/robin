@@ -15,10 +15,13 @@ In m, on the map, as in way.py.
 """
 
 import math
-from collections.abc import Iterable, Iterator, Sequence
+from collections.abc import Callable, Iterable, Iterator, Sequence
 from dataclasses import dataclass
 from enum import Enum
 from itertools import pairwise
+
+import numpy as np
+from numpy.typing import NDArray
 
 from robin.body.shape import BUMPER, HALF_WIDTH, OUTLINE
 from robin.body.wire import InFront
@@ -65,6 +68,13 @@ FACING = math.radians(20)
 TOOK = 0.03  # s that a picture is older than its time (guess)
 
 type Cell = tuple[int, int]
+# Many at once, one in each row.
+type Spots = NDArray[np.float64]
+type Cells = NDArray[np.int_]
+type Row = NDArray[np.float64]
+type Yes = NDArray[np.bool_]
+
+NOWHERE: Spots = np.zeros((0, 2))
 
 
 _FAR = math.ceil(BRIM / CELL)
@@ -121,9 +131,12 @@ class Worst:
         self.learnt = 0  # times that something came open or was found shut
         self._counted = False
         self._blocked: Place | None = None  # where something was just ahead of him
+        # What _tops found, until he has seen something new.
+        self._spread: tuple[Place, Spots, Cells] | None = None
 
     def begin(self, at: float) -> None:
         """A new trip. It has to look again at whatever was shut on the last."""
+        self._spread = None
         self.close = False
         self.dares, self._since, self._from = False, at, None
         self._furniture.begin()
@@ -135,6 +148,7 @@ class Worst:
 
     def looks(self, seen: InFront, p: Place) -> None:
         """`p` is where he was when the picture was taken."""
+        self._spread = None
         hit: dict[Cell, list[Point]] = {}
         for column in seen.columns:
             if t := column.thing:
@@ -159,6 +173,7 @@ class Worst:
     def held(self, held: bool, clear: float, p: Place) -> None:
         """Is he asked to go on, and doesn't, for something `clear` m ahead of his
         bumper? What he remembers there may be out of sight by now."""
+        self._spread = None
         self._taken_away(clear, p)
         if not held or clear >= HOLDS:
             # Farther off it holds him at nothing: what it remembers is beside him then,
@@ -205,7 +220,7 @@ class Worst:
 
     def cut(self, scan: Scan, p: Place) -> Scan:
         """What the lidar saw from there, but no farther than whatever is shut."""
-        self._scan = scan, p
+        self._scan, self._spread = (scan, p), None
         if self._furniture.sees(scan, p):
             self._forget()
         chairs, tables = self._furniture.edges(scan, p)
@@ -255,47 +270,54 @@ class Worst:
         return {c for c, since in self._into.items() if p.at - since > INTO[1]}
 
     def _cut_short(self, scan: Scan, p: Place) -> Scan:
-        far, (x0, y0), n = list(scan.far), eye(p), len(scan.far)
-
-        def ends(x: float, y: float, wide: float) -> None:
-            d = math.hypot(x - x0, y - y0)
-            if d < CELL:
-                return
-            half = math.atan2(wide, d) / math.tau * n
-            middle = beam_at(math.atan2(y - y0, x - x0) - p.heading, n)
-            for i in range(math.ceil(middle - half), math.floor(middle + half) + 1):
-                was = far[i % n]
-                if was is None or d < was:
-                    far[i % n] = d
-
-        shut = [*self._shut(p)]
+        shut = {*self._shut(p)}
+        points, wide = list[Point](), list[float]()
         for c in shut:
             line = self._between.get(c) or self._at(c).line
-            wide = EDGE if line else 0.6 * CELL
-            for at in line or ((c[0] * CELL, c[1] * CELL),):
-                ends(*at, wide)
+            points += line or ((c[0] * CELL, c[1] * CELL),)
+            wide += [EDGE] * len(line) if line else [0.6 * CELL]
+        far = np.array([math.inf if r is None else r for r in scan.far])
+        _end(far, p, np.array(points).reshape(-1, 2), np.array(wide))
         if not self.close:
-            for at, foot in self._tops(p):
-                if foot in shut and not under(p, *at, LEFT):
-                    ends(*at, CELL / 2)
-        return Scan(scan.at, tuple(far))
+            at, feet = self._tops(p)
+            ends = _say(feet, lambda foot: foot in shut) & ~_under(p, at, LEFT)
+            _end(far, p, at[ends], np.full(ends.sum(), CELL / 2))
+        return Scan(scan.at, tuple(r if r < math.inf else None for r in far.tolist()))
 
-    def _tops(self, p: Place) -> Iterator[tuple[Point, Cell]]:
+    def _tops(self, p: Place) -> tuple[Spots, Cells]:
         """Wherever the top of a table may stick out to, unless he has seen there. And
-        the square between its legs that it sticks out from."""
-        for a, b, _ in self._edges:
-            for at, foot in _top(p, a, b):
-                e = _cell(*foot)
-                if e in self._between and self._is(e, p.at) is not Is.OPEN:
-                    if self._is(_cell(*at), p.at) is not Is.OPEN:
-                        yield at, e
+        the square between its legs that it sticks out from. Worked out once for each
+        turn of the lidar: it's the most of all that's done here."""
+        if self._spread is None or self._spread[0] != p:
+            self._spread = p, *self._spreads(p)
+        return self._spread[1:]
+
+    def _spreads(self, p: Place) -> tuple[Spots, Cells]:
+        def doubted(c: Cell) -> bool:
+            return self._is(c, p.at) is not Is.OPEN
+
+        corners = _corners(p)
+        some = [_top(corners, a, b) for a, b, _ in self._edges]
+        at = np.concatenate([NOWHERE, *(points for points, _ in some)])
+        feet = _cells(np.concatenate([NOWHERE, *(foot for _, foot in some)]))
+        held_up = _say(feet, lambda foot: foot in self._between and doubted(foot))
+        at, feet = at[held_up], feet[held_up]
+        unseen = _say(_cells(at), doubted)
+        at, feet = at[unseen], feet[unseen]
         shut = self._all()
+        four, theirs = list[Point](), list[Cell]()
         for foot, round_it in self._goes_on(p).items():
-            for c in round_it - shut:
-                if self._is(c, p.at) is not Is.OPEN:
-                    for at in _four(c[0] * CELL, c[1] * CELL):
-                        if not under(p, *at, STANDS):
-                            yield at, foot
+            for c in filter(doubted, round_it - shut):
+                four += _four(c[0] * CELL, c[1] * CELL)
+                theirs += [foot] * 4
+        if not four:
+            return at, feet
+        more = np.array(four)
+        beside = ~_under(p, more, STANDS)
+        return (
+            np.concatenate([at, more[beside]]),
+            np.concatenate([feet, np.array(theirs)[beside]]),
+        )
 
     def _gaps(self, edges: Iterable[tuple[Point, Point]], p: Place) -> set[Cell]:
         """His depth sensors may miss a thin top in many pictures, and take that part of
@@ -355,9 +377,11 @@ class Worst:
                     continue
                 dx, dy = at[0] - p.x, at[1] - p.y
                 found.append((dx * c + dy * s, dy * c - dx * s))
-        for (x, y), _ in self._tops(p):
-            if math.hypot(dx := x - p.x, dy := y - p.y) < CLOSE:
-                found.append((dx * c + dy * s, dy * c - dx * s))
+        dx, dy = (self._tops(p)[0] - (p.x, p.y)).T
+        near = np.hypot(dx, dy) < CLOSE
+        dx, dy = dx[near], dy[near]
+        ahead, left = dx * c + dy * s, dy * c - dx * s
+        found += zip(ahead.tolist(), left.tolist(), strict=True)
         for x, y in self._seats:
             dx, dy = x - p.x, y - p.y
             if math.hypot(dx, dy) < CLOSE and not under(p, x, y, -ROOM):
@@ -616,40 +640,75 @@ def _with_top(line: Iterable[Point]) -> Iterator[Point]:
                 yield x + i, y + j
 
 
-def _top(p: Place, a: Point, b: Point) -> Iterator[tuple[Point, Point]]:
+def _corners(p: Place) -> Spots:
+    c, s = math.cos(p.heading), math.sin(p.heading)
+    corners = [(BUMPER, w) for w in (-HALF_WIDTH, HALF_WIDTH)]
+    corners += [(-back, i * side) for back, side in OUTLINE for i in (-1, 1)]
+    return np.array(
+        [
+            (p.x + (ahead * c - left * s) / 1000, p.y + (ahead * s + left * c) / 1000)
+            for ahead, left in corners
+        ]
+    )
+
+
+def _top(corners: Spots, a: Point, b: Point) -> tuple[Spots, Spots]:
     """Where a table's top may be, on his side of two of its legs. His lidar can't see
     it, and his depth sensors only look ahead. But its edge is straight, and where he
     stands there's no top. So it sticks out no farther than that anywhere. With each
     point comes the one between the legs that it sticks out from."""
     far = math.dist(a, b)
     dx, dy = (b[0] - a[0]) / far, (b[1] - a[1]) / far
-    c, s = math.cos(p.heading), math.sin(p.heading)
-    corners = [(BUMPER, w) for w in (-HALF_WIDTH, HALF_WIDTH)]
-    corners += [(-back, i * side) for back, side in OUTLINE for i in (-1, 1)]
-    along, off = list[float](), list[float]()
-    for ahead, left in corners:
-        x = p.x + (ahead * c - left * s) / 1000 - a[0]
-        y = p.y + (ahead * s + left * c) / 1000 - a[1]
-        along.append(x * dx + y * dy)
-        off.append(y * dx - x * dy)
-    side = 1 if sum(off) > 0 else -1
-    beside = min(side * o for o in off)
-    beyond = max(min(t - far for t in along), min(-t for t in along))
+    x, y = corners[:, 0] - a[0], corners[:, 1] - a[1]
+    along, off = x * dx + y * dy, y * dx - x * dy
+    side = 1 if off.sum() > 0 else -1
+    beside = float((side * off).min())
+    beyond = float(max((along - far).min(), (-along).min()))
     out = end = BRIM
     if beside >= beyond:
         out = min(BRIM, beside - STANDS)
     else:
         end = min(BRIM, beyond - STANDS)
     if out <= 0 or end <= 0:
-        return
+        return NOWHERE, NOWHERE
     n, m = (math.ceil(2 * x / CELL) for x in (far + 2 * end, out))
-    for i in range(n + 1):
-        t = (far + 2 * end) * i / n - end
-        on = min(far, max(0.0, t))
-        foot = a[0] + on * dx, a[1] + on * dy
-        for j in range(1, m + 1):
-            o = side * out * j / m
-            yield (a[0] + t * dx - o * dy, a[1] + t * dy + o * dx), foot
+    t = (far + 2 * end) * np.arange(n + 1) / n - end
+    on = np.clip(t, 0, far)
+    o = np.tile(side * out * np.arange(1, m + 1) / m, n + 1)
+    t, on = np.repeat(t, m), np.repeat(on, m)
+    return (
+        np.column_stack([a[0] + t * dx - o * dy, a[1] + t * dy + o * dx]),
+        np.column_stack([a[0] + on * dx, a[1] + on * dy]),
+    )
+
+
+def _end(far: Row, p: Place, at: Spots, wide: Row) -> None:
+    """Nothing in `far` goes on past these: points on the map, and how wide each is."""
+    (x0, y0), n = eye(p), len(far)
+    x, y = at[:, 0] - x0, at[:, 1] - y0
+    d = np.hypot(x, y)
+    clear = d >= CELL
+    x, y, d, wide = x[clear], y[clear], d[clear], wide[clear]
+    half = np.arctan2(wide, d) / math.tau * n
+    turned = np.arctan2(y, x) - p.heading
+    middle = ((turned + math.pi) % math.tau) / math.tau * n
+    first = np.ceil(middle - half).astype(int)
+    many = np.maximum(np.floor(middle + half).astype(int) - first + 1, 0)
+    # Each one's beams, one after another.
+    beams = np.arange(int(many.sum())) - np.repeat(np.cumsum(many) - many, many)
+    np.minimum.at(far, (np.repeat(first, many) + beams) % n, np.repeat(d, many))
+
+
+def _cells(at: Spots) -> Cells:
+    return np.rint(at / CELL).astype(int)
+
+
+def _say(cells: Cells, which: Callable[[Cell], bool]) -> Yes:
+    """For each, but asked only once about each square."""
+    each, back = np.unique(cells @ (1 << 32, 1), return_inverse=True)
+    first = np.zeros(len(each), int)
+    first[back] = np.arange(len(cells))
+    return np.array([which((x, y)) for x, y in cells[first].tolist()], bool)[back]
 
 
 def _line(a: Point, b: Point) -> dict[Cell, list[Point]]:
@@ -672,6 +731,17 @@ def under(p: Place, x: float, y: float, room: float = ROOM) -> bool:
         -ahead < back / 1000 + room and left < side / 1000 + room
         for back, side in OUTLINE
     )
+
+
+def _under(p: Place, at: Spots, room: float) -> Yes:
+    """`under`, for many."""
+    c, s = math.cos(p.heading), math.sin(p.heading)
+    x, y = at[:, 0] - p.x, at[:, 1] - p.y
+    ahead, left = x * c + y * s, np.abs(y * c - x * s)
+    found = np.zeros(len(at), bool)
+    for back, side in OUTLINE:
+        found |= (-ahead < back / 1000 + room) & (left < side / 1000 + room)
+    return found & (ahead < BUMPER / 1000 + room)
 
 
 def _astride(p: Place, c: Cell) -> bool:

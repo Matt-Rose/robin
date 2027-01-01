@@ -405,8 +405,8 @@ SABOTAGE: list[Rule] = [
     (
         "worst: a top sticks out beside a gap that he has seen open",
         WORST,
-        "if e in self._between and self._is(e, p.at) is not Is.OPEN:",
-        "if True:",
+        "lambda foot: foot in self._between and doubted(foot)",
+        "lambda foot: True",
     ),
     (
         "worst: a top may be where he stands",
@@ -417,8 +417,8 @@ SABOTAGE: list[Rule] = [
     (
         "worst: a top sticks out though he has seen that it doesn't",
         WORST,
-        "if self._is(_cell(*at), p.at) is not Is.OPEN:",
-        "if True:",
+        "unseen = _say(_cells(at), doubted)",
+        "unseen = _say(_cells(at), lambda _: True)",
     ),
     (
         "worst: the finder doesn't know that a table has a top",
@@ -427,10 +427,16 @@ SABOTAGE: list[Rule] = [
         "        if False:\n",
     ),
     (
+        "worst: what he has seen since isn't counted",
+        WORST,
+        'was when the picture was taken."""\n        self._spread = None\n',
+        'was when the picture was taken."""\n',
+    ),
+    (
         "worst: the finder has him in a table",
         WORST,
-        "if foot in shut and not under(p, *at, LEFT):",
-        "if foot in shut:",
+        "(feet, lambda foot: foot in shut) & ~_under(p, at, LEFT)",
+        "(feet, lambda foot: foot in shut)",
     ),
     (
         "worst: the way may never lead along a table",
@@ -3052,8 +3058,8 @@ SABOTAGE: list[Rule] = [
     (
         "worst: a table is drawn as wide as his squares",
         WORST,
-        "wide = EDGE if line else 0.6 * CELL",
-        "wide = 0.6 * CELL",
+        "wide += [EDGE] * len(line) if line else [0.6 * CELL]",
+        "wide += [0.6 * CELL] * (len(line) or 1)",
     ),
     (
         "worst: one look counts twice",
@@ -3209,8 +3215,8 @@ SABOTAGE: list[Rule] = [
     (
         "worst: a top on one leg reaches in under him",
         WORST,
-        "if not under(p, *at, STANDS):",
-        "if True:",
+        "beside = ~_under(p, more, STANDS)",
+        "beside = np.full(len(more), True)",
     ),
     (
         "worst: a corner of his in a table's edge says nothing",

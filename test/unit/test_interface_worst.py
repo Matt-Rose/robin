@@ -3,6 +3,7 @@
 import math
 import random
 from collections.abc import Iterable
+from dataclasses import replace
 from itertools import pairwise
 
 import pytest
@@ -78,14 +79,14 @@ class Looks:
     def sees(self, thing: float | None = None, up: int = 1, down: int = 1) -> None:
         """In each column. `thing`: m ahead. Without one, it's open all the way."""
         for upper, n in ((True, up), (False, down)):
-            columns = tuple(self._column(a, thing, upper) for a in ANGLES)
+            columns = tuple(self.column(a, thing, upper) for a in ANGLES)
             for _ in range(n):
                 self.at += 0.03
                 self.worst.looks(InFront(self.at, upper, columns), self.place)
         self.turns()
 
     @staticmethod
-    def _column(a: float, thing: float | None, upper: bool) -> Column:
+    def column(a: float, thing: float | None, upper: bool) -> Column:
         def spot(ahead: float, up: int = 0) -> Spot:
             return Spot(round(1000 * ahead), round(1000 * ahead * math.tan(a)), up)
 
@@ -296,6 +297,19 @@ def test_its_open_once_both_sensors_have_looked() -> None:
     looks.x = 0
     looks.turns()
     assert looks.ahead > 2
+
+
+def test_what_he_has_seen_since_the_last_turn_of_the_lidar_counts() -> None:
+    """Most of it is only worked out once a turn."""
+    looks = near(off=0.7)
+    p, worst = looks.place, looks.worst
+    before = worst.beside(p)
+    columns = tuple(looks.column(a, None, True) for a in ANGLES)
+    for upper in [True, False] * OPENS:
+        worst.looks(InFront(p.at, upper, columns), p)
+    after = worst.beside(p)
+    assert len(after) < len(before)
+    assert sorted(after) == sorted(worst.beside(replace(p, at=p.at + 0.001)))
 
 
 def opened() -> Looks:

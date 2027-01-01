@@ -686,6 +686,7 @@
  "worst: the way may never lead along a table": "test_interface_legs.py::test_only_much_later_may_the_way_lead_right_along_a_table",
  "worst: two legs with a wall between them are a table": "test_interface_worst.py::test_nor_are_two_legs_with_a_wall_between_them",
  "worst: what a depth sensor sees shuts nothing": "test_interface_worst.py::test_any_sense_may_shut_a_way_though_there_are_no_legs",
+ "worst: what he has seen since isn't counted": "test_interface_worst.py::test_what_he_has_seen_since_the_last_turn_of_the_lidar_counts",
  "worst: what he saw closes the gap that he stands in": "test_interface_worst.py::test_nor_is_there_anything_where_he_stands_himself",
  "worst: what the safety controller has seen past stays in his way": "test_interface_worst.py::test_if_the_safety_controller_sees_past_it_its_gone",
  "worst: what was clear once is clear for good": "test_interface_worst.py::test_three_corners_make_a_fourth_until_he_has_looked_there",
