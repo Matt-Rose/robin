@@ -34,7 +34,7 @@ from collections.abc import (
     Mapping,
     Sequence,
 )
-from contextlib import AsyncExitStack, asynccontextmanager, nullcontext
+from contextlib import AsyncExitStack, asynccontextmanager, closing, nullcontext
 from dataclasses import dataclass, replace
 from datetime import datetime
 from functools import partial
@@ -371,23 +371,24 @@ class HisSenses(Senses, Learning):
         for name, words in self._files.lost:
             self._post.news(self._parts.now(), name, words, QUIET)
         page = self._reins.listening(self._folder) if self._reins else nullcontext()
-        async with page, self._teachable(), asyncio.TaskGroup() as g:
-            tasks = [
-                g.create_task(self._answer(call, g)),
-                g.create_task(self._hear_all()),
-                g.create_task(mouth.run()),
-                g.create_task(self._now_and_then()),
-                g.create_task(self._walk()),
-                g.create_task(self._look_all()),
-            ]
-            await self._over.wait()
-            self._with_legs(HisLegs.close)
-            for body in list(self._bodies.values()):
-                if body is self._here:
-                    body.say(wire.Sleep())
-                body.close("he's stopping")
-            for t in tasks:
-                t.cancel()
+        with closing(self._files.writer):
+            async with page, self._teachable(), asyncio.TaskGroup() as g:
+                tasks = [
+                    g.create_task(self._answer(call, g)),
+                    g.create_task(self._hear_all()),
+                    g.create_task(mouth.run()),
+                    g.create_task(self._now_and_then()),
+                    g.create_task(self._walk()),
+                    g.create_task(self._look_all()),
+                ]
+                await self._over.wait()
+                self._with_legs(HisLegs.close)
+                for body in list(self._bodies.values()):
+                    if body is self._here:
+                        body.say(wire.Sleep())
+                    body.close("he's stopping")
+                for t in tasks:
+                    t.cancel()
         for link in self._links.values():
             link.close()
         self._news.put_nowait(None)

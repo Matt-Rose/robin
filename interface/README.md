@@ -78,6 +78,7 @@ pixi run fake-mind DIR      # a pretend mind, with the real ears and voice. It s
 | Battery, faults, the connection | Each `Charge` is answered and passed on, each `Trouble` goes on the list, and the connection is timed |
 
 - **If the list of versions can't be read, it's left as it is and no update is answered,** because an empty list would let in again what once stopped him. The adults are told, and somebody has to look at `versions.json`. A list of faults, or his battery's notes, is put aside and begun again.
+- **A slow disk never holds him up.** The lists of his faults and his battery are saved in a thread of their own (`Writer` in `kept.py`), and if several are waiting, only the newest counts. A version is the exception: it's on the disk before the answer goes, or a crash could let in again what stopped him. If a file can't be saved, the next one that should be says so, as loudly as before.
 - **His hearing or his voice crashes:** it's started again after a second, then after twice as long each time, up to a minute. He looks sleepy meanwhile, whatever else he'd show, and the mind is told. The fixed lines still work without his voice.
 - **A body that never says how a sentence ended holds nothing up:** 3 s after it should have, it counts as unknown.
 

@@ -13,12 +13,13 @@ import json
 from dataclasses import asdict
 from pathlib import Path
 
+from robin.body.whole import Write, write_whole
 from robin.body.wire import Charge, Counted, Kept
 
 
 class BatteryLog:
-    def __init__(self, file: Path) -> None:
-        self._file = file
+    def __init__(self, file: Path, write: Write = write_whole) -> None:
+        self._file, self._write = file, write
         self._kept: dict[str, Kept] = {}
         if file.exists():
             x = json.loads(file.read_text())
@@ -29,7 +30,6 @@ class BatteryLog:
         if m.asking:  # and so knows nothing worth keeping
             return Counted(self._kept.get(body))
         self._kept[body] = m.kept
-        part = self._file.with_suffix(".part")
-        part.write_text(json.dumps({b: asdict(k) for b, k in self._kept.items()}))
-        part.replace(self._file)
+        x = {b: asdict(k) for b, k in self._kept.items()}
+        self._write(self._file, json.dumps(x))
         return None

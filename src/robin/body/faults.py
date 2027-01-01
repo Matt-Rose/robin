@@ -44,6 +44,7 @@ from robin.body.symptoms import (
     SUPPLY,
     WIFI,
 )
+from robin.body.whole import Write, write_whole
 from robin.body.wire import Trouble
 from robin.safety_link import Part
 
@@ -212,8 +213,13 @@ class _Body:
 
 
 class Faults:
-    def __init__(self, file: Path, clock: Callable[[], float] = time.time) -> None:
-        self._file, self._clock = file, clock
+    def __init__(
+        self,
+        file: Path,
+        clock: Callable[[], float] = time.time,
+        write: Write = write_whole,
+    ) -> None:
+        self._file, self._clock, self._write = file, clock, write
         self._bodies: dict[str, _Body] = {}
         if file.exists():
             x = json.loads(file.read_text())
@@ -319,9 +325,7 @@ class Faults:
 
     def _save(self) -> None:
         x = {name: _written(b) for name, b in self._bodies.items()}
-        part = self._file.with_suffix(".part")
-        part.write_text(json.dumps(x, indent=1))
-        part.replace(self._file)
+        self._write(self._file, json.dumps(x, indent=1))
 
 
 def _worse_than_twin(b: _Body, now: float) -> list[Wrong]:

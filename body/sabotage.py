@@ -993,7 +993,7 @@ SABOTAGE: list[Rule] = [
     (
         "nothing kept on the Mac",
         FAULTS,
-        "        part.replace(self._file)\n",
+        "        self._write(self._file, json.dumps(x, indent=1))\n",
         "        pass\n",
     ),
     ("sure at once", SYMPTOMS, "if now - at < SETTLES", "if now - at < 0.005"),
@@ -1114,7 +1114,12 @@ SABOTAGE: list[Rule] = [
         "if same:",
     ),
     ("a new Mac isn't told", BATTERY, "        self._told = None\n", "        pass\n"),
-    ("the Mac forgets the battery", LOG, "part.replace(self._file)", "pass"),
+    (
+        "the Mac forgets the battery",
+        LOG,
+        "self._write(self._file, json.dumps(x))",
+        "pass",
+    ),
     ("the Mac keeps a question", LOG, "if m.asking:", "if False:"),
     ("head still up", GOODBYE, "(limp or now - self._gone_at >= LIMP)", "True"),
     (

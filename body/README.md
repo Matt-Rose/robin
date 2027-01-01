@@ -920,6 +920,7 @@ For the tests of all of him together (orders 68 and 69), and for any other. All 
 | `src/robin/body/wifi.py` | Where is his Wi-Fi good enough? Only for the Mac |
 | `src/robin/body/battery.py`, `goodbye.py` | How flat is he, and what must he stop doing? Switching himself off. No I/O |
 | `src/robin/body/battery_log.py` | What the Mac remembers about his battery. Only for the Mac |
+| `src/robin/body/whole.py` | Saves those two whole, or not at all. His program on the Mac does it in a thread of its own, `kept.py` in the interface |
 | `src/robin/body/start.py` | Joins the real devices to the program, and runs it. Only on the Pi |
 | `src/robin/body/main.py` | Joins them: the list of what happens in each round of the loop |
 | `src/robin/body/devices.py` | What the loop asks of his microphones and cameras |

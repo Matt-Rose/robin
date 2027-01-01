@@ -4,7 +4,6 @@ The body is a pretend one that speaks and stops as the real one does, and the mi
 to between.py and thinks of nothing. Time costs nothing: test/interface_senses.py."""
 
 import asyncio
-import json
 import tempfile
 from collections.abc import Iterator, Sequence
 from datetime import timedelta
@@ -1047,12 +1046,12 @@ def test_faults_that_cant_be_read_are_put_aside(tmp_path: Path) -> None:
         await t.settle(1)
         [fault] = t.senses.wrong()
         assert (fault.part, fault.side) == ("camera", "left")
-        assert json.loads((tmp_path / "faults.json").read_text())
         [old] = tmp_path.glob("faults.json.unreadable-*")
         assert old.read_text() == "[1"
         assert "faults" in t.mind.post.waiting(True)[0]
 
     trial(tmp_path, f)
+    assert "camera" in (tmp_path / "faults.json").read_text()  # once he has stopped
 
 
 def test_what_an_adult_has_repaired_is_off_the_list_unless_its_still_wrong(

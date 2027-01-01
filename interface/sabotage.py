@@ -1121,6 +1121,36 @@ SABOTAGE: list[Rule] = [
         "there=(),",
     ),
     (
+        "kept: a slow disk holds up everything else",
+        KEPT,
+        "self._pool.submit(self._save, file)",
+        "self._save(file)",
+    ),
+    (
+        "kept: his faults wait for a slow disk",
+        KEPT,
+        "Faults(p, clock, writer)",
+        "Faults(p, clock)",
+    ),
+    (
+        "kept: his battery's notes wait for a slow disk",
+        KEPT,
+        "BatteryLog(p, writer)",
+        "BatteryLog(p)",
+    ),
+    (
+        "kept: nobody hears that a file couldn't be saved",
+        KEPT,
+        "self._failed = e",
+        "pass",
+    ),
+    (
+        "kept: he stops before all of it is saved",
+        KEPT,
+        "self._pool.submit(lambda: None).result()",
+        "pass",
+    ),
+    (
         "forgetting: an older model's numbers stay",
         UNLEARN,
         "unlink(missing_ok=True)",
