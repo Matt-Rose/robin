@@ -47,6 +47,8 @@ Somebody tells him their name once, and he knows which lines are theirs for the 
 - **Children's lines have no number half of the time,** and some people never get one: 34% of them after three sentences each among three children. So no number doesn't mean a newcomer, and Claude has to be told.
 - **Nobody is to be told yet that he can tell the household's children apart.** That waits for recordings of them.
 
+- **The agent's half is built,** 1 Jan 2027: what Claude is told, and whoever takes the notes. A line in the record keeps its number, which means nothing once he's been switched off, because the notes are taken from there later. That's more than "Settled" says, and no voice can be known by it. Still to do: the scenes with the real Claude, and then `NUMBERS`.
+
 ## Outcome
 
 <!-- A short summary, pointing at where the numbers live. -->

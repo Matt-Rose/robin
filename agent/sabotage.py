@@ -1440,8 +1440,8 @@ SABOTAGE: list[Rule] = [
     (
         "what's typed is cut before it's kept",
         MIND,
-        "                conversation, now, said.words, ",
-        "                conversation, now, said.words[:HEARD], ",
+        "self._store.turn(conversation, now, said.words, *heard_by)",
+        "self._store.turn(conversation, now, said.words[:HEARD], *heard_by)",
     ),
     ("claude is sent all of it", MIND, "heard[:HEARD]", "heard"),
     (
@@ -2890,8 +2890,8 @@ SABOTAGE: list[Rule] = [
     (
         "a guess at who it was is a fact",
         MEMORY,
-        '"they_said": t.they[:PART]}\n    if t.sure is Sure.GUESSED:',
-        '"they_said": t.they[:PART]}\n    if 0:',
+        "one |= which_voice(t.voice)\n    if t.sure is Sure.GUESSED:",
+        "one |= which_voice(t.voice)\n    if 0:",
     ),
     (
         "a preference has no mark in the day",
@@ -3110,6 +3110,48 @@ SABOTAGE: list[Rule] = [
         "may = {(name(x) or '').casefold() for x in then}",
     ),
     (
+        "nobody tells Claude which voice it is",
+        WHO,
+        'return {} if number is None else {"voice": number}',
+        "return {}",
+    ),
+    (
+        "yesterday's numbers, or those from before he was switched off",
+        MEMORY,
+        "voices=talk.began >= self._since",
+        "voices=True",
+    ),
+    (
+        "nobody knows which voice it was in the afternoon",
+        MEMORY,
+        "voices=talk.began >= self._since",
+        "voices=False",
+    ),
+    (
+        "whoever takes the notes isn't told of the voices",
+        MEMORY,
+        "**as_told(t.who), **which_voice(t.voice), **also_there(t.there)",
+        "**as_told(t.who), **also_there(t.there)",
+    ),
+    (
+        "half a sentence says whose voice the whole is",
+        STORE,
+        "voice = ?, ended = NULL,",
+        "voice = coalesce(voice, ?), ended = NULL,",
+    ),
+    (
+        "nobody tells Claude who was there lately",
+        WHO,
+        'return {"lately_there": told} if told else {}',
+        "return {}",
+    ),
+    (
+        "whoever was there lately heard it told",
+        MIND,
+        "heard_by = said.who, said.there, voice",
+        "heard_by = (said.who, (*said.there, *(x.who for x in said.lately)), voice)",
+    ),
+    (
         "the check takes a child's words for a parent's",
         WHO,
         "Speaker(PERSON, CERTAIN) if surely else",
@@ -3130,8 +3172,8 @@ SABOTAGE: list[Rule] = [
     (
         "claude isn't told that it's only a voice",
         WHO,
-        "{} if two_ways(who) else {",
-        "{} if True else {",
+        "enough = name(who) is None or two_ways(who)",
+        "enough = True",
     ),
     # and who may talk with him after bedtime
     (
@@ -3610,8 +3652,8 @@ SABOTAGE: list[Rule] = [
     (
         "he isn't told how sure it is",
         WHO,
-        ', "how_sure": _how_sure(who), **enough}',
-        ", **enough}",
+        'return {"who": its, "how_sure": _how_sure(who)}',
+        'return {"who": its}',
     ),
     ("a good guess is sure", WHO, "SURE = 0.95", "SURE = 0.0"),
     ("a child is somebody not known", WHO, "A_CHILD if who.label == CHILD else ", ""),
@@ -3630,8 +3672,8 @@ SABOTAGE: list[Rule] = [
     (
         "every turn has the first one's label",
         MIND,
-        "now, said.words, said.who, said.there\n            )\n        else",
-        "now, said.words\n            )\n        else",
+        "self._store.turn(conversation, now, said.words, *heard_by)",
+        "self._store.turn(conversation, now, said.words)",
     ),
     # deleting all about one person
     (
@@ -6401,7 +6443,7 @@ SABOTAGE: list[Rule] = [
     (
         "they go on, and it's another turn",
         MIND,
-        ("            self._store.went_on(number, said.words, said.who, said.there)\n"),
+        "            self._store.went_on(number, said.words, *heard_by)\n",
         "",
     ),
     (

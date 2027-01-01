@@ -90,7 +90,7 @@ LOCK = "robin.lock"  # beside the record, held by whoever has that open
 ROBIN = "Robin"  # on his own page, and in the notes for it
 HIMSELF = f"{ROBIN}, the robot"  # who said it, if he did
 OWN_RECORD = "the robot's own record"  # or nobody
-VERSION = 21
+VERSION = 22
 _TABLES = """
 CREATE TABLE conversations (
     id INTEGER PRIMARY KEY, began TEXT NOT NULL, supervised INTEGER NOT NULL,
@@ -497,6 +497,9 @@ ALTER TABLE turns ADD COLUMN both INTEGER NOT NULL DEFAULT 0;
     # `seemed`: who may have told a confidence that's nobody's. He's never given it. It
     # goes with the rest when one of them is forgotten, also once its turns are gone.
     21: "ALTER TABLE notes ADD COLUMN seemed TEXT NOT NULL DEFAULT '';",
+    # Which of that day's voices it was, of those that he hasn't learnt. It's good for
+    # one conversation, or for as long as he's been on, and it's nobody's name.
+    22: "ALTER TABLE turns ADD COLUMN voice INTEGER;",
 }
 # What SQLite says when it can't make out what's in the file. A full disk isn't one.
 _UNREADABLE = {
@@ -860,6 +863,7 @@ class Turn:
     settled: str = ""  # who it was after all, by whoever took the notes. "": nobody has
     settled_sure: Sure | None = None
     mark: Mark | None = None  # the last one
+    voice: int | None = None  # which of the day's that he hasn't learnt, if he can say
 
 
 @dataclass(frozen=True)
@@ -1086,6 +1090,7 @@ class Heard:
     they: str
     he: Sequence[str]
     matters: Matters
+    voice: int | None = None  # as in Turn. Of today only, or it's another one's
 
 
 @dataclass(frozen=True)
@@ -1285,12 +1290,13 @@ class Store:
         heard: str,
         who: Speaker = NOBODY,
         there: Sequence[Speaker] = (),
+        voice: int | None = None,
     ) -> int:
         sql = (
-            "INSERT INTO turns (conversation, at, heard, who, sure, both, there)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?)"
+            "INSERT INTO turns (conversation, at, heard, who, sure, both, there, voice)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
         )
-        its = *_its(who), _others(there)
+        its = *_its(who), _others(there), voice
         return self._add(sql, conversation, now.isoformat(), heard, *its)
 
     def part(self, conversation: int, turn: int | None, p: Part) -> int:
@@ -1308,16 +1314,21 @@ class Store:
         self._db.execute("UPDATE parts SET stopped = ? WHERE id = ?", (why, part))
 
     def went_on(
-        self, turn: int, heard: str, who: Speaker, there: Sequence[Speaker]
+        self,
+        turn: int,
+        heard: str,
+        who: Speaker,
+        there: Sequence[Speaker],
+        voice: int | None = None,
     ) -> None:
         """They hadn't finished, and these are all of the words. Nobody has judged
         them, whatever a look made of the first ones."""
         self._db.execute(
             "UPDATE turns SET heard = ?, who = ?, sure = ?, both = ?, there = ?,"
-            " ended = NULL,"
+            " voice = ?, ended = NULL,"
             " first = NULL, look = ?, look_tries = 0, look_tried = NULL,"
             " only_theirs = 0, for_him = 2, helped = 0 WHERE id = ?",
-            (heard, *_its(who), _others(there), Seen.UNFINISHED, turn),
+            (heard, *_its(who), _others(there), voice, Seen.UNFINISHED, turn),
         )
 
     def began(self, turn: int, after: float) -> None:
@@ -1684,7 +1695,7 @@ class Store:
             return None
         began, supervised, model = row
         rows = self._db.execute(
-            "SELECT id, at, look, who, sure, both, there, settled, settled_sure,"
+            "SELECT id, at, look, who, sure, both, there, voice, settled, settled_sure,"
             " heard, ended, first,"
             " coalesce(cost + coalesce(look_cost, 0), look_cost) FROM turns"
             " WHERE conversation = ? ORDER BY id",
@@ -1704,8 +1715,9 @@ class Store:
                 settled=settled or "",
                 settled_sure=Sure(how) if how else None,
                 mark=self._mark(i),
+                voice=voice,
             )
-            for i, at, look, who, sure, both, there, settled, how, *rest in rows
+            for i, at, look, who, sure, both, there, voice, settled, how, *rest in rows
         ]
         after = self._parts("turn IS NULL AND conversation = ?", conversation)
         when = datetime.fromisoformat(began)
@@ -2105,20 +2117,20 @@ class Store:
         him."""
         rows = self._db.execute(
             f"SELECT t.conversation, c.began, c.noted IS NULL, {_CLEAR}, t.id, t.heard,"
-            f" coalesce(t.settled, t.who), t.settled_sure, {_MATTERS}"
-            " FROM turns t JOIN conversations c ON c.id = t.conversation"
+            f" coalesce(t.settled, t.who), t.settled_sure, {_MATTERS},"
+            " t.voice FROM turns t JOIN conversations c ON c.id = t.conversation"
             " WHERE unixepoch(t.at) >= unixepoch(?) AND t.conversation IS NOT ?"
             " ORDER BY t.conversation, t.id",
             (since.isoformat(), but),
         ).fetchall()
         began: dict[int, tuple[datetime, bool]] = {}
         found: dict[int, list[Heard]] = {}
-        for talk, at, unsorted, clear, i, heard, who, sure, much in rows:
+        for talk, at, unsorted, clear, i, heard, who, sure, much, voice in rows:
             began[talk] = datetime.fromisoformat(at), bool(unsorted)
             turns = found.setdefault(talk, [])
             if clear:
                 how, matters = Sure(sure or Sure.GUESSED), Matters(much)
-                turns.append(Heard(who, how, heard, self._said(i), matters))
+                turns.append(Heard(who, how, heard, self._said(i), matters, voice))
         talks: list[Talk] = []
         for talk, (at, unsorted) in began.items():
             turns = found[talk]

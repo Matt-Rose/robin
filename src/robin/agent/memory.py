@@ -50,7 +50,15 @@ from robin.agent.store import (
     Wanted,
     named_in,
 )
-from robin.agent.who import also_there, as_told, known, name, was_said, were_there
+from robin.agent.who import (
+    also_there,
+    as_told,
+    known,
+    name,
+    was_said,
+    were_there,
+    which_voice,
+)
 from robin.between import CHILD, PERSON
 
 DAWN = 4  # o'clock. A new day begins then, and what was said before it isn't in mind
@@ -240,6 +248,8 @@ class Memory:
     ) -> None:
         self._store, self._now, self._meaning = store, now, meaning
         self._broke = broke
+        # The voices that he hasn't learnt are numbered from 1 again whenever he starts.
+        self._since = now()
 
     def learn(self) -> bool:
         """Has the model say what a few more of the notes mean, for when he looks. Were
@@ -316,7 +326,7 @@ class Memory:
                 continue
             said: list[Mapping[str, Any]] = []
             for t in reversed(talk.turns):
-                one = _line(t)
+                one = _line(t, voices=talk.began >= self._since)
                 left -= len(json.dumps(one, ensure_ascii=False))
                 if left < 0:
                     all_of_it = False
@@ -482,9 +492,11 @@ def morning(now: datetime) -> datetime:
     return dawn if now >= dawn else dawn - timedelta(days=1)
 
 
-def _line(t: Heard) -> Mapping[str, Any]:
-    """One turn of earlier today, as he gets it."""
+def _line(t: Heard, voices: bool) -> Mapping[str, Any]:
+    """One turn of earlier today, as he gets it. `voices`: do its numbers still hold?"""
     one: dict[str, Any] = {"who": t.who, "they_said": t.they[:PART]}
+    if voices:
+        one |= which_voice(t.voice)
     if t.sure is Sure.GUESSED:
         one["sure"] = str(t.sure)
     if t.matters is not Matters.NO:
@@ -720,7 +732,7 @@ def asked(
     first, last = part[0], part[-1]
     for i in sorted(all_of_it, key=lambda i: max(first - i, i - last, 0)):
         t = all_of_it[i]
-        who = {**as_told(t.who), **also_there(t.there)}
+        who = {**as_told(t.who), **which_voice(t.voice), **also_there(t.there)}
         words = {"they_said": t.heard[:left], "it_said": _said(t)}
         turns[i] = {"number": i, **who, **words}
         left -= _size(t)

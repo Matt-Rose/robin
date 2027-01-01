@@ -80,7 +80,9 @@ from robin.agent.who import (
     also_there,
     as_told,
     for_the_check,
+    lately_there,
     surely_alone,
+    which_voice,
 )
 from robin.agent.words import Sentence, Sentences
 from robin.between import (
@@ -217,6 +219,8 @@ class Turn:
     pieces: asyncio.Queue[Piece | float | None] = field(
         default_factory=asyncio.Queue[Any]
     )
+    # Which voice it was, and who was there lately. For Claude alone.
+    company: Mapping[str, object] = field(default_factory=dict[str, object])
     # Claude's own words when it used a tool, and what it got back.
     tools: list[Mapping[str, Any]] = field(default_factory=list[Any])
     used: Counter[str] = field(default_factory=Counter[str])
@@ -528,17 +532,18 @@ class Mind:
         was = self._half(said)
         conversation = self._begin(now)
         heard = said.words.strip()
+        voice = said.voice.number if said.voice else None
+        heard_by = said.who, said.there, voice
         if was is None:
-            number = self._store.turn(
-                conversation, now, said.words, said.who, said.there
-            )
+            number = self._store.turn(conversation, now, said.words, *heard_by)
         else:
             number = was.number
-            self._store.went_on(number, said.words, said.who, said.there)
+            self._store.went_on(number, said.words, *heard_by)
         words, off = heard[:HEARD], loop.create_future()
         bill = Bill(0, 0)
         turn = Turn(number, words, said.who, said.there, loop.time(), bill, off)
         turn.answers = said.number or None
+        turn.company = {**which_voice(voice), **lately_there(said.lately)}
         turn.half = was
         turn.order = self._hush.made_of(said, was.order if was else None)
         self._worry.hears(number, by=turn.began + SOON)
@@ -633,7 +638,10 @@ class Mind:
         # If they went on, this is all of it. The half has a turn of its own, so the
         # adults may hear of both. That's better than of neither.
         conversation = self._begin(now)
-        turn = self._store.turn(conversation, now, said.words, said.who, said.there)
+        voice = said.voice.number if said.voice else None
+        turn = self._store.turn(
+            conversation, now, said.words, said.who, said.there, voice
+        )
         # "Stop" is to him while he's saying goodbye, though it no longer silences him.
         # At any other time it may be to somebody who's hurting them.
         for_him = self._no_more and self._hush.silences(heard)
@@ -1294,6 +1302,7 @@ class Mind:
             "how": "typed" if self._senses is None else "spoken",
             **as_told(turn.who),
             **also_there(turn.there),
+            **turn.company,
             "when": now.strftime("%A %d %B %Y, %H:%M"),
             **turn.told,
         }

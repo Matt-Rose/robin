@@ -1900,6 +1900,7 @@ def test_a_record_from_before_there_were_months_is_kept(tmp_path: Path) -> None:
         "DROP TABLE wishes; DROP TABLE mentioned; DROP TABLE repairs;"
         "ALTER TABLE turns DROP COLUMN for_him; ALTER TABLE turns DROP COLUMN helped;"
         "ALTER TABLE turns DROP COLUMN both; ALTER TABLE notes DROP COLUMN seemed;"
+        "ALTER TABLE turns DROP COLUMN voice;"
         "ALTER TABLE notes DROP COLUMN his; DROP TABLE firsts;"
         "DROP TABLE without; DROP TABLE elsewhere;"
         "DELETE FROM people WHERE himself; ALTER TABLE people DROP COLUMN himself;"

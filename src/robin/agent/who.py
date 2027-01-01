@@ -13,7 +13,7 @@ import re
 from collections.abc import Collection, Iterable, Mapping
 from dataclasses import replace
 
-from robin.between import ADULT, CERTAIN, CHILD, PERSON, Speaker
+from robin.between import ADULT, CERTAIN, CHILD, PERSON, Lately, Speaker
 
 FAIRLY = 0.8  # from here up, a label is fairly sure. A guess, until order 57 measures
 SURE = 0.95  # and from here he needn't say their name, to see if they put him right
@@ -80,9 +80,13 @@ def name(who: Speaker) -> str | None:
 
 def as_told(who: Speaker) -> Mapping[str, str]:
     """What Claude is told of whoever is speaking."""
+    enough = name(who) is None or two_ways(who)
+    return {**_named(who), **({} if enough else {"enough_for_confidences": ONE_SIGN})}
+
+
+def _named(who: Speaker) -> Mapping[str, str]:
     if (its := name(who)) is not None:
-        enough = {} if two_ways(who) else {"enough_for_confidences": ONE_SIGN}
-        return {"who": its, "how_sure": _how_sure(who), **enough}
+        return {"who": its, "how_sure": _how_sure(who)}
     if is_adult(who):
         return {"who": "an adult"}
     return {"who": A_CHILD if who.label == CHILD else NOT_KNOWN}
@@ -92,6 +96,19 @@ def also_there(others: Iterable[Speaker]) -> Mapping[str, object]:
     """And of the others, if the interface has said that there are any."""
     told = [dict(as_told(x)) for x in others]
     return {"also_there": told} if told else {}
+
+
+def which_voice(number: int | None) -> Mapping[str, int]:
+    """Which of today's voices it is, of those that he hasn't learnt. It's a help in
+    talking, and nothing else may go by it."""
+    return {} if number is None else {"voice": number}
+
+
+def lately_there(lately: Iterable[Lately]) -> Mapping[str, object]:
+    """Whoever was there a few minutes ago: for a game, say. It isn't kept, and nobody
+    may hear anything again because of it."""
+    told = [{**_named(x.who), "minutes_ago": max(1, round(x.ago / 60))} for x in lately]
+    return {"lately_there": told} if told else {}
 
 
 def for_the_check(

@@ -257,9 +257,9 @@ NAMES = True
 # Which of today's voices it is, of those that he hasn't learnt? Not before the agent's
 # half of order 99.
 NUMBERS = False
-# Whose face he sees, by itself and with the voice? Not before the agent's half of order
-# 57 is in.
-FACES = False
+# Whose face he sees, by itself and with the voice? Both together open what was told in
+# confidence, and who was there only lately never does.
+FACES = True
 NIGHTLY = 600.0  # s between two looks at whether it's another night
 
 
