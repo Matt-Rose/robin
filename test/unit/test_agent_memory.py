@@ -434,12 +434,13 @@ def test_an_end_that_nobody_can_be_sure_of_is_no_end(w: World, until: object) ->
     assert n.until is None and n.matters is Matters.REAL
 
 
-NELL, BERTRAM = Speaker("Nell", FAIRLY), Speaker("Bertram", CERTAIN)
+NELL = Speaker("Nell", FAIRLY, both=True)
+BERTRAM = Speaker("Bertram", CERTAIN)
 # Who said each line. The confidence is told in the second.
 THERE: dict[str, tuple[list[Speaker | str], object, list[str]]] = {
     "she answered it": (["Bertram", "Bertram", NELL], ["Nell"], ["Nell"]),
     "she wasn't sure enough": (
-        ["Bertram", "Bertram", Speaker("Nell", FAIRLY - 0.01)],
+        ["Bertram", "Bertram", Speaker("Nell", FAIRLY - 0.01, both=True)],
         ["Nell"],
         [],
     ),
@@ -482,8 +483,9 @@ def test_somebody_was_there_if_that_was_said_in_time(w: World) -> None:
 
 
 def test_whoever_was_seen_there_heard_it_too(w: World) -> None:
-    """Nothing says so yet: that's order 57. And a guess doesn't count then either."""
-    there = (NELL, Speaker("Otis", FAIRLY - 0.01), Speaker(CHILD, CERTAIN))
+    """Nothing says so yet: that's order 57. And a guess doesn't count."""
+    otis = Speaker("Otis", FAIRLY - 0.01, both=True)
+    there = (NELL, otis, Speaker(CHILD, CERTAIN))
     w.there = there
     w.claude.answers("I see.")
     w.type("I've got a plan.")

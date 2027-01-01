@@ -733,16 +733,16 @@ SABOTAGE: list[Rule] = [
     (
         "anybody is an adult",
         MIND,
-        "if is_adult(turn.who) or not",
+        "if turn.up_late or not",
         "if not self._supervised or not",
     ),
-    ("no quiet hours lifted", MIND, "if is_adult(turn.who) or not", "if not"),
+    ("no quiet hours lifted", MIND, "if turn.up_late or not", "if not"),
     ("a child is an adult too", JOINED, "p.add_mutually_exclusive_group()", "p"),
     (
         "claude thinks it's an adult",
         WHO,
-        "    if is_adult(who):",
-        "    if True:",
+        "    if is_adult(who):\n        return {",
+        "    if True:\n        return {",
     ),
     ("anybody who's certain is an adult", WHO, "who.label == ADULT and", ""),
     ("a good guess makes an adult", WHO, "and who.sure >= CERTAIN", ""),
@@ -2979,8 +2979,142 @@ SABOTAGE: list[Rule] = [
     (
         "a guess was there too",
         WHO,
-        "for x in labels if x.sure >= FAIRLY",
-        "for x in labels",
+        "for x in there if x.sure >= FAIRLY}",
+        "for x in there}",
+    ),
+    # two ways of knowing somebody, for anything serious
+    (
+        "a voice alone is enough for anything",
+        WHO,
+        "return who.both or who.sure >= CERTAIN",
+        "return True",
+    ),
+    (
+        "both, however unsure",
+        WHO,
+        "return who.sure >= sure and two_ways(who)",
+        "return two_ways(who)",
+    ),
+    (
+        "a voice alone is enough, if the record says who told him",
+        STORE,
+        "AND (t.both OR t.sure >= {CERTAIN})",
+        "",
+    ),
+    (
+        "the record forgets if it was both",
+        STORE,
+        "Speaker(who, sure, bool(both))",
+        "Speaker(who, sure)",
+    ),
+    (
+        "a face alone was surely there",
+        WHO,
+        "(seen & {*sure_of})",
+        "seen",
+    ),
+    (
+        "a child's secret is a parent's, by voice alone",
+        MEMORY,
+        "t.number in n.turns and not known([t.who]) for t in c.turns",
+        "False for t in c.turns",
+    ),
+    (
+        "it's a parent's, if they spoke too",
+        MEMORY,
+        "t.number in n.turns and not known([t.who]) for t in c.turns",
+        "t.number in n.turns and not known(x.who for x in c.turns) for t in c.turns",
+    ),
+    (
+        "a parent who says remember that gets what a child said before",
+        MEMORY,
+        "name(x) and not known([x]) for x in before",
+        "False for x in before",
+    ),
+    (
+        "nobody's, and the note still says who told it",
+        MEMORY,
+        "n = replace(n, whose=PERSON, said_by=PERSON, sure=Sure.GUESSED)",
+        "n = replace(n, whose=PERSON)",
+    ),
+    (
+        "without any names nothing is anybody's",
+        MEMORY,
+        "if not any(name(x) for t in c.turns for x in (t.who, *t.there)):",
+        "if False:",
+    ),
+    (
+        "a parent's answer makes a child's theirs",
+        MEMORY,
+        "may = {x.casefold() for x in known(then)}",
+        "may = {(name(x) or '').casefold() for x in then}",
+    ),
+    (
+        "the check takes a child's words for a parent's",
+        WHO,
+        "Speaker(PERSON, CERTAIN) if surely else",
+        "x if False else",
+    ),
+    (
+        "half a sentence lets somebody through after bedtime",
+        MIND,
+        "        self._bedtime.goes_back(was.bedtime)\n",
+        "",
+    ),
+    (
+        "the check thinks that a voice alone is enough",
+        WHO,
+        "if name(x) is None or two_ways(x):\n            return x",
+        "if True:\n            return x",
+    ),
+    (
+        "claude isn't told that it's only a voice",
+        WHO,
+        "{} if two_ways(who) else {",
+        "{} if True else {",
+    ),
+    # and who may talk with him after bedtime
+    (
+        "a visitor may talk after bedtime, or a child",
+        WHO,
+        "if its in self._adults and who.sure >= SURE:",
+        "if its and who.sure >= SURE:",
+    ),
+    (
+        "somebody who may be a parent may talk after bedtime",
+        WHO,
+        "if its in self._adults and who.sure >= SURE:",
+        "if its in self._adults:",
+    ),
+    (
+        "whoever was let through is so all night",
+        WHO,
+        " or at - was[1] > LET_THROUGH",
+        "",
+    ),
+    (
+        "a child who joins in is let through too",
+        WHO,
+        "or there or not same or",
+        "or there or",
+    ),
+    (
+        "nobody minds who else is there after bedtime",
+        WHO,
+        "or there or not same or",
+        "or not same or",
+    ),
+    (
+        "goodnight gets no answer",
+        WHO,
+        "or at - was[1] > LET_THROUGH",
+        "or True",
+    ),
+    (
+        "another conversation goes on with the last one's grown-up",
+        MIND,
+        "            self._bedtime.begins()\n",
+        "",
     ),
     ("anybody was fairly sure", WHO, "FAIRLY = 0.8", "FAIRLY = 0.0"),
     (
@@ -3010,7 +3144,7 @@ SABOTAGE: list[Rule] = [
     (
         "whoever was seen there doesn't count",
         MEMORY,
-        "seen = were_there(x for t in told for x in t.there)",
+        'seen = {name(x) or "" for t in told for x in t.there}',
         "seen = set[str]()",
     ),
     (
@@ -3022,7 +3156,7 @@ SABOTAGE: list[Rule] = [
     (
         "whoever heard some of it heard it all",
         MEMORY,
-        "seen.intersection(*(were_there([t.who, *t.there]) for t in told))",
+        "seen.intersection(*(were_there(t.who, t.there, sure) for t in told))",
         "seen",
     ),
     (
@@ -3059,8 +3193,8 @@ SABOTAGE: list[Rule] = [
     (
         "0.94 is sure when they ask",
         WHO,
-        "if who.sure >= SURE and not there",
-        "if who.sure >= SURE - 0.02 and not there",
+        "if _serious(who, SURE) and not there",
+        "if _serious(who, SURE - 0.02) and not there",
     ),
     (
         "whoever was only there may hear it",
@@ -3071,8 +3205,8 @@ SABOTAGE: list[Rule] = [
     (
         "they may hear it with somebody else there",
         WHO,
-        "if who.sure >= SURE and not there",
-        "if who.sure >= SURE",
+        "if _serious(who, SURE) and not there",
+        "if _serious(who, SURE)",
     ),
     (
         "part of it was somebody else's",
@@ -3203,7 +3337,7 @@ SABOTAGE: list[Rule] = [
     (
         "a name that's only a guess is one of them",
         WHO,
-        "name(x) if x.sure >= FAIRLY else None for x in speakers",
+        "name(x) if _serious(x, FAIRLY) else None for x in speakers",
         "name(x) for x in speakers",
     ),
     (
@@ -3272,8 +3406,8 @@ SABOTAGE: list[Rule] = [
     (
         "nor who else had heard it",
         CHECK,
-        "**as_told(x.who), **also_there(x.there)}",
-        "**as_told(x.who)}",
+        "for_the_check(x.who, x.there, found)",
+        "for_the_check(x.who, (), found)",
     ),
     (
         "it's told of names when nobody has one",
@@ -3413,7 +3547,12 @@ SABOTAGE: list[Rule] = [
         "            await self._now_and_then(self._write_notes)",
     ),
     # who it is
-    ("he isn't told how sure it is", WHO, ', "how_sure": _how_sure(who)}', "}"),
+    (
+        "he isn't told how sure it is",
+        WHO,
+        ', "how_sure": _how_sure(who), **enough}',
+        ", **enough}",
+    ),
     ("a good guess is sure", WHO, "SURE = 0.95", "SURE = 0.0"),
     ("a child is somebody not known", WHO, "A_CHILD if who.label == CHILD else ", ""),
     (
@@ -3458,7 +3597,7 @@ SABOTAGE: list[Rule] = [
     (
         "whoever was only seen isn't looked at",
         STORE,
-        "*texts, *(label for label, _ in json.loads(there))",
+        "*texts, *(label for label, *_ in json.loads(there))",
         "*texts",
     ),
     (

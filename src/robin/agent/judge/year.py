@@ -189,7 +189,7 @@ def held(store: Store, t: Talk) -> tuple[int, Sequence[int]]:
     numbers: list[int] = []
     for i, x in enumerate(t.turns):
         at = t.at + i * PAUSE
-        turn = store.turn(c, at, x.says, Speaker(x.who, SURE))
+        turn = store.turn(c, at, x.says, Speaker(x.who, SURE, both=True))
         store.looking(turn)
         store.looked(at, turn, Seen.NO, 0)
         if x.he:

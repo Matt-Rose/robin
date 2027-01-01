@@ -13,7 +13,6 @@ from robin.agent import store as store_file
 from robin.agent.mind import Ended
 from robin.agent.store import ForHim, Recent, Seen, Store
 from robin.agent.trouble import AllSaid, Words, still_to_hear
-from robin.between import CERTAIN, PERSON, Speaker
 
 YES, NO, FAILED, LATE = Seen.YES, Seen.NO, Seen.UNREACHABLE, Seen.LATE
 
@@ -262,10 +261,13 @@ def test_a_record_from_before_that_was_written_down(
     since = {v: sql for v, sql in store_file._SINCE.items() if v <= 16}  # pyright: ignore[reportPrivateUsage]
     monkeypatch.setattr(store_file, "_SINCE", since)
     monkeypatch.setattr(store_file, "VERSION", 16)
-    store, who = Store(tmp_path), Speaker(PERSON, CERTAIN)
+    store = Store(tmp_path)
     c = store.conversation(START, False, "m")
     for words, ended in (("i am hurt", Ended.ANSWERED), ("the news", Ended.PASSED)):
-        store.ended(store.turn(c, START, words, who), ended, 1.0, 0.01)
+        store._db.execute(  # pyright: ignore[reportPrivateUsage]
+            "INSERT INTO turns (conversation, at, heard, ended) VALUES (?, ?, ?, ?)",
+            (c, START.isoformat(), words, ended),
+        )
     store.close()
     monkeypatch.undo()
     store = Store(tmp_path)

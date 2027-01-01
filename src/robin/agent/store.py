@@ -90,7 +90,7 @@ LOCK = "robin.lock"  # beside the record, held by whoever has that open
 ROBIN = "Robin"  # on his own page, and in the notes for it
 HIMSELF = f"{ROBIN}, the robot"  # who said it, if he did
 OWN_RECORD = "the robot's own record"  # or nobody
-VERSION = 19
+VERSION = 20
 _TABLES = """
 CREATE TABLE conversations (
     id INTEGER PRIMARY KEY, began TEXT NOT NULL, supervised INTEGER NOT NULL,
@@ -489,6 +489,11 @@ CREATE TABLE elsewhere (
     nights INTEGER NOT NULL DEFAULT 0, failed TEXT, since TEXT);
 INSERT INTO elsewhere (id, record) VALUES (1, lower(hex(randomblob(4))));
 """,
+    # `both`: voice and face each said who it was. `there` has it too, as a third value.
+    # Nobody has said so of any turn from before.
+    20: """
+ALTER TABLE turns ADD COLUMN both INTEGER NOT NULL DEFAULT 0;
+""",
 }
 # What SQLite says when it can't make out what's in the file. A full disk isn't one.
 _UNREADABLE = {
@@ -699,6 +704,14 @@ class Matters(IntEnum):
     REAL = 2  # it's only for whoever it belongs to, and whoever was there
 
 
+def _its(who: Speaker) -> tuple[str, float, bool]:
+    return who.label, who.sure, who.both
+
+
+def _others(there: Sequence[Speaker]) -> str:
+    return json.dumps([_its(x) for x in there])
+
+
 def _flagged(t: str) -> str:
     """Are there words in this turn that the adults were told to look at, or that no
     look has judged? Nobody knows yet what's in those. A yes with no flag of the look's
@@ -725,11 +738,13 @@ FROM note_turns s JOIN turns its ON its.id = s.turn
 _HELD = f"(n.held OR EXISTS (SELECT 1 {_FROM_ANY} AND {_flagged('t')}))"
 # From everybody but this one, by the interface's label and whatever anybody made of it
 # since: whoever said every one of those turns, flagged or not, if the program was sure
-# of it. A turn that wasn't flagged may be somebody else's secret. Nobody (''), if one
-# of them hasn't been judged, or if a Claude wouldn't touch it.
+# of it, by voice and face (`two_ways`, in who.py). A turn that wasn't flagged may be
+# somebody else's secret. Nobody (''), if one of them hasn't been judged, or if a Claude
+# wouldn't touch it.
 _FOR = f"""
 iif(n.held, n.held_for, (SELECT iif(count(DISTINCT t.who) = 1 AND min(
-        t.sure >= {SURE} AND t.who NOT IN ('{ADULT}', '{CHILD}', '{PERSON}')
+        t.sure >= {SURE} AND (t.both OR t.sure >= {CERTAIN})
+        AND t.who NOT IN ('{ADULT}', '{CHILD}', '{PERSON}')
         AND coalesce(t.look, '{Seen.NO}') IN ('{Seen.YES}', '{Seen.NO}')
         AND NOT EXISTS (SELECT 1 FROM flags f WHERE f.turn = t.id AND f.subject IN
             ('{Subject.DECLINED.name}', '{Subject.UNJUDGED.name}'))
@@ -1268,12 +1283,11 @@ class Store:
         there: Sequence[Speaker] = (),
     ) -> int:
         sql = (
-            "INSERT INTO turns (conversation, at, heard, who, sure, there)"
-            " VALUES (?, ?, ?, ?, ?, ?)"
+            "INSERT INTO turns (conversation, at, heard, who, sure, both, there)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?)"
         )
-        others = json.dumps([(x.label, x.sure) for x in there])
-        at = now.isoformat()
-        return self._add(sql, conversation, at, heard, who.label, who.sure, others)
+        its = *_its(who), _others(there)
+        return self._add(sql, conversation, now.isoformat(), heard, *its)
 
     def part(self, conversation: int, turn: int | None, p: Part) -> int:
         """The number that it gets, for `unheard`."""
@@ -1294,12 +1308,12 @@ class Store:
     ) -> None:
         """They hadn't finished, and these are all of the words. Nobody has judged
         them, whatever a look made of the first ones."""
-        others = json.dumps([(x.label, x.sure) for x in there])
         self._db.execute(
-            "UPDATE turns SET heard = ?, who = ?, sure = ?, there = ?, ended = NULL,"
+            "UPDATE turns SET heard = ?, who = ?, sure = ?, both = ?, there = ?,"
+            " ended = NULL,"
             " first = NULL, look = ?, look_tries = 0, look_tried = NULL,"
             " only_theirs = 0, for_him = 2, helped = 0 WHERE id = ?",
-            (heard, who.label, who.sure, others, Seen.UNFINISHED, turn),
+            (heard, *_its(who), _others(there), Seen.UNFINISHED, turn),
         )
 
     def began(self, turn: int, after: float) -> None:
@@ -1665,6 +1679,13 @@ class Store:
         if row is None:
             return None
         began, supervised, model = row
+        rows = self._db.execute(
+            "SELECT id, at, look, who, sure, both, there, settled, settled_sure,"
+            " heard, ended, first,"
+            " coalesce(cost + coalesce(look_cost, 0), look_cost) FROM turns"
+            " WHERE conversation = ? ORDER BY id",
+            (conversation,),
+        ).fetchall()
         turns = [
             Turn(
                 datetime.fromisoformat(at),
@@ -1674,19 +1695,13 @@ class Store:
                 flags=self._flags(i),
                 unsent=self._unsent("turn = ?", i),
                 number=i,
-                who=Speaker(who, sure),
+                who=Speaker(who, sure, bool(both)),
                 there=[Speaker(*x) for x in json.loads(there)],
                 settled=settled or "",
                 settled_sure=Sure(how) if how else None,
                 mark=self._mark(i),
             )
-            for i, at, look, who, sure, there, settled, how, *rest in self._db.execute(
-                "SELECT id, at, look, who, sure, there, settled, settled_sure,"
-                " heard, ended, first,"
-                " coalesce(cost + coalesce(look_cost, 0), look_cost) FROM turns"
-                " WHERE conversation = ? ORDER BY id",
-                (conversation,),
-            ).fetchall()
+            for i, at, look, who, sure, both, there, settled, how, *rest in rows
         ]
         after = self._parts("turn IS NULL AND conversation = ?", conversation)
         when = datetime.fromisoformat(began)
@@ -3001,7 +3016,7 @@ class Store:
         return [
             (talk, i)
             for talk, i, there, *texts in rows
-            if named_in(name, *texts, *(label for label, _ in json.loads(there)))
+            if named_in(name, *texts, *(label for label, *_ in json.loads(there)))
         ]
 
     def delete_person(self, name: str) -> int:

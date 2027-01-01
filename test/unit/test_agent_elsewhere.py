@@ -963,7 +963,7 @@ def test_an_older_one_is_brought_up_to_date(
     assert this.version == 18
     restore(this, folder, START)
     with closing(sqlite3.connect(folder / "robin.db")) as db:
-        assert db.execute("PRAGMA user_version").fetchone() == (19,)
+        assert db.execute("PRAGMA user_version").fetchone() == (store_file.VERSION,)
         assert db.execute("SELECT count(*) FROM conversations").fetchone() == (1,)
 
 
@@ -1229,7 +1229,10 @@ def test_a_backup_from_before_a_deletion_brings_it_back(
     nightly(store, folder, START, 6)
     if before_19:
         with closing(sqlite3.connect(folder / "backups" / f"robin-{TODAY}.db")) as db:
-            db.executescript("DROP TABLE elsewhere; PRAGMA user_version = 18;")
+            db.executescript(
+                "DROP TABLE elsewhere; ALTER TABLE turns DROP COLUMN both;"
+                "PRAGMA user_version = 18;"
+            )
     assert store.delete_conversation(START + NIGHT, c)
     assert purge(store, folder, there, START + NIGHT) == OUT
     store.close()

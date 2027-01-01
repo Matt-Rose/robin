@@ -22,7 +22,7 @@ from typing import Any
 
 from robin.agent.claude import Claude, Request, Unreachable, Why
 from robin.agent.models import CHECK, MIND, OPINION, Model, cost, worst
-from robin.agent.who import also_there, as_told, name
+from robin.agent.who import for_the_check, name
 from robin.between import Line, Signed, Speaker, Step, Trouble
 
 # 19 in 20 answer within 0.8 s, so one that hasn't is asked the same again. The slowest
@@ -410,7 +410,7 @@ def _plainly(earlier: Past, found: Found) -> list[dict[str, Any]]:
     named = found and (any("how_sure" in x for x in now) or any(map(name, then)))
     return [
         {
-            **({**as_told(x.who), **also_there(x.there)} if named and x.who else {}),
+            **(for_the_check(x.who, x.there, found) if named and x.who else {}),
             "they_said": x.they,
             "he_said": list(x.he),
         }

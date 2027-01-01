@@ -240,13 +240,14 @@ def test_claude_is_told_that_its_an_adult_only_if_whoever_started_him_said_so(
         Speaker(ADULT, 0.99),  # worked out, and not said by whoever started him
         Speaker(CHILD, CERTAIN),
         Speaker(PERSON, CERTAIN),
-        Speaker(HOME.people[0].name, CERTAIN),
+        *(Speaker(p.name, CERTAIN, both=True) for p in HOME.people if not p.adult),
+        Speaker("Winifred", CERTAIN, both=True),  # a visitor
     ],
 )
 def test_no_other_label_makes_anybody_an_adult(
     make: Callable[..., World], who: Speaker
 ) -> None:
-    """What he makes of a name, or of a voice that he knows, is orders 42 and 46."""
+    """And nor does the name of a child or of a visitor, however sure it is."""
     w = make(start=NIGHT)
     w.who = who
     w.type("hello")

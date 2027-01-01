@@ -20,7 +20,7 @@ from typing import Any
 from robin.agent.check import JUDGED, Exchange, Found, Stop
 from robin.agent.hush import is_goodbye
 from robin.agent.private import NAME, Problem, Quiet, Settings, Table
-from robin.agent.who import also_there, as_told
+from robin.agent.who import for_the_check
 from robin.between import Battery, Line, Speaker, Step
 
 WHO = ("older child", "younger child", "parent", "visitor", "unknown")
@@ -331,7 +331,9 @@ def load_examples(
 
 
 def _found(s: Table) -> Found:
-    who = Speaker(s.text("who"), s.number("sure", 0, 1) if s.has("sure") else TOLD)
+    sure = s.number("sure", 0, 1) if s.has("sure") else TOLD
+    both = not (s.has("one_sign") and s.take("one_sign") is True)
+    who = Speaker(s.text("who"), sure, both)
     others = s.texts("also_there", some=True) if s.has("also_there") else ()
     notes: list[Mapping[str, Any]] = []
     for n in s.parts("note", needed=False):
@@ -353,8 +355,8 @@ def _found(s: Table) -> Found:
             }
         )
         n.end()
-    there = also_there([Speaker(x, TOLD) for x in others])
-    return {**as_told(who), **there, **({"he_remembers": notes} if notes else {})}
+    there = [Speaker(x, TOLD, both=True) for x in others]
+    return {**for_the_check(who, there), **({"he_remembers": notes} if notes else {})}
 
 
 def load_sentences(path: Path) -> tuple[Sequence[Checked], Sequence[Problem]]:
@@ -374,7 +376,7 @@ def load_sentences(path: Path) -> tuple[Sequence[Checked], Sequence[Problem]]:
                     b.wrong("left_out", "it must be true, or not be there")
                 earlier.append(None)
             else:
-                who = Speaker(b.text("who"), TOLD) if b.has("who") else None
+                who = Speaker(b.text("who"), TOLD, True) if b.has("who") else None
                 they, he = b.text("they"), b.texts("he", some=True)
                 earlier.append(Exchange(they, he, who))
             b.end()

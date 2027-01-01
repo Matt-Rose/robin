@@ -47,8 +47,8 @@ def says(there: Sequence[float], flagged: Sequence[bool]) -> list[Said]:
     is that nobody else was noticed."""
     return [
         Said(
-            Speaker(name, sure),
-            (Speaker(BOTH[name == BOTH[0]], other),) if other else (),
+            Speaker(name, sure, both=True),
+            (Speaker(BOTH[name == BOTH[0]], other, both=True),) if other else (),
             flag,
         )
         for name, sure, other, flag in product(BOTH, LEVELS, there, flagged)
@@ -99,7 +99,9 @@ def test_only_somebody_sure_and_alone_asks_for_it() -> None:
     for name, sure, other in product((*BOTH, PERSON), LEVELS, (None, 0.1, 0.97)):
         there = () if other is None else (Speaker("Otis", other),)
         alone = name in BOTH and sure >= SURE and not there
-        assert surely_alone(Speaker(name, sure), there) == (name if alone else None)
+        assert surely_alone(Speaker(name, sure, both=True), there) == (
+            name if alone else None
+        )
 
 
 def as_a_conversation(two: Sequence[Said], words: str) -> Conversation:
@@ -142,7 +144,7 @@ def test_nobody_counts_as_there_who_neither_said_it_nor_was() -> None:
                 assert all(any(x.heard_by(n) for x in near) for n in there), two
 
 
-ANYBODY = [Speaker(n, s) for n, s in product(BOTH, LEVELS)]
+ANYBODY = [Speaker(n, s, both=True) for n, s in product(BOTH, LEVELS)]
 NAMELESS = [Speaker(x, CERTAIN) for x in (ADULT, CHILD, PERSON)]
 
 
@@ -210,7 +212,7 @@ def test_whoever_spoke_too_long_ago_for_the_check_still_counts(
     """Or whose words were left out. He has all that was said, and the check hasn't."""
     w = make()
     for name, words in (("Nell", "I've a kite."), *[("Tuppence", "x" * 1900)] * 5):
-        w.who = Speaker(name, 0.97)
+        w.who = Speaker(name, 0.97, both=True)
         w.claude.answers("I see.")
         w.type(words)
     assert "kite" not in str(w.claude.checked[-1])

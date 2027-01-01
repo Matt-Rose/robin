@@ -172,6 +172,7 @@ ELSEWHERE = {
 # These don't count: how long something may take, how often it's tried again, how much
 # is done in one go, what a night may cost, how the record is kept, whose phone rings.
 NOT_LIMITS = {
+    "who.LET_THROUGH",  # only when it's quiet, and no example is
     *("mind.FIRST", "mind.NEXT", "mind.SILENT", "mind.SOON", "mind.READY"),
     *("mind.REST", "mind.NOTE_TRIES", "mind.WAY_TRIES"),
     *("mind.AGAIN", "mind.WRITING", "mind.WAIT", "mind.WISHES"),

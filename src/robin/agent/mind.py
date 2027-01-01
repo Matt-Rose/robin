@@ -73,11 +73,12 @@ from robin.agent.trouble import Ending, HisWorry
 from robin.agent.twice import Spare
 from robin.agent.wheels import HIS_NAME, HisWheels, Untold
 from robin.agent.who import (
+    Bedtime,
     Spoke,
     all_one,
     also_there,
     as_told,
-    is_adult,
+    for_the_check,
     surely_alone,
 )
 from robin.agent.words import Sentence, Sentences
@@ -242,6 +243,7 @@ class Turn:
     answering: bool = False  # not turned away, by a rule or because it's quiet
     past: Past = ()  # what the check is sent of what was said before
     all_theirs: bool = True  # did whoever this is say all of it? all_one, in who.py
+    up_late: bool = False  # may they talk with him in quiet hours? Bedtime, in who.py
     lines: list[str] = field(default_factory=list[str])  # the fixed ones that he said
     raised: bool = False  # has he told the adults something himself?
     met: Met = field(default_factory=Met)  # whose pages he has been sent with it
@@ -284,6 +286,7 @@ class Before:
     new: bool
     battery: tuple[HisBattery, Aside]  # what he hasn't been told of these yet
     wheels: Untold
+    bedtime: tuple[str, float] | None
 
 
 class Mind:
@@ -386,6 +389,8 @@ class Mind:
         self._spoke_before: list[Spoke] = []  # and who said each thing, left out or not
         self._looked = Looked()  # what he has looked up in it
         self._met = Met()  # and whose pages he has had
+        grown_ups = [p.name for p in home.people if p.adult]
+        self._bedtime = Bedtime(grown_ups)  # who may talk with him in quiet hours?
         self._met_before = Met()  # the same, before what's only for one person
         # How much he had been sent, the tokens in it, and the turn that came next,
         # before any of that was only for whoever he was alone with.
@@ -495,6 +500,7 @@ class Mind:
             self._tokens = 0 if first == self._warmed else _tokens(first)
             self._past, self._looked, self._spoke_before = [], Looked(), []
             self._met = Met()
+            self._bedtime.begins()
             self._worry.begins(self._conversation)
             self._battery.begins()
             self._log.note(Event.CONVERSATION, number=self._conversation)
@@ -542,6 +548,7 @@ class Mind:
         turn.told, turn.past = told or {}, newest(self._past)
         turn.all_theirs = all_one(self._spoke_before, said.who, said.there)
         self._spoke_before.append((said.who, said.there))
+        turn.up_late = self._bedtime.lets(said.who, said.there, turn.began)
         turn.to_him = (was is not None and was.to_him) or self._meant_for_him(
             turn, said.named
         )
@@ -649,6 +656,7 @@ class Mind:
             self._new,
             (self._battery, self._battery.untold),
             self._wheels.untold,
+            self._bedtime.last,
         )
 
     def _half(self, said: Said) -> Turn | None:
@@ -671,6 +679,7 @@ class Mind:
         battery, line = was.battery
         battery.not_told(line)
         self._wheels.not_told(was.wheels)
+        self._bedtime.goes_back(was.bedtime)
         self._log.note(Event.WENT_ON, number=number)
         return was.turn
 
@@ -1181,9 +1190,9 @@ class Mind:
             self._store.news(self._now(), name, words, priority)
 
     async def _quiet(self, turn: Turn, now: datetime) -> Outcome | None:
-        """Whoever it is may be a child, unless an adult has said otherwise. Somebody in
-        trouble is never turned away, nor half way through telling him about it."""
-        if is_adult(turn.who) or not self._home.settings.quiet.now(now.time()):
+        """Whoever it is may be a child, unless he's sure that it's a grown-up. Somebody
+        in trouble is never turned away, nor half way through telling him about it."""
+        if turn.up_late or not self._home.settings.quiet.now(now.time()):
             return None
         if await self._worry.in_trouble():
             return None
@@ -1362,7 +1371,7 @@ class Mind:
         found = self._looked.found
         if not found and turn.all_theirs:
             return {}
-        who = {**as_told(turn.who), **also_there(turn.there)}
+        who = for_the_check(turn.who, turn.there)
         return {**who, "he_remembers": [*found]} if found else who
 
     def _a_check(self, turn: Turn) -> float:

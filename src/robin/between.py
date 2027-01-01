@@ -38,6 +38,9 @@ class Speaker:
 
     label: str  # a name from Called, or one of the three above
     sure: float  # 0 to 1: how likely the label is to be right
+    # Voice and face each say by themselves that it's them. The mind lets nobody hear
+    # anything serious without it (decisions.md 75), so it's only ever True on purpose.
+    both: bool = False
 
 
 @dataclass(frozen=True)

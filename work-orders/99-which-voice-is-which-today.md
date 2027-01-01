@@ -43,18 +43,9 @@ Somebody tells him their name once, and he knows which lines are theirs for the 
 - **Somebody had two numbers in 8 to 15% of talks between adults,** and up to 27% with noise, so more than 1 in 20. The two chats agreed on that: two numbers for one person only have him ask again, and the mind is told that it happens.
 - **Open:** people who are related, somebody who comes back hours later, and his real microphones.
 
-- **Measured before it was begun,** by the interface's chat, 31 Dec 2026, on order 42's open recordings of strangers. In pretend talks, several of them took turns in random order.
-- **The first figures were wrong about children, and are corrected here.** Those talks had only adults in them, because no child in the recordings has more than three sentences. With up to three sentences each, a sentence joining the nearest voice from 0.5 up, this is how often two people were taken for one:
-
-  | Who talks | 2 people | 3 people | 5 people |
-  |---|---|---|---|
-  | Adults | 0.1% | 0.1% | 1.4% |
-  | Children | **12%** | **29%** | **55%** |
-  | Both, drawn at random | 1.8% | 5.4% | 11% |
-
-- **A stricter rule keeps to the limit:** a sentence joins a voice only from 0.6 up, and if it's at least 0.1 more like that one than like the next. A new voice begins only below 0.2. Two were then taken for one in 1.3% of talks between two children and 2.8% between three, in 0.0% between adults, and in 1.2% with five of both kinds. Five children haven't been given.
-- **The price is lines without a number,** above all at the start: 59% of somebody's lines when he has heard one from them, 19% after two, 10% after three and 4% after four. With noise 82, 41, 30 and 17%. So a name that's given at the start is often on a line without a number, and Claude goes by the talk until the numbers come. One person had two numbers in 6 to 16% of talks. A number, once given, was right on at least 99% of lines.
-- **These flatter him.** Each person was recorded on one phone, probably at one sitting, and nobody is related. Relatives, a microphone across the room, and somebody who comes back in the afternoon will be harder. **So nobody is to be told yet that he can tell the household's children apart.** That waits for recordings of them.
+- **The figures from before the code are gone from here.** The first of them had only adults in them, and were wrong about children: with the first rule, two children were taken for one in 12% of talks. Hence the stricter one.
+- **Children's lines have no number half of the time,** and some people never get one: 34% of them after three sentences each among three children. So no number doesn't mean a newcomer, and Claude has to be told.
+- **Nobody is to be told yet that he can tell the household's children apart.** That waits for recordings of them.
 
 ## Outcome
 

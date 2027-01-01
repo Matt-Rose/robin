@@ -1,6 +1,6 @@
 # 100 — What a name unlocks: a voice for bedtime, voice and face for anything serious
 
-Status: queued
+Status: in progress
 Component: Agent
 Grade: opus
 Size: M
@@ -35,6 +35,14 @@ Names from voices can be switched on, and a wrong one can't let a secret out.
 - A sabotage rule for each rule above. `NAMES` is switched on in `joined.py`, and the interface's chat told. `pixi run check` passes.
 
 ## Notes
+
+- **A face alone is capped at 0.94** by the interface (order 57), so it's never enough for bedtime: a photo held up would do it.
+- **Somebody who is seen and says nothing** counts as having been there only if he knew them both ways on some line of the same conversation. Agreed with the interface's chat.
+- **Added while building: whose a confidence is.** A child who sounds like a parent could have had their secret written down as the parent's. Told by voice alone it's now nobody's.
+- **Somebody who didn't write it looked for a way in, and found one.** The first version asked if he had known somebody both ways anywhere in the conversation. So a child's secret became the parent's as soon as the parent spoke too. It's asked of each line now. They found five smaller things, all mended, each with a test and a breakage: the check took a child's earlier words for the parent's; a name in the words, or "Mum's", got past the rule; the note still said who seemed to have told it; somebody surely known could lose their own confidence because a weak name was in the text; and half a sentence let somebody through after bedtime. Nothing that was flagged for the adults could be got at in any combination.
+- **To try with the real Claude:** somebody in trouble at night, in two turns or more, because from the second on the check also reads its page about confidences for anybody with a name.
+- **The check before he speaks gets a name from a voice alone as "only a guess".** Its rules for that were there already, so nothing in `check.md` or `confided.md` changed. `body.md` and `notes.md` did, so the passes on record are void until the final judging, as they were.
+- **The record is version 20:** each turn says if it was both.
 
 ## Outcome
 

@@ -50,7 +50,7 @@ from robin.agent.store import (
     Wanted,
     named_in,
 )
-from robin.agent.who import also_there, as_told, was_said, were_there
+from robin.agent.who import also_there, as_told, known, name, was_said, were_there
 from robin.between import CHILD, PERSON
 
 DAWN = 4  # o'clock. A new day begins then, and what was said before it isn't in mind
@@ -867,13 +867,16 @@ def _new(
     if much is Matters.NO:
         return n
     its = [t for t in c.turns if t.number in turns]
-    return replace(
+    n = replace(
         n,
         matters=much,
         whose=_text(one["whose"] or n.said_by),
         there=_there(one["told_in_front_of"], n, c),
         until=_until(one["until"], max(t.at for t in its).date()),
     )
+    if much is Matters.REAL and _nobodys(n, c):
+        n = replace(n, whose=PERSON, said_by=PERSON, sure=Sure.GUESSED)
+    return n
 
 
 def _much(x: object) -> Matters:
@@ -881,10 +884,27 @@ def _much(x: object) -> Matters:
     return _MUCH.get(x, Matters.REAL) if isinstance(x, str) else Matters.REAL
 
 
+def _nobodys(n: NewNote, c: Conversation) -> bool:
+    """Was a real confidence told by somebody whom he knew only by voice, or only by
+    sight? Then nobody may hear it again: a child who was taken for a parent would have
+    told them. He has to have known whoever it was two ways as they told it, whoever
+    else he was sure of. "Remember that" may be about anything before it, so nobody
+    whom he only thought he knew may have spoken by then.
+
+    If he had no name for anybody, whoever takes the notes has gone by what was said,
+    and that counts as it always did."""
+    if not any(name(x) for t in c.turns for x in (t.who, *t.there)):
+        return False
+    before = [t.who for t in c.turns if n.asked and t.number < max(n.turns)]
+    return any(t.number in n.turns and not known([t.who]) for t in c.turns) or any(
+        name(x) and not known([x]) for x in before
+    )
+
+
 def _there(claimed: Any, n: NewNote, c: Conversation) -> Sequence[str]:
     """Who else heard it told, and so may hear of it again. Somebody whom the interface
     had there for every word of it counts. Whoever takes the notes may add somebody, if
-    they spoke by then, or in answer to it, under a label that's fairly sure, or if
+    they spoke by then, or in answer to it, and he knew them two ways as they did, or if
     their name was said. So a guess never counts, nor somebody who only came later.
 
     "Remember that" may be about anything said before it, and nobody can say what. So
@@ -892,13 +912,14 @@ def _there(claimed: Any, n: NewNote, c: Conversation) -> Sequence[str]:
     turn up to it, whatever anybody says or claims."""
     first, last = min(n.turns), max(n.turns)
     told = [t for t in c.turns if t.number in n.turns or (n.asked and t.number < last)]
-    seen = were_there(x for t in told for x in t.there)
-    names = seen.intersection(*(were_there([t.who, *t.there]) for t in told))
+    sure = known(x for t in c.turns for x in (t.who, *t.there))
+    seen = {name(x) or "" for t in told for x in t.there}  # so not who only told it
+    names = seen.intersection(*(were_there(t.who, t.there, sure) for t in told))
     if n.asked:
         return sorted(names - {n.said_by})
     answer = min((t.number for t in c.turns if t.number > last), default=last)
     then = [t.who for t in c.turns if first <= t.number <= answer]
-    may = {x.casefold() for x in were_there(then)}
+    may = {x.casefold() for x in known(then)}
     words = [t.heard for t in c.turns if t.number <= answer]
     if isinstance(claimed, list):
         for x in cast(list[Any], claimed):

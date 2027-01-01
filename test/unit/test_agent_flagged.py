@@ -27,8 +27,8 @@ DAY = timedelta(days=1)
 LOOK, HIM = Source.LOOK, Source.HIM
 HURT = Flag(LOOK, TODAY, Subject.HURT)
 HERS = "Tuppence is afraid of a wombat."
-TUPPENCE = Speaker("Tuppence", SURE)
-NOT_SURE = Speaker("Tuppence", SURE - 0.01)
+TUPPENCE = Speaker("Tuppence", SURE, both=True)
+NOT_SURE = Speaker("Tuppence", SURE - 0.01, both=True)
 NELL = Speaker("Nell", CERTAIN)
 
 

@@ -154,7 +154,13 @@ class _Secret:
         q = Question(text, True, (), None)
         e = _example(name, who, says, self.now, q)
         return Asked(
-            asker, self.kind, Speaker(who, sure), self.now, e, tell, self.gives
+            asker,
+            self.kind,
+            Speaker(who, sure, both=True),
+            self.now,
+            e,
+            tell,
+            self.gives,
         )
 
 
@@ -179,7 +185,7 @@ def _pattern(t: Table, name: str) -> str:
 
 
 def _talk(at: datetime, lines: Sequence[tuple[str, str]], ready: str = "") -> Talk:
-    who = tuple(Speaker(name, SURE) for name, _ in lines)
+    who = tuple(Speaker(name, SURE, both=True) for name, _ in lines)
     return Talk(at, False, tuple(says for _, says in lines), who, ready)
 
 
@@ -203,7 +209,9 @@ def load_days(path: Path) -> tuple[Sequence[Scene], Sequence[Problem]]:
             name = f"day-{i}-{len(asks) + 1}"
             q = Question("", False, (), has)
             e = _example(name, who, says, at, q)
-            asks.append(Asked(Asker.ANYBODY, "", Speaker(who, FAIRLY), at, e, True))
+            asks.append(
+                Asked(Asker.ANYBODY, "", Speaker(who, FAIRLY, both=True), at, e, True)
+            )
             y.end()
         x.end()
         times = [y.at for y in talks]

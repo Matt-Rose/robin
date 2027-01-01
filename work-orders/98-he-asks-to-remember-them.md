@@ -26,7 +26,7 @@ Somebody whom he has met before can have him learn their voice and face, by talk
 - **A visitor is never "an adult" to the program,** however sure he is of the name.
 - **The page keeps what a page is good for:** whom he knows and since when, the yes, and having somebody forgotten. The lesson that's there from order 42 stays until this one has been shown to be as good.
 - **Each person more makes a wrong name likelier.** Measure again with ten learnt, and keep to order 42's bar.
-- **Children are measured against children as well,** which order 42 never did, because it learnt only adults. Order 46's bar holds for them: a name is right at least 19 times in 20, or he says none. On recordings, two children sound far more alike to him than two adults do (order 99's Notes).
+- **Children are measured against children as well,** which order 42 never did, because it learnt only adults. Order 46's bar holds for them: a name is right at least 19 times in 20, or he says none. **Half of the children's lines are by children whom he never learnt,** as on an afternoon with friends. They get a curve for `sure` of their own, because today's was fitted on adults.
 
 ## Your call
 
@@ -45,6 +45,16 @@ Somebody whom he has met before can have him learn their voice and face, by talk
 - `interface/README.md` and `agent/README.md` say what is built, and `pixi run check` passes.
 
 ## Notes
+
+- **Measured before it was begun,** by the interface's chat, 1 Jan 2027, on the same open recordings: 1,500 invented households of two adults and two children, each learnt from two sentences and tried on a third, with today's curve.
+
+  | Bar | A child gets their own name | Another's | A strange child gets a name | A strange adult |
+  |---|---|---|---|---|
+  | 0.5 | 96% | 0.3% | **30%** | 3.5% |
+  | 0.8 | 91% | 0.2% | **16%** | 1.1% |
+  | 0.95 | 78% | 0.1% | **6%** | 0.3% |
+
+  So children whom he has learnt are rarely taken for each other, and a friend often gets the name of one of them. With ten learnt, four of them children, a strange child got a name 11% of the time at 0.95. Adults stay as they were. A face beside the voice puts most of that right: order 57.
 
 - **From the planner, 31 Dec 2026:** the yes on the page is an addition of the planner's, and the owner has been told of it and why.
 

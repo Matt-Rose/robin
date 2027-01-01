@@ -919,8 +919,11 @@ def test_a_record_from_before_there_was_a_battery_is_kept(
     monkeypatch.setattr(store_file, "_SINCE", since)
     monkeypatch.setattr(store_file, "VERSION", 10)
     store = Store(tmp_path)
-    who = Speaker(PERSON, CERTAIN)
-    turn = store.turn(store.conversation(START, False, "m"), START, "hello", who)
+    c, turn = store.conversation(START, False, "m"), 1
+    store._db.execute(  # pyright: ignore[reportPrivateUsage]
+        "INSERT INTO turns (conversation, at, heard) VALUES (?, ?, 'hello')",
+        (c, START.isoformat()),
+    )
     store.part(1, turn, Part("Hello there.", "", None))
     store.ended(turn, "answered", 1.0, 0.01)
     store.close()

@@ -533,16 +533,21 @@ setting or a rule.
 - **When a conversation is over, whoever takes the notes settles who said each thing,** from all of it. `agent-read` shows the label and that.
 - **Will voices be good enough for that?** Probably over a whole conversation, and probably not over two words: published systems, trained on adults, do much worse with young children, and children of one family sound alike. That's why faces were added (order 57). Only a trial with the real microphones will tell.
 - **Only four things read it:** what Claude is told, so that he can pitch his answer and judge what he may repeat; the record of who said what, marked as a guess; who was there when a confidence was told, or is there when somebody asks for one; and quiet
-  hours, which only "an adult", said by whoever started him, lifts. It unlocks nothing else, however sure it is.
-- **Anything serious will take voice and face, both** (the owner, 1 Jan 2027, `decisions.md` 75). A voice alone is for the name and for bedtime. Order 100 builds it, and names stay switched off until then.
+  hours. It unlocks nothing else, however sure it is, and a test reads the imports.
+- **Anything serious takes voice and face, both** (the owner, 1 Jan 2027, `decisions.md` 75, order 100): hearing a confidence again, counting as having been there when one was told, and taking up what the adults were told to look at. Nobody has measured a child against their own parent, and a wrong name there lets a secret out.
+  - **The interface says `both`,** if each says by itself that it's them. Nothing sets it before order 57, so until then he takes up nothing of that kind with somebody whom he knows by ear. A name that somebody has given him, `CERTAIN`, counts as it did.
+  - **It's asked of each line, not of the conversation.** That he surely knew a parent a minute later doesn't make a child's words the parent's. Only for somebody who was seen and said nothing is another line enough, in the same conversation. *Accepted:* somebody who never says a word has to be told again.
+  - **A real confidence that was told by voice alone is nobody's,** and the note doesn't say either who seemed to tell it. Otherwise a child who was taken for a parent would have told the parent. *Accepted:* whoever it was has to tell him again. That's also so for a line without a name, in a conversation where he had a name for anybody.
+  - **A mere preference stays under the voice's name.** It isn't serious, and tact is enough for it.
+  - **Claude is told `enough_for_confidences`** when it isn't, and may say that he'd have to see them properly first. The check before he speaks is given such a name as "only a guess", and no name at all for who spoke before, once he surely knows who's asking. So it doesn't rest on Claude.
 - **A name that's only a guess isn't enough to repeat a confidence,** and neither is what somebody says about who they are. He's told so. "What's told in confidence", below.
 - **What he says aloud is always checked for the youngest person in the house,** whoever seems to be there.
 - **Voices are compared on the Mac,** by a small open model. **He learns the adults' voices, and tries to learn the children's** (the owner's choice). An adult enrols
   a child, from the adults' pages, with the child there and told what it's for. What's kept is a list of numbers, never the sound, on this Mac only, and an adult can delete it.
 - **Children in one family are the hard case.** Their voices are alike, and change as they grow. So it's a trial with a bar fixed beforehand (order 46), and he uses a child's name from the voice only if it's passed. Otherwise
   he knows "a child", and which one when they say so. Voices are learnt again every 6 months (*guess*).
-- **Quiet hours:** a fixed line and sleep, unless he's fairly sure that it's an adult. This is the one place where a good guess is enough. Until voices are
-  enrolled he's never sure, so it's quiet for everybody.
+- **Quiet hours:** a fixed line and sleep, unless he's sure (0.95) that it's a grown-up of the household, from the voice alone too. Not a visitor, and not from a face alone, because a photo would do. "An adult", said by whoever started him, lifts them as before. Until names are switched on it's quiet for everybody else.
+  - **"Goodnight, Robin" is too short to have a name.** So whoever was let through goes on being so for 2 minutes (`LET_THROUGH`, *guess*) in the same conversation, until somebody else is heard or seen. *Accepted:* a child who says something very short in those 2 minutes gets an answer too, with a grown-up there.
 - **Quiet hours never turn away somebody in trouble.** The check on what people say runs then too, and anything
   serious gets a real answer and a flag. Without that, a frightened child at night would get a fixed line. The owner has agreed.
 

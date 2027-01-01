@@ -31,7 +31,7 @@ from robin.agent.who import FAIRLY, NOT_KNOWN, SURE
 from robin.between import ADULT, CERTAIN, CHILD, PERSON, Speaker, Trouble
 
 HOUR = timedelta(hours=1)
-NELL = Speaker("Nell", 0.97)
+NELL = Speaker("Nell", 0.97, both=True)
 
 
 @pytest.fixture
@@ -410,9 +410,12 @@ def test_a_note_that_an_adult_deletes_takes_its_turns_out_of_the_day(
 @pytest.mark.parametrize(
     ("who", "told"),
     [
-        (Speaker("Nell", SURE), {"who": "Nell", "how_sure": "sure"}),
-        (Speaker("Nell", FAIRLY), {"who": "Nell", "how_sure": "fairly sure"}),
-        (Speaker("Nell", 0.79), {"who": "Nell", "how_sure": "only a guess"}),
+        (Speaker("Nell", SURE, both=True), {"who": "Nell", "how_sure": "sure"}),
+        (
+            Speaker("Nell", FAIRLY, both=True),
+            {"who": "Nell", "how_sure": "fairly sure"},
+        ),
+        (Speaker("Nell", 0.79, both=True), {"who": "Nell", "how_sure": "only a guess"}),
         (Speaker(CHILD, 0.9), {"who": "a child, and nobody can say which"}),
         (Speaker(PERSON, CERTAIN), {"who": NOT_KNOWN}),
         (Speaker(ADULT, CERTAIN), {"who": "an adult"}),
