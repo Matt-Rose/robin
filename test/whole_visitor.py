@@ -13,7 +13,6 @@ from agent_sim import fact, plainly
 from interface_ears import voice_of
 from whole_him import Whole
 
-from robin import joined
 from robin.agent.desk import RealDesk
 from robin.agent.prompts import STAND_IN
 from robin.between import Standing, Visitor
@@ -93,8 +92,3 @@ async def a_visitor(w: Whole) -> None:
     await w.calls()
     if (who := await _who(w, "It's cool and damp in there.")) != "Gran":
         raise Unlike(f"on the third day it was said to be {who}")
-
-
-def switched_on() -> None:
-    """Until joined.py has it on by itself."""
-    joined.VISITORS = True  # pyright: ignore[reportConstantRedefinition]

@@ -38,7 +38,7 @@ from cores import not_others, side_by_side
 from fake_faults import FAULTS, NOT_YET
 from whole_him import Whole
 from whole_trips import KNOWN, trips, try_trip
-from whole_visitor import Unlike, a_visitor, switched_on
+from whole_visitor import Unlike, a_visitor
 
 from robin.between import Line
 from robin.body.wire import Said
@@ -406,8 +406,6 @@ async def try_it(name: str, folder: Path) -> list[str]:
     """What was wrong."""
     if trip := ({**TRIPS, **KNOWN}).get(name):
         return await try_trip(trip, folder)
-    if name == "a-visitor":
-        switched_on()
     async with Whole(folder) as w:
         try:
             if story := (STORIES | LONG).get(name):

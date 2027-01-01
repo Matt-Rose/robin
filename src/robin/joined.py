@@ -262,8 +262,8 @@ NUMBERS = True
 # Whose face he sees, by itself and with the voice? Both together open what was told in
 # confidence, and who was there only lately never does.
 FACES = True
-# Does he learn a visitor who says yes? Not before it's been tried with the real Claude.
-VISITORS = False
+# Does he learn a visitor who says yes (orders 98 and 101)?
+VISITORS = True
 NIGHTLY = 600.0  # s between two looks at whether it's another night
 
 

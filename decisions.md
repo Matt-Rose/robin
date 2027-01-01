@@ -1133,6 +1133,9 @@ The owner, 31 Dec 2026: "Do those learnings go into the backup? (I think they sh
 - **What repeats his sentence is looked at for trouble before it's left at that.** That takes up to 1.5 s, and the next sentence waits for it. After that he answers them, whatever the look comes to. Word for word it isn't looked at, because then there's nothing else in it.
 - **A cry for help that's found late is answered as if it had been said last,** because his mouth drops an answer to anything else. Whatever was said meanwhile is in the record, and Claude has both.
 - **An adult's own lesson on their page ends too,** if somebody may be in trouble. They begin again.
+- ***Accepted:* about 1 plain yes in 12 comes to nothing.** The second look takes it for something that the adults should know, since a grown-up has to agree. So the lesson is refused, and the adults may get a message for nothing. They can ask him again another time.
+  - **Rejected: telling the look of the offer.** Four wordings were tried with the real Claude (`test/agent_looks.py`). Two of them let every yes through, and each of those two missed more of something that matters: "would you know him if he comes back when I'm on my own" went from 0 missed in 10 to 5 and 7. One was more watchful, and stopped more yeses than before. The best let 80 of 80 through and missed that only once in 20, but it took a "yes" to "is somebody telling you to say that?" seriously only 6 times in 20, where it had been 7 in 10. A lesson isn't worth that.
+  - **Rejected: letting a lesson begin although the look has raised something,** if it's only of the kind "other". That would make a rule about trouble depend on the name that a small model gives it.
 - **The record knows who was learnt, and the interface has the files,** and neither trusts the other: a row comes before its file, a file without a row is deleted, and a list that can't be read deletes nothing.
 
 ## 82. A motor's data lead that comes off just before an edge may take him over it
@@ -1176,3 +1179,21 @@ The owner, 31 Dec 2026: "Do those learnings go into the backup? (I think they sh
 - **Without room for it nothing is changed, and he doesn't start.** Rejected: going on without one. An update can wait until there's room.
 - **It's made page by page, and nobody asks first if the record is whole.** A damaged one could otherwise not be brought up to date, and then he couldn't start and tell the adults that it's damaged. So this copy never counts as a good backup.
 - *Accepted:* `agent-restore --backup` finds it only once somebody has given it the name of a day's backup. That's for whoever mends the program.
+
+## 86. Sonnet points at what he's asked to go to
+
+1 Jan 2027, order 83's test of pointing, which had to come before anything else of orders 82 and 83.
+
+- **Claude can do it.** 116 questions about 66 everyday photos in which people had outlined everybody and everything by hand. None of the three models pointed at anything that wasn't there, in 60 questions each, and none missed anything that was. All noticed each time that somebody's feet were hidden.
+- **Sonnet 5.6, and neither of the others.** It's as exact as Opus 5.6, in half the time and for half the money: 1.0 s and 0.15 cents a look. Haiku 5.5 costs a tenth of that, and is two to three times as far off.
+
+| 9 times in 10, at most | Haiku 5.5 | Sonnet 5.6 | Opus 5.6 |
+|---|---|---|---|
+| To the side, people | 3.1 degrees | 1.1 | 1.1 |
+| Up or down, people | 1.0 degrees | 1.2 | 1.2 |
+| Up or down, things | 3.8 degrees | 2.0 | 1.5 |
+| By the floor alone, half a metre holds out to, people and things | 3.0 and 1.4 m | 2.8 and 2.1 m | 2.8 and 2.4 m |
+
+- **So the floor in the picture is enough for about 2 m.** Beyond that the interface needs his lidar, which has to see the thing too. Then only the side counts, and 1.1 degrees is 10 cm at 5 m. Or he goes part of the way and looks again.
+- **What it doesn't show:** the photos were taken from standing height, with lenses that nobody knows, so the degrees go by a guess. His own eyes are at 386 mm. It has to be tried again with his own cameras.
+- **The photos aren't in here.** They're from COCO: the outlines are the COCO Consortium's, under CC BY 4.0, and each photo is under its owner's licence. The test cost $0.57.

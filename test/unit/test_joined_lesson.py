@@ -52,12 +52,6 @@ def learnt(folder: Path) -> list[str]:
     return names
 
 
-@pytest.fixture
-def visitors(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(joined, "VISITORS", True)
-
-
-@pytest.mark.usefixtures("visitors")
 @pytest.mark.parametrize(
     "instead", [{}, {2: "I like hot toast with butter and ham."}], ids=["exact", "near"]
 )
@@ -111,7 +105,6 @@ def test_nor_an_adults_own_while_he_learns_no_visitors(
     assert bool([*(tmp_path / "voices").rglob("*.npy")]) == kept
 
 
-@pytest.mark.usefixtures("visitors")
 @pytest.mark.parametrize("look", [0.5, 3.0, 6.0])
 @pytest.mark.parametrize(
     "then", ["", "now what", "my cat sleeps under the big blue bear"]
@@ -143,7 +136,6 @@ def test_a_cry_for_help_is_answered_whatever_is_said_next(
     assert not learnt(tmp_path)
 
 
-@pytest.mark.usefixtures("visitors")
 @pytest.mark.parametrize("look", [1.0, 4.0])
 def test_in_the_last_sentence_too(tmp_path: Path, look: float) -> None:
     async def f(h: House) -> None:
@@ -167,7 +159,6 @@ def test_in_the_last_sentence_too(tmp_path: Path, look: float) -> None:
     assert not learnt(tmp_path)
 
 
-@pytest.mark.usefixtures("visitors")
 def test_nobody_can_say_them_for_whoever_said_yes(tmp_path: Path) -> None:
     async def f(h: House) -> None:
         await begins(h)
@@ -181,7 +172,6 @@ def test_nobody_can_say_them_for_whoever_said_yes(tmp_path: Path) -> None:
     assert not [*tmp_path.rglob("*.npy")]
 
 
-@pytest.mark.usefixtures("visitors")
 def test_he_has_to_have_heard_enough_of_them(tmp_path: Path) -> None:
     async def f(h: House) -> None:
         h.ears.voice = lambda _: voice_of(1)

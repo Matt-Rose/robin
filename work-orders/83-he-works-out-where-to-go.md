@@ -67,6 +67,8 @@ He can go to something that nobody has named as a place, because he works out fo
 - **Up and down matters far more than sideways** with only the floor to go by. Where his lidar sees the thing too, only sideways counts.
 - The owner wants orders 82 and 83 done before the deep review.
 
+**1 Jan 2027, the test of pointing has passed,** and Sonnet 5.6 does it. `decisions.md` 86 has the figures. Half a metre holds 9 times in 10 out to about 2 m by the floor alone, and far beyond that wherever his lidar sees the thing too. Nobody was pointed at who wasn't there. So order 82 may be built, and then the rest of this one.
+
 ## Outcome
 
 <!-- The executor: a short summary, pointing at where the numbers live. -->

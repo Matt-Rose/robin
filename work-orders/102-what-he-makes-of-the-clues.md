@@ -1,6 +1,6 @@
 # 102 — What he makes of the clues: the mind's half of order 41
 
-Status: in progress
+Status: done
 Component: Agent
 Grade: opus
 Size: S
@@ -47,13 +47,13 @@ Claude is told what the Mac could tell about whether something was meant for him
 
 ## Outcome
 
-Built, and tried only with a pretend Claude.
+Built, and tried with the real Claude on made-up clues.
 
 - `src/robin/agent/clues.py` puts them in words, and `agent/prompts/in-his-body.md` says what each is worth. `agent/README.md`, "Was it meant for him?", and `decisions.md` 83.
 - **The first thing after he's called, and anything with his name in it, has no clues,** because that's surely for him.
 - `[[screens]]` is gone. A folder that still has it loads.
-- **Still to do:** the 30 scenes of `test/agent_meant.py` with the real Claude, for which the owner is asked first. Their 77 lines are 46 that are for him, 26 that aren't, and 5 that could be either, which are only shown.
+- **The 30 scenes of `test/agent_meant.py` with the real Claude,** three times each: 87 of 90 right, and 75 without the clues, for $2.10. `agent/README.md`, "Was it meant for him?". Their 77 lines are 46 that are for him, 26 that aren't, and 5 that could be either, which are only shown.
 
 ## Verdict
 
-<!-- Accepted or not, why, and what was checked. -->
+**Accepted, 1 Jan 2027** (the planner, who also did the work). The clues are worth having, and he never left somebody without an answer. One scene goes wrong every time, an interview with a robot on the television, and that's accepted. Two runs without the clues were thrown away and done again, because my limit on their cost had cut some calls off. Not shown: how good the clues are in a real room.

@@ -108,7 +108,7 @@ His hearing, voice and sight on the Mac, the adults' phones, and their pages.
   - **The tidying pass is done** (order 94), over all of `src/robin/interface/`.
   - **One thing is unexplained.** In 245 simulated trips over poor Wi-Fi, one ended with STOPPED in an empty hall, while he still looked round. He stood still, and an adult had to clear it, so it failed safely. The reason wasn't printed, and it didn't come again. Four simulations shared the Mac, so a sensor's reading may have come late, but that's a guess.
   - **Left for real parts:** his hearing and the voices with his own microphones, and children who are related (orders 46 and 57), his cameras and their lenses, a real lidar and floor, and his eyes checking the map (order 76).
-  - **Switched off:** visitors' lessons, until they've been tried with the real Claude. The owner has to say yes to the cost.
+  - **Visitors' lessons are on** since the offer was tried with the real Claude and a pretend lesson.
   - **Known and accepted:** among tables of odd shapes he has touched one in 120 trips, by 4 mm.
   - **Where to look hardest:** `worst.py` and `sides.py`, which decide how near he may drive to something, and `together.py` with `repeating.py`, which decide whose name somebody gets.
 - 1 Jan 2027, hardware: **the tidying pass is done** over `HARDWARE.md`, `hardware/` and the scripts that draw the circuit boards. No number and no part changed. The boards

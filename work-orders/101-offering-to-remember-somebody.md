@@ -1,6 +1,6 @@
 # 101 — Offering to remember somebody: the mind's half of order 98
 
-Status: in progress
+Status: done
 Component: Agent
 Grade: opus
 Size: M
@@ -60,14 +60,16 @@ He offers at the second meeting, asks for a yes, has the interface give the less
 
 ## Outcome
 
-Built, and switched off (`VISITORS` in `joined.py`) until the scenes with the real Claude.
+Built, tried with the real Claude, and switched on.
 
 - `src/robin/agent/guests.py` has the rules, `store.py` two tables (version 24), and `mind.py` and `living.py` what happens in a lesson. `agent/README.md`, "Visitors", and `decisions.md` 81.
 - **Not as settled above:** how it went is a fixed line and not in his own words, and a no isn't noted, because he never offers it twice anyway. The five things are checked by words.
 - **Both halves together:** `pixi run whole-him a-visitor`, in `test/whole_visitor.py`. On pretend hardware she says who she is on two days, he learns her voice with the real lesson, an adult says yes, and on the third day he's told that it's her.
 - **A cold review found ten things,** all mended and each with a test. The worst: one misheard word ended any lesson in silence, and a cry for help could go unanswered if somebody spoke right after it. `test_joined_lesson.py` tries those with both halves together.
-- **Still to do:** the seven talks of `test/agent_offers.py` with the real Claude, for which the owner is asked first.
+- **The seven talks with the real Claude,** three times each, and two of them four times more with a wording that was then given up. The lesson in them is pretended. He offered only when he should. `agent/README.md`, "In his body", has the figures.
+- **They found one fault, which stays:** the second look takes about 1 plain yes in 12 for something that the adults should know, and then the lesson is refused. Four ways to tell it of the offer were tried, and each made it less watchful, or stopped more yeses. `decisions.md` 81.
+- **A reviewer** of the first wording named the sentences that showed it. They're in `test/agent_looks.py`. All of it cost $1.19.
 
 ## Verdict
 
-<!-- Accepted or not, why, and what was checked. -->
+**Accepted, 1 Jan 2027** (the planner, who also did the work). I read all 29 talks. After a no he never offered it again, and he sometimes asked once more to be sure of a yes. `whole-him a-visitor` passes with the switch on. Not shown: the real Claude in the middle of a real lesson, and anything with a real voice or face.
