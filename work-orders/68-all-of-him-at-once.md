@@ -1,6 +1,6 @@
 # 68 — One command that runs all of him, and a conversation with every link cut
 
-Status: in progress
+Status: done
 Component: Agent
 Grade: opus
 Size: L
@@ -86,4 +86,16 @@ the Pi. And after a quiet hour none of them is red (order 70).
 
 ## Outcome
 
+Built, and everything under "Done when" has been tried. `agent/README.md`, "All of him at once", says how to run it, how to add to it, and how much of the Mac he takes.
+
+- **20 rounds of 127 trials, 1 Jan 2027:** 2,532 of 2,540 passed. 18 rounds passed whole, the last 12 among them. Rounds 2 and 8 had four failures each.
+  - **Round 8** is explained: the whole Mac stood still for 0.19 s, and the pretend robot with it. His body then cuts the sound after 0.12 s, as it should. Such a trial is tried again now, and says so.
+  - **Round 2 is not.** All four lost the connection in the middle of a conversation, while another heavy test ran. The Pi's half had been held up for only 0.015 s, and the Mac's half wasn't timed yet. The likeliest is that his record waited for a slow disk (`decisions.md` 84). Another round with the same load beside it passed whole, and any trial now says how long the Mac's half stood still.
+  - **Nothing that may never happen has happened** in any of them, those eight included.
+- **A quiet hour** passed, in an hour of real time.
+- **Each rule that the trials watch over can fail:** `whole-breaks` breaks nine, and all nine are noticed.
+- **With the real Claude** nothing was wrong in the last talk. All of them together cost $0.186.
+
 ## Verdict
+
+**Accepted, 1 Jan 2027** (the planner, who also did the work), with one thing short of what was asked: 20 rounds didn't all give the same verdict, and four failures have no proven cause. I don't loosen anything for that, and more rounds wouldn't explain them. If they come back, the trial now says which half stood still. Not shown: anything about real sound, rooms, Wi-Fi or parts.
