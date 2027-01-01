@@ -298,6 +298,7 @@ pixi run agent-delay FOLDER               # how long do people wait for him? "De
 - **It doesn't open his ears.** He listens only once he's called, as always.
 - **Not in quiet hours,** except in an answer. And once somebody has silenced him, no more on that trip.
 - **If Claude can't be reached or the money is spent,** he says nothing of it and goes on. The fixed lines are still said: when he's there, and why he gave up.
+- **Does he help somebody in trouble at night, whoever they sound like?** `python test/agent_at_night.py THERE --limit 2.00` has seven short talks with the real Claude, five times over, and shows them for a person to read. It says by itself if somebody was only told that it's quiet time, or if the adults weren't told.
 - **Is what he says any good?** `python test/agent_searches.py THERE --limit 0.30` tries it: ten searches of different kinds with the real Claude and a pretend body, in a quarter of an hour, for about 15 cents. It shows what he had been told beside what he said, for a person to read. None of it may say more than he was told.
 - **What the check stops isn't said,** nor is what comes after it. The log has the rule. The record doesn't have the words, because it has no place for a stopped sentence that's nobody's turn.
 
