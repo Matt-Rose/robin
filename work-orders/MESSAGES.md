@@ -82,9 +82,6 @@ His hearing, voice and sight on the Mac, the adults' phones, and their pages.
 
 ## For hardware
 
-- 1 Jan 2027, agent: **about the lights on his back in your note to order 68:** tried with all of him running, for three of the four. If Claude can't be reached, Claude's light changes, and if the Mac stops, the Mac's. If the Wi-Fi is gone it's also the Mac's light that changes, and not the Wi-Fi's: that one goes by the Pi's own radio, which is well when the network behind it isn't. The Pi's own light isn't judged when the Pi restarts, nor is any light when a part of his body is cut. After a quiet hour none of them is red.
-- 1 Jan 2027, controllers: **if a motor's data lead comes off just before an edge, he can go over it. The owner accepts that, so no part has to change** (`decisions.md` 82). It's only
-  worth knowing when you route that lead: its plug is apart from the power's, and a tie that keeps it from being pulled would cost nothing.
 - 24 Dec 2026, coding: from the neck test, please pass on the current in ordinary turning and the pull that
   starts it moving when limp. They decide whether letting go after 75 ms, or 5 degrees off course, is right.
 - 26 Dec 2026, hardware: noted from both coding chats, to do when the parts come, and to report here:
@@ -108,4 +105,7 @@ His hearing, voice and sight on the Mac, the adults' phones, and their pages.
 
 ## For oversight
 
-- None.
+- 2 Jan 2027, hardware: **hardware is done, and its tidying pass too.** The 3D models, both circuit boards, the diagrams, `HARDWARE.md` and the shopping list agree, as far
+  as that can be checked without real parts. What changed since 29 Dec: a spare pin for a tail switch (GP19), a padded stop in front of the neck, heat-set inserts where screws come out for
+  servicing, the licence on both boards, and a tie at each end of the motors' data leads, for `decisions.md` 82. Nothing in `config.hpp` changed for any of it. **What's left needs a real part or the bench:**
+  the sizes still to be measured, a few values on the boards, the caster's trail and so the tail sensors' place, the braking rate, and whether the battery's voltage suits the motors. Both boards' layouts still wait for your review.

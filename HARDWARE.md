@@ -85,6 +85,9 @@ copper in the maker's files was traced and compared with the circuit, pin by pin
     while he talks.
   - The bench uses Waveshare's RS485 board instead. It's the same for the code, but a motor test passed there has to be
     repeated once with this chip.
+  - **Tie each motor's data lead down at both ends,** to the frame tube beside its plug, with a little slack between the tie and the
+    plug. Then a tug never reaches the plug, which is apart from the power's. If one comes off just before an edge, nothing can brake that wheel (`decisions.md` 82).
+    Keep the ties out of the drop sensors' view and clear of the wheels. (designed)
 - **If a tail switch is ever needed,** because the stop for pushing isn't enough on a real floor, it goes on the sixth pin of the
   tail's plug, which is GP19. It would work as the bumper's do: normally closed to ground, with the Pico's own pull-up, and
   two switches in series if there are two. Nothing is bought. (designed)
@@ -402,7 +405,7 @@ For the test of all of him together. Each fault has a name that a test can ask f
 | `usb-lead-out` | The safety controller's USB lead, out for a second and back. It may come back under another name than `/dev/ttyACM0` | He finds it again, and doesn't drive on by himself |
 | `drop-sensors-gone` | All eight and the battery sensor: they share one bus. The two depth sensors have another, and go together too | He stops. One fault |
 | `drop-sensor-gone`, `depth-sensor-gone` | One of them | He stops, and says which |
-| `motor-gone` | One motor's data lead | He stops |
+| `motor-gone` | One motor's data lead | He stops, but that wheel may roll on for a moment: `decisions.md` 82 |
 | `motor-fuse` | The motors' supply. The relay closes and nothing comes | He doesn't start, and says so |
 | `microphone-ribbon` | The four microphones, though their board is still there and still sends sound: probably perfect silence (hardware's guess) | He's deaf, and has to know it. Real microphones are never perfectly silent, but the chip's cleaned sound might be: go by the less cleaned channel |
 | `speaker-lead` * | Only the sound. All his devices still look well | Nothing. A person notices |
