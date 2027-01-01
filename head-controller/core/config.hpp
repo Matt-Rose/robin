@@ -75,6 +75,7 @@ struct HeadCfg {
 
   // --- Eyebrows ---
   uint32_t brow_ms = 200;             // GUESS: how long one takes to get anywhere
+  uint32_t brow_hold = 300;           // GUESS: how much longer its pulses go on, in case it was slow
   int32_t brow_range = 30;            // GUESS, degrees either way
   int32_t brow_us = 10;               // GUESS, microseconds of pulse for each degree from the middle, 1500
 };

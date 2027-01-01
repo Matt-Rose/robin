@@ -66,7 +66,8 @@ struct Sim {
   std::deque<Due> bus;           // towards the board
   uint32_t bus_free_at = 0;
   int collisions = 0;            // the board spoke while something else was on the bus
-  uint16_t brow[2]{};
+  uint16_t brow[2]{};            // the pulses each gets now, 0 = none
+  double brow_at[2]{};           // where its servo is, as the width that would send it there. 0 = never sent
   bool dark = false;             // it had no power
 
   Sim() {
@@ -129,6 +130,7 @@ struct Sim {
     if (no_5v) {
       dark = true;
       memset(lights, 0, sizeof lights);
+      brow[0] = brow[1] = 0;
       for (Joint& j : joint) j.restart();  // limp
       bus.clear();
       to_board.waiting.clear();
@@ -154,8 +156,10 @@ struct Sim {
       into.supply_mv = static_cast<uint16_t>(supply);
       board.tick(t - booted, into, out);
       if (out.servos.n) say(Bytes(out.servos.bytes, out.servos.bytes + out.servos.n));
-      brow[0] = out.brow_us[0];
-      brow[1] = out.brow_us[1];
+      for (int i = 0; i < 2; i++) {
+        brow[i] = out.brow_us[i];
+        if (brow[i]) brow_at[i] = brow[i];  // without pulses it stays where it was left
+      }
       kept = out.kept;
       if (out.draw) { memcpy(lights, out.lights, sizeof lights); draws++; }
       to_pi.waiting.insert(to_pi.waiting.end(), out.pi, out.pi + out.pi_n);
@@ -202,6 +206,9 @@ int head_set(Sim* s, const char* n, double x) {
   if (!strcmp(n, "left_first")) { s->cfg.left_eye.first = static_cast<int>(x); return 1; }
   if (!strcmp(n, "right_clockwise")) { s->cfg.right_eye.clockwise = x != 0; return 1; }
   if (!strcmp(n, "left_clockwise")) { s->cfg.left_eye.clockwise = x != 0; return 1; }
+  // Somebody pushes an eyebrow there.
+  if (!strcmp(n, "brow_left")) { s->brow_at[0] = x; return 1; }
+  if (!strcmp(n, "brow_right")) { s->brow_at[1] = x; return 1; }
   double* k = s->knob(n);
   if (k) *k = x;
   if (!strcmp(n, "seed")) s->rng = static_cast<uint32_t>(x) * 2654435761u + 1;
@@ -211,8 +218,10 @@ double head_get(Sim* s, const char* n) {
   if (!strcmp(n, "t")) return s->t;
   if (!strcmp(n, "draws")) return s->draws;
   if (!strcmp(n, "collisions")) return s->collisions;
-  if (!strcmp(n, "brow_left")) return s->brow[0];
-  if (!strcmp(n, "brow_right")) return s->brow[1];
+  if (!strcmp(n, "brow_left")) return s->brow_at[0];
+  if (!strcmp(n, "brow_right")) return s->brow_at[1];
+  if (!strcmp(n, "brow_left_pulse")) return s->brow[0];
+  if (!strcmp(n, "brow_right_pulse")) return s->brow[1];
   std::string rest;
   if (Joint* j = s->servo(n, rest)) {
     if (rest == "degrees") return (j->pos - 2048) * kStep;
@@ -253,7 +262,7 @@ double face_cfg(const char* n) {
 double head_cfg(const char* n) {
   const head::HeadCfg c;
 #define Y(name) if (!strcmp(n, #name)) return c.name;
-  Y(top_speed) Y(gain) Y(rest_nod) Y(brow_ms) Y(brow_range) Y(hot) Y(cool) Y(twist_astray) Y(still_ms)
+  Y(top_speed) Y(gain) Y(rest_nod) Y(brow_ms) Y(brow_hold) Y(brow_range) Y(hot) Y(cool) Y(twist_astray) Y(still_ms)
 #undef Y
   return NAN;
 }

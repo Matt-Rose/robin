@@ -1,6 +1,6 @@
 # 95: Eyebrows that let go once they're still
 
-Status: queued
+Status: done
 Component: head controller (tier 1)
 Size: small
 Requires: none
@@ -45,3 +45,15 @@ stops their pulses once an eyebrow has been placed, also while he sleeps. The ne
 ## Notes
 
 ## Outcome
+
+Done 1 Jan 2027, by one agent on Opus 5.6.
+
+- **Each eyebrow's pulses stop 0.5 s after its move began:** `brow_ms` and the recommended 300 ms, `brow_hold` in `config.hpp`. They come back for
+  its next move only.
+- **Both are placed again when he's called,** one after the other, as recommended. The board sees that by his ears opening, so nothing
+  changed for the Pi or the Mac. He's asleep with his ears shut, and they stay open for the whole conversation, so it's once for each call.
+- **Both limits on current still hold:** both together only while the neck is still, and the neck waits for a pair.
+- **The emulated board sends 25 whole pulses for each move,** 20 ms apart, the first and last included, and none after that.
+- Five new breakages of the rules and two of the firmware, all caught. The simulated eyebrow stays where its last pulse sent it, and a hand can move it.
+
+Hardware's three questions above still need a real eyebrow. `decisions.md` 76 says what to change if one doesn't stay put.

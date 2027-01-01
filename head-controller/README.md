@@ -163,6 +163,11 @@ the Pi sets "hold the neck", each servo's limits are set and read back, and it t
 That takes about 2 seconds.
 The eyebrows can't say where they are, so each jumps to its first position, one after the other.
 
+**An eyebrow lets go once it's still.** Small servos often buzz while they hold, so its pulses stop 0.5 s after a move began: 0.2 s to get
+there and 0.3 s to spare (*guesses*). Its own friction keeps it there, and the next move starts from where it was left. If somebody
+moves one by hand nothing can feel it, so it stays wrong until its next move, or until he's called: when his ears open, both are placed
+again, one after the other.
+
 | When | What it does | How it ends |
 |---|---|---|
 | No good command for 500 ms | Eases to a stop and **holds**. Own face, unless it's showing an update | Commands return |
@@ -276,7 +281,7 @@ The answers are in order 17's Notes and `HARDWARE.md`, and built into the design
 
 `pixi run head-firmware` builds `firmware/build/head.uf2`. `pixi run emulate-head` runs the same `head.cpp` and `core/`
 in an emulator, with a Pi, three servos, a Mac and the lights around it, and takes about 10 seconds. With `--sabotage`
-it breaks the wiring in 18 ways, and each must be caught.
+it breaks the wiring in 20 ways, and each must be caught.
 
 **To put new firmware in,** plug the board's own USB socket into a Mac, then either:
 
@@ -291,6 +296,7 @@ how many bytes it has lost, and its slowest loop.
 - Anything special to the RP2350, its own pins and clocks included.
 - The electrical side: the one-wire bus letting go in time, the level shifter, noise.
 - That the lights and eyebrows like the signals they get. The emulator only measures them.
+- Whether an eyebrow stays where it was left while the head nods and turns, and whether it twitches as its pulses start or stop.
 - Interrupts under real load. The chip gathers a few bytes before each one, and the emulator doesn't.
 - `HEAD_SUPPLY_WIRED` in `head.cpp` is 0 until the resistors on GP26 are fitted, so the status says 0 V.
 

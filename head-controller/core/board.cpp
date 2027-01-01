@@ -50,7 +50,9 @@ void Board::tick(uint32_t now, const BoardIn& in, BoardOut& out) {
 
   for (size_t i = 0; i < in.pi_n; i++) {
     if (!reader_.push(in.pi[i], cmd_)) continue;
-    const bool was_away = !pi_heard();
+    const bool was_away = !pi_heard(), called = cmd_.signs & kEars && !ears_;
+    ears_ = cmd_.signs & kEars;
+    if (called) brows_.place_again();
     heard_ = true;
     heard_at_ = now;
     const bool wanted = cmd_.show == Show::Updating;

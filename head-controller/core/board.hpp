@@ -48,6 +48,7 @@ class Board {
   Status status_;
   uint32_t now_ = 0, heard_at_ = 0, drew_at_ = 0, said_at_ = 0;
   bool started_ = false, heard_ = false;
+  bool ears_ = false;  // the last command's. They open when he's called
   bool updating_;       // the Pi's latest wish, which outlasts the Pi
   uint32_t updating_ms_;
 };

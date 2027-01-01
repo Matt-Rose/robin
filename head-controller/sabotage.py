@@ -470,13 +470,13 @@ SABOTAGE: list[Rule] = [
     (
         "brow: both move with the neck",
         BROWS,
-        "neck || !pulse_us[0] || !pulse_us[1]",
-        "!pulse_us[0] || !pulse_us[1]",
+        "neck || !sent_[0] || !sent_[1]",
+        "!sent_[0] || !sent_[1]",
     ),
     (
         "brow: both jump at the start",
         BROWS,
-        "neck || !pulse_us[0] || !pulse_us[1]",
+        "neck || !sent_[0] || !sent_[1]",
         "neck",
     ),
     (
@@ -485,7 +485,32 @@ SABOTAGE: list[Rule] = [
         "(!wants[turn_] || now - turn_since_ >= cfg_.brow_ms)",
         "!wants[turn_]",
     ),
-    ("brow: never together", BROWS, "neck || !pulse_us[0] || !pulse_us[1]", "true"),
+    ("brow: never together", BROWS, "neck || !sent_[0] || !sent_[1]", "true"),
+    ("brow: never lets go", BROWS, "pulse_us[i] = 0;", ";"),
+    (
+        "brow: lets go before it arrives",
+        BROWS,
+        "cfg_.brow_ms + cfg_.brow_hold",
+        "cfg_.brow_ms / 2",
+    ),
+    (
+        "brow: sent again as soon as it lets go",
+        BROWS,
+        "to[i] != sent_[i]",
+        "to[i] != pulse_us[i]",
+    ),
+    (
+        "brow: not placed again when he's called",
+        HEAD,
+        "if (called) brows_.place_again();",
+        "",
+    ),
+    (
+        "brow: placed again all the time",
+        HEAD,
+        "cmd_.signs & kEars && !ears_",
+        "cmd_.signs & kEars",
+    ),
     ("brow: any angle", BROWS, "if (d > cfg_.brow_range) d = cfg_.brow_range;", ""),
     ("linkage: roll ignored for nod", LINKAGE, "std::sin(n) * std::sin(r);", "0;"),
     (

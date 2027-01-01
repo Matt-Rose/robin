@@ -130,15 +130,23 @@ def check_pins(seen: Seen) -> None:
         assert end[2] > end[0], "and both ends of his mouth are blue"
     own = pictures(seen, 0, 250)
     assert own and own[-1] != shown[-1], "a face of its own until the Pi speaks"
+    assert abs(statuses(seen, 1000, 2000)[-1].supply_mv - 5000) < 30
+
+
+def check_eyebrows(seen: Seen) -> None:
+    """Each is placed when the Pi first speaks, and moved once when it's BUSY."""
     for side, us in enumerate((1600, 1450)):
         pulses = seen["brows"][side]
-        assert not [p for p in pulses if p["ms"] < 280], "limp until the Pi speaks"
-        steady = [p for p in pulses if BUSY + 700 < p["ms"] < HANG]
-        assert len(steady) >= 20
-        assert all(abs(p["us"] - us) < 2 for p in steady), steady[:2]
-        gaps = [b["ms"] - a["ms"] for a, b in zip(steady, steady[1:], strict=False)]
-        assert all(abs(g - 20) < 0.1 for g in gaps), "50 a second"
-    assert abs(statuses(seen, 1000, 2000)[-1].supply_mv - 5000) < 30
+        placed = [p for p in pulses if p["ms"] < BUSY]
+        moved = [p for p in pulses if p["ms"] >= BUSY]
+        for some, began, width in ((placed, 300, 1500), (moved, BUSY, us)):
+            # The other may go first, for 0.2 s. Then 0.5 s of pulses, 50 a second.
+            assert began <= some[0]["ms"] < began + 300, "limp until it's asked"
+            assert 24 <= len(some) <= 26, "and limp again once it's there"
+            wrong = [p for p in some if abs(p["us"] - width) >= 2]
+            assert not wrong, f"every pulse is whole, the first and last too: {wrong}"
+            gaps = [b["ms"] - a["ms"] for a, b in zip(some, some[1:], strict=False)]
+            assert all(abs(g - 20) < 0.1 for g in gaps), "50 a second"
 
 
 def check_hang(seen: Seen) -> None:
@@ -161,7 +169,8 @@ def check_update(seen: Seen) -> None:
 CHECKS: dict[str, Callable[[Seen], None]] = {
     "both serial ports at once, and nothing is lost": check_ports,
     "three servos on one wire, never talked over": check_servos,
-    "lights, eyebrows and supply on the right pins": check_pins,
+    "lights and supply on the right pins": check_pins,
+    "eyebrows: whole pulses, and none once they're still": check_eyebrows,
     "a hung program is restarted, and the head stays up": check_hang,
     "update mode, over USB": check_update,
 }
@@ -187,6 +196,20 @@ SABOTAGE = [
     ),
     ("half_the_lights", "nullptr, head::kLights, false", "nullptr, 12, false"),
     ("brow_rate", "20'000 - 1", "10'000 - 1"),
+    (
+        "brows_never_let_go",
+        "    pwm_set_gpio_level(kBrowLeft, out.brow_us[0]);",
+        "    if (out.brow_us[0]) pwm_set_gpio_level(kBrowLeft, out.brow_us[0]);",
+    ),
+    (
+        "brow_starts_in_mid_pulse",
+        "    pwm_set_gpio_level(kBrowLeft, out.brow_us[0]);",
+        "    static uint16_t was = 0;\n"
+        "    if (out.brow_us[0]) pwm_set_gpio_level(kBrowLeft, out.brow_us[0]);\n"
+        "    gpio_set_outover(kBrowLeft, out.brow_us[0] ? 0u : 2u);\n"
+        "    if (out.brow_us[0] && !was) pwm_set_counter(1, 800);\n"
+        "    was = out.brow_us[0];",
+    ),
     ("no_watchdog", "  watchdog_enable(kWatchdogMs, true);", ""),
     ("forgets_the_update", "watchdog_hw->scratch[0] = out.kept.updating", "(void)0"),
     ("slow_loop", "    watchdog_update();", "    watchdog_update(); busy_wait_ms(95);"),

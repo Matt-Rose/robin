@@ -1057,3 +1057,16 @@ The owner, 1 Jan 2027, when asked what a voice alone may unlock: "Yes that makes
 - **Somebody in trouble is never asked who they are.** That holds as before, at any hour.
 - Rejected: a stricter bar for the voice in place of a face. He could be very sure and wrong, with voices in one family. Rejected: a passkey for it, because he talks with people who have no phone in their hand.
 - **Accepted:** until order 57 is in, he may seem to have forgotten what somebody told him in confidence. He may say that he isn't sure enough who he's talking to.
+
+## 76. His eyebrows let go once they're still
+
+The owner's wish, 31 Dec 2026, so that he's quiet when he isn't moving (order 95). Small servos often buzz while they hold.
+
+An eyebrow's pulses stop 0.5 s after its move began, and its own friction keeps it where it is. The program remembers where it sent it, so
+the next move isn't a jump from an unknown place, and the limits on current are as they were.
+
+- **Accepted:** an eyebrow that somebody has moved by hand stays wrong until its next move, because nothing can feel it. Both are placed again
+  each time he's called, which the board sees by his ears opening. So the Pi and the Mac didn't have to change.
+- **Rejected:** placing them again every few minutes. He would make a noise in a quiet room, which is what this is meant to end.
+- **Not known until there's a real one:** whether it stays put while he nods and turns quickly, and whether it twitches as the pulses start or stop. If
+  it doesn't stay, a longer `brow_hold` in `config.hpp` won't help: it would have to hold while the neck moves.

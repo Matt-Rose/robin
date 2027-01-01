@@ -9,7 +9,7 @@ from math import cos, pi as PI, sin
 import pytest
 from head_sim import LIB, Pi, cfg
 
-from robin.head_link import Cause, Command, Joint, State
+from robin.head_link import Cause, Command, Joint, Sign, State
 
 NAMES = ("nod", "roll", "turn")
 LEVEL = Command(hold=True, angle=(0, 0, 0), speed=(60, 60, 60))
@@ -552,17 +552,24 @@ def test_rest_is_finished_even_if_the_pi_goes_quiet() -> None:
 
 
 def brows(neck: Neck) -> tuple[int, int]:
+    """Where they are, as the width of the pulse that would send each there."""
     return int(neck.head.get("brow_left")), int(neck.head.get("brow_right"))
+
+
+def pulses(neck: Neck) -> tuple[int, int]:
+    """What each is being sent now. 0 is no pulses, which leaves it limp."""
+    get = neck.head.get
+    return int(get("brow_left_pulse")), int(get("brow_right_pulse"))
 
 
 def moves(neck: Neck, c: Command, ms: int) -> list[list[int]]:
     """When each eyebrow was given somewhere new to go, ms."""
     when: list[list[int]] = [[], []]
-    was = brows(neck)
+    was = pulses(neck)
     for i, _ in enumerate(neck.watch(c, ms)):
-        now = brows(neck)
+        now = pulses(neck)
         for side in range(2):
-            if now[side] != was[side]:
+            if now[side] and now[side] != was[side]:
                 when[side].append(i * 10)
         was = now
     return when
@@ -572,7 +579,7 @@ def test_eyebrows_are_limp_until_asked_and_then_go_one_at_a_time() -> None:
     neck = Neck()
     neck.sending = False
     neck.show(Command(), 1000)
-    assert brows(neck) == (0, 0)
+    assert pulses(neck) == (0, 0)
     neck.sending = True
     left, right = moves(neck, Command(brow=(10, -5)), 1000)
     assert len(left) == len(right) == 1
@@ -617,6 +624,43 @@ def test_one_busy_eyebrow_doesnt_keep_the_other_or_the_neck_waiting() -> None:
     assert all(len(side) > 15 for side in when)
     assert min(abs(a - b) for a in when[0] for b in when[1]) >= cfg("brow_ms") - 40
     assert abs(neck.servo("turn")) > 5
+
+
+def test_once_still_they_let_go_and_stay_where_they_are() -> None:
+    neck = held()
+    c = replace(UP, brow=(20, -10))
+    on = [pulses(neck) for _ in neck.watch(c, 2000)]
+    for side, us in enumerate((1700, 1400)):
+        sent = [now[side] for now in on]
+        arrived = cfg("brow_ms")
+        assert sent[: arrived // 10 + 10] == [us] * (arrived // 10 + 10)
+        most = arrived + cfg("brow_hold") + 20
+        assert not any(sent[most // 10 :]), "and it never starts again by itself"
+    assert all(now == (0, 0) for now in (pulses(neck) for _ in neck.watch(c, 5000)))
+    assert brows(neck) == (1700, 1400)
+
+
+def test_one_that_let_go_moves_again_when_asked_and_the_other_doesnt() -> None:
+    neck = held()
+    neck.show(replace(UP, brow=(20, 20)), 2000)
+    left, right = moves(neck, replace(UP, brow=(-20, 20)), 1000)
+    assert len(left) == 1 and right == []
+    assert brows(neck) == (1300, 1700)
+
+
+def test_one_moved_by_hand_is_put_right_when_hes_called() -> None:
+    neck = held()
+    c = replace(UP, brow=(10, 10))
+    neck.show(c, 2000)
+    neck.head.set("brow_left", 1800)
+    neck.show(c, 2000)
+    assert brows(neck) == (1800, 1600), "nothing can feel it"
+    called = replace(c, signs=Sign.EARS)
+    left, right = moves(neck, called, 1000)
+    assert len(left) == len(right) == 1
+    assert abs(left[0] - right[0]) >= cfg("brow_ms"), "one may have far to go"
+    assert brows(neck) == (1600, 1600)
+    assert moves(neck, called, 2000) == [[], []], "once for each call"
 
 
 def test_eyebrows_keep_to_their_range() -> None:
