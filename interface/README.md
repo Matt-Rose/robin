@@ -209,10 +209,10 @@ pixi run interface-faces --remove marigold
 pixi run interface-faces                            # who is known
 ```
 
-**Ask the person before you add them,** a child too, and tell them what it's for. They can say no. With a child, do it again each year.
+**Ask the person before you add them,** a child too, and tell them what it's for, and that a sealed copy of the numbers leaves this Mac each night. They can say no. With a child, do it again each year.
 
 - **How:** YuNet finds a face and its eyes, nose and mouth. It's turned and scaled until they're in the usual places, and AuraFace makes 512 numbers of it. Those are compared with the average of each person's photos. It has to be enough like one of them and clearly less like the rest, or he doesn't know.
-- **What's kept:** only the numbers, in `faces/known` beside his record, for the owner's account only. The photos stay where they were. Removing somebody deletes the numbers, but a backup such as Time Machine may still have them.
+- **What's kept:** only the numbers, in `faces/known` beside his record, for the owner's account only. The photos stay where they were. The numbers go into his sealed copies as well, never the photos. Removing somebody deletes the numbers here, and that night from the copies, but a backup such as Time Machine may still have them.
 - **His own program can only read them.** Adding and removing is a command for an adult. Nothing here can send a picture or a number anywhere, and a test reads each file for a way out.
 - **Nothing is said about somebody who isn't known,** and nothing is kept.
 
@@ -415,7 +415,7 @@ He can learn an adult's voice and say how likely it is that somebody who speaks 
 
 - **Only the sentence that he was waiting for is learnt from,** so a child who talks in between isn't taken for the adult, and his mind hears that as always. **A sentence is only kept from his mind if it's word for word what he was waiting for,** or the beginning of it. If anything is different, or more was said, it goes there, marked `repeats`: "help me" at the end of it mustn't be missed.
 - **All eight have to sound like one person.** If one doesn't, it's to be read again. Each has to be like at least half of the others. In recordings, an adult's own sentence passed 98 times in 100, and 93 in noise. If one sentence of six was another adult's, that one passed 1 or 2 times in 100. By likeness to the average of the others, as it was at first, that was half of them. **If somebody else reads all eight, he takes them for the adult.** The page says so.
-- **What's kept is 256 numbers for each sentence,** beside his record, for the Mac's owner only, and never the sound. A lesson that isn't finished within 10 minutes leaves nothing. An adult can have theirs forgotten at any time, whether or not he's running, and it goes from the folder of every model that he ever learnt them with. The numbers are also in his own sealed copies, which leave the Mac each night (order 97). Those go by the next night once a voice is forgotten. A backup of the whole Mac has the file too, and nothing here can change that.
+- **What's kept is 256 numbers for each sentence,** beside his record, for the Mac's owner only, and never the sound. A lesson that isn't finished within 10 minutes leaves nothing. An adult can have theirs forgotten at any time, whether or not he's running, and it goes from the folder of every model that he ever learnt them with. **The numbers go into his sealed copies too** (order 97), and the page says so before anybody begins. What's forgotten goes from them at once, or that night if they can't be reached. A backup of the whole Mac keeps it.
 
 **`sure` is how likely he is to be right, with everybody in mind whom he never learnt.** The error that matters is a child who's taken for an adult. So it isn't how much more it's like one adult than another, but how often a voice that's as much like theirs is really somebody else's. It assumes that an adult whom he has learnt says a quarter of all that he hears (*guess*).
 

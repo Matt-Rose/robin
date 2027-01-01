@@ -69,4 +69,4 @@ def add_voices(app: FastAPI, web: Web) -> None:
         await his(stop=me)
         if web.record is not None:
             await asyncio.to_thread(forget, web.record, me)
-        return go("/voice")
+        return await web.forgotten(request, me, "/voice")

@@ -5,12 +5,13 @@
     pixi run interface-faces --remove marigold
 
 **Ask the person first,** and tell them what it's for, a child too. They can say no.
+Tell them as well that a sealed copy of the numbers leaves this Mac each night, if you
+keep copies of what he remembers.
 
 The last 30 that are good enough are used, going by the files' names. They stay where
 they are, and nothing is copied: only 512 numbers are kept for
 each, for their owner's account only. A picture can't be made from them that anybody
-would call a photo, but they do say who somebody is. They leave this Mac only inside his
-sealed copies, if those are turned on: tell them that too.
+would call a photo, but they do say who somebody is, so they only leave this Mac sealed.
 Adding somebody again replaces what was there. With children, do it once a year.
 """
 

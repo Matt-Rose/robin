@@ -71,6 +71,7 @@ def test_forgetting_deletes_the_files_too(
     for n in (FERN, 17):
         kept.keep(n, voice_of(1)[None], np.eye(512, dtype=np.float32)[:1])
     went(me.post(f"/visitors/{FERN}/forget"), "/visitors")
+    assert world.house.desk.unlearnt == ["marigold"]  # by whom: from his copies too
     assert world.house.desk.learnt.keys() == {17}
     left = [x for x in (tmp_path / FOLDER).rglob("*") if x.is_file()]
     assert {x.stem for x in left} == {"17"} and len(left) == 2

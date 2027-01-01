@@ -1151,6 +1151,24 @@ SABOTAGE: list[Rule] = [
         "pass",
     ),
     (
+        "voice page: a forgotten voice stays in his copies",
+        VOICE_PAGE,
+        'return await web.forgotten(request, me, "/voice")',
+        'return go("/voice")',
+    ),
+    (
+        "visitors page: a forgotten face stays in his copies",
+        VISITS,
+        'return await web.forgotten(request, by, "/visitors")',
+        'return go("/visitors")',
+    ),
+    (
+        "pages: nobody is told that his copies still have it",
+        WEB,
+        'said = f"His copies still have it, until tonight. {e}"',
+        'said = ""',
+    ),
+    (
         "forgetting: an older model's numbers stay",
         UNLEARN,
         "unlink(missing_ok=True)",

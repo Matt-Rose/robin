@@ -44,4 +44,4 @@ def add_visitors(app: FastAPI, web: Web) -> None:
         # If that fails, his program does it when it next gets the list.
         if web.record is not None:
             await asyncio.to_thread(Kept(web.record).forget, number)
-        return go("/visitors")
+        return await web.forgotten(request, by, "/visitors")

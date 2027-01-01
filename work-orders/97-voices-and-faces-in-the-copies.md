@@ -40,6 +40,7 @@ If the Mac is lost, he comes back knowing by ear and by sight everybody whom he 
 
 - 1 Jan 2027: the record is version 23. `Desk.forgotten(by)` is new, for the pages to call when they've deleted a voice or face. Until the interface does, those go from the copies the next night.
 - The interface's part, for the Senses chat: call it, and tell people before they're learnt that a sealed copy leaves the Mac.
+- 1 Jan 2027, the interface's part is done. After a voice, or a visitor, has been forgotten, the page calls `forgotten` and shows what it says. If it can't, the page says that the copies still have it until tonight. The voice page, the visitors page and `interface-faces` say beforehand that a sealed copy leaves the Mac, if the household keeps any. What a visitor is told before their yes is in orders 98 and 101. **Accepted:** `interface-faces --remove` doesn't call it. If the same person is added again that day, their older numbers stay in the copies until those go by age, at most five weeks.
 
 ## Outcome
 

@@ -104,6 +104,8 @@ class PretendDesk:
         self.sent: list[tuple[str, str]] = []  # who sent him where
         self.driven: list[tuple[str, Order]] = []
         self.learnt: dict[int, Listed] = {}  # visitors
+        self.copies = ""  # what forgotten() says of them
+        self.unlearnt: list[str] = []  # who had a voice or a face forgotten
 
     def _ask(self) -> None:
         if self.broken is not None:
@@ -139,7 +141,8 @@ class PretendDesk:
 
     def forgotten(self, by: str) -> str:
         self._ask()
-        return ""
+        self.unlearnt.append(by)
+        return self.copies
 
     # ---- conversations ----
 

@@ -14,7 +14,7 @@ from fastapi import Request, Response
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from jinja2 import Environment, FileSystemLoader, StrictUndefined
 
-from robin.between import Desk, Kind, Standing, Visitors
+from robin.between import Cant, Desk, Kind, Standing, Visitors
 from robin.interface.pages.accounts import Accounts, Refused, Session
 from robin.interface.pages.passkeys import No, Site
 from robin.shared.log import Log
@@ -82,6 +82,16 @@ class Web:
             **what,
         )
         return HTMLResponse(page, status)
+
+    async def forgotten(self, request: Request, by: str, back: str) -> Response:
+        """A voice or a face is gone from here. Now from his copies."""
+        try:
+            said = await self.desk(lambda d: d.forgotten(by))
+        except Cant as e:
+            said = f"His copies still have it, until tonight. {e}"
+        if not said:
+            return go(back)
+        return self.show(request, "forgotten", said=said, back=back)
 
     def problem(self, request: Request, status: int, text: str) -> Response:
         if request.url.path.endswith(("/ask", "/answer")):

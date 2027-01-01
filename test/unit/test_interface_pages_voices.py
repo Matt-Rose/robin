@@ -115,6 +115,26 @@ def test_theirs_is_forgotten_even_if_he_isnt_running(
     assert learnt(home.folder, "bertram")
 
 
+def test_his_copies_forget_it_too_and_the_page_says_what_they_say(
+    home: Home, me: TestClient
+) -> None:
+    desk = home.world.house.desk
+    desk.copies = "iCloud may keep a deleted file for up to 30 days."
+    home.knows("marigold")
+    page = text(me.post("/voice/forget"))
+    assert desk.copies in page and desk.unlearnt == ["marigold"]
+    desk.broken = "Another program is writing."
+    home.knows("marigold")
+    page = text(me.post("/voice/forget"))
+    assert "until tonight" in page and desk.broken in page
+    assert learnt(home.folder, "marigold") is None
+
+
+def test_whoever_is_about_to_teach_him_is_told_of_the_copies(me: TestClient) -> None:
+    for page in ("/voice", "/visitors"):
+        assert "sealed copy of them leaves this Mac each night" in text(me.get(page))
+
+
 def test_if_he_doesnt_answer_it_doesnt_look_as_if_hes_learning(
     home: Home, me: TestClient
 ) -> None:
