@@ -116,11 +116,21 @@ class Driving(Whole):
         self._sent = 0
         self._of_a_trip = tomllib.loads((ROOT / "agent/prompts/says.toml").read_text())
         self.went: list[Going] = []
+        self._sent_at = 0.0
 
     def _has_legs(self, crashed: Callable[[BaseException], None]) -> HisLegs:
         self.legs = his_legs(self.folder, crashed)
-        self.legs.tells(self.went.append)
+        self.legs.tells(self._ended)
         return self.legs
+
+    def _ended(self, how: Going) -> None:
+        """If he gave up, it says what the controller gave as the reason, in a trial
+        that passes too: one in hundreds may be something that nobody has seen."""
+        self.went.append(how)
+        if how.why is not None and (told := self.legs.told) is not None:
+            after = time.monotonic() - self._sent_at
+            because = ", ".join(told.because) or "nothing"
+            print(f"{how.why.name} {after:.1f} s after he was sent, because: {because}")
 
     async def _next(self) -> Connected:
         body = await super()._next()
@@ -164,6 +174,7 @@ class Driving(Whole):
         # He may say how it went once for each trip.
         self.judge.may_say = dict.fromkeys(self._of_a_trip.values(), self._sent)
         before = len(self.went)
+        self._sent_at = time.monotonic()
         await self.says("go there")
         sent = lambda: self.legs.going or len(self.went) > before  # noqa: E731
         if not goes:
