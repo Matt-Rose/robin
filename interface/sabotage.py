@@ -1379,6 +1379,36 @@ SABOTAGE: list[Rule] = [
         "        except BaseException:\n            pass\n",
     ),
     (
+        "visitors: somebody else may teach him their voice",
+        SENSES,
+        "if yes is not None and not sounds_like(yes, each):",
+        "if False:",
+    ),
+    (
+        "visitors: he begins though that voice is gone",
+        SENSES,
+        "            if yes is None:\n                return False\n",
+        "",
+    ),
+    (
+        "visitors: one of the household is learnt as a visitor",
+        SENSES,
+        "return others * 2 < len(each)",
+        "return True",
+    ),
+    (
+        "visitors: whom he knows he can't be taught again",
+        SENSES,
+        "if name != own}",
+        "}",
+    ),
+    (
+        "repeating: nobody asks whether it's the right person",
+        REPEATING,
+        "if several or (not odd and not self._theirs(got)):",
+        "if several:",
+    ),
+    (
         "repeating: a stop that comes late isn't heard",
         REPEATING,
         "self.over, self.voice, self.face = How.STOPPED, None, None",

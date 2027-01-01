@@ -438,7 +438,9 @@ class How(StrEnum):
     DONE = "done"
     STOPPED = "stopped"  # by `learn_no_more`, or they left, or said no more
     COULDNT = "couldnt"  # he heard or saw too little, or it can't be kept on the Mac
-    MIXED = "mixed"  # it didn't sound like one person all through
+    # It didn't sound like one person all through, or not like whoever said yes, or like
+    # somebody else whom he has learnt.
+    MIXED = "mixed"
 
 
 @dataclass(frozen=True)
@@ -456,9 +458,13 @@ class Learning(Protocol):
     anything else as always. Each of his sentences is broken off at once if the mind
     says anything."""
 
-    def learn(self, number: int) -> bool:
+    def learn(self, number: int, voice: int | None = None) -> bool:
         """Of whoever he's talking with. False: he can't just now. Nobody is there, or
-        another lesson is going on, or that number isn't one that he was given."""
+        another lesson is going on, or that number isn't one that he was given.
+
+        `voice`: the number of whoever said yes, from Said. If somebody else says the
+        sentences, it ends as MIXED. False, if he has no such voice today. Without it he
+        can't tell, unless they're like somebody of the household."""
         ...
 
     def learn_no_more(self) -> None:

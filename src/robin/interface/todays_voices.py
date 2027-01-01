@@ -82,6 +82,13 @@ class Today:
         self._each.append(one)
         return TodaysVoice(one.number, JOINED)
 
+    def like(self, number: int) -> Numbers | None:
+        """How that one sounds, as far as he has heard. None: there's no such voice, or
+        too many have come since."""
+        self.tidy()
+        each = (x.total for x in self._each if x.number == number)
+        return next((x / np.linalg.norm(x) for x in each), None)
+
     def _begin(self, voice: Numbers) -> TodaysVoice:
         self._last += 1
         self._each = [*self._each, _One(self._last, voice)][-MOST:]

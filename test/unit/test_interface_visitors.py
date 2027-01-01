@@ -7,6 +7,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+from clockwork import START
 from interface_ears import voice_of
 from interface_senses import Trial, trial
 from test_interface_senses import JOINTS, SIZE, films
@@ -31,8 +32,15 @@ from robin.interface.learnt import Numbers, Several
 from robin.interface.lessons import Lessons, Now
 from robin.interface.repeating import LINES, OPEN, THANKS
 from robin.interface.say import Unsigned
+from robin.interface.todays_voices import Today
 from robin.interface.visitors import FOLDER, Kept
-from robin.interface.whose_voice import MODEL, Shelf, learnt as voice_file
+from robin.interface.whose_voice import (
+    MODEL,
+    Shelf,
+    file as voice_file_of,
+    learnt as voice_file,
+    place as voice_folder,
+)
 
 FERN = Visitor(8_123_456_789_012_345_678, "Fern", Standing.TODAY)
 BIRCH = Visitor(17, "Birch", Standing.YES, child=False)
@@ -163,6 +171,7 @@ def visited(
     f: Callable[[Trial, Kept], Awaitable[None]],
     give: bool = True,
     asks: bool = True,  # does the mind ask him to stay awake?
+    adults: dict[str, str] | None = None,  # whose voices he has learnt
 ) -> None:
     kept = Kept(folder)
 
@@ -173,9 +182,10 @@ def visited(
         await t.woken()
         await f(t, kept)
 
-    known = Shelf(folder, {}, lambda: kept.voices)
+    known = Shelf(folder, adults or {}, lambda: kept.voices)
     faces = Several(lambda: kept.faces)
-    trial(folder, begin, known=known, faces=faces, visitors=kept)
+    today = Today(lambda: START.date())
+    trial(folder, begin, known=known, faces=faces, visitors=kept, today=today)
 
 
 def test_he_learns_a_visitor_and_then_knows_their_voice(tmp_path: Path) -> None:
@@ -192,6 +202,57 @@ def test_he_learns_a_visitor_and_then_knows_their_voice(tmp_path: Path) -> None:
         await t.until(lambda: t.talker.got(Said))
         who = t.talker.got(Said)[0].who
         assert who.label == "Fern" and not who.both
+
+    visited(tmp_path, f)
+
+
+async def says_yes(t: Trial, voice: Numbers) -> int:
+    """The number of whoever did."""
+    t.talker.answer = lambda _: []
+    t.ears.ends.add("please")
+    t.ears.voice = lambda _: voice
+    t.body.hear("yes please do that because I come here every week please")
+    await t.until(lambda: t.talker.got(Said))
+    which = t.talker.got(Said)[-1].voice
+    assert which is not None
+    return which.number
+
+
+@pytest.mark.parametrize(
+    "says, how", [(voice_of(1, 0.9), How.DONE), (voice_of(2), How.MIXED)]
+)
+def test_only_whoever_said_yes_can_teach_him_their_voice(
+    tmp_path: Path, says: Numbers, how: How
+) -> None:
+    """A keen grandchild beside her would do, and he'd call the child by her name."""
+
+    async def f(t: Trial, kept: Kept) -> None:
+        yes = await says_yes(t, voice_of(1))
+        assert not t.senses.learn(FERN.number, yes + 1)  # nobody has that one
+        assert t.senses.learn(FERN.number, yes)
+        assert await Pupil(t, lambda _: says).until_over() is how
+        assert bool(files(tmp_path)) == (how is How.DONE)
+
+    visited(tmp_path, f)
+
+
+def test_nobody_of_the_household_is_learnt_as_a_visitor(tmp_path: Path) -> None:
+    voice_folder(tmp_path).mkdir(parents=True)
+    np.save(voice_file_of(tmp_path, "marigold"), voice_of(2)[None])
+
+    async def f(t: Trial, kept: Kept) -> None:
+        assert t.senses.learn(FERN.number)
+        assert await Pupil(t, lambda _: voice_of(2, 0.9)).until_over() is How.MIXED
+        assert files(tmp_path) == []
+
+    visited(tmp_path, f, adults={"marigold": "Marigold"})
+
+
+def test_a_visitor_whom_he_knows_can_be_taught_again(tmp_path: Path) -> None:
+    async def f(t: Trial, kept: Kept) -> None:
+        kept.keep(FERN.number, VOICE, None)
+        assert t.senses.learn(FERN.number)
+        assert await Pupil(t, lambda _: voice_of(1)).until_over() is How.DONE
 
     visited(tmp_path, f)
 

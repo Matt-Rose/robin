@@ -78,10 +78,10 @@ from robin.interface.eyes import Eyes
 from robin.interface.glance import Glance
 from robin.interface.hearing import Utterance
 from robin.interface.kept import open_kept
-from robin.interface.learnt import Likened
+from robin.interface.learnt import Likened, Numbers
 from robin.interface.legs import STEP, HisLegs
 from robin.interface.lens import Lens
-from robin.interface.lessons import Lessons, Read
+from robin.interface.lessons import Lessons, Read, sounds_like
 from robin.interface.lines import Made
 from robin.interface.link import EVERY, Link
 from robin.interface.reins import Reins
@@ -91,7 +91,7 @@ from robin.interface.todays_voices import Today
 from robin.interface.together import Likes, Who, judge
 from robin.interface.turns import Turns
 from robin.interface.visitors import Kept
-from robin.interface.whose_voice import Shelf
+from robin.interface.whose_voice import ENOUGH, Shelf, Voice
 
 STAY, STAYS = 10.0, 30.0  # s between two, and what each one buys: the most that it can
 HEALTHY = 540.0  # s between two of Claude's health. A body believes one for 15 minutes
@@ -282,14 +282,34 @@ class HisSenses(Senses, Learning):
             self._stay()
         self._flush()
 
-    def learn(self, number: int) -> bool:
+    def learn(self, number: int, voice: int | None = None) -> bool:
         busy = self._lesson is not None or (self._lessons and self._lessons.on)
         known = self._visitors is not None and self._visitors.given(number)
         if busy or not known or self._here is None:
             return False
+        yes = None
+        if voice is not None:
+            yes = self._today.like(voice) if self._today else None
+            if yes is None:
+                return False
         sees = self._parts.sight is not None and self._company is not None
-        self._lesson = number, Repeating(self._parts.clock, sees)
+        theirs = partial(self._theirs, number, yes)
+        self._lesson = number, Repeating(self._parts.clock, sees, theirs=theirs)
         return True
+
+    def _theirs(self, number: int, yes: Numbers | None, each: Numbers) -> bool:
+        """Does a visitor's lesson sound like whoever said yes, and mostly like nobody
+        else whom he has learnt? They themselves may be taught once more."""
+        if yes is not None and not sounds_like(yes, each):
+            return False
+        if self._known is None or self._visitors is None:
+            return True
+        own, others = self._visitors.name(number), 0
+        for x in each:
+            likes = self._known.likes([Voice(x, ENOUGH)]) or {}
+            rest = {name: much for name, much in likes.items() if name != own}
+            others += judge(rest, None, self._young()).person is not None
+        return others * 2 < len(each)
 
     def learn_no_more(self) -> None:
         if self._lesson:

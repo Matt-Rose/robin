@@ -13,7 +13,9 @@ the only way round the check on what Claude writes, so nothing is ever put into 
 name, and no words of anybody's.
 
 **Only what matches the sentence is learnt from,** as in lessons.py, and all eight have
-to sound like one person. So whoever answers in between is noticed. Nothing is kept
+to sound like one person. So whoever answers in between is noticed. And it has to be the
+right person: `theirs` says so, of all eight together. Otherwise a keen grandchild could
+say them for whoever said yes, and he'd know the child by that name. Nothing is kept
 before the end, and nothing at all if it's stopped. senses.py runs it.
 """
 
@@ -61,8 +63,10 @@ class Repeating:
         clock: Callable[[], float],
         faces: bool,  # is there anything to know a face with?
         lines: Sequence[str] = LINES,
+        theirs: Callable[[Numbers], bool] = lambda _: True,
     ) -> None:
         self._clock, self._faces, self._lines = clock, faces, lines
+        self._theirs = theirs
         self._until = clock() + LASTS
         self._got: dict[int, Numbers] = {}
         self._looks: list[Look] = []
@@ -158,7 +162,8 @@ class Repeating:
         """Those that don't sound like the rest have to be said again, once."""
         got = np.stack([self._got[i] for i in range(len(self._lines))])
         odd = odd_ones(got)
-        if odd and (self._odd or len(odd) >= ODD):
+        several = odd and (self._odd or len(odd) >= ODD)
+        if several or (not odd and not self._theirs(got)):
             self.over = How.MIXED
         self._odd = True
         for i in odd:

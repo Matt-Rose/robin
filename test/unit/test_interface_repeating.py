@@ -159,6 +159,22 @@ def test_if_it_was_more_than_one_person_nobody_is_learnt(theirs: set[int]) -> No
     assert c.lesson.over is How.MIXED and c.lesson.voice is None
 
 
+def test_nor_if_its_somebody_else_all_through() -> None:
+    """Only whoever asked can know that, and it's asked once, about all eight."""
+    asked: list[int] = []
+
+    def theirs(each: Numbers) -> bool:
+        asked.append(len(each))
+        return False
+
+    c = Class()
+    c.lesson = Repeating(lambda: c.now, True, theirs=theirs)
+    c.repeats(lambda i: A_FRIENDS if i == 3 else MINE)
+    assert asked == [len(LINES)]
+    assert c.lesson.over is How.MIXED and c.lesson.voice is None
+    assert EYES not in c.said
+
+
 def test_what_was_broken_off_he_says_again() -> None:
     c = Class()
     c.lesson.next()

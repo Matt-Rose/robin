@@ -74,6 +74,7 @@ Somebody whom he has met before can have him learn their voice and face, by talk
   **So a child's name needs 0.9,** by voice alone, and that's order 46's bar with ten learnt too. It costs names: about half of a child's lines have none, and a face puts that right. An adult keeps theirs in 94% of lines or more. Two sentences are few, and a lesson has eight. Nobody in it is related.
 - **The table above is TitaNet's.** ResNet293 took its place the same day (`decisions.md` 79), and the limits in this order were fitted again: `interface/README.md`, "Whose voice is it?". With it a child gets their own name in about two thirds of their lines instead of half.
 - **From the planner, 31 Dec 2026:** the yes on the page is an addition of the planner's, and the owner has been told of it and why.
+- **Found by the cold review of order 101, 1 Jan 2027:** one person could say yes and another the eight sentences, and he learnt the second by the first one's name. `learn` now takes the number of the voice that said yes. The limit is the lesson's own, 0.4, measured with two to five sentences against one that was said before them (the public recordings have no more). Nobody in those is related.
 
 ## Outcome
 

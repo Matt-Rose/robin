@@ -128,6 +128,11 @@ def odd_ones(each: Numbers) -> list[int]:
     return [i for i, x in enumerate(half) if not x >= SAME]
 
 
+def sounds_like(voice: Numbers, each: Numbers) -> bool:
+    """Do these sentences, taken together? Here too, half of them may be less so."""
+    return bool(np.median(each @ voice) >= SAME)
+
+
 class Lessons:
     def __init__(
         self,

@@ -52,6 +52,9 @@ class Kept:
     def given(self, number: int) -> bool:
         return number in self._people
 
+    def name(self, number: int) -> str:
+        return self._people[number].name
+
     def keep(self, number: int, voice: Numbers, face: Numbers | None) -> None:
         """Both, or neither: what was there before goes first."""
         if not self.given(number):
