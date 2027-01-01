@@ -1155,3 +1155,14 @@ The owner, 31 Dec 2026: "Do those learnings go into the backup? (I think they sh
 - **What's surely for him has none.** A doubt about his own name could only do harm.
 - **The look for trouble doesn't get them.** Otherwise "I'm hurt" would count for less from where the television stands. *Accepted:* a film may alarm the adults.
 - **No screens in the settings any more.** They'd be wrong as soon as he's moved.
+
+## 84. What he's told is on the disk before he answers, though a slow disk may stop his wheels for a moment
+
+1 Jan 2027, found through orders 68 and 69. `agent/README.md`, "All of him at once".
+
+- **His record writes each turn on the same loop that asks for his wheels.** While a write waits for the disk, nothing asks for them. What was asked last counts for 0.3 s, and then the Pi stops his wheels by itself, so it's safe. After a shorter wait he goes on. After about 1 s the Pi hangs up, and then he has to be sent again. *From reading the code (the interface's chat), not tried.*
+- **Measured on this Mac,** a thousand turns each. Quiet: none took more than 4 ms. With a whole check of the code beside it: 1 in 100 more than 77 ms, and the slowest 0.82 s.
+- ***Accepted,*** because it takes a Mac that's very busy with something else, and the 20 long trips of order 69 had none of it.
+- **Rejected: writing in a thread of its own.** An answer could then begin before what it answers is kept, and a look for trouble before the turn that it belongs to. Everything that reads the record would have to wait for that thread anyway.
+- **Rejected: SQLite's other way of writing (WAL).** It's quicker, but what somebody deletes stays readable in a second file until later.
+- **What would reopen it:** trips that are cut off at home while the Wi-Fi is well. 0.82 s isn't far from 1 s, so this is the first place to look.

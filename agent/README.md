@@ -386,7 +386,7 @@ On 1 Jan 2027, all of it simulated:
 - **With the Wi-Fi as it was measured** he arrived 5 times of 5 over 7 m, in 37 to 71 s. He was cut off 0 to 4 times on the way, and had to be sent again each time.
 - **A known gap, which the owner has accepted:** if the lead of one motor comes off just before an edge, nobody can tell that wheel to brake, and it ends up to 28 mm past it. `trip-loose-lead-70` and the like show it, and are only run by name.
 
-**Found on the way:** the sums behind his stopping distance held up his program for up to 0.4 s, and he was cut off after 2 m. The interface has made them faster. **If the Mac is very busy, a slow disk can still do it.**
+**Found on the way:** the sums behind his stopping distance held up his program for up to 0.4 s, and he was cut off after 2 m. The interface has made them faster. **If the Mac is very busy, a slow disk can still do it:** `decisions.md` 84. **If the Mac is very busy, a slow disk can still do it.**
 
 **Found on the way, and as it was meant:** a hand over his eye, or a camera that repeats one picture, isn't on the list of what's wrong with him, because nothing but Claude can notice it. Nor is a lidar or a motor that goes silent while he stands still, because neither is in use then.
 
