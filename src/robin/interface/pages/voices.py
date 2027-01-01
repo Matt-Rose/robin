@@ -33,22 +33,30 @@ def add_voices(app: FastAPI, web: Web) -> None:
             *(request, "voice"),
             now=now,
             mine=now is not None and now.person == me,
+            sentences=Now().of,
             learnt=learnt(web.record, me) if web.record else None,
             minutes=round(LASTS / 60),
         )
-        if now is not None and now.person == me:
+        if now is not None and now.person == me and not now.over:
             page.headers["Refresh"] = str(AGAIN)
         return page
 
-    @app.post("/voice/learn")
-    async def _(request: Request) -> Response:
+    async def begin(request: Request, how: str) -> Response:
         me = fresh(request, "/voice")
-        now = await his(learn=me)
+        now = await his(**{how: me})
         if now is None:
             raise Refused("He doesn't answer. He has to be running.")
         if now.person != me:
             raise Refused("Somebody else is teaching him theirs just now.")
         return go("/voice")
+
+    @app.post("/voice/learn")
+    async def _(request: Request) -> Response:
+        return await begin(request, "learn")
+
+    @app.post("/voice/repeat")
+    async def _(request: Request) -> Response:
+        return await begin(request, "repeat")
 
     @app.post("/voice/stop")
     async def _(request: Request) -> Response:

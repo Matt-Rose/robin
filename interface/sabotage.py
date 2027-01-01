@@ -1341,6 +1341,30 @@ SABOTAGE: list[Rule] = [
         "        if False:\n",
     ),
     (
+        "repeating: an adult's is given to nobody",
+        SENSES,
+        "if self._lesson is None and page and self._here:",
+        "if self._lesson is None and page:",
+    ),
+    (
+        "repeating: it goes on though the page stopped it",
+        SENSES,
+        "                lesson.stop()  # on the page\n",
+        "                pass\n",
+    ),
+    (
+        "repeating: the page isn't told that it came to nothing",
+        LESSONS,
+        "        self._failed = Now(person, why=FAILED[how], aloud=True, over=True)\n",
+        "",
+    ),
+    (
+        "repeating: a visitor's goes on beside an adult's",
+        SENSES,
+        "(self._lessons and self._lessons.on)\n        known",
+        "False\n        known",
+    ),
+    (
         "lessons: whoever read it is taken for them",
         LESSONS,
         ">= SAME]",

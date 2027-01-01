@@ -1,4 +1,4 @@
-"""How he learns a visitor by talking: he says a short sentence, and they say it after
+"""How he learns somebody by talking: he says a short sentence, and they say it after
 him, eight times. Then they look at him for a moment.
 
     lesson = Repeating(clock, faces=True)
@@ -30,6 +30,7 @@ from robin.interface.lessons import Read, compared, odd_ones, reads
 OPEN = "Say each of these after me, please."
 AGAIN = "Once more, please."
 EYES = "Now look into my eyes for a moment."
+THANKS = "Thank you, that was all of them."
 # For a young child to say after him, so about eight short words. Together they have
 # most of the sounds of English.
 LINES = (
@@ -42,7 +43,7 @@ LINES = (
     "A small mouse ran across the kitchen floor.",
     "Can you hear the rain on the window?",
 )
-FIXED = frozenset({OPEN, AGAIN, EYES, *LINES})
+FIXED = frozenset({OPEN, AGAIN, EYES, THANKS, *LINES})
 
 ENOUGH = 1.5  # s of voice in one, as in whose_voice.py
 WAITS = 8.0  # s for them to begin, and for a face that looks at him
@@ -77,6 +78,11 @@ class Repeating:
         """EYES, once they've said all of them."""
         left = (x for i, x in enumerate(self._lines) if i not in self._got)
         return next(left, EYES)
+
+    @property
+    def done(self) -> int:
+        """How many of the sentences he has."""
+        return len(self._got)
 
     @property
     def looking(self) -> bool:

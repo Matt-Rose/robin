@@ -1,7 +1,8 @@
 """The visitors whom he has learnt: robin.interface.visitors, and a whole lesson of one
 with a pretend body."""
 
-from collections.abc import Awaitable, Callable
+import tempfile
+from collections.abc import Awaitable, Callable, Iterator
 from pathlib import Path
 
 import numpy as np
@@ -27,10 +28,11 @@ from robin.interface.faces import Look
 from robin.interface.faces_models import Box
 from robin.interface.glance import Glance
 from robin.interface.learnt import Numbers, Several
-from robin.interface.repeating import LINES, OPEN
+from robin.interface.lessons import Lessons, Now
+from robin.interface.repeating import LINES, OPEN, THANKS
 from robin.interface.say import Unsigned
 from robin.interface.visitors import FOLDER, Kept
-from robin.interface.whose_voice import Shelf
+from robin.interface.whose_voice import Shelf, learnt as voice_file
 
 FERN = Visitor(8_123_456_789_012_345_678, "Fern", Standing.TODAY)
 BIRCH = Visitor(17, "Birch", Standing.YES, child=False)
@@ -401,3 +403,106 @@ def test_their_face_is_learnt_and_an_adults_yes_makes_it_both(tmp_path: Path) ->
         assert await who() == Speaker(PERSON, 1.0)
 
     visited(tmp_path, f)
+
+
+# ---- an adult of the household, who began it on their page ----
+
+ADULTS = {"marigold": "Marigold"}
+
+
+@pytest.fixture
+def short() -> Iterator[Path]:
+    """A socket's path may only have 104 letters."""
+    with tempfile.TemporaryDirectory(dir="/tmp") as folder:
+        yield Path(folder)
+
+
+def taught(folder: Path, f: Callable[[Trial, Lessons, Pupil], Awaitable[None]]) -> None:
+    lessons = Lessons(folder, ADULTS, lambda: 0)
+
+    async def begin(t: Trial) -> None:
+        await f(t, lessons, Pupil(t, lambda _: voice_of(1)))
+
+    trial(folder, begin, lessons=lessons, known=Shelf(folder, ADULTS))
+
+
+async def while_on(t: Trial, lessons: Lessons, pupil: Pupil) -> list[int]:
+    """Until it's over. How many he had, as the page showed it."""
+    shown: list[int] = []
+    for _ in range(3000):
+        if not lessons.on:
+            break
+        pupil.listen()
+        shown.append(lessons.now().done)
+        await t.settle(0.1)
+    await t.settle(3)
+    return shown
+
+
+def test_an_adult_can_say_it_after_him_too(short: Path) -> None:
+    async def f(t: Trial, lessons: Lessons, pupil: Pupil) -> None:
+        lessons.begin("marigold", aloud=True)
+        await t.settle(5)
+        assert not t.body.spoke  # nobody has called him yet
+        await t.woken()
+        shown = await while_on(t, lessons, pupil)
+        assert t.heard() == [OPEN, *LINES, THANKS]
+        assert {*shown} == {*range(len(LINES))} and shown == sorted(shown)
+        assert voice_file(short, "marigold") and lessons.now() == Now()
+        assert not t.talker.got(LessonOver) and not t.talker.got(Said)
+
+    taught(short, f)
+
+
+def test_its_stopped_from_the_page(short: Path) -> None:
+    async def f(t: Trial, lessons: Lessons, pupil: Pupil) -> None:
+        lessons.begin("marigold", aloud=True)
+        await t.woken()
+        while pupil.said < 3:
+            pupil.listen()
+            await t.settle(0.1)
+        lessons.stop("marigold")
+        await t.settle(1)
+        had = len(t.heard())
+        await t.settle(20)
+        assert len(t.heard()) == had and THANKS not in t.heard()
+        assert not voice_file(short, "marigold") and lessons.now() == Now()
+        assert not t.talker.got(LessonOver)
+
+    taught(short, f)
+
+
+def test_if_he_falls_asleep_the_page_says_that_it_was_stopped(short: Path) -> None:
+    async def f(t: Trial, lessons: Lessons, pupil: Pupil) -> None:
+        lessons.begin("marigold", aloud=True)
+        await t.woken()
+        await t.until(lambda: len(t.body.spoke) > 1)
+        t.body.tell(wire.Asleep("timeout"))
+        await while_on(t, lessons, pupil)
+        assert lessons.now().over and "stopped" in lessons.now().why
+
+    taught(short, f)
+
+
+def test_if_it_cant_be_kept_the_page_says_so(short: Path) -> None:
+    async def f(t: Trial, lessons: Lessons, pupil: Pupil) -> None:
+        (short / "voices").touch()  # a file, where the folder should be
+        lessons.begin("marigold", aloud=True)
+        await t.woken()
+        await while_on(t, lessons, pupil)
+        assert "couldn't be kept" in lessons.now().why and t.crashes
+        assert THANKS not in t.heard()
+
+    taught(short, f)
+
+
+def test_while_an_adult_is_learnt_no_visitor_is(short: Path) -> None:
+    kept, lessons = Kept(short), Lessons(short, ADULTS, lambda: 0)
+
+    async def f(t: Trial) -> None:
+        t.senses.may_know([FERN])
+        await t.woken()
+        lessons.begin("marigold", aloud=True)
+        assert not t.senses.learn(FERN.number)
+
+    trial(short, f, lessons=lessons, visitors=kept)

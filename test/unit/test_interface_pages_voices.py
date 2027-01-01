@@ -10,6 +10,7 @@ from fastapi.testclient import TestClient
 from interface_ears import voice_of
 from test_interface_pages import World, sign_in, text, went
 
+from robin.between import How
 from robin.interface.lessons import LINES, Lessons, Now, Silent
 from robin.interface.pages import voices
 from robin.interface.pages.accounts import FRESH
@@ -26,12 +27,16 @@ class Home:
         self.lessons = Lessons(folder, ADULTS, lambda: 0)
         self.runs = True
 
-    def ask(self, record: Path, learn: str = "", stop: str = "") -> Now:
+    def ask(
+        self, record: Path, learn: str = "", repeat: str = "", stop: str = ""
+    ) -> Now:
         assert record == self.folder
         if not self.runs:
             raise Silent
         if learn:
             self.lessons.begin(learn)
+        if repeat:
+            self.lessons.begin(repeat, aloud=True)
         if stop:
             self.lessons.stop(stop)
         return self.lessons.now()
@@ -56,13 +61,36 @@ def me(home: Home) -> TestClient:
 def test_an_adult_teaches_him_their_own_voice(home: Home, me: TestClient) -> None:
     assert "/voice" in text(me.get("/me"))
     page = me.get("/voice")
-    assert "Teach him my voice" in text(page) and "Refresh" not in page.headers
+    assert "Teach him your voice" in text(page) and "Refresh" not in page.headers
     went(me.post("/voice/learn"), "/voice")
     page = me.get("/voice")
     assert LINES[0] in text(page) and page.headers["Refresh"]
     assert home.lessons.now().person == "marigold"
     went(me.post("/voice/stop"), "/voice")
     assert not home.lessons.on
+
+
+def test_or_says_it_after_him(home: Home, me: TestClient) -> None:
+    went(me.post("/voice/repeat"), "/voice")
+    home.lessons.goes_on(2)
+    page = me.get("/voice")
+    assert "2 of 8 done" in text(page) and page.headers["Refresh"]
+    assert LINES[0] not in text(page)
+    home.lessons.over(How.COULDNT, None)
+    page = me.get("/voice")
+    assert "He hasn't learnt it" in text(page) and "Refresh" not in page.headers
+    went(me.post("/voice/repeat"), "/voice")
+    assert home.lessons.aloud
+
+
+def test_why_somebodys_came_to_nothing_is_only_for_them(
+    home: Home, me: TestClient
+) -> None:
+    home.lessons.begin("bertram", aloud=True)
+    home.lessons.over(How.MIXED, None)
+    page = text(me.get("/voice"))
+    assert "learnt it:" not in page and "Somebody else" not in page
+    assert "say it after him" in page
 
 
 def test_nobody_can_begin_or_stop_somebody_elses(home: Home, me: TestClient) -> None:
@@ -94,7 +122,7 @@ def test_if_he_doesnt_answer_it_doesnt_look_as_if_hes_learning(
     assert "He has to be running" in text(me.post("/voice/learn"), 409)
 
 
-@pytest.mark.parametrize("what", ["learn", "forget"])
+@pytest.mark.parametrize("what", ["learn", "repeat", "forget"])
 def test_a_phone_thats_left_on_the_table_cant_teach_him_another_voice(
     home: Home, me: TestClient, what: str
 ) -> None:

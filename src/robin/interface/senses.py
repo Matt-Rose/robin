@@ -85,7 +85,7 @@ from robin.interface.lessons import Lessons, Read
 from robin.interface.lines import Made
 from robin.interface.link import EVERY, Link
 from robin.interface.reins import Reins
-from robin.interface.repeating import Repeating
+from robin.interface.repeating import THANKS, Repeating
 from robin.interface.say import AGAIN, Aloud, Apart, Speaks
 from robin.interface.todays_voices import Today
 from robin.interface.together import Likes, Who, judge
@@ -177,7 +177,9 @@ class HisSenses(Senses, Learning):
         self._parts, self._folder = parts, folder
         self._lessons, self._known, self._today = lessons, known, today
         self._visitors = visitors
-        self._lesson: tuple[int, Repeating] | None = None  # whom he's learning now
+        # Whom he's learning now: a visitor's number, or None for whoever began it on
+        # the page.
+        self._lesson: tuple[int | None, Repeating] | None = None
         self._children = frozenset(children)
         self._company = Company(faces, self._young) if faces else None
         self._names, self._looks, self._made = sorted(bodies), looks, made
@@ -301,7 +303,8 @@ class HisSenses(Senses, Learning):
             self._visitors.may_know(people)
         except Exception as e:  # a file that won't go. They aren't known any more
             self._parts.crashed(e)
-        if self._lesson and not self._visitors.given(self._lesson[0]):
+        number = self._lesson[0] if self._lesson else None
+        if number is not None and not self._visitors.given(number):
             self.learn_no_more()
 
     async def still(
@@ -790,9 +793,17 @@ class HisSenses(Senses, Learning):
     def _teach(self) -> None:
         """He says the next sentence once everybody is quiet, and tells the mind when
         it's over."""
+        page = self._lessons if self._lessons and self._lessons.aloud else None
+        if self._lesson is None and page and self._here:
+            self._lesson = None, Repeating(self._parts.clock, faces=False)
         if self._lesson is None:
             return
         number, lesson = self._lesson
+        if number is None:
+            if page is None:
+                lesson.stop()  # on the page
+            else:
+                page.goes_on(lesson.done)
         mouth = self._voice()
         quiet = not (self.talking or self._later or mouth.busy) and mouth.over
         if quiet and (words := lesson.next()):
@@ -801,6 +812,9 @@ class HisSenses(Senses, Learning):
             return
         self._lesson = None
         mouth.gives_way()
+        if number is None:
+            self._page_over(how, lesson)
+            return
         if how is How.DONE:
             try:
                 assert self._visitors is not None and lesson.voice is not None
@@ -810,6 +824,17 @@ class HisSenses(Senses, Learning):
                 how = How.COULDNT
         # It becomes one of News with the mind's half, and until then none can come.
         self._news.put_nowait(cast(News, LessonOver(number, how)))
+
+    def _page_over(self, how: How, lesson: Repeating) -> None:
+        """The mind had no part in it, so the page says how it went."""
+        if self._lessons is None or not self._lessons.aloud:
+            return  # stopped there
+        try:
+            if self._lessons.over(how, lesson.voice):
+                self._voice().teach(THANKS, lambda _: None)
+        except Exception as e:  # it can't be kept
+            self._parts.crashed(e)
+            self._lessons.broke()
 
     def _read(self, u: Utterance) -> Read | None:
         if self._lesson:

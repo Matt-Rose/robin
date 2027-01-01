@@ -11,6 +11,7 @@ import numpy as np
 import pytest
 from interface_ears import voice_of
 
+from robin.between import How
 from robin.interface.hearing import Utterance
 from robin.interface.learnt import Numbers
 from robin.interface.lessons import LASTS, LINES, Lessons, Now, Read, Silent, ask
@@ -178,6 +179,25 @@ def test_whose_lesson_it_is_isnt_shown_by_mistake(a: Class) -> None:
 
 
 # ---- from the page, which is another program ----
+
+
+def test_one_that_he_gives_aloud_isnt_read_from_the_page(a: Class) -> None:
+    assert a.lessons.begin("marigold", aloud=True) and a.lessons.aloud
+    a.lessons.goes_on(3)
+    assert a.lessons.now() == Now("marigold", done=3, aloud=True)
+    assert a.say(LINES[0]) is None  # those are the page's sentences
+    assert a.lessons.over(How.DONE, np.stack([MINE] * 8))
+    assert learnt(a.record, "marigold") and a.lessons.now() == Now()
+
+
+@pytest.mark.parametrize("how", [How.STOPPED, How.COULDNT, How.MIXED])
+def test_if_it_came_to_nothing_the_page_says_why(a: Class, how: How) -> None:
+    a.lessons.begin("marigold", aloud=True)
+    assert not a.lessons.over(how, None)
+    now = a.lessons.now()
+    assert now.over and now.why and now.person == "marigold"
+    assert not a.lessons.on and learnt(a.record, "marigold") is None
+    assert a.lessons.begin("bramble") and not a.lessons.now().over
 
 
 def test_the_page_begins_it_and_sees_how_it_stands(short: Path) -> None:

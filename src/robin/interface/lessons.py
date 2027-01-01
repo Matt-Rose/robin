@@ -1,4 +1,5 @@
-"""An adult teaches him their voice, by reading some sentences to him.
+"""An adult teaches him their voice, by reading some sentences to him, or by saying them
+after him (repeating.py).
 
     lessons = Lessons(record, adults, clock)
     lessons.heard(utterance)        # was it the sentence that they were to read? A Read
@@ -27,6 +28,7 @@ from typing import Any
 
 import numpy as np
 
+from robin.between import How
 from robin.interface.hearing import Utterance
 from robin.interface.learnt import Numbers, average
 from robin.interface.whose_voice import file
@@ -52,6 +54,14 @@ SAME = 0.35
 NAME = "voices"
 MOST = 1000  # bytes in a line
 WAITS = 1.0  # s that the page waits for him
+UNKEPT = "it couldn't be kept on the Mac"
+FAILED = {  # why one that he gave aloud came to nothing, for the page
+    How.DONE: UNKEPT,
+    How.STOPPED: "it was stopped, or he heard nobody",
+    How.COULDNT: "he couldn't hear you well enough. Come closer, and wait until he has "
+    "finished each sentence",
+    How.MIXED: "it didn't sound like one person all through",
+}
 
 
 class Silent(Exception):
@@ -75,6 +85,8 @@ class Now:
     done: int = 0
     of: int = len(LINES)
     why: str = ""  # the last thing that he heard didn't count, because
+    aloud: bool = False  # he says each sentence, and they say it after him
+    over: bool = False  # it came to nothing, and `why` says so
 
 
 def _letters(words: str) -> str:
@@ -130,6 +142,9 @@ class Lessons:
 
     def _end(self) -> None:
         self._person = self._why = ""
+        self._aloud = False
+        self._done = 0  # of one that he gives aloud
+        self._failed: Now | None = None
         self._until = 0.0
         self._got: dict[int, Numbers] = {}
 
@@ -144,23 +159,53 @@ class Lessons:
 
     def now(self) -> Now:
         if not self.on:
-            return Now()
+            return self._failed or Now()
+        if self._aloud:
+            return Now(self._person, done=self._done, aloud=True)
         line = self._lines[self._next()]
         return Now(self._person, line, len(self._got), len(self._lines), self._why)
 
-    def begin(self, person: str) -> bool:
-        """One at a time: False if somebody else is in the middle of theirs."""
+    def begin(self, person: str, aloud: bool = False) -> bool:
+        """One at a time: False if somebody else is in the middle of theirs. `aloud`:
+        he says the sentences himself, as in repeating.py, and senses.py sees to it."""
         if person not in self._adults or (self.on and self._person != person):
             return False
         self._end()
         self._person, self._until = person, self._clock() + LASTS
+        self._aloud = aloud
         return True
+
+    # ---- one that he gives aloud ----
+
+    @property
+    def aloud(self) -> bool:
+        return self.on and self._aloud
+
+    def goes_on(self, done: int) -> None:
+        self._done = done
+
+    def over(self, how: How, voice: Numbers | None) -> bool:
+        """True: he knows their voice now. OSError, if it can't be kept."""
+        person = self._person
+        if how is How.DONE and voice is not None:
+            self._keep(voice)
+            return True
+        self._end()
+        self._failed = Now(person, why=FAILED[how], aloud=True, over=True)
+        return False
+
+    # ---- one that they read ----
 
     def broke(self) -> None:
         """What he has can't be kept. They may read the last one again."""
+        if self._aloud:
+            person = self._person
+            self._end()
+            self._failed = Now(person, why=UNKEPT, aloud=True, over=True)
+            return
         if self._got:
             self._got.popitem()
-        self._why = "it couldn't be kept on the Mac"
+        self._why = UNKEPT
 
     def stop(self, person: str) -> None:
         if self._person == person:
@@ -168,7 +213,9 @@ class Lessons:
 
     def read(self, words: str) -> Read | None:
         """None: it's something else."""
-        return compared(words, self._lines[self._next()]) if self.on else None
+        if not self.on or self._aloud:
+            return None
+        return compared(words, self._lines[self._next()])
 
     def heard(self, u: Utterance) -> Read | None:
         """As `read`, and he learns from it. OSError, if it can't be kept."""
@@ -196,6 +243,9 @@ class Lessons:
         if len(self._got) < len(self._lines):
             self._why = "some of it didn't sound like the rest. Read this one again"
             return
+        self._keep(got)
+
+    def _keep(self, got: Numbers) -> None:
         path = file(self._record, self._person)
         path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
         path.parent.parent.chmod(0o700)
@@ -213,6 +263,8 @@ class Lessons:
         match asked:
             case {"learn": str(person)}:
                 self.begin(person)
+            case {"repeat": str(person)}:
+                self.begin(person, aloud=True)
             case {"stop": str(person)}:
                 self.stop(person)
             case _ if asked != {}:
@@ -251,8 +303,8 @@ def _path(record: Path) -> Path:
 
 
 def ask(record: Path, **what: str) -> Now:
-    """From the page: `learn` or `stop`, with whose voice, or nothing, to see how it
-    stands. Silent, if he doesn't say so within 1 s."""
+    """From the page: `learn`, `repeat` or `stop`, with whose voice, or nothing, to see
+    how it stands. Silent, if he doesn't say so within 1 s."""
     try:
         with socket.socket(socket.AF_UNIX) as s:
             s.settimeout(WAITS)

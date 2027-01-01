@@ -4,22 +4,31 @@
 <h1>Your voice, {{ me.name }}</h1>
 {% if now is none %}
 <p class="now">He doesn't answer. He can only learn a voice while he's running.</p>
+{% elif mine and now.over %}
+<p class="now">He hasn't learnt it: {{ now.why }}.</p>
+{% elif mine and now.aloud %}
+<p>Say "Hello Robin". He says a short sentence, and you say it after him. He does that {{ sentences }} times.</p>
+<p>{{ now.done }} of {{ sentences }} done.</p>
+<p class="quiet">Wait until he has finished each one. Say all of them yourself: whoever says them is who he'll take for you. You can put the phone away: he says when that was all.</p>
+<form method="post" action="/voice/stop"><button>Stop, and keep nothing of this</button></form>
 {% elif mine %}
 <p>Say "Hello Robin", wait until he has finished speaking, and read this to him, not to the phone:</p>
 <p class="big">{{ now.line }}</p>
 <p>{{ now.done }} of {{ now.of }} done.{% if now.why %} <strong class="now">That one didn't count: {{ now.why }}.</strong>{% endif %}</p>
 <p class="quiet">The next one appears by itself. If he falls asleep, call him and go on. Read all of them yourself: whoever reads them is who he'll take for you.</p>
 <form method="post" action="/voice/stop"><button>Stop, and keep nothing of this</button></form>
-{% elif now.person %}
+{% elif now.person and not now.over %}
 <p>Somebody else is teaching him theirs just now.</p>
 {% endif %}
 {% if learnt %}
 <p>He learnt your voice on {{ learnt|when }}.</p>
 <form method="post" action="/voice/forget"><button class="gone">Forget my voice</button></form>
 {% endif %}
-{% if now is not none and not now.person %}
-<form method="post" action="/voice/learn"><button class="main">{% if learnt %}Teach him again{% else %}Teach him my voice{% endif %}</button></form>
-<p class="quiet">You read {{ now.of }} sentences to him, in the room where he is. It has to be done within {{ minutes }} minutes, and not in quiet hours.</p>
+{% if now is not none and (now.over or not now.person) %}
+<h2>{% if learnt %}Teach him again{% else %}Teach him your voice{% endif %}</h2>
+<form method="post" action="/voice/learn"><button class="main">I'll read to him</button></form>
+<form method="post" action="/voice/repeat"><button>I'll say it after him</button></form>
+<p class="quiet">It's {{ sentences }} sentences, in the room where he is. This page shows them, or he says them and they're shorter. It has to be done within {{ minutes }} minutes, and not in quiet hours.</p>
 {% endif %}
 <h2>What it's for</h2>
 <ul>

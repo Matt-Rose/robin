@@ -1086,7 +1086,7 @@ the next move isn't a jump from an unknown place, and the limits on current are 
 - **Accepted: in a dim room he'll seldom be sure enough for a confidence** until somebody comes nearer. He can ask them to.
 - **Children's faces are known and their voices aren't.** With their voices learnt as well, a strange child got one of their names far more often (order 98).
 
-## 78. In a lesson he may say eleven sentences that nobody signs
+## 78. In a lesson he may say twelve sentences that nobody signs
 
 1 Jan 2027, order 98. `interface/README.md`, "A lesson by talking".
 

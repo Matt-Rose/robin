@@ -440,9 +440,11 @@ He can learn an adult's voice and say how likely it is that somebody who speaks 
 
 ### A lesson by talking
 
+**An adult of the household can have one too,** instead of reading: "I'll say it after him" on `/voice`. He begins once he's called, says thank you at the end, and the page shows how far he is, or why it came to nothing. It learns only their voice, because the household's faces were learnt from photos. Whether it teaches him a voice as well as reading does isn't known, so both are there. A child of the household has none yet: whether he can tell them apart is order 46's trial, with his own microphones.
+
 He can learn a visitor's voice and face by talking with them (order 98, `repeating.py`). He says a short sentence and they say it after him, eight times, and then they look at him for a moment. So nobody has to read, and a young child can do it. **It's built and switched off:** `VISITORS` in `joined.py`, until the agent's half is in. Whether to offer one, and to whom, is for the mind.
 
-- **The program gives the lesson, and not Claude.** All that he can say in it is eleven sentences in `repeating.py`, which people have read. His mouth takes those word for word, and nothing else that isn't signed. So no name is ever in one.
+- **The program gives the lesson, and not Claude.** All that he can say in it is twelve sentences in `repeating.py`, which people have read. His mouth takes those word for word, and nothing else that isn't signed. So no name is ever in one.
 - **Whatever else is said reaches his mind, at once.** He stops in the middle of his sentence for it. If the mind says something, the lesson waits, and then he says that sentence again. Nothing that the mind says is lost by that, which it was at first: of two sentences in a row, the lesson took the first one with it. The agent's chat found that. Only what's word for word the sentence, or its beginning, is kept from the mind.
 - **Nothing is kept before the end, and nothing if it's stopped:** by the mind, by a goodbye, by his falling asleep, or because they say nothing three times.
 - **All eight have to sound like one person,** as in the lesson on the page. If they don't, the odd ones are said again, once. After that nobody is learnt.

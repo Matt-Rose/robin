@@ -22,6 +22,7 @@ from robin.interface.repeating import (
     LINES,
     LOOKS,
     OPEN,
+    THANKS,
     TRIES,
     WAITS,
     Repeating,
@@ -88,7 +89,7 @@ def test_with_nothing_to_know_a_face_with_its_only_the_voice() -> None:
 
 def test_nothing_else_can_ever_be_said_this_way() -> None:
     """It's the way round the check. So these are the words, and nothing is put in."""
-    assert FIXED == {OPEN, AGAIN, EYES, *LINES} and len(FIXED) == 11
+    assert FIXED == {OPEN, AGAIN, EYES, THANKS, *LINES} and len(FIXED) == 12
     assert all(re.fullmatch(r"[A-Z][A-Za-z ,]+[.?]", x) for x in FIXED)
     code = Path(repeating.__file__).read_text()
     assert not re.search(r'\bf"|\.format\(|%', code)
