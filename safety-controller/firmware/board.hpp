@@ -11,7 +11,7 @@ namespace board {
 // Motors: an RS485 chip on UART0. On his own board a THVD1400, on the bench Waveshare's board.
 constexpr uint kMotorTx = 0, kMotorRx = 1, kMotorDrive = 2;  // drive is high to talk (RSE on Waveshare's)
 
-// Drop sensors: I2C0 -> TCA9548A multiplexer, one sensor per channel
+// Drop sensors: I2C0 -> PCA9548 multiplexer (Adafruit 5626), one sensor per channel
 constexpr uint kMuxReset = 3;  // low resets it. The breakout's own pull-up keeps it high.
 constexpr uint kFloorSda = 4, kFloorScl = 5;
 constexpr uint kFloorHz = 100'000;  // slow, for noise immunity near the motors. 400k saves ~15 ms a round.
