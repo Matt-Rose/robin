@@ -108,4 +108,4 @@ def test_a_phone_thats_left_on_the_table_cant_teach_him_another_voice(
 def test_the_page_says_what_it_isnt_good_for(me: TestClient) -> None:
     page = text(me.get("/voice"))
     assert "A recording of you would fool him too" in page
-    assert "unlocks nothing else" in page
+    assert "By itself it unlocks nothing else" in page

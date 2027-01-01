@@ -17,7 +17,7 @@ ul.list { list-style: none; padding: 0; margin: 0; } ul.list > li { border-botto
 form.line { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: .4rem 0; }
 label { display: block; font-weight: 600; margin: 1rem 0 .2rem; } label.tick { font-weight: 400; margin: .3rem 0; }
 input, textarea, select, button { font: inherit; color: inherit; border: 1px solid var(--edge); border-radius: .5rem; padding: .5rem .7rem; background: transparent; }
-input:not([type=checkbox]), textarea { width: 100%; } form.line input { flex: 1 1 100%; }
+input:not([type=checkbox], [type=radio]), textarea { width: 100%; } form.line input { flex: 1 1 100%; }
 fieldset { border: 1px solid var(--edge); border-radius: .5rem; margin: 1rem 0; padding: .3rem .8rem .8rem; } legend { font-weight: 600; }
 button { min-height: 2.75rem; cursor: pointer; } button.main { background: var(--link); color: var(--page); border-color: var(--link); }
 button.gone { color: var(--now); border-color: var(--now); }

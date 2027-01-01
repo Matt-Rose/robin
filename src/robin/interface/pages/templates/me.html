@@ -14,5 +14,6 @@
 <p><button class="main" data-passkey="/me/passkeys" data-new data-next="/me">Add this device</button></p>
 <p data-status role="status" class="now"></p>
 <p><a href="/voice">Your voice</a>, if he may know it</p>
+{% if learns_visitors %}<p><a href="/visitors">Visitors</a> whose voice and face he knows</p>{% endif %}
 <p class="quiet">If a phone is lost, remove its passkey here. That signs out all of your devices but this one, at once. If it was your only one, get a code at the Mac for the new one first.</p>
 {% endblock %}

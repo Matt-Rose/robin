@@ -5,7 +5,7 @@
 {% if t.unread %}<strong class="now">to read</strong>{% endif %}
 <div class="quiet">{{ t.turns }} turn{{ "s" if t.turns != 1 }}{% if t.how %}, {{ t.how }}{% endif %}{% if t.level %}, <span class="{{ "now" if t.level > 1 }}">level {{ t.level }}</span>{% endif %}{% if t.unjudged %}, {{ t.unjudged }} not looked at for trouble{% endif %}</div></li>
 {% endmacro %}
-{% set parts = {"adults": "Who may sign in, so those that he named last still may", "unread": "What's still to be read", "requests": "What he's been asked to forget", "faults": "What's wrong with him", "held": "Updates that were held back", "waiting": "Messages that haven't reached a phone", "talks": "The conversations", "spending": "What he has spent", "commissioned": "Whether he may start by himself"} %}
+{% set parts = {"adults": "Who may sign in, so those that he named last still may", "unread": "What's still to be read", "requests": "What he's been asked to forget", "faults": "What's wrong with him", "visitors": "Visitors he may know", "held": "Updates that were held back", "waiting": "Messages that haven't reached a phone", "talks": "The conversations", "spending": "What he has spent", "commissioned": "Whether he may start by himself"} %}
 {% block main %}
 {% for name, why in cant.items() %}
 {% if loop.first %}<h2>Can't be shown now</h2><ul class="list">{% endif %}
@@ -25,6 +25,7 @@
 <form method="post" action="/request/{{ r.number }}/settle"><button>It's settled</button></form></li>
 {% if loop.last %}</ul><p class="quiet">"Settled" deletes nothing. Delete the conversation or the note first, if that's what they wanted.</p>{% endif %}
 {% endfor %}
+{% if visitors %}<h2>May he go on knowing them?</h2><p>He has learnt the voice and face of {{ visitors }} visitor{{ "s" if visitors != 1 }}, and forgets that after 7 days unless an adult says yes. <a href="/visitors">Look at them</a></p>{% endif %}
 {% for f in faults or [] %}
 {% if loop.first %}<h2>Something's wrong with him</h2><ul class="list">{% endif %}
 <li><strong>{{ f.part }}{% if f.side %} ({{ f.side }}){% endif %}</strong>, {{ f.sure }}: {{ f.seen }}{% if f.cannot %}. {{ f.cannot }}{% endif %}
@@ -50,6 +51,6 @@
 </ul>
 {% if talks|length == some %}<p><a href="/?before={{ talks[-1].number }}">Older ones</a></p>{% endif %}
 {% endif %}
-<p class="quiet">{% if spending %}He has spent ${{ "%.2f"|format(spending.today) }} of ${{ "%.2f"|format(spending.day_cap) }} today, and ${{ "%.2f"|format(spending.month) }} of ${{ "%.2f"|format(spending.month_cap) }} this month.{% endif %}
+<p class="quiet">{% if spending %}He has spent ${{ "%.2f"|format(spending.today) }} of ${{ "%.2f"|format(spending.day_cap) }} today, and ${{ "%.2f"|format(spending.month) }} of ${{ "%.2f"|format(spending.month_cap) }} this month.{{ " " }}{% endif %}
 {% if commissioned is not none %}{{ "He may start by himself." if commissioned else "He doesn't start by himself yet." }}{% endif %} <a href="/commission">Change that</a></p>
 {% endblock %}

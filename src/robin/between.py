@@ -477,7 +477,7 @@ class Listed:
 
     visitor: Visitor
     learnt: datetime
-    by: str | None = None  # the adult who said yes
+    by: str | None = None  # the name of the adult who said yes
 
 
 class Visitors(Protocol):

@@ -27,6 +27,7 @@ from robin.between import (
     HisPage,
     Kind,
     Known,
+    Listed,
     Order,
     PageLine,
     Piece,
@@ -35,6 +36,7 @@ from robin.between import (
     Setting,
     Speaker,
     Spending,
+    Standing,
     Talk,
     ToForget,
     Value,
@@ -101,6 +103,7 @@ class PretendDesk:
         self.places = ["the window", "the plant"]
         self.sent: list[tuple[str, str]] = []  # who sent him where
         self.driven: list[tuple[str, Order]] = []
+        self.learnt: dict[int, Listed] = {}  # visitors
 
     def _ask(self) -> None:
         if self.broken is not None:
@@ -109,6 +112,30 @@ class PretendDesk:
     def adults(self) -> Sequence[Adult]:
         self._ask()
         return [Adult("marigold", "Marigold"), Adult("bertram", "Bertram")]
+
+    # ---- visitors ----
+
+    def visitors(self) -> Sequence[Listed]:
+        self._ask()
+        return sorted(
+            self.learnt.values(), key=lambda x: x.visitor.standing is Standing.YES
+        )
+
+    def _visitor(self, number: int) -> Listed:
+        self._ask()
+        if number not in self.learnt:
+            raise Cant("He knows no visitor with that number.")
+        return self.learnt[number]
+
+    def say_yes(self, by: str, number: int, child: bool) -> None:
+        x = self._visitor(number)
+        known = replace(x.visitor, standing=Standing.YES, child=child)
+        name = next(a.name for a in self.adults() if a.id == by)
+        self.learnt[number] = replace(x, visitor=known, by=name)
+
+    def forget_visitor(self, by: str, number: int) -> None:
+        self._visitor(number)
+        del self.learnt[number]
 
     # ---- conversations ----
 

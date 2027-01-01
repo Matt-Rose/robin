@@ -69,6 +69,7 @@ SIDES = "interface/sides.py"
 COACH = "interface/coaching.py"
 REPEATING = "interface/repeating.py"
 VISITORS = "interface/visitors.py"
+VISITS = "interface/pages/visitors.py"
 
 # What is broken, the file from src/robin, the original text, and its replacement.
 SABOTAGE: list[Rule] = [
@@ -1320,6 +1321,24 @@ SABOTAGE: list[Rule] = [
         SAY,
         "        for x in lesson:\n            if not x.number:\n",
         "        for x in self._unsettled():\n            if not x.number:\n",
+    ),
+    (
+        "visitors' page: a yes without saying whether it's a child",
+        VISITS,
+        'if who not in ("child", "adult"):',
+        "if False:",
+    ),
+    (
+        "visitors' page: a phone left on the table says yes",
+        VISITS,
+        'by, who = fresh(request, "/visitors"), await',
+        "by, who = request.state.session.person.id, await",
+    ),
+    (
+        "visitors' page: the files stay",
+        VISITS,
+        "        if web.record is not None:\n",
+        "        if False:\n",
     ),
     (
         "lessons: whoever read it is taken for them",

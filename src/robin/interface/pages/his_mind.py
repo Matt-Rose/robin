@@ -13,6 +13,7 @@ from fastapi import FastAPI, Request, Response
 from robin.between import Cant, Desk, Kind, Setting, Value
 from robin.interface.pages.accounts import Refused
 from robin.interface.pages.door import Door, asker, fresh
+from robin.interface.pages.visitors import waiting
 from robin.interface.pages.web import Web, field, form_of, go
 
 NOBODY = "He knows nobody with that number."
@@ -77,16 +78,24 @@ def first_page(d: Desk, before: int | None, unsure: str) -> dict[str, Any]:
 
 
 def add_his_mind(app: FastAPI, web: Web, door: Door) -> None:
+    async def asks_for_a_yes(cant: dict[str, str]) -> int:
+        """After 7 days without one a visitor is forgotten, so the first page says."""
+        if web.visitors is None:
+            return 0
+        try:
+            return waiting(await web.visitors(lambda v: v.visitors()))
+        except Cant as e:
+            cant["visitors"] = str(e)
+            return 0
+
     # ---- what was said ----
 
     @app.get("/")
     async def _(request: Request, before: int | None = None) -> Response:
+        found = await web.desk(lambda d: first_page(d, before, door.unsure))
+        visitors = await asks_for_a_yes(found["cant"])
         return web.show(
-            request,
-            "home",
-            some=SOME,
-            before=before,
-            **await web.desk(lambda d: first_page(d, before, door.unsure)),
+            *(request, "home"), some=SOME, before=before, visitors=visitors, **found
         )
 
     @app.get("/talk/{number}")

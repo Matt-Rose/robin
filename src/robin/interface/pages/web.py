@@ -14,7 +14,7 @@ from fastapi import Request, Response
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from jinja2 import Environment, FileSystemLoader, StrictUndefined
 
-from robin.between import Desk, Kind
+from robin.between import Desk, Kind, Standing, Visitors
 from robin.interface.pages.accounts import Accounts, Refused, Session
 from robin.interface.pages.passkeys import No, Site
 from robin.shared.log import Log
@@ -52,8 +52,10 @@ class Web:
         site: Site,
         log: Log,
         record: Path | None,
+        visitors: Callable[[], Visitors] | None = None,
     ) -> None:
         self.desk, self.who = Lane(desks), Lane(accounts)
+        self.visitors = Lane(visitors) if visitors else None
         self.site, self.log = site, log
         self.record = record  # its folder: his program answers there, and his maps
         self.safe = site.origin.startswith("https://")
@@ -64,13 +66,20 @@ class Web:
     async def close(self) -> None:
         await self.who.close(lambda a: a.close())
         await self.desk.close(lambda _: None)
+        if self.visitors:
+            await self.visitors.close(lambda _: None)
 
     def show(
         self, request: Request, name: str, status: int = 200, **what: Any
     ) -> HTMLResponse:
         session: Session | None = getattr(request.state, "session", None)
         page = self._templates.get_template(f"{name}.html").render(
-            me=session and session.person, Kind=Kind, path=request.url.path, **what
+            me=session and session.person,
+            Kind=Kind,
+            Standing=Standing,
+            learns_visitors=self.visitors is not None,
+            path=request.url.path,
+            **what,
         )
         return HTMLResponse(page, status)
 

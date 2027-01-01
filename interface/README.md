@@ -145,6 +145,7 @@ Then, once: `~/.config/robin/pages.toml` says their name and port (the top of `s
 - **A device that's signed in can add itself** under "Signing in". The last passkey can't be removed there: add another first.
 - **What can't be undone, "I've read this" and "It's settled" included, and settings, need a sign-in of the last 15 minutes.** So a phone that's left on the table can be read, but not used to change much. A sign-in ends after a week without use, and after 30 days in any case.
 - **An adult's own voice** is on `/voice`: "Whose voice is it?", below.
+- **Visitors whose voice and face he knows** are on `/visitors` (order 98): who, since when, and the yes that he needs to go on knowing them. The adult has to say whether it's a child, because a child's voice is harder to tell, and a child's parents have to be asked first. The first page says so when somebody waits for a yes. Forgetting one deletes the files at once. What they told him stays, and the page says where to delete that. The page isn't there until the mind's half of order 98 is.
 - **If a phone is lost,** removing its passkey signs out all of that adult's devices but the one in use, at once. If it was their only one, make an invitation for the new phone first.
 
 **What they show:**
@@ -162,7 +163,7 @@ Then, once: `~/.config/robin/pages.toml` says their name and port (the top of `s
 
 ## Who is there
 
-Who spoke, by voice and face together, and who else was there (order 57). `together.py` weighs the two, and `company.py` knows who's there. **It's built and switched off:** `FACES` in `joined.py`, until the agent's half is in. Until then no numbers are made of anybody's face.
+Who spoke, by voice and face together, and who else was there (order 57). `together.py` weighs the two, and `company.py` knows who's there. It's switched on (`FACES` in `joined.py`), and no numbers are made of anybody's face while he has learnt none.
 
 - **Each is turned into odds,** by how often a voice or a face as much alike as that was really theirs, and the two are multiplied. So two that are half sure make him surer, and a voice that isn't somebody's takes back what the face gave.
 - **If each by itself says somebody else, he doesn't know.** Neither outvotes the other.
@@ -197,7 +198,7 @@ Who spoke, by voice and face together, and who else was there (order 57). `toget
 
 ## Faces
 
-Given a picture, the Mac says whose faces are in it, or that it doesn't know. He himself only goes by it together with voices ("Who is there"). It never unlocks anything, because a photo that's held up would pass for the person.
+Given a picture, the Mac says whose faces are in it, or that it doesn't know. He himself only goes by it together with voices ("Who is there"). By itself it never unlocks anything, because a photo that's held up would pass for the person.
 
 ```bash
 pixi run interface-fetch --faces                    # once: the models, 260 MB
@@ -404,7 +405,7 @@ With a television on, or people talking to each other, he ought to keep quiet. C
 
 ## Whose voice is it?
 
-He can learn an adult's voice and say how likely it is that somebody who speaks is them (order 42). **It's built and switched off:** `NAMES` in `joined.py`. His mind would do more with a name than carry on in quiet hours, so it's switched on once the agent's half is in. Until then everybody is "a person", as before, and no numbers are made of anybody's voice except during a lesson.
+He can learn an adult's voice and say how likely it is that somebody who speaks is them (order 42). It's switched on (`NAMES` in `joined.py`), but until somebody has had a lesson everybody is "a person", and no numbers are made of anybody's voice.
 
 **An adult teaches him their own,** from their own page, `/voice`, after proving with their passkey that it's them. The page shows eight sentences, one at a time, and they read each to him, not to the phone, because he has to know it through his own ears. Children are order 46.
 
@@ -429,7 +430,7 @@ He can learn an adult's voice and say how likely it is that somebody who speaks 
 
 - **He was right about as often as he said.** Of what he called 0.8 to 0.95, 92% was right, and of 0.5 to 0.8, 66%. On people whom the curve hadn't been fitted on, it held as well.
 - **These are a stand-in, and flatter him.** They were read aloud, close to a phone, by people who aren't related. **Nobody has measured a child against their own parent,** who may well sound more alike, nor anybody through his own microphones from across a room.
-- **It isn't proof of who somebody is.** A recording passes, and so may somebody who sounds alike. So it unlocks nothing.
+- **It isn't proof of who somebody is.** A recording passes, and so may somebody who sounds alike. So by itself it only lets an adult go on talking in quiet hours. Anything serious takes their face as well (`decisions.md` 75).
 - *Tried* once with the real models, with five of his own made-up voices: both "adults" were learnt from eight sentences. One of the three "strangers" passed for one of them at 0.94. Those voices come from one program and are more alike than people, but it's what a wrong name looks like.
 - **Three models were compared, and TitaNet was chosen by the owner.** When 1 child in 100 passes, it and ResNet293 knew the adult 97 times in 100, and CAM++ did too, but fewer times in noise.
 

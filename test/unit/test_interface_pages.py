@@ -47,6 +47,7 @@ class World:
         self.app = pages(
             *(lambda: self.house.desk, self.accounts, Site(ORIGIN), self.log, 0),
             record=record,
+            visitors=lambda: self.house.desk,
         )
 
     def accounts(self) -> Accounts:

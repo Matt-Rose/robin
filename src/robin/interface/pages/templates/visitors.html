@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Visitors{% endblock %}
+{% block main %}
+<h1>Visitors he knows by voice and face</h1>
+{% for x in each %}
+{% set v = x.visitor %}
+{% if loop.first %}<ul class="list">{% endif %}
+<li id="visitor-{{ v.number }}"><strong>{{ v.name }}</strong> <span class="quiet">learnt {{ x.learnt|when }}{% if x.by %}, and {{ x.by }} said yes{% endif %}{% if v.standing == Standing.YES %}, {{ "a child" if v.child else "an adult" }}{% endif %}</span>
+{% if v.standing != Standing.YES %}
+<div class="now">{% if v.standing == Standing.TODAY %}He knows them for today only.{% else %}He doesn't know them any more, until an adult says yes.{% endif %} Without a yes, all of it is gone seven days after the lesson.</div>
+<form method="post" action="/visitors/{{ v.number }}/yes">
+<p>Who is {{ v.name }}?</p>
+<label class="tick"><input type="radio" name="who" value="child" required> A child</label>
+<label class="tick"><input type="radio" name="who" value="adult" required> An adult</label>
+<button class="main">Yes, he may go on knowing them</button></form>
+<p class="quiet">If they're a child, ask their parents first. That name is what they told him, so be sure that it was them.</p>
+{% endif %}
+<form method="post" action="/visitors/{{ v.number }}/forget"><button class="gone">Forget their voice and face</button></form></li>
+{% if loop.last %}</ul>{% endif %}
+{% else %}
+<p>There's nobody.</p>
+{% endfor %}
+<h2>What it's for</h2>
+<ul>
+<li>He asks a visitor whom he meets again whether he may remember them. If they say yes, they say eight sentences after him and look at him for a moment.</li>
+<li>Then he knows who's talking, and needn't ask for their name. A visitor is never an adult of this household to him, however well he knows them.</li>
+<li>What's kept is numbers for their voice and their face, and no recording or picture.</li>
+<li>Forgetting their voice and face is at once. <strong>What they told him stays.</strong> You can delete that under <a href="/">Conversations</a> or <a href="/notes">What he remembers</a>.</li>
+</ul>
+{% endblock %}

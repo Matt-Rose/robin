@@ -13,7 +13,7 @@ from pathlib import Path
 import uvicorn
 from interface_desk import PretendHouse
 
-from robin.between import Desk, Fault, Held
+from robin.between import Desk, Fault, Held, Listed, Standing, Visitor
 from robin.interface.pages.accounts import Accounts
 from robin.interface.pages.app import pages
 from robin.interface.pages.passkeys import Site
@@ -53,6 +53,11 @@ def household() -> PretendHouse:
     )  # fmt: skip
     d.kept_back.append(Held("a new voice 1.2", "it wouldn't start on robin"))
     d.unsent.append("Robin has spent a lot. (no connection to Pushover)")
+    for n, (name, standing) in enumerate(
+        (("Fern", Standing.TODAY), ("Birch", Standing.YES)), 1
+    ):
+        by = "Bertram" if standing is Standing.YES else None
+        d.learnt[n] = Listed(Visitor(n, name, standing), now(), by)
     return house
 
 
@@ -71,7 +76,9 @@ def main(run: Callable[..., None] = uvicorn.run) -> None:
         site = Site(f"http://localhost:{port}")
         print(invitation(first, house.adult, site), flush=True)
         first.close()
-        app = pages(desk, lambda: Accounts(file, now), site, log)
+        app = pages(
+            desk, lambda: Accounts(file, now), site, log, visitors=lambda: house.desk
+        )
         run(app, host="127.0.0.1", port=port, access_log=False, log_level="warning")
         log.close()
 
