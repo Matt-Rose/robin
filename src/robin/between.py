@@ -116,6 +116,9 @@ class Said:
     # somebody whom he has learnt.
     voice: TodaysVoice | None = None
     lately: tuple[Lately, ...] = ()  # whoever was there last comes first
+    # In a lesson, it's nearly the sentence that they were to say. He misheard it, or
+    # they said more than that: "help me", say. Word for word, it doesn't come at all.
+    repeats: bool = False
 
 
 class Step(StrEnum):

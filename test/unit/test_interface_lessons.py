@@ -13,7 +13,7 @@ from interface_ears import voice_of
 
 from robin.interface.hearing import Utterance
 from robin.interface.learnt import Numbers
-from robin.interface.lessons import LASTS, LINES, Lessons, Now, Silent, ask
+from robin.interface.lessons import LASTS, LINES, Lessons, Now, Read, Silent, ask
 from robin.interface.together import judge
 from robin.interface.whose_voice import Shelf, Voice, learnt, place
 
@@ -28,11 +28,11 @@ class Class:
 
     def say(
         self, words: str, voice: Numbers = MINE, seconds: float = 4, over: bool = False
-    ) -> bool:
+    ) -> Read | None:
         said = Utterance(words, words, 0, seconds, False, over, None)
         return self.lessons.heard(replace(said, voices=(Voice(voice, seconds),)))
 
-    def read(self, voice: Numbers = MINE) -> bool:
+    def read(self, voice: Numbers = MINE) -> Read | None:
         return self.say(self.lessons.now().line, voice)
 
 
@@ -46,6 +46,33 @@ def short() -> Iterator[Path]:
     """A socket's path may only have 104 letters."""
     with tempfile.TemporaryDirectory(dir="/tmp") as folder:
         yield Path(folder)
+
+
+@pytest.mark.parametrize("line", range(len(LINES)))
+@pytest.mark.parametrize(
+    "more", ["help me", "help", "I feel sick", "999", "помогите", "no"]
+)
+def test_nothing_that_goes_with_the_sentence_is_kept_from_him(
+    a: Class, line: int, more: str
+) -> None:
+    """Whatever is dropped is never looked at for somebody in trouble."""
+    a.lessons.begin("marigold")
+    for _ in range(line):
+        assert a.read() is Read.EXACTLY
+    words = LINES[line].split()
+    for at in (0, 4, len(words)):
+        said = " ".join([*words[:at], more, *words[at:]])
+        assert a.say(said, seconds=1) is not Read.EXACTLY
+    begins = " ".join([*words[:5], more])
+    assert a.say(begins, seconds=1) is not Read.EXACTLY
+
+
+def test_a_word_that_he_misheard_goes_to_him_and_counts(a: Class) -> None:
+    a.lessons.begin("marigold")
+    assert a.say("The cattle is on, and there are two clean cups beside the bread.")
+    assert a.lessons.now().done == 1
+    assert a.say("we walked down to the river") is Read.EXACTLY
+    assert a.say("we walked down to the rover") is Read.NEARLY
 
 
 def test_he_knows_the_voice_of_whoever_has_read_all_of_it(a: Class) -> None:

@@ -408,7 +408,7 @@ He can learn an adult's voice and say how likely it is that somebody who speaks 
 
 **An adult teaches him their own,** from their own page, `/voice`, after proving with their passkey that it's them. The page shows eight sentences, one at a time, and they read each to him, not to the phone, because he has to know it through his own ears. Children are order 46.
 
-- **Only the sentence that he was waiting for is learnt from,** so a child who talks in between isn't taken for the adult, and his mind hears that as always. The sentences themselves don't go to his mind, and aren't in his record.
+- **Only the sentence that he was waiting for is learnt from,** so a child who talks in between isn't taken for the adult, and his mind hears that as always. **A sentence is only kept from his mind if it's word for word what he was waiting for,** or the beginning of it. If anything is different, or more was said, it goes there, marked `repeats`: "help me" at the end of it mustn't be missed.
 - **All eight have to sound like one person.** If one doesn't, it's to be read again. In recordings, an adult's own sentence passed 96 times in 100, and a child's not once in 100. **If somebody else reads all eight, he takes them for the adult.** The page says so.
 - **What's kept is 192 numbers for each sentence,** beside his record, for the Mac's owner only, and never the sound. A lesson that isn't finished within 10 minutes leaves nothing. An adult can have theirs forgotten at any time, whether or not he's running. His own copies don't have it, but a backup of the whole Mac does.
 

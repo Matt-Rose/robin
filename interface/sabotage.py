@@ -638,20 +638,20 @@ SABOTAGE: list[Rule] = [
     (
         "senses: his own voice reaches the mind",
         SENSES,
-        "if ruled is False and (self._turns.his_own(u) or",
-        "if ruled is False and (False or",
+        "own = ruled is False and self._turns.his_own(u)",
+        "own = False",
     ),
     (
         "senses: a stop in his own voice is dropped",
         SENSES,
-        "if ruled is False and (self._turns.his_own(u) or",
-        "if ruled is not None and (self._turns.his_own(u) or",
+        "own = ruled is False and self._turns.his_own(u)",
+        "own = ruled is not None and self._turns.his_own(u)",
     ),
     (
         "senses: his own voice is dropped when the rule is broken",
         SENSES,
-        "if ruled is False and (self._turns.his_own(u) or",
-        "if not ruled and (self._turns.his_own(u) or",
+        "own = ruled is False and self._turns.his_own(u)",
+        "own = not ruled and self._turns.his_own(u)",
     ),
     (
         "senses: the mind is told to drop words that it never had",
@@ -1196,8 +1196,8 @@ SABOTAGE: list[Rule] = [
     (
         "lessons: his own voice is learnt with it",
         LESSONS,
-        "        if u.while_speaking:\n",
-        "        if False:\n",
+        "        elif u.while_speaking:\n",
+        "        elif False:\n",
     ),
     (
         "lessons: anybody on this Mac may read it",
@@ -1250,8 +1250,32 @@ SABOTAGE: list[Rule] = [
     (
         "senses: a line of a lesson goes to the mind",
         SENSES,
-        "(self._turns.his_own(u) or self._learnt_from(u))",
-        "self._turns.his_own(u)",
+        "if own or read is Read.EXACTLY:",
+        "if own:",
+    ),
+    (
+        "senses: whatever is nearly the sentence is kept from the mind",
+        SENSES,
+        "if own or read is Read.EXACTLY:",
+        "if own or read:",
+    ),
+    (
+        "senses: a misheard sentence is anything that somebody says",
+        SENSES,
+        "repeats=read is Read.NEARLY",
+        "repeats=False",
+    ),
+    (
+        "lessons: a cry for help with the sentence is the sentence",
+        LESSONS,
+        "Read.EXACTLY if _word_for_word(words, line) else Read.NEARLY",
+        "Read.EXACTLY",
+    ),
+    (
+        "lessons: another alphabet is no words",
+        LESSONS,
+        '"\\w+", re.sub(',
+        '"[a-z]+", re.sub(',
     ),
     (
         "senses: if the page can't reach him he won't start",

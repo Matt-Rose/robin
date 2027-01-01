@@ -1,7 +1,7 @@
 """An adult teaches him their voice, by reading some sentences to him.
 
     lessons = Lessons(record, adults, clock)
-    lessons.heard(utterance)        # was it the sentence that they were to read?
+    lessons.heard(utterance)        # was it the sentence that they were to read? A Read
 
 They begin it on their own page, after proving that it's them, and the page shows one
 sentence at a time. **Only what matches that sentence is learnt from.** So a child who
@@ -21,6 +21,7 @@ from collections.abc import AsyncGenerator, Callable, Mapping, Sequence
 from contextlib import asynccontextmanager
 from dataclasses import asdict, dataclass, field
 from difflib import SequenceMatcher
+from enum import Enum, auto
 from pathlib import Path
 from typing import Any
 
@@ -56,6 +57,14 @@ class Silent(Exception):
     """His program doesn't answer."""
 
 
+class Read(Enum):
+    """Something that was said is the sentence that they were to read, or the first part
+    of it."""
+
+    EXACTLY = auto()  # so nobody else has to hear it
+    NEARLY = auto()  # he misheard it, or there's more in it: "help me", say
+
+
 @dataclass(frozen=True)
 class Now:
     """How a lesson stands, for the page."""
@@ -74,6 +83,15 @@ def _letters(words: str) -> str:
 
 def reads(words: str, line: str) -> bool:
     return SequenceMatcher(None, _letters(words), _letters(line)).ratio() >= ALIKE
+
+
+def _word_for_word(words: str, line: str) -> bool:
+    """And it may be the first part. Every word counts here, in any alphabet, and every
+    figure."""
+    said, whole = (
+        re.findall(r"\w+", re.sub("['’]", "", x.lower())) for x in (words, line)
+    )
+    return said == whole[: len(said)]
 
 
 def begins(words: str, line: str) -> bool:
@@ -133,18 +151,20 @@ class Lessons:
         if self._person == person:
             self._end()
 
-    def heard(self, u: Utterance) -> bool:
-        """Was it the sentence that they were to read, or the first part of it? Then his
-        mind needn't hear it. OSError, if it can't be kept."""
-        if not self.on:
-            return False
-        line = self._lines[self._next()]
-        if not reads(u.words, line):
-            if begins(u.words, line):
-                self._why = "he only heard the first part of it"
-                return True
-            return False
-        if u.while_speaking:
+    def read(self, words: str) -> Read | None:
+        """None: it's something else."""
+        line = self._lines[self._next()] if self.on else ""
+        if not line or not (reads(words, line) or begins(words, line)):
+            return None
+        return Read.EXACTLY if _word_for_word(words, line) else Read.NEARLY
+
+    def heard(self, u: Utterance) -> Read | None:
+        """As `read`, and he learns from it. OSError, if it can't be kept."""
+        if (read := self.read(u.words)) is None:
+            return None
+        if not reads(u.words, self._lines[self._next()]):
+            self._why = "he only heard the first part of it"
+        elif u.while_speaking:
             self._why = "he was speaking himself. Wait until he has finished"
         elif not u.voices or sum(x.seconds for x in u.voices) < ENOUGH:
             self._why = "he heard too little of it. Come closer, or read more slowly"
@@ -154,7 +174,7 @@ class Lessons:
             self._got[self._next()] = average(each)
             if len(self._got) == len(self._lines):
                 self._all()
-        return True
+        return read
 
     def _all(self) -> None:
         """Kept, if they all sound like one person."""

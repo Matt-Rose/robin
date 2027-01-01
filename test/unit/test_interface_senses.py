@@ -1482,7 +1482,26 @@ def test_he_learns_a_voice_and_the_mind_hears_only_the_rest(short: Path) -> None
                 t.body.hear("I hurt my knee")
                 await t.settle(8)
         assert not lessons.on and learnt(short, "marigold")
+        assert not t.talker.got(Said)[0].repeats
         assert [x.words for x in t.talker.got(Said)] == ["I hurt my knee"]
+
+    trial(short, f, lessons=lessons)
+
+
+def test_a_cry_for_help_with_a_sentence_of_the_lesson_reaches_the_mind(
+    short: Path,
+) -> None:
+    lessons = Lessons(short, ADULTS, lambda: 0, LINES[:3])
+
+    async def f(t: Trial) -> None:
+        t.ears.voice = lambda _: voice_of(1)
+        t.ears.ends |= {"me", *(x.split()[-1] for x in LINES[:3])}
+        await t.woken()
+        lessons.begin("marigold")
+        t.body.hear(f"{LINES[0]} help me")
+        await t.settle(8)
+        [said] = t.talker.got(Said)
+        assert said.words.endswith("help me") and said.repeats
 
     trial(short, f, lessons=lessons)
 

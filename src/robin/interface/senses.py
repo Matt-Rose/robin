@@ -70,7 +70,7 @@ from robin.interface.kept import open_kept
 from robin.interface.learnt import Learnt
 from robin.interface.legs import STEP, HisLegs
 from robin.interface.lens import Lens
-from robin.interface.lessons import Lessons
+from robin.interface.lessons import Lessons, Read
 from robin.interface.lines import Made
 from robin.interface.link import EVERY, Link
 from robin.interface.reins import Reins
@@ -733,15 +733,16 @@ class HisSenses(Senses):
             self._parts.crashed(e)
             return None
 
-    def _learnt_from(self, u: Utterance) -> bool:
+    def _read(self, u: Utterance) -> Read | None:
         if self._lessons is None:
-            return False
+            return None
+        read = self._lessons.read(u.words)
         try:
-            return self._lessons.heard(u)
+            self._lessons.heard(u)
         except Exception as e:  # it can't be kept, say
             self._parts.crashed(e)
             self._lessons.broke()
-            return True
+        return read
 
     # ---- what he hears ----
 
@@ -757,7 +758,11 @@ class HisSenses(Senses):
 
     def _heard(self, body: Connected, u: Utterance) -> None:
         ruled = self._ruled(u.words)
-        if ruled is False and (self._turns.his_own(u) or self._learnt_from(u)):
+        own = ruled is False and self._turns.his_own(u)
+        read = self._read(u) if ruled is False and not own else None
+        # Whatever is dropped here is never looked at for somebody in trouble. So it has
+        # to be that and nothing more.
+        if own or read is Read.EXACTLY:
             self._dropped = True
             return
         dropped, self._dropped = self._dropped, False
@@ -780,6 +785,7 @@ class HisSenses(Senses):
             cut_off=cut_off,
             clues=replace(clues, seen=seen),
             voice=self._which(u, who),
+            repeats=read is Read.NEARLY,
             lately=tuple(Lately(_speaker(x), ago) for x, ago in talk.lately),
         )
         last = self._later[-1] if self._later else None
