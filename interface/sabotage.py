@@ -67,6 +67,8 @@ LINK = "interface/link.py"
 WAY, WORST = "interface/way.py", "interface/worst.py"
 SIDES = "interface/sides.py"
 COACH = "interface/coaching.py"
+REPEATING = "interface/repeating.py"
+VISITORS = "interface/visitors.py"
 
 # What is broken, the file from src/robin, the original text, and its replacement.
 SABOTAGE: list[Rule] = [
@@ -614,7 +616,7 @@ SABOTAGE: list[Rule] = [
     (
         "senses: he isn't kept awake",
         SENSES,
-        "if self._stays and clock - self._stayed >= STAY:",
+        "if (self._stays or self._lesson) and clock - self._stayed >= STAY:",
         "if False:",
     ),
     (
@@ -1094,8 +1096,8 @@ SABOTAGE: list[Rule] = [
     (
         "senses: numbers are made of faces though he knows none",
         SENSES,
-        "return self._company is not None and not self._company.nobody_learnt",
-        "return True",
+        "knows = self._company is not None and not self._company.nobody_learnt",
+        "knows = True",
     ),
     (
         "senses: who spoke crosses without how it's known",
@@ -1186,6 +1188,132 @@ SABOTAGE: list[Rule] = [
         LESSONS,
         ">= ALIKE",
         ">= 0",
+    ),
+    (
+        "repeating: anything can be said unsigned",
+        SAY,
+        "        if words not in FIXED:\n",
+        "        if False:\n",
+    ),
+    (
+        "repeating: he talks over whoever says something else",
+        SENSES,
+        "        if self._lesson:\n            self._voice().gives_way()\n",
+        "",
+    ),
+    (
+        "repeating: he goes on while his mind talks",
+        SAY,
+        "        self.gives_way()\n        line = _Line(",
+        "        line = _Line(",
+    ),
+    (
+        "repeating: the mind is told of his sentences",
+        SAY,
+        "(heard is Heard.WHOLE)\n            else:\n",
+        "(heard is Heard.WHOLE)\n            if True:\n",
+    ),
+    (
+        "repeating: what he heard badly is learnt from",
+        REPEATING,
+        "if not whole or u.while_speaking or u.mixed or seconds < ENOUGH:",
+        "if not whole:",
+    ),
+    (
+        "repeating: several people are one",
+        REPEATING,
+        "        odd = odd_ones(got)\n",
+        "        odd = list[int]()\n",
+    ),
+    (
+        "repeating: whoever says nothing is asked for ever",
+        REPEATING,
+        "        if self._tries < TRIES:\n",
+        "        if True:\n",
+    ),
+    (
+        "repeating: it goes on for ever",
+        REPEATING,
+        "        if self.over is None and now >= self._until:\n",
+        "        if False:\n",
+    ),
+    (
+        "repeating: a poor look at a face is learnt",
+        REPEATING,
+        "if x.strength >= CLEAR and id(x) not in have",
+        "if id(x) not in have",
+    ),
+    (
+        "repeating: a friend who leans in is learnt",
+        REPEATING,
+        "        if min(each @ average(each)) < FACE:\n",
+        "        if False:\n",
+    ),
+    (
+        "repeating: theirs, though two are there",
+        SENSES,
+        "if self._lesson and len(people) == 1:",
+        "if self._lesson and people:",
+    ),
+    (
+        "repeating: it goes on when he falls asleep",
+        SENSES,
+        "        self.learn_no_more()\n        self._sounds",
+        "        self._sounds",
+    ),
+    (
+        "repeating: it goes on after a goodbye",
+        SENSES,
+        "        if not awake:\n            self.learn_no_more()\n",
+        "",
+    ),
+    (
+        "repeating: he falls asleep in the middle",
+        SENSES,
+        "if (self._stays or self._lesson) and",
+        "if self._stays and",
+    ),
+    (
+        "visitors: whoever he wasn't told of is learnt",
+        SENSES,
+        "if busy or not known or self._here is None:",
+        "if busy or self._here is None or not self._visitors:",
+    ),
+    (
+        "visitors: both, without an adult's yes",
+        SENSES,
+        "and talk.who.person not in unsaid",
+        "",
+    ),
+    (
+        "visitors: known without a yes, after their day",
+        VISITORS,
+        "if x.standing is not Standing.WAITS]",
+        "]",
+    ),
+    (
+        "visitors: whoever is forgotten is kept",
+        VISITORS,
+        "                    file.unlink(missing_ok=True)\n\n    def given",
+        "                    pass\n\n    def given",
+    ),
+    (
+        "visitors: a child's voice counts like an adult's",
+        VISITORS,
+        "x.name for x in now if x.child",
+        "x.name for x in now if False",
+    ),
+    (
+        "visitors: half of a lesson is kept",
+        VISITORS,
+        "        except BaseException:\n            self.forget(number)\n",
+        "        except BaseException:\n            pass\n",
+    ),
+    (
+        "repeating: a stop that comes late isn't heard",
+        REPEATING,
+        "self.over, self.voice, self.face = How.STOPPED, None, None",
+        "self.over = self.over or How.STOPPED",
     ),
     (
         "lessons: whoever read it is taken for them",

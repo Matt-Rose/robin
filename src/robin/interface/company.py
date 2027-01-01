@@ -18,13 +18,13 @@ Only for as long as he's awake, and in memory. No I/O and no clock: all times ar
 Pi's, in s.
 """
 
-from collections.abc import Iterable, Sequence
+from collections.abc import Callable, Collection, Iterable, Sequence
 from dataclasses import dataclass, replace
 
 import numpy as np
 
 from robin.interface.around import NEAR, Somebody
-from robin.interface.learnt import Learnt, average
+from robin.interface.learnt import Likened, average
 from robin.interface.together import Face, Likes, Who, judge
 
 STRONG = 14.5  # faces.Look.strength. Two thirds of what's weaker looks like nobody
@@ -40,8 +40,12 @@ class Talk:
 
 
 class Company:
-    def __init__(self, learnt: Learnt) -> None:
-        self._learnt = learnt
+    def __init__(
+        self,
+        learnt: Likened,
+        children: Callable[[], Collection[str]] = tuple,  # their names, just now
+    ) -> None:
+        self._learnt, self._children = learnt, children
         self.forget()
 
     def forget(self) -> None:
@@ -53,7 +57,7 @@ class Company:
 
     def saw(self, at: float, people: Sequence[Somebody]) -> None:
         for x in people:
-            self._note(judge(None, self._face(x)), at)
+            self._note(self._judge(None, x), at)
 
     def spoke(
         self,
@@ -68,8 +72,8 @@ class Company:
             if direction is not None and abs(x.left - direction) <= NEAR
         ]
         speaker = where[0] if len(where) == 1 else None
-        who = judge(voice, self._face(speaker) if speaker else None)
-        there = [judge(None, self._face(x)) for x in people if x is not speaker]
+        who = self._judge(voice, speaker)
+        there = [self._judge(None, x) for x in people if x is not speaker]
         self._note(who, words[1])
         here = {x.person for x in (who, *there)}
         others = (x for x in there if x.person is None or x.person != who.person)
@@ -87,6 +91,9 @@ class Company:
     def _note(self, who: Who, at: float) -> None:
         if who.person is not None:
             self._last[who.person] = at, replace(who, both=False)
+
+    def _judge(self, voice: Likes | None, x: Somebody | None) -> Who:
+        return judge(voice, self._face(x) if x else None, self._children())
 
     def _face(self, x: Somebody) -> Face | None:
         """By all of the looks at them together: each has something of its own."""

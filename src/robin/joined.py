@@ -65,17 +65,19 @@ from robin.body.tls import Identity
 from robin.body.versions import Versions
 from robin.interface import faces, tell
 from robin.interface.awake import awake
-from robin.interface.learnt import Learnt
+from robin.interface.learnt import Learnt, Several
 from robin.interface.legs import HisLegs
 from robin.interface.lessons import Lessons
 from robin.interface.lines import Made, ready as lines_ready
 from robin.interface.maps import Maps, NoMap, Stands
 from robin.interface.navigator import navigate
 from robin.interface.pushover import Phones, Pushover, load_phones, sending
+from robin.interface.repeating import FIXED
 from robin.interface.say import Say
 from robin.interface.senses import HisSenses, Parts
 from robin.interface.terminal import typed, typist
 from robin.interface.todays_voices import Today
+from robin.interface.visitors import Kept
 from robin.interface.whose_voice import Shelf
 from robin.shared import login as at_login
 from robin.shared.config import BadConfig, Copies, load_config, load_key
@@ -260,6 +262,8 @@ NUMBERS = False
 # Whose face he sees, by itself and with the voice? Both together open what was told in
 # confidence, and who was there only lately never does.
 FACES = True
+# Does he learn a visitor who asks him to? Not before the agent's half of order 98.
+VISITORS = False
 NIGHTLY = 600.0  # s between two looks at whether it's another night
 
 
@@ -309,14 +313,17 @@ async def run_him(
         legs = him.legs(crashed) if him.legs else None
         adults = {p.id: p.name for p in him.home.people if p.adult}
         all_ = {p.id: p.name for p in him.home.people}
+        children = {*all_.values()} - {*adults.values()}
+        his_faces = Learnt(faces.place(him.folder / faces.KNOWN), all_)
+        visitors = Kept(him.folder)
         senses = HisSenses(
             *(parts, him.folder, him.bodies, looks, him.made, store, legs),
             lessons=Lessons(him.folder, adults, time.monotonic),
-            known=Shelf(him.folder, adults) if NAMES else None,
+            known=Shelf(him.folder, adults, lambda: visitors.voices) if NAMES else None,
             today=Today(lambda: morning(him.now()).date()) if NUMBERS else None,
-            faces=Learnt(faces.place(him.folder / faces.KNOWN), all_)
-            if FACES
-            else None,
+            faces=Several(lambda: his_faces, lambda: visitors.faces) if FACES else None,
+            children=children,
+            visitors=visitors if VISITORS else None,
         )
         held.append((senses, legs))
         return Embodied(senses, senses.mouth, legs)
@@ -503,7 +510,7 @@ def fixed(home: Home) -> Mapping[str, str]:
     `stopped`, say, for his wheels and for the check."""
     prompts = load_prompts()
     some = home.lines, prompts.unasked, prompts.says
-    return {x: x for lines in some for x in lines.values()}
+    return {x: x for lines in some for x in lines.values()} | {x: x for x in FIXED}
 
 
 async def _live(

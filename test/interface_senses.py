@@ -70,12 +70,14 @@ class PretendVoice:
 
     def __init__(self) -> None:
         self.sentences: list[str] = []
+        self.asked: list[str] = []  # all of them in order, and each as often as it was
         self.breaks: str = ""  # a word at which it crashes, half way
         self.refuses = ""  # one that it can't say
 
     def say(self, words: str, before: str = "") -> Saying:
         if self.refuses and self.refuses in words:
             raise Unsayable(self.refuses)
+        self.asked.append(words)
         if words not in self.sentences:
             self.sentences.append(words)
         return Saying("Hello Robin" in words, (), self._pieces(words))
@@ -108,6 +110,7 @@ class Talker:
         self.each: list[News] = []  # the same, without when
         self.asks = True  # it says when an answer is over
         self.stays = True  # it wants a conversation when he's called
+        self.forgets = False  # it never says whether it does
         self.wants: list[tuple[float, bool]] = []  # when it said so
         self.unsayable: list[str] = []
         self.said: list[Signed] = []  # all that the mouth took
@@ -131,6 +134,8 @@ class Talker:
                     pass
 
     def wants_it(self, yes: bool) -> None:
+        if self.forgets:
+            return
         self.wants.append((asyncio.get_running_loop().time(), yes))
         self.senses.stays(yes)
 

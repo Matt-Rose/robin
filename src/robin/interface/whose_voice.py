@@ -10,14 +10,14 @@ This file can't keep a voice or a number, and only `forget` can delete one.
 """
 
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 
 import numpy as np
 
-from robin.interface.learnt import Learnt, Numbers
+from robin.interface.learnt import Learnt, Likened, Numbers, Several
 
 ID = re.compile(r"[a-z0-9][a-z0-9-]{0,63}")
 FOLDER = "voices"  # beside his record
@@ -63,8 +63,14 @@ def forget(record: Path, person: str) -> None:
 class Shelf:
     """All that he has learnt, as it is on the disk at that moment."""
 
-    def __init__(self, record: Path, adults: Mapping[str, str]) -> None:
-        self._learnt = Learnt(place(record), adults)
+    def __init__(
+        self,
+        record: Path,
+        adults: Mapping[str, str],
+        *more: Callable[[], Likened],  # visitors
+    ) -> None:
+        household = Learnt(place(record), adults)
+        self._learnt = Several(lambda: household, *more)
 
     def likes(self, voices: Sequence[Voice]) -> dict[str, float] | None:
         """Of one utterance, in parts: somebody else may have said the end of it. So the

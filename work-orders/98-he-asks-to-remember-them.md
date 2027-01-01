@@ -58,6 +58,10 @@ Somebody whom he has met before can have him learn their voice and face, by talk
 
 - **What crosses is written** (agreed with the agent, 1 Jan 2027): `Learning`, `Visitor`, `LessonOver` and `Visitors` in `between.py`. The agent's half is an order of its own. A visitor has a number that's drawn by chance, and never a counted one: put back from a copy, a counter would give somebody the number of another. Two visitors may not have the same name, because his rules for confidences go by it. Files go only when the mind gives a list that they aren't in.
 - **The household's own lessons begin on the page,** so "I'm Dad" can't begin one at all. An adult opens a child's.
+- **The spoken lesson is built** (`repeating.py`, `visitors.py`), with a pretend mind. Left for the interface: the page (who waits, the yes, forgetting), and the same lesson for the household, begun there. The agent's half is its own.
+- **Looks at a face:** 12, about 3 s of them, each as clear as order 57 found to be good enough. They're from the front, because that's where he asks them to look. Whether photos from other sides would do better can't be tried before there's a camera.
+- **Repeated against read sentences** can't be compared on the open recordings, where everybody reads. It's for the first real microphone.
+- **Two people who take turns in a lesson** passed for one in half of the lessons, by likeness to the average of the others. Now each sentence has to be like at least half of the others: 4 in 1,000 for adults. It costs a little: an adult reads one of their own sentences again 2 times in 100, and before that it was 1. The text of commit 346c370 says that it's no worse than before, which is wrong.
 - **A curve of their own for children,** 1 Jan 2027, on the same recordings. It was fitted on half of the children and tried on the others, twenty times over. Each was learnt from two sentences, and half of the children's lines are by children whom he never learnt:
 
   | Learnt | Bar for a child's name | A child gets their own | A strange child gets one | Children's names that are right | With noise |

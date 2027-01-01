@@ -10,9 +10,9 @@ This file can only read. What it's given about somebody whom he hasn't learnt is
 when it has answered.
 """
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from pathlib import Path
-from typing import Any
+from typing import Any, Protocol
 
 import numpy as np
 
@@ -22,6 +22,29 @@ type Numbers = np.ndarray[Any, np.dtype[np.float32]]  # their length is 1
 def average(each: Numbers) -> Numbers:
     middle = each.mean(axis=0)
     return middle / np.linalg.norm(middle)
+
+
+class Likened(Protocol):
+    """Some whom he has learnt, or several lots of them together."""
+
+    def likes(self, numbers: Numbers) -> dict[str, float]: ...
+
+    @property
+    def empty(self) -> bool: ...
+
+
+class Several:
+    """Nobody is in two of them, by the same name."""
+
+    def __init__(self, *lots: Callable[[], Likened]) -> None:
+        self._lots = lots
+
+    def likes(self, numbers: Numbers) -> dict[str, float]:
+        return {x: y for lot in self._lots for x, y in lot().likes(numbers).items()}
+
+    @property
+    def empty(self) -> bool:
+        return all(lot().empty for lot in self._lots)
 
 
 class Learnt:

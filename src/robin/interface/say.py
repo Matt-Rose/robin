@@ -45,6 +45,7 @@ from robin.body.wire import (
     Wish,
 )
 from robin.interface.lines import Made
+from robin.interface.repeating import FIXED
 from robin.interface.voice import Saying
 
 LOOKING = {
@@ -156,6 +157,8 @@ class _Line:
     stopped: tuple[float, Heard] | None = None
     again: bool = False  # it's the second time
     heard: Heard | None = None  # None: that isn't settled
+    # It's one of a lesson's. This hears whether all of it was, and the mind doesn't.
+    lesson: Callable[[bool], None] | None = None
 
 
 def _parts(sound: bytes) -> Iterator[bytes]:
@@ -220,6 +223,7 @@ class Aloud(Mouth):
     def say(self, sentence: Signed, answers: int | None = None) -> None:
         if not isinstance(sentence, Signed) or not self._signed(sentence):  # pyright: ignore[reportUnnecessaryIsInstance]
             raise Unsigned
+        self.gives_way()
         line = _Line(sentence, answers, None if answers is None else self._ended)
         stale = answers is not None and answers != self._current
         if self._body is None or stale or not self._spell(line):
@@ -230,6 +234,25 @@ class Aloud(Mouth):
         self._lines.append(line)
         self._settle()
         self.poke()
+
+    def teach(self, words: str, done: Callable[[bool], None]) -> None:
+        """A sentence of a lesson. Nobody signs those, so it has to be one that people
+        have read: repeating.FIXED, word for word."""
+        if words not in FIXED:
+            raise Unsigned
+        line = _Line(Signed(words, b""), None, None, lesson=done)
+        if self._body is None or not self._spell(line):
+            line.heard = Heard.NOT
+        self._lines.append(line)
+        self._settle()
+        self.poke()
+
+    def gives_way(self) -> None:
+        """A lesson is silent at once if there's anything else to say, or to hear."""
+        if any(x.lesson for x in self._unsettled()):
+            pending = self._pending
+            self.hush()
+            self._pending = pending
 
     def _spell(self, line: _Line) -> bool:
         """Its sounds. False: his voice is unwell. Unsayable, before it's a line."""
@@ -336,6 +359,7 @@ class Aloud(Mouth):
                 continue
             _, heard = x.stopped
             line = _Line(x.sentence, x.answers, x.ended, looks=x.looks)
+            line.lesson = x.lesson
             line.again = x.again or heard is not Heard.NOT
             if (x.again and heard is not Heard.NOT) or not self._spell(line):
                 x.heard, x.by_name = heard, True
@@ -457,7 +481,10 @@ class Aloud(Mouth):
         while self._lines and (heard := self._lines[0].heard) is not None:
             x = self._lines.popleft()
             after = x.after if x.began and heard is not Heard.NOT else None
-            self._tell(Spoken(x.answers, x.sentence, heard, x.by_name, after))
+            if x.lesson:
+                x.lesson(heard is Heard.WHOLE)
+            else:
+                self._tell(Spoken(x.answers, x.sentence, heard, x.by_name, after))
             if x.number:
                 self._lately.append((self._clock(), x.sentence.words))
             if not self._lines and self.over:

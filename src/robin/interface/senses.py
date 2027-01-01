@@ -26,13 +26,20 @@ here, for who is where (eyes.py), and dropped.
 import asyncio
 import re
 from collections import deque
-from collections.abc import AsyncGenerator, Awaitable, Callable, Collection, Mapping
+from collections.abc import (
+    AsyncGenerator,
+    Awaitable,
+    Callable,
+    Collection,
+    Mapping,
+    Sequence,
+)
 from contextlib import AsyncExitStack, asynccontextmanager, nullcontext
 from dataclasses import dataclass, replace
 from datetime import datetime
 from functools import partial
 from pathlib import Path
-from typing import Protocol
+from typing import Protocol, cast
 
 from robin.between import (
     PERSON,
@@ -41,7 +48,10 @@ from robin.between import (
     Fault,
     Gone,
     Health,
+    How,
     Lately,
+    Learning,
+    LessonOver,
     News,
     NoStill,
     Part,
@@ -54,6 +64,7 @@ from robin.between import (
     Still,
     TodaysVoice,
     Unwell,
+    Visitor,
     Went,
     Why,
     Woken,
@@ -67,17 +78,19 @@ from robin.interface.eyes import Eyes
 from robin.interface.glance import Glance
 from robin.interface.hearing import Utterance
 from robin.interface.kept import open_kept
-from robin.interface.learnt import Learnt
+from robin.interface.learnt import Likened
 from robin.interface.legs import STEP, HisLegs
 from robin.interface.lens import Lens
 from robin.interface.lessons import Lessons, Read
 from robin.interface.lines import Made
 from robin.interface.link import EVERY, Link
 from robin.interface.reins import Reins
+from robin.interface.repeating import Repeating
 from robin.interface.say import AGAIN, Aloud, Apart, Speaks
 from robin.interface.todays_voices import Today
 from robin.interface.together import Likes, Who, judge
 from robin.interface.turns import Turns
+from robin.interface.visitors import Kept
 from robin.interface.whose_voice import Shelf
 
 STAY, STAYS = 10.0, 30.0  # s between two, and what each one buys: the most that it can
@@ -144,7 +157,7 @@ def _speaker(who: Who) -> Speaker:
     return Speaker(who.person, who.sure, who.both)
 
 
-class HisSenses(Senses):
+class HisSenses(Senses, Learning):
     def __init__(
         self,
         parts: Parts,
@@ -157,11 +170,16 @@ class HisSenses(Senses):
         lessons: Lessons | None = None,  # for the adults' voices
         known: Shelf | None = None,  # None: the mind isn't told whose voice it was
         today: Today | None = None,  # None: nor which of today's voices
-        faces: Learnt | None = None,  # None: nor whose face he sees
+        faces: Likened | None = None,  # None: nor whose face he sees
+        children: Collection[str] = (),  # the names of those in the household
+        visitors: Kept | None = None,  # None: he learns no visitor
     ) -> None:
         self._parts, self._folder = parts, folder
         self._lessons, self._known, self._today = lessons, known, today
-        self._company = Company(faces) if faces else None
+        self._visitors = visitors
+        self._lesson: tuple[int, Repeating] | None = None  # whom he's learning now
+        self._children = frozenset(children)
+        self._company = Company(faces, self._young) if faces else None
         self._names, self._looks, self._made = sorted(bodies), looks, made
         self._post = post
         self._files = open_kept(folder, parts.now)
@@ -256,9 +274,35 @@ class HisSenses(Senses):
         if self._here is None:
             return
         self._stays, self._sleep = awake, not awake
+        if not awake:
+            self.learn_no_more()
         if awake:
             self._stay()
         self._flush()
+
+    def learn(self, number: int) -> bool:
+        busy = self._lesson is not None or (self._lessons and self._lessons.on)
+        known = self._visitors is not None and self._visitors.given(number)
+        if busy or not known or self._here is None:
+            return False
+        sees = self._parts.sight is not None and self._company is not None
+        self._lesson = number, Repeating(self._parts.clock, sees)
+        return True
+
+    def learn_no_more(self) -> None:
+        if self._lesson:
+            self._lesson[1].stop()
+            self._teach()
+
+    def may_know(self, people: Sequence[Visitor]) -> None:
+        if self._visitors is None:
+            return
+        try:
+            self._visitors.may_know(people)
+        except Exception as e:  # a file that won't go. They aren't known any more
+            self._parts.crashed(e)
+        if self._lesson and not self._visitors.given(self._lesson[0]):
+            self.learn_no_more()
 
     async def still(
         self, left_eye: bool = False, to_read: bool = False
@@ -430,9 +474,10 @@ class HisSenses(Senses):
             for link in self._links.values():
                 link.tick()
             self._voice().tick()
+            self._teach()
             if self._stays and not self._attended:
                 self.stays(False)  # the mind may have died
-            if self._stays and clock - self._stayed >= STAY:
+            if (self._stays or self._lesson) and clock - self._stayed >= STAY:
                 self._stay()
             if clock - self._told_health >= HEALTHY:
                 self._tell_health()
@@ -541,6 +586,7 @@ class HisSenses(Senses):
             return
         body, self._here = self._here, None
         self._stays = self._sleep = False
+        self.learn_no_more()
         self._sounds.put_nowait(None)
         if eyes := self._eyes.get(body.name):
             eyes.forget()
@@ -682,9 +728,9 @@ class HisSenses(Senses):
     def _compares(self) -> bool:
         """No numbers are made of anybody's voice unless there's a use for them."""
         try:
-            learns = self._lessons is not None and self._lessons.on
+            learns = self._lesson or (self._lessons is not None and self._lessons.on)
             knows = self._known is not None and not self._known.empty
-            return learns or knows or self._today is not None
+            return bool(learns or knows or self._today is not None)
         except Exception as e:
             self._parts.crashed(e)
             return False
@@ -692,16 +738,24 @@ class HisSenses(Senses):
     def _knows(self) -> bool:
         """Nor of their faces."""
         try:
-            return self._company is not None and not self._company.nobody_learnt
+            looks = self._lesson is not None and self._lesson[1].looking
+            knows = self._company is not None and not self._company.nobody_learnt
+            return looks or knows
         except Exception as e:
             self._parts.crashed(e)
             return False
+
+    def _young(self) -> frozenset[str]:
+        return self._children | (self._visitors.children if self._visitors else set())
 
     def _sees(self, body: Connected, at: float) -> None:
         if self._company is None:
             return
         try:
-            self._company.saw(at, self._eyes[body.name].people(at, at))
+            people = self._eyes[body.name].people(at, at)
+            if self._lesson and len(people) == 1:
+                self._lesson[1].saw(people[0].looks)
+            self._company.saw(at, people)
         except Exception as e:
             self._parts.crashed(e)
 
@@ -721,7 +775,7 @@ class HisSenses(Senses):
                 return self._company.spoke(likes, u.direction, words, people)
         except Exception as e:
             self._parts.crashed(e)
-        return Talk(judge(likes, None))
+        return Talk(judge(likes, None, self._young()))
 
     def _which(self, u: Utterance, who: Speaker) -> TodaysVoice | None:
         """Only of somebody whom he can't name."""
@@ -733,7 +787,38 @@ class HisSenses(Senses):
             self._parts.crashed(e)
             return None
 
+    def _teach(self) -> None:
+        """He says the next sentence once everybody is quiet, and tells the mind when
+        it's over."""
+        if self._lesson is None:
+            return
+        number, lesson = self._lesson
+        mouth = self._voice()
+        quiet = not (self.talking or self._later or mouth.busy) and mouth.over
+        if quiet and (words := lesson.next()):
+            mouth.teach(words, lesson.spoke)
+        if (how := lesson.over) is None:
+            return
+        self._lesson = None
+        mouth.gives_way()
+        if how is How.DONE:
+            try:
+                assert self._visitors is not None and lesson.voice is not None
+                self._visitors.keep(number, lesson.voice, lesson.face)
+            except Exception as e:
+                self._parts.crashed(e)
+                how = How.COULDNT
+        # It becomes one of News with the mind's half, and until then none can come.
+        self._news.put_nowait(cast(News, LessonOver(number, how)))
+
     def _read(self, u: Utterance) -> Read | None:
+        if self._lesson:
+            try:
+                return self._lesson[1].heard(u)
+            except Exception as e:
+                self._parts.crashed(e)
+                self._lesson[1].over = How.COULDNT
+                return None
         if self._lessons is None:
             return None
         read = self._lessons.read(u.words)
@@ -765,6 +850,8 @@ class HisSenses(Senses):
         if own or read is Read.EXACTLY:
             self._dropped = True
             return
+        if self._lesson:
+            self._voice().gives_way()
         dropped, self._dropped = self._dropped, False
         if cut_off := bool(ruled) and not self._voice().says(u.words):
             self._voice().cut_off()
@@ -773,7 +860,9 @@ class HisSenses(Senses):
         seen = self._eyes[body.name].seen(u.direction, u.began, u.ended)
         talk = self._talk(body, u)
         # With `both` he may repeat a confidence, so all of it has to be them.
-        talk = replace(talk, who=replace(talk.who, both=talk.who.both and not u.mixed))
+        unsaid = self._visitors.unsaid if self._visitors else ()
+        both = talk.who.both and not u.mixed and talk.who.person not in unsaid
+        talk = replace(talk, who=replace(talk.who, both=both))
         said = Said(
             u.words,
             who := _speaker(talk.who),

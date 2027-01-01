@@ -1085,3 +1085,13 @@ the next move isn't a jump from an unknown place, and the limits on current are 
 - **Accepted: a friend behind him may get the name of a child in front of him,** whose voice he never learnt. Rejected: asking his microphones for front and back, which they can't tell.
 - **Accepted: in a dim room he'll seldom be sure enough for a confidence** until somebody comes nearer. He can ask them to.
 - **Children's faces are known and their voices aren't.** With their voices learnt as well, a strange child got one of their names far more often (order 98).
+
+## 78. In a lesson he may say eleven sentences that nobody signs
+
+1 Jan 2027, order 98. `interface/README.md`, "A lesson by talking".
+
+- **His mouth takes them only word for word, from a list in the code.** The check on what Claude writes has nothing to do there, because Claude writes none of it. Rejected: having the mind sign them. It would have to give the lesson, one sentence at a time, and a slow answer would hold up a child eight times.
+- **Nothing is ever put into one of them,** not even the name of whoever it is. A name comes from what somebody said, so a sentence with one would be a way round the check.
+- **The lesson gives way to everything else.** A child who says "I feel sick" in the middle is heard before the sentence is over.
+- **Each sentence is compared with each of the others,** and not with their average. Two people who took turns were both in that average, and passed half of the time.
+- **Accepted: a grown-up who holds the lesson for a child, and says some of it with them, has to begin again.**

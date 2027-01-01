@@ -435,6 +435,21 @@ He can learn an adult's voice and say how likely it is that somebody who speaks 
 
 **For the bench:** an adult and their own children through his real microphones, near and across the room, and with a cold.
 
+- **About half of a child's lines have no name by voice alone,** and that's on purpose. Children sound alike, so a child's name needs a likelihood of 0.9, by a curve of their own. At less, friends whom he has never learnt would get one of their names too often. Seeing their face puts that right. The figures are in order 98.
+
+### A lesson by talking
+
+He can learn a visitor's voice and face by talking with them (order 98, `repeating.py`). He says a short sentence and they say it after him, eight times, and then they look at him for a moment. So nobody has to read, and a young child can do it. **It's built and switched off:** `VISITORS` in `joined.py`, until the agent's half is in. Whether to offer one, and to whom, is for the mind.
+
+- **The program gives the lesson, and not Claude.** All that he can say in it is eleven sentences in `repeating.py`, which people have read. His mouth takes those word for word, and nothing else that isn't signed. So no name is ever in one.
+- **Whatever else is said reaches his mind, at once.** He stops in the middle of his sentence for it. If the mind says something, the lesson waits, and then he says that sentence again. Only what's word for word the sentence, or its beginning, is kept from the mind.
+- **Nothing is kept before the end, and nothing if it's stopped:** by the mind, by a goodbye, by his falling asleep, or because they say nothing three times.
+- **All eight have to sound like one person,** as in the lesson on the page. If they don't, the odd ones are said again, once. After that nobody is learnt.
+- **Their face is learnt only if it's the only one that he sees,** from 12 clear looks that are like each other. A face that never moves is a picture, and isn't learnt. If he can't see one well enough he has their voice, and that's something.
+- **The files are in `visitors/` beside his record,** named by a number. Whose it is, only the mind knows. It gives him a list of those whom he may know, and the files of anybody who isn't in it are deleted.
+- **Until an adult has said yes on their page,** he never counts as sure of a visitor by voice and face both, so nothing serious goes by it. After the day of the lesson he doesn't know them at all before that yes.
+- **Not known:** whether sentences that are said after him teach a voice as well as sentences that are read. The open recordings have only read ones. And nothing of it has met a real microphone, camera or child.
+
 ### Which voice is which today
 
 Voices that he hasn't learnt get a number, in the order in which they come, with each line that they say (order 99, `todays_voices.py`). So a visitor says their name once, and his mind can put it to their later lines. **It's built and switched off:** `NUMBERS` in `joined.py`, until the agent's half is in.

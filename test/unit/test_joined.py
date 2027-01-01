@@ -39,6 +39,7 @@ from robin.between import ALOUD, Called, Line, Message, Post, Signed, Step, Unsi
 from robin.interface import tell, terminal
 from robin.interface.pages import starting
 from robin.interface.pushover import LEASE, Sent, sending
+from robin.interface.repeating import FIXED
 from robin.interface.say import Say
 from robin.interface.trials.hear import Bad
 from robin.shared.config import BadConfig, Config, Key
@@ -98,7 +99,9 @@ def test_two_lines_of_the_same_name_are_both_his() -> None:
     home, prompts = load(STAND_IN), load_prompts()
     assert home.lines.keys() & prompts.says.keys()
     each = home.lines, prompts.says, prompts.unasked
-    assert joined.fixed(home).keys() == {x for some in each for x in some.values()}
+    assert (
+        joined.fixed(home).keys() == {x for some in each for x in some.values()} | FIXED
+    )
 
 
 def test_the_stand_in_uses_the_testing_key_and_a_record_of_its_own(

@@ -133,6 +133,7 @@ MAY = {  # which files may use one of those
     "interface/maps.py": {"write"},  # places and marks, for their owner only
     "interface/navigator.py": {"open", "write_bytes", "write_text"},  # a map, for ROS 2
     "interface/reins.py": {"write"},  # how he stands, to the adults' pages
+    "interface/visitors.py": {"save"},  # numbers of a voice and a face. No words
     "interface/worst.py": {"open"},  # where a depth sensor says that it's open. No file
     "interface/lines.py": {"write_bytes"},  # the fixed lines, for their owner only
     # To see that a copy is on the disk, and to write one that nobody can read.

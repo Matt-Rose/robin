@@ -102,6 +102,13 @@ def begins(words: str, line: str) -> bool:
     return len(said.split()) >= SOME and reads(said, whole[: len(said)])
 
 
+def compared(words: str, line: str) -> Read | None:
+    """None: it's something else."""
+    if not (reads(words, line) or begins(words, line)):
+        return None
+    return Read.EXACTLY if _word_for_word(words, line) else Read.NEARLY
+
+
 def odd_ones(each: Numbers) -> list[int]:
     """Which of these sentences don't sound like one person with the rest."""
     alike = each @ each.T
@@ -161,10 +168,7 @@ class Lessons:
 
     def read(self, words: str) -> Read | None:
         """None: it's something else."""
-        line = self._lines[self._next()] if self.on else ""
-        if not line or not (reads(words, line) or begins(words, line)):
-            return None
-        return Read.EXACTLY if _word_for_word(words, line) else Read.NEARLY
+        return compared(words, self._lines[self._next()]) if self.on else None
 
     def heard(self, u: Utterance) -> Read | None:
         """As `read`, and he learns from it. OSError, if it can't be kept."""
