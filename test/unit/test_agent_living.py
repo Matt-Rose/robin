@@ -23,7 +23,7 @@ from robin.agent.living import LOOK
 from robin.agent.mind import CARRY_ON, REST, Cut, Ended
 from robin.agent.passes import NotYet
 from robin.agent.private import load
-from robin.agent.prompts import STAND_IN, load_prompts
+from robin.agent.prompts import STAND_IN, load_prompts, without_visitors
 from robin.agent.store import Seen, Store
 from robin.between import (
     CERTAIN,
@@ -549,6 +549,8 @@ def test_so_is_what_reaches_him_in_the_step_in_which_hes_turned_off(
         h.loop.call_at(at, h.senses.tells, hurt)
         h.loop.call_at(at + 0.05, h.senses.tells, bye)
         await h.until(lambda: h.stopped is not None)
+        # While he could still say where to find help, and not once he had gone.
+        assert h.home.lines[Line.TROUBLE] in dict(h.seconds)
         assert not h.claude.asked
 
     def leave() -> bool:
@@ -1379,7 +1381,7 @@ def test_in_his_body_hes_sent_what_goes_for_it(tmp_path: Path) -> None:
         h.claude.answers("Hello.")
         await h.called()
         await h.says("hello")
-        prompts = load_prompts()
+        prompts = without_visitors(load_prompts())
         [asked] = h.claude.asked
         assert prompts.in_body in asked.system and prompts.typed not in asked.system
         assert "let_it_pass" in {t["name"] for t in asked.tools}

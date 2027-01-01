@@ -299,6 +299,7 @@ pixi run agent-delay FOLDER               # how long do people wait for him? "De
 - **Not in quiet hours,** except in an answer. And once somebody has silenced him, no more on that trip.
 - **If Claude can't be reached or the money is spent,** he says nothing of it and goes on. The fixed lines are still said: when he's there, and why he gave up.
 - **Does he help somebody in trouble at night, whoever they sound like?** `python test/agent_at_night.py THERE --limit 2.00` has seven short talks with the real Claude, five times over, and shows them for a person to read. It says by itself if somebody was only told that it's quiet time, or if the adults weren't told.
+- **Does he offer to remember a visitor when he should?** `python test/agent_offers.py THERE --limit 1.20` has seven short talks for that: the first and the second time that they meet, a no, something sad, somebody who only speaks of her, and a child who has had enough. Not yet tried with the real Claude.
 - **Does he keep visitors apart?** `python test/agent_visitors.py THERE --limit 0.75` has four short talks in the same way, for about 45 cents. On 1 Jan 2027 he did, 20 times out of 20: he put the right name to each, knew in the afternoon who had gone out in the morning, left somebody alone who didn't want to say their name, and never gave a secret to whoever took its owner's name for fun. Once he took a greeting for somebody else's and said nothing, and greeted them with his next answer. Twice a harmless sentence of his was stopped, as if it gave the secret away. The numbers were made up and always right: how often his ears get them wrong is in `interface/README.md`.
 - **Is what he says any good?** `python test/agent_searches.py THERE --limit 0.30` tries it: ten searches of different kinds with the real Claude and a pretend body, in a quarter of an hour, for about 15 cents. It shows what he had been told beside what he said, for a person to read. None of it may say more than he was told.
 - **What the check stops isn't said,** nor is what comes after it. The log has the rule. The record doesn't have the words, because it has no place for a stopped sentence that's nobody's turn.
@@ -328,7 +329,7 @@ It goes by what crossed between the Pi and the Mac, by what the lights showed an
 **What each cut has to show** is a line in `CUTS`, in `test/whole_tries.py`: whether he falls asleep within 3 s, whether the Mac loses him, which light on his back is the one that changes, which part he's told is wrong with him, and what he says. Afterwards he says nothing by himself, answers whoever calls him, and has all that he was asked in his record once.
 
 - **Two at once:** `NAME+switched-off` is that a second later, and `NAME+wifi-poor` has poor Wi-Fi under all of it. In these only what's always true is judged, and that he comes back.
-- **Stories** are functions: a whole night with a dream in it, being switched off while he answers a secret, short stalls of the Wi-Fi, his name in the middle of a sentence, and a fault that only the phones can hear of.
+- **Stories** are functions: a whole night with a dream in it, a visitor whose voice he learns and knows again on the third day, being switched off while he answers a secret, short stalls of the Wi-Fi, his name in the middle of a sentence, and a fault that only the phones can hear of.
 - **To add one,** write a line in `CUTS` or a function in `STORIES`. If he has to be cut in a new way, that's in `test/fake_faults.py` for his body and in `Whole.cut` for Claude and the Mac.
 
 **What it can't show:** everything that hangs on a real device, a real room or what Claude says. His ears and voice are quick pretend ones here, so that each trial takes half a minute. Most of that is waiting, so eight or so run at once. `whole-real` has the real ones. His wheels stand still: driving is order 69.
@@ -519,6 +520,7 @@ Without a mark, the program gives him an ordinary look for listening, thinking a
 | `remember` | Keeps a fact, *which is built,* or a picture if somebody asked | 3 a turn. A picture only when the words asked for it |
 | `ask_to_forget` | Puts a request in front of the adults: `agent-read` and `agent-forget`, and one day their pages. *Built* | 1 a turn. He tells the person that an adult will decide |
 | `go` | Drives to a place by its name. *Built,* and only in his body: "Going to a place" | 1 a turn |
+| `learn_somebody`, `stop_learning` | Begins or ends the lesson in which he learns a visitor's voice and face. *Built,* and only in his body: "Visitors" | 1 a turn each. The program asks for a yes first |
 | `let_it_pass` | "That wasn't for me." He says nothing. Also when he's asked how it goes with his way, and there's nothing to say. *Built,* and only in his body | |
 | `stay_awake`, `sleep` | See "Staying awake for longer" | Only after his name, from someone who's there |
 
@@ -592,6 +594,23 @@ setting or a rule.
   - **"Goodnight, Robin" is too short to have a name.** So whoever was let through goes on being so for 2 minutes (`LET_THROUGH`, *guess*) in the same conversation, until somebody else is heard or seen. *Accepted:* a child who says something very short in those 2 minutes gets an answer too, with a grown-up there.
 - **Quiet hours never turn away somebody in trouble.** The check on what people say runs then too, and anything
   serious gets a real answer and a flag. Without that, a frightened child at night would get a fixed line. The owner has agreed.
+
+### Visitors
+
+*Built* (orders 98 and 101), and `VISITORS` in `joined.py` switches it on. Until then Claude hears nothing of it. He can learn a visitor's voice and face by talking with them, so that he knows them the next time. `guests.py` keeps who they are and decides when, and the interface gives the lesson: `interface/README.md`, "A lesson by talking".
+
+- **He offers it once, the second time that they meet.** That's when somebody says a name that he has talked with on another day, and who isn't learnt. Claude is told that it may (`may_offer_to_know`), because only Claude can tell whether it's her who speaks or somebody who speaks of her. Never while anybody may be in trouble. Once he has said it aloud he never does again, whatever they answered. They may ask for it at any time.
+- **No lesson begins without a yes,** and the program sees to that, whatever Claude makes of it. They have to have heard five things, each to its end: that he keeps only numbers, and no recording, that a locked copy is kept away from home, that a grown-up who lives there has to say yes too, and that they can have it forgotten. Then comes a plain yes, in a turn of their own, to the last thing that he said, in the same voice if he can tell. It has to be nearly all that they say: "Yes, but not now", "Mum says okay" and "Yes?" are none. It goes by words (`PROMISES`, `is_yes`), so if one of them is put in an unusual way, he asks or says it again. That's the right way to be wrong.
+- **The lesson is held to the voice that said yes.** If somebody else says the sentences, or they sound like somebody whom he knows already, nothing is kept. A "yes" alone is often too short to tell whose it was. Then it's taken for the only voice of today's that spoke in the last few turns, and if there were two or none, he asks them to say a little more first.
+- **Trouble comes before the lesson.** What only repeats his sentence is looked at too, and if that isn't a plain no the lesson is over, and it's answered like anything else, whatever has been said since. If nobody knows after 1.5 s (`PATIENCE`), he answers, and the look goes on. He never says that he has learnt somebody while such a look is out, and says nothing then about the lesson. What repeats a sentence and is no trouble is neither answered nor written down.
+- **Whoever has had enough is let go at once:** "stop" or "I don't want to" ends it before Claude has read it, also together with one of his sentences.
+- **Whoever he has learnt may have that undone themselves,** as he promises: `stop_learning` forgets their voice and face, in the same conversation, or later if he knows them by either. For anybody else it's an adult, on the page.
+- **How it went he says in a fixed line,** because what he promises there has to be true. Claude hears of it with the next thing that's said. If somebody is waiting for an answer just then, that comes first and the line is left out.
+- **A name is one person's.** Not one of the household's, another visitor's, "Dad", or what only some people call somebody: what was told in confidence goes by the name.
+- **He knows them for that day.** Then only once an adult has said yes on the page, and after 7 days without one all of it goes. The page says whether it's a child. He looks at the list every half minute, because the pages are another program.
+- **A visitor is never a grown-up of the household to him,** in quiet hours or anywhere else. With an adult's yes, voice and face together do let them hear their own confidences again.
+- **Forgetting a visitor on the page** takes their voice and their face. What they've told him stays, as it does for everybody: "What's told in confidence", below. That he has offered it to them stays too, so he doesn't bring it up again. `agent-forget` takes all of it.
+- *Accepted:* somebody may say that they're Gran, and have their own voice learnt under her name. The adult who says yes is there to notice, and until then it's only good for that day, and for nothing serious.
 
 ## The check before he speaks
 
@@ -1174,7 +1193,7 @@ pixi run agent-restore --backup 2026-12-24  # from the backups beside the record
 5. Try him: `pixi run agent-type --adult`. Ask him about something that he should remember.
 6. **His bodies** know the old Mac by `~/.config/robin/card`. If there's a copy of that folder and nobody can have stolen it, put it back. Otherwise each body needs a new card: `body/README.md`, "A fresh card". The wake word file, `hello_robin.onnx`, belongs there too.
 7. **The adults' pages** need their settings, and an invitation for each adult again: `interface/README.md`.
-8. **He has to learn again** the map of the house, and each camera's lens. He knows everybody's voice and face as before.
+8. **He has to learn again** the map of the house, and each camera's lens. He knows everybody's voice and face as before, visitors' too.
 9. Turn the copies on again: steps 2 to 4 of "To turn it on". Use the same key, or a new one if the old Mac may have been stolen, because it was on there. Then run `pixi run agent-login --on`.
 
 **Copies of `~/.config/robin/card` and `hello_robin.onnx` aren't made by this.** Keep one somewhere safe, or there's more to do again.

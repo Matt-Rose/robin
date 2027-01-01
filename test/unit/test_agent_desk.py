@@ -31,7 +31,7 @@ from robin.agent.program import PACKAGE, STARTED, on_disk
 from robin.agent.prompts import Prompts, load_prompts
 from robin.agent.settings import SettingsFile, Written
 from robin.agent.store import VERSION, Matters, NewNote, Seen, Store, Sure
-from robin.between import Cant, Desk, Fault, Held, Order
+from robin.between import Cant, Desk, Fault, Held, Order, Standing, Visitors
 
 SAID = "My tortoise is called Zebulon"
 # Every call there is.
@@ -58,6 +58,9 @@ CALLS: dict[str, Callable[[RealDesk], object]] = {
     "commissioned": lambda d: d.commissioned(),
     "not_ready": lambda d: d.not_ready(),
     "commission": lambda d: d.commission("marigold", True),
+    "visitors": lambda d: d.visitors(),
+    "say_yes": lambda d: d.say_yes("marigold", 7, False),
+    "forget_visitor": lambda d: d.forget_visitor("marigold", 7),
     "faults": lambda d: d.faults(),
     "mended": lambda d: d.mended("marigold", "robin", "x"),
     "held": lambda d: d.held(),
@@ -113,7 +116,8 @@ def raw(life: RealLife) -> sqlite3.Connection:
 
 
 def test_there_is_a_call_here_for_everything_that_a_desk_does() -> None:
-    wanted = {n for n, x in vars(Desk).items() if inspect.isfunction(x)}
+    does = vars(Desk) | vars(Visitors)
+    wanted = {n for n, x in does.items() if inspect.isfunction(x)}
     assert set(CALLS) == {n for n in wanted if not n.startswith("_")}
 
 
@@ -388,6 +392,8 @@ def test_a_call_is_refused_only_because_of_what_it_needs(
     call, needs = NEEDS[name]
     c, turn = life.says(SAID)
     life.noted(turn, SAID)
+    life.store.guest_begins(7, "Gran")
+    life.store.guest_learnt(life.now(), 7)
     life.asked_to_forget(turn, SAID)
     life.passes()
     life.goes_by()
@@ -1407,3 +1413,38 @@ def test_he_may_be_writing_that_page_just_then(life: RealLife) -> None:
     with pytest.raises(Cant, match="any more"):
         life.desk.correct(life.adult, who, "She doesn't.", [before.lines[0].number])
     assert life.desk.his_page(who) == now
+
+
+# ---- the visitors whom he has learnt ----
+
+
+def test_an_adult_lets_him_know_a_visitor(life: RealLife) -> None:
+    life.store.guest_begins(7, "Gran")
+    assert life.desk.visitors() == []  # the lesson isn't over
+    with pytest.raises(Cant):
+        life.desk.say_yes("marigold", 7, False)
+    life.store.guest_learnt(life.now(), 7)
+    [x] = life.desk.visitors()
+    assert (x.visitor.standing, x.visitor.child, x.by) == (Standing.TODAY, True, None)
+    life.desk.say_yes("marigold", 7, False)
+    [x] = life.desk.visitors()
+    assert (x.visitor.standing, x.visitor.child, x.by) == (
+        Standing.YES,
+        False,
+        "Marigold",
+    )
+    life.desk.forget_visitor("bertram", 7)
+    assert life.desk.visitors() == []
+    with pytest.raises(Cant):
+        life.desk.forget_visitor("bertram", 7)
+
+
+def test_after_a_week_its_too_late_for_a_yes(life: RealLife) -> None:
+    life.store.guest_begins(7, "Gran")
+    life.store.guest_learnt(life.now(), 7)
+    life.time += timedelta(days=6)
+    assert [x.visitor.standing for x in life.desk.visitors()] == [Standing.WAITS]
+    life.time += timedelta(days=1)
+    assert life.desk.visitors() == []
+    with pytest.raises(Cant):
+        life.desk.say_yes("marigold", 7, False)

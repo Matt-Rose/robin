@@ -1903,6 +1903,7 @@ def test_a_record_from_before_there_were_months_is_kept(tmp_path: Path) -> None:
         "ALTER TABLE turns DROP COLUMN voice;"
         "ALTER TABLE notes DROP COLUMN his; DROP TABLE firsts;"
         "DROP TABLE without; DROP TABLE elsewhere;"
+        "DROP TABLE visitors; DROP TABLE offered;"
         "DELETE FROM people WHERE himself; ALTER TABLE people DROP COLUMN himself;"
         "PRAGMA user_version = 12;"
     )

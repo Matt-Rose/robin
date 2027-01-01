@@ -35,7 +35,7 @@ from collections.abc import (
     Sequence,
 )
 from contextlib import closing, contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 from enum import IntEnum, StrEnum
 from pathlib import Path
@@ -90,7 +90,7 @@ LOCK = "robin.lock"  # beside the record, held by whoever has that open
 ROBIN = "Robin"  # on his own page, and in the notes for it
 HIMSELF = f"{ROBIN}, the robot"  # who said it, if he did
 OWN_RECORD = "the robot's own record"  # or nobody
-VERSION = 23
+VERSION = 24
 _TABLES = """
 CREATE TABLE conversations (
     id INTEGER PRIMARY KEY, began TEXT NOT NULL, supervised INTEGER NOT NULL,
@@ -503,6 +503,15 @@ ALTER TABLE turns ADD COLUMN both INTEGER NOT NULL DEFAULT 0;
     # Which files of numbers any copy outside this Mac may have: beside.py. If one of
     # those is no longer here, somebody has been forgotten. A name on each line.
     23: "ALTER TABLE elsewhere ADD COLUMN numbers TEXT NOT NULL DEFAULT '';",
+    # The visitors whose voice and face he learns: guests.py. `learnt` is NULL until
+    # the lesson is over, and `yes` until an adult has said so, whose id is in `by`. In
+    # `offered` is every name that he has offered it to, and he does that once.
+    24: """
+CREATE TABLE visitors (
+    number INTEGER PRIMARY KEY, name TEXT NOT NULL, learnt TEXT,
+    child INTEGER NOT NULL DEFAULT 1, by TEXT, yes TEXT);
+CREATE TABLE offered (name TEXT PRIMARY KEY);
+""",
 }
 # What SQLite says when it can't make out what's in the file. A full disk isn't one.
 _UNREADABLE = {
@@ -1026,6 +1035,17 @@ class Nickname:
     name: str
     only_by: str  # the one person who calls them that. "": everybody does
     note: int  # that says so
+
+
+@dataclass(frozen=True)
+class Guest:
+    """A visitor whose voice and face he learns, or has learnt."""
+
+    number: int  # by chance
+    name: str = field(repr=False)
+    learnt: datetime | None  # None: the lesson isn't over
+    child: bool
+    by: str | None  # the id of the adult who said yes
 
 
 @dataclass(frozen=True)
@@ -3010,6 +3030,59 @@ class Store:
         half_done = {talk for talk, answer in rows if _answer_names(name, answer)}
         return notes, sorted({talk for talk, _ in self._turns_of(name)} | half_done)
 
+    # ---- the visitors whom he learns: guests.py ----
+
+    def guests(self) -> Sequence[Guest]:
+        rows = self._db.execute(
+            "SELECT number, name, learnt, child, by FROM visitors ORDER BY learnt"
+        )
+        return [
+            Guest(n, name, datetime.fromisoformat(at) if at else None, bool(child), by)
+            for n, name, at, child, by in rows
+        ]
+
+    def guest_begins(self, number: int, name: str) -> None:
+        sql = "INSERT INTO visitors (number, name) VALUES (?, ?)"
+        self._db.execute(sql, (number, name))
+
+    def guest_learnt(self, now: datetime, number: int) -> bool:
+        """False: an adult has had them forgotten meanwhile."""
+        sql = "UPDATE visitors SET learnt = ? WHERE number = ?"
+        return bool(self._db.execute(sql, (now.isoformat(), number)).rowcount)
+
+    def guest_may_stay(self, now: datetime, by: str, number: int, child: bool) -> bool:
+        """False: there's nobody with that number, or the lesson isn't over."""
+        sql = (
+            "UPDATE visitors SET by = ?, yes = ?, child = ?"
+            " WHERE number = ? AND learnt IS NOT NULL"
+        )
+        values = by, now.isoformat(), child, number
+        return bool(self._db.execute(sql, values).rowcount)
+
+    def guest_goes(self, number: int) -> bool:
+        sql = "DELETE FROM visitors WHERE number = ?"
+        return bool(self._db.execute(sql, (number,)).rowcount)
+
+    def offers(self, name: str) -> None:
+        self._db.execute("INSERT OR IGNORE INTO offered VALUES (?)", (_plain(name),))
+
+    def has_offered(self, name: str) -> bool:
+        sql = "SELECT 1 FROM offered WHERE name = ?"
+        return self._db.execute(sql, (_plain(name),)).fetchone() is not None
+
+    def has_met(self, name: str, person: int, before: datetime) -> bool:
+        """Has he talked with them before then, and not only heard of them?"""
+        rows = self._db.execute(
+            "SELECT n.said_by, n.there FROM notes n JOIN note_people x ON x.note = n.id"
+            " WHERE x.person = ? AND unixepoch(n.at) < unixepoch(?)",
+            (person, before.isoformat()),
+        )
+        return any(
+            may_be(called, name)
+            for said_by, there in rows
+            for called in (said_by, *json.loads(there))
+        )
+
     def _called(self) -> Sequence[tuple[int, str]]:
         """Every name and nickname, after the number of whose it is."""
         sql = (
@@ -3071,6 +3144,12 @@ class Store:
             self._db.executemany("DELETE FROM nicknames WHERE rowid = ?", gone)
             if named or gone:
                 self._deleted()
+            for g in self.guests():
+                if any(is_theirs(g.name, x) for x in forms):
+                    self.guest_goes(g.number)
+            sql = "SELECT name FROM offered"
+            offers = [(x,) for (x,) in self._db.execute(sql) if named_in(name, x)]
+            self._db.executemany("DELETE FROM offered WHERE name = ?", offers)
             sql = "UPDATE turns SET matters = ?, never_found = 1 WHERE id = ?"
             turns = [(Matters.REAL, i) for _, i in self._turns_of(name)]
             self._db.executemany(sql, turns)

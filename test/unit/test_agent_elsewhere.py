@@ -1234,6 +1234,7 @@ def test_a_backup_from_before_a_deletion_brings_it_back(
                 "DROP TABLE elsewhere; ALTER TABLE turns DROP COLUMN both;"
                 "ALTER TABLE notes DROP COLUMN seemed;"
                 "ALTER TABLE turns DROP COLUMN voice;"
+                "DROP TABLE visitors; DROP TABLE offered;"
                 "PRAGMA user_version = 18;"
             )
     assert store.delete_conversation(START + NIGHT, c)

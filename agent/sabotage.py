@@ -28,6 +28,7 @@ CLAUDE = "agent/claude.py"
 PURSE = "agent/purse.py"
 STORE = "agent/store.py"
 WHO = "agent/who.py"
+GUESTS = "agent/guests.py"
 LOG = "shared/log.py"
 WHOLE = "agent/whole.py"
 JOINED = "joined.py"
@@ -4924,8 +4925,8 @@ SABOTAGE: list[Rule] = [
     (
         "the words that he's answering keep him from bringing it up",
         MIND,
-        "self._worry.calm(but=turn.number)",
-        "self._worry.calm()",
+        "self._new and self._worry.calm(but=turn.number)",
+        "self._new and self._worry.calm()",
     ),
     (
         "the check isn't told of his battery",
@@ -6299,10 +6300,7 @@ SABOTAGE: list[Rule] = [
     (
         "they go on, and his answer to the half does too",
         LIVING,
-        (
-            "                    await self._drop("
-            "Cut.HUSHED if hushed else Cut.THEY_SPOKE)\n"
-        ),
+        ("            await self._drop(Cut.HUSHED if hushed else Cut.THEY_SPOKE)\n"),
         "",
     ),
     (
@@ -6334,34 +6332,33 @@ SABOTAGE: list[Rule] = [
     (
         "stopped, and what he had in hand is lost",
         LIVING,
-        "        if self._told is not None:\n",
-        "        if False:\n",
+        "(*self._not_had, *self._repeats.values(), *self._senses.unread())",
+        "(*self._repeats.values(), *self._senses.unread())",
     ),
     (
         "stopped, and what he hadn't read is lost",
         LIVING,
-        "        for one in self._senses.unread():\n",
-        "        for one in ():\n",
+        "(*self._not_had, *self._repeats.values(), *self._senses.unread())",
+        "(*self._not_had, *self._repeats.values())",
     ),
     (
         "stopped, and what he had is looked at twice",
         LIVING,
-        "        self._told = None  # `hear` has it in the record before it "
-        "waits for anything\n",
+        "        self._has_had(said)  # `hear` has it in the record before it waits "
+        "for anything\n",
         "",
     ),
     (
         "what's said during his goodbye is lost",
         LIVING,
-        "                        self._gives_up(one)\n"
-        "                        continue\n",
-        "                        self._told = None\n                        continue\n",
+        "                self._gives_up(one)\n                return\n",
+        "                self._told = None\n                return\n",
     ),
     (
         "turned off just before his answer begins, and it's lost",
         LIVING,
-        "                    if self._told is one:",
-        "                    if False:",
+        "            if any(x is one for x in self._not_had):",
+        "            if False:",
     ),
     (
         "what can't be written down cuts off his goodbye",
@@ -6717,14 +6714,14 @@ SABOTAGE: list[Rule] = [
     (
         "he can't let anything pass",
         WHOLE,
-        "tools=(*TOOLS, *BODY_TOOLS) if bodily else TOOLS",
+        "tools=(*TOOLS, *body_tools) if bodily else TOOLS",
         "tools=TOOLS",
     ),
     (
         "typed to, he has a body's tools",
         WHOLE,
-        "tools=(*TOOLS, *BODY_TOOLS) if bodily else TOOLS",
-        "tools=(*TOOLS, *BODY_TOOLS)",
+        "tools=(*TOOLS, *body_tools) if bodily else TOOLS",
+        "tools=(*TOOLS, *body_tools)",
     ),
     (
         "no call to claude reaches his light",
@@ -7012,8 +7009,8 @@ SABOTAGE: list[Rule] = [
     (
         "he's never told of a stop before Claude",
         LIVING,
-        "                    hushed = self._mind.obeys(one)\n",
-        "                    hushed = False\n",
+        "            hushed = self._mind.obeys(one)\n",
+        "            hushed = False\n",
     ),
     (
         "a bare stop goes to claude too",
@@ -7075,8 +7072,8 @@ SABOTAGE: list[Rule] = [
     (
         "he goes, however often he asks",
         MIND,
-        "        if turn.used[call.name] > BODY_LIMITS[call.name]:\n",
-        "        if False:\n",
+        "        if turn.used[call.name] > BODY_LIMITS[call.name]:\n            said",
+        "        if False:\n            said",
     ),
     (
         "a place that isn't text gets to his legs",
@@ -7099,8 +7096,8 @@ SABOTAGE: list[Rule] = [
     (
         "he sets off before they've finished",
         MIND,
-        "LASTS = Used.REMEMBER, Used.ASK_TO_FORGET, Used.GO",
-        "LASTS = Used.REMEMBER, Used.ASK_TO_FORGET",
+        "*(Used.GO, Used.TAKE_PICTURE, Used.LEARN_SOMEBODY)",
+        "*(Used.TAKE_PICTURE, Used.LEARN_SOMEBODY)",
     ),
     (
         "without places he has the tool all the same",
@@ -7703,8 +7700,8 @@ SABOTAGE: list[Rule] = [
     (
         "he takes a picture before they've finished",
         MIND,
-        "Used.GO, Used.TAKE_PICTURE\n",
-        "Used.GO\n",
+        "*(Used.GO, Used.TAKE_PICTURE, Used.LEARN_SOMEBODY)",
+        "*(Used.GO, Used.LEARN_SOMEBODY)",
     ),
     (
         "he takes pictures all through one turn",
@@ -8716,7 +8713,7 @@ SABOTAGE: list[Rule] = [
     (
         "what comes at once stops it before it's in the record",
         LIVING,
-        "                    await asyncio.sleep(0)\n",
+        "            await asyncio.sleep(0)\n",
         "",
     ),
     (
@@ -9687,6 +9684,385 @@ SABOTAGE: list[Rule] = [
         ELSEWHERE,
         "numbers.files, usual)",
         "numbers.files)",
+    ),
+    # visitors whom he learns to know
+    (
+        "he learns somebody who hasn't heard all of it",
+        GUESTS,
+        "        if missing:\n",
+        "        if False:\n",
+    ),
+    (
+        "what he said in this answer has been heard already",
+        GUESTS,
+        "            if asked.turn - RECENT <= x.turn < asked.turn\n",
+        "            if asked.turn - RECENT <= x.turn <= asked.turn\n",
+    ),
+    (
+        "what another voice was told counts for everybody",
+        GUESTS,
+        "            and (None in (x.voice, asked.voice) or x.voice == asked.voice)\n",
+        "",
+    ),
+    (
+        "what he said in an earlier conversation counts",
+        GUESTS,
+        "        self._said.clear()\n",
+        "",
+    ),
+    (
+        "any yes will do",
+        GUESTS,
+        "        if not (about and last < asked.turn and is_yes(asked.words)):\n",
+        "        if not is_yes(asked.words):\n",
+    ),
+    (
+        "yes but not now is a yes",
+        GUESTS,
+        "_A_YES.fullmatch(plain)",
+        "_A_YES.match(plain)",
+    ),
+    (
+        "no yes is needed",
+        GUESTS,
+        "        if not (about and last < asked.turn and is_yes(asked.words)):\n",
+        "        if not (about and last < asked.turn):\n",
+    ),
+    (
+        "somebody whom he knows may begin it for another",
+        GUESTS,
+        "        if fairly_known(asked.who):\n",
+        "        if False:\n",
+    ),
+    (
+        "a visitor may have the name of somebody who lives there",
+        GUESTS,
+        "        if any(same(name, x) for x in self._household):\n",
+        "        if False:\n",
+    ),
+    (
+        "two visitors may have one name",
+        GUESTS,
+        "        if any(same(name, g.name) for g in self._store.guests()):\n",
+        "        if False:\n",
+    ),
+    (
+        "somebody else's nickname will do",
+        GUESTS,
+        "        if len(its) > 1 or others:\n",
+        "        if False:\n",
+    ),
+    (
+        "a file could be there before its row",
+        GUESTS,
+        "            self._store.guest_begins(number, name)\n"
+        "            self.tells()\n"
+        "            begun = self._learning.learn(number, self._whose(asked))\n",
+        "            begun = self._learning.learn(number, self._whose(asked))\n"
+        "            self._store.guest_begins(number, name)\n"
+        "            self.tells()\n",
+    ),
+    (
+        "somebody stays whom he couldn't begin to learn",
+        GUESTS,
+        (
+            "            self._lesson = None\n"
+            "            self.tells()\n"
+            "            return CANT\n"
+        ),
+        "            return CANT\n",
+    ),
+    (
+        "half a lesson stays from before he was stopped",
+        GUESTS,
+        " or (g.learnt is None and not going_on):",
+        ":",
+    ),
+    (
+        "without an adult's yes he knows them for ever",
+        GUESTS,
+        "            if too_late(g, now) or (g.learnt is None and not going_on):",
+        "            if g.learnt is None and not going_on:",
+    ),
+    (
+        "he knows them the next day, without an adult's yes",
+        GUESTS,
+        "    return Standing.TODAY if today else Standing.WAITS",
+        "    return Standing.TODAY",
+    ),
+    (
+        "forgotten during the lesson, and he says that he has learnt them",
+        GUESTS,
+        "or not self._store.guest_learnt(self._now(), number)\n",
+        "or (self._store.guest_learnt(self._now(), number) and False)\n",
+    ),
+    (
+        "he offers it again and again",
+        GUESTS,
+        "            if self._store.has_offered(p.name) or self._taken(p.name):",
+        "            if self._taken(p.name):",
+    ),
+    (
+        "he offers it to somebody who lives there",
+        GUESTS,
+        "            if self._store.has_offered(p.name) or self._taken(p.name):",
+        "            if self._store.has_offered(p.name):",
+    ),
+    (
+        "he offers it the first time that they meet",
+        GUESTS,
+        "            if self._store.has_met(p.name, p.number, morning(now)):",
+        "            if True:",
+    ),
+    (
+        "he offers it to whoever speaks of them",
+        GUESTS,
+        " or self._lesson or fairly_known(who):",
+        " or self._lesson:",
+    ),
+    (
+        "whoever has had enough has to wait for Claude",
+        GUESTS,
+        "        if self._lesson is not None and self.is_enough(words):\n",
+        "        if False:\n",
+    ),
+    (
+        "the lesson goes on though somebody may be in trouble",
+        MIND,
+        "        if look.seen is not Seen.NO:\n            self._visitors.stop()\n",
+        "",
+    ),
+    (
+        "a cry for help in a lesson is left at that",
+        MIND,
+        "        return (await self._looks(NO_TURN, "
+        "said.words.strip())).seen is Seen.NO",
+        "        await self._looks(NO_TURN, said.words.strip())\n        return True",
+    ),
+    (
+        "a look that failed is as good as a no",
+        MIND,
+        "        return (await self._looks(NO_TURN, "
+        "said.words.strip())).seen is Seen.NO",
+        "        return (await self._looks(NO_TURN, "
+        "said.words.strip())).seen is not Seen.YES",
+    ),
+    (
+        "a lesson begins while somebody may be in trouble",
+        MIND,
+        "        if not (fine and self._worry.calm(but=turn.number)):\n",
+        "        if not fine:\n",
+    ),
+    (
+        "he offers it while somebody may be in trouble",
+        MIND,
+        "        if self._worry.calm(but=turn.number):\n"
+        "            facts |= self._visitors.may_offer(",
+        "        if True:\n            facts |= self._visitors.may_offer(",
+    ),
+    (
+        "he speaks of the lesson in the middle of an answer",
+        MIND,
+        "        if "
+        "self._turn is None and not self._worry.worried and self._worry.calm():\n"
+        "            self._by_himself(self._check.by_himself(line))",
+        "        if True:\n            self._by_himself(self._check.by_himself(line))",
+    ),
+    (
+        "the adults' yes never gets to him",
+        MIND,
+        "            each.create_task(self._tells_whom_he_knows())\n",
+        "",
+    ),
+    (
+        "what was cut off counts as heard",
+        MIND,
+        "one.his and one.heard is Heard.WHOLE:",
+        "one.his:",
+    ),
+    (
+        "nobody looks at what only repeats his sentence",
+        LIVING,
+        "        if not one.repeats or more:\n",
+        "        if True:\n",
+    ),
+    (
+        "turned off in a lesson, and a cry for help is lost",
+        LIVING,
+        "(*self._not_had, *self._repeats.values(), *self._senses.unread())",
+        "(*self._not_had, *self._senses.unread())",
+    ),
+    ("half a sentence counts twice", LIVING, "            self._left.cancel()\n", ""),
+    (
+        "an adult says yes to half a lesson",
+        STORE,
+        '" WHERE number = ? AND learnt IS NOT NULL"',
+        '" WHERE number = ?"',
+    ),
+    (
+        "he has met whoever he has heard of",
+        STORE,
+        "            may_be(called, name)\n            for said_by, there in rows",
+        "            True\n            for said_by, there in rows",
+    ),
+    (
+        "whoever was forgotten as a person stays as a visitor",
+        STORE,
+        "                if any(is_theirs(g.name, x) for x in forms):\n"
+        "                    self.guest_goes(g.number)\n",
+        "                pass\n",
+    ),
+    (
+        "after a week an adult may still say yes",
+        DESK,
+        "            if n in late or not store.guest_may_stay",
+        "            if not store.guest_may_stay",
+    ),
+    (
+        "a visitor is listed before the lesson is over",
+        DESK,
+        "            if g.learnt is not None and not too_late(g, now)\n",
+        "            if not too_late(g, now)\n",
+    ),
+    (
+        "he learns somebody before they've finished",
+        MIND,
+        "*(Used.GO, Used.TAKE_PICTURE, Used.LEARN_SOMEBODY)",
+        "*(Used.GO, Used.TAKE_PICTURE)",
+    ),
+    (
+        "a sentence that he mishears ends the lesson",
+        LIVING,
+        "                self._mouth.ask()  # or the lesson would wait for an answer "
+        "to it\n",
+        "                pass\n",
+    ),
+    (
+        "a cry for help isn't answered, if somebody says something after it",
+        LIVING,
+        (
+            "                one = replace(one, number=self._newest)\n"
+            "                self._overtaken = True\n"
+        ),
+        "                pass\n",
+    ),
+    (
+        "what goes on after a cry for help takes its place",
+        LIVING,
+        "                self._overtaken = True\n",
+        "",
+    ),
+    (
+        "a cry for help waits as long as the look takes",
+        LIVING,
+        "await asyncio.wait([look], timeout=PATIENCE)",
+        "await asyncio.wait([look])",
+    ),
+    (
+        "he says that he has learnt somebody, over their cry for help",
+        LIVING,
+        (
+            "        while self._repeats or self._not_had or self._mind.looking:\n"
+            "            await asyncio.sleep(SOON)\n"
+        ),
+        "",
+    ),
+    (
+        "enough, with a sentence of his, isn't enough",
+        LIVING,
+        " or self._leaving or self._mind.is_enough(one.words)\n",
+        " or self._leaving\n",
+    ),
+    (
+        "a lesson begins though the look at their yes failed",
+        MIND,
+        "        fine = self._worry.may_be_fine(turn.number) and not turn.raised\n",
+        "        fine = not turn.raised\n",
+    ),
+    (
+        "enough at the very end, and he's learnt all the same",
+        GUESTS,
+        "            self._stopping or not self._store.guest_learnt(",
+        "            not self._store.guest_learnt(",
+    ),
+    (
+        "what was said to somebody whom he knows counts for a visitor",
+        GUESTS,
+        "            and not fairly_known(x.who)  # he was talking with somebody "
+        "else\n",
+        "",
+    ),
+    (
+        "what he said long ago still counts",
+        GUESTS,
+        "            if asked.turn - RECENT <= x.turn < asked.turn\n",
+        "            if x.turn < asked.turn\n",
+    ),
+    (
+        "the opposite of a promise is one",
+        GUESTS,
+        " and not re.search(never, plain)\n",
+        "\n",
+    ),
+    (
+        "he learns somebody as Dad",
+        GUESTS,
+        "        if _plain(name) in PARENTS:\n",
+        "        if False:\n",
+    ),
+    (
+        "he learns somebody by half of a name that he knows",
+        GUESTS,
+        "        if alike and not its:\n",
+        "        if False:\n",
+    ),
+    (
+        "anybody may have a visitor forgotten",
+        GUESTS,
+        "(fairly_known(who) and who.label == g.name)",
+        "True",
+    ),
+    (
+        "nobody can change their mind after the lesson",
+        GUESTS,
+        (
+            "                self._store.guest_goes(g.number)\n"
+            "                self._learnt = None\n"
+        ),
+        "                self._learnt = None\n",
+    ),
+    (
+        "he says that he can learn visitors when he can't",
+        WHOLE,
+        "        prompts, body_tools = without_visitors(prompts), WITHOUT_VISITORS\n",
+        "        pass\n",
+    ),
+    (
+        "an adult's own lesson goes on though somebody is in trouble",
+        JOINED,
+        "        return Embodied(senses, senses.mouth, legs, senses, VISITORS)\n",
+        (
+            "        learning = senses if VISITORS else None\n"
+            "        return Embodied(senses, senses.mouth, legs, learning, VISITORS)\n"
+        ),
+    ),
+    (
+        "anybody may say the sentences for whoever said yes",
+        GUESTS,
+        "learn(number, self._whose(asked))",
+        "learn(number)",
+    ),
+    (
+        "a lesson begins though nobody can tell whose voice it was",
+        GUESTS,
+        "        if self._whose(asked) is None:\n",
+        "        if False:\n",
+    ),
+    (
+        "of two who spoke, either may have said yes",
+        GUESTS,
+        "return lately.pop() if len(lately) == 1 else None",
+        "return lately.pop() if lately else None",
     ),
 ]
 

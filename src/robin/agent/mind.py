@@ -46,6 +46,7 @@ from robin.agent.check import (
 )
 from robin.agent.claude import AGAIN, Call, Claude, End, Request, Unreachable, Why
 from robin.agent.flags import NOTED, Flag, Source, Subject
+from robin.agent.guests import Asked, HisVisitors, NotTold
 from robin.agent.hush import HisSilence, Order, is_goodbye
 from robin.agent.meaning import Meaning
 from robin.agent.memory import (
@@ -67,9 +68,9 @@ from robin.agent.private import Home
 from robin.agent.prompts import HUM as HUM_NAME, LOOK
 from robin.agent.purse import Bill, Cap, NoRoom, Purse
 from robin.agent.remark import Remarks
-from robin.agent.second_look import PaidLooks, SecondLook
+from robin.agent.second_look import Look, PaidLooks, SecondLook
 from robin.agent.sight import ENOUGH, Sight
-from robin.agent.store import NOT_HIS, Note, Part, Store
+from robin.agent.store import NOT_HIS, Note, Part, Seen, Store
 from robin.agent.tools import LIMITS as BODY_LIMITS, go_to
 from robin.agent.trouble import Ending, HisWorry
 from robin.agent.twice import Spare
@@ -91,7 +92,9 @@ from robin.between import (
     Battery,
     Going,
     Heard,
+    Learning,
     Legs,
+    LessonOver,
     Line,
     Mouth,
     Part as Ability,
@@ -123,6 +126,7 @@ NOTE_TRIES = 3  # at that, each time that it's paid for
 WAY_TRIES = 3  # at other words for one of them
 WAIT = 0.05  # s between two looks at whether they may still go on
 WISHES = 1.0  # s between two looks at whether an adult has sent him somewhere
+WHOM = 30.0  # s between two looks at whom he may go on knowing
 PHONES = 60.0  # s between two looks at whether there's something that he can't say
 # s from having their words to a "Hmm", if there's nothing else to say yet. They stopped
 # speaking half a second before that. A guess
@@ -189,6 +193,8 @@ class Used(StrEnum):
     TAKE_PICTURE = "take_picture"
     ASK_ABOUT_PICTURE = "ask_about_picture"
     WHATS_WRONG = "whats_wrong"
+    LEARN_SOMEBODY = "learn_somebody"
+    STOP_LEARNING = "stop_learning"
     UNKNOWN = "unknown"
 
 
@@ -220,7 +226,8 @@ class Turn:
     pieces: asyncio.Queue[Piece | float | None] = field(
         default_factory=asyncio.Queue[Any]
     )
-    # Which voice it was, and who was there lately. For Claude alone.
+    voice: int | None = None  # which of today's it was, if he hasn't learnt it
+    # The same, and who was there lately. For Claude alone.
     company: Mapping[str, object] = field(default_factory=dict[str, object])
     # Claude's own words when it used a tool, and what it got back.
     tools: list[Mapping[str, Any]] = field(default_factory=list[Any])
@@ -293,6 +300,7 @@ class Before:
     battery: tuple[HisBattery, Aside]  # what he hasn't been told of these yet
     wheels: Untold
     bedtime: tuple[str, float] | None
+    visitors: NotTold
 
 
 class Mind:
@@ -320,6 +328,8 @@ class Mind:
         dreamer: Model = DREAM,  # another, only to compare them
         senses: Senses | None = None,  # None: people type to him
         legs: Legs | None = None,
+        learning: Learning | None = None,  # None: nobody can have a lesson
+        visitors: bool = True,  # may he offer one to them?
         looking: str = "",  # for whoever looks at a picture for him
         tools: Sequence[Mapping[str, Any]] = TOOLS,  # without those for his legs
         twice: Twice | None = None,  # None: a slow Claude isn't asked again
@@ -353,6 +363,9 @@ class Mind:
         self._hush = HisSilence(self._wheels.stopped_by, home.settings.goodbye)
         self.sight = Sight(senses, claude, looking, now)
         self._faults = HisFaults(senses, store, now, home.settings.quiet)
+        household = [p.name for p in home.people]
+        self._visitors = HisVisitors(learning, store, now, household, visitors)
+        self._looking = 0  # how many looks for trouble are out
         self._called = False  # by name, and nobody has said anything since
         self._answered = False  # what was said last
         # What his mouth has, in order, until it has said what became of each.
@@ -368,7 +381,7 @@ class Mind:
             now=now,
             recent=CARRY_ON,
             here=self._here,
-            judge=self._second.at,
+            judge=self._looks,
             flag=self._flag,
             once_sure=self._once_sure,
         )
@@ -413,6 +426,10 @@ class Mind:
     async def begin(self) -> None:
         """All that he does with nobody there, from now until `close`."""
         if self._going_back is None:
+            try:
+                self._visitors.begins()
+            except Exception as e:
+                self._log.crash(e)
             self._going_back = asyncio.create_task(self._go_back())
 
     async def wake(self) -> None:
@@ -508,6 +525,7 @@ class Mind:
             self._past, self._looked, self._spoke_before = [], Looked(), []
             self._met = Met()
             self._bedtime.begins()
+            self._visitors.another()
             self._began = now
             self._worry.begins(self._conversation)
             self._battery.begins()
@@ -546,9 +564,11 @@ class Mind:
         bill = Bill(0, 0)
         turn = Turn(number, words, said.who, said.there, loop.time(), bill, off)
         turn.answers = said.number or None
+        turn.voice = voice
         turn.company = {**which_voice(voice), **lately_there(said.lately)}
         turn.half = was
         turn.order = self._hush.made_of(said, was.order if was else None)
+        self._visitors.hears(number, heard, voice)
         self._worry.hears(number, by=turn.began + SOON)
         self._was = self._as_it_is(turn)
         self._turn = turn
@@ -675,6 +695,7 @@ class Mind:
             (self._battery, self._battery.untold),
             self._wheels.untold,
             self._bedtime.last,
+            self._visitors.untold,
         )
 
     def _half(self, said: Said) -> Turn | None:
@@ -698,6 +719,7 @@ class Mind:
         battery.not_told(line)
         self._wheels.not_told(was.wheels)
         self._bedtime.goes_back(was.bedtime)
+        self._visitors.not_told(was.visitors)
         self._log.note(Event.WENT_ON, number=number)
         return was.turn
 
@@ -962,6 +984,16 @@ class Mind:
                 self._log.crash(e)
             await asyncio.sleep(WISHES)
 
+    async def _tells_whom_he_knows(self) -> None:
+        """An adult may have said yes on the page, or had somebody forgotten. And the
+        days go by."""
+        while True:
+            await asyncio.sleep(WHOM)
+            try:
+                self._visitors.tells()
+            except Exception as e:
+                self._log.crash(e)
+
     def _forgets_pictures(self) -> None:
         """Once nobody can carry on with that conversation any more."""
         over = self._turn is None and not self._goes_on(self._now())
@@ -971,6 +1003,8 @@ class Mind:
     async def _with_his_body(self, turn: Turn, call: Call) -> Mapping[str, Any]:
         if call.name == Used.GO:
             return self._go(turn, call)
+        if call.name in (Used.LEARN_SOMEBODY, Used.STOP_LEARNING):
+            return self._learns(turn, call)
         if call.name == Used.WHATS_WRONG:
             turn.used[call.name] += 1
             all_of_it = {"wrong": turn.faults} if turn.faults else NOTHING
@@ -988,6 +1022,59 @@ class Mind:
             said, wrong = self._wheels.go(place), False
             turn.wheels = {"to": place, "how": said}
         return _gives(call, said, wrong)
+
+    # ---- visitors, whose voice and face he learns ----
+
+    def _learns(self, turn: Turn, call: Call) -> Mapping[str, Any]:
+        turn.used[call.name] += 1
+        if turn.used[call.name] > BODY_LIMITS[call.name]:
+            return _gives(call, "Only once in one turn. Answer without it.", True)
+        if call.name == Used.STOP_LEARNING:
+            return _gives(call, self._visitors.stop_or_forget(turn.who))
+        name = call.given.get("name")
+        if not isinstance(name, str):
+            return _gives(call, NOT_RIGHT, True)
+        fine = self._worry.may_be_fine(turn.number) and not turn.raised
+        if not (fine and self._worry.calm(but=turn.number)):
+            return _gives(call, "Not now: something else matters more.")
+        its = Asked(turn.number, turn.heard, turn.who, turn.voice)
+        return _gives(call, self._visitors.begin(name, its))
+
+    async def _looks(self, turn: int, words: str) -> Look:
+        """Whether somebody may be in trouble. If that isn't a plain no, any lesson is
+        over, or he'd go back to it: an adult's on their own page too."""
+        self._looking += 1
+        try:
+            look = await self._second.at(turn, words)
+        finally:
+            self._looking -= 1
+        if look.seen is not Seen.NO:
+            self._visitors.stop()
+        return look
+
+    @property
+    def looking(self) -> bool:
+        """Is there anything that's still being looked at for trouble?"""
+        return self._looking > 0
+
+    def is_enough(self, words: str) -> bool:
+        """In a lesson: has whoever repeats his sentence had enough of it?"""
+        return self._visitors.is_enough(words)
+
+    async def only_repeats(self, said: Said) -> bool:
+        """In a lesson they say his sentences after him. May this be left at that? It's
+        looked at first, and it's only left if nobody can be in trouble. Otherwise it's
+        somebody who speaks to him, and the lesson is over."""
+        return (await self._looks(NO_TURN, said.words.strip())).seen is Seen.NO
+
+    def lesson_over(self, lesson: LessonOver) -> None:
+        """He says so himself, unless somebody is waiting for an answer. Then that has
+        it: what Claude is told."""
+        line = self._visitors.over(lesson)
+        if line is None or self._no_more or self._closing or self._voiceless:
+            return
+        if self._turn is None and not self._worry.worried and self._worry.calm():
+            self._by_himself(self._check.by_himself(line))
 
     # ---- what he sees, and what's wrong with him ----
 
@@ -1063,6 +1150,7 @@ class Mind:
             each.create_task(self._now_and_then(self.dream))
             each.create_task(self._wished())
             each.create_task(self._tells_phones())
+            each.create_task(self._tells_whom_he_knows())
 
     async def _now_and_then(self, again: Callable[[], Awaitable[None]]) -> None:
         """For as long as he's awake."""
@@ -1328,6 +1416,9 @@ class Mind:
             facts["cut_short"] = "there was more, too long to pass on"
         if self._last is not None:
             facts["your_last_answer"] = self._last
+        facts |= self._visitors.told()
+        if self._worry.calm(but=turn.number):
+            facts |= self._visitors.may_offer(turn.heard, turn.who)
         if self._new:
             facts["new_to_you"] = NEW
         if self._worry.sent_for_help:
@@ -1477,6 +1568,7 @@ class Mind:
         while sentences.flags:
             turn.raised = True
             self._worry.raised(turn.number)
+            self._visitors.stop()
             self._flag_once_sure(turn.number, sentences.flags.pop())
 
     def _add(self, turn: Turn, sentences: Sequence[Sentence]) -> None:
@@ -1689,6 +1781,8 @@ class Mind:
             turn.after = what.after
             self._store.began(turn.number, what.after)
             self._log.note(Event.HEARD, number=turn.number, after=what.after)
+        if turn is not None and one.his and one.heard is Heard.WHOLE:
+            self._visitors.has_said(turn.number, one.words, turn.who, turn.voice)
         if what.by_name:
             hushed = self._hush.cut_off()
             if turn is not None:
@@ -1875,7 +1969,11 @@ _EMPTIED: Outcome = Ended.EMPTIED, None, Then.ASLEEP
 _HALTED: Outcome = Ended.HALTED, None, Then.AWAKE  # he says so himself
 _HUSHED: Outcome = Ended.HUSHED, None, Then.AWAKE  # and here there's nothing to say
 # What can't be undone once Claude has used it.
-LASTS = Used.REMEMBER, Used.ASK_TO_FORGET, Used.GO, Used.TAKE_PICTURE
+LASTS = (
+    *(Used.REMEMBER, Used.ASK_TO_FORGET),
+    *(Used.GO, Used.TAKE_PICTURE, Used.LEARN_SOMEBODY),
+)
+NO_TURN = 0  # instead of its number, for what isn't in the record
 NOT_RIGHT = "That wasn't in the right form, so nothing was done."
 SAY_IT_AGAIN = (
     "The last sentence of that was in a form that can't be spoken, so nobody heard it. "

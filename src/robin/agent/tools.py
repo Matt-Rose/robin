@@ -67,11 +67,54 @@ BODY_TOOLS: tuple[Mapping[str, Any], ...] = (
             "additionalProperties": False,
         },
     },
+    {
+        "name": "learn_somebody",
+        "description": "Begins learning the voice and face of the visitor whom you're "
+        "talking with, so that you know them again. Only once they've heard from you "
+        "what you do with it, and have said yes to that in this turn. The program "
+        "checks both, and tells you what's missing. It's for visitors only: an adult "
+        "begins it on their own page for whoever lives here.",
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "name": {
+                    "type": "string",
+                    "description": "What you call them, as they've said it",
+                }
+            },
+            "required": ["name"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "stop_learning",
+        "description": "Stops learning somebody's voice and face, and keeps nothing "
+        "of it. Use it at once if they don't want to go on, or want something else. "
+        "Use it too if a visitor whom you've learnt wants you to forget their own "
+        "voice and face. It tells you what came of it.",
+        "input_schema": {
+            "type": "object",
+            "properties": {},
+            "required": [],
+            "additionalProperties": False,
+        },
+    },
 )
 
 
+WITHOUT_VISITORS = tuple(
+    x for x in BODY_TOOLS if x["name"] not in ("learn_somebody", "stop_learning")
+)
+
 # How many of each he may use in one turn. More of them get an answer that says so.
-LIMITS = {"go": 1, "take_picture": 1, "ask_about_picture": 2, "whats_wrong": 1}
+LIMITS = {
+    "go": 1,
+    "take_picture": 1,
+    "ask_about_picture": 2,
+    "whats_wrong": 1,
+    "learn_somebody": 1,
+    "stop_learning": 1,
+}
 
 
 def go_to(places: Sequence[str]) -> Mapping[str, Any]:

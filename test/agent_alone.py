@@ -8,7 +8,7 @@ from typing import Any
 
 from agent_legs import PretendLegs
 from agent_life import Lived
-from agent_senses import PretendSenses
+from agent_senses import Learns, PretendSenses
 from agent_sim import START, PretendClaude, put_pass, run
 
 from robin.agent import whole
@@ -37,17 +37,19 @@ class Alone(Lived):
         with_legs: bool = False,
         claude: PretendClaude | None = None,
         senses: PretendSenses | None = None,
+        learns: Callable[[], Learns] | None = None,  # senses that can learn visitors
     ) -> None:
         self.loop = asyncio.get_running_loop()
         self._start = start
         self.folder, self.home = folder, home or load(STAND_IN)
         self.claude = claude or PretendClaude()
-        self.senses = senses or PretendSenses()
+        learning = learns() if learns else None
+        self.senses = learning or senses or PretendSenses()
         if supervised and passed:
             put_pass(folder, self.home, bodily=True)
         self.legs = PretendLegs()
         legs = self.legs if with_legs else None
-        his = whole.Embodied(self.senses, self.senses.mouths, legs)
+        his = whole.Embodied(self.senses, self.senses.mouths, legs, learning)
         self.mind, self.mouth, self.store, self.log = whole.build(
             *(self.home, self.claude, folder, self.now, None),
             embody=lambda _, __: his,

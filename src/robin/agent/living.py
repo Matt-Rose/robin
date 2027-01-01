@@ -10,11 +10,13 @@ agent/README.md, "One turn".
 
 import asyncio
 from collections.abc import Callable, Sequence
+from dataclasses import replace
 
 from robin.agent.mind import Cut, Mind
 from robin.between import (
     Battery,
     Gone,
+    LessonOver,
     Mouth,
     Said,
     Senses,
@@ -25,6 +27,10 @@ from robin.between import (
 )
 
 LOOK = 15.0  # s between two looks at whether an adult has turned him off
+SOON = 0.05  # s between two looks at whether nobody in a lesson was in trouble
+# s that it may take to know that, of a sentence that's only repeated. Most take less
+# than one. Whoever may be in trouble then has his answer as soon as anybody.
+PATIENCE = 1.5
 
 
 async def live(
@@ -69,7 +75,15 @@ class _Life:
         self._answering: asyncio.Task[None] | None = None
         self._awake = False  # is one of his bodies?
         self._leaving = False  # is he about to stop for good?
-        self._told: Said | None = None  # and his mind hasn't got it yet
+        self._not_had: list[Said] = []  # by his mind, yet
+        self._newest = 0  # the number of what was said last
+        # What only repeats a sentence of his, in a lesson, while somebody looks at it.
+        self._repeats: dict[asyncio.Task[None], Said] = {}
+        # The last thing that was said, if it was one of those.
+        self._left: asyncio.Task[None] | None = None
+        # Has his mind had something else since, that was said before that?
+        self._overtaken = False
+        self._one_by_one = asyncio.Lock()  # goes to his mind
 
     def at_once(self, words: str) -> bool:
         """Once he's leaving his wheels still stop, but nothing cuts off his last words:
@@ -86,19 +100,10 @@ class _Life:
                     self._senses.stays(True)
                     await self._mind.wake()
                 case Said():
-                    self._told = one
-                    hushed = self._mind.obeys(one)
-                    await self._drop(Cut.HUSHED if hushed else Cut.THEY_SPOKE)
-                    if self._leaving:
-                        self._gives_up(one)
-                        continue
+                    await self._said(one)
+                case LessonOver():
                     assert self.group is not None
-                    self._answering = self.group.create_task(self._answer(one))
-                    # It's in the record before anything else can happen: what comes
-                    # next may be here already, and stop this before it has begun.
-                    await asyncio.sleep(0)
-                    if self._told is one:  # he was turned off before it could begin
-                        self._gives_up(one)
+                    self.group.create_task(self._lesson_over(one))
                 case Spoken():
                     self._mind.spoken(one)
                 case Gone():
@@ -113,21 +118,89 @@ class _Life:
                     self._mind.unwell(one)
         await self._drop(Cut.WENT)
 
+    async def _said(self, one: Said) -> None:
+        if one.again and (self._left or self._overtaken):
+            # His mind has never had the half of it, or something else since. So to him
+            # nothing is said again.
+            one = replace(one, again=False)
+            if self._left:
+                self._left.cancel()
+                self._repeats.pop(self._left, None)
+        self._left, self._overtaken, self._newest = None, False, one.number
+        more = one.again or self._leaving or self._mind.is_enough(one.words)
+        if not one.repeats or more:
+            await self._to_him(one)
+            return
+        assert self.group is not None
+        self._left = self.group.create_task(self._only_repeats(one))
+        self._repeats[self._left] = one
+
+    async def _only_repeats(self, one: Said) -> None:
+        """It's left at that only if nobody can be in trouble. If nobody knows that soon
+        enough, he answers it as he does anything else, and the look goes on."""
+        assert self.group is not None
+        look = self.group.create_task(self._mind.only_repeats(one))
+        await asyncio.wait([look], timeout=PATIENCE)
+        me = asyncio.current_task()
+        assert me is not None
+        if look.done() and look.result():
+            del self._repeats[me]
+            if self._left is me and (self._answering is None or self._answering.done()):
+                self._mouth.ask()  # or the lesson would wait for an answer to it
+            return
+        if self._left is me:
+            self._left = None
+        await self._to_him(one, me)
+
+    async def _to_him(
+        self, one: Said, looked: asyncio.Task[None] | None = None
+    ) -> None:
+        if looked is not None:
+            del self._repeats[looked]
+            if one.number != self._newest:
+                # Something was said meanwhile. That can wait, and this can't. But his
+                # mouth takes an answer only to what was said last.
+                one = replace(one, number=self._newest)
+                self._overtaken = True
+        self._not_had.append(one)
+        async with self._one_by_one:
+            hushed = self._mind.obeys(one)
+            await self._drop(Cut.HUSHED if hushed else Cut.THEY_SPOKE)
+            if self._leaving:
+                self._gives_up(one)
+                return
+            assert self.group is not None
+            self._answering = self.group.create_task(self._answer(one))
+            # It's in the record before anything else can happen: what comes next may
+            # be here already, and stop this before it has begun.
+            await asyncio.sleep(0)
+            if any(x is one for x in self._not_had):
+                self._gives_up(one)  # he was turned off before it could begin
+
+    async def _lesson_over(self, lesson: LessonOver) -> None:
+        """Not while somebody in it may be in trouble, as far as anybody knows: then
+        nothing of it is kept, and he doesn't talk over them."""
+        while self._repeats or self._not_had or self._mind.looking:
+            await asyncio.sleep(SOON)
+        self._mind.lesson_over(lesson)
+
     def too_late(self) -> None:
         """He's stopped, and gets no answer to anybody any more. But whoever has just
         spoken may be in trouble, so his mind still gets what it hasn't had: what was in
         hand when he was stopped, and whatever the interface has."""
-        if self._told is not None:
-            self._gives_up(self._told)
-        for one in self._senses.unread():
+        for one in (*self._not_had, *self._repeats.values(), *self._senses.unread()):
             self._gives_up(one)
+        self._repeats.clear()
 
     def _gives_up(self, said: Said) -> None:
-        self._told = None
+        self._has_had(said)
         self._mind.too_late(said)
 
+    def _has_had(self, said: Said) -> None:
+        self._not_had = [x for x in self._not_had if x is not said]
+
     async def _answer(self, said: Said) -> None:
-        self._told = None  # `hear` has it in the record before it waits for anything
+        self._has_had(said)  # `hear` has it in the record before it waits for anything
         then = await self._mind.hear(said)
         self._mouth.ask()
         if then is not Then.AWAKE:

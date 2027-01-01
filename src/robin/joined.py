@@ -58,7 +58,7 @@ from robin.agent.prompts import STAND_IN, load_prompts
 from robin.agent.settings import SettingsFile, may_start
 from robin.agent.store import HOME, Damaged, Store
 from robin.agent.whole import SUPERVISED, Embodied, build, now, talk
-from robin.between import Called, Cant, Desk, Fault, Held, Post, Step
+from robin.between import Called, Cant, Fault, Held, Post, Step
 from robin.body.faults import Faults
 from robin.body.mac import Connected, Mac
 from robin.body.tls import Identity
@@ -326,7 +326,8 @@ async def run_him(
             visitors=visitors if VISITORS else None,
         )
         held.append((senses, legs))
-        return Embodied(senses, senses.mouth, legs)
+        # Always there: if somebody is in trouble, an adult's lesson is over too.
+        return Embodied(senses, senses.mouth, legs, senses, VISITORS)
 
     mind, mouth, store, log = build(
         him.home,
@@ -672,7 +673,7 @@ def pages(argv: Sequence[str]) -> None:
             raise Cant(str(e)) from None
         return floor.places if floor else ()
 
-    def desk() -> Desk:
+    def desk() -> RealDesk:
         faults, held = his_faults(folder), his_versions(folder)
         return RealDesk(
             *(folder, config.folder, now),
@@ -682,7 +683,7 @@ def pages(argv: Sequence[str]) -> None:
             copies=config.copies,
         )
 
-    starting.main(desk, now, argv)
+    starting.main(desk, now, argv, visitors=desk if VISITORS else None)
 
 
 def record(argv: Sequence[str]) -> None:

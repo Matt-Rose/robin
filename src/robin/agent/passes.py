@@ -24,6 +24,7 @@ from robin.agent import (
     battery,
     check,
     dream,
+    guests,
     life,
     meaning,
     memory,
@@ -204,6 +205,7 @@ def fingerprint(p: Prompts, home: Home, bodily: bool = False) -> str:
             "his pictures": [p.looking, asdict(SIGHT), sight.MOST, sight.SAYS],
             "his faults": [p.faults, NOTHING, ASK, ailments.OVER],
             "his wheels": [p.says, WHY, GOES, NOWHERE, LOOKS],
+            "visitors": guests.SAYS,
             "while he sees no way": [
                 *(no_way.NO_WAY, no_way.A_WAY_AGAIN, remark.NOBODY),
                 *(no_way.NOW, no_way.BEFORE, no_way.AHEAD),

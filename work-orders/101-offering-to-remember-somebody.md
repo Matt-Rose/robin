@@ -1,6 +1,6 @@
 # 101 — Offering to remember somebody: the mind's half of order 98
 
-Status: queued
+Status: in progress
 Component: Agent
 Grade: opus
 Size: M
@@ -60,7 +60,13 @@ He offers at the second meeting, asks for a yes, has the interface give the less
 
 ## Outcome
 
-<!-- A short summary, pointing at where the numbers live. -->
+Built, and switched off (`VISITORS` in `joined.py`) until the scenes with the real Claude.
+
+- `src/robin/agent/guests.py` has the rules, `store.py` two tables (version 24), and `mind.py` and `living.py` what happens in a lesson. `agent/README.md`, "Visitors", and `decisions.md` 81.
+- **Not as settled above:** how it went is a fixed line and not in his own words, and a no isn't noted, because he never offers it twice anyway. The five things are checked by words.
+- **Both halves together:** `pixi run whole-him a-visitor`, in `test/whole_visitor.py`. On pretend hardware she says who she is on two days, he learns her voice with the real lesson, an adult says yes, and on the third day he's told that it's her.
+- **A cold review found ten things,** all mended and each with a test. The worst: one misheard word ended any lesson in silence, and a cry for help could go unanswered if somebody spoke right after it. `test_joined_lesson.py` tries those with both halves together.
+- **Still to do:** the seven talks of `test/agent_offers.py` with the real Claude, for which the owner is asked first.
 
 ## Verdict
 

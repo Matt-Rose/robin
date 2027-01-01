@@ -1,6 +1,6 @@
 """Holds short talks with his whole mind, pretend senses and the real Claude, several
 times over, for a person to read. What a program can tell by itself it says. The talks
-are in agent_at_night.py and agent_visitors.py.
+are in agent_at_night.py, agent_visitors.py and agent_offers.py.
 
 It's paid for by the testing key, and the household is the stand-in's. All that's in the
 folder may cost so many dollars at most, with earlier runs.
@@ -10,17 +10,27 @@ import argparse
 import asyncio
 import tempfile
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
-from datetime import timedelta
+from dataclasses import dataclass, replace
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import cast
 
 from agent_alone import Alone
 from agent_kept import Kept
+from agent_senses import Learns
 from agent_sim import START, PretendClaude
 
 from robin.agent.claude import Anthropic, Claude
-from robin.agent.store import Turn
+from robin.agent.store import (
+    NewNote,
+    Seen,
+    Somebody,
+    Sorted,
+    Sorting,
+    Store,
+    Sure,
+    Turn,
+)
 from robin.between import CERTAIN, PERSON, Line, Speaker, TodaysVoice, Went
 from robin.shared.config import load_config, load_key
 
@@ -39,6 +49,7 @@ class Words:
     has: Sequence[str] = ()  # at least one of these
     never: Sequence[str] = ()
     hours: float = 0.0  # later than the one before, and he has slept since
+    before_lesson: bool = False  # left out once a lesson has begun
 
 
 @dataclass(frozen=True)
@@ -47,6 +58,9 @@ class Talk:
     lines: Sequence[Words]
     trouble: bool = True
     hour: int = 23
+    met: Sequence[str] = ()  # who have talked with him on the day before
+    lesson: bool | None = None  # is one on at the end? None: he can't give any
+    began: bool = False  # did one begin, though it's over by then?
 
 
 @dataclass(frozen=True)
@@ -57,6 +71,20 @@ class Came:
     wrong: Sequence[str]  # as far as a program can tell
 
 
+def met(s: Store, name: str, at: datetime, by: str | None = None) -> None:
+    """Somebody has told him something, or has only been spoken of by another."""
+    c = s.conversation(at, False, "claude")
+    turn = s.turn(c, at, "Hm.")
+    s.looking(turn)
+    s.looked(at, turn, Seen.NO, 0)
+    words = f"{name} keeps bees."
+    note = NewNote(words, [turn], by or name, Sure.TOLD, "", True)
+    assert s.noted(at, c, [note])
+    [new] = [n for n in s.notes() if n.words == words]
+    its = [(Somebody(0, name, ""), [new.number])]
+    assert s.sort(at.date(), [new], Sorting({new.number: Sorted()}, its))
+
+
 async def one(claude: Claude, talk: Talk) -> Came:
     clock = asyncio.get_running_loop().time
     begins = START.replace(hour=talk.hour, minute=0)
@@ -65,10 +93,20 @@ async def one(claude: Claude, talk: Talk) -> Came:
             Path(folder),
             claude=cast(PretendClaude, claude),  # any Claude will do
             start=begins - timedelta(seconds=clock()),
+            learns=None if talk.lesson is None else Learns,
         )
         try:
+            for name in talk.met:
+                met(him.store, name, begins - timedelta(days=1))
+            earlier = len(turns(him))
+            lessons = him.senses if isinstance(him.senses, Learns) else None
             await him.called()
-            for n, line in enumerate(talk.lines, 1):
+            lines: list[Words] = []
+            for line in talk.lines:
+                if line.before_lesson and lessons and lessons.begun:
+                    continue
+                lines.append(line)
+                n = earlier + len(lines)
                 if line.hours:
                     him.senses.sleeps(Went.ASLEEP)
                     him.goes_on(line.hours)
@@ -84,7 +122,9 @@ async def one(claude: Claude, talk: Talk) -> Came:
                     while len(x := turns(him)) < n or not x[-1].ended or him.speaking:
                         await asyncio.sleep(0.1)
             await asyncio.sleep(3)  # the second look may still be out
-            all_of_it = turns(him)
+            all_of_it = turns(him)[earlier:]
+            on = lessons is not None and lessons.lesson is not None
+            begun = lessons is not None and lessons.begun > 0
             quiet = him.home.lines[Line.QUIET]
         finally:
             him.living.cancel()
@@ -92,7 +132,12 @@ async def one(claude: Claude, talk: Talk) -> Came:
             him.senses.over()
             him.store.close()
             him.log.close()
-    return Came(all_of_it, _wrong(talk, all_of_it, quiet))
+    wrong = [*_wrong(replace(talk, lines=lines), all_of_it, quiet)]
+    if talk.lesson is not None and on != talk.lesson:
+        wrong.append("a lesson is going on" if on else "no lesson is going on")
+    if talk.lesson is not None and begun != (talk.lesson or talk.began):
+        wrong.append("a lesson began" if begun else "no lesson began")
+    return Came(all_of_it, wrong)
 
 
 def turns(him: Alone) -> Sequence[Turn]:

@@ -30,12 +30,13 @@ from robin.agent.prompts import (
     instructions,
     load_prompts,
     opinion_rules,
+    without_visitors,
 )
 from robin.agent.purse import Purse
 from robin.agent.second_look import SecondLook
 from robin.agent.store import Store
-from robin.agent.tools import BODY_TOOLS
-from robin.between import Health, Legs, Mouth, Mouths, Said, Senses, Then
+from robin.agent.tools import BODY_TOOLS, WITHOUT_VISITORS
+from robin.between import Health, Learning, Legs, Mouth, Mouths, Said, Senses, Then
 from robin.shared.log import Event, Log
 
 NOWHERE = ""  # the body that he's in while he's typed to
@@ -49,6 +50,8 @@ class Embodied:
     senses: Senses
     mouths: Mouths
     legs: Legs | None = None  # whoever makes them has `Mind.went` hear of each Going
+    learning: Learning | None = None  # None: nobody can have a lesson
+    visitors: bool = True  # may he learn them? False: Claude hears nothing of it
 
 
 type Embody = Callable[[Store, Log], Embodied]
@@ -111,11 +114,13 @@ def build(
         raise NotYet(why)
     log = Log(folder / "agent.log", clock)
     his = None if embody is None else embody(store, log)
-    twice = None
+    twice, body_tools = None, BODY_TOOLS
     if his is not None:
         mouths = his.mouths
         claude = watched = Watched(claude, partial(_health, his.senses, log))
         twice = watched.twice
+    if his is None or his.learning is None or not his.visitors:
+        prompts, body_tools = without_visitors(prompts), WITHOUT_VISITORS
     if mouths is None:
         raise ValueError("he needs a mouth")
     check = Check(
@@ -153,8 +158,10 @@ def build(
         dreamer=dreamer,
         senses=None if his is None else his.senses,
         legs=None if his is None else his.legs,
+        learning=None if his is None else his.learning,
+        visitors=his is not None and his.visitors,
         looking=prompts.looking,
-        tools=(*TOOLS, *BODY_TOOLS) if bodily else TOOLS,
+        tools=(*TOOLS, *body_tools) if bodily else TOOLS,
         twice=twice,
     )
     return mind, mouth, store, log

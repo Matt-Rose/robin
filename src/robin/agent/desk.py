@@ -27,6 +27,7 @@ from pathlib import Path
 from robin.agent.elsewhere import NOT_OUT, purge, still_aside
 from robin.agent.flags import TODAY, WHEN, Flag, Source, Subject
 from robin.agent.forget import SAID_STAYS, untaken_now
+from robin.agent.guests import standing, too_late
 from robin.agent.memory import LONGEST, morning
 from robin.agent.nightly import STILL, last_backup_goes
 from robin.agent.passes import why_not
@@ -81,15 +82,18 @@ from robin.between import (
     Held,
     HisPage,
     Known,
+    Listed,
     Order,
     PageLine,
     Piece,
     Raised,
     Remembered,
     Spending,
+    Standing,
     Talk,
     ToForget,
     Value,
+    Visitor,
 )
 from robin.shared.config import Copies
 
@@ -101,6 +105,7 @@ OFTEN = 9  # that he's turned off again, if somebody edits the file just then
 KEPT = "settings-before"  # beside the record: each settings.toml that was changed
 HOW = {Sure.TOLD: "they said so themselves", Sure.GUESSED: "a guess"}
 UPDATED = "His program has been updated. Start the pages again."
+NO_VISITOR = "He knows no visitor with that number any more."
 _MOST = 2**63 - 1  # that SQLite can count to
 _BUSY = {sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED}
 _SHUT = {
@@ -458,6 +463,38 @@ class RealDesk:
             return {p.id: p.name for p in load_people(self._private)}
         except Refused:
             return {}
+
+    # ---- the visitors whom he has learnt ----
+
+    def visitors(self) -> Sequence[Listed]:
+        now, names = self._now(), self._names()
+        with self._record() as store:
+            guests = store.guests()
+        listed = [
+            Listed(
+                Visitor(g.number, g.name, standing(g, now), g.child),
+                g.learnt,
+                None if g.by is None else names.get(g.by, g.by),
+            )
+            for g in guests
+            if g.learnt is not None and not too_late(g, now)
+        ]
+        return sorted(listed, key=lambda x: x.visitor.standing is Standing.YES)
+
+    def say_yes(self, by: str, number: int, child: bool) -> None:
+        now = self._now()
+        with self._record(changing=True) as store:
+            late = {g.number for g in store.guests() if too_late(g, now)}
+            n = _number(number)
+            if n in late or not store.guest_may_stay(now, by, n, child):
+                raise Cant(NO_VISITOR)
+
+    def forget_visitor(self, by: str, number: int) -> None:
+        """Their row is gone as soon as this returns, so he deletes what he knows them
+        by even if the page can't."""
+        with self._record(changing=True) as store:
+            if not store.guest_goes(_number(number)):
+                raise Cant(NO_VISITOR)
 
     # ---- may he start by himself? ----
 

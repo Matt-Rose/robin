@@ -377,7 +377,7 @@ def test_the_same_under_another_name_is_no_news(
         await asyncio.sleep(3 * 3600)
         rings_again = well and whole_first
         assert len(messages(h)) == 1 + rings_again
-        await asyncio.sleep(28 * 3600)
+        await asyncio.sleep(28.5 * 3600)  # not just when quiet hours end
         assert len(messages(h)) == 2 + rings_again  # but each day, all the same
 
     alone(tmp_path, f, start=START.replace(hour=22, minute=30))

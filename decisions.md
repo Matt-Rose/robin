@@ -1120,3 +1120,17 @@ The owner, 31 Dec 2026: "Do those learnings go into the backup? (I think they sh
 - **The message about a damaged file doesn't say whose it is,** because messages stay in the record when somebody is forgotten.
 - **If all the files are lost by accident, that does look like everybody was forgotten,** and the older copies go. Accepted: only people's voices and faces are lost with them, which can be learnt again, and tonight's copy has the rest of him.
 - **Accepted: numbers of a voice or face leave the Mac,** sealed. They say nothing to somebody without the key. People are told before they're learnt.
+
+## 81. No lesson begins without a yes that the program has seen
+
+1 Jan 2027, orders 98 and 101. `agent/README.md`, "Visitors". The owner: he offers to remember somebody's voice and face the second time that they meet.
+
+- **Claude chooses the words and the moment, and the program holds the yes.** It looks for five things in what was really heard, and then for a plain yes in the next turn. Rejected: believing Claude that they've agreed. It's most likely to be wrong with a child who says yes to everything. Also rejected: a fixed line with all five in it. It's true every time, and it sounds like a contract.
+- **It goes by words, not by asking the small model.** Whatever it can't make out means no lesson, and costs one more sentence. So a yes has to be nearly all that they say. At first any sentence with a "yes" in it would do, and the review got one out of "Mum says okay".
+- **The voice that says the sentences has to be the one that said yes.** Otherwise a keen grandchild could be learnt under their grandmother's name. *Accepted:* a yes that's too short to have a voice is taken for the only one that has spoken lately, and nobody has tried it with people who are related.
+- **How a lesson went is a fixed line,** where the order wanted his own words. It's said at once, costs nothing and can't promise too much. Claude hears of it with the next turn.
+- **Once offered, never again,** whether they said no, something else or nothing. So nothing has to work out what a no is. *Accepted:* somebody who didn't hear it properly has to ask.
+- **What repeats his sentence is looked at for trouble before it's left at that.** That takes up to 1.5 s, and the next sentence waits for it. After that he answers them, whatever the look comes to. Word for word it isn't looked at, because then there's nothing else in it.
+- **A cry for help that's found late is answered as if it had been said last,** because his mouth drops an answer to anything else. Whatever was said meanwhile is in the record, and Claude has both.
+- **An adult's own lesson on their page ends too,** if somebody may be in trouble. They begin again.
+- **The record knows who was learnt, and the interface has the files,** and neither trusts the other: a row comes before its file, a file without a row is deleted, and a list that can't be read deletes nothing.

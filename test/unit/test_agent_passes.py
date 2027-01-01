@@ -178,6 +178,8 @@ NOT_LIMITS = {
     *("mind.AGAIN", "mind.WRITING", "mind.WAIT", "mind.WISHES"),
     *("mind.HUM", "mind.PHONES", "mind.ALOUD", "mind.ENOUGH", "hush.CUTS_OFF"),
     *("mind.AGAIN_AFTER", "trouble.TRIES"),
+    *("mind.WHOM", "mind.NO_TURN", "guests.WAITS", "guests.LONGEST"),
+    "guests.RECENT",
     *("ailments.LASTS", "ailments.DAILY", "ailments.ANEW", "wheels.FRESH"),
     *("sight.ENOUGH", "sight.LARGEST", "twice.UNUSED", "models.BATCH"),
     *("claude.AGAIN", "claude.PATIENCE", "second_look.AGAIN", "second_look.ENOUGH"),

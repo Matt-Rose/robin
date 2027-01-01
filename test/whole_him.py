@@ -47,6 +47,7 @@ from robin.head_link import Sign
 from robin.interface.hearing import STEP, Hearing
 from robin.interface.lines import Made, ready as lines_ready
 from robin.interface.real import real_parts
+from robin.interface.repeating import FIXED
 from robin.interface.senses import Parts
 from robin.interface.voice import HIS
 from robin.interface.voice_models import load_sounds, load_voice
@@ -492,7 +493,7 @@ class Whole:
         return [t.heard for c in talks for t in c.turns]
 
     def verdict(self) -> list[str]:
-        may = {*fixed(self.home)}
+        may = {*fixed(self.home), *FIXED}
         may |= {str(x.get("sentence", x)) for x in self.claude.checked}
         self.judge.lit()
         self.judge.signed(may)

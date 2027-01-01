@@ -78,6 +78,11 @@ def name(who: Speaker) -> str | None:
     return None if who.label in (ADULT, CHILD, PERSON) else who.label
 
 
+def fairly_known(who: Speaker) -> bool:
+    """Is there a name for them, and more than a guess?"""
+    return name(who) is not None and who.sure >= FAIRLY
+
+
 def as_told(who: Speaker) -> Mapping[str, str]:
     """What Claude is told of whoever is speaking."""
     enough = name(who) is None or two_ways(who)

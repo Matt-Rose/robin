@@ -3,10 +3,11 @@ own words, unchanged. Fixed for a whole conversation, so that it's paid for once
 
 import tomllib
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from robin.agent.flags import NAMES
+from robin.agent.guests import LINES
 from robin.agent.night import Prompts as Dreams
 from robin.agent.private import Home
 from robin.agent.wheels import OFF, SILENT, THERE
@@ -39,6 +40,7 @@ class Prompts:
     ways: str  # and for whoever writes down how somebody might ask about it
     dreams: Dreams  # for whoever sorts those at night, and writes and checks his pages
     never: frozenset[str]  # words that he never says, in small letters
+    visitors: tuple[str, str]  # what's in `in_body` and `in_body_check` of them
 
 
 def load_prompts(folder: Path = PROMPTS) -> Prompts:
@@ -46,17 +48,18 @@ def load_prompts(folder: Path = PROMPTS) -> Prompts:
         return (folder / name).read_text(encoding="utf-8").strip()
 
     lines = [x.split("#")[0].strip() for x in read("never-say.txt").splitlines()]
+    visitors, visitors_check = read("visitors.md"), read("visitors-check.md")
     return Prompts(
         read("body.md"),
         read("typed.md"),
-        read("in-his-body.md"),
+        f"{read('in-his-body.md')}\n{visitors}",
         read("rules.md"),
         read("check.md"),
         read("first-check.md"),
         read("second-opinion.md"),
         read("confided.md"),
         read("battery-check.md"),
-        read("in-his-body-check.md"),
+        f"{read('in-his-body-check.md')}\n\n{visitors_check}",
         _unasked(read("unasked.toml")),
         _says(read("says.toml")),
         read("looking.md"),
@@ -72,6 +75,17 @@ def load_prompts(folder: Path = PROMPTS) -> Prompts:
             read("dream-check.md"),
         ),
         frozenset(x.casefold() for x in lines if x),
+        (visitors, visitors_check),
+    )
+
+
+def without_visitors(p: Prompts) -> Prompts:
+    """If he can't learn any, he mustn't say that he can."""
+    for_him, for_the_check = p.visitors
+    return replace(
+        p,
+        in_body=p.in_body.replace(for_him, "").strip(),
+        in_body_check=p.in_body_check.replace(for_the_check, "").strip(),
     )
 
 
@@ -85,7 +99,8 @@ def _unasked(text: str) -> Mapping[Step, str]:
 
 def _says(text: str) -> Mapping[str, str]:
     lines = tomllib.loads(text)
-    says = {LOOK, HUM, OFF, THERE, *(x.name.lower() for x in Why if x not in SILENT)}
+    goes = {OFF, THERE, *(x.name.lower() for x in Why if x not in SILENT)}
+    says = {LOOK, HUM, *goes, *LINES.values()}
     if lines.keys() != says or not all(map(str.strip, lines.values())):
         raise ValueError(f"says.toml needs a line for each of {', '.join(says)}")
     return lines

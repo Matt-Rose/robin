@@ -522,5 +522,6 @@ def test_only_these_read_what_the_interface_makes_of_a_voice() -> None:
             if isinstance(node, ast.ImportFrom) and node.module == "robin.agent.who":
                 found.add(f.stem)
     # what Claude and the check are told, what was there when it was told, whose page he
-    # gets, the record, and quiet hours
-    assert found == {"check", "memory", "mind", "pages", "store"}
+    # gets, the record, and quiet hours. And guests.py: whoever he knows is offered no
+    # lesson, so there a wrong name only keeps somebody from one
+    assert found == {"check", "guests", "memory", "mind", "pages", "store"}

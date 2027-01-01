@@ -326,7 +326,7 @@ class NoStill:
 
 
 # LessonOver joins them with the mind's half of order 98, which has to read it.
-type News = Woken | Said | Spoken | Gone | Battery | Unwell
+type News = Woken | Said | Spoken | Gone | Battery | Unwell | LessonOver
 
 
 class Senses(Protocol):

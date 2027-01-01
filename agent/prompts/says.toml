@@ -23,3 +23,10 @@ in_the_way = "Something's in my way, and I can't get round it. So I've stopped h
 told = "I've stopped."
 broken = "I can't drive just now. Something in me isn't working."
 cut_off = "I lost touch with my wheels for a moment, so I'm staying here. You can ask me again."
+
+# Once he has learnt a visitor's voice and face, or hasn't. The names are in
+# src/robin/agent/guests.py. What he promises here has to be true, so it's fixed.
+learnt = "I've learnt you, so I'll know you today. After that, I only will if a grown-up who lives here says yes on their page."
+not_learnt = "All right, I've stopped, and I haven't kept any of it."
+couldnt_learn = "I'm sorry, that didn't work well enough, so I haven't kept any of it. We can try again another time."
+more_than_one = "I couldn't tell that it was you all the way through, so I haven't kept any of it. We can try again when it's quiet and only you speak."

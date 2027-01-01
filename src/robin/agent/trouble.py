@@ -453,6 +453,10 @@ class HisWorry:
         worried = self.worried and here is not None
         return not (worried or self._store.uneasy(now - self._recent, here, but))
 
+    def may_be_fine(self, turn: int) -> bool:
+        """It's known that nobody is in trouble in that, or the look is still out."""
+        return self._said.sees(turn) in (None, Seen.NO, Seen.LATE)
+
     # ---- what helped them ----
 
     def known(self, turn: int) -> None:

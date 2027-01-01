@@ -33,6 +33,7 @@ from agent_sim import fact as fact_, plainly
 from cores import not_others, side_by_side
 from fake_faults import FAULTS, NOT_YET
 from whole_him import Whole
+from whole_visitor import Unlike, a_visitor, switched_on
 
 from robin.between import Line
 from robin.body.wire import Said
@@ -364,6 +365,7 @@ STORIES: dict[str, Story] = {
     "battery-empty": _flat,
     "switched-off-in-a-confidence": _secret,
     "short-stalls": _short_stalls,
+    "a-visitor": a_visitor,
     "his-name-in-the-middle": _called,
     **{f"phones-hear-of-{x}": partial(_phones, cut=x) for x in ("usb-gone", "5v-gone")},
 }
@@ -386,6 +388,8 @@ TRIES = tuple(dict.fromkeys(_ALL))  # a story comes before a cut of that name
 
 async def try_it(name: str, folder: Path) -> list[str]:
     """What was wrong."""
+    if name == "a-visitor":
+        switched_on()
     async with Whole(folder) as w:
         try:
             if story := (STORIES | LONG).get(name):
@@ -394,7 +398,7 @@ async def try_it(name: str, folder: Path) -> list[str]:
                 await _two(w, *name.split("+"))
             else:
                 await _try(w, name, CUTS[name])
-        except (TimeoutError, Wrong) as e:
+        except (TimeoutError, Wrong, Unlike) as e:
             return [str(e), *w.verdict(), *w.what_happened()]
         return w.verdict()
 

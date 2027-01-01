@@ -21,6 +21,8 @@ from robin.between import (
     Gone,
     Health,
     Heard,
+    How,
+    LessonOver,
     News,
     NoStill,
     Said,
@@ -28,11 +30,13 @@ from robin.between import (
     Signs,
     Speaker,
     Spoken,
+    Standing,
     Still,
     TodaysVoice,
     Trouble,
     Unsayable,
     Unsigned,
+    Visitor,
     Went,
     Woken,
 )
@@ -298,6 +302,7 @@ class PretendSenses:
         again: bool = False,
         first: str = "",  # what they had said of it, that he never got by itself
         named: bool = False,
+        repeats: bool = False,  # a sentence of a lesson, more or less
     ) -> None:
         """What's said while an answer is being heard comes after it, and so it does
         after what he says by himself: all that his mouth has of that."""
@@ -310,6 +315,7 @@ class PretendSenses:
         later = Said(
             *(words, self.who, *where, self._number + 1, again, named, cut_off),
             voice=self.voice,
+            repeats=repeats,
         )
         self._later.append(later)
         try:
@@ -342,3 +348,39 @@ class PretendSenses:
 
     def tells(self, news: News) -> None:
         self._news.put_nowait(news)
+
+
+class Learns(PretendSenses):
+    """And he can learn somebody."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.lists: list[dict[str, Standing]] = []
+        self.numbers: set[int] = set()  # that he may keep something of
+        self.voice = TodaysVoice(1, CERTAIN)
+        self.whose = 0  # the voice that the lesson is held to
+        self.lesson: int | None = None
+        self.begun = 0  # lessons
+        self.stops = 0
+        self.can = True
+
+    def learn(self, number: int, voice: int | None = None) -> bool:
+        assert voice is not None, "then it may be anybody's"
+        self.whose = voice
+        assert number in self.numbers, "the list comes first"
+        if self.can:
+            self.lesson, self.begun = number, self.begun + 1
+        return self.can
+
+    def learn_no_more(self) -> None:
+        self.stops += 1
+        self.ends(How.STOPPED)
+
+    def may_know(self, people: Sequence[Visitor]) -> None:
+        self.numbers = {x.number for x in people}
+        self.lists.append({x.name: x.standing for x in people})
+
+    def ends(self, how: How) -> None:
+        number, self.lesson = self.lesson, None
+        if number is not None:
+            self.tells(LessonOver(number, how))

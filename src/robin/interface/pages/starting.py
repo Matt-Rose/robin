@@ -23,7 +23,7 @@ import segno
 import uvicorn
 from fastapi import FastAPI
 
-from robin.between import Cant, Desks
+from robin.between import Cant, Desks, Visitors
 from robin.interface.pages.accounts import INVITED, Accounts, Refused
 from robin.interface.pages.app import pages
 from robin.interface.pages.passkeys import Site
@@ -106,6 +106,7 @@ def main(
     folder: Path = FOLDER,
     config: Path = CONFIG,
     run: Callable[[FastAPI, int], None] = serve,
+    visitors: Callable[[], Visitors] | None = None,  # None: he learns none
 ) -> None:
     p = argparse.ArgumentParser("interface-pages", description="The adults' pages.")
     which = p.add_mutually_exclusive_group()
@@ -133,7 +134,10 @@ def main(
     folder.mkdir(mode=0o700, parents=True, exist_ok=True)
     log = Log(folder / LOG, now)
     try:
-        app = pages(desks, accounts, settings.site, log, record=folder.parent)
+        record = folder.parent
+        app = pages(
+            desks, accounts, settings.site, log, record=record, visitors=visitors
+        )
         run(app, settings.port)
     finally:
         log.close()

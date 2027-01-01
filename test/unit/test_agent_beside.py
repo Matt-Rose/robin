@@ -296,7 +296,8 @@ def test_nor_does_a_copy_from_before_they_were_in_it(
     [file] = copies(there).values()
     db = sqlite3.connect(":memory:", autocommit=True)
     db.deserialize(sealed.unseal(file.read_bytes(), KEY))
-    db.execute("DROP TABLE numbers")
+    for table in ("numbers", "visitors", "offered"):
+        db.execute(f"DROP TABLE {table}")
     db.execute("ALTER TABLE elsewhere DROP COLUMN numbers")
     db.execute("PRAGMA user_version = 22")
     file.write_bytes(sealed.seal(db.serialize(), KEY))

@@ -39,7 +39,7 @@ from dataclasses import dataclass, replace
 from datetime import datetime
 from functools import partial
 from pathlib import Path
-from typing import Protocol, cast
+from typing import Protocol
 
 from robin.between import (
     PERSON,
@@ -843,8 +843,7 @@ class HisSenses(Senses, Learning):
             except Exception as e:
                 self._parts.crashed(e)
                 how = How.COULDNT
-        # It becomes one of News with the mind's half, and until then none can come.
-        self._news.put_nowait(cast(News, LessonOver(number, how)))
+        self._news.put_nowait(LessonOver(number, how))
 
     def _page_over(self, how: How, lesson: Repeating) -> None:
         """The mind had no part in it, so the page says how it went."""
