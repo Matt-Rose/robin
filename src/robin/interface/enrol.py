@@ -27,6 +27,7 @@ from robin.interface import faces_models
 from robin.interface.faces import FOLDER, ID, SMALLEST, Numbers, average, place
 from robin.interface.faces_models import Face
 from robin.interface.fetch import FACES
+from robin.interface.unlearn import unlearn
 
 FEWEST, MOST = 10, 30
 CLEAR = 1.5 * SMALLEST  # pixels across, for one to learn from
@@ -95,12 +96,8 @@ def add(folder: Path, person: str, numbers: Numbers) -> None:
 
 
 def remove(folder: Path, person: str) -> None:
-    file = _file(folder, person)
-    file.with_suffix(".new").unlink(missing_ok=True)
-    try:
-        file.unlink()
-    except FileNotFoundError:
-        raise Refused("Nobody with that id is known by their face.") from None
+    if not unlearn(_file(folder, person).parent.parent, person):
+        raise Refused("Nobody with that id is known by their face.")
 
 
 def main(

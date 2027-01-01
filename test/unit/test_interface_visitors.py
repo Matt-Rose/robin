@@ -58,6 +58,18 @@ def test_he_knows_whoever_hes_told_of_and_nobody_else(tmp_path: Path) -> None:
     assert {x.stem for x in files(tmp_path)} == {"17"} and len(files(tmp_path)) == 2
 
 
+def test_whoever_goes_is_gone_from_an_older_models_folder_too(tmp_path: Path) -> None:
+    kept = Kept(tmp_path)
+    kept.may_know([FERN, BIRCH])
+    for x in (FERN, BIRCH):
+        kept.keep(x.number, VOICE, FACE)
+    (tmp_path / FOLDER / MODEL).rename(tmp_path / FOLDER / "another")
+    kept.may_know([BIRCH])
+    assert {x.stem for x in files(tmp_path)} == {"17"} and len(files(tmp_path)) == 2
+    kept.forget(17)
+    assert files(tmp_path) == []
+
+
 def test_before_hes_told_he_knows_nobody_and_deletes_nothing(tmp_path: Path) -> None:
     kept = Kept(tmp_path)
     kept.may_know([BIRCH])

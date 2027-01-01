@@ -70,6 +70,7 @@ SIDES = "interface/sides.py"
 COACH = "interface/coaching.py"
 REPEATING = "interface/repeating.py"
 VISITORS = "interface/visitors.py"
+UNLEARN = "interface/unlearn.py"
 VISITS = "interface/pages/visitors.py"
 
 # What is broken, the file from src/robin, the original text, and its replacement.
@@ -1120,6 +1121,18 @@ SABOTAGE: list[Rule] = [
         "there=(),",
     ),
     (
+        "forgetting: an older model's numbers stay",
+        UNLEARN,
+        "unlink(missing_ok=True)",
+        "unlink(missing_ok=True)\n        break",
+    ),
+    (
+        "visitors: an older model's numbers of somebody who's gone stay",
+        VISITORS,
+        'self._folder.glob("*/*")',
+        'self._voices.glob("*")',
+    ),
+    (
         "whose voice: an id is a path",
         WHOSE,
         "if not ID.fullmatch(person):",
@@ -1302,8 +1315,8 @@ SABOTAGE: list[Rule] = [
     (
         "visitors: whoever is forgotten is kept",
         VISITORS,
-        "                    file.unlink(missing_ok=True)\n\n    def given",
-        "                    pass\n\n    def given",
+        "                file.unlink(missing_ok=True)\n\n    def given",
+        "                pass\n\n    def given",
     ),
     (
         "visitors: a child's voice counts like an adult's",
@@ -2349,8 +2362,8 @@ SABOTAGE: list[Rule] = [
     ("anybody can read a face", ENROL, "os.O_EXCL, 0o600", "os.O_EXCL, 0o644"),
     (
         "a face isn't forgotten",
-        ENROL,
-        "        file.unlink()\n",
+        UNLEARN,
+        "        file.unlink(missing_ok=True)\n",
         "        file.stat()\n",
     ),
     ("an id leads to another file", ENROL, "if not ID.fullmatch(person):", "if False:"),

@@ -18,6 +18,7 @@ from pathlib import Path
 import numpy as np
 
 from robin.interface.learnt import Learnt, Likened, Numbers, Several
+from robin.interface.unlearn import unlearn
 
 ID = re.compile(r"[a-z0-9][a-z0-9-]{0,63}")
 FOLDER = "voices"  # beside his record
@@ -57,7 +58,8 @@ def learnt(record: Path, person: str) -> datetime | None:
 
 
 def forget(record: Path, person: str) -> None:
-    file(record, person).unlink(missing_ok=True)
+    """From every model, not only today's."""
+    unlearn(file(record, person).parent.parent, person)
 
 
 class Shelf:

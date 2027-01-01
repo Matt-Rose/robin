@@ -12,7 +12,17 @@ from PIL import Image, ImageDraw
 
 from robin.interface import enrol
 from robin.interface.enrol import MOST, Refused, add, learn, remove
-from robin.interface.faces import AHEAD, LIKE, NOBODY, SURE, Known, Numbers, Whose, load
+from robin.interface.faces import (
+    AHEAD,
+    LIKE,
+    NOBODY,
+    SURE,
+    Known,
+    Numbers,
+    Whose,
+    load,
+    place,
+)
 from robin.interface.faces_models import SPOTS, Box, Face, read, shared, straight
 from robin.interface.trials import faces as trial, faces_far
 
@@ -133,6 +143,13 @@ def test_removing_somebody_leaves_nothing_of_them(tmp_path: Path) -> None:
     assert load(tmp_path).whose(mine[0]) == NOBODY
     with pytest.raises(Refused):
         remove(tmp_path, "marigold")
+
+
+def test_nor_of_an_older_model(tmp_path: Path) -> None:
+    add(tmp_path, "marigold", person(0, 10))
+    place(tmp_path).rename(tmp_path / "another")
+    remove(tmp_path, "marigold")
+    assert not [x for x in tmp_path.rglob("*") if x.is_file()]
 
 
 @pytest.mark.parametrize("bad", ["../marigold", "a/b", "", ".", "Marigold", "a\n"])

@@ -33,6 +33,7 @@ The half of the program on the Mac that touches the world. It takes in what's sa
 | `sounds.py`, `figures.py` | How a word is said, and a figure |
 | `lines.py` | The fixed lines, made beforehand |
 | `pushover.py`, `tell.py` | Messages to the adults' phones, and sending them by hand |
+| `unlearn.py` | Has him forget a voice or a face, from the folder of every model that he ever had |
 | `faces.py`, `faces_models.py`, `enrol.py` | Whose face it is. The two models that find and measure one. Adding somebody, and removing them |
 | `pages/` | The adults' pages, a program of its own. `door.py` says who may come in, for every page at once, with `accounts.py` and `passkeys.py`. `signing.py`, `his_mind.py` and `driving.py` answer for the pages, `app.py` puts them together, and `starting.py` starts them |
 | `fetch.py` | Fetches the models that he hears and speaks with, once. `--faces` fetches only those that know a face |
@@ -413,7 +414,7 @@ He can learn an adult's voice and say how likely it is that somebody who speaks 
 
 - **Only the sentence that he was waiting for is learnt from,** so a child who talks in between isn't taken for the adult, and his mind hears that as always. **A sentence is only kept from his mind if it's word for word what he was waiting for,** or the beginning of it. If anything is different, or more was said, it goes there, marked `repeats`: "help me" at the end of it mustn't be missed.
 - **All eight have to sound like one person.** If one doesn't, it's to be read again. Each has to be like at least half of the others. In recordings, an adult's own sentence passed 98 times in 100, and 93 in noise. If one sentence of six was another adult's, that one passed 1 or 2 times in 100. By likeness to the average of the others, as it was at first, that was half of them. **If somebody else reads all eight, he takes them for the adult.** The page says so.
-- **What's kept is 256 numbers for each sentence,** beside his record, for the Mac's owner only, and never the sound. A lesson that isn't finished within 10 minutes leaves nothing. An adult can have theirs forgotten at any time, whether or not he's running. His own copies don't have it, but a backup of the whole Mac does.
+- **What's kept is 256 numbers for each sentence,** beside his record, for the Mac's owner only, and never the sound. A lesson that isn't finished within 10 minutes leaves nothing. An adult can have theirs forgotten at any time, whether or not he's running, and it goes from the folder of every model that he ever learnt them with. His own copies don't have it, but a backup of the whole Mac does.
 
 **`sure` is how likely he is to be right, with everybody in mind whom he never learnt.** The error that matters is a child who's taken for an adult. So it isn't how much more it's like one adult than another, but how often a voice that's as much like theirs is really somebody else's. It assumes that an adult whom he has learnt says a quarter of all that he hears (*guess*).
 

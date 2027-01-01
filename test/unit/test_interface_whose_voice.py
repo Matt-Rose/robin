@@ -109,6 +109,19 @@ def test_what_the_pages_delete_he_has_forgotten(tmp_path: Path) -> None:
     assert learnt(tmp_path, "marigold") is None
 
 
+def test_it_goes_from_an_older_models_folder_too(tmp_path: Path) -> None:
+    """Otherwise it would go into his copies for ever, and nobody would know."""
+    learn(tmp_path, "marigold", MARIGOLD)
+    learn(tmp_path, "marigold-b", BRAMBLE)
+    old = place(tmp_path).parent / "another"
+    old.mkdir()
+    for x in place(tmp_path).iterdir():
+        (old / x.name).write_bytes(x.read_bytes())
+    forget(tmp_path, "marigold")
+    left = [x for x in tmp_path.rglob("*") if x.is_file()]
+    assert len(left) == 2 and {x.stem for x in left} == {"marigold-b"}
+
+
 def test_only_the_adults_of_the_household_count(tmp_path: Path) -> None:
     learn(tmp_path, "somebody", MARIGOLD)
     assert whose(Shelf(tmp_path, ADULTS), MARIGOLD) is None

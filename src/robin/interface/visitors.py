@@ -19,15 +19,16 @@ import numpy as np
 from robin.between import Standing, Visitor
 from robin.interface import faces, whose_voice
 from robin.interface.learnt import Learnt, Numbers
+from robin.interface.unlearn import unlearn
 
 FOLDER = "visitors"  # beside his record
 
 
 class Kept:
     def __init__(self, record: Path) -> None:
-        folder = record / FOLDER
-        self._voices = folder / whose_voice.MODEL
-        self._faces = folder / faces.MODEL
+        self._folder = record / FOLDER
+        self._voices = self._folder / whose_voice.MODEL
+        self._faces = self._folder / faces.MODEL
         self._people: dict[int, Visitor] = {}
         self._known({})
 
@@ -44,10 +45,9 @@ class Kept:
     def may_know(self, people: Sequence[Visitor]) -> None:
         """Whoever isn't in it isn't known from here on, even if a file won't go."""
         self._known({x.number: x for x in people})
-        for folder in (self._voices, self._faces):
-            for file in folder.glob("*"):
-                if file.stem not in map(str, self._people):
-                    file.unlink(missing_ok=True)
+        for file in self._folder.glob("*/*"):
+            if file.stem not in map(str, self._people):
+                file.unlink(missing_ok=True)
 
     def given(self, number: int) -> bool:
         return number in self._people
@@ -66,9 +66,7 @@ class Kept:
             raise
 
     def forget(self, number: int) -> None:
-        for folder in (self._voices, self._faces):
-            for file in folder.glob(f"{number}.*"):
-                file.unlink(missing_ok=True)
+        unlearn(self._folder, str(number))
 
 
 def _save(folder: Path, number: int, numbers: Numbers) -> None:
