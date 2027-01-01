@@ -29,6 +29,7 @@ HURT = Flag(LOOK, TODAY, Subject.HURT)
 HERS = "Tuppence is afraid of a wombat."
 TUPPENCE = Speaker("Tuppence", SURE, both=True)
 NOT_SURE = Speaker("Tuppence", SURE - 0.01, both=True)
+BY_VOICE = Speaker("Tuppence", SURE)  # alone, and somebody may sound like her
 NELL = Speaker("Nell", CERTAIN)
 
 
@@ -146,6 +147,8 @@ def test_nobody_else_does_and_not_while_anybody_is_there(
         (NOT_SURE,),
         (NOT_SURE, TUPPENCE),
         (NELL, TUPPENCE),  # each of them said a part of it
+        (BY_VOICE,),
+        (TUPPENCE, BY_VOICE),
         (Speaker(PERSON, CERTAIN),),
     ],
 )

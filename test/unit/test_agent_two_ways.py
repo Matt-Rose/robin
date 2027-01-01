@@ -435,6 +435,19 @@ def test_the_check_doesnt_take_a_childs_words_for_a_parents(w: World) -> None:
     assert [x["who"] for x in asked["earlier"]] == [who.NOT_KNOWN]
 
 
+def test_whoever_comes_after_a_goodbye_isnt_let_through_by_it(
+    make: Callable[..., World],
+) -> None:
+    w = make(start=NIGHT)
+    w.who = BY_VOICE
+    w.claude.answers("Hello.")
+    w.type("hello")
+    w.talk("goodbye")
+    w.who = SOMEBODY
+    w.type("hello robin")
+    assert w.said[-1] == LINES[Line.QUIET]
+
+
 def test_half_a_sentence_lets_nobody_through_after_bedtime(
     make: Callable[..., World],
 ) -> None:
