@@ -14,6 +14,7 @@ lights showed, and from his record: never from what a part says about itself.
 
 import asyncio
 import json
+import sys
 import threading
 import time
 from bisect import bisect_left
@@ -57,6 +58,7 @@ from robin.joined import Him, fixed, run_him
 BODY = "robin-1"
 NEAR = 0.35  # s between a sound and the light for it. The Pi's own simulator is exact
 HELD = 1.0  # s that the light may take to come after his name
+BUSY = 0.3  # s. Held up for longer than this, and a trial says so, also if it passes
 SLOW = 15.0  # s that a slow Claude takes more than it should
 SETTLED = 16.0  # s after his program starts
 UNKNOWN = "?"  # a sentence in his real voice, which the judge can't tell apart
@@ -224,6 +226,7 @@ class Whole:
         self._loop = asyncio.get_running_loop()
         self._since = self._loop.time()
         self._on = timedelta()  # how far somebody has put the clock on
+        self._held = 0.0, self.now()  # the Mac's loop, at the longest, and until when
         self.phones = PretendPhones()
         self.room: Room
         self.him: asyncio.Task[str]
@@ -253,12 +256,16 @@ class Whole:
         self._up = time.monotonic()
         self._looking = threading.Event()
         threading.Thread(target=self._looks, daemon=True).start()
+        self._timing = asyncio.create_task(self._times_the_loop())
         return self
 
     async def __aexit__(self, *_: object) -> None:
         self._looking.set()
+        self._timing.cancel()
         await asyncio.to_thread(self.room.close)
         await self.stops()
+        if self._held[0] > BUSY:
+            print(self._slow(), file=sys.stderr)  # also if all went well
 
     async def starts(self) -> None:
         """The Mac's side: agent-live, as far as all but its keys go."""
@@ -290,6 +297,13 @@ class Whole:
 
     async def _next(self) -> Connected:
         return self.judge.watch(await self._mac.next())
+
+    async def _times_the_loop(self) -> None:
+        while True:
+            began = self._loop.time()
+            await asyncio.sleep(0.02)
+            if (late := self._loop.time() - began - 0.02) > self._held[0]:
+                self._held = late, self.now()
 
     def _looks(self) -> None:
         """In a thread of its own, or whatever keeps his mind busy would hide them."""
@@ -485,12 +499,18 @@ class Whole:
         each = self.judge.ended
         return any(x.startswith(words) for x, how in each if how is Said.ENDED)
 
+    def _slow(self) -> str:
+        """After 1.5 s without a word from either side the other hangs up."""
+        late, at = self._held
+        pi = f"the Pi's loop {self.room.fake.held_up:.3f} s"
+        return f"held up at most: {pi}, the Mac's {late:.3f} s, until {at:%H:%M:%S}"
+
     def what_happened(self) -> list[str]:
         """For whoever has to find out why. The log holds no words."""
         fake = self.room.fake
         log = (self.folder / "agent.log").read_text().splitlines()
-        slow = f"his loop was held up for {fake.held_up:.3f} s at most"
-        return [slow, *list(self.room.notes), *log[-12:]]
+        why = f"the Pi last hung up because: {fake.body.gate.trouble or 'it never did'}"
+        return [self._slow(), why, *list(self.room.notes), *log[-12:]]
 
     def heard_whole(self, words: str) -> bool:
         return (words, Said.ENDED) in self.judge.ended
