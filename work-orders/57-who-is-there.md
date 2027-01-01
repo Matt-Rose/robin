@@ -18,6 +18,7 @@ One judgement of who's speaking, from voice and face together, and one of who's 
 ## Settled
 
 - **What crosses is a label and how sure it is,** `Speaker` in `src/robin/between.py`, as now. New beside it: who has been seen in this waking, when last, and how sure. The mind decides what either is worth.
+- **It says when voice and face both say that it's them,** each by itself: `Speaker.both` (order 100). Only then may he repeat a confidence (`decisions.md` 75).
 - **Voice and face are counted as separate evidence,** and either may be missing. Which face goes with a voice is judged by direction, and by whose mouth moves if that can be told. With several faces and no good direction, the faces say who may be there, and not who spoke.
 - **If they disagree, he isn't sure.** One never outvotes the other.
 - **Somebody who says nothing counts as well** (the owner, 28 Dec 2026): a game needs to know who's playing, and a confidence may be talked about with whoever was there when it was told. So being in the room is judged by itself, not from who has spoken.

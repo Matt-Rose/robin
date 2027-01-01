@@ -1037,3 +1037,14 @@ The interface's half of order 42, 31 Dec 2026.
 - **An adult teaches him their voice by reading sentences to him,** through his own microphones. Rejected: recording it on the phone, whose microphone and distance are different. Rejected: learning from whatever is said while a button is pressed, because a child who talks then would be taken for an adult.
 - **It's switched off,** and the switch is that his senses aren't given any voices to compare with. With names, his mind would also repeat what was told in confidence to somebody it's sure of, and a child who sounds like a parent could hear a secret. So the agent's side decides what a name from a voice alone may be used for, and then turns it on.
 - **Accepted: a short "Goodnight, Robin" is nobody's,** so in quiet hours an adult has to say something longer. Less than 1.5 s was never measured.
+
+## 75. Two ways of knowing somebody, for anything serious
+
+The owner, 1 Jan 2027, when asked what a voice alone may unlock: "Yes that makes sense. Two factors for anything serious."
+
+- **A voice alone is enough** for the name, in talk and in the record, and for going on after bedtime once he's sure that it's an adult of the household.
+- **It takes both, voice and face,** to hear a confidence again, to count as having been there when one was told, and to take up something that the adults were told to look at. Until faces are there too (order 57), nobody gets that from him by ear.
+- **Why:** nobody has measured a child against their own parent, and a child who passes for one could hear a secret. Getting bedtime wrong does little harm.
+- **Somebody in trouble is never asked who they are.** That holds as before, at any hour.
+- Rejected: a stricter bar for the voice in place of a face. He could be very sure and wrong, with voices in one family. Rejected: a passkey for it, because he talks with people who have no phone in their hand.
+- **Accepted:** until order 57 is in, he may seem to have forgotten what somebody told him in confidence. He may say that he isn't sure enough who he's talking to.

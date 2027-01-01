@@ -534,6 +534,7 @@ setting or a rule.
 - **Will voices be good enough for that?** Probably over a whole conversation, and probably not over two words: published systems, trained on adults, do much worse with young children, and children of one family sound alike. That's why faces were added (order 57). Only a trial with the real microphones will tell.
 - **Only four things read it:** what Claude is told, so that he can pitch his answer and judge what he may repeat; the record of who said what, marked as a guess; who was there when a confidence was told, or is there when somebody asks for one; and quiet
   hours, which only "an adult", said by whoever started him, lifts. It unlocks nothing else, however sure it is.
+- **Anything serious will take voice and face, both** (the owner, 1 Jan 2027, `decisions.md` 75). A voice alone is for the name and for bedtime. Order 100 builds it, and names stay switched off until then.
 - **A name that's only a guess isn't enough to repeat a confidence,** and neither is what somebody says about who they are. He's told so. "What's told in confidence", below.
 - **What he says aloud is always checked for the youngest person in the house,** whoever seems to be there.
 - **Voices are compared on the Mac,** by a small open model. **He learns the adults' voices, and tries to learn the children's** (the owner's choice). An adult enrols
@@ -1381,6 +1382,7 @@ are in the public stand-in, invented; the real ones are private.
 | 97 | Whose voice and face is whose goes into the sealed copies too | 42, 56, 72 |
 | 98 | He offers to remember somebody's voice and face, and learns them by talking. An adult says yes on the page | 42, 56, 57, 99 |
 | 99 | Which voice is which, for today only | 41, 42 |
+| 100 | What a name unlocks: a voice for bedtime, voice and face for anything serious. The agent's half of 42 | 42 |
 | 91 | All of his mind laid out for the next person, before the review. Nothing that he does changes | 69, 81, 83, 85, 86 |
 | 77 | *The interface's:* his ears, voice and eyes, for his mind to use | 38, 39 |
 | 40 | All of it in the fake body: talk to him | 34 to 39, 55, 77, and 22 |
