@@ -1,4 +1,4 @@
-"""Whose voice is it, and how likely is that? robin.interface.whose_voice."""
+"""Whose voice is it like? robin.interface.whose_voice, and learnt.py under it."""
 
 import os
 from pathlib import Path
@@ -6,19 +6,15 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from robin.interface.learnt import Learnt, Numbers
+from robin.interface.together import judge
 from robin.interface.whose_voice import (
     ENOUGH,
-    MOST,
-    NOBODY,
-    Known,
-    Numbers,
     Shelf,
     Voice,
-    Whose,
     file,
     forget,
     learnt,
-    likely,
     place,
 )
 
@@ -34,59 +30,48 @@ def like(voice: Numbers, much: float) -> Numbers:
 
 
 MARIGOLD, BRAMBLE = one(0), one(1)
-KNOWN = Known({"marigold": MARIGOLD[None], "bramble": BRAMBLE[None]})
 
 
-def test_the_more_its_like_theirs_the_surer_he_is() -> None:
-    each = [KNOWN.whose(like(MARIGOLD, x), 3) for x in (0.45, 0.5, 0.55, 0.6)]
-    assert {x.person for x in each} == {"marigold"}
-    sure = [x.sure for x in each]
-    assert sure == sorted(sure) and sure[0] < 0.8 < sure[1] < 0.95 < sure[-1]
+@pytest.fixture
+def both(tmp_path: Path) -> Shelf:
+    learn(tmp_path, "marigold", MARIGOLD)
+    learn(tmp_path, "bramble", BRAMBLE)
+    return Shelf(tmp_path, ADULTS)
 
 
-@pytest.mark.parametrize("much", [0.0, 0.2, 0.3, 0.35])
-def test_a_child_whom_he_never_learnt_isnt_an_adult(much: float) -> None:
-    """Half of the children were less than 0.2 like one of two adults, and 97 in 100
-    less than 0.35. It isn't enough that they're less like the other adult."""
-    assert KNOWN.whose(like(MARIGOLD, much), 3).sure < 0.25
+def test_it_says_how_much_its_like_each(both: Shelf) -> None:
+    found = both.likes([Voice(like(MARIGOLD, 0.6), 3)])
+    assert found == {"Marigold": pytest.approx(0.6), "Bramble": pytest.approx(0)}
 
 
-def test_hes_never_certain() -> None:
-    assert KNOWN.whose(MARIGOLD, 30).sure == MOST < 1
-    assert likely(1.0) == MOST
+def test_a_word_or_two_isnt_enough(both: Shelf) -> None:
+    assert both.likes([Voice(MARIGOLD, ENOUGH - 0.1)]) is None
+    assert both.likes([]) is None
+    assert both.likes([Voice(MARIGOLD, ENOUGH)])
 
 
-def test_a_word_or_two_isnt_enough() -> None:
-    assert KNOWN.whose(MARIGOLD, ENOUGH - 0.1) == NOBODY
-    assert KNOWN.whose(MARIGOLD, ENOUGH).person == "marigold"
+def test_numbers_that_arent_are_nobodys(both: Shelf) -> None:
+    junk = np.full(192, np.nan, np.float32)
+    assert both.likes([Voice(junk, 3)]) is None
+    assert both.likes([Voice(MARIGOLD, 3), Voice(junk, 3)]) is None
 
 
-def test_as_much_like_one_as_like_the_other_he_cant_say() -> None:
-    both = ((MARIGOLD + BRAMBLE) / np.sqrt(2)).astype(np.float32)
-    assert KNOWN.whose(both, 3) == NOBODY
-
-
-def test_numbers_that_arent_are_nobodys() -> None:
-    assert KNOWN.whose(np.full(192, np.nan, np.float32), 3) == NOBODY
-
-
-def test_with_nobody_learnt_he_knows_nobody() -> None:
-    assert Known({}).whose(MARIGOLD, 3) == NOBODY
-
-
-def test_its_their_average_that_counts() -> None:
+def test_its_their_average_that_counts(tmp_path: Path) -> None:
     each = np.stack([like(MARIGOLD, 0.8), 2 * like(MARIGOLD, 0.8)])
-    [found] = {Known({"marigold": each}).whose(like(MARIGOLD, 0.8), 3)}
-    assert found.sure == MOST
+    np.save(tmp_path / "marigold.npy", each)
+    found = Learnt(tmp_path, ADULTS).likes(like(MARIGOLD, 0.8))
+    assert found == {"Marigold": pytest.approx(1)}
 
 
-def test_if_two_people_said_it_its_nobodys() -> None:
+def test_if_two_people_said_it_its_nobodys(both: Shelf) -> None:
+    """The part that's least like somebody counts."""
     mine, theirs, a_childs = Voice(MARIGOLD, 3), Voice(BRAMBLE, 3), Voice(one(5), 3)
-    assert KNOWN.all_of([mine, mine]).person == "marigold"
-    assert KNOWN.all_of([mine, theirs]) == NOBODY
-    assert KNOWN.all_of([mine, a_childs]).sure < 0.01
-    assert KNOWN.all_of([mine, Voice(like(MARIGOLD, 0.5), 3)]).sure < 0.95
-    assert KNOWN.all_of([]) == NOBODY
+    assert judge(both.likes([mine, mine]), None).person == "Marigold"
+    for other in (theirs, a_childs):
+        assert judge(both.likes([mine, other]), None).person is None
+        assert judge(both.likes([other, mine]), None).person is None
+    half = judge(both.likes([mine, Voice(like(MARIGOLD, 0.5), 3)]), None)
+    assert half.person == "Marigold" and half.sure < 0.95
 
 
 # ---- those that he has learnt, on the disk ----
@@ -100,8 +85,7 @@ def learn(record: Path, person: str, voice: Numbers) -> None:
 
 
 def whose(shelf: Shelf, voice: Numbers) -> str | None:
-    found = shelf.whose([Voice(voice, 3)])
-    return found.person if found.sure > 0.5 else None
+    return judge(shelf.likes([Voice(voice, 3)]), None).person
 
 
 def test_he_knows_them_by_name_as_soon_as_he_has_learnt_them(tmp_path: Path) -> None:
@@ -141,7 +125,3 @@ def test_those_of_another_model_dont_count(tmp_path: Path) -> None:
 def test_an_id_is_never_a_path(tmp_path: Path, person: str) -> None:
     with pytest.raises(ValueError):
         forget(tmp_path, person)
-
-
-def test_who_it_is_isnt_shown_by_mistake() -> None:
-    assert "marigold" not in repr(Whose("marigold", 0.9))

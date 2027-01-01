@@ -160,9 +160,44 @@ Then, once: `~/.config/robin/pages.toml` says their name and port (the top of `s
 
 *Tried:* a real Chrome, at a phone's size and with a pretend passkey device, used an invitation, signed out and signed in with its passkey. A guessed invitation and a used one were refused. **Never with a real phone.** With his real mind only `test_joined.py` has opened them, over an invented record. Safari is known only from its documents.
 
+## Who is there
+
+Who spoke, by voice and face together, and who else was there (order 57). `together.py` weighs the two, and `company.py` knows who's there. **It's built and switched off:** `FACES` in `joined.py`, until the agent's half is in. Until then no numbers are made of anybody's face.
+
+- **Each is turned into odds,** by how often a voice or a face as much alike as that was really theirs, and the two are multiplied. So two that are half sure make him surer, and a voice that isn't somebody's takes back what the face gave.
+- **If each by itself says somebody else, he doesn't know.** Neither outvotes the other.
+- **`both` is True only if each by itself is at least 0.8 sure that it's the same person.** That's what his mind needs for a confidence (`decisions.md` 75).
+- **A face counts for what was said only if it's the only one within 20 degrees of the voice.** With two side by side, or no direction, the faces say who was there, and not who spoke.
+- **A poor look never speaks against anybody.** In the dark nobody looks like themselves. AuraFace's own numbers say how good a look is: they're long when it got a lot of a face. Under 14.5 a face may only speak for somebody.
+- **A face that the voice doesn't bear out is never more than 0.94,** so a photo that's held up doesn't open bedtime, which needs 0.95.
+- **All of a sentence has to be them, or `both` is False.** Somebody may finish what another began. So what comes after a pause is compared by itself, and if it's less than 1.5 s, or some of it was said over him, he may still say whose it is, but not both ways. **Accepted:** a few words by somebody else without a pause aren't noticed.
+- **His last 8 looks at a face count together,** about 2 s of them, because each has something of its own. If two looks in a row are less than 0.3 alike, two people have probably crossed, and he begins again.
+- **Paintings, and faces on a television, are nobody,** as far as he can tell ("Was it meant for him?").
+
+**Three things go to his mind with each line:** who said it, who else was seen while it was being said (`there`, give or take 2 s, by face alone, so never `both`), and who was there in the 5 minutes before (`lately`, for a game). **He never says that somebody is alone with him.** It's all in memory, and forgotten when he falls asleep. Faces are only looked for once somebody has called him.
+
+**A friend behind him may be taken for a child in front of him,** if that child's voice was never learnt: his microphones can't tell front from back. It's only a wrong name, never `both`.
+
+**What it did, with faces and voices that were put together by chance.** No recordings have both. So the household's own photos, shrunk and darkened as his video would show them, were given the voices of strangers (Samrómur, as above). He had learnt everybody's face, and the voice of the adult only, as it will be. The shares are of all that each said:
+
+| | Good light, 85 pixels | Poor light, 85 pixels | Poor light, 50 pixels |
+|---|---|---|---|
+| The adult is named, 0.5 or more | 99% | 95% | 93% |
+| By the voice alone, for comparison | 96% | 92% | 93% |
+| `both`, for the adult | 70% | 47% | 6% |
+| A child is named, by face alone | 84% | 71% | 39% |
+| A strange child gets a name | 3.8% | 1.4% | not counted |
+| Of all names, right, if half of what children say is by friends | 95.7% | 98.0% | not counted |
+
+- **`both` was never the wrong person,** as long as no child's voice was learnt. With children's voices learnt too, it was once, in some 72,000 tries.
+- **85 pixels is 1.4 m from his right eye, or 2.7 m from his left,** and 50 is 2.5 m or 4.7 m. So in a dim room somebody will often have to come nearer before he takes up a confidence.
+- **It flatters him.** The limits were chosen on these same photos and recordings. Photos are taken from a grown-up's height, and the poor light is a made-up one. The voices aren't the household's, and **nobody has measured a child against their own parent, or sisters against each other.**
+
+**For the bench:** all of it with his own cameras and microphones, and with real visitors. The bar is order 46's: right 19 times in 20, a name at least half the time, and a child taken for an adult less than once in 100.
+
 ## Faces
 
-Given a picture, the Mac says whose faces are in it, or that it doesn't know. **Nothing uses it yet:** order 57 does, with voices. It never unlocks anything, because a photo that's held up would pass for the person.
+Given a picture, the Mac says whose faces are in it, or that it doesn't know. He himself only goes by it together with voices ("Who is there"). It never unlocks anything, because a photo that's held up would pass for the person.
 
 ```bash
 pixi run interface-fetch --faces                    # once: the models, 260 MB
@@ -236,7 +271,7 @@ To try it again: `pixi run interface-face-trial FOLDER --child ID`. The top of `
 
 ## Where a camera looks
 
-Given a place in a picture from either eye, `where.py` says which way that is from his body, and how his head would have to be to look at it. `eyes.py` uses it, to tell whether a voice was meant for him, and order 57 will, to match a voice to a face. It never moves his head.
+Given a place in a picture from either eye, `where.py` says which way that is from his body, and how his head would have to be to look at it. `eyes.py` uses it, to tell whether a voice was meant for him and to match a voice to a face. It never moves his head.
 
 **Each lens is measured once,** because no two are quite alike and the right one is strongly curved. Taken as flat, it would be over 10 degrees out. It takes about ten minutes for each eye, once he has cameras:
 

@@ -57,14 +57,18 @@ from robin.body.wire import (
     Updates,
     Wheels,
 )
+from robin.interface import faces
 from robin.interface.faces_models import Box
 from robin.interface.glance import Glance
+from robin.interface.hearing import Samples
+from robin.interface.learnt import Learnt, Numbers
 from robin.interface.lessons import LINES, Lessons
 from robin.interface.lines import Made
 from robin.interface.say import SLEEPY
 from robin.interface.senses import HisSenses
 from robin.interface.todays_voices import Today
-from robin.interface.whose_voice import Shelf, Voice, file, learnt, likely, place
+from robin.interface.together import BY_FACE, MOST
+from robin.interface.whose_voice import Shelf, Voice, file, learnt, place
 
 LONG = "This is a long sentence about snails and what they do all day."
 
@@ -1193,11 +1197,12 @@ def test_the_mind_hears_whose_voice_it_probably_was(
 ) -> None:
     async def f(t: Trial) -> None:
         who = await told(t, like)
+        assert not who.both
         if like < 0.4:  # so it may be a child
             assert who == Speaker(PERSON, 1.0)
         else:
             assert who.label == "Marigold"
-            assert who.sure == pytest.approx(likely(like), abs=0.001)
+            assert who.sure == pytest.approx(0.893 if like == 0.5 else MOST, abs=0.001)
 
     trial(tmp_path, f, known=knows(tmp_path))
 
@@ -1227,6 +1232,170 @@ def test_if_the_voices_cant_be_read_he_answers_all_the_same(tmp_path: Path) -> N
     known = knows(tmp_path)
     file(tmp_path, "marigold").write_bytes(b"junk")
     trial(tmp_path, f, known=known)
+
+
+# ---- whose faces he sees ----
+
+ALL = {"marigold": "Marigold", "tuppence": "Tuppence"}  # a child's counts as well
+
+
+def face_of(who: int) -> faces.Look:
+    return faces.Look(np.eye(512, dtype=np.float32)[who], 22)
+
+
+def learnt_faces(folder: Path) -> Learnt:
+    (folder / "faces").mkdir()
+    for n, who in enumerate(ALL):
+        np.save(folder / "faces" / f"{who}.npy", face_of(n).numbers[None])
+    return Learnt(folder / "faces", ALL)
+
+
+AT_LEFT = Box(280, 480, 80, 80)  # some 45 degrees
+
+
+async def heard_and_seen(t: Trial, *shows: bytes, then: float = 3) -> Said:
+    """One sentence from straight ahead, while his video shows these, one by one."""
+    had = len(t.talker.got(Said))
+    t.body.hear(SENTENCE)
+    for x in shows:
+        await films(t, 5 / len(shows), x)
+    await films(t, then, shows[-1])
+    await t.until(lambda: len(t.talker.got(Said)) > had)
+    return t.talker.got(Said)[-1]
+
+
+async def two_there(t: Trial) -> None:
+    await eyes_open(t)
+    t.ears.ends.add(SENTENCE.split()[-1])
+    two = AHEAD.faces[0], AT_LEFT
+    t.sees[b"two"] = Glance(SIZE, two, None, 0, (face_of(0), face_of(1)))
+    t.sees[b"nobody"] = Glance(SIZE, (), None, 0)
+
+
+def test_who_spoke_and_who_was_there_by_their_faces(tmp_path: Path) -> None:
+    async def f(t: Trial) -> None:
+        await two_there(t)
+        said = await heard_and_seen(t, b"two")
+        assert said.who == Speaker("Marigold", BY_FACE)
+        assert [x.label for x in said.there] == ["Tuppence"] and not said.lately
+        assert all(t.knows)
+
+    trial(tmp_path, f, faces=learnt_faces(tmp_path))
+
+
+@pytest.mark.parametrize("voice", [0, 1])
+def test_only_a_voice_and_a_face_that_agree_are_both(
+    tmp_path: Path, voice: int
+) -> None:
+    async def f(t: Trial) -> None:
+        await two_there(t)
+        t.ears.voice = lambda _: voice_of(1 if voice == 0 else 7)
+        said = await heard_and_seen(t, b"two")
+        if voice == 0:
+            assert said.who.label == "Marigold" and said.who.both
+        else:
+            assert said.who == Speaker(PERSON, 1.0)
+        assert not any(x.both for x in said.there)
+
+    learnt = learnt_faces(tmp_path)
+    trial(tmp_path, f, known=knows(tmp_path), faces=learnt)
+
+
+@pytest.mark.parametrize(
+    ("more", "whose", "named"),
+    [
+        ("because my friend loves when it rains", 1, True),
+        ("because my friend loves when it rains", 7, False),
+        ("please", 7, True),  # a word is too short to say whose it is
+    ],
+)
+def test_if_somebody_goes_on_all_of_it_has_to_be_them(
+    tmp_path: Path, more: str, whose: int, named: bool
+) -> None:
+    """Or a child could ask for a confidence by finishing their parent's sentence."""
+
+    async def f(t: Trial) -> None:
+        await two_there(t)
+        t.ears.ends.add(more.split()[-1])
+        t.talker.answer = lambda _: []  # or it would be said over him
+        late = len(SENTENCE.split()) * 320 / 1000
+
+        def voice(sound: Samples) -> Numbers:  # of whoever says the most of it
+            word = round((float(np.median(sound)) * 1000 - 20) / 10)
+            return voice_of(whose if t.ears.vocabulary[word] in more.split() else 1)
+
+        t.ears.voice = voice
+        t.body.hear(SENTENCE)
+        await films(t, late + 1, b"two")
+        first = t.talker.got(Said)[-1]
+        assert first.who.both and first.who.label == "Marigold"
+        t.body.hear(more)
+        await films(t, 5, b"two")
+        both = t.talker.got(Said)[-1]
+        assert both.words == f"{SENTENCE} {more}"
+        assert (both.who.label == "Marigold") is named
+        assert both.who.both is (whose == 1)
+
+    learnt = learnt_faces(tmp_path)
+    trial(tmp_path, f, known=knows(tmp_path), faces=learnt)
+
+
+def test_whoever_has_gone_was_there_lately_and_isnt_there(tmp_path: Path) -> None:
+    async def f(t: Trial) -> None:
+        await two_there(t)
+        await heard_and_seen(t, b"two")
+        await films(t, 4, b"nobody")
+        said = await heard_and_seen(t, b"nobody")
+        assert said.who == Speaker(PERSON, 1.0) and not said.there
+        assert {x.who.label for x in said.lately} == set(ALL.values())
+        assert all(2 < x.ago < 20 for x in said.lately)
+
+    trial(tmp_path, f, faces=learnt_faces(tmp_path))
+
+
+def test_once_hes_asleep_he_has_forgotten_who_was_there(tmp_path: Path) -> None:
+    async def f(t: Trial) -> None:
+        await two_there(t)
+        await heard_and_seen(t, b"two")
+        t.body.tell(wire.Asleep("timeout"))
+        await t.settle(1)
+        await t.woken()
+        said = await heard_and_seen(t, b"nobody")
+        assert not said.there and not said.lately
+
+    trial(tmp_path, f, faces=learnt_faces(tmp_path))
+
+
+def test_until_faces_are_switched_on_theyre_nobodys(tmp_path: Path) -> None:
+    async def f(t: Trial) -> None:
+        await two_there(t)
+        said = await heard_and_seen(t, b"two")
+        assert said.who == Speaker(PERSON, 1.0) and not said.there and not said.lately
+        assert t.knows and not any(t.knows)  # nor is anything made of them
+
+    trial(tmp_path, f)
+
+
+def test_nor_are_numbers_made_of_them_if_he_knows_no_face(tmp_path: Path) -> None:
+    async def f(t: Trial) -> None:
+        await two_there(t)
+        await heard_and_seen(t, b"two")
+        assert t.knows and not any(t.knows)
+
+    trial(tmp_path, f, faces=Learnt(tmp_path / "none", ALL))
+
+
+def test_if_the_faces_cant_be_read_he_goes_by_the_voice(tmp_path: Path) -> None:
+    async def f(t: Trial) -> None:
+        await two_there(t)
+        t.ears.voice = lambda _: voice_of(1)
+        said = await heard_and_seen(t, b"two")
+        assert said.who.label == "Marigold" and not said.who.both
+        assert t.crashes
+
+    learnt = learnt_faces(tmp_path)
+    (tmp_path / "faces" / "tuppence.npy").write_bytes(b"junk")
+    trial(tmp_path, f, known=knows(tmp_path), faces=learnt)
 
 
 async def numbered(t: Trial, *whose: int) -> list[Said]:

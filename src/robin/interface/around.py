@@ -4,8 +4,8 @@
     around.saw(at, faces, changed, turned)      # a few times a second
     around.seen(direction, began, ended)        # what's where that voice came from
 
-It knows only directions, never whose face it is, and it forgets all of it when he falls
-asleep or is moved.
+It knows only directions. What was seen of each face is kept with it for company.py,
+which says whose it is. He forgets all of it when he falls asleep or is moved.
 
 **A picture is a face that never moves.** Somebody who sits as still as they can still
 sways by more than ALIVE of a face's width. A face that moved once is somebody's for as
@@ -24,10 +24,12 @@ No I/O and no clock. All times are the Pi's, in s, and all angles in degrees: le
 up are positive, as in where.py.
 """
 
+from collections import deque
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 
 from robin.between import Seen
+from robin.interface.faces import Look
 
 ALIVE = (
     0.15  # of a face's width. A still one seems to move by 0.015, and 0.1 in the dark
@@ -41,6 +43,10 @@ CUTS, WITHIN = 3, 30.0  # so many in so many s, and it's a screen
 SHARED = 0.6  # of two rectangles, and they're the same one
 DARK = 120.0  # s without a cut, and it isn't one any more
 NEAR = 20.0  # degrees between a voice and what it may be from. A guess, as in turns.py
+LOOKS = 8  # at one face, to go by. About 2 s of them
+# Two looks in a row, and it's probably somebody else. Two people are more alike than
+# this 1 time in 25. Photos of one person, years apart, are less alike 1 time in 5.
+UNLIKE = 0.3
 SOON = 1.0  # s before the words or after them
 
 
@@ -49,6 +55,15 @@ class Face:
     left: float
     up: float
     wide: float
+    look: Look | None = field(default=None, compare=False)
+
+
+@dataclass(frozen=True)
+class Somebody:
+    """One who isn't a picture, or on a screen."""
+
+    left: float  # the middle of their face
+    looks: tuple[Look, ...]  # the last few. None, if nobody asked for them
 
 
 @dataclass(frozen=True)
@@ -84,9 +99,19 @@ class _Followed:
     still: float = 0.0  # s that it has been watched there
     alive: bool = False
     real: bool = False  # not on a screen: it was beside one, or stayed through a cut
+    looks: deque[Look] = field(default_factory=lambda: deque(maxlen=LOOKS))
 
     def __post_init__(self) -> None:
         self.first = self.now
+        self.looked()
+
+    def looked(self) -> None:
+        look = self.now.look
+        if look is None:
+            return
+        if self.looks and float(self.looks[-1].numbers @ look.numbers) < UNLIKE:
+            self.looks.clear()  # two people may have crossed, and been taken for one
+        self.looks.append(look)
 
 
 def _far(a: Face, b: Face) -> float:
@@ -145,6 +170,7 @@ class Around:
         elif at - x.at <= GAP:
             x.still += at - x.at
         x.now, x.at = face, at
+        x.looked()
 
     @staticmethod
     def _picture(x: _Followed) -> bool:
@@ -160,6 +186,15 @@ class Around:
                 for x in self._faces:
                     x.real = x.real and not area.holds(x.now)
             self._screens = [*others, (at, area)]
+
+    def people(self, began: float, ended: float) -> list[Somebody]:
+        """Everybody who was seen in that time. None of them never means that nobody
+        was there."""
+        return [
+            Somebody(x.now.left, (*x.looks,))
+            for x in self._faces
+            if x.real and not self._picture(x) and began <= x.at <= ended
+        ]
 
     def seen(
         self, direction: float | None, began: float, ended: float

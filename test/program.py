@@ -50,7 +50,7 @@ ONLY = {
         "robin.body.versions",
     },
     "interface/reins.py": {"socket"},
-    "interface/real.py": {"concurrent.futures", "robin.interface.say", "time"},
+    "interface/real.py": {"PIL", "concurrent.futures", "robin.interface.say", "time"},
     "interface/senses.py": {
         "robin.body.gate",
         "robin.body.mac",

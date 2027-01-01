@@ -84,13 +84,22 @@ class Clues:
 
 
 @dataclass(frozen=True)
+class Lately:
+    """Somebody who was seen or heard since he was called, and isn't there now. It's for
+    a game, say, and never a reason to let anybody hear something again."""
+
+    who: Speaker
+    ago: float  # s, 300 at most
+
+
+@dataclass(frozen=True)
 class Said:
     """Something that somebody said to him, once they've finished."""
 
     words: str = field(repr=False)
     who: Speaker
-    # Who else is there, as far as anybody can tell: seen or heard, without speaking.
-    # Nobody says yet (order 57), and none here never means that nobody is.
+    # Who else was seen while it was being said, give or take 2 s: by their faces alone,
+    # so `both` is never True of them. None here never means that nobody is.
     there: tuple[Speaker, ...] = ()
     body: str = ""  # which of his bodies heard it. "": it was typed
     number: int = 0  # another each time, for `Mouth.say`. 0: it was typed
@@ -106,6 +115,7 @@ class Said:
     # None: he can't say which. It was too short, or like two of them, say. Or `who` is
     # somebody whom he has learnt.
     voice: TodaysVoice | None = None
+    lately: tuple[Lately, ...] = ()  # whoever was there last comes first
 
 
 class Step(StrEnum):

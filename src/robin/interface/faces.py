@@ -8,22 +8,23 @@ A model turns a face into 512 numbers that are much alike for two pictures of th
 person. A face is compared with the average of each person's enrolled pictures. It has
 to be enough like one of them, and clearly less like all the others.
 
-**Nothing uses this yet** (order 57 does), and it never unlocks anything: a photo that's
-held up would pass for the person. This file can't keep a face or a number, and what
-it's given about somebody who isn't enrolled is gone when it has answered.
+**Only the trials on photos ask `Known`.** He himself weighs a face together with a
+voice: company.py. Neither ever proves who it is: a photo that's held up would pass for
+the person. This file can't keep a face or a number, and what it's given about somebody
+who isn't enrolled is gone when it has answered.
 """
 
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
 
 import numpy as np
 
-type Numbers = np.ndarray[Any, np.dtype[np.float32]]  # their length is 1
+from robin.interface.learnt import Numbers, average
 
-FOLDER = Path("~/Library/Application Support/robin/faces/known")
+KNOWN = "faces/known"  # beside his record
+FOLDER = Path("~/Library/Application Support/robin") / KNOWN
 MODEL = "auraface-v1"  # numbers from another one mean something else
 LIKE = 0.43  # at least this much like them. From the trial: interface/README.md
 AHEAD = 0.05  # and by this much more than like anybody else
@@ -41,9 +42,14 @@ class Whose:
 NOBODY = Whose(None, 0.0)
 
 
-def average(each: Numbers) -> Numbers:
-    middle = each.mean(axis=0)
-    return middle / np.linalg.norm(middle)
+@dataclass(frozen=True)
+class Look:
+    """One look at a face, as numbers."""
+
+    numbers: Numbers = field(repr=False)
+    # How long they were before they were made 1 long. It's the model's own word for how
+    # much of a face it got: 22 is usual in a photo, and 16 from afar in poor light.
+    strength: float
 
 
 class Known:

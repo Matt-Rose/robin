@@ -6,16 +6,19 @@ import cv2
 import numpy as np
 import pytest
 from interface_lens import LENSES, SIZE
+from PIL import Image
 
 from robin.between import Seen
 from robin.body.gate import Picture
 from robin.body.wire import Eye, Pose
 from robin.interface.around import STILL
 from robin.interface.eyes import EVERY, Eyes
+from robin.interface.faces import SMALLEST, Look
 from robin.interface.faces_models import Box, Found
 from robin.interface.glance import GRID, Glance, Greys, Looking
 
 R = np.random.default_rng(1)
+LOOK = Look(np.eye(512, dtype=np.float32)[0], 20)
 
 
 # ---- one look ----
@@ -102,6 +105,22 @@ def test_faces_are_only_found() -> None:
     assert glance and glance.faces == (box,)
 
 
+def test_numbers_are_made_of_a_face_only_if_theyre_wanted_and_its_big_enough() -> None:
+    made: list[Box] = []
+
+    def know(_: Image.Image, face: Found) -> Look:
+        made.append(face.box)
+        return LOOK
+
+    near, far = Box(1, 2, SMALLEST, 50), Box(90, 2, SMALLEST - 1, 50)
+    both = [Found(0.9, x, np.zeros((5, 2))) for x in (near, far)]
+    looking = Looking(lambda _: both, know)
+    glance = looking(jpeg(room()))
+    assert glance and not glance.looks and not made
+    glance = looking(jpeg(room()), True)
+    assert glance and glance.looks == (LOOK, None) and made == [near]
+
+
 # ---- from a picture to a direction ----
 
 
@@ -148,6 +167,18 @@ def test_a_face_in_the_middle_is_straight_ahead(eye: Eye) -> None:
     w = Watching(eye)
     w.sees(MIDDLE)
     assert w.there(0) == SOMEBODY and w.there(45) is None and w.there(-45) is None
+
+
+def test_each_look_stays_with_its_own_face() -> None:
+    w = Watching()
+    w.at += EVERY
+    w.eyes.came(Picture(b"", w.at, w.eye))
+    one = w.eyes.next()
+    assert one
+    w.eyes.saw(one, Glance(SIZE, (MIDDLE, LEFT), None, 0, (None, LOOK)))
+    ahead, left = sorted(w.eyes.people(w.at, w.at), key=lambda x: x.left)
+    assert abs(ahead.left) < 5 and not ahead.looks
+    assert left.left > 40 and left.looks == (LOOK,)
 
 
 def test_a_face_at_the_side_is_to_his_left() -> None:

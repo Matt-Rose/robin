@@ -27,7 +27,8 @@ from typing import Any
 import numpy as np
 
 from robin.interface.hearing import Utterance
-from robin.interface.whose_voice import Numbers, average, file
+from robin.interface.learnt import Numbers, average
+from robin.interface.whose_voice import file
 
 LINES = (
     "The kettle is on, and there are two clean cups beside the bread.",

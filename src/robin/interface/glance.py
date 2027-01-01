@@ -1,11 +1,12 @@
 """One look at a picture of his video: where are faces, and what has changed since?
 
-    look = Looking(finder)          # faces_models.Finder
-    look(jpeg)                      # a Glance, or None if it can't be read
+    look = Looking(finder, know)    # faces_models.Finder, and Knower
+    look(jpeg, True)                # a Glance, or None if it can't be read
     look.forget()                   # the next picture is of something else
 
-The faces are only found here, and never compared with anybody's. The picture isn't
-kept: only 64 x 36 greys of it, until the next one.
+The faces are found here, and never compared with anybody's. Numbers are made of them
+only if somebody asks for that. The picture isn't kept: only 64 x 36 greys of it, until
+the next one.
 
 **A cut on a television changes a whole rectangle at once.** People, arms and curtains
 change in other shapes, and a lamp changes nearly everything.
@@ -20,6 +21,7 @@ import cv2
 import numpy as np
 from PIL import Image
 
+from robin.interface.faces import SMALLEST, Look
 from robin.interface.faces_models import Box, Found
 
 GRID = 64, 36  # squares, over the whole picture
@@ -41,17 +43,23 @@ class Glance:
     faces: tuple[Box, ...]
     changed: Box | None  # a rectangle that did, all at once
     shifted: float  # pixels that all of the picture has moved. inf: it's another view
+    looks: tuple[Look | None, ...] = ()  # one for each of `faces`, if asked for
 
 
 class Looking:
-    def __init__(self, find: Callable[[Image.Image], Sequence[Found]]) -> None:
-        self._find = find
+    def __init__(
+        self,
+        find: Callable[[Image.Image], Sequence[Found]],
+        know: Callable[[Image.Image, Found], Look] | None = None,
+    ) -> None:
+        self._find, self._know = find, know
         self._last: tuple[tuple[int, int], Greys] | None = None
 
     def forget(self) -> None:
         self._last = None
 
-    def __call__(self, jpeg: bytes) -> Glance | None:
+    def __call__(self, jpeg: bytes, knows: bool = False) -> Glance | None:
+        """`knows`: are numbers wanted, to tell whose faces they are?"""
         read = cv2.imdecode(np.frombuffer(jpeg, np.uint8), cv2.IMREAD_COLOR_RGB)
         if read is None:  # pyright: ignore[reportUnnecessaryComparison]
             self.forget()
@@ -64,8 +72,16 @@ class Looking:
             square = picture.width / GRID[0]
             changed = _changed(last[1], greys, square)
             shifted = _shifted(last[1], greys) * square
-        faces = tuple(x.box for x in self._find(picture))
-        return Glance(picture.size, faces, changed, shifted)
+        found = self._find(picture)
+        looks: list[Look | None] = []
+        if self._know and knows:
+            big = [x.box.width >= SMALLEST for x in found]
+            looks = [
+                self._know(picture, x) if y else None
+                for x, y in zip(found, big, strict=True)
+            ]
+        faces = tuple(x.box for x in found)
+        return Glance(picture.size, faces, changed, shifted, tuple(looks))
 
 
 def _greys(picture: Image.Image) -> Greys:

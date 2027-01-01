@@ -11,10 +11,14 @@ import time
 from collections.abc import Awaitable, Callable, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
+from functools import cache
 from typing import Any
+
+from PIL import Image
 
 from robin.between import Called
 from robin.interface import faces_models, hearing_models, lens, voice_models
+from robin.interface.faces import Look
 from robin.interface.glance import Looking
 from robin.interface.hearing import Hearing
 from robin.interface.say import Apart
@@ -57,13 +61,24 @@ def real_parts(
     )
 
 
+@cache
+def _knower() -> faces_models.Knower:
+    """Only once somebody's face has to be known: it takes 260 MB and 2 s."""
+    return faces_models.Knower(faces_models.FOLDER.expanduser() / "auraface.onnx")
+
+
+def _knows(picture: Image.Image, face: faces_models.Found) -> Look:
+    return _knower()(faces_models.straight(picture, face.spots))
+
+
 def _sight() -> Sight | None:
     """None without its model, and then he only goes by ear."""
     model = faces_models.FOLDER.expanduser() / "yunet.onnx"
+    knows = model.with_name("auraface.onnx").exists()
     if not model.exists():
         return None
     return Sight(
-        load=lambda: Looking(faces_models.Finder(model)),
+        load=lambda: Looking(faces_models.Finder(model), _knows if knows else None),
         apart=thread("sight"),
         lenses=lambda body: lens.load(lens.FOLDER.expanduser(), body),
     )

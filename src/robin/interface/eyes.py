@@ -16,11 +16,12 @@ always None. `pixi run interface-lens` measures it.
 """
 
 from collections.abc import Callable, Mapping
+from dataclasses import replace
 
 from robin.between import Seen
 from robin.body.gate import Picture
 from robin.body.wire import Eye, Pose, Three
-from robin.interface.around import Area, Around, Face
+from robin.interface.around import Area, Around, Face, Somebody
 from robin.interface.faces_models import Box
 from robin.interface.glance import Glance
 from robin.interface.lens import Lens
@@ -78,7 +79,12 @@ class Eyes:
             self.forget()
             self._moved()
             return
-        faces = [f for b in glance.faces if (f := self._face(picture, glance, lens, b))]
+        looks = glance.looks or (None,) * len(glance.faces)
+        faces = [
+            replace(f, look=look)
+            for b, look in zip(glance.faces, looks, strict=True)
+            if (f := self._face(picture, glance, lens, b))
+        ]
         changed = None if turned else self._area(picture, glance, glance.changed)
         self._around.saw(picture.taken, faces, changed, turned)
 
@@ -86,6 +92,9 @@ class Eyes:
         self, direction: float | None, began: float, ended: float
     ) -> frozenset[Seen] | None:
         return self._around.seen(direction, began, ended)
+
+    def people(self, began: float, ended: float) -> list[Somebody]:
+        return self._around.people(began, ended)
 
     # ---- from pixels to directions ----
 

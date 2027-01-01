@@ -23,7 +23,8 @@ from datetime import date
 import numpy as np
 
 from robin.between import TodaysVoice
-from robin.interface.whose_voice import ENOUGH, Numbers, Voice, average
+from robin.interface.learnt import Numbers, average
+from robin.interface.whose_voice import Voice, whole as enough
 
 SAME = 0.6  # as much alike as this, or he doesn't say that it's one person
 NEW = 0.2  # less like all of them than this, or he doesn't say that it's another
@@ -46,9 +47,7 @@ class _One:
 
 def _whole(voices: Sequence[Voice]) -> Numbers | None:
     """What one person said, as one. None: it's too short, or perhaps two people's."""
-    if not voices or any(
-        x.seconds < ENOUGH or not np.all(np.isfinite(x.numbers)) for x in voices
-    ):
+    if not voices or not all(map(enough, voices)):
         return None
     each = np.stack([x.numbers for x in voices])
     return average(each) if float((each @ each.T).min()) >= PARTS else None

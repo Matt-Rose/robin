@@ -12,8 +12,10 @@ import pytest
 from interface_ears import voice_of
 
 from robin.interface.hearing import Utterance
+from robin.interface.learnt import Numbers
 from robin.interface.lessons import LASTS, LINES, Lessons, Now, Silent, ask
-from robin.interface.whose_voice import Numbers, Shelf, Voice, learnt, place
+from robin.interface.together import judge
+from robin.interface.whose_voice import Shelf, Voice, learnt, place
 
 ADULTS = {"marigold": "Marigold", "bramble": "Bramble"}
 MINE, A_CHILDS = voice_of(1, 0.9), voice_of(5)
@@ -53,7 +55,7 @@ def test_he_knows_the_voice_of_whoever_has_read_all_of_it(a: Class) -> None:
         assert learnt(a.record, "marigold") is None
         assert a.read()
     assert not a.lessons.on and a.lessons.now() == Now()
-    found = Shelf(a.record, ADULTS).whose([Voice(MINE, 3)])
+    found = judge(Shelf(a.record, ADULTS).likes([Voice(MINE, 3)]), None)
     assert found.person == "Marigold" and found.sure > 0.95
     [kept] = place(a.record).iterdir()
     assert kept.stat().st_mode & 0o777 == 0o600

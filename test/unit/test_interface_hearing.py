@@ -22,6 +22,7 @@ from robin.interface.hearing import (
     Names,
 )
 from robin.interface.hearing_models import Tokens
+from robin.interface.whose_voice import ENOUGH
 
 NEAR = 0.07  # s: two steps, and a piece
 LOUDEST = np.full(round(WORD * RATE), 0.9, np.float32)  # Speech isn't sure about it
@@ -404,5 +405,26 @@ def test_what_was_said_over_him_isnt_compared(ears: Ears) -> None:
     [said] = x.hear(ears.say("cats like salt"), quiet(2))
     assert said.words == "cats like cats like salt"
     assert sum(v.seconds for v in said.voices) == pytest.approx(3 * WORD, abs=NEAR)
+    assert said.mixed  # a child may have begun it
     [said] = x.hear(quiet(2), ears.say("fish"), quiet(1), while_speaking=True)
     assert said.voices == ()
+
+
+SIX = "cats and cats and cats like fish"  # words: long enough to go by
+
+
+@pytest.mark.parametrize("more", [(SIX,), (SIX, SIX), (SIX, "fish"), ("fish", SIX)])
+def test_whoever_goes_on_after_a_pause_is_compared_by_themselves(
+    ears: Ears, more: tuple[str, ...]
+) -> None:
+    """It may be somebody else. If it's only a word, nobody can tell."""
+    x = Listening(ears)
+    x.hearing.compares = True
+    said = x.hear(ears.say(SIX), quiet(1))
+    assert not said[-1].mixed and len(said[-1].voices) == 1
+    for words in more:
+        said = x.hear(ears.say(words), quiet(1))
+    assert said[-1].again and said[-1].words == " ".join([SIX, *more])
+    assert said[-1].mixed is ("fish" in more)
+    assert len(said[-1].voices) == 1 + more.count(SIX)
+    assert min(v.seconds for v in said[-1].voices) >= ENOUGH

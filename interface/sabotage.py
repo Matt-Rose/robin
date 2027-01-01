@@ -16,6 +16,9 @@ AROUND = "interface/around.py"
 EYES = "interface/eyes.py"
 GLANCE = "interface/glance.py"
 WHOSE = "interface/whose_voice.py"
+LEARNT = "interface/learnt.py"
+TOGETHER = "interface/together.py"
+COMPANY = "interface/company.py"
 TODAYS = "interface/todays_voices.py"
 LESSONS = "interface/lessons.py"
 VOICE_PAGE = "interface/pages/voices.py"
@@ -863,8 +866,8 @@ SABOTAGE: list[Rule] = [
     (
         "senses: he wakes, and sees whoever was there before",
         SENSES,
-        ".forget()\n            self._eyes[body.name].forget()\n",
-        ".forget()\n",
+        "            eyes.forget()\n",
+        "            pass\n",
     ),
     (
         "senses: his seeing isn't started again",
@@ -873,52 +876,220 @@ SABOTAGE: list[Rule] = [
         "return\n\n    # ---- whose voice",
     ),
     (
-        "whose voice: whoever is the most alike it is",
-        WHOSE,
-        "return Whose(self._ids[best], likely(float(like[best])))",
-        "return Whose(self._ids[best], MOST)",
-    ),
-    (
-        "whose voice: he forgets that most of what's said is by others",
-        WHOSE,
-        "math.log(MINE / (1 - MINE))",
-        "0",
-    ),
-    (
-        "whose voice: he's certain",
-        WHOSE,
-        "return min(1 / (1 + math.exp(-odds)), MOST)",
-        "return 1 / (1 + math.exp(-odds))",
-    ),
-    (
         "whose voice: a word is enough",
         WHOSE,
-        "seconds < ENOUGH or",
+        "voice.seconds >= ENOUGH and ",
         "",
-    ),
-    (
-        "whose voice: as much like both, and he says one",
-        WHOSE,
-        "others.size and like[best] - others.max() < AHEAD",
-        "False",
     ),
     (
         "whose voice: the first part of it settles it",
         WHOSE,
-        "return min(each, key=lambda x: x.sure)",
-        "return each[0]",
+        "min(x[name] for x in each)",
+        "each[0][name]",
     ),
     (
-        "whose voice: two adults said it, and he names one",
-        WHOSE,
-        "if len({x.person for x in each}) != 1:",
-        "if not each:",
+        "today's voices: a word is enough",
+        TODAYS,
+        "if not voices or not all(map(enough, voices)):",
+        "if not voices:",
     ),
     (
-        "whose voice: what the pages deleted he still knows",
-        WHOSE,
+        "learnt: what the pages deleted he still knows",
+        LEARNT,
         "if now != self._was:",
         "if len(now) > len(self._was):",
+    ),
+    (
+        "learnt: numbers that aren't any are somebody's",
+        LEARNT,
+        "if not np.all(np.isfinite(numbers)):",
+        "if False:",
+    ),
+    (
+        "together: he forgets that most of what's said is by others",
+        TOGETHER,
+        "PRIOR = math.log(MINE / (1 - MINE))",
+        "PRIOR = 0.0",
+    ),
+    (
+        "together: he's certain",
+        TOGETHER,
+        "min(likely(says[each[0]]), TOGETHER)",
+        "likely(3 * says[each[0]])",
+    ),
+    (
+        "together: as much like both, and he says one",
+        TOGETHER,
+        "says[each[0]] - says[each[1]] < CLEAR",
+        "False",
+    ),
+    (
+        "together: whoever is the most alike it is",
+        TOGETHER,
+        "if sure >= LIKELY else NOBODY",
+        "if sure >= 0 else NOBODY",
+    ),
+    (
+        "together: a face outvotes a voice",
+        TOGETHER,
+        "if by_ear.person and by_eye.person and by_ear.person != by_eye.person:",
+        "if False:",
+    ),
+    (
+        "together: half sure of each is both",
+        TOGETHER,
+        "x.person == who.person and x.sure >= SURE",
+        "x.person == who.person",
+    ),
+    (
+        "together: a voice alone is both",
+        TOGETHER,
+        "for x in (by_ear, by_eye)",
+        "for x in (by_ear,)",
+    ),
+    (
+        "together: a face alone is both",
+        TOGETHER,
+        "both = who.person is not None and all(",
+        "both = who.person is not None and any(",
+    ),
+    (
+        "together: a photo opens bedtime",
+        TOGETHER,
+        "BY_FACE = 0.94",
+        "BY_FACE = 0.96",
+    ),
+    (
+        "together: in the dark a face speaks against them",
+        TOGETHER,
+        "-MUCH if face.clear else 0.0",
+        "-MUCH",
+    ),
+    (
+        "together: in good light a face doesn't speak against them",
+        TOGETHER,
+        "-MUCH if face.clear else 0.0",
+        "0.0",
+    ),
+    (
+        "company: of two faces there he takes the first",
+        COMPANY,
+        "where[0] if len(where) == 1 else None",
+        "where[0] if where else None",
+    ),
+    (
+        "company: whoever he's looking at spoke",
+        COMPANY,
+        "abs(x.left - direction) <= NEAR",
+        "True",
+    ),
+    (
+        "company: whoever has gone is still there",
+        COMPANY,
+        "if x.person not in here and words[1] - at <= LATELY",
+        "if x.person not in here",
+    ),
+    (
+        "company: whoever is there was there lately",
+        COMPANY,
+        "if x.person not in here and words[1] - at <= LATELY",
+        "if words[1] - at <= LATELY",
+    ),
+    (
+        "company: one person is there twice",
+        COMPANY,
+        "if x.person is None or x.person not in {y.person for y in out}:",
+        "if True:",
+    ),
+    (
+        "company: whoever spoke is there as well",
+        COMPANY,
+        "(x for x in there if x.person is None or x.person != who.person)",
+        "(x for x in [*there, who])",
+    ),
+    (
+        "company: two strangers are one",
+        COMPANY,
+        "if x.person is None or x.person not in {y.person for y in out}:",
+        "if x.person not in {y.person for y in out}:",
+    ),
+    (
+        "company: lately, he was sure of both",
+        COMPANY,
+        "replace(who, both=False)",
+        "who",
+    ),
+    (
+        "company: any look is a clear one",
+        COMPANY,
+        ">= STRONG",
+        "> 0",
+    ),
+    (
+        "company: one look at them counts",
+        COMPANY,
+        "for y in x.looks]))",
+        "for y in x.looks[:1]]))",
+    ),
+    (
+        "glance: numbers are made of everybody's face",
+        GLANCE,
+        "if self._know and knows:",
+        "if self._know:",
+    ),
+    (
+        "glance: and of a face that's too far away",
+        GLANCE,
+        "x.box.width >= SMALLEST for x in found",
+        "True for x in found",
+    ),
+    (
+        "around: a painting is one of them",
+        AROUND,
+        "if x.real and not self._picture(x) and began <= x.at <= ended",
+        "if x.real and began <= x.at <= ended",
+    ),
+    (
+        "around: so is a face on the television",
+        AROUND,
+        "if x.real and not self._picture(x) and began <= x.at <= ended",
+        "if not self._picture(x) and began <= x.at <= ended",
+    ),
+    (
+        "around: whoever was ever there is there",
+        AROUND,
+        "if x.real and not self._picture(x) and began <= x.at <= ended",
+        "if x.real and not self._picture(x)",
+    ),
+    (
+        "around: two who cross are one",
+        AROUND,
+        "< UNLIKE:",
+        "< -2:",
+    ),
+    (
+        "senses: asleep, he still knows who was there",
+        SENSES,
+        "        if self._company is not None:\n            self._company.forget()\n",
+        "",
+    ),
+    (
+        "senses: numbers are made of faces though he knows none",
+        SENSES,
+        "return self._company is not None and not self._company.nobody_learnt",
+        "return True",
+    ),
+    (
+        "senses: who spoke crosses without how it's known",
+        SENSES,
+        "Speaker(who.person, who.sure, who.both)",
+        "Speaker(who.person, who.sure)",
+    ),
+    (
+        "senses: nobody hears who was there",
+        SENSES,
+        "there=tuple(map(_speaker, talk.there)),",
+        "there=(),",
     ),
     (
         "whose voice: an id is a path",
@@ -943,12 +1114,6 @@ SABOTAGE: list[Rule] = [
         TODAYS,
         "likes[0] - likes[1] < AHEAD",
         "False",
-    ),
-    (
-        "today's voices: a word is enough",
-        TODAYS,
-        "x.seconds < ENOUGH or ",
-        "",
     ),
     (
         "today's voices: two people said it, and it's one",
@@ -1041,6 +1206,30 @@ SABOTAGE: list[Rule] = [
         "        part.chmod(0o644)\n",
     ),
     (
+        "hearing: whoever goes on after a pause is whoever began",
+        HEARING,
+        "return sum(step.ends > x for x in self._given_until)",
+        "return 0",
+    ),
+    (
+        "hearing: a word from somebody else isn't marked",
+        HEARING,
+        "                mixed = True\n",
+        "",
+    ),
+    (
+        "hearing: nor is what was said over him",
+        HEARING,
+        "mixed = len(steps) < len(voice)",
+        "mixed = False",
+    ),
+    (
+        "senses: a word by a child, and it's still both",
+        SENSES,
+        "talk.who.both and not u.mixed",
+        "talk.who.both",
+    ),
+    (
         "hearing: numbers are made of everybody's voice",
         HEARING,
         "make is None or not self.compares or not steps",
@@ -1049,20 +1238,14 @@ SABOTAGE: list[Rule] = [
     (
         "hearing: his own voice is compared with theirs",
         HEARING,
-        "steps = [x for x in self._voice() if not x.while_speaking]",
-        "steps = self._voice()",
+        "steps = [x for x in voice if not x.while_speaking]",
+        "steps = voice",
     ),
     (
         "hearing: a long sentence is one person's",
         HEARING,
         "round(PART * RATE), 1), PARTS)",
         "round(PART * RATE), 1), 1)",
-    ),
-    (
-        "senses: a name that's hardly likely",
-        SENSES,
-        "whose.person is None or whose.sure < LIKELY",
-        "whose.person is None",
     ),
     (
         "senses: a line of a lesson goes to the mind",
@@ -1159,14 +1342,14 @@ SABOTAGE: list[Rule] = [
     (
         "hearing: his loudspeaker says where they are",
         HEARING,
-        "            and not x.while_speaking\n",
-        "",
+        " and x.ends > until and not x.while_speaking",
+        " and x.ends > until",
     ),
     (
         "hearing: where they were before they went on",
         HEARING,
-        "            and x.ends > self._given_until\n",
-        "",
+        " and x.ends > until and not x.while_speaking",
+        " and not x.while_speaking",
     ),
     (
         "hearing: over him if any of it was",
@@ -1368,7 +1551,7 @@ SABOTAGE: list[Rule] = [
         "elif self._given and self._too_late",
         "elif 0 and ",
     ),
-    ("gives it twice", HEARING, " and heard != before else None", " else None"),
+    ("gives it twice", HEARING, " and heard != before\n", "\n"),
     ("never stops listening", HEARING, "if now - self._began >= LONGEST:", "if False:"),
     ("long ones wait too", HEARING, "            return LOOK\n", "            pass\n"),
     (
@@ -1405,8 +1588,8 @@ SABOTAGE: list[Rule] = [
     (
         "nothing is a sentence",
         HEARING,
-        'return whole if re.search(r"\\w", heard) and',
-        "return whole if",
+        'new = bool(re.search(r"\\w", heard)) and',
+        "new =",
     ),
     ("a gap is no time at all", HEARING, "elif missing > GAP:", "elif False:"),
     (

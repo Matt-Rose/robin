@@ -1,6 +1,6 @@
 # 57 — Who is speaking, and who is in the room
 
-Status: queued
+Status: in progress
 Component: Interface
 Grade: opus
 Size: L
@@ -20,7 +20,7 @@ One judgement of who's speaking, from voice and face together, and one of who's 
 - **What crosses is a label and how sure it is,** `Speaker` in `src/robin/between.py`, as now. New beside it: who has been seen in this waking, when last, and how sure. The mind decides what either is worth.
 - **It says when voice and face both say that it's them,** each by itself: `Speaker.both` (order 100). Only then may he repeat a confidence (`decisions.md` 75).
 - **Voice and face are counted as separate evidence,** and either may be missing. Which face goes with a voice is judged by direction, and by whose mouth moves if that can be told. With several faces and no good direction, the faces say who may be there, and not who spoke.
-- **If they disagree, he isn't sure.** One never outvotes the other.
+- **If they disagree, he isn't sure.** One never outvotes the other. So if each by itself names somebody else, it's "a person", and a face only counts for what was said if it's where the voice came from (agreed with the agent, 1 Jan 2027).
 - **Somebody who says nothing counts as well** (the owner, 28 Dec 2026): a game needs to know who's playing, and a confidence may be talked about with whoever was there when it was told. So being in the room is judged by itself, not from who has spoken.
 - **For a confidence, only a sure sighting counts,** at the time that it was told. How sure is the mind's to say, so give the figure and the time, not a yes.
 - **What somebody says about who they are is evidence too,** and less than either of the others when it contradicts them.
@@ -57,6 +57,11 @@ One judgement of who's speaking, from voice and face together, and one of who's 
 
 - **Faces are only looked for once somebody has called him,** and not while he merely drives, though pictures come to the Mac then too (order 71). The owner confirmed it on 29 Dec 2026, and may think again later.
 - **`Said.there` in `between.py` is who else is there without speaking,** each a `Speaker`, and it's empty until this order fills it. The mind already uses it, and from 0.8 up he may talk about a confidence with that person, so the figure has to be honest (agent, 28 Dec 2026).
+
+- **The interface's half is built and switched off,** `FACES` in `joined.py` (1 Jan 2027). `interface/README.md`, "Who is there", and `decisions.md` 77. `Said` has `lately` now, and `there` is filled.
+- **It was measured with photos and strangers' voices that were put together by chance,** and not with the Mac's camera and microphone: nobody was there to try it, and no recordings have both. It meets the bar there in good light. In poor light at 50 pixels across a face, a child is named in 39% of lines and not in half.
+- **Not done: whose mouth moves.** Direction is all that says which face a voice belongs to. What somebody says about who they are is left to his mind.
+- **Still open:** his own cameras and microphones, real visitors, and the household's own voices. A child against their own parent was never measured.
 
 ## Outcome
 

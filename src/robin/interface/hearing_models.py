@@ -23,7 +23,7 @@ import sherpa_onnx
 
 from robin.body.wire import RATE
 from robin.interface.hearing import MODELS, Models, Samples
-from robin.interface.whose_voice import Numbers
+from robin.interface.learnt import Numbers
 
 LOUD = 0.5  # what the loudest sample is brought up to, before it's turned into text
 MOST_GAIN = 30.0  # but by no more than this, or a quiet room's hiss becomes speech

@@ -3,10 +3,22 @@
 from collections.abc import Callable
 from itertools import count
 
+import numpy as np
 import pytest
 
 from robin.between import Seen
-from robin.interface.around import ALIVE, CUTS, DARK, GONE, STILL, Area, Around, Face
+from robin.interface.around import (
+    ALIVE,
+    CUTS,
+    DARK,
+    GONE,
+    LOOKS,
+    STILL,
+    Area,
+    Around,
+    Face,
+)
+from robin.interface.faces import Look
 
 EVERY = 0.25  # s between two looks
 TV = Area(left=40, right=15, top=20, bottom=5)
@@ -189,3 +201,37 @@ def test_somebody_who_walks_in_front_of_it(scene: Scene) -> None:
     # In a hurry, and in the middle of it there's a cut.
     scene.go(4.25, lambda at: [Face(-24 + 14 * (at - began), 12, 6)], cuts=4)
     assert scene.there(34) == SOMEBODY | SCREEN
+
+
+# ---- who they are is for company.py, which needs their looks ----
+
+
+def looks_like(who: int, left: float = -10) -> Face:
+    return Face(left, 5, 4, Look(np.eye(512, dtype=np.float32)[who], 20))
+
+
+def test_somebody_is_there_with_the_last_few_looks_at_them() -> None:
+    around = Around()
+    for i in range(LOOKS + 3):
+        around.saw(100 + i * EVERY, [looks_like(1)], None, False)
+    last = 100 + (LOOKS + 2) * EVERY
+    [one] = around.people(last, last)
+    assert one.left == -10 and len(one.looks) == LOOKS
+    assert not around.people(last + 1, last + 2) and not around.people(0, 99)
+
+
+def test_two_who_cross_arent_one_person() -> None:
+    around = Around()
+    for i, who in enumerate([1, 1, 2]):
+        around.saw(100 + i * EVERY, [looks_like(who)], None, False)
+    [one] = around.people(100, 101)
+    assert [int(x.numbers.argmax()) for x in one.looks] == [2]
+
+
+def test_a_painting_is_nobody_and_neither_is_a_face_on_the_television() -> None:
+    s = Scene()
+    s.go(STILL + 2, lambda _: [PAINTED])
+    assert not s.around.people(s.at - 1, s.at)
+    s = Scene()
+    s.go(60, lambda at: [shown(at)], cuts=4)
+    assert not s.around.people(s.at - 1, s.at)

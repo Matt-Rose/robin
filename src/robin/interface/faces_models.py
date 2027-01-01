@@ -19,7 +19,8 @@ import numpy as np
 import onnxruntime
 from PIL import Image
 
-from robin.interface.faces import Numbers
+from robin.interface.faces import Look
+from robin.interface.learnt import Numbers
 
 FOLDER = Path("~/.cache/robin/faces")  # where `pixi run interface-fetch` puts them
 THREADS = 4
@@ -152,10 +153,11 @@ class Knower:
             path, ["CoreMLExecutionProvider", "CPUExecutionProvider"]
         ).run
 
-    def __call__(self, face: Array) -> Numbers:
+    def __call__(self, face: Array) -> Look:
         x = (face.astype(np.float32).transpose(2, 0, 1)[None] - 127.5) / 127.5
-        numbers = self._run(None, {"data": x})[0][0]
-        return numbers / np.linalg.norm(numbers)
+        numbers: Numbers = self._run(None, {"data": x})[0][0]
+        strength = float(np.linalg.norm(numbers))
+        return Look(numbers / strength, strength)
 
 
 class Faces:
@@ -164,7 +166,9 @@ class Faces:
 
     def __call__(self, picture: Image.Image) -> list[Face]:
         found = self._find(picture)
-        return [Face(f.box, self._know(straight(picture, f.spots))) for f in found]
+        return [
+            Face(f.box, self._know(straight(picture, f.spots)).numbers) for f in found
+        ]
 
 
 def load(folder: Path) -> Faces:

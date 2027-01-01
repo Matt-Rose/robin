@@ -10,7 +10,7 @@ import numpy as np
 from robin.between import Called
 from robin.body.wire import PIECE, RATE, Sound
 from robin.interface.hearing import STEP, Hearing, Models, Samples, Utterance
-from robin.interface.whose_voice import Numbers
+from robin.interface.learnt import Numbers
 
 WORD = 0.32  # s: ten steps
 FAINT = 0.01  # louder than nothing, and not a voice

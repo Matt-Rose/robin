@@ -63,8 +63,9 @@ from robin.body.faults import Faults
 from robin.body.mac import Connected, Mac
 from robin.body.tls import Identity
 from robin.body.versions import Versions
-from robin.interface import tell
+from robin.interface import faces, tell
 from robin.interface.awake import awake
+from robin.interface.learnt import Learnt
 from robin.interface.legs import HisLegs
 from robin.interface.lessons import Lessons
 from robin.interface.lines import Made, ready as lines_ready
@@ -256,6 +257,9 @@ NAMES = False
 # Which of today's voices it is, of those that he hasn't learnt? Not before the agent's
 # half of order 99.
 NUMBERS = False
+# Whose face he sees, by itself and with the voice? Not before the agent's half of order
+# 57 is in.
+FACES = False
 NIGHTLY = 600.0  # s between two looks at whether it's another night
 
 
@@ -304,11 +308,15 @@ async def run_him(
         parts = him.parts(crashed)
         legs = him.legs(crashed) if him.legs else None
         adults = {p.id: p.name for p in him.home.people if p.adult}
+        all_ = {p.id: p.name for p in him.home.people}
         senses = HisSenses(
             *(parts, him.folder, him.bodies, looks, him.made, store, legs),
             lessons=Lessons(him.folder, adults, time.monotonic),
             known=Shelf(him.folder, adults) if NAMES else None,
             today=Today(lambda: morning(him.now()).date()) if NUMBERS else None,
+            faces=Learnt(faces.place(him.folder / faces.KNOWN), all_)
+            if FACES
+            else None,
         )
         held.append((senses, legs))
         return Embodied(senses, senses.mouth, legs)

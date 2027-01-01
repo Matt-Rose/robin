@@ -6,8 +6,9 @@ import numpy as np
 import pytest
 
 from robin.between import TodaysVoice
+from robin.interface.learnt import Numbers
 from robin.interface.todays_voices import MOST, Today
-from robin.interface.whose_voice import ENOUGH, Numbers, Voice
+from robin.interface.whose_voice import ENOUGH, Voice
 
 DAY = date(2027, 5, 1)
 

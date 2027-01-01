@@ -41,6 +41,7 @@ from robin.between import (
     Fault,
     Gone,
     Health,
+    Lately,
     News,
     NoStill,
     Part,
@@ -61,10 +62,12 @@ from robin.body import wire
 from robin.body.gate import Picture
 from robin.body.mac import Connected
 from robin.interface.asked import Stills
+from robin.interface.company import NOW, Company, Talk
 from robin.interface.eyes import Eyes
 from robin.interface.glance import Glance
 from robin.interface.hearing import Utterance
 from robin.interface.kept import open_kept
+from robin.interface.learnt import Learnt
 from robin.interface.legs import STEP, HisLegs
 from robin.interface.lens import Lens
 from robin.interface.lessons import Lessons
@@ -73,8 +76,9 @@ from robin.interface.link import EVERY, Link
 from robin.interface.reins import Reins
 from robin.interface.say import AGAIN, Aloud, Apart, Speaks
 from robin.interface.todays_voices import Today
+from robin.interface.together import Likes, Who, judge
 from robin.interface.turns import Turns
-from robin.interface.whose_voice import NOBODY, Shelf
+from robin.interface.whose_voice import Shelf
 
 STAY, STAYS = 10.0, 30.0  # s between two, and what each one buys: the most that it can
 HEALTHY = 540.0  # s between two of Claude's health. A body believes one for 15 minutes
@@ -82,7 +86,6 @@ LOOK = 60.0  # s between two looks at his updates
 PATIENCE = 10.0  # s that the mind may take over one piece of news
 LONGEST = 30.0  # s that `stop` waits for him to finish
 NAME = re.compile(r"\brob[iy]n\b", re.IGNORECASE)
-LIKELY = 0.5  # that it's them, before the mind hears a name at all
 
 
 class Hears(Protocol):
@@ -103,7 +106,8 @@ class Hears(Protocol):
 class Sight:
     """What looks at his video, and how each body's eyes see."""
 
-    load: Callable[[], Callable[[bytes], Glance | None]]  # glance.Looking
+    # glance.Looking. True: it's to make numbers of each face too
+    load: Callable[[], Callable[[bytes, bool], Glance | None]]
     apart: Apart
     lenses: Callable[[str], Mapping[wire.Eye, Lens]]  # by the name of a body
 
@@ -133,6 +137,13 @@ class _Heard:
     direction: float | None
 
 
+def _speaker(who: Who) -> Speaker:
+    """Whoever he doesn't know is somebody, and that's certain."""
+    if who.person is None:
+        return Speaker(PERSON, 1.0)
+    return Speaker(who.person, who.sure, who.both)
+
+
 class HisSenses(Senses):
     def __init__(
         self,
@@ -146,9 +157,11 @@ class HisSenses(Senses):
         lessons: Lessons | None = None,  # for the adults' voices
         known: Shelf | None = None,  # None: the mind isn't told whose voice it was
         today: Today | None = None,  # None: nor which of today's voices
+        faces: Learnt | None = None,  # None: nor whose face he sees
     ) -> None:
         self._parts, self._folder = parts, folder
         self._lessons, self._known, self._today = lessons, known, today
+        self._company = Company(faces) if faces else None
         self._names, self._looks, self._made = sorted(bodies), looks, made
         self._post = post
         self._files = open_kept(folder, parts.now)
@@ -519,7 +532,6 @@ class HisSenses(Senses):
             body.say(wire.Eyes(wire.Eye.RIGHT))
             mouth.called(e.direction)
             self._turns.forget()
-            self._eyes[body.name].forget()
         self._turns.called(e.direction)
         self._news.put_nowait(Woken(body.name))
         self._flush()
@@ -530,6 +542,10 @@ class HisSenses(Senses):
         body, self._here = self._here, None
         self._stays = self._sleep = False
         self._sounds.put_nowait(None)
+        if eyes := self._eyes.get(body.name):
+            eyes.forget()
+        if self._company is not None:
+            self._company.forget()
         self._stills.none("he fell asleep")
         self._voice().finish()
         self._later.append(Gone(body.name, how))
@@ -640,9 +656,10 @@ class HisSenses(Senses):
                     body = self._here
                     if body is None or not (one := self._eyes[body.name].next()):
                         continue
-                    glance = await sight.apart(partial(look, one.jpeg))
+                    glance = await sight.apart(partial(look, one.jpeg, self._knows()))
                     if body is self._here:
                         self._eyes[body.name].saw(one, glance)
+                        self._sees(body, one.taken)
                     wait, _ = AGAIN
             except Exception as e:
                 self._parts.crashed(e)
@@ -672,16 +689,39 @@ class HisSenses(Senses):
             self._parts.crashed(e)
             return False
 
-    def _who(self, u: Utterance) -> Speaker:
-        """Somebody, unless it's likelier than not that it's one of the adults."""
+    def _knows(self) -> bool:
+        """Nor of their faces."""
         try:
-            whose = self._known.whose(u.voices) if self._known else NOBODY
+            return self._company is not None and not self._company.nobody_learnt
         except Exception as e:
             self._parts.crashed(e)
-            whose = NOBODY
-        if whose.person is None or whose.sure < LIKELY:
-            return Speaker(PERSON, 1.0)
-        return Speaker(whose.person, whose.sure)
+            return False
+
+    def _sees(self, body: Connected, at: float) -> None:
+        if self._company is None:
+            return
+        try:
+            self._company.saw(at, self._eyes[body.name].people(at, at))
+        except Exception as e:
+            self._parts.crashed(e)
+
+    def _talk(self, body: Connected, u: Utterance) -> Talk:
+        """Who said it, and who was there. If a part of that breaks, he goes by the
+        rest."""
+        likes: Likes | None = None
+        try:
+            likes = self._known.likes(u.voices) if self._known else None
+        except Exception as e:
+            self._parts.crashed(e)
+        try:
+            if self._company is not None:
+                when = u.began - NOW, u.ended + NOW
+                people = self._eyes[body.name].people(*when)
+                words = u.began, u.ended
+                return self._company.spoke(likes, u.direction, words, people)
+        except Exception as e:
+            self._parts.crashed(e)
+        return Talk(judge(likes, None))
 
     def _which(self, u: Utterance, who: Speaker) -> TodaysVoice | None:
         """Only of somebody whom he can't name."""
@@ -726,9 +766,13 @@ class HisSenses(Senses):
         self._number += 1
         clues = self._turns.clues(u, self._number)
         seen = self._eyes[body.name].seen(u.direction, u.began, u.ended)
+        talk = self._talk(body, u)
+        # With `both` he may repeat a confidence, so all of it has to be them.
+        talk = replace(talk, who=replace(talk.who, both=talk.who.both and not u.mixed))
         said = Said(
             u.words,
-            who := self._who(u),
+            who := _speaker(talk.who),
+            there=tuple(map(_speaker, talk.there)),
             body=body.name,
             number=self._number,
             again=u.again and not dropped,  # or the mind never had the first half
@@ -736,6 +780,7 @@ class HisSenses(Senses):
             cut_off=cut_off,
             clues=replace(clues, seen=seen),
             voice=self._which(u, who),
+            lately=tuple(Lately(_speaker(x), ago) for x, ago in talk.lately),
         )
         last = self._later[-1] if self._later else None
         if said.again and isinstance(last, _Heard):  # the mind never had the first half

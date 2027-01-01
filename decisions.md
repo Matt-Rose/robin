@@ -1070,3 +1070,18 @@ the next move isn't a jump from an unknown place, and the limits on current are 
 - **Rejected:** placing them again every few minutes. He would make a noise in a quiet room, which is what this is meant to end.
 - **Not known until there's a real one:** whether it stays put while he nods and turns quickly, and whether it twitches as the pulses start or stop. If
   it doesn't stay, a longer `brow_hold` in `config.hpp` won't help: it would have to hold while the neck moves.
+
+## 77. Voice and face are two witnesses, and neither outvotes the other
+
+1 Jan 2027, order 57. `interface/README.md`, "Who is there", has the figures.
+
+- **Each is turned into odds and the two are multiplied,** as the order recommended. Rejected: letting the product decide alone, because a very sure voice would then carry a face that says somebody else. If each by itself names another person, he names nobody.
+- **`both` needs 0.8 of each by itself,** and not 0.99 of the two together, because one that's very sure and one that says little would reach that.
+- **And all of a sentence has to be them** (the agent's chat asked for it). A child could finish their parent's sentence, and hear a secret for it. So what comes after a pause is compared by itself, and a word that's too short for that, or said over him, takes `both` away and leaves the name.
+- **A poor look speaks for somebody and never against them.** *First tried: every look could do both.* In poor light a name that the voice had right was often taken away again. How good a look is comes from AuraFace's own numbers. Rejected: how sharp the picture is, which said less about it.
+- **A face that the voice doesn't bear out stays at 0.94** (the agent's chat), under the 0.95 that bedtime needs. Somebody could hold up a photo. So he may say the name, and they can put him right.
+- **`there` and `lately` are two fields.** Somebody who went out a minute before mustn't count as having been there when a confidence was told, and a game needs to know that they were.
+- **Nobody is ever said to be alone with him.** He sees only what's in front of him.
+- **Accepted: a friend behind him may get the name of a child in front of him,** whose voice he never learnt. Rejected: asking his microphones for front and back, which they can't tell.
+- **Accepted: in a dim room he'll seldom be sure enough for a confidence** until somebody comes nearer. He can ask them to.
+- **Children's faces are known and their voices aren't.** With their voices learnt as well, a strange child got one of their names far more often (order 98).

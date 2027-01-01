@@ -178,6 +178,7 @@ class Trial:
         self.breaks_hearing = 0  # so many times more
         self.breaks_seeing = 0
         self.sees: dict[bytes, Glance] = {}
+        self.knows: list[bool] = []  # were numbers of the faces wanted, each time?
         self._calls: asyncio.Queue[Connected] = asyncio.Queue()
         self.parts = Parts(
             ears=lambda: _Breakable(self),
@@ -205,8 +206,9 @@ class Trial:
         self.body = PretendBody(self.ears)
         self.running: list[asyncio.Task[None]] = []
 
-    def _look(self, jpeg: bytes) -> Glance | None:
+    def _look(self, jpeg: bytes, knows: bool) -> Glance | None:
         """What a test has put in `sees`, by the bytes of the picture."""
+        self.knows.append(knows)
         if self.breaks_seeing:
             self.breaks_seeing -= 1
             raise RuntimeError("the seeing crashed")

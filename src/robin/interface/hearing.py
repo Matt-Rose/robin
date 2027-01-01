@@ -23,6 +23,7 @@ import re
 from collections import deque
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
+from itertools import groupby
 from pathlib import Path
 from statistics import fmean, median
 
@@ -31,7 +32,8 @@ from numpy.typing import NDArray
 
 from robin.between import Called, spoken
 from robin.body.wire import RATE, Sound
-from robin.interface.whose_voice import Numbers, Voice
+from robin.interface.learnt import Numbers
+from robin.interface.whose_voice import ENOUGH, Voice
 
 type Samples = NDArray[np.float32]  # at RATE, from -1 to 1
 
@@ -83,6 +85,9 @@ class Utterance:
     direction: float | None
     over_him: bool = False  # he was speaking when it began
     voices: tuple[Voice, ...] = ()  # part by part, without what was said over him
+    # Some words in it may be another's, and `voices` can't tell: they were said over
+    # him, or were only a few, before a pause or after it.
+    mixed: bool = False
 
 
 class Names:
@@ -111,6 +116,12 @@ class Step:
     @property
     def begins(self) -> float:
         return self.ends - STEP / RATE
+
+
+def _parts(piece: Sequence[Step]) -> list[Sequence[Step]]:
+    parts = min(max(len(piece) * STEP // round(PART * RATE), 1), PARTS)
+    ends = [len(piece) * i // parts for i in range(parts + 1)]
+    return [piece[a:b] for a, b in zip(ends, ends[1:], strict=False)]
 
 
 class Hearing:
@@ -143,7 +154,7 @@ class Hearing:
         self._wait: float | None = None  # s of quiet to wait for. None: not looked yet
         self._heard = ""
         self._given = ""  # what has been given out of it already
-        self._given_until = LONG_AGO
+        self._given_until: list[float] = []  # and where each of those ended
 
     @property
     def talking(self) -> bool:
@@ -257,31 +268,45 @@ class Hearing:
             return LOOK
         return LOOK if self._models.whole(self._heard) >= ENDS else UNFINISHED
 
-    def _voices(self) -> tuple[Voice, ...]:
-        make = self._models.voice
-        steps = [x for x in self._voice() if not x.while_speaking]
+    def _voices(self) -> tuple[tuple[Voice, ...], bool]:
+        """`voices` and `mixed`, of an Utterance."""
+        make, voice = self._models.voice, self._voice()
+        steps = [x for x in voice if not x.while_speaking]
         if make is None or not self.compares or not steps:
-            return ()
-        parts = min(max(len(steps) * STEP // round(PART * RATE), 1), PARTS)
-        ends = [len(steps) * i // parts for i in range(parts + 1)]
-        each = [steps[a:b] for a, b in zip(ends, ends[1:], strict=False)]
+            return (), True
+        mixed = len(steps) < len(voice)
+        each: list[list[Step]] = []
+        # After a pause it may be somebody else who goes on.
+        for _, more in groupby(steps, self._pauses):
+            piece = [*more]
+            if each and min(len(piece), len(each[-1])) * STEP < ENOUGH * RATE:
+                each[-1] += piece
+                mixed = True
+            else:
+                each.append(piece)
         return tuple(
             Voice(
                 make(np.concatenate([x.sound for x in part])), len(part) * STEP / RATE
             )
-            for part in each
-        )
+            for piece in each
+            for part in _parts(piece)
+        ), mixed
+
+    def _pauses(self, step: Step) -> int:
+        """How often had they stopped before it?"""
+        return sum(step.ends > x for x in self._given_until)
 
     def _finish(self) -> Utterance | None:
         heard, before = self._heard, self._given
+        until = self._given_until[-1] if self._given_until else LONG_AGO
         voice = self._voice()
         directions = [
             x.direction
             for x in voice
-            if x.direction is not None
-            and x.ends > self._given_until
-            and not x.while_speaking
+            if x.direction is not None and x.ends > until and not x.while_speaking
         ]
+        new = bool(re.search(r"\w", heard)) and heard != before
+        voices, mixed = self._voices() if new else ((), False)
         whole = Utterance(
             self._names.right(heard),
             heard,
@@ -291,12 +316,13 @@ class Hearing:
             any(x.while_speaking for x in voice),
             median(directions) if directions else None,
             bool(voice) and voice[0].while_speaking,
-            self._voices() if re.search(r"\w", heard) and heard != before else (),
+            voices,
+            mixed,
         )
         if self._ended - self._began >= LONG or not re.search(r"\w", heard):
             self._run.clear()
             self._drop()
         else:  # kept for a moment longer, in case they go on
             self._talking, self._given = False, heard
-            self._given_until = self._ended
-        return whole if re.search(r"\w", heard) and heard != before else None
+            self._given_until.append(self._ended)
+        return whole if new else None
