@@ -78,7 +78,7 @@ pixi run fake-mind DIR      # a pretend mind, with the real ears and voice. It s
 | Battery, faults, the connection | Each `Charge` is answered and passed on, each `Trouble` goes on the list, and the connection is timed |
 
 - **If the list of versions can't be read, it's left as it is and no update is answered,** because an empty list would let in again what once stopped him. The adults are told, and somebody has to look at `versions.json`. A list of faults, or his battery's notes, is put aside and begun again.
-- **A slow disk never holds him up.** The lists of his faults and his battery are saved in a thread of their own (`Writer` in `kept.py`), and if several are waiting, only the newest counts. A version is the exception: it's on the disk before the answer goes, or a crash could let in again what stopped him. If a file can't be saved, the next one that should be says so, as loudly as before.
+- **A slow disk doesn't hold him up for the lists that this part keeps.** His record still can, because what he's told has to be on the disk before he answers: 4 ms at most on a quiet Mac, and up to 0.8 s on a very busy one. He stands still meanwhile. The lists of his faults and his battery are saved in a thread of their own (`Writer` in `kept.py`), and if several are waiting, only the newest counts. A version is the exception: it's on the disk before the answer goes, or a crash could let in again what stopped him. If a file can't be saved, the next one that should be says so, as loudly as before.
 - **His hearing or his voice crashes:** it's started again after a second, then after twice as long each time, up to a minute. He looks sleepy meanwhile, whatever else he'd show, and the mind is told. The fixed lines still work without his voice.
 - **A body that never says how a sentence ended holds nothing up:** 3 s after it should have, it counts as unknown.
 
@@ -844,6 +844,7 @@ The map is laid over the home as well as it goes before it's measured, because w
 - **After 20 s of standing still he isn't out any more,** so his lidar stops and he loses his place. While he waits he looks a little to each side every 8 s.
 - **One of ROS 2's programs answered too late when the Mac was busy, and it doesn't try again by itself.** The trial asks it to.
 - **Somebody right behind him in a dead end, who waits for him to move, keeps him there.** He won't touch them, there's no room to turn, and after a minute or two he gives up. His mind hears of it, so that he can say so.
+- **One stop is unexplained** (1 Jan 2027). Over pretend poor Wi-Fi, one trip of 245 ended with STOPPED in an empty hall, about 4 s after he was sent, while he still looked round. He stood still until an adult cleared it, as he should. The safety controller's reason wasn't printed, and it didn't come again. Four simulations shared the Mac, so a sensor's reading may have come late, but nobody has shown that. Since then `whole-him` prints the reason each time.
 
 **What the trial can't say:**
 

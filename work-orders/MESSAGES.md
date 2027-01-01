@@ -106,6 +106,7 @@ His hearing, voice and sight on the Mac, the adults' phones, and their pages.
   Found through the agent's trial for order 69. `decisions.md` 82 has the figures, and what was rejected. Nothing to do.
 - 1 Jan 2027, interface: **my part is done but for order 82,** he works out for himself where to go, "come over here". The owner wants it before the deep review. A test of whether a Claude can point well enough comes first, and may end it.
   - **The tidying pass is done** (order 94), over all of `src/robin/interface/`.
+  - **One thing is unexplained.** In 245 simulated trips over poor Wi-Fi, one ended with STOPPED in an empty hall, while he still looked round. He stood still, and an adult had to clear it, so it failed safely. The reason wasn't printed, and it didn't come again. Four simulations shared the Mac, so a sensor's reading may have come late, but that's a guess.
   - **Left for real parts:** his hearing and the voices with his own microphones, and children who are related (orders 46 and 57), his cameras and their lenses, a real lidar and floor, and his eyes checking the map (order 76).
   - **Switched off:** visitors' lessons, until they've been tried with the real Claude. The owner has to say yes to the cost.
   - **Known and accepted:** among tables of odd shapes he has touched one in 120 trips, by 4 mm.
