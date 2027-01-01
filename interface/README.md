@@ -336,6 +336,8 @@ Together they take 2.5 GB of memory at most.
   It's any such stretch, and not the whole: judged on the whole, a sentence said over music could be lost, and a radio kept `talking` true for up to 30 s at a time. **So `talking` comes 0.2 to 0.3 s after somebody begins.** A television is a real voice, and telling it from a person is order 41's.
 - **Rejected: Smart Turn v3, which listens for how a sentence sounds.** On the Mac's voices it called 65% of real ends finished, and 38% of pauses. Adding it to the language model spared few pauses and made a third of the ends slower. Its makers
   report 94% on English, some of it real people, so it may be worth another try when there are recordings: how a voice falls is the one thing that could tell the two kinds of "It started to rain" apart.
+- **He follows one way of writing it down at a time,** and not four, which is usual (`WIDTH`). With four, the speech model sometimes wrote nothing at all for several seconds of clear speech, when several people talked at once. His mind would have ignored whoever it was. With one it always found words. **Nobody has checked that they're the right words.**
+  It costs a little. On 758 made-up sentences 92.1% kept their meaning instead of 93.8%, where 24 that differ were counted as lost because nobody has ruled on them, and 94 names of 124 were right instead of 97. Rejected: a second model that's only asked when the first finds nothing, for 1.1 GB of memory. Rejected: asking again for each half, which still missed some.
 - **Somebody who talks for 20 s without a pause of 1.2 s** is taken at the next short quiet, and at 30 s whatever happens, because the model gets worse and slower with long sounds.
 
 **Names,** in this order: the names in the people file, as hints; then its `near_misses`; then Claude, who has the list. What was heard before the near misses were put right is kept as `heard`, because "two pence" isn't always Tuppence. **To find near misses,** run
@@ -349,8 +351,8 @@ private folder, as for the wake word. **If it fails, that's the order's escalati
 | | |
 |---|---|
 | The same words | 682 of 758 (90%) |
-| Kept their meaning | 711 of 758 (94%). The other 76 were read by the Claude that built this, and by no person |
-| Names right, with a hint and before Claude | 97 of 124 (78%), and none that nobody said. "Tuppence" comes out as "Tuppens" |
+| Kept their meaning | 698 of 758 (92%). 24 of the other 60 nobody has read, so they count as lost. The rest were read by the Claude that built this, and by no person |
+| Names right, with a hint and before Claude | 94 of 124 (76%), and none that nobody said. "Tuppence" comes out as "Tuppens" |
 | Cut in on, if his mind keeps to the rule above | None |
 | Given out in the middle of a sentence, and taken back | 75 of 342 (22%). Where the first part couldn't stand alone, 20 of 242. Where it could, 55 of 100 |
 | From the end of a sentence to its words | 0.36 s for half, and 0.41 s or less 19 times in 20. At the speed of talking, 70 of them: 0.40 and 0.45 s |

@@ -28,6 +28,9 @@ from robin.interface.learnt import Numbers
 LOUD = 0.5  # what the loudest sample is brought up to, before it's turned into text
 MOST_GAIN = 30.0  # but by no more than this, or a quiet room's hiss becomes speech
 HINT = 2.0  # how strongly he expects the names. At 5 he hears them everywhere
+# How many ways of writing it down he follows at once. With 4, the usual, "nothing was
+# said" won now and then when several people talked, and he lost seconds of it.
+WIDTH = 1
 THREADS = 4  # for the two big ones. An M4 has that many quick cores
 
 
@@ -76,6 +79,7 @@ class Text:
             model_type="nemo_transducer",
             decoding_method="modified_beam_search",  # the only one that takes hints
             hotwords_score=HINT,
+            max_active_paths=WIDTH,
             num_threads=THREADS,
         )
 
