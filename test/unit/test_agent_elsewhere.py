@@ -1231,6 +1231,7 @@ def test_a_backup_from_before_a_deletion_brings_it_back(
         with closing(sqlite3.connect(folder / "backups" / f"robin-{TODAY}.db")) as db:
             db.executescript(
                 "DROP TABLE elsewhere; ALTER TABLE turns DROP COLUMN both;"
+                "ALTER TABLE notes DROP COLUMN seemed;"
                 "PRAGMA user_version = 18;"
             )
     assert store.delete_conversation(START + NIGHT, c)

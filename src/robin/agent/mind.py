@@ -56,6 +56,7 @@ from robin.agent.memory import (
     Memory,
     answered,
     asked,
+    is_nobodys,
     parts,
 )
 from robin.agent.models import DREAM, MIND, Model, Usage, cost, worst
@@ -1105,8 +1106,12 @@ class Mind:
                 break
             # One that's kept from him, maybe only because of what else was said there,
             # is left out, so that it's written again from its own turns, if they're
-            # harmless.
-            already = [n.words for n in store.notes(conversation) if not n.held]
+            # harmless. So is one that's nobody's: those may say whose it is.
+            already = [
+                n.words
+                for n in store.notes(conversation)
+                if not (n.held or is_nobodys(n))
+            ]
             already += [n.words for n in notes]
             how, text, cost_it = await self._sorted(
                 asked(c, left[0], self._notes, already)

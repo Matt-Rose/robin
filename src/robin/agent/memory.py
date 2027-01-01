@@ -375,15 +375,17 @@ class Memory:
         if call.name == "recall":
             return self._recall(asked_for(call.given), turn, looked, alone)
         if call.name == "remember":
+            c = self._store.whole(turn)
             try:
-                n = _new(call.given, [turn], True, self._store.whole(turn), asked=True)
+                n = _new(call.given, [turn], True, c, asked=True)
             except Outsider:
                 return (
                     "It wasn't written down, because it might help an outsider. Say "
                     "that you don't keep things like that."
                 )
             self._store.note(n)
-            return "It's written down."
+            lost = is_nobodys(n) and _nobodys([turn], c)
+            return "It's written down." + NOT_SURE_WHOSE * lost
         self._store.ask_to_forget(self._now(), turn, _text(call.given["what"]))
         return (
             "The adults will see it, and one of them will decide. Nothing is gone yet."
@@ -398,7 +400,8 @@ class Memory:
         given: list[Mapping[str, Any]] = []
         talks: list[Mapping[str, Any]] = []
         room = True
-        for n in once_each(found)[:FOUND]:
+        ours = [n for n in found if n.held or not is_nobodys(n, today)]
+        for n in once_each(ours)[:FOUND]:
             one = _given(n, today)
             confided = n.held or n.matters is not Matters.NO
             if confided and not _in_mind(looked, Kind.NOTE, n.number, one):
@@ -462,6 +465,13 @@ def _in_mind(looked: Looked, kind: Kind, number: int, one: Mapping[str, Any]) ->
     return True
 
 
+# What he was asked to remember was told in confidence, and maybe not by whom it sounded
+# like, so nobody will hear of it again.
+NOT_SURE_WHOSE = (
+    " But you can't be sure enough who told you, so you won't be able to talk about it"
+    " with them another time. Say that they can tell you again then."
+)
+
 # There are confidences that he isn't given, because he has CONFIDED of them already.
 FULL = "You've looked up as much as you can have in mind in one conversation"
 
@@ -512,8 +522,9 @@ def around(text: str, by: Mapping[str, float]) -> str:
 
 
 def _then(x: Line, today: date) -> Mapping[str, Any] | None:
-    """One turn of some other day, as he gets it. None: more than one real confidence
-    is in it, so nobody can say who may hear it. Their notes can."""
+    """One turn of some other day, as he gets it. None: nobody may hear of it again, or
+    more than one real confidence is in it, so nobody can say who may. Their notes can.
+    """
     t, by = x.heard, x.by
     one: dict[str, Any] = {"who": t.who, "they_said": around(t.they, by)}
     if t.sure is Sure.GUESSED:
@@ -523,7 +534,9 @@ def _then(x: Line, today: date) -> Mapping[str, Any] | None:
     if t.matters is Matters.NO:
         return one
     marks = [confidence(n, today) for n in x.confided if n.matters is t.matters]
-    if any(m != marks[0] for m in marks):
+    if any(m != marks[0] for m in marks) or any(
+        is_nobodys(n, today) for n in x.confided
+    ):
         return None
     mark = marks[0] if marks else {"how_much": t.matters.name.lower(), "whose": t.who}
     return {**one, "in_confidence": mark} if mark else one
@@ -562,6 +575,14 @@ def confidence(n: Note, today: date) -> Mapping[str, Any] | None:
     if n.until is not None:
         about["until"] = f"{n.until.day} {n.until:%B %Y}"
     return about
+
+
+def is_nobodys(n: NewNote | Note, today: date | None = None) -> bool:
+    """A real confidence, and nobody knows whose. Then nobody may hear of it again, so
+    he isn't given it at all when he looks something up: he'd only know that there is
+    one. `today`, if it may be over by now."""
+    much = n.confided(today) if isinstance(n, Note) and today else n.matters
+    return much is Matters.REAL and n.whose == PERSON
 
 
 def _different(notes: Iterable[Note]) -> Iterator[Note]:
@@ -787,6 +808,11 @@ def answered(
             settled[turn] = Settled(turn, who, sure, much, out)
         except KeyError, TypeError, ValueError:
             continue
+    for turn, x in settled.items():
+        # Nor does the line itself say whose it was, if it only sounded like them.
+        much = max(x.matters, marked.get(turn, x.matters))
+        if much is Matters.REAL and _nobodys([turn], c):
+            settled[turn] = replace(x, who=PERSON, sure=Sure.GUESSED)
     free = [n for n in his if min(n.turns) > private]
     ours = [x for n in free if (x := _if_no_secret(n, notes, settled, marked))]
     return [*notes, *ours], [*settled.values()]
@@ -874,9 +900,22 @@ def _new(
         there=_there(one["told_in_front_of"], n, c),
         until=_until(one["until"], max(t.at for t in its).date()),
     )
-    if much is Matters.REAL and _nobodys(n, c):
-        n = replace(n, whose=PERSON, said_by=PERSON, sure=Sure.GUESSED)
+    if much is Matters.REAL and _nobodys(_told_by(n, c), c):
+        seemed = [n.said_by, *(name(t.who) or "" for t in its)]
+        seemed = ", ".join(dict.fromkeys(x for x in seemed if x not in NOBODY))
+        n = replace(n, whose=PERSON, said_by=PERSON, sure=Sure.GUESSED, seemed=seemed)
     return n
+
+
+def _told_by(n: NewNote, c: Conversation) -> Sequence[int]:
+    """The turns that it may have been told in. "Remember that" may be about anything
+    said before it, and nobody can say what."""
+    last = max(n.turns)
+    return [
+        t.number
+        for t in c.turns
+        if t.number in n.turns or (n.asked and t.number < last)
+    ]
 
 
 def _much(x: object) -> Matters:
@@ -884,21 +923,17 @@ def _much(x: object) -> Matters:
     return _MUCH.get(x, Matters.REAL) if isinstance(x, str) else Matters.REAL
 
 
-def _nobodys(n: NewNote, c: Conversation) -> bool:
-    """Was a real confidence told by somebody whom he knew only by voice, or only by
-    sight? Then nobody may hear it again: a child who was taken for a parent would have
-    told them. He has to have known whoever it was two ways as they told it, whoever
-    else he was sure of. "Remember that" may be about anything before it, so nobody
-    whom he only thought he knew may have spoken by then.
+def _nobodys(turns: Collection[int], c: Conversation) -> bool:
+    """Was a real confidence told there by somebody whom he knew only by voice, or only
+    by sight, or not at all? Then nobody may hear it again: a child who was taken for a
+    parent would have told them. He has to have known whoever it was two ways as they
+    told it, whoever else he was sure of.
 
     If he had no name for anybody, whoever takes the notes has gone by what was said,
     and that counts as it always did."""
     if not any(name(x) for t in c.turns for x in (t.who, *t.there)):
         return False
-    before = [t.who for t in c.turns if n.asked and t.number < max(n.turns)]
-    return any(t.number in n.turns and not known([t.who]) for t in c.turns) or any(
-        name(x) and not known([x]) for x in before
-    )
+    return not all(known([t.who]) for t in c.turns if t.number in turns)
 
 
 def _there(claimed: Any, n: NewNote, c: Conversation) -> Sequence[str]:
@@ -907,11 +942,10 @@ def _there(claimed: Any, n: NewNote, c: Conversation) -> Sequence[str]:
     they spoke by then, or in answer to it, and he knew them two ways as they did, or if
     their name was said. So a guess never counts, nor somebody who only came later.
 
-    "Remember that" may be about anything said before it, and nobody can say what. So
-    for a note that he was asked to write, only those count who were there for every
+    For a note that he was asked to write, only those count who were there for every
     turn up to it, whatever anybody says or claims."""
     first, last = min(n.turns), max(n.turns)
-    told = [t for t in c.turns if t.number in n.turns or (n.asked and t.number < last)]
+    told = [t for t in c.turns if t.number in _told_by(n, c)]
     sure = known(x for t in c.turns for x in (t.who, *t.there))
     seen = {name(x) or "" for t in told for x in t.there}  # so not who only told it
     names = seen.intersection(*(were_there(t.who, t.there, sure) for t in told))

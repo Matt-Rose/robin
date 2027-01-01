@@ -90,7 +90,7 @@ LOCK = "robin.lock"  # beside the record, held by whoever has that open
 ROBIN = "Robin"  # on his own page, and in the notes for it
 HIMSELF = f"{ROBIN}, the robot"  # who said it, if he did
 OWN_RECORD = "the robot's own record"  # or nobody
-VERSION = 20
+VERSION = 21
 _TABLES = """
 CREATE TABLE conversations (
     id INTEGER PRIMARY KEY, began TEXT NOT NULL, supervised INTEGER NOT NULL,
@@ -494,6 +494,9 @@ INSERT INTO elsewhere (id, record) VALUES (1, lower(hex(randomblob(4))));
     20: """
 ALTER TABLE turns ADD COLUMN both INTEGER NOT NULL DEFAULT 0;
 """,
+    # `seemed`: who may have told a confidence that's nobody's. He's never given it. It
+    # goes with the rest when one of them is forgotten, also once its turns are gone.
+    21: "ALTER TABLE notes ADD COLUMN seemed TEXT NOT NULL DEFAULT '';",
 }
 # What SQLite says when it can't make out what's in the file. A full disk isn't one.
 _UNREADABLE = {
@@ -903,6 +906,7 @@ class NewNote:
     there: Sequence[str] = ()  # who else heard it told, for certain: they may know too
     until: date | None = None  # its last day as a confidence. None: it doesn't end
     his: His = His.NO
+    seemed: str = ""  # who may have told it, if it's nobody's: only to be forgotten by
 
 
 @dataclass(frozen=True)
@@ -1928,11 +1932,11 @@ class Store:
             raise ValueError("a note comes from one conversation")
         number = self._add(
             "INSERT INTO notes (at, words, said_by, sure, others, lasting, asked,"
-            " matters, whose, there, until, his)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            " matters, whose, there, until, his, seemed)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             *(at, n.words, n.said_by, n.sure, n.others, n.lasting, n.asked),
             *(n.matters, n.whose, json.dumps([*n.there])),
-            *(n.until and n.until.isoformat(), n.his),
+            *(n.until and n.until.isoformat(), n.his, n.seemed),
         )
         self._db.executemany(
             "INSERT INTO note_turns VALUES (?, ?)", [(number, t) for t in {*n.turns}]
@@ -2977,6 +2981,8 @@ class Store:
             (json.dumps(known),),
         )
         its = {i for (i,) in about}  # though the name isn't in all of those
+        sql = "SELECT id, seemed FROM notes WHERE seemed != ''"
+        its |= {i for i, seemed in self._db.execute(sql) if named_in(name, seemed)}
 
         def names(n: Note) -> bool:
             some = [n.others, n.whose, *n.there, n.held_for]

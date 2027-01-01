@@ -8,16 +8,17 @@ is:
 """
 
 import ast
+import json
 from collections.abc import Callable, Iterator
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
-from agent_sim import STAND_IN, World, fact
+from agent_sim import STAND_IN, World, fact, uses
 
 from robin.agent import memory, who
 from robin.agent.private import load
-from robin.agent.store import Conversation, Matters, Turn
+from robin.agent.store import OVER, Conversation, Matters, Sure, Turn
 from robin.agent.who import (
     FAIRLY,
     LET_THROUGH,
@@ -299,13 +300,127 @@ def test_without_any_names_it_goes_by_what_was_said() -> None:
 
 
 @pytest.mark.parametrize(
-    ("before", "whose"), [(SEEN, NOBODYS), (SOMEBODY, HERS), (NELL, HERS)]
+    ("before", "whose"), [(SEEN, NOBODYS), (SOMEBODY, NOBODYS), (NELL, HERS)]
 )
 def test_remember_that_may_be_about_what_a_child_said_before(
     before: Speaker, whose: tuple[str, str]
 ) -> None:
     assert told(before, NELL, turn=2, asked=True) == whose
     assert told(before, SEEN, turn=2, asked=True) == NOBODYS
+
+
+REMEMBER = {k: v for k, v in fact(SECRET).items() if k not in ("turns", "lasting")}
+
+
+def remembers(w: World, *speakers: Speaker, in_confidence: str = "real") -> str:
+    """The last of them asks him to remember it. What he's told of that."""
+    for speaker in speakers[:-1]:
+        w.who = speaker
+        w.claude.answers("I see.")
+        w.type(SECRET)
+    w.who = speakers[-1]
+    given = {**REMEMBER, "in_confidence": in_confidence, "said_by": "Nell"}
+    w.claude.answers(uses("remember", **given))
+    w.claude.answers("I see.")
+    w.type("Remember that.")
+    [result] = w.claude.asked[-1].messages[-1]["content"]
+    return str(result["content"])
+
+
+def test_he_says_so_if_hes_not_sure_enough_who_told_him(w: World) -> None:
+    """Otherwise they'd count on his talking about it another time."""
+    assert "another time" in remembers(w, SEEN)
+
+
+@pytest.mark.parametrize("much", ["preference", "no"])
+def test_he_doesnt_if_its_nothing_serious(w: World, much: str) -> None:
+    assert remembers(w, SEEN, in_confidence=much) == "It's written down."
+
+
+def test_nor_to_somebody_he_surely_knows_whose_note_is_still_to_come(
+    w: World,
+) -> None:
+    """What was said before theirs takes it away from them, and only until the notes of
+    the conversation are taken. Those know which turn it's from."""
+    assert remembers(w, SOMEBODY, NELL) == "It's written down."
+    [n] = w.store.notes()
+    assert (n.whose, n.said_by) == NOBODYS
+    mine = {"said_by": "Nell", "in_confidence": "real"}
+    w.claude.notes = [[fact("Nell sees a doctor.", 2, **mine)]]
+    w.talk("goodbye")
+    [asked] = w.claude.noted
+    assert json.loads(asked.messages[0]["content"])["already_kept"] == []
+    assert [n.whose for n in w.store.notes()] == [PERSON, "Nell"]
+    w.wait(OVER.total_seconds())
+    w.claude.answers(uses("recall", words="plan doctor Nell"))
+    w.claude.answers("I see.")
+    w.type("What did I tell you?")
+    [result] = w.claude.asked[-1].messages[-1]["content"]
+    given = json.loads(result["content"])
+    assert [n["fact"] for n in given["found"]] == ["Nell sees a doctor."]
+
+
+def line(number: int, who: str, much: str = "real") -> dict[str, object]:
+    """What whoever takes the notes says of one turn."""
+    one = {"number": number, "who": who, "sure": "told", "in_confidence": much}
+    return {**one, "helps_an_outsider": False}
+
+
+def test_the_line_itself_isnt_theirs_either() -> None:
+    said = [(SEEN, SECRET), (NELL, "I'm ill."), (SEEN, "What's for tea?")]
+    turns = [
+        Turn(NIGHT, words, "answered", None, None, None, (), number=i, who=x)
+        for i, (x, words) in enumerate(said, 1)
+    ]
+    c = Conversation(1, NIGHT, False, "x", turns, [])
+    lines = [line(1, "Nell"), line(2, "Nell"), line(3, "Nell", "no")]
+    text = json.dumps({"turns": lines, "notes": [], "its_own": []})
+    answer = memory.answered([((1, 2, 3), text)], c)
+    assert answer is not None
+    assert [(x.who, x.sure) for x in answer[1]] == [
+        (PERSON, Sure.GUESSED),
+        ("Nell", Sure.TOLD),
+        ("Nell", Sure.TOLD),
+    ]
+
+
+@pytest.mark.parametrize("until", ["", "2026-05-04"])
+def test_he_isnt_given_what_nobody_may_hear_of_until_its_over(
+    w: World, until: str
+) -> None:
+    """Neither the note nor the words: he'd only know that there is something."""
+    w.who = SEEN
+    w.claude.answers("I see.")
+    w.type(SECRET)
+    w.claude.notes = [
+        [fact("Nell has a plan.", 1, said_by="Nell", in_confidence=True, until=until)]
+    ]
+    w.talk("goodbye")
+    w.wait(2 * 86400)
+    w.who = NELL
+    w.claude.answers(uses("recall", words="plan"))
+    w.claude.answers("I see.")
+    w.type("Did I tell you of a plan?")
+    [result] = w.claude.asked[-1].messages[-1]["content"]
+    found = json.loads(result["content"])
+    assert len(found["found"]) == (1 if until else 0)
+    assert (SECRET in str(found)) == bool(until)
+
+
+def test_forgetting_somebody_forgets_what_may_have_been_theirs(w: World) -> None:
+    """Also once the conversation has got too old, and gone."""
+    for speaker in (SEEN, OTIS):
+        w.who = speaker
+        w.claude.answers("I see.")
+        w.type(SECRET)
+    words = "Somebody has found a lump."
+    w.claude.notes = [[fact(words, 1, said_by="somebody", in_confidence=True)]]
+    w.talk("goodbye")
+    assert w.store.delete_old(w.now() + timedelta(days=1)) == (1, 0)
+    [n] = w.store.notes()
+    assert (n.words, n.conversation) == (words, None)
+    assert w.store.delete_person("Otis") == 0
+    assert w.store.delete_person("Nell") == 1
 
 
 def test_the_check_doesnt_take_a_childs_words_for_a_parents(w: World) -> None:
