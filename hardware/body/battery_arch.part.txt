@@ -9,10 +9,12 @@ part "Battery strap" {
   sketch arch_plan on xz(-32 mm) { arch = polygon([[-81.5 mm, 0], [81.5 mm, 0], [81.5 mm, 110 mm], [-81.5 mm, 110 mm]], corner: [0, 0, 8 mm, 8 mm]) - rect(154 mm, 212 mm, center: [0, 0]) }
   arch = extrude(arch_plan, 64 mm)
   sketch feet_plan on xy { feet = repeat(rect(16 mm, 36 mm, corner: 4 mm), at: [[-86 mm, 0], [86 mm, 0]]) - rect(154 mm, 80 mm) }
-  feet = extrude(feet_plan, 4 mm)
+  feet = extrude(feet_plan, 6.5 mm)
   sketch leg_trim_plan on yz { trims = polygon([[-38 mm, 0], [-18 mm, 0], [-18 mm, 74 mm], [-38 mm, 74 mm]], corner: [0, 0, 18 mm, 0]) + polygon([[18 mm, 0], [38 mm, 0], [38 mm, 84 mm], [18 mm, 84 mm]], corner: [0, 0, 0, 10 mm]) }
   narrow_legs = cut(leg_trim_plan)
-  foot_screws = hole(feet.top, at: [[-88 mm, -10 mm], [-88 mm, 10 mm], [88 mm, -10 mm], [88 mm, 10 mm]], thread: "M3")
+  // Heat-set inserts, pressed in from below, because this strap comes off whenever the battery is changed
+  // why: the tray's 3.4 mm holes are narrower than the inserts, so a tight screw can't pull one out
+  foot_inserts = hole(feet.bottom, at: [[-88 mm, -10 mm], [-88 mm, 10 mm], [88 mm, -10 mm], [88 mm, 10 mm]], d: 4.2 mm, depth: 5 mm)
   // The lidar's plate sits on this hollow box, so the scan passes over the tail. Its edge hooks under the lip, and the box runs the way the part prints, so it needs no support
   sketch riser_plan on xz(-32 mm) {
     box = polygon([[-38 mm, 109.5 mm], [29.3 mm, 109.5 mm], [29.3 mm, 114.6 mm + lidar_rise], [24.7 mm, 114.6 mm + lidar_rise], [24.7 mm, 112.4 mm + lidar_rise], [27 mm, 112.4 mm + lidar_rise], [27 mm, 110 mm + lidar_rise], [-38 mm, 110 mm + lidar_rise]])

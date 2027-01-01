@@ -19,10 +19,14 @@ part "Head shell" {
   sketch ridge_plan on yz(-13 mm) { ridge = polygon([[-16.4 mm, 102.9 mm], [-13.2 mm, 102.9 mm], [-13.2 mm, 115 mm], [-16.4 mm, 115 mm]]) }
   ridge = extrude(ridge_plan, 26 mm)
   trimmed = cut(loft: [back_outline, seam_outline], outside: true)
-  ledge_screws = hole(ledges.top, at: [[-35.5 mm, -14 mm], [36 mm, -8.5 mm]], thread: "M3", depth: 6 mm)
   // An open underside lets the neck tilt
   sketch neck_plan on xy(-20 mm) { neck = rect(66 mm, 80 mm, center: [0, 0], corner: 8 mm) }
   neck_gap = cut(neck_plan, both: true, depth: 70 mm)
+  // Heat-set inserts for the two screws, since the head is opened now and then
+  // why: the neck's gap left less than 1 mm of plastic beside them, so each has a round boss that reaches a little into it
+  sketch insert_boss_plan on xy(12 mm) { bosses = repeat(circle(d: 8 mm), at: [[-35.5 mm, -14 mm], [36 mm, -8.5 mm]]) }
+  insert_bosses = extrude(insert_boss_plan, 7.8 mm)
+  ledge_inserts = hole(xy(19.8 mm), at: [[-35.5 mm, -14 mm], [36 mm, -8.5 mm]], d: 4.2 mm, depth: 6 mm)
   // Cooling slots at the back
   sketch vent_plan on shell.start { vents = repeat(slot(from: [-12 mm, 0], to: [12 mm, 0], width: 3 mm), at: row(from: [0, 40 mm], to: [0, 64 mm], count: 4)) }
   vents = cut(vent_plan, depth: 6 mm)
