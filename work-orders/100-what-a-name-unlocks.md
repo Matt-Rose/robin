@@ -1,6 +1,6 @@
 # 100 — What a name unlocks: a voice for bedtime, voice and face for anything serious
 
-Status: in progress
+Status: done
 Component: Agent
 Grade: opus
 Size: M
@@ -50,8 +50,8 @@ Names from voices can be switched on, and a wrong one can't let a secret out.
 
 ## Outcome
 
-<!-- A short summary, pointing at where the numbers live. -->
+Done, 1 Jan 2027. A voice alone is good for somebody's name and for bedtime. Everything serious takes voice and face, line by line, and a confidence that was told without both is nobody's. `NAMES` is on. It has never been tried with a real voice, and nothing says `both` until `FACES` is on too.
 
 ## Verdict
 
-<!-- Accepted or not, why, and what was checked. -->
+**Accepted,** 1 Jan 2027. A reviewer who hadn't written it looked twice. They found two ways in to somebody else's secret and seven smaller things, and all but what's listed as accepted is mended, each with a test. 66 breakages of these rules are noticed. The real Claude was tried with 45 short talks for $0.90 of the owner's $2, and I read them all. Left for the final judging: a confidence that's nobody's in front of whoever asks about it, with the real Claude, after the last mends.

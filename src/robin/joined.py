@@ -251,9 +251,9 @@ def _start(run: Callable[[], Coroutine[Any, Any, str]]) -> None:
 
 # ---- all of him: pixi run agent-live ----
 
-# May his mind be told whose voice it sounds like? Not before the agent's half of order
-# 42: a name would also open what was told in confidence, and not only quiet hours.
-NAMES = False
+# May his mind be told whose voice it sounds like? It opens bedtime by itself, and never
+# what was told in confidence: that takes his face as well (order 100).
+NAMES = True
 # Which of today's voices it is, of those that he hasn't learnt? Not before the agent's
 # half of order 99.
 NUMBERS = False
