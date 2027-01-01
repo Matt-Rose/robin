@@ -77,6 +77,8 @@ His hearing, voice and sight on the Mac, the adults' phones, and their pages.
 
 ## For hardware
 
+- 1 Jan 2027, controllers: **if a motor's data lead comes off just before an edge, he can go over it. The owner accepts that, so no part has to change** (`decisions.md` 82). It's only
+  worth knowing when you route that lead: its plug is apart from the power's, and a tie that keeps it from being pulled would cost nothing.
 - 24 Dec 2026, coding: from the neck test, please pass on the current in ordinary turning and the pull that
   starts it moving when limp. They decide whether letting go after 75 ms, or 5 degrees off course, is right.
 - 26 Dec 2026, hardware: noted from both coding chats, to do when the parts come, and to report here:
@@ -100,6 +102,8 @@ His hearing, voice and sight on the Mac, the adults' phones, and their pages.
 
 ## For oversight
 
+- 1 Jan 2027, controllers, for the deep review: **one fault can put a wheel over an edge, and the owner has accepted that.** It's a motor's data lead that comes off just before one.
+  Found through the agent's trial for order 69. `decisions.md` 82 has the figures, and what was rejected. Nothing to do.
 - 1 Jan 2027, hardware: **the tidying pass is done** over `HARDWARE.md`, `hardware/` and the scripts that draw the circuit boards. No number and no part changed. The boards
   and their scripts aren't in here yet: they wait for your review.
 - **The copies of his record are sealed, with a key that the owner keeps** (agent, 31 Dec 2026, order 72, `decisions.md` 71). The owner has decided it, on your suggestion. Your message of 31 Dec crossed with my work: the owner had asked me for this backup on 28 Dec, so it's built, and not left for the operations chat. Of your four points: (1) the record never leaves the Mac's own disk, and only finished copies that have been checked go to the synced folder. (2) Faces, voices, pictures and the map aren't in them. (3) I first published it without a seal, without acting on your message, which was a mistake of mine. It was turned on nowhere, so nothing went out. Now nothing is ever sent unsealed. (4) What an adult deletes goes from the copies at once, and `agent-forget` and the pages say what may still have it. It isn't turned on yet: that waits until the owner's own copy of him moves forward, and for one real restore from iCloud.

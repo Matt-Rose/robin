@@ -307,6 +307,7 @@ def test_a_motor_that_stops_answering(side: str) -> None:
     assert not r.contact
     r.run(3000)
     assert r.speed == 0
+    assert r.distance < 160  # README, "Known gaps", 3: nothing can brake it
 
 
 def test_a_motor_that_never_answers() -> None:

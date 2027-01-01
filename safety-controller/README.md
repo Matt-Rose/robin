@@ -112,7 +112,7 @@ In the tests, `relay_hold`, `pump_hold` in `sim/knobs.hpp` and `still` in `test_
 460) assume a hold too.
 
 Simulated from 250 mm/s, the worst of ten moments in the loop. "Opens at" is how fast it's still going when the relay opens; from
-there it coasts.
+there it coasts. **A motor whose data lead has come off can't be told to brake,** so none of this holds for it: "Known gaps", 3.
 
 | Pump + capacitor, ms | Any stop: travel, opens at | Stop button: travel, opens at | Crash: travel, opens at | Still closed when `stop_dwell` ends? |
 |---|---|---|---|---|
@@ -249,8 +249,18 @@ Pi's side. `robot.room = room` puts him in one. Things have names, and may come,
    `test/unit/test_safety_budget.py`. Reading the drop sensors at 400 kHz instead of 100 (`kFloorHz` in
    `board.hpp`) would save about 8 mm.
 2. **Bumps push.** After the bumper touches, the robot travels about 23 mm, and the bumper gives 5.5 mm.
-3. **One dead motor cable** swings the robot about 29 degrees before the relay opens, if the
-   motor keeps its last speed when it hears nothing. The bench list below settles that.
+3. **A motor whose data lead comes off can't be braked.** From 250 mm/s he goes 148 mm and turns by 29 degrees, where any other stop takes
+   22 mm: 0.1 s until it's noticed, 0.28 s until the relay opens, and then the wheel coasts. That wheel rolls 252 mm, or 293 with the slowest
+   relay, and more than half of it is coasting. From 100 mm/s he goes 36 mm. (simulated)
+   - **Near an edge this one fault is enough.** If it happens with the edge 70 to 110 mm in front of his wheels, one of them ends up to 28 mm
+     past it, and up to 52 mm with the slowest relay, from 135 mm. He's down to 150 mm/s there (`v_creep`), having seen the edge. Of 396 tries
+     with the slowest relay, either wheel and six angles, 36 went over. With `v_creep` at 120 it was 15, and at 100 none. **The owner
+     accepts this** (`decisions.md` 82).
+   - **The real motor probably does keep its speed,** as the simulator has it. Waveshare's driver board has a "heartbeat" that stops a quiet
+     motor, but its program counts the time and sends the stop itself (github.com/waveshareteam/ddsm_example, read 1 Jan 2027), and its
+     page says that without it the motor keeps rotating. The maker's page for the motor names no such setting. `motor-quiet` on the bench settles it,
+     and how hard a real wheel coasts is a guess (`coast`).
+   - Data and power have a plug each on the motor, so one can come off without the other.
 4. **Wi-Fi loss isn't visible here.** The Pi must stop calling `drive()` when the Mac goes quiet.
 5. **It can't remember what it never saw.** The depth sensors see about 47 mm either side of the middle at the bumper's face, and
    the bumper reaches 236. On a curve, a chair leg can swing in from outside the view, and only the bumper notices: 89 of the 423

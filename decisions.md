@@ -1134,3 +1134,14 @@ The owner, 31 Dec 2026: "Do those learnings go into the backup? (I think they sh
 - **A cry for help that's found late is answered as if it had been said last,** because his mouth drops an answer to anything else. Whatever was said meanwhile is in the record, and Claude has both.
 - **An adult's own lesson on their page ends too,** if somebody may be in trouble. They begin again.
 - **The record knows who was learnt, and the interface has the files,** and neither trusts the other: a row comes before its file, a file without a row is deleted, and a list that can't be read deletes nothing.
+
+## 82. A motor's data lead that comes off just before an edge may take him over it
+
+1 Jan 2027, found through order 69. The owner accepted the risk, and chose to change nothing. `safety-controller/README.md`, "Known gaps", 3.
+
+- ***Accepted:* this one fault, at the wrong moment, can put a wheel over an edge.** Nothing can brake a motor that hears nothing. If its lead comes off in the last
+  70 to 110 mm, that wheel ends up to 28 mm past the edge, or 52 mm with the slowest relay, from 135 mm. He may fall. All of it is simulated.
+- **Why:** it takes a lead coming off within a second of an edge. In the owner's words: "He can't live his life creeping around because of tiny risks."
+- **Rejected: creeping at 100 mm/s once he sees an edge ahead,** instead of 150 (`v_creep`). None of 396 tries went over then, and 36 do now. It
+  costs 3.3 s for each metre that he creeps, which includes any floor too dark for his depth sensors.
+- **What would reopen it:** a lead that really does come off, or `motor-quiet` on the bench showing something worse than a motor that keeps its speed.
