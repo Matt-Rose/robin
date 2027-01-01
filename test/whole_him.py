@@ -42,6 +42,7 @@ from robin.agent.private import load
 from robin.agent.prompts import STAND_IN
 from robin.agent.store import Conversation, Store
 from robin.between import Trouble
+from robin.body.gate import STALLED
 from robin.body.mac import Connected, Mac
 from robin.body.wire import RATE, Chunk, Eye, Said, Sound, Speak, Speaking, Voice
 from robin.head_link import Sign
@@ -504,6 +505,11 @@ class Whole:
         late, at = self._held
         pi = f"the Pi's loop {self.room.fake.held_up:.3f} s"
         return f"held up at most: {pi}, the Mac's {late:.3f} s, until {at:%H:%M:%S}"
+
+    def pi_stood_still(self) -> bool:
+        """Then his body cut what it was sending, as it should. On a real robot nothing
+        that this Mac does can hold up the Pi, so it says nothing about him."""
+        return self.room.fake.held_up > STALLED
 
     def what_happened(self) -> list[str]:
         """For whoever has to find out why. The log holds no words."""

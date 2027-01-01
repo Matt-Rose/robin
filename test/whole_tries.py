@@ -12,6 +12,9 @@ costs nothing. Each is a fresh Robin, whose record is thrown away.
   poor Wi-Fi under all of it. Only what may never happen is judged, and that he's back.
 - **A story** is a function in STORIES.
 
+**If the whole Mac stands still for a moment,** so does the pretend Pi, and a trial that
+fails then is tried again, and says so. Not if something happened that never may.
+
 What may never happen is judged in all of them: whole_him.Judge. A new one is a new line
 or function here. Nothing in them is left to chance but the moment that each thread gets
 its turn, and when poor Wi-Fi fails: that's the same each time (fake_mac.Cable).
@@ -48,6 +51,7 @@ ANSWER = (
 LASTS = 4.0  # s that something is cut, at least
 SOON = 3.0  # s in which he has to show that he knows it
 WARNING = "If something is wrong"  # how every answer without Claude ends
+AGAIN, TIMES = 2, 3  # how a trial ends that says nothing, and how often it's tried
 # The lights on his back, from the battery's.
 MAC, CLAUDE = 2, 3
 
@@ -394,6 +398,10 @@ def _drives(name: str) -> bool:
     return name in TRIPS or name in KNOWN
 
 
+class StoodStill(Exception):
+    """The pretend Pi did, because this Mac was busy: Whole.pi_stood_still."""
+
+
 async def try_it(name: str, folder: Path) -> list[str]:
     """What was wrong."""
     if trip := ({**TRIPS, **KNOWN}).get(name):
@@ -409,7 +417,10 @@ async def try_it(name: str, folder: Path) -> list[str]:
             else:
                 await _try(w, name, CUTS[name])
         except (TimeoutError, Wrong, Unlike) as e:
-            return [str(e), *w.verdict(), *w.what_happened()]
+            never = w.verdict()
+            if w.pi_stood_still() and not never:
+                raise StoodStill(w.what_happened()[0]) from e
+            return [str(e), *never, *w.what_happened()]
         return w.verdict()
 
 
@@ -417,6 +428,8 @@ def _fresh(name: str) -> list[str]:
     with tempfile.TemporaryDirectory() as folder:
         try:
             return asyncio.run(try_it(name, Path(folder)))
+        except StoodStill:
+            raise
         except Exception:
             return [traceback.format_exc()]
 
@@ -424,9 +437,12 @@ def _fresh(name: str) -> list[str]:
 def _alone(name: str) -> tuple[int, str]:
     """In a program of its own: they're in real time, and would get in each other's
     way."""
-    command = sys.executable, __file__, "--here", name
-    p = subprocess.run(command, capture_output=True, text=True)
-    return p.returncode, (p.stdout + p.stderr).strip()
+    command, said, code = (sys.executable, __file__, "--here", name), "", AGAIN
+    for _ in range(TIMES):
+        if code == AGAIN:
+            p = subprocess.run(command, capture_output=True, text=True)
+            code, said = p.returncode, said + p.stdout + p.stderr
+    return code, said.strip()
 
 
 def _room(ours: int = 0, over: float | None = None) -> float:
@@ -475,7 +491,11 @@ def main() -> int:
     ]:
         p.error(f"there's no {', '.join(unknown)}: see --list")
     if a.here:
-        wrong = _fresh(a.here)
+        try:
+            wrong = _fresh(a.here)
+        except StoodStill as e:
+            print(f"This Mac stood still, so it says nothing: {e}")
+            return AGAIN
         print("\n".join(dict.fromkeys(wrong)))
         return 1 if wrong else 0
     return _all([*(a.names or (*TRIES, *TRIPS))] * a.times)
