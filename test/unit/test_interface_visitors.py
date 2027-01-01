@@ -13,6 +13,7 @@ from test_interface_senses import JOINTS, SIZE, films
 from robin.between import (
     PERSON,
     Gone,
+    Heard,
     How,
     LessonOver,
     Said,
@@ -237,6 +238,37 @@ def test_the_mind_can_say_something_in_the_middle(tmp_path: Path) -> None:
         await t.until(lambda: "Dinner is ready." in t.heard(), 5)
         assert LINES[0] not in t.heard()  # that was broken off
         assert await pupil.until_over() is How.DONE
+
+    visited(tmp_path, f)
+
+
+def test_of_two_sentences_in_a_row_neither_is_lost(tmp_path: Path) -> None:
+    """The second comes before his body has said that it stopped for the first."""
+
+    async def f(t: Trial, kept: Kept) -> None:
+        t.senses.learn(FERN.number)
+        await t.until(lambda: len(t.body.spoke) == 2)
+        t.talker.say("Are you hurt?")
+        t.talker.say("I'm telling a grown-up now.")
+        t.senses.learn_no_more()
+        await t.settle(10)
+        assert t.heard()[-2:] == ["Are you hurt?", "I'm telling a grown-up now."]
+        assert [x for _, x in t.talker.spoken] == [Heard.WHOLE, Heard.WHOLE]
+
+    visited(tmp_path, f)
+
+
+def test_nor_is_one_that_waits_when_somebody_speaks_again(tmp_path: Path) -> None:
+    async def f(t: Trial, kept: Kept) -> None:
+        t.talker.answer = lambda _: []
+        t.ears.ends.add("ouch")
+        t.senses.learn(FERN.number)
+        await t.until(lambda: len(t.body.spoke) == 2)
+        t.body.answers = False  # he never says that he has stopped
+        t.talker.say("Are you hurt?")
+        t.body.hear("ouch")
+        await t.until(lambda: "Are you hurt?" in t.heard(), 10)
+        await t.until(lambda: t.talker.got(Said), 10)
 
     visited(tmp_path, f)
 

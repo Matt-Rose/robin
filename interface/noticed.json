@@ -396,6 +396,7 @@
  "repeating: the mind is told of his sentences": "test_interface_visitors.py::test_he_learns_a_visitor_and_then_knows_their_voice",
  "repeating: theirs, though two are there": "test_interface_visitors.py::test_with_two_people_there_neither_face_is_learnt",
  "repeating: what he heard badly is learnt from": "test_interface_repeating.py::test_what_he_hears_badly_has_to_be_said_again",
+ "repeating: what the mind said since is dropped with it": "test_interface_visitors.py::test_of_two_sentences_in_a_row_neither_is_lost",
  "repeating: whoever says nothing is asked for ever": "test_interface_repeating.py::test_whoever_says_nothing_has_had_enough",
  "ring 30 is a quantity": "test_interface_figures.py::test_anything_else_is_refused",
  "ring doesn't make a telephone number": "test_interface_figures.py::test_whats_written_is_said_as_a_person_would",

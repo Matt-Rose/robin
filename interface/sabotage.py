@@ -1316,6 +1316,12 @@ SABOTAGE: list[Rule] = [
         "self.over = self.over or How.STOPPED",
     ),
     (
+        "repeating: what the mind said since is dropped with it",
+        SAY,
+        "        for x in lesson:\n            if not x.number:\n",
+        "        for x in self._unsettled():\n            if not x.number:\n",
+    ),
+    (
         "lessons: whoever read it is taken for them",
         LESSONS,
         ">= SAME]",

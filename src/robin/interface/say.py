@@ -248,11 +248,16 @@ class Aloud(Mouth):
         self.poke()
 
     def gives_way(self) -> None:
-        """A lesson is silent at once if there's anything else to say, or to hear."""
-        if any(x.lesson for x in self._unsettled()):
-            pending = self._pending
-            self.hush()
-            self._pending = pending
+        """A lesson is silent at once if there's anything else to say, or to hear. What
+        the mind has said since isn't the lesson's, and waits until he has stopped."""
+        lesson = [x for x in self._unsettled() if x.lesson]
+        for x in lesson:
+            if not x.number:
+                x.heard = Heard.NOT
+        if self._body and self._stopping is None and any(x.number for x in lesson):
+            self._body.say(Hush())
+            self._stopping = self._clock()
+        self._settle()
 
     def _spell(self, line: _Line) -> bool:
         """Its sounds. False: his voice is unwell. Unsayable, before it's a line."""
