@@ -1,6 +1,6 @@
 # 99 — Which voice is which, for today only
 
-Status: queued
+Status: in progress
 Component: Interface, with a part for Agent
 Grade: opus
 Size: M
@@ -38,6 +38,10 @@ Somebody tells him their name once, and he knows which lines are theirs for the 
 - A test that nothing of such a voice is in any file. `pixi run check` passes.
 
 ## Notes
+
+- **The interface's half is built, and off** (`NUMBERS` in `joined.py`, 1 Jan 2027): `todays_voices.py`, and `Said.voice` in `between.py`. The finished code's figures are in `interface/README.md`, "Which voice is which today", and replace those below. At worst, among five children, two were taken for one in 4.1% of talks.
+- **Somebody had two numbers in 8 to 15% of talks between adults,** and up to 27% with noise, so more than 1 in 20. The two chats agreed on that: two numbers for one person only have him ask again, and the mind is told that it happens.
+- **Open:** people who are related, somebody who comes back hours later, and his real microphones.
 
 - **Measured before it was begun,** by the interface's chat, 31 Dec 2026, on order 42's open recordings of strangers. In pretend talks, several of them took turns in random order.
 - **The first figures were wrong about children, and are corrected here.** Those talks had only adults in them, because no child in the recordings has more than three sentences. With up to three sentences each, a sentence joining the nearest voice from 0.5 up, this is how often two people were taken for one:

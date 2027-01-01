@@ -51,6 +51,7 @@ from robin.between import (
     Speaker,
     Step,
     Still,
+    TodaysVoice,
     Unwell,
     Went,
     Why,
@@ -71,6 +72,7 @@ from robin.interface.lines import Made
 from robin.interface.link import EVERY, Link
 from robin.interface.reins import Reins
 from robin.interface.say import AGAIN, Aloud, Apart, Speaks
+from robin.interface.todays_voices import Today
 from robin.interface.turns import Turns
 from robin.interface.whose_voice import NOBODY, Shelf
 
@@ -143,9 +145,10 @@ class HisSenses(Senses):
         legs: HisLegs | None = None,
         lessons: Lessons | None = None,  # for the adults' voices
         known: Shelf | None = None,  # None: the mind isn't told whose voice it was
+        today: Today | None = None,  # None: nor which of today's voices
     ) -> None:
         self._parts, self._folder = parts, folder
-        self._lessons, self._known = lessons, known
+        self._lessons, self._known, self._today = lessons, known, today
         self._names, self._looks, self._made = sorted(bodies), looks, made
         self._post = post
         self._files = open_kept(folder, parts.now)
@@ -420,6 +423,8 @@ class HisSenses(Senses):
                 self._stay()
             if clock - self._told_health >= HEALTHY:
                 self._tell_health()
+            if self._today:
+                self._today.tidy()
             if clock >= look and self._files.versions:
                 look = clock + LOOK
                 for words in self._files.versions.look():
@@ -661,7 +666,8 @@ class HisSenses(Senses):
         """No numbers are made of anybody's voice unless there's a use for them."""
         try:
             learns = self._lessons is not None and self._lessons.on
-            return learns or (self._known is not None and not self._known.empty)
+            knows = self._known is not None and not self._known.empty
+            return learns or knows or self._today is not None
         except Exception as e:
             self._parts.crashed(e)
             return False
@@ -676,6 +682,16 @@ class HisSenses(Senses):
         if whose.person is None or whose.sure < LIKELY:
             return Speaker(PERSON, 1.0)
         return Speaker(whose.person, whose.sure)
+
+    def _which(self, u: Utterance, who: Speaker) -> TodaysVoice | None:
+        """Only of somebody whom he can't name."""
+        try:
+            if self._today is None or who.label != PERSON:
+                return None
+            return self._today.which(u.voices)
+        except Exception as e:
+            self._parts.crashed(e)
+            return None
 
     def _learnt_from(self, u: Utterance) -> bool:
         if self._lessons is None:
@@ -712,13 +728,14 @@ class HisSenses(Senses):
         seen = self._eyes[body.name].seen(u.direction, u.began, u.ended)
         said = Said(
             u.words,
-            self._who(u),
+            who := self._who(u),
             body=body.name,
             number=self._number,
             again=u.again and not dropped,  # or the mind never had the first half
             named=bool(NAME.search(u.words)),
             cut_off=cut_off,
             clues=replace(clues, seen=seen),
+            voice=self._which(u, who),
         )
         last = self._later[-1] if self._later else None
         if said.again and isinstance(last, _Heard):  # the mind never had the first half

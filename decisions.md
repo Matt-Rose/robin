@@ -1038,6 +1038,15 @@ The interface's half of order 42, 31 Dec 2026.
 - **It's switched off,** and the switch is that his senses aren't given any voices to compare with. With names, his mind would also repeat what was told in confidence to somebody it's sure of, and a child who sounds like a parent could hear a secret. So the agent's side decides what a name from a voice alone may be used for, and then turns it on.
 - **Accepted: a short "Goodnight, Robin" is nobody's,** so in quiet hours an adult has to say something longer. Less than 1.5 s was never measured.
 
+## 74. Voices of today: rather no number than a wrong one
+
+31 Dec 2026, order 99. `interface/README.md`, "Which voice is which today", has the figures.
+
+- **A voice joins an earlier one only when they're very much alike (0.6).** At 0.5 fewer lines went without a number, and it was good enough for adults. Rejected, because among three children two were taken for one in 29% of talks. A wrong number puts one child's words in another's mouth, and none only makes them "a person", as everybody is now.
+- **Between "the same" and "another" there's a wide gap in which he says nothing.** Rejected: always choosing the nearer of the two. That gave one person many numbers. **Accepted:** somebody who sounds a little like an earlier voice may never get one.
+- **A field of its own, and not a label like "voice 1"** (the agent's chat). His mind takes a label that it doesn't know for a name, and names open confidences.
+- **Only the program counts, and only Claude names.** The interface never learns which name was put to a number.
+
 ## 75. Two ways of knowing somebody, for anything serious
 
 The owner, 1 Jan 2027, when asked what a voice alone may unlock: "Yes that makes sense. Two factors for anything serious."

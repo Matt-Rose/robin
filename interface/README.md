@@ -400,6 +400,34 @@ He can learn an adult's voice and say how likely it is that somebody who speaks 
 
 **For the bench:** an adult and their own children through his real microphones, near and across the room, and with a cold.
 
+### Which voice is which today
+
+Voices that he hasn't learnt get a number, in the order in which they come, with each line that they say (order 99, `todays_voices.py`). So a visitor says their name once, and his mind can put it to their later lines. **It's built and switched off:** `NUMBERS` in `joined.py`, until the agent's half is in.
+
+- **It's in memory only,** and gone when he's switched off or his day is over, whether or not anybody speaks. Then the numbers begin at 1 again.
+- **A number is in a field of its own, `Said.voice`, and never in the speaker's label,** because his mind takes any label that it doesn't know for somebody's name.
+- **Whoever he can name has no number.** It's a help for conversation, and proves nothing.
+- **A voice joins an earlier one if they're at least 0.6 alike,** and at least 0.1 more than with the next. It's a new one below 0.2. In between, or under 1.5 s, or over his own voice, it gets no number.
+- **He knows 20 at once,** because a television has many. The one that was silent for longest is forgotten, and its number isn't given again.
+
+**What it did, on the same recordings,** in 1,000 pretend talks of each kind, with everybody's sentences in any order. They have 2 to 6 sentences each, of 1.5 to 5 s:
+
+| Who talks | Two people under one number | Somebody with two numbers | Lines without a number |
+|---|---|---|---|
+| 2 adults | 0.0% of talks | 8% of talks | 31% |
+| 3 adults | 0.0% | 11% | 35% |
+| 5 adults | 0.0% | 15% | 40% |
+| 2 children | 1.2% | 0% | 49% |
+| 3 children | 2.5% | 0% | 58% |
+| 5 children | 4.1% | 0% | 67% |
+| 5 of both | 1.2% | 8% | 45% |
+
+- **With noise, 10 dB below the voice,** no kind had two people under one number in more than 2.0% of talks. Somebody had two numbers in up to 27%, and 52 to 71% of lines had none.
+- **He knows somebody better with every line.** After one line of theirs, 59% of what they say next gets no number, and after four or more 4%. So a name is often given on a line without one.
+- **Some never get one.** After three sentences each, that was 5% of people with two adults, and 34% with three children: a voice that's a little like an earlier one is neither that nor new.
+- **At 0.5 instead of 0.6 it failed for children:** in 29% of talks among three of them, two were taken for one. They sound more alike than adults do.
+- **It flatters him.** The limits were chosen on these recordings. Each person was recorded on one phone, mostly at one sitting, and nobody is related. **Nobody has tried sisters,** nor somebody who comes back in the afternoon.
+
 ## His voice
 
 `voice.py` takes a sentence and gives out sound for `Voice` in `src/robin/body/wire.py`, a piece at a time. It's built (order 39).

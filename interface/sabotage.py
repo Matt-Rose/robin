@@ -16,6 +16,7 @@ AROUND = "interface/around.py"
 EYES = "interface/eyes.py"
 GLANCE = "interface/glance.py"
 WHOSE = "interface/whose_voice.py"
+TODAYS = "interface/todays_voices.py"
 LESSONS = "interface/lessons.py"
 VOICE_PAGE = "interface/pages/voices.py"
 TERMINAL = "interface/terminal.py"
@@ -924,6 +925,78 @@ SABOTAGE: list[Rule] = [
         WHOSE,
         "if not ID.fullmatch(person):",
         "if False:",
+    ),
+    (
+        "today's voices: a little alike is the same person",
+        TODAYS,
+        "likes[0] < SAME or",
+        "likes[0] < NEW or",
+    ),
+    (
+        "today's voices: whoever isn't one of them is new",
+        TODAYS,
+        "likes[0] < NEW:",
+        "likes[0] < SAME:",
+    ),
+    (
+        "today's voices: as much like both, and he says one",
+        TODAYS,
+        "likes[0] - likes[1] < AHEAD",
+        "False",
+    ),
+    (
+        "today's voices: a word is enough",
+        TODAYS,
+        "x.seconds < ENOUGH or ",
+        "",
+    ),
+    (
+        "today's voices: two people said it, and it's one",
+        TODAYS,
+        ">= PARTS else",
+        ">= -1 else",
+    ),
+    (
+        "today's voices: they outlast the day",
+        TODAYS,
+        "(day := self._day()) != self._was",
+        "(day := self._was) != self._was",
+    ),
+    (
+        "today's voices: a number is given again",
+        TODAYS,
+        "        self._last += 1\n",
+        "        self._last = len(self._each) + 1\n",
+    ),
+    (
+        "today's voices: whoever came first is forgotten first",
+        TODAYS,
+        "        self._each.remove(one)\n        self._each.append(one)\n",
+        "",
+    ),
+    (
+        "today's voices: he learns only from the first line",
+        TODAYS,
+        "one.total = one.total + voice",
+        "one.total = one.total",
+    ),
+    (
+        "today's voices: he's as sure of a new one",
+        TODAYS,
+        "return TodaysVoice(self._last, FIRST)",
+        "return TodaysVoice(self._last, JOINED)",
+    ),
+    (
+        "senses: somebody whom he knows has a number too",
+        SENSES,
+        "if self._today is None or who.label != PERSON:",
+        "if self._today is None:",
+    ),
+    (
+        "senses: yesterday's voices stay until somebody speaks",
+        SENSES,
+        "                self._today.tidy()\n",
+        "                pass\n",
     ),
     (
         "lessons: whatever's said is learnt from",

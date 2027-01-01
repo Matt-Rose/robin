@@ -6,7 +6,7 @@ to between.py and thinks of nothing. Time costs nothing: test/interface_senses.p
 import asyncio
 import json
 import tempfile
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from datetime import timedelta
 from pathlib import Path
 
@@ -32,6 +32,7 @@ from robin.between import (
     Spoken,
     Step,
     Still,
+    TodaysVoice,
     Unwell,
     Went,
     Woken,
@@ -62,7 +63,8 @@ from robin.interface.lessons import LINES, Lessons
 from robin.interface.lines import Made
 from robin.interface.say import SLEEPY
 from robin.interface.senses import HisSenses
-from robin.interface.whose_voice import Shelf, file, learnt, likely, place
+from robin.interface.todays_voices import Today
+from robin.interface.whose_voice import Shelf, Voice, file, learnt, likely, place
 
 LONG = "This is a long sentence about snails and what they do all day."
 
@@ -1225,6 +1227,74 @@ def test_if_the_voices_cant_be_read_he_answers_all_the_same(tmp_path: Path) -> N
     known = knows(tmp_path)
     file(tmp_path, "marigold").write_bytes(b"junk")
     trial(tmp_path, f, known=known)
+
+
+async def numbered(t: Trial, *whose: int) -> list[Said]:
+    """What the mind gets when these say something, one after the other."""
+    for n in whose:
+        t.ears.voice = lambda _, n=n: voice_of(n)
+        had = len(t.talker.got(Said))
+        await ask(t, SENTENCE)
+        await t.until(lambda had=had: len(t.talker.got(Said)) > had)
+        await t.settle(8)
+    return t.talker.got(Said)
+
+
+def test_voices_that_he_hasnt_learnt_have_a_number_for_today(tmp_path: Path) -> None:
+    async def f(t: Trial) -> None:
+        said = await numbered(t, 2, 3, 2)
+        assert [x.voice and x.voice.number for x in said] == [1, 2, 1]
+        # The mind takes any other label for a name.
+        assert {x.who for x in said} == {Speaker(PERSON, 1.0)}
+
+    trial(tmp_path, f, today=Today(lambda: START.date()))
+    kept = [x.read_bytes() for x in tmp_path.rglob("*") if x.is_file()]
+    assert not any(voice_of(n).tobytes() in x for x in kept for n in (2, 3))
+
+
+def test_whoever_has_a_name_has_no_number(tmp_path: Path) -> None:
+    async def f(t: Trial) -> None:
+        said = await numbered(t, 1, 2)
+        assert [x.who.label for x in said] == ["Marigold", PERSON]
+        assert [x.voice and x.voice.number for x in said] == [None, 1]
+
+    today = Today(lambda: START.date())
+    trial(tmp_path, f, known=knows(tmp_path), today=today)
+
+
+def test_until_theyre_switched_on_nobody_has_a_number(tmp_path: Path) -> None:
+    async def f(t: Trial) -> None:
+        assert [x.voice for x in await numbered(t, 2)] == [None]
+        assert not t.ears.voices
+
+    trial(tmp_path, f)
+
+
+def test_when_the_day_is_over_their_voices_are_gone_though_nobody_speaks(
+    tmp_path: Path,
+) -> None:
+    days = [START.date()]
+    today = Today(lambda: days[-1])
+
+    async def f(t: Trial) -> None:
+        await numbered(t, 2)
+        days.append(START.date() + timedelta(days=1))
+        await t.settle(2)
+        assert not today._each  # pyright: ignore[reportPrivateUsage]
+
+    trial(tmp_path, f, today=today)
+
+
+def test_if_the_numbering_breaks_he_answers_all_the_same(tmp_path: Path) -> None:
+    class Broken(Today):
+        def which(self, voices: Sequence[Voice]) -> TodaysVoice | None:
+            raise ValueError("no")
+
+    async def f(t: Trial) -> None:
+        assert [x.voice for x in await numbered(t, 2)] == [None]
+        assert t.crashes
+
+    trial(tmp_path, f, today=Broken(lambda: START.date()))
 
 
 def test_he_learns_a_voice_and_the_mind_hears_only_the_rest(short: Path) -> None:

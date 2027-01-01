@@ -74,6 +74,7 @@ from robin.interface.pushover import Phones, Pushover, load_phones, sending
 from robin.interface.say import Say
 from robin.interface.senses import HisSenses, Parts
 from robin.interface.terminal import typed, typist
+from robin.interface.todays_voices import Today
 from robin.interface.whose_voice import Shelf
 from robin.shared import login as at_login
 from robin.shared.config import BadConfig, Copies, load_config, load_key
@@ -252,6 +253,9 @@ def _start(run: Callable[[], Coroutine[Any, Any, str]]) -> None:
 # May his mind be told whose voice it sounds like? Not before the agent's half of order
 # 42: a name would also open what was told in confidence, and not only quiet hours.
 NAMES = False
+# Which of today's voices it is, of those that he hasn't learnt? Not before the agent's
+# half of order 99.
+NUMBERS = False
 NIGHTLY = 600.0  # s between two looks at whether it's another night
 
 
@@ -304,6 +308,7 @@ async def run_him(
             *(parts, him.folder, him.bodies, looks, him.made, store, legs),
             lessons=Lessons(him.folder, adults, time.monotonic),
             known=Shelf(him.folder, adults) if NAMES else None,
+            today=Today(lambda: morning(him.now()).date()) if NUMBERS else None,
         )
         held.append((senses, legs))
         return Embodied(senses, senses.mouth, legs)

@@ -40,6 +40,16 @@ class Speaker:
     sure: float  # 0 to 1: how likely the label is to be right
 
 
+@dataclass(frozen=True)
+class TodaysVoice:
+    """One of the voices of today that he hasn't learnt. It isn't a name, and never
+    proof of who it is. One person may have two of them, and all are forgotten by the
+    next day."""
+
+    number: int  # from 1, in the order in which they came
+    sure: float  # 0 to 1: that it's whoever said the other lines with that number
+
+
 class Seen(StrEnum):
     """What his eyes find where a voice came from."""
 
@@ -90,6 +100,9 @@ class Said:
     # "Stop." silences him, and "Stop. I'm hurt." has this False all the same.
     cut_off: bool = False
     clues: Clues | None = None  # None: nothing is known. It was typed, say
+    # None: he can't say which. It was too short, or like two of them, say. Or `who` is
+    # somebody whom he has learnt.
+    voice: TodaysVoice | None = None
 
 
 class Step(StrEnum):
