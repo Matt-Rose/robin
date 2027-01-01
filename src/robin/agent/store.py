@@ -723,6 +723,8 @@ class Store:
         steps = [] if version else [tables.TABLES]
         steps += [sql for v, sql in tables.SINCE.items() if v > version]
         if steps:
+            if version:
+                self._keep_as_it_was(version)
             # A table can't be made again while what points at it is being watched.
             self._db.execute("PRAGMA foreign_keys = OFF")
             # All or nothing, so that nothing is lost if it stops half way.
@@ -731,6 +733,26 @@ class Store:
                 if self._db.execute("PRAGMA foreign_key_check").fetchone():
                     raise ValueError("something in the record points at nothing")
                 self._db.execute(f"PRAGMA user_version = {tables.VERSION}")
+
+    def _keep_as_it_was(self, version: int) -> None:
+        """A copy from before it's brought up to date, because there's no way back. It
+        lies with the backups and goes when they do: nightly.py. If there's no room for
+        it, nothing is changed. Page by page, so it does for a damaged one too, and then
+        he can still start and say so."""
+        backups = self._path.parent / BACKUPS
+        backups.mkdir(mode=0o700, exist_ok=True)
+        new = backups / f"new-{time.time_ns()}.db"  # half of one goes each night
+        new.touch(mode=0o600)
+        try:
+            with closing(sqlite3.connect(new)) as to:
+                self._db.backup(to)
+                [its] = to.execute("PRAGMA user_version").fetchone()
+            if its != version:
+                raise ValueError("another program is bringing the record up to date")
+            name = f"robin-{date.today().isoformat()}-version-{version}.db"
+            new.replace(backups / name)
+        finally:
+            new.unlink(missing_ok=True)
 
     def close(self) -> None:
         self._db.close()

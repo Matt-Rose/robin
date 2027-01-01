@@ -668,7 +668,10 @@ def test_an_older_record_gets_a_memory_but_no_notes_of_what_was_said_then(
     assert store.delete_conversation(LATER + OVER, new) and store.delete_conversation(
         LATER, 1
     )
-    assert store.list() == [] and not in_file(tmp_path, "rhubarb")
+    assert store.list() == []
+    for backup in (tmp_path / BACKUPS).iterdir():  # as it was. It goes with the others
+        backup.unlink()
+    assert not in_file(tmp_path, "rhubarb")
     store.close()
 
 

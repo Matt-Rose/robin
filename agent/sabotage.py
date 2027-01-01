@@ -1451,6 +1451,30 @@ SABOTAGE: list[Rule] = [
     ),
     ("claude is sent all of it", MIND, "heard[:HEARD]", "heard"),
     (
+        "nothing is kept of the record as it was before a new version",
+        STORE,
+        "                self._keep_as_it_was(version)\n",
+        "                pass\n",
+    ),
+    (
+        "others on this Mac can read what was kept",
+        STORE,
+        "        new.touch(mode=0o600)\n        try:\n            with closing",
+        "        try:\n            with closing",
+    ),
+    (
+        "what was kept passes for a good backup",
+        NIGHTLY,
+        'for d, f in made if f.stem == f"robin-{d}")',
+        "for d, f in made)",
+    ),
+    (
+        "what was kept stays for ever",
+        NIGHTLY,
+        'backup.stem.removeprefix("robin-")[:10])',
+        'backup.stem.removeprefix("robin-"))',
+    ),
+    (
         "a step that has been on GitHub is changed",
         TABLES,
         "ALTER TABLE parts ADD COLUMN doubted TEXT;",

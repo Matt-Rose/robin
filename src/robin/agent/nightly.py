@@ -62,17 +62,19 @@ def nightly(store: Store, folder: Path, now: datetime, months: int) -> Done:
     new = backups / _NEW
     with trying():
         backups.mkdir(mode=0o700, exist_ok=True)
-        new.unlink(missing_ok=True)  # from one that was stopped half way
+        for half in backups.glob("new*.db"):  # from one that was stopped half way
+            half.unlink()
         new.touch(mode=0o600)  # or SQLite would let others on this Mac read it
         try:
             store.copy(new)
             new.replace(backups / f"robin-{today.isoformat()}.db")
         finally:
             new.unlink(missing_ok=True)  # half of one
-    made = {d: f for f in backups.glob("robin-*.db") if (d := _date(f)) is not None}
+    made = sorted((d, f) for f in backups.glob("robin-*.db") if (d := _date(f)))
     damaged = any(isinstance(e, Damaged) for e in troubles)
-    newest = max(made, default=None)
-    for day, old in sorted(made.items()):
+    # Not one from before a new version: that's kept of a damaged record too.
+    newest = max((d for d, f in made if f.stem == f"robin-{d}"), default=None)
+    for day, old in made:
         if day <= today - timedelta(days=DAYS) and not (damaged and day == newest):
             with trying():
                 old.unlink()
@@ -107,7 +109,8 @@ def months_before(now: datetime, months: int) -> datetime:
 
 
 def _date(backup: Path) -> date | None:
+    """One from before the record was brought up to date has its version after that."""
     try:
-        return date.fromisoformat(backup.stem.removeprefix("robin-"))
+        return date.fromisoformat(backup.stem.removeprefix("robin-")[:10])
     except ValueError:
         return None

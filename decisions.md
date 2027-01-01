@@ -1166,3 +1166,13 @@ The owner, 31 Dec 2026: "Do those learnings go into the backup? (I think they sh
 - **Rejected: writing in a thread of its own.** An answer could then begin before what it answers is kept, and a look for trouble before the turn that it belongs to. Everything that reads the record would have to wait for that thread anyway.
 - **Rejected: SQLite's other way of writing (WAL).** It's quicker, but what somebody deletes stays readable in a second file until later.
 - **What would reopen it:** trips that are cut off at home while the Wi-Fi is well. 0.82 s isn't far from 1 s, so this is the first place to look.
+
+## 85. His record is kept as it was before a new version changes it
+
+1 Jan 2027, found by a reader of order 91. `agent/README.md`, "What's told in confidence", at "Making him forget".
+
+- **A new version of him brings the record up to date in place, and there's no way back.** Until now the newest copy was the last night's, so whatever was said since would have been lost with a bad step.
+- **The copy lies among the backups, and goes after 14 days like them.** Otherwise what an adult deletes would stay in it for ever, and nobody would look there.
+- **Without room for it nothing is changed, and he doesn't start.** Rejected: going on without one. An update can wait until there's room.
+- **It's made page by page, and nobody asks first if the record is whole.** A damaged one could otherwise not be brought up to date, and then he couldn't start and tell the adults that it's damaged. So this copy never counts as a good backup.
+- *Accepted:* `agent-restore --backup` finds it only once somebody has given it the name of a day's backup. That's for whoever mends the program.

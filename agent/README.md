@@ -1016,6 +1016,7 @@ pixi run agent-forget --nightly     # what's too old goes, and there's a backup
   - To mend it, stop him and run `pixi run agent-restore --backup` with the backup's date, and then again with `--yes`. *Not by hand:* he'd go on under his old name with old numbers, and a copy outside this Mac from before would pass for the newest. *Damage that only changes some letters inside a sentence can't be noticed.*
 
   **Putting one of these backups back brings back what was deleted since,** so delete it again then: the command says if there's anything. The copies outside this Mac only do if that folder couldn't be reached since: below.
+- **Before a new version of him brings the record up to date, it's kept as it was,** in `backups/` too, as `robin-DATE-version-N.db`, because there's no way back. It goes after 14 days like the others. Without room for it the record isn't touched, and he doesn't start. If a new version ever spoils the record: mend the program, give that file the name of a day's backup (`robin-DATE.db`), and put it back with `agent-restore --backup`.
 - **What can't be reached from here:** Anthropic may keep what it was sent for up to 30 days, and Time Machine keeps its own copies of this folder, if it's on.
 
 **How good it is,** with the stand-in and invented talks (orders 36 and 53, 27 and 28 Dec 2026). He has changed since, so it's run again at the next judging.
