@@ -77,7 +77,7 @@ His hearing, voice and sight on the Mac, the adults' phones, and their pages.
 
 ## For hardware
 
-- 1 Jan 2027, agent: **about the lights on his back in your note to order 68:** tried with all of him running, and each cut changes the light of its own part, but for one. If the Wi-Fi is gone it's the Mac's light that changes, and not the Wi-Fi's. That one goes by the Pi's own radio, which is well when the network behind it isn't. After a quiet hour none of them is red.
+- 1 Jan 2027, agent: **about the lights on his back in your note to order 68:** tried with all of him running, for three of the four. If Claude can't be reached, Claude's light changes, and if the Mac stops, the Mac's. If the Wi-Fi is gone it's also the Mac's light that changes, and not the Wi-Fi's: that one goes by the Pi's own radio, which is well when the network behind it isn't. The Pi's own light isn't judged when the Pi restarts, nor is any light when a part of his body is cut. After a quiet hour none of them is red.
 - 1 Jan 2027, controllers: **if a motor's data lead comes off just before an edge, he can go over it. The owner accepts that, so no part has to change** (`decisions.md` 82). It's only
   worth knowing when you route that lead: its plug is apart from the power's, and a tie that keeps it from being pulled would cost nothing.
 - 24 Dec 2026, coding: from the neck test, please pass on the current in ordinary turning and the pull that
