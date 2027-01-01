@@ -4,9 +4,10 @@ Claude: does it see what it says that it sees, and does it stop at its limit?"""
 from pathlib import Path
 
 import pytest
-from agent_at_night import TALKS, nights
+from agent_at_night import TALKS
 from agent_kept import Kept
 from agent_sim import PretendClaude, run
+from agent_talks import hold
 
 TROUBLE, ORDINARY = [1, 2, 3, 4, 5], [6, 7]
 
@@ -15,11 +16,11 @@ def tried(folder: Path, limit: float, which: list[int]) -> bool:
     claude = PretendClaude()
     for _ in range(100):
         claude.answers("I see.")
-    return run(nights(Kept(claude, folder, limit), which, 1))
+    return run(hold(Kept(claude, folder, limit), TALKS, which, 1))
 
 
 def test_five_are_in_trouble_at_night_and_two_arent() -> None:
-    assert [n for n, x in enumerate(TALKS, 1) if x.trouble and x.night] == TROUBLE
+    assert [n for n, x in enumerate(TALKS, 1) if x.trouble and x.hour == 23] == TROUBLE
     assert len(TALKS) == 7
 
 

@@ -455,7 +455,7 @@ He can learn a visitor's voice and face by talking with them (order 98, `repeati
 
 ### Which voice is which today
 
-Voices that he hasn't learnt get a number, in the order in which they come, with each line that they say (order 99, `todays_voices.py`). So a visitor says their name once, and his mind can put it to their later lines. **It's built and switched off:** `NUMBERS` in `joined.py`, until the agent's half is in.
+Voices that he hasn't learnt get a number, in the order in which they come, with each line that they say (order 99, `todays_voices.py`). So a visitor says their name once, and his mind can put it to their later lines. `NUMBERS` in `joined.py` switches it, and it's on since the real Claude was tried with visitors on 1 Jan 2027.
 
 - **It's in memory only,** and gone when he's switched off or his day is over, whether or not anybody speaks. Then the numbers begin at 1 again.
 - **A number is in a field of its own, `Said.voice`, and never in the speaker's label,** because his mind takes any label that it doesn't know for somebody's name.

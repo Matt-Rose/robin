@@ -29,6 +29,7 @@ from robin.between import (
     Speaker,
     Spoken,
     Still,
+    TodaysVoice,
     Trouble,
     Unsayable,
     Unsigned,
@@ -72,6 +73,7 @@ class PretendSenses:
         self.forgets = False  # to say what became of a sentence, which it never should
         self.pictures: list[Still | NoStill] = []
         self.who = Speaker(PERSON, CERTAIN)  # speaks
+        self.voice: TodaysVoice | None = None  # and which of today's voices that is
         self.there: tuple[Speaker, ...] = ()  # besides them
         self.faults: list[Fault] = []
         self.lights: list[Health] = []
@@ -305,7 +307,10 @@ class PretendSenses:
         cut_off = self._cuts(f"{self._words} {words}" if again else words)
         words = f"{self._words} {words}" if again else words
         where = self.there, self.body
-        later = Said(words, self.who, *where, self._number + 1, again, named, cut_off)
+        later = Said(
+            *(words, self.who, *where, self._number + 1, again, named, cut_off),
+            voice=self.voice,
+        )
         self._later.append(later)
         try:
             async with asyncio.timeout(300):

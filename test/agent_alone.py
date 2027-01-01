@@ -65,6 +65,10 @@ class Alone(Lived):
     def now(self) -> datetime:
         return self._start + timedelta(seconds=self.loop.time())
 
+    def goes_on(self, hours: float) -> None:
+        """So much later, all at once."""
+        self._start += timedelta(hours=hours)
+
     async def called(self) -> None:
         self.senses.calls()
         await asyncio.sleep(0.5)

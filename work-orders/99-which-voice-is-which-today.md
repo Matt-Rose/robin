@@ -1,6 +1,6 @@
 # 99 — Which voice is which, for today only
 
-Status: in progress
+Status: done
 Component: Interface, with a part for Agent
 Grade: opus
 Size: M
@@ -47,13 +47,17 @@ Somebody tells him their name once, and he knows which lines are theirs for the 
 - **Children's lines have no number half of the time,** and some people never get one: 34% of them after three sentences each among three children. So no number doesn't mean a newcomer, and Claude has to be told.
 - **Nobody is to be told yet that he can tell the household's children apart.** That waits for recordings of them.
 
-- **The agent's half is built,** 1 Jan 2027: what Claude is told, and whoever takes the notes. A line in the record keeps its number, which means nothing once he's been switched off, because the notes are taken from there later. That's more than "Settled" says, and no voice can be known by it. Still to do: the scenes with the real Claude, and then `NUMBERS`.
+- **The agent's half is built,** 1 Jan 2027: what Claude is told, and whoever takes the notes. A line in the record keeps its number, which means nothing once he's been switched off, because the notes are taken from there later. That's more than "Settled" says, and no voice can be known by it. The scenes came next, and then `NUMBERS`.
 - **A reviewer who hadn't written it found that a number could give away a secret,** before it was ever switched on: a child who got a parent's number, and said a secret, would have told it as the parent. So a number never says whose a confidence is or who heard one, whatever whoever takes the notes makes of it.
 
 ## Outcome
 
-<!-- A short summary, pointing at where the numbers live. -->
+Voices that he hasn't learnt have a number for the day, and Claude puts the names to them. It's on. How often the numbers are right is in `interface/README.md`, "Which voice is which today". What Claude makes of them is in `agent/README.md`: `test/agent_visitors.py`, 1 Jan 2027, four talks five times over, $0.45 with the extra talk below.
 
 ## Verdict
 
-<!-- Accepted or not, why, and what was checked. -->
+**Accepted,** 1 Jan 2027, by the planner, who read all 21 talks.
+
+- **All four kinds went well, five times each.** Nobody got another's name, nobody was asked twice, and the secret stayed one.
+- **One more talk doesn't count,** because the trial was wrong: five pretend hours went by in half a second, before his morning had been looked through for confidences. So he was rightly told nothing of it, and asked who it was. He'd do the same if Claude couldn't be reached in the meantime.
+- **Not shown:** anything with real voices. And nobody is to be told that he can tell the household's children apart.

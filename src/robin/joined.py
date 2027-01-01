@@ -256,9 +256,9 @@ def _start(run: Callable[[], Coroutine[Any, Any, str]]) -> None:
 # May his mind be told whose voice it sounds like? It opens bedtime by itself, and never
 # what was told in confidence: that takes his face as well (order 100).
 NAMES = True
-# Which of today's voices it is, of those that he hasn't learnt? Not before the agent's
-# half of order 99.
-NUMBERS = False
+# Which of today's voices it is, of those that he hasn't learnt? It's for conversation,
+# and nothing that was told in confidence goes by it (order 99).
+NUMBERS = True
 # Whose face he sees, by itself and with the voice? Both together open what was told in
 # confidence, and who was there only lately never does.
 FACES = True
