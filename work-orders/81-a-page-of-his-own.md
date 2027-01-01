@@ -107,4 +107,4 @@ Two things in "Done when" are left to the final judging: whether order 55's page
 
 ## Verdict
 
-<!-- The planner: accepted or not, why, and what was checked. -->
+**Accepted,** 1 Jan 2027. A reviewer who hadn't written it looked three times, and everything found is mended or listed as accepted. At 55037e2 the whole check, the random runs and every breakage of his mind, 1,640 of them, came out right. Left for the final judging, as the Outcome says: order 55's page with this in place, and 9 times in 10.

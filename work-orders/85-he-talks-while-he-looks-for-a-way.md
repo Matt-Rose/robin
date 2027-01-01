@@ -94,4 +94,4 @@ With the real Claude he looked for a way ten times, in three whole runs and part
 
 ## Verdict
 
-<!-- The planner: accepted or not, why, and what was checked. -->
+**Accepted,** 1 Jan 2027. Two reviews, and a third of what was lost when he's stopped. I read what he said in every search with the real Claude. At 55037e2 the whole check, the random runs and every breakage of his mind, 1,640 of them, came out right. Left for the final judging: ten searches with the last wording. With this the agent's part is at tier 1 (`decisions.md` 68).
