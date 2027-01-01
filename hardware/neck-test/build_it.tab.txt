@@ -49,8 +49,14 @@
    "count": 1
   },
   {
-   "name": "M3 x 8 grub screws, cup point",
-   "count": 2
+   "name": "M3 x 8 grub screw, cup point",
+   "note": "For the neck",
+   "count": 1
+  },
+  {
+   "name": "M3 x 5 grub screw, cup point",
+   "note": "For the head. A longer one stands out, and the nod rod hits it",
+   "count": 1
   },
   {
    "name": "Wood screws, 4 x 16 mm",
@@ -409,7 +415,7 @@
   },
   {
    "title": "Join the head to the neck",
-   "note": "Screw a ball stud into each arm of the neck first, square and not too hard: they cut their own thread.\nPins into both bores, then the two grub screws onto the flats. The head's goes in from behind, with the nod rod swung aside.\nTug and twist it: nothing should move but the joint, and the servo turning stiffly.",
+   "note": "Screw a ball stud into each arm of the neck first, square and not too hard: they cut their own thread.\nPins into both bores, then the two grub screws onto the flats: the 8 mm one in the neck and the 5 mm one in the head. The head's goes in from behind, with the nod rod swung aside. Its end must sit below the surface.\nTug and twist it: nothing should move but the joint, and the servo turning stiffly.",
    "moves": [
     {
      "add": [

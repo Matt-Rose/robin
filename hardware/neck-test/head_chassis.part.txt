@@ -88,7 +88,8 @@ part "Head chassis" {
   chin_inserts = hole(floor_under, at: [[-27.2 mm, 31 mm], [27.2 mm, 31 mm]], d: 4.2 mm, depth: 6 mm)
   pin_bore = hole(floor_under, at: [0, 0], d: 6.1 mm, depth: 12.4 mm)
   // An M3 grub screw in a heat-set insert holds the steel pin by a flat filed on it. It goes in from behind, before the nod rod
-  // why: the insert is 4 mm long and pressed right in, so its end is 0.6 mm below the surface and the nod rod's foot can't touch it
+  // why: the insert is 4 mm long and pressed right in, so its end is 0.6 mm below the surface.
+  // The screw is M3 x 5: an 8 mm one stands out, and the nod rod's foot hits it from about 30 degrees of nod down
   frame grub = place(origin: [0, 8 mm, 29.5 mm], z: [0, 1, 0], x: [1, 0, 0])
   grub_way = hole(grub, at: [0, 0], d: 3.2 mm, depth: 6 mm)
   grub_insert = hole(grub, at: [0, 0], d: 4.2 mm, depth: 4.6 mm)
