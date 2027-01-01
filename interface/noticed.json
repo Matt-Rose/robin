@@ -323,6 +323,7 @@
  "lessons: his own voice is learnt with it": "test_interface_lessons.py::test_what_he_hears_badly_has_to_be_read_again",
  "lessons: it goes on for ever": "test_interface_lessons.py::test_nothing_is_kept_of_a_lesson_that_isnt_finished",
  "lessons: one takes over another's": "test_interface_lessons.py::test_one_adult_at_a_time_and_nobody_else",
+ "lessons: two who take turns are one": "test_interface_lessons.py::test_two_people_who_take_turns_arent_one",
  "lessons: whatever's said is learnt from": "test_interface_lessons.py::test_what_a_child_says_in_between_isnt_learnt_from",
  "lessons: whoever read it is taken for them": "test_interface_lessons.py::test_if_a_child_reads_one_that_one_has_to_be_read_again",
  "long ones are joined up": "test_interface_hearing.py::test_nor_after_somebody_who_went_on_and_on",

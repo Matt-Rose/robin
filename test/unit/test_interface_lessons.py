@@ -100,6 +100,16 @@ def test_what_a_child_says_in_between_isnt_learnt_from(a: Class) -> None:
     assert a.lessons.now() == before
 
 
+@pytest.mark.parametrize("theirs", [{1, 3, 5, 7}, {0, 1, 2, 3}, {0, 4, 6}])
+def test_two_people_who_take_turns_arent_one(a: Class, theirs: set[int]) -> None:
+    """Each of them is a part of the average, so nothing may be compared with that."""
+    a.lessons.begin("marigold")
+    for i in range(len(LINES)):
+        a.read(A_CHILDS if i in theirs else MINE)
+    assert a.lessons.on and learnt(a.record, "marigold") is None
+    assert a.lessons.now().done <= len(LINES) - len(theirs)
+
+
 def test_if_a_child_reads_one_that_one_has_to_be_read_again(a: Class) -> None:
     a.lessons.begin("marigold")
     for i in range(len(LINES)):

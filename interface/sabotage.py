@@ -1190,8 +1190,14 @@ SABOTAGE: list[Rule] = [
     (
         "lessons: whoever read it is taken for them",
         LESSONS,
-        ">= SAME:",
-        ">= -1:",
+        ">= SAME]",
+        ">= -1]",
+    ),
+    (
+        "lessons: two who take turns are one",
+        LESSONS,
+        "half = [np.median(np.delete(x, i)) for i, x in enumerate(alike)]",
+        "half = [np.delete(each, i, 0).mean(0) @ x for i, x in enumerate(each)]",
     ),
     (
         "lessons: anybody may be learnt",

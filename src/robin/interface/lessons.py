@@ -45,9 +45,10 @@ LASTS = 600.0  # s that it may take. After that it's over, and nothing is kept
 ALIKE = 0.8  # of the letters, or it wasn't that sentence
 SOME = 3  # words, or it isn't the first part of anything
 ENOUGH = 2.0  # s of voice in a sentence
-# At least this much like the rest, or somebody else read that one. In recordings, an
-# adult's own sentence passed 96 times in 100, and a child's not once in 100.
-SAME = 0.4
+# Each has to be at least this much like half of the others, or it's somebody else's.
+# Likeness to the average of the others wasn't enough: if two people took turns, each
+# of them was a part of that average.
+SAME = 0.35
 NAME = "voices"
 MOST = 1000  # bytes in a line
 WAITS = 1.0  # s that the page waits for him
@@ -99,6 +100,13 @@ def begins(words: str, line: str) -> bool:
     that more will come."""
     said, whole = _letters(words), _letters(line)
     return len(said.split()) >= SOME and reads(said, whole[: len(said)])
+
+
+def odd_ones(each: Numbers) -> list[int]:
+    """Which of these sentences don't sound like one person with the rest."""
+    alike = each @ each.T
+    half = [np.median(np.delete(x, i)) for i, x in enumerate(alike)]
+    return [i for i, x in enumerate(half) if not x >= SAME]
 
 
 class Lessons:
@@ -179,9 +187,8 @@ class Lessons:
     def _all(self) -> None:
         """Kept, if they all sound like one person."""
         got = np.stack([self._got[i] for i in range(len(self._lines))])
-        for i in range(len(got)):
-            if not float(got[i] @ average(np.delete(got, i, axis=0))) >= SAME:
-                del self._got[i]
+        for i in odd_ones(got):
+            del self._got[i]
         if len(self._got) < len(self._lines):
             self._why = "some of it didn't sound like the rest. Read this one again"
             return
