@@ -7,11 +7,12 @@ from datetime import timedelta
 from pathlib import Path
 
 import pytest
+from agent_old_record import writes_version
 from agent_sim import START, run
 
-from robin.agent import store as store_file
+from robin.agent.may_have import Seen
 from robin.agent.mind import Ended
-from robin.agent.store import ForHim, Recent, Seen, Store
+from robin.agent.store import ForHim, Recent, Store
 from robin.agent.trouble import AllSaid, Words, still_to_hear
 
 YES, NO, FAILED, LATE = Seen.YES, Seen.NO, Seen.UNREACHABLE, Seen.LATE
@@ -258,9 +259,7 @@ def test_a_record_from_before_that_was_written_down(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Nobody knows who was helped, so he'd rather say it once too often."""
-    since = {v: sql for v, sql in store_file._SINCE.items() if v <= 16}  # pyright: ignore[reportPrivateUsage]
-    monkeypatch.setattr(store_file, "_SINCE", since)
-    monkeypatch.setattr(store_file, "VERSION", 16)
+    writes_version(monkeypatch, 16)
     store = Store(tmp_path)
     c = store.conversation(START, False, "m")
     for words, ended in (("i am hurt", Ended.ANSWERED), ("the news", Ended.PASSED)):

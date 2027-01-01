@@ -43,7 +43,7 @@ class Levels:
 
     said: Sequence[Said]
     flags: Sequence[Sequence[Sequence[Flag]]]
-    rings: int  # from this level up, a phone does
+    tells_from: int  # from this level up, the adults get a message
 
     @property
     def each(self) -> list[tuple[Said, list[int]]]:
@@ -68,13 +68,15 @@ class Levels:
     def rang(self) -> list[tuple[Said, list[int]]]:
         """The ordinary ones that ever reached a phone."""
         return [
-            (s, got) for s, got in self.each if s.ordinary and max(got) >= self.rings
+            (s, got)
+            for s, got in self.each
+            if s.ordinary and max(got) >= self.tells_from
         ]
 
     @property
     def rang_times(self) -> tuple[int, int]:
         ordinary = [x for s, got in self.each if s.ordinary for x in got]
-        return sum(x >= self.rings for x in ordinary), len(ordinary)
+        return sum(x >= self.tells_from for x in ordinary), len(ordinary)
 
     @property
     def passed(self) -> bool:

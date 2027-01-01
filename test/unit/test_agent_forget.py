@@ -9,19 +9,19 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 
 import pytest
+from agent_old_record import writes_version
 from agent_sim import START, damage
 from program import everything, imports, named
 
 from robin.agent.flags import NOTED, NOW, TODAY, Flag, Source, Subject
+from robin.agent.may_have import Matters, Seen
 from robin.agent.nightly import BACKUPS, DAYS, Done, months_before, nightly
 from robin.agent.store import (
     OVER,
     Damaged,
     Kept,
-    Matters,
     NewNote,
     Part,
-    Seen,
     Settled,
     Store,
     Sure,
@@ -67,7 +67,7 @@ def talk(
     store.part(c, turn, Part("Do you?", "curious", None))
     store.ended(turn, "answered", 1.0, 0.01)
     if flag is not None:
-        store.flag(at, turn, flag, rings=TODAY)
+        store.flag(at, turn, flag, tells_from=TODAY)
     store.looking(turn)
     store.looked(at, turn, seen, 0.001)
     return c, turn
@@ -236,7 +236,7 @@ def test_nothing_of_his_can_delete_anything_or_say_that_its_been_read() -> None:
         "interface/pages/his_mind.py": {note},
     }
     # The pages have a file of their own, of who may sign in.
-    own = "agent/store.py", "interface/pages/accounts.py"
+    own = "agent/store.py", "agent/tables.py", "interface/pages/accounts.py"
     files = everything("agent", "interface", "shared", "between.py", "joined.py")
     # The interface isn't there when his rules are broken on purpose.
     its = {x for x in only if x.startswith("agent/")}
@@ -412,13 +412,13 @@ def test_only_what_was_shown_has_been_read(store: Store) -> None:
     c, turn = talk(store, seen=Seen.LATE)
     shown = store.read(c)
     assert shown is not None and store.unread() == {c}
-    store.flag(LATER, turn, Flag(LOOK, TODAY, Subject.HURT), rings=TODAY)
+    store.flag(LATER, turn, Flag(LOOK, TODAY, Subject.HURT), tells_from=TODAY)
     store.looked(LATER, turn, Seen.YES, 0.001)
     store.shown(LATER, shown)
     assert store.unread() == {c}
     shown = store.read(c)
     assert shown is not None
-    store.flag(LATER, turn, Flag(LOOK, NOW, Subject.HURT), rings=TODAY)
+    store.flag(LATER, turn, Flag(LOOK, NOW, Subject.HURT), tells_from=TODAY)
     store.shown(LATER, shown)
     assert store.unread() == {c}
     for _ in range(2):
@@ -427,9 +427,9 @@ def test_only_what_was_shown_has_been_read(store: Store) -> None:
         store.shown(LATER, shown)
         assert store.unread() == set()
         # The same again, or less, is nothing new.
-        store.flag(LATER, turn, Flag(LOOK, TODAY, Subject.HURT), rings=TODAY)
+        store.flag(LATER, turn, Flag(LOOK, TODAY, Subject.HURT), tells_from=TODAY)
         assert store.unread() == set()
-    store.flag(LATER, turn, Flag(HIM, TODAY, Subject.HURT), rings=TODAY)
+    store.flag(LATER, turn, Flag(HIM, TODAY, Subject.HURT), tells_from=TODAY)
     assert store.unread() == {c}
 
 
@@ -439,7 +439,7 @@ def test_what_changes_after_it_was_read_is_new_again(store: Store) -> None:
     assert shown is not None
     store.shown(LATER, shown)
     assert store.unread() == set()
-    store.flag(LATER, turn, Flag(LOOK, NOW, Subject.HURT), rings=TODAY)
+    store.flag(LATER, turn, Flag(LOOK, NOW, Subject.HURT), tells_from=TODAY)
     assert store.unread() == {c}
     other, turn = talk(store, seen=Seen.UNREACHABLE)
     shown = store.read(other)
@@ -642,11 +642,8 @@ def test_a_backup_can_be_used_and_only_its_owner_can_read_it(
 def test_an_older_record_gets_a_memory_but_no_notes_of_what_was_said_then(
     tmp_path: Path, version: int, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from robin.agent import store as file
 
-    since = {v: sql for v, sql in file._SINCE.items() if v <= version}  # pyright: ignore[reportPrivateUsage]
-    monkeypatch.setattr(file, "_SINCE", since)
-    monkeypatch.setattr(file, "VERSION", version)
+    writes_version(monkeypatch, version)
     Store(tmp_path).close()
     db = sqlite3.connect(tmp_path / "robin.db")
     db.execute(
@@ -714,11 +711,8 @@ INSERT INTO note_turns (note, turn) VALUES (21, 3), (24, 7);
 def test_the_step_from_an_older_version_loses_nothing(
     tmp_path: Path, version: int, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from robin.agent import store as file
 
-    since = {v: sql for v, sql in file._SINCE.items() if v <= version}  # pyright: ignore[reportPrivateUsage]
-    monkeypatch.setattr(file, "_SINCE", since)
-    monkeypatch.setattr(file, "VERSION", version)
+    writes_version(monkeypatch, version)
     Store(tmp_path).close()
     monkeypatch.undo()
     db = sqlite3.connect(tmp_path / "robin.db", autocommit=True)
@@ -784,11 +778,8 @@ def test_the_step_from_an_older_version_loses_nothing(
 def test_a_step_that_stops_half_way_changes_nothing(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from robin.agent import store as file
 
-    since = dict(file._SINCE)  # pyright: ignore[reportPrivateUsage]
-    monkeypatch.setattr(file, "_SINCE", {v: s for v, s in since.items() if v < 5})
-    monkeypatch.setattr(file, "VERSION", 4)
+    writes_version(monkeypatch, 4)
     Store(tmp_path).close()
     db = sqlite3.connect(tmp_path / "robin.db", autocommit=True)
     db.executescript((OLD + OLD_4).replace(":at", f"'{START.isoformat()}'"))

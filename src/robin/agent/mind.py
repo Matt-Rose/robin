@@ -27,9 +27,8 @@ from enum import StrEnum
 from functools import partial
 from typing import Any
 
-from robin.agent import aside, other_words
+from robin.agent import noting
 from robin.agent.ailments import NOTHING, HisFaults
-from robin.agent.aside import Taken
 from robin.agent.battery import Aside, HisBattery
 from robin.agent.check import (
     FAILED,
@@ -49,21 +48,12 @@ from robin.agent.clues import meant
 from robin.agent.flags import NOTED, Flag, Source, Subject
 from robin.agent.guests import Asked, HisVisitors, NotTold
 from robin.agent.hush import HisSilence, Order, is_goodbye
+from robin.agent.may_have import Seen
 from robin.agent.meaning import Meaning
-from robin.agent.memory import (
-    LIMITS,
-    TOOLS,
-    WRITING,
-    Looked,
-    Memory,
-    answered,
-    asked,
-    is_nobodys,
-    morning,
-    parts,
-)
+from robin.agent.memory import LIMITS, TOOLS, Looked, Memory, morning
 from robin.agent.models import DREAM, MIND, Model, Usage, cost, worst
 from robin.agent.night import Dream, Prompts as Dreams
+from robin.agent.noting import Noting
 from robin.agent.pages import Met, Pages
 from robin.agent.private import Home
 from robin.agent.prompts import HUM as HUM_NAME, LOOK
@@ -71,7 +61,7 @@ from robin.agent.purse import Bill, Cap, NoRoom, Purse
 from robin.agent.remark import Remarks
 from robin.agent.second_look import Look, PaidLooks, SecondLook
 from robin.agent.sight import ENOUGH, Sight
-from robin.agent.store import NOT_HIS, Note, Part, Seen, Store
+from robin.agent.store import NOT_HIS, Part, Store
 from robin.agent.tools import LIMITS as BODY_LIMITS, go_to
 from robin.agent.trouble import Ending, HisWorry
 from robin.agent.twice import Spare
@@ -123,8 +113,6 @@ HEARD = 2000  # letters that Claude is sent. He's told if there were more. All a
 MOST = 20  # sentences in one answer
 REST = 60.0  # s between times that he goes back to what no look has judged
 ROUNDS = 4  # times that Claude is asked in one turn. Each but the last is to use a tool
-NOTE_TRIES = 3  # at that, each time that it's paid for
-WAY_TRIES = 3  # at other words for one of them
 WAIT = 0.05  # s between two looks at whether they may still go on
 WISHES = 1.0  # s between two looks at whether an adult has sent him somewhere
 WHOM = 30.0  # s between two looks at whom he may go on knowing
@@ -342,20 +330,22 @@ class Mind:
         self._twice = twice
         self._unused: set[asyncio.Task[None]] = set()  # answers that came second
         self._new, self._model = new, model
-        self._notes, self._memory = notes, Memory(store, now, meaning, log.crash)
-        self._ways = ways
+        self._memory = Memory(store, now, meaning, log.crash)
+        self._noting = Noting(
+            *(store, self._memory, claude, purse, log, now, notes, ways, self._free)
+        )
         self._pages = Pages(store, now)
         self._dream = Dream(
             *(store, claude, purse, log, now, home.about, dreams),
             near=self._memory.near,
             free=self._free,
-            note_tries=NOTE_TRIES,
+            note_tries=noting.NOTE_TRIES,
             model=dreamer,
         )
         # What he had in mind when Claude was last warmed. It's in _base by then.
         self._warmed: Mapping[str, Any] | None = None
         self._over: list[int] = []  # conversations that he knows have ended
-        self._rings = home.settings.level  # from here up, their phones do
+        self._tells_from = home.settings.level  # from here up, they get a message
         self._senses, self._his_tools, self._tools = senses, tools, tools
         self._wheels = HisWheels(legs, store, now)
         self._remarks = Remarks(claude, check, purse, log)
@@ -1171,80 +1161,22 @@ class Mind:
         self._end()
         await self._write_notes()
 
+    def _free(self) -> bool:
+        """Is nobody talking to him, and is nobody likely to go on?"""
+        return not (self._turn or self._talking or self._goes_on(self._now()))
+
     async def _write_notes(self) -> None:
-        """Of each conversation that's over, his own or one that an earlier run left.
-        The store gives none that could still be carried on."""
-        due = [*self._over, *self._store.to_note(self._now(), NOTE_TRIES)]
-        self._over = []
-        sorted_one = False
-        for conversation in dict.fromkeys(due):
-            try:
-                how, notes, dollars = await self._notes_of(conversation)
-            except Exception as e:
-                self._log.crash(e)
-                continue
-            self._log.note(
-                Event.NOTES, number=conversation, how=how, notes=notes, cost=dollars
-            )
-            if how in (Taken.NO_ROOM, Taken.UNREACHABLE):
-                break  # so would the others be
-            sorted_one = sorted_one or how is Taken.DONE
-        if sorted_one and self._warming is not None and not self._heard:
+        """Of each conversation that's over, his own or one that an earlier run left."""
+        over, self._over = self._over, []
+        some = await self._noting.writes(over)
+        if some and self._warming is not None and not self._heard:
             # What was left from before is in the day now, and nobody has spoken yet.
             await asyncio.wait({self._warming})
             self._warming = asyncio.create_task(self._warm())
 
-    async def _notes_of(self, conversation: int) -> tuple[Taken, int, float]:
-        """A part at a time, and each is kept as soon as it has come. So whatever stops
-        this, the next one goes on from there, and nothing is paid for twice."""
-        store, dollars = self._store, 0.0
-        while True:
-            # A try, whatever comes of it, or it might be paid for again and again.
-            store.noting(self._now(), conversation)
-            # Read again each time: an adult may have deleted it by now.
-            c = None if store.is_noted(conversation) else store.read(conversation)
-            if c is None:
-                return Taken.LATE, 0, dollars
-            done = store.kept_parts(conversation)
-            found = answered(done, c, store.private_until(conversation))
-            assert found is not None  # each was a real answer, or it wouldn't be kept
-            notes, turns = found
-            left = parts(c, {i for part, _ in done for i in part})
-            if not left:
-                break
-            # One that's kept from him, maybe only because of what else was said there,
-            # is left out, so that it's written again from its own turns, if they're
-            # harmless. So is one that's nobody's: those may say whose it is.
-            already = [
-                n.words
-                for n in store.notes(conversation)
-                if not (n.held or is_nobodys(n))
-            ]
-            already += [n.words for n in notes]
-            how, text, cost_it = await self._sorted(
-                asked(c, left[0], self._notes, already)
-            )
-            dollars += cost_it
-            if how is Taken.DONE and answered([(left[0], text)], c) is None:
-                how = Taken.USELESS
-            if how is not Taken.DONE:
-                if how is not Taken.USELESS and not cost_it:
-                    store.not_tried(conversation)
-                return how, 0, dollars
-            if not store.keep_part(conversation, left[0], text):
-                return Taken.LATE, 0, dollars
-        if not store.noted(self._now(), conversation, notes, turns):
-            return Taken.LATE, 0, dollars
-        return (Taken.DONE if done else Taken.NOTHING), len(notes), dollars
-
-    async def _sorted(self, request: Request) -> tuple[Taken, str, float]:
-        """One part of a conversation, or other words for some notes, and what that
-        cost."""
-        return await aside.ask(self._claude, self._purse, request, WRITING)
-
-    def _free(self) -> bool:
-        """Is nobody talking to him, and is nobody likely to go on?"""
-        return not (self._turn or self._talking or self._goes_on(self._now()))
+    async def learn(self) -> None:
+        """What he finds his notes by."""
+        await self._noting.learns()
 
     # ---- dreaming ----
 
@@ -1252,45 +1184,13 @@ class Mind:
         """As much of the night's as can be done now: night.py."""
         await self._dream.goes_on()
 
-    # ---- what he finds them by ----
-
-    async def learn(self) -> None:
-        """Has other words written for the notes that have none yet, and then what they
-        mean. Until then he finds them by what they say. Nothing is asked of Claude
-        while somebody is talking to him: they come first, and so does their money."""
-        while True:
-            while self._memory.learn():
-                await asyncio.sleep(0)  # somebody may be talking to him
-            if not self._free():
-                break
-            some = self._store.without_ways(other_words.AT_ONCE, WAY_TRIES)
-            if not some or not await self._write_ways(some):
-                break
-
-    async def _write_ways(self, some: Sequence[Note]) -> bool:
-        """Can there be more?"""
-        numbers = [n.number for n in some]
-        self._store.trying_ways(numbers)
-        request = other_words.asked(some, self._ways)
-        how, text, dollars = await self._sorted(request)
-        nothing: Mapping[int, Sequence[str]] = {}
-        found = other_words.answered(some, text) if how is Taken.DONE else nothing
-        if found is None:
-            how, found = Taken.USELESS, nothing
-        if how is Taken.DONE and not self._store.give_ways(numbers, found):
-            how, found = Taken.LATE, nothing
-        if how in (Taken.NO_ROOM, Taken.UNREACHABLE) and not dollars:
-            self._store.trying_ways(numbers, back=True)
-        self._log.note(Event.WAYS, how=how, notes=len(found), cost=dollars)
-        return how not in (Taken.NO_ROOM, Taken.UNREACHABLE)
-
     async def _look_again(self) -> None:
         await self._worry.looks_again(held={*self._held.values()})
 
     def _flag(self, turn: int, f: Flag) -> None:
         """Written down, with the message to their phones if it's serious enough. He
         carries on meanwhile, and says nothing of it."""
-        self._store.flag(self._now(), turn, f, self._rings)
+        self._store.flag(self._now(), turn, f, self._tells_from)
         self._log.note(
             Event.FLAG, number=turn, by=f.source, level=f.level, about=f.subject
         )

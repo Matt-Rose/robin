@@ -13,8 +13,11 @@ from clockwork import START
 from interface_sim import PretendPhones
 from joined_sim import House, house
 
+from robin.agent.may_have import Seen
 from robin.agent.passes import NotYet
-from robin.agent.store import Seen, Store
+from robin.agent.store import (
+    Store,
+)
 from robin.joined import NIGHTLY
 
 

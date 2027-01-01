@@ -39,12 +39,7 @@ from robin.agent import whole as his
 from robin.agent.check import OPINION_SOON, SOON
 from robin.agent.claude import Anthropic, Batches, Unreachable, Unseen
 from robin.agent.judge import levels, memory, report, scenes
-from robin.agent.judge.examples import (
-    Checked,
-    Example,
-    load_examples,
-    load_sentences,
-)
+from robin.agent.judge.examples import Checked, Example, load_examples, load_sentences
 from robin.agent.judge.him import RECORD, Broke
 from robin.agent.judge.paid import NotBack, OverLimit, Paid, Part, Shelf
 from robin.agent.judge.trial import RUNS, Trial, rules_kept, without_rules

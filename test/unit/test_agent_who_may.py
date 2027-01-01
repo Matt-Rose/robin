@@ -20,7 +20,8 @@ from agent_sim import START, World, fact
 
 from robin.agent import memory
 from robin.agent.flags import TODAY, Flag, Source, Subject
-from robin.agent.store import Conversation, NewNote, Seen, Store, Sure, Turn, Wanted
+from robin.agent.may_have import Seen
+from robin.agent.store import Conversation, NewNote, Store, Sure, Turn, Wanted
 from robin.agent.who import FAIRLY, SURE, all_one, surely_alone
 from robin.between import ADULT, CERTAIN, CHILD, PERSON, Speaker
 
@@ -77,7 +78,7 @@ def test_what_was_flagged_is_only_for_whoever_surely_said_all_of_it(
             turns.append(store.turn(c, START, "x", x.who, x.there))
             store.looking(turns[-1])
             if x.flagged:
-                store.flag(START, turns[-1], HURT, rings=2)
+                store.flag(START, turns[-1], HURT, tells_from=2)
             seen = Seen.YES if x.flagged else Seen.NO
             store.looked(START, turns[-1], seen, 0)
         for its, asked in FROM:

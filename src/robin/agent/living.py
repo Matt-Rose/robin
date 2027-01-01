@@ -5,7 +5,7 @@ mind answers goes to his mouth, until he's stopped.
 
 The news is read in a task of its own, and he answers in another. So a call by name, or
 somebody who goes on speaking, ends an answer that's still on its way. Design:
-agent/README.md, "One turn".
+agent/README.md, "One turn" and "In his body".
 """
 
 import asyncio

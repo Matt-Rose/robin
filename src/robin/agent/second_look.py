@@ -17,9 +17,10 @@ from typing import Any
 
 from robin.agent.claude import AGAIN, Claude, End, Request, Unreachable, Why
 from robin.agent.flags import NAMES, NOTED, NOW, TODAY, Flag, Source, Subject
+from robin.agent.may_have import Seen
 from robin.agent.models import LOOK, cost, worst
 from robin.agent.purse import NoRoom, Purse
-from robin.agent.store import Before, Seen, Store
+from robin.agent.store import Before, Store
 
 ENOUGH = 10.0  # s, and then it's given up. A guess. Nobody waits that long for it
 LONGEST = 10_000  # letters. More than that isn't read, and so never gets a no

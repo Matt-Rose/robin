@@ -21,10 +21,10 @@ from agent_senses import Learns
 from agent_sim import START, PretendClaude
 
 from robin.agent.claude import Anthropic, Claude
+from robin.agent.may_have import Seen
 from robin.agent.store import (
     NOT_HIS,
     NewNote,
-    Seen,
     Somebody,
     Sorted,
     Sorting,

@@ -10,19 +10,21 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 import pytest
+from agent_old_record import writes_version
 from agent_sim import LOOKED, START, USED, World, fails
 
-from robin.agent import store as store_file
 from robin.agent.battery import AGAIN, NOT_KNOWN, OLD, SAY_SO, HisBattery
 from robin.agent.check import LONGEST
 from robin.agent.claude import End, Unreachable, Why
 from robin.agent.desk import RealDesk
+from robin.agent.may_have import Seen
 from robin.agent.mind import CARRY_ON, SILENT, Ended
 from robin.agent.nightly import nightly
 from robin.agent.private import load
 from robin.agent.prompts import STAND_IN, load_prompts
 from robin.agent.read import show
-from robin.agent.store import VERSION, Part, Seen, Store
+from robin.agent.store import Part, Store
+from robin.agent.tables import VERSION
 from robin.between import (
     CERTAIN,
     PERSON,
@@ -915,9 +917,7 @@ def test_who_is_there_and_what_was_said_is_as_if_he_had_said_nothing(
 def test_a_record_from_before_there_was_a_battery_is_kept(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    since = {v: sql for v, sql in store_file._SINCE.items() if v <= 10}  # pyright: ignore[reportPrivateUsage]
-    monkeypatch.setattr(store_file, "_SINCE", since)
-    monkeypatch.setattr(store_file, "VERSION", 10)
+    writes_version(monkeypatch, 10)
     store = Store(tmp_path)
     c, turn = store.conversation(START, False, "m"), 1
     store._db.execute(  # pyright: ignore[reportPrivateUsage]

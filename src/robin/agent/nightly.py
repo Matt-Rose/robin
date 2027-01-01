@@ -3,8 +3,9 @@ backup. `agent/README.md`, "Memory".
 
     done = nightly(store, folder, now, months=6)
 
-A conversation goes some months after its last word, with all that came from it, unless
-an adult still has something in it to read, or to settle. A backup goes after 14 days,
+A conversation goes some months after its last word, unless an adult still has something
+in it to read, or to settle. What he remembers of it stays: memories last until somebody
+deletes them. A backup goes after 14 days,
 so by then whatever was deleted is in none of them. That's so even if there's no new
 one, or a full disk would keep them all for ever. But if there's none because the record
 is damaged, the newest stays, however old: it's the last good copy, and an adult hears

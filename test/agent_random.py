@@ -42,11 +42,12 @@ from agent_sim import (
 )
 
 from robin.agent.claude import End, Request, Unreachable, Why
+from robin.agent.may_have import Seen
 from robin.agent.mind import CARRY_ON, SOON
 from robin.agent.private import load
 from robin.agent.prompts import STAND_IN
 from robin.agent.second_look import ENOUGH
-from robin.agent.store import NewNote, Seen, Store, Sure
+from robin.agent.store import NewNote, Store, Sure
 from robin.between import (
     CERTAIN,
     PERSON,

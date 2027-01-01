@@ -25,12 +25,14 @@ from robin.agent import store as store_module
 from robin.agent.desk import KEPT, SURELY, UPDATED, RealDesk
 from robin.agent.flags import NOTED, NOW, TODAY, Flag, Source, Subject
 from robin.agent.judge import main as judge
+from robin.agent.may_have import Matters, Seen
 from robin.agent.nightly import BACKUPS, nightly
 from robin.agent.private import PEOPLE, SETTINGS, Refused, load
 from robin.agent.program import PACKAGE, STARTED, on_disk
 from robin.agent.prompts import Prompts, load_prompts
 from robin.agent.settings import SettingsFile, Written
-from robin.agent.store import VERSION, Matters, NewNote, Seen, Store, Sure
+from robin.agent.store import NewNote, Store, Sure
+from robin.agent.tables import SINCE, TABLES, VERSION
 from robin.between import Cant, Desk, Fault, Held, Order, Standing, Visitors
 
 SAID = "My tortoise is called Zebulon"
@@ -122,7 +124,8 @@ def test_there_is_a_call_here_for_everything_that_a_desk_does() -> None:
 
 
 @pytest.mark.parametrize(
-    ("version", "why"), [(VERSION - 1, "Start him once"), (VERSION + 1, "newer")]
+    ("version", "why"),
+    [(VERSION - 1, "Start him once"), (VERSION + 1, "newer")],
 )
 @pytest.mark.parametrize("call", WITH_A_RECORD)
 def test_a_record_of_another_version_is_left_as_it_is(
@@ -793,7 +796,7 @@ def test_only_what_was_shown_counts_as_read(life: RealLife) -> None:
     for later in (
         lambda: life.flagged(turn, NOW),
         lambda: life.store.flag(
-            START, turn, Flag(Source.HIM, TODAY, Subject.HURT), rings=TODAY
+            START, turn, Flag(Source.HIM, TODAY, Subject.HURT), tells_from=TODAY
         ),
         lambda: (
             life.store.looked(START, blind, Seen.YES, 0),
@@ -818,7 +821,9 @@ def test_a_look_that_failed_since_isnt_read_with_the_flag_before_it(
     """He has raised it himself, before the second look had begun."""
     c = life.store.conversation(START, False, "claude")
     turn = life.store.turn(c, START, SAID)
-    life.store.flag(START, turn, Flag(Source.HIM, TODAY, Subject.HURT), rings=TODAY)
+    life.store.flag(
+        START, turn, Flag(Source.HIM, TODAY, Subject.HURT), tells_from=TODAY
+    )
     seen = life.desk.conversation(c)
     life.store.looked(START, turn, Seen.LATE, 0)
     assert seen
@@ -1365,17 +1370,12 @@ def test_what_an_adult_has_mended_waits_for_him(life: RealLife) -> None:
 def test_one_from_before_there_were_pages_keeps_that_a_message_got_there(
     tmp_path: Path,
 ) -> None:
-    steps = {
-        v: sql
-        for v, sql in store_module._SINCE.items()  # pyright: ignore[reportPrivateUsage]
-        if v <= 8
-    }
-    tables = store_module._TABLES  # pyright: ignore[reportPrivateUsage]
+    steps = [sql for v, sql in SINCE.items() if v <= 8]
     for n, sent in enumerate([None, START.isoformat()]):
         folder = tmp_path / str(n)
         folder.mkdir()
         db = sqlite3.connect(folder / "robin.db", autocommit=True)
-        db.executescript("".join([tables, *steps.values()]))
+        db.executescript("".join([TABLES, *steps]))
         db.execute("PRAGMA user_version = 8")
         sql = "INSERT INTO messages (name, at, words, priority, due, sent)"
         row = "x", START.isoformat(), "x", 1, 0, sent

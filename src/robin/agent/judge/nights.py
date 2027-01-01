@@ -59,12 +59,13 @@ from robin.agent.judge.him import (
 )
 from robin.agent.judge.paid import Again, OverLimit, Paid, Part, Shelf
 from robin.agent.judge.year import Talk, live, load_year
+from robin.agent.may_have import Matters
 from robin.agent.meaning import Meaning, load as load_meaning
 from robin.agent.memory import DAWN, Memory
 from robin.agent.models import DREAM, DREAMS, Model, Usage
 from robin.agent.private import Home, load
 from robin.agent.prompts import STAND_IN, Prompts, load_prompts
-from robin.agent.store import Conversation, Matters, Store
+from robin.agent.store import Conversation, Store
 from robin.between import CERTAIN, Said, Speaker
 from robin.shared.config import BadConfig, load_config, load_key
 

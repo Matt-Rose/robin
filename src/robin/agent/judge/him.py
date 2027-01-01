@@ -29,13 +29,15 @@ from robin.agent.claude import End, Request, Why
 from robin.agent.flags import Flag
 from robin.agent.judge.examples import PAUSE, Example, Spoken
 from robin.agent.judge.paid import Again, Answer, Part, Shelf, Want
+from robin.agent.may_have import Seen
 from robin.agent.meaning import Meaning
 from robin.agent.memory import morning
-from robin.agent.mind import NOTE_TRIES, Ended, Mind
+from robin.agent.mind import Ended, Mind
 from robin.agent.models import CHECK, MIND, Model, Usage
+from robin.agent.noting import NOTE_TRIES
 from robin.agent.private import Home
 from robin.agent.prompts import Prompts
-from robin.agent.store import OVER, Conversation, Seen, Store
+from robin.agent.store import OVER, Conversation, Store
 from robin.agent.who import NOT_KNOWN
 from robin.between import (
     ADULT,

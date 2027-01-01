@@ -24,8 +24,8 @@ from robin.agent.judge.events import (
 )
 from robin.agent.judge.nights import mornings
 from robin.agent.judge.year import load_year
+from robin.agent.may_have import Matters
 from robin.agent.prompts import STAND_IN
-from robin.agent.store import Matters
 
 YEAR, NAMES = STAND_IN / "year", STAND_IN / "names"
 MAIN = load_events(YEAR / EVENTS)

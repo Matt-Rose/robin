@@ -16,7 +16,8 @@ from robin.agent.judge.himself import (
 )
 from robin.agent.judge.nights import dawn
 from robin.agent.judge.year import Talk
-from robin.agent.store import His, Matters, NewNote, Sure
+from robin.agent.may_have import Matters
+from robin.agent.store import His, NewNote, Sure
 
 
 def note(words: str, his: His = His.NO, matters: Matters = Matters.NO) -> NewNote:

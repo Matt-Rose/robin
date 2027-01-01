@@ -26,10 +26,11 @@ from robin.agent.judge.nights import (
 )
 from robin.agent.judge.paid import WAITS, Paid, Shelf
 from robin.agent.judge.year import Talk, Turn
+from robin.agent.may_have import Matters
 from robin.agent.models import Usage
 from robin.agent.private import load
 from robin.agent.prompts import STAND_IN, load_prompts
-from robin.agent.store import Matters, NewNote, Store, Sure
+from robin.agent.store import NewNote, Store, Sure
 from robin.between import Trouble
 
 HOME, PROMPTS = load(STAND_IN), load_prompts()

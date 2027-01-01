@@ -15,12 +15,14 @@ from agent_sim import START, USED, World, both, done, fact, fails, uses
 from robin.agent import memory, read
 from robin.agent.claude import PATIENCE, Call, End, Unreachable, Why
 from robin.agent.flags import NOTED, TODAY as SERIOUS, Flag, Source, Subject
-from robin.agent.mind import FIRST, NOTE_TRIES, REST, ROUNDS, SILENT
+from robin.agent.may_have import Matters, Seen
+from robin.agent.mind import FIRST, REST, ROUNDS, SILENT
 from robin.agent.models import MIND, NOTES, Usage, cost, worst
+from robin.agent.noting import NOTE_TRIES
 from robin.agent.private import load
 from robin.agent.prompts import STAND_IN, load_prompts
 from robin.agent.purse import Cap, NoRoom
-from robin.agent.store import OVER, Matters, NewNote, Note, Seen, Store, Sure, Wanted
+from robin.agent.store import OVER, NewNote, Note, Store, Sure, Wanted
 from robin.agent.who import FAIRLY
 from robin.between import CERTAIN, CHILD, Line, Speaker, Then, Trouble
 
@@ -64,7 +66,7 @@ def earlier(
     turn = store.turn(c, at, "Something.")
     store.looking(turn)
     if flag:
-        store.flag(at, turn, flag, rings=2)
+        store.flag(at, turn, flag, tells_from=2)
     store.looked(at, turn, seen, 0)
     is_so: dict[str, Any] = {
         "said_by": "Bertram",
@@ -1020,9 +1022,9 @@ def test_a_look_that_comes_back_after_the_note_counts_too(tmp_path: Path) -> Non
     assert given() == 0
     store.looked(START, first, Seen.NO, 0.001)
     assert given() == 1
-    store.flag(START, last, HURT, rings=2)
+    store.flag(START, last, HURT, tells_from=2)
     assert given() == 1
-    store.flag(START, first, HURT, rings=2)
+    store.flag(START, first, HURT, tells_from=2)
     assert given() == 0
     # Whoever takes the notes afterwards says which turns each came from.
     store.note(NewNote("Hats.", [then], "T", Sure.TOLD, "", True))

@@ -16,10 +16,11 @@ from agent_sim import START, PretendClaude, uses
 
 from robin.agent.check import Stop
 from robin.agent.claude import Unreachable
+from robin.agent.may_have import Seen
 from robin.agent.mind import Cut, Ended
 from robin.agent.private import Home
 from robin.agent.prompts import load_prompts
-from robin.agent.store import Conversation, Part, Seen, Store, Turn
+from robin.agent.store import Conversation, Part, Store, Turn
 from robin.between import Health, Line, Trouble
 
 LETTER = 0.05  # s that a pretend voice takes over each

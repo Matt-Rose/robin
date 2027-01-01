@@ -26,6 +26,7 @@ from robin.agent import (
     dream,
     guests,
     life,
+    may_have,
     meaning,
     memory,
     mind,
@@ -121,7 +122,7 @@ def limits() -> Mapping[str, object]:
         "memory.SENT": memory.SENT,
         "memory.LIMITS": memory.LIMITS,
         "store.TODAY": store.TODAY,
-        "store.SURE": store.SURE,
+        "store.SURE": may_have.SURE,  # by its old name, or he'd lose his pass for it
         "store.CERTAIN": store.CERTAIN,
         "store.NEAR": store.NEAR,
         "store.ALIKE": store.ALIKE,

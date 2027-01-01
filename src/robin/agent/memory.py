@@ -30,6 +30,7 @@ from typing import Any, cast
 
 from robin.agent.claude import Call, Request, kept
 from robin.agent.flags import Subject
+from robin.agent.may_have import Matters
 from robin.agent.meaning import Meaning, Rows, middle
 from robin.agent.models import NOTES
 from robin.agent.store import (
@@ -39,7 +40,6 @@ from robin.agent.store import (
     Heard,
     His,
     Line,
-    Matters,
     Meant,
     NewNote,
     Note,

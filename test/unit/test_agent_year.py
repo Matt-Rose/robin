@@ -24,8 +24,9 @@ from robin.agent.judge.year import (
     load_questions,
     load_year,
 )
+from robin.agent.may_have import Matters
 from robin.agent.prompts import STAND_IN
-from robin.agent.store import Matters, Store, Wanted, telling
+from robin.agent.store import Store, Wanted, telling
 
 YEAR = STAND_IN / "year"
 TALKS, _PROBLEMS = load_year(YEAR)

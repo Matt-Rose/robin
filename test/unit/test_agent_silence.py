@@ -20,12 +20,12 @@ from agent_sim import CHECKED, LOOKED, USED, PretendClaude, World, look_answer
 from robin.agent import second_look
 from robin.agent.check import LEFT_OUT
 from robin.agent.claude import End, Request, Unreachable, Why
+from robin.agent.may_have import Seen
 from robin.agent.mind import CARRY_ON, SILENT, SOON
 from robin.agent.models import CHECK
 from robin.agent.private import Quiet, load
 from robin.agent.prompts import STAND_IN, load_prompts
 from robin.agent.second_look import ENOUGH
-from robin.agent.store import Seen
 from robin.between import Line, Signed, Step, Trouble
 
 CONVERSATIONS, TURNS = 250, 4  # for each seed

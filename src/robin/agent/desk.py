@@ -28,6 +28,7 @@ from robin.agent.elsewhere import NOT_OUT, purge, still_aside
 from robin.agent.flags import TODAY, WHEN, Flag, Source, Subject
 from robin.agent.forget import SAID_STAYS, untaken_now
 from robin.agent.guests import standing, too_late
+from robin.agent.may_have import Matters, Seen
 from robin.agent.memory import LONGEST, morning
 from robin.agent.nightly import STILL, last_backup_goes
 from robin.agent.passes import why_not
@@ -59,11 +60,9 @@ from robin.agent.settings import (
 from robin.agent.store import (
     Conversation,
     Damaged,
-    Matters,
     Note,
     OtherVersion,
     Part,
-    Seen,
     Somebody,
     Store,
     Sure,

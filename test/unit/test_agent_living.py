@@ -20,11 +20,12 @@ from robin.agent.battery import AGAIN
 from robin.agent.check import Stop
 from robin.agent.claude import End, Unreachable, Why
 from robin.agent.living import LOOK
+from robin.agent.may_have import Seen
 from robin.agent.mind import CARRY_ON, REST, Cut, Ended
 from robin.agent.passes import NotYet
 from robin.agent.private import load
 from robin.agent.prompts import STAND_IN, load_prompts, without_visitors
-from robin.agent.store import Seen, Store
+from robin.agent.store import Store
 from robin.between import (
     CERTAIN,
     PERSON,

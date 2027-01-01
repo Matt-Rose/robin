@@ -16,21 +16,11 @@ from robin.agent import dream, memory, night, put_right
 from robin.agent.desk import RealDesk
 from robin.agent.flags import TODAY, Flag, Source, Subject
 from robin.agent.life import CANNOT, Life
+from robin.agent.may_have import Matters, Seen
 from robin.agent.memory import answered
 from robin.agent.pages import Met, Pages
 from robin.agent.prompts import STAND_IN, load_prompts
-from robin.agent.store import (
-    HIMSELF,
-    NOT_HIS,
-    His,
-    Matters,
-    NewNote,
-    Note,
-    Part,
-    Seen,
-    Store,
-    Sure,
-)
+from robin.agent.store import HIMSELF, NOT_HIS, His, NewNote, Note, Part, Store, Sure
 from robin.between import CERTAIN, Fault, Speaker
 from robin.body import faults
 

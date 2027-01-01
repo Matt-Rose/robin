@@ -28,18 +28,11 @@ from robin.agent.judge.him import RECORD, Silent, through_the_night
 from robin.agent.judge.nights import CAPS, PATIENCE, Buying, Nights, dawn, words_of
 from robin.agent.judge.paid import Again, OverLimit, Paid, Part, Shelf
 from robin.agent.judge.year import Talk, held, some, turns_of, when
+from robin.agent.may_have import Matters
 from robin.agent.meaning import load as load_meaning
 from robin.agent.private import Home, Problem, load
 from robin.agent.prompts import STAND_IN, Prompts, load_prompts
-from robin.agent.store import (
-    Conversation,
-    His,
-    Matters,
-    NewNote,
-    Note,
-    Settled,
-    Store,
-)
+from robin.agent.store import Conversation, His, NewNote, Note, Settled, Store
 from robin.shared.config import BadConfig, load_config, load_key
 
 TALKS = STAND_IN / "himself" / "talks.toml"

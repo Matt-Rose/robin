@@ -1,6 +1,6 @@
 # 91 — His mind, laid out for the next person
 
-Status: queued
+Status: in progress
 Component: Agent
 Grade: opus
 Size: L
@@ -48,7 +48,15 @@ Somebody who has never seen `agent/` and `src/robin/agent/` can find where a rul
 
 ## Notes
 
-<!-- The executor records amendments here, and anything a later reader needs. -->
+**1 Jan 2027, the first reader** (a helper who had never seen it, with five questions: when a phone rings, who may hear a confidence, what "goodbye" does in the middle of an answer, how an old record is brought up to date, how long transcripts are kept). All five were answered. What it cost them, and what came of it:
+
+- **Nothing said that an upgrade step may never change,** and no test would have noticed. `tables.py` has the steps and the rule now, and a test has the fingerprint of each.
+- **The rule about confidences was the hardest:** SQL, Python and two prompts, and no page with the steps in order. `may_have.py` begins with the four gates, and has all the SQL of it.
+- **Three passages were wrong or led nowhere:** what goes with an old transcript (`nightly.py`), when the look for trouble is done, and where it says what stops him in the middle (both in the README).
+- **"Rings" meant two things.** What sends the adults a message is `tells_from` now, and only what really rings is said to.
+- **`memory.py` stays in one piece.** Looking things up and taking notes could be two files, but they share the rules for what's nobody's, and their limits are in his fingerprint by the file's name.
+- **The README mixed rules with measurements and history.** The old results are in `agent/measured.md` now, word for word, and the README keeps the rule, the latest figure and what it can't show. It had three tables of files, and `beside.py` was in none. Now there's one, at the top, and a test that every file is in it once.
+- **Still to do:** `mind.py` has the work that's done while nobody waits in it as well, and a second reader gets the same questions at the end.
 
 ## Outcome
 

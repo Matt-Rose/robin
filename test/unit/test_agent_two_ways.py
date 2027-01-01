@@ -17,8 +17,9 @@ import pytest
 from agent_sim import STAND_IN, World, fact, uses
 
 from robin.agent import memory, who
+from robin.agent.may_have import Matters
 from robin.agent.private import load
-from robin.agent.store import OVER, Conversation, Matters, Sure, Turn
+from robin.agent.store import OVER, Conversation, Sure, Turn
 from robin.agent.who import (
     FAIRLY,
     LET_THROUGH,
@@ -522,6 +523,6 @@ def test_only_these_read_what_the_interface_makes_of_a_voice() -> None:
             if isinstance(node, ast.ImportFrom) and node.module == "robin.agent.who":
                 found.add(f.stem)
     # what Claude and the check are told, what was there when it was told, whose page he
-    # gets, the record, and quiet hours. And guests.py: whoever he knows is offered no
-    # lesson, so there a wrong name only keeps somebody from one
-    assert found == {"check", "guests", "memory", "mind", "pages", "store"}
+    # gets, what he may have of the record, and quiet hours. And guests.py: whoever he
+    # knows is offered no lesson, so there a wrong name only keeps somebody from one
+    assert found == {"check", "guests", "may_have", "memory", "mind", "pages"}

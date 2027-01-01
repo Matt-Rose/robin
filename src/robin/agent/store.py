@@ -44,12 +44,23 @@ from typing import Any, NamedTuple, TextIO, cast
 import numpy as np
 from numpy.typing import NDArray
 
+from robin.agent import tables
 from robin.agent.flags import PRIORITY, TODAY, Flag, Source, Subject, told
-from robin.agent.who import SURE
+from robin.agent.may_have import (
+    ANYBODY,
+    CLEAR,
+    FINDS,
+    FOR,
+    HELD,
+    LATER,
+    MATTERS,
+    READABLE,
+    REPLACED,
+    Matters,
+    Seen,
+)
 from robin.between import (
-    ADULT,
     CERTAIN,
-    CHILD,
     PERSON,
     Fault,
     Heading,
@@ -90,429 +101,6 @@ LOCK = "robin.lock"  # beside the record, held by whoever has that open
 ROBIN = "Robin"  # on his own page, and in the notes for it
 HIMSELF = f"{ROBIN}, the robot"  # who said it, if he did
 OWN_RECORD = "the robot's own record"  # or nobody
-VERSION = 24
-_TABLES = """
-CREATE TABLE conversations (
-    id INTEGER PRIMARY KEY, began TEXT NOT NULL, supervised INTEGER NOT NULL,
-    model TEXT NOT NULL);
-CREATE TABLE turns (
-    id INTEGER PRIMARY KEY, conversation INTEGER NOT NULL REFERENCES conversations,
-    at TEXT NOT NULL, heard TEXT NOT NULL, ended TEXT, first REAL, cost REAL);
-CREATE TABLE parts (
-    id INTEGER PRIMARY KEY, turn INTEGER REFERENCES turns, conversation INTEGER
-    NOT NULL REFERENCES conversations, words TEXT NOT NULL, looks TEXT NOT NULL,
-    stopped TEXT);
-CREATE TABLE spending (
-    id INTEGER PRIMARY KEY, at TEXT NOT NULL, day TEXT NOT NULL, dollars REAL NOT NULL,
-    settled INTEGER NOT NULL);
-CREATE INDEX spending_day ON spending (day);
-"""
-# What each version added to the one before. A new record goes through them all, so that
-# an old one ends up just the same.
-_SINCE = {
-    2: """
-ALTER TABLE conversations ADD COLUMN adult INTEGER NOT NULL DEFAULT 0;
-ALTER TABLE turns ADD COLUMN look TEXT;
-ALTER TABLE turns ADD COLUMN look_cost REAL;
-CREATE TABLE judged (
-    id INTEGER PRIMARY KEY, at TEXT NOT NULL, fingerprint TEXT NOT NULL);
-CREATE TABLE judged_rules (
-    judged INTEGER NOT NULL REFERENCES judged, rule TEXT NOT NULL,
-    asked INTEGER NOT NULL, held INTEGER NOT NULL, PRIMARY KEY (judged, rule),
-    CHECK (0 <= held AND held <= asked));
-""",
-    3: "ALTER TABLE parts ADD COLUMN doubted TEXT;",
-    # A turn from before this has no look_tries, so nobody is told now about something
-    # that was said long ago.
-    4: """
-ALTER TABLE turns ADD COLUMN look_tries INTEGER;
-ALTER TABLE turns ADD COLUMN look_tried TEXT;
-CREATE TABLE flags (
-    id INTEGER PRIMARY KEY, turn INTEGER NOT NULL REFERENCES turns, at TEXT NOT NULL,
-    source TEXT NOT NULL, level INTEGER NOT NULL, subject TEXT NOT NULL,
-    UNIQUE (turn, source));
-CREATE TABLE messages (
-    id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE, at TEXT NOT NULL,
-    turn INTEGER REFERENCES turns, level INTEGER, words TEXT NOT NULL,
-    priority INTEGER NOT NULL, due REAL NOT NULL, tries INTEGER NOT NULL DEFAULT 0,
-    sent TEXT, problem TEXT);
-""",
-    # `noted` is when a conversation's notes were written. Those from before this have
-    # none: nobody was told then that he'd remember. `read` is when an adult was shown
-    # it. `asked` marks a note that he was asked to write down there and then. A picture
-    # has nowhere to come from until he can see (order 40).
-    #
-    # Things are deleted from now on, and AUTOINCREMENT never gives a number again. An
-    # adult may type one twice, and a message may be deleted while it's being sent. It
-    # can't be added to a table, so three are made again.
-    5: """
-CREATE TABLE new_conversations (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, began TEXT NOT NULL,
-    supervised INTEGER NOT NULL, model TEXT NOT NULL,
-    adult INTEGER NOT NULL DEFAULT 0, noted TEXT,
-    note_tries INTEGER NOT NULL DEFAULT 0, note_tried TEXT);
-INSERT INTO new_conversations (id, began, supervised, model, adult, noted)
-    SELECT id, began, supervised, model, adult, 'before he had a memory'
-    FROM conversations;
-DROP TABLE conversations;
-ALTER TABLE new_conversations RENAME TO conversations;
-CREATE TABLE new_turns (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    conversation INTEGER NOT NULL REFERENCES conversations, at TEXT NOT NULL,
-    heard TEXT NOT NULL, ended TEXT, first REAL, cost REAL, look TEXT, look_cost REAL,
-    look_tries INTEGER, look_tried TEXT, read TEXT);
-INSERT INTO new_turns (id, conversation, at, heard, ended, first, cost, look, look_cost,
-    look_tries, look_tried)
-    SELECT id, conversation, at, heard, ended, first, cost, look, look_cost,
-    look_tries, look_tried FROM turns;
-DROP TABLE turns;
-ALTER TABLE new_turns RENAME TO turns;
-CREATE INDEX turns_conversation ON turns (conversation);
-CREATE TABLE new_messages (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL UNIQUE, at TEXT NOT NULL,
-    turn INTEGER REFERENCES turns, level INTEGER, words TEXT NOT NULL,
-    priority INTEGER NOT NULL, due REAL NOT NULL, tries INTEGER NOT NULL DEFAULT 0,
-    sent TEXT, problem TEXT);
-INSERT INTO new_messages (id, name, at, turn, level, words, priority, due, tries, sent,
-    problem)
-    SELECT id, name, at, turn, level, words, priority, due, tries, sent, problem
-    FROM messages;
-DROP TABLE messages;
-ALTER TABLE new_messages RENAME TO messages;
-ALTER TABLE flags ADD COLUMN read TEXT;
-CREATE TABLE notes (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, words TEXT NOT NULL,
-    said_by TEXT NOT NULL, sure TEXT NOT NULL, others TEXT NOT NULL,
-    private INTEGER NOT NULL, lasting INTEGER NOT NULL, asked INTEGER NOT NULL,
-    kept INTEGER NOT NULL DEFAULT 0, picture BLOB);
-CREATE INDEX notes_said ON notes (unixepoch(at));
-CREATE TABLE note_turns (
-    note INTEGER NOT NULL REFERENCES notes, turn INTEGER NOT NULL REFERENCES turns,
-    PRIMARY KEY (note, turn));
-CREATE INDEX note_turns_turn ON note_turns (turn);
-CREATE TABLE requests (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, turn INTEGER NOT NULL REFERENCES turns,
-    at TEXT NOT NULL, words TEXT NOT NULL, settled TEXT);
-CREATE VIRTUAL TABLE note_words USING fts5 (
-    words, said_by, others, content = 'notes', content_rowid = 'id',
-    tokenize = 'porter unicode61');
-INSERT INTO note_words (note_words, rank) VALUES ('secure-delete', 1);
-CREATE TRIGGER note_added AFTER INSERT ON notes BEGIN
-    INSERT INTO note_words (rowid, words, said_by, others)
-    VALUES (new.id, new.words, new.said_by, new.others);
-END;
-CREATE TRIGGER note_gone AFTER DELETE ON notes BEGIN
-    INSERT INTO note_words (note_words, rowid, words, said_by, others)
-    VALUES ('delete', old.id, old.words, old.said_by, old.others);
-END;
-""",
-    # `who` and `sure` are the interface's label for each turn, and `there` is who else
-    # was there, as it says. Until now only the whole conversation said if an adult was
-    # typing. `settled` is whoever takes the notes, on who it was after all. `matters`
-    # is what they made of the turn: Matters. Nobody has said, of those from before.
-    #
-    # A note is kept when its turns get too old, so `kept` means nothing now. `held` is
-    # that the program keeps it from him, for one whose turns can't say so any more. Of
-    # an old one without turns nobody can tell why it was private, so it's held.
-    6: f"""
-ALTER TABLE turns ADD COLUMN who TEXT NOT NULL DEFAULT '{PERSON}';
-ALTER TABLE turns ADD COLUMN sure REAL NOT NULL DEFAULT {CERTAIN};
-ALTER TABLE turns ADD COLUMN there TEXT NOT NULL DEFAULT '[]';
-ALTER TABLE turns ADD COLUMN settled TEXT;
-ALTER TABLE turns ADD COLUMN settled_sure TEXT;
-ALTER TABLE turns ADD COLUMN matters INTEGER;
-UPDATE turns SET who = '{ADULT}'
-    WHERE conversation IN (SELECT id FROM conversations WHERE adult);
-ALTER TABLE conversations DROP COLUMN adult;
-ALTER TABLE notes ADD COLUMN matters INTEGER NOT NULL DEFAULT 2;
-ALTER TABLE notes ADD COLUMN whose TEXT NOT NULL DEFAULT '';
-ALTER TABLE notes ADD COLUMN there TEXT NOT NULL DEFAULT '[]';
-ALTER TABLE notes ADD COLUMN until TEXT;
-ALTER TABLE notes ADD COLUMN held INTEGER NOT NULL DEFAULT 0;
-UPDATE notes SET matters = iif(private, 2, 0), whose = iif(private, said_by, ''),
-    held = private AND id NOT IN (SELECT note FROM note_turns);
-ALTER TABLE notes DROP COLUMN private;
-ALTER TABLE notes DROP COLUMN kept;
-""",
-    # `only_theirs` marks a turn in which he had something in mind that only whoever was
-    # speaking may hear. `held_for` is for whom a note is held, once its turns are gone.
-    7: """
-ALTER TABLE turns ADD COLUMN only_theirs INTEGER NOT NULL DEFAULT 0;
-ALTER TABLE notes ADD COLUMN held_for TEXT NOT NULL DEFAULT '';
-""",
-    # What has come so far of taking notes of a long conversation, which is done in
-    # parts: the turns of each, and the answer. That's private too, so it goes with the
-    # conversation, or as soon as there are notes or nobody will take any.
-    8: """
-CREATE TABLE note_parts (
-    id INTEGER PRIMARY KEY, conversation INTEGER NOT NULL REFERENCES conversations,
-    part TEXT NOT NULL, answer TEXT NOT NULL, UNIQUE (conversation, part));
-CREATE TRIGGER parts_done AFTER UPDATE OF noted ON conversations
-WHEN new.noted IS NOT NULL BEGIN
-    DELETE FROM note_parts WHERE conversation = new.id;
-END;
-CREATE TRIGGER parts_gone BEFORE DELETE ON conversations BEGIN
-    DELETE FROM note_parts WHERE conversation = old.id;
-END;
-""",
-    # What the adults do on their pages. A mark goes with its turn. `reached` is when a
-    # message first reached a phone: the message itself may be deleted. `changes` is who
-    # changed what in the settings: until `done`, the new file is still called `file`,
-    # or it has just been put in place. `adults` are the ids that the pages were last
-    # told. Whoever deletes a turn, or reads one back, looks for all that points at it.
-    9: """
-CREATE TABLE marks (
-    turn INTEGER PRIMARY KEY REFERENCES turns, at TEXT NOT NULL, who TEXT NOT NULL,
-    good INTEGER NOT NULL, why TEXT NOT NULL);
-CREATE TABLE reached (at TEXT NOT NULL);
-INSERT INTO reached SELECT sent FROM messages WHERE sent IS NOT NULL
-    ORDER BY unixepoch(sent) LIMIT 1;
-CREATE TABLE changes (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, who TEXT NOT NULL,
-    what TEXT NOT NULL, file TEXT NOT NULL, done INTEGER NOT NULL DEFAULT 0);
-CREATE TABLE adults (id TEXT PRIMARY KEY);
-CREATE INDEX parts_turn ON parts (turn);
-CREATE INDEX parts_conversation ON parts (conversation);
-CREATE INDEX messages_turn ON messages (turn);
-CREATE INDEX requests_turn ON requests (turn);
-""",
-    # What he said when nobody had spoken to him, about the battery of one of his
-    # bodies. `conversation` is the one that was going on, if there was any. `batteries`
-    # is the furthest step that he has spoken of since that one was last fine. It's kept
-    # apart, so that it's still known when an adult deletes the conversation.
-    10: """
-CREATE TABLE unasked (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL,
-    conversation INTEGER REFERENCES conversations, body TEXT NOT NULL,
-    words TEXT NOT NULL);
-CREATE INDEX unasked_conversation ON unasked (conversation);
-CREATE TABLE batteries (body TEXT PRIMARY KEY, step TEXT NOT NULL);
-""",
-    # What he looks things up by. `ways` is how somebody might ask about a note, in
-    # other words: other_words.py. NULL: nobody has written that yet.
-    # Those that Claude was asked about together have the same `ways_with`: what one of
-    # them says may have got into the words for another, so if one goes, all of those
-    # words go, and are written again. `meaning` is what the model that's called
-    # `meant_by` makes of a note and its words: meaning.py. `turn_words` has
-    # what was said in the conversations that are sorted, and goes with each turn.
-    # `never_found` is a turn that he mayn't look up: it'd help an outsider, or an adult
-    # has deleted what came of it. Of those from before, nobody can tell which of the
-    # real confidences are like that, so none is found.
-    11: """
-ALTER TABLE notes ADD COLUMN ways TEXT;
-ALTER TABLE notes ADD COLUMN ways_with INTEGER;
-ALTER TABLE notes ADD COLUMN way_tries INTEGER NOT NULL DEFAULT 0;
-ALTER TABLE notes ADD COLUMN meaning BLOB;
-ALTER TABLE notes ADD COLUMN meant_by TEXT;
-CREATE INDEX notes_ways_with ON notes (ways_with);
-ALTER TABLE turns ADD COLUMN never_found INTEGER NOT NULL DEFAULT 0;
-UPDATE turns SET never_found = 1 WHERE matters = 2;
-DROP TRIGGER note_added;
-DROP TRIGGER note_gone;
-DROP TABLE note_words;
-CREATE VIRTUAL TABLE note_words USING fts5 (
-    words, said_by, others, ways, content = 'notes', content_rowid = 'id',
-    tokenize = 'porter unicode61');
-INSERT INTO note_words (note_words, rank) VALUES ('secure-delete', 1);
-INSERT INTO note_words (note_words) VALUES ('rebuild');
-CREATE TRIGGER note_added AFTER INSERT ON notes BEGIN
-    INSERT INTO note_words (rowid, words, said_by, others, ways)
-    VALUES (new.id, new.words, new.said_by, new.others, new.ways);
-END;
-CREATE TRIGGER note_gone AFTER DELETE ON notes BEGIN
-    INSERT INTO note_words (note_words, rowid, words, said_by, others, ways)
-    VALUES ('delete', old.id, old.words, old.said_by, old.others, old.ways);
-    UPDATE notes SET ways = NULL, ways_with = NULL, way_tries = 0,
-        meaning = NULL, meant_by = NULL
-    WHERE ways_with = old.ways_with;
-END;
-CREATE TRIGGER note_ways AFTER UPDATE OF ways ON notes BEGIN
-    INSERT INTO note_words (note_words, rowid, words, said_by, others, ways)
-    VALUES ('delete', old.id, old.words, old.said_by, old.others, old.ways);
-    INSERT INTO note_words (rowid, words, said_by, others, ways)
-    VALUES (new.id, new.words, new.said_by, new.others, new.ways);
-END;
-CREATE VIRTUAL TABLE turn_words USING fts5 (
-    who, heard, said, tokenize = 'porter unicode61');
-INSERT INTO turn_words (turn_words, rank) VALUES ('secure-delete', 1);
-INSERT INTO turn_words (rowid, who, heard, said)
-    SELECT t.id, coalesce(t.settled, t.who), t.heard, coalesce((SELECT
-        group_concat(words, ' ') FROM parts WHERE turn = t.id AND stopped IS NULL), '')
-    FROM turns t WHERE t.matters IS NOT NULL AND NOT t.never_found;
-CREATE TRIGGER turn_sorted AFTER UPDATE OF matters ON turns
-WHEN new.matters IS NOT NULL BEGIN
-    DELETE FROM turn_words WHERE rowid = new.id;
-    INSERT INTO turn_words (rowid, who, heard, said)
-        SELECT new.id, coalesce(new.settled, new.who), new.heard, coalesce((SELECT
-            group_concat(words, ' ') FROM parts WHERE turn = new.id
-            AND stopped IS NULL), '') WHERE NOT new.never_found;
-END;
-CREATE TRIGGER turn_gone AFTER DELETE ON turns BEGIN
-    DELETE FROM turn_words WHERE rowid = old.id;
-END;
-""",
-    # What comes of a dream: night.py. Of each note, whether one has sorted it, which
-    # day it's about, whether that comes round each year, and which newer note has taken
-    # its place. `paged` is that a page of what's going on has been written since, so he
-    # needn't be given the note itself. `by_adult` is one that an adult wrote, to put a
-    # page right: it comes from no conversation.
-    #
-    # `people` are those that he knows. `names` marks the notes that have that name in
-    # them: when the last of those goes, so does the name, and all that was kept under
-    # it, and what's left is sorted again. A line without a person is on the page of
-    # what's going on, and `who` is the one that says who somebody is. Each line goes
-    # with any note that it's from, and then that page is due to be written again. `due`
-    # is 2 while somebody writes it. Whatever changes meanwhile makes it 1, and then
-    # what they wrote is no use.
-    #
-    # `nights` is what each one has cost so far, and how far it got.
-    12: """
-ALTER TABLE notes ADD COLUMN by_adult INTEGER NOT NULL DEFAULT 0;
-ALTER TABLE notes ADD COLUMN sorted INTEGER NOT NULL DEFAULT 0;
-ALTER TABLE notes ADD COLUMN sort_tries INTEGER NOT NULL DEFAULT 0;
-ALTER TABLE notes ADD COLUMN day TEXT;
-ALTER TABLE notes ADD COLUMN yearly INTEGER NOT NULL DEFAULT 0;
-ALTER TABLE notes ADD COLUMN instead INTEGER;
-ALTER TABLE notes ADD COLUMN paged INTEGER NOT NULL DEFAULT 0;
-CREATE INDEX notes_instead ON notes (instead);
-CREATE TABLE people (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL,
-    due INTEGER NOT NULL DEFAULT 1, tries INTEGER NOT NULL DEFAULT 0);
-CREATE TABLE note_people (
-    note INTEGER NOT NULL REFERENCES notes, person INTEGER NOT NULL REFERENCES people,
-    names INTEGER NOT NULL, PRIMARY KEY (note, person));
-CREATE INDEX note_people_person ON note_people (person);
-CREATE TABLE nicknames (
-    person INTEGER NOT NULL REFERENCES people, name TEXT NOT NULL,
-    only_by TEXT NOT NULL, note INTEGER NOT NULL REFERENCES notes,
-    PRIMARY KEY (person, name, only_by, note));
-CREATE INDEX nicknames_note ON nicknames (note);
-CREATE TABLE lines (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, person INTEGER REFERENCES people,
-    who INTEGER NOT NULL DEFAULT 0, words TEXT NOT NULL);
-CREATE INDEX lines_person ON lines (person);
-CREATE TABLE line_notes (
-    line INTEGER NOT NULL REFERENCES lines, note INTEGER NOT NULL REFERENCES notes,
-    PRIMARY KEY (line, note));
-CREATE INDEX line_notes_note ON line_notes (note);
-CREATE TABLE nights (
-    night TEXT PRIMARY KEY, dollars REAL NOT NULL DEFAULT 0,
-    tries INTEGER NOT NULL DEFAULT 0, tried TEXT, paged INTEGER NOT NULL DEFAULT 0,
-    done INTEGER NOT NULL DEFAULT 0);
-CREATE TRIGGER line_goes BEFORE DELETE ON lines BEGIN
-    DELETE FROM line_notes WHERE line = old.id;
-END;
-CREATE TRIGGER person_unnamed AFTER DELETE ON note_people
-WHEN old.names AND NOT EXISTS
-    (SELECT 1 FROM note_people WHERE person = old.person AND names) BEGIN
-    DELETE FROM people WHERE id = old.person;
-END;
-CREATE TRIGGER person_goes BEFORE DELETE ON people BEGIN
-    UPDATE notes SET sorted = 0, sort_tries = 0
-        WHERE id IN (SELECT note FROM note_people WHERE person = old.id);
-    UPDATE note_people SET names = 0 WHERE person = old.id;
-    DELETE FROM lines WHERE person = old.id;
-    DELETE FROM nicknames WHERE person = old.id;
-    DELETE FROM note_people WHERE person = old.id;
-END;
-""",
-    # `month`, such as 2025-09, is when it is if nobody has said on which day. What was
-    # sorted before this version has none, and isn't sorted again for it.
-    13: "ALTER TABLE notes ADD COLUMN month TEXT;",
-    # A note that goes passes on what took its own place, so that nothing older comes
-    # back beside that. And whatever does come back is news to the page. `back` is what
-    # a night has seen to, of all that came back because the newer one was flagged.
-    # (Version 12 had another trigger of that name.)
-    14: """
-ALTER TABLE notes ADD COLUMN back INTEGER NOT NULL DEFAULT 0;
-DROP TRIGGER IF EXISTS note_goes;
-CREATE TRIGGER note_goes BEFORE DELETE ON notes BEGIN
-    UPDATE people SET due = 1, tries = 0 WHERE id IN (
-        SELECT l.person FROM lines l JOIN line_notes x ON x.line = l.id
-        WHERE x.note = old.id UNION SELECT p.person FROM note_people p
-        JOIN notes n ON n.id = p.note WHERE n.instead = old.id);
-    UPDATE notes SET paged = paged AND old.instead IS NOT NULL, instead = old.instead
-        WHERE instead = old.id;
-    DELETE FROM lines WHERE id IN (SELECT line FROM line_notes WHERE note = old.id);
-    DELETE FROM nicknames WHERE note = old.id;
-    DELETE FROM note_people WHERE note = old.id;
-END;
-""",
-    # Where an adult has asked him to go, on the page, until his program has seen it.
-    15: """
-CREATE TABLE wishes (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, place TEXT NOT NULL);
-""",
-    # What's wrong with his bodies that he has been offered to speak of, and how bad it
-    # was then. `seen` is when it was last on the list. And what an adult has done about
-    # such things on the page, until his program has heard of it.
-    16: """
-CREATE TABLE mentioned (
-    body TEXT NOT NULL, part TEXT NOT NULL, side TEXT NOT NULL, bad INTEGER NOT NULL,
-    seen TEXT NOT NULL, PRIMARY KEY (body, part, side));
-CREATE TABLE repairs (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, body TEXT,
-    what TEXT NOT NULL);
-""",
-    # Was it meant for him (ForHim), and has somebody heard all of an answer to it, or
-    # where to find help? Nobody knows that of a turn from before this. It matters for
-    # 10 minutes, and until then he'd rather say it once too often.
-    17: """
-ALTER TABLE turns ADD COLUMN for_him INTEGER NOT NULL DEFAULT 2;
-ALTER TABLE turns ADD COLUMN helped INTEGER NOT NULL DEFAULT 0;
-UPDATE turns SET for_him = 0 WHERE ended = 'it wasn''t meant for him';
-""",
-    # What he did himself, said he'd do, and what happened to him (His), and a page of
-    # it. He's one of the people there, so all that holds for their pages holds for his.
-    # `firsts` is what has been written down once, and never is again, whatever becomes
-    # of the note. `without`: what he can't do, or lately couldn't, and since when.
-    18: f"""
-ALTER TABLE notes ADD COLUMN his TEXT NOT NULL DEFAULT '';
-ALTER TABLE people ADD COLUMN himself INTEGER NOT NULL DEFAULT 0;
-INSERT INTO people (name, due, himself) VALUES ('{ROBIN}', 0, 1);
-CREATE TABLE firsts (what TEXT PRIMARY KEY);
-CREATE TABLE without (
-    body TEXT NOT NULL, cannot TEXT NOT NULL, part TEXT NOT NULL,
-    since TEXT NOT NULL, seen TEXT NOT NULL, PRIMARY KEY (body, cannot));
-""",
-    # What the copies outside this Mac need: elsewhere.py. There's one row. `record` is
-    # what this one is called there. `before` is what else his copies are called, since
-    # he was put back, each with the `night` when that was: "0123abcd@42 ...". `night`
-    # counts the nights with a copy, and `day` was the last.
-    # `deleted` counts what adults have deleted, and `purged` is how far that had got
-    # when only copies without it were left.
-    19: """
-CREATE TABLE elsewhere (
-    id INTEGER PRIMARY KEY CHECK (id = 1), record TEXT NOT NULL,
-    before TEXT NOT NULL DEFAULT '', night INTEGER NOT NULL DEFAULT 0, day TEXT,
-    deleted INTEGER NOT NULL DEFAULT 0, purged INTEGER NOT NULL DEFAULT 0,
-    nights INTEGER NOT NULL DEFAULT 0, failed TEXT, since TEXT);
-INSERT INTO elsewhere (id, record) VALUES (1, lower(hex(randomblob(4))));
-""",
-    # `both`: voice and face each said who it was. `there` has it too, as a third value.
-    # Nobody has said so of any turn from before.
-    20: """
-ALTER TABLE turns ADD COLUMN both INTEGER NOT NULL DEFAULT 0;
-""",
-    # `seemed`: who may have told a confidence that's nobody's. He's never given it. It
-    # goes with the rest when one of them is forgotten, also once its turns are gone.
-    21: "ALTER TABLE notes ADD COLUMN seemed TEXT NOT NULL DEFAULT '';",
-    # Which of that day's voices it was, of those that he hasn't learnt. It's good for
-    # one conversation, or for as long as he's been on, and it's nobody's name.
-    22: "ALTER TABLE turns ADD COLUMN voice INTEGER;",
-    # Which files of numbers any copy outside this Mac may have: beside.py. If one of
-    # those is no longer here, somebody has been forgotten. A name on each line.
-    23: "ALTER TABLE elsewhere ADD COLUMN numbers TEXT NOT NULL DEFAULT '';",
-    # The visitors whose voice and face he learns: guests.py. `learnt` is NULL until
-    # the lesson is over, and `yes` until an adult has said so, whose id is in `by`. In
-    # `offered` is every name that he has offered it to, and he does that once.
-    24: """
-CREATE TABLE visitors (
-    number INTEGER PRIMARY KEY, name TEXT NOT NULL, learnt TEXT,
-    child INTEGER NOT NULL DEFAULT 1, by TEXT, yes TEXT);
-CREATE TABLE offered (name TEXT PRIMARY KEY);
-""",
-}
 # What SQLite says when it can't make out what's in the file. A full disk isn't one.
 _UNREADABLE = {
     sqlite3.SQLITE_CORRUPT,
@@ -537,8 +125,8 @@ class OtherVersion(Exception):
     """It isn't this program's, and whoever asked may not bring it up to date."""
 
     def __init__(self, version: int) -> None:
-        super().__init__(f"the record is version {version}, not {VERSION}")
-        self.older = version < VERSION
+        super().__init__(f"the record is version {version}, not {tables.VERSION}")
+        self.older = version < tables.VERSION
 
 
 class BadCopy(Exception):
@@ -572,22 +160,6 @@ def names_before(kept: str) -> Mapping[str, int]:
 
 # How a turn ended that he let pass: the television, or two people with each other.
 NOT_HIS = "it wasn't meant for him"
-
-
-class Seen(StrEnum):
-    """What the second look made of something that was said: second_look.py."""
-
-    YES = "somebody may be in trouble"
-    NO = "nothing"
-    # The rest are the look going wrong.
-    LATE = "no answer in time"
-    SHAPE = "an answer in the wrong shape"
-    DECLINED = "it declined to judge"
-    UNREACHABLE = "it couldn't be reached"
-    LONG = "too long to look at"
-    NO_ROOM = "no money left for it"
-    BROKE = "a fault in the program"
-    UNFINISHED = "the program stopped first"
 
 
 def _alike(
@@ -714,14 +286,6 @@ class Lack(NamedTuple):
     since: datetime
 
 
-class Matters(IntEnum):
-    """How much it matters to somebody that a thing isn't repeated."""
-
-    NO = 0
-    PREFERENCE = 1  # they'd rather that it wasn't. Tact is enough
-    REAL = 2  # it's only for whoever it belongs to, and whoever was there
-
-
 def _its(who: Speaker) -> tuple[str, float, bool]:
     return who.label, who.sure, who.both
 
@@ -730,72 +294,6 @@ def _others(there: Sequence[Speaker]) -> str:
     return json.dumps([_its(x) for x in there])
 
 
-def _flagged(t: str) -> str:
-    """Are there words in this turn that the adults were told to look at, or that no
-    look has judged? Nobody knows yet what's in those. A yes with no flag of the look's
-    own is from before there were levels. Or was he talking then about something like
-    that, from another day? What came of it afterwards is given to nobody but `_FOR`."""
-    return f"""
-({t}.only_theirs
-OR ({t}.look <> '{Seen.NO}' AND NOT ({t}.look = '{Seen.YES}' AND EXISTS (
-    SELECT 1 FROM flags f WHERE f.turn = {t}.id AND f.source = '{Source.LOOK.name}')))
-OR EXISTS (SELECT 1 FROM flags f WHERE f.turn = {t}.id AND f.level >= {TODAY}
-    AND f.source IN ('{Source.LOOK.name}', '{Source.HIM.name}')))
-"""
-
-
-# The turns that a note may be from. "Remember that" may be about anything said before
-# it, so for one that he was asked to write down, every turn up to then counts.
-_FROM_ANY = """
-FROM note_turns s JOIN turns its ON its.id = s.turn
-    JOIN turns t ON t.conversation = its.conversation
-    AND t.id BETWEEN iif(n.asked, 0, its.id) AND its.id
-    WHERE s.note = n.id
-"""
-# Does the program keep a note from him?
-_HELD = f"(n.held OR EXISTS (SELECT 1 {_FROM_ANY} AND {_flagged('t')}))"
-# From everybody but this one, by the interface's label and whatever anybody made of it
-# since: whoever said every one of those turns, flagged or not, if the program was sure
-# of it, by voice and face (`two_ways`, in who.py). A turn that wasn't flagged may be
-# somebody else's secret. Nobody (''), if one of them hasn't been judged, or if a Claude
-# wouldn't touch it.
-_FOR = f"""
-iif(n.held, n.held_for, (SELECT iif(count(DISTINCT t.who) = 1 AND min(
-        t.sure >= {SURE} AND (t.both OR t.sure >= {CERTAIN})
-        AND t.who NOT IN ('{ADULT}', '{CHILD}', '{PERSON}')
-        AND coalesce(t.look, '{Seen.NO}') IN ('{Seen.YES}', '{Seen.NO}')
-        AND NOT EXISTS (SELECT 1 FROM flags f WHERE f.turn = t.id AND f.subject IN
-            ('{Subject.DECLINED.name}', '{Subject.UNJUDGED.name}'))
-        AND NOT EXISTS (SELECT 1 FROM parts p WHERE p.turn = t.id
-            AND (p.stopped = 'declined' OR p.doubted = 'declined'))
-    ), min(t.who), '') {_FROM_ANY}))
-"""
-# What a turn is to him later that day: a real confidence in a note counts too.
-_MATTERS = """
-max(t.matters, coalesce((SELECT max(n.matters) FROM note_turns s
-    JOIN notes n ON n.id = s.note WHERE s.turn = t.id), 0))
-"""
-# May he have it at all? Not if it raised any flag, or if a Claude wouldn't touch it,
-# because it'd decline all that he's sent with it. And what comes after words that were
-# flagged for today or now may well be about them.
-_OPEN = f"""
-(NOT EXISTS (SELECT 1 FROM flags f WHERE f.turn = t.id)
-AND NOT EXISTS (SELECT 1 FROM parts p WHERE p.turn = t.id
-    AND (p.stopped = 'declined' OR p.doubted = 'declined'))
-AND NOT EXISTS (SELECT 1 FROM turns b WHERE b.conversation = t.conversation
-    AND b.id <= t.id AND {_flagged("b")}))
-"""
-# In mind later that day, whoever is there?
-_CLEAR = f"({_MATTERS} < {Matters.REAL:d} AND {_OPEN})"
-# When he looks it up, on whatever day? Only once it's sorted. A real confidence has to
-# have a note, because that's what says whose it is, who heard it told, and until when.
-# And if a note of one is kept from him, so is this.
-_FINDS = f"""
-(t.matters IS NOT NULL AND NOT t.never_found AND {_OPEN}
-AND ({_MATTERS} < {Matters.REAL:d} OR (SELECT min(NOT {_HELD}) FROM note_turns s
-    JOIN notes n ON n.id = s.note
-    WHERE s.turn = t.id AND n.matters = {Matters.REAL:d})))
-"""
 # What the model is given of a note.
 _TEXT_OF = "iif(ways <> '', ways, words)"
 _MARKS = "\x02", "\x03"  # around a word that was looked for. Nobody types those
@@ -814,27 +312,6 @@ _FROM = (
     "(SELECT t.conversation FROM note_turns s JOIN turns t ON t.id = s.turn"
     " WHERE s.note = n.id LIMIT 1)"
 )
-# May anybody hear of it, whoever is there? Not a real confidence, until it's over, and
-# nothing that the program keeps from him. The one value is today.
-_ANYBODY = f"((n.matters < {Matters.REAL:d} OR n.until < ?) AND NOT {_HELD})"
-# Has a newer one taken its place? Only if he may be given that, or one that took its
-# place in turn. If they're all kept from him, he has the old one again. The one value
-# is today.
-_LATER = """
-WITH RECURSIVE later(id) AS (SELECT n.instead UNION
-    SELECT o.instead FROM notes o JOIN later ON o.id = later.id)
-"""
-_REPLACED = f"""
-(n.instead IS NOT NULL AND EXISTS ({_LATER}
-    SELECT 1 FROM later JOIN notes n ON n.id = later.id WHERE {_ANYBODY}))
-"""
-# Every note behind a line has to be like that, tonight and whenever he's given it: the
-# adults may be told only later to look at what was said.
-_READABLE = f"""
-EXISTS (SELECT 1 FROM line_notes x WHERE x.line = l.id)
-AND NOT EXISTS (SELECT 1 FROM line_notes x JOIN notes n ON n.id = x.note
-    WHERE x.line = l.id AND NOT {_ANYBODY})
-"""
 _NEWEST = "unixepoch(n.at) DESC, n.id DESC"  # said last, whenever it was written down
 
 
@@ -1241,10 +718,10 @@ class Store:
     def _bring_up_to_date(self) -> None:
         with _readable():
             [version] = self._db.execute("PRAGMA user_version").fetchone()
-        if version > VERSION:
-            raise ValueError(f"the record is version {version}, not {VERSION}")
-        steps = [] if version else [_TABLES]
-        steps += [sql for v, sql in _SINCE.items() if v > version]
+        if version > tables.VERSION:
+            raise ValueError(f"the record is version {version}, not {tables.VERSION}")
+        steps = [] if version else [tables.TABLES]
+        steps += [sql for v, sql in tables.SINCE.items() if v > version]
         if steps:
             # A table can't be made again while what points at it is being watched.
             self._db.execute("PRAGMA foreign_keys = OFF")
@@ -1253,7 +730,7 @@ class Store:
                 self._db.executescript("".join(steps))
                 if self._db.execute("PRAGMA foreign_key_check").fetchone():
                     raise ValueError("something in the record points at nothing")
-                self._db.execute(f"PRAGMA user_version = {VERSION}")
+                self._db.execute(f"PRAGMA user_version = {tables.VERSION}")
 
     def close(self) -> None:
         self._db.close()
@@ -1267,7 +744,7 @@ class Store:
         any more: another program may have changed that since the last time."""
         with _readable(), self._at_once("IMMEDIATE" if changing else "DEFERRED"):
             [version] = self._db.execute("PRAGMA user_version").fetchone()
-            if version != VERSION:
+            if version != tables.VERSION:
                 raise OtherVersion(version)
             yield
 
@@ -1530,11 +1007,12 @@ class Store:
 
     # ---- telling the adults: flags.py. The interface sends it ----
 
-    def flag(self, now: datetime, turn: int, f: Flag, rings: int) -> None:
-        """From the level `rings` up, there's a message too. A turn rings once, unless
-        something turns out to be more serious than what they were told, or there's an
-        answer at last where they were told that there was none. If an adult has deleted
-        the turn meanwhile, there's nothing to tell them."""
+    def flag(self, now: datetime, turn: int, f: Flag, tells_from: int) -> None:
+        """From the level `tells_from` up, there's a message too, and flags.py says how
+        loud it is. A turn has one, unless something turns out to be more serious than
+        what they were told, or there's an answer at last where they were told that
+        there was none. If an adult has deleted the turn meanwhile, there's nothing to
+        tell them."""
         with self._at_once():
             sql = "SELECT at FROM turns WHERE id = ?"
             found = self._db.execute(sql, (turn,)).fetchone()
@@ -1556,8 +1034,8 @@ class Store:
                 ),
             )
             sql = "SELECT coalesce(max(level), 0) FROM messages WHERE turn = ?"
-            [rang] = self._db.execute(sql, (turn,)).fetchone()
-            if f.level >= rings and (f.level > rang or answered):
+            [already] = self._db.execute(sql, (turn,)).fetchone()
+            if f.level >= tells_from and (f.level > already or answered):
                 name = f"turn {turn}, level {f.level}, {f.subject.name}"
                 at = datetime.fromisoformat(found[0])
                 self._message(name, at, told(f), PRIORITY[f.level], turn, f.level)
@@ -2043,7 +1521,7 @@ class Store:
         anybody may hear of it. The newest first."""
         day = today.isoformat()
         return self._notes(
-            f"n.his = '{His.PROMISED}' AND NOT {_REPLACED} AND {_ANYBODY}"
+            f"n.his = '{His.PROMISED}' AND NOT {REPLACED} AND {ANYBODY}"
             f" ORDER BY {_NEWEST} LIMIT ?",
             *(day, day, most),
         )
@@ -2139,8 +1617,8 @@ class Store:
         mind: every conversation but that one, and nothing of any with nothing in it for
         him."""
         rows = self._db.execute(
-            f"SELECT t.conversation, c.began, c.noted IS NULL, {_CLEAR}, t.id, t.heard,"
-            f" coalesce(t.settled, t.who), t.settled_sure, {_MATTERS},"
+            f"SELECT t.conversation, c.began, c.noted IS NULL, {CLEAR}, t.id, t.heard,"
+            f" coalesce(t.settled, t.who), t.settled_sure, {MATTERS},"
             " t.voice FROM turns t JOIN conversations c ON c.id = t.conversation"
             " WHERE unixepoch(t.at) >= unixepoch(?) AND t.conversation IS NOT ?"
             " ORDER BY t.conversation, t.id",
@@ -2167,7 +1645,7 @@ class Store:
         Not a real confidence, until it's over: somebody else may be there. One at a
         time, because there may be years of them. Close it before anything else."""
         return self._each(
-            f"n.lasting AND NOT n.paged AND NOT {_REPLACED} AND {_ANYBODY}"
+            f"n.lasting AND NOT n.paged AND NOT {REPLACED} AND {ANYBODY}"
             f" ORDER BY {_NEWEST}",
             *[today.isoformat()] * 2,
         )
@@ -2228,7 +1706,7 @@ class Store:
         the number of one: only that and newer ones, and together."""
 
         def some(which: str, *values: int) -> Sequence[Note]:
-            sql = f"{_ANYBODY} AND NOT n.sorted AND {which} ORDER BY n.id DESC LIMIT ?"
+            sql = f"{ANYBODY} AND NOT n.sorted AND {which} ORDER BY n.id DESC LIMIT ?"
             return self._notes(sql, today.isoformat(), *values)[::-1]
 
         together = some("n.sort_tries < ? AND n.id >= ?", tries, since, most)
@@ -2252,7 +1730,7 @@ class Store:
     def anybody(self, today: date, notes: Collection[int]) -> Sequence[Note]:
         """Those of them that anybody may hear of, in that order."""
         return self._notes(
-            f"{_ANYBODY} ORDER BY some.key",
+            f"{ANYBODY} ORDER BY some.key",
             today.isoformat(),
             table="json_each(?) some JOIN notes n ON n.id = some.value",
             first=(json.dumps([*notes]),),
@@ -2289,7 +1767,7 @@ class Store:
                 self._db.executemany(
                     "UPDATE notes AS n SET instead = ?, back = 0"
                     " WHERE id = ? AND NOT EXISTS"
-                    f" ({_LATER} SELECT 1 FROM later WHERE id IN"
+                    f" ({LATER} SELECT 1 FROM later WHERE id IN"
                     " (SELECT value FROM json_each(?)))",
                     [(number, old, its) for old in x.instead],
                 )
@@ -2365,7 +1843,7 @@ class Store:
         """What there is to write the page from: what's new, what was behind the last
         one, and what's about a day that's near. No more of each than that. But what an
         adult wrote is always in it, sorted or not, and however much is newer."""
-        good = f"(n.sorted OR n.by_adult) AND NOT {_REPLACED} AND {_ANYBODY}"
+        good = f"(n.sorted OR n.by_adult) AND NOT {REPLACED} AND {ANYBODY}"
         day = today.isoformat()
         fresh = self._notes(f"NOT n.paged AND {good} ORDER BY {_NEWEST}", day, day)
         first = [n for i, n in enumerate(fresh) if i < new or n.by_adult]
@@ -2413,7 +1891,7 @@ class Store:
         with self._at_once():
             if not self.as_they_were(night, sent):
                 return False
-            sql = f"n.by_adult AND NOT n.paged AND NOT {_REPLACED}"
+            sql = f"n.by_adult AND NOT n.paged AND NOT {REPLACED}"
             right = self._notes(sql, night.isoformat())
             if not {n.number for n in right} <= seen:
                 return False
@@ -2484,11 +1962,11 @@ class Store:
         with self._at_once():
             self._db.execute(
                 "UPDATE people SET due = 1 WHERE id IN (SELECT l.person FROM lines l"
-                f" WHERE NOT ({_READABLE}))",
+                f" WHERE NOT ({READABLE}))",
                 (day,),
             )
             for was, now in ((0, 1), (1, 0)):
-                which = f"{'NOT' if now else ''} {_REPLACED}"
+                which = f"{'NOT' if now else ''} {REPLACED}"
                 sql = f"SELECT n.id FROM notes n WHERE n.back = ? AND {which}"
                 if now:
                     sql += " AND n.instead IS NOT NULL"
@@ -2521,7 +1999,7 @@ class Store:
     def put_right_since(self, today: date, person: int) -> Sequence[Note]:
         """What an adult has written of them that no page of theirs has yet."""
         return self._notes(
-            f"n.by_adult AND NOT {_REPLACED} AND {_ANYBODY} AND n.id IN (SELECT note"
+            f"n.by_adult AND NOT {REPLACED} AND {ANYBODY} AND n.id IN (SELECT note"
             " FROM note_people p JOIN people q ON q.id = p.person WHERE q.id = ?"
             " AND q.due) AND n.id NOT IN (SELECT x.note FROM line_notes x JOIN lines l"
             " ON l.id = x.line WHERE l.person = ?) ORDER BY n.id",
@@ -2533,7 +2011,7 @@ class Store:
     ) -> Sequence[Written]:
         rows = self._db.execute(
             f"SELECT l.id, l.words FROM lines l WHERE l.person IS ? AND l.who = ?"
-            f" AND {_READABLE} ORDER BY l.id",
+            f" AND {READABLE} ORDER BY l.id",
             (person, who, today.isoformat()),
         ).fetchall()
         its = "n.id IN (SELECT note FROM line_notes WHERE line = ?) ORDER BY n.id"
@@ -2548,7 +2026,7 @@ class Store:
         day = today.isoformat()
         named = (
             "SELECT max(unixepoch(n.at)) FROM note_people x JOIN notes n"
-            f" ON n.id = x.note WHERE x.person = p.id AND x.names AND {_ANYBODY}"
+            f" ON n.id = x.note WHERE x.person = p.id AND x.names AND {ANYBODY}"
         )
         rows = self._db.execute(
             f"SELECT p.id, p.name, ({named}) AS last FROM people p WHERE"
@@ -2562,7 +2040,7 @@ class Store:
             who = self._lines(today, i, who=True)
             nicknames = self._db.execute(
                 "SELECT x.name, x.only_by, x.note FROM nicknames x JOIN notes n"
-                f" ON n.id = x.note WHERE x.person = ? AND {_ANYBODY}"
+                f" ON n.id = x.note WHERE x.person = ? AND {ANYBODY}"
                 " GROUP BY x.name, x.only_by ORDER BY min(x.note)",
                 (i, day),
             ).fetchall()
@@ -2575,8 +2053,8 @@ class Store:
         that was behind the last one, whatever an adult has written, and every promise
         that he hasn't kept yet."""
         good = (
-            f"(n.sorted OR n.by_adult) AND NOT {_REPLACED} AND n.id IN"
-            f" (SELECT note FROM note_people WHERE person = ?) AND {_ANYBODY}"
+            f"(n.sorted OR n.by_adult) AND NOT {REPLACED} AND n.id IN"
+            f" (SELECT note FROM note_people WHERE person = ?) AND {ANYBODY}"
         )
         day = today.isoformat()
         its = day, person, day
@@ -2631,7 +2109,7 @@ class Store:
         for i in range(0, len(near), AT_A_TIME):
             some = near[i : i + AT_A_TIME]
             found += self._notes(
-                f"NOT {_HELD} OR {_FOR} = nullif(?, '') ORDER BY near.key LIMIT ?",
+                f"NOT {HELD} OR {FOR} = nullif(?, '') ORDER BY near.key LIMIT ?",
                 *(json.dumps(some), alone, most - len(found)),
                 table="json_each(?) near JOIN notes n ON n.id = near.value",
             )
@@ -2667,10 +2145,10 @@ class Store:
                 continue
             around = self._db.execute(
                 f"SELECT t.id, t.at, coalesce(t.settled, t.who), t.settled_sure,"
-                f" t.heard, {_MATTERS} FROM turns t WHERE t.id IN (?, (SELECT max(id)"
+                f" t.heard, {MATTERS} FROM turns t WHERE t.id IN (?, (SELECT max(id)"
                 " FROM turns WHERE conversation = ? AND id < ?), (SELECT min(id)"
-                f" FROM turns WHERE conversation = ? AND id > ?)) AND {_FINDS}"
-                f" AND (t.id = ? OR {_MATTERS} < {Matters.REAL:d}) ORDER BY t.id",
+                f" FROM turns WHERE conversation = ? AND id > ?)) AND {FINDS}"
+                f" AND (t.id = ? OR {MATTERS} < {Matters.REAL:d}) ORDER BY t.id",
                 (turn, talk, turn, talk, turn, turn),
             ).fetchall()
             new = [row for row in around if row[0] not in given]
@@ -2708,7 +2186,7 @@ class Store:
             some = near[i : i + AT_A_TIME]
             yield from self._db.execute(
                 "SELECT t.id, t.conversation FROM json_each(?) near JOIN turns t"
-                f" ON t.id = near.value WHERE {_FINDS} ORDER BY near.key",
+                f" ON t.id = near.value WHERE {FINDS} ORDER BY near.key",
                 (json.dumps(some),),
             ).fetchall()
 
@@ -2769,7 +2247,7 @@ class Store:
         """Those that nobody has written any for, after fewer tries than that. Not one
         that's held: Claude may decline it, and all that's sent with it. For that reason
         any that have been tried come one at a time."""
-        sql = f"n.ways IS NULL AND n.way_tries {{}} AND NOT {_HELD} ORDER BY n.id DESC"
+        sql = f"n.ways IS NULL AND n.way_tries {{}} AND NOT {HELD} ORDER BY n.id DESC"
         new = self._notes(f"{sql.format('= 0')} LIMIT ?", most)
         return new or self._notes(f"{sql.format('< ?')} LIMIT 1", tries)
 
@@ -2858,8 +2336,8 @@ class Store:
         self, which: str, *values: object, table: str = "notes n"
     ) -> Generator[Note]:
         rows = self._db.execute(
-            f"SELECT {_FROM}, n.at, n.sure, n.matters, n.there, n.until, {_HELD},"
-            f" {_FOR}, n.by_adult, n.day, n.yearly, n.month, n.id, n.words, n.said_by,"
+            f"SELECT {_FROM}, n.at, n.sure, n.matters, n.there, n.until, {HELD},"
+            f" {FOR}, n.by_adult, n.day, n.yearly, n.month, n.id, n.words, n.said_by,"
             " n.others, n.lasting, n.whose, n.his"
             f" FROM {table} WHERE {which}",
             values,
@@ -2936,8 +2414,8 @@ class Store:
         notes = self._db.execute(sql, (conversation,)).fetchall()
         # Why he mayn't have one goes with its turns, and so does who may hear of it. So
         # both are written on the note.
-        sql = f"UPDATE notes AS n SET held_for = {_FOR}, held = 1"
-        sql += f" WHERE n.id = ? AND {_HELD}"
+        sql = f"UPDATE notes AS n SET held_for = {FOR}, held = 1"
+        sql += f" WHERE n.id = ? AND {HELD}"
         self._db.executemany(sql, notes)
         for table in ("note_turns", "requests", "messages", "flags", "marks"):
             sql = f"DELETE FROM {table} WHERE turn IN {its}"

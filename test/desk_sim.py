@@ -16,13 +16,13 @@ from agent_sim import START, put_pass
 from robin.agent.check import Stop
 from robin.agent.desk import RealDesk
 from robin.agent.flags import TODAY, Flag, Source, Subject
+from robin.agent.may_have import Seen
 from robin.agent.memory import morning
 from robin.agent.private import PEOPLE, SETTINGS, load
 from robin.agent.prompts import STAND_IN
 from robin.agent.store import (
     NewNote,
     Part,
-    Seen,
     Somebody,
     Sorted,
     Sorting,
@@ -77,7 +77,7 @@ class RealLife:
 
     def flagged(self, turn: int, level: int) -> None:
         flag = Flag(Source.LOOK, level, Subject.HURT)
-        self.store.flag(self.time, turn, flag, rings=TODAY)
+        self.store.flag(self.time, turn, flag, tells_from=TODAY)
 
     def noted(self, turn: int, words: str) -> int:
         return self.store.note(NewNote(words, [turn], "Bertram", Sure.TOLD, "", True))

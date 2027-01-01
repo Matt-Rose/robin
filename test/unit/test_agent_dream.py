@@ -23,6 +23,7 @@ from robin.agent.claude import End, Request, Unreachable, Why
 from robin.agent.flags import TODAY, Flag, Source, Subject
 from robin.agent.judge.him import RECORD
 from robin.agent.judge.memory import put_away
+from robin.agent.may_have import Matters, Seen
 from robin.agent.memory import DAWN, DAY as DAY_HOLDS, morning
 from robin.agent.mind import CARRY_ON
 from robin.agent.models import Model, Usage
@@ -30,11 +31,9 @@ from robin.agent.private import load
 from robin.agent.prompts import STAND_IN, load_prompts
 from robin.agent.purse import KEPT
 from robin.agent.store import (
-    Matters,
     NewNote,
     Nickname,
     Note,
-    Seen,
     Settled,
     Somebody,
     Sorted,
@@ -281,7 +280,7 @@ def flag(s: Store, note: int) -> None:
     [n] = [n for n in s.notes() if n.number == note]
     c = s.read(n.conversation) if n.conversation is not None else None
     assert c is not None
-    s.flag(START, c.turns[0].number, HURT, rings=2)
+    s.flag(START, c.turns[0].number, HURT, tells_from=2)
 
 
 def test_nor_what_was_flagged_before(make: Make) -> None:

@@ -15,11 +15,12 @@ from agent_sim import START, World, fact, uses
 
 from robin.agent import memory, read
 from robin.agent.flags import NOTED, NOW, TODAY, Flag, Source, Subject
+from robin.agent.may_have import Matters, Seen
 from robin.agent.mind import TAKEN_BACK
 from robin.agent.models import MIND, Usage
 from robin.agent.private import load
 from robin.agent.prompts import STAND_IN
-from robin.agent.store import Matters, NewNote, Part, Seen, Settled, Store, Sure, Wanted
+from robin.agent.store import NewNote, Part, Settled, Store, Sure, Wanted
 from robin.agent.who import SURE
 from robin.between import ADULT, CERTAIN, CHILD, PERSON, Line, Said, Speaker
 
@@ -76,7 +77,7 @@ def told(
         store.part(c, turn, Part("Oh.", "", stopped if last else None))
         store.looking(turn)
         for f in flags if last else (HURT,):
-            store.flag(at, turn, f, rings=2)
+            store.flag(at, turn, f, tells_from=2)
         store.looked(at, turn, seen if last else Seen.YES, 0)
         turns.append(turn)
     is_so: dict[str, Any] = {
@@ -217,12 +218,12 @@ def test_remember_that_may_be_about_what_somebody_else_said(store: Store) -> Non
     c = store.conversation(START, False, "x")
     first, then = (store.turn(c, START, "x", TUPPENCE) for _ in range(2))
     store.note(NewNote(HERS, [then], "T", Sure.TOLD, "", True, asked=True))
-    store.flag(START, first, HURT, rings=2)
+    store.flag(START, first, HURT, tells_from=2)
     assert len(store.recall(Wanted("wombat"), 9, "Tuppence")) == 1
     d = store.conversation(START, False, "x")
     first, then = (store.turn(d, START, "x", who) for who in (NELL, TUPPENCE))
     store.note(NewNote("Another wombat.", [then], "T", Sure.TOLD, "", True, asked=True))
-    store.flag(START, first, HURT, rings=2)
+    store.flag(START, first, HURT, tells_from=2)
     assert [n.words for n in store.recall(Wanted("wombat"), 9, "Tuppence")] == [HERS]
 
 
@@ -234,7 +235,7 @@ def test_he_only_has_it_when_he_looks(
     at = START - timedelta(hours=1)
     c = store.conversation(at, False, "x")
     turn = store.turn(c, at, "A wombat!", TUPPENCE)
-    store.flag(at, turn, HURT, rings=2)
+    store.flag(at, turn, HURT, tells_from=2)
     done = Settled(turn, "Tuppence", Sure.TOLD, Matters.NO)
     store.noted(at, c, [NewNote(HERS, [turn], "T", Sure.TOLD, "", True)], [done])
     store.close()

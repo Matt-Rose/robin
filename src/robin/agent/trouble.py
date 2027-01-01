@@ -1,5 +1,5 @@
 """Who may be in trouble, and who still has to hear where to find help. This is the only
-place that decides it.
+place that decides it. What the adults are told is another matter: flags.py.
 
     worry = HisWorry(...)
     worry.hears(turn, by)               # somebody has said something
@@ -26,8 +26,9 @@ from functools import partial
 from typing import Any
 
 from robin.agent.flags import Flag
+from robin.agent.may_have import Seen
 from robin.agent.second_look import Look
-from robin.agent.store import ForHim, Recent, Seen, Store
+from robin.agent.store import ForHim, Recent, Store
 from robin.shared.log import Event, Log
 
 TRIES = 5  # at each look that's paid for. After that only the adults can see to it

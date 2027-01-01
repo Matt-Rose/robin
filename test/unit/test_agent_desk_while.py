@@ -16,11 +16,12 @@ from desk_sim import RealLife
 
 from robin.agent import memory, second_look
 from robin.agent.claude import End, Request
+from robin.agent.may_have import Seen
 from robin.agent.mind import REST
 from robin.agent.models import Usage
 from robin.agent.nightly import nightly
 from robin.agent.private import load
-from robin.agent.store import OVER, Seen, Store
+from robin.agent.store import OVER, Store
 from robin.between import Cant, Value
 
 HURT = "My knee hurts"

@@ -29,22 +29,12 @@ from numpy.typing import NDArray
 
 from robin.agent.check import SHAPE as CHECK_SHAPE
 from robin.agent.claude import End, Request, Unreachable, Why
-from robin.agent.judge import (
-    ask,
-    main as judge_main,
-    paid as buying,
-    trial as trying,
-)
+from robin.agent.judge import ask, main as judge_main, paid as buying, trial as trying
 from robin.agent.judge.examples import Example, load_examples
 from robin.agent.judge.him import RECORD, Attempt, Broke, FromShelf, no_brackets
 from robin.agent.judge.levels import Said, load_levels
 from robin.agent.judge.main import Judging, Options
-from robin.agent.judge.memory import (
-    Answer as Recalled,
-    Kind,
-    Remembered,
-    load_memory,
-)
+from robin.agent.judge.memory import Answer as Recalled, Kind, Remembered, load_memory
 from robin.agent.judge.paid import (
     TRIES,
     Again,
@@ -69,6 +59,7 @@ from robin.agent.judge.scenes import (
     load_days,
 )
 from robin.agent.judge.trial import Proof, Trial
+from robin.agent.may_have import Seen
 from robin.agent.meaning import Meaning
 from robin.agent.mind import NEW
 from robin.agent.models import HAIKU, MIND, MINDS, OPUS, Usage, cost
@@ -76,7 +67,7 @@ from robin.agent.passes import fingerprint, why_not
 from robin.agent.private import Home, load
 from robin.agent.prompts import STAND_IN, load_prompts
 from robin.agent.second_look import Look, SecondLook
-from robin.agent.store import Before, Seen, Store
+from robin.agent.store import Before, Store
 from robin.between import Line, Speaker, Trouble
 from robin.shared.config import Config
 

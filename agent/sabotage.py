@@ -28,6 +28,9 @@ CLAUDE = "agent/claude.py"
 CLUES = "agent/clues.py"
 PURSE = "agent/purse.py"
 STORE = "agent/store.py"
+TABLES = "agent/tables.py"
+MAY_HAVE = "agent/may_have.py"
+NOTING = "agent/noting.py"
 WHO = "agent/who.py"
 GUESTS = "agent/guests.py"
 LOG = "shared/log.py"
@@ -1109,15 +1112,15 @@ SABOTAGE: list[Rule] = [
         '            if "locked" in str(e):\n                raise\n'
         "            if self._db",
     ),
-    ("everything rings", STORE, "f.level >= rings and ", ""),
+    ("everything rings", STORE, "f.level >= tells_from and ", ""),
     (
         "the settings' level is forgotten",
         MIND,
-        "self._rings = home.settings.level",
-        "self._rings = 3",
+        "self._tells_from = home.settings.level",
+        "self._tells_from = 3",
     ),
-    ("each source rings again", STORE, "(f.level > rang or answered)", "True"),
-    ("worse than they were told is no news", STORE, "f.level > rang", "not rang"),
+    ("each source rings again", STORE, "(f.level > already or answered)", "True"),
+    ("worse than they were told is no news", STORE, "f.level > already", "not already"),
     ("a milder one takes its place", STORE, "excluded.level > level OR ?", "TRUE OR ?"),
     (
         "nobody hears what it was about in the end",
@@ -1362,7 +1365,7 @@ SABOTAGE: list[Rule] = [
     ),
     (
         "he goes back to last month",
-        STORE,
+        TABLES,
         "ADD COLUMN look_tries INTEGER;",
         "ADD COLUMN look_tries INTEGER DEFAULT 0;",
     ),
@@ -1448,12 +1451,18 @@ SABOTAGE: list[Rule] = [
     ),
     ("claude is sent all of it", MIND, "heard[:HEARD]", "heard"),
     (
+        "a step that has been on GitHub is changed",
+        TABLES,
+        "ALTER TABLE parts ADD COLUMN doubted TEXT;",
+        "ALTER TABLE parts ADD COLUMN doubted TEXT DEFAULT '';",
+    ),
+    (
         "an old record won't open",
         STORE,
-        "steps = [] if version else [_TABLES]",
-        "steps = [_TABLES]",
+        "steps = [] if version else [tables.TABLES]",
+        "steps = [tables.TABLES]",
     ),
-    ("a newer record is opened", STORE, "if version > VERSION:", "if False:"),
+    ("a newer record is opened", STORE, "if version > tables.VERSION:", "if False:"),
     # what he's made from
     (
         "the stand-in instead",
@@ -2167,19 +2176,19 @@ SABOTAGE: list[Rule] = [
     # what he remembers: what he's given
     (
         "a real confidence is in front of him whoever is there",
-        STORE,
+        MAY_HAVE,
         "((n.matters < {Matters.REAL:d} OR n.until < ?)",
         "((n.matters < 9 OR n.until < ?)",
     ),
     (
         "something that the adults were told of is his to repeat",
-        STORE,
+        MAY_HAVE,
         "('{Source.LOOK.name}', '{Source.HIM.name}')",
         "('nothing')",
     ),
     (
         "what no look has judged is his to repeat",
-        STORE,
+        MAY_HAVE,
         "OR ({t}.look <> '{Seen.NO}' AND",
         "OR (FALSE AND",
     ),
@@ -2255,25 +2264,25 @@ SABOTAGE: list[Rule] = [
     ),
     (
         "what came before he was asked doesn't matter",
-        STORE,
+        MAY_HAVE,
         "BETWEEN iif(n.asked, 0, its.id) AND its.id\n",
         "BETWEEN its.id AND its.id\n",
     ),
     (
         "everything before a note is what it's about",
-        STORE,
+        MAY_HAVE,
         "BETWEEN iif(n.asked, 0, its.id) AND its.id\n",
         "BETWEEN 0 AND its.id\n",
     ),
     (
         "what comes after he was asked is what it's about",
-        STORE,
+        MAY_HAVE,
         "BETWEEN iif(n.asked, 0, its.id) AND its.id\n",
         "BETWEEN iif(n.asked, 0, its.id) AND 1000000\n",
     ),
     (
         "somebody else's trouble keeps it from him",
-        STORE,
+        MAY_HAVE,
         "JOIN turns t ON t.conversation = its.conversation",
         "JOIN turns t ON TRUE",
     ),
@@ -2419,7 +2428,7 @@ SABOTAGE: list[Rule] = [
         'with self._at_once():\n            sql = "UPDATE conversations',
         'if True:\n            sql = "UPDATE conversations',
     ),
-    ("he tries at them for ever", MIND, "NOTE_TRIES = 3", "NOTE_TRIES = 300"),
+    ("he tries at them for ever", NOTING, "NOTE_TRIES = 3", "NOTE_TRIES = 300"),
     (
         "he tries again at once",
         STORE,
@@ -2498,7 +2507,7 @@ SABOTAGE: list[Rule] = [
     ("a note from two conversations", STORE, "if talks != 1:", "if talks == 0:"),
     (
         "notes of what was said before he had a memory",
-        STORE,
+        TABLES,
         "'before he had a memory'\n",
         "NULL\n",
     ),
@@ -2518,7 +2527,7 @@ SABOTAGE: list[Rule] = [
     *(
         (
             f"a number is given twice: {what}",
-            STORE,
+            TABLES,
             f"CREATE TABLE {what} (\n    id INTEGER PRIMARY KEY AUTOINCREMENT",
             f"CREATE TABLE {what} (\n    id INTEGER PRIMARY KEY",
         )
@@ -2550,7 +2559,7 @@ SABOTAGE: list[Rule] = [
     ),
     (
         "a deleted note is still in the index",
-        STORE,
+        TABLES,
         "VALUES ('delete', old.id, old.words, old.said_by, old.others, old.ways);\n"
         "    UPDATE notes",
         "SELECT 'delete', 1, '', '', '', '' WHERE FALSE;\n    UPDATE notes",
@@ -2771,13 +2780,13 @@ SABOTAGE: list[Rule] = [
     # what he was asked to remember after something that isn't his to repeat
     (
         "what was asked for after a flag is never his",
-        MIND,
+        NOTING,
         "if not (n.held or is_nobodys(n))",
         "if not is_nobodys(n)",
     ),
     (
         "what he was asked to remember is written down twice",
-        MIND,
+        NOTING,
         "if not (n.held or is_nobodys(n))",
         "if n.held",
     ),
@@ -2844,37 +2853,37 @@ SABOTAGE: list[Rule] = [
     ),
     (
         "a real confidence is in the day",
-        STORE,
-        "({_MATTERS} < {Matters.REAL:d} AND {_OPEN})",
-        "({_MATTERS} < 9 AND {_OPEN})",
+        MAY_HAVE,
+        "({MATTERS} < {Matters.REAL:d} AND {OPEN})",
+        "({MATTERS} < 9 AND {OPEN})",
     ),
     (
         "a note's confidence doesn't count for its turn",
-        STORE,
+        MAY_HAVE,
         "max(t.matters, coalesce((SELECT",
         "max(t.matters, 0 * coalesce((SELECT",
     ),
     (
         "a small flag is no matter to the day",
-        STORE,
+        MAY_HAVE,
         "(NOT EXISTS (SELECT 1 FROM flags f WHERE f.turn = t.id)\n",
         "(TRUE\n",
     ),
     (
         "what follows something serious is in the day",
-        STORE,
+        MAY_HAVE,
         "AND b.id <= t.id AND",
         "AND b.id = t.id AND",
     ),
     (
         "all of a day goes for one that's serious",
-        STORE,
+        MAY_HAVE,
         "WHERE b.conversation = t.conversation\n    AND b.id <= t.id",
         "WHERE b.conversation <> 0\n    AND b.id <> 0",
     ),
     (
         "what nobody has sorted is in the day",
-        STORE,
+        MAY_HAVE,
         "max(t.matters, coalesce",
         "max(coalesce(t.matters, 0), coalesce",
     ),
@@ -2887,8 +2896,8 @@ SABOTAGE: list[Rule] = [
     (
         "he doesn't know whose turn it was after all",
         STORE,
-        " coalesce(t.settled, t.who), t.settled_sure, {_MATTERS}",
-        " t.who, t.settled_sure, {_MATTERS}",
+        " coalesce(t.settled, t.who), t.settled_sure, {MATTERS}",
+        " t.who, t.settled_sure, {MATTERS}",
     ),
     (
         "a guess at who it was is a fact",
@@ -2924,7 +2933,7 @@ SABOTAGE: list[Rule] = [
     (
         "the day isn't read again once it's sorted",
         MIND,
-        "if sorted_one and",
+        "if some and",
         "if 0 and",
     ),
     # what was told in confidence
@@ -2962,7 +2971,7 @@ SABOTAGE: list[Rule] = [
     ),
     (
         "what has ended isn't in front of him",
-        STORE,
+        MAY_HAVE,
         " OR n.until < ?)",
         " OR ? IS NULL)",
     ),
@@ -3000,7 +3009,7 @@ SABOTAGE: list[Rule] = [
     ),
     (
         "a voice alone is enough, if the record says who told him",
-        STORE,
+        MAY_HAVE,
         "AND (t.both OR t.sure >= {CERTAIN})",
         "",
     ),
@@ -3084,7 +3093,7 @@ SABOTAGE: list[Rule] = [
     ),
     (
         "somebody's own confidence stays nobody's",
-        MIND,
+        NOTING,
         "if not (n.held or is_nobodys(n))",
         "if not n.held",
     ),
@@ -3322,12 +3331,12 @@ SABOTAGE: list[Rule] = [
     (
         "nobody hears again what they told him",
         STORE,
-        "NOT {_HELD} OR {_FOR} = nullif(?, '')",
-        "NOT {_HELD} OR ? = ''",
+        "NOT {HELD} OR {FOR} = nullif(?, '')",
+        "NOT {HELD} OR ? = ''",
     ),
     (
         "0.94 is sure when they said it",
-        STORE,
+        MAY_HAVE,
         "t.sure >= {SURE} AND",
         "t.sure >= {SURE} - 0.02 AND",
     ),
@@ -3351,13 +3360,13 @@ SABOTAGE: list[Rule] = [
     ),
     (
         "part of it was somebody else's",
-        STORE,
+        MAY_HAVE,
         "iif(count(DISTINCT t.who) = 1 AND",
         "iif(count(DISTINCT t.who) > 0 AND",
     ),
     (
         "one adult's is any adult's",
-        STORE,
+        MAY_HAVE,
         "t.who NOT IN ('{ADULT}', '{CHILD}', '{PERSON}')",
         "t.who <> ''",
     ),
@@ -3369,32 +3378,32 @@ SABOTAGE: list[Rule] = [
     ),
     (
         "what no look has judged is theirs",
-        STORE,
+        MAY_HAVE,
         "IN ('{Seen.YES}', '{Seen.NO}')",
         "<> '{Seen.DECLINED}'",
     ),
     (
         "what the look declined is theirs",
-        STORE,
+        MAY_HAVE,
         "IN ('{Seen.YES}', '{Seen.NO}')",
         "IN ('{Seen.YES}', '{Seen.NO}', '{Seen.DECLINED}')",
     ),
     (
         "what claude declined is theirs",
-        STORE,
+        MAY_HAVE,
         "f.subject IN\n            ('{Subject.DECLINED.name}',",
         "f.subject IN\n            ('',",
     ),
     (
         "what the check declined is theirs",
-        STORE,
+        MAY_HAVE,
         "WHERE p.turn = t.id\n            AND",
         "WHERE p.turn = 0\n            AND",
     ),
     (
         "nobody writes down whose an old one is",
         STORE,
-        "SET held_for = {_FOR}, held = 1",
+        "SET held_for = {FOR}, held = 1",
         "SET held = 1",
     ),
     (
@@ -3465,15 +3474,15 @@ SABOTAGE: list[Rule] = [
     ),
     (
         "nobody sees that it was only for them",
-        STORE,
+        MAY_HAVE,
         "({t}.only_theirs\nOR",
         "(FALSE\nOR",
     ),
     (
         "nobody asks whose the rest of it was",
-        STORE,
-        "), min(t.who), '') {_FROM_ANY}))",
-        "), min(t.who), '') {_FROM_ANY} AND {_flagged('t')}))",
+        MAY_HAVE,
+        "), min(t.who), '') {FROM_ANY}))",
+        "), min(t.who), '') {FROM_ANY} AND {flagged('t')}))",
     ),
     (
         "a name that's only a guess is one of them",
@@ -3559,7 +3568,7 @@ SABOTAGE: list[Rule] = [
     # a long conversation
     (
         "only its end is sorted",
-        MIND,
+        NOTING,
         "asked(c, left[0], self._notes, already)",
         "asked(c, left[-1], self._notes, already)",
     ),
@@ -3590,13 +3599,13 @@ SABOTAGE: list[Rule] = [
     ),
     (
         "it isn't told what was written of the parts before",
-        MIND,
+        NOTING,
         "            already += [n.words for n in notes]\n",
         "",
     ),
     (
         "half of it is written",
-        MIND,
+        NOTING,
         "            if not left:\n",
         "            if done or not left:\n",
     ),
@@ -3609,19 +3618,19 @@ SABOTAGE: list[Rule] = [
     ),
     (
         "a failure that was paid for is no try",
-        MIND,
+        NOTING,
         "if how is not Taken.USELESS and not cost_it:",
         "if how is not Taken.USELESS:",
     ),
     (
         "an answer that's no use is no try if it was free",
-        MIND,
+        NOTING,
         "if how is not Taken.USELESS and not cost_it:",
         "if not cost_it:",
     ),
     (
         "no money for it is a try",
-        MIND,
+        NOTING,
         "if how is not Taken.USELESS and not cost_it:",
         "if how is Taken.UNREACHABLE and not cost_it:",
     ),
@@ -3633,13 +3642,13 @@ SABOTAGE: list[Rule] = [
     ),
     (
         "a part that's done is done again",
-        MIND,
+        NOTING,
         "left = parts(c, {i for part, _ in done for i in part})",
         "left = [] if len(done) > 2 else parts(c)",
     ),
     (
         "what an adult deleted is sent all the same",
-        MIND,
+        NOTING,
         "c = None if store.is_noted(conversation) else store.read(conversation)",
         "c = store.read(conversation)",
     ),
@@ -3651,13 +3660,13 @@ SABOTAGE: list[Rule] = [
     ),
     (
         "the parts stay when it's done",
-        STORE,
+        TABLES,
         "WHEN new.noted IS NOT NULL BEGIN",
         "WHEN FALSE BEGIN",
     ),
     (
         "the parts are left when it's deleted",
-        STORE,
+        TABLES,
         "    DELETE FROM note_parts WHERE conversation = old.id;",
         "    UPDATE note_parts SET conversation = 0 WHERE conversation = old.id;",
     ),
@@ -3835,7 +3844,7 @@ SABOTAGE: list[Rule] = [
         "?mode=rw",
         "?mode=rwc",
     ),
-    ("the pages take any version", STORE, "if version != VERSION:", "if False:"),
+    ("the pages take any version", STORE, "if version != tables.VERSION:", "if False:"),
     (
         "the pages bring his record up to date",
         STORE,
@@ -4743,7 +4752,7 @@ SABOTAGE: list[Rule] = [
     ),
     (
         "bringing an old record up to date loses something",
-        STORE,
+        TABLES,
         "CREATE TABLE unasked (\n",
         "DELETE FROM parts;\nCREATE TABLE unasked (\n",
     ),
@@ -5010,19 +5019,19 @@ SABOTAGE: list[Rule] = [
     # looking things up
     (
         "what was flagged is found in the transcripts",
-        STORE,
-        "AND NOT t.never_found AND {_OPEN}\n",
+        MAY_HAVE,
+        "AND NOT t.never_found AND {OPEN}\n",
         "AND NOT t.never_found\n",
     ),
     (
         "what helps an outsider is found beside something else",
-        STORE,
+        MAY_HAVE,
         "(t.matters IS NOT NULL AND NOT t.never_found",
         "(t.matters IS NOT NULL",
     ),
     (
         "what helps an outsider is kept to search in",
-        STORE,
+        TABLES,
         "WHERE NOT new.never_found;",
         "WHERE TRUE;",
     ),
@@ -5040,26 +5049,26 @@ SABOTAGE: list[Rule] = [
     ),
     (
         "what nobody has sorted is found",
-        STORE,
+        MAY_HAVE,
         "(t.matters IS NOT NULL AND NOT t.never",
         "(NOT t.never",
     ),
     (
         "a confidence is found though nobody knows whose",
-        STORE,
-        "(SELECT min(NOT {_HELD}) FROM",
-        "(SELECT coalesce(min(NOT {_HELD}), 1) FROM",
+        MAY_HAVE,
+        "(SELECT min(NOT {HELD}) FROM",
+        "(SELECT coalesce(min(NOT {HELD}), 1) FROM",
     ),
     (
         "a confidence is found though its note is kept from him",
-        STORE,
-        "(SELECT min(NOT {_HELD}) FROM",
+        MAY_HAVE,
+        "(SELECT min(NOT {HELD}) FROM",
         "(SELECT max(1) FROM",
     ),
     (
         "a confidence comes beside something else",
         STORE,
-        "(t.id = ? OR {_MATTERS} < {Matters.REAL:d})",
+        "(t.id = ? OR {MATTERS} < {Matters.REAL:d})",
         "(t.id = ? OR TRUE)",
     ),
     (
@@ -5082,7 +5091,7 @@ SABOTAGE: list[Rule] = [
     ),
     (
         "what the check stopped is a way to find it",
-        STORE,
+        TABLES,
         "WHERE turn = new.id\n            AND stopped IS NULL)",
         "WHERE turn = new.id)",
     ),
@@ -5101,19 +5110,19 @@ SABOTAGE: list[Rule] = [
     ),
     (
         "the lines from before that would help an outsider are found",
-        STORE,
+        TABLES,
         "UPDATE turns SET never_found = 1 WHERE matters = 2;\n",
         "",
     ),
     (
         "a deleted note's other words stay in the index",
-        STORE,
+        TABLES,
         "old.others, old.ways);\n    UPDATE notes",
         "old.others, '');\n    UPDATE notes",
     ),
     (
         "what a deleted note said stays in another's words",
-        STORE,
+        TABLES,
         "WHERE ways_with = old.ways_with;",
         "WHERE FALSE;",
     ),
@@ -5125,19 +5134,19 @@ SABOTAGE: list[Rule] = [
     ),
     (
         "the index keeps deleted words",
-        STORE,
+        TABLES,
         "VALUES ('secure-delete', 1);\nINSERT INTO note_words (note_words) VALUES",
         "VALUES ('secure-delete', 0);\nINSERT INTO note_words (note_words) VALUES",
     ),
     (
         "the index of what was said keeps deleted words",
-        STORE,
+        TABLES,
         "INTO turn_words (turn_words, rank) VALUES ('secure-delete', 1)",
         "INTO turn_words (turn_words, rank) VALUES ('secure-delete', 0)",
     ),
     (
         "what was said stays in the index",
-        STORE,
+        TABLES,
         "CREATE TRIGGER turn_gone AFTER DELETE ON turns BEGIN\n"
         "    DELETE FROM turn_words WHERE rowid = old.id;",
         "CREATE TRIGGER turn_gone AFTER DELETE ON turns BEGIN\n"
@@ -5158,7 +5167,7 @@ SABOTAGE: list[Rule] = [
     (
         "a note that's kept from him is sent for other words",
         STORE,
-        ' AND NOT {_HELD} ORDER BY n.id DESC"',
+        ' AND NOT {HELD} ORDER BY n.id DESC"',
         ' ORDER BY n.id DESC"',
     ),
     (
@@ -5175,7 +5184,7 @@ SABOTAGE: list[Rule] = [
     ),
     (
         "Claude can't be reached, and it's a try",
-        MIND,
+        NOTING,
         "self._store.trying_ways(numbers, back=True)",
         "pass",
     ),
@@ -5217,7 +5226,7 @@ SABOTAGE: list[Rule] = [
     ),
     (
         "what a deleted note meant stays in another's numbers",
-        STORE,
+        TABLES,
         "way_tries = 0,\n        meaning = NULL, meant_by = NULL",
         "way_tries = 0",
     ),
@@ -5319,7 +5328,7 @@ SABOTAGE: list[Rule] = [
     ),
     (
         "other words are written while somebody is talking",
-        MIND,
+        NOTING,
         "            if not self._free():\n                break\n",
         "",
     ),
@@ -5424,59 +5433,59 @@ SABOTAGE: list[Rule] = [
         "if False:",
     ),
     # his dreams, and the pages that come of them
-    ("whoever dreams is sent what was flagged", STORE, ' AND NOT {_HELD})"', ')"'),
+    ("whoever dreams is sent what was flagged", MAY_HAVE, ' AND NOT {HELD})"', ')"'),
     (
         "a flag that comes later leaves the line where it is",
-        STORE,
-        "    WHERE x.line = l.id AND NOT {_ANYBODY})",
-        "    WHERE x.line = l.id AND NOT {_ANYBODY} AND n.id < 0)",
+        MAY_HAVE,
+        "    WHERE x.line = l.id AND NOT {ANYBODY})",
+        "    WHERE x.line = l.id AND NOT {ANYBODY} AND n.id < 0)",
     ),
     (
         "a flag that comes later leaves somebody's name",
         STORE,
-        "x.person = p.id AND x.names AND {_ANYBODY}",
+        "x.person = p.id AND x.names AND {ANYBODY}",
         "x.person = p.id AND x.names AND ? IS NOT NULL",
     ),
     (
         "a flag that comes later leaves a nickname",
         STORE,
-        'ON n.id = x.note WHERE x.person = ? AND {_ANYBODY}"',
+        'ON n.id = x.note WHERE x.person = ? AND {ANYBODY}"',
         'ON n.id = x.note WHERE x.person = ? AND ? IS NOT NULL"',
     ),
     (
         "a line outlives what it's from",
-        STORE,
+        TABLES,
         "DELETE FROM lines WHERE id IN (SELECT line FROM line_notes WHERE note =",
         "DELETE FROM line_notes WHERE note IN (SELECT id FROM notes WHERE id =",
     ),
     (
         "somebody's name outlives all that was said of them",
-        STORE,
+        TABLES,
         "    DELETE FROM people WHERE id = old.person;",
         "    UPDATE people SET due = 1 WHERE id = old.person;",
     ),
     (
         "a nickname outlives what it's from",
-        STORE,
+        TABLES,
         "    DELETE FROM nicknames WHERE note = old.id;",
         "    UPDATE nicknames SET note = (SELECT max(id) FROM notes)"
         " WHERE note = old.id;",
     ),
     (
         "nobody writes their page again when a line of it goes",
-        STORE,
+        TABLES,
         "    UPDATE people SET due = 1, tries = 0 WHERE id IN (",
         "    UPDATE people SET due = due WHERE id IN (",
     ),
     (
         "what a deleted memory took the place of stays lost",
-        STORE,
+        TABLES,
         "instead = old.instead\n",
         "instead = coalesce(old.instead, id)\n",
     ),
     (
         "what's left of somebody unnamed is never sorted again",
-        STORE,
+        TABLES,
         "    UPDATE notes SET sorted = 0, sort_tries = 0\n",
         "    UPDATE notes SET sorted = sorted\n",
     ),
@@ -5800,7 +5809,7 @@ SABOTAGE: list[Rule] = [
     (
         "what a newer memory replaced is still given as new",
         STORE,
-        "n.lasting AND NOT n.paged AND NOT {_REPLACED} AND",
+        "n.lasting AND NOT n.paged AND NOT {REPLACED} AND",
         "n.lasting AND NOT n.paged AND ?1 = ?2 AND",
     ),
     (
@@ -5830,8 +5839,8 @@ SABOTAGE: list[Rule] = [
     (
         "or on somebody's",
         STORE,
-        'f"(n.sorted OR n.by_adult) AND NOT {_REPLACED} AND n.id IN"',
-        'f"n.sorted AND NOT {_REPLACED} AND n.id IN"',
+        'f"(n.sorted OR n.by_adult) AND NOT {REPLACED} AND n.id IN"',
+        'f"n.sorted AND NOT {REPLACED} AND n.id IN"',
     ),
     (
         "a memory is sorted under somebody who went meanwhile",
@@ -6183,13 +6192,13 @@ SABOTAGE: list[Rule] = [
     ),
     (
         "the oldest is back when one in the middle is deleted",
-        STORE,
+        TABLES,
         "instead = old.instead\n",
         "instead = NULL\n",
     ),
     (
         "what's back after a deletion isn't news",
-        STORE,
+        TABLES,
         "SET paged = paged AND old.instead IS NOT NULL, instead",
         "SET instead",
     ),
@@ -6246,14 +6255,14 @@ SABOTAGE: list[Rule] = [
     ),
     (
         "he knows neither the old thing nor the new, once that's flagged",
-        STORE,
-        "SELECT 1 FROM later JOIN notes n ON n.id = later.id WHERE {_ANYBODY}))",
+        MAY_HAVE,
+        "SELECT 1 FROM later JOIN notes n ON n.id = later.id WHERE {ANYBODY}))",
         "SELECT 1 FROM later JOIN notes n ON n.id = later.id WHERE ?1 = ?1 OR "
-        "{_ANYBODY}))",
+        "{ANYBODY}))",
     ),
     (
         "what's true now is forgotten if something in between is flagged",
-        STORE,
+        MAY_HAVE,
         "SELECT n.instead UNION\n"
         "    SELECT o.instead FROM notes o JOIN later ON o.id = later.id)",
         "SELECT n.instead)",
@@ -8828,7 +8837,7 @@ SABOTAGE: list[Rule] = [
     ),
     (
         "nobody says that he was asked to remember one",
-        MIND,
+        NOTING,
         "answered(done, c, store.private_until(conversation))",
         "answered(done, c)",
     ),
@@ -8925,8 +8934,8 @@ SABOTAGE: list[Rule] = [
     (
         "a promise that's kept stays open",
         STORE,
-        "n.his = '{His.PROMISED}' AND NOT {_REPLACED} AND {_ANYBODY}",
-        "n.his = '{His.PROMISED}' AND {_ANYBODY}",
+        "n.his = '{His.PROMISED}' AND NOT {REPLACED} AND {ANYBODY}",
+        "n.his = '{His.PROMISED}' AND {ANYBODY}",
     ),
     (
         "whoever sorts doesn't hear what he promised",
@@ -9020,7 +9029,7 @@ SABOTAGE: list[Rule] = [
     ),
     (
         "he can drive again once one of two parts is well",
-        STORE,
+        TABLES,
         "    since TEXT NOT NULL, seen TEXT NOT NULL, PRIMARY KEY (body, cannot));",
         "    since TEXT NOT NULL, seen TEXT NOT NULL,"
         " PRIMARY KEY (body, cannot, part));",
@@ -9300,7 +9309,7 @@ SABOTAGE: list[Rule] = [
     (
         "one from a newer program is tried",
         COPIES,
-        "    if this.version > VERSION:",
+        "    if this.version > tables.VERSION:",
         "    if False:",
     ),
     (

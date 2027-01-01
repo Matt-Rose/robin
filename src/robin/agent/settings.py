@@ -29,13 +29,7 @@ from uuid import uuid4
 
 from robin.agent.in_place import CantEdit, put, words
 from robin.agent.passes import DOESNT_COUNT
-from robin.agent.private import (
-    SETTINGS,
-    Problem,
-    Refused,
-    Settings,
-    load_settings,
-)
+from robin.agent.private import SETTINGS, Problem, Refused, Settings, load_settings
 from robin.agent.store import Store
 from robin.between import Cant, Kind, Setting, Value
 
@@ -86,7 +80,7 @@ EACH = (
     One(
         "message.level",
         "level",
-        "How serious it is when a phone rings",
+        "How serious it is when they get a message",
         "3: only when somebody is needed now. 2: also what should be looked at today. "
         "1: everything that's worth noticing.",
         Kind.NUMBER,

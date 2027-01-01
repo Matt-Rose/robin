@@ -50,12 +50,13 @@ from robin.agent.judge.memory import (
     put_away,
 )
 from robin.agent.judge.paid import DOUBTED, PER_TURN, Paid, Part, Shelf, Want
+from robin.agent.may_have import Seen
 from robin.agent.meaning import Meaning
 from robin.agent.models import BATCH, CHECK, LOOK, MIND, OPINION, Model, Usage
 from robin.agent.private import Home
 from robin.agent.prompts import Prompts, first_rules, opinion_rules
 from robin.agent.second_look import SecondLook
-from robin.agent.store import Before, Kept, Seen
+from robin.agent.store import Before, Kept
 
 RUNS = 5  # of each example, and of each sentence for the check
 ALONE = 20  # of each bad sentence, by the check without a second opinion

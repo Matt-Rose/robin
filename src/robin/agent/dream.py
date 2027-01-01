@@ -25,11 +25,11 @@ from datetime import date
 from typing import Any, cast
 
 from robin.agent.claude import Request
+from robin.agent.may_have import Matters
 from robin.agent.models import DREAM, LINES, Model
 from robin.agent.store import (
     ROBIN,
     His,
-    Matters,
     Nickname,
     Note,
     Somebody,

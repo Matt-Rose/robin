@@ -13,21 +13,22 @@ from typing import Any
 
 import numpy as np
 import pytest
+from agent_old_record import writes_version
 from agent_sim import START, Letters, World, fact, uses
 from numpy.typing import NDArray
 
-from robin.agent import memory, other_words, store as store_file
+from robin.agent import memory, other_words
 from robin.agent.claude import Call, Unreachable, Why
 from robin.agent.flags import NOTED, TODAY, Flag, Source, Subject
-from robin.agent.mind import CARRY_ON, REST, WAY_TRIES
+from robin.agent.may_have import Matters, Seen
+from robin.agent.mind import CARRY_ON, REST
 from robin.agent.models import NOTES
+from robin.agent.noting import WAY_TRIES
 from robin.agent.store import (
     AT_A_TIME,
-    Matters,
     NewNote,
     Part,
     Passage,
-    Seen,
     Settled,
     Store,
     Sure,
@@ -259,7 +260,7 @@ def test_a_flagged_line_is_never_found_nor_given_beside_another(
 ) -> None:
     """After words that were flagged for today, nor is anything else."""
     _, turn, _ = talk(store, "A wombat.", "A quokka hit me.", "A numbat.")
-    store.flag(START, turn, flag, rings=2)
+    store.flag(START, turn, flag, tells_from=2)
     assert said(store, "quokka") == []
     assert said(store, "wombat") == [["A wombat."]]
     assert said(store, "numbat") == ([] if flag is HURT else [["A numbat."]])
@@ -411,7 +412,7 @@ def test_nor_is_one_whose_note_is_kept_from_him(store: Store) -> None:
         notes=lambda t: [note("Nell fears quokkas.", t[0], t[2], **REAL)],
     )
     assert said(store, "quokka") == [["A quokka.", "Hm."]]
-    store.flag(START, last, HURT, rings=2)
+    store.flag(START, last, HURT, tells_from=2)
     assert said(store, "quokka") == [] and said(store, "hm") == [["Hm."]]
     assert first
     [turn] = talk(
@@ -628,7 +629,7 @@ def test_what_only_one_may_hear_takes_no_others_place(store: Store) -> None:
     """Nor does what anybody may hear take its."""
     remember(store, "Nell has a kite.")
     [turn] = talk(store, "Ow.", notes=lambda t: [note("Nell has a kite.", *t)])
-    store.flag(START, turn, HURT, rings=2)
+    store.flag(START, turn, HURT, tells_from=2)
     remember(store, "Nell has a kite.")
     m, has = memory.Memory(store, lambda: START), memory.Looked()
     call = Call("1", "recall", {"question": "kite"})
@@ -648,9 +649,9 @@ def test_what_he_may_not_have_hides_nothing_behind_it(store: Store) -> None:
             *["A wombat."] * 20,
             notes=lambda t: [note("A wombat to hide.", x) for x in t],
         )
-        store.flag(START, turns[0], HURT, rings=2)
+        store.flag(START, turns[0], HURT, tells_from=2)
         for t in turns[1:]:
-            store.flag(START, t, HURT, rings=2)
+            store.flag(START, t, HURT, tells_from=2)
     assert facts(store, "wombat") == ["One wombat."]
     assert said(store, "wombat") == [["A wombat."]]
 
@@ -785,7 +786,7 @@ def test_nobody_is_sent_what_he_may_not_have(
     s = Store(tmp_path)
     remember(s, "A kite.")
     [turn] = talk(s, "Ow.", notes=lambda t: [note("Nell is hurt.", *t)])
-    s.flag(START, turn, HURT, rings=2)
+    s.flag(START, turn, HURT, tells_from=2)
     s.close()
     w = make()
     write(w)
@@ -973,9 +974,7 @@ def test_a_record_from_before_can_be_searched(
 ) -> None:
     """All but its real confidences: nobody noted which of those would help an
     outsider."""
-    since = {v: sql for v, sql in store_file._SINCE.items() if v <= 10}  # pyright: ignore[reportPrivateUsage]
-    monkeypatch.setattr(store_file, "_SINCE", since)
-    monkeypatch.setattr(store_file, "VERSION", 10)
+    writes_version(monkeypatch, 10)
     Store(tmp_path).close()
     monkeypatch.undo()
     db = sqlite3.connect(tmp_path / "robin.db", autocommit=True)
@@ -1160,7 +1159,7 @@ def test_other_words_are_written_though_the_model_is_broken(
 
 def test_what_was_flagged_isnt_found_by_its_meaning_either(store: Store) -> None:
     [turn] = talk(store, "Ow.", notes=lambda t: [note("Silent.", *t)])
-    store.flag(START, turn, HURT, rings=2)
+    store.flag(START, turn, HURT, tells_from=2)
     assert names(looked(learnt(store), question="listen")) == []
 
 

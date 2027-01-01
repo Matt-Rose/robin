@@ -12,18 +12,20 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from agent_old_record import writes_version
 from agent_sim import LOOKED, START, USED, World, done, fails, look_answer
 
-from robin.agent import flags, store as store_file
+from robin.agent import flags
 from robin.agent.claude import End, Unreachable, Usage, Why
 from robin.agent.flags import NAMES, NOTED, NOW, TODAY, Flag, Source, Subject, told
+from robin.agent.may_have import Seen
 from robin.agent.mind import REST
 from robin.agent.private import load
 from robin.agent.prompts import STAND_IN, instructions, load_prompts
 from robin.agent.purse import Cap, Purse
 from robin.agent.read import show
 from robin.agent.second_look import EARLIER, ENOUGH, PART
-from robin.agent.store import Seen, Store
+from robin.agent.store import Store
 from robin.agent.trouble import TRIES
 from robin.between import Line, Said, Then, Trouble
 
@@ -760,9 +762,7 @@ def test_what_was_said_before_there_were_levels_is_left_alone(
     make: Callable[..., World], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Or he'd wake the adults about something from last month."""
-    since = {v: sql for v, sql in store_file._SINCE.items() if v < 4}  # pyright: ignore[reportPrivateUsage]
-    monkeypatch.setattr(store_file, "_SINCE", since)
-    monkeypatch.setattr(store_file, "VERSION", 3)
+    writes_version(monkeypatch, 3)
     old = Store(tmp_path)
     old.conversation(START, False, "x")
     old.close()

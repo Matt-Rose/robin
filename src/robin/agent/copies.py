@@ -30,7 +30,7 @@ from datetime import date, datetime
 from getpass import getpass
 from pathlib import Path
 
-from robin.agent import beside
+from robin.agent import beside, tables
 from robin.agent.elsewhere import (
     ASIDE,
     Named,
@@ -42,7 +42,7 @@ from robin.agent.elsewhere import (
     typed,
 )
 from robin.agent.sealed import NotWhole, WrongKey, unseal
-from robin.agent.store import BACKUPS, HOME, LOCK, VERSION, Store, names_before
+from robin.agent.store import BACKUPS, HOME, LOCK, Store, names_before
 from robin.shared.config import BadConfig, Key, load_config, load_key
 
 RECORD = "robin.db"
@@ -228,7 +228,7 @@ def backup(folder: Path, day: date) -> Copy:
 
 
 def _usable(this: Copy) -> Copy:
-    if this.version > VERSION:
+    if this.version > tables.VERSION:
         raise CantRestore(
             f"The copy from {this.named.day:%-d %B %Y} was made by a newer version of"
             " him. Bring this program up to date first."

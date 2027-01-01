@@ -16,18 +16,8 @@ from collections.abc import Sequence
 from datetime import datetime
 
 from robin.agent.flags import TODAY, WHEN
-from robin.agent.store import (
-    HOME,
-    Conversation,
-    Mark,
-    Matters,
-    Note,
-    Part,
-    Seen,
-    Store,
-    Turn,
-    Unasked,
-)
+from robin.agent.may_have import Matters, Seen
+from robin.agent.store import HOME, Conversation, Mark, Note, Part, Store, Turn, Unasked
 from robin.between import CERTAIN
 
 

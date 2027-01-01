@@ -12,11 +12,12 @@ from agent_legs import LOOKS, PLACES, PretendLegs
 from agent_sim import CHECKED, START, done, fails, uses
 
 from robin.agent.claude import End, Unreachable, Why as Ends
+from robin.agent.may_have import Seen
 from robin.agent.models import CHECK, cost
 from robin.agent.no_way import A_WAY_AGAIN, GAP, MOST as TIMES, NO_WAY, NOW, STILL
 from robin.agent.prompts import load_prompts
 from robin.agent.remark import MOST, NOBODY, PATIENCE
-from robin.agent.store import OVER, Seen
+from robin.agent.store import OVER
 from robin.between import (
     Ahead,
     Going,

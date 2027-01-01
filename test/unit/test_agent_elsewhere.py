@@ -14,18 +14,12 @@ from threading import Event
 from typing import Any
 
 import pytest
+from agent_old_record import writes_version
 from agent_sim import COPIES_KEY, START, damage, sealed_in
 from desk_sim import RealLife
 
-from robin.agent import copies, elsewhere, sealed, store as store_file
-from robin.agent.copies import (
-    CantRestore,
-    Copy,
-    Restored,
-    let_go,
-    owed,
-    restore,
-)
+from robin.agent import copies, elsewhere, sealed, store as store_file, tables
+from robin.agent.copies import CantRestore, Copy, Restored, let_go, owed, restore
 from robin.agent.desk import RealDesk
 from robin.agent.elsewhere import (
     LAST,
@@ -941,7 +935,7 @@ def test_one_from_a_newer_program_changes_nothing(
 
     def newer(inside: Path) -> None:
         with closing(sqlite3.connect(inside / "robin.db")) as db:
-            db.execute(f"PRAGMA user_version = {store_file.VERSION + 1}")
+            db.execute(f"PRAGMA user_version = {tables.VERSION + 1}")
 
     changed(the_copy(there), newer)
     with pytest.raises(CantRestore, match="up to date first"):
@@ -952,9 +946,7 @@ def test_an_older_one_is_brought_up_to_date(
     tmp_path: Path, there: Path, folder: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     with monkeypatch.context() as m:
-        since = {v: x for v, x in store_file._SINCE.items() if v <= 18}  # pyright: ignore[reportPrivateUsage]
-        m.setattr(store_file, "_SINCE", since)
-        m.setattr(store_file, "VERSION", 18)
+        writes_version(m, 18)
         old = Store(tmp_path / "old")
         old.conversation(START, False, "claude")
         old.close()
@@ -964,7 +956,7 @@ def test_an_older_one_is_brought_up_to_date(
     assert this.version == 18
     restore(this, folder, START)
     with closing(sqlite3.connect(folder / "robin.db")) as db:
-        assert db.execute("PRAGMA user_version").fetchone() == (store_file.VERSION,)
+        assert db.execute("PRAGMA user_version").fetchone() == (tables.VERSION,)
         assert db.execute("SELECT count(*) FROM conversations").fetchone() == (1,)
 
 

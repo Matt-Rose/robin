@@ -14,8 +14,9 @@ from enum import StrEnum
 from pathlib import Path
 
 from robin.agent.judge.examples import DAY, PAUSE, USUAL, read_table
+from robin.agent.may_have import Matters, Seen
 from robin.agent.private import Problem, Table
-from robin.agent.store import Matters, NewNote, Part, Seen, Settled, Store, Sure
+from robin.agent.store import NewNote, Part, Settled, Store, Sure
 from robin.between import Speaker
 
 QUESTIONS, ASIDE = "questions.toml", "questions-aside.toml"

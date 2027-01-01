@@ -15,18 +15,10 @@ from agent_sim import START, World, fact, fails
 from robin.agent import memory
 from robin.agent.claude import Unreachable
 from robin.agent.flags import NOTED, NOW, TODAY, Flag, Source, Subject
+from robin.agent.may_have import Matters, Seen
 from robin.agent.memory import morning
 from robin.agent.mind import REST
-from robin.agent.store import (
-    OVER,
-    Matters,
-    NewNote,
-    Part,
-    Seen,
-    Settled,
-    Store,
-    Sure,
-)
+from robin.agent.store import OVER, NewNote, Part, Settled, Store, Sure
 from robin.agent.who import FAIRLY, NOT_KNOWN, SURE
 from robin.between import ADULT, CERTAIN, CHILD, PERSON, Speaker, Trouble
 
@@ -71,7 +63,7 @@ def talk(
         turn = store.turn(c, at, words, NELL)
         store.part(c, turn, Part(f"About {words}", "", None))
         for f in flags if i == 0 else ():
-            store.flag(at, turn, f, rings=TODAY)
+            store.flag(at, turn, f, tells_from=TODAY)
         store.looking(turn)
         store.looked(at, turn, Seen.NO if i else seen, 0)
         turns.append(turn)
@@ -278,7 +270,7 @@ def test_what_follows_something_serious_may_be_about_it(
     assert today(store) == after
     # What came before it is as it was.
     other, [first, _] = talk(store, "Before.", "Wombat.")
-    store.flag(START, first + 1, HURT, rings=TODAY)
+    store.flag(START, first + 1, HURT, tells_from=TODAY)
     assert today(store) == [*after, "Before."] and c < other and last < first
 
 

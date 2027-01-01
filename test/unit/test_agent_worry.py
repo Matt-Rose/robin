@@ -11,8 +11,9 @@ import pytest
 from agent_sim import START, run
 
 from robin.agent.flags import TODAY, Flag, Source, Subject
+from robin.agent.may_have import Seen
 from robin.agent.second_look import Look
-from robin.agent.store import Seen, Store
+from robin.agent.store import Store
 from robin.agent.trouble import TRIES, Ending, HisWorry
 from robin.between import CERTAIN, PERSON, Speaker
 from robin.shared.log import Log

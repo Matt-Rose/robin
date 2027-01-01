@@ -1,6 +1,6 @@
 """What the adults should know about: how serious it is, what about, and who says so.
 
-    store.flag(now, turn, Flag(Source.LOOK, 3, Subject.HURT), rings=2)
+    store.flag(now, turn, Flag(Source.LOOK, 3, Subject.HURT), tells_from=2)
 
 A level is from 0 to 3, and 0 is no flag at all. From the level in the settings up, the
 adults get a message with the level and the subject. All that a message about somebody
