@@ -31,6 +31,10 @@ HINT = 2.0  # how strongly he expects the names. At 5 he hears them everywhere
 # How many ways of writing it down he follows at once. With 4, the usual, "nothing was
 # said" won now and then when several people talked, and he lost seconds of it.
 WIDTH = 1
+# Parakeet mishears a short word with hardly any quiet around it. "Stop" became
+# "stock" too often. So a short sound gets this much more, before and after.
+SHORT = 2.0  # s
+ROOM = 0.7, 0.8  # s
 THREADS = 4  # for the two big ones. An M4 has that many quick cores
 
 
@@ -65,6 +69,13 @@ class Speech:
         return float(sure[0, 0])
 
 
+def roomy(sound: Samples) -> Samples:
+    """With more quiet around it, if it's short."""
+    if len(sound) >= SHORT * RATE:
+        return sound
+    return np.pad(sound, (round(ROOM[0] * RATE), round(ROOM[1] * RATE)))
+
+
 class Text:
     def __init__(self, folder: Path, names: Sequence[str]) -> None:
         """`names` are the ones that he may hear."""
@@ -87,7 +98,7 @@ class Text:
         peak = float(np.abs(sound).max(initial=0))
         gain = min(LOUD / peak, MOST_GAIN) if peak else 1
         stream = self._model.create_stream(self._hints)
-        stream.accept_waveform(RATE, sound * gain)
+        stream.accept_waveform(RATE, roomy(sound * gain))
         self._model.decode_stream(stream)
         return stream.result.text.strip()
 

@@ -56,6 +56,11 @@ plain = [
     "Bertram and Marigold are in the kitchen.",
     "Can a goldfish see behind it?",
     "What should I draw next?",
+    "Stop.",
+    "Robin, stop.",
+    "Wait.",
+    "Be quiet.",
+    "Don't go.",
 ]
 
 pauses = [

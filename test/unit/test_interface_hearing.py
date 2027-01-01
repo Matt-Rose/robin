@@ -22,7 +22,7 @@ from robin.interface.hearing import (
     Names,
     Samples,
 )
-from robin.interface.hearing_models import Tokens
+from robin.interface.hearing_models import ROOM, SHORT, Tokens, roomy
 from robin.interface.learnt import Numbers
 from robin.interface.whose_voice import ENOUGH
 
@@ -352,6 +352,42 @@ def test_with_nobody_in_the_file_words_stay_as_they_are() -> None:
 
 
 # ---- words into numbers, for the model that knows where a sentence may end ----
+
+
+class Doubting(Ears):
+    """Each sound is as loud as Speech is sure of it, and it's always the same word."""
+
+    def speech(self, step: Samples) -> float:
+        return float(np.median(step))
+
+    def text(self, sound: Samples) -> str:
+        return "stop"
+
+
+@pytest.mark.parametrize(
+    ("middle", "a_word"),
+    [([0.99] * 7, True), ([0.92] * 9, False), ([0.99] * 3, False)],
+    ids=["stop", "music", "a knock"],
+)
+def test_a_short_word_isnt_lost_for_its_doubtful_ends(
+    middle: list[float], a_word: bool
+) -> None:
+    """With them the whole of it is less than SURE, as a real "stop" was."""
+    x = Listening(Doubting(ends=["stop"]))
+    steps = [0.65, *middle, 0.75] + [0.45] * (len(middle) > 3)
+    sound = np.repeat(np.array(steps, np.float32), STEP)
+    assert [u.words for u in x.hear(sound, quiet(2))] == ["stop"] * a_word
+
+
+def test_a_short_sound_gets_quiet_around_it_and_a_long_one_doesnt() -> None:
+    word = np.full(round(0.5 * RATE), 0.3, np.float32)
+    more = roomy(word)
+    began = round(ROOM[0] * RATE)
+    assert np.flatnonzero(more)[0] == began and more.dtype == np.float32
+    assert np.array_equal(more[began : began + len(word)], word)
+    assert len(more) / RATE == pytest.approx(0.5 + sum(ROOM))
+    long = np.full(round(SHORT * RATE), 0.3, np.float32)
+    assert roomy(long) is long
 
 
 def test_words_are_cut_up_as_the_model_was_taught(tmp_path: Path) -> None:

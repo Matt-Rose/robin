@@ -50,6 +50,9 @@ BEFORE = 0.3  # s kept from before a voice, because the first letter is a quiet 
 CLEAR, STRETCH = 0.85, 10  # steps. Somebody seems to be talking
 SURE, LONGER = 0.9, 15  # they were, and it's worth turning into words
 LEAST = 4  # steps, if it stops before that: "yes". Less was a click or a knock
+# Any word begins and ends with a step or two that Speech doubts. In "stop" they were a
+# third of it, and it was thrown away. So something short may also pass by its middle.
+CERTAIN = 0.94
 UNCLEAR = 1.0  # s before a clear voice that may belong to it: a mumbled first word
 
 LOOK = 0.2  # s of quiet. Then the words so far are looked at
@@ -130,6 +133,13 @@ def _parts(piece: Sequence[Step]) -> list[Sequence[Step]]:
 
 def _which(part: Sequence[Step]) -> tuple[float, float, int]:
     return part[0].ends, part[-1].ends, len(part)
+
+
+def _short_word(sure: Sequence[float]) -> bool:
+    """Was it one, going by all but the doubtful steps at either end?"""
+    clear = [i for i, x in enumerate(sure) if x >= CLEAR]
+    middle = sure[clear[0] : clear[-1] + 1] if clear else ()
+    return LEAST <= len(middle) <= len(sure) < LONGER and fmean(middle) >= CERTAIN
 
 
 def _sound(steps: Sequence[Step]) -> Samples:
@@ -279,7 +289,8 @@ class Hearing:
         self._heard = ""
         sure = [x.sure for x in self._voice()]
         starts = range(max(1, len(sure) - LONGER + 1))
-        if max(fmean(sure[i : i + LONGER]) for i in starts) < SURE:
+        best = max(fmean(sure[i : i + LONGER]) for i in starts)
+        if best < SURE and not _short_word(sure):
             return UNFINISHED
         self._heard = self._models.text(_sound(self._steps))
         if self._ended - self._began >= LONG:
