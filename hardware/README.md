@@ -8,12 +8,12 @@
 
 | Folder | What | To open in any CAD program |
 |---|---|---|
-| `body/` | The whole robot: 473 mm wide, 436 mm long, 445 mm tall, and about 6 kg | `robin-body.step.zip` |
+| `body/` | The whole robot: 473 mm wide, 433 mm long, 442 mm tall, and about 6 kg | `robin-body.step.zip` |
 | `feet/` | Three feet and a rear panel, for when he stands still without his wheels | `robin-feet.step` |
 | `neck-test/` | A stand to try the neck on, before the rest of the head is made, with steps to build and test it | `robin-neck-test.step` |
 
 **The folders are the source.** Each part is a text file, `main.asm.txt` puts them together, and each `.test.txt` is a strength test. They were drawn in
-Claude's 3D Builds, which can open them. The STEP files are made from them now and then, so they can be older than the text. These are from 30 Dec 2026, before the neck got its padded stop for a limp head.
+Claude's 3D Builds, which can open them. The STEP files are made from them at milestones, so they can be older than the text. These match the text of 1 Jan 2027.
 
 ## Before you use any of it
 
@@ -21,6 +21,9 @@ Claude's 3D Builds, which can open them. The STEP files are made from them now a
 - **Bought parts are simple shapes,** drawn from their makers' published sizes, to see if things fit. They aren't the makers' own models. Take those from the makers.
 - **Positions that the program needs** are in `safety-controller/core/config.hpp`, which wins if a model differs. The wiring is in `HARDWARE.md`.
 - **The circuit boards aren't here yet:** they're waiting for a review. The model shows only their outlines.
+- **How screws hold:** heat-set brass inserts where a joint carries load or comes apart (M4 in 5.6 mm holes, M3 in 4.2, and no M3 insert longer than 4 mm),
+  loose nuts on the clamps that grip the tubes, and screws straight into the plastic for light things that stay put.
+- **In the part files,** a note that starts with `why:` says what goes wrong if you change that, and one that starts with `rough:` is a guess to measure first.
 - **It's drawn for** a printer with a 256 mm bed and PETG, on 12 mm carbon tube. Sawing carbon tube makes dust that's bad for lungs and conducts electricity: wear a mask, and keep the cut wet.
 
 ## Licence
