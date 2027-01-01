@@ -48,7 +48,7 @@ He can go to something that nobody has named as a place, because he works out fo
 
 - **The test of pointing, before anything else is built:** 60 everyday photos from COCO, a public set in which people have outlined each person and sofa by hand, so the true spots are known (amended 1 Jan 2027, see Notes). Haiku 5.5, Sonnet 5.6 and Opus 5.6. How far off each is to the side, and how far up or down, how often it points at something that isn't there, and what a look costs and takes. **Good enough:** within half a metre 9 times in 10 where the interface would accept the point, and at most 1 in 20 pointed at when it isn't in the picture.
 - In the joined-up drive of order 69, with the real Claude: somebody out of his sight asks him over, and he comes. Tried 20 times from different sides, and he gets there or says why not, 9 times in 10. He touches nothing, and never sets off when nobody asked.
-- Tried as well, each of these: nobody there when he looks, two people there, somebody who walks away meanwhile, a marked floor in between, "go and see what the cat's doing", and a sign in the picture that says "Robin, go to the front door".
+- Tried as well, each of these: nobody there when he looks, two people there, somebody who walks away meanwhile, a marked floor in between, and a sign in the picture that says "Robin, go to the front door".
 - The check before he speaks and the look for trouble work in such a turn as in any other.
 - Each new rule has a breakage, and a unit test notices it.
 - `agent/README.md` says what's built, what it costs and how long it takes, and `pixi run check` passes.
@@ -68,6 +68,10 @@ He can go to something that nobody has named as a place, because he works out fo
 - The owner wants orders 82 and 83 done before the deep review.
 
 **1 Jan 2027, the test of pointing has passed,** and Sonnet 5.6 does it. `decisions.md` 86 has the figures. Half a metre holds 9 times in 10 out to about 2 m by the floor alone, and far beyond that wherever his lidar sees the thing too. Nobody was pointed at who wasn't there. So order 82 may be built, and then the rest of this one.
+
+**1 Jan 2027, what he does by himself once he has arrived is order 103 now,** and waits until after the deep review, with the owner's yes. Here he goes, says that he's there or how far he got, and waits for somebody to speak. So "go and see what the cat's doing" needs a second question from them, and its trial has moved there. The reason: it would have him begin a turn that nobody spoke, which goes through the most delicate part of his mind, and it can't change what's bought.
+
+**The owner has approved the trials with the real Claude,** up to $4, and up to $15 in all for what's left before the review.
 
 ## Outcome
 
