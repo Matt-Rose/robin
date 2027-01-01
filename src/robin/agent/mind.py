@@ -45,6 +45,7 @@ from robin.agent.check import (
     newest,
 )
 from robin.agent.claude import AGAIN, Call, Claude, End, Request, Unreachable, Why
+from robin.agent.clues import meant
 from robin.agent.flags import NOTED, Flag, Source, Subject
 from robin.agent.guests import Asked, HisVisitors, NotTold
 from robin.agent.hush import HisSilence, Order, is_goodbye
@@ -227,8 +228,8 @@ class Turn:
         default_factory=asyncio.Queue[Any]
     )
     voice: int | None = None  # which of today's it was, if he hasn't learnt it
-    # The same, and who was there lately. For Claude alone.
-    company: Mapping[str, object] = field(default_factory=dict[str, object])
+    # The same, who was there lately, and whether it was meant for him. Only for Claude.
+    company: dict[str, object] = field(default_factory=dict[str, object])
     # Claude's own words when it used a tool, and what it got back.
     tools: list[Mapping[str, Any]] = field(default_factory=list[Any])
     used: Counter[str] = field(default_factory=Counter[str])
@@ -581,6 +582,8 @@ class Mind:
         turn.to_him = (was is not None and was.to_him) or self._meant_for_him(
             turn, said.named
         )
+        if not (self._called or said.named):
+            turn.company |= meant(said.clues)
         if not turn.to_him:
             self._worry.maybe(number)
         self._called = False

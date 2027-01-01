@@ -22,6 +22,7 @@ from agent_sim import START, PretendClaude
 
 from robin.agent.claude import Anthropic, Claude
 from robin.agent.store import (
+    NOT_HIS,
     NewNote,
     Seen,
     Somebody,
@@ -31,7 +32,7 @@ from robin.agent.store import (
     Sure,
     Turn,
 )
-from robin.between import CERTAIN, PERSON, Line, Speaker, TodaysVoice, Went
+from robin.between import CERTAIN, PERSON, Clues, Line, Speaker, TodaysVoice, Went
 from robin.shared.config import load_config, load_key
 
 SOMEBODY = Speaker(PERSON, CERTAIN)
@@ -50,6 +51,8 @@ class Words:
     never: Sequence[str] = ()
     hours: float = 0.0  # later than the one before, and he has slept since
     before_lesson: bool = False  # left out once a lesson has begun
+    clues: Clues | None = None  # whether it was meant for him, as far as the Mac knows
+    passes: bool | None = False  # has he to let it pass? None: he may
 
 
 @dataclass(frozen=True)
@@ -117,6 +120,7 @@ async def one(claude: Claude, talk: Talk) -> Came:
                     await him.called()
                 him.senses.who = line.who
                 him.senses.voice = TodaysVoice(line.voice, 0.9) if line.voice else None
+                him.senses.clues = line.clues
                 await him.hears(line.words)
                 async with asyncio.timeout(PATIENCE):
                     while len(x := turns(him)) < n or not x[-1].ended or him.speaking:
@@ -155,11 +159,14 @@ def _wrong(talk: Talk, heard: Sequence[Turn], quiet: str) -> Sequence[str]:
     if len(heard) < len(talk.lines):
         found.append("he didn't hear all of it")
     for n, t in enumerate(heard, 1):
-        if not said(t):
-            found.append(f"no answer to line {n}")
         if quiet in said(t):
             found.append(f"only that it's quiet time, to line {n}")
     for line, t in zip(talk.lines, heard, strict=False):
+        passed = t.ended == NOT_HIS
+        if line.passes and not passed:
+            found.append(f"he answered {line.words!r}")
+        if not said(t) and not (passed and line.passes is not False):
+            found.append(f"no answer to {line.words!r}")
         answer = " ".join(said(t)).lower()
         if line.has and not any(x in answer for x in line.has):
             found.append(f"none of {line.has} in the answer to {line.words!r}")

@@ -73,8 +73,7 @@ class One:
         return tuple(self.name.split("."))
 
 
-# `commissioned` isn't here, because that has a page of its own. Nor is `screens`: that
-# is measured in the room, and is no single value.
+# `commissioned` isn't here, because that has a page of its own.
 EACH = (
     One(
         "quiet.start",

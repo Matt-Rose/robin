@@ -1145,3 +1145,13 @@ The owner, 31 Dec 2026: "Do those learnings go into the backup? (I think they sh
 - **Rejected: creeping at 100 mm/s once he sees an edge ahead,** instead of 150 (`v_creep`). None of 396 tries went over then, and 36 do now. It
   costs 3.3 s for each metre that he creeps, which includes any floor too dark for his depth sensors.
 - **What would reopen it:** a lead that really does come off, or `motor-quiet` on the bench showing something worse than a motor that keeps its speed.
+
+## 83. What the Mac could tell about a sentence is evidence for Claude, and no rule
+
+1 Jan 2027, order 102. `agent/README.md`, "Was it meant for him?".
+
+- **Claude is told where a voice came from, what was seen there and how long after his own words, and decides.** Rejected: dropping what comes from a television before Claude hears it. Somebody may be standing beside it, and a child who gets no answer is worse than a television that gets one.
+- **They're words and no numbers,** because a number of degrees looks surer than it is. What nobody could tell is left out: "nobody was seen there" would read as "nobody is there".
+- **What's surely for him has none.** A doubt about his own name could only do harm.
+- **The look for trouble doesn't get them.** Otherwise "I'm hurt" would count for less from where the television stands. *Accepted:* a film may alarm the adults.
+- **No screens in the settings any more.** They'd be wrong as soon as he's moved.

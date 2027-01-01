@@ -13,10 +13,3 @@ to = ["marigold", "bertram"]
 [caps]  # dollars
 day = 1.00
 month = 5.00
-
-[[screens]]  # directions from where he usually stands, in degrees. Left and up are +
-name = "television"
-left = 40
-right = 15
-top = 20
-bottom = -10

@@ -42,6 +42,13 @@ def test_the_stand_in_loads() -> None:
     assert set(home.lines) == set(Line)
 
 
+def test_a_folder_that_still_has_screens_loads(folder: Path) -> None:
+    """They were measured in the room once. Now he looks for himself."""
+    file = folder / "settings.toml"
+    file.write_text(file.read_text() + '[[screens]]\nname = "television"\nleft = 40\n')
+    assert load(folder).settings == load(STAND_IN).settings
+
+
 def test_an_unknown_version_is_refused_before_anything_else(folder: Path) -> None:
     spoil(folder, "layout.toml", "1", "2")
     (folder / "people.toml").unlink()
@@ -75,7 +82,6 @@ WRONG = [
     ("settings.toml", "commissioned", "a = 1\ncommissioned", "a", NO_SUCH),
     ("settings.toml", "[quiet]", "[quiet]\nstrat = 1", "quiet.strat", NO_SUCH),
     ("settings.toml", "[caps]", "[caps]\nweek = 1", "caps.week", NO_SUCH),
-    ("settings.toml", "top =", "to = 1\ntop =", "screens[1].to", NO_SUCH),
     ("settings.toml", "level = 2", "levle = 1\nlevel = 2", "message.levle", NO_SUCH),
     ("lines.toml", "cap", 'hello = "Hi."\ncap', "hello", NO_SUCH),
     ("looks.toml", "brows", "borws = [1, 1]\nbrows", "curious.borws", NO_SUCH),
@@ -113,8 +119,6 @@ WRONG = [
     ("settings.toml", "1.00", "-1", "caps.day", "a number from 0"),
     ("settings.toml", "1.00", "100", "caps.day", "more than the month's"),
     ("settings.toml", "1.00", "nan", "caps.day", "a number from 0"),
-    ("settings.toml", "left = 40", "left = 10", "screens[1]", "more than"),
-    ("settings.toml", "[[screens]]", "[screens]", "screens", "[[screens]]"),
     ("looks.toml", "[10, 0]", "[10]", "curious.brows", "what a look needs"),
     ("looks.toml", '"breathing"', '"panting"', "speaking.movement", "a look needs"),
     ("looks.toml", "{ up = 0.4 }", "{ pu = 0.4 }", "thinking.right", "a look needs"),

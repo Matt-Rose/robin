@@ -68,9 +68,7 @@ CHECK_TEST = "the check's own test"
 
 # The settings that nothing he says depends on. Whatever isn't in here counts, so a new
 # one does until somebody has thought about it.
-DOESNT_COUNT = frozenset(
-    {"commissioned", "months_kept", "to", "day", "month", "screens"}
-)
+DOESNT_COUNT = frozenset({"commissioned", "months_kept", "to", "day", "month"})
 
 
 class NotYet(Exception):

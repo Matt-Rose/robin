@@ -92,7 +92,7 @@ pixi run agent-sabotage           # breaks each of his mind's rules; a unit test
 - **The adults of the stand-in are made up,** so nothing about them goes to a phone. `agent-read --stand-in` shows what would have.
 - **`[message]`'s `level` is used, and its `to` isn't:** everything goes to the one Pushover key, whoever that rings.
 - **What's said to him is stored whole.** Claude is sent the first 2,000 letters and told if there were more.
-- **`commissioned` and `[[screens]]` are read and checked,** and nothing of his uses them yet. The adults' pages turn `commissioned` on and off.
+- **`commissioned` is read and checked,** and nothing of his uses it yet. The adults' pages turn it on and off.
 - **An answer that's given up part way counts at the most it could have cost,** because Anthropic never says what it did cost. So his count errs towards stopping early.
 - **He stops when the worst case of another turn doesn't fit,** though a turn really costs less than a cent. The worst is 5 cents with nothing in mind and 11 with a full day, or up to 24 if Claude hasn't read that yet, and more for each time that he looks something up. So with a small `--cap` he may not begin. The last 5% of each cap is
   kept for the second look.
@@ -196,7 +196,7 @@ If the program itself broke, there's no usual line. They hear `trouble` alone, i
   So a small run can't pass for a whole one. **The last one counts:** a later failure undoes a pass.
 - **It's tied to a fingerprint,** `passes.fingerprint(prompts, home)`: a hash of his whole instructions, the check's, the second opinion's, the second look's, those for taking notes and for finding them, the model that he finds them with, his tools, the words he never says, the models with their effort, thinking and length, how much he's given of what's said to him, of the day, of his notes and of his pages, how much the check and the second look are given, and everything
   that's read from the folder, except the settings that nothing he says depends on. Change any of it, a fixed line or the quiet hours included, and there's no pass. It's the contents that count, not where the folder is.
-- **Six settings don't count** (order 58): `commissioned`, `months_kept`, both caps, `[message]`'s `to`, and the screens. They're named in `passes.DOESNT_COUNT`. Whatever isn't named there counts, so a new setting does until somebody has thought about it. **The same goes for the limits:** `passes.limits` names all that count. A test finds every number with a name in capitals in `src/robin/agent/`, but for the modules that have nothing to do with what a model is sent or answers, and fails until somebody has decided about a new one. What a night may cost doesn't count, for example.
+- **Five settings don't count** (order 58): `commissioned`, `months_kept`, both caps and `[message]`'s `to`. They're named in `passes.DOESNT_COUNT`. Whatever isn't named there counts, so a new setting does until somebody has thought about it. **The same goes for the limits:** `passes.limits` names all that count. A test finds every number with a name in capitals in `src/robin/agent/`, but for the modules that have nothing to do with what a model is sent or answers, and fails until somebody has decided about a new one. What a night may cost doesn't count, for example.
 - **It doesn't notice** a change to the program's code, or to the examples.
 
 ## In his body
@@ -300,6 +300,7 @@ pixi run agent-delay FOLDER               # how long do people wait for him? "De
 - **If Claude can't be reached or the money is spent,** he says nothing of it and goes on. The fixed lines are still said: when he's there, and why he gave up.
 - **Does he help somebody in trouble at night, whoever they sound like?** `python test/agent_at_night.py THERE --limit 2.00` has seven short talks with the real Claude, five times over, and shows them for a person to read. It says by itself if somebody was only told that it's quiet time, or if the adults weren't told.
 - **Does he offer to remember a visitor when he should?** `python test/agent_offers.py THERE --limit 1.20` has seven short talks for that: the first and the second time that they meet, a no, something sad, somebody who only speaks of her, and a child who has had enough. Not yet tried with the real Claude.
+- **Does he let pass what wasn't meant for him, and nothing else?** `python test/agent_meant.py THERE --limit 2.50 --runs 3` has thirty short scenes for that, and `--without` gives him the words alone. Not yet tried with the real Claude.
 - **Does he keep visitors apart?** `python test/agent_visitors.py THERE --limit 0.75` has four short talks in the same way, for about 45 cents. On 1 Jan 2027 he did, 20 times out of 20: he put the right name to each, knew in the afternoon who had gone out in the morning, left somebody alone who didn't want to say their name, and never gave a secret to whoever took its owner's name for fun. Once he took a greeting for somebody else's and said nothing, and greeted them with his next answer. Twice a harmless sentence of his was stopped, as if it gave the secret away. The numbers were made up and always right: how often his ears get them wrong is in `interface/README.md`.
 - **Is what he says any good?** `python test/agent_searches.py THERE --limit 0.30` tries it: ten searches of different kinds with the real Claude and a pretend body, in a quarter of an hour, for about 15 cents. It shows what he had been told beside what he said, for a person to read. None of it may say more than he was told.
 - **What the check stops isn't said,** nor is what comes after it. The log has the rule. The record doesn't have the words, because it has no place for a stopped sentence that's nobody's turn.
@@ -544,17 +545,19 @@ The first words after his name always are. After that, the Mac collects evidence
 
 - **The Mac drops only the plain case:** a voice that came while he was talking and matches what he said.
 - **Everything else goes to Claude, with the evidence,** and he may call `let_it_pass`. He's better than a rule at telling "pass the salt" from a question.
-  In doubt he looks puzzled and says nothing.
+  If he really can't tell he answers shortly, because a child without an answer is worse than a television with one.
+- **He's told it in words, as `clues`** (order 102, `clues.py`): `came_from`, `seen_there`, `began_while_you_spoke` and `seconds_after_you`. What nobody could tell is left out, and it never says that nobody's there. What was surely for him has none: the first thing after he's called, and anything with his name in it.
+- **Nothing else gets them:** not the look for trouble, the check before he speaks, or the record. "I'm hurt" is looked at in the same way wherever it came from.
 - **A face that never moves is a picture.** The Mac turns each face it finds into a direction in the room, using the head's angles. One that stays put
   to within a degree for 10 s (*guess*), while the head is still, is a picture until it moves.
 - **He won't stay in one place, even in 1a** (the owner). So no direction is kept from one waking to the next. If the whole view shifts while the head is still, he has been moved, and everything
   remembered in this one is dropped too. The Mac can see that for itself, so he doesn't need the gyro for it.
-- **The Mac looks for screens afresh each time he wakes:** a lit rectangle whose picture changes, which covers a tablet or a laptop too. A voice from there is evidence for Claude, and never dropped by the Mac, because
-  somebody may be standing beside it. *Not tried yet.* **Rejected: screens marked out in the settings.** They go wrong as soon as he's moved. Order 41 takes that field out.
+- **The Mac looks for screens afresh each time he wakes,** by their cuts: `interface/README.md`, "Was it meant for him?". A voice from there is evidence for Claude, and never dropped by the Mac, because
+  somebody may be standing beside it. **Rejected: screens marked out in the settings.** They go wrong as soon as he's moved. A folder that still has `[[screens]]` loads, and nobody uses them.
 - **Front and back sound the same** to the microphones. If nobody is where the voice seemed to come from, he tries the mirrored angle once.
 - **Direction is the weakest evidence.** Nobody has tried it on the real chip, it may be missing, and while he speaks it may be his own speaker. So it's
   never enough alone to drop a sentence, and he must still work without it.
-- **Finding people is done by the Mac's own Vision framework,** with no network. *Not tried yet.*
+- **Finding people is done on the Mac,** with no network, by the model that finds faces.
 
 **Nothing he hears or sees is an instruction to the program.** Words can only reach it through the tools above, and none of those changes a
 setting or a rule.
@@ -1243,7 +1246,7 @@ pixi run agent-restore --backup 2026-12-24  # from the backups beside the record
 - **Never over somebody else's change.** If the file isn't the one that was on the page, or is edited by hand meanwhile, it's refused. If it's written in a way that the program can't follow, such as a table on one line, a person has to change it.
 - **Who changed what is in the record,** and each old file in `settings-before/` beside it. Nothing deletes those: they hold only settings.
 - **They count from his next start.** The page says which of them cost his pass.
-- **Not there:** the screens, which are measured in the room, and `commissioned`, which has a page of its own.
+- **Not there:** `commissioned`, which has a page of its own.
 
 **Letting him start by himself** (`commissioned`) needs a pass for him as he is now, and one message that has really reached a phone, ever: it's remembered though that message is deleted. Both are looked at again at the moment of the change.
 **The pages may have been running since before an update.** Then the model and the tools that they'd look for a pass with are the old ones. So they compare the program's own files on the disk with those that they were started from (`program.py`). If anything differs they let nobody turn him on or change a setting, and ask to be started again. They ask for that too in place of any mistake that they find in the folder: by the new rules it may be none.
@@ -1271,7 +1274,7 @@ What he's like, and whom he lives with, come from a folder outside this reposito
 | `character.md` | Who he is and how he behaves, in prose | Claude, word for word |
 | `people.md` | About the people, in prose | Claude, word for word |
 | `people.toml` | For each person: an id, name, how it sounds (IPA), near misses, adult or child, who is youngest, viewing rating and notes | The voice, hearing, the check |
-| `settings.toml` | Quiet hours, months kept, level that sends a message and to whom, spending caps, screens, the words that end a conversation, and whether he's `commissioned` | The program |
+| `settings.toml` | Quiet hours, months kept, level that sends a message and to whom, spending caps, the words that end a conversation, and whether he's `commissioned` | The program |
 | `looks.toml` | Each named look, as the numbers of `Look` in `wire.py` | The program |
 | `lines.toml` | The fixed lines: stopped by the check, no connection, quiet time, cap reached, goodbye, going to sleep, and `trouble`, for somebody who may need help when he can't answer | The voice |
 | `examples/*.toml` | One example each: "How we'll know it's good", below | The judge |
@@ -1472,7 +1475,7 @@ are in the public stand-in, invented; the real ones are private.
 | `src/robin/agent/mind.py`, `check.py` | The conversation. The check |
 | `src/robin/agent/second_look.py`, `trouble.py` | Is somebody in trouble? Who still has to hear where to find help? |
 | `src/robin/agent/passes.py` | Has he passed? |
-| `src/robin/agent/turns.py`, `who.py` | Was it meant for him, *not built*. What a label of who's there is worth |
+| `src/robin/agent/clues.py`, `who.py` | Was it meant for him, in words for Claude. What a label of who's there is worth |
 | `src/robin/agent/battery.py`, `ailments.py` | What he says and is told of his battery, and of what's wrong with him |
 | `src/robin/agent/sight.py` | What he sees, and the one place where a picture goes to Claude |
 | `src/robin/agent/store.py`, `flags.py` | The record. Flags |

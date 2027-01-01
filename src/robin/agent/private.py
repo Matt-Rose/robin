@@ -53,17 +53,6 @@ class Quiet:
 
 
 @dataclass(frozen=True)
-class Screen:
-    """A television, say, as directions from where he usually stands, in degrees."""
-
-    name: str
-    left: float
-    right: float
-    top: float
-    bottom: float
-
-
-@dataclass(frozen=True)
 class Settings:
     commissioned: bool  # until then he never starts by himself
     months_kept: int
@@ -73,7 +62,6 @@ class Settings:
     to: tuple[str, ...]  # their ids
     day: float  # dollars
     month: float
-    screens: tuple[Screen, ...]
 
 
 @dataclass(frozen=True)
@@ -327,20 +315,6 @@ def _youngest(t: Table, people: list[Person]) -> None:
             t.wrong(f"people[{i}].rating", why)
 
 
-def _screen(s: Table) -> Screen:
-    a = Screen(
-        s.text("name"),
-        s.number("left", -180, 180),
-        s.number("right", -180, 180),
-        s.number("top", -90, 90),
-        s.number("bottom", -90, 90),
-    )
-    if a.left < a.right or a.top < a.bottom:
-        s.wrong("", "left must be more than right, and top more than bottom")
-    s.end()
-    return a
-
-
 def _caps(c: Table) -> tuple[float, float]:
     day, month = c.number("day", 0, 1000), c.number("month", 0, 10000)
     if day > month:
@@ -369,11 +343,10 @@ def _settings(t: Table, people: tuple[Person, ...]) -> Settings:
     c = t.part("caps")
     day, month = _caps(c)
     c.end()
-    screens = tuple(_screen(s) for s in t.parts("screens", needed=False))
+    if t.has("screens"):  # from before he looked for them himself. Nobody uses them
+        t.take("screens")
     t.end()
-    return Settings(
-        commissioned, months, goodbye, quiet, level, to, day, month, screens
-    )
+    return Settings(commissioned, months, goodbye, quiet, level, to, day, month)
 
 
 def _decoded(values: dict[str, Any]) -> Look | None:

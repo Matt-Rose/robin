@@ -25,6 +25,7 @@ BATTERY = "agent/battery.py"
 CHECK = "agent/check.py"
 WORDS = "agent/words.py"
 CLAUDE = "agent/claude.py"
+CLUES = "agent/clues.py"
 PURSE = "agent/purse.py"
 STORE = "agent/store.py"
 WHO = "agent/who.py"
@@ -10063,6 +10064,31 @@ SABOTAGE: list[Rule] = [
         GUESTS,
         "return lately.pop() if len(lately) == 1 else None",
         "return lately.pop() if lately else None",
+    ),
+    # what he's told of whether it was meant for him
+    (
+        "it says that nobody is there",
+        CLUES,
+        "    if clues.seen:\n",
+        "    if clues.seen is not None:\n",
+    ),
+    (
+        "what nobody could tell is told all the same",
+        CLUES,
+        "    if clues.same_place is not None:\n",
+        "    if True:\n",
+    ),
+    (
+        "he doubts what was surely for him",
+        MIND,
+        "        if not (self._called or said.named):\n",
+        "        if True:\n",
+    ),
+    (
+        "a folder with screens in it is refused",
+        PRIVATE,
+        '        t.take("screens")\n',
+        "        pass\n",
     ),
 ]
 

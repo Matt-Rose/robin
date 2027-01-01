@@ -203,7 +203,6 @@ def test_a_word_is_one_word_whatever_is_in_it() -> None:
         {"quiet.start": "20:00:00"},
         {"quiet.start": ""},
         {"commissioned": "yes"},  # that has a page of its own
-        {"screens": "x"},
         {"": ""},
     ],
 )
@@ -442,11 +441,10 @@ def test_a_setting_costs_the_pass_just_when_it_says_so(life: RealLife) -> None:
     assert costs == {"quiet.start", "quiet.end", "message.level", "goodbye"}
 
 
-def test_nor_do_the_two_that_the_pages_dont_change_cost_it(life: RealLife) -> None:
+def test_nor_does_the_one_that_the_pages_dont_change_cost_it(life: RealLife) -> None:
     prompts = load_prompts()
     before = fingerprint(prompts, load(life.private))
     life.set("commissioned = false", "commissioned = true")
-    life.set("left = 40", "left = 41")
     assert fingerprint(prompts, load(life.private)) == before
 
 

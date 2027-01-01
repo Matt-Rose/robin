@@ -981,7 +981,6 @@ def test_what_he_has_spent_today_and_this_month(life: RealLife) -> None:
         ("level = 2", "level = 9"),
         ('to = ["marigold", "bertram"]', 'to = ["nobody"]'),
         ("[caps]", "[caps]\nyear = 60"),
-        ("left = 40", "left = 4000"),
     ],
 )
 def test_one_wrong_setting_doesnt_hide_the_money(

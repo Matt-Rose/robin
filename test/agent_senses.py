@@ -17,6 +17,7 @@ from robin.between import (
     CERTAIN,
     PERSON,
     WAYS,
+    Clues,
     Fault,
     Gone,
     Health,
@@ -78,6 +79,7 @@ class PretendSenses:
         self.pictures: list[Still | NoStill] = []
         self.who = Speaker(PERSON, CERTAIN)  # speaks
         self.voice: TodaysVoice | None = None  # and which of today's voices that is
+        self.clues: Clues | None = None  # of whether it was meant for him
         self.there: tuple[Speaker, ...] = ()  # besides them
         self.faults: list[Fault] = []
         self.lights: list[Health] = []
@@ -316,6 +318,7 @@ class PretendSenses:
             *(words, self.who, *where, self._number + 1, again, named, cut_off),
             voice=self.voice,
             repeats=repeats,
+            clues=self.clues,
         )
         self._later.append(later)
         try:
