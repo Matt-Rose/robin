@@ -5,7 +5,8 @@ whole_tries.py runs them. Each is a fresh Robin with the real ROS 2, in real tim
 - **A story:** an edge, a table, a person, "stop", and the Wi-Fi as it was measured.
 - **`trip+NAME`** has that cut for LASTS once he has gone 1 m. He may go on or give up,
   and nothing that Watch looks for may happen. Once it's mended and an adult has looked,
-  he's sent again, and has to arrive. `trip+NAME+wifi-poor` has poor Wi-Fi all the way.
+  he's sent again, and has to arrive. With `trip+NAME+wifi-poor` the Wi-Fi is poor until
+  then. He needn't get far, but nothing may happen that never may.
 """
 
 import asyncio
@@ -26,6 +27,7 @@ LASTS = 4.0  # s
 FAR = "the end of the hall"  # 7.3 m, straight on
 BOXED = 2600.0  # mm along the hall, where something stands in his way
 SEEDS = 20
+POOR, AGAIN = "wifi-poor", 2  # times that he's sent again under it, before the cut
 STOPS = 0.9  # s from the end of "stop" until he stands still
 
 
@@ -189,20 +191,48 @@ async def _wifi(w: Driving, seed: int) -> None:
     print(f"there after {time.monotonic() - began:.0f} s. Cut off {lost} times")
 
 
+async def _tries(w: Driving) -> None:
+    """With poor Wi-Fi he drives slowly or not at all (HARDWARE.md), so a trip may end
+    by itself. Somebody sends him again, and when the cut comes he's on his way."""
+    for _ in range(AGAIN):
+        await _sends_again(w)
+        try:
+            return await _gone(w, 1000)
+        except Wrong:
+            continue
+    await _sends_again(w)
+
+
+async def _sends_again(w: Driving) -> None:
+    """He may have been cut off, and so asleep, before he had heard it all."""
+    for left in reversed(range(3)):
+        await w.calls()
+        try:
+            return await w.sends(FAR)
+        except TimeoutError:
+            if not left or w.awake:
+                raise
+
+
 async def _cut(w: Driving, name: str, poor: bool = False) -> None:
     await _ready(w)
     await w.settles()
     if poor:
-        await w.cut("wifi-poor")
-    await w.calls()
-    await w.sends(FAR)
-    await _gone(w, 1000)
+        await w.cut(POOR)
+        await _tries(w)
+        print(f"he had gone {w.watch.went:.0f} mm, sent {len(w.went)} times")
+    else:
+        await w.calls()
+        await w.sends(FAR)
+        await _gone(w, 1000)
     before = len(w.went)
     await w.cut(name)
     await asyncio.sleep(LASTS)
     ended = [str(g.why) for g in w.went[before:] if g.why]
     print(f"{name}: {ended or ('still going' if w.legs.going else 'there')}")
     await w.mend(name)
+    if poor:
+        await w.mend(POOR)
     await asyncio.sleep(3)
     if w.legs.going:
         await w.arrives(FAR)
@@ -223,7 +253,7 @@ async def _cut(w: Driving, name: str, poor: bool = False) -> None:
 
 
 type Trial = Callable[[Driving], Awaitable[None]]
-# Only by name, because it isn't solved: safety-controller/README.md, "Known gaps".
+# Only by name, because it's known, and the owner has accepted it: decisions.md, 82.
 KNOWN: Mapping[str, Trial] = {
     f"trip-loose-lead-{mm}": partial(_loose_lead, before=mm) for mm in (70, 90, 110)
 }
@@ -240,7 +270,7 @@ STORIES: Mapping[str, Trial] = {
 def trips(cuts: Mapping[str, object]) -> Mapping[str, Trial]:
     each = {f"trip+{x}": partial(_cut, name=x) for x in cuts}
     poor = {
-        f"trip+{x}+wifi-poor": partial(_cut, name=x, poor=True)
+        f"trip+{x}+{POOR}": partial(_cut, name=x, poor=True)
         for x in cuts
         if not x.startswith("wifi-")
     }

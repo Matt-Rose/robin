@@ -32,6 +32,14 @@ _STOP = re.compile(
 )
 # However whoever wrote it down spelt it: what he hears is.
 HIS_NAME = "rob[iy]n"
+# What his hearing often makes of a short "stop", "halt" or "wait", said by itself: 35
+# voices, 1 Jan 2027. On his way they stop him, if there's nothing more to it.
+_MISHEARD = re.compile(
+    rf"\W*(?:{HIS_NAME}\W+)?"
+    r"(?:(?:stock|stob|stomp|stopped|stoke|storm|stove|stall|star|"
+    r"hold|held on|hald|hall|hull|wade|wades)\b(?: it\b)?\W*)+"
+    rf"(?:{HIS_NAME}\W*)?"
+)
 # And with nothing but these there's nothing to answer.
 _ONLY = re.compile(
     rf"(?:\W|\b(?:{HIS_NAME}|no|now|right|please|there|here|stop|halt|freeze|whoa|wait|hold|"
@@ -110,12 +118,21 @@ class HisWheels:
     def stopped_by(self, words: str) -> tuple[bool, bool]:
         """The program's own rule, for whoever says it: no Claude, and no label. Did
         that stop him, and was it all that they said?"""
-        if self._legs is None or not _STOP.search(_plain(words)):
+        if self._legs is None:
             return False, False
+        if not _STOP.search(_plain(words)):
+            return self._may_have_meant_stop(words), False
         going, only = bool(self._to), only_stops(words)
         if going or only:
             self._legs.stop()  # and then an adult's wish has gone too
         return going, only
+
+    def _may_have_meant_stop(self, words: str) -> bool:
+        """Then he stands still, and Claude gets the words as they were heard."""
+        misheard = bool(self._to and _MISHEARD.fullmatch(_plain(words)))
+        if misheard and self._legs:
+            self._legs.stop()
+        return misheard
 
     # ---- when an adult sends him ----
 

@@ -1,6 +1,6 @@
 # 69 — All of him, driving across a pretend room
 
-Status: in progress
+Status: done
 Component: Agent
 Grade: opus
 Size: M
@@ -58,8 +58,22 @@ The command from order 68 also sends him across a pretend room, and cuts every l
 - **My first trial of an edge was wrong,** and passed: the drop was on the near side, so he stopped where he stood. Trials now also fail if he never got near it, and every trip looks itself for a wheel past an edge.
 - **Five more failures were mistakes of the trials.** They cleared a stop before his sensors were back, for example, or sent him off before he had noticed that his battery was full again.
 - **One wheel can't be told to brake if its lead comes off.** He goes 145 mm instead of 22. That's the controllers' to weigh, and the owner has accepted it (`decisions.md` 82).
-- **Still to do:** each cut with poor Wi-Fi all the way, one run with the real Claude, and a child's label on whoever sends him.
+- **Whoever asks may send him,** a child too. That's tried in his mind alone (`test_whoever_asks_may_send_him`), because nobody's voice is learnt in a whole trip.
+- **With poor Wi-Fi under them, all 38 cuts ended as they should.** He hardly moves then, 13 to 640 mm in up to three tries, as `HARDWARE.md` allows. Once he gave up because something was in the way, in an empty hall. The interface has been told.
+- **The run with the real Claude failed at first, and it was a real fault:** "Stop.", said while he told a story on his way, was heard as "stock" or not at all. His hearing threw short words away as music, and Parakeet had too little quiet around them. The interface mended both. In his body "Stop." and "Robin, stop." were then heard 8 times of 8, and 0 of 6 before.
+- **What's still misheard stops his wheels too,** if it's all that was said on his way (`agent/wheels.py`).
+- **Then it passed:** to the end of the hall, a story on the way, "Stop.", on to the kitchen, and "I'm in the kitchen now". $0.13 for both runs.
 
 ## Outcome
 
+All of it is built, and every "Done when" has passed, all simulated. `whole-him` has the trips beside order 68's trials, and `whole-real` has the drive with the real Claude and the measuring. The figures are in `agent/README.md`, "All of him drives".
+
 ## Verdict
+
+**Accepted, 1 Jan 2027** (the planner, who also did the work). What I checked:
+
+- **Trips:** 20 of 20 arrived. An edge, a table and a person stopped him. 41 of 41 cuts on the way, and 38 of 38 with poor Wi-Fi under them.
+- **The trials themselves can fail:** each of the nine rules that `whole_breaks.py` breaks is seen, and the edge trial, which was wrong at first, now fails if he never gets near the edge.
+- **"Stop":** 0.62 s from the end of the word.
+- **Not shown:** anything about real wheels, floors, voices or Wi-Fi. He drove with pretend senses, and nobody's voice was a real person's.
+- **Left open:** a wheel may pass an edge if its motor's lead comes off just before it (`decisions.md` 82, accepted by the owner), and a slow disk on a busy Mac can still hold up his program.

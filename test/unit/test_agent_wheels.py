@@ -21,7 +21,21 @@ from robin.agent.mind import CARRY_ON, Cut, Ended
 from robin.agent.prompts import PROMPTS, STAND_IN, load_prompts
 from robin.agent.store import His, Store
 from robin.agent.wheels import FRESH, GOES, NOWHERE, ON_HIS_WAY, WHY, HisWheels
-from robin.between import Cant, Going, Legs, Line, Order, Search, Trying, Why
+from robin.between import (
+    ADULT,
+    CERTAIN,
+    CHILD,
+    PERSON,
+    Cant,
+    Going,
+    Legs,
+    Line,
+    Order,
+    Search,
+    Speaker,
+    Trying,
+    Why,
+)
 
 SAYS = load_prompts().says
 KITCHEN, PLANT = PLACES
@@ -72,6 +86,22 @@ class TestThePretendLegs(ALegs):
 
 
 # ---- somebody asks him ----
+
+
+@pytest.mark.parametrize("label", [CHILD, "Tuppence", ADULT, "Marigold", PERSON])
+def test_whoever_asks_may_send_him(tmp_path: Path, label: str) -> None:
+    """Once an adult has allowed him to drive, which is the page's business."""
+
+    async def f(h: Alone, legs: PretendLegs) -> None:
+        h.senses.who = Speaker(label, CERTAIN)
+        h.claude.answers(uses("go", place=KITCHEN))
+        h.claude.answers("Right, off I go.")
+        await h.called()
+        await h.says("robin go to the kitchen")
+        assert h.record.turns[0].who.label == label
+        assert legs.asked == [KITCHEN]
+
+    goes(tmp_path, f)
 
 
 def test_he_goes_and_says_so_himself(tmp_path: Path) -> None:
@@ -621,6 +651,17 @@ class _Legs(PretendLegs):
         ("no, stay there, Nell is asleep", (True, False), (False, False)),
         ("why do buses stop here", (True, False), (False, False)),
         ("stopping is hard", (False, False), (False, False)),
+        # What his hearing makes of a short "stop" or "halt". Claude hears of it too.
+        ("Stock.", (True, False), (False, False)),
+        ("Robin stopped.", (True, False), (False, False)),
+        ("Hold.", (True, False), (False, False)),
+        ("Stob, Robin.", (True, False), (False, False)),
+        ("Stop robbing", (True, False), (False, False)),
+        ("stock it, robyn", (True, False), (False, False)),
+        ("Still?", (False, False), (False, False)),
+        ("Robin", (False, False), (False, False)),
+        ("the hall", (False, False), (False, False)),
+        ("we're out of stock", (False, False), (False, False)),
         ("go on", (False, False), (False, False)),
         ("no", (False, False), (False, False)),
         ("", (False, False), (False, False)),

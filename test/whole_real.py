@@ -2,13 +2,15 @@
 that he'll have at home, and speech made by this Mac. His body is a pretend one.
 
     python test/whole_real.py --talk --limit 1.00   # with the real Claude. Costs money
+    python test/whole_real.py --talk --driving --limit 1.00   # and on wheels
     python test/whole_real.py --measure             # how much of the Mac does he take?
     python test/whole_real.py --measure --driving   # and while he drives? Needs ROS 2
 
 **The talk** is five questions. During the third there's a hand over his eye, and the
 Wi-Fi goes in the middle of the fourth's answer. It says what may never happen and did.
 Whether what he said was any good is for a person to read. Claude is paid for with the
-testing key, and the household is the stand-in's.
+testing key, and the household is the stand-in's. **On wheels** he's sent to the end of
+the hall, asked for a story on the way and stopped in the middle of it, and sent on.
 
 **The measuring** runs his side of the Mac as a program of its own, as at home, with a
 pretend Claude, so it costs nothing. Nothing else heavy may run meanwhile. The programs
@@ -25,19 +27,19 @@ import tempfile
 import time
 from collections.abc import AsyncGenerator, Callable, Sequence
 from pathlib import Path
-from typing import Self
+from typing import Any, Self
 
 import psutil
 from agent_sim import uses
 from fake_body import LiveWheels, keys
 from interface_home import home
-from whole_drive import has_map, the_map
+from whole_drive import STILL, Driving, has_map, the_map
 from whole_him import RATE, FarClaude, Samples, Whole
 
 from robin.agent.claude import Anthropic, Claude, End, Request
 from robin.agent.models import Usage
 from robin.agent.store import Store
-from robin.between import Going
+from robin.between import Going, Why
 from robin.body.wire import Said
 from robin.interface.legs import HisLegs
 from robin.interface.reins import Order, ask
@@ -53,6 +55,13 @@ QUESTIONS = (
     "What were we talking about?",
 )
 COVERED, CUT = 2, 3  # which of them
+ON_THE_WAY = (
+    "Please go to the end of the hall.",
+    "Tell me a story about a hedgehog.",
+    "Stop.",
+    "Now go to the kitchen, please.",
+    "Where are you now?",
+)
 ASKED = 10  # times, for the measuring
 TRIPS = "the end of the hall", "the kitchen", "the end of the hall"
 SENT = "Please go over there."
@@ -129,18 +138,61 @@ async def talk(limit: float) -> int:
                         await w.mend("eye-covered")
             except TimeoutError as e:
                 wrong.append(str(e))
-            wrong += w.verdict()
-            for c in w.talks():
-                for t in c.turns:
-                    print(f"\n> {t.heard}\n  ({t.ended}, {t.first or 0:.1f} s)")
-                    print(*(f"  {p.words}" for p in t.parts), sep="\n")
-            # How long each thing took, and why any of it stopped. It holds no words.
-            print("\n" + (w.folder / "agent.log").read_text())
-            store = Store(w.folder)
-            print(f"\nIt cost ${store.spent(f'{w.now():%Y-%m}'):.3f}.")
-            store.close()
-            print("\n".join(wrong) or "Nothing was wrong.")
+            return _shows(w, wrong)
+
+
+def _shows(w: Whole, wrong: list[str]) -> int:
+    wrong = [*wrong, *w.verdict()]
+    for c in w.talks():
+        for t in c.turns:
+            print(f"\n> {t.heard}\n  ({t.ended}, {t.first or 0:.1f} s)")
+            print(*(f"  {p.words}" for p in t.parts), sep="\n")
+    # How long each thing took, and why any of it stopped. It holds no words.
+    print("\n" + (w.folder / "agent.log").read_text())
+    store = Store(w.folder)
+    print(f"\nIt cost ${store.spent(f'{w.now():%Y-%m}'):.3f}.")
+    store.close()
+    print("\n".join(wrong) or "Nothing was wrong.")
     return 1 if wrong else 0
+
+
+async def _sent(w: Driving, sounds: Sequence[Samples]) -> None:
+    hall, story, stop, kitchen, where = sounds
+    await w.calls()
+    await w.allows()
+    await asks(w, ON_THE_WAY[0], hall)
+    await w.until(lambda: w.legs.going, 20, "he didn't set off for the hall")
+    begun = len(w.judge.started) + 2
+    await w.hears(story)
+    await w.until(lambda: len(w.judge.started) >= begun, 40, "he told no story")
+    if not w.legs.going:
+        raise TimeoutError("he wasn't on his way any more when he told it")
+    await w.hears(stop)
+    await w.until(lambda: w.speed <= STILL, 5, "he didn't stop")
+    if w.went[-1].why is not Why.TOLD:
+        raise TimeoutError(f"he stopped because: {w.went[-1].why}")
+    await asyncio.sleep(3)
+    await w.calls()
+    await asks(w, ON_THE_WAY[3], kitchen)
+    await w.until(lambda: w.legs.going, 20, "he didn't set off for the kitchen")
+    await w.arrives("the kitchen")
+    await asyncio.sleep(6)  # he says that he's there
+    await w.calls()
+    await asks(w, ON_THE_WAY[4], where)
+
+
+async def talk_driving(limit: float) -> int:
+    real = Anthropic(load_key(load_config().testing_key))
+    with tempfile.TemporaryDirectory() as f:
+        folder = Path(f)
+        sounds = [speech(x, folder) for x in ON_THE_WAY]
+        how: dict[str, Any] = {"claude": RealClaude(real), "quick": False, "cap": limit}
+        async with Driving(folder / "him", the_map(), **how) as w:
+            try:
+                await _sent(w, sounds)
+            except TimeoutError as e:
+                return _shows(w, [str(e)])
+            return _shows(w, [])
 
 
 class _Apart(Whole):
@@ -329,7 +381,7 @@ def main() -> int:
     how.add_argument("--talk", action="store_true")
     how.add_argument("--measure", action="store_true")
     how.add_argument("--mind", type=Path, help=argparse.SUPPRESS)
-    p.add_argument("--driving", action="store_true", help="with --measure")
+    p.add_argument("--driving", action="store_true", help="with either")
     p.add_argument("--limit", type=float, metavar="DOLLARS")
     a = p.parse_args()
     if a.mind:
@@ -339,7 +391,7 @@ def main() -> int:
         return asyncio.run(measure_driving() if a.driving else measure())
     if a.limit is None:
         p.error("--talk costs money, so it needs --limit")
-    return asyncio.run(talk(a.limit))
+    return asyncio.run(talk_driving(a.limit) if a.driving else talk(a.limit))
 
 
 if __name__ == "__main__":

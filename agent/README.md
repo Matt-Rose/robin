@@ -277,6 +277,7 @@ pixi run agent-delay FOLDER               # how long do people wait for him? "De
 
 *Built with order 40.* He goes to the places that the adults have named on the map: `interface/README.md`, "Finding his way". How he gets there, and what makes him stop, is the interface's and his body's.
 
+- **"Stop" stops him, also when it's misheard.** His hearing makes "stock" of a short "stop" now and then, and nearly always "hold" or "hall" of "halt" (35 of the Mac's voices, 1 Jan 2027). If that's all that was said while he's on his way, he stands still, and Claude hears that he was stopped and what was heard. A stop too many only means that he has to be asked again. What he's saying goes on.
 - **Anybody may ask him, a child too** (the owner, 29 Dec 2026). An adult has to have allowed driving first, on their page, and nothing that's said can allow it: his body refuses until then.
 - **The tool `go` has the places as its only choices.** They're those at the start of the conversation: another tool in the middle of one would have Claude read everything again. With no map there's no such tool. It counts as something that can't be undone, so he waits until they can't go on any more.
 - **An adult can send him from their page.** The page writes that down, and he looks once a second. A wish older than 30 s (*guess*) is dropped, and so is one from before the last stop, whoever's that was, or from before he started. Only the newest counts.
@@ -355,6 +356,8 @@ On 1 Jan 2027, all of it simulated:
 - **An edge, a table and a person each stopped him,** and he said why. At the edge his foremost wheel was 61 mm from it. He went on once the person had gone, and not at all after the edge until somebody had looked.
 - **"Stop", in the middle of a story on his way:** he stood still 0.62 s after the end of the word.
 - **Each of 41 cuts, partway:** he went on, or gave up and said why. Once it was mended, and an adult had looked where that's needed, he arrived.
+- **The same cuts with poor Wi-Fi under them:** 38 of 38. He hardly moves then, as he's meant to, and arrived once it was mended.
+- **With the real Claude and his real hearing:** he went to the end of the hall, told a story on the way, stood still at "Stop.", went on to the kitchen and said that he was there. `whole-real --talk --driving`, about 9 cents. The first time he didn't hear "Stop.", which is how that fault was found.
 - **With the Wi-Fi as it was measured** he arrived 5 times of 5 over 7 m, in 37 to 71 s. He was cut off 0 to 4 times on the way, and had to be sent again each time.
 - **A known gap, which the owner has accepted:** if the lead of one motor comes off just before an edge, nobody can tell that wheel to brake, and it ends up to 28 mm past it. `trip-loose-lead-70` and the like show it, and are only run by name.
 

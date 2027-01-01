@@ -6896,8 +6896,20 @@ SABOTAGE: list[Rule] = [
     (
         "any word with stop in it stops him",
         WHEELS,
-        "        if self._legs is None or not _STOP.search(_plain(words)):",
-        '        if self._legs is None or "stop" not in _plain(words):',
+        "        if not _STOP.search(_plain(words)):",
+        '        if "stop" not in _plain(words):',
+    ),
+    (
+        "a stop that his hearing took for stock doesn't stop him",
+        WHEELS,
+        "            self._legs.stop()\n        return misheard\n",
+        "            pass\n        return misheard\n",
+    ),
+    (
+        "a sentence with stock or hall in it stops him",
+        WHEELS,
+        "_MISHEARD.fullmatch(_plain(words))",
+        "_MISHEARD.search(_plain(words))",
     ),
     (
         "he can't tell a stop in other letters",
