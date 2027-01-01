@@ -16,11 +16,14 @@ from robin.interface.legs import (
     CREEPS,
     GLANCE,
     KEEPS,
+    LATE,
     LOST,
+    ONCE_MORE,
     SEARCH,
     STARTS,
     TIGHT,
     TRIES,
+    WONT_GO,
 )
 from robin.interface.maps import Mark, Stands
 from robin.interface.room import HARDLY, WEDGED, WRIGGLES
@@ -374,11 +377,118 @@ def test_it_gives_up() -> None:
     assert w.ended() is Why.IN_THE_WAY
 
 
+def drops(w: Walk, n: int, says: str = "there") -> None:
+    def one(_: object) -> Straight:
+        s = Straight(w.body)
+        s.drops, s.says = n, says
+        return s
+
+    w.make = one
+
+
+@pytest.mark.parametrize("says", ["there", "gave up", "refused"])
+def test_a_goal_that_it_drops_for_no_good_reason_is_given_again(says: str) -> None:
+    """Over poor Wi-Fi ROS 2 said that he was there, and he hadn't left. He told them
+    that something was in the way, in an empty hall."""
+    w = Walk()
+    drops(w, 3, says)
+    w.legs.go("the window")
+    assert w.ended() is None
+    goals = [t for t in w.finder.told if "goal" in t]
+    assert len(goals) == 4
+
+
+def test_it_isnt_asked_again_at_once() -> None:
+    w = Walk()
+    drops(w, 1000)
+    w.legs.go("the window")
+    assert w.run(20, lambda: any("goal" in t for t in w.finder.told))
+    w.run(5 * ONCE_MORE)
+    assert 4 <= len(told(w, "goal")) <= 6
+
+
+@pytest.mark.parametrize("late", [False, True])
+def test_if_it_never_stops_he_says_why_and_not_that_somethings_there(
+    late: bool,
+) -> None:
+    w = Walk()
+    drops(w, 1000)
+    w.legs.go("the window")
+    assert w.run(20, lambda: any("goal" in t for t in w.finder.told))
+    if late:
+        w.body.quiet = True
+        w.run(0.1)
+        old = w.body.wheels()
+        w.body.quiet = False
+        w.run(2 * LATE)
+        w.legs.hear(old)
+    assert w.run(WONT_GO + 5, lambda: not w.legs.going)
+    assert w.went[-1].why is (Why.CUT_OFF if late else Why.BROKEN)
+    # Only if it was the finder's own doing does the next trip have a new one.
+    assert w.finder.closed is not late
+
+
+@pytest.mark.parametrize(
+    "why", [Why.TOLD, Why.CALLED, Why.PAGE, Why.STOPPED, Why.BATTERY, Why.CUT_OFF]
+)
+def test_whoever_stops_him_meanwhile_has_stopped_him(why: Why) -> None:
+    """It may not be given the goal again after that."""
+    w = Walk()
+    drops(w, 2)
+    w.legs.go("the window")
+    assert w.run(20, lambda: any("goal" in t for t in w.finder.told))
+    w.run(0.3)  # so it has been dropped, and waits to be given again
+    match why:
+        case Why.PAGE:
+            w.legs.allow(False)
+        case Why.STOPPED:
+            w.body.stop, w.body.because = 7, ("bumper",)
+        case Why.BATTERY:
+            w.body.waits = LOW
+        case Why.CUT_OFF:
+            w.legs.here(None)
+        case _:
+            w.legs.stopped(why)
+    w.run(0.2)
+    assert not w.legs.going and w.went[-1].why is why
+    w.body.stop, w.body.waits, w.body.allowed = 0, None, True
+    w.run(5 * ONCE_MORE)
+    assert len(told(w, "goal")) == 1 and not w.body.moving
+
+
+def test_even_late_on_a_long_trip_it_gets_the_goal_again() -> None:
+    """He had gone as near to a table as he may, and was to go on, along it."""
+    w = Walk()
+    w.set_off()
+    assert w.run(20, lambda: w.off("the window") < 0.5)
+    b = w.body
+    c, s = math.cos(b.heading), math.sin(b.heading)
+    b.legs = [(b.x + 0.8 * c - y * s, b.y + 0.8 * s + y * c) for y in (-0.4, 0.4)]
+    w.finder.asks = 0.0, 0.0
+    w.run(STARTS + 10)
+    w.finder.drops = 2
+    w.finder.news.append({"done": "there"})
+    w.run(3 * ONCE_MORE)
+    assert len(told(w, "goal")) == 4 and w.legs.going
+
+
+def test_an_hour_ago_isnt_why() -> None:
+    """Only what it has dropped lately counts, on a trip that went on well since."""
+    w = Walk()
+    drops(w, 1)
+    w.set_off()
+    w.finder.asks = 0.0, 0.1  # something keeps him
+    w.run(3 * WONT_GO)
+    w.finder.news.append({"done": "there"})
+    w.run(0.2)
+    assert w.legs.going
+
+
 def test_it_says_that_hes_there_and_he_isnt() -> None:
     w = Walk()
     w.make = lambda _: _with(Straight(w.body), lies=True)
     w.legs.go("the window")
-    assert w.ended() is Why.IN_THE_WAY
+    assert w.ended() is Why.BROKEN
 
 
 def test_it_asks_for_nonsense() -> None:
@@ -627,6 +737,7 @@ def test_the_top_of_a_table_beside_the_place_doesnt_keep_him_from_it(
     off, and took that for no way."""
     w = Walk()
     w.set_off()
+    assert w.run(20, lambda: w.off("the window") < 0.5)
     b = w.body
     if table:
         c, s = math.cos(b.heading), math.sin(b.heading)
@@ -638,7 +749,8 @@ def test_the_top_of_a_table_beside_the_place_doesnt_keep_him_from_it(
     assert w.legs.going is table
     if table:
         w.finder.news.append({"done": "there"})  # and that was as near as he gets
-        assert w.ended(1) is Why.IN_THE_WAY
+        w.ended(1)
+    assert w.went[-1].why is Why.IN_THE_WAY
 
 
 def searches(w: Walk) -> list[Search | None]:

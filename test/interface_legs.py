@@ -181,6 +181,8 @@ class Straight:
         self.told: list[Mapping[str, object]] = []
         self.alive, self.closed = True, False
         self.gives_up = self.mute = self.lies = False
+        self.drops = 0  # goals, each at once
+        self.says = "gave up"  # of those
         self.off = 0.0  # m that it's wrong by
         self.asks: tuple[float, float] | None = None  # in place of the way there
         self._began, self._ready = body.t, False
@@ -204,6 +206,10 @@ class Straight:
             case {"goal": goal}:
                 assert isinstance(goal, list)
                 x, y = cast(list[float], goal)
+                if self.drops:
+                    self.drops -= 1
+                    self.news.append({"done": self.says})
+                    return
                 self._goal = x, y
             case {"cancel": _}:
                 self._goal = None
@@ -233,6 +239,8 @@ class Straight:
             return
         dx, dy = x - b.x, y - b.y
         if self.gives_up or self.lies or math.hypot(dx, dy) < 0.1:
+            if self.gives_up:
+                self.news.append({"no way": True})
             self.news.append({"done": "gave up" if self.gives_up else "there"})
             self._goal = None
             return

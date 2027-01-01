@@ -66,6 +66,13 @@ CLOSE = 0.3  # m from the place, or he isn't there, whatever the finder says
 SOON = 0.6  # s that he may still roll on for after a request
 GLANCE = 8.0  # s of standing still before he looks to each side
 KEEPS = 600.0  # s that the finder runs on without a trip
+# When his readings come late, as over poor Wi-Fi, ROS 2 takes the goal for the place
+# where his reckoning began. If he still stands there it says that he has arrived.
+FAR_OFF = 1.0  # m from the place, and it can't be so. It gets the goal again
+ONCE_MORE = 1.0  # s before that
+WONT_GO = 20.0  # s of that, and the trip is over
+LATE = 0.3  # s behind the others, and a reading came late
+IS_WHY = 30.0  # s after it that it may be why
 # Steps that ROS 2 has taken without a way, before he looks at what's doubted. A wait
 # is one, and looking afresh after it two more. So it's after the first wait
 TRIES = 2
@@ -109,6 +116,10 @@ class PiClock:
         self._last = max(self._last, now + max(self._ahead))
         return self._last
 
+    def behind(self, at: float, now: float) -> float:
+        """How much later than the quickest of late something came, in s."""
+        return now + max(self._ahead, default=at - now) - at
+
 
 @dataclass
 class _Trip:
@@ -120,6 +131,10 @@ class _Trip:
     fits: int = 0  # scans running
     knows: float | None = None  # when one last fitted. None: he hasn't found himself
     sent: bool = False  # the finder has the goal
+    begun: bool = False  # and has looked for a way there
+    dropped: float | None = None  # since when it drops the goal for no good reason
+    asks: float = -math.inf  # when it may have it again
+    late: float = -math.inf  # when a reading last came late
     afresh: bool = False  # it hung or went deaf, so there's a new one
     said: bool = False  # that he's on his way
     learnt: int = 0  # Worst.learnt, as the finder got the goal
@@ -388,12 +403,15 @@ class HisLegs(Legs):
                 self._ready, self._made = False, -math.inf  # `tick` sees to a new one
                 self._used = -math.inf
             case {"tries": n} if self._trip and self._trip.sent:
+                self._trip.begun = True
                 if n >= TRIES and self._worst.doubts:
                     self._worst.dares = True
                     self._worst.close = n >= TIGHT
             case {"no way": _} if self._trip and self._trip.sent:
+                self._trip.begun = True
                 self._trip.looking.no_way(now)
             case {"way": way} if self._trip and self._trip.sent:
+                self._trip.begun = True
                 points = [(float(x), float(y)) for x, y in way]
                 doubted = self._worst.doubted(points, self._odometry.newest)
                 self._trip.looking.way(now, doubted)
@@ -401,20 +419,44 @@ class HisLegs(Legs):
                 doing = {"wait": Trying.WAITS, "move": Trying.MOVES}
                 self._trip.looking.tries(doing[what])
             case {"done": how} if self._trip and self._trip.sent:
-                self._done(how == "there", self._trip)
+                there = how == "there"
+                if self._off(self._trip) > FAR_OFF if there else not self._trip.begun:
+                    self._drops(self._trip, now)
+                else:
+                    self._done(there, self._trip)
             case _:
                 pass  # about a trip that's over
+
+    def _sends(self, trip: _Trip) -> None:
+        trip.sent, trip.begun = True, False
+        self._tell(goal=list(trip.goal))
+
+    def _off(self, trip: _Trip) -> float:
+        """How many m he is from where he's going."""
+        p, (x, y) = self._place, trip.goal
+        return math.hypot(p.x - x, p.y - y) if p else math.inf
+
+    def _drops(self, trip: _Trip, now: float) -> None:
+        """He isn't there, or it hasn't even looked for a way. Nobody may say then that
+        something is in the way."""
+        if trip.dropped is None or now - trip.asks > WONT_GO:
+            trip.dropped = now
+        trip.sent, trip.asks = False, now + ONCE_MORE
+        if now - trip.dropped > WONT_GO:
+            late = now - trip.late < IS_WHY
+            if not late:
+                self._close()  # it's the finder, so the next trip has a new one
+            self._end(Why.CUT_OFF if late else Why.BROKEN)
 
     def _done(self, there: bool, trip: _Trip) -> None:
         """It says so, or that there's no way. Is he? A chair may stand on the very
         place, and then this is as near as he can get."""
-        p, (x, y) = self._place, trip.goal
-        if p and math.hypot(p.x - x, p.y - y) < CLOSE:
+        if self._off(trip) < CLOSE:
             self._end(None)
         elif there and self._worst.doubts and not self._worst.close:
             # As near as it may lead him, because of where a table's top may be.
             self._worst.dares = self._worst.close = True
-            self._tell(goal=list(trip.goal))
+            self._sends(trip)
         elif (
             not there
             and self._worst.dares
@@ -423,7 +465,7 @@ class HisLegs(Legs):
         ):
             # He was still finding out what's open, so there may be a way by now.
             trip.again = True
-            self._tell(goal=list(trip.goal))
+            self._sends(trip)
         else:
             self._end(Why.IN_THE_WAY)
 
@@ -513,17 +555,18 @@ class HisLegs(Legs):
                 self._sides.met(p, *self._asked)
             self._end(why)
             return
+        if self._pi.behind(w.at, now) > LATE:
+            trip.late = now
         if w.waits:  # his eyes have to be lit first, and asking him to move helps
             self._say(Eyes(Eye.RIGHT))
         self._show(trip, now)
         if trip.knows is None or now - trip.knows > DOUBT:
             speed, turn = 0.0, TURNS if now % 8 < 4 else -TURNS
         else:
-            if self._ready and not trip.sent:
-                trip.sent = True
+            if self._ready and not trip.sent and now >= trip.asks:
                 self._wanted = -math.inf
                 trip.learnt = self._worst.learnt
-                self._tell(goal=list(trip.goal))
+                self._sends(trip)
             speed, turn = self._wish(w, now)
             if self._into_a_mark(speed, turn):
                 self._end(Why.IN_THE_WAY)
@@ -564,7 +607,7 @@ class HisLegs(Legs):
             return Why.LOST if since > SEARCH else None
         if now - trip.knows > LOST:
             return Why.LOST
-        if not trip.sent and since > STARTS:
+        if not trip.sent and trip.dropped is None and since > STARTS:
             return Why.BROKEN
         return Why.IN_THE_WAY if took > LONGEST else None
 

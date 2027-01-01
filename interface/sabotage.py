@@ -256,8 +256,8 @@ SABOTAGE: list[Rule] = [
     (
         "legs: he believes that he's there",
         LEGS,
-        "        if p and math.hypot(p.x - x, p.y - y) < CLOSE:",
-        "        if there or p and math.hypot(p.x - x, p.y - y) < CLOSE:",
+        "        if self._off(trip) < CLOSE:",
+        "        if there or self._off(trip) < CLOSE:",
     ),
     (
         "legs: he sets off before he knows where he is",
@@ -3376,8 +3376,8 @@ SABOTAGE: list[Rule] = [
     (
         "legs: only the finder can say that he's there",
         LEGS,
-        "        if p and math.hypot(p.x - x, p.y - y) < CLOSE:",
-        "        if there and p and math.hypot(p.x - x, p.y - y) < CLOSE:",
+        "        if self._off(trip) < CLOSE:",
+        "        if there and self._off(trip) < CLOSE:",
     ),
     (
         "legs: he is only where the finder has him",
@@ -3426,6 +3426,60 @@ SABOTAGE: list[Rule] = [
         LEGS,
         "        if why in (Why.BROKEN, Why.CUT_OFF) and not self._ready:",
         "        if False:",
+    ),
+    (
+        "legs: he's told that he's there, and something must be in his way",
+        LEGS,
+        "if self._off(self._trip) > FAR_OFF if there else not self._trip.begun:",
+        "if not there and not self._trip.begun:",
+    ),
+    (
+        "legs: a goal dropped unseen counts as something in his way",
+        LEGS,
+        "if self._off(self._trip) > FAR_OFF if there else not self._trip.begun:",
+        "if there and self._off(self._trip) > FAR_OFF:",
+    ),
+    (
+        "legs: a dropped goal is given again at once",
+        LEGS,
+        " and now >= trip.asks:",
+        ":",
+    ),
+    (
+        "legs: it's given again for ever",
+        LEGS,
+        "        if now - trip.dropped > WONT_GO:",
+        "        if False:",
+    ),
+    (
+        "legs: one that was dropped long ago counts",
+        LEGS,
+        "if trip.dropped is None or now - trip.asks > WONT_GO:",
+        "if trip.dropped is None:",
+    ),
+    (
+        "legs: late readings aren't why",
+        LEGS,
+        "self._pi.behind(w.at, now) > LATE",
+        "False",
+    ),
+    (
+        "legs: readings are always said to be late",
+        LEGS,
+        "self._pi.behind(w.at, now) > LATE",
+        "True",
+    ),
+    (
+        "legs: late on a trip a dropped goal ends it",
+        LEGS,
+        "if not trip.sent and trip.dropped is None and",
+        "if not trip.sent and",
+    ),
+    (
+        "legs: a finder that drops every goal is kept",
+        LEGS,
+        "            if not late:\n",
+        "            if False:\n",
     ),
     ("without room he lets his lidar stop", ROOM, "HARDLY = 0.001", "HARDLY = 0.0"),
     ("sides: an old scan counts", SIDES, "if now.at - self._at > OLD or", "if"),
