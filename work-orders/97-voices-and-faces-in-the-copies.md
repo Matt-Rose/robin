@@ -1,6 +1,6 @@
 # 97 — Whose voice and face is whose goes into the copies too
 
-Status: queued
+Status: done
 Component: Agent, with a small part for Interface
 Grade: opus
 Size: M
@@ -38,10 +38,22 @@ If the Mac is lost, he comes back knowing by ear and by sight everybody whom he 
 
 ## Notes
 
+- 1 Jan 2027: the record is version 23. `Desk.forgotten(by)` is new, for the pages to call when they've deleted a voice or face. Until the interface does, those go from the copies the next night.
+- The interface's part, for the Senses chat: call it, and tell people before they're learnt that a sealed copy leaves the Mac.
+
 ## Outcome
 
-<!-- A short summary, pointing at where the numbers live. -->
+`src/robin/agent/beside.py` finds the files and puts them back, and `elsewhere.py`, `copies.py` and `store.py` take them along. `decisions.md` 80 has the why, and `agent/README.md`, "If the Mac is lost", what's in a copy. 34 tests in `test_agent_beside.py`, one in `test_joined.py` that goes through the interface's own code from learning somebody to knowing them on a new Mac, and 25 breakages.
+
+Somebody who didn't write it reviewed it before it was committed, and found six real faults, each shown by running the code. All are mended, with a test and a breakage for each that a program can break:
+
+1. One wrong byte in a file of numbers could raise an error that nothing caught. Then no copy was made on any night, and a deletion didn't reach the copies.
+2. Put back from a copy that had left out a damaged file, he took that person for forgotten the next night, and deleted every older copy.
+3. Put back from a backup, he didn't know what the copies had, and could say that somebody was out of them who wasn't.
+4. Nobody was told that somebody who had been forgotten by hand was back.
+5. The message about a damaged file kept the person's id in the record for good.
+6. The voice page and `interface-faces` still promised that the numbers never leave the Mac.
 
 ## Verdict
 
-<!-- Accepted or not, why, and what was checked. -->
+Accepted, 1 Jan 2027, by the planner, who wrote it. All the breakages about the copies were noticed, each by itself. Not tried: a real iCloud folder, a real voice or face, and the page's own call of `Desk.forgotten`, which the interface adds next.

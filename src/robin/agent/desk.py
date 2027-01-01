@@ -305,6 +305,17 @@ class RealDesk:
         return self._gone(now, lost)
 
     def _gone(self, now: datetime, also: Sequence[str]) -> Deleted:
+        return Deleted(
+            last_backup_goes(now),
+            " ".join(x for x in [*also, self._out(now), STILL] if x),
+        )
+
+    def forgotten(self, by: str) -> str:
+        with self._record():  # or Cant, and then it's done that night
+            pass
+        return self._out(self._now())
+
+    def _out(self, now: datetime) -> str:
         """What's outside this Mac goes at once, if it can be reached."""
         out: list[str] = []
         if self._copies is not None:
@@ -316,8 +327,7 @@ class RealDesk:
                     store.close()
             except sqlite3.Error:  # it's deleted all the same
                 out.append(NOT_OUT)
-        aside = [x for x in [still_aside(self._place)] if x]
-        return Deleted(last_backup_goes(now), " ".join([*also, *out, *aside, STILL]))
+        return " ".join([*out, *[x for x in [still_aside(self._place)] if x]])
 
     def mark(self, by: str, turn: int, good: bool, why: str) -> None:
         why = why.encode(errors="replace").decode()  # a browser may send anything

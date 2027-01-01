@@ -900,6 +900,11 @@ class Desk(Protocol):
         """A conversation, and all that came of it."""
         ...
 
+    def forgotten(self, by: str) -> str:
+        """Somebody's voice or face has just been deleted from this Mac. What to tell
+        them of the copies outside it. Without this, those go the next night."""
+        ...
+
     def mark(self, by: str, turn: int, good: bool, why: str) -> None:
         """Was his answer good? The last mark counts. It's kept in the record, for the
         judge, and goes when the conversation does. It's written nowhere else."""

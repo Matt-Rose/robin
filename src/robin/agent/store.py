@@ -90,7 +90,7 @@ LOCK = "robin.lock"  # beside the record, held by whoever has that open
 ROBIN = "Robin"  # on his own page, and in the notes for it
 HIMSELF = f"{ROBIN}, the robot"  # who said it, if he did
 OWN_RECORD = "the robot's own record"  # or nobody
-VERSION = 22
+VERSION = 23
 _TABLES = """
 CREATE TABLE conversations (
     id INTEGER PRIMARY KEY, began TEXT NOT NULL, supervised INTEGER NOT NULL,
@@ -500,6 +500,9 @@ ALTER TABLE turns ADD COLUMN both INTEGER NOT NULL DEFAULT 0;
     # Which of that day's voices it was, of those that he hasn't learnt. It's good for
     # one conversation, or for as long as he's been on, and it's nobody's name.
     22: "ALTER TABLE turns ADD COLUMN voice INTEGER;",
+    # Which files of numbers any copy outside this Mac may have: beside.py. If one of
+    # those is no longer here, somebody has been forgotten. A name on each line.
+    23: "ALTER TABLE elsewhere ADD COLUMN numbers TEXT NOT NULL DEFAULT '';",
 }
 # What SQLite says when it can't make out what's in the file. A full disk isn't one.
 _UNREADABLE = {
@@ -3094,23 +3097,62 @@ class Store:
 
     # ---- the copies outside this Mac: elsewhere.py ----
 
-    def copy_to_send(self, to: Path) -> int:
+    def copy_to_send(
+        self, to: Path, numbers: Mapping[str, bytes], followed: bool = True
+    ) -> int:
         """As copy(), but without any picture, and only if it has as many rows as the
         record. For copied(): how much had been deleted by then. Nobody can write to the
-        record meanwhile, or the two couldn't be compared."""
+        record meanwhile, or the two couldn't be compared. `numbers` is in a table that
+        no record has, until take_numbers() has read it. Unless nobody follows that
+        copy, the record remembers which went, and before they go."""
         with closing(sqlite3.connect(self._path, autocommit=True)) as still:
             still.execute("BEGIN IMMEDIATE")  # and closing it ends that
             self.copy(to)
             rows = _rows(still)
-            [deleted] = still.execute("SELECT deleted FROM elsewhere").fetchone()
+            sql = "SELECT deleted, numbers FROM elsewhere"
+            deleted, before = still.execute(sql).fetchone()
+            if followed:
+                names = "\n".join(sorted({*before.split(), *numbers}))
+                still.execute("UPDATE elsewhere SET numbers = ?", (names,))
+                still.execute("COMMIT")
         with closing(sqlite3.connect(to, autocommit=True)) as copy:
             copy.execute("PRAGMA secure_delete = 1")  # what it was isn't left there
             copy.execute("UPDATE notes SET picture = NULL WHERE picture IS NOT NULL")
             if _rows(copy) != rows:
                 raise BadCopy("the copy hasn't as many rows as the record")
+            copy.execute("CREATE TABLE numbers (name TEXT PRIMARY KEY, data BLOB)")
+            copy.executemany("INSERT INTO numbers VALUES (?, ?)", numbers.items())
             if copy.execute("PRAGMA integrity_check(1)").fetchone() != ("ok",):
                 raise BadCopy("the copy isn't whole")
         return deleted
+
+    def take_numbers(self) -> Mapping[str, bytes] | None:
+        """What came with a copy, which is the record from now on. None: it's from
+        before there were any in it, or it's a backup."""
+        with self._at_once():
+            if "numbers" not in _rows(self._db):
+                return None
+            found = dict(self._db.execute("SELECT name, data FROM numbers").fetchall())
+            self._db.execute("DROP TABLE numbers")
+            return found
+
+    @property
+    def copied_numbers(self) -> set[str]:
+        """Those that some copy outside this Mac may have."""
+        [names] = self._db.execute("SELECT numbers FROM elsewhere").fetchone()
+        return {*names.split()}
+
+    def numbers_in_copies(self, names: Collection[str]) -> None:
+        sql = "UPDATE elsewhere SET numbers = ?"
+        self._db.execute(sql, ("\n".join(sorted(names)),))
+
+    def numbers_gone(self, names: Collection[str]) -> None:
+        """Somebody has been forgotten by voice or face, so the copies that have these
+        have to go. That's as true if they're learnt again before it's done."""
+        if names:
+            with self._at_once():
+                self.numbers_in_copies(self.copied_numbers.difference(names))
+                self._deleted()
 
     @property
     def known_as(self) -> tuple[str, Mapping[str, int]]:

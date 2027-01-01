@@ -987,6 +987,8 @@ The owner's wish, 30 Dec 2026, built the day after (order 81).
 
 ## 70. The copies outside the Mac are of the record alone, and what's deleted goes from them at once
 
+*Since order 97 the numbers for voices and faces are in them too: 80.*
+
 Order 72. That there are copies in iCloud Drive, and how many, was settled in the order. That they're sealed came later: 71. A review of the first version found that it could lose every good copy in two ways, and much of what's below is from that.
 
 - **The folder is named in this Mac's own settings, `agent.toml`, and not in the private folder's.** It's a path on one Mac. A new one may have another, and the private folder is the same on both.
@@ -1105,3 +1107,16 @@ the next move isn't a jump from an unknown place, and the limits on current are 
 - **It takes nine times as long,** 0.2 s for 3 s of voice. So his hearing begins to compare as soon as somebody pauses, on a thread of its own, and hardly ever waits for it. Rejected: a second model for children only, because he'd have to know first who's a child.
 - **Parts of a long sentence are 3 s each from its beginning,** and no longer four of equal length, or none could be worked out before its end.
 - **All the limits were fitted again:** the two curves, and how alike the sentences of a lesson must be. Those of today's voices fitted as they were. A child's name still needs 0.9. It could have been 0.85, but nobody in the recordings is related.
+
+## 80. The numbers that he knows voices and faces by go into the sealed copies
+
+The owner, 31 Dec 2026: "Do those learnings go into the backup? (I think they should)". Order 97. `agent/README.md`, "If the Mac is lost".
+
+- **They're in a table that's only in the copy, never in the record.** So a copy is still one database that's checked and sealed as one. In the record they'd also be in its backups on the Mac, where somebody who was forgotten would stay for days. Rejected: a second sealed file beside it. The two could be from different nights, or only one of them could arrive.
+- **The mind copies files that it knows nothing about.** It looks only in three folders, for files of numbers, each in a folder that's named after the model. A file's name from a copy is checked again before anything is written, so a copy can't put a file anywhere else.
+- **Whoever is forgotten is found by what's missing:** the record keeps the names of the files that any copy may have. So it also works when a command or a person deleted the file, and the page only makes it happen sooner.
+- **A file that can't be read isn't one that's gone.** *First tried: whatever isn't there has been forgotten.* A folder that couldn't be opened for a moment would have taken every older copy of him with it.
+- **Put back, he expects the files that came with the copy, and not those on the copy's own list.** *First tried: the list.* A review damaged one file, put him back from a copy without it, and the next night he took that person for forgotten and deleted every older copy, with the only good numbers in them.
+- **The message about a damaged file doesn't say whose it is,** because messages stay in the record when somebody is forgotten.
+- **If all the files are lost by accident, that does look like everybody was forgotten,** and the older copies go. Accepted: only people's voices and faces are lost with them, which can be learnt again, and tonight's copy has the rest of him.
+- **Accepted: numbers of a voice or face leave the Mac,** sealed. They say nothing to somebody without the key. People are told before they're learnt.

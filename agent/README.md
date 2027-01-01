@@ -1157,8 +1157,11 @@ pixi run agent-restore --backup 2026-12-24  # from the backups beside the record
 - **Kept: the last 7, and one from each of the 4 weeks before.** So a fault that nobody notices for a week can still be undone.
 - **What an adult deletes goes from the copies too, at once:** there's a new one, and all the older ones go. If the folder can't be reached, that's done with the next copy, and `agent-forget` and the page say so. A copy that was made into another folder with `agent-copy --to` isn't followed: delete it by hand. **iCloud keeps deleted files for up to 30 days,** in "Recently Deleted", and they can be emptied out of there by hand. What goes by itself, because it's old, stays in the copies for up to five weeks more.
 - **If it fails 3 nights running, the adults get a message.** `pixi run agent-copy` then says why. If the folder isn't there it's never made, because with iCloud off that would look as if it worked. If it doesn't answer for 10 s, he goes on without: macOS may be asking for leave on a screen that nobody looks at.
-- **Not in them:** keys, pictures, sounds, the numbers made from voices and faces, the map, and the private folder, which has its own repository.
-- **Getting him back never overwrites a record.** One that's there is moved into a folder beside it, `moved-aside-` and the time. It doesn't work while he runs, and nothing is moved until the copy is here, whole and up to date. **What's in that folder isn't followed either:** what an adult deletes later stays in there until they delete the folder. They're told so each time.
+- **In them: his record, and the numbers that he knows voices and faces by** (order 97), inside the same sealed file. No sound or photo can be made from them again. They're only good for the program that made them, and a copy says which that was: if that's changed later, people have to be learnt again.
+- **Whoever is forgotten by voice or face goes from the copies too,** as if an adult had deleted something, and also if it was done by a command or by hand. If they're learnt again the same day, the old numbers still go.
+- **A file of numbers that can't be read or is damaged is left out, and the adults get a message once a month.** The night's copy of the record is made all the same, and no older copy goes because of it: the good numbers may be in there.
+- **Not in them:** keys, pictures, sounds, the map, and the private folder, which has its own repository.
+- **Getting him back never overwrites a record.** One that's there is moved into a folder beside it, `moved-aside-` and the time. So are the numbers for voices and faces. Only with a copy from before order 97, or a backup on this Mac, do those that are here stay, because it knows nothing of them. It doesn't work while he runs, and nothing is moved until the copy is here, whole and up to date. **What's in that folder isn't followed either:** what an adult deletes later stays in there until they delete the folder. They're told so each time.
 - **After it, he makes copies under a new name,** so nothing overwrites those that were there, and you can still change your mind. They go one by one over the next five weeks, or all at once when an adult deletes something.
 - **Something that was deleted after the copy was made is in his record again.** The command says so before and after, and it has to be deleted again.
 
@@ -1171,7 +1174,7 @@ pixi run agent-restore --backup 2026-12-24  # from the backups beside the record
 5. Try him: `pixi run agent-type --adult`. Ask him about something that he should remember.
 6. **His bodies** know the old Mac by `~/.config/robin/card`. If there's a copy of that folder and nobody can have stolen it, put it back. Otherwise each body needs a new card: `body/README.md`, "A fresh card". The wake word file, `hello_robin.onnx`, belongs there too.
 7. **The adults' pages** need their settings, and an invitation for each adult again: `interface/README.md`.
-8. **He has to learn again** whose voice and whose face is whose, the map of the house, and each camera's lens.
+8. **He has to learn again** the map of the house, and each camera's lens. He knows everybody's voice and face as before.
 9. Turn the copies on again: steps 2 to 4 of "To turn it on". Use the same key, or a new one if the old Mac may have been stolen, because it was on there. Then run `pixi run agent-login --on`.
 
 **Copies of `~/.config/robin/card` and `hello_robin.onnx` aren't made by this.** Keep one somewhere safe, or there's more to do again.

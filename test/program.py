@@ -18,6 +18,7 @@ HARMLESS = set(
 ONLY = {
     "interface/ahead.py": {"concurrent.futures"},
     "interface/asked.py": {"robin.body.mac"},
+    "agent/beside.py": {"io", "os"},
     "agent/claude.py": {"anthropic", "anthropic.types", "httpx2", "logging", "os"},
     "interface/eyes.py": {"robin.body.gate"},
     "interface/faces_models.py": {"PIL", "onnxruntime"},
@@ -142,6 +143,7 @@ MAY = {  # which files may use one of those
     "interface/lines.py": {"write_bytes"},  # the fixed lines, for their owner only
     # To see that a copy is on the disk, and to write one that nobody can read.
     "agent/elsewhere.py": {"open", "write_bytes"},
+    "agent/beside.py": {"write_bytes"},  # numbers of voices and faces, put back
     "agent/store.py": {"open"},  # to make the file for its owner only, and its lock
     "shared/config.py": {"open"},  # to read a key
     "shared/log.py": {"open", "write"},
@@ -149,6 +151,7 @@ MAY = {  # which files may use one of those
 # All that's used of the two modules that could print anything. sys.exit prints, and is
 # for what the program says about itself before he starts, or after he has stopped.
 SYSTEM = {
+    ("agent/beside.py", "os"): {"access", "W_OK"},
     ("agent/claude.py", "os"): {"environ"},
     ("agent/elsewhere.py", "os"): {"fsync"},
     ("agent/store.py", "os"): {"open", "close", "O_RDWR", "O_CREAT"},

@@ -60,6 +60,7 @@ LIFE = "agent/life.py"
 NIGHTLY = "agent/nightly.py"
 FORGET = "agent/forget.py"
 ELSEWHERE, COPIES = "agent/elsewhere.py", "agent/copies.py"
+BESIDE = "agent/beside.py"
 SEALED = "agent/sealed.py"
 REMEMBERS = "agent/judge/memory.py"
 SCENES = "agent/judge/scenes.py"
@@ -9271,7 +9272,7 @@ SABOTAGE: list[Rule] = [
     (
         "a record is overwritten by a copy",
         COPIES,
-        "            aside = _aside(folder, now)",
+        "            aside = _aside(folder, now, numbers is not None)",
         "            aside = None",
     ),
     (
@@ -9467,7 +9468,7 @@ SABOTAGE: list[Rule] = [
     (
         "nobody hears of another record's copies",
         ELSEWHERE,
-        'f"{OUT} {NOT_HIS}" if others else OUT',
+        'f"{OUT} {NOT_HIS}" if made.others else OUT',
         "OUT",
     ),
     (
@@ -9535,6 +9536,157 @@ SABOTAGE: list[Rule] = [
         ELSEWHERE,
         'if any(folder.glob(f"{ASIDE}*"))',
         "if False",
+    ),
+    (
+        "nobody's voice or face is in a copy",
+        ELSEWHERE,
+        "store.copy_to_send(local, numbers.files, usual)",
+        "store.copy_to_send(local, {}, usual)",
+    ),
+    (
+        "whoever is forgotten by voice or face stays in the copies",
+        ELSEWHERE,
+        "    store.numbers_gone(found.gone(store.copied_numbers))\n",
+        "",
+    ),
+    (
+        "out of reach, somebody who was forgotten is soon forgotten about",
+        ELSEWHERE,
+        "        _numbers(store, folder)\n        key = key_of",
+        "        key = key_of",
+    ),
+    (
+        "nobody knows whose numbers the copies have",
+        STORE,
+        'names = "\\n".join(sorted({*before.split(), *numbers}))',
+        "names = before",
+    ),
+    (
+        "nobody hears of numbers that can't be read",
+        ELSEWHERE,
+        "        if not made.unreadable:\n",
+        "        if True:\n",
+    ),
+    (
+        "damaged numbers are copied as if they were good",
+        BESIDE,
+        "                if _whole(data):\n",
+        "                if True:\n",
+    ),
+    (
+        "a file that can't be read looks like somebody who was forgotten",
+        BESIDE,
+        "        here = {*self.files, *self.unreadable}\n",
+        "        here = {*self.files}\n",
+    ),
+    (
+        "a folder that can't be read looks like everybody forgotten",
+        BESIDE,
+        'any(x.startswith(f"{y}/") for y in self.unreadable)',
+        "False",
+    ),
+    (
+        "a sound beside the numbers goes along",
+        BESIDE,
+        "                if not is_one(name):\n                    continue\n",
+        "",
+    ),
+    (
+        "a copy may write anywhere on the Mac",
+        BESIDE,
+        "        if not is_one(name):\n            continue\n        file = folder",
+        "        file = folder",
+    ),
+    (
+        "anybody on the Mac can read whose numbers are whose",
+        BESIDE,
+        "        file.touch(mode=0o600)\n",
+        "",
+    ),
+    (
+        "put back, he knows nobody",
+        COPIES,
+        "                beside.put(stage, numbers)\n",
+        "                pass\n",
+    ),
+    (
+        "put back, he forgets those whom he knew here",
+        COPIES,
+        "        beside.move(folder, aside)\n",
+        "        pass\n",
+    ),
+    (
+        "a copy without numbers costs him those that are here",
+        COPIES,
+        "_aside(folder, now, numbers is not None)",
+        "_aside(folder, now, True)",
+    ),
+    (
+        "the numbers stay in his record when he's put back",
+        STORE,
+        '            self._db.execute("DROP TABLE numbers")\n',
+        "",
+    ),
+    (
+        "forgotten and learnt again, the old numbers stay in the copies",
+        STORE,
+        ".difference(names))\n                self._deleted()\n",
+        ".difference(names))\n",
+    ),
+    (
+        "the page says nothing of the copies when somebody is forgotten",
+        DESK,
+        "            pass\n        return self._out(self._now())\n",
+        '            pass\n        return ""\n',
+    ),
+    (
+        "one wrong byte in a file of numbers stops every copy",
+        BESIDE,
+        "    except Exception:  # one",
+        "    except ValueError, EOFError, TypeError:  # one",
+    ),
+    (
+        "a message says for ever whose numbers were damaged",
+        ELSEWHERE,
+        'f"{len(made.unreadable)} files of numbers can\'t be read, {now:%Y-%m}"',
+        'f"{made.unreadable} can\'t be read, {now:%Y-%m}"',
+    ),
+    (
+        "put back, he takes whoever was left out for forgotten",
+        COPIES,
+        "store.numbers_in_copies(_may_have(numbers, here, folder))",
+        "store.numbers_in_copies(store.copied_numbers"
+        " | _may_have(numbers, here, folder))",
+    ),
+    (
+        "whoever was forgotten before he was put back stays in later copies",
+        COPIES,
+        "    return {*numbers, *here.gone}\n",
+        "    return {*numbers}\n",
+    ),
+    (
+        "from a backup, he doesn't know what the copies have",
+        COPIES,
+        "        return {*here.numbers, *beside.found(folder).files}\n",
+        "        return {*here.numbers}\n",
+    ),
+    (
+        "nobody hears that a face is back that somebody deleted by hand",
+        COPIES,
+        "    if {*here.gone} & {*this.numbers}:",
+        "    if False:",
+    ),
+    (
+        "a folder that can't be moved stops him half way",
+        COPIES,
+        "        if stuck := beside.stuck(folder):",
+        "        if stuck := None:",
+    ),
+    (
+        "a copy that nobody follows is taken for one of his",
+        ELSEWHERE,
+        "numbers.files, usual)",
+        "numbers.files)",
     ),
 ]
 

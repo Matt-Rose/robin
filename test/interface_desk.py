@@ -137,6 +137,10 @@ class PretendDesk:
         self._visitor(number)
         del self.learnt[number]
 
+    def forgotten(self, by: str) -> str:
+        self._ask()
+        return ""
+
     # ---- conversations ----
 
     def _heading(self, number: int) -> Heading:

@@ -11,6 +11,7 @@ from contextlib import closing
 from datetime import date, datetime, timedelta
 from pathlib import Path
 from threading import Event
+from typing import Any
 
 import pytest
 from agent_sim import COPIES_KEY, START, damage, sealed_in
@@ -501,8 +502,8 @@ def test_two_never_copy_at_once(
     monkeypatch.setattr(elsewhere, "PATIENCE", 0.2)
     real, tried = store.copy_to_send, list[Exception]()
 
-    def meanwhile(to: Path) -> int:
-        deleted, before = real(to), to.read_bytes()
+    def meanwhile(to: Path, *more: Any) -> int:
+        deleted, before = real(to, *more), to.read_bytes()
         other = Store(folder)
         tried.extend(each_night(other, folder, there, START))
         other.close()

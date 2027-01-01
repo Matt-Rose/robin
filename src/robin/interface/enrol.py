@@ -9,7 +9,8 @@
 The last 30 that are good enough are used, going by the files' names. They stay where
 they are, and nothing is copied: only 512 numbers are kept for
 each, for their owner's account only. A picture can't be made from them that anybody
-would call a photo, but they do say who somebody is, so they never leave this Mac.
+would call a photo, but they do say who somebody is. They leave this Mac only inside his
+sealed copies, if those are turned on: tell them that too.
 Adding somebody again replaces what was there. With children, do it once a year.
 """
 
@@ -124,7 +125,9 @@ def main(
             remove(folder, a.remove)
             print("He doesn't know their face any more. The photos were never copied.")
             print(
-                "Backups of this Mac, such as Time Machine, may still have the numbers."
+                "His sealed copies have the numbers until the next one is made, at"
+                " night, or now with pixi run agent-copy. Backups of this Mac, such as"
+                " Time Machine, may still have them."
             )
         else:
             print("\n".join(sorted(x.stem for x in place(folder).glob("*.npy"))))

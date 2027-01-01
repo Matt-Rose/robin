@@ -41,6 +41,7 @@ CALLS: dict[str, Callable[[RealDesk], object]] = {
     "conversation": lambda d: d.conversation(1),
     "read": lambda d: d.read("marigold", 1, ""),
     "delete": lambda d: d.delete("marigold", 1),
+    "forgotten": lambda d: d.forgotten("marigold"),
     "mark": lambda d: d.mark("marigold", 1, True, ""),
     "notes": lambda d: d.notes(),
     "delete_note": lambda d: d.delete_note("marigold", 1),

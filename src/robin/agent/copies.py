@@ -12,7 +12,8 @@ pixi run agent-restore --type-key    # is the key that you've kept the right one
 pixi run agent-copy --stand-in --to FOLDER      # tries it, with the stand-in's record
 pixi run agent-restore --stand-in --from FOLDER
 
-Nothing is ever overwritten: a record that's here is moved aside. The copies are sealed.
+Nothing is ever overwritten: a record that's here is moved aside, and so are the numbers
+that he knows voices and faces by, if the copy knows of any. The copies are sealed.
 If agent.toml doesn't say where the key is, it has to be typed. `agent/README.md`, "If
 the Mac is lost".
 """
@@ -29,6 +30,7 @@ from datetime import date, datetime
 from getpass import getpass
 from pathlib import Path
 
+from robin.agent import beside
 from robin.agent.elsewhere import (
     ASIDE,
     Named,
@@ -48,7 +50,11 @@ SINCE = 19  # the version whose record knows of its copies
 # Files that SQLite may keep beside a record. One that's left behind would be taken for
 # the next record's, and ruin it.
 BESIDE = ("-journal", "-wal", "-shm")
-BACK = "An adult has deleted something since that copy was made, and it's in there."
+NUMBERS = 23  # the one whose record knows which files of numbers they have
+BACK = (
+    "An adult has deleted something since that copy was made, or had a voice or face"
+    " forgotten, and it's in there."
+)
 UNKNOWN = (
     "The record that was here can't be read. So nobody can tell which copies are of"
     " it, or whether something that was deleted is still in them: look at the folder."
@@ -72,6 +78,8 @@ class Known:
     names: Collection[str] = ()  # what they call it, and called it earlier
     deleted: int = 0  # how often adults had deleted something
     owes: bool = False  # and not all of that is out of the copies
+    numbers: Collection[str] = ()  # the files of them that some copy may have
+    gone: Collection[str] = ()  # those of them that are no longer here
 
 
 @dataclass(frozen=True)
@@ -91,6 +99,7 @@ class Copy:
     conversations: int
     notes: int
     known: Known
+    numbers: Collection[str] = ()  # whose voices and faces are in it
 
     @property
     def owes(self) -> bool:
@@ -142,7 +151,13 @@ def _whole(data: bytes, file: Path, named: Named) -> Copy | None:
                 db.execute(f"SELECT count(*) FROM {table}").fetchone()[0]
                 for table in ("conversations", "notes")
             )
-            return Copy(file, named, data, version, talks, notes, _known(db, version))
+            sql = "SELECT 1 FROM sqlite_schema WHERE name = 'numbers'"
+            has = db.execute(sql).fetchone()
+            names = db.execute("SELECT name FROM numbers").fetchall() if has else []
+            known = _known(db, version)
+            return Copy(
+                file, named, data, version, talks, notes, known, [x for (x,) in names]
+            )
     except sqlite3.Error:
         return None
 
@@ -152,7 +167,11 @@ def _known(db: sqlite3.Connection, version: int) -> Known:
         return Known()
     sql = "SELECT record, before, deleted, deleted > purged FROM elsewhere"
     name, before, deleted, owes = db.execute(sql).fetchone()
-    return Known([name, *names_before(before)], deleted, bool(owes))
+    numbers = ""
+    if version >= NUMBERS:
+        [numbers] = db.execute("SELECT numbers FROM elsewhere").fetchone()
+    names = [name, *names_before(before)]
+    return Known(names, deleted, bool(owes), numbers.split())
 
 
 def choose(
@@ -250,6 +269,8 @@ def restore(this: Copy, folder: Path, now: datetime) -> Restored:
     """The copy takes the record's place, once it's ready to. If it stops half way,
     either that's still here or it's been moved aside, and it can be done again."""
     with _alone(folder):
+        if stuck := beside.stuck(folder):
+            raise CantRestore(f"{folder / stuck} can't be moved aside.")
         stage = folder / _STAGE
         if stage.exists():  # from one that was stopped half way
             shutil.rmtree(stage)
@@ -259,16 +280,34 @@ def restore(this: Copy, folder: Path, now: datetime) -> Restored:
             ready.touch(mode=0o600)
             ready.write_bytes(this.data)
             store = Store(stage)  # brings it up to date
+            numbers = store.take_numbers()
             here = known_here(folder)
             store.begins_again(*((here.names, here.deleted) if here else ((), 0)))
+            store.numbers_in_copies(_may_have(numbers, here, folder))
             store.close()
             if _whole(_read(ready), ready, this.named) is None:
                 raise CantRestore("What was put here isn't whole. Try again.")
-            aside = _aside(folder, now)
+            if numbers is not None:
+                beside.put(stage, numbers)
+            aside = _aside(folder, now, numbers is not None)
+            beside.move(stage, folder)
             ready.replace(folder / RECORD)
         finally:
             shutil.rmtree(stage)
         return Restored(aside, here is None, comes_back(this, here))
+
+
+def _may_have(
+    numbers: Collection[str] | None, here: Known | None, folder: Path
+) -> set[str]:
+    """Which files of numbers his next copy will expect, and if one isn't there it's out
+    of the older copies too. So not what this copy's own list says: those that couldn't
+    be read then aren't there now, and nobody has been forgotten. But whoever has been
+    forgotten here since, and hasn't come back with the copy, still has to go."""
+    here = here or Known()
+    if numbers is None:  # those that are here stay
+        return {*here.numbers, *beside.found(folder).files}
+    return {*numbers, *here.gone}
 
 
 def known_here(folder: Path) -> Known | None:
@@ -280,7 +319,8 @@ def known_here(folder: Path) -> Known | None:
     try:
         with closing(sqlite3.connect(f"{record.as_uri()}?mode=rw", uri=True)) as db:
             [version] = db.execute("PRAGMA user_version").fetchone()
-            return _known(db, version)
+            known = _known(db, version)
+            return replace(known, gone=beside.found(folder).gone(known.numbers))
     except sqlite3.Error:
         return None
 
@@ -291,6 +331,8 @@ def comes_back(this: Copy, here: Known | None) -> bool:
     do with each other, only what's still owed says so."""
     if here is None:
         return False
+    if {*here.gone} & {*this.numbers}:  # by hand, say, and no copy made since
+        return True
     if this.version < SINCE or {*here.names} & {*this.known.names}:
         return this.known.deleted < here.deleted
     return here.owes
@@ -320,15 +362,19 @@ def let_go(this: Copy) -> Sequence[Path]:
     return stuck
 
 
-def _aside(folder: Path, now: datetime) -> Path | None:
+def _aside(folder: Path, now: datetime, numbers: bool) -> Path | None:
+    """`numbers`: those of voices and faces too. A copy without any leaves them."""
     here = [folder / f"{RECORD}{x}" for x in ("", *BESIDE)]
     there = [x for x in here if x.exists()]
-    if not there:
+    numbers = numbers and beside.any_in(folder)
+    if not there and not numbers:
         return None
     aside = folder / f"{ASIDE}{now:%Y-%m-%d-%H%M%S}"
     aside.mkdir(mode=0o700)
     for file in there:
         file.replace(aside / file.name)
+    if numbers:
+        beside.move(folder, aside)
     return aside
 
 
@@ -407,12 +453,15 @@ def copy_now(argv: Sequence[str]) -> None:
         sys.exit(f"Nothing was copied. {e}.")
     store = Store(folder)
     try:
-        copy(store, folder, there, key, datetime.now().astimezone().date(), usual)
+        today = datetime.now().astimezone().date()
+        made = copy(store, folder, there, key, today, usual)
     except Exception as e:
         sys.exit(f"It couldn't be copied. {type(e).__name__}: {e}")
     finally:
         store.close()
     print(f"Copied to {there}. The copies there are from {_listed(there)}.")
+    if made.unreadable:
+        print(f"Not in it, because they can't be read: {', '.join(made.unreadable)}.")
     if not usual:
         print(
             "This isn't the usual folder, so what's deleted from now on stays in that"
@@ -466,7 +515,10 @@ def put_back(argv: Sequence[str]) -> None:
     if done.aside:
         print(f"What was here before is in {done.aside}, until you delete it.")
     if done.back:
-        print(f"{BACK} Delete it again now: pixi run agent-forget, or on his page.")
+        print(
+            f"{BACK} Delete it again now: pixi run agent-forget, or on his page. For a"
+            " face it's pixi run interface-faces, and for a voice the voice page."
+        )
     if done.unknown:
         print(UNKNOWN)
     if stuck := let_go(this):

@@ -16,6 +16,7 @@ from functools import partial
 from html import unescape
 from pathlib import Path
 
+import numpy as np
 import pytest
 import uvicorn
 from agent_sim import START, PretendClaude, damage, fact, put_pass, sealed_in
@@ -28,21 +29,25 @@ from interface_sim import NAMES, PretendMind, PretendPhones, Screen, Sender
 from program import MOUTH, ROBIN, his, no_way_out
 
 from robin import joined
+from robin.agent import beside
 from robin.agent.check import Check
+from robin.agent.copies import choose, restore
 from robin.agent.desk import SURELY, RealDesk
+from robin.agent.elsewhere import each_night
 from robin.agent.flags import Flag, Source, Subject
 from robin.agent.meaning import WrongFile
 from robin.agent.private import load
 from robin.agent.prompts import STAND_IN, first_rules, load_prompts, opinion_rules
 from robin.agent.store import Store
 from robin.between import ALOUD, Called, Line, Message, Post, Signed, Step, Unsigned
-from robin.interface import tell, terminal
+from robin.interface import enrol, faces, tell, terminal, visitors, whose_voice
+from robin.interface.learnt import Learnt, Numbers, average
 from robin.interface.pages import starting
 from robin.interface.pushover import LEASE, Sent, sending
 from robin.interface.repeating import FIXED
 from robin.interface.say import Say
 from robin.interface.trials.hear import Bad
-from robin.shared.config import BadConfig, Config, Key
+from robin.shared.config import BadConfig, Config, Key, load_key
 
 WORDS = "Robin has spent a lot."
 FLAG = "Level 3, look now: somebody may be in danger."
@@ -826,3 +831,34 @@ def test_the_two_lines_for_the_pis_card_are_the_minds_own_words(
         joined.record([])
     words = load_prompts().unasked
     assert given == [{"parked": words[Step.PARKED], "sleep": words[Step.SLEEP]}]
+
+
+def test_put_back_from_a_copy_he_knows_them_by_ear_and_by_sight(tmp_path: Path) -> None:
+    """The interface writes these files, and the mind copies them without knowing it."""
+    lost, new, there = tmp_path / "lost", tmp_path / "new", tmp_path / "drive"
+    there.mkdir()
+    any_ = np.random.default_rng(7)
+    each: list[Numbers] = [any_.random((9, 192), np.float32) for _ in range(3)]
+    voice, face, visitor = each
+    for file, numbers in (
+        (whose_voice.file(lost, "marigold"), voice),
+        (lost / visitors.FOLDER / whose_voice.MODEL / "7.npy", visitor),
+    ):
+        file.parent.mkdir(parents=True)
+        np.save(file, numbers)
+    enrol.add(lost / faces.KNOWN, "marigold", face)
+    store = Store(lost)
+    key = sealed_in(there).key
+    assert each_night(store, lost, sealed_in(there), START) == ()
+    store.close()
+    shutil.rmtree(lost)
+    this, _ = choose(there, load_key(key))
+    restore(this, new, START)
+    for place, of, name in (
+        (whose_voice.place(new), voice, "marigold"),
+        (faces.place(new / faces.KNOWN), face, "marigold"),
+        (new / visitors.FOLDER / whose_voice.MODEL, visitor, "7"),
+    ):
+        [like] = Learnt(place, {name: name}).likes(average(of)).values()
+        assert like > 0.99
+    assert set(beside.FOLDERS) == {whose_voice.FOLDER, faces.KNOWN, visitors.FOLDER}

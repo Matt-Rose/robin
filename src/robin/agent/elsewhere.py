@@ -10,7 +10,9 @@ nothing that can be read without the key. A record that's in use is several file
 have to match, and they'd be sent one by one.
 
 The last 7 are kept, and one from each of the 4 weeks before. But once an adult has
-deleted something, all go that may still have it, as soon as there's a new one.
+deleted something, all go that may still have it, as soon as there's a new one. So they
+do when the file of somebody's voice or face is gone, whoever deleted it. Those numbers
+go with the record: beside.py.
 
 A file's name has the date for people, and for the program the record that it's a copy
 of and the number of the night. Clocks are sometimes wrong, so nothing goes by the date.
@@ -30,6 +32,7 @@ from pathlib import Path
 from threading import Event, Lock, Thread
 from time import monotonic, sleep
 
+from robin.agent import beside
 from robin.agent.sealed import NotWhole, WrongKey, seal, unseal
 from robin.agent.store import Store
 from robin.between import QUIET
@@ -43,6 +46,11 @@ PATIENCE = 10.0  # s for a folder that may not be on this Mac, or for another pr
 WORDS = (
     f"For {NIGHTS} nights, the copies of Robin's record outside his Mac couldn't be"
     " brought up to date. On the Mac, pixi run agent-copy says why."
+)
+UNREADABLE = (
+    "Robin knows somebody's voice or face by a file that can't be read. So it isn't in"
+    " the copy of him outside this Mac, and he may not know them any more. He can learn"
+    " them again."
 )
 OUT = (
     "It's out of the copies outside this Mac too, but iCloud may keep a deleted file"
@@ -76,6 +84,16 @@ class NoCopy(Exception):
 
 class NeverTyped(NoCopy):
     pass
+
+
+class LeftOut(Exception):
+    """The copy is good, and something isn't in it."""
+
+
+@dataclass(frozen=True)
+class Made:
+    others: Collection[str] = ()  # the names of records there that aren't his
+    unreadable: Collection[str] = ()  # files of numbers that aren't in it
 
 
 @dataclass(frozen=True, order=True)
@@ -131,11 +149,11 @@ def copy(
     key: Key,
     today: date,
     usual: bool = True,
-) -> Collection[str]:
+) -> Made:
     """Makes tonight's, and then takes away what isn't kept. If it raises, no copy that
     was there before is any worse. `folder` is the record's. Unless `there` is the
-    `usual` place, it's only a copy: nothing goes from there, now or later. The names of
-    records there that aren't his, as far as this one knows: nothing goes of those."""
+    `usual` place, it's only a copy: nothing goes from there, now or later. Nor does
+    anything of the `others`, as far as this record knows them."""
     text = key.reveal()
     if len(text) < KEY or not (text.isascii() and text.isprintable()):
         raise NoCopy(f"The key needs {KEY} letters or more, without accents")
@@ -144,24 +162,32 @@ def copy(
     try:
         local.unlink(missing_ok=True)  # from one that was stopped half way
         local.touch(mode=0o600)  # or SQLite would let others on this Mac read it
-        deleted = store.copy_to_send(local)
+        numbers = _numbers(store, folder)
+        deleted = store.copy_to_send(local, numbers.files, usual)
         _seal(local, sealed, key)
         mine, before = store.known_as
         this = Named(store.next_copy(today), today, mine)
         lock.within(PATIENCE, lambda late: _send(sealed, there, this, late))
         if not usual:
-            return ()
+            return Made(unreadable=numbers.unreadable)
         store.copy_sent(this.night, today)
         everything = store.to_purge
         others = lock.within(
             PATIENCE, lambda late: _tidy(there, this, before, everything, late)
         )
         store.copied(deleted)
-        return others
+        return Made(others, numbers.unreadable)
     finally:
         local.unlink(missing_ok=True)
         sealed.unlink(missing_ok=True)
         lock.close()
+
+
+def _numbers(store: Store, folder: Path) -> beside.Found:
+    """And the record hears of those that are gone, as of anything that's deleted."""
+    found = beside.found(folder)
+    store.numbers_gone(found.gone(store.copied_numbers))
+    return found
 
 
 def key_of(file: Path) -> Key:
@@ -303,8 +329,13 @@ def each_night(
 ) -> Sequence[Exception]:
     """What went wrong. He carries on, and after some nights the adults hear of it."""
     try:
-        copy(store, folder, there.folder, key_of(there.key), now.date())
-        return ()
+        made = copy(store, folder, there.folder, key_of(there.key), now.date())
+        if not made.unreadable:
+            return ()
+        # Once a month. It doesn't say whose: that would stay when they're forgotten.
+        which = f"{len(made.unreadable)} files of numbers can't be read, {now:%Y-%m}"
+        store.news(now, which, UNREADABLE, QUIET)
+        return (LeftOut(f"{len(made.unreadable)} files of numbers can't be read"),)
     except Exception as e:
         first = e
     try:
@@ -317,14 +348,16 @@ def each_night(
 
 
 def purge(store: Store, folder: Path, there: Copies, now: datetime) -> str:
-    """An adult has just deleted something. What to tell them of the copies. If it can't
-    be done now, the record knows, and it's done with the next copy."""
+    """An adult has just deleted something, or had a voice or face forgotten. What to
+    tell them of the copies. If it can't be done now, the record knows, and it's done
+    with the next copy."""
     try:
+        _numbers(store, folder)
         key = key_of(there.key)
-        others = copy(store, folder, there.folder, key, now.date())
+        made = copy(store, folder, there.folder, key, now.date())
     except Exception:
         return NOT_OUT
-    return f"{OUT} {NOT_HIS}" if others else OUT
+    return f"{OUT} {NOT_HIS}" if made.others else OUT
 
 
 def still_aside(folder: Path) -> str:
