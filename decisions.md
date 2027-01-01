@@ -1032,7 +1032,7 @@ The interface's half of order 41, 31 Dec 2026. The design (order 14) had the Mac
 
 The interface's half of order 42, 31 Dec 2026.
 
-- **TitaNet-L compares voices** (the owner's choice). It runs in `sherpa-onnx`, which he hears with already, so there's no new library. Three were tried on public recordings, and it did best in noise.
+- **TitaNet-L compares voices** (the owner's choice, until 79). It runs in `sherpa-onnx`, which he hears with already, so there's no new library. Three were tried on public recordings, and it did best in noise.
 - **`sure` counts everybody whom he never learnt,** and not only the other adults. The children aren't enrolled, and theirs is the error that matters. A likeness is turned into a likelihood by a curve that was fitted on recordings, and lowered for how much of what he hears is said by others.
 - **An adult teaches him their voice by reading sentences to him,** through his own microphones. Rejected: recording it on the phone, whose microphone and distance are different. Rejected: learning from whatever is said while a button is pressed, because a child who talks then would be taken for an adult.
 - **It's switched off,** and the switch is that his senses aren't given any voices to compare with. With names, his mind would also repeat what was told in confidence to somebody it's sure of, and a child who sounds like a parent could hear a secret. So the agent's side decides what a name from a voice alone may be used for, and then turns it on.
@@ -1095,3 +1095,13 @@ the next move isn't a jump from an unknown place, and the limits on current are 
 - **The lesson gives way to everything else.** A child who says "I feel sick" in the middle is heard before the sentence is over.
 - **Each sentence is compared with each of the others,** and not with their average. Two people who took turns were both in that average, and passed half of the time.
 - **Accepted: a grown-up who holds the lesson for a child, and says some of it with them, has to begin again.**
+
+## 79. ResNet293 compares voices, because it tells children apart better
+
+1 Jan 2027, the owner's decision, in place of TitaNet-L in 73. `interface/README.md`, "Whose voice is it?".
+
+- **73 compared the models mostly on adults,** and there they're alike. Order 98 made children's voices matter. Among children of one sex and about one age, ResNet293 did best, above all in noise, which is where TitaNet had been chosen for. The household's own recordings agreed. Nothing more about those is written here.
+- **It was the cheapest moment.** Numbers from one model mean nothing to another, and nobody had been learnt yet.
+- **It takes nine times as long,** 0.2 s for 3 s of voice. So his hearing begins to compare as soon as somebody pauses, on a thread of its own, and hardly ever waits for it. Rejected: a second model for children only, because he'd have to know first who's a child.
+- **Parts of a long sentence are 3 s each from its beginning,** and no longer four of equal length, or none could be worked out before its end.
+- **All the limits were fitted again:** the two curves, and how alike the sentences of a lesson must be. Those of today's voices fitted as they were. A child's name still needs 0.9. It could have been 0.85, but nobody in the recordings is related.

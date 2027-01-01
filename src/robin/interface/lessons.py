@@ -10,7 +10,7 @@ says something in between isn't taken for them. Somebody else could still read i
 and the page says so. They read it to him and not to the phone, because he should learn
 it through the ears that he'll know it by.
 
-What's kept is 192 numbers for each sentence, for the Mac's owner only, and no sound.
+What's kept is 256 numbers for each sentence, for the Mac's owner only, and no sound.
 The page is another program: it asks over a socket, as for his wheels (reins.py).
 """
 
@@ -50,7 +50,7 @@ ENOUGH = 2.0  # s of voice in a sentence
 # Each has to be at least this much like half of the others, or it's somebody else's.
 # Likeness to the average of the others wasn't enough: if two people took turns, each
 # of them was a part of that average.
-SAME = 0.35
+SAME = 0.4
 NAME = "voices"
 MOST = 1000  # bytes in a line
 WAITS = 1.0  # s that the page waits for him

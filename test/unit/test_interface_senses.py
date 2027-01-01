@@ -1202,7 +1202,7 @@ def test_the_mind_hears_whose_voice_it_probably_was(
             assert who == Speaker(PERSON, 1.0)
         else:
             assert who.label == "Marigold"
-            assert who.sure == pytest.approx(0.893 if like == 0.5 else MOST, abs=0.001)
+            assert who.sure == pytest.approx(0.842 if like == 0.5 else MOST, abs=0.001)
 
     trial(tmp_path, f, known=knows(tmp_path))
 

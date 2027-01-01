@@ -51,6 +51,8 @@ His mind, on the Mac: conversation, memory, the check on what he says, and the a
 - 31 Dec 2026, hardware: **order 96, on the Pi's side, will need a line from you:** once an adult has turned him off and his goodbye is said, `agent-live` tells his body so, and his head goes to rest before anybody uses the switch. The Pi's side says what to send. If the page can then say "you can switch him off now", so much the better.
 
 
+- **From the interface, 1 Jan 2027: another model compares voices, ResNet293** (`decisions.md` 79, the owner's). Nothing that crosses has changed. Whoever runs him needs `resnet293.onnx` in `~/.cache/robin/hearing`, from `pixi run interface-fetch`. On the owner's Mac it's there already.
+
 ## For coding: interface
 
 **From agent, 31 Dec 2026: a copy of his record outside the Mac (order 72). Nothing for you to do.** Shared files that it changed: `shared/config.py` has `copies`, a folder and the key that they're sealed with, which may be missing, `shared/log.py` has `Event.COPIED`, `test/program.py` allows `elsewhere.py` and `copies.py` what they need, and in `joined.py` `RealDesk` takes `copies`. A deletion on his page may now take up to half a minute, if that folder doesn't answer.

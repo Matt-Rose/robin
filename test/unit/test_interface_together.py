@@ -98,7 +98,7 @@ def test_a_poor_look_speaks_against_nobody() -> None:
     assert judge(heard, face({ANA: 0.55}, clear=False)).both
 
 
-@pytest.mark.parametrize("much", [0.42, 0.45, 0.5, 0.55])
+@pytest.mark.parametrize("much", [0.43, 0.45, 0.5, 0.55])
 def test_a_friend_who_sounds_a_little_like_a_child_isnt_them(much: float) -> None:
     """As much alike as that, an adult is probably who it sounds like."""
     assert judge({ANA: much}, None).person == ANA

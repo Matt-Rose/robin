@@ -33,12 +33,12 @@ type Likes = Mapping[str, float]  # how alike, from -1 to 1, by their names
 # When half of what's said is by the one person, at a likeness of MIDDLE it's as likely
 # as not, and STEEP says how soon that changes. From public recordings of adults and
 # children.
-MIDDLE, STEEP = 0.359, 22.86
+MIDDLE, STEEP = 0.371, 21.5
 # The same of a child whom he has learnt: other children are more like them than that.
 # By that alone a friend would still get one of their names too often, so he has to be
 # surer. Then a child's name was right at least 19 times in 20, with ten people learnt
 # and half of the children's lines by friends.
-CHILD_MIDDLE, CHILD_STEEP = 0.465, 21.0
+CHILD_MIDDLE, CHILD_STEEP = 0.435, 20.0
 CHILD_LIKELY = 0.9
 # From the household's own photos, as his video would show them, with strangers and the
 # others of the household as the rest.

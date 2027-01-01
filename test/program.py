@@ -16,6 +16,7 @@ HARMLESS = set(
     "statistics tomllib typing unicodedata robin.body.wire".split()
 )
 ONLY = {
+    "interface/ahead.py": {"concurrent.futures"},
     "interface/asked.py": {"robin.body.mac"},
     "agent/claude.py": {"anthropic", "anthropic.types", "httpx2", "logging", "os"},
     "interface/eyes.py": {"robin.body.gate"},

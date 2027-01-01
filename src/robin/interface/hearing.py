@@ -32,6 +32,7 @@ from numpy.typing import NDArray
 
 from robin.between import Called, spoken
 from robin.body.wire import RATE, Sound
+from robin.interface.ahead import Ahead
 from robin.interface.learnt import Numbers
 from robin.interface.whose_voice import ENOUGH, Voice
 
@@ -59,7 +60,8 @@ ENDS = 0.02  # how likely words must be to end there. Set on made-up speech
 LONG = 20.0  # s. After this, any quiet will do: the model gets worse at long sounds
 LONGEST = 30.0  # s, whether or not it's quiet
 LONG_AGO = float("-inf")
-PART, PARTS = 3.0, 4  # s of voice that are compared together, and how many at most
+PART = 3.0  # s of voice that are compared together
+PAUSE = 0.06  # s of quiet. Then he begins to compare it, in case that was all
 GAP = 0.05  # s missing between two pieces before it counts as one
 
 
@@ -119,9 +121,19 @@ class Step:
 
 
 def _parts(piece: Sequence[Step]) -> list[Sequence[Step]]:
-    parts = min(max(len(piece) * STEP // round(PART * RATE), 1), PARTS)
-    ends = [len(piece) * i // parts for i in range(parts + 1)]
-    return [piece[a:b] for a, b in zip(ends, ends[1:], strict=False)]
+    """From the beginning, so that a part stays as it is when they say more."""
+    cuts = [*range(0, len(piece), round(PART * RATE / STEP))]
+    if len(cuts) > 1 and (len(piece) - cuts[-1]) * STEP < ENOUGH * RATE:
+        cuts.pop()
+    return [piece[a:b] for a, b in zip(cuts, [*cuts[1:], None], strict=True)]
+
+
+def _which(part: Sequence[Step]) -> tuple[float, float, int]:
+    return part[0].ends, part[-1].ends, len(part)
+
+
+def _sound(steps: Sequence[Step]) -> Samples:
+    return np.concatenate([x.sound for x in steps])
 
 
 class Hearing:
@@ -130,6 +142,7 @@ class Hearing:
         self._names = Names(people)
         # Is there anybody to compare a voice with? If not, no numbers are made of it.
         self.compares = False
+        self._ahead = Ahead(models.voice) if models.voice else None
         self.forget()
 
     def forget(self) -> None:
@@ -155,6 +168,7 @@ class Hearing:
         self._heard = ""
         self._given = ""  # what has been given out of it already
         self._given_until: list[float] = []  # and where each of those ended
+        self._compared_to = LONG_AGO  # until where he has begun to compare it
 
     @property
     def talking(self) -> bool:
@@ -216,6 +230,10 @@ class Hearing:
         if not self._talking:
             return None
         quiet = now - self._ended
+        if quiet >= PAUSE and self._compared_to < self._ended:
+            self._compare(self._split()[0])
+        elif self._ended - max(self._compared_to, self._began) > PART + ENOUGH:
+            self._compare(self._split()[0][:-1])  # the last one isn't finished
         if self._wait is None and quiet >= LOOK:
             self._wait = self._look()
         if self._wait is not None and quiet >= self._wait:
@@ -263,17 +281,33 @@ class Hearing:
         starts = range(max(1, len(sure) - LONGER + 1))
         if max(fmean(sure[i : i + LONGER]) for i in starts) < SURE:
             return UNFINISHED
-        self._heard = self._models.text(np.concatenate([x.sound for x in self._steps]))
+        self._heard = self._models.text(_sound(self._steps))
         if self._ended - self._began >= LONG:
             return LOOK
         return LOOK if self._models.whole(self._heard) >= ENDS else UNFINISHED
 
     def _voices(self) -> tuple[tuple[Voice, ...], bool]:
         """`voices` and `mixed`, of an Utterance."""
-        make, voice = self._models.voice, self._voice()
-        steps = [x for x in voice if not x.while_speaking]
-        if make is None or not self.compares or not steps:
+        parts, mixed = self._split()
+        if self._ahead is None or not self.compares:
             return (), True
+        self._compare(parts)
+        return tuple(
+            Voice(self._ahead.numbers(_which(x)), len(x) * STEP / RATE) for x in parts
+        ), mixed
+
+    def _compare(self, parts: Sequence[Sequence[Step]]) -> None:
+        """Begin to. It's ready sooner than the words, if they only said a little."""
+        self._compared_to = self._ended
+        if self._ahead and self.compares:
+            self._ahead.begin({_which(x): _sound(x) for x in parts})
+
+    def _split(self) -> tuple[list[Sequence[Step]], bool]:
+        """What's to be compared, part by part, and `mixed`, of an Utterance."""
+        voice = self._voice()
+        steps = [x for x in voice if not x.while_speaking]
+        if not steps:
+            return [], True
         mixed = len(steps) < len(voice)
         each: list[list[Step]] = []
         # After a pause it may be somebody else who goes on.
@@ -284,13 +318,7 @@ class Hearing:
                 mixed = True
             else:
                 each.append(piece)
-        return tuple(
-            Voice(
-                make(np.concatenate([x.sound for x in part])), len(part) * STEP / RATE
-            )
-            for piece in each
-            for part in _parts(piece)
-        ), mixed
+        return [part for piece in each for part in _parts(piece)], mixed
 
     def _pauses(self, step: Step) -> int:
         """How often had they stopped before it?"""

@@ -1,10 +1,11 @@
 """When a sentence has ended, what was in it, and what is never kept."""
 
+import threading
 from pathlib import Path
 
 import numpy as np
 import pytest
-from interface_ears import FAINT, WORD, Ears, Listening, quiet
+from interface_ears import FAINT, WORD, Ears, Listening, quiet, voice_of
 from interface_sim import NAMES
 
 from robin.body.wire import RATE
@@ -14,14 +15,15 @@ from robin.interface.hearing import (
     LONGEST,
     LOOK,
     PART,
-    PARTS,
     REJOIN,
     STEP,
     UNCLEAR,
     UNFINISHED,
     Names,
+    Samples,
 )
 from robin.interface.hearing_models import Tokens
+from robin.interface.learnt import Numbers
 from robin.interface.whose_voice import ENOUGH
 
 NEAR = 0.07  # s: two steps, and a piece
@@ -377,6 +379,9 @@ def test_words_are_cut_up_as_the_model_was_taught(tmp_path: Path) -> None:
 # ---- whose voice it is: for whose_voice.py ----
 
 
+SIX = "cats and cats and cats like fish"  # words: long enough to go by
+
+
 def test_no_numbers_are_made_of_a_voice_that_nobody_will_compare(ears: Ears) -> None:
     x = Listening(ears)
     [said] = x.hear(ears.say("cats like fish"), quiet(2))
@@ -389,12 +394,39 @@ def test_a_long_sentence_is_compared_part_by_part(ears: Ears) -> None:
     x.hearing.compares = True
     [said] = x.hear(quiet(1), ears.say("cats like " * 15 + "fish"), quiet(2))
     seconds = [v.seconds for v in said.voices]
-    assert len(seconds) == 3 and min(seconds) >= PART
+    assert len(seconds) == 3 and min(seconds) >= ENOUGH
     assert sum(seconds) == pytest.approx(31 * WORD, abs=NEAR)
     # And not the quiet round it, but for what's left of a step.
     assert sum((v == 0).sum() for v in ears.voices) < 2 * STEP
     [said] = x.hear(ears.say("cats like " * 40 + "fish"), quiet(2))
-    assert len(said.voices) == PARTS
+    assert max(v.seconds for v in said.voices) < PART + ENOUGH
+
+
+def test_its_compared_while_hes_still_waiting_to_see_if_that_was_all(
+    ears: Ears,
+) -> None:
+    """Or there'd be a silence before each answer."""
+    begun = threading.Event()
+
+    def voice(_: Samples) -> Numbers:
+        begun.set()
+        return voice_of(1)
+
+    ears.voice = voice
+    x = Listening(ears)
+    x.hearing.compares = True
+    assert not x.hear(ears.say(SIX), quiet(LOOK / 2))
+    assert begun.wait(5)
+    [said] = x.hear(quiet(2))
+    assert len(said.voices) == len(ears.voices) == 1  # and not once more
+
+
+def test_whoever_talks_for_long_is_compared_while_they_talk(ears: Ears) -> None:
+    x = Listening(ears)
+    x.hearing.compares = True
+    assert not x.hear(ears.say("cats like " * 15))
+    [said] = x.hear(ears.say("fish"), quiet(2))
+    assert len(said.voices) == len(ears.voices) == 3
 
 
 def test_what_was_said_over_him_isnt_compared(ears: Ears) -> None:
@@ -408,9 +440,6 @@ def test_what_was_said_over_him_isnt_compared(ears: Ears) -> None:
     assert said.mixed  # a child may have begun it
     [said] = x.hear(quiet(2), ears.say("fish"), quiet(1), while_speaking=True)
     assert said.voices == ()
-
-
-SIX = "cats and cats and cats like fish"  # words: long enough to go by
 
 
 @pytest.mark.parametrize("more", [(SIX,), (SIX, SIX), (SIX, "fish"), ("fish", SIX)])

@@ -89,9 +89,9 @@ FILES = (
         "9ca9acddb6525a194ec8ac7a87f24fbba7232a9a15ffa1af0c1224fcd888e47c",
     ),
     File(
-        "titanet-large.onnx",
-        f"{SPEAKERS}/nemo_en_titanet_large.onnx",
-        "d51abcf31717ef28162f26acb9d44dd4127c3d44c9b8624f699f3425daca8e77",
+        "resnet293.onnx",
+        f"{SPEAKERS}/wespeaker_en_voxceleb_resnet293_LM.onnx",
+        "2aabeca5e19cc249b2cffe709953ca7302e7eb6477b9e2ce81ab919be7e9ddcd",
     ),
 )
 

@@ -72,6 +72,7 @@ Somebody whom he has met before can have him learn their voice and face, by talk
   | 6 adults, 4 children | 0.9 | 54% | 1.8% | 96.5% | 96.3% |
 
   **So a child's name needs 0.9,** by voice alone, and that's order 46's bar with ten learnt too. It costs names: about half of a child's lines have none, and a face puts that right. An adult keeps theirs in 94% of lines or more. Two sentences are few, and a lesson has eight. Nobody in it is related.
+- **The table above is TitaNet's.** ResNet293 took its place the same day (`decisions.md` 79), and the limits in this order were fitted again: `interface/README.md`, "Whose voice is it?". With it a child gets their own name in about two thirds of their lines instead of half.
 - **From the planner, 31 Dec 2026:** the yes on the page is an addition of the planner's, and the owner has been told of it and why.
 
 ## Outcome

@@ -26,6 +26,7 @@ TERMINAL = "interface/terminal.py"
 PUSHOVER = "interface/pushover.py"
 TELL = "interface/tell.py"
 HEARING = "interface/hearing.py"
+AHEAD = "interface/ahead.py"
 EARS = "interface/hearing_models.py"
 FETCH = "interface/fetch.py"
 HEAR = "interface/trials/hear.py"
@@ -977,8 +978,8 @@ SABOTAGE: list[Rule] = [
     (
         "together: a child's voice is judged like an adult's",
         TOGETHER,
-        "CHILD_MIDDLE, CHILD_STEEP = 0.465, 21.0",
-        "CHILD_MIDDLE, CHILD_STEEP = 0.359, 22.86",
+        "CHILD_MIDDLE, CHILD_STEEP = 0.435, 20.0",
+        "CHILD_MIDDLE, CHILD_STEEP = 0.371, 21.5",
     ),
     (
         "together: half sure of a child's voice will do",
@@ -1433,8 +1434,26 @@ SABOTAGE: list[Rule] = [
     (
         "hearing: numbers are made of everybody's voice",
         HEARING,
-        "make is None or not self.compares or not steps",
-        "make is None or not steps",
+        "if self._ahead and self.compares:",
+        "if self._ahead:",
+    ),
+    (
+        "hearing: a voice is compared only once he has the words",
+        HEARING,
+        "if quiet >= PAUSE and self._compared_to < self._ended:",
+        "if False:",
+    ),
+    (
+        "ahead: what isn't wanted any more goes first",
+        AHEAD,
+        "self._each.pop(old).cancel()",
+        "self._each.pop(old)",
+    ),
+    (
+        "ahead: it's worked out twice",
+        AHEAD,
+        "if part not in self._each:",
+        "if True:",
     ),
     (
         "hearing: his own voice is compared with theirs",
@@ -1445,8 +1464,8 @@ SABOTAGE: list[Rule] = [
     (
         "hearing: a long sentence is one person's",
         HEARING,
-        "round(PART * RATE), 1), PARTS)",
-        "round(PART * RATE), 1), 1)",
+        "cuts = [*range(0, len(piece), round(PART * RATE / STEP))]",
+        "cuts = [0]",
     ),
     (
         "senses: a line of a lesson goes to the mind",

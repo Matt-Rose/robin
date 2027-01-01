@@ -30,7 +30,7 @@ is a copy, and any mistake in them is ours.
 
 **What's fetched, and never copied into here,** keeps its own licence: the libraries in `pyproject.toml`, the Pico
 SDK and ST's sensor drivers (both BSD-3-Clause), and the models in `interface/README.md` and `agent/README.md`.
-Two of those models, Parakeet and TitaNet-L, are NVIDIA's, under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), as converted by the makers of `sherpa-onnx`.
+Two of those models are under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/): Parakeet, by NVIDIA, as converted by the makers of `sherpa-onnx`, and ResNet293, by WeSpeaker, which takes that licence from VoxCeleb, the recordings it was trained on.
 A card or a firmware file that's built from this has some of them inside, so whoever hands one on has to
 pass on their notices too.
 

@@ -32,7 +32,7 @@ from robin.interface.lessons import Lessons, Now
 from robin.interface.repeating import LINES, OPEN, THANKS
 from robin.interface.say import Unsigned
 from robin.interface.visitors import FOLDER, Kept
-from robin.interface.whose_voice import Shelf, learnt as voice_file
+from robin.interface.whose_voice import MODEL, Shelf, learnt as voice_file
 
 FERN = Visitor(8_123_456_789_012_345_678, "Fern", Standing.TODAY)
 BIRCH = Visitor(17, "Birch", Standing.YES, child=False)
@@ -104,7 +104,7 @@ def test_if_one_of_the_two_cant_be_kept_neither_is(tmp_path: Path) -> None:
     kept = Kept(tmp_path)
     kept.may_know([FERN])
     kept.keep(FERN.number, VOICE, FACE)
-    face = next(x for x in files(tmp_path) if "titanet" not in str(x))
+    face = next(x for x in files(tmp_path) if MODEL not in str(x))
     face.unlink()
     face.parent.rmdir()
     face.parent.touch()  # a file, where the folder should be

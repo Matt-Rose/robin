@@ -3,7 +3,7 @@
     shelf = Shelf(record, {"marigold": "Marigold"})     # the adults, by their ids
     shelf.likes(utterance.voices)           # {"Marigold": 0.61}, or None: too short
 
-A model turns a few seconds of a voice into 192 numbers that are much alike for the same
+A model turns a few seconds of a voice into 256 numbers that are much alike for the same
 person. They're compared with the average of what each adult said when he learnt theirs.
 
 This file can't keep a voice or a number, and only `forget` can delete one.
@@ -21,7 +21,7 @@ from robin.interface.learnt import Learnt, Likened, Numbers, Several
 
 ID = re.compile(r"[a-z0-9][a-z0-9-]{0,63}")
 FOLDER = "voices"  # beside his record
-MODEL = "titanet-large"  # numbers from another one mean something else
+MODEL = "resnet293"  # numbers from another one mean something else
 ENOUGH = 1.5  # s of voice. The shortest that it was measured on. 3 did little better
 
 

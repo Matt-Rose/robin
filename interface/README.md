@@ -179,7 +179,7 @@ Who spoke, by voice and face together, and who else was there (order 57). `toget
 
 **A friend behind him may be taken for a child in front of him,** if that child's voice was never learnt: his microphones can't tell front from back. It's only a wrong name, never `both`.
 
-**What it did, with faces and voices that were put together by chance.** No recordings have both. So the household's own photos, shrunk and darkened as his video would show them, were given the voices of strangers (Samrómur, as above). He had learnt everybody's face, and the voice of the adult only, as it will be. The shares are of all that each said:
+**What it did, with faces and voices that were put together by chance.** These figures are from before the model for voices was changed (`decisions.md` 79), and can't be repeated, because the photos are deleted. By itself the new one does as well for adults, and better for children. No recordings have both. So the household's own photos, shrunk and darkened as his video would show them, were given the voices of strangers (Samrómur, as above). He had learnt everybody's face, and the voice of the adult only, as it will be. The shares are of all that each said:
 
 | | Good light, 85 pixels | Poor light, 85 pixels | Poor light, 50 pixels |
 |---|---|---|---|
@@ -322,7 +322,7 @@ pixi run interface-made-up FOLDER              # makes a folder of speech, music
 | Parakeet TDT 0.6B v2, by NVIDIA, as made smaller by the makers of `sherpa-onnx` | Sound to words, with the names as hints | CC BY 4.0. `sherpa-onnx` itself is Apache 2.0 | 661 MB |
 | Silero VAD v6.3 | Is there a voice in this 32 ms? | MIT | 2 MB |
 | SmolLM2 135M Instruct, by Hugging Face | Could a sentence end after these words? | Apache 2.0 | 139 MB |
-| TitaNet-L, by NVIDIA, as converted by the makers of `sherpa-onnx` | What does this voice sound like? "Whose voice is it?", below | CC BY 4.0 | 97 MB |
+| ResNet293, by WeSpeaker, trained on VoxCeleb | What does this voice sound like? "Whose voice is it?", below | CC BY 4.0 | 109 MB |
 
 Together they take 2.5 GB of memory at most.
 
@@ -410,33 +410,47 @@ He can learn an adult's voice and say how likely it is that somebody who speaks 
 **An adult teaches him their own,** from their own page, `/voice`, after proving with their passkey that it's them. The page shows eight sentences, one at a time, and they read each to him, not to the phone, because he has to know it through his own ears. Children are order 46.
 
 - **Only the sentence that he was waiting for is learnt from,** so a child who talks in between isn't taken for the adult, and his mind hears that as always. **A sentence is only kept from his mind if it's word for word what he was waiting for,** or the beginning of it. If anything is different, or more was said, it goes there, marked `repeats`: "help me" at the end of it mustn't be missed.
-- **All eight have to sound like one person.** If one doesn't, it's to be read again. Each has to be like at least half of the others. In recordings, an adult's own sentence passed 98 times in 100, and if two adults took turns, they were learnt as one in 4 lessons of 1,000. By likeness to the average of the others, as it was at first, that was half of them. **If somebody else reads all eight, he takes them for the adult.** The page says so.
-- **What's kept is 192 numbers for each sentence,** beside his record, for the Mac's owner only, and never the sound. A lesson that isn't finished within 10 minutes leaves nothing. An adult can have theirs forgotten at any time, whether or not he's running. His own copies don't have it, but a backup of the whole Mac does.
+- **All eight have to sound like one person.** If one doesn't, it's to be read again. Each has to be like at least half of the others. In recordings, an adult's own sentence passed 98 times in 100, and 93 in noise. If one sentence of six was another adult's, that one passed 1 or 2 times in 100. By likeness to the average of the others, as it was at first, that was half of them. **If somebody else reads all eight, he takes them for the adult.** The page says so.
+- **What's kept is 256 numbers for each sentence,** beside his record, for the Mac's owner only, and never the sound. A lesson that isn't finished within 10 minutes leaves nothing. An adult can have theirs forgotten at any time, whether or not he's running. His own copies don't have it, but a backup of the whole Mac does.
 
 **`sure` is how likely he is to be right, with everybody in mind whom he never learnt.** The error that matters is a child who's taken for an adult. So it isn't how much more it's like one adult than another, but how often a voice that's as much like theirs is really somebody else's. It assumes that an adult whom he has learnt says a quarter of all that he hears (*guess*).
 
 - **Under 0.5 the mind only hears "a person",** and it's never more than 0.98.
-- **A sentence of more than 4.5 s is compared in parts,** four at most, because somebody else may have said the end of it. The least sure part counts, and if two parts are two adults', it's nobody's. **Accepted:** a few words by somebody else in the middle of a long sentence aren't noticed.
+- **A sentence of more than 4.5 s is compared in parts of 3 s,** because somebody else may have said the end of it. The least sure part counts, and if two parts are two adults', it's nobody's. **Accepted:** a few words by somebody else in the middle of a long sentence aren't noticed.
 - **Less than 1.5 s of voice is nobody's,** and nor is what was said while he was speaking. So "Goodnight, Robin" by itself never says who it was.
-- It takes about 30 ms for 3 s of voice.
+- **It takes 0.2 s for 3 s of voice, so he begins before he needs it** (`ahead.py`): as soon as somebody pauses, while he waits to see if that was all. At real speed, on this Mac, that made his hearing typically 23 ms later for each sentence. Begun only once he had the words, it was 0.2 to 0.9 s.
 
 **What it did, on public recordings of strangers** (Samrómur, 69 adults and 97 children who read aloud in Icelandic, up to 3 s at a time, two adults learnt from a few sentences each):
 
 | How sure he says he is | The adult's own voice gets that | A child's does | The same with noise, 10 dB below the voice |
 |---|---|---|---|
-| 0.5 or more | 97% | 1.8% | 92%, and 0.8% |
-| 0.8 or more | 97% | 0.7% | 82%, and 0.2% |
-| 0.95 or more | 95% | 0.2% | 63%, and 0.01% |
+| 0.5 or more | 97% | 1.8% | 94%, and 0.6% |
+| 0.8 or more | 96% | 0.8% | 84%, and 0.2% |
+| 0.95 or more | 94% | 0.3% | 70%, and 0.05% |
 
-- **He was right about as often as he said.** Of what he called 0.8 to 0.95, 92% was right, and of 0.5 to 0.8, 66%. On people whom the curve hadn't been fitted on, it held as well.
+- **He was right about as often as he said.** Of what he called 0.8 to 0.95, 89% was right, and of 0.5 to 0.8, 73%. On people whom the curve hadn't been fitted on, it held as well.
 - **These are a stand-in, and flatter him.** They were read aloud, close to a phone, by people who aren't related. **Nobody has measured a child against their own parent,** who may well sound more alike, nor anybody through his own microphones from across a room.
 - **It isn't proof of who somebody is.** A recording passes, and so may somebody who sounds alike. So by itself it only lets an adult go on talking in quiet hours. Anything serious takes their face as well (`decisions.md` 75).
 - *Tried* once with the real models, with five of his own made-up voices: both "adults" were learnt from eight sentences. One of the three "strangers" passed for one of them at 0.94. Those voices come from one program and are more alike than people, but it's what a wrong name looks like.
-- **Three models were compared, and TitaNet was chosen by the owner.** When 1 child in 100 passes, it and ResNet293 knew the adult 97 times in 100, and CAM++ did too, but fewer times in noise.
+- **Three models were compared, and the owner chose ResNet293,** in place of TitaNet, because it's the best at telling children apart (`decisions.md` 79). Each was tried against others of the same sex, and children against those of about the same age. This is how often somebody was known if 1 in 100 of the others passes:
+
+  | | TitaNet | ResNet293 | CAM++ |
+  |---|---|---|---|
+  | Children | 60% | 70% | 45% |
+  | Children, in noise | 33% | 53% | 43% |
+  | Adults | 94% | 94% | 92% |
+  | Adults, in noise | 91% | 89% | 87% |
+
+  There were only about 45 children, so how much better it is isn't certain: in noise, between 1 and 32 points.
 
 **For the bench:** an adult and their own children through his real microphones, near and across the room, and with a cold.
 
-- **About half of a child's lines have no name by voice alone,** and that's on purpose. Children sound alike, so a child's name needs a likelihood of 0.9, by a curve of their own. At less, friends whom he has never learnt would get one of their names too often. Seeing their face puts that right. The figures are in order 98.
+- **About a third of a child's lines have no name by voice alone,** and that's on purpose. Children sound alike, so a child's name needs a likelihood of 0.9, by a curve of their own. At less, friends whom he has never learnt would get one of their names too often. Seeing their face puts that right. With this model, in 3,000 invented households:
+
+  | Learnt | A child gets their own name | A strange child gets one | Children's names that are right | The same in noise |
+  |---|---|---|---|---|
+  | 2 adults, 2 children | 69% | 0.7% | 98.9% | 63%, 0.1% and 99.8% |
+  | 6 adults, 4 children | 69% | 1.3% | 98.0% | 62%, 0.2% and 99.7% |
 
 ### A lesson by talking
 
@@ -463,22 +477,22 @@ Voices that he hasn't learnt get a number, in the order in which they come, with
 - **A voice joins an earlier one if they're at least 0.6 alike,** and at least 0.1 more than with the next. It's a new one below 0.2. In between, or under 1.5 s, or over his own voice, it gets no number.
 - **He knows 20 at once,** because a television has many. The one that was silent for longest is forgotten, and its number isn't given again.
 
-**What it did, on the same recordings,** in 1,000 pretend talks of each kind, with everybody's sentences in any order. They have 2 to 6 sentences each, of 1.5 to 5 s:
+**What it did, on the same recordings,** in 500 pretend talks of each kind, with everybody's sentences in any order. They have 2 to 6 sentences each, of 1.5 to 5 s:
 
 | Who talks | Two people under one number | Somebody with two numbers | Lines without a number |
 |---|---|---|---|
-| 2 adults | 0.0% of talks | 8% of talks | 31% |
-| 3 adults | 0.0% | 11% | 35% |
-| 5 adults | 0.0% | 15% | 40% |
-| 2 children | 1.2% | 0% | 49% |
-| 3 children | 2.5% | 0% | 58% |
-| 5 children | 4.1% | 0% | 67% |
-| 5 of both | 1.2% | 8% | 45% |
+| 2 adults | 0.0% of talks | 5% of talks | 26% |
+| 3 adults | 0.0% | 7% | 33% |
+| 5 adults | 0.8% | 11% | 42% |
+| 2 children | 0.4% | 5% | 43% |
+| 3 children | 1.2% | 5% | 52% |
+| 5 children | 1.8% | 5% | 62% |
+| 5 of both | 0.6% | 10% | 41% |
 
-- **With noise, 10 dB below the voice,** no kind had two people under one number in more than 2.0% of talks. Somebody had two numbers in up to 27%, and 52 to 71% of lines had none.
-- **He knows somebody better with every line.** After one line of theirs, 59% of what they say next gets no number, and after four or more 4%. So a name is often given on a line without one.
-- **Some never get one.** After three sentences each, that was 5% of people with two adults, and 34% with three children: a voice that's a little like an earlier one is neither that nor new.
-- **At 0.5 instead of 0.6 it failed for children:** in 29% of talks among three of them, two were taken for one. They sound more alike than adults do.
+- **With noise, 10 dB below the voice,** no kind had two people under one number in more than 0.8% of talks. Somebody had two numbers in up to 20%, and 43 to 66% of lines had none.
+- **He knows somebody better with every line.** After one line of theirs, 53% of what they say next gets no number, and after four or more 2%. In noise it's 77% and 15%. So a name is often given on a line without one.
+- **Some never get one.** After three sentences each, that was 9% of people with two adults, and 27% with three children: a voice that's a little like an earlier one is neither that nor new.
+- **At 0.5 instead of 0.6 it failed for children:** in 11% of talks among three of them, two were taken for one. They sound more alike than adults do.
 - **It flatters him.** The limits were chosen on these recordings. Each person was recorded on one phone, mostly at one sitting, and nobody is related. **Nobody has tried sisters,** nor somebody who comes back in the afternoon.
 
 ## His voice

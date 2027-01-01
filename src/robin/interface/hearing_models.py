@@ -3,7 +3,7 @@
     Speech      is there a voice in this 32 ms?             Silero VAD
     Text        what did they say?                          Parakeet, by sherpa-onnx
     Whole       could a sentence end after these words?     SmolLM2
-    Likeness    what does this voice sound like?            TitaNet-L, by sherpa-onnx
+    Likeness    what does this voice sound like?            ResNet293, by WeSpeaker
 
     models = load(names)        # their files come from `pixi run interface-fetch`
 
@@ -161,7 +161,7 @@ class Whole:
 
 
 class Likeness:
-    """30 ms for 3 s of voice."""
+    """0.2 s for 3 s of voice, so ahead.py doesn't wait to be asked."""
 
     def __init__(self, path: Path) -> None:
         config = sherpa_onnx.SpeakerEmbeddingExtractorConfig(model=str(path))
@@ -183,5 +183,5 @@ def load(names: Sequence[str], folder: Path = MODELS) -> Models:
         forget=speech.reset,
         text=Text(folder, names),
         whole=Whole(folder / "smollm2-int8.onnx", folder / "smollm2-tokenizer.json"),
-        voice=Likeness(folder / "titanet-large.onnx"),
+        voice=Likeness(folder / "resnet293.onnx"),
     )
