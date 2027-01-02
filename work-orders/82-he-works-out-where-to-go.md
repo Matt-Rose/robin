@@ -1,6 +1,6 @@
 # 82 — He works out for himself where to go
 
-Status: in progress
+Status: done
 Component: Interface
 Grade: opus
 Size: M
@@ -78,11 +78,12 @@ Today `Legs` takes only a place's name, and says "no directions". That sentence 
 - **"The nearer one" wasn't good enough** where somebody stands beside a wall: `decisions.md` 87.
 - **His distance can't be measured as the picture is taken,** because his lidar only turns when he's to drive. So it's worked out as the trip begins.
 - **No fifth ability.** The agent's chat asked whether he could turn on the spot for somebody behind him. With his head at 120 degrees he sees nearly everything but a strip right behind him, so it waits until somebody misses it.
+- **2 Jan 2027, found by order 83's trials with the real Claude:** asked to look straight ahead just after he was called, he took the still while his head still nodded, so nothing in it could be placed: 22 times of 38. The simulated neck here had never nodded. Now he waits until his head is level, and the neck nods. His head's weight also pulls it 2 degrees lower than he asks, in simulation. His neck says so, and it's counted with.
 - **Left:** the mind's tools and the ten requests to the real Claude, which are order 83's.
 
 ## Outcome
 
-**The interface's half is done, 1 Jan 2027.** The order stays open until the mind's half, order 83, has been tried with the real Claude.
+**The interface's half is done, 1 Jan 2027.** The mind's half, order 83, followed on 2 Jan 2027, tried with the real Claude.
 
 - **39 trips of 40 ended well,** in the pretend home with the real ROS 2, and he touched nobody. He stopped 1.0 to 1.4 m from them. That's 40 places with three seeds, and not 20 seeds.
 - **The pointing was pretend,** as wrong as the real Claude's had been on photos.
@@ -94,3 +95,5 @@ Today `Legs` takes only a place's name, and says "no directions". That sentence 
 How to run it again: `interface/README.md`, "Going to something that he saw".
 
 ## Verdict
+
+**Accepted, 2 Jan 2027,** by the programmer, who also wrote it. With both halves together and the real Claude, 19 trips of 20 were good and nothing was touched (order 83). The one fault of this half that those trials found is mended, see the Notes. Never with a real camera, neck or lidar.

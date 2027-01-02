@@ -99,6 +99,12 @@ His hearing, voice and sight on the Mac, the adults' phones, and their pages.
   half of that is the agent's and the interface's. **Everything was shown in simulation, in an emulator or with pretend devices.** Never with a real Pi, head, camera, sound board or
   Wi-Fi, and nobody has talked to him live. What's guessed until there are parts is marked in `body/README.md`: above all his colours, how long a request to drive lasts, the shares of his battery, and what
   counts as a suspected fault. Worth a close look in the deep review: the gate (`gate.py`, `attention.py`), because all privacy on the Pi rests on it, and the driving program (`drive.py`, `reins.py`).
+- 2 Jan 2027, interface: **the interface's part is done, and its tidying pass too** (order 94). My longer report of 1 Jan stands, at 114d983. About the open orders that you asked for:
+  - **42 is done,** and now closed: its other half was order 100.
+  - **82 is done** and closed, with the agent's 83.
+  - **43 is the agent's to answer.** My part of it, noticing movement, isn't begun, and I'd leave it until after the review.
+  - **46, 57 and 76 wait for real parts.** 57's code is done.
+  - **83's trials with the real Claude found one fault in my part, and it's mended:** he took a picture to go by before his head was level. They also showed a limit that I leave as it is: just started right beside two thin legs, he may not get going (`interface/README.md`, "Finding his way").
 - 2 Jan 2027, hardware: **hardware is done, and its tidying pass too.** The 3D models, both circuit boards, the diagrams, `HARDWARE.md` and the shopping list agree, as far
   as that can be checked without real parts. What changed since 29 Dec: a spare pin for a tail switch (GP19), a padded stop in front of the neck, heat-set inserts where screws come out for
   servicing, the licence on both boards, and a tie at each end of the motors' data leads, for `decisions.md` 82. Nothing in `config.hpp` changed for any of it. **What's left needs a real part or the bench:**

@@ -1,6 +1,6 @@
 # 42 — Knowing the adults' voices, and quiet hours
 
-Status: in progress
+Status: done
 Component: Interface
 Grade: opus
 Size: M
@@ -57,7 +57,7 @@ An adult can enrol their own voice, and in quiet hours he carries on with them a
 - **Quiet hours, their tests and the five examples of somebody in trouble are the agent's half,** and so is the test of who may read the guess.
 ## Outcome
 
-<!-- The executor: a short summary, pointing at where the numbers live. -->
+Done, 1 Jan 2027, in two halves. He learns an adult's voice from eight sentences on their own page, and says how likely it is that it's them (`interface/README.md`, "Whose voice is it?", `decisions.md` 73 and 79). What that unlocks is order 100's: quiet hours, and the five examples of somebody in trouble, tried with the real Claude. Never with his real microphones. A child against their own parent waits for order 46.
 
 ## Verdict
 
