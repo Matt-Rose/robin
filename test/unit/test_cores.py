@@ -9,11 +9,13 @@ import pytest
 
 
 @pytest.mark.parametrize(
-    ("busy", "at_once"), [(0, 5), (40, 3), (70, 1), (82, 1), (100, 1)]
+    ("busy", "at_once"), [(0, 5), (20, 4), (40, 3), (70, 3), (100, 3)]
 )
-def test_half_of_the_idle_cores(
+def test_half_of_the_idle_cores_but_never_fewer_than_three(
     busy: float, at_once: int, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    """With one, all the tests take 24 to 30 minutes, and a commit waits for 30."""
+
     def cpu_percent(interval: float) -> float:
         assert interval >= 1, "too short a look tells nothing"
         return busy

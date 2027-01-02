@@ -95,7 +95,7 @@ wheels may turn. All of it runs in simulation, and no part has been bought.
 
 ```bash
 pixi install
-pixi run check      # lint, types, C++ warnings as errors, unit tests. Prints PASS. On half of the Mac's idle cores, so 3 to 15 minutes, by how busy it is
+pixi run check      # lint, types, C++ warnings as errors, unit tests. Prints PASS. On half of the Mac's idle cores, and at least three, so 3 to 15 minutes, by how busy it is
 pixi run hooks      # once per clone: git then checks each commit for private words and secrets
 pixi run test-all   # adds 3,000 random approaches to an edge, on every core, the reverse margins, posts in his way, 3,000 random runs of the Pi's side, and 6,000 around somebody in trouble. About 25 minutes on a quiet Mac
 pixi run sabotage   # breaks each safety rule on purpose; a unit test must notice. Minutes

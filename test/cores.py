@@ -9,6 +9,7 @@ from concurrent.futures import FIRST_COMPLETED, Future, ThreadPoolExecutor, wait
 import psutil
 
 CORES = psutil.cpu_count() or 1
+LEAST = 3  # workers for pytest. With one, the tests took as long as a commit may wait
 
 
 def share(idle: float) -> int:
@@ -23,10 +24,12 @@ def not_others(ours: int = 0, over: float | None = None) -> float:
 
 
 def workers() -> int:
-    """For `pytest -n auto`, which can't change its mind later."""
+    """For `pytest -n auto`, which can't change its mind later. Two that begin in the
+    same moment may each take the other for somebody who keeps the Mac busy."""
     idle = not_others(over=2)
-    print(f"{idle:.1f} of {CORES} cores are idle, so {share(idle)} at once")
-    return share(idle)
+    some = min(CORES, max(LEAST, share(idle)))
+    print(f"{idle:.1f} of {CORES} cores are idle, so {some} at once")
+    return some
 
 
 def side_by_side[T, R](
