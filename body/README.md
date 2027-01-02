@@ -160,7 +160,7 @@ tell what's late. If the Wi-Fi where he'll live does this often, there's somethi
 | From the Pi | From the Mac |
 |---|---|
 | `hello`: body, versions, what it has | `welcome`, or why not |
-| `woken`: someone said his name, asleep or awake: direction, score. `asleep`: why | `stay`: seconds. `sleep` |
+| `woken`: someone said his name, asleep or awake: direction, score. `asleep`: why | `stay`: seconds. `sleep`. `rest`: an adult has turned him off ("The neck") |
 | `open`: which signs are confirmed | `eyes`: right, left or none. `still`: which eye |
 | `pose`: when it was so, the head's angles and joints, whether the angles can be trusted, whether someone has just moved it | `look`: see "The face". `move`: angles and speeds |
 | `speaking`: which sentence, when it started, ended or was stopped, how much was heard, and the delay | `speak`: its number, which moment it answers, and whether his name is in it. The sound, `speak_end`. `hush` |
@@ -349,6 +349,9 @@ character stays out of this repository:
   He tries again when he's next called, and once more, 2 minutes after a silent joint starts to answer again. The Mac has known since the first second ("What's wrong with him"). A minute without a fault starts the count again. If the
   joint is only silent, the others go on following the Mac meanwhile, and can still be moved by hand.
 - **He holds his head up** while awake, and for 10 minutes after, or until the Mac has been gone for 60 s. Then it goes to rest.
+- **Turned off by an adult, he lays his head down at once,** because without power it would drop, and they may be on their way to the
+  switch. The Mac says so with `rest`. He sleeps, says his goodbye to the end, and then his head goes to rest: 1.2 to 2.1 s in
+  simulation, from every corner of its range. It stays down until he's called, or sent for a drive. An ordinary `sleep` doesn't do this.
   Taking hold again needs about 2 s, so his lights answer first and his head follows.
 
 ## When something goes away
@@ -886,6 +889,9 @@ For the tests of all of him together (orders 68 and 69), and for any other. All 
 - **Only stills go to Claude, never a frame of video.** The Pi can't see what the Mac does with one, and the white light
   only means something if this holds.
 - Mark sentences that contain his name, with `named`. A person can't interrupt one of those by saying it, so keep them short. Say which piece of sound ended each sentence.
+- **When an adult turns him off, send `rest` in place of the last `sleep`,** once all of his goodbye has been sent, to every body that's
+  connected, asleep or not. Not when he only starts again, as after an update. Once `pose` says `limp` for all three joints, his switch may
+  be used. If a joint has a fault it may never say so, so don't wait for it without an end.
 - Keep the Mac awake, and be ready to be called: the Mac listens, the Pi connects.
 - Answer every `update` with what `Versions.hear` returns, and tell the owner what `Versions.look` returns: call it every minute or so. What the owner lets in again reaches him within the hour. It keeps the list of
   versions that he didn't come back from. Without the answers, he's never updated ("Updates").

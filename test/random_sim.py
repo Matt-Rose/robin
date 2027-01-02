@@ -23,6 +23,7 @@ from robin.body.wire import (
     Look,
     Move,
     Movement,
+    Rest,
     Sleep,
     Speak,
     SpeakEnd,
@@ -131,7 +132,7 @@ def random_run(seed: int, ms: int = 6000) -> tuple[list[str], Counter[int]]:
             case 7 | 8 | 9:
                 w.mac.say(Still(r.choice(list(Eye))))
             case 10:
-                w.mac.say(Sleep())
+                w.mac.say(r.choice([Sleep(), Rest()]))
             case 11:
                 w.start()
             case 12:

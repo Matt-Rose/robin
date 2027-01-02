@@ -59,6 +59,7 @@ class Neck:
         self._target: tuple[Three, Three] | None = None  # angles and speeds
         self._awake_at = self._mac_at = clock()
         self._hold = False
+        self._off = False  # an adult has turned him off
         self._event = self._ack = 0
         self._uptime = 0
         self._still_at: tuple[float, ...] = NOWHERE  # where it last moved to, and when
@@ -74,6 +75,15 @@ class Neck:
         self._tries, self._once_more = 0, False
         self._try_at = None
 
+    def turned_off(self) -> None:
+        """Without power his head would drop. So it goes to rest before somebody uses
+        the switch, and not only after HOLD."""
+        self._off = True
+
+    def called(self) -> None:
+        """Somebody said his name. He isn't awake yet, but he doesn't lie down now."""
+        self._off = False
+
     def move(self, angle: Three, speed: Three) -> None:
         """Ignored while someone has hold of the head, and while it's at rest. The Mac
         may not have known that yet when it asked."""
@@ -81,7 +91,12 @@ class Neck:
             self._target = _limit(angle, 180), _limit(speed, 360)
 
     def tick(
-        self, status: Status | None, awake: bool, mac: bool, leaving: bool = False
+        self,
+        status: Status | None,
+        awake: bool,
+        mac: bool,
+        leaving: bool = False,
+        talking: bool = False,
     ) -> Order:
         """`status`: the head's latest, or None if there's been none for a while.
         `leaving`: he's about to switch himself off, so let go now."""
@@ -90,7 +105,14 @@ class Neck:
             self._awake_at = now
         if mac:
             self._mac_at = now
-        rest = now - self._awake_at >= HOLD or now - self._mac_at >= AWAY or leaving
+        self._off = self._off and not awake
+        rest = (
+            now - self._awake_at >= HOLD
+            or now - self._mac_at >= AWAY
+            or leaving
+            or self._off
+            and not talking  # his goodbye comes first
+        )
         if rest:
             self._target = None
         self._hold = awake or self._hold and not rest

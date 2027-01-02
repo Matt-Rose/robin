@@ -52,6 +52,7 @@ from robin.body.wire import (
     Look,
     Move,
     Open,
+    Rest,
     Sleep,
     Speak,
     SpeakEnd,
@@ -177,8 +178,10 @@ class Body:
             case Stay():
                 self.attention.stay(m.seconds)
             case Sleep():
-                self._leave.good_night()
-                self.attention.rest("the Mac said so")
+                self._good_night()
+            case Rest():
+                self._good_night()
+                self._neck.turned_off()
             case Eyes():
                 self._looking.video = m.eye
             case Look():
@@ -205,6 +208,10 @@ class Body:
                 self._leave.order(m)
             case Still():
                 self._looking.still(m.eye)
+
+    def _good_night(self) -> None:
+        self._leave.good_night()
+        self.attention.rest("the Mac said so")
 
     # ---- what he hears ----
 
@@ -233,6 +240,7 @@ class Body:
             if self.attention.state is State.AWAKE:  # or it's told once he is
                 self.gate.tell(Woken(heard.direction, heard.score))
             self.attention.name(heard.name)
+            self._neck.called()
         if heard.speech:
             self.attention.speech()
         if self.attention.state is not State.ASLEEP:
@@ -322,6 +330,7 @@ class Body:
             self.attention.looking,
             self.gate.connected,
             self._goodbye.over,
+            self._mouth.busy,
         )
         if not self._board.due(signs):
             return

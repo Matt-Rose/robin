@@ -308,6 +308,20 @@ def test_he_holds_his_head_up_for_a_while_and_then_rests_it() -> None:
     )
 
 
+def test_turned_off_he_rests_until_hes_called_or_sent_off() -> None:
+    h = up((-20, 5, 30))
+    h.awake = False
+    h.neck.turned_off()
+    h.run(4000)
+    assert h.torque() == [0, 0, 0]
+    h.awake = True  # as he also is when he's sent for a drive, without a call
+    h.run(4000)
+    assert h.torque() == [1, 1, 1]
+    h.awake = False
+    h.run(4000)
+    assert h.torque() == [1, 1, 1], "it ended when he got up"
+
+
 def test_without_the_mac_he_rests_sooner() -> None:
     h = up()
     h.awake = h.mac = False

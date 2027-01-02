@@ -212,6 +212,28 @@ SABOTAGE: list[Rule] = [
     ),
     ("a new look puts off a blink", FACE, "min(due, self._next)", "self._next"),
     ("colours past the end", FACE, "    return _clip(x, 0, 255)\n", "    return x\n"),
+    # an adult turns him off
+    ("turned off, his head stays up", MAIN, "self._neck.turned_off()", "pass"),
+    (
+        "every sleep lays his head down",
+        NECK,
+        "            or self._off\n",
+        "            or not awake\n",
+    ),
+    ("his head drops during his goodbye", NECK, "and not talking  # his", "#"),
+    (
+        "sent off, he still counts as turned off",
+        NECK,
+        "self._off = self._off and not awake\n",
+        "pass\n",
+    ),
+    ("called, he lies down first", MAIN, "self._neck.called()", "pass"),
+    (
+        "turned off, he goes on listening",
+        MAIN,
+        "case Rest():\n                self._good_night()",
+        "case Rest():\n                pass",
+    ),
     # the neck
     ("numbers past the end", NECK, "max(-most, min(most, v))", "v"),
     (
@@ -251,7 +273,12 @@ SABOTAGE: list[Rule] = [
         "    def woken(self) -> None:\n",
         "    def woken(self) -> None:\n        return\n",
     ),
-    ("never rests", NECK, "now - self._awake_at >= HOLD or", ""),
+    (
+        "never rests",
+        NECK,
+        "now - self._awake_at >= HOLD\n            or now",
+        "now",
+    ),
     ("no rest without the Mac", NECK, " or now - self._mac_at >= AWAY", ""),
     (
         "remembers through a rest",
@@ -2272,11 +2299,13 @@ def keep(noticed_by: dict[str, str]) -> None:
     KEPT.write_text(json.dumps(kept, indent=1) + "\n")
 
 
+# The first breaks nothing. If the tests fail anyway, the rest means nothing.
+NOTHING: Rule = ("nothing", GATE, "class Gate:", "class Gate:")
+
+
 def main() -> int:
     wanted = sys.argv[1] if len(sys.argv) > 1 else ""
-    # The first breaks nothing. If the tests fail anyway, the rest means nothing.
-    nothing = "nothing", GATE, "class Gate:", "class Gate:"
-    chosen = [nothing, *(s for s in SABOTAGE if wanted in s[0])]
+    chosen = [NOTHING, *(s for s in SABOTAGE if wanted in s[0])]
     last: dict[str, str] = json.loads(KEPT.read_text()) if KEPT.exists() else {}
     now: dict[str, str] = {}
     writing = threading.Lock()
@@ -2295,7 +2324,7 @@ def main() -> int:
 
         answers = side_by_side(one, chosen)
         for item, (ok, said) in zip(chosen, answers, strict=True):
-            if item is nothing:
+            if item is NOTHING:
                 ok = said.startswith("SURVIVED")
                 said = "as it should be" if ok else f"tests fail: {said}"
             good += ok

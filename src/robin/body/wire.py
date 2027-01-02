@@ -27,7 +27,7 @@ from typing import (
 
 from robin.safety_link import Column, Place
 
-VERSION = 11
+VERSION = 12
 LONGEST = 1 << 16  # bytes in one message. A picture is sent in pieces
 HEADER = struct.Struct("<BBHIQ")  # kind, version, flags, length, us on the Pi's clock
 
@@ -585,6 +585,15 @@ class Claude:
     health: Health
 
 
+@dataclass(frozen=True)
+class Rest:
+    """An adult has turned him off, and his last words have been sent. He sleeps, says
+    them to the end, and lays his head down at once, until he's next called. His Pose
+    says `limp` three times when his switch may be used."""
+
+    kind: ClassVar[int] = 49
+
+
 # ---- between the two programs on the Pi. The gate refuses it from the Mac ----
 
 
@@ -618,7 +627,9 @@ type FromPi = Hello | Alive | News
 type Saying = Speak | Voice | SpeakEnd | Hush
 # What the Mac may ask
 type Head = Eyes | Still | Look | Move
-type Wish = Stay | Sleep | Head | Saying | Updates | Counted | Driving | Allow | Claude
+type Wish = (
+    Stay | Sleep | Rest | Head | Saying | Updates | Counted | Driving | Allow | Claude
+)
 type FromMac = Welcome | Refused | Alive | Ping | Wish
 type Message = FromPi | FromMac | Sound | Chunk | Permit | Devices
 
