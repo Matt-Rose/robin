@@ -65,7 +65,7 @@ Pins are in `safety-controller/firmware/board.hpp`.
 | GP26 (ADC0), relay sense | The motor supply after the relay's contact, through 100k over 22k: pin voltage = supply × 0.180. Analogue, no internal pulls |
 | GP12, stop button | Second contact, normally closed to ground. High = pressed, or a broken wire. On a bare board, link it to ground |
 | GP13, charger | Low = plugged in, through 2.2k. A second, separate wire lets the plug hold the relay open without the Pico |
-| GP16, GP17 | Kept free, for a charging dock that isn't designed |
+| GP16, GP17 | Kept free, for a charging dock that isn't designed. No plug: the wires would go to the Pico's socket |
 | GP19 | Kept free, for a tail switch. **Don't read it until one is fitted:** the wire is open, which would read as a bump |
 | RUN | A reset button that can be reached without tools |
 | BOOTSEL | Under a cover, on purpose (`decisions.md` 7) |
@@ -82,8 +82,10 @@ copper in the maker's files was traced and compared with the circuit, pin by pin
   opens. (designed)
 - **The motors' link is a THVD1400 on the safety board.** GP0 sends, GP1 hears, and GP2 is high to talk. (designed)
   - **The left motor is ID 1 and the right one is ID 2.** Set each with only that motor on the link, and label it.
-  - **Both share this one link:** one chip, three pins and one plug. A fault in any of them leaves neither wheel able to brake, and so does a
-    short in either motor's lead. The Pico then hears nothing, and opens the relay: with the 0.1 s that it waits, 0.36 to 0.56 s later. (calculated)
+  - **Both share this one link:** one chip and three pins. A fault in any of them leaves neither wheel able to brake. The Pico then hears
+    nothing, and opens the relay: with the 0.1 s that it waits, 0.36 to 0.56 s later. (calculated)
+  - **Each motor has its own plug, with 47 ohms in each of its two data wires.** So a lead that's shorted or pulled out takes one wheel and not
+    both: the other motor still gets and sends about 0.8 V or more, and 0.2 V is enough. A lead that touches the motors' 12 V isn't covered. (calculated)
   - A 10k resistor holds GP2 low, so while the Pico restarts the link is quiet and listening. Another holds GP1 high
     while he talks.
   - The bench uses Waveshare's RS485 board instead. It's the same for the code, but a motor test passed there has to be
@@ -102,12 +104,12 @@ copper in the maker's files was traced and compared with the circuit, pin by pin
 | J1, lights on his back | PH, 3-way | 5 V, data, ground |
 | J2, tail | PH, 6-way | GP12 from the stop button's second contact, ground, charging socket's pin 2, its pin 3, ground, GP19 |
 | J3, battery sensor | PH, 4-way | 3.3 V, ground, SCL, SDA |
-| J4, motors | PH, 3-way | A, B, ground |
+| J4, left motor | PH, 3-way | A, B, ground |
+| J13, right motor | PH, 3-way, standing up | A, B, ground |
 | J5, 5 V in | XH, 3-way | 5 V, ground, ground |
 | J6, relay and stop button | XH, 6-way | 12 V after F3, to the stop button, back from it, K1's pin 86, its pin 85, its pin 87 |
 | J7 looks up, J8 looks down | PH, 5-way | 3.3 V, ground, SDA, SCL, LP |
 | J9, bumper | PH, 4-way | GP10, GP11, ground, ground. The left switch goes to 1 and 3, the right one to 2 and 4 |
-| J10, for a dock one day | not fitted | 3.3 V, GP16, GP17, ground |
 
 | On the power board | Plug | Pins |
 |---|---|---|
@@ -115,7 +117,9 @@ copper in the maker's files was traced and compared with the circuit, pin by pin
 | J12, two lamps | XH, 3-way | "on", "motors live", ground |
 
 - **Plugs of one size fit in each other's sockets.** Nothing breaks if they're mixed up, and he won't drive, with one exception: J7 and J8
-  swapped look right and aren't. `pixi run wired` finds that.
+  swapped look right and aren't. `pixi run wired` finds that. The two motors' plugs can be swapped freely: each motor knows its own number.
+- **Never join the bumper's two ground wires at the bumper.** They're separate pins so that its plug does no harm in J3's socket. Joined, they'd
+  short the sensors' 3.3 V there while both switches are closed, which is how they rest. U3 then limits its own current and gets hot, as the 1117s do. (designed)
 - **Two pins can go a little over 3.3 V if a part fails:** GP26 if R9 breaks (through 100k), and GP13 if its wire touches the charger's positive (through 2.2k,
   and a diode takes it). Accepted: the current is too small to do harm. (calculated)
 
