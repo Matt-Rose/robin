@@ -836,6 +836,7 @@ def test_hours_later_his_last_words_are_only_a_goodbye(
         await asyncio.sleep(120)
         last = Line.SLEEP if supervised else Line.GOODBYE
         assert h.stopped == "" and h.heard == [h.home.lines[last]]
+        assert h.senses.off is not supervised  # so he lays his head down, or doesn't
         # Nor does the record say that this was an answer to her.
         store = Store(h.folder)
         talk = store.read(1)

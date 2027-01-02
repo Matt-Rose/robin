@@ -67,6 +67,7 @@ pixi run fake-mind DIR      # a pretend mind, with the real ears and voice. It s
 - **If somebody says something else before he has begun,** that answer is dropped, and he answers the new thing.
 - **His name stops him at once.** The Pi does that by itself, and the mind hears which sentences were heard whole, which in part and which not at all.
 - **But not his last words,** when his program is ending: they may be where to find help. The sentence that his name broke off comes once more from its beginning, only once, and then the rest. His wheels stop at his name all the same. What ended with his body or its microphone board isn't said again.
+- **If an adult has turned him off, he lays his head down,** in every body that's connected (order 96): `stop(off=True)` sends `Rest` once his last words are out, so that it doesn't fall when somebody uses his switch. If he only starts again it stays up. He hangs up 0.3 s later, because on poor Wi-Fi his last message would be lost otherwise. The page doesn't say yet when he may be switched off.
 - **At most two sentences are with a body at a time,** so little has to be taken back.
 
 **What he does by himself,** in a conversation or not:

@@ -249,4 +249,4 @@ class _Life:
             await self._mind.goes()
         self._mouth.ask()
         self._senses.stays(False)
-        await self._senses.stop()
+        await self._senses.stop(off=not up)

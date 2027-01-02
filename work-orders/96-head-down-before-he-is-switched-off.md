@@ -44,6 +44,7 @@ Somebody who uses the switch without the page, or a power cut. That's what the s
 - **The Mac hears that his head is down** already: `pose` says `limp` for each joint, asleep or awake. Nothing was added for that.
 - **Being sent for a drive ends it too,** and not only a call, because he holds his head up while he's out.
 - The version of the messages went from 11 to 12.
+- **The Mac's side is in,** 2 Jan 2027 (interface): `Senses.stop(off=True)` sends `Rest` to every body, and `living.py` says so when an adult has turned him off. Tried with a simulated body. Left for after the deep review: "you can switch him off now" on the page.
 
 ## Outcome
 
@@ -52,5 +53,5 @@ balances. Ordinary falling asleep leaves it up. He says his goodbye to the end f
 keeps his head up. Six broken rules are new, and all are noticed. `check` and `body-sabotage` pass: 578 of 578 with the control row, in two parts, because the Mac was needed for
 something else in between. Only in simulation: how a real head comes to rest isn't known.
 
-**Nothing sends it yet.** What the Mac has to send, and when, is in `body/README.md`, "What the Mac must do", and the agent's and the interface's
+**The Mac sends it since 2 Jan 2027.** What it has to send, and when, is in `body/README.md`, "What the Mac must do", and the agent's and the interface's
 chats have been told.

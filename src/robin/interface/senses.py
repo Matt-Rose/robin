@@ -100,6 +100,7 @@ HEALTHY = 540.0  # s between two of Claude's health. A body believes one for 15 
 LOOK = 60.0  # s between two looks at his updates
 PATIENCE = 10.0  # s that the mind may take over one piece of news
 LONGEST = 30.0  # s that `stop` waits for him to finish
+ARRIVES = 0.3  # s. Hanging up throws away what's still on its way
 NECK = 120.0  # degrees that it turns to each side
 LEVEL = -10.0  # of nod. His eyes are tipped up by as much, and the floor matters here
 THERE = 2.0  # degrees from where his head should be
@@ -217,6 +218,7 @@ class HisSenses(Senses, Learning):
         self._stills = Stills(self._shrunk, parts.crashed)
         self._mouth: Aloud | None = None
         self._leaving = False  # `stop` is waiting for his last words
+        self._off = False  # has an adult turned him off?
         self._rule: Callable[[str], bool] = lambda _: False
         self._looks_back = float("-inf")  # when, after a picture to one side
         self._legs, self._reins = legs, Reins(legs) if legs else None
@@ -429,8 +431,9 @@ class HisSenses(Senses, Learning):
         self._health = health
         self._tell_health()
 
-    async def stop(self) -> None:
+    async def stop(self, off: bool = False) -> None:
         """What he's saying is finished first, if that's ever to be."""
+        self._off |= off
         until = self._parts.clock() + LONGEST
         self._voice().leaving()
         self._leaving = True
@@ -464,8 +467,12 @@ class HisSenses(Senses, Learning):
                 await self._over.wait()
                 self._with_legs(HisLegs.close)
                 for body in list(self._bodies.values()):
-                    if body is self._here:
+                    if self._off:
+                        body.say(wire.Rest())
+                    elif body is self._here:
                         body.say(wire.Sleep())
+                await asyncio.sleep(ARRIVES)
+                for body in list(self._bodies.values()):
                     body.close("he's stopping")
                 for t in tasks:
                     t.cancel()

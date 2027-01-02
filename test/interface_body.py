@@ -31,6 +31,7 @@ from robin.body.wire import (
     Ping,
     Pong,
     Pose,
+    Rest,
     Said,
     Sleep,
     Sound,
@@ -38,6 +39,7 @@ from robin.body.wire import (
     SpeakEnd,
     Stay,
     Still,
+    Three,
     Voice,
     Woken,
 )
@@ -77,6 +79,7 @@ class PretendBody:
         self.stills = True  # his camera works
         self.still = b"a still"  # what it takes
         self.neck: float | None = None  # where his head is turned to, if it can
+        self.nod = -10.0  # and that
         self.direction: float | None = 12.0  # where what he hears comes from
         self.answers = True  # he says how far he got, when he's stopped
         self._told = State.ASLEEP
@@ -164,7 +167,7 @@ class PretendBody:
         match m:
             case Stay():
                 self.attention.stay(m.seconds)
-            case Sleep():
+            case Sleep() | Rest():
                 self.attention.rest("the Mac said so")
             case Speak():
                 self.spoke.append(m.number)
@@ -178,7 +181,7 @@ class PretendBody:
             case Eyes():
                 self.watching = m.eye
             case Move() if self.neck is not None:
-                self._turning = asyncio.create_task(self._turns(m.angle[2]))
+                self._turning = asyncio.create_task(self._turns(m.angle))
             case Still():
                 self._loop.call_later(SEES, self._see, m.eye)
             case Ping():
@@ -192,16 +195,17 @@ class PretendBody:
             return
         self.picture(eye, True, self.still)
 
-    async def _turns(self, to: float) -> None:
+    async def _turns(self, to: Three) -> None:
         """At 40 degrees a second, and he says where it is five times a second."""
-        while self.neck is not None and self.neck != to:
+        while self.neck is not None and (self.nod, self.neck) != (to[0], to[2]):
             await asyncio.sleep(0.2)
-            self.neck += max(-8.0, min(8.0, to - self.neck))
+            self.nod += max(-8.0, min(8.0, to[0] - self.nod))
+            self.neck += max(-8.0, min(8.0, to[2] - self.neck))
             self.holds(self.neck)
 
     def holds(self, turn: float, by_hand: bool = False) -> None:
         joints = "holding", "holding", "holding"
-        self.tell(Pose(self.clock(), (-10, 0, turn), joints, True, by_hand))
+        self.tell(Pose(self.clock(), (self.nod, 0, turn), joints, True, by_hand))
 
     def picture(self, eye: Eye, still: bool, jpeg: bytes) -> None:
         self.tell(Chunk(jpeg, self.clock(), 1, eye, still, True))

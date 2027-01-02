@@ -415,10 +415,12 @@ class Senses(Protocol):
         """Whenever it changes. The interface repeats it for as long as it has to."""
         ...
 
-    async def stop(self) -> None:
+    async def stop(self, off: bool = False) -> None:
         """For good. What he's saying is finished first. Meanwhile his name still stops
         his wheels, but there's no Woken, and these words are said to their end: the
-        sentence that it broke off comes once more from its beginning, only once."""
+        sentence that it broke off comes once more from its beginning, only once.
+        `off`: an adult has turned him off, so he lays his head down too, in every body,
+        before somebody uses its switch."""
         ...
 
 

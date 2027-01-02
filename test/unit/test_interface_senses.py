@@ -46,6 +46,7 @@ from robin.body.wire import (
     Look,
     Move,
     Pose,
+    Rest,
     Seen,
     Sleep,
     Speak,
@@ -1137,6 +1138,34 @@ def test_to_stop_he_finishes_what_hes_saying(tmp_path: Path) -> None:
         await t.senses.stop()
         await t.until(lambda: all(x.done() for x in t.running))
         assert t.heard() == [LONG]
+
+    trial(tmp_path, f)
+
+
+def test_turned_off_he_lays_his_head_down_in_every_body(tmp_path: Path) -> None:
+    async def f(t: Trial) -> None:
+        other = PretendBody(t.ears, "robin-2")  # asleep, and its head may still be up
+        t.connect(other)
+        await t.settle(0.5)
+        t.talker.answer = lambda s: [LONG]
+        await ask(t)
+        await speaking(t)
+        await t.senses.stop(off=True)
+        await t.senses.stop()  # which doesn't take it back
+        await t.until(lambda: all(x.done() for x in t.running))
+        assert t.heard() == [LONG]
+        assert t.body.told(Rest) and other.told(Rest)
+        assert t.body.when(Rest)[0] > t.talker.news[-2][0]  # he has said it all
+
+    trial(tmp_path, f)
+
+
+def test_if_he_only_starts_again_his_head_stays_up(tmp_path: Path) -> None:
+    async def f(t: Trial) -> None:
+        await t.woken()
+        await t.senses.stop()
+        await t.until(lambda: all(x.done() for x in t.running))
+        assert t.body.told(Sleep) and not t.body.told(Rest)
 
     trial(tmp_path, f)
 

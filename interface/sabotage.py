@@ -642,6 +642,36 @@ SABOTAGE: list[Rule] = [
         "        if False:\n            return",
     ),
     (
+        "senses: turned off, his head stays up",
+        SENSES,
+        "                    if self._off:\n",
+        "                    if False:\n",
+    ),
+    (
+        "senses: his head goes down whenever he stops",
+        SENSES,
+        "                    if self._off:\n",
+        "                    if True:\n",
+    ),
+    (
+        "senses: turned off, only the body that he's talking in lays its head down",
+        SENSES,
+        "                    if self._off:\n",
+        "                    if self._off and body is self._here:\n",
+    ),
+    (
+        "senses: he hangs up before his last message has arrived",
+        SENSES,
+        "                await asyncio.sleep(ARRIVES)\n",
+        "",
+    ),
+    (
+        "senses: a second stop forgets that an adult turned him off",
+        SENSES,
+        "        self._off |= off\n",
+        "        self._off = off\n",
+    ),
+    (
         "senses: the first stays awake as another is called",
         SENSES,
         "self._here.say(wire.Sleep())\n                self._asleep",

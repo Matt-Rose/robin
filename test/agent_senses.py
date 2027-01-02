@@ -92,6 +92,7 @@ class PretendSenses:
         self._later: list[Said] = []  # what waits until an answer is over
         self._lines: deque[_Line] = deque()
         self._leaving = False  # `stop` is waiting for his last words
+        self.off = False  # was he stopped because an adult had turned him off?
         self._signs: Signs = lambda _: False
         self._rule: Callable[[str], bool] = lambda _: False
         self._looks: set[str] = set()
@@ -187,8 +188,8 @@ class PretendSenses:
     def claude(self, health: Health) -> None:
         self.lights.append(health)
 
-    async def stop(self) -> None:
-        self._leaving = True
+    async def stop(self, off: bool = False) -> None:
+        self._leaving, self.off = True, off
         async with asyncio.timeout(300):
             while self._lines:
                 await asyncio.sleep(0.05)
