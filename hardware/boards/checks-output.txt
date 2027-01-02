@@ -1,0 +1,22 @@
+power-board: 14 of 14 joined groups are right
+  joined to nothing: none
+safety-board: 46 of 46 joined groups are right
+  joined to nothing: A1L.19 A1R.1 A1R.14 A1R.15 A1R.17 A1R.19 A1R.20 A1R.4 A1R.6 A1R.7 A1R.9 S3. U1.11 U1.6 U1.8 U2.11 U2.6 U2.8
+X nearest, in mm: [('CP', 1.24), ('GP6_SDA1', 1.39), ('GP10_BUMPL', 1.47), ('GP8_LPUP', 1.82)]
+GATE nearest, in mm: [('GP6_SDA1', 1.42), ('CHG2', 1.47), ('GP7_SCL1', 1.7), ('3V3S', 1.88)]
+Q1G nearest, in mm: [('K85', 1.34), ('HOLD', 1.68), ('3V3S', 1.7), ('GP10_BUMPL', 2.65)]
+V12 nearest that solder could reach, in mm: [('GND', 1.03), ('CHG3', 1.04), ('GP19_TAIL', 1.09), ('VSYS', 1.19)]
+STOP_A nearest that solder could reach, in mm: [('GND', 1.02), ('K86', 1.02), ('GP13_CHG', 1.04), ('M87', 1.07)]
+K86 nearest that solder could reach, in mm: [('GND', 1.01), ('M87', 1.02), ('STOP_A', 1.02), ('RIGHT_A', 1.47)]
+K85 nearest that solder could reach, in mm: [('GND', 1.01), ('M87', 1.02), ('Q1G', 1.34), ('GP3_MUXRST', 1.39)]
+HOLD nearest that solder could reach, in mm: [('GND', 1.01), ('CHG2', 1.56), ('RIGHT_B', 1.72), ('GP3_MUXRST', 1.73)]
+right: starts at 13.2 V
+right: starts at 12.0 V
+right: opens at 11.1 to 11.3 V: at 11.15
+right: stays off when the battery springs back to 14.4 V
+right: draws under 0.05 mA after that: 0.017
+right: the test pad trips it
+right: comes back after 0.1 s switched off
+right: comes back after 0.5 s switched off
+right: comes back after 2 s switched off
+All good

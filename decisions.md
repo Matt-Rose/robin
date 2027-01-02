@@ -871,6 +871,7 @@ Decided by the owner, 30 Dec 2026. `hardware/` has the 3D models of the body, th
 
 - **The text is the source, with STEP files beside it,** because only one program opens the text. The STEP files are renewed only now and then, to keep the repository small.
 - **The boards wait for their review.** Somebody could order one straight from the files.
+  *Since 2 Jan 2027 they're in `hardware/boards/`:* the review measured both whole and passed them. Some parts still wait for the bench.
 - **No maker's model is in it.** The bought parts are our own simple shapes, drawn from published sizes.
 - **A warning comes first:** nothing has been built, and the strength figures are estimates.
 

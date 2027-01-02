@@ -240,7 +240,7 @@ the braking rate and how soon the neck lets go of a twist. The top speed is held
   Python 3.9.
 - `HARDWARE.md`: wiring, electrical behaviour and where each hardware figure came from. The hardware
   side keeps it current. Read it before touching a pin.
-- `hardware/`: his body in 3D, copied here by the hardware side from where it's drawn. Don't edit it here. The circuit boards join it once they've been reviewed.
+- `hardware/`: his body in 3D, copied here by the hardware side from where it's drawn. Don't edit it here. The circuit boards are in `hardware/boards/`, whose scripts are their source.
 - The rest of the hardware's design, parts and power are planned outside this repository. The numbers both sides need
   are not: see the second rule under "Working agreements". The simulator
   reads them from the same config.

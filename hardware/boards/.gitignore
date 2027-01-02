@@ -1,0 +1,6 @@
+# What make.sh and KiCad leave behind
+*/gerbers/
+*-drc.txt
+*.dsn
+*.kicad_prl
+logs/

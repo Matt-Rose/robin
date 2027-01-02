@@ -72,7 +72,7 @@ Pins are in `safety-controller/firmware/board.hpp`.
 
 ### His two circuit boards
 
-Neither has been ordered or built. They're made by mail order, once the bench has settled their last values. The
+They're in `hardware/boards/`. Neither has been ordered or built. They're made by mail order, once the bench has settled their last values. The
 copper in the maker's files was traced and compared with the circuit, pin by pin.
 
 - **The safety board,** 55 x 84 mm, holds the Pico in sockets, the relay's driver, the multiplexer, the motors' link, and a
@@ -118,6 +118,8 @@ copper in the maker's files was traced and compared with the circuit, pin by pin
 
 - **Plugs of one size fit in each other's sockets.** Nothing breaks if they're mixed up, and he won't drive, with one exception: J7 and J8
   swapped look right and aren't. `pixi run wired` finds that. The two motors' plugs can be swapped freely: each motor knows its own number.
+- **A motor's lead in the lights' socket** gets 5 V on A and the lights' data on B. An RS485 chip has to bear -7 to 12 V by its standard, so it should do no harm, but the motor's maker
+  doesn't say which chip it has. Try that motor again before trusting it. He won't drive meanwhile, and its power stays off. (looked up)
 - **Never join the bumper's two ground wires at the bumper.** They're separate pins so that its plug does no harm in J3's socket. Joined, they'd
   short the sensors' 3.3 V there while both switches are closed, which is how they rest. U3 then limits its own current and gets hot, as the 1117s do. (designed)
 - **Two pins can go a little over 3.3 V if a part fails:** GP26 if R9 breaks (through 100k), and GP13 if its wire touches the charger's positive (through 2.2k,

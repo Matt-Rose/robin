@@ -6,7 +6,7 @@ a changed version, or a robot made from it, has to pass on its source under the 
 | What | Files | Licence |
 |---|---|---|
 | **The program:** code, tests, settings, and the words that his mind is given | Everything that isn't below, `agent/prompts/` included | GNU General Public License, version 3 or any later version (GPL-3.0-or-later) |
-| **The hardware design:** wiring and 3D models, and later the board layouts | `HARDWARE.md` and `hardware/` | CERN Open Hardware Licence version 2, strongly reciprocal (CERN-OHL-S-2.0) |
+| **The hardware design:** wiring, 3D models and circuit boards | `HARDWARE.md` and `hardware/` | CERN Open Hardware Licence version 2, strongly reciprocal (CERN-OHL-S-2.0) |
 | **Everything else that's written:** plans, reasons, instructions, work orders | Every other `.md` file | Creative Commons Attribution-ShareAlike 4.0 (CC-BY-SA-4.0) |
 
 The licences are in `LICENSES/`. `REUSE.toml` says the same as this table for programs to read, and wins if they
@@ -18,14 +18,15 @@ this repository.
 
 ## Whose work is in here besides ours
 
-These follow somebody else's program closely enough that their licence still counts. All were written anew, so none
-is a copy, and any mistake in them is ours.
+These follow somebody else's program closely enough that their licence still counts. All but KiCad's shapes were written anew, so none
+of those is a copy, and any mistake in them is ours.
 
 | File | Follows | Licence |
 |---|---|---|
 | `src/robin/interface/kokoro.py` | [Kokoro](https://github.com/hexgrad/kokoro), by hexgrad | Apache 2.0 |
 | `src/robin/interface/trials/phones.py` | wav2vec 2.0, by Facebook AI Research, as in Hugging Face's [Transformers](https://github.com/huggingface/transformers) | Apache 2.0 |
 | `interface/way/patient.xml` | Nav2's own [behaviour trees](https://github.com/ros-navigation/navigation2) | Apache 2.0 |
+| `hardware/boards/`, the shapes of the parts | [KiCad's footprint library](https://gitlab.com/kicad/libraries/kicad-footprints): these are copied, not written anew | CC BY-SA 4.0, with an exception that lets any board use them |
 | `safety-controller/firmware/lights.pio` | `ws2812.pio` in Raspberry Pi's [pico-examples](https://github.com/raspberrypi/pico-examples) | BSD-3-Clause |
 
 **What's fetched, and never copied into here,** keeps its own licence: the libraries in `pyproject.toml`, the Pico

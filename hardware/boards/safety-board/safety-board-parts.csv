@@ -1,0 +1,41 @@
+Where,How many,Part,Shape on the board
+A1L,1,"20-way 2.54 mm socket (Pico 2, pins 1 to 20)",PinSocket_1x20_P2.54mm_Vertical
+A1R,1,"20-way 2.54 mm socket (Pico 2, pins 40 to 21)",PinSocket_1x20_P2.54mm_Vertical
+A2,1,"5-way 2.54 mm socket (Adafruit PCA9548, 5626)",PinSocket_1x05_P2.54mm_Vertical
+C1,1,1u 25V X7R,C_Disc_D4.7mm_W2.5mm_P5.00mm
+C2,1,220n 25V X7R,C_Disc_D4.7mm_W2.5mm_P5.00mm
+C3,1,2200u 25V 105C 12.5x25 mm,C3_lying_D12.5_L25_P5
+C4,1,"100u 16V, 7 mm high at most",CP_Radial_D6.3mm_P2.50mm
+C5 C10 C11 C12,4,100n X7R,C_Disc_D4.7mm_W2.5mm_P5.00mm
+C8 C9,2,"22u 16V, 7 mm high at most",CP_Radial_D5.0mm_P2.00mm
+D1 D2 D3 D9,4,BAT85,D_DO-35_SOD27_P7.62mm_Horizontal
+D4 D6,2,1N5819,D_DO-41_SOD81_P10.16mm_Horizontal
+D5,1,5V6 0.5W zener,D_DO-35_SOD27_P7.62mm_Horizontal
+F5,1,Bourns MF-SM100/33,Fuse_2920_7451Metric_Pad2.10x5.45mm_HandSolder
+J1,1,JST S3B-PH-K-S (lights),JST_PH_S3B-PH-K_1x03_P2.00mm_Horizontal
+J2,1,JST S6B-PH-K-S (tail),JST_PH_S6B-PH-K_1x06_P2.00mm_Horizontal
+J3,1,JST S4B-PH-K-S (battery sensor),JST_PH_S4B-PH-K_1x04_P2.00mm_Horizontal
+J4,1,JST S3B-PH-K-S (left motor),JST_PH_S3B-PH-K_1x03_P2.00mm_Horizontal
+J5,1,JST S3B-XH-A (5 V in),JST_XH_S3B-XH-A_1x03_P2.50mm_Horizontal
+J6,1,JST S6B-XH-A (relay and stop button),JST_XH_S6B-XH-A_1x06_P2.50mm_Horizontal
+J7,1,JST S5B-PH-K-S (look-up sensor),JST_PH_S5B-PH-K_1x05_P2.00mm_Horizontal
+J8,1,JST S5B-PH-K-S (look-down sensor),JST_PH_S5B-PH-K_1x05_P2.00mm_Horizontal
+J9,1,JST S4B-PH-K-S (bumper),JST_PH_S4B-PH-K_1x04_P2.00mm_Horizontal
+J13,1,JST B3B-PH-K-S (right motor),JST_PH_B3B-PH-K_1x03_P2.00mm_Vertical
+Q1,1,AO3400A,SOT-23
+R1,1,4k7,R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal
+R2,1,220,R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal
+R3 R8,2,100k 1%,R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal
+R4,1,10,R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal
+R5,1,100,R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal
+R6,1,47 2W,R_Axial_DIN0411_L9.9mm_D3.6mm_P15.24mm_Horizontal
+R7,1,2k2,R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal
+R9,1,22k 1%,R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal
+R20,1,330,R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal
+R21 R22,2,10k,R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal
+R25 R26 R27 R28,4,47,R_0805_2012Metric_Pad1.20x1.40mm_HandSolder
+S3,1,"right-angle 6 mm button, C&K PTS645VL58-2LFS (reset)",SW_Tactile_SPST_Angled_PTS645Vx58-2LFS
+U1,1,SN74AHCT125N (lights),DIP-14_W7.62mm
+U2,1,SN74AHCT125N (relay),DIP-14_W7.62mm
+U3,1,"3.3 V 1 A regulator, 1117 pin order (choose after the sensor test)",SOT-223-3_TabPin2
+U5,1,"THVD1400DR, and no substitute",SOIC-8_3.9x4.9mm_P1.27mm

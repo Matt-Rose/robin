@@ -1,0 +1,22 @@
+Where,How many,Part,Shape on the board
+C6,1,2u2 25V X7R,C_Disc_D4.7mm_W2.5mm_P5.00mm
+C7 C13,2,47u 25V,CP_Radial_D5.0mm_P2.00mm
+D7 D8,2,1.5KE18A,D_DO-201AE_P15.24mm_Horizontal
+D10 D11,2,1N4148,D_DO-35_SOD27_P7.62mm_Horizontal
+J11,1,"5-way 5.08 mm screw terminal, 10 A or more","TerminalBlock_Phoenix_MKDS-1,5-5-5.08_1x05_P5.08mm_Horizontal"
+J12,1,JST B3B-XH-A (lamps),JST_XH_B3B-XH-A_1x03_P2.50mm_Vertical
+Q2,1,"IRF4905, with an M3 nylon screw and nut: its tab is live",TO-220-3_Horizontal_TabDown
+R10,1,1k 1W,R_Axial_DIN0309_L9.0mm_D3.2mm_P12.70mm_Horizontal
+R10B,1,1k 1W (only if the bench asks),R_Axial_DIN0309_L9.0mm_D3.2mm_P12.70mm_Horizontal
+R11,1,4k7,R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal
+R12 R16,2,10k,R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal
+R13 R18,2,100k,R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal
+R14,1,33k2 1%,R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal
+R14B,1,"trim, about 1k 1%",R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal
+R15,1,10k 1%,R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal
+R17 R19,2,1k,R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal
+R24,1,1M,R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal
+RL1 RL2,2,1k5,R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal
+TP1,1,test pad,TestPoint_THTPad_D2.0mm_Drill1.0mm
+TP2,1,ground pad,TestPoint_THTPad_D2.0mm_Drill1.0mm
+U4,1,onsemi TL431BCLPG or TI TL431BCLP: another maker's legs may differ,TO-92_Inline_Wide
