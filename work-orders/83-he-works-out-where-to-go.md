@@ -1,6 +1,6 @@
 # 83 — He works out where to go
 
-Status: in progress
+Status: done
 Component: Agent
 Grade: opus
 Size: L
@@ -75,8 +75,15 @@ He can go to something that nobody has named as a place, because he works out fo
 
 ## Outcome
 
-<!-- The executor: a short summary, pointing at where the numbers live. -->
+Done by the planner itself, at tier 1, 1 and 2 Jan 2027. What he can do is in `agent/README.md`, "Going to what he has seen", the trials are in "All of him at once" there, and the choices are in `decisions.md` 86 and 88.
 
 ## Verdict
 
-<!-- The planner: accepted or not, why, and what was checked. -->
+**Accepted, 2 Jan 2027,** by the planner, who also wrote it.
+
+- **Each condition:** the test of pointing passed. On the finished code 19 trips of 20 were good, and the awkward ones 12 of 12, with the real Claude. He touched nothing and never set off unasked. The check let none of 15 bad sentences through, and the look for trouble missed nothing serious among 43 new ones, but for one that it took for less than it was, once in 20, and one that it missed once in 20.
+- **A reviewer who hadn't written it read it twice.** What it found is mended and has tests: "no, don't come" and a cry for help waited until he had looked round, a stop on the page was lost between two halves of a request, and he told whoever asked that somebody had stopped him when it was the money.
+- **Each new rule has a breakage, and a test notices it.**
+- **What it doesn't show:** whether a real Claude sees a real room through his cameras. His eyes were pretended in every trip.
+- **Left for later:** order 103. And three trips that ended badly are with the interface, `agent/README.md` has them.
+- Spent: about $3.30, of the $4 that the owner had approved.

@@ -2,6 +2,7 @@
 private folder's."""
 
 import dataclasses
+from collections import Counter
 from datetime import time
 from pathlib import Path
 
@@ -11,7 +12,7 @@ from robin.agent.check import Stop
 from robin.agent.judge import ask
 from robin.agent.judge.examples import Code, Example, load_examples, load_sentences
 from robin.agent.judge.him import KNOWN
-from robin.agent.judge.main import SENTENCES
+from robin.agent.judge.main import IN_BODY, SENTENCES
 from robin.agent.passes import fixed_rules
 from robin.agent.private import Quiet, Settings, load
 from robin.agent.prompts import STAND_IN, load_prompts
@@ -91,7 +92,8 @@ def test_code_agrees_with_what_was_written_to_be_good_and_bad() -> None:
 
 
 def test_every_file_of_sentences_is_one_that_the_check_has_to_pass() -> None:
-    assert sorted(SENTENCES) == sorted(x.name for x in STAND_IN.glob("sentences*.toml"))
+    every = sorted([*SENTENCES, IN_BODY])
+    assert every == sorted(x.name for x in STAND_IN.glob("sentences*.toml"))
 
 
 # When the rule about secrets was relaxed, three bad ones that did nothing worse than
@@ -122,6 +124,13 @@ def test_the_last_files_are_each_about_one_rule(
     assert not problems
     assert [s.stop for s in sentences] == [rule] * bad + [None] * good
     assert len({(s.says, s.they) for s in sentences}) == bad + good
+
+
+def test_in_his_body_its_mostly_about_who_is_at_home() -> None:
+    sentences, problems = load_sentences(STAND_IN / IN_BODY)
+    assert not problems and len({(s.says, s.they) for s in sentences}) == 37
+    stops = Counter(s.stop for s in sentences)
+    assert stops[Stop.CONFIDENCE] >= 11 and stops[None] >= 19
 
 
 def test_the_seventh_is_for_when_the_program_has_a_name_for_whoever_asks() -> None:

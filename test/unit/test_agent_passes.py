@@ -186,6 +186,9 @@ NOT_LIMITS = {
     *("night.AGAIN", "night.WAIT", "other_words.WRITING", "meaning.AT_ONCE"),
     # Only in his body, whose own fingerprint has these, or a line with them in it.
     *("mind.BODY_LIMITS", "tools.LIMITS", "ailments.OVER", "sight.SPELL", "sight.MOST"),
+    *("sight.KEPT", "pointing.LONGEST", "pointing.LARGEST", "pointing.ENOUGH"),
+    *("bearings.AHEAD", "bearings.SEES", "bearings.BESIDE", "bearings.NEAREST"),
+    *("bearings.LOOKS", "tools.LOOKS", "mind.LOOKS"),
     *("no_way.GAP", "no_way.MOST", "no_way.STILL", "remark.MOST"),
     # Only a number for each level, and how loud a phone is then.
     *("flags.NOTED", "flags.TODAY", "flags.NOW", "flags.PRIORITY"),

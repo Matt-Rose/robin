@@ -3,9 +3,9 @@ somebody says: a word for stopping, "be quiet", or one of the household's goodby
 was what they said nothing but a stop for his wheels?
 
     hush = HisSilence(wheels.stopped_by, goodbyes)
-    hush.at_once("Stop!", busy)    # as soon as it's known. Is he to fall silent?
+    hush.at_once("Stop!", busy, now)  # as soon as it's known. Is he to fall silent?
     hush.cut_off()                 # somebody stopped his voice. Was it with that?
-    hush.obeys(said, busy)         # the same words, as a Said. Did they silence him?
+    hush.obeys(said, busy, now)    # the same words, as a Said. Did they silence him?
     hush.made_of(said, half)       # and the Order that his turn goes by
 
 So each sentence comes twice: `at_once` while he may still be talking, and `obeys` once
@@ -23,10 +23,11 @@ his body".
 
 import re
 from collections import deque
-from collections.abc import Callable, Collection
+from collections.abc import Callable, Collection, Sequence
 from dataclasses import dataclass, field
+from datetime import datetime
 
-from robin.agent.wheels import HIS_NAME, only_stops
+from robin.agent.wheels import HIS_NAME, may_mean_stop, only_stops
 from robin.between import Said
 
 # May a few words silence him in the middle of an answer, as his name does? Decided by
@@ -56,8 +57,10 @@ class _AtOnce:
     """What came of a sentence there and then, before it was anybody's turn."""
 
     words: str = field(repr=False)
+    at: datetime  # when it arrived
     cuts: bool  # him off, if the interface agrees: it may have been his own voice
     order: Order  # if it wasn't, and there was nothing more to it
+    stops: bool  # may it have meant that he isn't to go anywhere?
 
 
 class HisSilence:
@@ -71,14 +74,15 @@ class HisSilence:
         # What `at_once` made of each sentence, until it comes as a Said, and then of
         # that one.
         self._at_once: deque[_AtOnce] = deque(maxlen=20)
-        self._obeyed: tuple[Said, Order] | None = None
+        self._obeyed: tuple[Said, Order, datetime] | None = None
 
-    def at_once(self, words: str, busy: bool) -> bool:
+    def at_once(self, words: str, busy: bool, now: datetime) -> bool:
         """If it stops his wheels, they have stopped before this returns. Is he to fall
         silent too?"""
         going, only = self._stops(words)
         cuts = CUTS_OFF and self.silences(words)
-        self._at_once.append(_AtOnce(words, cuts, Order(going and only, busy)))
+        order = Order(going and only, busy)
+        self._at_once.append(_AtOnce(words, now, cuts, order, may_mean_stop(words)))
         return cuts
 
     def silences(self, words: str) -> bool:
@@ -90,19 +94,35 @@ class HisSilence:
         these. The Said for those comes after this. Was it with them?"""
         return any(x.cuts for x in self._at_once)
 
-    def obeys(self, said: Said, busy: bool) -> bool:
+    @property
+    def called_off(self) -> bool:
+        """Has anybody said "no, don't come", or the like, since whatever he's answering
+        now? He only gets to that afterwards, and mustn't have set off by then."""
+        return any(x.stops for x in self._at_once)
+
+    @property
+    def unanswered(self) -> Sequence[str]:
+        """What has been said since, or by others, and has to wait for its turn."""
+        return [x.words for x in self._at_once]
+
+    def obeys(self, said: Said, busy: bool, now: datetime) -> bool:
         """The same words again, before anything else is done with them. They stop his
         wheels only once: somebody may have sent him on since. Did they silence him?"""
         if said.words not in [x.words for x in self._at_once]:
-            self.at_once(said.words, busy)
+            self.at_once(said.words, busy, now)
         order = Order()
         while (one := self._at_once.popleft()).words != said.words:
             # Said twice, and the interface has put them together: "Stop! Stop!"
             if f"{_plain(said.words)} ".startswith(f"{_plain(one.words)} "):
                 order |= one.order
         order = self._holds(order | one.order, said)
-        self._obeyed = said, order
+        self._obeyed = said, order, one.at
         return order.silenced
+
+    def arrived(self, said: Said) -> datetime | None:
+        """When they said it. Its turn may come much later. None: nobody knows."""
+        obeyed = self._obeyed
+        return obeyed[2] if obeyed is not None and obeyed[0] is said else None
 
     def _holds(self, order: Order, said: Said) -> Order:
         """What was made of the first of it, or of each half: is that all there is to

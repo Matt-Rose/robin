@@ -279,7 +279,7 @@ def test_when_he_stops_nothing_is_still_being_read(tmp_path: Path) -> None:
     slow(tmp_path, f, "Two.", TWO)
 
 
-@pytest.mark.parametrize(("cap", "says"), [(0.05, "One."), (0.07, "Two.")])
+@pytest.mark.parametrize(("cap", "says"), [(0.052, "One."), (0.077, "Two.")])
 def test_no_second_try_without_the_money(tmp_path: Path, cap: float, says: str) -> None:
     async def f(h: Alone) -> None:
         h.claude.answers(3.0, "One.")

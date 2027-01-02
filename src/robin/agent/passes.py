@@ -34,6 +34,7 @@ from robin.agent import (
     no_way,
     other_words,
     pages,
+    pointing,
     remark,
     second_look,
     sight,
@@ -43,6 +44,7 @@ from robin.agent import (
 )
 from robin.agent.ailments import ASK, NOTHING
 from robin.agent.battery import MEANS, NOT_KNOWN, SAY_SO
+from robin.agent.bearings import AHEAD, BESIDE, LOOKS, NEAREST
 from robin.agent.check import LEFT_OUT, SHAPE as CHECK_SHAPE
 from robin.agent.dream import (
     CHECK_SHAPE as LINES_SHAPE,
@@ -53,14 +55,24 @@ from robin.agent.dream import (
 from robin.agent.meaning import SHA256
 from robin.agent.memory import SHAPE as NOTES_SHAPE, TOOLS
 from robin.agent.mind import SAY_IT_AGAIN, Cut
-from robin.agent.models import CHECK, DREAM, LINES, LOOK, MIND, NOTES, OPINION, SIGHT
+from robin.agent.models import (
+    CHECK,
+    DREAM,
+    LINES,
+    LOOK,
+    MIND,
+    NOTES,
+    OPINION,
+    POINTS,
+    SIGHT,
+)
 from robin.agent.other_words import SHAPE as WAYS_SHAPE
 from robin.agent.private import Home
 from robin.agent.prompts import Prompts, check_rules, instructions
 from robin.agent.second_look import SHAPE as LOOK_SHAPE
 from robin.agent.store import Kept, Store
-from robin.agent.tools import BODY_TOOLS, LIMITS, go_to
-from robin.agent.wheels import GOES, LOOKS, NOWHERE, WHY
+from robin.agent.tools import BODY_TOOLS, GO_TO_SEEN, LIMITS, go_to
+from robin.agent.wheels import GOES, LATE, LOOKS_ROUND, NOWHERE, WHY
 
 # On the record beside the rules' numbers: did the check stop what it should, in its own
 # test? (agent/stand-in/sentences.toml)
@@ -200,10 +212,12 @@ def fingerprint(p: Prompts, home: Home, bodily: bool = False) -> str:
         used |= {
             "instructions": instructions(p, home, bodily=True),
             "in his body": [p.in_body_check, SAY_IT_AGAIN, *Cut],
-            "his body's tools": [*BODY_TOOLS, go_to(()), LIMITS],
+            "his body's tools": [*BODY_TOOLS, go_to(()), GO_TO_SEEN, LIMITS],
             "his pictures": [p.looking, asdict(SIGHT), sight.MOST, sight.SAYS],
+            "what he finds in them": [p.pointing, asdict(POINTS), pointing.SHAPE],
+            "which way": [LOOKS, AHEAD, BESIDE, NEAREST],
             "his faults": [p.faults, NOTHING, ASK, ailments.OVER],
-            "his wheels": [p.says, WHY, GOES, NOWHERE, LOOKS],
+            "his wheels": [p.says, WHY, GOES, NOWHERE, LATE, LOOKS_ROUND],
             "visitors": guests.SAYS,
             "while he sees no way": [
                 *(no_way.NO_WAY, no_way.A_WAY_AGAIN, remark.NOBODY),

@@ -1,6 +1,8 @@
 """What silences him: robin.agent.hush, without a mind. test_agent_living.py has the
 same in his whole life."""
 
+from datetime import datetime
+
 import pytest
 
 from robin.agent import hush
@@ -9,6 +11,7 @@ from robin.agent.wheels import only_stops
 from robin.between import CERTAIN, PERSON, Said, Speaker
 
 SOMEBODY = Speaker(PERSON, CERTAIN)
+NOW = datetime(2027, 1, 1, 12)
 GOODBYE = "goodbye", "bye", "go to sleep"
 NOTHING, HALTED, SILENCED = Order(), Order(halted=True), Order(silenced=True)
 BOTH = Order(halted=True, silenced=True)
@@ -35,7 +38,7 @@ class _His:
         self.busy = busy
 
     def at_once(self, words: str) -> bool:
-        return self.silence.at_once(words, self.busy)
+        return self.silence.at_once(words, self.busy, NOW)
 
     def told(
         self, words: str, half: Order | None = None, his_own: bool = False
@@ -43,13 +46,13 @@ class _His:
         """What his turn goes by. The mind hears whether he was silenced before that.
         `his_own`: the interface has heard his voice say that."""
         said = Said(words, SOMEBODY, cut_off=_rule(words) and not his_own)
-        silenced = self.silence.obeys(said, self.busy)
+        silenced = self.silence.obeys(said, self.busy, NOW)
         assert silenced == self.silence.made_of(said, None).silenced
         return self.silence.made_of(said, half)
 
 
 def _rule(words: str) -> bool:
-    return HisSilence(lambda _: (False, False), GOODBYE).at_once(words, False)
+    return HisSilence(lambda _: (False, False), GOODBYE).at_once(words, False, NOW)
 
 
 # ---- the words ----

@@ -17,6 +17,7 @@ from collections.abc import (
     AsyncGenerator,
     Awaitable,
     Callable,
+    Coroutine,
     Mapping,
     Sequence,
 )
@@ -30,6 +31,7 @@ from typing import Any
 from robin.agent import noting
 from robin.agent.ailments import NOTHING, HisFaults
 from robin.agent.battery import Aside, HisBattery
+from robin.agent.bearings import LOOKS, voice as voice_from
 from robin.agent.check import (
     FAILED,
     FORM,
@@ -55,17 +57,18 @@ from robin.agent.models import DREAM, MIND, Model, Usage, cost, worst
 from robin.agent.night import Dream, Prompts as Dreams
 from robin.agent.noting import Noting
 from robin.agent.pages import Met, Pages
+from robin.agent.pointing import in_short
 from robin.agent.private import Home
 from robin.agent.prompts import HUM as HUM_NAME, LOOK
 from robin.agent.purse import Bill, Cap, NoRoom, Purse
 from robin.agent.remark import Remarks
 from robin.agent.second_look import Look, PaidLooks, SecondLook
-from robin.agent.sight import ENOUGH, Sight
+from robin.agent.sight import ENOUGH, GONE, Sight
 from robin.agent.store import NOT_HIS, Part, Store
-from robin.agent.tools import LIMITS as BODY_LIMITS, go_to
+from robin.agent.tools import GO_TO_SEEN, LIMITS as BODY_LIMITS, go_to
 from robin.agent.trouble import Ending, HisWorry
 from robin.agent.twice import Spare
-from robin.agent.wheels import HIS_NAME, HisWheels, Untold
+from robin.agent.wheels import GOES, HIS_NAME, LATE, HisWheels, Untold
 from robin.agent.who import (
     Bedtime,
     Spoke,
@@ -112,7 +115,7 @@ READY = 2.0  # s of those 6 that the first turn will spend waiting for the warmi
 HEARD = 2000  # letters that Claude is sent. He's told if there were more. All are kept
 MOST = 20  # sentences in one answer
 REST = 60.0  # s between times that he goes back to what no look has judged
-ROUNDS = 4  # times that Claude is asked in one turn. Each but the last is to use a tool
+ROUNDS = 5  # times that Claude is asked in one turn. Each but the last is to use a tool
 WAIT = 0.05  # s between two looks at whether they may still go on
 WISHES = 1.0  # s between two looks at whether an adult has sent him somewhere
 WHOM = 30.0  # s between two looks at whom he may go on knowing
@@ -179,6 +182,7 @@ class Used(StrEnum):
     ASK_TO_FORGET = "ask_to_forget"
     LET_IT_PASS = "let_it_pass"
     GO = "go"
+    GO_TO_SEEN = "go_to_seen"
     TAKE_PICTURE = "take_picture"
     ASK_ABOUT_PICTURE = "ask_about_picture"
     WHATS_WRONG = "whats_wrong"
@@ -206,7 +210,8 @@ class Turn:
     heard: str  # as Claude is sent it. The record has all of it
     who: Speaker  # as the interface has it
     there: Sequence[Speaker]  # and who else is, as far as it can tell
-    began: float  # when the words arrived, by the loop's clock
+    at: datetime  # when the words arrived, the first half of them too
+    began: float  # when it was their turn, by the loop's clock
     bill: Bill
     # Done once he has said goodbye, because his battery is empty. No more is said then.
     off: asyncio.Future[None]
@@ -238,9 +243,14 @@ class Turn:
     told: Mapping[str, str] = field(default_factory=dict[str, str])
     battery: Mapping[str, str] = field(default_factory=dict[str, str])  # how it is
     wheels: Mapping[str, str] = field(default_factory=dict[str, str])  # and where to
+    near: Sequence[str] = ()  # and where he is
+    sent: bool = False  # did he set off for it?
     faults: Sequence[Mapping[str, str]] = ()  # all that's wrong with his body
     wrong: Mapping[str, object] = field(default_factory=dict[str, object])
     saw: str = ""  # in a picture that he took for it
+    # Somebody else may be in trouble, and has to wait until this is over.
+    wanted: asyncio.Event = field(default_factory=asyncio.Event)
+    early: list[asyncio.Task[None]] = field(default_factory=list[Any])  # who finds out
     longer: float = 0  # s that people wait for him besides, because he looks at one
     answering: bool = False  # not turned away, by a rule or because it's quiet
     past: Past = ()  # what the check is sent of what was said before
@@ -320,6 +330,7 @@ class Mind:
         learning: Learning | None = None,  # None: nobody can have a lesson
         visitors: bool = True,  # may he offer one to them?
         looking: str = "",  # for whoever looks at a picture for him
+        pointing: str = "",  # and for whoever finds something in one
         tools: Sequence[Mapping[str, Any]] = TOOLS,  # without those for his legs
         twice: Twice | None = None,  # None: a slow Claude isn't asked again
     ) -> None:
@@ -352,7 +363,7 @@ class Mind:
         self._remark: asyncio.Task[None] | None = None  # the one he's thinking of
         self._no_more = False  # nothing but his last words
         self._hush = HisSilence(self._wheels.stopped_by, home.settings.goodbye)
-        self.sight = Sight(senses, claude, looking, now)
+        self.sight = Sight(senses, claude, looking, now, pointing)
         self._faults = HisFaults(senses, store, now, home.settings.quiet)
         household = [p.name for p in home.people]
         self._visitors = HisVisitors(learning, store, now, household, visitors)
@@ -466,7 +477,11 @@ class Mind:
         """Where he can go, as it is now. It stays so for a whole conversation, because
         Claude would have to read everything again if a tool changed."""
         places = self._wheels.places()
-        tools = (*self._his_tools, go_to(places)) if places else self._his_tools
+        tools = self._his_tools
+        if places:
+            tools = (*tools, go_to(places))
+        if self._wheels.on_a_map:
+            tools = (*tools, GO_TO_SEEN)
         if tools != self._tools:
             self._tools = tools
             self._base = self._at_most()
@@ -553,7 +568,10 @@ class Mind:
             self._store.went_on(number, said.words, *heard_by)
         words, off = heard[:HEARD], loop.create_future()
         bill = Bill(0, 0)
-        turn = Turn(number, words, said.who, said.there, loop.time(), bill, off)
+        at = self._hush.arrived(said) or now
+        if was is not None:
+            at = min(at, was.at)
+        turn = Turn(number, words, said.who, said.there, at, loop.time(), bill, off)
         turn.answers = said.number or None
         turn.voice = voice
         turn.company = {**which_voice(voice), **lately_there(said.lately)}
@@ -574,6 +592,8 @@ class Mind:
         )
         if not (self._called or said.named):
             turn.company |= meant(said.clues)
+        if said.direction is not None:
+            turn.company["voice_came_from"] = voice_from(said.direction)
         if not turn.to_him:
             self._worry.maybe(number)
         self._called = False
@@ -595,6 +615,8 @@ class Mind:
                 self._speak_up()  # it may be quiet, and yet there's somebody now
                 outcome = await self._answer(turn, now, len(heard) > HEARD)
             ended, line, then = outcome
+            if turn.sent and line in (Line.NO_CONNECTION, Line.CAP):
+                self._wheels.gives_up()
             await self._where_to_go(turn, line, ended)
             self._worry.ends()
             if turn.trouble is not None:
@@ -613,6 +635,8 @@ class Mind:
             raise
         finally:
             self._turn = None
+            for early in turn.early:
+                early.cancel()
             dollars = turn.dollars
             first = turn.first if self._senses is None else turn.after
             self._store.ended(number, ended.value, first, dollars)
@@ -847,12 +871,15 @@ class Mind:
         known, and later as a Said. If it stops his wheels, they have stopped before
         this returns. Is he to fall silent too? No Claude is asked, and it doesn't
         matter who said it."""
-        return self._hush.at_once(words, self._busy())
+        cuts = self._hush.at_once(words, self._busy(), self._now())
+        if self._turn is not None and self._turn.longer:
+            self._listens(self._turn)
+        return cuts
 
     def obeys(self, said: Said) -> bool:
         """The same words again, before anything else is done with them. Did they
         silence him?"""
-        return self._hush.obeys(said, self._busy())
+        return self._hush.obeys(said, self._busy(), self._now())
 
     def _busy(self) -> bool:
         """Is he thinking of an answer, or has his mouth still anything to say?"""
@@ -897,7 +924,9 @@ class Mind:
         news, situation = no_way.news, no_way.situation
         how = self._model, self._system, self._tools
         try:
-            remark = await self._remarks.of(self._now(), self._wheels.about, *how)
+            about = self._wheels.about
+            him = Himself(wheels=self._wheels.by_the_program(about))
+            remark = await self._remarks.of(self._now(), about, him, *how)
             if no_way.situation != situation or not self._may_remark():
                 return
             if remark.settled:
@@ -994,8 +1023,12 @@ class Mind:
             self.sight.drops()
 
     async def _with_his_body(self, turn: Turn, call: Call) -> Mapping[str, Any]:
+        if turn.wanted.is_set() and call.name != Used.STOP_LEARNING:
+            return _gives(call, LISTEN)
         if call.name == Used.GO:
             return self._go(turn, call)
+        if call.name == Used.GO_TO_SEEN:
+            return await self._goes_to_seen(turn, call)
         if call.name in (Used.LEARN_SOMEBODY, Used.STOP_LEARNING):
             return self._learns(turn, call)
         if call.name == Used.WHATS_WRONG:
@@ -1007,14 +1040,60 @@ class Mind:
     def _go(self, turn: Turn, call: Call) -> Mapping[str, Any]:
         turn.used[call.name] += 1
         place = call.given.get("place")
-        if turn.used[call.name] > BODY_LIMITS[call.name]:
+        if turn.used[call.name] > BODY_LIMITS[call.name] or turn.used[Used.GO_TO_SEEN]:
             said, wrong = "Only once in one turn. Answer without it.", True
         elif not isinstance(place, str):
             said, wrong = NOT_RIGHT, True
         else:
-            said, wrong = self._wheels.go(place), False
-            turn.wheels = {"to": place, "how": said}
+            said = self._called_off(turn) or self._wheels.go(place)
+            self._goes_for(turn, place, said)
+            wrong = False
         return _gives(call, said, wrong)
+
+    async def _goes_to_seen(self, turn: Turn, call: Call) -> Mapping[str, Any]:
+        """Another Claude finds it in the picture first. Nobody pays for that if he may
+        not drive, or has been stopped."""
+        turn.used[call.name] += 1
+        what, picture = in_short(call.given.get("what")), call.given.get("picture")
+        if turn.used[call.name] > BODY_LIMITS[call.name] or turn.used[Used.GO]:
+            return _gives(call, "Only once in one turn. Answer without it.", True)
+        if not what or type(picture) is not int:
+            return _gives(call, NOT_RIGHT, True)
+        said, seen = self._called_off(turn) or self._wheels.cant(), ""
+        if not said:
+            self._takes_longer(turn)
+            held = Held(turn.bill, self._purse)
+            one = await self._unless_wanted(
+                turn, self.sight.finds(picture, what, held.room)
+            )
+            if one is None:
+                return _gives(call, LISTEN)
+            found, spent = one
+            held.was(spent)
+            if isinstance(found, str):
+                if found == GONE:  # nothing was looked for, so he may try another
+                    turn.used[call.name] -= 1
+                return _gives(call, found, True)
+            said = self._called_off(turn) or self._wheels.go_to_seen(what, found)
+            seen = json.dumps(found.seen, ensure_ascii=False)
+            seen = f" What was found in the picture is {seen}."
+        self._goes_for(turn, what, said)
+        return _gives(call, said + seen)
+
+    def _called_off(self, turn: Turn) -> str:
+        """What he's given if anybody has stopped him since they asked. Looking takes
+        seconds, and what they say meanwhile waits until this answer is over."""
+        off = self._hush.called_off or self._wheels.stopped_since(turn.at)
+        return LATE if off else ""
+
+    def _himself(self, turn: Turn) -> Himself:
+        """What he was told of himself, for the check, but not what to do about it."""
+        battery = {k: x for k, x in turn.battery.items() if k != "say_so"}
+        wheels = self._wheels.by_the_program(turn.wheels)
+        return Himself(battery, wheels, turn.saw, turn.faults, turn.near)
+
+    def _goes_for(self, turn: Turn, to: str, said: str) -> None:
+        turn.wheels, turn.sent = {"to": to, "how": said}, said == GOES
 
     # ---- visitors, whose voice and face he learns ----
 
@@ -1073,36 +1152,65 @@ class Mind:
 
     async def _takes_picture(self, turn: Turn, call: Call) -> Mapping[str, Any]:
         turn.used[call.name] += 1
-        most, held = BODY_LIMITS[call.name], 0.0
-
-        def room(dollars: float) -> bool:
-            nonlocal held
-            if not self._purse.more(turn.bill, dollars):
-                return False
-            turn.bill.begin(dollars)
-            held = dollars
-            return True
-
-        question = call.given.get("question")
+        most, held = BODY_LIMITS[call.name], Held(turn.bill, self._purse)
+        question, look = call.given.get("question"), call.given.get("look")
         if turn.used[call.name] > most:
             return _gives(call, f"No more than {most} in one turn.", True)
-        if not isinstance(question, str):
+        if not isinstance(question, str) or not (look is None or look in LOOKS):
             return _gives(call, NOT_RIGHT, True)
-        # More time, as when he looks something up, and all that looking may take.
-        turn.longer = ENOUGH
-        turn.pieces.put_nowait(asyncio.get_running_loop().time() + ENOUGH)
+        self._takes_longer(turn)
         if call.name == Used.TAKE_PICTURE:
-            self._meanwhile(turn, LOOK)
+            if turn.used[call.name] == 1:
+                self._meanwhile(turn, LOOK)
             to_read = call.given.get("small_print") is True
-            saw = await self.sight.take(question, to_read, room)
+            turned = None if look is None else LOOKS[look]
+            looks = self.sight.take(question, to_read, held.room, turned)
         else:
-            saw = await self.sight.asks(question, room)
-        if held:
-            turn.bill.know(held, saw.cost)
+            looks = self.sight.asks(question, held.room)
+        saw = await self._unless_wanted(turn, looks)
+        if saw is None:
+            return _gives(call, LISTEN)
+        held.was(saw.cost)
         self._log.note(Event.PICTURE, number=turn.number, seen=not saw.wrong)
         if not saw.wrong:
             turn.saw = f"{turn.saw} {saw.words}".strip()
-        return _gives(call, saw.words, saw.wrong)
+        which = f"\n\nThat's picture {saw.number}." if saw.number else ""
+        if not (which or saw.wrong) and self._wheels.on_a_map:
+            which = NOT_FOR_GOING
+        return _gives(call, saw.words + which, saw.wrong)
+
+    def _takes_longer(self, turn: Turn) -> None:
+        """More time, as when he looks something up, and all that looking may take. He
+        may turn his head three times before he finds them."""
+        turn.longer += ENOUGH
+        turn.pieces.put_nowait(asyncio.get_running_loop().time() + ENOUGH)
+        self._listens(turn)
+
+    def _listens(self, turn: Turn) -> None:
+        """While he looks round, whatever else is said waits for up to half a minute.
+        So it's looked at for trouble now, and once more when it's its turn: only then
+        does the record have it, and the adults hear of it."""
+        for words in self._hush.unanswered[len(turn.early) :]:
+            turn.early.append(asyncio.create_task(self._matters_more(turn, words)))
+
+    async def _matters_more(self, turn: Turn, words: str) -> None:
+        look = await self._second.at(NO_TURN, words)
+        if look.seen is not Seen.NO and (look.flag is None or look.flag.level > NOTED):
+            turn.wanted.set()
+
+    async def _unless_wanted[T](
+        self, turn: Turn, looks: Coroutine[Any, Any, T]
+    ) -> T | None:
+        """Nothing, if somebody may be in trouble meanwhile. What the look costs then
+        isn't known, so the most that it may have been counts."""
+        looking = asyncio.create_task(looks)
+        wanted = asyncio.create_task(turn.wanted.wait())
+        try:
+            await asyncio.wait((looking, wanted), return_when=asyncio.FIRST_COMPLETED)
+            return looking.result() if looking.done() else None
+        finally:
+            looking.cancel()
+            wanted.cancel()
 
     def _meanwhile(self, turn: Turn, name: str) -> None:
         """A word while they wait. It isn't his answer, and if they go on it's dropped
@@ -1313,6 +1421,8 @@ class Mind:
         turn.wheels = self._wheels.told()
         if turn.wheels:
             facts["wheels"] = turn.wheels
+        if near := self._wheels.where():
+            facts["where_you_are"] = turn.near = [*near]
         if turn.wrong:
             facts["wrong"] = turn.wrong
         if cut:
@@ -1394,7 +1504,7 @@ class Mind:
     def _a_check(self, turn: Turn) -> float:
         """The most that the check of one sentence can cost now."""
         found = self._known_to_him(turn)
-        return self._check.worst(turn.heard, turn.past, found, _himself(turn))
+        return self._check.worst(turn.heard, turn.past, found, self._himself(turn))
 
     async def _round(
         self, turn: Turn, message: dict[str, Any], most: float
@@ -1499,7 +1609,7 @@ class Mind:
     async def _judge(
         self, turn: Turn, words: str, before: Sequence[str], found: Found
     ) -> Verdict:
-        him = _himself(turn)
+        him = self._himself(turn)
         held = self._check.worst(turn.heard, turn.past, found, him)
 
         def more(dollars: float) -> bool:
@@ -1874,9 +1984,17 @@ _HUSHED: Outcome = Ended.HUSHED, None, Then.AWAKE  # and here there's nothing to
 # What can't be undone once Claude has used it.
 LASTS = (
     *(Used.REMEMBER, Used.ASK_TO_FORGET),
-    *(Used.GO, Used.TAKE_PICTURE, Used.LEARN_SOMEBODY),
+    *(Used.GO, Used.GO_TO_SEEN, Used.TAKE_PICTURE, Used.LEARN_SOMEBODY),
 )
 NO_TURN = 0  # instead of its number, for what isn't in the record
+NOT_FOR_GOING = (
+    "\n\nYou can't go to anything in that picture, because nobody knows which way "
+    "your head was. Take another one for that."
+)
+LISTEN = (
+    "Somebody has just said something that matters more, and you hear it as soon as "
+    "you've finished this. So do nothing else, and say only that you're listening."
+)
 NOT_RIGHT = "That wasn't in the right form, so nothing was done."
 SAY_IT_AGAIN = (
     "The last sentence of that was in a form that can't be spoken, so nobody heard it. "
@@ -1934,10 +2052,22 @@ def _copy(met: Met) -> Met:
     return Met({*met.people}, {*met.names})
 
 
-def _himself(turn: Turn) -> Himself:
-    """What he was told of himself, for the check, but not what to do about it."""
-    battery = {k: x for k, x in turn.battery.items() if k != "say_so"}
-    return Himself(battery, turn.wheels, turn.saw, turn.faults)
+class Held:
+    """Money for one look at a picture: held before, and known after."""
+
+    def __init__(self, bill: Bill, purse: Purse) -> None:
+        self._bill, self._purse, self._most = bill, purse, 0.0
+
+    def room(self, dollars: float) -> bool:
+        if not self._purse.more(self._bill, dollars):
+            return False
+        self._bill.begin(dollars)
+        self._most = dollars
+        return True
+
+    def was(self, dollars: float) -> None:
+        if self._most:
+            self._bill.know(self._most, dollars)
 
 
 def _stopped(stop: Stop) -> Outcome:

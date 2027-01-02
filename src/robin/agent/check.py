@@ -154,6 +154,7 @@ class Himself:
     wheels: Told = field(default_factory=dict[str, str])  # where he's going
     saw: str = ""  # what's in the picture that he has just taken
     faults: Sequence[Told] = ()  # all that's wrong with his body
+    near: Sequence[str] = ()  # the places near him, and which way they are
 
 
 UNTOLD = Himself()
@@ -256,6 +257,7 @@ class Check:
             **found,
             **({"his_battery": him.battery} if him.battery else {}),
             **({"his_wheels": him.wheels} if him.wheels else {}),
+            **({"where_he_is": [*him.near]} if him.near else {}),
             **({"he_saw": him.saw} if him.saw else {}),
             **({"his_faults": him.faults} if him.faults else {}),
         }

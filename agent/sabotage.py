@@ -502,8 +502,8 @@ SABOTAGE: list[Rule] = [
     (
         "the clock starts late",
         MIND,
-        "said.there, loop.time(), bill",
-        "said.there, loop.time() + 1, bill",
+        "said.there, at, loop.time(), bill",
+        "said.there, at, loop.time() + 1, bill",
     ),
     (
         "looks nowhere while he waits",
@@ -1853,14 +1853,20 @@ SABOTAGE: list[Rule] = [
     (
         "only the first file is read",
         JUDGE,
-        "[public / x for x in SENTENCES]",
-        "[public / SENTENCES[0]]",
+        "[public / x for x in names]",
+        "[public / names[0]]",
     ),
     (
         "a missing file of sentences is no matter",
         JUDGE,
-        "[public / x for x in SENTENCES]",
-        "[p for x in SENTENCES if (p := public / x).exists()]",
+        "[public / x for x in names]",
+        "[p for x in names if (p := public / x).exists()]",
+    ),
+    (
+        "what he may say in his body is left out of his pass",
+        JUDGE,
+        "(*SENTENCES, IN_BODY) if o.in_body else SENTENCES",
+        "SENTENCES",
     ),
     (
         "who let it through isn't said",
@@ -2375,7 +2381,7 @@ SABOTAGE: list[Rule] = [
     ("he looks without end", MEMORY, '    "recall": 2,', '    "recall": 200,'),
     ("he asks without end", MEMORY, '"ask_to_forget": 1,', '"ask_to_forget": 100,'),
     ("he writes without end", MEMORY, '"remember": 3,', '"remember": 300,'),
-    ("a turn never ends", MIND, "ROUNDS = 4", "ROUNDS = 40"),
+    ("a turn never ends", MIND, "ROUNDS = 5", "ROUNDS = 40"),
     ("any tool will do", MEMORY, "if limit is None:", "if False:"),
     (
         "a mistake isn't called one",
@@ -7123,8 +7129,11 @@ SABOTAGE: list[Rule] = [
     (
         "he goes, however often he asks",
         MIND,
-        "        if turn.used[call.name] > BODY_LIMITS[call.name]:\n            said",
-        "        if False:\n            said",
+        (
+            "        if turn.used[call.name] > BODY_LIMITS[call.name] or "
+            "turn.used[Used.GO_TO_SEEN]:\n            said"
+        ),
+        "        if turn.used[Used.GO_TO_SEEN]:\n            said",
     ),
     (
         "a place that isn't text gets to his legs",
@@ -7135,7 +7144,7 @@ SABOTAGE: list[Rule] = [
     (
         "the check isn't told what he can't do",
         MIND,
-        '            turn.wheels = {"to": place, "how": said}\n',
+        "            self._goes_for(turn, place, said)\n",
         "",
     ),
     (
@@ -7147,14 +7156,14 @@ SABOTAGE: list[Rule] = [
     (
         "he sets off before they've finished",
         MIND,
-        "*(Used.GO, Used.TAKE_PICTURE, Used.LEARN_SOMEBODY)",
-        "*(Used.TAKE_PICTURE, Used.LEARN_SOMEBODY)",
+        "*(Used.GO, Used.GO_TO_SEEN, Used.TAKE_PICTURE, Used.LEARN_SOMEBODY)",
+        "*(Used.GO_TO_SEEN, Used.TAKE_PICTURE, Used.LEARN_SOMEBODY)",
     ),
     (
         "without places he has the tool all the same",
         MIND,
-        ("tools = (*self._his_tools, go_to(places)) if places else self._his_tools"),
-        "tools = (*self._his_tools, go_to(places))",
+        "        if places:\n            tools = (*tools, go_to(places))\n",
+        "        tools = (*tools, go_to(places))\n",
     ),
     (
         "without the tool he can go all the same",
@@ -7331,8 +7340,8 @@ SABOTAGE: list[Rule] = [
     ),
     (
         "the check isn't told how it goes with his way",
-        REMARK,
-        "him = Himself(wheels=wheels)",
+        MIND,
+        "him = Himself(wheels=self._wheels.by_the_program(about))",
         "him = Himself()",
     ),
     (
@@ -7530,8 +7539,8 @@ SABOTAGE: list[Rule] = [
     (
         "asked to go, he has still said what he said before",
         WHEELS,
-        '{"to": place, "how": LOOKS}, True, ""\n        self.no_way.begins()\n',
-        '{"to": place, "how": LOOKS}, True, ""\n',
+        '{"to": place, "how": LOOKS_ROUND}, True, ""\n        self.no_way.begins()\n',
+        '{"to": place, "how": LOOKS_ROUND}, True, ""\n',
     ),
     (
         "told of his way with an answer, he says it by himself as well",
@@ -7703,8 +7712,307 @@ SABOTAGE: list[Rule] = [
     (
         "he keeps the last picture",
         SIGHT_RULE,
-        "        self._still, self._said = None, []\n",
+        ("        self._still, self._said = None, []\n        self._placed.clear()\n"),
+        "        self._placed.clear()\n",
+    ),
+    # ---- going to what he has seen ----
+    (
+        "something in a picture can be gone to after he has fallen asleep",
+        SIGHT_RULE,
+        "        if not self._open:\n            return SHUT, 0\n",
+        "        if False:\n            return SHUT, 0\n",
+    ),
+    (
+        "nobody waits for the money to find something in a picture",
+        SIGHT_RULE,
+        "        if not room(most_to_point(self._pointing, what)):\n",
+        "        if False:\n",
+    ),
+    (
+        "if nobody could look, he's told that it isn't there",
+        SIGHT_RULE,
+        "        if not got.answered:\n            return LOST, got.cost\n",
+        "",
+    ),
+    (
+        "what's found in a picture outlives the conversation",
+        SIGHT_RULE,
+        "        if number not in self._placed:  # the conversation is over by now\n",
+        "        if False:\n",
+    ),
+    (
+        "he keeps the pictures that something can be gone to in",
+        SIGHT_RULE,
+        "        self._placed.clear()\n",
         "        pass\n",
+    ),
+    (
+        "he keeps more pictures than his body does",
+        SIGHT_RULE,
+        "                del self._placed[old]\n",
+        "                pass\n",
+    ),
+    (
+        "he may go to something in a picture that has no place",
+        SIGHT_RULE,
+        "        if got.number and got.size != (0, 0):\n",
+        "        if True:\n",
+    ),
+    (
+        "a point outside the picture is one",
+        "agent/pointing.py",
+        "    if not (0 <= x < size[0] and 0 <= y < size[1]):\n",
+        "    if False:\n",
+    ),
+    (
+        "whoever points can be told what to do by his words",
+        "agent/pointing.py",
+        '{"type": "text", "text": json.dumps(said, ensure_ascii=False)}',
+        '{"type": "text", "text": what}',
+    ),
+    (
+        "an answer that was cut off points somewhere",
+        "agent/pointing.py",
+        "    if end.why is not Why.DONE:\n",
+        "    if False:\n",
+    ),
+    (
+        "a hidden floor is said to be seen",
+        "agent/pointing.py",
+        "Spot(x, y, not hidden)",
+        "Spot(x, y, True)",
+    ),
+    (
+        "a stop from the page while he's looking doesn't count",
+        MIND,
+        "off = self._hush.called_off or self._wheels.stopped_since(turn.at)",
+        "off = self._hush.called_off",
+    ),
+    (
+        "no, don't come, doesn't count until he has set off",
+        MIND,
+        "off = self._hush.called_off or self._wheels.stopped_since(turn.at)",
+        "off = self._wheels.stopped_since(turn.at)",
+    ),
+    (
+        "what's heard for halt doesn't call him off",
+        WHEELS,
+        "bool(said or _MISHEARD.fullmatch(plain))",
+        "bool(said)",
+    ),
+    (
+        "stop reading and come here calls itself off",
+        WHEELS,
+        "return self._by_hand > then",
+        "return self._by_hand >= then - timedelta(seconds=5)",
+    ),
+    (
+        "he goes to a place though they've said no meanwhile",
+        MIND,
+        "said = self._called_off(turn) or self._wheels.go(place)",
+        "said = self._wheels.go(place)",
+    ),
+    (
+        "he goes to what he sees though they've said no meanwhile",
+        MIND,
+        "said = self._called_off(turn) or self._wheels.go_to_seen(what, found)",
+        "said = self._wheels.go_to_seen(what, found)",
+    ),
+    (
+        "somebody pays for a look though he has been stopped",
+        MIND,
+        'said, seen = self._called_off(turn) or self._wheels.cant(), ""',
+        'said, seen = self._wheels.cant(), ""',
+    ),
+    (
+        "he drives off though he has said that Claude is gone",
+        MIND,
+        "                self._wheels.gives_up()\n",
+        "                pass\n",
+    ),
+    (
+        "the check takes Claude's words for the program's",
+        WHEELS,
+        'if not told or self._named(told["to"]):',
+        "if True:",
+    ),
+    (
+        "a second look gets no time of its own",
+        MIND,
+        "        turn.longer += ENOUGH\n",
+        "        turn.longer = ENOUGH\n",
+    ),
+    (
+        "a picture outlives its conversation if the next one failed",
+        SIGHT_RULE,
+        "return self._still is not None or bool(self._placed)",
+        "return self._still is not None",
+    ),
+    (
+        "going part of the way is being there",
+        WHEELS,
+        "            if going.part:\n",
+        "            if False:\n",
+    ),
+    (
+        "whatever he goes up to is remembered",
+        WHEELS,
+        "        return place in self.places()\n",
+        "        return True\n",
+    ),
+    (
+        "he's offered what he sees with no map",
+        WHEELS,
+        "self._legs is not None and self._legs.cant() is not Why.NO_MAP",
+        "self._legs is not None",
+    ),
+    (
+        "somebody pays for a look though he can't go",
+        MIND,
+        'said, seen = self._called_off(turn) or self._wheels.cant(), ""',
+        'said, seen = self._called_off(turn), ""',
+    ),
+    (
+        "he goes to two things in one turn",
+        MIND,
+        (
+            "        if turn.used[call.name] > BODY_LIMITS[call.name] or "
+            "turn.used[Used.GO]:\n"
+        ),
+        "        if False:\n",
+    ),
+    (
+        "to go to what he sees doesn't wait until they've finished",
+        MIND,
+        "*(Used.GO, Used.GO_TO_SEEN, Used.TAKE_PICTURE, Used.LEARN_SOMEBODY)",
+        "*(Used.GO, Used.TAKE_PICTURE, Used.LEARN_SOMEBODY)",
+    ),
+    (
+        "he never looks the way that he wants to",
+        MIND,
+        "turned = None if look is None else LOOKS[look]",
+        "turned = None",
+    ),
+    (
+        "the check isn't told where he is",
+        "agent/check.py",
+        '**({"where_he_is": [*him.near]} if him.near else {}),',
+        "",
+    ),
+    (
+        "a voice's direction is left out",
+        MIND,
+        "        if said.direction is not None:\n",
+        "        if False:\n",
+    ),
+    (
+        "a voice is said to be ahead, though it may be behind him",
+        "agent/bearings.py",
+        ", or right behind you, {_shown(behind)}",
+        "",
+    ),
+    (
+        "he's told to look where nobody is",
+        "agent/bearings.py",
+        "key=lambda x: abs(LOOKS[x] - left)",
+        "key=lambda x: abs(LOOKS[x] - left / 2)",
+    ),
+    (
+        "he isn't told that he can't look right behind him",
+        "agent/bearings.py",
+        "if abs(LOOKS[look] - left) > SEES:",
+        "if False:",
+    ),
+    (
+        "left and right are the wrong way round",
+        "agent/bearings.py",
+        '"left" if left > 0 else "right"',
+        '"left" if left < 0 else "right"',
+    ),
+    (
+        "a cry for help waits until he has looked all round",
+        MIND,
+        "            turn.wanted.set()\n",
+        "            pass\n",
+    ),
+    (
+        "a cry for help just before he looks round waits",
+        MIND,
+        "        self._listens(turn)\n\n",
+        "\n",
+    ),
+    (
+        "or one while he looks",
+        MIND,
+        "            self._listens(self._turn)\n",
+        "            pass\n",
+    ),
+    (
+        "any chatter keeps him from looking",
+        MIND,
+        "if look.seen is not Seen.NO and ("
+        "look.flag is None or look.flag.level > NOTED):",
+        "if True:",
+    ),
+    (
+        "he goes on looking though somebody may be in trouble",
+        MIND,
+        "return_when=asyncio.FIRST_COMPLETED)\n            return looking",
+        "return_when=asyncio.ALL_COMPLETED)\n            return looking",
+    ),
+    (
+        "he sets off though somebody may be in trouble",
+        MIND,
+        "        if turn.wanted.is_set() and call.name != Used.STOP_LEARNING:",
+        "        if False:",
+    ),
+    (
+        "a stop from the page before it was their turn is lost",
+        MIND,
+        "at = self._hush.arrived(said) or now",
+        "at = now",
+    ),
+    (
+        "or one between two halves of what they say",
+        MIND,
+        "            at = min(at, was.at)\n",
+        "            pass\n",
+    ),
+    (
+        '"never mind" doesn\'t call him off',
+        "agent/wheels.py",
+        "_STOP.search(plain) or _CALLS_OFF.search(plain)",
+        "_STOP.search(plain)",
+    ),
+    (
+        "the money is gone, and he drives on",
+        MIND,
+        "line in (Line.NO_CONNECTION, Line.CAP)",
+        "line in (Line.NO_CONNECTION,)",
+    ),
+    (
+        "he says that somebody stopped him when he gave up",
+        "agent/wheels.py",
+        "            if going.place and gave_up:",
+        "            if False:",
+    ),
+    (
+        "stopping for a word counts as the page's stop",
+        "agent/wheels.py",
+        "if going.why in (Why.PAGE, Why.BUTTON):",
+        "if True:",
+    ),
+    (
+        "one wrong number, and they have to ask him again",
+        MIND,
+        "if found == GONE:  # nothing",
+        "if False:  # nothing",
+    ),
+    (
+        "he isn't told that a picture won't do for going",
+        MIND,
+        "            which = NOT_FOR_GOING\n",
+        "            pass\n",
     ),
     (
         "he can be told in a picture's question what to do",
@@ -7751,8 +8059,8 @@ SABOTAGE: list[Rule] = [
     (
         "he takes a picture before they've finished",
         MIND,
-        "*(Used.GO, Used.TAKE_PICTURE, Used.LEARN_SOMEBODY)",
-        "*(Used.GO, Used.LEARN_SOMEBODY)",
+        "*(Used.GO, Used.GO_TO_SEEN, Used.TAKE_PICTURE, Used.LEARN_SOMEBODY)",
+        "*(Used.GO, Used.GO_TO_SEEN, Used.LEARN_SOMEBODY)",
     ),
     (
         "he takes pictures all through one turn",
@@ -7773,11 +8081,11 @@ SABOTAGE: list[Rule] = [
         "nobody has more patience for a picture",
         MIND,
         (
+            "        turn.longer += ENOUGH\n"
             "        turn.pieces.put_nowait(asyncio.get_running_loop().time() + "
             "ENOUGH)\n"
-            "        if call.name == Used.TAKE_PICTURE:\n"
         ),
-        "        if call.name == Used.TAKE_PICTURE:\n",
+        "        turn.longer += ENOUGH\n",
     ),
     (
         "the check isn't told what he saw",
@@ -7788,8 +8096,8 @@ SABOTAGE: list[Rule] = [
     (
         "what looking costs isn't counted",
         MIND,
-        "            turn.bill.know(held, saw.cost)\n",
-        "            turn.bill.know(held, 0)\n",
+        "            self._bill.know(self._most, dollars)\n",
+        "            self._bill.know(self._most, 0)\n",
     ),
     (
         "he says Hmm every time",
@@ -8993,8 +9301,11 @@ SABOTAGE: list[Rule] = [
     (
         "whenever he stops he was stuck",
         WHEELS,
-        "                if going.why is Why.IN_THE_WAY:\n",
-        "                if True:\n",
+        (
+            "                if going.why is Why.IN_THE_WAY and "
+            "self._named(going.place):\n"
+        ),
+        "                if self._named(going.place):\n",
     ),
     (
         "what he had to do without isn't remembered",
@@ -9979,8 +10290,8 @@ SABOTAGE: list[Rule] = [
     (
         "he learns somebody before they've finished",
         MIND,
-        "*(Used.GO, Used.TAKE_PICTURE, Used.LEARN_SOMEBODY)",
-        "*(Used.GO, Used.TAKE_PICTURE)",
+        "*(Used.GO, Used.GO_TO_SEEN, Used.TAKE_PICTURE, Used.LEARN_SOMEBODY)",
+        "*(Used.GO, Used.GO_TO_SEEN, Used.TAKE_PICTURE)",
     ),
     (
         "a sentence that he mishears ends the lesson",

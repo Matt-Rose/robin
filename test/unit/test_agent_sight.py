@@ -18,12 +18,28 @@ from program import ROBIN, named
 from robin.agent import mind, sight
 from robin.agent.claude import End, Unreachable, Why
 from robin.agent.mind import HUM, Ended
-from robin.agent.models import SIGHT, Usage
+from robin.agent.models import POINTS, SIGHT, Usage
+from robin.agent.pointing import Spot
 from robin.agent.prompts import load_prompts
-from robin.agent.sight import LOST, MOST, NO_ROOM, NONE, OFTEN, SHUT, SLOW, SPELL, Sight
+from robin.agent.sight import (
+    GONE,
+    KEPT,
+    LOST,
+    MOST,
+    NO_ROOM,
+    NONE,
+    NOT_THERE,
+    OFTEN,
+    SHUT,
+    SLOW,
+    SPELL,
+    Found,
+    Sight,
+)
 from robin.between import PERSON, NoStill, Speaker, Still, Trouble, Went
 
 SAYS = load_prompts().says
+SIZE = 640, 480
 LOOK = uses("take_picture", question="What is it?", small_print=False)
 
 
@@ -147,15 +163,16 @@ def test_its_gone_with_the_conversation_and_never_written_down(
     alone(tmp_path, f)
 
 
-def test_once_a_turn(tmp_path: Path) -> None:
+def test_three_times_a_turn_and_he_says_it_once(tmp_path: Path) -> None:
     async def f(h: Alone) -> None:
-        h.claude.answers(LOOK)
-        h.claude.answers(LOOK)
+        for _ in range(4):
+            h.claude.answers(LOOK)
         h.claude.answers("It's a snail.")
         await h.called()
         await h.says("look at this")
         said, wrong = _got(h)
-        assert wrong and "in one turn" in said and len(h.claude.pictures) == 1
+        assert wrong and "in one turn" in said and len(h.claude.pictures) == 3
+        assert h.heard.count(SAYS["look"]) == 1
 
     alone(tmp_path, f)
 
@@ -297,11 +314,16 @@ class _Eyes:
 
     def __init__(self) -> None:
         self.taken, self.then = 0, lambda: None
+        self.turned: list[float | None] = []  # how far his head was to turn
+        self.placed = 1  # 0: nothing in the next one can be placed
 
-    async def still(self, left_eye: bool = False, to_read: bool = False) -> Still:
+    async def still(
+        self, left_eye: bool = False, to_read: bool = False, turned: float | None = None
+    ) -> Still:
         self.taken += 1
+        self.turned.append(turned)
         self.then()
-        return Still(b"a picture", left_eye)
+        return Still(b"a picture", left_eye, self.taken * self.placed, turned, SIZE)
 
 
 def looks(
@@ -311,7 +333,7 @@ def looks(
     async def f() -> None:
         eyes: Any = _Eyes()
         claude = PretendClaude()
-        await what(Sight(eyes, claude, "Look at it.", now), eyes, claude)
+        await what(Sight(eyes, claude, "Look at it.", now, "Point."), eyes, claude)
 
     run(f())
 
@@ -368,7 +390,7 @@ def test_nor_while_he_says_goodbye(tmp_path: Path) -> None:
     alone(tmp_path, f)
 
 
-def test_six_in_ten_minutes() -> None:
+def test_so_many_in_ten_minutes() -> None:
     at = [datetime(2026, 5, 4)]
 
     async def f(s: Sight, eyes: _Eyes, claude: PretendClaude) -> None:
@@ -377,7 +399,7 @@ def test_six_in_ten_minutes() -> None:
             assert not (await s.take("What is it?", False, lambda _: True)).wrong
             at[0] += timedelta(seconds=10)
         assert (await s.take("What is it?", False, lambda _: True)).words == OFTEN
-        at[0] += SPELL - timedelta(seconds=61)
+        at[0] += SPELL - timedelta(seconds=10 * MOST + 1)
         assert (await s.take("What is it?", False, lambda _: True)).words == OFTEN
         at[0] += timedelta(seconds=2)
         assert not (await s.take("What is it?", False, lambda _: True)).wrong
@@ -397,6 +419,109 @@ def test_with_no_money_nobody_looks() -> None:
         s.opens()
         assert (await s.take("What is it?", False, none)).words == NO_ROOM
         assert claude.pictures == [] and asked[0] > 0.01
+
+    looks(f)
+
+
+# ---- finding something in one of them ----
+
+
+def _points(**more: Any) -> str:
+    said = {"there": True, "floor_hidden": False, "x": 300, "y": 400, "what": "a chair"}
+    return json.dumps(said | more)
+
+
+def _free(_: float) -> bool:
+    return True
+
+
+def test_he_turns_his_head_for_it() -> None:
+    async def f(s: Sight, eyes: _Eyes, claude: PretendClaude) -> None:
+        s.opens()
+        saw = await s.take("Is anybody there?", False, _free, -120)
+        assert eyes.turned == [-120] and saw.number == 1
+        assert (await s.take("And here?", False, _free)).number == 2
+        assert eyes.turned == [-120, None]
+
+    looks(f)
+
+
+def test_it_finds_something_in_the_picture_that_hes_asked_for() -> None:
+    async def f(s: Sight, eyes: _Eyes, claude: PretendClaude) -> None:
+        s.opens()
+        await s.take("What is it?", False, _free)
+        await s.take("And there?", False, _free)
+        claude.views = [_points()]
+        found, spent = await s.finds(1, "the red chair", _free)
+        assert found == Found(1, Spot(300, 400, True), "a chair") and spent > 0
+        asked = claude.pictures[-1]
+        assert asked.model == POINTS and asked.system == "Point."
+        assert _pictures(asked) == [b"a picture"]
+        # The questions about a picture still go to the newest.
+        assert not (await s.asks("What colour?", _free)).wrong
+
+    looks(f)
+
+
+@pytest.mark.parametrize(
+    ("view", "says"),
+    [
+        (_points(there=False), NOT_THERE),
+        (_points(x=640), LOST),
+        ("It's on the left.", LOST),
+        (Unreachable(Trouble.NETWORK), LOST),
+    ],
+)
+def test_not_found_isnt_the_same_as_not_looked(view: Any, says: str) -> None:
+    async def f(s: Sight, eyes: _Eyes, claude: PretendClaude) -> None:
+        s.opens()
+        await s.take("What is it?", False, _free)
+        claude.views = [view]
+        assert (await s.finds(1, "the red chair", _free))[0] == says
+
+    looks(f)
+
+
+def test_only_in_the_newest_few_and_only_where_it_can_be_placed() -> None:
+    async def f(s: Sight, eyes: _Eyes, claude: PretendClaude) -> None:
+        s.opens()
+        for _ in range(KEPT + 1):
+            await s.take("What is it?", False, _free)
+        eyes.placed = 0
+        assert (await s.take("What is it?", False, _free)).number == 0
+        for number in (0, 1, KEPT + 2):
+            before = len(claude.pictures)
+            assert await s.finds(number, "the red chair", _free) == (GONE, 0)
+            assert len(claude.pictures) == before
+        claude.views = [_points()]
+        assert isinstance((await s.finds(2, "the red chair", _free))[0], Found)
+
+    looks(f)
+
+
+def test_nothing_is_found_once_he_sleeps_or_its_over_or_with_no_money() -> None:
+    async def f(s: Sight, eyes: _Eyes, claude: PretendClaude) -> None:
+        s.opens()
+        await s.take("What is it?", False, _free)
+        asked: list[float] = []
+
+        def none(dollars: float) -> bool:
+            asked.append(dollars)
+            return False
+
+        before = len(claude.pictures)
+        assert await s.finds(1, "the red chair", none) == (NO_ROOM, 0)
+        s.closes()
+        assert await s.finds(1, "the red chair", _free) == (SHUT, 0)
+        s.opens()
+        assert len(claude.pictures) == before and asked[0] > 0.01
+        # And while it was being looked for.
+        claude.views = [_points()]
+        task = asyncio.create_task(s.finds(1, "the red chair", _free))
+        await asyncio.sleep(0.5)
+        s.drops()
+        assert (await task)[0] == GONE
+        assert await s.finds(1, "the red chair", _free) == (GONE, 0)
 
     looks(f)
 

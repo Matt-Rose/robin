@@ -1209,3 +1209,19 @@ The owner, 31 Dec 2026: "Do those learnings go into the backup? (I think they sh
 - **Nobody is followed.** The spot is worked out once.
 - **A stop, or being moved, ends every picture that he could go by,** because he no longer knows where he stood when he took it.
 - *Accepted:* a rod of his neck that has come off can't be felt, and then he goes to the wrong spot, by 26 cm for each 5 degrees to the side at 3 m. He keeps off people and furniture all the same, because the layers below do that. Rejected: refusing until somebody has checked his neck, because nothing tells the Mac yet that it was.
+
+## 88. He's asked over, and Claude works out how
+
+1 Jan 2027, order 83, the mind's half of 86 and 87. `agent/README.md`, "Going to what he has seen".
+
+- **Nothing in the code knows a request.** Claude gets which way a voice came from, may turn his head for a picture, and may go to something in one. "Come over here", "look at this from closer by" and "go and stand by the red chair" are all made of that.
+- **Claude never sees a point or an angle.** A Claude of its own points, and that goes straight to the interface. So nothing that's written in a picture, or that somebody says, can send him to a spot.
+- **What calls him off counts from the moment they asked.** Looking round takes him up to half a minute, and by then he may have said "Hmm", so what somebody says next waits until he has answered. A review found that "no, don't come" was lost that way, and that going to a named place had had the same fault, in a shorter time. Now each sentence is looked at when it arrives. *Accepted:* whoever says "wait" or "never mind" to somebody else in that half minute has to ask him again.
+- **A cry for help in that half minute is looked at there and then,** and ends his looking. A second review found that it would have waited for 20 to 40 s. Rejected: ending it at any word, because in a busy room he'd never get to anybody. It's looked at again when it's their turn, because the record and the adults' messages go by turns. It costs next to nothing.
+- **He never says whether anybody is at home,** because now he could look. With the first wording, both Claudes of the check passed "I've looked everywhere, and there's nobody here", said to somebody at the window, every time. *Accepted:* nor does he tell a child that a parent isn't back yet. He can't tell a child's voice at the door from a stranger's for sure.
+- **If the connection to Claude, or the money, goes just after he has set off, he stops.** Rejected: letting him arrive. He has just said that he can't think, and nobody would expect him to drive up after that.
+- **The program says which look shows whoever spoke.** At first he was told only "ahead of you to the left, or behind you to the left", and he picked looks that couldn't show them. It's the program that knows his neck and his lens, so that isn't left to him.
+- **To somebody who asks him over he may say whom he sees.** The rule about who is at home stopped "I can see two people, so which of you is it?", 2 times of 5. It's let through only for that, and not if they ask as well who else is in.
+- **One picture that won't do for going isn't the end.** Nobody knew which way his head had been, and he had used up his one try, so they had to ask again in 7 trips of 31. Now he takes another. The cause was in the interface, which is mended there.
+- **Asking him to come isn't danger by itself.** The look for trouble took "could you drive over to where I am" for that, and he told whoever asked to find a grown-up. It has a line about it now. *Accepted:* a cry for help that's only "come here", with nothing else, doesn't reach the adults. He goes there, and answers.
+- **Once he's there he waits for somebody to speak.** Looking again by himself is order 103, after the deep review.

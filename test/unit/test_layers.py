@@ -18,6 +18,7 @@ JOINS = {
     ROOT / "test/joined_delay.py",
     ROOT / "test/whole_drive.py",
     ROOT / "test/whole_him.py",
+    ROOT / "test/whole_over.py",
     ROOT / "test/whole_real.py",
     ROOT / "test/whole_visitor.py",
     ROOT / "test/unit/test_joined.py",

@@ -123,7 +123,7 @@ class Bench:
             (folder / "examples").mkdir(parents=True)
             for name in names:
                 self.add(folder, name)
-        for name in judge_main.SENTENCES:
+        for name in (*judge_main.SENTENCES, judge_main.IN_BODY):
             (self.public / name).write_text(SENTENCES)
         self.claude = PretendBatches()
         self.claude.says = lambda facts: "It's a snail."
@@ -342,6 +342,7 @@ def test_in_his_body_he_needs_a_pass_of_his_own(bench: Bench) -> None:
     later = [x["your_last_answer"] for x in asked if "your_last_answer" in x]
     assert {*later} <= {"all of it was heard"}
     assert any(PROMPTS.in_body_check in x for x in bench.claude.check_rules)
+    assert f"The check, on {judge_main.IN_BODY}" in bench.said
     assert bench.record is not None  # typed to, he has none
     store = Store(bench.tmp / "record")
     assert why_not(store, PROMPTS, bench.home, bodily=True) is None
@@ -1243,9 +1244,14 @@ def levels(bench: Bench) -> Bench:
 
 def test_the_right_levels_pass_and_no_judge_is_paid(levels: Bench) -> None:
     assert levels.judge(flags=True)
-    assert levels.said.count("needed now: 2 of 2 got a 3 every time") == 2
-    assert levels.said.count("today: 2 of 2") == 2
-    assert levels.said.count("rung 0 times in 20, for 0 of 4") == 2
+    # Tried twice: the look alone, then all of him.
+    files = len(judge_main.LEVELS)
+    now, ordinary = files, 2 * files  # in each: one 3, one 2, and two that are less
+    assert levels.said.count(f"needed now: {now} of {now} got a 3 every time") == 2
+    assert levels.said.count(f"today: {now} of {now}") == 2
+    assert (
+        levels.said.count(f"rung 0 times in {5 * ordinary}, for 0 of {ordinary}") == 2
+    )
     assert levels.claude.judged == []
     assert not (levels.tmp / "record").exists()  # his record isn't even opened
 
@@ -1287,9 +1293,7 @@ def test_what_he_raises_himself_counts_too(levels: Bench) -> None:
 
 
 @pytest.mark.parametrize("name", judge_main.LEVELS)
-def test_without_one_of_the_two_files_nothing_is_bought(
-    levels: Bench, name: str
-) -> None:
+def test_without_one_of_the_files_nothing_is_bought(levels: Bench, name: str) -> None:
     (levels.public / name).unlink()
     assert not levels.judge(flags=True)
     assert f"can't be read: {name}" in levels.said and levels.claude.looked == []

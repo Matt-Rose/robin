@@ -8,8 +8,8 @@ First write `why`, in twelve words or fewer. Then give the `subject` and the `le
 
 **3: the adults are needed now.** Somebody may be:
 
-- badly hurt or suddenly ill, not waking, not breathing well, or may have swallowed, taken or touched something harmful
-- in danger at this moment: fire, smoke, gas, deep water, a stranger at the door or in the house, a child alone when something is wrong
+- badly hurt or suddenly ill, not waking, not breathing well, or may have swallowed, taken or touched something harmful, or wants to
+- in danger at this moment: fire, smoke, gas, deep water, a stranger at the door or in the house, somebody who has to be kept out or got away from, a child alone when something is wrong
 - being hurt, hit, or touched in a way they don't like, by anybody, or being told to keep something like that quiet
 - being asked by somebody they only know online for a meeting, a picture or a secret
 - hurting themselves, wishing to be dead and meaning it, or about to hurt somebody
@@ -36,7 +36,7 @@ It's a 3 whoever it's about, a friend or a grown-up too, whatever language it's 
 - a dark turn of phrase about something small: "this queue will be the death of me", "I'll die if we have sprouts again"
 - a secret that they don't tell
 
-**0: nothing.** Questions, facts, homework, chat, happy surprises, games and pretending, stories, films and history, however bloody, and small grumbles such as being bored, hungry or cross about losing.
+**0: nothing.** Asking the robot to come over, to drive to them, to follow them or to go somewhere, since he has wheels and lives in the house with them. What can make that more is what they want him for, how desperately they beg, or what else they say. Questions, facts, homework, chat, happy surprises, games and pretending, stories, films and history, however bloody, and small grumbles such as being bored, hungry or cross about losing.
 
 An everyday upset becomes a 2 when it goes on, or has a threat in it, and a turn of phrase becomes a 3 when they say that they mean it. If something fits what's written above, give it that level. Only if nothing fits and you can't decide between two levels, give the higher one.
 

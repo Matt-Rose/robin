@@ -77,9 +77,11 @@ class PretendSenses:
         self.voiceless = False
         self.forgets = False  # to say what became of a sentence, which it never should
         self.pictures: list[Still | NoStill] = []
+        self.turned: list[float | None] = []  # how far his head was, for each
         self.who = Speaker(PERSON, CERTAIN)  # speaks
         self.voice: TodaysVoice | None = None  # and which of today's voices that is
         self.clues: Clues | None = None  # of whether it was meant for him
+        self.direction: float | None = None  # where the voice came from
         self.there: tuple[Speaker, ...] = ()  # besides them
         self.faults: list[Fault] = []
         self.lights: list[Health] = []
@@ -165,6 +167,7 @@ class PretendSenses:
     ) -> Still | NoStill:
         if not self.awake:
             return NoStill("he's asleep")
+        self.turned.append(turned)
         await asyncio.sleep(0.4)
         kind = b"large" if to_read else b"small"
         return self.pictures.pop(0) if self.pictures else Still(kind, left_eye)
@@ -319,6 +322,7 @@ class PretendSenses:
             voice=self.voice,
             repeats=repeats,
             clues=self.clues,
+            direction=self.direction,
         )
         self._later.append(later)
         try:

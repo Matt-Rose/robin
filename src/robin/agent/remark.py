@@ -60,6 +60,7 @@ class Remarks:
         self,
         when: datetime,
         wheels: Mapping[str, str],
+        him: Himself,  # the same, for the check
         model: Model,
         system: str,
         tools: Sequence[Mapping[str, object]],
@@ -87,7 +88,6 @@ class Remarks:
             cutter = Sentences(())
             whole = [*cutter.add(text), *cutter.end()]
             words = [s.words for s in whole if s.words][:MOST]
-            him = Himself(wheels=wheels)
             each = [
                 self._goes(self._judged(x, words[:n], him)) for n, x in enumerate(words)
             ]

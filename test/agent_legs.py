@@ -16,8 +16,15 @@ class PretendLegs:
         self.each = [*places]
         self.why: Why | None = None  # he can't go anywhere
         self.looks, self.takes = LOOKS, TAKES
+        self.stops_in = 0.0  # s until his body has said that he has stopped
         self.to = ""
         self.asked: list[str] = []
+        # Where in which still, what that is, and whether the floor was seen there.
+        self.went_to: list[tuple[int, float, float, str, bool]] = []
+        self.wont: Why | None = None  # he can't go to that, but elsewhere he could
+        self.dropped = False  # are his stills gone?
+        self.near: list[Bearing] = []
+        self.sets_off: Callable[[], object] = lambda: None  # something happens then
         self._tell: Callable[[Going], None] = lambda _: None
         self._trip: asyncio.Task[None] | None = None
 
@@ -33,10 +40,16 @@ class PretendLegs:
     def go_to(
         self, still: int, x: float, y: float, what: str, floor: bool
     ) -> Why | None:
-        raise KeyError("no still of his can be pointed into yet")
+        if self.dropped:
+            raise KeyError("that still is gone")
+        if why := self.why or self.wont:
+            return why
+        self.went_to.append((still, x, y, what, floor))
+        self._sets_off(what)
+        return None
 
     def where(self) -> Sequence[Bearing]:
-        return ()
+        return [*self.near]
 
     def go(self, place: str) -> Why | None:
         if place not in self.each:
@@ -44,10 +57,14 @@ class PretendLegs:
         if self.why is not None:
             return self.why
         self.asked.append(place)
+        self._sets_off(place)
+        return None
+
+    def _sets_off(self, place: str) -> None:
         self.gone()
+        self.sets_off()
         self.to = place
         self._trip = asyncio.create_task(self._goes(place))
-        return None
 
     def gone(self) -> None:
         """With the program that he was on his way for. Nobody hears of it."""
@@ -77,4 +94,8 @@ class PretendLegs:
         to = self.to
         self.gone()
         if to or why is not Why.CALLED:
-            self._tell(Going(to, False, why))
+            how = Going(to, False, why)
+            if self.stops_in:
+                asyncio.get_running_loop().call_later(self.stops_in, self._tell, how)
+            else:
+                self._tell(how)

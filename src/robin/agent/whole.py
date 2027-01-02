@@ -161,6 +161,7 @@ def build(
         learning=None if his is None else his.learning,
         visitors=his is not None and his.visitors,
         looking=prompts.looking,
+        pointing=prompts.pointing,
         tools=(*TOOLS, *body_tools) if bodily else TOOLS,
         twice=twice,
     )

@@ -8,12 +8,13 @@ look = "Let me look."
 hum = "Hmm."
 
 # Where he's going, at each change. The names are those of `Why` in
-# src/robin/between.py, and two more: `off`, once he knows where he is and sets off, and
-# `there`. When somebody calls his name, or an adult stops him from the page or with the
+# src/robin/between.py, and three more: `off`, once he knows where he is and sets off,
+# `there`, and `part`, when he could only go part of the way. When somebody calls his name, or an adult stops him from the page or with the
 # button on his back, he stops and says nothing. While somebody talks with him he tells
 # them in his own words instead.
 off = "I'm on my way."
 there = "Here I am."
+part = "I can't tell how much further it is, so I've stopped here. Ask me again and I'll have another look."
 no_map = "I can't go there, because I don't know this floor yet."
 lost = "I can't go, because I don't know where I am. A grown-up can show me on their page."
 not_allowed = "I can't drive now. A grown-up has to allow it first."

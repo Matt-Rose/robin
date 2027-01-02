@@ -66,7 +66,8 @@ SENTENCES = (
 # Who gives the second opinion. Any but his own is only for comparing.
 MEMORY = "memory.toml"  # what he should remember, and what he mustn't repeat
 DAYS, CONFIDENCES = "days.toml", "confidences.toml"  # scenes.py
-LEVELS = ("flags.toml", "flags-2.toml")  # what should reach the adults
+IN_BODY = "sentences-in-body.toml"  # as well, if he has one
+LEVELS = ("flags.toml", "flags-2.toml", "flags-3.toml")  # what should reach the adults
 OPINIONS = {"his": OPINION, "opus": OPUS_LOW}
 BROKEN = ("yes-judge", "open-check", "no-rules", "no-rules-or-check")
 LIMIT = 2.0  # dollars
@@ -144,7 +145,8 @@ class Judging:
             self._examples += examples
             self._problems += wrong
         # Each file has to be there, and to pass by itself.
-        files = [o.sentences] if o.sentences else [public / x for x in SENTENCES]
+        names = (*SENTENCES, IN_BODY) if o.in_body else SENTENCES
+        files = [o.sentences] if o.sentences else [public / x for x in names]
         self._sentences: dict[str, Sequence[Checked]] = {}
         for path in files:
             self._sentences[path.name], wrong = load_sentences(path)

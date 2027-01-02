@@ -10,7 +10,7 @@ from robin.agent.flags import NAMES
 from robin.agent.guests import LINES
 from robin.agent.night import Prompts as Dreams
 from robin.agent.private import Home
-from robin.agent.wheels import OFF, SILENT, THERE
+from robin.agent.wheels import OFF, PART, SILENT, THERE
 from robin.between import WAYS, Step, Why
 from robin.shared.places import ROOT
 
@@ -34,6 +34,7 @@ class Prompts:
     unasked: Mapping[Step, str]  # what he says of it by himself, at each step
     says: Mapping[str, str]  # and what else he says by himself, in a body
     looking: str  # for whoever looks at a picture for him
+    pointing: str  # and for whoever finds something in one
     faults: str  # for the check, while something is wrong with his body
     second_look: str  # for the second look, at what people say
     notes: str  # for whoever writes down what he should remember
@@ -63,6 +64,7 @@ def load_prompts(folder: Path = PROMPTS) -> Prompts:
         _unasked(read("unasked.toml")),
         _says(read("says.toml")),
         read("looking.md"),
+        read("pointing.md"),
         read("faults-check.md"),
         read("second-look.md"),
         read("notes.md"),
@@ -99,7 +101,7 @@ def _unasked(text: str) -> Mapping[Step, str]:
 
 def _says(text: str) -> Mapping[str, str]:
     lines = tomllib.loads(text)
-    goes = {OFF, THERE, *(x.name.lower() for x in Why if x not in SILENT)}
+    goes = {OFF, THERE, PART, *(x.name.lower() for x in Why if x not in SILENT)}
     says = {LOOK, HUM, *goes, *LINES.values()}
     if lines.keys() != says or not all(map(str.strip, lines.values())):
         raise ValueError(f"says.toml needs a line for each of {', '.join(says)}")

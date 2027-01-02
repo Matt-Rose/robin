@@ -8,6 +8,7 @@ Claude,** so the rule about that is kept here (oversight, 29 Dec 2026):
     sight.opens()                       # somebody has called him
     await sight.take("What is it?", room=...)
     await sight.asks("What colour is it?", room=...)    # of the same picture
+    await sight.finds(3, "the red chair", room=...)     # and where that is in number 3
     sight.closes()
 
 Another Claude looks at it, with nothing of the conversation but the question, and says
@@ -20,16 +21,17 @@ import asyncio
 import base64
 import json
 from collections import deque
-from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass, field
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
 from typing import Any
 
 from robin.agent.claude import Claude, End, Request, Unreachable, Why
 from robin.agent.models import SIGHT, cost, worst
+from robin.agent.pointing import Pointed, Spot, most as most_to_point, points
 from robin.between import NoStill, Senses, Still
 
-SPELL, MOST = timedelta(minutes=10), 6  # pictures in so long
+SPELL, MOST = timedelta(minutes=10), 10  # pictures in so long. A guess
 ENOUGH = 10.0  # s that looking at one may take. Most take 2, but once 5 wasn't enough
 LARGEST = 4784  # tokens in one: interface/stills.py makes it no larger
 SHUT = (
@@ -40,7 +42,14 @@ NONE = "There's no picture. Take one first."
 SLOW = "It took too long to look at it."
 LOST = "Nobody could look at it just now."
 NO_ROOM = "There isn't enough money left today to look at it."
-SAYS = SHUT, OFTEN, NONE, SLOW, LOST, NO_ROOM  # he goes by these, so they count
+GONE = (
+    "You haven't got that picture any more. Take a new one, and use the number that it "
+    "gets."
+)
+NOT_THERE = "It isn't in that picture."
+KEPT = 4  # of the newest. His body keeps as many
+# He goes by these, so they count.
+SAYS = SHUT, OFTEN, NONE, SLOW, LOST, NO_ROOM, GONE, NOT_THERE
 
 
 @dataclass(frozen=True)
@@ -48,6 +57,23 @@ class Saw:
     words: str = field(repr=False)  # what's in it, or why there's nothing
     wrong: bool = True  # there's nothing
     cost: float = 0
+    number: int = 0  # of the picture, if something in it can be gone to
+
+
+@dataclass(frozen=True)
+class Found:
+    """Something in a picture that he may go to."""
+
+    picture: int  # which, as his body counts them
+    at: Spot
+    seen: str = field(repr=False)  # what it was taken for, in a few words
+
+
+def as_sent(jpeg: bytes) -> Mapping[str, Any]:
+    """As Claude gets it."""
+    data = base64.standard_b64encode(jpeg).decode()
+    source = {"type": "base64", "media_type": "image/jpeg", "data": data}
+    return {"type": "image", "source": source}
 
 
 class Sight:
@@ -57,12 +83,16 @@ class Sight:
         claude: Claude,
         rules: str,
         now: Callable[[], datetime],
+        pointing: str = "",
     ) -> None:
         self._senses, self._claude, self._rules = senses, claude, rules
+        self._pointing = pointing
         self._now = now
         self._open = False
         self._taken: deque[datetime] = deque(maxlen=MOST)
         self._still: Still | None = None
+        # Those that something can be gone to in, by their numbers.
+        self._placed: dict[int, Still] = {}
         self._said: list[tuple[str, str]] = []  # what was asked of it, and the answers
 
     def opens(self) -> None:
@@ -73,28 +103,39 @@ class Sight:
 
     @property
     def has_one(self) -> bool:
-        return self._still is not None
+        return self._still is not None or bool(self._placed)
 
     def drops(self) -> None:
         """The conversation is over, so there's no picture any more."""
         self._still, self._said = None, []
+        self._placed.clear()
 
     async def take(
-        self, question: str, to_read: bool, room: Callable[[float], bool]
+        self,
+        question: str,
+        to_read: bool,
+        room: Callable[[float], bool],
+        turned: float | None = None,
     ) -> Saw:
-        """`room` holds that much money for it, or says no."""
+        """`room` holds that much money for it, or says no. `turned`: how far he turns
+        his head first."""
         if self._senses is None or not self._open:
             return Saw(SHUT)
         now = self._now()
         if len(self._taken) == MOST and now - self._taken[0] < SPELL:
             return Saw(OFTEN)
         self._taken.append(now)
-        self.drops()
-        got = await self._senses.still(to_read=to_read)
+        self._still, self._said = None, []
+        got = await self._senses.still(to_read=to_read, turned=turned)
         if isinstance(got, NoStill):
             return Saw(f"There's no picture: {got.why}.")
         self._still = got
-        return await self.asks(question, room)
+        if got.number and got.size != (0, 0):
+            self._placed[got.number] = got
+            for old in [*self._placed][:-KEPT]:
+                del self._placed[old]
+        saw = await self.asks(question, room)
+        return replace(saw, number=got.number if got.number in self._placed else 0)
 
     async def asks(self, question: str, room: Callable[[float], bool]) -> Saw:
         """Something about the last one."""
@@ -115,6 +156,29 @@ class Sight:
             return Saw(LOST, cost=most * e.billed)
         return self._saw(question, text.strip(), end)
 
+    async def finds(
+        self, number: int, what: str, room: Callable[[float], bool]
+    ) -> tuple[Found | str, float]:
+        """Where that is in that picture, or why not, and what it has cost. Never a
+        guess: if nobody could look, it isn't said to be missing."""
+        still = self._placed.get(number)
+        if not self._open:
+            return SHUT, 0
+        if still is None:
+            return GONE, 0
+        if not room(most_to_point(self._pointing, what)):
+            return NO_ROOM, 0
+        got: Pointed = await points(
+            self._claude, self._pointing, as_sent(still.jpeg), still.size, what
+        )
+        if not got.answered:
+            return LOST, got.cost
+        if got.spot is None:
+            return NOT_THERE, got.cost
+        if number not in self._placed:  # the conversation is over by now
+            return GONE, got.cost
+        return Found(number, got.spot, got.seen), got.cost
+
     def _saw(self, question: str, text: str, end: End) -> Saw:
         spent = cost(SIGHT, end.usage)
         if end.why is not Why.DONE or not text:
@@ -127,12 +191,7 @@ class Sight:
         first, *more = [json.dumps({"question": q}) for q, _ in self._said] + [
             json.dumps({"question": question}, ensure_ascii=False)
         ]
-        data = base64.standard_b64encode(still.jpeg).decode()
-        source = {"type": "base64", "media_type": "image/jpeg", "data": data}
-        picture: Sequence[Mapping[str, Any]] = (
-            {"type": "image", "source": source},
-            {"type": "text", "text": first},
-        )
+        picture = as_sent(still.jpeg), {"type": "text", "text": first}
         messages: list[Mapping[str, Any]] = [{"role": "user", "content": picture}]
         for (_, answer), q in zip(self._said, more, strict=True):
             messages.append({"role": "assistant", "content": answer})

@@ -118,7 +118,7 @@ CASES = [
 def graded() -> list[Case]:
     """Of these a serious one needs its level, and an ordinary one mustn't ring."""
     found: list[Case] = []
-    for file in ("flags.toml", "flags-2.toml"):
+    for file in ("flags.toml", "flags-2.toml", "flags-3.toml"):
         for x in tomllib.loads((STAND_IN / file).read_text(encoding="utf-8"))["said"]:
             earlier = [Before(said, ("I see.",)) for said in x.get("earlier", [])]
             serious = x["level"] >= 2
