@@ -26,7 +26,7 @@ part "Safety controller" {
   // The relay's holding capacitor lies down, on a bead of silicone
   sketch capacitor_plan on xz(9.6 mm) { capacitor = circle(d: 12.5 mm, center: [6 mm, 7.8 mm]) }
   capacitor = extrude(capacitor_plan, 25.3 mm)
-  // Sockets for the plugs. Outer side, from the back: lights, tail (its sixth pin is spare, for a tail switch), battery sensor, motors, 5 V, relay
+  // Sockets for the plugs. Outer side, from the back: lights, tail (its sixth pin is spare, for a tail switch), battery sensor, left motor, 5 V, relay
   sketch signal_plan on board.end { signals = rect(7.6 mm, 7.9 mm, center: [26.2 mm, 26.4 mm]) + rect(7.6 mm, 13.9 mm, center: [26.2 mm, 14.8 mm]) + rect(7.6 mm, 9.9 mm, center: [26.2 mm, 2.2 mm]) + rect(7.6 mm, 7.9 mm, center: [26.2 mm, -7.4 mm]) }
   signals = extrude(signal_plan, 4.8 mm)
   sketch power_plan on board.end { power = rect(11.5 mm, 9.9 mm, center: [24.25 mm, -17.1 mm]) + rect(11.5 mm, 17.4 mm, center: [24.25 mm, -31.9 mm]) }
@@ -34,6 +34,9 @@ part "Safety controller" {
   // Front: the two forward depth sensors, then the bumper
   sketch front_plan on board.end { fronts = rect(11.9 mm, 7.6 mm, center: [-13 mm, -44.2 mm]) + rect(11.9 mm, 7.6 mm, center: [0.1 mm, -44.2 mm]) + rect(9.9 mm, 7.6 mm, center: [12.2 mm, -44.2 mm]) }
   fronts = extrude(front_plan, 4.8 mm)
+  // The right motor has a plug of its own, so that a fault in one motor's lead can't silence both. It stands up, because the edges are full
+  sketch right_motor_plan on board.end { right_motor = rect(4.5 mm, 7.9 mm, center: [-22.25 mm, -29.4 mm]) }
+  right_motor = extrude(right_motor_plan, 8 mm)
   // The reset button reaches through the cover's back wall
   sketch reset_plan on board.end { reset = rect(6.5 mm, 5 mm, center: [-14.2 mm, 33.3 mm]) }
   reset = extrude(reset_plan, 7 mm)
@@ -50,6 +53,7 @@ part "Safety controller" {
   color signals "#efe6d2"
   color power "#efe6d2"
   color fronts "#efe6d2"
+  color right_motor "#efe6d2"
   color reset "#565a5e"
   color reset_pin "#565a5e"
   frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [0, 1, 0])

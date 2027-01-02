@@ -40,14 +40,18 @@ part "Safety controller cover" {
   outer_vents = cut(outer_vent_plan, depth: 4 mm)
   sketch front_vent_plan on xz(51 mm) { front_vents = repeat(slot(from: [0, 11.5 mm], to: [0, 19 mm], width: 2.4 mm), at: row(from: [-15 mm, 0], to: [15 mm, 0], count: 7)) }
   front_vents = cut(front_vent_plan, depth: 4 mm)
-  sketch inner_vent_plan on yz(-24 mm) { inner_vents = repeat(slot(from: [0, 3 mm], to: [0, 11 mm], width: 2.4 mm), at: row(from: [-36 mm, 0], to: [24 mm, 0], count: 13)) }
+  sketch inner_vent_plan on yz(-24 mm) { inner_vents = repeat(slot(from: [0, 3 mm], to: [0, 11 mm], width: 2.4 mm), at: row(from: [-21 mm, 0], to: [24 mm, 0], count: 10)) }
   inner_vents = cut(inner_vent_plan, depth: 4 mm)
+  // The right motor's lead leaves here, in front of the lidar
+  sketch lead_plan on yz(-24 mm) { lead_way = rect(9 mm, 21 mm, center: [-29.4 mm, 8 mm], corner: [0, 0, 2 mm, 2 mm]) }
+  lead_way = cut(lead_plan, depth: 4 mm)
   // Each plug's name is sunk into the roof beside it. The roof prints face down, so the letters come out crisp
   sketch name_plan on xy(tall) {
     lights = text("LIGHTS", height: 4 mm, font: bold, at: [27 mm, 23.9 mm], align: right)
     tail = text("TAIL", height: 4 mm, font: bold, at: [27 mm, 12.9 mm], align: right)
     batt = text("BATT", height: 4 mm, font: bold, at: [27 mm, 0.9 mm], align: right)
-    motors = text("MOTORS", height: 4 mm, font: bold, at: [27 mm, -9.1 mm], align: right)
+    motor_l = text("MOTOR L", height: 4 mm, font: bold, at: [27 mm, -9.1 mm], align: right)
+    motor_r = text("MOTOR R", height: 4 mm, font: bold, at: [-22 mm, -31.4 mm], align: left)
     volts = text("5 V", height: 4 mm, font: bold, at: [27 mm, -19.1 mm], align: right)
     relay = text("RELAY", height: 4 mm, font: bold, at: [27 mm, -33.9 mm], align: right)
   }
