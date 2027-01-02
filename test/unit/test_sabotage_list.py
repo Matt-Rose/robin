@@ -54,7 +54,9 @@ def test_what_noticed_last_time_can_be_run_again(name: str) -> None:
 
 
 def test_every_breakage_of_the_pis_side_matches_it_once() -> None:
-    items: list[tuple[str, str, str, str]] = load(ROOT / "body/sabotage.py").SABOTAGE
+    body = load(ROOT / "body/sabotage.py")
+    # The first one breaks nothing, and counts only if it finds its line too.
+    items: list[tuple[str, str, str, str]] = [body.NOTHING, *body.SABOTAGE]
     his = ROOT / "src/robin/body"
     gone = [n for n, file, old, _ in items if (his / file).read_text().count(old) != 1]
     assert gone == [] and len({n for n, *_ in items}) == len(items) > 400

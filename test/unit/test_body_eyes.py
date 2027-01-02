@@ -260,20 +260,17 @@ def test_one_that_goes_while_nobody_is_watching_is_missed_too(eyes: LooseEyes) -
 def test_a_camera_without_good_pictures_has_gone() -> None:
     """Three at once, one with each fault, because noticing takes a while."""
     three = {fault: LooseEyes() for fault in ("stalled", "damaged", "torn")}
+    began: dict[str, float] = {}
     for fault, eyes in three.items():
         eyes.watch(Eye.RIGHT)
         until(eyes.read)
         setattr(eyes.linux.right, fault, True)
-    for eyes in three.values():
-        # Good ones may still be on their way, and for longer on a busy machine.
-        end = last = time.monotonic()
-        while time.monotonic() < min(last + 0.1, end + 5):
-            if eyes.read():
-                last = time.monotonic()
-            time.sleep(0.005)
-    time.sleep(STALL - 0.8)
-    for fault, eyes in three.items():
-        assert eyes.read() == [], fault
+        began[fault] = time.monotonic()
+    while time.monotonic() < max(began.values()) + STALL - 0.7:
+        for fault, eyes in three.items():
+            # Good ones may still be on their way, and for longer on a busy machine.
+            assert all(p.taken < began[fault] for p in eyes.read()), fault
+        time.sleep(0.02)
     for fault, eyes in three.items():
         until(lambda e=eyes: e.missing() == {Eye.RIGHT})
         assert not eyes.running
