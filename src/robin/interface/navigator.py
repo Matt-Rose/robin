@@ -118,7 +118,15 @@ def network() -> tuple[socket.socket, int]:
 
 
 # Reads until whoever started it is gone, however that came about, and ends the rest.
-OUTLIVES = 'read _; for p in "$@"; do kill -KILL -- "-$p" 2>/dev/null; done'
+# Over and over, for 5 s at most, until nobody's left: what a program was just starting
+# may miss the first KILL, and would run on.
+OUTLIVES = """read _
+for _ in $(seq 50); do
+  some=
+  for p in "$@"; do kill -KILL -- "-$p" 2>/dev/null && some=1; done
+  [ "$some" ] || exit 0
+  sleep 0.1
+done"""
 
 
 class Navigator:

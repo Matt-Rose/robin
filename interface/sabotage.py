@@ -3126,7 +3126,8 @@ SABOTAGE: list[Rule] = [
         "NETWORKS[next(STARTED) % len(NETWORKS)]",
         "NETWORKS[0]",
     ),
-    ("ROS 2 outlives his program", NAVIGATOR, "'read _; for p", "'read _; exit; for p"),
+    ("ROS 2 outlives his program", NAVIGATOR, '"""read _\n', '"""read _; exit\n'),
+    ("ROS 2 gets one KILL, and no more", NAVIGATOR, "$(seq 50)", "1"),
     (
         "two ROS 2s hear each other's lidar",
         NAVIGATOR,

@@ -2,6 +2,7 @@
 
 import itertools
 import os
+import signal
 import subprocess
 import sys
 import time
@@ -14,6 +15,7 @@ from interface_maps import a_floor
 
 from robin.interface.maps import Floor, Maps, Mark, drawn
 from robin.interface.navigator import (
+    OUTLIVES,
     PROGRAMS,
     Missing,
     Navigator,
@@ -118,7 +120,7 @@ DIES = """
 import sys
 from pathlib import Path
 from robin.interface.navigator import Navigator
-n = Navigator(lambda line: [["/bin/sh", "-c", "trap '' TERM HUP; sleep 60 & wait"]])
+n = Navigator(lambda line: [["/bin/sh", "-c", "trap '' TERM HUP; sleep 600 & wait"]])
 print(n._all[0].pid, flush=True)
 sys.stdin.read()
 """
@@ -142,7 +144,29 @@ def test_if_robins_program_is_killed_they_end_too() -> None:
             return True
         return False
 
-    soon(gone)
+    try:
+        soon(gone, 30)  # much less than they sleep, or they'd end by themselves
+    finally:
+        if not gone():
+            os.killpg(its, signal.SIGKILL)
+
+
+def test_what_the_first_kill_misses_gets_another(tmp_path: Path) -> None:
+    """A program that's just starting another: that one ran on, 12 times in 3,500."""
+    its = subprocess.Popen(["/bin/sleep", "60"], start_new_session=True)
+    missed = tmp_path / "missed"
+    first = 'kill() { [ -e "$M" ] && command kill "$@" || : > "$M"; }\n'
+    subprocess.run(
+        ["/bin/sh", "-c", first + OUTLIVES, "sh", str(its.pid)],
+        env={**os.environ, "M": str(missed)},
+        stdin=subprocess.DEVNULL,
+        timeout=60,
+    )
+    assert missed.exists()
+    try:
+        assert its.wait(10) == -signal.SIGKILL
+    finally:
+        its.kill()
 
 
 def test_one_that_wont_end_is_ended(

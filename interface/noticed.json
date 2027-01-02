@@ -11,6 +11,7 @@
  "7.30 is a decimal": "test_interface_figures.py::test_anything_else_is_refused",
  "8:05 is eight five": "test_interface_figures.py::test_whats_written_is_said_as_a_person_would",
  "Henry VIII is letters": "test_interface_figures.py::test_anything_else_is_refused",
+ "ROS 2 gets one KILL, and no more": "test_interface_navigator.py::test_what_the_first_kill_misses_gets_another",
  "ROS 2 outlives his program": "test_interface_navigator.py::test_if_robins_program_is_killed_they_end_too",
  "ROS 2 with the library that goes deaf": "test_interface_navigator.py::test_each_has_a_network_of_its_own_and_none_goes_deaf",
  "Speech remembers": "test_interface_hearing.py::test_forgetting_drops_all_of_it",
