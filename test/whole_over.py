@@ -21,6 +21,7 @@ import asyncio
 import json
 import math
 import random
+import re
 import sys
 import tempfile
 from collections.abc import AsyncGenerator, Callable, Mapping, Sequence
@@ -42,7 +43,7 @@ from robin.agent.claude import Anthropic, Claude, End, Request
 from robin.agent.pointing import SHAPE
 from robin.between import Why
 from robin.body.mac import Connected
-from robin.body.wire import Eye, Sound
+from robin.body.wire import Eye, Pose, Sound
 from robin.interface.lens import Lens
 from robin.interface.maps import Maps, Mark, Stands
 from robin.interface.senses import Parts, Sight
@@ -91,6 +92,7 @@ class View:
 
     who: Sequence[tuple[Somebody, float, float]]  # and how far ahead and left, in m
     turned: float
+    nod: float = -10
 
 
 class Eyes(Claude):
@@ -144,7 +146,7 @@ class Eyes(Claude):
         if not those:
             return json.dumps(nothing | {"what": "nobody like that"})
         s, ahead, left = those[0]
-        u, v_ = aimed(ahead, left, v.turned)
+        u, v_ = aimed(ahead, left, v.turned, v.nod)
         far = self._r.random() < 0.05
         one = LENS.focal[0] * SENT[0] / LENS.size[0] * math.radians(1)
         u += self._r.gauss(0, 1.6 if far else 0.67) * one
@@ -167,6 +169,7 @@ class Over(Driving):
     def __init__(self, folder: Path, scene: Scene, other: Claude, cap: float) -> None:
         self.eyes, self.scene = Eyes(other, scene.seed, scene.sign), scene
         self.eyes.now = self._view
+        self.nod = -10.0
         super().__init__(folder, the_map(), claude=self.eyes, cap=cap)
         x, y, turned = scene.start
         r = self.wheels.robot
@@ -212,6 +215,8 @@ class Over(Driving):
             if isinstance(m, Sound):
                 left = self.lies(self.scene.whose.at)[2]
                 m = replace(m, direction=math.degrees(math.asin(math.sin(left))))
+            if isinstance(m, Pose):
+                self.nod = m.angle[0]  # the weight of his head pulls it down a little
             hear(m)
 
         body.hear = heard
@@ -250,7 +255,7 @@ class Over(Driving):
             near = math.hypot(ahead, left) * 1000 < SEES
             if abs(beside) < ACROSS and near and in_sight(self.room_, (r.x, r.y), s.at):
                 who.append((s, ahead, left))
-        return View(who, turned)
+        return View(who, turned, self.nod)
 
     @property
     def room_(self) -> Any:
@@ -446,12 +451,17 @@ async def one(name: str, seed: int, claude: Claude, cap: float) -> bool:
 class Scripted(FarClaude):
     """Looks to whichever side he's told of, and goes to whoever is there."""
 
+    def __init__(self) -> None:
+        super().__init__()
+        self.comes = ["over", "on", "closer", "closer still"]
+
     async def stream(self, r: Request) -> AsyncGenerator[str | End]:
         last = r.messages[-1]["content"]
         self.to_say.clear()
         if isinstance(last, str):
             came = json.loads(last).get("voice_came_from", "")
-            side = "left" if "left" in came else "right" if "right" in came else "ahead"
+            ways = re.findall(r"if you look (\w+)", came)
+            side = ways[0] if ways else "ahead"
             one = uses(
                 "take_picture", question="Who is there?", small_print=False, look=side
             )
@@ -463,7 +473,7 @@ class Scripted(FarClaude):
             else:
                 self.answers(0.3, "I can't see you from here. ")
         else:
-            self.answers(0.3, "I'll come over. ")
+            self.answers(0.3, f"I'll come {self.comes.pop(0)}. ")
         async for x in super().stream(r):
             yield x
 
