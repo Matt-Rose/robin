@@ -3997,6 +3997,18 @@ SABOTAGE: list[Rule] = [
         "",
     ),
     (
+        "senses: a still is taken while his head still nods",
+        SENSES,
+        "all(abs(a - b) < c for a, b, c in zip(now, to, THERE, strict=True))",
+        "abs(now[2] - to[2]) < THERE[2]",
+    ),
+    (
+        "senses: a still waits for a head that somebody holds",
+        SENSES,
+        "            elif clock() - since > STUCK:\n",
+        "            elif False:\n",
+    ),
+    (
         "senses: he tries to turn his head farther than it goes",
         SENSES,
         "not abs(turned) <= NECK",

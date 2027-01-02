@@ -743,7 +743,7 @@ pixi run interface-link --measure   # measures until Ctrl-C. He does nothing els
 | In `between.py` | |
 |---|---|
 | `Said.direction` | Degrees from straight ahead, left positive. Front and back sound the same to his microphones |
-| `Senses.still(..., turned=)` | His head goes there first, up to 120 degrees, and back to whoever speaks 4 s later. `Still` says how far it really was turned, its size, and its `number` |
+| `Senses.still(..., turned=)` | His head goes there first, up to 120 degrees, and back to whoever speaks 4 s later. `Still` says how far it really was turned, its size, and its `number`. It's taken once his head is level too: while it nods nothing in a picture can be placed. If somebody holds it, he waits 1 s |
 | `Legs.go_to(still, x, y, what, floor)` | To a pixel of that still. `floor`: that's where it meets the floor, and not a guess |
 | `Legs.where()` | The places on this floor, which way each is and how far. 0 m: he's at it |
 
@@ -877,6 +877,7 @@ The map is laid over the home as well as it goes before it's measured, because w
 - **He thought that he was somewhere else, and nothing in ROS 2 said so.** Told wrongly where he was by 14 degrees, he settled on a place inside a wall. Now `Plan.knows` compares what he sees with the map. In 90 tries with a wrong idea of it: where 88% or more of it fitted he was at most 110 mm out, and from 190 mm out it was 85% or less.
 - **After 20 s of standing still he isn't out any more,** so his lidar stops and he loses his place. While he waits he looks a little to each side every 8 s.
 - **One of ROS 2's programs answered too late when the Mac was busy, and it doesn't try again by itself.** The trial asks it to.
+- **Just started, beside a way between two thin legs, he may not get going.** He hasn't looked there yet, so he takes it for a table's top. If he can't turn without his tail crossing that line, he can't turn to look either. He goes to and fro and gives up after 5 minutes at the latest. Seen from one starting place in the invented home, beside the bed, and there each time that he was sent off. How often it would happen in a real home, nobody has measured. Once he has looked, it's open for 10 minutes.
 - **Somebody right behind him in a dead end, who waits for him to move, keeps him there.** He won't touch them, there's no room to turn, and after a minute or two he gives up. His mind hears of it, so that he can say so.
 - **One stop is unexplained** (1 Jan 2027). Over pretend poor Wi-Fi, one trip of 245 ended with STOPPED in an empty hall, about 4 s after he was sent, while he still looked round. He stood still until an adult cleared it, as he should. The safety controller's reason wasn't printed, and it didn't come again. Four simulations shared the Mac, so a sensor's reading may have come late, but nobody has shown that. Since then `whole-him` prints the reason each time.
 

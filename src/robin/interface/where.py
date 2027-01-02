@@ -129,8 +129,8 @@ class Head:
             self._poses.popleft()
 
     @property
-    def turned(self) -> float | None:
-        return self._poses[-1].angle[2] if self._poses else None
+    def angle(self) -> Three | None:
+        return self._poses[-1].angle if self._poses else None
 
     def _at(self, t: float) -> Array:
         """A Pose only comes when his head has moved, so until EVERY before the next one

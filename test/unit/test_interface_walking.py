@@ -356,6 +356,37 @@ def test_he_turns_his_head_for_a_still_and_goes_to_what_is_in_it(folder: Path) -
     walks(folder, f)
 
 
+def test_a_still_waits_until_his_head_is_level_too(folder: Path) -> None:
+    """He looks up at whoever called him, and is asked to look straight ahead. His head
+    is turned right then, and nods for a moment more."""
+
+    async def f(w: Walks) -> None:
+        looks(w)
+        await w.t.woken()
+        w.t.body.nod = 20
+        w.t.body.holds(0)
+        await w.t.settle(0.5)
+        got = await w.t.senses.still(turned=0)
+        assert isinstance(got, Still) and got.number
+
+    walks(folder, f)
+
+
+def test_if_his_nod_is_held_a_still_doesnt_wait_for_long(folder: Path) -> None:
+    async def f(w: Walks) -> None:
+        looks(w)
+        await w.t.woken()
+        w.t.body.neck, w.t.body.nod = None, 5
+        w.t.body.holds(0)
+        await w.t.settle(0.5)
+        began = w.t.loop.time()
+        got = await w.t.senses.still(turned=0)
+        assert isinstance(got, Still) and got.number
+        assert w.t.loop.time() - began < 2
+
+    walks(folder, f)
+
+
 def test_a_still_says_how_far_his_head_really_came(folder: Path) -> None:
     async def f(w: Walks) -> None:
         looks(w)

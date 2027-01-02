@@ -103,7 +103,10 @@ LONGEST = 30.0  # s that `stop` waits for him to finish
 ARRIVES = 0.3  # s. Hanging up throws away what's still on its way
 NECK = 120.0  # degrees that it turns to each side
 LEVEL = -10.0  # of nod. His eyes are tipped up by as much, and the floor matters here
-THERE = 2.0  # degrees from where his head should be
+# Degrees of nod, tilt and turn from where his head should be. Its weight pulls the nod
+# 2 down in simulation, and on a real neck it may be more.
+THERE = 4.0, 4.0, 2.0
+STUCK = 1.0  # s without any movement, and his head comes no nearer
 LOOKS_BACK = 4.0  # s after a picture, unless he takes another
 SAME_SHAPE = 0.01  # of how wide a picture is for its height
 NAME = re.compile(r"\brob[iy]n\b", re.IGNORECASE)
@@ -364,16 +367,23 @@ class HisSenses(Senses, Learning):
                 self._looks_back = self._parts.clock() + LOOKS_BACK
 
     async def _turn_head(self, body: Connected, turned: float) -> None:
-        """Until it's there, or ought to be. Something may hold it, and then the still
+        """Until it's there, level too, or ought to be. In a picture that's taken while
+        it still nods nothing can be placed. Something may hold it, and then the still
         says how far it came."""
-        body.say(wire.Move((LEVEL, 0.0, turned), PACE))
+        to = LEVEL, 0.0, turned
+        body.say(wire.Move(to, PACE))
         clock = self._parts.clock
         until = clock() + 2 * NECK / PACE[2]
+        last, since = None, clock()
         while (eyes := self._eyes.get(body.name)) and clock() < until:
-            now = eyes.turned
+            now = eyes.angle
+            if now != last:
+                last, since = now, clock()
             if now is None:
                 until = min(until, clock() + NECK / PACE[2])
-            elif abs(now - turned) < THERE:
+            elif all(abs(a - b) < c for a, b, c in zip(now, to, THERE, strict=True)):
+                return
+            elif clock() - since > STUCK:
                 return
             await asyncio.sleep(0.05)
 
@@ -387,7 +397,7 @@ class HisSenses(Senses, Learning):
             return 0, None, is_
         known = eyes.held(picture)
         if known is None or was is None or not all(is_):
-            return 0, eyes.turned, is_
+            return 0, eyes.angle and eyes.angle[2], is_
         head, lens = known
         numbers = [0]
         # Measured on his video. A still of the same shape shows the same, only larger.

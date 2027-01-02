@@ -58,9 +58,9 @@ class Eyes:
         self._head.hear(pose)
 
     @property
-    def turned(self) -> float | None:
-        """Which way his head is now, in degrees. None: it hasn't said."""
-        return self._head.turned
+    def angle(self) -> Three | None:
+        """How his head is now. None: it hasn't said."""
+        return self._head.angle
 
     def held(self, picture: Picture) -> tuple[Held, Lens] | None:
         """All that it takes to say where something in it is, or None."""
