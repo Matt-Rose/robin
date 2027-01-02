@@ -81,6 +81,9 @@ copper in the maker's files was traced and compared with the circuit, pin by pin
   so that what a braking wheel sends back doesn't flow through the Pico's ground. The "on" lamp goes out when the cut-off
   opens. (designed)
 - **The motors' link is a THVD1400 on the safety board.** GP0 sends, GP1 hears, and GP2 is high to talk. (designed)
+  - **The left motor is ID 1 and the right one is ID 2.** Set each with only that motor on the link, and label it.
+  - **Both share this one link:** one chip, three pins and one plug. A fault in any of them leaves neither wheel able to brake, and so does a
+    short in either motor's lead. The Pico then hears nothing, and opens the relay: with the 0.1 s that it waits, 0.36 to 0.56 s later. (calculated)
   - A 10k resistor holds GP2 low, so while the Pico restarts the link is quiet and listening. Another holds GP1 high
     while he talks.
   - The bench uses Waveshare's RS485 board instead. It's the same for the code, but a motor test passed there has to be
@@ -91,6 +94,30 @@ copper in the maker's files was traced and compared with the circuit, pin by pin
 - **If a tail switch is ever needed,** because the stop for pushing isn't enough on a real floor, it goes on the sixth pin of the
   tail's plug, which is GP19. It would work as the bumper's do: normally closed to ground, with the Pico's own pull-up, and
   two switches in series if there are two. Nothing is bought. (designed)
+
+**What's on each plug,** from pin 1. Seen from the back of each board, every pin has its name beside it. (designed)
+
+| On the safety board | Plug | Pins |
+|---|---|---|
+| J1, lights on his back | PH, 3-way | 5 V, data, ground |
+| J2, tail | PH, 6-way | GP12 from the stop button's second contact, ground, charging socket's pin 2, its pin 3, ground, GP19 |
+| J3, battery sensor | PH, 4-way | 3.3 V, ground, SCL, SDA |
+| J4, motors | PH, 3-way | A, B, ground |
+| J5, 5 V in | XH, 3-way | 5 V, ground, ground |
+| J6, relay and stop button | XH, 6-way | 12 V after F3, to the stop button, back from it, K1's pin 86, its pin 85, its pin 87 |
+| J7 looks up, J8 looks down | PH, 5-way | 3.3 V, ground, SDA, SCL, LP |
+| J9, bumper | PH, 4-way | GP10, GP11, ground, ground. The left switch goes to 1 and 3, the right one to 2 and 4 |
+| J10, for a dock one day | not fitted | 3.3 V, GP16, GP17, ground |
+
+| On the power board | Plug | Pins |
+|---|---|---|
+| J11 | screws, 1.5 mm2 stranded at most | to F1, to F2, in from S2, ground, motors' supply (K1's pin 87) |
+| J12, two lamps | XH, 3-way | "on", "motors live", ground |
+
+- **Plugs of one size fit in each other's sockets.** Nothing breaks if they're mixed up, and he won't drive, with one exception: J7 and J8
+  swapped look right and aren't. `pixi run wired` finds that.
+- **Two pins can go a little over 3.3 V if a part fails:** GP26 if R9 breaks (through 100k), and GP13 if its wire touches the charger's positive (through 2.2k,
+  and a diode takes it). Accepted: the current is too small to do harm. (calculated)
 
 ### The motor relay
 
@@ -192,6 +219,8 @@ Checked against the Pi 5's pin functions. All signals are 3.3 V. (designed)
 | Spare | I2C3 | 6 and 7 |
 
 - Overlays: `uart2-pi5`, `uart3-pi5`, `uart4-pi5`.
+- **What feeds them:** the lidar takes 5 V from the header's pins 2 and 6, 0.8 A as it starts and 0.23 A after that (maker). The gyro takes 3.3 V from
+  pins 1 and 9. So both come from the Pi's supply, and not from the one that the head and the safety board share. (designed)
 - **Gyro: use its serial mode.** Mapping needs his heading, which it then sends by itself, and this chip's I2C timing is awkward
   for a Pi. Serial gives angles and acceleration, but no turn rates.
   - One data wire serves both modes, joined to GPIO 2 and 9. GPIO17 high selects serial, and low selects I2C; then pulse reset
@@ -259,15 +288,18 @@ arrive.
 ## Head
 
 An RP2350 board (Waveshare RP2350-Zero) drives three XL330-M288-T neck servos, two MG90D eyebrow
-servos, two rings of 8 WS2812B lights and a strip of 8 for the mouth. Its 5 V supply gives 5 A, shared
-with the safety controller and sensors once the robot drives.
+servos, two rings of 8 WS2812B lights and a strip of 8 for the mouth. Its 5 V supply gives 5 A for as long as you like and 7.5 A in
+bursts (maker), shared with the safety controller and sensors once the robot drives.
 
-- **Limits the firmware must keep** (calculated). Without them the head can draw 7.6 A; with them, 3.2 A:
+- **Limits the firmware must keep** (calculated). Without them the head can draw 7.6 A. With them, 3.2 A, or 4.0 A for the half second
+  that both eyebrows move:
   - Neck servos in **current-based position mode**, current limit 600 mA, and PWM limit about 360 of
     885 as a backstop. In the default position mode the current limit does nothing (maker).
   - All 24 lights together at 360 mA at most, a quarter of full. One ring may be brighter if the rest
     are dimmer.
-  - One eyebrow moving at a time.
+  - One eyebrow moving at a time while the neck moves. Both may move while it's still (order 17), and each gets pulses for half a second at most.
+  - **With the safety board's share,** 1.5 A at the very most, that's 4.7 A, and 5.5 for that half second. It takes all three neck servos held
+    still by somebody, both eyebrows jammed and everything else at its worst. Measure it.
 - **Range:** nod ±35°, roll ±20°, turn ±120° (model).
 - **Turning is a rigid joint** (the owner's decision). The servo's encoder is absolute over one turn (maker), so **the turn
   angle is the head's own, right from power-on, with nothing to find or trust.** A slipping clutch would have spared the
@@ -334,6 +366,7 @@ hardware's choice, not yet built)
 | GP5, UART1 RX | Neck servo bus | 1k from the bus |
 | GP6 | Bus direction, high = send | Not connected. Only for a buffer chip, if the bus needs one |
 | GP7 | Lights, all 24 | Through the 5 V level shifter |
+| GP8 | Lights, coming back | From the last light's data output, through 4.7k, with 6.8k to ground. Nothing reads it yet |
 | GP26, ADC0 | Head's 5 V supply | Through 10k over 10k. Optional |
 | GP16 | The board's own light | On the board |
 
@@ -345,6 +378,8 @@ hardware's choice, not yet built)
     been bought, so make the first light's place and the direction a setting for each ring. Expect clockwise,
     seen from in front of the robot (a guess).
   - The mouth is fitted with 16 at the robot's right and 23 at its left.
+  - **GP8 could tell him that a ring is dead** (proposed, 2 Jan 2027). Each light passes the data on, so if it comes out of the last one, every chip and wire
+    before it works. It doesn't notice a light whose chip lives and whose lamp is out: only eyes do, at the lamp test when he's switched on.
 - **Eyebrows:** both on one PWM slice, so they share a 50 Hz rate. No pulses means limp. They're light prints, so the servo's own gears should hold
   them without power (a judgement: check on a real one). A small servo that holds often buzzes, so order 95 lets them go once they're still.
 - **Level shifter:** one 74AHCT125 on the head's 5 V. Its fourth gate is spare.
@@ -357,7 +392,7 @@ hardware's choice, not yet built)
   off, a thin plastic stick should reach it; if not, one cable tie frees the board. Not checked against a real
   one. So let the firmware go into its update mode on request over USB, and keep the button for when it
   can't.
-- GP8 to GP15 and GP27 to GP29 are free.
+- GP9 to GP15 and GP27 to GP29 are free.
 
 ## Body
 
