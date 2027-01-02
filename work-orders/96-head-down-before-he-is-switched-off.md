@@ -1,6 +1,6 @@
 # 96: His head goes down as soon as an adult turns him off
 
-Status: queued
+Status: done
 Component: Pi's side (tier 1)
 Size: small
 Requires: none. The agent's chat then sends the message, in a change of its own
@@ -40,4 +40,17 @@ Somebody who uses the switch without the page, or a power cut. That's what the s
 
 ## Notes
 
+- **A message of its own, `rest`,** as recommended. It includes falling asleep, so that one can't arrive without the other.
+- **The Mac hears that his head is down** already: `pose` says `limp` for each joint, asleep or awake. Nothing was added for that.
+- **Being sent for a drive ends it too,** and not only a call, because he holds his head up while he's out.
+- The version of the messages went from 11 to 12.
+
 ## Outcome
+
+Done, 2 Jan 2027, on the Pi's side. His head is at rest and limp 1.2 to 2.1 s after the message, from all eight corners of its range, and where it
+balances. Ordinary falling asleep leaves it up. He says his goodbye to the end first. A call wakes him as before, and during his goodbye it
+keeps his head up. Six broken rules are new, and all are noticed. `check` and `body-sabotage` pass: 578 of 578 with the control row, in two parts, because the Mac was needed for
+something else in between. Only in simulation: how a real head comes to rest isn't known.
+
+**Nothing sends it yet.** What the Mac has to send, and when, is in `body/README.md`, "What the Mac must do", and the agent's and the interface's
+chats have been told.

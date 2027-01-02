@@ -109,6 +109,10 @@ His hearing, voice and sight on the Mac, the adults' phones, and their pages.
 
 ## For oversight
 
+- 2 Jan 2027, Pi's side: **the Pi's side is done, and its tidying pass too** (orders 92 and 96). No order of it is open. His head now goes down when an adult turns him off, and the Mac's
+  half of that is the agent's and the interface's. **Everything was shown in simulation, in an emulator or with pretend devices.** Never with a real Pi, head, camera, sound board or
+  Wi-Fi, and nobody has talked to him live. What's guessed until there are parts is marked in `body/README.md`: above all his colours, how long a request to drive lasts, the shares of his battery, and what
+  counts as a suspected fault. Worth a close look in the deep review: the gate (`gate.py`, `attention.py`), because all privacy on the Pi rests on it, and the driving program (`drive.py`, `reins.py`).
 - 2 Jan 2027, hardware: **hardware is done, and its tidying pass too.** The 3D models, both circuit boards, the diagrams, `HARDWARE.md` and the shopping list agree, as far
   as that can be checked without real parts. What changed since 29 Dec: a spare pin for a tail switch (GP19), a padded stop in front of the neck, heat-set inserts where screws come out for
   servicing, the licence on both boards, and a tie at each end of the motors' data leads, for `decisions.md` 82. Nothing in `config.hpp` changed for any of it. **What's left needs a real part or the bench:**
