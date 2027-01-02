@@ -366,7 +366,7 @@ hardware's choice, not yet built)
 | GP5, UART1 RX | Neck servo bus | 1k from the bus |
 | GP6 | Bus direction, high = send | Not connected. Only for a buffer chip, if the bus needs one |
 | GP7 | Lights, all 24 | Through the 5 V level shifter |
-| GP8 | Lights, coming back | From the last light's data output, through 4.7k, with 6.8k to ground. Nothing reads it yet |
+| GP27 | Lights, coming back | From the last light's data output, through 4.7k, with 6.8k to ground. Nothing reads it yet |
 | GP26, ADC0 | Head's 5 V supply | Through 10k over 10k. Optional |
 | GP16 | The board's own light | On the board |
 
@@ -378,7 +378,7 @@ hardware's choice, not yet built)
     been bought, so make the first light's place and the direction a setting for each ring. Expect clockwise,
     seen from in front of the robot (a guess).
   - The mouth is fitted with 16 at the robot's right and 23 at its left.
-  - **GP8 could tell him that a ring is dead** (proposed, 2 Jan 2027). Each light passes the data on, so if it comes out of the last one, every chip and wire
+  - **GP27 could tell him that a ring is dead** (proposed, 2 Jan 2027). Each light passes the data on, so if it comes out of the last one, every chip and wire
     before it works. It doesn't notice a light whose chip lives and whose lamp is out: only eyes do, at the lamp test when he's switched on.
 - **Eyebrows:** both on one PWM slice, so they share a 50 Hz rate. No pulses means limp. They're light prints, so the servo's own gears should hold
   them without power (a judgement: check on a real one). A small servo that holds often buzzes, so order 95 lets them go once they're still.
@@ -392,7 +392,7 @@ hardware's choice, not yet built)
   off, a thin plastic stick should reach it; if not, one cable tie frees the board. Not checked against a real
   one. So let the firmware go into its update mode on request over USB, and keep the button for when it
   can't.
-- GP9 to GP15 and GP27 to GP29 are free.
+- GP8 to GP15, GP28 and GP29 are free.
 
 ## Body
 
