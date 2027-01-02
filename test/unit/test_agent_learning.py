@@ -476,6 +476,8 @@ def test_what_repeats_a_sentence_is_looked_at_and_left(tmp_path: Path) -> None:
         await begins(h, s)
         asked, looked = len(h.claude.asked), len(h.claude.looked)
         await s.hears("My cat sleeps under the big chair.", repeats=True)
+        # Or the lesson would wait for an answer to it, until he fell asleep.
+        await h.until(lambda: not s.busy, 5)
         await h.quiet()
         assert len(h.claude.asked) == asked and len(h.claude.looked) == looked + 1
         assert (
@@ -550,7 +552,7 @@ def test_if_he_cant_know_soon_he_answers(tmp_path: Path) -> None:
         h.claude.each_look = [8.0]
         h.claude.answers("A bear?")
         await s.hears("My cat sleeps under the big bear.", repeats=True)
-        await h.until(lambda: h.speaking, PATIENCE + 3)
+        await h.until(lambda: "A bear?" in s.waits, PATIENCE + 1)
         await h.quiet()
         assert s.lesson is not None  # nobody was in trouble
 

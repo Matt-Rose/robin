@@ -1,6 +1,6 @@
 # 91 — His mind, laid out for the next person
 
-Status: in progress
+Status: done
 Component: Agent
 Grade: opus
 Size: L
@@ -70,8 +70,18 @@ Somebody who has never seen `agent/` and `src/robin/agent/` can find where a rul
 
 ## Outcome
 
-<!-- The executor: a short summary, pointing at where the numbers live. -->
+Done by the planner itself, at tier 1, 1 and 2 Jan 2027: 40d5c23 and 2ab6ca5, and a last look at the breakage list. What the two readers found, and what came of each, is in the Notes.
 
 ## Verdict
 
-<!-- The planner: accepted or not, why, and what was checked. -->
+**Accepted, 2 Jan 2027,** by the planner, who also did it.
+
+- **The second reader answered all five questions,** without having seen the first answers.
+- **He's judged by exactly the same as before:** both fingerprints, typed to and in his body, are the same before and after each of the two commits. Nothing in an upgrade step has changed, and a test holds the fingerprint of each.
+- **Every test there is passes** at 3c2012d, `test-all` with its 3,000 random runs included.
+- **The whole breakage list was run on that code, 1,849 rules, and breaking 1,846 was noticed.** The other three are the worth of running it:
+  - Two tests of a lesson couldn't tell the rule from its absence. One took it for an answer that his mouth was busy, and the other was content if he fell asleep a minute later. The rules themselves held.
+  - The third breakage still named something that had gone from the code, so it broke nothing.
+  - A fourth, found on the way, wasn't valid Python, so it had never tested anything.
+
+  All four are mended, and noticed. The list wasn't run a second time as a whole, because only these tests and breakages have changed since.

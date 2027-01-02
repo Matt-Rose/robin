@@ -6397,7 +6397,7 @@ SABOTAGE: list[Rule] = [
         "what's said during his goodbye is lost",
         LIVING,
         "                self._gives_up(one)\n                return\n",
-        "                self._told = None\n                return\n",
+        "                self._has_had(one)\n                return\n",
     ),
     (
         "turned off just before his answer begins, and it's lost",
@@ -9296,7 +9296,7 @@ SABOTAGE: list[Rule] = [
         "his first trip there isn't remembered",
         WHEELS,
         "            self._life.got_to(going.place)\n",
-        "",
+        "            pass\n",
     ),
     (
         "whenever he stops he was stuck",
